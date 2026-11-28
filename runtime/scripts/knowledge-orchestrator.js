@@ -8529,7 +8529,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep22) => `${key}${sep22}${KV_REDACTED}`
+    (_match, key, sep21) => `${key}${sep21}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -18117,12 +18117,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep22 = c.next();
-      if (sep22 === ",") {
+      const sep21 = c.next();
+      if (sep21 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep22 === "}") return table;
+      if (sep21 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -29288,9 +29288,9 @@ function toPosixRel(p) {
 function buildBasenameMapFromList(relpaths) {
   const map = /* @__PURE__ */ new Map();
   for (const relpath of relpaths) {
-    const basename26 = path25.basename(relpath, path25.extname(relpath));
-    if (!map.has(basename26)) {
-      map.set(basename26, relpath);
+    const basename25 = path25.basename(relpath, path25.extname(relpath));
+    if (!map.has(basename25)) {
+      map.set(basename25, relpath);
     }
   }
   return map;
@@ -29355,8 +29355,8 @@ async function indexWiki(wikiDir2, opts) {
     };
     nodes.push(node);
     const emittedTargets = /* @__PURE__ */ new Set();
-    for (const basename26 of desc.wikilinks) {
-      const targetRelpath = basenameMap.get(basename26);
+    for (const basename25 of desc.wikilinks) {
+      const targetRelpath = basenameMap.get(basename25);
       if (!targetRelpath) continue;
       const targetId = makeWikiPageId(targetRelpath);
       if (emittedTargets.has(targetId)) continue;
@@ -29882,6 +29882,7 @@ var fs62 = __toESM(require("fs"));
 var path69 = __toESM(require("path"));
 var import_child_process3 = require("child_process");
 init_state();
+init_kernel();
 init_source_basis();
 
 // scripts/learn/lib/tsconfig-chain.ts

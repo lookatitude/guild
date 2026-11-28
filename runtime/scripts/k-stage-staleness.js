@@ -51043,11 +51043,11 @@ ${lanes.join("\n")}
             if (i < rootLength) {
               return void 0;
             }
-            const sep6 = directory.lastIndexOf(directorySeparator, i - 1);
-            if (sep6 === -1) {
+            const sep5 = directory.lastIndexOf(directorySeparator, i - 1);
+            if (sep5 === -1) {
               return void 0;
             }
-            return directory.substr(0, Math.max(sep6, rootLength));
+            return directory.substr(0, Math.max(sep5, rootLength));
           }
         }
       }
@@ -139628,9 +139628,9 @@ ${lanes.join("\n")}
             /*ignoreCase*/
             false
           )) {
-            const basename6 = getBaseFileName(a.fileName);
-            if (basename6 === "lib.d.ts" || basename6 === "lib.es6.d.ts") return 0;
-            const name = removeSuffix(removePrefix(basename6, "lib."), ".d.ts");
+            const basename5 = getBaseFileName(a.fileName);
+            if (basename5 === "lib.d.ts" || basename5 === "lib.es6.d.ts") return 0;
+            const name = removeSuffix(removePrefix(basename5, "lib."), ".d.ts");
             const index = libs.indexOf(name);
             if (index !== -1) return index + 1;
           }
@@ -203376,8 +203376,8 @@ ${options.prefix}` : "\n" : options.prefix
             }
           };
           for (const file of files) {
-            const basename6 = getBaseFileName(file);
-            if (basename6 === "package.json" || basename6 === "bower.json") {
+            const basename5 = getBaseFileName(file);
+            if (basename5 === "package.json" || basename5 === "bower.json") {
               createProjectWatcher(
                 file,
                 "FileWatcher"
@@ -207049,8 +207049,8 @@ All files are: ${JSON.stringify(names)}`,
               var _a;
               const fileOrDirectoryPath = removeIgnoredPath(this.toPath(fileOrDirectory));
               if (!fileOrDirectoryPath) return;
-              const basename6 = getBaseFileName(fileOrDirectoryPath);
-              if (((_a = result.affectedModuleSpecifierCacheProjects) == null ? void 0 : _a.size) && (basename6 === "package.json" || basename6 === "node_modules")) {
+              const basename5 = getBaseFileName(fileOrDirectoryPath);
+              if (((_a = result.affectedModuleSpecifierCacheProjects) == null ? void 0 : _a.size) && (basename5 === "package.json" || basename5 === "node_modules")) {
                 result.affectedModuleSpecifierCacheProjects.forEach((project) => {
                   var _a2;
                   (_a2 = project.getModuleSpecifierCache()) == null ? void 0 : _a2.clear();

@@ -3440,6 +3440,25 @@ function isWithin(child, parent) {
   const rel2 = path7.relative(parent, child);
   return rel2 === "" || !escapes(rel2);
 }
+function canonicalizeRealPath(p) {
+  const abs = path7.resolve(p);
+  let existing = abs;
+  const tail = [];
+  for (; ; ) {
+    const st = lstatOrNull(existing);
+    if (st !== null) {
+      try {
+        const real = fs6.realpathSync(existing);
+        return tail.length ? path7.join(real, ...tail) : real;
+      } catch {
+      }
+    }
+    tail.unshift(path7.basename(existing));
+    const parent = path7.dirname(existing);
+    if (parent === existing) return abs;
+    existing = parent;
+  }
+}
 function checkContained(root, target, options = {}) {
   const policy = options.policy ?? "resolve";
   let realRoot3;
@@ -6123,26 +6142,10 @@ function sameDir(a, b) {
     return path21.resolve(a) === path21.resolve(b);
   }
 }
-function nearestRealPath(p) {
-  let head = path21.resolve(p);
-  const tail = [];
-  for (; ; ) {
-    try {
-      return path21.join(fs16.realpathSync(head), ...tail.reverse());
-    } catch {
-      const up = path21.dirname(head);
-      if (up === head) return path21.resolve(p);
-      tail.push(path21.basename(head));
-      head = up;
-    }
-  }
-}
 function assertNotLegacyIndexTarget(repoRoot, target, who) {
   if (!indexesAreOffTree(repoRoot)) return;
-  const legacy = nearestRealPath(legacyIndexesDir(repoRoot));
-  const rel2 = path21.relative(legacy, nearestRealPath(target));
-  const outside = rel2 === ".." || rel2.startsWith(`..${path21.sep}`) || path21.isAbsolute(rel2);
-  if (!outside) {
+  const legacy = canonicalizeRealPath(legacyIndexesDir(repoRoot));
+  if (isWithin(canonicalizeRealPath(target), legacy)) {
     throw new Error(
       `[${who}] ${target} is inside the legacy .guild/indexes, which is read-only on a layout 2 root; use the cache index dir ${knowledgeIndexesDir(repoRoot)} (omit the flag) after a full learn`
     );
