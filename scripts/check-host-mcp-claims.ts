@@ -160,7 +160,7 @@ export function advisoryProseWarnings(opts: CheckOpts): Violation[] {
   const out: Violation[] = [];
   for (const file of fs.readdirSync(opts.entitiesDir).filter((f) => f.endsWith(".md")).sort()) {
     const text = fs.readFileSync(path.join(opts.entitiesDir, file), "utf8");
-    const hid = /^host_id:\s*"?([^"\s]+)"?/m.exec(text)?.[1];
+    const hid = readHostBlock(text)?.hostId;
     if (!hid || exempt.includes(hid)) continue;
     const row = rows[aliases[hid] ?? hid];
     if (!row) continue;
