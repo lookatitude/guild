@@ -478,3 +478,44 @@ describe("ingress robustness", () => {
     expect(fs.readFileSync(copy, "utf8").includes('"ok":1')).toBe(true);
   });
 });
+
+describe("F1 · worker record bodies are scrubbed before they persist", () => {
+  const TOKEN = `ghp_${"A1b2C3d4E5".repeat(3)}abcdef`;
+  const HOME_PATH = "/Users/alice/.ssh/id_rsa";
+  const EMAIL = "alice@example.com";
+  const textUnder = (dir: string) => walk(dir).map((p) => fs.readFileSync(p, "utf8")).join("\n");
+
+  it("keeps a token, a home path, an email and the echoed grant secret out of the journal and the durable copy", () => {
+    const b = dispatch("task-1", "att-1");
+    const leaks = [TOKEN, HOME_PATH, EMAIL, b.grant.secret];
+    const body = { note: `token ${TOKEN} at ${HOME_PATH} for ${EMAIL}`, echo: b.grant.secret, nested: [{ [EMAIL]: HOME_PATH }] };
+    submitWorkerRecord(b, { record_id: "obs-1", kind: "observation", body });
+    submitWorkerRecord(b, { record_id: "i-1", kind: "effect_intent", effect_key: "deploy-1", body: { cmd: `curl -H ${TOKEN}` } });
+    const r = ing.collect();
+    expect(r.accepted.map((a) => a.record_id).sort()).toEqual(["i-1", "obs-1"]);
+    expect(r.permits.map((p) => p.effect_key)).toEqual(["deploy-1"]);
+    const persisted = `${textUnder(privateDir)}\n${textUnder(path.join(durableRoot, ".guild"))}`;
+    for (const s of leaks) expect(persisted.includes(s)).toBe(false);
+    const copy = path.join(durableRoot, ".guild", "runs", RUN, "attempts", "att-1", "records", "obs-1.json");
+    const rec = JSON.parse(fs.readFileSync(copy, "utf8")).record;
+    // Structural fields the controller needs survive untouched.
+    expect(rec).toMatchObject({ record_id: "obs-1", kind: "observation", attempt_id: "att-1", task_id: "task-1", effect_key: null, outcome: null });
+    expect(rec.body.note).toContain("<private-home>");
+    expect(rec.body.note).toContain("<SECRET-REDACTED:");
+    expect(ing.verifyRecordCopy("att-1", "obs-1")).toEqual({ ok: true });
+
+    // Replay: the same inbox records are recognized as already ingested.
+    expect(ing.collect().replayed.sort()).toEqual(["att-1/i-1", "att-1/obs-1"]);
+    // Repair: a lost copy is re-published byte-identically from the scrubbed journal.
+    const before = fs.readFileSync(copy);
+    fs.rmSync(copy);
+    expect(ing.repairRecordCopies()).toBe(1);
+    expect(fs.readFileSync(copy).equals(before)).toBe(true);
+    expect(ing.verifyRecordCopy("att-1", "obs-1")).toEqual({ ok: true });
+    // Reopen: the folded journal still verifies the scrubbed copies.
+    ing.close();
+    ing = open();
+    expect(ing.verifyRecordCopy("att-1", "obs-1")).toEqual({ ok: true });
+    expect(ing.verifyRecordCopy("att-1", "i-1")).toEqual({ ok: true });
+  });
+});

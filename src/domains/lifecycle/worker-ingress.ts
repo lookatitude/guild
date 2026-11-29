@@ -37,6 +37,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { canonicalizeRealPath, checkContained, isRefused, isWithin, prepareContainedWrite } from "../kernel";
+import { redact } from "../security";
 import {
   openRunController,
   type AttemptGrant,
@@ -201,6 +202,15 @@ export interface WorkerIngress {
 }
 
 // ── primitives ───────────────────────────────────────────────────────────────
+
+/** Redact secrets, private home paths and PII from every string (keys too) of a parsed worker body. */
+function scrubBody(v: unknown): unknown {
+  if (typeof v === "string") return redact(v).out;
+  if (Array.isArray(v)) return v.map(scrubBody);
+  // fromEntries defines own properties, so a "__proto__" key cannot reach the prototype.
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [redact(k).out, scrubBody(x)]));
+  return v;
+}
 
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 /** Record ids name files: lowercase only, so case-insensitive filesystems cannot alias two ids. */
@@ -629,8 +639,11 @@ export function openWorkerIngress(opts: WorkerIngressOptions): WorkerIngress {
               outcome = rec.outcome;
             }
           }
-          const { mac: _mac, ...copyBody } = rec;
-          const copy = Buffer.from(`${JSON.stringify({ schema_version: INGRESS_RECORD_COPY_SCHEMA, record: copyBody })}\n`, "utf8");
+          // The body is worker-authored: scrub it before journal, copy and digest so replay and repair stay byte-identical.
+          const { mac: _mac, body, ...structural } = rec;
+          const copy = Buffer.from(`${JSON.stringify({ schema_version: INGRESS_RECORD_COPY_SCHEMA, record: { ...structural, body: scrubBody(body) } })}\n`, "utf8");
+          // Redaction markers can expand the copy past the bound verifyRecordCopy reads back.
+          if (copy.length > limits.max_record_bytes * 2) { reject("payload_oversized"); continue; }
           const digest = sha256(copy);
           // Journal first; the durable copy is controller-written and repairable from the same bytes.
           const prev = f.effects.get(`${b.task_id}\0${effect_key}`);
