@@ -8,6 +8,7 @@
  * rotating the key only breaks cross-session correlation: when the key cannot be
  * read or written, a process-local random key is used and recall carries on.
  */
+import { spawnSync } from "node:child_process";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -43,13 +44,26 @@ function privateFile(st: fs.Stats): boolean {
  */
 function securePath(dir: string): boolean {
   const uid = ownUid();
+  const chain: string[] = [];
   for (let d = dir; ; d = path.dirname(d)) {
     const st = fs.lstatSync(d);
     if (!st.isDirectory()) return false;
     if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
     if ((st.mode & 0o022) !== 0 && (st.mode & 0o1000) === 0) return false;
-    if (path.dirname(d) === d) return true;
+    chain.push(d);
+    if (path.dirname(d) === d) return noDarwinAcl(chain);
   }
+}
+
+/**
+ * macOS ACLs grant access the mode bits do not show (on Linux the group bits
+ * carry the ACL mask, so the mode checks already cover POSIX ACLs). Any ACL
+ * entry on the key or its directories means no persisted key.
+ */
+function noDarwinAcl(paths: readonly string[]): boolean {
+  if (process.platform !== "darwin") return true;
+  const r = spawnSync("/bin/ls", ["-lde", "--", ...paths], { encoding: "utf8", timeout: 5000 });
+  return r.status === 0 && !/^\s*\d+: /m.test(r.stdout);
 }
 
 function readKey(file: string): CachedKey | null {
@@ -96,7 +110,7 @@ function createKey(file: string): CachedKey | null {
 
 function inside(child: string, parent: string): boolean {
   const rel = path.relative(parent, child);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }
 
 /**
@@ -129,7 +143,7 @@ export function recallQueryKey(where: string | GuildStorage): Buffer {
       recallKeyCache.delete(file);
     }
     const got = readKey(file) ?? createKey(file);
-    if (got) {
+    if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
     }

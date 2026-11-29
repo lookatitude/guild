@@ -13336,7 +13336,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep22) => `${key}${sep22}${KV_REDACTED}`
+    (_match, key, sep23) => `${key}${sep23}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -20768,12 +20768,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep22 = c.next();
-      if (sep22 === ",") {
+      const sep23 = c.next();
+      if (sep23 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep22 === "}") return table;
+      if (sep23 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -38920,13 +38920,20 @@ function privateFile(st) {
 }
 function securePath(dir) {
   const uid = ownUid();
+  const chain = [];
   for (let d = dir; ; d = path69.dirname(d)) {
     const st = fs58.lstatSync(d);
     if (!st.isDirectory()) return false;
     if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
     if ((st.mode & 18) !== 0 && (st.mode & 512) === 0) return false;
-    if (path69.dirname(d) === d) return true;
+    chain.push(d);
+    if (path69.dirname(d) === d) return noDarwinAcl(chain);
   }
+}
+function noDarwinAcl(paths) {
+  if (process.platform !== "darwin") return true;
+  const r = (0, import_node_child_process3.spawnSync)("/bin/ls", ["-lde", "--", ...paths], { encoding: "utf8", timeout: 5e3 });
+  return r.status === 0 && !/^\s*\d+: /m.test(r.stdout);
 }
 function readKey(file) {
   let fd;
@@ -38965,7 +38972,7 @@ function createKey(file) {
 }
 function inside(child, parent) {
   const rel2 = path69.relative(parent, child);
-  return rel2 === "" || !rel2.startsWith("..") && !path69.isAbsolute(rel2);
+  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path69.sep}`) && !path69.isAbsolute(rel2);
 }
 function keyDir(storage) {
   const dir = storage.runtime("telemetry");
@@ -38988,7 +38995,7 @@ function recallQueryKey(where) {
       recallKeyCache.delete(file);
     }
     const got = readKey(file) ?? createKey(file);
-    if (got) {
+    if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
     }
@@ -38999,9 +39006,10 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto20.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto20, fs58, path69, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto20, fs58, path69, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
 var init_query_key = __esm({
   "../src/domains/knowledge/query-key.ts"() {
+    import_node_child_process3 = require("node:child_process");
     crypto20 = __toESM(require("node:crypto"));
     fs58 = __toESM(require("node:fs"));
     path69 = __toESM(require("node:path"));
@@ -53177,7 +53185,7 @@ var fs70 = __toESM(require("node:fs"));
 var os8 = __toESM(require("node:os"));
 var path87 = __toESM(require("node:path"));
 var import_node_crypto5 = require("node:crypto");
-var import_node_child_process4 = require("node:child_process");
+var import_node_child_process5 = require("node:child_process");
 init_lifecycle();
 init_distribution();
 
@@ -55427,7 +55435,7 @@ var MANAGED_CLAUDE_PROFILE = Object.freeze({
 init_lifecycle();
 
 // lib/capability/migration-evidence.ts
-var import_node_child_process3 = require("node:child_process");
+var import_node_child_process4 = require("node:child_process");
 var import_node_crypto4 = require("node:crypto");
 var fs68 = __toESM(require("node:fs"));
 var os7 = __toESM(require("node:os"));
@@ -55894,7 +55902,7 @@ function verifyMigrationBoundaryProvenance(boundaryPath, boundary) {
   delete ghEnvironment["GH_ENTERPRISE_TOKEN"];
   let output;
   try {
-    output = (0, import_node_child_process3.execFileSync)("gh", [
+    output = (0, import_node_child_process4.execFileSync)("gh", [
       "attestation",
       "verify",
       path85.resolve(boundaryPath),
@@ -55923,7 +55931,7 @@ function verifyMigrationBoundaryProvenance(boundaryPath, boundary) {
   }
   let runResponse;
   try {
-    runResponse = (0, import_node_child_process3.execFileSync)("gh", ["api", "--hostname", "github.com", "--include", `repos/${PRODUCTION_REPOSITORY}/actions/runs/${boundary.workflow.run_id}`], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 3e4, env: ghEnvironment });
+    runResponse = (0, import_node_child_process4.execFileSync)("gh", ["api", "--hostname", "github.com", "--include", `repos/${PRODUCTION_REPOSITORY}/actions/runs/${boundary.workflow.run_id}`], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 3e4, env: ghEnvironment });
   } catch (error) {
     throw new Error(`migration boundary GitHub run verification failed: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -56441,7 +56449,7 @@ function assertOpenHostExecutable(expected, hostId) {
 }
 function spawnOpenExecutable(hostId, opened, args, options) {
   assertOpenHostExecutable(opened, hostId);
-  const result2 = (0, import_node_child_process4.spawnSync)(opened.launchPath, [...args], {
+  const result2 = (0, import_node_child_process5.spawnSync)(opened.launchPath, [...args], {
     ...options,
     encoding: "utf8"
   });
@@ -56516,7 +56524,7 @@ function copyPackageTree(source, destination) {
   fs70.cpSync(source, destination, { recursive: true, dereference: false });
 }
 function gitText(root, args) {
-  return (0, import_node_child_process4.execFileSync)("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).trim();
+  return (0, import_node_child_process5.execFileSync)("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 function normalizedGitHubRepository(value) {
   let normalized = value.trim();
@@ -56574,7 +56582,7 @@ function snapshotOfficialConsumerGitTree(name, sourceRoot, destination) {
     sourceCommit = gitText(root, ["rev-parse", "HEAD"]);
     sourceTree = gitText(root, ["rev-parse", "HEAD^{tree}"]);
     objectFormat = gitText(root, ["rev-parse", "--show-object-format"]);
-    rows = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "ls-tree", "-r", "-z", "--full-tree", sourceCommit], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").split("\0").filter(Boolean);
+    rows = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "ls-tree", "-r", "-z", "--full-tree", sourceCommit], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").split("\0").filter(Boolean);
   } catch (error) {
     throw new Error(`${name} consumer must be an official Git worktree: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -56595,7 +56603,7 @@ function snapshotOfficialConsumerGitTree(name, sourceRoot, destination) {
       bytes = readRegularNoFollow(path87.join(root, relative24), `${name} worktree file ${relative24}`);
       if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error("worktree differs from HEAD");
     } catch {
-      bytes = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "show", `${sourceCommit}:${relative24}`], { maxBuffer: 256 * 1024 * 1024 });
+      bytes = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "show", `${sourceCommit}:${relative24}`], { maxBuffer: 256 * 1024 * 1024 });
     }
     if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`${name} consumer Git object bytes do not match ${relative24}`);
     const target = path87.join(destination, ...relative24.split("/"));
@@ -56661,7 +56669,7 @@ function snapshotOfficialPluginSourceGitTree(sourceRoot, destination, expectedCo
     headCommit = gitText(root, ["--no-replace-objects", "rev-parse", `${expectedCommit}^{commit}`]);
     sourceTree = gitText(root, ["--no-replace-objects", "rev-parse", `${expectedCommit}^{tree}`]);
     objectFormat = gitText(root, ["--no-replace-objects", "rev-parse", "--show-object-format"]);
-    rows = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "--no-replace-objects", "ls-tree", "-r", "-z", "--full-tree", expectedCommit, "--", "src"], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").split("\0").filter(Boolean);
+    rows = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "--no-replace-objects", "ls-tree", "-r", "-z", "--full-tree", expectedCommit, "--", "src"], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").split("\0").filter(Boolean);
   } catch (error) {
     throw new Error(`plugin source must be an official Git worktree holding the attested commit: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -56678,7 +56686,7 @@ function snapshotOfficialPluginSourceGitTree(sourceRoot, destination, expectedCo
     if (match === null) throw new Error("plugin source Git tree entry is malformed");
     const [, mode, type, oid, relative24] = match;
     if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`plugin source Git tree contains an unsupported entry: ${relative24}`);
-    const bytes = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "--no-replace-objects", "show", `${expectedCommit}:${relative24}`], { maxBuffer: 256 * 1024 * 1024 });
+    const bytes = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "--no-replace-objects", "show", `${expectedCommit}:${relative24}`], { maxBuffer: 256 * 1024 * 1024 });
     if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`plugin source Git object bytes do not match ${relative24}`);
     const target = path87.join(destination, ...relative24.split("/"));
     fs70.mkdirSync(path87.dirname(target), { recursive: true, mode: 448 });

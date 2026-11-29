@@ -16067,7 +16067,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep23) => `${key}${sep23}${KV_REDACTED}`
+    (_match, key, sep24) => `${key}${sep24}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -20564,12 +20564,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep23 = c.next();
-      if (sep23 === ",") {
+      const sep24 = c.next();
+      if (sep24 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep23 === "}") return table;
+      if (sep24 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -38392,13 +38392,20 @@ function privateFile(st) {
 }
 function securePath(dir) {
   const uid = ownUid();
+  const chain = [];
   for (let d = dir; ; d = path70.dirname(d)) {
     const st = fs60.lstatSync(d);
     if (!st.isDirectory()) return false;
     if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
     if ((st.mode & 18) !== 0 && (st.mode & 512) === 0) return false;
-    if (path70.dirname(d) === d) return true;
+    chain.push(d);
+    if (path70.dirname(d) === d) return noDarwinAcl(chain);
   }
+}
+function noDarwinAcl(paths) {
+  if (process.platform !== "darwin") return true;
+  const r = (0, import_node_child_process3.spawnSync)("/bin/ls", ["-lde", "--", ...paths], { encoding: "utf8", timeout: 5e3 });
+  return r.status === 0 && !/^\s*\d+: /m.test(r.stdout);
 }
 function readKey(file) {
   let fd;
@@ -38437,7 +38444,7 @@ function createKey(file) {
 }
 function inside(child, parent) {
   const rel2 = path70.relative(parent, child);
-  return rel2 === "" || !rel2.startsWith("..") && !path70.isAbsolute(rel2);
+  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path70.sep}`) && !path70.isAbsolute(rel2);
 }
 function keyDir(storage) {
   const dir = storage.runtime("telemetry");
@@ -38460,7 +38467,7 @@ function recallQueryKey(where) {
       recallKeyCache.delete(file);
     }
     const got = readKey(file) ?? createKey(file);
-    if (got) {
+    if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
     }
@@ -38471,9 +38478,10 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto21.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto21, fs60, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto21, fs60, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
+    import_node_child_process3 = require("node:child_process");
     crypto21 = __toESM(require("node:crypto"));
     fs60 = __toESM(require("node:fs"));
     path70 = __toESM(require("node:path"));
@@ -54411,7 +54419,7 @@ init_evolve();
 // hooks/lib/ensure-layout.ts
 var fs72 = __toESM(require("node:fs"));
 var path90 = __toESM(require("node:path"));
-var import_node_child_process3 = require("node:child_process");
+var import_node_child_process4 = require("node:child_process");
 
 // scripts/lib/state/ensure-storage-layout.ts
 var fs71 = __toESM(require("node:fs"));
@@ -54513,7 +54521,7 @@ function runColdBootstrapOutOfProcess(cwd) {
   const timeoutMs = Number.isInteger(rawTimeout) && rawTimeout > 0 ? rawTimeout : 6e4;
   let r;
   try {
-    r = (0, import_node_child_process3.spawnSync)(process.execPath, [cli, `--cwd=${cwd}`], { encoding: "utf8", timeout: timeoutMs });
+    r = (0, import_node_child_process4.spawnSync)(process.execPath, [cli, `--cwd=${cwd}`], { encoding: "utf8", timeout: timeoutMs });
   } catch {
     return "failed";
   }

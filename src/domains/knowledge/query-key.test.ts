@@ -129,6 +129,25 @@ describe("K05 · key file hardening", () => {
     expect(found).toEqual([]);
   });
 
+  test("a state root under a repo dir named ..state is still inside the repo", () => {
+    const r = root();
+    process.env["GUILD_STATE_HOME"] = path.join(r, "..state");
+    const a = runRecall(r);
+    expect(a.res.chunks.length).toBeGreaterThan(0);
+    const found = (fs.readdirSync(r, { recursive: true }) as string[]).filter((p) => p.endsWith(".key"));
+    expect(found).toEqual([]);
+  });
+
+  test.if(process.platform === "darwin")("a key carrying a macOS ACL is not used", () => {
+    const r = root();
+    const exposed = crypto.randomBytes(32);
+    const f = plant(r, exposed.toString("hex"), 0o600);
+    expect(spawnSync("/bin/chmod", ["+a", "everyone allow read", f]).status).toBe(0);
+    const a = runRecall(r);
+    expect(a.res.chunks.length).toBeGreaterThan(0);
+    expect(a.decision["query_hash"]).not.toBe(mac(exposed));
+  });
+
   test("a FIFO at the key path does not hang recall", () => {
     const r = root();
     const f = keyFileOf(r);

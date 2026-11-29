@@ -9780,7 +9780,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep28) => `${key}${sep28}${KV_REDACTED}`
+    (_match, key, sep29) => `${key}${sep29}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -10871,12 +10871,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep28 = c.next();
-      if (sep28 === ",") {
+      const sep29 = c.next();
+      if (sep29 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep28 === "}") return table;
+      if (sep29 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -35961,13 +35961,20 @@ function privateFile(st) {
 }
 function securePath(dir) {
   const uid = ownUid();
+  const chain = [];
   for (let d = dir; ; d = path68.dirname(d)) {
     const st = fs58.lstatSync(d);
     if (!st.isDirectory()) return false;
     if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
     if ((st.mode & 18) !== 0 && (st.mode & 512) === 0) return false;
-    if (path68.dirname(d) === d) return true;
+    chain.push(d);
+    if (path68.dirname(d) === d) return noDarwinAcl(chain);
   }
+}
+function noDarwinAcl(paths) {
+  if (process.platform !== "darwin") return true;
+  const r = (0, import_node_child_process3.spawnSync)("/bin/ls", ["-lde", "--", ...paths], { encoding: "utf8", timeout: 5e3 });
+  return r.status === 0 && !/^\s*\d+: /m.test(r.stdout);
 }
 function readKey(file) {
   let fd;
@@ -36006,7 +36013,7 @@ function createKey(file) {
 }
 function inside(child, parent) {
   const rel2 = path68.relative(parent, child);
-  return rel2 === "" || !rel2.startsWith("..") && !path68.isAbsolute(rel2);
+  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path68.sep}`) && !path68.isAbsolute(rel2);
 }
 function keyDir(storage) {
   const dir = storage.runtime("telemetry");
@@ -36029,7 +36036,7 @@ function recallQueryKey(where) {
       recallKeyCache.delete(file);
     }
     const got = readKey(file) ?? createKey(file);
-    if (got) {
+    if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
     }
@@ -36040,9 +36047,10 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto19.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto19, fs58, path68, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto19, fs58, path68, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
+    import_node_child_process3 = require("node:child_process");
     crypto19 = __toESM(require("node:crypto"));
     fs58 = __toESM(require("node:fs"));
     path68 = __toESM(require("node:path"));
@@ -65314,7 +65322,7 @@ function inlineSpecialistIdentity(specialist, definitionBytes, pinnedSkillIds, p
 init_kernel();
 
 // scripts/lib/definition-artifact-resolver.ts
-var import_node_child_process3 = require("node:child_process");
+var import_node_child_process4 = require("node:child_process");
 var import_node_crypto8 = require("node:crypto");
 var import_node_fs3 = require("node:fs");
 var import_node_path3 = require("node:path");
@@ -65340,7 +65348,7 @@ function readContainedRegularFile(root, relativePath) {
 }
 function commitBytes(root, commit, relativePath) {
   if (!/^[0-9a-f]{7,64}$/i.test(commit)) throw new Error("source_commit is not a git object id");
-  return (0, import_node_child_process3.execFileSync)("git", ["show", `${commit}:${relativePath}`], {
+  return (0, import_node_child_process4.execFileSync)("git", ["show", `${commit}:${relativePath}`], {
     cwd: root,
     encoding: "buffer",
     stdio: ["ignore", "pipe", "pipe"]

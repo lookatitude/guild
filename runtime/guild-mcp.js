@@ -14113,7 +14113,7 @@ function redactHomeDirPaths(input2) {
 function redactKeyValueSecrets(input2) {
   return input2.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep18) => `${key}${sep18}${KV_REDACTED}`
+    (_match, key, sep19) => `${key}${sep19}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -19797,13 +19797,20 @@ function privateFile(st) {
 }
 function securePath(dir) {
   const uid = ownUid();
+  const chain = [];
   for (let d = dir; ; d = path40.dirname(d)) {
     const st = fs33.lstatSync(d);
     if (!st.isDirectory()) return false;
     if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
     if ((st.mode & 18) !== 0 && (st.mode & 512) === 0) return false;
-    if (path40.dirname(d) === d) return true;
+    chain.push(d);
+    if (path40.dirname(d) === d) return noDarwinAcl(chain);
   }
+}
+function noDarwinAcl(paths) {
+  if (process.platform !== "darwin") return true;
+  const r = (0, import_node_child_process3.spawnSync)("/bin/ls", ["-lde", "--", ...paths], { encoding: "utf8", timeout: 5e3 });
+  return r.status === 0 && !/^\s*\d+: /m.test(r.stdout);
 }
 function readKey(file2) {
   let fd;
@@ -19842,7 +19849,7 @@ function createKey(file2) {
 }
 function inside(child, parent) {
   const rel2 = path40.relative(parent, child);
-  return rel2 === "" || !rel2.startsWith("..") && !path40.isAbsolute(rel2);
+  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path40.sep}`) && !path40.isAbsolute(rel2);
 }
 function keyDir(storage) {
   const dir = storage.runtime("telemetry");
@@ -19865,7 +19872,7 @@ function recallQueryKey(where) {
       recallKeyCache.delete(file2);
     }
     const got = readKey(file2) ?? createKey(file2);
-    if (got) {
+    if (got && noDarwinAcl([file2])) {
       recallKeyCache.set(file2, got);
       return got.key;
     }
@@ -19876,9 +19883,10 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto12.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto12, fs33, path40, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto12, fs33, path40, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
+    import_node_child_process3 = require("node:child_process");
     crypto12 = __toESM(require("node:crypto"));
     fs33 = __toESM(require("node:fs"));
     path40 = __toESM(require("node:path"));
@@ -23029,12 +23037,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep18 = c.next();
-      if (sep18 === ",") {
+      const sep19 = c.next();
+      if (sep19 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep18 === "}") return table;
+      if (sep19 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }

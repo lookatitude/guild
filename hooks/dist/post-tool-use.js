@@ -18106,7 +18106,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep31) => `${key}${sep31}${KV_REDACTED}`
+    (_match, key, sep32) => `${key}${sep32}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -23455,12 +23455,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep31 = c.next();
-      if (sep31 === ",") {
+      const sep32 = c.next();
+      if (sep32 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep31 === "}") return table;
+      if (sep32 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -39971,8 +39971,8 @@ ${RECALL_IMPORTANCE_KEY}: ${score2}
     fmLines[at] = `${prefix} ${score2}`;
     return { content: rebuild(fmLines.join("\n"), body), changed: true };
   }
-  const sep31 = frontmatter.endsWith("\n") ? "" : "\n";
-  const newFm = `${frontmatter}${sep31}${RECALL_IMPORTANCE_KEY}: ${score2}`;
+  const sep32 = frontmatter.endsWith("\n") ? "" : "\n";
+  const newFm = `${frontmatter}${sep32}${RECALL_IMPORTANCE_KEY}: ${score2}`;
   return { content: rebuild(newFm, body), changed: true };
 }
 function rebuild(frontmatter, body) {
@@ -43818,13 +43818,20 @@ function privateFile(st) {
 }
 function securePath(dir) {
   const uid = ownUid();
+  const chain = [];
   for (let d = dir; ; d = path89.dirname(d)) {
     const st = fs77.lstatSync(d);
     if (!st.isDirectory()) return false;
     if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
     if ((st.mode & 18) !== 0 && (st.mode & 512) === 0) return false;
-    if (path89.dirname(d) === d) return true;
+    chain.push(d);
+    if (path89.dirname(d) === d) return noDarwinAcl(chain);
   }
+}
+function noDarwinAcl(paths) {
+  if (process.platform !== "darwin") return true;
+  const r = (0, import_node_child_process3.spawnSync)("/bin/ls", ["-lde", "--", ...paths], { encoding: "utf8", timeout: 5e3 });
+  return r.status === 0 && !/^\s*\d+: /m.test(r.stdout);
 }
 function readKey(file) {
   let fd;
@@ -43863,7 +43870,7 @@ function createKey(file) {
 }
 function inside(child, parent) {
   const rel3 = path89.relative(parent, child);
-  return rel3 === "" || !rel3.startsWith("..") && !path89.isAbsolute(rel3);
+  return rel3 === "" || rel3 !== ".." && !rel3.startsWith(`..${path89.sep}`) && !path89.isAbsolute(rel3);
 }
 function keyDir(storage) {
   const dir = storage.runtime("telemetry");
@@ -43886,7 +43893,7 @@ function recallQueryKey(where) {
       recallKeyCache.delete(file);
     }
     const got = readKey(file) ?? createKey(file);
-    if (got) {
+    if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
     }
@@ -43897,9 +43904,10 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto27.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto27, fs77, path89, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto27, fs77, path89, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
+    import_node_child_process3 = require("node:child_process");
     crypto27 = __toESM(require("node:crypto"));
     fs77 = __toESM(require("node:fs"));
     path89 = __toESM(require("node:path"));
@@ -69819,7 +69827,7 @@ function writeHeartbeatFromEnv(opts = {}) {
 // hooks/lib/ensure-layout.ts
 var fs105 = __toESM(require("node:fs"));
 var path123 = __toESM(require("node:path"));
-var import_node_child_process3 = require("node:child_process");
+var import_node_child_process4 = require("node:child_process");
 
 // scripts/lib/state/ensure-storage-layout.ts
 var fs104 = __toESM(require("node:fs"));
@@ -69921,7 +69929,7 @@ function runColdBootstrapOutOfProcess(cwd) {
   const timeoutMs = Number.isInteger(rawTimeout) && rawTimeout > 0 ? rawTimeout : 6e4;
   let r;
   try {
-    r = (0, import_node_child_process3.spawnSync)(process.execPath, [cli, `--cwd=${cwd}`], { encoding: "utf8", timeout: timeoutMs });
+    r = (0, import_node_child_process4.spawnSync)(process.execPath, [cli, `--cwd=${cwd}`], { encoding: "utf8", timeout: timeoutMs });
   } catch {
     return "failed";
   }
@@ -69969,7 +69977,7 @@ var crypto37 = __toESM(require("node:crypto"));
 var fs107 = __toESM(require("node:fs"));
 var os7 = __toESM(require("node:os"));
 var path125 = __toESM(require("node:path"));
-var import_node_child_process4 = require("node:child_process");
+var import_node_child_process5 = require("node:child_process");
 
 // hooks/lib/token-cap.ts
 var fs106 = __toESM(require("node:fs"));
@@ -70188,7 +70196,7 @@ function runVerifyAfterEdit(input) {
   }
   const spec = read.spec;
   const log = openLog(input.runDir);
-  const spawnFn = input.spawn ?? ((c, a, o) => (0, import_node_child_process4.spawnSync)(c, a, { ...o, encoding: "utf8" }));
+  const spawnFn = input.spawn ?? ((c, a, o) => (0, import_node_child_process5.spawnSync)(c, a, { ...o, encoding: "utf8" }));
   const startedNs = process.hrtime.bigint();
   let result2;
   try {

@@ -13353,7 +13353,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep22) => `${key}${sep22}${KV_REDACTED}`
+    (_match, key, sep23) => `${key}${sep23}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -20769,12 +20769,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep22 = c.next();
-      if (sep22 === ",") {
+      const sep23 = c.next();
+      if (sep23 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep22 === "}") return table;
+      if (sep23 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -38620,13 +38620,20 @@ function privateFile(st) {
 }
 function securePath(dir) {
   const uid = ownUid();
+  const chain = [];
   for (let d = dir; ; d = path70.dirname(d)) {
     const st = fs60.lstatSync(d);
     if (!st.isDirectory()) return false;
     if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
     if ((st.mode & 18) !== 0 && (st.mode & 512) === 0) return false;
-    if (path70.dirname(d) === d) return true;
+    chain.push(d);
+    if (path70.dirname(d) === d) return noDarwinAcl(chain);
   }
+}
+function noDarwinAcl(paths) {
+  if (process.platform !== "darwin") return true;
+  const r = (0, import_node_child_process3.spawnSync)("/bin/ls", ["-lde", "--", ...paths], { encoding: "utf8", timeout: 5e3 });
+  return r.status === 0 && !/^\s*\d+: /m.test(r.stdout);
 }
 function readKey(file) {
   let fd;
@@ -38665,7 +38672,7 @@ function createKey(file) {
 }
 function inside(child, parent) {
   const rel2 = path70.relative(parent, child);
-  return rel2 === "" || !rel2.startsWith("..") && !path70.isAbsolute(rel2);
+  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path70.sep}`) && !path70.isAbsolute(rel2);
 }
 function keyDir(storage) {
   const dir = storage.runtime("telemetry");
@@ -38688,7 +38695,7 @@ function recallQueryKey(where) {
       recallKeyCache.delete(file);
     }
     const got = readKey(file) ?? createKey(file);
-    if (got) {
+    if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
     }
@@ -38699,9 +38706,10 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto21.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto21, fs60, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto21, fs60, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
+    import_node_child_process3 = require("node:child_process");
     crypto21 = __toESM(require("node:crypto"));
     fs60 = __toESM(require("node:fs"));
     path70 = __toESM(require("node:path"));
@@ -56556,7 +56564,7 @@ var ROWS = (() => {
 })();
 
 // src/adapters/managed-node-process.ts
-var import_node_child_process3 = require("node:child_process");
+var import_node_child_process4 = require("node:child_process");
 var fs72 = __toESM(require("node:fs"));
 var path88 = __toESM(require("node:path"));
 var net = __toESM(require("node:net"));
@@ -56658,7 +56666,7 @@ function startToken(pid) {
       const body = fs72.readFileSync(proc, "utf8");
       return "linux:" + body.slice(body.lastIndexOf(")") + 2).split(" ")[19];
     }
-    const started = (0, import_node_child_process3.execFileSync)("/bin/ps", ["-p", String(pid), "-o", "lstart="], { encoding: "utf8", timeout: 1e3, maxBuffer: 4096 }).trim();
+    const started = (0, import_node_child_process4.execFileSync)("/bin/ps", ["-p", String(pid), "-o", "lstart="], { encoding: "utf8", timeout: 1e3, maxBuffer: 4096 }).trim();
     return started ? "ps:" + started : null;
   } catch {
     return null;
@@ -56666,7 +56674,7 @@ function startToken(pid) {
 }
 function processGroupGone(group) {
   try {
-    const rows = (0, import_node_child_process3.execFileSync)("/bin/ps", ["-axo", "pgid=,stat="], { encoding: "utf8", timeout: 1e3, maxBuffer: 2 * 1024 * 1024 });
+    const rows = (0, import_node_child_process4.execFileSync)("/bin/ps", ["-axo", "pgid=,stat="], { encoding: "utf8", timeout: 1e3, maxBuffer: 2 * 1024 * 1024 });
     return !rows.split(/\r?\n/).some((row) => {
       const [pgid, state] = row.trim().split(/\s+/);
       return Number(pgid) === group && !state?.startsWith("Z");
@@ -56700,7 +56708,7 @@ process.stdin.on('end',()=>{
 });
 `;
 var ManagedNodeProcessPort = class {
-  constructor(nodeBinary = process.versions.bun ? (0, import_node_child_process3.execFileSync)("/usr/bin/which", ["node"], { encoding: "utf8", timeout: 1e3, maxBuffer: 4096 }).trim() : process.execPath) {
+  constructor(nodeBinary = process.versions.bun ? (0, import_node_child_process4.execFileSync)("/usr/bin/which", ["node"], { encoding: "utf8", timeout: 1e3, maxBuffer: 4096 }).trim() : process.execPath) {
     this.nodeBinary = nodeBinary;
   }
   nodeBinary;
@@ -56712,7 +56720,7 @@ var ManagedNodeProcessPort = class {
     const allowed = /* @__PURE__ */ new Set(["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "GUILD_STATE_HOME", "XDG_STATE_HOME"]);
     if (Object.keys(spec.env).some((key) => !allowed.has(key))) throw new Error("Managed executable environment key refused");
     const supervisor = fs72.realpathSync(this.nodeBinary), supervisorHash = digest(supervisor);
-    const child = (0, import_node_child_process3.spawn)(supervisor, ["-e", GROUP_SENTINEL], { cwd: spec.cwd, env: spec.env, shell: false, detached: true, stdio: ["pipe", "pipe", "pipe", "pipe"] });
+    const child = (0, import_node_child_process4.spawn)(supervisor, ["-e", GROUP_SENTINEL], { cwd: spec.cwd, env: spec.env, shell: false, detached: true, stdio: ["pipe", "pipe", "pipe", "pipe"] });
     const spawned = new Promise((resolve42, reject2) => {
       child.once("spawn", resolve42);
       child.once("error", reject2);
