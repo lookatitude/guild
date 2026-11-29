@@ -104,6 +104,7 @@ const HOOK_IDS = [
   "lean-lead-guard",
   "lifecycle-gate",
   "gate-outcome-writer",
+  "prompt-gate",
 ];
 
 const AGENT_TEAM_IDS = ["task-created", "task-completed", "teammate-idle"];

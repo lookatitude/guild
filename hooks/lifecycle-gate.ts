@@ -86,8 +86,9 @@ export function buildBlockEnvelope(reason: string): string {
   return JSON.stringify({ decision: "block", reason });
 }
 
-export async function main(): Promise<void> {
-  const raw = await readStdin();
+/** `rawPayload` lets the prompt gate, which has already read stdin, run this gate in-process. */
+export async function main(rawPayload?: string): Promise<void> {
+  const raw = rawPayload ?? (await readStdin());
   let payload: HookPayload = {};
   try {
     if (raw.trim().length > 0) {
@@ -161,7 +162,7 @@ export async function main(): Promise<void> {
 
 export const hook = defineHook({
   name: "lifecycle-gate",
-  main,
+  main: () => main(),
   fatal: (err: unknown) => {
     process.stderr.write(
       `[lifecycle-gate] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,

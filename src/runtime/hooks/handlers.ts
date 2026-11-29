@@ -18,6 +18,7 @@ import { hook as maybeReflect } from "../../../hooks/maybe-reflect";
 import { hook as postToolUse } from "../../../hooks/post-tool-use";
 import { hook as preCompact } from "../../../hooks/pre-compact";
 import { hook as preToolUse } from "../../../hooks/pre-tool-use";
+import { hook as promptGate } from "../../../hooks/prompt-gate";
 import { hook as runTraceClose } from "../../../hooks/run-trace-close";
 import { hook as runTraceStart } from "../../../hooks/run-trace-start";
 import { hook as sessionReanchor } from "../../../hooks/session-reanchor";
@@ -49,6 +50,7 @@ export const STANDALONE_HOOKS: Readonly<Record<string, StandaloneHook>> = Object
   "post-tool-use": postToolUse,
   "pre-compact": preCompact,
   "pre-tool-use": preToolUse,
+  "prompt-gate": promptGate,
   "run-trace-close": runTraceClose,
   "run-trace-start": runTraceStart,
   "session-reanchor": sessionReanchor,
@@ -69,6 +71,8 @@ export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze([
   legacyHandler<HookContext>({ hook: usingGuildBootstrap, events: ["SessionStart"], order: 40, failMode: "open" }),
   legacyHandler<HookContext>({ hook: sessionReanchor, events: ["SessionStart"], order: 50, failMode: "open" }),
 
+  // The lifecycle gate, then the once-per-session domain nudge when the gate is silent.
+  legacyHandler<HookContext>({ hook: promptGate, events: ["UserPromptSubmit"], order: 10, failMode: "open" }),
   legacyHandler<HookContext>({ hook: captureTelemetry, events: ["UserPromptSubmit", "PostToolUse", "SubagentStop"], order: 20, failMode: "open" }),
   legacyHandler<HookContext>({ hook: runTraceStart, events: ["UserPromptSubmit"], order: 30, failMode: "open" }),
 
