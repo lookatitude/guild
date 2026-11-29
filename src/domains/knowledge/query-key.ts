@@ -15,7 +15,9 @@ import { createGuildStorage, type GuildStorage } from "../state";
 
 const KEY_BYTES = 32;
 const KEY_HEX = /^[0-9a-f]{64}$/;
-const recallKeyCache = new Map<string, Buffer>();
+const POSIX = process.platform !== "win32";
+interface CachedKey { key: Buffer; ino: number; mtimeMs: number }
+const recallKeyCache = new Map<string, CachedKey>();
 let ephemeral: Buffer | null = null;
 
 /** A random key that lives only in this process (no correlation across sessions). */
@@ -24,18 +26,26 @@ export function ephemeralQueryKey(): Buffer {
   return ephemeral;
 }
 
-function readKey(file: string): Buffer | null {
+/** Owner-only regular file: a key other users can read is treated as absent. */
+function privateFile(st: fs.Stats): boolean {
+  if (!st.isFile() || st.size > 128) return false;
+  if (!POSIX) return true;
+  return (st.mode & 0o077) === 0 && (typeof process.getuid !== "function" || st.uid === process.getuid());
+}
+
+function readKey(file: string): CachedKey | null {
   let fd: number;
   try {
-    fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+    // O_NONBLOCK: a FIFO planted at the key path must not hang recall.
+    fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0));
   } catch {
     return null;
   }
   try {
     const st = fs.fstatSync(fd);
-    if (!st.isFile() || st.size > 128) return null;
+    if (!privateFile(st)) return null;
     const text = fs.readFileSync(fd, "utf8").trim();
-    return KEY_HEX.test(text) ? Buffer.from(text, "hex") : null;
+    return KEY_HEX.test(text) ? { key: Buffer.from(text, "hex"), ino: st.ino, mtimeMs: st.mtimeMs } : null;
   } catch {
     return null;
   } finally {
@@ -43,39 +53,64 @@ function readKey(file: string): Buffer | null {
   }
 }
 
-/** Publish a fresh key with an exclusive link; the first writer wins. A corrupt key is replaced. */
-function createKey(file: string): Buffer | null {
-  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const key = crypto.randomBytes(KEY_BYTES);
+/**
+ * Publish a fresh key with an exclusive link; the first writer wins. A corrupt
+ * or non-private key is replaced (rotation only breaks correlation).
+ */
+function createKey(file: string): CachedKey | null {
   const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;
-  fs.writeFileSync(tmp, key.toString("hex") + "\n", { flag: "wx", mode: 0o600 });
+  fs.writeFileSync(tmp, crypto.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 0o600 });
   try {
     try {
       fs.linkSync(tmp, file);
-      return key;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      const existing = readKey(file);
+      if (existing) return existing;
+      fs.renameSync(tmp, file);
     }
-    const existing = readKey(file);
-    if (existing) return existing;
-    fs.renameSync(tmp, file);
-    return key;
   } finally {
     fs.rmSync(tmp, { force: true });
   }
+  return readKey(file);
+}
+
+function inside(child: string, parent: string): boolean {
+  const rel = path.relative(parent, child);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+/**
+ * The key directory, created owner-only and resolved through symlinks. Null when
+ * it resolves inside the active root: a key next to shareable `.guild/` data
+ * would defeat the point (KTD15).
+ */
+function keyDir(storage: GuildStorage): string | null {
+  const dir = storage.runtime("telemetry");
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const real = fs.realpathSync(dir);
+  if (inside(real, fs.realpathSync(storage.activeRoot))) return null;
+  return real;
 }
 
 /** The recall query key for one Guild root. Never throws. */
 export function recallQueryKey(where: string | GuildStorage): Buffer {
   try {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
-    const file = storage.runtime("telemetry", "recall-query-hmac.key");
+    const dir = keyDir(storage);
+    if (dir === null) return ephemeralQueryKey();
+    const file = path.join(dir, "recall-query-hmac.key");
     const hit = recallKeyCache.get(file);
-    if (hit) return hit;
-    const key = readKey(file) ?? createKey(file);
-    if (key) {
-      recallKeyCache.set(file, key);
-      return key;
+    if (hit) {
+      // A replaced or deleted key invalidates the cached secret.
+      const st = fs.lstatSync(file, { throwIfNoEntry: false });
+      if (st && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
+      recallKeyCache.delete(file);
+    }
+    const got = readKey(file) ?? createKey(file);
+    if (got) {
+      recallKeyCache.set(file, got);
+      return got.key;
     }
   } catch {
     // Unusable state root: fall through to the process-local key.

@@ -7330,12 +7330,12 @@ function stackId(value) {
     throw new StackError("invalid_id", "Invalid source or entity identity");
   return value;
 }
-function stackContained(root, relative31, missing = false) {
-  if (!relative31 || path23.isAbsolute(relative31) || /[\\%\x00-\x1f]/.test(relative31) || relative31.split("/").some((x) => !x || x === "." || x === ".."))
+function stackContained(root, relative32, missing = false) {
+  if (!relative32 || path23.isAbsolute(relative32) || /[\\%\x00-\x1f]/.test(relative32) || relative32.split("/").some((x) => !x || x === "." || x === ".."))
     throw new StackError("path_refused", "Invalid relative record path", 403);
-  const target = path23.join(root, ...relative31.split("/"));
+  const target = path23.join(root, ...relative32.split("/"));
   let current = root;
-  for (const part of relative31.split("/")) {
+  for (const part of relative32.split("/")) {
     current = path23.join(current, part);
     try {
       const st = fs18.lstatSync(current);
@@ -7354,9 +7354,9 @@ function stackContained(root, relative31, missing = false) {
     throw new StackError("path_refused", "Record escaped owning root", 403);
   return target;
 }
-function stackRead(root, relative31, optional = false) {
+function stackRead(root, relative32, optional = false) {
   try {
-    const p = stackContained(root, relative31);
+    const p = stackContained(root, relative32);
     const st = fs18.statSync(p);
     if (!st.isFile() || st.size > 1024 * 1024)
       throw new StackError(
@@ -27172,17 +27172,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join94 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join95 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join94(opts.homedir, ".claude"), join94(opts.homedir, ".config", "claude"));
+  roots.push(join95(opts.homedir, ".claude"), join95(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join94 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join95 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join94(opts.homedir, ".codex");
+  return override ? override : join95(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present2 = 0;
@@ -44596,9 +44596,9 @@ function createRunLifecycle(env) {
     materializeRunStart(plan) {
       const rootHint = env.__rootHint;
       if (!path79.isAbsolute(plan.root) || rootHint !== void 0 && plan.root !== rootHint) throw new Error("staged start belongs to another source");
-      const safeRelative = (relative31) => {
-        if (typeof relative31 !== "string" || !relative31 || path79.isAbsolute(relative31) || /[\\%\x00-\x1f]/.test(relative31) || relative31.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
-        const abs = path79.join(plan.root, relative31);
+      const safeRelative = (relative32) => {
+        if (typeof relative32 !== "string" || !relative32 || path79.isAbsolute(relative32) || /[\\%\x00-\x1f]/.test(relative32) || relative32.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
+        const abs = path79.join(plan.root, relative32);
         if (fsNode.existsSync(plan.root) && isRefused(checkContained(plan.root, abs, { policy: "physical" }))) throw new Error("staged start physical path refused");
         return abs;
       };
@@ -58085,7 +58085,7 @@ function p05Redact(v) {
     }));
   return v;
 }
-function p05ArtifactText(bytes, relative31) {
+function p05ArtifactText(bytes, relative32) {
   const structured = (value) => {
     const seen = /* @__PURE__ */ new Set();
     let nodes = 0;
@@ -58106,9 +58106,9 @@ function p05ArtifactText(bytes, relative31) {
     return value;
   };
   try {
-    if (/\.json$/i.test(relative31)) return structured(JSON.parse(bytes));
-    if (/\.jsonl$/i.test(relative31)) return bytes.split(/\r?\n/).map((line) => line.trim() ? structured(JSON.parse(line)) : line).join("\n");
-    if (/\.ya?ml$/i.test(relative31)) return structured(yaml5(bytes));
+    if (/\.json$/i.test(relative32)) return structured(JSON.parse(bytes));
+    if (/\.jsonl$/i.test(relative32)) return bytes.split(/\r?\n/).map((line) => line.trim() ? structured(JSON.parse(line)) : line).join("\n");
+    if (/\.ya?ml$/i.test(relative32)) return structured(yaml5(bytes));
     try {
       return structured(JSON.parse(bytes));
     } catch {
@@ -59997,18 +59997,18 @@ var init_stack_operations = __esm({
           profile: s.kind === "workspace" ? "hybrid" : "standalone"
         });
       }
-      runtime(relative31, source) {
+      runtime(relative32, source) {
         const storage = this.storage(source);
         fs78.mkdirSync(storage.root.state, { recursive: true });
         const base = canonicalizeRealPath(storage.root.state);
         return stackContained(
           base,
-          "roots/" + storage.rootId + "/stack/" + relative31,
+          "roots/" + storage.rootId + "/stack/" + relative32,
           true
         );
       }
-      saveRuntime(relative31, value, source) {
-        const target = this.runtime(relative31, source);
+      saveRuntime(relative32, value, source) {
+        const target = this.runtime(relative32, source);
         fs78.mkdirSync(path93.dirname(target), { recursive: true, mode: 448 });
         const temp = target + ".tmp-" + (0, import_node_crypto6.randomUUID)();
         const fd = fs78.openSync(temp, "wx", 384);
@@ -60030,8 +60030,8 @@ var init_stack_operations = __esm({
           fs78.rmSync(temp, { force: true });
         }
       }
-      loadRuntime(relative31, source) {
-        const p = this.runtime(relative31, source);
+      loadRuntime(relative32, source) {
+        const p = this.runtime(relative32, source);
         try {
           return JSON.parse(fs78.readFileSync(p, "utf8"));
         } catch (e) {
@@ -60109,7 +60109,7 @@ var init_stack_operations = __esm({
         const manifests = [
           ".claude-plugin/plugin.json",
           ".codex-plugin/plugin.json"
-        ].map((relative31) => stackRead(this.packageRoot, relative31, true)).filter((x) => x !== null).map((x) => JSON.parse(x));
+        ].map((relative32) => stackRead(this.packageRoot, relative32, true)).filter((x) => x !== null).map((x) => JSON.parse(x));
         if (!manifests.length || manifests.some(
           (x) => x.name !== manifests[0].name || x.version !== manifests[0].version
         ))
@@ -60278,7 +60278,7 @@ var init_stack_operations = __esm({
           );
         const out = [];
         let seen = 0;
-        const walk = (relative31, depth) => {
+        const walk = (relative32, depth) => {
           if (depth > 8 || seen > 1e4)
             throw new StackError(
               "collection_limit",
@@ -60287,7 +60287,7 @@ var init_stack_operations = __esm({
             );
           let names;
           try {
-            const p = stackContained(source.realpath, relative31);
+            const p = stackContained(source.realpath, relative32);
             names = fs78.readdirSync(p).sort();
           } catch (e) {
             if (e.code === "ENOENT") return;
@@ -60295,7 +60295,7 @@ var init_stack_operations = __esm({
           }
           for (const name of names) {
             seen++;
-            const rel3 = relative31 + "/" + name;
+            const rel3 = relative32 + "/" + name;
             const p = stackContained(source.realpath, rel3);
             const st = fs78.statSync(p);
             if (st.isDirectory()) {
@@ -60510,11 +60510,11 @@ var init_stack_operations = __esm({
           fs78.rmSync(p, { recursive: true, force: true });
         }
       }
-      evidence(source, relative31) {
-        const bytes = stackRead(source.realpath, relative31);
+      evidence(source, relative32) {
+        const bytes = stackRead(source.realpath, relative32);
         return {
           source_id: source.source_id,
-          path: relative31.slice(7),
+          path: relative32.slice(7),
           sha256: stackHash(bytes),
           schema_version: "guild.policy.v1",
           observed_at: this.now().toISOString(),
@@ -60832,8 +60832,8 @@ var init_stack_operations = __esm({
               "A rejection or return requires rationale",
               422
             );
-          const relative31 = this.artifactPath(input.operation_id, "approval");
-          const existing = stackRead(source.realpath, relative31, true);
+          const relative32 = this.artifactPath(input.operation_id, "approval");
+          const existing = stackRead(source.realpath, relative32, true);
           const approval = {
             schema_version: "guild.stack.approval-record.v1",
             approval_id: input.operation_id,
@@ -60859,7 +60859,7 @@ var init_stack_operations = __esm({
           }
           this.screenedWrite(
             source,
-            relative31,
+            relative32,
             JSON.stringify(approval, null, 2) + "\n",
             input.operation_id,
             true
@@ -61258,15 +61258,15 @@ var init_stack_operations = __esm({
             }
           const id3 = "op-" + (0, import_node_crypto6.randomUUID)(), allocated = (request.operation === "initiative.create" ? "initiative-" : request.operation === "decision.propose" ? "decision-" : "event-") + (0, import_node_crypto6.randomUUID)(), at = this.now().toISOString();
           const domain = this.domain(source), snapshot2 = this.snapshotP05(source, domain), plan = domain.plan(request.operation, request.arguments, request.targets, id3, allocated, at);
-          const addEvidence = (relative31, expectedHash) => {
-            stackContained(source.realpath, relative31);
-            const bytes = domain.read(relative31, false), sha2568 = stackHash(bytes);
+          const addEvidence = (relative32, expectedHash) => {
+            stackContained(source.realpath, relative32);
+            const bytes = domain.read(relative32, false), sha2568 = stackHash(bytes);
             if (expectedHash !== void 0 && expectedHash !== sha2568)
               throw new StackError("invalid_evidence", "Evidence changed before preview", 409);
-            const existing = snapshot2.find((s) => s.path === relative31);
+            const existing = snapshot2.find((s) => s.path === relative32);
             if (existing && existing.sha256 !== sha2568)
               throw new StackError("stale_preview", "Evidence changed while planning", 409);
-            if (!existing) snapshot2.push({ path: relative31, bytes, sha256: sha2568 });
+            if (!existing) snapshot2.push({ path: relative32, bytes, sha256: sha2568 });
           };
           for (const w of plan.writes) {
             if (!w.after_bytes || !/\.(json|yaml)$/.test(w.path)) continue;
@@ -65805,18 +65805,23 @@ function ephemeralQueryKey() {
   ephemeral ??= crypto32.randomBytes(KEY_BYTES);
   return ephemeral;
 }
+function privateFile(st) {
+  if (!st.isFile() || st.size > 128) return false;
+  if (!POSIX) return true;
+  return (st.mode & 63) === 0 && (typeof process.getuid !== "function" || st.uid === process.getuid());
+}
 function readKey(file) {
   let fd;
   try {
-    fd = fs89.openSync(file, fs89.constants.O_RDONLY | (fs89.constants.O_NOFOLLOW ?? 0));
+    fd = fs89.openSync(file, fs89.constants.O_RDONLY | (fs89.constants.O_NOFOLLOW ?? 0) | (fs89.constants.O_NONBLOCK ?? 0));
   } catch {
     return null;
   }
   try {
     const st = fs89.fstatSync(fd);
-    if (!st.isFile() || st.size > 128) return null;
+    if (!privateFile(st)) return null;
     const text = fs89.readFileSync(fd, "utf8").trim();
-    return KEY_HEX.test(text) ? Buffer.from(text, "hex") : null;
+    return KEY_HEX.test(text) ? { key: Buffer.from(text, "hex"), ino: st.ino, mtimeMs: st.mtimeMs } : null;
   } catch {
     return null;
   } finally {
@@ -65824,35 +65829,49 @@ function readKey(file) {
   }
 }
 function createKey(file) {
-  fs89.mkdirSync(path104.dirname(file), { recursive: true, mode: 448 });
-  const key = crypto32.randomBytes(KEY_BYTES);
   const tmp = `${file}.${process.pid}.${crypto32.randomBytes(6).toString("hex")}.tmp`;
-  fs89.writeFileSync(tmp, key.toString("hex") + "\n", { flag: "wx", mode: 384 });
+  fs89.writeFileSync(tmp, crypto32.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 384 });
   try {
     try {
       fs89.linkSync(tmp, file);
-      return key;
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
+      const existing = readKey(file);
+      if (existing) return existing;
+      fs89.renameSync(tmp, file);
     }
-    const existing = readKey(file);
-    if (existing) return existing;
-    fs89.renameSync(tmp, file);
-    return key;
   } finally {
     fs89.rmSync(tmp, { force: true });
   }
+  return readKey(file);
+}
+function inside(child, parent) {
+  const rel3 = path104.relative(parent, child);
+  return rel3 === "" || !rel3.startsWith("..") && !path104.isAbsolute(rel3);
+}
+function keyDir(storage) {
+  const dir = storage.runtime("telemetry");
+  fs89.mkdirSync(dir, { recursive: true, mode: 448 });
+  const real = fs89.realpathSync(dir);
+  if (inside(real, fs89.realpathSync(storage.activeRoot))) return null;
+  return real;
 }
 function recallQueryKey(where) {
   try {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
-    const file = storage.runtime("telemetry", "recall-query-hmac.key");
+    const dir = keyDir(storage);
+    if (dir === null) return ephemeralQueryKey();
+    const file = path104.join(dir, "recall-query-hmac.key");
     const hit = recallKeyCache.get(file);
-    if (hit) return hit;
-    const key = readKey(file) ?? createKey(file);
-    if (key) {
-      recallKeyCache.set(file, key);
-      return key;
+    if (hit) {
+      const st = fs89.lstatSync(file, { throwIfNoEntry: false });
+      if (st && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
+      recallKeyCache.delete(file);
+    }
+    const got = readKey(file) ?? createKey(file);
+    if (got) {
+      recallKeyCache.set(file, got);
+      return got.key;
     }
   } catch {
   }
@@ -65861,7 +65880,7 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto32.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto32, fs89, path104, KEY_BYTES, KEY_HEX, recallKeyCache, ephemeral;
+var crypto32, fs89, path104, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     crypto32 = __toESM(require("node:crypto"));
@@ -65870,6 +65889,7 @@ var init_query_key = __esm({
     init_state();
     KEY_BYTES = 32;
     KEY_HEX = /^[0-9a-f]{64}$/;
+    POSIX = process.platform !== "win32";
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
   }

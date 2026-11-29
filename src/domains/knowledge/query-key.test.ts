@@ -8,6 +8,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { spawnSync } from "node:child_process";
 
 import { recall } from "./recall";
 import { readRetrievalLedger } from "./retrieval-ledger";
@@ -40,9 +41,11 @@ function root(): string {
   return r;
 }
 
+let runSeq = 0;
 function runRecall(r: string, retrieval?: { capture_preview?: boolean }) {
-  const runDir = path.join(r, ".guild", "runs", "run-k05");
-  const res = recall(QUERY, { cwd: r, runDir, runId: "run-k05", _kgDisabled: true, ...(retrieval ? { retrieval } : {}) });
+  const runId = `run-k05-${++runSeq}`;
+  const runDir = path.join(r, ".guild", "runs", runId);
+  const res = recall(QUERY, { cwd: r, runDir, runId, _kgDisabled: true, ...(retrieval ? { retrieval } : {}) });
   const events = fs.readFileSync(path.join(runDir, "logs", "v1.4-events.jsonl"), "utf8")
     .split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l) as Record<string, unknown>);
   const decision = events.find((e) => e["schema_version"] === "guild.trace.recall_decision.v1")!;
@@ -99,6 +102,61 @@ describe("K05 · keyed recall query hash", () => {
     expect(a.res.chunks.length).toBeGreaterThan(0);
     expect(a.decision["query_hash"]).toMatch(/^[0-9a-f]{16}$/);
     expect(a.decision["query_hash"]).not.toBe(bare(QUERY).slice(0, 16));
+  });
+});
+
+describe("K05 · key file hardening", () => {
+  const keyFileOf = (r: string) => createGuildStorage(r).runtime("telemetry", "recall-query-hmac.key");
+  const mac = (key: Buffer) => crypto.createHmac("sha256", key).update(QUERY).digest("hex").slice(0, 16);
+  const plant = (r: string, hex: string, mode: number) => {
+    const f = keyFileOf(r);
+    fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(f, hex + "\n", { mode });
+    fs.chmodSync(f, mode);
+    return f;
+  };
+
+  test("a state root that resolves inside the repo never receives the key", () => {
+    const r = root();
+    fs.mkdirSync(path.join(r, ".guild", "state"));
+    const link = path.join(tmp("k05-link-"), "state");
+    fs.symlinkSync(path.join(r, ".guild", "state"), link);
+    process.env["GUILD_STATE_HOME"] = link;
+    const a = runRecall(r);
+    expect(a.res.chunks.length).toBeGreaterThan(0);
+    expect(a.decision["query_hash"]).not.toBe(bare(QUERY).slice(0, 16));
+    const found = (fs.readdirSync(r, { recursive: true }) as string[]).filter((p) => p.endsWith(".key"));
+    expect(found).toEqual([]);
+  });
+
+  test("a FIFO at the key path does not hang recall", () => {
+    const r = root();
+    const f = keyFileOf(r);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    expect(spawnSync("mkfifo", [f]).status).toBe(0);
+    const a = runRecall(r);
+    expect(a.res.chunks.length).toBeGreaterThan(0);
+    expect(a.decision["query_hash"]).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  test("a key readable by others is not used and is replaced by a private one", () => {
+    const r = root();
+    const exposed = crypto.randomBytes(32);
+    const f = plant(r, exposed.toString("hex"), 0o644);
+    const a = runRecall(r);
+    expect(a.decision["query_hash"]).not.toBe(mac(exposed));
+    expect(fs.statSync(f).mode & 0o077).toBe(0);
+    expect(fs.readFileSync(f, "utf8").trim()).not.toBe(exposed.toString("hex"));
+  });
+
+  test("replacing the key file rotates the key in a running process", () => {
+    const r = root();
+    runRecall(r);
+    const f = keyFileOf(r);
+    fs.rmSync(f);
+    const fresh = crypto.randomBytes(32);
+    plant(r, fresh.toString("hex"), 0o600);
+    expect(runRecall(r).decision["query_hash"]).toBe(mac(fresh));
   });
 });
 

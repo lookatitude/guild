@@ -3919,50 +3919,50 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative18, options, skipNormalization) {
+    function resolveComponent(base, relative19, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse5(serialize(base, options), options);
-        relative18 = parse5(serialize(relative18, options), options);
+        relative19 = parse5(serialize(relative19, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative18.scheme) {
-        target.scheme = relative18.scheme;
-        target.userinfo = relative18.userinfo;
-        target.host = relative18.host;
-        target.port = relative18.port;
-        target.path = removeDotSegments(relative18.path || "");
-        target.query = relative18.query;
+      if (!options.tolerant && relative19.scheme) {
+        target.scheme = relative19.scheme;
+        target.userinfo = relative19.userinfo;
+        target.host = relative19.host;
+        target.port = relative19.port;
+        target.path = removeDotSegments(relative19.path || "");
+        target.query = relative19.query;
       } else {
-        if (relative18.userinfo !== void 0 || relative18.host !== void 0 || relative18.port !== void 0) {
-          target.userinfo = relative18.userinfo;
-          target.host = relative18.host;
-          target.port = relative18.port;
-          target.path = removeDotSegments(relative18.path || "");
-          target.query = relative18.query;
+        if (relative19.userinfo !== void 0 || relative19.host !== void 0 || relative19.port !== void 0) {
+          target.userinfo = relative19.userinfo;
+          target.host = relative19.host;
+          target.port = relative19.port;
+          target.path = removeDotSegments(relative19.path || "");
+          target.query = relative19.query;
         } else {
-          if (!relative18.path) {
+          if (!relative19.path) {
             target.path = base.path;
-            if (relative18.query !== void 0) {
-              target.query = relative18.query;
+            if (relative19.query !== void 0) {
+              target.query = relative19.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative18.path[0] === "/") {
-              target.path = removeDotSegments(relative18.path);
+            if (relative19.path[0] === "/") {
+              target.path = removeDotSegments(relative19.path);
             } else {
               const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
               if (baseHasAuthority && !base.path) {
-                target.path = "/" + relative18.path;
+                target.path = "/" + relative19.path;
               } else if (!base.path) {
-                target.path = relative18.path;
+                target.path = relative19.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative18.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative19.path;
               }
               target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
-            target.query = relative18.query;
+            target.query = relative19.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -3970,7 +3970,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative18.fragment;
+      target.fragment = relative19.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -19790,18 +19790,23 @@ function ephemeralQueryKey() {
   ephemeral ??= crypto12.randomBytes(KEY_BYTES);
   return ephemeral;
 }
+function privateFile(st) {
+  if (!st.isFile() || st.size > 128) return false;
+  if (!POSIX) return true;
+  return (st.mode & 63) === 0 && (typeof process.getuid !== "function" || st.uid === process.getuid());
+}
 function readKey(file2) {
   let fd;
   try {
-    fd = fs33.openSync(file2, fs33.constants.O_RDONLY | (fs33.constants.O_NOFOLLOW ?? 0));
+    fd = fs33.openSync(file2, fs33.constants.O_RDONLY | (fs33.constants.O_NOFOLLOW ?? 0) | (fs33.constants.O_NONBLOCK ?? 0));
   } catch {
     return null;
   }
   try {
     const st = fs33.fstatSync(fd);
-    if (!st.isFile() || st.size > 128) return null;
+    if (!privateFile(st)) return null;
     const text = fs33.readFileSync(fd, "utf8").trim();
-    return KEY_HEX.test(text) ? Buffer.from(text, "hex") : null;
+    return KEY_HEX.test(text) ? { key: Buffer.from(text, "hex"), ino: st.ino, mtimeMs: st.mtimeMs } : null;
   } catch {
     return null;
   } finally {
@@ -19809,35 +19814,49 @@ function readKey(file2) {
   }
 }
 function createKey(file2) {
-  fs33.mkdirSync(path40.dirname(file2), { recursive: true, mode: 448 });
-  const key = crypto12.randomBytes(KEY_BYTES);
   const tmp = `${file2}.${process.pid}.${crypto12.randomBytes(6).toString("hex")}.tmp`;
-  fs33.writeFileSync(tmp, key.toString("hex") + "\n", { flag: "wx", mode: 384 });
+  fs33.writeFileSync(tmp, crypto12.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 384 });
   try {
     try {
       fs33.linkSync(tmp, file2);
-      return key;
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
+      const existing = readKey(file2);
+      if (existing) return existing;
+      fs33.renameSync(tmp, file2);
     }
-    const existing = readKey(file2);
-    if (existing) return existing;
-    fs33.renameSync(tmp, file2);
-    return key;
   } finally {
     fs33.rmSync(tmp, { force: true });
   }
+  return readKey(file2);
+}
+function inside(child, parent) {
+  const rel2 = path40.relative(parent, child);
+  return rel2 === "" || !rel2.startsWith("..") && !path40.isAbsolute(rel2);
+}
+function keyDir(storage) {
+  const dir = storage.runtime("telemetry");
+  fs33.mkdirSync(dir, { recursive: true, mode: 448 });
+  const real = fs33.realpathSync(dir);
+  if (inside(real, fs33.realpathSync(storage.activeRoot))) return null;
+  return real;
 }
 function recallQueryKey(where) {
   try {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
-    const file2 = storage.runtime("telemetry", "recall-query-hmac.key");
+    const dir = keyDir(storage);
+    if (dir === null) return ephemeralQueryKey();
+    const file2 = path40.join(dir, "recall-query-hmac.key");
     const hit = recallKeyCache.get(file2);
-    if (hit) return hit;
-    const key = readKey(file2) ?? createKey(file2);
-    if (key) {
-      recallKeyCache.set(file2, key);
-      return key;
+    if (hit) {
+      const st = fs33.lstatSync(file2, { throwIfNoEntry: false });
+      if (st && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
+      recallKeyCache.delete(file2);
+    }
+    const got = readKey(file2) ?? createKey(file2);
+    if (got) {
+      recallKeyCache.set(file2, got);
+      return got.key;
     }
   } catch {
   }
@@ -19846,7 +19865,7 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto12.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto12, fs33, path40, KEY_BYTES, KEY_HEX, recallKeyCache, ephemeral;
+var crypto12, fs33, path40, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     crypto12 = __toESM(require("node:crypto"));
@@ -19855,6 +19874,7 @@ var init_query_key = __esm({
     init_state();
     KEY_BYTES = 32;
     KEY_HEX = /^[0-9a-f]{64}$/;
+    POSIX = process.platform !== "win32";
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
   }
@@ -23132,17 +23152,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join58 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join59 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join58(opts.homedir, ".claude"), join58(opts.homedir, ".config", "claude"));
+  roots.push(join59(opts.homedir, ".claude"), join59(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join58 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join59 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join58(opts.homedir, ".codex");
+  return override ? override : join59(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present = 0;

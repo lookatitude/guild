@@ -20606,17 +20606,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join79 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join80 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join79(opts.homedir, ".claude"), join79(opts.homedir, ".config", "claude"));
+  roots.push(join80(opts.homedir, ".claude"), join80(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join79 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join80 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join79(opts.homedir, ".codex");
+  return override ? override : join80(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present2 = 0;
@@ -38292,18 +38292,23 @@ function ephemeralQueryKey() {
   ephemeral ??= crypto21.randomBytes(KEY_BYTES);
   return ephemeral;
 }
+function privateFile(st) {
+  if (!st.isFile() || st.size > 128) return false;
+  if (!POSIX) return true;
+  return (st.mode & 63) === 0 && (typeof process.getuid !== "function" || st.uid === process.getuid());
+}
 function readKey(file) {
   let fd;
   try {
-    fd = fs60.openSync(file, fs60.constants.O_RDONLY | (fs60.constants.O_NOFOLLOW ?? 0));
+    fd = fs60.openSync(file, fs60.constants.O_RDONLY | (fs60.constants.O_NOFOLLOW ?? 0) | (fs60.constants.O_NONBLOCK ?? 0));
   } catch {
     return null;
   }
   try {
     const st = fs60.fstatSync(fd);
-    if (!st.isFile() || st.size > 128) return null;
+    if (!privateFile(st)) return null;
     const text = fs60.readFileSync(fd, "utf8").trim();
-    return KEY_HEX.test(text) ? Buffer.from(text, "hex") : null;
+    return KEY_HEX.test(text) ? { key: Buffer.from(text, "hex"), ino: st.ino, mtimeMs: st.mtimeMs } : null;
   } catch {
     return null;
   } finally {
@@ -38311,35 +38316,49 @@ function readKey(file) {
   }
 }
 function createKey(file) {
-  fs60.mkdirSync(path70.dirname(file), { recursive: true, mode: 448 });
-  const key = crypto21.randomBytes(KEY_BYTES);
   const tmp = `${file}.${process.pid}.${crypto21.randomBytes(6).toString("hex")}.tmp`;
-  fs60.writeFileSync(tmp, key.toString("hex") + "\n", { flag: "wx", mode: 384 });
+  fs60.writeFileSync(tmp, crypto21.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 384 });
   try {
     try {
       fs60.linkSync(tmp, file);
-      return key;
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
+      const existing = readKey(file);
+      if (existing) return existing;
+      fs60.renameSync(tmp, file);
     }
-    const existing = readKey(file);
-    if (existing) return existing;
-    fs60.renameSync(tmp, file);
-    return key;
   } finally {
     fs60.rmSync(tmp, { force: true });
   }
+  return readKey(file);
+}
+function inside(child, parent) {
+  const rel2 = path70.relative(parent, child);
+  return rel2 === "" || !rel2.startsWith("..") && !path70.isAbsolute(rel2);
+}
+function keyDir(storage) {
+  const dir = storage.runtime("telemetry");
+  fs60.mkdirSync(dir, { recursive: true, mode: 448 });
+  const real = fs60.realpathSync(dir);
+  if (inside(real, fs60.realpathSync(storage.activeRoot))) return null;
+  return real;
 }
 function recallQueryKey(where) {
   try {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
-    const file = storage.runtime("telemetry", "recall-query-hmac.key");
+    const dir = keyDir(storage);
+    if (dir === null) return ephemeralQueryKey();
+    const file = path70.join(dir, "recall-query-hmac.key");
     const hit = recallKeyCache.get(file);
-    if (hit) return hit;
-    const key = readKey(file) ?? createKey(file);
-    if (key) {
-      recallKeyCache.set(file, key);
-      return key;
+    if (hit) {
+      const st = fs60.lstatSync(file, { throwIfNoEntry: false });
+      if (st && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
+      recallKeyCache.delete(file);
+    }
+    const got = readKey(file) ?? createKey(file);
+    if (got) {
+      recallKeyCache.set(file, got);
+      return got.key;
     }
   } catch {
   }
@@ -38348,7 +38367,7 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto21.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto21, fs60, path70, KEY_BYTES, KEY_HEX, recallKeyCache, ephemeral;
+var crypto21, fs60, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     crypto21 = __toESM(require("node:crypto"));
@@ -38357,6 +38376,7 @@ var init_query_key = __esm({
     init_state();
     KEY_BYTES = 32;
     KEY_HEX = /^[0-9a-f]{64}$/;
+    POSIX = process.platform !== "win32";
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
   }

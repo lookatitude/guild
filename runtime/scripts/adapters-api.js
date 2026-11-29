@@ -8941,12 +8941,12 @@ function stackId(value) {
     throw new StackError("invalid_id", "Invalid source or entity identity");
   return value;
 }
-function stackContained(root, relative23, missing = false) {
-  if (!relative23 || path22.isAbsolute(relative23) || /[\\%\x00-\x1f]/.test(relative23) || relative23.split("/").some((x) => !x || x === "." || x === ".."))
+function stackContained(root, relative24, missing = false) {
+  if (!relative24 || path22.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((x) => !x || x === "." || x === ".."))
     throw new StackError("path_refused", "Invalid relative record path", 403);
-  const target = path22.join(root, ...relative23.split("/"));
+  const target = path22.join(root, ...relative24.split("/"));
   let current = root;
-  for (const part of relative23.split("/")) {
+  for (const part of relative24.split("/")) {
     current = path22.join(current, part);
     try {
       const st = fs17.lstatSync(current);
@@ -8965,9 +8965,9 @@ function stackContained(root, relative23, missing = false) {
     throw new StackError("path_refused", "Record escaped owning root", 403);
   return target;
 }
-function stackRead(root, relative23, optional = false) {
+function stackRead(root, relative24, optional = false) {
   try {
-    const p = stackContained(root, relative23);
+    const p = stackContained(root, relative24);
     const st = fs17.statSync(p);
     if (!st.isFile() || st.size > 1024 * 1024)
       throw new StackError(
@@ -11005,17 +11005,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join80 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join81 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join80(opts.homedir, ".claude"), join80(opts.homedir, ".config", "claude"));
+  roots.push(join81(opts.homedir, ".claude"), join81(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join80 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join81 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join80(opts.homedir, ".codex");
+  return override ? override : join81(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present2 = 0;
@@ -38542,18 +38542,23 @@ function ephemeralQueryKey() {
   ephemeral ??= crypto20.randomBytes(KEY_BYTES);
   return ephemeral;
 }
+function privateFile(st) {
+  if (!st.isFile() || st.size > 128) return false;
+  if (!POSIX) return true;
+  return (st.mode & 63) === 0 && (typeof process.getuid !== "function" || st.uid === process.getuid());
+}
 function readKey(file) {
   let fd;
   try {
-    fd = fs59.openSync(file, fs59.constants.O_RDONLY | (fs59.constants.O_NOFOLLOW ?? 0));
+    fd = fs59.openSync(file, fs59.constants.O_RDONLY | (fs59.constants.O_NOFOLLOW ?? 0) | (fs59.constants.O_NONBLOCK ?? 0));
   } catch {
     return null;
   }
   try {
     const st = fs59.fstatSync(fd);
-    if (!st.isFile() || st.size > 128) return null;
+    if (!privateFile(st)) return null;
     const text = fs59.readFileSync(fd, "utf8").trim();
-    return KEY_HEX.test(text) ? Buffer.from(text, "hex") : null;
+    return KEY_HEX.test(text) ? { key: Buffer.from(text, "hex"), ino: st.ino, mtimeMs: st.mtimeMs } : null;
   } catch {
     return null;
   } finally {
@@ -38561,35 +38566,49 @@ function readKey(file) {
   }
 }
 function createKey(file) {
-  fs59.mkdirSync(path70.dirname(file), { recursive: true, mode: 448 });
-  const key = crypto20.randomBytes(KEY_BYTES);
   const tmp = `${file}.${process.pid}.${crypto20.randomBytes(6).toString("hex")}.tmp`;
-  fs59.writeFileSync(tmp, key.toString("hex") + "\n", { flag: "wx", mode: 384 });
+  fs59.writeFileSync(tmp, crypto20.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 384 });
   try {
     try {
       fs59.linkSync(tmp, file);
-      return key;
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
+      const existing = readKey(file);
+      if (existing) return existing;
+      fs59.renameSync(tmp, file);
     }
-    const existing = readKey(file);
-    if (existing) return existing;
-    fs59.renameSync(tmp, file);
-    return key;
   } finally {
     fs59.rmSync(tmp, { force: true });
   }
+  return readKey(file);
+}
+function inside(child, parent) {
+  const rel2 = path70.relative(parent, child);
+  return rel2 === "" || !rel2.startsWith("..") && !path70.isAbsolute(rel2);
+}
+function keyDir(storage) {
+  const dir = storage.runtime("telemetry");
+  fs59.mkdirSync(dir, { recursive: true, mode: 448 });
+  const real = fs59.realpathSync(dir);
+  if (inside(real, fs59.realpathSync(storage.activeRoot))) return null;
+  return real;
 }
 function recallQueryKey(where) {
   try {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
-    const file = storage.runtime("telemetry", "recall-query-hmac.key");
+    const dir = keyDir(storage);
+    if (dir === null) return ephemeralQueryKey();
+    const file = path70.join(dir, "recall-query-hmac.key");
     const hit = recallKeyCache.get(file);
-    if (hit) return hit;
-    const key = readKey(file) ?? createKey(file);
-    if (key) {
-      recallKeyCache.set(file, key);
-      return key;
+    if (hit) {
+      const st = fs59.lstatSync(file, { throwIfNoEntry: false });
+      if (st && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
+      recallKeyCache.delete(file);
+    }
+    const got = readKey(file) ?? createKey(file);
+    if (got) {
+      recallKeyCache.set(file, got);
+      return got.key;
     }
   } catch {
   }
@@ -38598,7 +38617,7 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto20.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto20, fs59, path70, KEY_BYTES, KEY_HEX, recallKeyCache, ephemeral;
+var crypto20, fs59, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     crypto20 = __toESM(require("node:crypto"));
@@ -38607,6 +38626,7 @@ var init_query_key = __esm({
     init_state();
     KEY_BYTES = 32;
     KEY_HEX = /^[0-9a-f]{64}$/;
+    POSIX = process.platform !== "win32";
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
   }
@@ -55483,11 +55503,11 @@ function createManagedClaudeRuntime(input) {
     const storage = createGuildStorage(sourceRoot), privateBase = fs71.realpathSync(storage.root.state), stackRelative = "roots/" + storage.rootId + "/stack/";
     const same = (left, right) => stackCanonical(left) === stackCanonical(right);
     const hash3 = (value) => typeof value === "string" && /^sha256:[a-f0-9]{64}$/.test(value);
-    const read = (root, relative23, expected) => {
-      const file2 = stackContained(root, relative23), stat = fs71.statSync(file2);
+    const read = (root, relative24, expected) => {
+      const file2 = stackContained(root, relative24), stat = fs71.statSync(file2);
       if (!stat.isFile() || stat.size > 1048576 || expected !== void 0 && (!hash3(expected) || stackHash(fs71.readFileSync(file2)) !== expected)) throw new Error("Qualified evidence bytes changed or are unbounded");
       const bytes = fs71.readFileSync(file2, "utf8");
-      return /\.ya?ml$/.test(relative23) ? parseYaml(bytes) : JSON.parse(bytes);
+      return /\.ya?ml$/.test(relative24) ? parseYaml(bytes) : JSON.parse(bytes);
     };
     for (const proof of proofs) {
       if (!["run.start", "run.rerun"].includes(proof.operation) || !/^run-[0-9]{8}-[0-9]{6}-[a-z0-9][a-z0-9-]*$/.test(proof.run_id) || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(proof.attempt_id) || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(proof.operation_id) || !hash3(proof.preview_hash)) throw new Error("Qualified operation identity invalid");
@@ -55580,8 +55600,8 @@ function createManagedClaudeRuntime(input) {
 function loadManagedClaudeRuntime(sourceRoot, packageRoot, validate) {
   const storage = createGuildStorage(sourceRoot), base = storage.root.state;
   if (!fs71.existsSync(base)) return void 0;
-  const relative23 = "roots/" + storage.rootId + "/stack/managed/qualification.json";
-  const file = stackContained(fs71.realpathSync(base), relative23, true);
+  const relative24 = "roots/" + storage.rootId + "/stack/managed/qualification.json";
+  const file = stackContained(fs71.realpathSync(base), relative24, true);
   if (!fs71.existsSync(file)) return void 0;
   const proof = JSON.parse(fs71.readFileSync(file, "utf8"));
   if (proof.schema_version !== "guild.stack.managed_host_qualification.v1") throw new Error("Normal facade requires observed host qualification");
