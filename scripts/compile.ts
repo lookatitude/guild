@@ -723,7 +723,7 @@ function strayOutputs(expected: string[]): string[] {
   return committedOutputs().filter((f) => !known.has(f));
 }
 
-const GROUPS = ["hooks", "agent-team", "mcp", "scripts", "conformance"];
+const GROUPS = ["hooks", "agent-team", "mcp", "scripts", "cli", "conformance"];
 
 function main(argv: string[]): number {
   assertLockedEsbuild();
