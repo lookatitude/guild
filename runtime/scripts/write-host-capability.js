@@ -52754,7 +52754,7 @@ function main6() {
     process.exit(2);
   }
 }
-if (require.main === module) {
+if (require.main === module && /^write-host-capability\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
   main6();
 }
 // Annotate the CommonJS export names for ESM import in node:

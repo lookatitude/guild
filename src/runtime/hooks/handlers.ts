@@ -21,6 +21,7 @@ import { hook as preToolUse } from "../../../hooks/pre-tool-use";
 import { hook as promptGate } from "../../../hooks/prompt-gate";
 import { hook as runTraceClose } from "../../../hooks/run-trace-close";
 import { hook as runTraceStart } from "../../../hooks/run-trace-start";
+import { hook as sessionBanner } from "../../../hooks/session-banner";
 import { hook as sessionReanchor } from "../../../hooks/session-reanchor";
 import { hook as updateCheck } from "../../../hooks/update-check";
 import { hook as usingGuildBootstrap } from "../../../hooks/using-guild-bootstrap";
@@ -53,6 +54,7 @@ export const STANDALONE_HOOKS: Readonly<Record<string, StandaloneHook>> = Object
   "prompt-gate": promptGate,
   "run-trace-close": runTraceClose,
   "run-trace-start": runTraceStart,
+  "session-banner": sessionBanner,
   "session-reanchor": sessionReanchor,
   "update-check": updateCheck,
   "using-guild-bootstrap": usingGuildBootstrap,
@@ -66,6 +68,7 @@ export const STANDALONE_HOOKS: Readonly<Record<string, StandaloneHook>> = Object
  * merged output reads the way the separate processes' outputs did.
  */
 export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze([
+  legacyHandler<HookContext>({ hook: sessionBanner, events: ["SessionStart"], order: 10, failMode: "open" }),
   legacyHandler<HookContext>({ hook: detectGuildVersion, events: ["SessionStart"], order: 20, failMode: "open" }),
   legacyHandler<HookContext>({ hook: updateCheck, events: ["SessionStart"], order: 30, failMode: "open" }),
   legacyHandler<HookContext>({ hook: usingGuildBootstrap, events: ["SessionStart"], order: 40, failMode: "open" }),
