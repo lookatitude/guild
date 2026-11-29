@@ -31336,12 +31336,12 @@ function readArray3(value) {
 function toCanonicalRelPath(absPath, root) {
   const rel3 = path56.relative(root, absPath);
   if (rel3.length === 0 || rel3.startsWith("..") || path56.isAbsolute(rel3)) return null;
-  const posix2 = rel3.split(path56.sep).join("/");
-  if (posix2.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix2)) return null;
-  for (const seg of posix2.split("/")) {
+  const posix3 = rel3.split(path56.sep).join("/");
+  if (posix3.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix3)) return null;
+  for (const seg of posix3.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix2;
+  return posix3;
 }
 function describe3(v) {
   try {
@@ -64937,8 +64937,8 @@ function relInside(root, p) {
   const abs = path97.isAbsolute(p) ? p : path97.resolve(root, p);
   const rel3 = path97.relative(root, abs);
   if (!rel3 || rel3.startsWith("..") || path97.isAbsolute(rel3)) return null;
-  const posix2 = rel3.split(path97.sep).join("/");
-  return posix2 === ".guild" || posix2.startsWith(".guild/") ? null : posix2;
+  const posix3 = rel3.split(path97.sep).join("/");
+  return posix3 === ".guild" || posix3.startsWith(".guild/") ? null : posix3;
 }
 function recordPublicationHints(input) {
   const none = (reason, generation = null) => ({ recorded: false, generation, reason, paths: [] });

@@ -15289,12 +15289,12 @@ function readArray2(value) {
 function toCanonicalRelPath(absPath, root) {
   const rel2 = path34.relative(root, absPath);
   if (rel2.length === 0 || rel2.startsWith("..") || path34.isAbsolute(rel2)) return null;
-  const posix5 = rel2.split(path34.sep).join("/");
-  if (posix5.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix5)) return null;
-  for (const seg of posix5.split("/")) {
+  const posix6 = rel2.split(path34.sep).join("/");
+  if (posix6.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix6)) return null;
+  for (const seg of posix6.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix5;
+  return posix6;
 }
 function describe3(v) {
   try {
@@ -58868,12 +58868,12 @@ function sha256Prefixed(bytes) {
 function toPosixRel(abs, root) {
   const rel2 = path93.relative(root, abs);
   if (rel2.length === 0 || rel2.startsWith("..") || path93.isAbsolute(rel2)) return null;
-  const posix5 = rel2.split(path93.sep).join("/");
-  if (posix5.length > MAX_SCALAR_LEN4 || CONTROL_CHARS6.test(posix5)) return null;
-  for (const seg of posix5.split("/")) {
+  const posix6 = rel2.split(path93.sep).join("/");
+  if (posix6.length > MAX_SCALAR_LEN4 || CONTROL_CHARS6.test(posix6)) return null;
+  for (const seg of posix6.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix5;
+  return posix6;
 }
 function escapesProjectRoot(abs, root) {
   const containment = checkContained(root, abs);

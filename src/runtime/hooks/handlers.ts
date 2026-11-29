@@ -29,7 +29,8 @@ import { hook as taskCompleted } from "../../../hooks/agent-team/task-completed"
 import { hook as taskCreated } from "../../../hooks/agent-team/task-created";
 import { hook as teammateIdle } from "../../../hooks/agent-team/teammate-idle";
 import { durableGuildDir } from "../../domains/state";
-import type { Handler } from "./kernel";
+import handlerTable from "../../../hooks/handlers.json";
+import { isHookEvent, type Handler, type HookEvent } from "./kernel";
 import { legacyHandler } from "./legacy";
 
 /** What every handler is given. Built once per event, after the activation check. */
@@ -63,41 +64,40 @@ export const STANDALONE_HOOKS: Readonly<Record<string, StandaloneHook>> = Object
   "teammate-idle": teammateIdle,
 });
 
+/** One row of hooks/handlers.json. */
+export interface HandlerRow {
+  event: HookEvent;
+  handler: string;
+  /** The hook's source file, repo-relative. */
+  source: string;
+  order: number;
+  fail: "closed" | "open";
+  matcher?: string;
+}
+
+/** The checked-in handler table. Adding a hook to an event is one row there. */
+export const HANDLER_ROWS: readonly HandlerRow[] = Object.freeze(
+  (handlerTable as { handlers: HandlerRow[] }).handlers.map((row) => Object.freeze({ ...row })),
+);
+
 /**
- * Order within an event follows the order the hooks had in hooks.json, so the
- * merged output reads the way the separate processes' outputs did.
+ * One kernel handler per hook, registered on every event its rows name. A hook
+ * with different orders or matchers on different events gets one handler each.
  */
-export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze([
-  legacyHandler<HookContext>({ hook: sessionBanner, events: ["SessionStart"], order: 10, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: detectGuildVersion, events: ["SessionStart"], order: 20, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: updateCheck, events: ["SessionStart"], order: 30, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: usingGuildBootstrap, events: ["SessionStart"], order: 40, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: sessionReanchor, events: ["SessionStart"], order: 50, failMode: "open" }),
-
-  // The lifecycle gate, then the once-per-session domain nudge when the gate is silent.
-  legacyHandler<HookContext>({ hook: promptGate, events: ["UserPromptSubmit"], order: 10, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: captureTelemetry, events: ["UserPromptSubmit", "PostToolUse", "SubagentStop"], order: 20, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: runTraceStart, events: ["UserPromptSubmit"], order: 30, failMode: "open" }),
-
-  // The security gate: the one handler whose failure blocks the tool call.
-  legacyHandler<HookContext>({ hook: preToolUse, events: ["PreToolUse"], order: 10, failMode: "closed" }),
-
-  legacyHandler<HookContext>({ hook: postToolUse, events: ["PostToolUse"], order: 30, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: commsFormatLint, events: ["PostToolUse"], order: 40, failMode: "open", matcher: "Write|Edit" }),
-  legacyHandler<HookContext>({ hook: gateOutcomeWriter, events: ["PostToolUse"], order: 50, failMode: "open", matcher: "Write|Edit" }),
-
-  legacyHandler<HookContext>({ hook: preCompact, events: ["PreCompact"], order: 10, failMode: "open" }),
-
-  legacyHandler<HookContext>({ hook: maybeReflect, events: ["SubagentStop", "Stop"], order: 30, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: runTraceClose, events: ["Stop"], order: 40, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: learningBackstop, events: ["Stop"], order: 50, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: leanLeadGuard, events: ["Stop"], order: 60, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: lifecycleGate, events: ["Stop"], order: 70, failMode: "open" }),
-
-  legacyHandler<HookContext>({ hook: taskCreated, events: ["TaskCreated"], order: 10, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: taskCompleted, events: ["TaskCompleted"], order: 10, failMode: "open" }),
-  legacyHandler<HookContext>({ hook: teammateIdle, events: ["TeammateIdle"], order: 10, failMode: "open" }),
-]);
+export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze(
+  HANDLER_ROWS.map((row) => {
+    const hook = STANDALONE_HOOKS[row.handler];
+    if (hook === undefined) throw new Error(`hooks/handlers.json names '${row.handler}', which is not a registered hook`);
+    if (!isHookEvent(row.event)) throw new Error(`hooks/handlers.json names unknown event '${String(row.event)}'`);
+    return legacyHandler<HookContext>({
+      hook,
+      events: [row.event],
+      order: row.order,
+      failMode: row.fail,
+      ...(row.matcher !== undefined && row.matcher !== "*" ? { matcher: row.matcher } : {}),
+    });
+  }),
+);
 
 /**
  * The activation check: a read-only look for a Guild root at the event's working

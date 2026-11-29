@@ -20763,12 +20763,12 @@ function readArray2(value) {
 function toCanonicalRelPath(absPath, root) {
   const rel2 = path51.relative(root, absPath);
   if (rel2.length === 0 || rel2.startsWith("..") || path51.isAbsolute(rel2)) return null;
-  const posix2 = rel2.split(path51.sep).join("/");
-  if (posix2.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix2)) return null;
-  for (const seg of posix2.split("/")) {
+  const posix3 = rel2.split(path51.sep).join("/");
+  if (posix3.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix3)) return null;
+  for (const seg of posix3.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix2;
+  return posix3;
 }
 function describe3(v) {
   try {

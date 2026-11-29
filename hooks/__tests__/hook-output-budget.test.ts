@@ -29,14 +29,15 @@ type HookRegistration = Readonly<{
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const HOOKS_JSON = path.join(PLUGIN_ROOT, "hooks", "hooks.json");
+const HANDLERS_JSON = path.join(PLUGIN_ROOT, "hooks", "handlers.json");
 
 const BUDGETS: Readonly<Record<string, Budget>> = {
-  "SessionStart:hooks/bootstrap.sh": { stdout: 6144, stderr: 0 },
+  "SessionStart:hooks/dist/session-banner.js": { stdout: 6144, stderr: 0 },
   "SessionStart:hooks/dist/detect-guild-version.js": { stdout: 0, stderr: 0 },
   "SessionStart:hooks/dist/update-check.js": { stdout: 0, stderr: 0 },
   "SessionStart:hooks/dist/using-guild-bootstrap.js": { stdout: 12288, stderr: 0 },
   "SessionStart:hooks/dist/session-reanchor.js": { stdout: 0, stderr: 0 },
-  "UserPromptSubmit:hooks/check-skill-coverage.sh": { stdout: 0, stderr: 0 },
+  "UserPromptSubmit:hooks/dist/prompt-gate.js": { stdout: 0, stderr: 0 },
   "UserPromptSubmit:hooks/dist/capture-telemetry.js": { stdout: 0, stderr: 512 },
   "UserPromptSubmit:hooks/dist/run-trace-start.js": { stdout: 0, stderr: 0 },
   "PreToolUse[*]:hooks/dist/pre-tool-use.js": { stdout: 0, stderr: 512 },
@@ -134,7 +135,29 @@ function relativeEntrypoint(command: string): string {
   return match[1];
 }
 
+/**
+ * One registration per row of hooks/handlers.json, run through the row's own
+ * compiled entry so each handler keeps its own budget. hooks.json itself names
+ * one launcher per event; `launcherRegistrations` covers that path.
+ */
 function registrations(): HookRegistration[] {
+  const table = JSON.parse(fs.readFileSync(HANDLERS_JSON, "utf8")) as {
+    handlers: Array<{ event: string; handler: string; source: string; matcher?: string }>;
+  };
+  return table.handlers.map((row) => {
+    const relative = `${path.posix.dirname(row.source)}/dist/${row.handler}.js`;
+    const matcherKey = row.matcher ? `[${row.matcher}]` : "";
+    return {
+      event: row.event,
+      command: `node "\${CLAUDE_PLUGIN_ROOT}/${relative}"`,
+      key: `${row.event}${matcherKey}:${relative}`,
+      matcher: row.matcher,
+    };
+  });
+}
+
+/** The commands hooks.json really registers: the launcher, once per event. */
+function launcherRegistrations(): HookRegistration[] {
   const parsed = JSON.parse(fs.readFileSync(HOOKS_JSON, "utf8")) as {
     hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string }> }>>;
   };
@@ -261,9 +284,16 @@ describe("hook-output-hygiene W3 — every registered real hook has an enforced 
 
   afterAll(() => fs.rmSync(cwd, { recursive: true, force: true }));
 
-  it("fails closed when hooks.json gains an unreviewed registration", () => {
+  it("fails closed when the handler table gains an unreviewed registration", () => {
     const actualKeys = registrations().map((registration) => registration.key).sort();
     expect(actualKeys).toEqual(Object.keys(BUDGETS).sort());
+  });
+
+  it("hooks.json registers exactly one launcher command per event the table names", () => {
+    const launchers = launcherRegistrations();
+    const events = [...new Set(registrations().map((r) => r.event))].sort();
+    expect(launchers.map((l) => l.event).sort()).toEqual(events);
+    for (const l of launchers) expect(l.command).toBe(`sh "\${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh" ${l.event}`);
   });
 
   it.each(registrations())("$key stays within its explicit stdout/stderr budget", (registration) => {
@@ -279,7 +309,7 @@ describe("hook-output-hygiene W3 — every registered real hook has an enforced 
 
   it("exercises the bootstrap self-build + no-scan branch within its declared budget", () => {
     const registration = registrations().find(
-      (candidate) => candidate.key === "SessionStart:hooks/bootstrap.sh",
+      (candidate) => candidate.key === "SessionStart:hooks/dist/session-banner.js",
     );
     expect(registration).toBeDefined();
     const emptyCodexHome = path.join(cwd, "empty-codex-home");
@@ -341,5 +371,20 @@ describe("hook-output-hygiene W3 — every registered real hook has an enforced 
         BUDGETS[key]!,
       ),
     ).toContain("exceeded output budget");
+  });
+
+  // One process now answers for every handler of an event, so its budget is the
+  // sum of theirs, plus room for the JSON envelope the merged text travels in.
+  it.each(launcherRegistrations())("$event through the launcher stays within the sum of its handlers' budgets", (launcher) => {
+    const mine = registrations().filter((r) => r.event === launcher.event);
+    const sum = mine.reduce((acc, r) => ({ stdout: acc.stdout + BUDGETS[r.key]!.stdout, stderr: acc.stderr + BUDGETS[r.key]!.stderr }), { stdout: 0, stderr: 0 });
+    const budget: Budget = { stdout: sum.stdout === 0 ? 0 : Math.ceil(sum.stdout * 1.25) + 512, stderr: sum.stderr };
+    const matchers = [...new Set(mine.map((r) => r.matcher === "Write|Edit" ? "Write|Edit" : undefined))];
+    for (const matcher of matchers) {
+      for (const actual of runRegistration({ ...launcher, matcher }, cwd)) {
+        expect(actual.status).toBe(0);
+        expect(budgetViolation(launcher.key, actual, budget)).toBeNull();
+      }
+    }
   });
 });

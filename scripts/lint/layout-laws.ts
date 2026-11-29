@@ -1222,6 +1222,18 @@ function aliasAllowlist(ctx: Ctx): string[] {
 
 /** hooks.json command string -> the authored source file it is built from. */
 function hookSources(ctx: Ctx): Array<{ event: string; source: string }> {
+  // The handler table is the registration since the hook kernel: hooks.json
+  // names one launcher per event, which says nothing about what runs on it.
+  const table = readJson(path.join(ctx.root, "hooks/handlers.json"));
+  if (table && Array.isArray(table.handlers)) {
+    const rows = (table.handlers as Array<{ event?: unknown; source?: unknown }>)
+      .filter((r) => typeof r.event === "string" && typeof r.source === "string" && exists(path.join(ctx.root, r.source as string)))
+      .map((r) => ({ event: r.event as string, source: r.source as string }));
+    const seenRow = new Set<string>();
+    return rows
+      .filter((e) => { const k = `${e.event}::${e.source}`; if (seenRow.has(k)) return false; seenRow.add(k); return true; })
+      .sort((a, b) => (`${a.event}${a.source}` < `${b.event}${b.source}` ? -1 : 1));
+  }
   const j = readJson(path.join(ctx.root, "hooks/hooks.json"));
   const events = j?.hooks ?? j ?? {};
   const out: Array<{ event: string; source: string }> = [];

@@ -23,7 +23,7 @@ import { defineHook, hookExit, HookExit } from "./lib/hook-io.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { spawn } from "child_process";
+import { spawn, spawnSync } from "child_process";
 import {
   cacheIsFresh,
   cachePath,
@@ -118,10 +118,37 @@ function spawnDetached(cmd: string, args: string[]): void {
   }
 }
 
+/**
+ * An update command as argv steps, or null when it needs a shell. Only plain
+ * `a b c && d e f` chains run without one; anything with a pipe, a quote, a
+ * redirect or an expansion is left for the operator to run.
+ */
+export function commandSteps(command: string): string[][] | null {
+  if (/[|;<>$`"'\\(){}*?~#]/.test(command.replace(/&&/g, ""))) return null;
+  const steps = command.split("&&").map((step) => step.trim().split(/\s+/).filter((t) => t.length > 0));
+  return steps.length > 0 && steps.every((s) => s.length > 0) ? steps : null;
+}
+
+/** Detached worker: run the host's staged update, one step at a time, stopping at the first failure. */
+function applyUpdate(hostId: string): void {
+  const command = updateCapsForHost(hostId)?.command ?? null;
+  const steps = command === null ? null : commandSteps(command);
+  if (steps === null) return;
+  for (const [file, ...args] of steps) {
+    const r = spawnSync(file as string, args, { stdio: "ignore" });
+    if (r.error || r.status !== 0) return;
+  }
+}
+
 function main(): void {
   // Detached worker mode: the single networked call, then exit.
   if (process.argv.includes("--refresh")) {
     refreshCache({});
+    return;
+  }
+  const applyAt = process.argv.indexOf("--apply");
+  if (applyAt >= 0) {
+    applyUpdate(process.argv[applyAt + 1] ?? "");
     return;
   }
 
@@ -300,7 +327,9 @@ function main(): void {
       // hardcoded Claude chain — auto-mode on a non-Claude host used to run
       // `claude …`, which is simply the wrong binary. A host with no declared
       // apply command stages nothing and falls through to notify-only.
-      spawnDetached("/bin/sh", ["-c", caps.command]);
+      // No shell: a detached copy of this hook runs the host's update steps
+      // directly, taking the command from the capability row, never from argv.
+      spawnDetached(process.execPath, [selfEntry(), "--apply", hostId]);
       markStaged(target);
       process.stdout.write(
         `${line}\n[guild-update] auto mode: update staged — it takes effect next session.\n`

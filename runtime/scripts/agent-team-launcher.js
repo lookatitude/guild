@@ -15428,12 +15428,12 @@ function readArray2(value) {
 function toCanonicalRelPath(absPath, root) {
   const rel2 = path34.relative(root, absPath);
   if (rel2.length === 0 || rel2.startsWith("..") || path34.isAbsolute(rel2)) return null;
-  const posix6 = rel2.split(path34.sep).join("/");
-  if (posix6.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix6)) return null;
-  for (const seg of posix6.split("/")) {
+  const posix7 = rel2.split(path34.sep).join("/");
+  if (posix7.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix7)) return null;
+  for (const seg of posix7.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix6;
+  return posix7;
 }
 function describe3(v) {
   try {

@@ -24,7 +24,7 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { detectSelfBuild } from "./lib/self-build.js";
-import { detect as detectLayout, CURRENT_LAYOUT_VERSION } from "../scripts/lib/state/ensure-storage-layout.js";
+import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
 import { writeHostCapability } from "../scripts/write-host-capability.js";
 import { ownPluginRoot } from "../src/domains/kernel";
 
@@ -235,7 +235,9 @@ export function main(): void {
 
   // Host-capability manifest (idempotent, atomic): the cross-host router reads it before dispatch.
   try {
-    writeHostCapability({ cwd, source: "session-start" });
+    // tmux is looked up on PATH rather than run: session start starts no child
+    // process, and the team launcher probes tmux for real before it uses it.
+    writeHostCapability({ cwd, source: "session-start", probeTmux: () => onPath("tmux") });
   } catch {
     refuseStart("guild: write-host-capability failed. Re-install Guild, or run `bun run compile` in the plugin repo.");
   }
@@ -243,18 +245,14 @@ export function main(): void {
   // KTD29/KTD23: the layout marker read. A current layout is one stat and one
   // small read. A FUTURE layout is refused (never down-migrated) and must stop
   // the session, not be swallowed.
-  let layout: ReturnType<typeof detectLayout> | null = null;
+  let layout: ReturnType<typeof ensureStorageLayout> | null = null;
   try {
-    layout = detectLayout(cwd);
+    // Detect only: a future layout throws here with the reason.
+    layout = ensureStorageLayout(cwd, { detectOnly: true });
   } catch (err) {
     refuseStart(`guild: ${err instanceof Error ? err.message : "storage layout check failed"}`);
   }
-  if (layout !== null && layout.state === "future") {
-    refuseStart(
-      `guild: guild: .guild/ is layout ${layout.version}, this build understands ${CURRENT_LAYOUT_VERSION}. ` +
-        `Upgrade Guild; a newer layout is never down-migrated (${layout.marker}).`,
-    );
-  } else if (layout !== null && (layout.state === "stale" || layout.state === "unmarked")) {
+  if (layout !== null && (layout.state === "stale" || layout.state === "unmarked")) {
     const cli = path.join(pluginRoot, "runtime", "scripts", "ensure-storage-layout.js");
     if (!fs.existsSync(cli)) {
       refuseStart(`guild: missing compile output ${cli}. Re-install Guild, or run \`bun run compile\` in the plugin repo.`);

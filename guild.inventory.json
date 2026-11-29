@@ -626,13 +626,13 @@
       "matcher": "*"
     },
     {
-      "id": "SessionStart:bootstrap.sh",
-      "source_path": "hooks/bootstrap.sh",
+      "id": "SessionStart:detect-guild-version.js",
+      "source_path": "hooks/dist/detect-guild-version.js",
       "event": "SessionStart"
     },
     {
-      "id": "SessionStart:detect-guild-version.js",
-      "source_path": "hooks/dist/detect-guild-version.js",
+      "id": "SessionStart:session-banner.js",
+      "source_path": "hooks/dist/session-banner.js",
       "event": "SessionStart"
     },
     {
@@ -706,8 +706,8 @@
       "event": "UserPromptSubmit"
     },
     {
-      "id": "UserPromptSubmit:check-skill-coverage.sh",
-      "source_path": "hooks/check-skill-coverage.sh",
+      "id": "UserPromptSubmit:prompt-gate.js",
+      "source_path": "hooks/dist/prompt-gate.js",
       "event": "UserPromptSubmit"
     },
     {

@@ -15153,12 +15153,12 @@ function readArray2(value) {
 function toCanonicalRelPath(absPath, root) {
   const rel2 = path34.relative(root, absPath);
   if (rel2.length === 0 || rel2.startsWith("..") || path34.isAbsolute(rel2)) return null;
-  const posix4 = rel2.split(path34.sep).join("/");
-  if (posix4.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix4)) return null;
-  for (const seg of posix4.split("/")) {
+  const posix5 = rel2.split(path34.sep).join("/");
+  if (posix5.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix5)) return null;
+  for (const seg of posix5.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix4;
+  return posix5;
 }
 function describe3(v) {
   try {

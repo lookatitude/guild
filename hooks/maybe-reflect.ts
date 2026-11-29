@@ -76,7 +76,7 @@
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
-import { spawnSync } from "child_process";
+import { summarizeRun } from "../scripts/trace-summarize.js";
 
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
@@ -277,34 +277,15 @@ function writeStubSummary(runDir: string, runId: string, events: TelemetryEvent[
  * Returns true if the real summarizer ran, false if it's missing (use stub).
  */
 function tryRealSummarizer(cwd: string, runId: string): boolean {
-  // KTD11: plain `node` on the committed compile output, never `npx tsx`. This is
-  // a Stop / SubagentStop path a real session hits, so an `npx` spawn here could
-  // reach the network on a cold cache inside a hook. The summarizer ships as
-  // runtime/scripts/trace-summarize.js next to this bundle (scripts/compile.ts
-  // target table); the plugin root is where THIS bundle lives, not the cwd being
-  // summarized — the old code looked for the summarizer under the user's repo.
-  const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || path.resolve(__dirname, "..", "..");
-  const summarizerPath = path.join(pluginRoot, "runtime", "scripts", "trace-summarize.js");
-  if (!fs.existsSync(summarizerPath)) return false;
-
-  const result = spawnSync(
-    process.execPath,
-    [summarizerPath, "--run-id", runId, "--cwd", cwd],
-    {
-      cwd,
-      encoding: "utf8",
-      timeout: 15000,
-      env: { ...process.env },
-    }
-  );
-
-  if (result.status !== 0) {
-    process.stderr.write(
-      `[maybe-reflect] trace-summarize exited ${result.status}: ${result.stderr ?? ""}\n`
-    );
+  // A function call, not a process: the summarizer is bundled with this hook.
+  try {
+    const { parseErrors } = summarizeRun(runId, cwd);
+    if (parseErrors > 0) process.stderr.write(`[maybe-reflect] trace-summarize skipped ${parseErrors} unparseable line(s)\n`);
+    return true;
+  } catch (err) {
+    process.stderr.write(`[maybe-reflect] trace-summarize failed: ${err instanceof Error ? err.message : String(err)}\n`);
     return false;
   }
-  return true;
 }
 
 // ── Codex-skip discipline guard (FU-E) ──────────────────────────────────────

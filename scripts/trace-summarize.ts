@@ -776,60 +776,60 @@ function buildSummary(
 
 // ── Main ───────────────────────────────────────────────────────────────────
 
+/**
+ * Summarize one run into its summary.md. Throws when the run has no event log.
+ * The hook that reflects on a finished run calls this directly; the CLI below
+ * is the same function behind argv.
+ */
+export function summarizeRun(runId: string, cwdArg: string, outArg?: string): { outFile: string; parseErrors: number } {
+  ensureStorageLayout(cwdArg, { detectOnly: true });
+  const cwd = path.resolve(cwdArg);
+  const runDir = path.join(durableGuildDir(cwd), "runs", runId);
+  const outFile = outArg ? path.resolve(outArg) : path.join(runDir, "summary.md");
+
+  // Canonical logs/v1.4-events.jsonl first, legacy events.ndjson fallback.
+  const { events, source, filePath, parseErrors } = loadRunEvents(runDir);
+  if (source === "none") {
+    throw new Error(`no event log found for run ${runId} (looked for ${filePath} and ${path.join(runDir, "events.ndjson")})`);
+  }
+
+  // rf-wi-02: the dispatch-integrity sinks live OUTSIDE the event log (their own
+  // frozen-vocabulary jsonl), so they are read separately and folded in.
+  const sinkAudit = loadRunSinks(runDir);
+
+  // Normalize canonical status/latency_ms onto ok/ms first (scripts/lib/run-events.ts
+  // leaves shape interpretation to the caller; see normalizeEvent above).
+  const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  fs.writeFileSync(outFile, summary, "utf8");
+  return { outFile, parseErrors };
+}
+
 function main(): void {
   ensureStorageLayout(process.cwd(), { detectOnly: true });
   const args = process.argv.slice(2);
   const { runId, cwd: cwdArg, out: outArg } = parseArgs(args);
 
-  // Validate --run-id
   if (!runId) {
     process.stderr.write("[trace-summarize] ERROR: --run-id <id> is required\n");
     process.exit(1);
   }
 
-  // Resolve paths
-  const cwd = path.resolve(cwdArg);
-  const runDir = path.join(durableGuildDir(cwd), "runs", runId);
-  const defaultOut = path.join(runDir, "summary.md");
-  const outFile = outArg ? path.resolve(outArg) : defaultOut;
-
-  // Load events: canonical logs/v1.4-events.jsonl first, legacy events.ndjson fallback.
-  const { events, source, filePath, parseErrors } = loadRunEvents(runDir);
-
-  // Validate an event log was found
-  if (source === "none") {
-    process.stderr.write(
-      `[trace-summarize] ERROR: no event log found for run ${runId} ` +
-        `(looked for ${filePath} and ${path.join(runDir, "events.ndjson")})\n`
-    );
+  let result: { outFile: string; parseErrors: number };
+  try {
+    result = summarizeRun(runId, cwdArg, outArg ?? undefined);
+  } catch (err) {
+    process.stderr.write(`[trace-summarize] ERROR: ${err instanceof Error ? err.message : String(err)}\n`);
     process.exit(1);
   }
-
-  if (parseErrors > 0) {
-    process.stderr.write(
-      `[trace-summarize] WARN: ${parseErrors} line(s) failed to parse and were skipped\n`
-    );
+  if (result.parseErrors > 0) {
+    process.stderr.write(`[trace-summarize] WARN: ${result.parseErrors} line(s) failed to parse and were skipped\n`);
   }
-
-  // rf-wi-02: read the dispatch-integrity sinks from the SAME run dir. They live
-  // OUTSIDE the event log (their own frozen-vocabulary jsonl), so they are read
-  // separately from `events` and folded into the summary — see run-sinks.ts.
-  const sinkAudit = loadRunSinks(runDir);
-
-  // Build summary — normalize canonical status/latency_ms onto ok/ms first
-  // (scripts/lib/run-events.ts intentionally leaves shape interpretation to
-  // the caller; see normalizeEvent's docstring above).
-  const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
-
-  // Write output
-  const outDir = path.dirname(outFile);
-  fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(outFile, summary, "utf8");
-
-  process.stderr.write(
-    `[trace-summarize] wrote summary for run ${runId} → ${outFile}\n`
-  );
+  process.stderr.write(`[trace-summarize] wrote summary for run ${runId} → ${result.outFile}\n`);
   process.exit(0);
 }
 
-main();
+// Gated on the entry basename: this module is also bundled into the hook bundle.
+if (require.main === module && /^trace-summarize\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+  main();
+}

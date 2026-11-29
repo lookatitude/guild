@@ -10,11 +10,11 @@
       "using-guild"
     ],
     "hooks": [
-      "SessionStart:bootstrap.sh",
       "SessionStart:detect-guild-version.js",
+      "SessionStart:session-banner.js",
       "SessionStart:update-check.js",
       "SessionStart:using-guild-bootstrap.js",
-      "UserPromptSubmit:check-skill-coverage.sh"
+      "UserPromptSubmit:prompt-gate.js"
     ],
     "scripts": [
       "check-path-containment",

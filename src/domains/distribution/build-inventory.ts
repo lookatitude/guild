@@ -264,6 +264,21 @@ function hookScriptPath(command: string): string | null {
  * id = "<event>:<script-basename>". The binding is the surface, not the script.
  */
 function discoverHooks(root: string): HookEntry[] {
+  // Since the hook kernel, hooks.json names one launcher per event and the
+  // bindings live in hooks/handlers.json: one entry per (event, handler), with
+  // the id shape and compiled-entry path the bindings always had.
+  const table = path.join(root, "hooks", "handlers.json");
+  if (fs.existsSync(table)) {
+    const rows = (JSON.parse(readFile(table)) as { handlers?: Array<{ event: string; handler: string; source: string; matcher?: string }> }).handlers ?? [];
+    return rows
+      .map((row): HookEntry => {
+        const dir = path.posix.dirname(row.source);
+        const e: HookEntry = { id: `${row.event}:${row.handler}.js`, source_path: `${dir}/dist/${row.handler}.js`, event: row.event };
+        if (row.matcher) e.matcher = row.matcher;
+        return e;
+      })
+      .sort((a, b) => a.id.localeCompare(b.id));
+  }
   const file = path.join(root, "hooks", "hooks.json");
   if (!fs.existsSync(file)) return [];
   const parsed = JSON.parse(readFile(file)) as { hooks?: Record<string, unknown> };

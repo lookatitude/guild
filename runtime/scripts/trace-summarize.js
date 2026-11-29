@@ -13,6 +13,10 @@ var __commonJS = (cb, mod) => function __require() {
     throw mod = 0, e;
   }
 };
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
@@ -29,6 +33,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // scripts/node_modules/js-yaml/lib/common.js
 var require_common = __commonJS({
@@ -3074,6 +3079,11 @@ var require_js_yaml = __commonJS({
 });
 
 // scripts/trace-summarize.ts
+var trace_summarize_exports = {};
+__export(trace_summarize_exports, {
+  summarizeRun: () => summarizeRun
+});
+module.exports = __toCommonJS(trace_summarize_exports);
 var fs14 = __toESM(require("fs"));
 var path18 = __toESM(require("path"));
 
@@ -5948,6 +5958,21 @@ function buildSummary(runId, events, sinkAudit) {
   ];
   return sections.join("\n");
 }
+function summarizeRun(runId, cwdArg, outArg) {
+  ensureStorageLayout(cwdArg, { detectOnly: true });
+  const cwd = path18.resolve(cwdArg);
+  const runDir = path18.join(durableGuildDir(cwd), "runs", runId);
+  const outFile = outArg ? path18.resolve(outArg) : path18.join(runDir, "summary.md");
+  const { events, source, filePath, parseErrors } = loadRunEvents(runDir);
+  if (source === "none") {
+    throw new Error(`no event log found for run ${runId} (looked for ${filePath} and ${path18.join(runDir, "events.ndjson")})`);
+  }
+  const sinkAudit = loadRunSinks(runDir);
+  const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
+  fs14.mkdirSync(path18.dirname(outFile), { recursive: true });
+  fs14.writeFileSync(outFile, summary, "utf8");
+  return { outFile, parseErrors };
+}
 function main() {
   ensureStorageLayout(process.cwd(), { detectOnly: true });
   const args = process.argv.slice(2);
@@ -5956,33 +5981,26 @@ function main() {
     process.stderr.write("[trace-summarize] ERROR: --run-id <id> is required\n");
     process.exit(1);
   }
-  const cwd = path18.resolve(cwdArg);
-  const runDir = path18.join(durableGuildDir(cwd), "runs", runId);
-  const defaultOut = path18.join(runDir, "summary.md");
-  const outFile = outArg ? path18.resolve(outArg) : defaultOut;
-  const { events, source, filePath, parseErrors } = loadRunEvents(runDir);
-  if (source === "none") {
-    process.stderr.write(
-      `[trace-summarize] ERROR: no event log found for run ${runId} (looked for ${filePath} and ${path18.join(runDir, "events.ndjson")})
-`
-    );
+  let result;
+  try {
+    result = summarizeRun(runId, cwdArg, outArg ?? void 0);
+  } catch (err) {
+    process.stderr.write(`[trace-summarize] ERROR: ${err instanceof Error ? err.message : String(err)}
+`);
     process.exit(1);
   }
-  if (parseErrors > 0) {
-    process.stderr.write(
-      `[trace-summarize] WARN: ${parseErrors} line(s) failed to parse and were skipped
-`
-    );
+  if (result.parseErrors > 0) {
+    process.stderr.write(`[trace-summarize] WARN: ${result.parseErrors} line(s) failed to parse and were skipped
+`);
   }
-  const sinkAudit = loadRunSinks(runDir);
-  const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
-  const outDir = path18.dirname(outFile);
-  fs14.mkdirSync(outDir, { recursive: true });
-  fs14.writeFileSync(outFile, summary, "utf8");
-  process.stderr.write(
-    `[trace-summarize] wrote summary for run ${runId} \u2192 ${outFile}
-`
-  );
+  process.stderr.write(`[trace-summarize] wrote summary for run ${runId} \u2192 ${result.outFile}
+`);
   process.exit(0);
 }
-main();
+if (require.main === module && /^trace-summarize\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+  main();
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  summarizeRun
+});
