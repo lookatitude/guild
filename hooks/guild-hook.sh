@@ -24,4 +24,14 @@ if ! command -v "$RUNTIME" >/dev/null 2>&1 || [ ! -f "$ENTRY" ]; then
   if [ "${1:-}" = "PreToolUse" ]; then exit 2; fi
   exit 0
 fi
+# Outside a Guild root a hook writes nothing, and Bun's transpile cache is a
+# write (to the user's cache folder). Look for the root here and turn it off.
+if [ "$RUNTIME" = bun ]; then
+  d="${GUILD_CWD:-$PWD}"; found=0
+  while :; do
+    if [ -d "$d/.guild" ]; then found=1; break; fi
+    up=$(dirname -- "$d"); [ "$up" = "$d" ] && break; d="$up"
+  done
+  [ "$found" = 1 ] || export BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
+fi
 exec "$RUNTIME" "$ENTRY" "$@"
