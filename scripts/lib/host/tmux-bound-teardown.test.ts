@@ -258,6 +258,33 @@ describe("terminateBoundPane decisions (fake tmux)", () => {
     }
   });
 
+  it("a draining server after the last pane dies is retried, never confirmed on its own", () => {
+    // CI race: list-panes on the draining server exits 0 with no rows, then the server goes.
+    const live = `77 1793000000 %3 ${recorded.pane_pid}\n`;
+    const table = (withPane: boolean) =>
+      `    1 Mon Oct 26 09:00:00 2026\n${withPane ? ` ${recorded.pane_pid} ${recorded.pane_process_start}\n` : ""}`;
+    const drain = (after: "gone" | "stuck") => {
+      let killed = false;
+      let listings = 0;
+      const run: RunFn = (cmd, args) => {
+        if (cmd === "ps") return { status: 0, stdout: table(!killed), stderr: "" };
+        if (args[0] === "if-shell") { killed = true; return { status: 0, stdout: "", stderr: "" }; }
+        if (args[0] === "list-panes") {
+          if (!killed) return { status: 0, stdout: live, stderr: "" };
+          listings++;
+          if (after === "stuck" || listings < 3) return { status: 0, stdout: "", stderr: "" };
+          return { status: 1, stdout: "", stderr: "no server running on /private/tmp/tmux-501/guild\n" };
+        }
+        return { status: 1, stdout: "", stderr: "unexpected" };
+      };
+      return run;
+    };
+    expect(terminateBoundPane("%3", recorded, { run: drain("gone"), pollDelayMs: 0 }))
+      .toMatchObject({ ok: true, confirmed: true, identity_check: "verified", polls: 3 });
+    expect(terminateBoundPane("%3", recorded, { run: drain("stuck"), pollDelayMs: 0 }))
+      .toMatchObject({ ok: false, confirmed: false, identity_check: "unavailable", polls: 5, error: "tmux pane listing unreadable during confirm" });
+  });
+
   it("refuses a record whose server identity is not tmux-bound", () => {
     const fake = fakeServer(false);
     const out = terminateBoundPane("%3", { ...recorded, server_process_start: "Tue Oct 27 09:00:00 2026" }, { run: fake.run });
