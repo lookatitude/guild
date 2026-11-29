@@ -100,6 +100,20 @@ describe("guild-hook entry · activation", () => {
     expect(tree(path.join(scratch, "home"))).toEqual(homeBefore);
   });
 
+  it("under Bun too, nothing is written outside a Guild root (its transpile cache is off there)", () => {
+    if (spawnSync("sh", ["-c", "command -v bun"], { encoding: "utf8" }).status !== 0) return;
+    const outside = path.join(scratch, "not-a-guild-root-bun");
+    const home = path.join(scratch, "home-bun");
+    fs.mkdirSync(outside);
+    fs.mkdirSync(home);
+    for (const event of ["SessionStart", "PreToolUse", "Stop"]) {
+      const r = run(event, outside, JSON.stringify(payload(event, outside)), "bun", { HOME: home });
+      expect({ event, status: r.status, stdout: r.stdout, stderr: r.stderr }).toEqual({ event, status: 0, stdout: "", stderr: "" });
+    }
+    expect(tree(outside)).toEqual([]);
+    expect(tree(home)).toEqual([]);
+  });
+
   it("an event this build does not know is refused, not guessed", () => {
     const root = guildRoot("unknown-event");
     const r = run("MadeUpEvent", root, JSON.stringify(payload("MadeUpEvent", root)));
