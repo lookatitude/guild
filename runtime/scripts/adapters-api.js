@@ -55510,15 +55510,7 @@ function resolveManagedClaudeProfile(options = {}) {
     } catch {
       continue;
     }
-    const named = path87.basename(binary);
-    let version = /^\d+\.\d+\.\d+$/.test(named) && path87.basename(path87.dirname(binary)) === "versions" ? named : null;
-    if (version === null) {
-      try {
-        version = /(\d+\.\d+\.\d+)/.exec((0, import_node_child_process4.execFileSync)(binary, ["--version"], { encoding: "utf8", timeout: 5e3, maxBuffer: 4096, env: { PATH: process.env.PATH ?? "" } }))?.[1] ?? null;
-      } catch {
-        version = null;
-      }
-    }
+    const named = path87.basename(binary), version = /^\d+\.\d+\.\d+$/.test(named) && path87.basename(path87.dirname(binary)) === "versions" ? named : null;
     return Object.freeze({ ...MANAGED_CLAUDE_PROFILE, binary, binary_sha256: "sha256:" + (0, import_node_crypto6.createHash)("sha256").update(fs71.readFileSync(binary)).digest("hex"), version, binary_evidence: "observed" });
   }
   throw new Error("Managed native host binary not found");

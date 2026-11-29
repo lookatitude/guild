@@ -12,15 +12,15 @@ export const MANAGED_CLAUDE_PROFILE = Object.freeze({
  host_id:"claude-code-cli",model:"claude-haiku-4-5-20251001",budget_mode:"native_estimated_spend_threshold",cost_basis:"api_equivalent_native_estimate",overshoot:"In-flight responses can exceed the native estimated-spend threshold; duration termination cannot undo incurred work.",policy_sha256:"sha256:1ae6dd4080ff39044ddaf59b2b8674e306d657f867e63fa16ba57b8a695e92ef",profile:"single_response_no_tools"
 });
 export type ManagedClaudeProfile = Readonly<typeof MANAGED_CLAUDE_PROFILE & {binary:string;binary_sha256:string;version?:string|null;binary_evidence?:"observed"}>;
-/** Observe the installed Claude Code host: first executable `claude` on PATH (then ~/.local/bin), realpath'd, with its version and sha256 recorded as evidence. */
+/** Observe the installed Claude Code host: first executable `claude` on PATH (then ~/.local/bin), realpath'd, with its version and sha256 recorded as evidence. Never executes the binary. */
 export function resolveManagedClaudeProfile(options:{path?:string;home?:string}={}):ManagedClaudeProfile {
  const dirs=(options.path??process.env.PATH??"").split(path.delimiter).filter(dir=>path.isAbsolute(dir));
  const home=options.home??os.homedir();if(home&&path.isAbsolute(home))dirs.push(path.join(home,".local","bin"));
  for(const dir of dirs){
   const candidate=path.join(dir,"claude");let binary:string;
   try{fs.accessSync(candidate,fs.constants.X_OK);binary=fs.realpathSync(candidate);if(!fs.statSync(binary).isFile())continue;}catch{continue;}
-  const named=path.basename(binary);let version:string|null=/^\d+\.\d+\.\d+$/.test(named)&&path.basename(path.dirname(binary))==="versions"?named:null;
-  if(version===null){try{version=/(\d+\.\d+\.\d+)/.exec(execFileSync(binary,["--version"],{encoding:"utf8",timeout:5000,maxBuffer:4096,env:{PATH:process.env.PATH??""}}))?.[1]??null;}catch{version=null;}}
+  // Discovery never executes the candidate: it is unauthorized until its digest matches. Version comes only from the versions/<semver> install layout.
+  const named=path.basename(binary),version=/^\d+\.\d+\.\d+$/.test(named)&&path.basename(path.dirname(binary))==="versions"?named:null;
   return Object.freeze({...MANAGED_CLAUDE_PROFILE,binary,binary_sha256:"sha256:"+createHash("sha256").update(fs.readFileSync(binary)).digest("hex"),version,binary_evidence:"observed" as const});
  }
  throw new Error("Managed native host binary not found");

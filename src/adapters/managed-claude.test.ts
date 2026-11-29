@@ -29,7 +29,7 @@ it("private candidate admission is source/package/profile bound and a schema tog
  fs.writeFileSync(file,JSON.stringify(auth));fs.chmodSync(file,0o644);expect(()=>api.createManagedClaudeRuntime({sourceRoot:source,packageRoot:pkg,authorizationFile:file,profile:p})).toThrow();
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
-it("host binary is observed at runtime: PATH claude is realpath'd, its version and digest recorded, and absence fails closed",async()=>{
+it("host binary is observed at runtime without executing it: PATH claude is realpath'd, its version and digest recorded, and absence fails closed",async()=>{
  const api=await import("./managed-claude");const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),"guild-claude-resolve-")));
  try{const versions=path.join(root,"share/claude/versions"),bin=path.join(root,"bin");fs.mkdirSync(versions,{recursive:true});fs.mkdirSync(bin);const real=path.join(versions,"9.8.7");fs.writeFileSync(real,"fixture host binary 9.8.7\n",{mode:0o755});fs.symlinkSync(real,path.join(bin,"claude"));
  const p=api.resolveManagedClaudeProfile({path:bin,home:path.join(root,"nohome")});
@@ -38,6 +38,8 @@ it("host binary is observed at runtime: PATH claude is realpath'd, its version a
  expect(api.buildManagedClaudeLaunch(input,p).binary_sha256).toBe(p.binary_sha256);
  fs.appendFileSync(real,"changed\n");expect(()=>api.buildManagedClaudeLaunch(input,p)).toThrow("Managed native binary pin changed");
  expect(()=>api.resolveManagedClaudeProfile({path:path.join(root,"empty"),home:path.join(root,"nohome")})).toThrow("Managed native host binary not found");
+ const other=path.join(root,"other");fs.mkdirSync(other);const marker=path.join(root,"executed");fs.writeFileSync(path.join(other,"claude"),"#!/bin/sh\ntouch "+JSON.stringify(marker)+"\necho 1.2.3\n",{mode:0o755});
+ const unversioned=api.resolveManagedClaudeProfile({path:other,home:path.join(root,"nohome")});expect(unversioned.version).toBeNull();expect(fs.existsSync(marker)).toBe(false);
  const src=fs.readFileSync(path.join(import.meta.dir,"managed-claude.ts"),"utf8");expect(src).not.toMatch(/\/Users\/|\/home\/[a-z]/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
