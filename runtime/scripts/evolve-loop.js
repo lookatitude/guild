@@ -3877,6 +3877,25 @@ function isWithin(child, parent) {
   const rel2 = path6.relative(parent, child);
   return rel2 === "" || !escapes(rel2);
 }
+function canonicalizeRealPath(p) {
+  const abs = path6.resolve(p);
+  let existing = abs;
+  const tail = [];
+  for (; ; ) {
+    const st = lstatOrNull(existing);
+    if (st !== null) {
+      try {
+        const real = fs5.realpathSync(existing);
+        return tail.length ? path6.join(real, ...tail) : real;
+      } catch {
+      }
+    }
+    tail.unshift(path6.basename(existing));
+    const parent = path6.dirname(existing);
+    if (parent === existing) return abs;
+    existing = parent;
+  }
+}
 function checkContained(root, target, options = {}) {
   const policy = options.policy ?? "resolve";
   let realRoot2;
@@ -3984,6 +4003,87 @@ function prepareContainedWrite(root, target, options = {}) {
     realPath: post.realPath,
     realDir
   });
+}
+function writeContainedFile(root, target, bytes, options = {}) {
+  const prepared = prepareContainedWrite(root, target, {
+    ...options,
+    requireRegularFileLeaf: options.requireRegularFileLeaf ?? true
+  });
+  if (isRefused(prepared)) {
+    return { written: false, code: prepared.code, detail: prepared.detail };
+  }
+  const dest = prepared.realPath;
+  const tmp = `${dest}.tmp-${process.pid}`;
+  let provenDir;
+  try {
+    provenDir = fs5.statSync(prepared.realDir);
+  } catch (err) {
+    return { written: false, code: "write-failed", detail: err?.message ?? "unknown" };
+  }
+  let fd = null;
+  let created = false;
+  try {
+    fd = fs5.openSync(
+      tmp,
+      fs5.constants.O_WRONLY | fs5.constants.O_CREAT | fs5.constants.O_EXCL | fs5.constants.O_NOFOLLOW,
+      384
+    );
+    created = true;
+    const nowDir = fs5.statSync(prepared.realDir);
+    if (nowDir.dev !== provenDir.dev || nowDir.ino !== provenDir.ino) {
+      return {
+        written: false,
+        code: "destination-moved",
+        detail: "the destination directory was replaced between the containment proof and the write"
+      };
+    }
+    let off = 0;
+    while (off < bytes.length) {
+      const n = fs5.writeSync(fd, bytes, off, bytes.length - off);
+      if (n <= 0) return { written: false, code: "write-failed", detail: "no progress on write" };
+      off += n;
+    }
+    const writtenId = fs5.fstatSync(fd);
+    fs5.fsyncSync(fd);
+    fs5.closeSync(fd);
+    fd = null;
+    fs5.renameSync(tmp, dest);
+    created = false;
+    let landedId = null;
+    try {
+      landedId = fs5.lstatSync(dest);
+    } catch {
+      landedId = null;
+    }
+    const after = checkContained(root, dest, { policy: options.policy });
+    if (isRefused(after) || landedId === null || landedId.dev !== writtenId.dev || landedId.ino !== writtenId.ino) {
+      try {
+        fs5.rmSync(dest, { force: true });
+      } catch {
+      }
+      return {
+        written: false,
+        code: "destination-moved",
+        detail: isRefused(after) ? `the written file resolved outside the root after the rename [${after.code}]` : "the file at the destination is not the file this call wrote"
+      };
+    }
+    return { written: true, realPath: dest };
+  } catch (err) {
+    return { written: false, code: "write-failed", detail: err?.message ?? "unknown" };
+  } finally {
+    if (fd !== null) {
+      try {
+        fs5.closeSync(fd);
+      } catch {
+      }
+    }
+    if (created) {
+      try {
+        fs5.rmSync(tmp, { force: true });
+      } catch {
+      }
+    }
+  }
 }
 var fs5, path6, CONTAINMENT_REFUSAL_CODES;
 var init_path_containment = __esm({
@@ -15951,7 +16051,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep22) => `${key}${sep22}${KV_REDACTED}`
+    (_match, key, sep21) => `${key}${sep21}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -20448,12 +20548,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep22 = c.next();
-      if (sep22 === ",") {
+      const sep21 = c.next();
+      if (sep21 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep22 === "}") return table;
+      if (sep21 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -38309,33 +38409,21 @@ function readKey(file) {
     fs59.closeSync(fd);
   }
 }
-function createKey(file) {
-  const tmp = `${file}.${process.pid}.${crypto20.randomBytes(6).toString("hex")}.tmp`;
-  fs59.writeFileSync(tmp, crypto20.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 384 });
-  try {
-    try {
-      fs59.linkSync(tmp, file);
-    } catch (e) {
-      if (e.code !== "EEXIST") throw e;
-      const existing = readKey(file);
-      if (existing) return existing;
-      fs59.renameSync(tmp, file);
-    }
-  } finally {
-    fs59.rmSync(tmp, { force: true });
-  }
-  return readKey(file);
-}
-function inside(child, parent) {
-  const rel2 = path70.relative(parent, child);
-  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path70.sep}`) && !path70.isAbsolute(rel2);
+function createKey(dir, file) {
+  const hex3 = crypto20.randomBytes(KEY_BYTES).toString("hex") + "\n";
+  const w = writeContainedFile(dir, file, Buffer.from(hex3, "utf8"), { policy: "physical" });
+  return w.written ? readKey(file) : null;
 }
 function keyDir(storage) {
-  const dir = storage.runtime("telemetry");
-  fs59.mkdirSync(dir, { recursive: true, mode: 448 });
-  const real = fs59.realpathSync(dir);
-  if (inside(real, fs59.realpathSync(storage.activeRoot)) || !securePath(real)) return null;
-  return real;
+  const base = storage.runtime();
+  const realRepo = canonicalizeRealPath(storage.activeRoot);
+  if (isWithin(canonicalizeRealPath(base), realRepo)) return null;
+  fs59.mkdirSync(base, { recursive: true, mode: 448 });
+  const prepared = prepareContainedWrite(base, storage.runtime("telemetry", KEY_NAME), { policy: "physical" });
+  if (isRefused(prepared)) return null;
+  if (isWithin(prepared.realDir, realRepo) || !securePath(prepared.realDir)) return null;
+  fs59.chmodSync(prepared.realDir, 448);
+  return prepared.realDir;
 }
 function recallQueryKey(where) {
   if (!POSIX) return ephemeralQueryKey();
@@ -38343,14 +38431,14 @@ function recallQueryKey(where) {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
     const dir = keyDir(storage);
     if (dir === null) return ephemeralQueryKey();
-    const file = path70.join(dir, "recall-query-hmac.key");
+    const file = path70.join(dir, KEY_NAME);
     const hit = recallKeyCache.get(file);
     if (hit) {
       const st = fs59.lstatSync(file, { throwIfNoEntry: false });
       if (st && privateFile(st) && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
       recallKeyCache.delete(file);
     }
-    const got = readKey(file) ?? createKey(file);
+    const got = readKey(file) ?? createKey(dir, file);
     if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
@@ -38362,13 +38450,14 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto20.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var import_node_child_process3, crypto20, fs59, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto20, fs59, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid, KEY_NAME;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     import_node_child_process3 = require("node:child_process");
     crypto20 = __toESM(require("node:crypto"));
     fs59 = __toESM(require("node:fs"));
     path70 = __toESM(require("node:path"));
+    init_kernel();
     init_state();
     KEY_BYTES = 32;
     KEY_HEX = /^[0-9a-f]{64}$/;
@@ -38376,6 +38465,7 @@ var init_query_key = __esm({
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
     ownUid = () => typeof process.getuid === "function" ? process.getuid() : null;
+    KEY_NAME = "recall-query-hmac.key";
   }
 });
 

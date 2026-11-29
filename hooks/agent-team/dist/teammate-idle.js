@@ -3876,6 +3876,25 @@ function isWithin(child, parent) {
   const rel2 = path6.relative(parent, child);
   return rel2 === "" || !escapes(rel2);
 }
+function canonicalizeRealPath(p) {
+  const abs = path6.resolve(p);
+  let existing = abs;
+  const tail = [];
+  for (; ; ) {
+    const st = lstatOrNull(existing);
+    if (st !== null) {
+      try {
+        const real = fs5.realpathSync(existing);
+        return tail.length ? path6.join(real, ...tail) : real;
+      } catch {
+      }
+    }
+    tail.unshift(path6.basename(existing));
+    const parent = path6.dirname(existing);
+    if (parent === existing) return abs;
+    existing = parent;
+  }
+}
 function checkContained(root, target, options = {}) {
   const policy = options.policy ?? "resolve";
   let realRoot2;
@@ -16034,7 +16053,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep26) => `${key}${sep26}${KV_REDACTED}`
+    (_match, key, sep25) => `${key}${sep25}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -20700,12 +20719,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep26 = c.next();
-      if (sep26 === ",") {
+      const sep25 = c.next();
+      if (sep25 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep26 === "}") return table;
+      if (sep25 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -39315,33 +39334,21 @@ function readKey(file) {
     fs64.closeSync(fd);
   }
 }
-function createKey(file) {
-  const tmp = `${file}.${process.pid}.${crypto20.randomBytes(6).toString("hex")}.tmp`;
-  fs64.writeFileSync(tmp, crypto20.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 384 });
-  try {
-    try {
-      fs64.linkSync(tmp, file);
-    } catch (e) {
-      if (e.code !== "EEXIST") throw e;
-      const existing = readKey(file);
-      if (existing) return existing;
-      fs64.renameSync(tmp, file);
-    }
-  } finally {
-    fs64.rmSync(tmp, { force: true });
-  }
-  return readKey(file);
-}
-function inside(child, parent) {
-  const rel2 = path75.relative(parent, child);
-  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path75.sep}`) && !path75.isAbsolute(rel2);
+function createKey(dir, file) {
+  const hex3 = crypto20.randomBytes(KEY_BYTES).toString("hex") + "\n";
+  const w = writeContainedFile(dir, file, Buffer.from(hex3, "utf8"), { policy: "physical" });
+  return w.written ? readKey(file) : null;
 }
 function keyDir(storage) {
-  const dir = storage.runtime("telemetry");
-  fs64.mkdirSync(dir, { recursive: true, mode: 448 });
-  const real = fs64.realpathSync(dir);
-  if (inside(real, fs64.realpathSync(storage.activeRoot)) || !securePath(real)) return null;
-  return real;
+  const base = storage.runtime();
+  const realRepo = canonicalizeRealPath(storage.activeRoot);
+  if (isWithin(canonicalizeRealPath(base), realRepo)) return null;
+  fs64.mkdirSync(base, { recursive: true, mode: 448 });
+  const prepared = prepareContainedWrite(base, storage.runtime("telemetry", KEY_NAME), { policy: "physical" });
+  if (isRefused(prepared)) return null;
+  if (isWithin(prepared.realDir, realRepo) || !securePath(prepared.realDir)) return null;
+  fs64.chmodSync(prepared.realDir, 448);
+  return prepared.realDir;
 }
 function recallQueryKey(where) {
   if (!POSIX) return ephemeralQueryKey();
@@ -39349,14 +39356,14 @@ function recallQueryKey(where) {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
     const dir = keyDir(storage);
     if (dir === null) return ephemeralQueryKey();
-    const file = path75.join(dir, "recall-query-hmac.key");
+    const file = path75.join(dir, KEY_NAME);
     const hit = recallKeyCache.get(file);
     if (hit) {
       const st = fs64.lstatSync(file, { throwIfNoEntry: false });
       if (st && privateFile(st) && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
       recallKeyCache.delete(file);
     }
-    const got = readKey(file) ?? createKey(file);
+    const got = readKey(file) ?? createKey(dir, file);
     if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
@@ -39368,13 +39375,14 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto20.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var import_node_child_process3, crypto20, fs64, path75, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto20, fs64, path75, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid, KEY_NAME;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     import_node_child_process3 = require("node:child_process");
     crypto20 = __toESM(require("node:crypto"));
     fs64 = __toESM(require("node:fs"));
     path75 = __toESM(require("node:path"));
+    init_kernel();
     init_state();
     KEY_BYTES = 32;
     KEY_HEX = /^[0-9a-f]{64}$/;
@@ -39382,6 +39390,7 @@ var init_query_key = __esm({
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
     ownUid = () => typeof process.getuid === "function" ? process.getuid() : null;
+    KEY_NAME = "recall-query-hmac.key";
   }
 });
 

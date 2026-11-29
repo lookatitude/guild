@@ -13353,7 +13353,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep23) => `${key}${sep23}${KV_REDACTED}`
+    (_match, key, sep22) => `${key}${sep22}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -16279,12 +16279,12 @@ function stackId(value) {
     throw new StackError("invalid_id", "Invalid source or entity identity");
   return value;
 }
-function stackContained(root, relative24, missing = false) {
-  if (!relative24 || path25.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((x) => !x || x === "." || x === ".."))
+function stackContained(root, relative23, missing = false) {
+  if (!relative23 || path25.isAbsolute(relative23) || /[\\%\x00-\x1f]/.test(relative23) || relative23.split("/").some((x) => !x || x === "." || x === ".."))
     throw new StackError("path_refused", "Invalid relative record path", 403);
-  const target = path25.join(root, ...relative24.split("/"));
+  const target = path25.join(root, ...relative23.split("/"));
   let current = root;
-  for (const part of relative24.split("/")) {
+  for (const part of relative23.split("/")) {
     current = path25.join(current, part);
     try {
       const st = fs21.lstatSync(current);
@@ -16303,9 +16303,9 @@ function stackContained(root, relative24, missing = false) {
     throw new StackError("path_refused", "Record escaped owning root", 403);
   return target;
 }
-function stackRead(root, relative24, optional = false) {
+function stackRead(root, relative23, optional = false) {
   try {
-    const p = stackContained(root, relative24);
+    const p = stackContained(root, relative23);
     const st = fs21.statSync(p);
     if (!st.isFile() || st.size > 1024 * 1024)
       throw new StackError(
@@ -20769,12 +20769,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep23 = c.next();
-      if (sep23 === ",") {
+      const sep22 = c.next();
+      if (sep22 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep23 === "}") return table;
+      if (sep22 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -38653,33 +38653,21 @@ function readKey(file) {
     fs60.closeSync(fd);
   }
 }
-function createKey(file) {
-  const tmp = `${file}.${process.pid}.${crypto21.randomBytes(6).toString("hex")}.tmp`;
-  fs60.writeFileSync(tmp, crypto21.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 384 });
-  try {
-    try {
-      fs60.linkSync(tmp, file);
-    } catch (e) {
-      if (e.code !== "EEXIST") throw e;
-      const existing = readKey(file);
-      if (existing) return existing;
-      fs60.renameSync(tmp, file);
-    }
-  } finally {
-    fs60.rmSync(tmp, { force: true });
-  }
-  return readKey(file);
-}
-function inside(child, parent) {
-  const rel2 = path70.relative(parent, child);
-  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path70.sep}`) && !path70.isAbsolute(rel2);
+function createKey(dir, file) {
+  const hex3 = crypto21.randomBytes(KEY_BYTES).toString("hex") + "\n";
+  const w = writeContainedFile(dir, file, Buffer.from(hex3, "utf8"), { policy: "physical" });
+  return w.written ? readKey(file) : null;
 }
 function keyDir(storage) {
-  const dir = storage.runtime("telemetry");
-  fs60.mkdirSync(dir, { recursive: true, mode: 448 });
-  const real = fs60.realpathSync(dir);
-  if (inside(real, fs60.realpathSync(storage.activeRoot)) || !securePath(real)) return null;
-  return real;
+  const base = storage.runtime();
+  const realRepo = canonicalizeRealPath(storage.activeRoot);
+  if (isWithin(canonicalizeRealPath(base), realRepo)) return null;
+  fs60.mkdirSync(base, { recursive: true, mode: 448 });
+  const prepared = prepareContainedWrite(base, storage.runtime("telemetry", KEY_NAME), { policy: "physical" });
+  if (isRefused(prepared)) return null;
+  if (isWithin(prepared.realDir, realRepo) || !securePath(prepared.realDir)) return null;
+  fs60.chmodSync(prepared.realDir, 448);
+  return prepared.realDir;
 }
 function recallQueryKey(where) {
   if (!POSIX) return ephemeralQueryKey();
@@ -38687,14 +38675,14 @@ function recallQueryKey(where) {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
     const dir = keyDir(storage);
     if (dir === null) return ephemeralQueryKey();
-    const file = path70.join(dir, "recall-query-hmac.key");
+    const file = path70.join(dir, KEY_NAME);
     const hit = recallKeyCache.get(file);
     if (hit) {
       const st = fs60.lstatSync(file, { throwIfNoEntry: false });
       if (st && privateFile(st) && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
       recallKeyCache.delete(file);
     }
-    const got = readKey(file) ?? createKey(file);
+    const got = readKey(file) ?? createKey(dir, file);
     if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
@@ -38706,13 +38694,14 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto21.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var import_node_child_process3, crypto21, fs60, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto21, fs60, path70, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid, KEY_NAME;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     import_node_child_process3 = require("node:child_process");
     crypto21 = __toESM(require("node:crypto"));
     fs60 = __toESM(require("node:fs"));
     path70 = __toESM(require("node:path"));
+    init_kernel();
     init_state();
     KEY_BYTES = 32;
     KEY_HEX = /^[0-9a-f]{64}$/;
@@ -38720,6 +38709,7 @@ var init_query_key = __esm({
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
     ownUid = () => typeof process.getuid === "function" ? process.getuid() : null;
+    KEY_NAME = "recall-query-hmac.key";
   }
 });
 
@@ -42758,9 +42748,9 @@ function createRunLifecycle(env) {
     materializeRunStart(plan) {
       const rootHint = env.__rootHint;
       if (!path82.isAbsolute(plan.root) || rootHint !== void 0 && plan.root !== rootHint) throw new Error("staged start belongs to another source");
-      const safeRelative = (relative24) => {
-        if (typeof relative24 !== "string" || !relative24 || path82.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
-        const abs = path82.join(plan.root, relative24);
+      const safeRelative = (relative23) => {
+        if (typeof relative23 !== "string" || !relative23 || path82.isAbsolute(relative23) || /[\\%\x00-\x1f]/.test(relative23) || relative23.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
+        const abs = path82.join(plan.root, relative23);
         if (fsNode.existsSync(plan.root) && isRefused(checkContained(plan.root, abs, { policy: "physical" }))) throw new Error("staged start physical path refused");
         return abs;
       };

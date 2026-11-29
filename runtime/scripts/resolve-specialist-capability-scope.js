@@ -3893,6 +3893,25 @@ function isWithin(child, parent) {
   const rel2 = path6.relative(parent, child);
   return rel2 === "" || !escapes(rel2);
 }
+function canonicalizeRealPath(p) {
+  const abs = path6.resolve(p);
+  let existing = abs;
+  const tail = [];
+  for (; ; ) {
+    const st = lstatOrNull(existing);
+    if (st !== null) {
+      try {
+        const real = fs5.realpathSync(existing);
+        return tail.length ? path6.join(real, ...tail) : real;
+      } catch {
+      }
+    }
+    tail.unshift(path6.basename(existing));
+    const parent = path6.dirname(existing);
+    if (parent === existing) return abs;
+    existing = parent;
+  }
+}
 function checkContained(root, target, options = {}) {
   const policy = options.policy ?? "resolve";
   let realRoot2;
@@ -9801,7 +9820,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep30) => `${key}${sep30}${KV_REDACTED}`
+    (_match, key, sep29) => `${key}${sep29}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -11129,12 +11148,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep30 = c.next();
-      if (sep30 === ",") {
+      const sep29 = c.next();
+      if (sep29 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep30 === "}") return table;
+      if (sep29 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -41674,33 +41693,21 @@ function readKey(file) {
     fs69.closeSync(fd);
   }
 }
-function createKey(file) {
-  const tmp = `${file}.${process.pid}.${crypto22.randomBytes(6).toString("hex")}.tmp`;
-  fs69.writeFileSync(tmp, crypto22.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 384 });
-  try {
-    try {
-      fs69.linkSync(tmp, file);
-    } catch (e) {
-      if (e.code !== "EEXIST") throw e;
-      const existing = readKey(file);
-      if (existing) return existing;
-      fs69.renameSync(tmp, file);
-    }
-  } finally {
-    fs69.rmSync(tmp, { force: true });
-  }
-  return readKey(file);
-}
-function inside(child, parent) {
-  const rel2 = path81.relative(parent, child);
-  return rel2 === "" || rel2 !== ".." && !rel2.startsWith(`..${path81.sep}`) && !path81.isAbsolute(rel2);
+function createKey(dir, file) {
+  const hex3 = crypto22.randomBytes(KEY_BYTES).toString("hex") + "\n";
+  const w = writeContainedFile(dir, file, Buffer.from(hex3, "utf8"), { policy: "physical" });
+  return w.written ? readKey(file) : null;
 }
 function keyDir(storage) {
-  const dir = storage.runtime("telemetry");
-  fs69.mkdirSync(dir, { recursive: true, mode: 448 });
-  const real = fs69.realpathSync(dir);
-  if (inside(real, fs69.realpathSync(storage.activeRoot)) || !securePath(real)) return null;
-  return real;
+  const base = storage.runtime();
+  const realRepo = canonicalizeRealPath(storage.activeRoot);
+  if (isWithin(canonicalizeRealPath(base), realRepo)) return null;
+  fs69.mkdirSync(base, { recursive: true, mode: 448 });
+  const prepared = prepareContainedWrite(base, storage.runtime("telemetry", KEY_NAME), { policy: "physical" });
+  if (isRefused(prepared)) return null;
+  if (isWithin(prepared.realDir, realRepo) || !securePath(prepared.realDir)) return null;
+  fs69.chmodSync(prepared.realDir, 448);
+  return prepared.realDir;
 }
 function recallQueryKey(where) {
   if (!POSIX) return ephemeralQueryKey();
@@ -41708,14 +41715,14 @@ function recallQueryKey(where) {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
     const dir = keyDir(storage);
     if (dir === null) return ephemeralQueryKey();
-    const file = path81.join(dir, "recall-query-hmac.key");
+    const file = path81.join(dir, KEY_NAME);
     const hit = recallKeyCache.get(file);
     if (hit) {
       const st = fs69.lstatSync(file, { throwIfNoEntry: false });
       if (st && privateFile(st) && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
       recallKeyCache.delete(file);
     }
-    const got = readKey(file) ?? createKey(file);
+    const got = readKey(file) ?? createKey(dir, file);
     if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
@@ -41727,13 +41734,14 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto22.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var import_node_child_process3, crypto22, fs69, path81, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
+var import_node_child_process3, crypto22, fs69, path81, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid, KEY_NAME;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     import_node_child_process3 = require("node:child_process");
     crypto22 = __toESM(require("node:crypto"));
     fs69 = __toESM(require("node:fs"));
     path81 = __toESM(require("node:path"));
+    init_kernel();
     init_state();
     KEY_BYTES = 32;
     KEY_HEX = /^[0-9a-f]{64}$/;
@@ -41741,6 +41749,7 @@ var init_query_key = __esm({
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
     ownUid = () => typeof process.getuid === "function" ? process.getuid() : null;
+    KEY_NAME = "recall-query-hmac.key";
   }
 });
 
@@ -65185,16 +65194,16 @@ function expandVarRefs(input, env) {
     }
     if (close === -1) return null;
     const body = input.slice(open + 2, close);
-    const sep30 = body.indexOf(":-");
-    const name = (sep30 === -1 ? body : body.slice(0, sep30)).trim();
+    const sep29 = body.indexOf(":-");
+    const name = (sep29 === -1 ? body : body.slice(0, sep29)).trim();
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return null;
     const value = env[name];
     if (value !== void 0 && value !== "") {
       out += value;
-    } else if (sep30 === -1) {
+    } else if (sep29 === -1) {
       return null;
     } else {
-      const fallback = expandVarRefs(body.slice(sep30 + 2), env);
+      const fallback = expandVarRefs(body.slice(sep29 + 2), env);
       if (fallback === null) return null;
       out += fallback;
     }

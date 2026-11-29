@@ -13,6 +13,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { canonicalizeRealPath, isRefused, isWithin, prepareContainedWrite, writeContainedFile } from "../kernel";
 import { createGuildStorage, type GuildStorage } from "../state";
 
 const KEY_BYTES = 32;
@@ -86,44 +87,36 @@ function readKey(file: string): CachedKey | null {
   }
 }
 
+const KEY_NAME = "recall-query-hmac.key";
+
 /**
- * Publish a fresh key with an exclusive link; the first writer wins. A corrupt
- * or non-private key is replaced (rotation only breaks correlation).
+ * Publish a fresh owner-only key through the kernel's contained write (O_EXCL
+ * temp, rename, post-write placement proof). A corrupt, non-private or special
+ * leaf is refused or replaced; rotation only breaks correlation. The key is read
+ * back, so a concurrent writer's key wins and the cache converges on it.
  */
-function createKey(file: string): CachedKey | null {
-  const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;
-  fs.writeFileSync(tmp, crypto.randomBytes(KEY_BYTES).toString("hex") + "\n", { flag: "wx", mode: 0o600 });
-  try {
-    try {
-      fs.linkSync(tmp, file);
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      const existing = readKey(file);
-      if (existing) return existing;
-      fs.renameSync(tmp, file);
-    }
-  } finally {
-    fs.rmSync(tmp, { force: true });
-  }
-  return readKey(file);
-}
-
-function inside(child: string, parent: string): boolean {
-  const rel = path.relative(parent, child);
-  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+function createKey(dir: string, file: string): CachedKey | null {
+  const hex = crypto.randomBytes(KEY_BYTES).toString("hex") + "\n";
+  const w = writeContainedFile(dir, file, Buffer.from(hex, "utf8"), { policy: "physical" });
+  return w.written ? readKey(file) : null;
 }
 
 /**
- * The key directory, created owner-only and resolved through symlinks. Null when
- * it resolves inside the active root: a key next to shareable `.guild/` data
- * would defeat the point (KTD15).
+ * The real key directory. Null when it would resolve inside the active root (a
+ * key next to shareable `.guild/` data defeats the point, KTD15), when a symlink
+ * sits below the runtime root, or when another user could swap a component.
  */
 function keyDir(storage: GuildStorage): string | null {
-  const dir = storage.runtime("telemetry");
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const real = fs.realpathSync(dir);
-  if (inside(real, fs.realpathSync(storage.activeRoot)) || !securePath(real)) return null;
-  return real;
+  const base = storage.runtime();
+  const realRepo = canonicalizeRealPath(storage.activeRoot);
+  // Refuse before creating anything when the runtime root already lands in the repo.
+  if (isWithin(canonicalizeRealPath(base), realRepo)) return null;
+  fs.mkdirSync(base, { recursive: true, mode: 0o700 });
+  const prepared = prepareContainedWrite(base, storage.runtime("telemetry", KEY_NAME), { policy: "physical" });
+  if (isRefused(prepared)) return null;
+  if (isWithin(prepared.realDir, realRepo) || !securePath(prepared.realDir)) return null;
+  fs.chmodSync(prepared.realDir, 0o700);
+  return prepared.realDir;
 }
 
 /** The recall query key for one Guild root. Never throws. */
@@ -134,7 +127,7 @@ export function recallQueryKey(where: string | GuildStorage): Buffer {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
     const dir = keyDir(storage);
     if (dir === null) return ephemeralQueryKey();
-    const file = path.join(dir, "recall-query-hmac.key");
+    const file = path.join(dir, KEY_NAME);
     const hit = recallKeyCache.get(file);
     if (hit) {
       // A replaced or deleted key invalidates the cached secret.
@@ -142,7 +135,7 @@ export function recallQueryKey(where: string | GuildStorage): Buffer {
       if (st && privateFile(st) && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
       recallKeyCache.delete(file);
     }
-    const got = readKey(file) ?? createKey(file);
+    const got = readKey(file) ?? createKey(dir, file);
     if (got && noDarwinAcl([file])) {
       recallKeyCache.set(file, got);
       return got.key;
