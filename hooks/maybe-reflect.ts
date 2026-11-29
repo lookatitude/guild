@@ -73,6 +73,7 @@
  * Runner:  npx -y tsx hooks/maybe-reflect.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import { spawnSync } from "child_process";
@@ -113,6 +114,8 @@ interface TelemetryEvent {
 
 /** Read all stdin into a string. */
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -496,7 +499,7 @@ async function main(): Promise<void> {
   } catch {
     // Invalid JSON is fine — no-op silently
     process.stderr.write("[maybe-reflect] WARN: invalid JSON on stdin; treating as non-task stop.\n");
-    process.exit(0);
+    hookExit(0);
   }
 
   // Resolve the repository root first. The reflection writer identity is
@@ -563,7 +566,7 @@ async function main(): Promise<void> {
     // Non-zero exit is the loudest honest escalation a Stop hook has. It does
     // NOT run the reflect path — the discipline failure takes precedence over
     // emitting a reflect marker for this turn.
-    process.exit(CODEX_SKIP_EXIT_CODE);
+    hookExit(CODEX_SKIP_EXIT_CODE);
   }
 
   // T3b (session_context §5): the reflect leg reads the run's events AND
@@ -574,7 +577,7 @@ async function main(): Promise<void> {
   const reflectAuth = authorizeHookWrite(guildRoot);
   if (reflectAuth.ok === false) {
     process.stderr.write(formatBindingRejected("maybe-reflect", reflectAuth));
-    process.exit(0);
+    hookExit(0);
   }
   const runId = reflectAuth.run_id;
 
@@ -597,7 +600,7 @@ async function main(): Promise<void> {
       process.stderr.write(
         `[maybe-reflect] dev-team gate failed for run ${runId}: ${result.reason} — skipping reflection.\n`,
       );
-      process.exit(0);
+      hookExit(0);
     }
     // Dev-team gate passed — fall through to summary + reflect marker.
   } else {
@@ -607,7 +610,7 @@ async function main(): Promise<void> {
       process.stderr.write(
         `[maybe-reflect] gate failed for run ${runId} — skipping reflection.\n`,
       );
-      process.exit(0);
+      hookExit(0);
     }
   }
 
@@ -621,12 +624,16 @@ async function main(): Promise<void> {
 
   // Emit reflect marker to stdout — orchestrator reads this line
   process.stdout.write(`GUILD_REFLECT run_id=${runId}\n`);
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[maybe-reflect] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  process.exit(0); // Always exit 0
+export const hook = defineHook({
+  name: "maybe-reflect",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[maybe-reflect] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    hookExit(0); // Always exit 0
+  },
 });

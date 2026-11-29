@@ -40,6 +40,7 @@
  * Exit:    Always 0.
  */
 
+import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveGuildRoot } from "./lib/guild-root.js";
@@ -113,6 +114,8 @@ const realFs = {
 };
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -210,15 +213,13 @@ export async function main(): Promise<void> {
   }
 }
 
-if (
-  process.argv[1] !== undefined &&
-  (process.argv[1].endsWith("gate-outcome-writer.ts") ||
-    process.argv[1].endsWith("gate-outcome-writer.js"))
-) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "gate-outcome-writer",
+  main,
+  fatal: (err: unknown) => {
     process.stderr.write(
       `fatal: [gate-outcome-writer] ${err instanceof Error ? err.message : String(err)}\n`,
     );
-    process.exit(0);
-  });
-}
+    hookExit(0);
+  },
+});

@@ -150,6 +150,8 @@ describe("using-guild-bootstrap.ts (L5b SessionStart injection)", () => {
     const emptyRoot = fs.mkdtempSync(path.join(require("os").tmpdir(), "ug-noskill-"));
     const isoBin = path.join(isoDir, "using-guild-bootstrap.js");
     fs.copyFileSync(DIST_JS, isoBin);
+    // The entry requires the shared bundle from its own directory.
+    fs.copyFileSync(path.join(path.dirname(DIST_JS), "guild-hook.js"), path.join(isoDir, "guild-hook.js"));
     const res = spawnSync("node", [isoBin], {
       input: fixture,
       encoding: "utf8",

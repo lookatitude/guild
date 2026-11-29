@@ -97,6 +97,7 @@
  *   cat /tmp/guild-smoke/.guild/runs/test-run/events.ndjson
  */
 
+import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
@@ -231,7 +232,7 @@ async function main(): Promise<void> {
   } catch {
     // Invalid JSON — log to stderr and exit 0 (must not block)
     process.stderr.write("[capture-telemetry] WARN: invalid JSON on stdin; skipping.\n");
-    process.exit(0);
+    hookExit(0);
   }
 
   // Resolve run context — explicit binding env ONLY, verified before any
@@ -251,7 +252,7 @@ async function main(): Promise<void> {
   }
 
   const runId = resolveBoundRunId(cwd);
-  if (runId === null) process.exit(0); // fail closed: no write, never block the session
+  if (runId === null) hookExit(0); // fail closed: no write, never block the session
 
   // Build event
   const eventName = payload.hook_event_name ?? "PostToolUse";
@@ -465,9 +466,13 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[capture-telemetry] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  process.exit(0); // Exit 0 always
+export const hook = defineHook({
+  name: "capture-telemetry",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[capture-telemetry] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    hookExit(0); // Exit 0 always
+  },
 });

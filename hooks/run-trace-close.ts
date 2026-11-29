@@ -56,6 +56,7 @@
  * Runner: bundled to dist/run-trace-close.js via esbuild (hooks/package.json).
  */
 
+import { defineHook, hookExit } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 // #277: the close path is shared with the `run-trace close` CLI.
@@ -85,7 +86,7 @@ async function main(): Promise<void> {
   try {
     payload = emitClaudeHookEvent(raw);
   } catch {
-    process.exit(0);
+    hookExit(0);
   }
 
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
@@ -106,11 +107,11 @@ async function main(): Promise<void> {
   }
 
   const runId = resolveRunIdForTrace(root, { GUILD_RUN_ID: process.env["GUILD_RUN_ID"] });
-  if (!runId) process.exit(0); // no active run
+  if (!runId) hookExit(0); // no active run
 
   // Every outcome exits 0: a close-trace failure must never block session end.
   closeGuildRun(root, runId, { tag: "run-trace-close" });
-  process.exit(0);
+  hookExit(0);
 }
 
 // T3b rework F4 / #74: main() runs ONLY when this file is the actual process
@@ -119,16 +120,18 @@ async function main(): Promise<void> {
 // merely `import`/`require`-ing this module (e.g. a test pulling in
 // `findTerminalCheckpoint`) executes main() as a side effect of module load:
 // it reads stdin, fails to parse it, and hits the catch at line 137, which
-// calls `process.exit(0)` — killing the whole jest worker mid-run and
+// calls `hookExit(0)` — killing the whole jest worker mid-run and
 // truncating the reporter before its Tests:/Suites: summary, turning
 // `npm test` into a false green. This file isn't imported into any other
 // hook's bundle, so `require.main === module` is safe here (see
 // emit-learning-checkpoint.ts for the case where it isn't).
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "run-trace-close",
+  main,
+  fatal: (err: unknown) => {
     process.stderr.write(
       `[run-trace-close] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
     );
-    process.exit(0);
-  });
-}
+    hookExit(0);
+  },
+});

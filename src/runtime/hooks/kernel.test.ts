@@ -32,14 +32,14 @@ describe("hook kernel · merge rules", () => {
   test("UserPromptSubmit: a block wins, otherwise contexts concatenate in order", async () => {
     const a = handler("a", ["UserPromptSubmit"], { kind: "context", text: "second" }, { order: 20 });
     const b = handler("b", ["UserPromptSubmit"], { kind: "context", text: "first" }, { order: 10 });
-    expect((await run("UserPromptSubmit", [a, b], { prompt: "hi" })).outcome.merged).toEqual({ kind: "text", context: "first\n\nsecond", banner: "" });
+    expect((await run("UserPromptSubmit", [a, b], { prompt: "hi" })).outcome.merged).toEqual({ kind: "text", context: "first\n\nsecond", banner: "", exitCode: 0 });
     const c = handler("c", ["UserPromptSubmit"], { kind: "block", reason: "gate" });
     expect((await run("UserPromptSubmit", [a, b, c], { prompt: "hi" })).outcome.merged).toEqual({ kind: "block", reason: "gate" });
   });
 
   test("SessionStart: context and banner text both concatenate", async () => {
     const hs = [handler("a", ["SessionStart"], { kind: "context", text: "ctx" }), handler("b", ["SessionStart"], { kind: "banner", text: "hello" })];
-    expect((await run("SessionStart", hs, {})).outcome.merged).toEqual({ kind: "text", context: "ctx", banner: "hello" });
+    expect((await run("SessionStart", hs, {})).outcome.merged).toEqual({ kind: "text", context: "ctx", banner: "hello", exitCode: 0 });
   });
 
   test("Stop: the first block wins", async () => {
@@ -99,7 +99,7 @@ describe("hook kernel · fail closed, stage by stage", () => {
     let ran = false;
     const spy = handler("spy", ["PreToolUse"], () => ((ran = true), { kind: "deny", reason: "x" }), { failMode: "closed" });
     const off = await run("PreToolUse", [spy], undefined, () => null);
-    expect(off.outcome).toEqual({ event: "PreToolUse", merged: { kind: "none" }, ran: [], inactive: true });
+    expect(off.outcome).toEqual({ event: "PreToolUse", merged: { kind: "none", exitCode: 0 }, ran: [], inactive: true });
     expect(ran).toBe(false);
   });
 
@@ -123,12 +123,33 @@ describe("hook kernel · fail closed, stage by stage", () => {
 
   test("without a closed handler a failure never blocks", async () => {
     const open = handler("telemetry", ["PostToolUse"], { kind: "none" });
-    expect((await run("PostToolUse", [open], "{bad")).outcome.merged).toEqual({ kind: "none" });
+    expect((await run("PostToolUse", [open], "{bad")).outcome.merged).toEqual({ kind: "none", exitCode: 0 });
   });
 
   test("an unknown event is refused, not guessed", async () => {
     const { outcome } = await run("MadeUpEvent", [closed]);
-    expect(outcome).toEqual({ event: null, merged: { kind: "none" }, ran: [], inactive: false });
+    expect(outcome).toEqual({ event: null, merged: { kind: "none", exitCode: 0 }, ran: [], inactive: false });
+  });
+});
+
+describe("hook kernel · exit codes on non-blocking results", () => {
+  test("the first non-zero exit code is kept and reaches the host", async () => {
+    const hs = [
+      handler("lint", ["PostToolUse"], { kind: "none", exitCode: 2 }, { order: 1 }),
+      handler("ctx", ["PostToolUse"], { kind: "context", text: "note", exitCode: 1 }, { order: 2 }),
+    ];
+    const { outcome } = await run("PostToolUse", hs);
+    expect(outcome.merged).toEqual({ kind: "text", context: "note", banner: "", exitCode: 2 });
+    expect(encodeClaudeCode("PostToolUse", outcome.merged, {}).exitCode).toBe(2);
+  });
+
+  test("Stop accepts advisory context, and a block still wins over it", async () => {
+    const advisory = handler("advisory", ["Stop"], { kind: "context", text: "over budget" }, { order: 1 });
+    const merged = (await run("Stop", [advisory], {})).outcome.merged;
+    expect(merged).toEqual({ kind: "text", context: "over budget", banner: "", exitCode: 0 });
+    expect(JSON.parse(encodeClaudeCode("Stop", merged, {}).stdout)).toEqual({ hookSpecificOutput: { hookEventName: "Stop", additionalContext: "over budget" } });
+    const gate = handler("gate", ["Stop"], { kind: "block", reason: "verify first" }, { order: 2 });
+    expect((await run("Stop", [advisory, gate], {})).outcome.merged).toEqual({ kind: "block", reason: "verify first" });
   });
 });
 

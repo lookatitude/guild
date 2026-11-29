@@ -33,6 +33,7 @@
  *         Can also be run directly: npx tsx hooks/detect-guild-version.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as path from "node:path";
 import * as fs from "node:fs";
 import { resolveGuildRoot } from "./lib/guild-root.js";
@@ -64,6 +65,8 @@ interface HookPayload {
 // and blocking session open.
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let settled = false;
@@ -200,7 +203,7 @@ async function main(): Promise<void> {
     }
   } catch {
     // Malformed stdin — nothing to do; silent exit.
-    process.exit(0);
+    hookExit(0);
   }
 
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
@@ -210,12 +213,12 @@ async function main(): Promise<void> {
   try {
     ensureStorageLayout(root, { detectOnly: true });
   } catch {
-    process.exit(0);
+    hookExit(0);
   }
 
   // Fast path: no .guild/ → silent
   if (!fs.existsSync(guildDir)) {
-    process.exit(0);
+    hookExit(0);
   }
 
   const result = detect(realFs, guildDir);
@@ -243,15 +246,19 @@ async function main(): Promise<void> {
       break;
   }
 
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  // Catch-all: a detect throw MUST NOT block the session.
-  process.stderr.write(
-    `[detect-guild-version] error (session unaffected): ${
-      err instanceof Error ? err.message : String(err)
-    }\n`
-  );
-  process.exit(0);
+export const hook = defineHook({
+  name: "detect-guild-version",
+  main,
+  fatal: (err: unknown) => {
+    // Catch-all: a detect throw MUST NOT block the session.
+    process.stderr.write(
+      `[detect-guild-version] error (session unaffected): ${
+        err instanceof Error ? err.message : String(err)
+      }\n`
+    );
+    hookExit(0);
+  },
 });

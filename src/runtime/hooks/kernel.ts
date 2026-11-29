@@ -28,13 +28,20 @@ export function isHookEvent(name: unknown): name is HookEvent {
 
 /** What one handler may return. Which kinds are legal depends on the event. */
 export type HandlerResult =
-  | { kind: "none" }
+  | { kind: "none"; exitCode?: number }
   | { kind: "allow"; patch?: Readonly<Record<string, unknown>> }
   | { kind: "ask"; reason: string }
   | { kind: "deny"; reason: string }
-  | { kind: "context"; text: string }
-  | { kind: "banner"; text: string }
+  | { kind: "context"; text: string; exitCode?: number }
+  | { kind: "banner"; text: string; exitCode?: number }
   | { kind: "block"; reason: string };
+
+/**
+ * `exitCode` on a non-blocking result is the host signal some events use in place
+ * of a decision: a PostToolUse lint that feeds its findings back to the model, a
+ * SessionStart that failed closed, a task event that rejects the task. It is not
+ * legal on PreToolUse or UserPromptSubmit, which decide through their result kind.
+ */
 
 export type HandlerResultKind = HandlerResult["kind"];
 
@@ -43,8 +50,8 @@ export const RESULT_KINDS_BY_EVENT: Readonly<Record<HookEvent, readonly HandlerR
   PreToolUse: Object.freeze(["none", "allow", "ask", "deny"] as const),
   UserPromptSubmit: Object.freeze(["none", "context", "block"] as const),
   SessionStart: Object.freeze(["none", "context", "banner"] as const),
-  Stop: Object.freeze(["none", "block"] as const),
-  SubagentStop: Object.freeze(["none", "block"] as const),
+  Stop: Object.freeze(["none", "context", "block"] as const),
+  SubagentStop: Object.freeze(["none", "context", "block"] as const),
   PostToolUse: Object.freeze(["none", "context"] as const),
   PreCompact: Object.freeze(["none", "context"] as const),
   TaskCreated: Object.freeze(["none", "context"] as const),
@@ -54,12 +61,12 @@ export const RESULT_KINDS_BY_EVENT: Readonly<Record<HookEvent, readonly HandlerR
 
 /** The merged outcome of one event, before a host adapter encodes it. */
 export type MergedResult =
-  | { kind: "none" }
+  | { kind: "none"; exitCode: number }
   | { kind: "allow"; patch: Readonly<Record<string, unknown>> }
   | { kind: "ask"; reason: string }
   | { kind: "deny"; reason: string }
   | { kind: "block"; reason: string }
-  | { kind: "text"; context: string; banner: string };
+  | { kind: "text"; context: string; banner: string; exitCode: number };
 
 export interface HookInput {
   event: HookEvent;
@@ -107,7 +114,7 @@ export function handlersFor<Ctx>(handlers: readonly Handler<Ctx>[], event: HookE
 export function refusal(event: HookEvent, reason: string): MergedResult {
   if (event === "PreToolUse") return { kind: "deny", reason };
   if (event === "UserPromptSubmit" || event === "Stop" || event === "SubagentStop") return { kind: "block", reason };
-  return { kind: "none" };
+  return { kind: "none", exitCode: 0 };
 }
 
 interface Attributed {
@@ -121,8 +128,9 @@ interface Attributed {
  *     handler registered for the tool, and two different values for one key deny.
  *   UserPromptSubmit: a block wins; contexts concatenate in handler order.
  *   SessionStart: context and banner text concatenate.
- *   Stop, SubagentStop: the first block wins.
+ *   Stop, SubagentStop: the first block wins; otherwise contexts concatenate.
  *   Everything else: contexts concatenate.
+ * Where no result blocks, the first non-zero exit code a handler attached is kept.
  */
 export function mergeResults(input: HookInput, results: readonly Attributed[]): MergedResult {
   const { event } = input;
@@ -163,7 +171,7 @@ export function mergeResults(input: HookInput, results: readonly Attributed[]): 
     const ask = results.find((r) => r.result.kind === "ask");
     if (ask && ask.result.kind === "ask") return { kind: "ask", reason: ask.result.reason };
     if (Object.keys(patch).length > 0 || results.some((r) => r.result.kind === "allow")) return { kind: "allow", patch };
-    return { kind: "none" };
+    return { kind: "none", exitCode: 0 };
   }
 
   if (event === "UserPromptSubmit" || event === "Stop" || event === "SubagentStop") {
@@ -173,8 +181,9 @@ export function mergeResults(input: HookInput, results: readonly Attributed[]): 
 
   const context = results.flatMap((r) => (r.result.kind === "context" && r.result.text.length > 0 ? [r.result.text] : []));
   const banner = results.flatMap((r) => (r.result.kind === "banner" && r.result.text.length > 0 ? [r.result.text] : []));
-  if (context.length === 0 && banner.length === 0) return { kind: "none" };
-  return { kind: "text", context: context.join("\n\n"), banner: banner.join("\n") };
+  const exitCode = event === "UserPromptSubmit" ? 0 : (results.map((r) => ("exitCode" in r.result ? (r.result.exitCode ?? 0) : 0)).find((c) => c !== 0) ?? 0);
+  if (context.length === 0 && banner.length === 0) return { kind: "none", exitCode };
+  return { kind: "text", context: context.join("\n\n"), banner: banner.join("\n"), exitCode };
 }
 
 export interface DispatchRequest<Ctx> {
@@ -212,14 +221,14 @@ const message = (err: unknown): string => (err instanceof Error ? err.message : 
 export async function dispatch<Ctx>(req: DispatchRequest<Ctx>): Promise<DispatchOutcome> {
   if (!isHookEvent(req.eventName)) {
     // An event this build does not know is never guessed at.
-    return { event: null, merged: { kind: "none" }, ran: [], inactive: false };
+    return { event: null, merged: { kind: "none", exitCode: 0 }, ran: [], inactive: false };
   }
   const event = req.eventName;
   const registered = req.handlers.filter((h) => h.events.includes(event));
   const hasClosed = registered.some((h) => h.failMode === "closed");
   const fail = (reason: string): DispatchOutcome => ({
     event,
-    merged: hasClosed ? refusal(event, reason) : { kind: "none" },
+    merged: hasClosed ? refusal(event, reason) : { kind: "none", exitCode: 0 },
     ran: [],
     inactive: false,
   });
@@ -242,7 +251,7 @@ export async function dispatch<Ctx>(req: DispatchRequest<Ctx>): Promise<Dispatch
     req.warn(`[guild-hooks] ${event}: context failed: ${message(err)}`);
     return fail(`${KERNEL_REASONS.contextFailed}: ${message(err)}`);
   }
-  if (ctx === null) return { event, merged: { kind: "none" }, ran: [], inactive: true };
+  if (ctx === null) return { event, merged: { kind: "none", exitCode: 0 }, ran: [], inactive: true };
 
   // Stage 3: handlers.
   const tool = typeof payload["tool_name"] === "string" ? (payload["tool_name"] as string) : undefined;

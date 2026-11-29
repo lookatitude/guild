@@ -43,6 +43,7 @@ import { ALL_NONE_DECISIONS, writeCheckpoint } from "../emit-learning-checkpoint
 const ROOT = path.resolve(__dirname, "..", "..");
 const POST_TOOL_USE = path.join(ROOT, "hooks", "dist", "post-tool-use.js");
 const PRE_COMPACT = path.join(ROOT, "hooks", "dist", "pre-compact.js");
+const HOOK_BUNDLE = path.join(ROOT, "hooks", "dist", "guild-hook.js");
 const RUN = "run-t10-fixture";
 
 let tmp: string;
@@ -1333,7 +1334,9 @@ describe("a large oracle output streams to disk instead of ENOBUFS", () => {
 
 describe("F7 hook source edits are rebuilt into dist", () => {
   it("every symbol this lane added to a hook source is present in the compiled bundle", () => {
-    const post = fs.readFileSync(POST_TOOL_USE, "utf8");
+    // The hook bodies live in the one shared bundle; POST_TOOL_USE and
+    // PRE_COMPACT are thin entries that call into it.
+    const post = fs.readFileSync(HOOK_BUNDLE, "utf8");
     for (const symbol of [
       "runVerifyAfterEdit",
       "VERIFY_CHECKS_FILENAME",
@@ -1344,7 +1347,7 @@ describe("F7 hook source edits are rebuilt into dist", () => {
     ]) {
       expect(post).toContain(symbol);
     }
-    const pre = fs.readFileSync(PRE_COMPACT, "utf8");
+    const pre = fs.readFileSync(HOOK_BUNDLE, "utf8");
     for (const symbol of [
       "rehydrateFromDisk",
       "guild.compaction_rehydrate.v1",
@@ -1367,8 +1370,8 @@ describe("F7 hook source edits are rebuilt into dist", () => {
       expect(text).not.toContain("readCurrentRunId");
       expect(text).not.toContain('"runs", "current-run-id"');
     }
-    expect(post).not.toContain("readCurrentRunId");
-    expect(pre).not.toContain("readCurrentRunId");
+    // The shared bundle holds other hooks that legitimately read the sentinel,
+    // so absence is asserted on these two sources above, not on bundle content.
   });
 });
 

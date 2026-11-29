@@ -5,6 +5,9 @@
 
 import type { HookEvent, MergedResult } from "./kernel";
 
+/** Events on which Claude Code reads `hookSpecificOutput.additionalContext`. */
+const CONTEXT_EVENTS: ReadonlySet<HookEvent> = new Set<HookEvent>(["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SubagentStop"]);
+
 export interface EncodedHookOutput {
   stdout: string;
   stderr: string;
@@ -32,7 +35,7 @@ export function encodeClaudeCode(event: HookEvent, merged: MergedResult, toolInp
   try {
     switch (merged.kind) {
       case "none":
-        return silent;
+        return { stdout: "", stderr: "", exitCode: merged.exitCode };
       case "deny":
       case "ask":
         return {
@@ -51,15 +54,15 @@ export function encodeClaudeCode(event: HookEvent, merged: MergedResult, toolInp
       case "block":
         return { stdout: JSON.stringify({ decision: "block", reason: merged.reason }), stderr: "", exitCode: 0 };
       case "text": {
-        if (event === "SessionStart" || event === "UserPromptSubmit" || event === "PostToolUse") {
+        if (CONTEXT_EVENTS.has(event)) {
           const out: Record<string, unknown> = {};
           if (merged.context.length > 0) out["hookSpecificOutput"] = { hookEventName: event, additionalContext: merged.context };
           if (merged.banner.length > 0) out["systemMessage"] = merged.banner;
-          return { stdout: JSON.stringify(out), stderr: "", exitCode: 0 };
+          return { stdout: JSON.stringify(out), stderr: "", exitCode: merged.exitCode };
         }
         // Events with no context channel on this host: the text goes to stderr, never dropped silently.
         const text = [merged.context, merged.banner].filter((t) => t.length > 0).join("\n");
-        return { stdout: "", stderr: text.length > 0 ? `${text}\n` : "", exitCode: 0 };
+        return { stdout: "", stderr: text.length > 0 ? `${text}\n` : "", exitCode: merged.exitCode };
       }
     }
   } catch {

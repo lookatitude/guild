@@ -28,6 +28,7 @@
  * Runner: bundled to dist/learning-backstop.js via esbuild (hooks/package.json).
  */
 
+import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
@@ -43,6 +44,8 @@ interface HookPayload {
 }
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -57,7 +60,7 @@ async function main(): Promise<void> {
   try {
     payload = JSON.parse(raw.trim()) as HookPayload;
   } catch {
-    process.exit(0); // invalid payload — silent no-op
+    hookExit(0); // invalid payload — silent no-op
   }
 
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
@@ -79,14 +82,14 @@ async function main(): Promise<void> {
   const runId = resolveRunIdForTrace(guildRoot, {
     GUILD_RUN_ID: process.env["GUILD_RUN_ID"],
   });
-  if (!runId) process.exit(0); // no active run — nothing to backstop
+  if (!runId) hookExit(0); // no active run — nothing to backstop
 
   // T3b (session_context §5): backstop checkpoints are runtime writes —
   // verified against the run's minted binding; refused → no write, exit 0.
   const auth = authorizeHookWrite(guildRoot, { runId });
   if (auth.ok === false) {
     process.stderr.write(formatBindingRejected("learning-backstop", auth));
-    process.exit(0);
+    hookExit(0);
   }
 
   const result = runLearningBackstop({ guildRoot, runId });
@@ -107,12 +110,16 @@ async function main(): Promise<void> {
     process.stderr.write(`[learning-backstop] WARN: ${err}\n`);
   }
 
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[learning-backstop] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
-  );
-  process.exit(0); // never block session end
+export const hook = defineHook({
+  name: "learning-backstop",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[learning-backstop] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    hookExit(0); // never block session end
+  },
 });

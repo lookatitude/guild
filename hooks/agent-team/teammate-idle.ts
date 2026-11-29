@@ -52,6 +52,7 @@
  *     | CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 npx tsx hooks/agent-team/teammate-idle.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "../lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
@@ -466,14 +467,19 @@ async function main(): Promise<void> {
   // Opt-in gate — but always exits 0
   const agentTeamEnabled = process.env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] === "1";
   if (!agentTeamEnabled) {
-    process.exit(0);
+    hookExit(0);
   }
 
   // Read JSON payload from stdin
-  const rl = readline.createInterface({ input: process.stdin });
+  const fromKernel = kernelStdin();
   const lines: string[] = [];
-  for await (const line of rl) {
-    lines.push(line);
+  if (fromKernel !== null) {
+    lines.push(fromKernel);
+  } else {
+    const rl = readline.createInterface({ input: process.stdin });
+    for await (const line of rl) {
+      lines.push(line);
+    }
   }
   const raw = lines.join("\n").trim();
 
@@ -483,7 +489,7 @@ async function main(): Promise<void> {
   } catch {
     process.stderr.write(`[teammate-idle] WARN: Invalid JSON on stdin: ${raw.slice(0, 120)}\n`);
     // Always exits 0 — no gating
-    process.exit(0);
+    hookExit(0);
   }
 
   const sessionId = payload.session_id ?? "unknown";
@@ -597,13 +603,17 @@ async function main(): Promise<void> {
   }
 
   // Always exit 0 — no exit-code gating
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[teammate-idle] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  // Always exits 0 — no gating
-  process.exit(0);
+export const hook = defineHook({
+  name: "teammate-idle",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[teammate-idle] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    // Always exits 0 — no gating
+    hookExit(0);
+  },
 });

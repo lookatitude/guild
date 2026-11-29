@@ -322,6 +322,8 @@ describe("hook-output-hygiene W3 — every registered real hook has an enforced 
   it("anti-vacuity: a planted stdout leak in a copied real bundle fails the same evaluator", () => {
     const planted = path.join(cwd, "planted-run-trace-start.js");
     fs.copyFileSync(path.join(PLUGIN_ROOT, "hooks", "dist", "run-trace-start.js"), planted);
+    // The entry requires the shared bundle from its own directory.
+    fs.copyFileSync(path.join(PLUGIN_ROOT, "hooks", "dist", "guild-hook.js"), path.join(cwd, "guild-hook.js"));
     fs.appendFileSync(planted, "\nprocess.stdout.write('PLANTED_HOOK_OUTPUT_LEAK');\n", "utf8");
     const result = spawnSync(process.execPath, [planted], {
       cwd,

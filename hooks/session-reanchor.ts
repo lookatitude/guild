@@ -44,6 +44,7 @@
  * Runner:  bundled to dist/session-reanchor.js via esbuild (hooks/package.json).
  */
 
+import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { isWorkerInvocation } from "./lib/lane-attribution.js";
 import {
@@ -59,6 +60,8 @@ interface SessionStartPayload {
 }
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -115,11 +118,13 @@ export async function main(): Promise<void> {
   process.stdout.write(buildAdditionalContextEnvelope("SessionStart", header));
 }
 
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "session-reanchor",
+  main,
+  fatal: (err: unknown) => {
     process.stderr.write(
       `[session-reanchor] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
     );
-    process.exit(0); // never block the session
-  });
-}
+    hookExit(0); // never block the session
+  },
+});

@@ -26,6 +26,7 @@
  * Runner: bundled to dist/run-trace-start.js via esbuild (hooks/package.json).
  */
 
+import { defineHook, hookExit } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { emitRunStarted, resolveRunIdForTrace } from "./lib/run-trace.js";
 // L5a: host-neutral hook payload + Claude emitter. The local HookPayload is now
@@ -43,7 +44,7 @@ async function main(): Promise<void> {
   try {
     payload = emitClaudeHookEvent(raw);
   } catch {
-    process.exit(0); // no payload → nothing to do
+    hookExit(0); // no payload → nothing to do
   }
 
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
@@ -52,16 +53,20 @@ async function main(): Promise<void> {
   const runId = resolveRunIdForTrace(root, { GUILD_RUN_ID: process.env["GUILD_RUN_ID"] });
   if (!runId) {
     // No active /guild run — silent no-op (a bare chat session emits nothing).
-    process.exit(0);
+    hookExit(0);
   }
 
   emitRunStarted(root, runId);
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[run-trace-start] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
-  );
-  process.exit(0);
+export const hook = defineHook({
+  name: "run-trace-start",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[run-trace-start] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    hookExit(0);
+  },
 });

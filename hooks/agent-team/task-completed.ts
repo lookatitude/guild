@@ -56,6 +56,7 @@
  *     | CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 npx tsx hooks/agent-team/task-completed.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "../lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
@@ -143,7 +144,7 @@ const REQUIRED_FIELDS: ReadonlyArray<string> = [
 
 function die(reason: string): never {
   process.stderr.write(`[task-completed] BLOCKED: ${reason}\n`);
-  process.exit(1);
+  hookExit(1);
 }
 
 /**
@@ -827,14 +828,19 @@ async function main(): Promise<void> {
   // Opt-in gate
   const agentTeamEnabled = process.env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] === "1";
   if (!agentTeamEnabled) {
-    process.exit(0);
+    hookExit(0);
   }
 
   // Read JSON payload from stdin
-  const rl = readline.createInterface({ input: process.stdin });
+  const fromKernel = kernelStdin();
   const lines: string[] = [];
-  for await (const line of rl) {
-    lines.push(line);
+  if (fromKernel !== null) {
+    lines.push(fromKernel);
+  } else {
+    const rl = readline.createInterface({ input: process.stdin });
+    for await (const line of rl) {
+      lines.push(line);
+    }
   }
   const raw = lines.join("\n").trim();
 
@@ -1142,12 +1148,16 @@ async function main(): Promise<void> {
       `guild.handoff_acceptance.v1 authorizes it and the launcher performs the ` +
       `confirmed teardown; this hook does not dismiss the pane.\n`
   );
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[task-completed] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  process.exit(1);
+export const hook = defineHook({
+  name: "task-completed",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[task-completed] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    hookExit(1);
+  },
 });

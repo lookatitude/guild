@@ -19,6 +19,7 @@
  * initiative's G1-ALL table).
  */
 
+import { defineHook, hookExit, HookExit } from "./lib/hook-io.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -94,6 +95,15 @@ function markStaged(target: string): void {
   } catch {
     // marker is best-effort; worst case we re-stage the same update
   }
+}
+
+/**
+ * The file to re-launch for the detached refresh. Compiled, this module lives
+ * inside the shared hook bundle, so `__filename` is that bundle, not this hook:
+ * the per-hook entry beside it is the one that runs update-check alone.
+ */
+function selfEntry(): string {
+  return /^update-check\.[cm]?[jt]s$/.test(path.basename(__filename)) ? __filename : path.join(path.dirname(__filename), "update-check.js");
 }
 
 function spawnDetached(cmd: string, args: string[]): void {
@@ -191,7 +201,7 @@ function main(): void {
   // signal returns the moment identity is known. Startup is never blocked.
   if (state.source === "default" && versionDerivedBeta && !launcherDeclaredBeta) {
     if (!cacheIsFresh(cache, cadenceHours, new Date())) {
-      spawnDetached(process.execPath, [__filename, "--refresh"]);
+      spawnDetached(process.execPath, [selfEntry(), "--refresh"]);
     }
     process.stdout.write(
       `[guild-update] channel undetermined: installed version ${state.version} is candidate-shaped but no host registry identity was found — update checks are paused for this install until its channel is known.\n`
@@ -255,7 +265,7 @@ function main(): void {
   // Background refresh when stale — the signal from a fresh check lands next
   // session; THIS session never waits on the network (AC-4).
   if (!cacheIsFresh(cache, cadenceHours, new Date())) {
-    spawnDetached(process.execPath, [__filename, "--refresh"]);
+    spawnDetached(process.execPath, [selfEntry(), "--refresh"]);
   }
 
   const signal = computeSignal({ state, cache, hostKind, hostId });
@@ -306,9 +316,16 @@ function main(): void {
   process.stdout.write(`${line}\n`);
 }
 
-try {
-  main();
-} catch {
-  // AC-4: never block or noise session start on an error path.
-}
-process.exit(0);
+export const hook = defineHook({
+  name: "update-check",
+  main: () => {
+    try {
+      main();
+    } catch (err) {
+      // AC-4: never block or noise session start on an error path.
+      if (err instanceof HookExit) throw err;
+    }
+    hookExit(0);
+  },
+  fatal: () => hookExit(0),
+});

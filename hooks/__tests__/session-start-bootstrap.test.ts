@@ -41,6 +41,18 @@ function pluginRoot(drop: string | null): string {
   return root;
 }
 
+/** The shared hook bundle: the per-hook dist files are thin entries into it. */
+const HOOK_BUNDLE = path.join(PLUGIN_ROOT, "hooks", "dist", "guild-hook.js");
+
+/** A copy of the session-start entry beside an edited copy of the shared bundle. */
+function plantedEntry(prefix: string, bundleSource: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  fs.writeFileSync(path.join(dir, "guild-hook.js"), bundleSource);
+  const entry = path.join(dir, "using-guild-bootstrap.js");
+  fs.copyFileSync(path.join(PLUGIN_ROOT, "hooks", "dist", "using-guild-bootstrap.js"), entry);
+  return entry;
+}
+
 describe("R48 SessionStart on a Guild root always projects Guild", () => {
   it("R48 · SessionStart on a Guild root bootstraps layout, projects the surface, composes, and binds the run", () => {
     const runId = "run-r48-bind";
@@ -155,13 +167,12 @@ describe("R48 a throwing bootstrap step on a Guild root fails closed", () => {
   });
 
   it("CONTROL: the old swallow restored in a copied bundle leaves stdout empty and exit 0 (red)", () => {
-    const src = fs.readFileSync(DIST_JS, "utf8");
+    const src = fs.readFileSync(HOOK_BUNDLE, "utf8");
     const guard = "return failClosed(`bootstrap error: ${err instanceof Error ? err.message : String(err)}`);";
-    const topLevel = "if (!onGuildRoot) process.exit(0);";
+    const topLevel = "if (!onGuildRoot) hookExit(0);";
     expect(src).toContain(guard);
     expect(src).toContain(topLevel);
-    const planted = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "guild-r48-swallow-")), "planted.js");
-    fs.writeFileSync(planted, src.replace(guard, "throw err;").replace(topLevel, "process.exit(0);"));
+    const planted = plantedEntry("guild-r48-swallow-", src.replace(guard, "throw err;").replace(topLevel, "hookExit(0);"));
     const res = spawnHook(planted, runPathIsAFile());
     expect(res.status).toBe(0);
     expect(res.stdout).toBe("");
@@ -234,11 +245,10 @@ describe("KTD28 every rung loss the Codex bootstrap reports lands on the run", (
     expect(spawnCodex(DIST_JS, real).status).toBe(0);
     expect(lossLines(real, runId)).toHaveLength(7);
 
-    const src = fs.readFileSync(DIST_JS, "utf8");
+    const src = fs.readFileSync(HOOK_BUNDLE, "utf8");
     const call = /else notes\.push\(\.\.\.recordProjectionLosses\([^;]*;/;
     expect(src).toMatch(call);
-    const planted = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "guild-ktd28-planted-")), "planted.js");
-    fs.writeFileSync(planted, src.replace(call, ""));
+    const planted = plantedEntry("guild-ktd28-planted-", src.replace(call, ""));
     const bare = guildRoot("bundle-ctl", runId);
     expect(spawnCodex(planted, bare).status).toBe(0);
     expect(lossLines(bare, runId)).toHaveLength(0);

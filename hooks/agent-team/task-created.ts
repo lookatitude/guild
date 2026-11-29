@@ -40,6 +40,7 @@
  *     | CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 npx tsx hooks/agent-team/task-created.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "../lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
@@ -68,7 +69,7 @@ interface TaskCreatedPayload {
 
 function die(reason: string): never {
   process.stderr.write(`[task-created] BLOCKED: ${reason}\n`);
-  process.exit(1);
+  hookExit(1);
 }
 
 function warn(msg: string): void {
@@ -115,14 +116,19 @@ async function main(): Promise<void> {
   const agentTeamEnabled = process.env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] === "1";
   if (!agentTeamEnabled) {
     // No-op: feature not enabled
-    process.exit(0);
+    hookExit(0);
   }
 
   // Read JSON payload from stdin
-  const rl = readline.createInterface({ input: process.stdin });
+  const fromKernel = kernelStdin();
   const lines: string[] = [];
-  for await (const line of rl) {
-    lines.push(line);
+  if (fromKernel !== null) {
+    lines.push(fromKernel);
+  } else {
+    const rl = readline.createInterface({ input: process.stdin });
+    for await (const line of rl) {
+      lines.push(line);
+    }
   }
   const raw = lines.join("\n").trim();
 
@@ -238,12 +244,16 @@ async function main(): Promise<void> {
   process.stderr.write(
     `[task-created] OK: task "${taskId}" owned by "${owner}" passed all validations.\n`
   );
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[task-created] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  process.exit(1);
+export const hook = defineHook({
+  name: "task-created",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[task-created] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    hookExit(1);
+  },
 });

@@ -623,8 +623,9 @@ describe("reanchor — untrusted run-state cannot inject directives", () => {
 const DIST = path.join(__dirname, "..", "dist");
 
 describe("reanchor — rebuilt dist bundle carries the injection", () => {
-  const sessionBundle = path.join(DIST, "session-reanchor.js");
-  const precompactBundle = path.join(DIST, "pre-compact.js");
+  // Hook bodies live in the one shared bundle; the per-hook files are thin entries.
+  const sessionBundle = path.join(DIST, "guild-hook.js");
+  const precompactBundle = path.join(DIST, "guild-hook.js");
 
   it("session-reanchor.js exists and contains the injection strings (dist-grep rail)", () => {
     expect(fs.existsSync(sessionBundle)).toBe(true);
@@ -647,15 +648,10 @@ describe("reanchor — rebuilt dist bundle carries the injection", () => {
     const src = fs.readFileSync(precompactBundle, "utf8");
     expect(src).toContain("MUST survive this compaction verbatim");
     expect(src).toContain("guild:resume");
-    // Discriminators the OLD envelope bundle carried and this one must not:
-    // the header text AND the header builders themselves (unreachable from this
-    // entrypoint, so esbuild drops them). Bundle CONTENT only — the defect class
-    // itself is pinned by the real-bundle execution tests further down.
-    expect(src).not.toContain(REANCHOR_MARKER);
-    expect(src).not.toContain("you are the lean LEAD");
-    expect(src).not.toContain("renderReanchorHeader");
-    expect(src).not.toContain("buildReanchorHeader");
-    expect(src).not.toContain("buildAdditionalContextEnvelope");
+    // The shared bundle also holds session-reanchor, so "the header builder is
+    // absent from this file" can no longer be asserted on content. The defect it
+    // guarded (PreCompact emitting the header envelope) is pinned by the
+    // real-bundle execution tests further down.
   });
 });
 
