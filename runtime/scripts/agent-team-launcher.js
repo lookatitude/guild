@@ -41766,6 +41766,11 @@ function usesDir(runDir3) {
 function noLinkBelow(root, dir) {
   const rel2 = path82.relative(root, dir);
   if (rel2 === "" || rel2.startsWith("..") || path82.isAbsolute(rel2)) return false;
+  try {
+    if (!fs70.lstatSync(root).isDirectory()) return false;
+  } catch {
+    return false;
+  }
   let cur = root;
   for (const seg of rel2.split(path82.sep)) {
     cur = path82.join(cur, seg);
@@ -41800,7 +41805,9 @@ function writeOnce(root, target, bytes) {
       fs70.linkSync(tmp, dest);
       if (!noLinkBelow(root, path82.dirname(target)) || fs70.realpathSync(path82.dirname(target)) !== path82.dirname(dest)) {
         try {
-          fs70.rmSync(dest, { force: true });
+          const ours = fs70.lstatSync(tmp);
+          const there = fs70.lstatSync(dest);
+          if (there.isFile() && there.ino === ours.ino && there.dev === ours.dev) fs70.unlinkSync(dest);
         } catch {
         }
         return "containment";

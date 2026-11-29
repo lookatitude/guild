@@ -237,6 +237,12 @@ type WriteOutcome = "written" | "identical" | "conflict" | "containment" | "fail
 function noLinkBelow(root: string, dir: string): boolean {
   const rel = path.relative(root, dir);
   if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) return false;
+  // The run dir itself must be a real directory too: a swapped-in link would become the accepted root.
+  try {
+    if (!fs.lstatSync(root).isDirectory()) return false;
+  } catch {
+    return false;
+  }
   let cur = root;
   for (const seg of rel.split(path.sep)) {
     cur = path.join(cur, seg);
@@ -274,7 +280,12 @@ function writeOnce(root: string, target: string, bytes: Buffer): WriteOutcome {
       // Post-publish placement: an ancestor swapped after prepare means the record
       // landed outside the run; take it back and report the loss.
       if (!noLinkBelow(root, path.dirname(target)) || fs.realpathSync(path.dirname(target)) !== path.dirname(dest)) {
-        try { fs.rmSync(dest, { force: true }); } catch { /* best effort */ }
+        // Unlink only our own file: the name may now resolve to someone else's record.
+        try {
+          const ours = fs.lstatSync(tmp);
+          const there = fs.lstatSync(dest);
+          if (there.isFile() && there.ino === ours.ino && there.dev === ours.dev) fs.unlinkSync(dest);
+        } catch { /* best effort */ }
         return "containment";
       }
       return "written";

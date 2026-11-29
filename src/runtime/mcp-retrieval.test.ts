@@ -161,6 +161,17 @@ describe("K05 MCP wiki_search retrieval ledger", () => {
     }
   }
 
+  it("the ledger refuses a run root that is a symlink", async () => {
+    const root = project();
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "guild-mcp-k05-root-"));
+    const linked = path.join(root, ".guild", "runs", "run-root-link");
+    fs.symlinkSync(outside, linked);
+    const { recall } = await import("../domains/knowledge");
+    recall(SECRET_QUERY, { cwd: root, runDir: linked, runId: "run-root-link", _kgDisabled: true });
+    const walk = (d: string): string[] => fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith(".json")) : [];
+    expect(walk(path.join(outside, "knowledge"))).toEqual([]);
+  });
+
   it("GUILD_RUN_ID binds only the launch project, never another root's run", async () => {
     const other = project();
     fs.mkdirSync(path.join(other, ".guild", "runs", "run-1"));
