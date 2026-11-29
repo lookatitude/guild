@@ -318,6 +318,9 @@ export function computeSourceBasis(input: SourceBasisInput): SourceBasis {
     resolverInputs[rel] = e.kind === "file" ? bytesDigest(e.bytes) : null;
   }
 
+  // Over time is unverified even when the last read finished.
+  if (overdue()) throw new BasisDeadlineExceeded();
+
   const basis: PublicationBasis = {
     commit,
     tree: basisDigest({ git_tree: treeOid }),

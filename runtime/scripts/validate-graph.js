@@ -5722,6 +5722,7 @@ function computeSourceBasis(input) {
     const e = readWorktreeEntry(root, rel2);
     resolverInputs[rel2] = e.kind === "file" ? bytesDigest(e.bytes) : null;
   }
+  if (overdue()) throw new BasisDeadlineExceeded();
   const basis = {
     commit,
     tree: basisDigest({ git_tree: treeOid }),

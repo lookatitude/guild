@@ -5686,6 +5686,7 @@ function computeSourceBasis(input) {
     const e = readWorktreeEntry(root, rel2);
     resolverInputs[rel2] = e.kind === "file" ? bytesDigest(e.bytes) : null;
   }
+  if (overdue()) throw new BasisDeadlineExceeded();
   const basis = {
     commit,
     tree: basisDigest({ git_tree: treeOid }),
@@ -7505,10 +7506,11 @@ function main() {
   }
   const foreign = freshness === "unknown";
   const pending = freshness === "pending";
-  const tree = pending ? {} : readTree(gp.sourceRoot, estimate.files);
+  const unread = pending || !withinBudget;
+  const tree = unread ? {} : readTree(gp.sourceRoot, estimate.files);
   const analysis = analyzeChanges(store, tree);
   const knownFiles = Object.keys(store.files);
-  const decision = pending ? { state: "FULL", reason: "freshness check exceeds its budget (files, bytes or time); freshness pending", filesToReanalyze: allCode(), rerunArchitecture: true } : foreign ? { state: "FULL", reason: "baseline has no source identity or was taken from another worktree", filesToReanalyze: Object.keys(tree), rerunArchitecture: true } : classify(analysis, knownFiles.length, knownFiles);
+  const decision = pending ? { state: "FULL", reason: "freshness check exceeds its budget (files, bytes or time); freshness pending", filesToReanalyze: allCode(), rerunArchitecture: true } : foreign ? { state: "FULL", reason: "baseline has no source identity or was taken from another worktree", filesToReanalyze: unread ? allCode() : Object.keys(tree), rerunArchitecture: true } : classify(analysis, knownFiles.length, knownFiles);
   const staleVsHead = foreign || pending || store.generated_from_commit !== commit;
   const out = {
     ...decision,
@@ -7517,7 +7519,7 @@ function main() {
     head_commit: commit,
     stale: staleVsHead,
     publication,
-    analysis: pending ? null : {
+    analysis: unread ? null : {
       new: analysis.newFiles.length,
       deleted: analysis.deletedFiles.length,
       structural: analysis.structural.length,

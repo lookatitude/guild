@@ -145,14 +145,15 @@ function main(): void {
   }
   const foreign = freshness === "unknown";
   const pending = freshness === "pending";
-  // Unverified: no bytes are read for the fingerprint either.
-  const tree = pending ? {} : readTree(gp.sourceRoot, estimate.files);
+  // Over budget (pending, or a baseline without identity): no bytes are read for the fingerprint either.
+  const unread = pending || !withinBudget;
+  const tree = unread ? {} : readTree(gp.sourceRoot, estimate.files);
   const analysis = analyzeChanges(store, tree);
   const knownFiles = Object.keys(store.files);
   const decision = pending
     ? { state: "FULL" as const, reason: "freshness check exceeds its budget (files, bytes or time); freshness pending", filesToReanalyze: allCode(), rerunArchitecture: true }
     : foreign
-      ? { state: "FULL" as const, reason: "baseline has no source identity or was taken from another worktree", filesToReanalyze: Object.keys(tree), rerunArchitecture: true }
+      ? { state: "FULL" as const, reason: "baseline has no source identity or was taken from another worktree", filesToReanalyze: unread ? allCode() : Object.keys(tree), rerunArchitecture: true }
       : classify(analysis, knownFiles.length, knownFiles);
   const staleVsHead = foreign || pending || store.generated_from_commit !== commit;
 
@@ -163,7 +164,7 @@ function main(): void {
     head_commit: commit,
     stale: staleVsHead,
     publication,
-    analysis: pending
+    analysis: unread
       ? null
       : {
           new: analysis.newFiles.length,
