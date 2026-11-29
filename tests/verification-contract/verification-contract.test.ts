@@ -427,11 +427,17 @@ describe("authored Verification Contract fixtures", () => {
     ]);
   });
 
-  test("KTD6 · Bun authors and CI compiles; the user path is Node with no Bun", () => {
+  test("KTD6 · Bun authors and CI compiles; the user path runs under Bun when present, else Node", () => {
     const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
     expect(pkg.scripts.compile.startsWith("bun ")).toBe(true);
     expect(pkg.scripts.test).toBe("bun test --isolate");
-    expect(userPathRuntimes(read("hooks/hooks.json"))).toEqual(["bash", "node"]);
+    // hooks.json starts only the launcher; the launcher picks Bun or Node and
+    // never a TypeScript runner (KTD6 as amended for 3.4.0).
+    expect(userPathRuntimes(read("hooks/hooks.json"))).toEqual(["sh"]);
+    const launcher = read("hooks/guild-hook.sh");
+    expect(launcher).toContain("command -v bun");
+    expect(launcher).toContain("else RUNTIME=node");
+    expect(launcher).not.toMatch(/\b(npx|tsx)\b/);
     const workflow = read(".github/workflows/compile-gates.yml");
     const nodeOnly = workflow.split("  node-only-runtime:\n")[1]?.split(/\n  [a-z-]+:\n/)[0] ?? "";
     expect(nodeOnly).toContain("node runtime/guild-mcp.js");

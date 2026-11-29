@@ -16610,7 +16610,7 @@ entries:
     kind: eval
     target: "eval-corpus:verification-contract"
     disposition: eval-bound
-    note: "three planes: Bun author, CI compile, Node on the user path"
+    note: "three planes: Bun author, CI compile, and a user path that runs under Bun when present, else Node"
     r_ids: ["KTD6"]
     fixtures: ["tests/verification-contract/verification-contract.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#KTD7"
@@ -16638,7 +16638,7 @@ entries:
     kind: eval
     target: "eval-corpus:verification-contract"
     disposition: eval-bound
-    note: "no Bun on the user PATH; runtime fails closed without compile outputs"
+    note: "Bun is optional on the user PATH, never required; runtime fails closed without compile outputs"
     r_ids: ["KTD10"]
     fixtures: ["tests/universal-host/t04-command-dispatch-shape.test.ts", "tests/verification-contract/verification-contract.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#KTD11"

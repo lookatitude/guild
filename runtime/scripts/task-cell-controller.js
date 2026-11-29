@@ -65671,7 +65671,7 @@ init_security();
 init_storage();
 var COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
   "hooks/dist/pre-tool-use.js"
-  // the compatibility loader ships compiled in this bundle (KTD11)
+  // the entry the host runs for the compatibility loader (KTD11)
 ]);
 
 // scripts/lib/capability/compatibility-loader.ts

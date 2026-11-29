@@ -55648,12 +55648,16 @@ function snapshotRuntimeFiles(packageRoot) {
 }
 var COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
   "hooks/dist/pre-tool-use.js"
-  // the compatibility loader ships compiled in this bundle (KTD11)
+  // the entry the host runs for the compatibility loader (KTD11)
 ]);
+var COMPATIBILITY_PRODUCER_BUNDLE = "hooks/dist/guild-hook.js";
+function compatibilityProducerPaths(root) {
+  return fs67.existsSync(path84.join(root, COMPATIBILITY_PRODUCER_BUNDLE)) ? [...COMPATIBILITY_PRODUCER_PATHS, COMPATIBILITY_PRODUCER_BUNDLE] : COMPATIBILITY_PRODUCER_PATHS;
+}
 function hashCompatibilityRuntimeProducer(packageRoot, hostId) {
   const root = fs67.realpathSync(packageRoot);
   const manifestPath = hostId === "claude-code-cli" ? ".claude-plugin/plugin.json" : ".codex-plugin/plugin.json";
-  const paths = [manifestPath, ...COMPATIBILITY_PRODUCER_PATHS];
+  const paths = [manifestPath, ...compatibilityProducerPaths(root)];
   const entries = paths.map((relativePath) => Object.freeze({
     path: relativePath,
     sha256: sha2567(readRegularFileNoFollow(path84.join(root, relativePath), `${hostId} compatibility producer ${relativePath}`))
@@ -55725,7 +55729,7 @@ function snapshotMigrationRuntimePackage(packageRoot, host, supportedInstallRoot
       return false;
     }
   });
-  const requiredInstallPaths = /* @__PURE__ */ new Set([binding.manifest_path, ...COMPATIBILITY_PRODUCER_PATHS]);
+  const requiredInstallPaths = /* @__PURE__ */ new Set([binding.manifest_path, ...compatibilityProducerPaths(fs67.realpathSync(packageRoot))]);
   if ([...requiredInstallPaths].some((required) => !installFiles.some((entry) => entry.path === required))) throw new Error(`supported ${host} install root omits a required compatibility producer file`);
   const value = validateRuntimePackage({ ...binding, install_surface_sha256: sha2567(canonical(installFiles)), files, install_files: installFiles }, host);
   if (!value) throw new Error(`generated ${host} runtime package snapshot is invalid`);

@@ -1203,11 +1203,11 @@
     {
       "id": "KTD6",
       "unit": "U2",
-      "proves": "three planes: Bun author, CI compile, Node on the user path",
+      "proves": "three planes: Bun author, CI compile, and a user path that runs under Bun when present, else Node",
       "fixtures": [
         {
           "test": "tests/verification-contract/verification-contract.test.ts",
-          "title": "KTD6 · Bun authors and CI compiles; the user path is Node with no Bun"
+          "title": "KTD6 · Bun authors and CI compiles; the user path runs under Bun when present, else Node"
         }
       ]
     },
@@ -1253,7 +1253,7 @@
     {
       "id": "KTD10",
       "unit": "U2",
-      "proves": "no Bun on the user PATH; runtime fails closed without compile outputs",
+      "proves": "Bun is optional on the user PATH, never required; runtime fails closed without compile outputs",
       "fixtures": [
         {
           "test": "tests/universal-host/t04-command-dispatch-shape.test.ts",
@@ -1261,7 +1261,7 @@
         },
         {
           "test": "tests/verification-contract/verification-contract.test.ts",
-          "title": "KTD6 · Bun authors and CI compiles; the user path is Node with no Bun"
+          "title": "KTD6 · Bun authors and CI compiles; the user path runs under Bun when present, else Node"
         }
       ]
     },
