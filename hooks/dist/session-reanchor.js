@@ -38503,7 +38503,7 @@ function usesDir(runDir3) {
   return path71.join(runDir3, "knowledge", "uses");
 }
 function writeOnce(root, target, bytes) {
-  const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true });
+  const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto22.randomBytes(6).toString("hex")}.tmp`;

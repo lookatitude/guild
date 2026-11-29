@@ -230,7 +230,8 @@ type WriteOutcome = "written" | "identical" | "conflict" | "containment" | "fail
  * so the name never holds torn bytes and a second writer cannot replace it.
  */
 function writeOnce(root: string, target: string, bytes: Buffer): WriteOutcome {
-  const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true });
+  // Physical: a symlinked knowledge/, retrieval/ or uses/ dir below the run is refused, not followed.
+  const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;

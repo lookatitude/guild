@@ -130,6 +130,21 @@ describe("K05 MCP wiki_search retrieval ledger", () => {
     expect(fs.readdirSync(outside)).toEqual([]);
   });
 
+  for (const alias of ["knowledge", "knowledge/retrieval"]) {
+    it(`refuses a symlinked ${alias} dir inside the run`, async () => {
+      const root = project();
+      const runDir = path.join(root, ".guild", "runs", "run-alias");
+      const elsewhere = path.join(runDir, "elsewhere");
+      fs.mkdirSync(elsewhere, { recursive: true });
+      fs.mkdirSync(path.dirname(path.join(runDir, alias)), { recursive: true });
+      fs.symlinkSync(elsewhere, path.join(runDir, alias));
+      const res = await search({ query: SECRET_QUERY, cwd: root, run_id: "run-alias" });
+      expect((res["results"] as unknown[]).length).toBe(1);
+      expect(res["retrieval"]).toBeUndefined();
+      expect(fs.readdirSync(elsewhere)).toEqual([]);
+    });
+  }
+
   it("GUILD_RUN_ID binds only the launch project, never another root's run", async () => {
     const other = project();
     fs.mkdirSync(path.join(other, ".guild", "runs", "run-1"));
