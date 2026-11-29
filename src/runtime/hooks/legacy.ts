@@ -56,9 +56,9 @@ export interface LegacyHandlerSpec {
 }
 
 export function legacyHandler<Ctx>(spec: LegacyHandlerSpec): Handler<Ctx> {
-  return {
+  const handler: Handler<Ctx> = {
     id: spec.hook.name,
-    events: spec.events,
+    events: Object.freeze([...spec.events]),
     order: spec.order,
     failMode: spec.failMode,
     ...(spec.matcher !== undefined ? { matcher: spec.matcher } : {}),
@@ -77,4 +77,5 @@ export function legacyHandler<Ctx>(spec: LegacyHandlerSpec): Handler<Ctx> {
       return resultFromOutput(input.event, captured.stdout, captured.exitCode);
     },
   };
+  return Object.freeze(handler);
 }

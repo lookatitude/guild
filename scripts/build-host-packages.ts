@@ -121,6 +121,7 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   "hooks/emit-learning-checkpoint.ts",
   "hooks/hooks.json",
   "hooks/dist/emit-learning-checkpoint.js",
+  "hooks/dist/guild-hook.js",
   "hooks/dist/pre-tool-use.js",
   "hooks/dist/update-check.js",
   "scripts/codex-guild-prompt-bridge.ts",
@@ -284,6 +285,12 @@ function writeCodexHookBridge(root: string, dest: string): void {
     path.join(root, "hooks", "dist", "update-check.js"),
     path.join(dest, "hooks", "dist", "update-check.js"),
     "hooks/dist/update-check.js"
+  );
+  // update-check.js is a thin entry: the hook bundle it requires ships with it.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook.js"),
+    path.join(dest, "hooks", "dist", "guild-hook.js"),
+    "hooks/dist/guild-hook.js"
   );
   // Same rule for the PreToolUse deny bridge (issue #94): a registered hook whose
   // binary is absent is that same defect class — the manifest would advertise
@@ -642,6 +649,12 @@ function copyClaudeHooks(root: string, dest: string, inv: GuildInventoryV1, reso
     resources.copy("hooks", h, path.join(dest, h.source_path));
   }
   copyStandaloneHookEntrypoints(root, dest);
+  // Every hooks/dist/<hook>.js is a thin entry into this one bundle.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook.js"),
+    path.join(dest, "hooks", "dist", "guild-hook.js"),
+    "hooks/dist/guild-hook.js"
+  );
 }
 
 /**
@@ -893,6 +906,12 @@ export function writeAgentsTree(
     path.join(root, "hooks", "dist", "update-check.js"),
     path.join(dest, "hooks", "dist", "update-check.js"),
     "hooks/dist/update-check.js"
+  );
+  // update-check.js is a thin entry: the hook bundle it requires ships with it.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook.js"),
+    path.join(dest, "hooks", "dist", "guild-hook.js"),
+    "hooks/dist/guild-hook.js"
   );
   writeLauncher(dest, "agents");
   return dest;

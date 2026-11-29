@@ -85514,9 +85514,9 @@ function resultFromOutput(event, stdout, exitCode) {
   throw new Error(`unrecognized hook envelope: ${text.slice(0, 120)}`);
 }
 function legacyHandler(spec) {
-  return {
+  const handler = {
     id: spec.hook.name,
-    events: spec.events,
+    events: Object.freeze([...spec.events]),
     order: spec.order,
     failMode: spec.failMode,
     ...spec.matcher !== void 0 ? { matcher: spec.matcher } : {},
@@ -85533,6 +85533,7 @@ function legacyHandler(spec) {
       return resultFromOutput(input.event, captured.stdout, captured.exitCode);
     }
   };
+  return Object.freeze(handler);
 }
 
 // src/runtime/hooks/handlers.ts
