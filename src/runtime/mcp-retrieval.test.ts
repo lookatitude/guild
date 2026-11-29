@@ -112,6 +112,40 @@ describe("K05 MCP wiki_search retrieval ledger", () => {
     expect(fs.existsSync(path.join(root, ".guild", "runs", "run-stale"))).toBe(false);
   });
 
+  it("refuses a symlinked run dir for explicit, env and sentinel bindings", async () => {
+    const root = project();
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "guild-mcp-k05-outside-"));
+    fs.symlinkSync(outside, path.join(root, ".guild", "runs", "run-link"));
+    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-link\n");
+    expect((await search({ query: SECRET_QUERY, cwd: root, run_id: "run-link" }))["retrieval"]).toBeUndefined();
+    expect((await search({ query: SECRET_QUERY, cwd: root }))["retrieval"]).toBeUndefined();
+    const prevCwd = process.cwd();
+    process.chdir(root);
+    process.env["GUILD_RUN_ID"] = "run-link";
+    try {
+      expect((await search({ query: SECRET_QUERY, cwd: root }))["retrieval"]).toBeUndefined();
+    } finally {
+      process.chdir(prevCwd);
+    }
+    expect(fs.readdirSync(outside)).toEqual([]);
+  });
+
+  it("GUILD_RUN_ID binds only the launch project, never another root's run", async () => {
+    const other = project();
+    fs.mkdirSync(path.join(other, ".guild", "runs", "run-1"));
+    process.env["GUILD_RUN_ID"] = "run-1";
+    expect((await search({ query: SECRET_QUERY, cwd: other }))["retrieval"]).toBeUndefined();
+    expect(fs.readdirSync(path.join(other, ".guild", "runs", "run-1"))).toEqual([]);
+    const prevCwd = process.cwd();
+    process.chdir(other);
+    try {
+      expect((await search({ query: SECRET_QUERY, cwd: other }))["retrieval"]).toBeDefined();
+    } finally {
+      process.chdir(prevCwd);
+    }
+    expect(readRetrievalLedger(path.join(other, ".guild", "runs", "run-1")).records.length).toBe(1);
+  });
+
   it("no run bound: the search is unchanged and writes nothing", async () => {
     const root = project();
     const res = await search({ query: SECRET_QUERY, cwd: root });

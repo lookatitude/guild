@@ -12,12 +12,14 @@
         "description": "D-MCP declared capability (docs/v2/security.html §MCP trust surface). Definition-file field, not a guild.* contract. /guild:audit validates declaration vs observed egress; undeclared egress/write is a violation.",
         "read_only": false,
         "read_paths": [
-          ".guild/wiki/**"
+          ".guild/wiki/**",
+          ".guild/runs/current-run-id",
+          ".guild/runs/*/knowledge/**",
+          "<runtime-state>/telemetry/recall-query-hmac.key"
         ],
         "write_paths": [
-          ".guild/runs/*/knowledge/retrieval/**",
-          ".guild/runs/*/knowledge/uses/*.capture.json",
-          "<runtime-state>/telemetry/recall-query-hmac.key"
+          ".guild/runs/*/knowledge/**",
+          "<runtime-state>/telemetry/**"
         ],
         "network": "none"
       }

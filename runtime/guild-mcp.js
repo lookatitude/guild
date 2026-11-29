@@ -63092,16 +63092,23 @@ function projectRootOf(wikiRoot2) {
   const guild = path62.dirname(wikiRoot2);
   return path62.basename(wikiRoot2) === "wiki" && path62.basename(guild) === ".guild" ? path62.dirname(guild) : null;
 }
-function isDirectory(p) {
+function isRealDirectory(p) {
   try {
-    return fs54.statSync(p).isDirectory();
+    return fs54.lstatSync(p).isDirectory();
   } catch {
     return false;
   }
 }
+function absentOrRealDirectory(p) {
+  try {
+    return fs54.lstatSync(p).isDirectory();
+  } catch (err) {
+    return err.code === "ENOENT";
+  }
+}
 function sentinelRunId(runsDir2) {
   try {
-    const fd = fs54.openSync(path62.join(runsDir2, "current-run-id"), fs54.constants.O_RDONLY | (fs54.constants.O_NONBLOCK ?? 0));
+    const fd = fs54.openSync(path62.join(runsDir2, "current-run-id"), fs54.constants.O_RDONLY | (fs54.constants.O_NOFOLLOW ?? 0) | (fs54.constants.O_NONBLOCK ?? 0));
     try {
       if (!fs54.fstatSync(fd).isFile()) return "";
       const buf = Buffer.alloc(256);
@@ -63115,11 +63122,14 @@ function sentinelRunId(runsDir2) {
 }
 function retrievalRun(projectRoot, runIdArg) {
   const runsDir2 = path62.join(durableGuildDir(projectRoot), "runs");
+  if (!isRealDirectory(path62.dirname(runsDir2)) || !absentOrRealDirectory(runsDir2)) return null;
   const explicit = typeof runIdArg === "string" && runIdArg !== "";
-  const runId = explicit ? runIdArg : (process.env.GUILD_RUN_ID ?? "").trim() || sentinelRunId(runsDir2);
+  const launchProject = realpathOrSelf(projectRoot) === realpathOrSelf(process.cwd());
+  const envRun = launchProject ? (process.env.GUILD_RUN_ID ?? "").trim() : "";
+  const runId = explicit ? runIdArg : envRun || sentinelRunId(runsDir2);
   if (!runId || !RUN_ID_RE.test(runId)) return null;
   const runDir = path62.join(runsDir2, runId);
-  if (!explicit && !isDirectory(runDir)) return null;
+  if (explicit ? !absentOrRealDirectory(runDir) : !isRealDirectory(runDir)) return null;
   return { runId, runDir };
 }
 var yaml2 = require_js_yaml();

@@ -283,17 +283,26 @@ function projectRootOf(wikiRoot: string): string | null {
   return path.basename(wikiRoot) === "wiki" && path.basename(guild) === ".guild" ? path.dirname(guild) : null;
 }
 
-function isDirectory(p: string): boolean {
+/** A real directory, not a symlink: a linked run dir would carry ledger writes outside the project. */
+function isRealDirectory(p: string): boolean {
   try {
-    return fs.statSync(p).isDirectory();
+    return fs.lstatSync(p).isDirectory();
   } catch {
     return false;
   }
 }
 
+function absentOrRealDirectory(p: string): boolean {
+  try {
+    return fs.lstatSync(p).isDirectory();
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "ENOENT";
+  }
+}
+
 function sentinelRunId(runsDir: string): string {
   try {
-    const fd = fs.openSync(path.join(runsDir, "current-run-id"), fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0));
+    const fd = fs.openSync(path.join(runsDir, "current-run-id"), fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0));
     try {
       if (!fs.fstatSync(fd).isFile()) return "";
       const buf = Buffer.alloc(256);
@@ -308,17 +317,21 @@ function sentinelRunId(runsDir: string): string {
 
 /**
  * The run a wiki_search records under: the explicit `run_id`, else the
- * process binding (GUILD_RUN_ID), else the project's `runs/current-run-id`.
- * An implicit binding must name an existing run, so a stale one never creates
- * a run directory. Null: the search runs unrecorded.
+ * process binding (GUILD_RUN_ID, only for the project this server was launched
+ * in), else the project's `runs/current-run-id`. An implicit binding must name
+ * an existing run, so a stale one never creates a run directory. Neither
+ * `runs/` nor the run dir may be a symlink. Null: the search runs unrecorded.
  */
 function retrievalRun(projectRoot: string, runIdArg?: string): { runId: string; runDir: string } | null {
   const runsDir = path.join(durableGuildDir(projectRoot), "runs");
+  if (!isRealDirectory(path.dirname(runsDir)) || !absentOrRealDirectory(runsDir)) return null;
   const explicit = typeof runIdArg === "string" && runIdArg !== "";
-  const runId = explicit ? runIdArg : (process.env.GUILD_RUN_ID ?? "").trim() || sentinelRunId(runsDir);
+  const launchProject = realpathOrSelf(projectRoot) === realpathOrSelf(process.cwd());
+  const envRun = launchProject ? (process.env.GUILD_RUN_ID ?? "").trim() : "";
+  const runId = explicit ? runIdArg : envRun || sentinelRunId(runsDir);
   if (!runId || !RUN_ID_RE.test(runId)) return null;
   const runDir = path.join(runsDir, runId);
-  if (!explicit && !isDirectory(runDir)) return null;
+  if (explicit ? !absentOrRealDirectory(runDir) : !isRealDirectory(runDir)) return null;
   return { runId, runDir };
 }
 

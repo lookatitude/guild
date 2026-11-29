@@ -60,9 +60,15 @@ describe("KTD3 one MCP binary, two D-MCP ids", () => {
       expect(mcpServerFor(id).server).toBe(name);
       // K05: wiki_search writes retrieval records, so only trace stays read-only.
       expect(s.mcp_capability.read_only).toBe(id === "trace");
-      expect(s.mcp_capability.read_paths).toEqual([KTD16_READ_PATHS[id]]);
-      if (id === "trace") expect(s.mcp_capability.write_paths).toEqual([]);
-      else expect(s.mcp_capability.write_paths.every((w) => w.includes("/knowledge/") || w.includes("recall-query-hmac.key"))).toBe(true);
+      // The served tree is the first read path; wiki adds only its K05 run binding and ledger.
+      expect(s.mcp_capability.read_paths[0]).toBe(KTD16_READ_PATHS[id]);
+      if (id === "trace") {
+        expect(s.mcp_capability.read_paths).toEqual([KTD16_READ_PATHS[id]]);
+        expect(s.mcp_capability.write_paths).toEqual([]);
+      } else {
+        expect(s.mcp_capability.read_paths.slice(1).every((r) => r.startsWith(".guild/runs/") || r.startsWith("<runtime-state>/"))).toBe(true);
+        expect(s.mcp_capability.write_paths).toEqual([".guild/runs/*/knowledge/**", "<runtime-state>/telemetry/**"]);
+      }
       return id;
     });
     expect(ids.sort()).toEqual(["trace", "wiki"]);
