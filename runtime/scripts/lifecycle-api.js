@@ -44171,7 +44171,6 @@ __export(knowledge_exports, {
   resolveRecallScoreThreshold: () => resolveRecallScoreThreshold,
   resolveSeeds: () => resolveSeeds,
   resumableOps: () => resumableOps,
-  retrievalLedgerReport: () => retrievalLedgerReport,
   revertHarvest: () => revertHarvest,
   routeLearn: () => routeLearn,
   routeRedirect: () => routeRedirect,

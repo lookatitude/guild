@@ -990,7 +990,7 @@ export function instrumentedRetrieval<T>(
  * latency, duplicates and use ratio per generation, with coverage and losses.
  * Per-query records are left out; they carry result refs, never query text.
  */
-export function retrievalLedgerReport(runDir: string): Omit<ReturnType<typeof readRetrievalLedger>, "records" | "uses"> & {
+function retrievalLedgerReport(runDir: string): Omit<ReturnType<typeof readRetrievalLedger>, "records" | "uses"> & {
   run_id: string;
   record_count: number;
   use_count: number;
