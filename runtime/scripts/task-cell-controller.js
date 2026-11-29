@@ -66494,6 +66494,7 @@ var boundKillCondition = (serverPid, serverStart, panePid) => `#{==:#{pid}/#{sta
 function terminateBoundPane(paneId, expected, opts = {}) {
   const run = opts.run ?? safeDefaultRun;
   const pollAttempts = Math.max(1, opts.pollAttempts ?? 5);
+  const pollDelayMs = Math.max(0, opts.pollDelayMs ?? 25);
   const out = (o) => ({ mechanism: "tmux kill-pane", paneId, ...o });
   const refused = (identity_check, error, degraded = false, polls2 = 0) => out({ ok: false, confirmed: false, polls: polls2, degraded, identity_check, error });
   if (!/^%\d+$/.test(paneId) || expected.pane_id !== paneId) return refused("mismatch", "pane id is not the recorded pane");
@@ -66507,8 +66508,7 @@ function terminateBoundPane(paneId, expected, opts = {}) {
   const fromRecordedServer = (v) => v.server_pid === expected.server_pid && v.server_process_start === expected.server_process_start;
   const isRecorded = (v) => v.kind === "present" && fromRecordedServer(v) && v.pane_pid === expected.pane_pid;
   const absent = (v, polls2) => fromRecordedServer(v) ? out({ ok: true, confirmed: true, polls: polls2, degraded: false, identity_check: "verified" }) : refused("mismatch", "a different tmux server answers this socket; the recorded pane's fate is not observable", false, polls2);
-  const noServer = (polls2) => {
-    const gone = recordedProcessGone(expected.pane_pid, expected.pane_process_start, run);
+  const noServer = (polls2, gone = recordedProcessGone(expected.pane_pid, expected.pane_process_start, run)) => {
     if (gone === true) return out({ ok: true, confirmed: true, polls: polls2, degraded: false, identity_check: "verified" });
     return refused(
       "unavailable",
@@ -66536,18 +66536,29 @@ function terminateBoundPane(paneId, expected, opts = {}) {
   ]);
   if (action.status === null) return refused("unavailable", "tmux unavailable at the bound kill", true);
   let polls = 0;
+  let transient = null;
   for (let i = 0; i < pollAttempts; i++) {
+    if (i > 0 && pollDelayMs > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pollDelayMs * i);
     polls++;
     const now = paneServerView(paneId, run);
     if (now.kind === "unavailable") {
-      return refused("unavailable", now.degraded ? "tmux unavailable during confirm" : "tmux pane listing unreadable during confirm", now.degraded, polls);
+      if (now.degraded) return refused("unavailable", "tmux unavailable during confirm", true, polls);
+      transient = refused("unavailable", "tmux pane listing unreadable during confirm", false, polls);
+      continue;
     }
-    if (now.kind === "no_server") return noServer(polls);
+    if (now.kind === "no_server") {
+      const gone = recordedProcessGone(expected.pane_pid, expected.pane_process_start, run);
+      if (gone !== false) return noServer(polls, gone);
+      transient = noServer(polls, gone);
+      continue;
+    }
     if (now.kind === "absent") return absent(now, polls);
     if (!isRecorded(now)) {
       return refused("mismatch", "a replacement server or pane answers for this id after the bound kill; not confirmed", false, polls);
     }
+    transient = null;
   }
+  if (transient) return transient;
   return out({
     ok: false,
     confirmed: false,
