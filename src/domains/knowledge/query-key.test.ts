@@ -149,6 +149,29 @@ describe("K05 · key file hardening", () => {
     expect(fs.readFileSync(f, "utf8").trim()).not.toBe(exposed.toString("hex"));
   });
 
+  test("a cached key that becomes readable by others stops being used", () => {
+    const r = root();
+    runRecall(r);
+    const f = keyFileOf(r);
+    const old = Buffer.from(fs.readFileSync(f, "utf8").trim(), "hex");
+    fs.chmodSync(f, 0o644);
+    expect(runRecall(r).decision["query_hash"]).not.toBe(mac(old));
+    expect(fs.statSync(f).mode & 0o077).toBe(0);
+  });
+
+  test("a state directory writable by others gets no persisted key", () => {
+    const r = root();
+    const state = process.env["GUILD_STATE_HOME"]!;
+    fs.chmodSync(state, 0o777);
+    try {
+      const a = runRecall(r);
+      expect(a.res.chunks.length).toBeGreaterThan(0);
+      expect(fs.existsSync(keyFileOf(r))).toBe(false);
+    } finally {
+      fs.chmodSync(state, 0o700);
+    }
+  });
+
   test("replacing the key file rotates the key in a running process", () => {
     const r = root();
     runRecall(r);

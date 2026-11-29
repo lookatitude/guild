@@ -3,7 +3,8 @@
  *
  * A bare sha256 of a short query is reversible by enumeration, so recall
  * telemetry keys its digest with a 32-byte secret kept on the platform state
- * root (GuildStorage.runtime), never under durable `.guild/` (KTD15). Losing or
+ * root (GuildStorage.runtime), never under durable `.guild/` (KTD15). Windows
+ * gets a process-local key only. Losing or
  * rotating the key only breaks cross-session correlation: when the key cannot be
  * read or written, a process-local random key is used and recall carries on.
  */
@@ -26,11 +27,29 @@ export function ephemeralQueryKey(): Buffer {
   return ephemeral;
 }
 
+const ownUid = (): number | null => (typeof process.getuid === "function" ? process.getuid() : null);
+
 /** Owner-only regular file: a key other users can read is treated as absent. */
 function privateFile(st: fs.Stats): boolean {
   if (!st.isFile() || st.size > 128) return false;
-  if (!POSIX) return true;
-  return (st.mode & 0o077) === 0 && (typeof process.getuid !== "function" || st.uid === process.getuid());
+  const uid = ownUid();
+  return (st.mode & 0o077) === 0 && (uid === null || st.uid === uid);
+}
+
+/**
+ * Every directory from `dir` up is owned by us or root and not writable by
+ * others (sticky dirs such as /tmp excepted), so no other user can swap a
+ * component for a symlink between the placement check and the write.
+ */
+function securePath(dir: string): boolean {
+  const uid = ownUid();
+  for (let d = dir; ; d = path.dirname(d)) {
+    const st = fs.lstatSync(d);
+    if (!st.isDirectory()) return false;
+    if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
+    if ((st.mode & 0o022) !== 0 && (st.mode & 0o1000) === 0) return false;
+    if (path.dirname(d) === d) return true;
+  }
 }
 
 function readKey(file: string): CachedKey | null {
@@ -89,12 +108,14 @@ function keyDir(storage: GuildStorage): string | null {
   const dir = storage.runtime("telemetry");
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const real = fs.realpathSync(dir);
-  if (inside(real, fs.realpathSync(storage.activeRoot))) return null;
+  if (inside(real, fs.realpathSync(storage.activeRoot)) || !securePath(real)) return null;
   return real;
 }
 
 /** The recall query key for one Guild root. Never throws. */
 export function recallQueryKey(where: string | GuildStorage): Buffer {
+  // No owner/ACL check is implemented for Windows, so no key is persisted there.
+  if (!POSIX) return ephemeralQueryKey();
   try {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
     const dir = keyDir(storage);
@@ -104,7 +125,7 @@ export function recallQueryKey(where: string | GuildStorage): Buffer {
     if (hit) {
       // A replaced or deleted key invalidates the cached secret.
       const st = fs.lstatSync(file, { throwIfNoEntry: false });
-      if (st && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
+      if (st && privateFile(st) && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
       recallKeyCache.delete(file);
     }
     const got = readKey(file) ?? createKey(file);

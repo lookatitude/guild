@@ -65807,8 +65807,18 @@ function ephemeralQueryKey() {
 }
 function privateFile(st) {
   if (!st.isFile() || st.size > 128) return false;
-  if (!POSIX) return true;
-  return (st.mode & 63) === 0 && (typeof process.getuid !== "function" || st.uid === process.getuid());
+  const uid = ownUid();
+  return (st.mode & 63) === 0 && (uid === null || st.uid === uid);
+}
+function securePath(dir) {
+  const uid = ownUid();
+  for (let d = dir; ; d = path104.dirname(d)) {
+    const st = fs89.lstatSync(d);
+    if (!st.isDirectory()) return false;
+    if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
+    if ((st.mode & 18) !== 0 && (st.mode & 512) === 0) return false;
+    if (path104.dirname(d) === d) return true;
+  }
 }
 function readKey(file) {
   let fd;
@@ -65853,10 +65863,11 @@ function keyDir(storage) {
   const dir = storage.runtime("telemetry");
   fs89.mkdirSync(dir, { recursive: true, mode: 448 });
   const real = fs89.realpathSync(dir);
-  if (inside(real, fs89.realpathSync(storage.activeRoot))) return null;
+  if (inside(real, fs89.realpathSync(storage.activeRoot)) || !securePath(real)) return null;
   return real;
 }
 function recallQueryKey(where) {
+  if (!POSIX) return ephemeralQueryKey();
   try {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
     const dir = keyDir(storage);
@@ -65865,7 +65876,7 @@ function recallQueryKey(where) {
     const hit = recallKeyCache.get(file);
     if (hit) {
       const st = fs89.lstatSync(file, { throwIfNoEntry: false });
-      if (st && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
+      if (st && privateFile(st) && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
       recallKeyCache.delete(file);
     }
     const got = readKey(file) ?? createKey(file);
@@ -65880,7 +65891,7 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto32.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var crypto32, fs89, path104, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral;
+var crypto32, fs89, path104, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     crypto32 = __toESM(require("node:crypto"));
@@ -65892,6 +65903,7 @@ var init_query_key = __esm({
     POSIX = process.platform !== "win32";
     recallKeyCache = /* @__PURE__ */ new Map();
     ephemeral = null;
+    ownUid = () => typeof process.getuid === "function" ? process.getuid() : null;
   }
 });
 
