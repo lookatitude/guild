@@ -968,13 +968,8 @@ export function openRunController(opts: OpenControllerOptions): RunController {
       const g = view.attemptGrants.get(grant_id);
       if (!g) throw new ControllerRefusal("request_invalid", `unknown attempt grant ${grant_id}`);
       const { claims_hash: _h, ...claims } = g;
-      const secret = workerSecret(claims).toLowerCase();
-      const lower = text.toLowerCase();
-      if (!lower.includes(secret)) return text;
-      let out = "";
-      let i = 0;
-      for (let j = lower.indexOf(secret); j >= 0; j = lower.indexOf(secret, i)) { out += `${text.slice(i, j)}<ATTEMPT-SECRET-REDACTED>`; i = j + secret.length; }
-      return out + text.slice(i);
+      // The secret is lowercase hex (no regex metacharacters); matching on the original string keeps offsets exact.
+      return text.replace(new RegExp(workerSecret(claims), "gi"), "<ATTEMPT-SECRET-REDACTED>");
     },
   };
 }

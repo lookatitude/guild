@@ -522,7 +522,7 @@ describe("F1 · worker record bodies are scrubbed before they persist", () => {
   it("scrubs a prefixed or upper-cased grant secret and refuses ids that carry it", () => {
     const b = dispatch("task-1", "att-1");
     const s = b.grant.secret;
-    submitWorkerRecord(b, { record_id: "obs-1", kind: "observation", body: { a: `grant_${s}`, [`k_${s.toUpperCase()}`]: 1 } });
+    submitWorkerRecord(b, { record_id: "obs-1", kind: "observation", body: { a: `grant_${s}`, [`k_${s.toUpperCase()}`]: 1, u: `${"\u0130".repeat(64)}grant_${s}` } });
     submitWorkerRecord(b, { record_id: `x${s}`, kind: "observation", body: {} });
     submitWorkerRecord(b, { record_id: "i-1", kind: "effect_intent", effect_key: `e_${s}`, body: {} });
     const r = ing.collect();
