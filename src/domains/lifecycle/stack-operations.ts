@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import {
   StackScope,
   StackError,
@@ -1446,6 +1446,30 @@ export class StackFacade {
     return JSON.stringify(value,null,2)+'\n';
   }
   private domain(source: StackSource): StackP05 { return new StackP05(source, stackCanonical, this.now, new Map(), false, this.validateSchema); }
+  /**
+   * T04 project read scope: the bound session's named sources (unhealthy ones stay in, so the
+   * snapshot keeps them as unavailable) and the persisted cursor key, so cursors page across processes.
+   */
+  projectReadScope(sessionId: unknown, sourceIds: unknown): { sources: { source_id: string; root: string }[]; cursor_key: Buffer; as_of: string } {
+    const session = this.session(sessionId);
+    if (!Array.isArray(sourceIds) || sourceIds.length < 1 || sourceIds.length > 100 || new Set(sourceIds).size !== sourceIds.length)
+      throw new StackError("invalid_request", "source_ids needs 1..100 unique bound source ids");
+    const all = [session.root, ...session.children];
+    const sources = sourceIds.map((id) => {
+      stackId(id);
+      const s = all.find((x: any) => x.source_id === id);
+      if (!s) throw new StackError("unknown_source", "Source is not in this bound session", 403);
+      return { source_id: s.source_id as string, root: s.realpath as string };
+    });
+    let secret: unknown;
+    try { secret = this.loadRuntime("project-read-cursor.json").secret; } catch (e) {
+      if (!(e instanceof StackError && e.code === "not_found")) throw e;
+      this.saveRuntime("project-read-cursor.json", { secret: randomBytes(32).toString("hex") });
+      secret = this.loadRuntime("project-read-cursor.json").secret;
+    }
+    if (typeof secret !== "string" || !/^[0-9a-f]{64}$/.test(secret)) throw new StackError("invalid_state", "Stored project read cursor key is invalid", 409);
+    return { sources, cursor_key: Buffer.from(secret, "hex"), as_of: this.now().toISOString() };
+  }
   private readP05(input: any): any {
       try {
           this.validateSchema("https://guildstack.dev/contracts/guild-stack/p05/v1/domain.schema.json#/$defs/read_request", input);
