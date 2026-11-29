@@ -10,7 +10,6 @@
  * call `standalone(name)`, so each old hook path still runs that hook alone.
  */
 
-import { readHookStdin } from "./lib/guild-hook-event.js";
 import { runStandalone } from "./lib/hook-io.js";
 import { decodeClaudeCode, encodeClaudeCode, type EncodedHookOutput } from "../src/runtime/hooks/claude-code";
 import { buildHookContext, HANDLERS, HOOK_LOADERS } from "../src/runtime/hooks/handlers";
@@ -56,9 +55,35 @@ export async function runEvent(eventName: string, raw: string, env: NodeJS.Proce
   return encodeClaudeCode(outcome.event, outcome.merged, toolInput);
 }
 
+/**
+ * The payload, or whatever arrived when the deadline passes. A host that never
+ * closes stdin must not hang the session; what is read by then is decoded as
+ * usual, so a truncated payload on a tool call still denies.
+ */
+function readPayload(): Promise<string> {
+  if (process.stdin.isTTY) return Promise.resolve("");
+  const raw = Number(process.env["GUILD_HOOK_STDIN_TIMEOUT_MS"]);
+  const deadlineMs = Number.isInteger(raw) && raw > 0 ? raw : 5000;
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let done = false;
+    const finish = (): void => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      process.stdin.pause();
+      resolve(Buffer.concat(chunks).toString("utf8"));
+    };
+    const timer = setTimeout(finish, deadlineMs);
+    process.stdin.on("data", (c: Buffer) => chunks.push(c));
+    process.stdin.on("end", finish);
+    process.stdin.on("error", finish);
+  });
+}
+
 /** The whole process for one event: read stdin, run, answer, set the exit code. */
 export function runEventProcess(eventName: string): void {
-  readHookStdin()
+  readPayload()
     .then((raw) => runEvent(eventName, raw))
     .then((out) => {
       if (out.stderr.length > 0) process.stderr.write(out.stderr);

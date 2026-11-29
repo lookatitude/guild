@@ -96,30 +96,6 @@ var init_hook_io = __esm({
   }
 });
 
-// hooks/lib/guild-hook-event.ts
-async function readHookStdin() {
-  const fromKernel = kernelStdin();
-  if (fromKernel !== null) return fromKernel;
-  return new Promise((resolve80) => {
-    const chunks = [];
-    process.stdin.on("data", (c) => chunks.push(c));
-    process.stdin.on("end", () => resolve80(Buffer.concat(chunks).toString("utf8")));
-    process.stdin.on("error", () => resolve80(""));
-  });
-}
-function emitClaudeHookEvent(raw) {
-  const parsed = JSON.parse(raw.trim());
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return parsed;
-  }
-  return { ...parsed, host: "claude" };
-}
-var init_guild_hook_event = __esm({
-  "hooks/lib/guild-hook-event.ts"() {
-    init_hook_io();
-  }
-});
-
 // src/domains/state/plugin-install-guard.ts
 function assertNotUnderPluginInstall(absPath, pluginInstallRoot) {
   const root = pluginInstallRoot ?? process.env["GUILD_PLUGIN_ROOT"] ?? process.env["CLAUDE_PLUGIN_ROOT"] ?? process.env["CODEX_PLUGIN_ROOT"];
@@ -9122,6 +9098,30 @@ var init_guild_root2 = __esm({
     fs25 = __toESM(require("node:fs"));
     path30 = __toESM(require("node:path"));
     init_state();
+  }
+});
+
+// hooks/lib/guild-hook-event.ts
+async function readHookStdin() {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
+  return new Promise((resolve80) => {
+    const chunks = [];
+    process.stdin.on("data", (c) => chunks.push(c));
+    process.stdin.on("end", () => resolve80(Buffer.concat(chunks).toString("utf8")));
+    process.stdin.on("error", () => resolve80(""));
+  });
+}
+function emitClaudeHookEvent(raw) {
+  const parsed = JSON.parse(raw.trim());
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return parsed;
+  }
+  return { ...parsed, host: "claude" };
+}
+var init_guild_hook_event = __esm({
+  "hooks/lib/guild-hook-event.ts"() {
+    init_hook_io();
   }
 });
 
@@ -87656,7 +87656,6 @@ __export(guild_hook_exports, {
   standalone: () => standalone
 });
 module.exports = __toCommonJS(guild_hook_exports);
-init_guild_hook_event();
 init_hook_io();
 
 // src/runtime/hooks/claude-code.ts
@@ -88183,8 +88182,28 @@ async function runEvent(eventName2, raw, env = process.env, cwd = process.cwd())
   }
   return encodeClaudeCode(outcome.event, outcome.merged, toolInput);
 }
+function readPayload() {
+  if (process.stdin.isTTY) return Promise.resolve("");
+  const raw = Number(process.env["GUILD_HOOK_STDIN_TIMEOUT_MS"]);
+  const deadlineMs = Number.isInteger(raw) && raw > 0 ? raw : 5e3;
+  return new Promise((resolve80) => {
+    const chunks = [];
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      process.stdin.pause();
+      resolve80(Buffer.concat(chunks).toString("utf8"));
+    };
+    const timer = setTimeout(finish, deadlineMs);
+    process.stdin.on("data", (c) => chunks.push(c));
+    process.stdin.on("end", finish);
+    process.stdin.on("error", finish);
+  });
+}
 function runEventProcess(eventName2) {
-  readHookStdin().then((raw) => runEvent(eventName2, raw)).then((out) => {
+  readPayload().then((raw) => runEvent(eventName2, raw)).then((out) => {
     if (out.stderr.length > 0) process.stderr.write(out.stderr);
     if (out.stdout.length > 0) process.stdout.write(out.stdout);
     process.exitCode = out.exitCode;
