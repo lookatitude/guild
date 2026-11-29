@@ -47,6 +47,9 @@ export const HOOK_LOADERS: Readonly<Record<string, () => Promise<StandaloneHook>
   "task-completed": () => import("../../../hooks/agent-team/task-completed").then((m) => m.hook),
   "task-created": () => import("../../../hooks/agent-team/task-created").then((m) => m.hook),
   "teammate-idle": () => import("../../../hooks/agent-team/teammate-idle").then((m) => m.hook),
+  // Command-line tools that ship in the hook bundle. Neither has a handler row.
+  "run-trace": () => import("../../../hooks/run-trace").then((m) => m.hook),
+  "emit-learning-checkpoint": () => import("../../../hooks/emit-learning-checkpoint").then((m) => m.hook),
 });
 
 /** One row of hooks/handlers.json. */

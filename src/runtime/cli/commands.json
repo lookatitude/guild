@@ -1,0 +1,481 @@
+{
+  "$comment": "The guild command table: one row per command. script is the compiled file the command runs, relative to the plugin root. authority lists who may run it: session (a session token), assignment (a dispatched worker's live assignment), operator (a person at a terminal, outside any session), none (read-only), bootstrap (run ensure only). Declared here; enforced from the Authority channel package, which verifies each row with a test.",
+  "aliases": {
+    "run": "guild-run"
+  },
+  "commands": {
+    "agent-team-launcher": {
+      "script": "runtime/scripts/agent-team-launcher.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "analyze-runs": {
+      "script": "runtime/scripts/analyze-runs.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "analyze-structural": {
+      "script": "runtime/scripts/analyze-structural.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "assign-layers": {
+      "script": "runtime/scripts/assign-layers.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "audit-run-sinks": {
+      "script": "runtime/scripts/audit-run-sinks.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "build-tour": {
+      "script": "runtime/scripts/build-tour.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "capability-adopt": {
+      "script": "runtime/scripts/capability-adopt.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "capability-profile": {
+      "script": "runtime/scripts/capability-profile.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "check-handoff-receipts": {
+      "script": "runtime/scripts/check-handoff-receipts.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "check-lane-liveness": {
+      "script": "runtime/scripts/check-lane-liveness.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "classify-intake": {
+      "script": "runtime/scripts/classify-intake.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "config-cmd": {
+      "script": "runtime/scripts/config-cmd.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "cost-gate": {
+      "script": "runtime/scripts/cost-gate.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "dashboard-launch": {
+      "script": "runtime/scripts/dashboard-launch.js",
+      "authority": [
+        "operator",
+        "session"
+      ]
+    },
+    "definition-ref-for-dispatch": {
+      "script": "runtime/scripts/definition-ref-for-dispatch.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "derive-domain": {
+      "script": "runtime/scripts/derive-domain.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "diff-learn": {
+      "script": "runtime/scripts/diff-learn.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "emit-learning-checkpoint": {
+      "script": "hooks/dist/emit-learning-checkpoint.js",
+      "authority": [
+        "session"
+      ],
+      "usage": "(no arguments; reads GUILD_RUN_ID, GUILD_PHASE and GUILD_EVIDENCE_REF from the environment)"
+    },
+    "emit-loop-event": {
+      "script": "runtime/scripts/emit-loop-event.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "ensure-storage-layout": {
+      "script": "runtime/scripts/ensure-storage-layout.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "evolve-loop": {
+      "script": "runtime/scripts/evolve-loop.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "feedback-triage": {
+      "script": "runtime/scripts/feedback-triage.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "guild-run": {
+      "script": "runtime/scripts/guild-run.js",
+      "authority": [
+        "operator",
+        "session"
+      ]
+    },
+    "ideation-min-build-cli": {
+      "script": "runtime/scripts/ideation-min-build-cli.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "ingest-similarity": {
+      "script": "runtime/scripts/ingest-similarity.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "initiative-gate": {
+      "script": "runtime/scripts/initiative-gate.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "instantiate-template": {
+      "script": "runtime/scripts/instantiate-template.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "k-stage-staleness": {
+      "script": "runtime/scripts/k-stage-staleness.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "kb-snapshot": {
+      "script": "runtime/scripts/kb-snapshot.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "knowledge-links-builder": {
+      "script": "runtime/scripts/knowledge-links-builder.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "knowledge-links-traverse": {
+      "script": "runtime/scripts/knowledge-links-traverse.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "knowledge-orchestrator": {
+      "script": "runtime/scripts/knowledge-orchestrator.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "lane-receipt-wait": {
+      "script": "runtime/scripts/lane-receipt-wait.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "learn-route": {
+      "script": "runtime/scripts/learn-route.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "learn-scan": {
+      "script": "runtime/scripts/learn-scan.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "learn-staleness": {
+      "script": "runtime/scripts/learn-staleness.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "lint-context-bundle": {
+      "script": "runtime/scripts/lint-context-bundle.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "mark-lane-dead": {
+      "script": "runtime/scripts/mark-lane-dead.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "migrate-guild": {
+      "script": "runtime/scripts/migrate-guild.js",
+      "authority": [
+        "operator",
+        "session"
+      ]
+    },
+    "models-cmd": {
+      "script": "runtime/scripts/models-cmd.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "oq11-gate-check": {
+      "script": "runtime/scripts/oq11-gate-check.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "pane-dispatch-trace": {
+      "script": "runtime/scripts/pane-dispatch-trace.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "pane-send": {
+      "script": "runtime/scripts/pane-send.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "read-guild-config": {
+      "script": "runtime/scripts/read-guild-config.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "recall": {
+      "script": "runtime/scripts/recall.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "registry-rollup": {
+      "script": "runtime/scripts/registry-rollup.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "resolve-specialist-capability-scope": {
+      "script": "runtime/scripts/resolve-specialist-capability-scope.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "resume-lanes": {
+      "script": "runtime/scripts/resume-lanes.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "retention": {
+      "script": "runtime/scripts/retention.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "rollback-walker": {
+      "script": "runtime/scripts/rollback-walker.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "roster-resolve": {
+      "script": "runtime/scripts/roster-resolve.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "run-analysis": {
+      "script": "runtime/scripts/run-analysis.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "run-trace": {
+      "script": "hooks/dist/run-trace.js",
+      "authority": [
+        "session"
+      ],
+      "usage": "<start|status|phase|close|skipped> [--cwd <root>] [--run-id <id>]"
+    },
+    "score-tier": {
+      "script": "runtime/scripts/score-tier.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "stack-operations": {
+      "script": "runtime/scripts/stack-operations.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "stack-qualify-host": {
+      "script": "runtime/scripts/stack-qualify-host.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "stack-run-worker": {
+      "script": "runtime/scripts/stack-run-worker.js",
+      "authority": [
+        "assignment"
+      ]
+    },
+    "stamp-recall-importance": {
+      "script": "runtime/scripts/stamp-recall-importance.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "station-compose": {
+      "script": "runtime/scripts/station-compose.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "storage-gc": {
+      "script": "runtime/scripts/storage-gc.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "task-cell-ack": {
+      "script": "runtime/scripts/task-cell-ack.js",
+      "authority": [
+        "assignment"
+      ]
+    },
+    "task-cell-audit": {
+      "script": "runtime/scripts/task-cell-audit.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "task-cell-controller": {
+      "script": "runtime/scripts/task-cell-controller.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "task-cell-team-result": {
+      "script": "runtime/scripts/task-cell-team-result.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "team-decide": {
+      "script": "runtime/scripts/team-decide.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "trace-summarize": {
+      "script": "runtime/scripts/trace-summarize.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "validate-graph": {
+      "script": "runtime/scripts/validate-graph.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "verify-gate-pass": {
+      "script": "runtime/scripts/verify-gate-pass.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "wiki-lint-checks": {
+      "script": "runtime/scripts/wiki-lint-checks.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "wiki-promote": {
+      "script": "runtime/scripts/wiki-promote.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "wiki-revert": {
+      "script": "runtime/scripts/wiki-revert.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "work-loop": {
+      "script": "runtime/scripts/work-loop.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "workspace-detect": {
+      "script": "runtime/scripts/workspace-detect.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "workspace-federated-query": {
+      "script": "runtime/scripts/workspace-federated-query.js",
+      "authority": [
+        "none"
+      ]
+    },
+    "workspace-promote-upstream": {
+      "script": "runtime/scripts/workspace-promote-upstream.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "workspace-write-manifest": {
+      "script": "runtime/scripts/workspace-write-manifest.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "write-host-capability": {
+      "script": "runtime/scripts/write-host-capability.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "write-task-run": {
+      "script": "runtime/scripts/write-task-run.js",
+      "authority": [
+        "session"
+      ]
+    }
+  }
+}

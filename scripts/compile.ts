@@ -78,12 +78,6 @@ export interface Target {
 const HOOK_KERNEL_ID = "guild-hook";
 
 /**
- * Bundled on their own: these two are CLIs that live under hooks/, not hooks.
- * TRAP: a hook listed here instead of in HOOK_IDS ships a second full copy.
- */
-const HOOK_CLI_IDS = ["run-trace", "emit-learning-checkpoint"];
-
-/**
  * hooks/<id>.ts → hooks/dist/<id>.js as a thin entry that runs that one hook out
  * of the hook bundle. The paths are kept because installed packages, tests and
  * other hosts' adapters name them.
@@ -107,6 +101,9 @@ const HOOK_IDS = [
   "gate-outcome-writer",
   "prompt-gate",
   "session-banner",
+  // Two command-line tools that live under hooks/ and ship in the same bundle.
+  "run-trace",
+  "emit-learning-checkpoint",
 ];
 
 const AGENT_TEAM_IDS = ["task-created", "task-completed", "teammate-idle"];
@@ -294,9 +291,6 @@ export function hookEventEntry(kernelRel: string): string {
 export function targets(): Target[] {
   const t: Target[] = [];
   t.push({ id: `hooks/${HOOK_KERNEL_ID}`, entry: `hooks/${HOOK_KERNEL_ID}.ts`, out: `hooks/dist/${HOOK_KERNEL_ID}.js`, yamlFrom: "hooks", group: "hooks" });
-  for (const id of HOOK_CLI_IDS) {
-    t.push({ id: `hooks/${id}`, entry: `hooks/${id}.ts`, out: `hooks/dist/${id}.js`, yamlFrom: "hooks", group: "hooks" });
-  }
   t.push({
     id: "hooks/guild-hook-entry",
     entry: `hooks/${HOOK_KERNEL_ID}.ts`,
@@ -330,6 +324,8 @@ export function targets(): Target[] {
     nodePaths: MCP_DEPS.map((d) => `${d}/node_modules`),
     group: "mcp",
   });
+  // The one command-line entry: `guild <command>` runs the command's own compiled file.
+  t.push({ id: "cli/guild", entry: "src/runtime/cli/guild.ts", out: "runtime/guild.js", yamlFrom: "scripts", group: "scripts" });
   for (const s of RUNTIME_SCRIPT_IDS) {
     const usage = RUNTIME_USAGE[s.id];
     if (!usage) throw new Error(`runtime script "${s.id}" has no --help entry in scripts/runtime-usage.ts (#269)`);

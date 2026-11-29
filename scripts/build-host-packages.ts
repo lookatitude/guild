@@ -116,6 +116,7 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   ".mcp.json",
   "AGENTS.md",
   "CLAUDE.md",
+  "bin/guild",
   "command-src/command-registry.json",
   "hooks/bootstrap.sh",
   "hooks/emit-learning-checkpoint.ts",
@@ -205,6 +206,11 @@ function writeLauncher(dest: string, host: string): void {
   const abs = path.join(dest, "bin", "guild-run");
   writeFileEnsured(abs, renderLauncherScript(host));
   fs.chmodSync(abs, 0o755);
+  // The one command line ships beside the host launcher in every package; it
+  // runs runtime/guild.js, which every package already carries with runtime/.
+  const guild = path.join(dest, "bin", "guild");
+  writeFileEnsured(guild, fs.readFileSync(path.resolve(__dirname, "..", "bin", "guild"), "utf8"));
+  fs.chmodSync(guild, 0o755);
 }
 
 const CODEX_HOOK_COMMAND = 'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/codex-guild-prompt-bridge.js"';
@@ -635,6 +641,8 @@ function copyFileRequired(srcAbs: string, destAbs: string, label: string): void 
  */
 const STANDALONE_HOOK_CLI_ENTRYPOINTS: ReadonlyArray<{ ts: string; js: string }> = [
   { ts: path.join("hooks", "emit-learning-checkpoint.ts"), js: path.join("hooks", "dist", "emit-learning-checkpoint.js") },
+  // Every hooks/dist entry, that one included, is a thin file into this bundle.
+  { ts: path.join("hooks", "guild-hook.ts"), js: path.join("hooks", "dist", "guild-hook.js") },
 ];
 
 /** Ship every standalone hook CLI entrypoint into a rendered package tree. Fails CLOSED. */

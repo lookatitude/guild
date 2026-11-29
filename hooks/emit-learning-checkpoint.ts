@@ -38,6 +38,7 @@
  * - No permission / sandbox / runtime policy changes
  */
 
+import { defineHook } from "./lib/hook-io.js";
 import { knowledgeIndexesDir } from "../src/domains/state";
 import * as fs from "fs";
 import * as path from "path";
@@ -623,14 +624,13 @@ function main(): void {
   }
 }
 
-// CLI gate — argv-based (same pattern as hooks/post-tool-use.ts), NOT
-// `require.main === module`: esbuild scope-hoists this module into bundles
-// that import writeCheckpoint (dist/learning-backstop.js), where `module`
-// IS require.main and the old guard would run main() at bundle load.
-if (
-  process.argv[1] !== undefined &&
-  (process.argv[1].endsWith("emit-learning-checkpoint.ts") ||
-    process.argv[1].endsWith("emit-learning-checkpoint.js"))
-) {
-  main();
-}
+// A command-line tool that lives beside the hooks, not a hook. Its module is also
+// imported for `writeCheckpoint`, so it runs only when named as the entry.
+export const hook = defineHook({
+  name: "emit-learning-checkpoint",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(`[emit-learning-checkpoint] FATAL: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.exit(1);
+  },
+});
