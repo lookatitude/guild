@@ -45864,6 +45864,7 @@ __export(knowledge_exports, {
   readInverse: () => readInverse,
   readRedirectLedger: () => readRedirectLedger,
   readResearchPacket: () => readResearchPacket,
+  readRetrievalLedger: () => readRetrievalLedger,
   readWikiIndex: () => readWikiIndex,
   readWorkingSet: () => readWorkingSet,
   recall: () => recall,

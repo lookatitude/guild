@@ -10,7 +10,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { callInProcess } from "./mcp";
-import { readRetrievalLedger } from "../domains/knowledge/retrieval-ledger";
+import { readRetrievalLedger } from "../domains/knowledge";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 // The shipped reader: the compiled recall CLI under plain node.

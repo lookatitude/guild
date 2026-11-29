@@ -100,6 +100,8 @@ import {
 // Re-export so existing importers (`recall.ts` was the original home of the scorer)
 // keep resolving `ingestImportanceScore` from here; canonical impl now in ingest-importance.ts.
 export { ingestImportanceScore };
+/** K05: the verified ledger reader is public; its writer stays internal to this domain. */
+export { readRetrievalLedger };
 
 /** Default recency half-life (days) for composite recall when none is supplied. */
 export const DEFAULT_RECALL_HALF_LIFE_DAYS = 90;
