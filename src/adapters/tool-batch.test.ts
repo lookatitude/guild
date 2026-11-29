@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { CLAUDE_DOCUMENTED_EVENT_BINDINGS, CLAUDE_NATIVE_EVENT_BINDINGS, expandToolBatch, type BatchedToolCall } from ".";
-import { isNeutralEventName, NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3, NEUTRAL_EVENT_NAMES_V2 } from "../domains/lifecycle";
+import { CLAUDE_DOCUMENTED_EVENT_BINDINGS, CLAUDE_NATIVE_EVENT_BINDINGS, expandToolBatch, NORMALIZED_EVENT_VOCABULARY_VERSION, type BatchedToolCall } from ".";
+import { isNeutralEventName, NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3, NEUTRAL_EVENT_NAMES_V2, NEUTRAL_NORMATIVE_EVENT_VERSION } from "../domains/lifecycle";
 import { RECEIPT_EVENT_NAMES } from "../domains/telemetry";
 
 const call = (id: string | null, tool = "Read"): BatchedToolCall => ({ call_id: id, tool_name: tool, tool_input: {} });
@@ -52,5 +52,11 @@ describe("the three v3 names are accounted for everywhere they are listed", () =
     const documented = CLAUDE_DOCUMENTED_EVENT_BINDINGS.map((b) => b.normalized_event as string);
     expect([...documented, "tool.batch"].sort()).toEqual([...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3].sort());
     expect([...RECEIPT_EVENT_NAMES].filter((n) => !(NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3 as readonly string[]).includes(n))).toEqual([...NEUTRAL_EVENT_NAMES_V2]);
+  });
+});
+
+describe("the adapter's vocabulary version", () => {
+  test("is the core's normative version, though the adapter may not import it at run time", () => {
+    expect(NORMALIZED_EVENT_VOCABULARY_VERSION).toBe(NEUTRAL_NORMATIVE_EVENT_VERSION);
   });
 });

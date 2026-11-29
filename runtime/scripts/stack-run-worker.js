@@ -55202,11 +55202,10 @@ var DEFAULT_STORE = createHostCapabilitySnapshotStore();
 // src/adapters/host-event-normalizer.ts
 init_config2();
 init_config2();
-init_lifecycle();
 var HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
 var HOST_EVENT_NORMALIZATION_RESULT_SCHEMA = "guild.host_event_normalization_result.v1";
 var NORMALIZED_HOST_EVENT_SCHEMA = "guild.normalized_host_event.v1";
-var NORMALIZED_EVENT_VOCABULARY_VERSION = NEUTRAL_NORMATIVE_EVENT_VERSION;
+var NORMALIZED_EVENT_VOCABULARY_VERSION = "guild.normalized_event.v3";
 var CLAUDE_NATIVE_EVENT_BINDINGS = Object.freeze([
   Object.freeze({
     native_event: "PostToolUse",

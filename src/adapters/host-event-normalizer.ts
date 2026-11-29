@@ -37,7 +37,7 @@
 
 import { normalizeHostId } from "../domains/config";
 import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../domains/config";
-import { NEUTRAL_NORMATIVE_EVENT_VERSION, type NeutralEventName, type NeutralReasonCode } from "../domains/lifecycle";
+import type { NeutralEventName, NeutralReasonCode } from "../domains/lifecycle";
 
 // ---------------------------------------------------------------------------
 // Identity
@@ -48,7 +48,9 @@ export const HOST_EVENT_NORMALIZATION_RESULT_SCHEMA = "guild.host_event_normaliz
 export const NORMALIZED_HOST_EVENT_SCHEMA = "guild.normalized_host_event.v1";
 
 /** The normative vocabulary version every binding below targets. */
-export const NORMALIZED_EVENT_VOCABULARY_VERSION = NEUTRAL_NORMATIVE_EVENT_VERSION;
+// A literal, not an import: this boundary imports the lifecycle core type-only,
+// so no runtime edge exists. The adapter suite pins it to the core's constant.
+export const NORMALIZED_EVENT_VOCABULARY_VERSION = "guild.normalized_event.v3";
 
 // ---------------------------------------------------------------------------
 // Event sources

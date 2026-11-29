@@ -63,7 +63,7 @@ export interface Target {
   absWorkingDir?: string;
   /** `--help` text a runtime script prints from its banner (#269). */
   usage?: string;
-  group: "hooks" | "agent-team" | "mcp" | "scripts" | "conformance";
+  group: "hooks" | "agent-team" | "mcp" | "scripts" | "cli" | "conformance";
   /**
    * When set, the output is this exact text and nothing is bundled. Used for the
    * per-hook entry files, which only call into the one hook bundle.
@@ -325,7 +325,7 @@ export function targets(): Target[] {
     group: "mcp",
   });
   // The one command-line entry: `guild <command>` runs the command's own compiled file.
-  t.push({ id: "cli/guild", entry: "src/runtime/cli/guild.ts", out: "runtime/guild.js", yamlFrom: "scripts", group: "scripts" });
+  t.push({ id: "cli/guild", entry: "src/runtime/cli/guild.ts", out: "runtime/guild.js", yamlFrom: "scripts", group: "cli" });
   for (const s of RUNTIME_SCRIPT_IDS) {
     const usage = RUNTIME_USAGE[s.id];
     if (!usage) throw new Error(`runtime script "${s.id}" has no --help entry in scripts/runtime-usage.ts (#269)`);
