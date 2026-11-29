@@ -28,7 +28,9 @@ const PROJECT_READ_FIELDS: Record<string, string[]> = {
 };
 const GROUP_BY = new Set<string>(["all", "source", "run", "cohort", "task", "observed_model"]);
 const RID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-interface ProjectReadScope { projectReadScope(sessionId: unknown, sourceIds: unknown): { sources: { source_id: string; root: string }[]; cursor_key: Buffer; as_of: string } }
+interface ProjectReadScope { projectReadScope(sessionId: unknown, sourceIds: unknown): { sources: { source_id: string; root: string; unavailable_reason: string | null }[]; cursor_key: Buffer; as_of: string } }
+/** Session/scope failures answer in the v2 refusal contract; anything else stays a producer failure. */
+const AUTHORITY = new Set(["unknown_source", "session_expired", "scope_changed", "not_found"]);
 
 /**
  * T04 complete project read (C9 metric series + drilldown) on the installed entry.
@@ -65,12 +67,21 @@ export function projectReadAction(input: any, scope: () => ProjectReadScope, val
     const r = req as ReadRequestV2;
     const s = scope().projectReadScope(r.session_id, r.query.snapshot.source_ids);
     // Reopen at the request's own as_of: unchanged sources reproduce its snapshot; changed ones refuse as stale.
-    const snap = openProjectSnapshot(s.sources, { as_of: r.query.snapshot.as_of, cursor_key: s.cursor_key });
+    let snap: ReturnType<typeof openProjectSnapshot>;
+    try { snap = openProjectSnapshot(s.sources, { as_of: r.query.snapshot.as_of, cursor_key: s.cursor_key }); } catch (err) {
+      // A record appended after the request's as_of: a later page is a stale cursor, a first read a stale source.
+      if (err instanceof SeriesRefusal && err.code === "stale_source") return refusal(rid, r.cursor === null ? "stale_source" : "stale_cursor", err.message, true);
+      throw err;
+    }
     const opts = { group_by: input.group_by as GroupBy | undefined };
     return out(input.action === "metric_series" ? readMetricSeries(snap, r, opts) : readMetricDrilldown(snap, r, { ...opts, point_key: input.point_key }));
   } catch (err) {
     if (err instanceof SeriesRefusal) return refusal(rid, err.code, err.message, err.retryable);
-    if (err instanceof StackError) throw err;
+    if (err instanceof StackError) {
+      if (AUTHORITY.has(err.code)) return refusal(rid, "authority_conflict", err.code + ": " + err.message, err.code === "session_expired" || err.code === "scope_changed");
+      if (err.code === "invalid_request") return refusal(rid, "invalid_request", err.message, false);
+      throw err;
+    }
     return stackRefusal(rid, "invalid_request", (err as Error).message);
   }
 }

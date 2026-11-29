@@ -638,3 +638,12 @@ describe("AT29 · query snapshot", () => {
     expect(pt(series(snap, "M12.duplicate_count", { grain: "run" })).value).toBe(doc("duplicates").points[0].value);
   });
 });
+
+describe("caller-declared unavailable source", () => {
+  it("stays in the snapshot as unavailable even when its root still reads", () => {
+    at28Sources();
+    const snap = openProjectSnapshot([{ source_id: "source-a", root: rootOf("source-a"), unavailable_reason: "registered source is unsupported" }], { as_of: AS_OF });
+    expect(snap.facts.sources[0]).toMatchObject({ state: "unavailable", reason: "registered source is unsupported", runs: [] });
+    expect(snap.diagnostics[0].state).toBe("unavailable");
+  });
+});

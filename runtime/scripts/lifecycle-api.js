@@ -65348,16 +65348,21 @@ var init_stack_operations = __esm({
           stackId(id3);
           const s = all.find((x) => x.source_id === id3);
           if (!s) throw new StackError("unknown_source", "Source is not in this bound session", 403);
-          return { source_id: s.source_id, root: s.realpath };
+          return { source_id: s.source_id, root: s.realpath, unavailable_reason: s.health === "healthy" ? null : "registered source is " + s.health };
         });
-        let secret;
-        try {
-          secret = this.loadRuntime("project-read-cursor.json").secret;
-        } catch (e) {
-          if (!(e instanceof StackError && e.code === "not_found")) throw e;
-          this.saveRuntime("project-read-cursor.json", { secret: (0, import_node_crypto6.randomBytes)(32).toString("hex") });
-          secret = this.loadRuntime("project-read-cursor.json").secret;
+        const keyPath = this.runtime("project-read-cursor.json");
+        if (!fs94.existsSync(keyPath)) {
+          const temp = keyPath + ".tmp-" + (0, import_node_crypto6.randomUUID)();
+          fs94.writeFileSync(temp, JSON.stringify({ secret: (0, import_node_crypto6.randomBytes)(32).toString("hex") }), { mode: 384, flag: "wx" });
+          try {
+            fs94.linkSync(temp, keyPath);
+          } catch (e) {
+            if (e.code !== "EEXIST") throw e;
+          } finally {
+            fs94.rmSync(temp, { force: true });
+          }
         }
+        const secret = this.loadRuntime("project-read-cursor.json").secret;
         if (typeof secret !== "string" || !/^[0-9a-f]{64}$/.test(secret)) throw new StackError("invalid_state", "Stored project read cursor key is invalid", 409);
         return { sources, cursor_key: Buffer.from(secret, "hex"), as_of: this.now().toISOString() };
       }

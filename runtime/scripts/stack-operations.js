@@ -56018,16 +56018,21 @@ var init_stack_operations = __esm({
           stackId(id3);
           const s = all.find((x) => x.source_id === id3);
           if (!s) throw new StackError("unknown_source", "Source is not in this bound session", 403);
-          return { source_id: s.source_id, root: s.realpath };
+          return { source_id: s.source_id, root: s.realpath, unavailable_reason: s.health === "healthy" ? null : "registered source is " + s.health };
         });
-        let secret;
-        try {
-          secret = this.loadRuntime("project-read-cursor.json").secret;
-        } catch (e) {
-          if (!(e instanceof StackError && e.code === "not_found")) throw e;
-          this.saveRuntime("project-read-cursor.json", { secret: (0, import_node_crypto6.randomBytes)(32).toString("hex") });
-          secret = this.loadRuntime("project-read-cursor.json").secret;
+        const keyPath = this.runtime("project-read-cursor.json");
+        if (!fs75.existsSync(keyPath)) {
+          const temp = keyPath + ".tmp-" + (0, import_node_crypto6.randomUUID)();
+          fs75.writeFileSync(temp, JSON.stringify({ secret: (0, import_node_crypto6.randomBytes)(32).toString("hex") }), { mode: 384, flag: "wx" });
+          try {
+            fs75.linkSync(temp, keyPath);
+          } catch (e) {
+            if (e.code !== "EEXIST") throw e;
+          } finally {
+            fs75.rmSync(temp, { force: true });
+          }
         }
+        const secret = this.loadRuntime("project-read-cursor.json").secret;
         if (typeof secret !== "string" || !/^[0-9a-f]{64}$/.test(secret)) throw new StackError("invalid_state", "Stored project read cursor key is invalid", 409);
         return { sources, cursor_key: Buffer.from(secret, "hex"), as_of: this.now().toISOString() };
       }
@@ -78073,6 +78078,7 @@ function unavailableSource(s, reason) {
   };
 }
 function readSource(s, asOf, pricing) {
+  if (s.unavailable_reason) return unavailableSource(s, s.unavailable_reason);
   let st;
   try {
     st = fs79.statSync(s.root);
@@ -78313,6 +78319,7 @@ var PROJECT_READ_FIELDS = {
 };
 var GROUP_BY = /* @__PURE__ */ new Set(["all", "source", "run", "cohort", "task", "observed_model"]);
 var RID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+var AUTHORITY = /* @__PURE__ */ new Set(["unknown_source", "session_expired", "scope_changed", "not_found"]);
 function projectReadAction(input, scope, validate) {
   if (input === null || typeof input !== "object" || Array.isArray(input) || typeof input.action !== "string" || !Object.hasOwn(PROJECT_READ_FIELDS, input.action)) return null;
   const req = input.action === "project_query" ? input : input.request;
@@ -78341,12 +78348,22 @@ function projectReadAction(input, scope, validate) {
     if (input.point_key !== void 0 && typeof input.point_key !== "string") return stackRefusal(rid, "invalid_request", "point_key must be a string");
     const r = req;
     const s = scope().projectReadScope(r.session_id, r.query.snapshot.source_ids);
-    const snap = openProjectSnapshot(s.sources, { as_of: r.query.snapshot.as_of, cursor_key: s.cursor_key });
+    let snap;
+    try {
+      snap = openProjectSnapshot(s.sources, { as_of: r.query.snapshot.as_of, cursor_key: s.cursor_key });
+    } catch (err) {
+      if (err instanceof SeriesRefusal && err.code === "stale_source") return refusal3(rid, r.cursor === null ? "stale_source" : "stale_cursor", err.message, true);
+      throw err;
+    }
     const opts = { group_by: input.group_by };
     return out(input.action === "metric_series" ? readMetricSeries(snap, r, opts) : readMetricDrilldown(snap, r, { ...opts, point_key: input.point_key }));
   } catch (err) {
     if (err instanceof SeriesRefusal) return refusal3(rid, err.code, err.message, err.retryable);
-    if (err instanceof StackError) throw err;
+    if (err instanceof StackError) {
+      if (AUTHORITY.has(err.code)) return refusal3(rid, "authority_conflict", err.code + ": " + err.message, err.code === "session_expired" || err.code === "scope_changed");
+      if (err.code === "invalid_request") return refusal3(rid, "invalid_request", err.message, false);
+      throw err;
+    }
     return stackRefusal(rid, "invalid_request", err.message);
   }
 }

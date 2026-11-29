@@ -1450,7 +1450,7 @@ export class StackFacade {
    * T04 project read scope: the bound session's named sources (unhealthy ones stay in, so the
    * snapshot keeps them as unavailable) and the persisted cursor key, so cursors page across processes.
    */
-  projectReadScope(sessionId: unknown, sourceIds: unknown): { sources: { source_id: string; root: string }[]; cursor_key: Buffer; as_of: string } {
+  projectReadScope(sessionId: unknown, sourceIds: unknown): { sources: { source_id: string; root: string; unavailable_reason: string | null }[]; cursor_key: Buffer; as_of: string } {
     const session = this.session(sessionId);
     if (!Array.isArray(sourceIds) || sourceIds.length < 1 || sourceIds.length > 100 || new Set(sourceIds).size !== sourceIds.length)
       throw new StackError("invalid_request", "source_ids needs 1..100 unique bound source ids");
@@ -1459,14 +1459,16 @@ export class StackFacade {
       stackId(id);
       const s = all.find((x: any) => x.source_id === id);
       if (!s) throw new StackError("unknown_source", "Source is not in this bound session", 403);
-      return { source_id: s.source_id as string, root: s.realpath as string };
+      return { source_id: s.source_id as string, root: s.realpath as string, unavailable_reason: s.health === "healthy" ? null : "registered source is " + s.health };
     });
-    let secret: unknown;
-    try { secret = this.loadRuntime("project-read-cursor.json").secret; } catch (e) {
-      if (!(e instanceof StackError && e.code === "not_found")) throw e;
-      this.saveRuntime("project-read-cursor.json", { secret: randomBytes(32).toString("hex") });
-      secret = this.loadRuntime("project-read-cursor.json").secret;
+    // Create-if-absent: link() never replaces, so concurrent first reads converge on one key.
+    const keyPath = this.runtime("project-read-cursor.json");
+    if (!fs.existsSync(keyPath)) {
+      const temp = keyPath + ".tmp-" + randomUUID();
+      fs.writeFileSync(temp, JSON.stringify({ secret: randomBytes(32).toString("hex") }), { mode: 0o600, flag: "wx" });
+      try { fs.linkSync(temp, keyPath); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; } finally { fs.rmSync(temp, { force: true }); }
     }
+    const secret: unknown = this.loadRuntime("project-read-cursor.json").secret;
     if (typeof secret !== "string" || !/^[0-9a-f]{64}$/.test(secret)) throw new StackError("invalid_state", "Stored project read cursor key is invalid", 409);
     return { sources, cursor_key: Buffer.from(secret, "hex"), as_of: this.now().toISOString() };
   }

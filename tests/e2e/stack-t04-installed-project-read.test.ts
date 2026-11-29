@@ -120,7 +120,8 @@ describe("T04 · installed complete project read", () => {
     expect(call({ action: "metric_series", request: req, accept: ["guild.stack.metric-series.v1"] })).toMatchObject({ schema_version: "guild.stack.refusal.v2", code: "unsupported_schema" });
     expect(call({ action: "metric_series", request: req })).toMatchObject({ schema_version: "guild.stack.refusal.v2", code: "invalid_request" });
     expect(call({ action: "metric_series", request: req, accept: V2, extra: 1 })).toMatchObject({ code: "invalid_request" });
-    expect(query({ source_ids: ["not-bound"] }).error.code).toBe("unknown_source");
+    expect(query({ source_ids: ["not-bound"] })).toMatchObject({ schema_version: "guild.stack.refusal.v2", request_id: "q-1", code: "authority_conflict" });
+    expect(query({ session_id: "no-such-session" })).toMatchObject({ schema_version: "guild.stack.refusal.v2", code: "authority_conflict" });
   });
 
   it("a source change between pages is a stale refusal, never a mixed page (AT29)", () => {
@@ -133,6 +134,18 @@ describe("T04 · installed complete project read", () => {
       expect(call({ action: "metric_drilldown", request: { ...req, cursor: p1.next_cursor }, accept: V2 }))
         .toMatchObject({ schema_version: "guild.stack.refusal.v2", code: "stale_cursor", retryable: true });
     } finally { fs.rmSync(path.join(root, ".guild", "runs", "run-2"), { recursive: true, force: true }); }
+  });
+
+  it("a record appended after the request's as_of refuses a later page as stale_cursor", () => {
+    const req = query({ operation: "metric_drilldown", limit: 200 });
+    const p1 = call({ action: "metric_drilldown", request: req, accept: V2 });
+    const late = ev("run-3", 1, 1) as any;
+    late.at = new Date(Date.parse(req.query.snapshot.as_of) + 60_000).toISOString();
+    writeRun("run-3", [late]);
+    try {
+      expect(call({ action: "metric_drilldown", request: { ...req, cursor: p1.next_cursor }, accept: V2 })).toMatchObject({ code: "stale_cursor", retryable: true });
+      expect(call({ action: "metric_drilldown", request: req, accept: V2 })).toMatchObject({ code: "stale_source", retryable: true });
+    } finally { fs.rmSync(path.join(root, ".guild", "runs", "run-3"), { recursive: true, force: true }); }
   });
 
   it("vendored v2 read schemas equal the frozen A02 contract (mandatory when T04_REQUIRE_A02=1)", () => {
