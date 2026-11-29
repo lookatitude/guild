@@ -116,4 +116,4 @@ export { projectSurfaces, type SurfaceProjection } from "./session-start";
 
 export { ManagedNodeProcessPort, ManagedLocalControlPort, requestManagedControl, launchManagedWorker, inspectManagedWorker } from "./managed-node-process";
 
-export { buildManagedClaudeLaunch, createManagedClaudeParser, MANAGED_CLAUDE_PROFILE, createManagedClaudeRuntime, loadManagedClaudeRuntime } from "./managed-claude";
+export { buildManagedClaudeLaunch, createManagedClaudeParser, MANAGED_CLAUDE_PROFILE, resolveManagedClaudeProfile, type ManagedClaudeProfile, createManagedClaudeRuntime, loadManagedClaudeRuntime } from "./managed-claude";

@@ -11086,17 +11086,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join81 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join82 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join81(opts.homedir, ".claude"), join81(opts.homedir, ".config", "claude"));
+  roots.push(join82(opts.homedir, ".claude"), join82(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join81 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join82 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join81(opts.homedir, ".codex");
+  return override ? override : join82(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present2 = 0;
@@ -53088,6 +53088,7 @@ __export(index_exports, {
   releaseHostCapabilitySnapshots: () => releaseHostCapabilitySnapshots,
   requestManagedControl: () => requestManagedControl,
   resolveHostEntryPoint: () => resolveHostEntryPoint,
+  resolveManagedClaudeProfile: () => resolveManagedClaudeProfile,
   rungKeyForSession: () => rungKeyForSession,
   rungPlanForFamily: () => rungPlanForFamily,
   rungRowForFamily: () => rungRowForFamily,
@@ -55481,15 +55482,13 @@ var import_node_crypto7 = require("node:crypto");
 var fs71 = __toESM(require("node:fs"));
 var import_node_child_process4 = require("node:child_process");
 var path87 = __toESM(require("node:path"));
+var os7 = __toESM(require("node:os"));
 var import_node_crypto6 = require("node:crypto");
 var import_node_string_decoder = require("node:string_decoder");
 init_state();
 init_lifecycle();
 var MANAGED_CLAUDE_PROFILE = Object.freeze({
   host_id: "claude-code-cli",
-  version: "2.1.310",
-  binary: "/Users/miguelp/.local/share/claude/versions/2.1.310",
-  binary_sha256: "sha256:ffb64331bc0ee1b69efb7c2c428bd3ab516bc31b75bf60886b356c97c1c25ffd",
   model: "claude-haiku-4-5-20251001",
   budget_mode: "native_estimated_spend_threshold",
   cost_basis: "api_equivalent_native_estimate",
@@ -55497,7 +55496,34 @@ var MANAGED_CLAUDE_PROFILE = Object.freeze({
   policy_sha256: "sha256:1ae6dd4080ff39044ddaf59b2b8674e306d657f867e63fa16ba57b8a695e92ef",
   profile: "single_response_no_tools"
 });
-function buildManagedClaudeLaunch(input, profile = MANAGED_CLAUDE_PROFILE) {
+function resolveManagedClaudeProfile(options = {}) {
+  const dirs = (options.path ?? process.env.PATH ?? "").split(path87.delimiter).filter((dir) => path87.isAbsolute(dir));
+  const home = options.home ?? os7.homedir();
+  if (home && path87.isAbsolute(home)) dirs.push(path87.join(home, ".local", "bin"));
+  for (const dir of dirs) {
+    const candidate = path87.join(dir, "claude");
+    let binary;
+    try {
+      fs71.accessSync(candidate, fs71.constants.X_OK);
+      binary = fs71.realpathSync(candidate);
+      if (!fs71.statSync(binary).isFile()) continue;
+    } catch {
+      continue;
+    }
+    const named = path87.basename(binary);
+    let version = /^\d+\.\d+\.\d+$/.test(named) && path87.basename(path87.dirname(binary)) === "versions" ? named : null;
+    if (version === null) {
+      try {
+        version = /(\d+\.\d+\.\d+)/.exec((0, import_node_child_process4.execFileSync)(binary, ["--version"], { encoding: "utf8", timeout: 5e3, maxBuffer: 4096, env: { PATH: process.env.PATH ?? "" } }))?.[1] ?? null;
+      } catch {
+        version = null;
+      }
+    }
+    return Object.freeze({ ...MANAGED_CLAUDE_PROFILE, binary, binary_sha256: "sha256:" + (0, import_node_crypto6.createHash)("sha256").update(fs71.readFileSync(binary)).digest("hex"), version, binary_evidence: "observed" });
+  }
+  throw new Error("Managed native host binary not found");
+}
+function buildManagedClaudeLaunch(input, profile = resolveManagedClaudeProfile()) {
   const p = profile;
   if (input.host_id !== p.host_id || input.model !== p.model || !path87.isAbsolute(input.sourceRoot) || fs71.realpathSync(input.sourceRoot) !== input.sourceRoot || typeof input.brief !== "string" || Buffer.byteLength(input.brief) > 4096 || !Number.isFinite(input.max_usd) || input.max_usd <= 0 || input.qualification === "probe" && input.max_usd > 0.01 || !Number.isSafeInteger(input.max_duration_ms) || input.max_duration_ms < 1 || input.qualification === "probe" && input.max_duration_ms > 3e4 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.native_session_id) || !["run.start", "run.rerun", "run.resume"].includes(input.operation)) throw new Error("Managed native profile refused");
   if (fs71.realpathSync(p.binary) !== p.binary || "sha256:" + (0, import_node_crypto6.createHash)("sha256").update(fs71.readFileSync(p.binary)).digest("hex") !== p.binary_sha256) throw new Error("Managed native binary pin changed");
@@ -55580,7 +55606,7 @@ function createManagedClaudeRuntime(input) {
   const authorization = JSON.parse(fs71.readFileSync(file, "utf8"));
   const candidate = authorization.schema_version === "guild.stack.managed_candidate_authorization.v1";
   if (!candidate && authorization.schema_version !== "guild.stack.managed_host_qualification.v1") throw new Error("Managed qualification schema invalid");
-  const p = input.profile ?? MANAGED_CLAUDE_PROFILE, facade = stackContained(packageRoot, "runtime/scripts/stack-operations.js"), entry = stackContained(packageRoot, "runtime/scripts/stack-run-worker.js"), operator = stackContained(packageRoot, "runtime/scripts/stack-qualify-host.js");
+  const p = input.profile ?? resolveManagedClaudeProfile(), facade = stackContained(packageRoot, "runtime/scripts/stack-operations.js"), entry = stackContained(packageRoot, "runtime/scripts/stack-run-worker.js"), operator = stackContained(packageRoot, "runtime/scripts/stack-qualify-host.js");
   const node = fs71.realpathSync(process.execPath);
   const worker = { node_binary: node, node_sha256: stackHash(fs71.readFileSync(node)), entry, entry_sha256: stackHash(fs71.readFileSync(entry)) };
   const authorize = () => {
@@ -56058,6 +56084,7 @@ function inspectManagedWorker(runtime, identity) {
   releaseHostCapabilitySnapshots,
   requestManagedControl,
   resolveHostEntryPoint,
+  resolveManagedClaudeProfile,
   rungKeyForSession,
   rungPlanForFamily,
   rungRowForFamily,
