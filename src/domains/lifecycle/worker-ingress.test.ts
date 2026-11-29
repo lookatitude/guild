@@ -518,4 +518,27 @@ describe("F1 · worker record bodies are scrubbed before they persist", () => {
     expect(ing.verifyRecordCopy("att-1", "obs-1")).toEqual({ ok: true });
     expect(ing.verifyRecordCopy("att-1", "i-1")).toEqual({ ok: true });
   });
+
+  it("scrubs a prefixed or upper-cased grant secret and refuses ids that carry it", () => {
+    const b = dispatch("task-1", "att-1");
+    const s = b.grant.secret;
+    submitWorkerRecord(b, { record_id: "obs-1", kind: "observation", body: { a: `grant_${s}`, [`k_${s.toUpperCase()}`]: 1 } });
+    submitWorkerRecord(b, { record_id: `x${s}`, kind: "observation", body: {} });
+    submitWorkerRecord(b, { record_id: "i-1", kind: "effect_intent", effect_key: `e_${s}`, body: {} });
+    const r = ing.collect();
+    expect(r.accepted.map((a) => a.record_id)).toEqual(["obs-1"]);
+    expect(r.rejected.map((x) => [x.record_id, x.code]).sort()).toEqual([["i-1", "record_invalid"], [`x${s}`, "record_invalid"]]);
+    const persisted = `${textUnder(privateDir)}\n${textUnder(path.join(durableRoot, ".guild"))}`.toLowerCase();
+    expect(persisted.includes(s)).toBe(false);
+    expect(walk(durableRoot).some((p) => p.includes(s))).toBe(false);
+  });
+
+  it("keeps every value when redacted keys collide", () => {
+    const b = dispatch("task-1", "att-1");
+    submitWorkerRecord(b, { record_id: "obs-1", kind: "observation", body: { "a@example.com": "failed", "b@example.com": "passed" } });
+    ing.collect();
+    const copy = path.join(durableRoot, ".guild", "runs", RUN, "attempts", "att-1", "records", "obs-1.json");
+    const body = JSON.parse(fs.readFileSync(copy, "utf8")).record.body;
+    expect(Object.values(body).sort()).toEqual(["failed", "passed"]);
+  });
 });

@@ -203,13 +203,25 @@ export interface WorkerIngress {
 
 // ── primitives ───────────────────────────────────────────────────────────────
 
-/** Redact secrets, private home paths and PII from every string (keys too) of a parsed worker body. */
-function scrubBody(v: unknown): unknown {
-  if (typeof v === "string") return redact(v).out;
-  if (Array.isArray(v)) return v.map(scrubBody);
+/**
+ * Redact secrets, private home paths and PII from every string (keys too) of a parsed worker body.
+ * `extra` removes literals the patterns cannot see (the attempt secret). Keys that collide after
+ * redaction get a `#n` suffix so no value is silently dropped.
+ */
+function scrubBody(v: unknown, extra: (s: string) => string): unknown {
+  const str = (s: string) => redact(extra(s)).out;
+  if (typeof v === "string") return str(v);
+  if (Array.isArray(v)) return v.map((x) => scrubBody(x, extra));
+  if (!isObj(v)) return v;
+  const seen = new Set<string>();
   // fromEntries defines own properties, so a "__proto__" key cannot reach the prototype.
-  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [redact(k).out, scrubBody(x)]));
-  return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => {
+    const base = str(k);
+    let key = base;
+    for (let n = 2; seen.has(key); n++) key = `${base}#${n}`;
+    seen.add(key);
+    return [key, scrubBody(x, extra)];
+  }));
 }
 
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -614,6 +626,9 @@ export function openWorkerIngress(opts: WorkerIngressOptions): WorkerIngress {
           if (rec.attempt_id !== b.attempt_id || rec.task_id !== b.task_id || rec.grant_id !== grant_id) { reject("grant_mismatch"); continue; }
           if (rec.grant_claims_hash !== claimsHash) { reject("grant_forged"); continue; }
           if (!macEqual(rec.mac, controller.attemptMac(grant_id, signedText))) { reject("record_forged"); continue; }
+          // Ids persist verbatim (journal, copy, file name): refuse any that carry the attempt secret.
+          const noSecret = (s: string) => controller.scrubAttemptSecret(grant_id, s);
+          if (noSecret(record_id) !== record_id || (typeof rec.effect_key === "string" && noSecret(rec.effect_key) !== rec.effect_key)) { reject("record_invalid"); continue; }
           if (now() > claims.expires_at_ms) { reject("grant_expired"); continue; }
           const admission = controller.attemptAdmission(grant_id);
           if (admission === "revoked") { reject("admission_revoked"); continue; }
@@ -641,7 +656,7 @@ export function openWorkerIngress(opts: WorkerIngressOptions): WorkerIngress {
           }
           // The body is worker-authored: scrub it before journal, copy and digest so replay and repair stay byte-identical.
           const { mac: _mac, body, ...structural } = rec;
-          const copy = Buffer.from(`${JSON.stringify({ schema_version: INGRESS_RECORD_COPY_SCHEMA, record: { ...structural, body: scrubBody(body) } })}\n`, "utf8");
+          const copy = Buffer.from(`${JSON.stringify({ schema_version: INGRESS_RECORD_COPY_SCHEMA, record: { ...structural, body: scrubBody(body, noSecret) } })}\n`, "utf8");
           // Redaction markers can expand the copy past the bound verifyRecordCopy reads back.
           if (copy.length > limits.max_record_bytes * 2) { reject("payload_oversized"); continue; }
           const digest = sha256(copy);
