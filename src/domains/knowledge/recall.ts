@@ -88,9 +88,11 @@ import { scrubTraceText } from "../telemetry";
 import { ephemeralQueryKey, keyedQueryDigest, recallQueryKey } from "./query-key";
 import {
   instrumentRetrieval,
+  readRetrievalLedger,
   recordKnowledgeUse,
   type ConsumerKind,
   type RetrievalContext,
+  type RetrievalItem,
   type RetrievalStatus,
   type UseCapture,
 } from "./retrieval-ledger";
@@ -877,6 +879,45 @@ function corpusForcesIdentifierBypass(
 // ── Main export ───────────────────────────────────────────────────────────────
 
 /**
+ * The K05 retrieval context every recall-shaped entry point records under: the
+ * per-root HMAC query key (#342), no query preview unless the caller opts in,
+ * and the task id from the environment. Undefined when no run is known.
+ */
+export function recallRetrievalContext(o: {
+  cwd: string;
+  runDir?: string;
+  runId?: string;
+  mode: string;
+  retrieval?: RecallOpts["retrieval"];
+  /** False for a producer that never reads the recall export (no generation to name). */
+  bindGeneration?: boolean;
+}): RetrievalContext | undefined {
+  const runDir = o.runDir ?? (o.runId ? path.join(durableGuildDir(o.cwd), "runs", o.runId) : undefined);
+  if (!runDir) return undefined;
+  const r = o.retrieval ?? {};
+  const taskId = process.env["GUILD_TASK_ID"] ?? process.env["GUILD_LANE_ID"];
+  return {
+    runDir: path.resolve(runDir),
+    run_id: o.runId ?? path.basename(runDir),
+    entry_point: r.entry_point ?? "recall_api",
+    mode: o.mode,
+    use_capture: r.use_capture ?? "supported",
+    // The generation is named only from the bytes the KG branch actually read.
+    ...(o.bindGeneration === false
+      ? { unbound_reason: "the producer reads wiki pages, not a published knowledge generation" }
+      : { indexesDir: knowledgeIndexesReadDir(o.cwd) }),
+    ...(taskId ? { task_id: taskId } : {}),
+    ...(r.identity ? { identity: r.identity } : {}),
+    ...(r.query_id ? { query_id: r.query_id } : {}),
+    ...(r.capture_preview ? { capture_preview: true } : {}),
+    query_key: recallQueryKey(o.cwd),
+    ...(r.private_literals ? { private_literals: r.private_literals } : {}),
+    ...(r.clock ? { clock: r.clock } : {}),
+    ...(r.launch_path ? { launch_path: r.launch_path } : {}),
+  };
+}
+
+/**
  * Protected recall — single entry point for context-assemble.
  *
  * Routes wiki content through the A→B→C waterfall (first returning branch wins).
@@ -889,27 +930,14 @@ function corpusForcesIdentifierBypass(
  *         "combined"                     when both contribute.
  */
 export function recall(query: string, opts: RecallOpts): RecallResult {
-  const runDir = opts.runDir ?? (opts.runId ? path.join(durableGuildDir(opts.cwd), "runs", opts.runId) : undefined);
-  if (!runDir) return recallUninstrumented(query, opts);
-  const r = opts.retrieval ?? {};
-  const taskId = process.env["GUILD_TASK_ID"] ?? process.env["GUILD_LANE_ID"];
-  const ctx: RetrievalContext = {
-    runDir: path.resolve(runDir),
-    run_id: opts.runId ?? path.basename(runDir),
-    entry_point: r.entry_point ?? "recall_api",
+  const ctx = recallRetrievalContext({
+    cwd: opts.cwd,
+    ...(opts.runDir ? { runDir: opts.runDir } : {}),
+    ...(opts.runId ? { runId: opts.runId } : {}),
     mode: opts.category ? "recall_category" : "recall",
-    use_capture: r.use_capture ?? "supported",
-    // The generation is named only from the bytes the KG branch actually read.
-    indexesDir: knowledgeIndexesReadDir(opts.cwd),
-    ...(taskId ? { task_id: taskId } : {}),
-    ...(r.identity ? { identity: r.identity } : {}),
-    ...(r.query_id ? { query_id: r.query_id } : {}),
-    ...(r.capture_preview ? { capture_preview: true } : {}),
-    query_key: recallQueryKey(opts.cwd),
-    ...(r.private_literals ? { private_literals: r.private_literals } : {}),
-    ...(r.clock ? { clock: r.clock } : {}),
-    ...(r.launch_path ? { launch_path: r.launch_path } : {}),
-  };
+    ...(opts.retrieval ? { retrieval: opts.retrieval } : {}),
+  });
+  if (!ctx) return recallUninstrumented(query, opts);
   let exportRead: string | null = null;
   const done = instrumentRetrieval(
     query,
@@ -928,6 +956,45 @@ export function recall(query: string, opts: RecallOpts): RecallResult {
       generation: done.record.generation.generation,
     },
   };
+}
+
+/**
+ * Run a recall-shaped producer (e.g. the guild-memory MCP `wiki_search`) as one
+ * K05 retrieval under `ctx`. No context: the producer runs unrecorded. Telemetry
+ * never changes the producer's result or error.
+ */
+export function instrumentedRetrieval<T>(
+  query: string,
+  ctx: RetrievalContext | undefined,
+  producer: () => T,
+  toItems: (result: T) => readonly RetrievalItem[],
+): { result: T; retrieval?: NonNullable<RecallResult["retrieval"]> } {
+  if (!ctx) return { result: producer() };
+  const done = instrumentRetrieval(query, ctx, producer, toItems, () => ({ recall_export_sha256: null }));
+  if (!done.record) return { result: done.result };
+  return {
+    result: done.result,
+    retrieval: {
+      query_id: done.record.query_id,
+      use_capture: done.record.use_capture,
+      status: done.record.outcome.status,
+      generation: done.record.generation.generation,
+    },
+  };
+}
+
+/**
+ * The M26 read of one run's retrieval ledger (`recall --ledger`): hit ratio,
+ * latency, duplicates and use ratio per generation, with coverage and losses.
+ * Per-query records are left out; they carry result refs, never query text.
+ */
+export function retrievalLedgerReport(runDir: string): Omit<ReturnType<typeof readRetrievalLedger>, "records" | "uses"> & {
+  run_id: string;
+  record_count: number;
+  use_count: number;
+} {
+  const { records, uses, ...rest } = readRetrievalLedger(runDir);
+  return { run_id: path.basename(runDir), record_count: records.length, use_count: uses.length, ...rest };
 }
 
 /** Recall telemetry keeps only scrubbed, bounded query text (K05 / AT20). */
@@ -1221,6 +1288,7 @@ export function runRecallCli(): void {
   let phase = "";
   let cellId = "";
   let recordUse = false;
+  let ledger = false;
   let useQueryId = "";
   let useResult = -1;
   let consumerKind = "";
@@ -1245,6 +1313,7 @@ export function runRecallCli(): void {
     else if (arg.startsWith("--phase=")) { phase = arg.slice("--phase=".length); }
     else if (arg.startsWith("--cell=")) { cellId = arg.slice("--cell=".length); }
     else if (arg === "--record-use") { recordUse = true; }
+    else if (arg === "--ledger") { ledger = true; }
     else if (arg === "--query-id" && argv[i + 1]) { useQueryId = argv[++i]!; }
     else if (arg === "--result" && argv[i + 1]) { useResult = /^\d{1,6}$/.test(argv[i + 1]!) ? parseInt(argv[++i]!, 10) : (i++, -1); }
     else if (arg === "--consumer-kind" && argv[i + 1]) { consumerKind = argv[++i]!; }
@@ -1264,6 +1333,17 @@ export function runRecallCli(): void {
       : { ok: false as const, code: "invalid" as const, detail: "--run-id or --run-dir is required" };
     process.stdout.write(JSON.stringify(res) + "\n");
     if (!res.ok) process.exit(1);
+    return;
+  }
+
+  // K05 reader: the run's retrieval ledger as M26 metrics. Exit 1 when no run is named.
+  if (ledger) {
+    const ledgerRunDir = runDir || (runId ? path.join(durableGuildDir(cwd), "runs", runId) : "");
+    if (!ledgerRunDir) {
+      process.stderr.write("[recall] ERROR: --ledger needs --run-id or --run-dir\n");
+      process.exit(1);
+    }
+    process.stdout.write(JSON.stringify(retrievalLedgerReport(path.resolve(ledgerRunDir))) + "\n");
     return;
   }
 

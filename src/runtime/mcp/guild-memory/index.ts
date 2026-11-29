@@ -33,8 +33,10 @@
  * as `frontmatter_category`.
  *
  * Invariants:
- *   - Read-only. Source intentionally imports no fs-write APIs. Any violation
- *     would break the tooling-engineer invariant check and §13.3 scope.
+ *   - Wiki read-only. Source intentionally imports no fs-write APIs. The one
+ *     write is K05 telemetry: when a run is bound, wiki_search records one
+ *     retrieval through the knowledge-domain ledger writer (contained under
+ *     runs/<run_id>/knowledge/; HMAC query key, no query text by default).
  *   - Deterministic output. Sorted results, stable JSON.
  *   - Never traverses outside the resolved wiki root (path traversal guarded).
  *
@@ -63,6 +65,8 @@ import {
   protectChunks,
   protectFields,
   RECALL_INTEGRITY_DIRECTIVE,
+  instrumentedRetrieval,
+  recallRetrievalContext,
   type ProtectedChunk,
 } from "../../../domains/knowledge/index";
 
@@ -266,6 +270,56 @@ function resolveWikiRoot(cwdArg?: string): string {
     throw new UnresolvedProjectRootError();
   }
   return path.join(durableGuildDir(process.cwd()), "wiki");
+}
+
+// ─── K05 retrieval binding ───────────────────────────────────────────────
+
+/** A run id names one directory under `runs/`: no separator, no leading dot. */
+const RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+/** The project root that owns a wiki dir (`<root>/.guild/wiki`); null for any other layout. */
+function projectRootOf(wikiRoot: string): string | null {
+  const guild = path.dirname(wikiRoot);
+  return path.basename(wikiRoot) === "wiki" && path.basename(guild) === ".guild" ? path.dirname(guild) : null;
+}
+
+function isDirectory(p: string): boolean {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function sentinelRunId(runsDir: string): string {
+  try {
+    const fd = fs.openSync(path.join(runsDir, "current-run-id"), fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0));
+    try {
+      if (!fs.fstatSync(fd).isFile()) return "";
+      const buf = Buffer.alloc(256);
+      return buf.subarray(0, fs.readSync(fd, buf, 0, buf.length, 0)).toString("utf8").trim();
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The run a wiki_search records under: the explicit `run_id`, else the
+ * process binding (GUILD_RUN_ID), else the project's `runs/current-run-id`.
+ * An implicit binding must name an existing run, so a stale one never creates
+ * a run directory. Null: the search runs unrecorded.
+ */
+function retrievalRun(projectRoot: string, runIdArg?: string): { runId: string; runDir: string } | null {
+  const runsDir = path.join(durableGuildDir(projectRoot), "runs");
+  const explicit = typeof runIdArg === "string" && runIdArg !== "";
+  const runId = explicit ? runIdArg : (process.env.GUILD_RUN_ID ?? "").trim() || sentinelRunId(runsDir);
+  if (!runId || !RUN_ID_RE.test(runId)) return null;
+  const runDir = path.join(runsDir, runId);
+  if (!explicit && !isDirectory(runDir)) return null;
+  return { runId, runDir };
 }
 
 // ─── Frontmatter parsing ─────────────────────────────────────────────────
@@ -600,13 +654,37 @@ export function buildServer(): McpServer {
           .string()
           .optional()
           .describe(CWD_PARAM_DESCRIPTION),
+        run_id: z
+          .string()
+          .regex(RUN_ID_RE)
+          .optional()
+          .describe("Run to record this search under (K05 retrieval ledger); defaults to the bound run"),
       },
     },
-    async ({ query, category, limit, cwd }) => {
+    async ({ query, category, limit, cwd, run_id }) => {
       const wikiRoot = resolveWikiRoot(cwd);
-      const all = loadAllPages(wikiRoot);
-      const scoped = category ? all.filter((p) => p.category === category) : all;
-      const ranked = rankPages(scoped, query, limit ?? 20);
+      const projectRoot = projectRootOf(wikiRoot);
+      const run = projectRoot ? retrievalRun(projectRoot, run_id) : null;
+      const ctx = projectRoot && run
+        ? recallRetrievalContext({
+            cwd: projectRoot,
+            runDir: run.runDir,
+            runId: run.runId,
+            mode: category ? "wiki_search_category" : "wiki_search",
+            retrieval: { entry_point: "mcp_wiki_search", use_capture: "supported" },
+            bindGeneration: false,
+          })
+        : undefined;
+      const { result: ranked, retrieval } = instrumentedRetrieval(
+        query,
+        ctx,
+        () => {
+          const all = loadAllPages(wikiRoot);
+          const scoped = category ? all.filter((p) => p.category === category) : all;
+          return rankPages(scoped, query, limit ?? 20);
+        },
+        (hits) => hits.map((r) => ({ ref: r.page.relPath, content: r.page.body })),
+      );
       const qTokens = tokenize(query);
       const chunks: ProtectedChunk[] = [];
       const metaWrapped: boolean[] = [];
@@ -642,6 +720,7 @@ export function buildServer(): McpServer {
         total: ranked.length,
         wiki_root: wikiRoot,
         recall_directive: recallDirective(chunks, metaWrapped),
+        ...(retrieval ? { retrieval } : {}),
       });
     }
   );

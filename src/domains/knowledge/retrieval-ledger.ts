@@ -48,13 +48,13 @@ export const RETRIEVAL_LIMITS = Object.freeze({
   max_files: 20_000,
 });
 
-export type RetrievalEntryPoint = "recall_api" | "recall_cli" | "phase_start" | "memory_adapter";
+export type RetrievalEntryPoint = "recall_api" | "recall_cli" | "phase_start" | "memory_adapter" | "mcp_wiki_search";
 export type UseCapture = "supported" | "unsupported";
 export type LaunchPath = "stack_launch" | "non_stack";
 export type RetrievalStatus = "hit" | "miss" | "error";
 export type ConsumerKind = "handoff" | "artifact" | "task" | "prompt" | "decision";
 
-const ENTRY_POINTS: readonly RetrievalEntryPoint[] = ["recall_api", "recall_cli", "phase_start", "memory_adapter"];
+const ENTRY_POINTS: readonly RetrievalEntryPoint[] = ["recall_api", "recall_cli", "phase_start", "memory_adapter", "mcp_wiki_search"];
 const CONSUMER_KINDS: readonly ConsumerKind[] = ["handoff", "artifact", "task", "prompt", "decision"];
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 /** Query and use ids carry no dot, so `<id>.started.json` and `<id>.capture.json` never collide with a record. */

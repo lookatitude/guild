@@ -52,14 +52,17 @@ describe("KTD3 one MCP binary, two D-MCP ids", () => {
     expect(run(["wiki+trace"]).status).toBe(2);
 
     const mcp = JSON.parse(fs.readFileSync(path.join(ROOT, ".mcp.json"), "utf8")) as {
-      mcpServers: Record<string, { args: string[]; mcp_capability: { read_paths: string[]; read_only: boolean } }>;
+      mcpServers: Record<string, { args: string[]; mcp_capability: { read_paths: string[]; read_only: boolean; write_paths: string[] } }>;
     };
     const ids = Object.entries(mcp.mcpServers).map(([name, s]) => {
       expect(s.args[0]).toBe("${CLAUDE_PLUGIN_ROOT}/runtime/guild-mcp.js");
       const id = s.args[1] as (typeof MCP_IDS)[number];
       expect(mcpServerFor(id).server).toBe(name);
-      expect(s.mcp_capability.read_only).toBe(true);
+      // K05: wiki_search writes retrieval records, so only trace stays read-only.
+      expect(s.mcp_capability.read_only).toBe(id === "trace");
       expect(s.mcp_capability.read_paths).toEqual([KTD16_READ_PATHS[id]]);
+      if (id === "trace") expect(s.mcp_capability.write_paths).toEqual([]);
+      else expect(s.mcp_capability.write_paths.every((w) => w.includes("/knowledge/") || w.includes("recall-query-hmac.key"))).toBe(true);
       return id;
     });
     expect(ids.sort()).toEqual(["trace", "wiki"]);
