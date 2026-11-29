@@ -29,6 +29,7 @@
       "lib/host-public-state",
       "lib/host-registry",
       "lib/host-registry-schema",
+      "lib/host-run-envelope",
       "lib/host-router",
       "lib/host-smoke-store",
       "lib/host-types",
