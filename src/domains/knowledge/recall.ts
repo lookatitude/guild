@@ -85,6 +85,7 @@ import { makeAnalysisTraceEvent, makeRecallEvent, makeRecallDecisionEvent } from
 import { durableGuildDir, knowledgeIndexReadPath, knowledgeIndexesReadDir } from "../state";
 import { phaseStartRecall } from "./phase-start";
 import { scrubTraceText } from "../telemetry";
+import { ephemeralQueryKey, keyedQueryDigest, recallQueryKey } from "./query-key";
 import {
   instrumentRetrieval,
   recordKnowledgeUse,
@@ -904,6 +905,7 @@ export function recall(query: string, opts: RecallOpts): RecallResult {
     ...(r.identity ? { identity: r.identity } : {}),
     ...(r.query_id ? { query_id: r.query_id } : {}),
     ...(r.capture_preview ? { capture_preview: true } : {}),
+    query_key: recallQueryKey(opts.cwd),
     ...(r.private_literals ? { private_literals: r.private_literals } : {}),
     ...(r.clock ? { clock: r.clock } : {}),
     ...(r.launch_path ? { launch_path: r.launch_path } : {}),
@@ -934,10 +936,16 @@ function scrubbedQueryText(query: string, maxBytes: number, literals: readonly s
   return scrubTraceText(query, maxBytes, literals)?.content ?? "<withheld>";
 }
 
-/** Query hash for recall telemetry, over the scrubbed text so a detected secret leaves no fingerprint. */
-function scrubbedQueryHash(query: string, literals: readonly string[]): string {
-  if (Buffer.byteLength(query, "utf8") > 64 * 1024) return hashQuery("<withheld>");
-  return hashQuery(scrubTraceText(query, 6 * 64 * 1024, literals)?.content ?? "<withheld>");
+/**
+ * Query key for recall telemetry: HMAC-SHA256[:16] under the root's key, over the
+ * scrubbed text, so a detected secret leaves no fingerprint and an undetected
+ * low-entropy one cannot be enumerated from the trace (K05).
+ */
+function scrubbedQueryHash(query: string, literals: readonly string[], key: Buffer): string {
+  const text = Buffer.byteLength(query, "utf8") > 64 * 1024
+    ? "<withheld>"
+    : scrubTraceText(query, 6 * 64 * 1024, literals)?.content ?? "<withheld>";
+  return keyedQueryDigest(key, text).slice(0, 16);
 }
 
 function recallUninstrumented(query: string, opts: RecallOpts): RecallResult {
@@ -1080,7 +1088,9 @@ function recallUninstrumented(query: string, opts: RecallOpts): RecallResult {
   // any host that sets that instead.
   const _laneId = process.env["GUILD_TASK_ID"] ?? process.env["GUILD_LANE_ID"] ?? "";
   const _literals = opts.retrieval?.private_literals ?? [];
-  const _queryHash = scrubbedQueryHash(query, _literals);
+  // Query text reaches the trace only when the caller opted in (same flag as the ledger preview).
+  const _capture = opts.retrieval?.capture_preview === true;
+  const _queryHash = scrubbedQueryHash(query, _literals, runDir ? recallQueryKey(cwd) : ephemeralQueryKey());
 
   // Branch label shared by both trace emits below.
   const _traceBranch = allChunks.length === 0
@@ -1145,7 +1155,7 @@ function recallUninstrumented(query: string, opts: RecallOpts): RecallResult {
         ts: new Date().toISOString(),
         run_id: runId ?? "",
         lane_id: _laneId,
-        query: scrubbedQueryText(query, 200, _literals), // scrubbed and bounded; never the raw query
+        query: _capture ? scrubbedQueryText(query, 200, _literals) : "<omitted>", // scrubbed and bounded when opted in
         branch: _traceBranch,
         chunk_count: allChunks.length,
         duration_ms: _traceDurationMs,
@@ -1171,7 +1181,7 @@ function recallUninstrumented(query: string, opts: RecallOpts): RecallResult {
         run_id: runId ?? "",
         lane_id: _laneId,
         query_hash: _queryHash,
-        query_preview: scrubbedQueryText(query, 60, _literals),
+        query_preview: _capture ? scrubbedQueryText(query, 60, _literals) : "",
         branch: _traceBranch,
         top_score: topScore,
         threshold: recallScoreThreshold,

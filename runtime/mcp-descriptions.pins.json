@@ -2,7 +2,7 @@
   "schema_version": "guild.mcp_description_pins.v2",
   "generated_by": "scripts/compile.ts",
   "binary": "runtime/guild-mcp.js",
-  "binary_sha256": "79c6662f41e0c193b8cf1f1258ee2f02e2b07a01bffdb25fd2e18f12534ace35",
+  "binary_sha256": "9a686aa11454d7e71e87ecc7e4b6441af87a509c8ac3f6c60fd895edd6fcc787",
   "servers": {
     "guild-telemetry": {
       "mcp_id": "trace",

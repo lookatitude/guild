@@ -30,6 +30,7 @@ import * as path from "node:path";
 import { isRefused, prepareContainedWrite } from "../kernel";
 import { scrubTraceText, traceStringIsUnsafe } from "../telemetry";
 import { readPublicationRecord } from "./publication";
+import { ephemeralQueryKey, keyedQueryDigest } from "./query-key";
 import type { ChannelState } from "./source-basis";
 
 export const RETRIEVAL_RECORD_SCHEMA = "guild.knowledge.retrieval.v1" as const;
@@ -109,6 +110,8 @@ export interface RetrievalContext {
   /** Explicit id (tests, replay); default a fresh random id. */
   query_id?: string;
   capture_preview?: boolean;
+  /** Per-root HMAC key for `query.sha256` (K05). Absent: a process-local key, never a bare hash. */
+  query_key?: Buffer;
   private_literals?: readonly string[];
   /** Owner `.guild/indexes`: binds the record to the published recall generation. Absent: `unbound`. */
   indexesDir?: string;
@@ -328,7 +331,8 @@ function sanitizeQuery(query: string, ctx: RetrievalContext): RetrievalRecord["q
     truncated = p?.truncated ?? false;
     if (preview !== null && Buffer.byteLength(preview, "utf8") > RETRIEVAL_LIMITS.max_preview_bytes) preview = null;
   }
-  return { ...base, sha256: sha(full.content), redacted: full.redacted, truncated, withheld: preview === null && !!ctx.capture_preview, preview };
+  const mac = keyedQueryDigest(ctx.query_key ?? ephemeralQueryKey(), full.content);
+  return { ...base, sha256: `sha256:${mac}`, redacted: full.redacted, truncated, withheld: preview === null && !!ctx.capture_preview, preview };
 }
 
 function resultEntries(items: readonly RetrievalItem[], literals: readonly string[], limit: number = RETRIEVAL_LIMITS.max_results): RetrievalRecord["results"] {
