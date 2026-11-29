@@ -244,6 +244,12 @@ export interface HooksCaps {
   task_created: boolean;
   task_completed: boolean;
   teammate_idle: boolean;
+  /** The host says when a session is over (distinct from a turn ending). */
+  session_end: boolean;
+  /** The host says when a worker it spawned is starting. */
+  subagent_start: boolean;
+  /** The host delivers several tool calls in one event. */
+  tool_batch: boolean;
 }
 
 export interface PermissionsCaps {
@@ -411,6 +417,11 @@ export const CLAUDE_CAPABILITIES: GuildHostCapabilitiesV1 = {
     task_created: true,
     task_completed: true,
     teammate_idle: true,
+    // Documented Claude Code events. Guild registers a handler for each when the
+    // package that owns its behaviour lands; the host emitting it is the fact here.
+    session_end: true,
+    subagent_start: true,
+    tool_batch: false,
   },
   permissions: {
     deny: true,
@@ -561,6 +572,9 @@ export const CODEX_CAPABILITIES: GuildHostCapabilitiesV1 = {
     task_created: false,
     task_completed: false,
     teammate_idle: false,
+    session_end: false,
+    subagent_start: false,
+    tool_batch: false,
   },
   permissions: {
     // `deny` CONFIRMED ON-BOX (issue #94) — see hooks.pre_tool_use above: a
@@ -654,6 +668,9 @@ const NO_HOOKS: HooksCaps = {
   task_created: false,
   task_completed: false,
   teammate_idle: false,
+  session_end: false,
+  subagent_start: false,
+  tool_batch: false,
 };
 
 export const AGENTS_FILE_CAPABILITIES: GuildHostCapabilitiesV1 = {
@@ -762,7 +779,7 @@ export interface ValidationResult {
 
 const TOOL_STRENGTHS = new Set<string>(["native", "bridge", "emulated", "none"]);
 
-/** The ten hook events every capability row must advertise (matches HooksCaps). */
+/** The thirteen hook events every capability row must advertise (matches HooksCaps). */
 export const REQUIRED_HOOK_EVENTS = Object.freeze([
   "session_start",
   "user_prompt_submit",
@@ -774,6 +791,9 @@ export const REQUIRED_HOOK_EVENTS = Object.freeze([
   "task_created",
   "task_completed",
   "teammate_idle",
+  "session_end",
+  "subagent_start",
+  "tool_batch",
 ] as const);
 
 /**
@@ -914,7 +934,7 @@ export function validateHostCapabilitiesV1(value: unknown): ValidationResult {
     }
   }
 
-  // hooks: EVERY one of the ten events must be present and boolean. A probed row
+  // hooks: EVERY one of the thirteen events must be present and boolean. A probed row
   // that omits an event (e.g. pre_compact) would otherwise pass and reintroduce
   // the "downstream lane guesses hook support" gap.
   const hooks = o["hooks"];

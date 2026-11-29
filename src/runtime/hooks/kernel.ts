@@ -18,6 +18,8 @@ export const HOOK_EVENTS = Object.freeze([
   "TaskCreated",
   "TaskCompleted",
   "TeammateIdle",
+  "SessionEnd",
+  "SubagentStart",
 ] as const);
 
 export type HookEvent = (typeof HOOK_EVENTS)[number];
@@ -57,6 +59,10 @@ export const RESULT_KINDS_BY_EVENT: Readonly<Record<HookEvent, readonly HandlerR
   TaskCreated: Object.freeze(["none", "context"] as const),
   TaskCompleted: Object.freeze(["none", "context"] as const),
   TeammateIdle: Object.freeze(["none", "context"] as const),
+  // A session is already over: nothing a handler returns can change that.
+  SessionEnd: Object.freeze(["none"] as const),
+  // The context a handler returns is delivered to the starting worker.
+  SubagentStart: Object.freeze(["none", "context"] as const),
 });
 
 /** The merged outcome of one event, before a host adapter encodes it. */

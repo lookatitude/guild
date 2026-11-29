@@ -164,3 +164,43 @@ describe("hook kernel · handler selection", () => {
     expect(handlersFor(hs, "PostToolUse", "Bash").map((h) => h.id)).toEqual(["all"]);
   });
 });
+
+describe("hook kernel · session end and subagent start", () => {
+  test("SessionEnd accepts no decision: a block returned for it is not passed through", async () => {
+    const hs = [handler("park", ["SessionEnd"], { kind: "none" })];
+    expect((await run("SessionEnd", hs, {})).outcome.merged).toEqual({ kind: "none", exitCode: 0 });
+    const wrong = mergeResults({ event: "SessionEnd", payload: {} }, [{ handler: { id: "x" }, result: { kind: "block", reason: "r" } }]);
+    expect(wrong).toEqual({ kind: "none", exitCode: 0 });
+  });
+
+  test("SubagentStart delivers a handler's context to the starting worker", async () => {
+    const hs = [handler("bundle", ["SubagentStart"], { kind: "context", text: "lane context" })];
+    const merged = (await run("SubagentStart", hs, {})).outcome.merged;
+    expect(merged).toEqual({ kind: "text", context: "lane context", banner: "", exitCode: 0 });
+    expect(JSON.parse(encodeClaudeCode("SubagentStart", merged, {}).stdout)).toEqual({ hookSpecificOutput: { hookEventName: "SubagentStart", additionalContext: "lane context" } });
+  });
+});
+
+describe("hook kernel · tool batches", () => {
+  test("each call of a batch is decided once, in order; a repeat is dropped; one denial does not skip the rest", async () => {
+    const { dispatchToolBatch } = await import("./batch");
+    const seen: string[] = [];
+    const gate = handler("gate", ["PreToolUse"], { kind: "allow" }, {
+      failMode: "closed",
+      run: (input) => {
+        seen.push(String(input.payload["tool_use_id"]));
+        return input.tool === "Bash" ? { kind: "deny", reason: "no shell" } : { kind: "allow" };
+      },
+    });
+    const delivered = new Set<string>(["tool.before:c0"]);
+    const calls = [
+      { call_id: "c0", tool_name: "Read", tool_input: {} },
+      { call_id: "c1", tool_name: "Bash", tool_input: { command: "ls" } },
+      { call_id: "c2", tool_name: "Read", tool_input: {} },
+    ];
+    const out = await dispatchToolBatch<Ctx>("PreToolUse", { session_id: "s" }, calls, delivered, { handlers: [gate], buildContext: () => ctx, warn: () => {} });
+    expect(seen).toEqual(["c1", "c2"]);
+    expect(out.map((o) => [o.call.call_id, o.outcome.merged.kind])).toEqual([["c1", "deny"], ["c2", "allow"]]);
+    expect([...delivered].sort()).toEqual(["tool.before:c0", "tool.before:c1", "tool.before:c2"]);
+  });
+});

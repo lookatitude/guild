@@ -346,6 +346,9 @@ function inferredCaps(
       task_created: false,
       task_completed: false,
       teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false,
     },
     permissions: {
       deny: false,

@@ -130,7 +130,8 @@ import * as crypto from "node:crypto";
 import { atomicWrite } from "../state";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Closed vocabularies — verbatim from conformance-scenarios.v1.json
+// Closed vocabularies — verbatim from conformance-scenarios.v2.json (event names:
+// v1's nineteen plus session.end, subagent.start and tool.batch)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Public API id this module implements (runtime-boundary-contract.v1). */
@@ -163,6 +164,9 @@ export const RECEIPT_EVENT_NAMES = Object.freeze([
   "task.collect",
   "run.resume",
   "run.stop",
+  "session.end",
+  "subagent.start",
+  "tool.batch",
   "package.render",
   "package.install",
   "package.activate",

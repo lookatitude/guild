@@ -6,7 +6,7 @@
 import type { HookEvent, MergedResult } from "./kernel";
 
 /** Events on which Claude Code reads `hookSpecificOutput.additionalContext`. */
-const CONTEXT_EVENTS: ReadonlySet<HookEvent> = new Set<HookEvent>(["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SubagentStop"]);
+const CONTEXT_EVENTS: ReadonlySet<HookEvent> = new Set<HookEvent>(["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SubagentStop", "SubagentStart"]);
 
 export interface EncodedHookOutput {
   stdout: string;
