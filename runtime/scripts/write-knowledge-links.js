@@ -13735,9 +13735,30 @@ function retrievalDir(runDir) {
 function usesDir(runDir) {
   return path40.join(runDir, "knowledge", "uses");
 }
+function noLinkBelow(root, dir) {
+  const rel2 = path40.relative(root, dir);
+  if (rel2 === "" || rel2.startsWith("..") || path40.isAbsolute(rel2)) return false;
+  let cur = root;
+  for (const seg of rel2.split(path40.sep)) {
+    cur = path40.join(cur, seg);
+    try {
+      if (!fs34.lstatSync(cur).isDirectory()) return false;
+    } catch (err) {
+      if (err.code === "ENOENT") return true;
+      return false;
+    }
+  }
+  try {
+    return fs34.realpathSync(dir).startsWith(fs34.realpathSync(root) + path40.sep);
+  } catch {
+    return false;
+  }
+}
 function writeOnce(root, target, bytes) {
+  if (!noLinkBelow(root, path40.dirname(target))) return "containment";
   const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
+  if (!noLinkBelow(root, path40.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto15.randomBytes(6).toString("hex")}.tmp`;
   let fd = null;
@@ -13749,6 +13770,13 @@ function writeOnce(root, target, bytes) {
     fd = null;
     try {
       fs34.linkSync(tmp, dest);
+      if (!noLinkBelow(root, path40.dirname(target)) || fs34.realpathSync(path40.dirname(target)) !== path40.dirname(dest)) {
+        try {
+          fs34.rmSync(dest, { force: true });
+        } catch {
+        }
+        return "containment";
+      }
       return "written";
     } catch (err) {
       if (err.code === "EEXIST") return existingOutcome(root, target, bytes);

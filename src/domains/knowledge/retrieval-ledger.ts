@@ -229,10 +229,37 @@ type WriteOutcome = "written" | "identical" | "conflict" | "containment" | "fail
  * Create `target` exactly once, inside `root`. A temp file is linked into place,
  * so the name never holds torn bytes and a second writer cannot replace it.
  */
+/**
+ * Every existing directory from below `root` down to `dir` is a real directory,
+ * not a symlink (one pointing at the run root itself included), and `dir`
+ * resolves strictly inside `root`.
+ */
+function noLinkBelow(root: string, dir: string): boolean {
+  const rel = path.relative(root, dir);
+  if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) return false;
+  let cur = root;
+  for (const seg of rel.split(path.sep)) {
+    cur = path.join(cur, seg);
+    try {
+      if (!fs.lstatSync(cur).isDirectory()) return false;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return true;
+      return false;
+    }
+  }
+  try {
+    return fs.realpathSync(dir).startsWith(fs.realpathSync(root) + path.sep);
+  } catch {
+    return false;
+  }
+}
+
 function writeOnce(root: string, target: string, bytes: Buffer): WriteOutcome {
-  // Physical: a symlinked knowledge/, retrieval/ or uses/ dir below the run is refused, not followed.
+  // A symlinked knowledge/, retrieval/ or uses/ dir below the run is refused, not followed.
+  if (!noLinkBelow(root, path.dirname(target))) return "containment";
   const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
+  if (!noLinkBelow(root, path.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;
   let fd: number | null = null;
@@ -244,6 +271,12 @@ function writeOnce(root: string, target: string, bytes: Buffer): WriteOutcome {
     fd = null;
     try {
       fs.linkSync(tmp, dest);
+      // Post-publish placement: an ancestor swapped after prepare means the record
+      // landed outside the run; take it back and report the loss.
+      if (!noLinkBelow(root, path.dirname(target)) || fs.realpathSync(path.dirname(target)) !== path.dirname(dest)) {
+        try { fs.rmSync(dest, { force: true }); } catch { /* best effort */ }
+        return "containment";
+      }
       return "written";
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "EEXIST") return existingOutcome(root, target, bytes);

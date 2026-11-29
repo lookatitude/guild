@@ -16279,12 +16279,12 @@ function stackId(value) {
     throw new StackError("invalid_id", "Invalid source or entity identity");
   return value;
 }
-function stackContained(root, relative23, missing = false) {
-  if (!relative23 || path25.isAbsolute(relative23) || /[\\%\x00-\x1f]/.test(relative23) || relative23.split("/").some((x) => !x || x === "." || x === ".."))
+function stackContained(root, relative24, missing = false) {
+  if (!relative24 || path25.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((x) => !x || x === "." || x === ".."))
     throw new StackError("path_refused", "Invalid relative record path", 403);
-  const target = path25.join(root, ...relative23.split("/"));
+  const target = path25.join(root, ...relative24.split("/"));
   let current = root;
-  for (const part of relative23.split("/")) {
+  for (const part of relative24.split("/")) {
     current = path25.join(current, part);
     try {
       const st = fs21.lstatSync(current);
@@ -16303,9 +16303,9 @@ function stackContained(root, relative23, missing = false) {
     throw new StackError("path_refused", "Record escaped owning root", 403);
   return target;
 }
-function stackRead(root, relative23, optional = false) {
+function stackRead(root, relative24, optional = false) {
   try {
-    const p = stackContained(root, relative23);
+    const p = stackContained(root, relative24);
     const st = fs21.statSync(p);
     if (!st.isFile() || st.size > 1024 * 1024)
       throw new StackError(
@@ -38723,9 +38723,30 @@ function retrievalDir(runDir4) {
 function usesDir(runDir4) {
   return path71.join(runDir4, "knowledge", "uses");
 }
+function noLinkBelow(root, dir) {
+  const rel2 = path71.relative(root, dir);
+  if (rel2 === "" || rel2.startsWith("..") || path71.isAbsolute(rel2)) return false;
+  let cur = root;
+  for (const seg of rel2.split(path71.sep)) {
+    cur = path71.join(cur, seg);
+    try {
+      if (!fs61.lstatSync(cur).isDirectory()) return false;
+    } catch (err) {
+      if (err.code === "ENOENT") return true;
+      return false;
+    }
+  }
+  try {
+    return fs61.realpathSync(dir).startsWith(fs61.realpathSync(root) + path71.sep);
+  } catch {
+    return false;
+  }
+}
 function writeOnce(root, target, bytes) {
+  if (!noLinkBelow(root, path71.dirname(target))) return "containment";
   const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
+  if (!noLinkBelow(root, path71.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto22.randomBytes(6).toString("hex")}.tmp`;
   let fd = null;
@@ -38737,6 +38758,13 @@ function writeOnce(root, target, bytes) {
     fd = null;
     try {
       fs61.linkSync(tmp, dest);
+      if (!noLinkBelow(root, path71.dirname(target)) || fs61.realpathSync(path71.dirname(target)) !== path71.dirname(dest)) {
+        try {
+          fs61.rmSync(dest, { force: true });
+        } catch {
+        }
+        return "containment";
+      }
       return "written";
     } catch (err) {
       if (err.code === "EEXIST") return existingOutcome(root, target, bytes);
@@ -42964,9 +42992,9 @@ function createRunLifecycle(env) {
     materializeRunStart(plan) {
       const rootHint = env.__rootHint;
       if (!path82.isAbsolute(plan.root) || rootHint !== void 0 && plan.root !== rootHint) throw new Error("staged start belongs to another source");
-      const safeRelative = (relative23) => {
-        if (typeof relative23 !== "string" || !relative23 || path82.isAbsolute(relative23) || /[\\%\x00-\x1f]/.test(relative23) || relative23.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
-        const abs = path82.join(plan.root, relative23);
+      const safeRelative = (relative24) => {
+        if (typeof relative24 !== "string" || !relative24 || path82.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
+        const abs = path82.join(plan.root, relative24);
         if (fsNode.existsSync(plan.root) && isRefused(checkContained(plan.root, abs, { policy: "physical" }))) throw new Error("staged start physical path refused");
         return abs;
       };

@@ -9022,12 +9022,12 @@ function stackId(value) {
     throw new StackError("invalid_id", "Invalid source or entity identity");
   return value;
 }
-function stackContained(root, relative23, missing = false) {
-  if (!relative23 || path22.isAbsolute(relative23) || /[\\%\x00-\x1f]/.test(relative23) || relative23.split("/").some((x) => !x || x === "." || x === ".."))
+function stackContained(root, relative24, missing = false) {
+  if (!relative24 || path22.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((x) => !x || x === "." || x === ".."))
     throw new StackError("path_refused", "Invalid relative record path", 403);
-  const target = path22.join(root, ...relative23.split("/"));
+  const target = path22.join(root, ...relative24.split("/"));
   let current = root;
-  for (const part of relative23.split("/")) {
+  for (const part of relative24.split("/")) {
     current = path22.join(current, part);
     try {
       const st = fs17.lstatSync(current);
@@ -9046,9 +9046,9 @@ function stackContained(root, relative23, missing = false) {
     throw new StackError("path_refused", "Record escaped owning root", 403);
   return target;
 }
-function stackRead(root, relative23, optional = false) {
+function stackRead(root, relative24, optional = false) {
   try {
-    const p = stackContained(root, relative23);
+    const p = stackContained(root, relative24);
     const st = fs17.statSync(p);
     if (!st.isFile() || st.size > 1024 * 1024)
       throw new StackError(
@@ -38733,9 +38733,30 @@ function retrievalDir(runDir2) {
 function usesDir(runDir2) {
   return path71.join(runDir2, "knowledge", "uses");
 }
+function noLinkBelow(root, dir) {
+  const rel2 = path71.relative(root, dir);
+  if (rel2 === "" || rel2.startsWith("..") || path71.isAbsolute(rel2)) return false;
+  let cur = root;
+  for (const seg of rel2.split(path71.sep)) {
+    cur = path71.join(cur, seg);
+    try {
+      if (!fs60.lstatSync(cur).isDirectory()) return false;
+    } catch (err) {
+      if (err.code === "ENOENT") return true;
+      return false;
+    }
+  }
+  try {
+    return fs60.realpathSync(dir).startsWith(fs60.realpathSync(root) + path71.sep);
+  } catch {
+    return false;
+  }
+}
 function writeOnce(root, target, bytes) {
+  if (!noLinkBelow(root, path71.dirname(target))) return "containment";
   const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
+  if (!noLinkBelow(root, path71.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto21.randomBytes(6).toString("hex")}.tmp`;
   let fd = null;
@@ -38747,6 +38768,13 @@ function writeOnce(root, target, bytes) {
     fd = null;
     try {
       fs60.linkSync(tmp, dest);
+      if (!noLinkBelow(root, path71.dirname(target)) || fs60.realpathSync(path71.dirname(target)) !== path71.dirname(dest)) {
+        try {
+          fs60.rmSync(dest, { force: true });
+        } catch {
+        }
+        return "containment";
+      }
       return "written";
     } catch (err) {
       if (err.code === "EEXIST") return existingOutcome(root, target, bytes);
@@ -55810,11 +55838,11 @@ function createManagedClaudeRuntime(input) {
     const storage = createGuildStorage(sourceRoot), privateBase = fs71.realpathSync(storage.root.state), stackRelative = "roots/" + storage.rootId + "/stack/";
     const same = (left, right) => stackCanonical(left) === stackCanonical(right);
     const hash3 = (value) => typeof value === "string" && /^sha256:[a-f0-9]{64}$/.test(value);
-    const read = (root, relative23, expected) => {
-      const file2 = stackContained(root, relative23), stat = fs71.statSync(file2);
+    const read = (root, relative24, expected) => {
+      const file2 = stackContained(root, relative24), stat = fs71.statSync(file2);
       if (!stat.isFile() || stat.size > 1048576 || expected !== void 0 && (!hash3(expected) || stackHash(fs71.readFileSync(file2)) !== expected)) throw new Error("Qualified evidence bytes changed or are unbounded");
       const bytes = fs71.readFileSync(file2, "utf8");
-      return /\.ya?ml$/.test(relative23) ? parseYaml(bytes) : JSON.parse(bytes);
+      return /\.ya?ml$/.test(relative24) ? parseYaml(bytes) : JSON.parse(bytes);
     };
     for (const proof of proofs) {
       if (!["run.start", "run.rerun"].includes(proof.operation) || !/^run-[0-9]{8}-[0-9]{6}-[a-z0-9][a-z0-9-]*$/.test(proof.run_id) || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(proof.attempt_id) || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(proof.operation_id) || !hash3(proof.preview_hash)) throw new Error("Qualified operation identity invalid");
@@ -55907,8 +55935,8 @@ function createManagedClaudeRuntime(input) {
 function loadManagedClaudeRuntime(sourceRoot, packageRoot, validate) {
   const storage = createGuildStorage(sourceRoot), base = storage.root.state;
   if (!fs71.existsSync(base)) return void 0;
-  const relative23 = "roots/" + storage.rootId + "/stack/managed/qualification.json";
-  const file = stackContained(fs71.realpathSync(base), relative23, true);
+  const relative24 = "roots/" + storage.rootId + "/stack/managed/qualification.json";
+  const file = stackContained(fs71.realpathSync(base), relative24, true);
   if (!fs71.existsSync(file)) return void 0;
   const proof = JSON.parse(fs71.readFileSync(file, "utf8"));
   if (proof.schema_version !== "guild.stack.managed_host_qualification.v1") throw new Error("Normal facade requires observed host qualification");

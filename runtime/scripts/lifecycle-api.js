@@ -16546,12 +16546,12 @@ function stackId(value) {
     throw new StackError("invalid_id", "Invalid source or entity identity");
   return value;
 }
-function stackContained(root, relative30, missing = false) {
-  if (!relative30 || path26.isAbsolute(relative30) || /[\\%\x00-\x1f]/.test(relative30) || relative30.split("/").some((x) => !x || x === "." || x === ".."))
+function stackContained(root, relative31, missing = false) {
+  if (!relative31 || path26.isAbsolute(relative31) || /[\\%\x00-\x1f]/.test(relative31) || relative31.split("/").some((x) => !x || x === "." || x === ".."))
     throw new StackError("path_refused", "Invalid relative record path", 403);
-  const target = path26.join(root, ...relative30.split("/"));
+  const target = path26.join(root, ...relative31.split("/"));
   let current = root;
-  for (const part of relative30.split("/")) {
+  for (const part of relative31.split("/")) {
     current = path26.join(current, part);
     try {
       const st = fs21.lstatSync(current);
@@ -16570,9 +16570,9 @@ function stackContained(root, relative30, missing = false) {
     throw new StackError("path_refused", "Record escaped owning root", 403);
   return target;
 }
-function stackRead(root, relative30, optional = false) {
+function stackRead(root, relative31, optional = false) {
   try {
-    const p = stackContained(root, relative30);
+    const p = stackContained(root, relative31);
     const st = fs21.statSync(p);
     if (!st.isFile() || st.size > 1024 * 1024)
       throw new StackError(
@@ -42166,9 +42166,30 @@ function retrievalDir(runDir4) {
 function usesDir(runDir4) {
   return path81.join(runDir4, "knowledge", "uses");
 }
+function noLinkBelow(root, dir) {
+  const rel3 = path81.relative(root, dir);
+  if (rel3 === "" || rel3.startsWith("..") || path81.isAbsolute(rel3)) return false;
+  let cur = root;
+  for (const seg of rel3.split(path81.sep)) {
+    cur = path81.join(cur, seg);
+    try {
+      if (!fs70.lstatSync(cur).isDirectory()) return false;
+    } catch (err) {
+      if (err.code === "ENOENT") return true;
+      return false;
+    }
+  }
+  try {
+    return fs70.realpathSync(dir).startsWith(fs70.realpathSync(root) + path81.sep);
+  } catch {
+    return false;
+  }
+}
 function writeOnce(root, target, bytes) {
+  if (!noLinkBelow(root, path81.dirname(target))) return "containment";
   const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
+  if (!noLinkBelow(root, path81.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto26.randomBytes(6).toString("hex")}.tmp`;
   let fd = null;
@@ -42180,6 +42201,13 @@ function writeOnce(root, target, bytes) {
     fd = null;
     try {
       fs70.linkSync(tmp, dest);
+      if (!noLinkBelow(root, path81.dirname(target)) || fs70.realpathSync(path81.dirname(target)) !== path81.dirname(dest)) {
+        try {
+          fs70.rmSync(dest, { force: true });
+        } catch {
+        }
+        return "containment";
+      }
       return "written";
     } catch (err) {
       if (err.code === "EEXIST") return existingOutcome(root, target, bytes);
@@ -48990,9 +49018,9 @@ function createRunLifecycle(env) {
     materializeRunStart(plan) {
       const rootHint = env.__rootHint;
       if (!path95.isAbsolute(plan.root) || rootHint !== void 0 && plan.root !== rootHint) throw new Error("staged start belongs to another source");
-      const safeRelative = (relative30) => {
-        if (typeof relative30 !== "string" || !relative30 || path95.isAbsolute(relative30) || /[\\%\x00-\x1f]/.test(relative30) || relative30.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
-        const abs = path95.join(plan.root, relative30);
+      const safeRelative = (relative31) => {
+        if (typeof relative31 !== "string" || !relative31 || path95.isAbsolute(relative31) || /[\\%\x00-\x1f]/.test(relative31) || relative31.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
+        const abs = path95.join(plan.root, relative31);
         if (fsNode.existsSync(plan.root) && isRefused(checkContained(plan.root, abs, { policy: "physical" }))) throw new Error("staged start physical path refused");
         return abs;
       };
@@ -62479,7 +62507,7 @@ function p05Redact(v) {
     }));
   return v;
 }
-function p05ArtifactText(bytes, relative30) {
+function p05ArtifactText(bytes, relative31) {
   const structured = (value) => {
     const seen = /* @__PURE__ */ new Set();
     let nodes = 0;
@@ -62500,9 +62528,9 @@ function p05ArtifactText(bytes, relative30) {
     return value;
   };
   try {
-    if (/\.json$/i.test(relative30)) return structured(JSON.parse(bytes));
-    if (/\.jsonl$/i.test(relative30)) return bytes.split(/\r?\n/).map((line) => line.trim() ? structured(JSON.parse(line)) : line).join("\n");
-    if (/\.ya?ml$/i.test(relative30)) return structured(yaml5(bytes));
+    if (/\.json$/i.test(relative31)) return structured(JSON.parse(bytes));
+    if (/\.jsonl$/i.test(relative31)) return bytes.split(/\r?\n/).map((line) => line.trim() ? structured(JSON.parse(line)) : line).join("\n");
+    if (/\.ya?ml$/i.test(relative31)) return structured(yaml5(bytes));
     try {
       return structured(JSON.parse(bytes));
     } catch {
@@ -64391,18 +64419,18 @@ var init_stack_operations = __esm({
           profile: s.kind === "workspace" ? "hybrid" : "standalone"
         });
       }
-      runtime(relative30, source) {
+      runtime(relative31, source) {
         const storage = this.storage(source);
         fs94.mkdirSync(storage.root.state, { recursive: true });
         const base = canonicalizeRealPath(storage.root.state);
         return stackContained(
           base,
-          "roots/" + storage.rootId + "/stack/" + relative30,
+          "roots/" + storage.rootId + "/stack/" + relative31,
           true
         );
       }
-      saveRuntime(relative30, value, source) {
-        const target = this.runtime(relative30, source);
+      saveRuntime(relative31, value, source) {
+        const target = this.runtime(relative31, source);
         fs94.mkdirSync(path109.dirname(target), { recursive: true, mode: 448 });
         const temp = target + ".tmp-" + (0, import_node_crypto6.randomUUID)();
         const fd = fs94.openSync(temp, "wx", 384);
@@ -64424,8 +64452,8 @@ var init_stack_operations = __esm({
           fs94.rmSync(temp, { force: true });
         }
       }
-      loadRuntime(relative30, source) {
-        const p = this.runtime(relative30, source);
+      loadRuntime(relative31, source) {
+        const p = this.runtime(relative31, source);
         try {
           return JSON.parse(fs94.readFileSync(p, "utf8"));
         } catch (e) {
@@ -64503,7 +64531,7 @@ var init_stack_operations = __esm({
         const manifests = [
           ".claude-plugin/plugin.json",
           ".codex-plugin/plugin.json"
-        ].map((relative30) => stackRead(this.packageRoot, relative30, true)).filter((x) => x !== null).map((x) => JSON.parse(x));
+        ].map((relative31) => stackRead(this.packageRoot, relative31, true)).filter((x) => x !== null).map((x) => JSON.parse(x));
         if (!manifests.length || manifests.some(
           (x) => x.name !== manifests[0].name || x.version !== manifests[0].version
         ))
@@ -64672,7 +64700,7 @@ var init_stack_operations = __esm({
           );
         const out = [];
         let seen = 0;
-        const walk = (relative30, depth) => {
+        const walk = (relative31, depth) => {
           if (depth > 8 || seen > 1e4)
             throw new StackError(
               "collection_limit",
@@ -64681,7 +64709,7 @@ var init_stack_operations = __esm({
             );
           let names;
           try {
-            const p = stackContained(source.realpath, relative30);
+            const p = stackContained(source.realpath, relative31);
             names = fs94.readdirSync(p).sort();
           } catch (e) {
             if (e.code === "ENOENT") return;
@@ -64689,7 +64717,7 @@ var init_stack_operations = __esm({
           }
           for (const name of names) {
             seen++;
-            const rel3 = relative30 + "/" + name;
+            const rel3 = relative31 + "/" + name;
             const p = stackContained(source.realpath, rel3);
             const st = fs94.statSync(p);
             if (st.isDirectory()) {
@@ -64904,11 +64932,11 @@ var init_stack_operations = __esm({
           fs94.rmSync(p, { recursive: true, force: true });
         }
       }
-      evidence(source, relative30) {
-        const bytes = stackRead(source.realpath, relative30);
+      evidence(source, relative31) {
+        const bytes = stackRead(source.realpath, relative31);
         return {
           source_id: source.source_id,
-          path: relative30.slice(7),
+          path: relative31.slice(7),
           sha256: stackHash(bytes),
           schema_version: "guild.policy.v1",
           observed_at: this.now().toISOString(),
@@ -65226,8 +65254,8 @@ var init_stack_operations = __esm({
               "A rejection or return requires rationale",
               422
             );
-          const relative30 = this.artifactPath(input.operation_id, "approval");
-          const existing = stackRead(source.realpath, relative30, true);
+          const relative31 = this.artifactPath(input.operation_id, "approval");
+          const existing = stackRead(source.realpath, relative31, true);
           const approval = {
             schema_version: "guild.stack.approval-record.v1",
             approval_id: input.operation_id,
@@ -65253,7 +65281,7 @@ var init_stack_operations = __esm({
           }
           this.screenedWrite(
             source,
-            relative30,
+            relative31,
             JSON.stringify(approval, null, 2) + "\n",
             input.operation_id,
             true
@@ -65652,15 +65680,15 @@ var init_stack_operations = __esm({
             }
           const id3 = "op-" + (0, import_node_crypto6.randomUUID)(), allocated = (request.operation === "initiative.create" ? "initiative-" : request.operation === "decision.propose" ? "decision-" : "event-") + (0, import_node_crypto6.randomUUID)(), at = this.now().toISOString();
           const domain = this.domain(source), snapshot2 = this.snapshotP05(source, domain), plan = domain.plan(request.operation, request.arguments, request.targets, id3, allocated, at);
-          const addEvidence = (relative30, expectedHash) => {
-            stackContained(source.realpath, relative30);
-            const bytes = domain.read(relative30, false), sha2568 = stackHash(bytes);
+          const addEvidence = (relative31, expectedHash) => {
+            stackContained(source.realpath, relative31);
+            const bytes = domain.read(relative31, false), sha2568 = stackHash(bytes);
             if (expectedHash !== void 0 && expectedHash !== sha2568)
               throw new StackError("invalid_evidence", "Evidence changed before preview", 409);
-            const existing = snapshot2.find((s) => s.path === relative30);
+            const existing = snapshot2.find((s) => s.path === relative31);
             if (existing && existing.sha256 !== sha2568)
               throw new StackError("stale_preview", "Evidence changed while planning", 409);
-            if (!existing) snapshot2.push({ path: relative30, bytes, sha256: sha2568 });
+            if (!existing) snapshot2.push({ path: relative31, bytes, sha256: sha2568 });
           };
           for (const w of plan.writes) {
             if (!w.after_bytes || !/\.(json|yaml)$/.test(w.path)) continue;

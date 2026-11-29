@@ -130,19 +130,35 @@ describe("K05 MCP wiki_search retrieval ledger", () => {
     expect(fs.readdirSync(outside)).toEqual([]);
   });
 
-  for (const alias of ["knowledge", "knowledge/retrieval"]) {
-    it(`refuses a symlinked ${alias} dir inside the run`, async () => {
-      const root = project();
-      const runDir = path.join(root, ".guild", "runs", "run-alias");
-      const elsewhere = path.join(runDir, "elsewhere");
-      fs.mkdirSync(elsewhere, { recursive: true });
-      fs.mkdirSync(path.dirname(path.join(runDir, alias)), { recursive: true });
-      fs.symlinkSync(elsewhere, path.join(runDir, alias));
-      const res = await search({ query: SECRET_QUERY, cwd: root, run_id: "run-alias" });
-      expect((res["results"] as unknown[]).length).toBe(1);
-      expect(res["retrieval"]).toBeUndefined();
-      expect(fs.readdirSync(elsewhere)).toEqual([]);
-    });
+  // Each ledger dir aliased to a sibling, to the run root, and to the dir above it.
+  for (const alias of ["knowledge", "knowledge/retrieval", "knowledge/uses"]) {
+    for (const target of ["sibling", "run-root", "parent"]) {
+      it(`refuses a symlinked ${alias} dir pointing at the ${target}`, async () => {
+        const root = project();
+        const runDir = path.join(root, ".guild", "runs", "run-alias");
+        const linkPath = path.join(runDir, alias);
+        fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+        const dest = target === "sibling" ? path.join(runDir, "elsewhere") : target === "run-root" ? runDir : path.dirname(path.dirname(linkPath));
+        if (target === "sibling") fs.mkdirSync(dest);
+        fs.symlinkSync(dest, linkPath);
+        const res = await search({ query: SECRET_QUERY, cwd: root, run_id: "run-alias" });
+        expect((res["results"] as unknown[]).length).toBe(1);
+        // A record lands only when its own dir is real: aliasing uses/ loses just the capture marker.
+        if (alias !== "knowledge/uses") expect(res["retrieval"]).toBeUndefined();
+        // Walk without following links: every ledger file sits in a real knowledge/{retrieval,uses}.
+        const files: string[] = [];
+        const walk = (d: string) => {
+          for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            const p = path.join(d, e.name);
+            if (e.isDirectory()) walk(p);
+            else if (e.isFile()) files.push(path.relative(runDir, p));
+          }
+        };
+        walk(runDir);
+        expect(files.filter((f) => !/^knowledge\/(retrieval|uses)\/[^/]+\.json$/.test(f))).toEqual([]);
+        if (target === "sibling") expect(fs.readdirSync(dest)).toEqual([]);
+      });
+    }
   }
 
   it("GUILD_RUN_ID binds only the launch project, never another root's run", async () => {

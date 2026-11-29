@@ -38522,9 +38522,30 @@ function retrievalDir(runDir3) {
 function usesDir(runDir3) {
   return path70.join(runDir3, "knowledge", "uses");
 }
+function noLinkBelow(root, dir) {
+  const rel2 = path70.relative(root, dir);
+  if (rel2 === "" || rel2.startsWith("..") || path70.isAbsolute(rel2)) return false;
+  let cur = root;
+  for (const seg of rel2.split(path70.sep)) {
+    cur = path70.join(cur, seg);
+    try {
+      if (!fs60.lstatSync(cur).isDirectory()) return false;
+    } catch (err) {
+      if (err.code === "ENOENT") return true;
+      return false;
+    }
+  }
+  try {
+    return fs60.realpathSync(dir).startsWith(fs60.realpathSync(root) + path70.sep);
+  } catch {
+    return false;
+  }
+}
 function writeOnce(root, target, bytes) {
+  if (!noLinkBelow(root, path70.dirname(target))) return "containment";
   const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
+  if (!noLinkBelow(root, path70.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto22.randomBytes(6).toString("hex")}.tmp`;
   let fd = null;
@@ -38536,6 +38557,13 @@ function writeOnce(root, target, bytes) {
     fd = null;
     try {
       fs60.linkSync(tmp, dest);
+      if (!noLinkBelow(root, path70.dirname(target)) || fs60.realpathSync(path70.dirname(target)) !== path70.dirname(dest)) {
+        try {
+          fs60.rmSync(dest, { force: true });
+        } catch {
+        }
+        return "containment";
+      }
       return "written";
     } catch (err) {
       if (err.code === "EEXIST") return existingOutcome(root, target, bytes);
@@ -42817,9 +42845,9 @@ function createRunLifecycle(env) {
     materializeRunStart(plan) {
       const rootHint = env.__rootHint;
       if (!path81.isAbsolute(plan.root) || rootHint !== void 0 && plan.root !== rootHint) throw new Error("staged start belongs to another source");
-      const safeRelative = (relative23) => {
-        if (typeof relative23 !== "string" || !relative23 || path81.isAbsolute(relative23) || /[\\%\x00-\x1f]/.test(relative23) || relative23.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
-        const abs = path81.join(plan.root, relative23);
+      const safeRelative = (relative24) => {
+        if (typeof relative24 !== "string" || !relative24 || path81.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
+        const abs = path81.join(plan.root, relative24);
         if (fsNode.existsSync(plan.root) && isRefused(checkContained(plan.root, abs, { policy: "physical" }))) throw new Error("staged start physical path refused");
         return abs;
       };

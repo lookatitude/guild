@@ -39042,9 +39042,30 @@ function retrievalDir(runDir2) {
 function usesDir(runDir2) {
   return path70.join(runDir2, "knowledge", "uses");
 }
+function noLinkBelow(root, dir) {
+  const rel2 = path70.relative(root, dir);
+  if (rel2 === "" || rel2.startsWith("..") || path70.isAbsolute(rel2)) return false;
+  let cur = root;
+  for (const seg of rel2.split(path70.sep)) {
+    cur = path70.join(cur, seg);
+    try {
+      if (!fs59.lstatSync(cur).isDirectory()) return false;
+    } catch (err) {
+      if (err.code === "ENOENT") return true;
+      return false;
+    }
+  }
+  try {
+    return fs59.realpathSync(dir).startsWith(fs59.realpathSync(root) + path70.sep);
+  } catch {
+    return false;
+  }
+}
 function writeOnce(root, target, bytes) {
+  if (!noLinkBelow(root, path70.dirname(target))) return "containment";
   const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
+  if (!noLinkBelow(root, path70.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto21.randomBytes(6).toString("hex")}.tmp`;
   let fd = null;
@@ -39056,6 +39077,13 @@ function writeOnce(root, target, bytes) {
     fd = null;
     try {
       fs59.linkSync(tmp, dest);
+      if (!noLinkBelow(root, path70.dirname(target)) || fs59.realpathSync(path70.dirname(target)) !== path70.dirname(dest)) {
+        try {
+          fs59.rmSync(dest, { force: true });
+        } catch {
+        }
+        return "containment";
+      }
       return "written";
     } catch (err) {
       if (err.code === "EEXIST") return existingOutcome(root, target, bytes);
@@ -55961,10 +55989,10 @@ function readRegularFileNoFollow(filePath, label) {
 function snapshotRuntimeFiles(packageRoot) {
   const root = fs68.realpathSync(packageRoot);
   const entries = [];
-  const visit = (directory, relative23) => {
+  const visit = (directory, relative24) => {
     for (const name of fs68.readdirSync(directory).sort()) {
       const absolute = path85.join(directory, name);
-      const childRelative = relative23 ? `${relative23}/${name}` : name;
+      const childRelative = relative24 ? `${relative24}/${name}` : name;
       const stats = fs68.lstatSync(absolute);
       if (stats.isSymbolicLink()) throw new Error(`runtime package contains a symbolic link: ${childRelative}`);
       if (stats.isDirectory()) {
@@ -56763,21 +56791,21 @@ function normalizedGitHubRepository(value) {
   const match = /^([^/]+)\/([^/]+)$/.exec(normalized.slice(webPrefix.length));
   return match === null ? null : `github.com/${match[1]}/${match[2]}`;
 }
-function excludedConsumerPath(relative23) {
-  return relative23.split("/").some((segment) => CONSUMER_EXCLUDED_DIRECTORIES.includes(segment));
+function excludedConsumerPath(relative24) {
+  return relative24.split("/").some((segment) => CONSUMER_EXCLUDED_DIRECTORIES.includes(segment));
 }
 function consumerContentEntries(root) {
   const physicalRoot = fs70.realpathSync(root);
   const entries = [];
   const visit = (directory, prefix) => {
     for (const entry of fs70.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
-      const relative23 = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`;
-      if (excludedConsumerPath(relative23)) continue;
+      const relative24 = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`;
+      if (excludedConsumerPath(relative24)) continue;
       const absolute = path87.join(directory, entry.name);
-      if (entry.isSymbolicLink()) throw new Error(`consumer tree contains a symlink: ${relative23}`);
-      if (entry.isDirectory()) visit(absolute, relative23);
-      else if (entry.isFile()) entries.push({ path: relative23, sha256: sha256Hex3(readRegularNoFollow(absolute, `consumer file ${relative23}`)) });
-      else throw new Error(`consumer tree contains a non-regular entry: ${relative23}`);
+      if (entry.isSymbolicLink()) throw new Error(`consumer tree contains a symlink: ${relative24}`);
+      if (entry.isDirectory()) visit(absolute, relative24);
+      else if (entry.isFile()) entries.push({ path: relative24, sha256: sha256Hex3(readRegularNoFollow(absolute, `consumer file ${relative24}`)) });
+      else throw new Error(`consumer tree contains a non-regular entry: ${relative24}`);
       if (entries.length > 1e5) throw new Error("consumer tree exceeds the bounded file count");
     }
   };
@@ -56820,21 +56848,21 @@ function snapshotOfficialConsumerGitTree(name, sourceRoot, destination) {
   for (const row of rows) {
     const match = /^(\d{6}) (\S+) ([0-9a-f]+)\t(.+)$/.exec(row);
     if (match === null) throw new Error(`${name} consumer Git tree entry is malformed`);
-    const [, mode, type, oid, relative23] = match;
-    if (excludedConsumerPath(relative23)) continue;
-    if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`${name} consumer Git tree contains an unsupported entry: ${relative23}`);
+    const [, mode, type, oid, relative24] = match;
+    if (excludedConsumerPath(relative24)) continue;
+    if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`${name} consumer Git tree contains an unsupported entry: ${relative24}`);
     let bytes;
     try {
-      bytes = readRegularNoFollow(path87.join(root, relative23), `${name} worktree file ${relative23}`);
+      bytes = readRegularNoFollow(path87.join(root, relative24), `${name} worktree file ${relative24}`);
       if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error("worktree differs from HEAD");
     } catch {
-      bytes = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "show", `${sourceCommit}:${relative23}`], { maxBuffer: 256 * 1024 * 1024 });
+      bytes = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "show", `${sourceCommit}:${relative24}`], { maxBuffer: 256 * 1024 * 1024 });
     }
-    if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`${name} consumer Git object bytes do not match ${relative23}`);
-    const target = path87.join(destination, ...relative23.split("/"));
+    if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`${name} consumer Git object bytes do not match ${relative24}`);
+    const target = path87.join(destination, ...relative24.split("/"));
     fs70.mkdirSync(path87.dirname(target), { recursive: true, mode: 448 });
     fs70.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative23, sha256: sha256Hex3(bytes) });
+    contentEntries.push({ path: relative24, sha256: sha256Hex3(bytes) });
   }
   if (contentEntries.length === 0) throw new Error(`${name} consumer Git tree has no in-scope files`);
   contentEntries.sort((left, right) => left.path.localeCompare(right.path));
@@ -56863,12 +56891,12 @@ function snapshotPluginSourceContentTree(root) {
   const entries = [];
   const visit = (directory, prefix) => {
     for (const entry of fs70.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
-      const relative23 = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`;
+      const relative24 = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`;
       const absolute = path87.join(directory, entry.name);
-      if (entry.isSymbolicLink()) throw new Error(`source twin contains a symlink: ${relative23}`);
-      if (entry.isDirectory()) visit(absolute, relative23);
-      else if (entry.isFile()) entries.push({ path: relative23, sha256: sha256Hex3(readRegularNoFollow(absolute, `source twin file ${relative23}`)) });
-      else throw new Error(`source twin contains a non-regular entry: ${relative23}`);
+      if (entry.isSymbolicLink()) throw new Error(`source twin contains a symlink: ${relative24}`);
+      if (entry.isDirectory()) visit(absolute, relative24);
+      else if (entry.isFile()) entries.push({ path: relative24, sha256: sha256Hex3(readRegularNoFollow(absolute, `source twin file ${relative24}`)) });
+      else throw new Error(`source twin contains a non-regular entry: ${relative24}`);
       if (entries.length > 1e5) throw new Error("source twin exceeds the bounded file count");
     }
   };
@@ -56909,14 +56937,14 @@ function snapshotOfficialPluginSourceGitTree(sourceRoot, destination, expectedCo
   for (const row of rows) {
     const match = /^(\d{6}) (\S+) ([0-9a-f]+)\t(.+)$/.exec(row);
     if (match === null) throw new Error("plugin source Git tree entry is malformed");
-    const [, mode, type, oid, relative23] = match;
-    if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`plugin source Git tree contains an unsupported entry: ${relative23}`);
-    const bytes = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "--no-replace-objects", "show", `${expectedCommit}:${relative23}`], { maxBuffer: 256 * 1024 * 1024 });
-    if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`plugin source Git object bytes do not match ${relative23}`);
-    const target = path87.join(destination, ...relative23.split("/"));
+    const [, mode, type, oid, relative24] = match;
+    if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`plugin source Git tree contains an unsupported entry: ${relative24}`);
+    const bytes = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "--no-replace-objects", "show", `${expectedCommit}:${relative24}`], { maxBuffer: 256 * 1024 * 1024 });
+    if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`plugin source Git object bytes do not match ${relative24}`);
+    const target = path87.join(destination, ...relative24.split("/"));
     fs70.mkdirSync(path87.dirname(target), { recursive: true, mode: 448 });
     fs70.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative23, sha256: sha256Hex3(bytes) });
+    contentEntries.push({ path: relative24, sha256: sha256Hex3(bytes) });
   }
   if (contentEntries.length === 0) throw new Error("plugin source Git tree has no in-scope files");
   contentEntries.sort((left, right) => left.path.localeCompare(right.path));
@@ -56939,8 +56967,8 @@ function assertConsumerTreeMatches(root, identity) {
   }
 }
 function physicallyContains(parent, child) {
-  const relative23 = path87.relative(fs70.realpathSync(parent), fs70.realpathSync(child));
-  return relative23 === "" || !relative23.startsWith("..") && !path87.isAbsolute(relative23);
+  const relative24 = path87.relative(fs70.realpathSync(parent), fs70.realpathSync(child));
+  return relative24 === "" || !relative24.startsWith("..") && !path87.isAbsolute(relative24);
 }
 function activatedConsumerRoots(hostId, stageRoot, packageRoot, stagedWebsite, stagedBenchmark) {
   const roots = Object.freeze({ website: fs70.realpathSync(stagedWebsite), benchmark: fs70.realpathSync(stagedBenchmark) });
@@ -56964,8 +56992,8 @@ function codexExecutionWorkspace(stageRoot, packageRoot) {
   fs70.mkdirSync(workspace, { recursive: false, mode: 448 });
   const physicalWorkspace = fs70.realpathSync(workspace);
   const physicalPackage = fs70.realpathSync(packageRoot);
-  const relative23 = path87.relative(physicalPackage, physicalWorkspace);
-  if (relative23 === "" || !relative23.startsWith("..") && !path87.isAbsolute(relative23)) throw new Error("Codex execution workspace must be outside the installed plugin tree");
+  const relative24 = path87.relative(physicalPackage, physicalWorkspace);
+  if (relative24 === "" || !relative24.startsWith("..") && !path87.isAbsolute(relative24)) throw new Error("Codex execution workspace must be outside the installed plugin tree");
   if (fs70.readdirSync(physicalWorkspace).length !== 0) throw new Error("Codex execution workspace must start empty");
   return physicalWorkspace;
 }
