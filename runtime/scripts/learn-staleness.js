@@ -5588,6 +5588,17 @@ function resolveSourceWorktreeRoot(cwd) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"])?.trim();
   return realRoot2(top ? top : cwd);
 }
+var OID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
+function probeWorktree(cwd) {
+  const lines = git(cwd, ["rev-parse", "--show-toplevel", "HEAD", "HEAD^{tree}"])?.split("\n");
+  if (lines && lines.length === 4 && lines[3] === "" && lines[0] && OID.test(lines[1]) && OID.test(lines[2])) {
+    return { root: realRoot2(lines[0]), commit: lines[1], tree: lines[2] };
+  }
+  const root = resolveSourceWorktreeRoot(cwd);
+  const commit = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
+  const tree = commit ? git(root, ["rev-parse", `${commit}^{tree}`])?.trim() || null : null;
+  return { root, commit, tree };
+}
 function readWorktreeEntry(root, rel2) {
   if (path18.isAbsolute(rel2) || rel2.includes("\\")) return { kind: "refused" };
   const segs = rel2.split("/");
@@ -5618,9 +5629,15 @@ function gitBlobOid(e, algo) {
   const oid = crypto4.createHash(algo).update(`blob ${body.length}\0`).update(body).digest("hex");
   return { mode: e.kind === "symlink" ? "link" : "blob", oid };
 }
-function headEntries(root) {
+var headEntriesCache = /* @__PURE__ */ new Map();
+var HEAD_ENTRIES_CACHE_MAX = 8;
+function headEntries(root, commit) {
+  if (!commit) return /* @__PURE__ */ new Map();
+  const key = `${root}\0${commit}`;
+  const hit = headEntriesCache.get(key);
+  if (hit) return hit;
   const map = /* @__PURE__ */ new Map();
-  const out = git(root, ["ls-tree", "-r", "-z", "--full-tree", "HEAD"]);
+  const out = git(root, ["ls-tree", "-r", "-z", "--full-tree", commit]);
   if (out === null) return map;
   for (const rec of out.split("\0")) {
     const tab = rec.indexOf("	");
@@ -5629,16 +5646,25 @@ function headEntries(root) {
     const [mode, , oid] = rec.slice(0, tab).split(" ");
     map.set(p, { mode: mode === "120000" ? "link" : mode.startsWith("100") ? "blob" : "other", oid });
   }
+  if (headEntriesCache.size >= HEAD_ENTRIES_CACHE_MAX) headEntriesCache.delete(headEntriesCache.keys().next().value);
+  headEntriesCache.set(key, map);
   return map;
 }
+var BasisDeadlineExceeded = class extends Error {
+  constructor() {
+    super("source basis: time budget exceeded");
+    this.name = "BasisDeadlineExceeded";
+  }
+};
 function computeSourceBasis(input) {
-  const root = resolveSourceWorktreeRoot(input.sourceRoot);
-  const headOid = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() ?? "";
-  const algo = headOid.length === 64 ? "sha256" : "sha1";
-  const head = headEntries(root);
+  const { root, commit, tree: treeOid } = input.probe ?? probeWorktree(input.sourceRoot);
+  const algo = commit?.length === 64 ? "sha256" : "sha1";
+  const head = headEntries(root, commit);
+  const overdue = input.deadline === void 0 ? () => false : () => Date.now() >= input.deadline;
   const inventory = [];
   const dirty = [];
   for (const rel2 of [...new Set(input.files)].sort()) {
+    if (overdue()) throw new BasisDeadlineExceeded();
     const e = readWorktreeEntry(root, rel2);
     if (e.kind !== "file") continue;
     const sha3 = bytesDigest(e.bytes);
@@ -5660,8 +5686,6 @@ function computeSourceBasis(input) {
     const e = readWorktreeEntry(root, rel2);
     resolverInputs[rel2] = e.kind === "file" ? bytesDigest(e.bytes) : null;
   }
-  const commit = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
-  const treeOid = commit ? git(root, ["rev-parse", "HEAD^{tree}"])?.trim() ?? null : null;
   const basis = {
     commit,
     tree: basisDigest({ git_tree: treeOid }),
@@ -6144,7 +6168,8 @@ function guildPaths(cwd) {
 }
 var SCAN_MAX_FILES = 2e4;
 function computeLearnSourceBasis(cwd, opts = {}) {
-  const sourceRoot = resolveSourceWorktreeRoot(cwd);
+  const probe = probeWorktree(cwd);
+  const sourceRoot = probe.root;
   const maxFiles = opts.maxFiles ?? SCAN_MAX_FILES;
   const { files, filter, truncated, unreadable, unsupported } = walkRepo(sourceRoot, maxFiles);
   const subGuilds = [...registeredSubGuildPaths(sourceRoot)].sort();
@@ -6164,6 +6189,8 @@ function computeLearnSourceBasis(cwd, opts = {}) {
   const tsconfig = loadTsconfigChain(sourceRoot);
   return computeSourceBasis({
     sourceRoot,
+    probe,
+    deadline: opts.deadline,
     files,
     inScope: (rel2) => !filter.isIgnored(rel2) && !subGuilds.some((g) => rel2 === g || rel2.startsWith(`${g}/`)),
     scanPolicy,
@@ -6183,6 +6210,31 @@ function computeLearnSourceBasis(cwd, opts = {}) {
       ...unsupported.map((p) => `scan: ${JSON.stringify(p)} has a backslash or non-UTF-8 bytes in its name; inventory incomplete`)
     ]
   });
+}
+var LEARN_VERIFY_BUDGET = Object.freeze({ max_files: SCAN_MAX_FILES, max_bytes: 256 * 1024 * 1024, max_ms: 1e4 });
+function learnVerifyBudget(env = process.env) {
+  const cap = (name, def) => {
+    const raw = env[name];
+    const n = raw !== void 0 && /^\d+$/.test(raw) ? Number(raw) : NaN;
+    return Number.isSafeInteger(n) && n < def ? n : def;
+  };
+  return {
+    max_files: cap("GUILD_LEARN_VERIFY_MAX_FILES", LEARN_VERIFY_BUDGET.max_files),
+    max_bytes: cap("GUILD_LEARN_VERIFY_MAX_BYTES", LEARN_VERIFY_BUDGET.max_bytes),
+    max_ms: cap("GUILD_LEARN_VERIFY_MAX_MS", LEARN_VERIFY_BUDGET.max_ms)
+  };
+}
+function estimateLearnScan(sourceRoot, opts) {
+  const { files } = walkRepo(sourceRoot, SCAN_MAX_FILES);
+  let bytes = 0;
+  for (const rel2 of files) {
+    if (bytes > opts.maxBytes || Date.now() >= opts.deadline) break;
+    try {
+      bytes += fs16.lstatSync(path21.join(sourceRoot, rel2)).size;
+    } catch {
+    }
+  }
+  return { files, bytes, overdue: Date.now() >= opts.deadline };
 }
 function writeJson(filePath, data) {
   fs16.mkdirSync(path21.dirname(filePath), { recursive: true });
@@ -7356,11 +7408,10 @@ function classify(a, totalFilesInGraph, allKnownFiles = []) {
 }
 
 // scripts/learn/staleness.ts
-function readTree(repoRoot) {
-  const { files } = walkRepo(repoRoot);
+var codeFiles = (files) => files.filter((rel2) => isCodeLanguage(detectLanguage(rel2)));
+function readTree(repoRoot, files = walkRepo(repoRoot).files) {
   const out = {};
-  for (const rel2 of files) {
-    if (!isCodeLanguage(detectLanguage(rel2))) continue;
+  for (const rel2 of codeFiles(files)) {
     try {
       out[rel2] = fs20.readFileSync(path26.join(repoRoot, rel2), "utf8");
     } catch {
@@ -7373,11 +7424,11 @@ function main() {
   const cwd = parseCwd(argv);
   const gp = guildPaths(cwd);
   const commit = headSha(gp.sourceRoot);
-  const tree = readTree(gp.sourceRoot);
-  const source = computeLearnSourceBasis(gp.sourceRoot);
   if (hasFlag(argv, "baseline")) {
+    const tree2 = readTree(gp.sourceRoot);
+    const source = computeLearnSourceBasis(gp.sourceRoot);
     const store2 = {
-      ...buildStore(tree, commit),
+      ...buildStore(tree2, commit),
       source_basis: {
         basis: source.basis,
         source_basis_hash: source.source_basis_hash,
@@ -7392,12 +7443,31 @@ function main() {
     process.stdout.write("BASELINE\n");
     return;
   }
+  const budget = learnVerifyBudget();
+  const deadline = Date.now() + budget.max_ms;
+  const estimate = estimateLearnScan(gp.sourceRoot, { maxBytes: budget.max_bytes, deadline });
+  const withinBudget = !estimate.overdue && estimate.files.length <= budget.max_files && estimate.bytes <= budget.max_bytes;
+  let observed = null;
+  let timedOut = false;
+  const observe = () => {
+    if (!observed) {
+      try {
+        observed = computeLearnSourceBasis(gp.sourceRoot, { deadline });
+      } catch (err) {
+        if (err instanceof BasisDeadlineExceeded) timedOut = true;
+        throw err;
+      }
+    }
+    return observed;
+  };
+  const sizeEstimate = { files: estimate.overdue ? Number.POSITIVE_INFINITY : estimate.files.length, bytes: estimate.bytes };
+  const allCode = () => codeFiles(estimate.files);
   if (knowledgeIndexesReadDir(gp.repoRoot) !== gp.indexesDir) {
     const out2 = {
       state: "FULL",
       reason: "legacy .guild/indexes tree on a layout 2 root: freshness unverified; run the full learn pipeline",
       freshness: "unknown",
-      filesToReanalyze: Object.keys(tree),
+      filesToReanalyze: allCode(),
       rerunArchitecture: true,
       publication: { error: "legacy .guild/indexes publication is not verified for this basis" }
     };
@@ -7408,30 +7478,38 @@ function main() {
   }
   let publication = null;
   try {
-    publication = publicationStatus({ indexesDir: gp.indexesDir, guildDir: gp.guildDir, observe: () => source });
+    publication = publicationStatus({
+      indexesDir: gp.indexesDir,
+      guildDir: gp.guildDir,
+      observe,
+      budget: withinBudget ? budget : { max_files: 0, max_bytes: 0 },
+      estimateBytes: estimate.bytes
+    });
   } catch (err) {
     publication = { error: String(err.message ?? err) };
   }
   const store = readJson2(gp.readPath(gp.fingerprint));
   if (!store) {
     process.stderr.write("[staleness] no baseline \u2014 treat as FULL (run --baseline after a build)\n");
-    const out2 = { state: "FULL", reason: "no fingerprint baseline", filesToReanalyze: Object.keys(tree), rerunArchitecture: true, publication };
+    const out2 = { state: "FULL", reason: "no fingerprint baseline", filesToReanalyze: allCode(), rerunArchitecture: true, publication };
     if (hasFlag(argv, "print")) process.stdout.write(JSON.stringify(out2, null, 2) + "\n");
     else process.stdout.write("FULL\n");
     return;
   }
-  const freshness = reconcileBoundary({
-    marker: store,
-    hints: [],
-    estimate: { files: source.inventory.length, bytes: 0 },
-    budget: { max_files: Number.MAX_SAFE_INTEGER, max_bytes: Number.MAX_SAFE_INTEGER },
-    observe: () => source
-  }).state;
+  let freshness;
+  try {
+    freshness = reconcileBoundary({ marker: store, hints: [], estimate: sizeEstimate, budget, observe }).state;
+  } catch (err) {
+    if (!timedOut) throw err;
+    freshness = "pending";
+  }
   const foreign = freshness === "unknown";
+  const pending = freshness === "pending";
+  const tree = pending ? {} : readTree(gp.sourceRoot, estimate.files);
   const analysis = analyzeChanges(store, tree);
   const knownFiles = Object.keys(store.files);
-  const decision = foreign ? { state: "FULL", reason: "baseline has no source identity or was taken from another worktree", filesToReanalyze: Object.keys(tree), rerunArchitecture: true } : classify(analysis, knownFiles.length, knownFiles);
-  const staleVsHead = foreign || store.generated_from_commit !== commit;
+  const decision = pending ? { state: "FULL", reason: "freshness check exceeds its budget (files, bytes or time); freshness pending", filesToReanalyze: allCode(), rerunArchitecture: true } : foreign ? { state: "FULL", reason: "baseline has no source identity or was taken from another worktree", filesToReanalyze: Object.keys(tree), rerunArchitecture: true } : classify(analysis, knownFiles.length, knownFiles);
+  const staleVsHead = foreign || pending || store.generated_from_commit !== commit;
   const out = {
     ...decision,
     freshness,
@@ -7439,7 +7517,7 @@ function main() {
     head_commit: commit,
     stale: staleVsHead,
     publication,
-    analysis: {
+    analysis: pending ? null : {
       new: analysis.newFiles.length,
       deleted: analysis.deletedFiles.length,
       structural: analysis.structural.length,

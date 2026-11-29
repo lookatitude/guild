@@ -109,6 +109,30 @@ export function resolveSourceWorktreeRoot(cwd: string): string {
   return realRoot(top ? top : cwd);
 }
 
+/** The worktree containing a path, with its HEAD commit and HEAD's tree (null: unborn or non-git). */
+export interface WorktreeProbe {
+  root: string;
+  commit: string | null;
+  tree: string | null;
+}
+
+const OID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
+
+/**
+ * `resolveSourceWorktreeRoot` plus HEAD and its tree. One git call when HEAD
+ * resolves; an unborn HEAD or non-git path falls back to the separate calls.
+ */
+export function probeWorktree(cwd: string): WorktreeProbe {
+  const lines = git(cwd, ["rev-parse", "--show-toplevel", "HEAD", "HEAD^{tree}"])?.split("\n");
+  if (lines && lines.length === 4 && lines[3] === "" && lines[0] && OID.test(lines[1]) && OID.test(lines[2])) {
+    return { root: realRoot(lines[0]), commit: lines[1], tree: lines[2] };
+  }
+  const root = resolveSourceWorktreeRoot(cwd);
+  const commit = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
+  const tree = commit ? git(root, ["rev-parse", `${commit}^{tree}`])?.trim() || null : null;
+  return { root, commit, tree };
+}
+
 /**
  * HEAD commit of the worktree at `root`, read from disk: follows a `.git` FILE
  * (linked worktree) to its gitdir, `commondir` to the shared refs, and
@@ -201,10 +225,19 @@ function gitBlobOid(e: WorktreeEntry, algo: string): { mode: "blob" | "link"; oi
   return { mode: e.kind === "symlink" ? "link" : "blob", oid };
 }
 
-/** Every HEAD entry as path → {mode, oid}. Empty for unborn HEAD / non-git. */
-function headEntries(root: string): Map<string, { mode: "blob" | "link" | "other"; oid: string }> {
+type HeadEntries = ReadonlyMap<string, { mode: "blob" | "link" | "other"; oid: string }>;
+/** A commit's tree never changes, so its listing is reused; a few roots at most. */
+const headEntriesCache = new Map<string, HeadEntries>();
+const HEAD_ENTRIES_CACHE_MAX = 8;
+
+/** Every entry of `commit` as path → {mode, oid}. Empty for unborn HEAD / non-git. */
+function headEntries(root: string, commit: string | null): HeadEntries {
+  if (!commit) return new Map();
+  const key = `${root}\0${commit}`;
+  const hit = headEntriesCache.get(key);
+  if (hit) return hit;
   const map = new Map<string, { mode: "blob" | "link" | "other"; oid: string }>();
-  const out = git(root, ["ls-tree", "-r", "-z", "--full-tree", "HEAD"]);
+  const out = git(root, ["ls-tree", "-r", "-z", "--full-tree", commit]);
   if (out === null) return map;
   for (const rec of out.split("\0")) {
     const tab = rec.indexOf("\t");
@@ -213,6 +246,8 @@ function headEntries(root: string): Map<string, { mode: "blob" | "link" | "other
     const [mode, , oid] = rec.slice(0, tab).split(" ");
     map.set(p, { mode: mode === "120000" ? "link" : mode.startsWith("100") ? "blob" : "other", oid });
   }
+  if (headEntriesCache.size >= HEAD_ENTRIES_CACHE_MAX) headEntriesCache.delete(headEntriesCache.keys().next().value!);
+  headEntriesCache.set(key, map);
   return map;
 }
 
@@ -234,20 +269,32 @@ export interface SourceBasisInput {
   resolverInputs?: readonly string[];
   /** Resolver inputs that could not be read under the containment rules. */
   resolverUnresolved?: readonly string[];
+  /** `probeWorktree(sourceRoot)` when the caller already took it; saves the git calls. */
+  probe?: WorktreeProbe;
+  /** Epoch ms; at or past it, hashing stops with `BasisDeadlineExceeded`. */
+  deadline?: number;
+}
+
+/** Thrown when a basis computation runs past `SourceBasisInput.deadline`. */
+export class BasisDeadlineExceeded extends Error {
+  constructor() {
+    super("source basis: time budget exceeded");
+    this.name = "BasisDeadlineExceeded";
+  }
 }
 
 export function computeSourceBasis(input: SourceBasisInput): SourceBasis {
-  const root = resolveSourceWorktreeRoot(input.sourceRoot);
-
-  const headOid = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() ?? "";
-  const algo = headOid.length === 64 ? "sha256" : "sha1";
-  const head = headEntries(root);
+  const { root, commit, tree: treeOid } = input.probe ?? probeWorktree(input.sourceRoot);
+  const algo = commit?.length === 64 ? "sha256" : "sha1";
+  const head = headEntries(root, commit);
+  const overdue = input.deadline === undefined ? () => false : () => Date.now() >= input.deadline!;
 
   // Dirty = scanned bytes differ from HEAD, or an in-scope HEAD path is gone
   // (deleted, or now only reachable through a symlink). Derived from the inventory and HEAD only: index state never counts.
   const inventory: InventoryEntry[] = [];
   const dirty: DirtyEntry[] = [];
   for (const rel of [...new Set(input.files)].sort()) {
+    if (overdue()) throw new BasisDeadlineExceeded();
     const e = readWorktreeEntry(root, rel);
     if (e.kind !== "file") continue;
     const sha = bytesDigest(e.bytes);
@@ -270,9 +317,6 @@ export function computeSourceBasis(input: SourceBasisInput): SourceBasis {
     const e = readWorktreeEntry(root, rel);
     resolverInputs[rel] = e.kind === "file" ? bytesDigest(e.bytes) : null;
   }
-
-  const commit = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
-  const treeOid = commit ? git(root, ["rev-parse", "HEAD^{tree}"])?.trim() ?? null : null;
 
   const basis: PublicationBasis = {
     commit,

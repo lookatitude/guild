@@ -20,10 +20,11 @@ import * as os from "os";
 
 const UD = path.resolve(__dirname, "..");
 
-function tsx(script: string, args: string[]): { code: number; out: string; err: string } {
+function tsx(script: string, args: string[], env: Record<string, string> = {}): { code: number; out: string; err: string } {
   const r = spawnSync("npx", ["tsx", path.join(UD, script), ...args], {
     encoding: "utf8",
     timeout: 60000,
+    env: { ...process.env, ...env },
   });
   return { code: r.status ?? 1, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
@@ -167,6 +168,20 @@ test("staleness classifier: baseline → SKIP, then STRUCTURAL edit", () => {
   const r = tsx("staleness.ts", ["--cwd", repo, "--print"]);
   const d = JSON.parse(r.out);
   expect(["PARTIAL", "ARCHITECTURE", "FULL"]).toContain(d.state);
+});
+
+test("staleness CLI: an over-budget check is pending, never current", () => {
+  expect(tsx("staleness.ts", ["--cwd", repo, "--baseline"]).out.trim()).toBe("BASELINE");
+  expect(JSON.parse(tsx("staleness.ts", ["--cwd", repo, "--print"]).out).freshness).toBe("current_for_basis");
+  for (const env of [{ GUILD_LEARN_VERIFY_MAX_FILES: "1" }, { GUILD_LEARN_VERIFY_MAX_BYTES: "1" }, { GUILD_LEARN_VERIFY_MAX_MS: "0" }]) {
+    const d = JSON.parse(tsx("staleness.ts", ["--cwd", repo, "--print"], env).out);
+    expect(d.freshness).toBe("pending");
+    expect(d.state).toBe("FULL");
+    expect(d.analysis).toBeNull();
+  }
+  // An override can only tighten the budget.
+  const loose = JSON.parse(tsx("staleness.ts", ["--cwd", repo, "--print"], { GUILD_LEARN_VERIFY_MAX_FILES: "99999999" }).out);
+  expect(loose.freshness).toBe("current_for_basis");
 });
 
 test("zero runtime dependency on understand-anything", () => {
