@@ -479,8 +479,8 @@ function parseSpan(raw: Record<string, unknown>, kind: SpanKind): Span | "mismat
   let end = iv.end === null ? null : traceInstantMicros(iv.end as string);
   if (end !== null && end < start) return null;
   // An open span (end null) is open: a duration cannot close it.
-  if (d !== null && end === null) return null;
   if (d !== null) {
+    if (end === null) return null;
     const dMicros = decimalScaled(d, 3);
     if (dMicros === null) return null;
     if (end - start - dMicros > 1000n || dMicros - (end - start) > 1000n) return "mismatch";

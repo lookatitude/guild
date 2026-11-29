@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "zod": [
+        "./mcp-servers/guild-memory/node_modules/zod"
+      ],
+      "@modelcontextprotocol/sdk/*": [
+        "./mcp-servers/guild-memory/node_modules/@modelcontextprotocol/sdk/dist/esm/*"
+      ],
+      "js-yaml": [
+        "./hooks/node_modules/@types/js-yaml"
+      ]
+    }
+  }
+}

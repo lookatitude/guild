@@ -280,7 +280,7 @@ function main(): void {
     return;
   }
 
-  if (mode === "auto") {
+  if (mode === "auto" && caps !== null && caps.command !== null) {
     // Stage per host: the marker keyed on target alone meant Claude staging
     // version X made every other host report "already staged" for X.
     const target = `${hostId}@${signal.available ?? ""}`;

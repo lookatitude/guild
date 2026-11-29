@@ -86,7 +86,7 @@ _guild_fail_closed() {
 }
 
 if ! command -v node &>/dev/null; then
-  _guild_fail_closed "guild: node is required on PATH and was not found. Install Node 18+ and restart the session."
+  _guild_fail_closed "guild: node is required on PATH and was not found. Install Node 22.13 or later and restart the session."
 fi
 
 # Host-capability manifest (RE-5, idempotent, atomic temp-then-rename): the
@@ -219,7 +219,7 @@ SELFBUILD_FAIL
   # ── FU-3: docs-hygiene lifecycle hook surface ─────────────────────────────
   # Parse the last hygiene scan if present and show flag totals. The scan is
   # not run here (it costs ~2s); operator invokes it explicitly via
-  # `npx tsx plugin/scripts/docs-hygiene/scan.ts` or `/guild:wiki lint`. The
+  # `/guild:wiki lint`. The
   # standing display turns the scan into a continuous-feedback hook without
   # adding wall-clock cost to every session start.
   SCAN_FILE="${PLUGIN_ROOT}/scripts/docs-hygiene/.last-scan.md"
@@ -261,8 +261,7 @@ fi
       printf "│  📋  docs-hygiene status (last scan: %2dd ago)                    │\n" "${SCAN_AGE_DAYS}"
       printf "│  drift:%3d  progress-msg:%3d  dangling-related:%3d              │\n" "${DRIFT:-0}" "${PROGRESS:-0}" "${DREL:-0}"
       printf "│  dangling-source-refs:%3d  missing-importance:%3d  secrets:%3d  │\n" "${DSRC:-0}" "${MISS:-0}" "${SEC:-0}"
-      printf "│  Re-scan:   npx tsx plugin/scripts/docs-hygiene/scan.ts         │\n"
-      printf "│  Lint mode: /guild:wiki lint                                    │\n"
+      printf "│  Re-scan:   /guild:wiki lint                                    │\n"
       printf "└─────────────────────────────────────────────────────────────────┘\n"
     fi
   else
@@ -271,7 +270,7 @@ fi
 │  📋  docs-hygiene status: no scan on record                      │
 │                                                                 │
 │  Run once to seed the standing display:                         │
-│    npx tsx plugin/scripts/docs-hygiene/scan.ts                  │
+│    /guild:wiki lint                                             │
 │                                                                 │
 │  ADR: knowledge-base-hygiene-and-grading (workspace wiki)       │
 │                                                                 │

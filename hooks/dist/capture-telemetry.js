@@ -4466,6 +4466,15 @@ var init_reserved_identity_fields = __esm({
   }
 });
 
+// src/domains/kernel/runtime-floor.ts
+var NODE_FLOOR, RUNTIME_FLOOR_REQUIREMENT;
+var init_runtime_floor = __esm({
+  "src/domains/kernel/runtime-floor.ts"() {
+    NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
+    RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
@@ -4479,6 +4488,7 @@ var init_kernel = __esm({
     init_plugin_root();
     init_canonical_hash();
     init_reserved_identity_fields();
+    init_runtime_floor();
   }
 });
 
@@ -53044,8 +53054,8 @@ async function main6() {
   const tokens = isLlmCallEvent(eventName) ? normalizeTokens(payload.tokens ?? payload.usage) : void 0;
   Object.assign(
     event,
-    pruneUndefined(
-      resolveTraceV2Fields({
+    pruneUndefined({
+      ...resolveTraceV2Fields({
         runId,
         eventType: eventName,
         ts,
@@ -53054,7 +53064,7 @@ async function main6() {
         tokens,
         payloadRef: payloadRef2
       })
-    )
+    })
   );
   const eventLine = JSON.stringify(event) + "\n";
   const logsDir = path89.join(runsDir, "logs");

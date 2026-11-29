@@ -79,6 +79,19 @@ describe("R48 SessionStart on a Guild root always projects Guild", () => {
     expect(bootstrapSession({ cwd: root, env: { CLAUDECODE: "1" }, pluginRoot: pluginRoot(null) }).kind).toBe("inject");
   });
 
+  it("runtime floor · Node older than 22.13 refuses to start on a Guild root and names the requirement", () => {
+    const root = guildRoot("floor");
+    const out = bootstrapSession({ cwd: root, env: { CLAUDECODE: "1" }, pluginRoot: PLUGIN_ROOT, versions: { node: "20.19.0" } });
+    expect(out).toMatchObject({ kind: "fail_closed", exitCode: 2 });
+    if (out.kind === "fail_closed") {
+      expect(out.reason).toContain("Node 22.13 or later, or Bun");
+      expect(out.reason).toContain("20.19.0");
+    }
+    // The same old Node under Bun is accepted.
+    const bun = bootstrapSession({ cwd: root, env: { CLAUDECODE: "1" }, pluginRoot: PLUGIN_ROOT, versions: { node: "20.19.0", bun: "1.4.2" } });
+    expect(bun.kind).toBe("inject");
+  });
+
   it("R48 · a layout newer than this build fails closed instead of starting a vanilla session", () => {
     const root = guildRoot("future");
     fs.writeFileSync(

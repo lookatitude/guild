@@ -3489,6 +3489,10 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
 ]);
 var RUN_KIND_V2_MANIFEST_RELPATH = path4.join("lineage", "logical-run.json");
 
+// src/domains/kernel/runtime-floor.ts
+var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
+var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
+
 // src/domains/config/host-capabilities-schema.ts
 var UPDATE_COMMANDS = {
   marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",

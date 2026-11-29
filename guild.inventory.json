@@ -2189,6 +2189,11 @@
       "kind": "cli"
     },
     {
+      "id": "lint/import-order",
+      "source_path": "scripts/lint/import-order.ts",
+      "kind": "cli"
+    },
+    {
       "id": "lint/layout-laws",
       "source_path": "scripts/lint/layout-laws.ts",
       "kind": "cli"
@@ -2251,6 +2256,16 @@
     {
       "id": "resolve-specialist-capability-scope",
       "source_path": "scripts/resolve-specialist-capability-scope.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "restructure/lib",
+      "source_path": "scripts/restructure/lib.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "restructure/restructure",
+      "source_path": "scripts/restructure/restructure.ts",
       "kind": "cli"
     },
     {

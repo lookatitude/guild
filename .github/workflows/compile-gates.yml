@@ -110,6 +110,33 @@ jobs:
         working-directory: scripts
         run: npx tsx lint/skill-link-integrity.ts --root ..
 
+  typecheck:
+    name: tsc --noEmit (blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # tsconfig.typecheck.json resolves zod and the MCP SDK from mcp-servers/guild-memory
+      # and js-yaml types from hooks, so all four installs are needed.
+      - name: Install type-check inputs
+        run: |
+          for dir in scripts hooks mcp-servers/guild-memory mcp-servers/guild-telemetry; do
+            (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
+          done
+
+      # Strict, over shipped source in src/, scripts/, hooks/ and mcp-servers/.
+      # TRAP: test files are excluded in tsconfig.json; path mappings live in
+      # tsconfig.typecheck.json because Bun and esbuild read tsconfig.json at run time; they are not type-checked.
+      - name: tsc --noEmit
+        run: scripts/node_modules/.bin/tsc --noEmit -p tsconfig.typecheck.json
+
   bun-test:
     name: bun test (blocking · shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest

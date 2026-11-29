@@ -66,6 +66,7 @@ import {
 } from "../src/domains/config";
 import { projectSurfaces, rungKeyForSession } from "../src/adapters";
 import { createGuildStorage } from "../src/domains/state";
+import { runtimeFloorViolation, type RuntimeVersions } from "../src/domains/kernel";
 import { recordRungLosses, type RungPlan } from "../src/domains/dispatch";
 
 /** Relative path (from the plugin root) of the L4 gateway skill source. */
@@ -132,7 +133,7 @@ export type SessionStartOutcome =
   | { kind: "fail_closed"; context: string; exitCode: 2; reason: string }
   | { kind: "noop"; exitCode: 0; reason: string };
 
-function failClosed(reason: string): SessionStartOutcome {
+function failClosed(reason: string): Extract<SessionStartOutcome, { kind: "fail_closed" }> {
   return {
     kind: "fail_closed",
     exitCode: 2,
@@ -152,6 +153,8 @@ export function bootstrapSession(input: {
   cwd: string;
   env: NodeJS.ProcessEnv;
   pluginRoot: string | null;
+  /** Injectable for tests; defaults to the running process. */
+  versions?: RuntimeVersions;
 }): SessionStartOutcome {
   // A Guild root is a resolved root with a `.guild/` directory (a pure read).
   const layout = detectLayout(input.cwd);
@@ -172,6 +175,10 @@ export function bootstrapSession(input: {
       ? { kind: "noop", exitCode: 0, reason: "using-guild source is empty" }
       : { kind: "inject", context, exitCode: 0 };
   }
+
+  // The runtime floor is checked first: nothing below is supported on an older Node.
+  const floor = runtimeFloorViolation(input.versions ?? process.versions);
+  if (floor !== null) return failClosed(floor);
 
   // R48: on a Guild root the plugin and its compile outputs are mandatory.
   if (pluginRoot === null) return failClosed("the Guild plugin root cannot be resolved");

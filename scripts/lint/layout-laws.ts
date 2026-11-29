@@ -11,7 +11,9 @@
  *   npm run lint:layout -- --no-baseline# raw truth; exits non-zero on the current tree
  *   npm run lint:layout -- --fixtures   # anti-vacuity: every check flags its fixture
  *   npm run lint:layout -- --write-baseline
- *   npm run lint:layout -- --root=<dir> [--check=<id>] [--json]
+ *   npm run lint:layout -- --root=<dir> [--check=<id>] [--json] [--all]
+ *
+ * A check marked `reportOnly` prints its findings and never fails the run.
  *
  * SCOPE, by design: the entry guards are RAW-TEXT rules. A file that builds the
  * string ".guild" by concatenation evades them, and `overlay-cannot-drop-required-nodes`
@@ -25,6 +27,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as ts from "typescript";
+import { importArea, isTestSource } from "./import-order";
 
 // ---------------------------------------------------------------- locked lists
 // Not editable by a lane. Changing either list requires operator confirmation.
@@ -145,6 +148,12 @@ interface Check {
   id: string;
   ktd: string;
   title: string;
+  /**
+   * A report-only check prints its findings and never fails the run. It is how a
+   * 3.4.0 source rule lands before the tree obeys it; the source move switches
+   * each one to failing, domain by domain.
+   */
+  reportOnly?: true;
   run(ctx: Ctx): Violation[] | Promise<Violation[]>;
 }
 interface Ctx {
@@ -2606,6 +2615,104 @@ const CHECKS: Check[] = [
       return v;
     },
   },
+  {
+    id: "domain-import-direction",
+    ktd: "KTD27",
+    title: "imports point down the ordered domain list (report-only)",
+    reportOnly: true,
+    run(ctx) {
+      const v: Violation[] = [];
+      for (const f of tsFiles(ctx, ["src/"])) {
+        if (isTestSource(f)) continue;
+        const from = importArea(f);
+        if (!from) continue;
+        for (const spec of moduleSpecifiers(ctx.root, f)) {
+          if (!spec.startsWith(".")) continue;
+          const resolved = path.normalize(path.join(path.dirname(f), spec)).replace(/\\/g, "/");
+          const to = importArea(`${resolved}/`);
+          if (!to || to.rank <= from.rank) continue;
+          v.push({
+            check: "domain-import-direction",
+            path: f,
+            detail: `upward import: ${from.name} imports ${to.name} ('${spec}')`,
+          });
+        }
+      }
+      return v;
+    },
+  },
+  {
+    id: "index-named-exports",
+    ktd: "KTD1",
+    title: "a domain index.ts lists named exports, never export * (report-only)",
+    reportOnly: true,
+    run(ctx) {
+      const v: Violation[] = [];
+      for (const f of tsFiles(ctx, ["src/domains/"])) {
+        if (!/^src\/domains\/[^/]+\/index\.ts$/.test(f)) continue;
+        const sf = parse(ctx.root, f);
+        if (!sf) continue;
+        for (const st of sf.statements) {
+          if (!ts.isExportDeclaration(st) || st.exportClause !== undefined) continue;
+          const line = sf.getLineAndCharacterOfPosition(st.getStart(sf)).line + 1;
+          const spec = st.moduleSpecifier && ts.isStringLiteral(st.moduleSpecifier) ? st.moduleSpecifier.text : "?";
+          v.push({ check: "index-named-exports", path: `${f}:${line}`, detail: `export * from '${spec}'; list the names` });
+        }
+      }
+      return v;
+    },
+  },
+  {
+    id: "entry-code-in-runtime-only",
+    ktd: "KTD27",
+    title: "process.exit, argv, env and require.main only in src/runtime and state/io (report-only)",
+    reportOnly: true,
+    run(ctx) {
+      const v: Violation[] = [];
+      for (const f of tsFiles(ctx, ["src/domains/", "src/adapters/"])) {
+        if (isTestSource(f) || f.startsWith("src/domains/state/io/")) continue;
+        const sf = parse(ctx.root, f);
+        if (!sf) continue;
+        eachNode(sf, (n) => {
+          if (!ts.isPropertyAccessExpression(n) || !ts.isIdentifier(n.expression)) return;
+          const owner = n.expression.text;
+          const member = n.name.text;
+          const hit =
+            (owner === "process" && (member === "exit" || member === "argv" || member === "env")) ||
+            (owner === "require" && member === "main");
+          if (!hit) return;
+          const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+          v.push({ check: "entry-code-in-runtime-only", path: `${f}:${line}`, detail: `${owner}.${member} outside src/runtime and src/domains/state/io` });
+        });
+      }
+      return v;
+    },
+  },
+  {
+    id: "guild-paths-from-storage-only",
+    ktd: "KTD15",
+    title: ".guild path text only in src/domains/state/storage (report-only)",
+    reportOnly: true,
+    run(ctx) {
+      const v: Violation[] = [];
+      for (const f of tsFiles(ctx, ["src/"])) {
+        if (isTestSource(f) || f.startsWith("src/domains/state/storage")) continue;
+        if (!read(path.join(ctx.root, f)).includes(".guild")) continue;
+        const sf = parse(ctx.root, f);
+        if (!sf) continue;
+        eachNode(sf, (n) => {
+          const text =
+            ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text
+            : ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n) ? n.text
+            : null;
+          if (text === null || !/(^|[\/"'\s])\.guild(\/|$)/.test(text)) return;
+          const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+          v.push({ check: "guild-paths-from-storage-only", path: `${f}:${line}`, detail: "names a .guild path; resolve it through state storage" });
+        });
+      }
+      return v;
+    },
+  },
 ];
 
 // ---------------------------------------------------------------- runner
@@ -2623,7 +2730,14 @@ async function runChecks(root: string, only?: string): Promise<Violation[]> {
   const out: Violation[] = [];
   for (const c of CHECKS) {
     if (only && c.id !== only) continue;
-    for (const v of await c.run(ctx)) out.push(v);
+    const seen = new Set<string>();
+    for (const v of await c.run(ctx)) {
+      // One finding per (path, detail): two hits on one line are one thing to fix.
+      const k = `${v.path}\u0000${v.detail}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(v);
+    }
   }
   return out.sort((a, b) => (key(a) < key(b) ? -1 : 1));
 }
@@ -2664,29 +2778,33 @@ async function main(argv: string[]): Promise<number> {
   }
 
   const stale = [...baseline].filter((b) => !violations.some((v) => key(v) === b));
+  const reportOnlyIds = new Set(CHECKS.filter((c) => c.reportOnly).map((c) => c.id));
+  const failingOpen = (): number =>
+    [...byCheck.entries()].reduce((n, [id, b]) => n + (reportOnlyIds.has(id) ? 0 : b.open.length), 0);
 
   if (flag("json")) {
-    console.log(JSON.stringify({ violations, baselined: baseline.size, stale }, null, 2));
+    console.log(JSON.stringify({ violations, baselined: baseline.size, stale, report_only: [...reportOnlyIds] }, null, 2));
   } else {
     console.log(`layout-laws — ${CHECKS.length} checks · root ${path.relative(process.cwd(), root) || "."} · no baseline`);
     for (const c of CHECKS) {
       if (only && c.id !== only) continue;
       const b = byCheck.get(c.id)!;
-      const status = b.open.length === 0 ? "PASS" : "FAIL";
+      const status = b.open.length === 0 ? "PASS" : c.reportOnly ? "REPORT" : "FAIL";
       const waived = b.waived.length ? ` (+${b.waived.length} baselined)` : "";
       console.log(`  ${status}  ${c.id.padEnd(42)} ${c.ktd.padEnd(11)} open=${b.open.length}${waived}  ${c.title}`);
-      for (const v of b.open.slice(0, 12)) console.log(`        · ${v.path} — ${v.detail}`);
-      if (b.open.length > 12) console.log(`        · … ${b.open.length - 12} more`);
+      const shown = flag("all") ? b.open.length : 12;
+      for (const v of b.open.slice(0, shown)) console.log(`        · ${v.path} — ${v.detail}`);
+      if (b.open.length > shown) console.log(`        · … ${b.open.length - shown} more`);
     }
-    const open = [...byCheck.values()].reduce((n, b) => n + b.open.length, 0);
-    console.log(`total: ${violations.length} violations · ${violations.length - open} baselined · ${open} open`);
+    const open = failingOpen();
+    const reported = violations.length - open;
+    console.log(`total: ${open} violations · 0 baselined · ${open} open` + (reported > 0 ? ` · ${reported} report-only` : ""));
     if (stale.length) {
       console.log(`note: ${stale.length} baseline entries no longer reproduce — a lane fixed them; run --write-baseline to shrink.`);
     }
   }
 
-  const open = [...byCheck.values()].reduce((n, b) => n + b.open.length, 0);
-  return open === 0 ? 0 : 1;
+  return failingOpen() === 0 ? 0 : 1;
 }
 
 /** Anti-vacuity: every check must flag its own known-positive fixture. */

@@ -4485,6 +4485,15 @@ var init_reserved_identity_fields = __esm({
   }
 });
 
+// src/domains/kernel/runtime-floor.ts
+var NODE_FLOOR, RUNTIME_FLOOR_REQUIREMENT;
+var init_runtime_floor = __esm({
+  "src/domains/kernel/runtime-floor.ts"() {
+    NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
+    RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
@@ -4498,6 +4507,7 @@ var init_kernel = __esm({
     init_plugin_root();
     init_canonical_hash();
     init_reserved_identity_fields();
+    init_runtime_floor();
   }
 });
 
@@ -53205,6 +53215,7 @@ var init_lifecycle = __esm({
 // hooks/pre-tool-use.ts
 var pre_tool_use_exports = {};
 __export(pre_tool_use_exports, {
+  denyOnThrow: () => denyOnThrow,
   main: () => main6
 });
 module.exports = __toCommonJS(pre_tool_use_exports);
@@ -55621,7 +55632,8 @@ function readHostCapability(cwd) {
 function hostSupportsPreToolUseAsk(cwd) {
   const fromManifest = readHostCapability(cwd)?.tool_support?.pre_tool_use_ask;
   if (typeof fromManifest === "boolean") return fromManifest;
-  const caps = HOST_REGISTRY_ROWS[resolveHostResolution(process.env).id]?.capabilities;
+  const hostId = resolveHostResolution(process.env).id;
+  const caps = HOST_REGISTRY_ROWS[hostId]?.capabilities;
   if (caps === void 0) return true;
   const hasUsableDeny = caps.hooks.pre_tool_use === true && caps.permissions.deny === true && caps.permissions.ask_mode === null;
   return !hasUsableDeny;
@@ -56593,24 +56605,41 @@ async function main6() {
   }
   if (toolName === "Agent" && !askedTurnBound) traceAgentPromptSent(payload, cwd);
 }
-if (process.argv[1] !== void 0 && process.argv[1].endsWith("pre-tool-use.ts")) {
-  main6().catch((err) => {
-    process.stderr.write(
-      `fatal: [pre-tool-use] ${err instanceof Error ? err.message : String(err)}
-`
-    );
-    process.exit(0);
-  });
-} else if (process.argv[1] !== void 0 && process.argv[1].endsWith("pre-tool-use.js")) {
-  main6().catch((err) => {
-    process.stderr.write(
-      `fatal: [pre-tool-use] ${err instanceof Error ? err.message : String(err)}
-`
-    );
-    process.exit(0);
-  });
+function denyOnThrow(err, io = {
+  cwd: process.env["GUILD_CWD"] ?? process.cwd(),
+  stdout: (text) => void process.stdout.write(text),
+  stderr: (text) => void process.stderr.write(text),
+  exit: (code) => process.exit(code)
+}) {
+  const reason = err instanceof Error ? err.message : String(err);
+  io.stderr(`fatal: [pre-tool-use] ${reason}
+`);
+  let onGuildRoot = true;
+  try {
+    onGuildRoot = fs81.existsSync(durableGuildDir(resolveGuildRoot3(io.cwd)));
+  } catch {
+    onGuildRoot = true;
+  }
+  if (!onGuildRoot) {
+    io.exit(0);
+    return;
+  }
+  io.stdout(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `Guild security hook failed closed: ${reason}`
+      }
+    })
+  );
+  io.exit(2);
+}
+if (process.argv[1] !== void 0 && (process.argv[1].endsWith("pre-tool-use.ts") || process.argv[1].endsWith("pre-tool-use.js"))) {
+  main6().catch((err) => denyOnThrow(err));
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  denyOnThrow,
   main
 });

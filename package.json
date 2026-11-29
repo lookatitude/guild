@@ -6,6 +6,7 @@
     "compile": "bun scripts/compile.ts",
     "compile:check": "bun scripts/compile.ts --check",
     "test": "bun test --isolate",
+    "typecheck": "scripts/node_modules/.bin/tsc --noEmit -p tsconfig.typecheck.json",
     "lint:layout": "cd scripts && npm run lint:layout"
   }
 }

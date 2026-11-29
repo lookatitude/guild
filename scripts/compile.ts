@@ -102,7 +102,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // SessionStart, from hooks/bootstrap.sh — was `npx --yes tsx`, the single
   // slowest thing on the start path and the last tsx spawn a user could hit.
   { id: "write-host-capability", entry: "scripts/write-host-capability.ts" },
-  // SessionStart marker read (KTD29). Stub until T07 lands the step chain.
+  // SessionStart marker read (KTD29).
   { id: "ensure-storage-layout", entry: "scripts/lib/state/ensure-storage-layout.ts" },
   // `/guild:maintain gc` — scratch janitor + report-only durable sweep (U-STOR).
   { id: "storage-gc", entry: "scripts/lib/state/storage-gc.ts" },
@@ -344,7 +344,11 @@ export function buildOptionsForTarget(t: Target, outAbs: string): import("esbuil
     outfile: outAbs,
     bundle: true,
     platform: "node",
-    target: "node18",
+    target: "node22",
+    // TRAP: esbuild reads the nearest tsconfig.json by default. The root one
+    // exists for the type-check only; without this line its options (and any
+    // `paths`) would change every committed bundle.
+    tsconfigRaw: "{}",
     format: "cjs",
     alias: aliasForTarget(t),
     nodePaths: (t.nodePaths ?? []).map((p) => path.join(ROOT, p)),

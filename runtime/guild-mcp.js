@@ -11133,6 +11133,15 @@ var init_reserved_identity_fields = __esm({
   }
 });
 
+// src/domains/kernel/runtime-floor.ts
+var NODE_FLOOR, RUNTIME_FLOOR_REQUIREMENT;
+var init_runtime_floor = __esm({
+  "src/domains/kernel/runtime-floor.ts"() {
+    NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
+    RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
@@ -11146,6 +11155,7 @@ var init_kernel = __esm({
     init_plugin_root();
     init_canonical_hash();
     init_reserved_identity_fields();
+    init_runtime_floor();
   }
 });
 
@@ -63143,7 +63153,7 @@ function computeStats(runId, events) {
   const endedAt = events[events.length - 1].ts;
   const durationMs = new Date(endedAt).getTime() - new Date(startedAt).getTime();
   const specialists = Array.from(
-    new Set(events.map((e) => e.specialist).filter(Boolean))
+    new Set(events.map((e) => e.specialist).filter((s) => Boolean(s)))
   ).sort();
   const toolMap = /* @__PURE__ */ new Map();
   for (const e of events) {

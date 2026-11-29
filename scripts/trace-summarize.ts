@@ -443,7 +443,7 @@ function computeStats(runId: string, events: TelemetryEvent[]): RunStats {
 
   // Specialists: alphabetically sorted, non-empty values
   const specialists = Array.from(
-    new Set(events.map((e) => e.specialist).filter(Boolean))
+    new Set(events.map((e) => e.specialist).filter((s): s is string => Boolean(s)))
   ).sort();
 
   // Tool counts: exclude empty-tool entries (SubagentStop), sort by count desc then alpha
