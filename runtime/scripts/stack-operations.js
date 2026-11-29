@@ -78361,10 +78361,10 @@ function projectReadAction(input, scope, validate) {
     if (err instanceof SeriesRefusal) return refusal3(rid, err.code, err.message, err.retryable);
     if (err instanceof StackError) {
       if (AUTHORITY.has(err.code)) return refusal3(rid, "authority_conflict", err.code + ": " + err.message, err.code === "session_expired" || err.code === "scope_changed");
-      if (err.code === "invalid_request") return refusal3(rid, "invalid_request", err.message, false);
+      if (err.code === "invalid_request" || err.code === "invalid_id") return refusal3(rid, "invalid_request", err.message, false);
       throw err;
     }
-    return stackRefusal(rid, "invalid_request", err.message);
+    throw err;
   }
 }
 async function main6(argv = process.argv.slice(2)) {

@@ -121,6 +121,8 @@ describe("T04 · installed complete project read", () => {
     expect(call({ action: "metric_series", request: req })).toMatchObject({ schema_version: "guild.stack.refusal.v2", code: "invalid_request" });
     expect(call({ action: "metric_series", request: req, accept: V2, extra: 1 })).toMatchObject({ code: "invalid_request" });
     expect(query({ source_ids: ["not-bound"] })).toMatchObject({ schema_version: "guild.stack.refusal.v2", request_id: "q-1", code: "authority_conflict" });
+    expect(query({ session_id: "bad/id" })).toMatchObject({ schema_version: "guild.stack.refusal.v2", code: "invalid_request" });
+    expect(query({ source_ids: ["bad/id"] })).toMatchObject({ schema_version: "guild.stack.refusal.v2", code: "invalid_request" });
     expect(query({ session_id: "no-such-session" })).toMatchObject({ schema_version: "guild.stack.refusal.v2", code: "authority_conflict" });
   });
 

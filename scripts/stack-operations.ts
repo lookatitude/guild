@@ -79,10 +79,11 @@ export function projectReadAction(input: any, scope: () => ProjectReadScope, val
     if (err instanceof SeriesRefusal) return refusal(rid, err.code, err.message, err.retryable);
     if (err instanceof StackError) {
       if (AUTHORITY.has(err.code)) return refusal(rid, "authority_conflict", err.code + ": " + err.message, err.code === "session_expired" || err.code === "scope_changed");
-      if (err.code === "invalid_request") return refusal(rid, "invalid_request", err.message, false);
+      if (err.code === "invalid_request" || err.code === "invalid_id") return refusal(rid, "invalid_request", err.message, false);
       throw err;
     }
-    return stackRefusal(rid, "invalid_request", (err as Error).message);
+    // Anything else is a producer failure; main reports it without the raw message (no state paths).
+    throw err;
   }
 }
 
