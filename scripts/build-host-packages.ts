@@ -122,6 +122,8 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   "hooks/hooks.json",
   "hooks/dist/emit-learning-checkpoint.js",
   "hooks/dist/guild-hook.js",
+  "hooks/guild-hook.sh",
+  "hooks/check-skill-coverage.sh",
   "hooks/dist/pre-tool-use.js",
   "hooks/dist/update-check.js",
   "scripts/codex-guild-prompt-bridge.ts",
@@ -645,6 +647,9 @@ function copyStandaloneHookEntrypoints(root: string, dest: string): void {
 function copyClaudeHooks(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver): void {
   copyFileEnsured(path.join(root, "hooks", "hooks.json"), path.join(dest, "hooks", "hooks.json"));
   copyFileEnsured(path.join(root, "hooks", "bootstrap.sh"), path.join(dest, "hooks", "bootstrap.sh"));
+  copyFileEnsured(path.join(root, "hooks", "check-skill-coverage.sh"), path.join(dest, "hooks", "check-skill-coverage.sh"));
+  // hooks.json launches every event through this script.
+  copyFileRequired(path.join(root, "hooks", "guild-hook.sh"), path.join(dest, "hooks", "guild-hook.sh"), "hooks/guild-hook.sh");
   for (const h of inv.hooks) {
     resources.copy("hooks", h, path.join(dest, h.source_path));
   }
