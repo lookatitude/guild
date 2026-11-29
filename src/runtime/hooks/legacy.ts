@@ -48,7 +48,9 @@ export function resultFromOutput(event: HookEvent, stdout: string, exitCode: num
 }
 
 export interface LegacyHandlerSpec {
-  hook: StandaloneHook;
+  name: string;
+  /** Loads the hook's module on first use. */
+  load: () => Promise<StandaloneHook>;
   events: readonly HookEvent[];
   order: number;
   failMode: "closed" | "open";
@@ -57,21 +59,22 @@ export interface LegacyHandlerSpec {
 
 export function legacyHandler<Ctx>(spec: LegacyHandlerSpec): Handler<Ctx> {
   const handler: Handler<Ctx> = {
-    id: spec.hook.name,
+    id: spec.name,
     events: Object.freeze([...spec.events]),
     order: spec.order,
     failMode: spec.failMode,
     ...(spec.matcher !== undefined ? { matcher: spec.matcher } : {}),
     async run(input) {
       const raw = JSON.stringify(input.payload);
+      const hook = await spec.load();
       // The hook's own fatal path runs inside the same frame, so what it writes
       // and the code it exits with are honoured exactly as when it ran alone.
       const captured = await runInKernel(raw, async () => {
         try {
-          await spec.hook.main();
+          await hook.main();
         } catch (err) {
           if (err instanceof Error && err.name === "HookExit") throw err;
-          spec.hook.fatal(err);
+          hook.fatal(err);
         }
       });
       return resultFromOutput(input.event, captured.stdout, captured.exitCode);

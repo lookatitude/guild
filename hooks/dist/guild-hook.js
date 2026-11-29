@@ -42,6 +42,84 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// hooks/lib/hook-io.ts
+function hookExit(code = 0) {
+  if (frame !== null) throw new HookExit(code);
+  process.exit(code);
+}
+function kernelStdin() {
+  return frame === null ? null : frame.stdin;
+}
+async function runInKernel(raw, body) {
+  if (frame !== null) throw new Error("hook kernel frames do not nest");
+  const chunks = [];
+  const realWrite = process.stdout.write;
+  frame = { stdin: raw };
+  process.stdout.write = ((chunk, ...rest) => {
+    chunks.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+    const cb = rest.find((a) => typeof a === "function");
+    if (cb) cb();
+    return true;
+  });
+  let exitCode = 0;
+  try {
+    await body();
+  } catch (err) {
+    if (err instanceof HookExit) exitCode = err.code;
+    else throw err;
+  } finally {
+    process.stdout.write = realWrite;
+    frame = null;
+  }
+  return { stdout: chunks.join(""), exitCode };
+}
+function defineHook(hook22) {
+  if (frame === null && basename(process.argv[1]) === `${hook22.name}.ts`) runStandalone(hook22);
+  return hook22;
+}
+function runStandalone(hook22) {
+  Promise.resolve().then(() => hook22.main()).catch((err) => hook22.fatal(err));
+}
+var HookExit, frame, basename;
+var init_hook_io = __esm({
+  "hooks/lib/hook-io.ts"() {
+    HookExit = class extends Error {
+      code;
+      constructor(code) {
+        super(`hook exit ${code}`);
+        this.name = "HookExit";
+        this.code = code;
+      }
+    };
+    frame = null;
+    basename = (p) => (p ?? "").split(/[\\/]/).pop() ?? "";
+  }
+});
+
+// hooks/lib/guild-hook-event.ts
+async function readHookStdin() {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
+  return new Promise((resolve80) => {
+    const chunks = [];
+    process.stdin.on("data", (c) => chunks.push(c));
+    process.stdin.on("end", () => resolve80(Buffer.concat(chunks).toString("utf8")));
+    process.stdin.on("error", () => resolve80(""));
+  });
+}
+function emitClaudeHookEvent(raw) {
+  const parsed = JSON.parse(raw.trim());
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return parsed;
+  }
+  return { ...parsed, host: "claude" };
+}
+var init_guild_hook_event = __esm({
+  "hooks/lib/guild-hook-event.ts"() {
+    init_hook_io();
+  }
+});
+
 // src/domains/state/plugin-install-guard.ts
 function assertNotUnderPluginInstall(absPath, pluginInstallRoot) {
   const root = pluginInstallRoot ?? process.env["GUILD_PLUGIN_ROOT"] ?? process.env["CLAUDE_PLUGIN_ROOT"] ?? process.env["CODEX_PLUGIN_ROOT"];
@@ -9008,6 +9086,42 @@ var init_state = __esm({
     init_plugin_install_guard();
     init_stack_scope();
     MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
+  }
+});
+
+// hooks/lib/guild-root.ts
+function resolveGuildRoot3(startCwd) {
+  const resolvedStart = path30.resolve(startCwd);
+  let current = resolvedStart;
+  let nearestGuildDir = null;
+  for (; ; ) {
+    if (fs25.existsSync(path30.join(current, ".git"))) {
+      return current;
+    }
+    if (nearestGuildDir === null) {
+      const guildDir = durableGuildDir(current);
+      if (fs25.existsSync(guildDir)) {
+        try {
+          if (fs25.statSync(guildDir).isDirectory()) {
+            nearestGuildDir = current;
+          }
+        } catch {
+        }
+      }
+    }
+    const parent = path30.dirname(current);
+    if (parent === current) {
+      return nearestGuildDir ?? resolvedStart;
+    }
+    current = parent;
+  }
+}
+var fs25, path30;
+var init_guild_root2 = __esm({
+  "hooks/lib/guild-root.ts"() {
+    fs25 = __toESM(require("node:fs"));
+    path30 = __toESM(require("node:path"));
+    init_state();
   }
 });
 
@@ -24948,7 +25062,7 @@ function readSessionBinding(runDir6) {
     return null;
   }
 }
-function refusal(existing, thisHost) {
+function refusal2(existing, thisHost) {
   return `run ${existing.run_id} is bound to host family '${existing.host_family}'; this session is '${thisHost}'. Guild does not rebind a run in flight \u2014 in-flight assignments already named a host.
   Continue as a NEW run on this host:  guild resume --new-run
   Or return to the original host ('${existing.host_family}') and resume this run.`;
@@ -24961,7 +25075,7 @@ function bindSession(opts) {
         ok: false,
         reason: "host_changed_mid_run",
         existing,
-        message: refusal(existing, opts.detected.host_family)
+        message: refusal2(existing, opts.detected.host_family)
       };
     }
     return { ok: true, binding: existing, created: false };
@@ -24994,7 +25108,7 @@ function bindSession(opts) {
     };
   }
   if (winner.host_family !== opts.detected.host_family) {
-    return { ok: false, reason: "host_changed_mid_run", existing: winner, message: refusal(winner, opts.detected.host_family) };
+    return { ok: false, reason: "host_changed_mid_run", existing: winner, message: refusal2(winner, opts.detected.host_family) };
   }
   return { ok: true, binding: winner, created: false };
 }
@@ -25027,7 +25141,7 @@ function bindSessionForRun(opts) {
       existing = null;
     }
     if (existing && existing.host_family !== detected.host_family) {
-      return { ok: false, reason: "host_changed_mid_run", existing, message: refusal(existing, detected.host_family) };
+      return { ok: false, reason: "host_changed_mid_run", existing, message: refusal2(existing, detected.host_family) };
     }
     if (existing) return { ok: true, binding: existing, created: false };
     {
@@ -71693,171 +71807,12 @@ var init_lifecycle = __esm({
   }
 });
 
-// hooks/guild-hook.ts
-var guild_hook_exports = {};
-__export(guild_hook_exports, {
-  runEvent: () => runEvent,
-  standalone: () => standalone
-});
-module.exports = __toCommonJS(guild_hook_exports);
-
-// hooks/lib/hook-io.ts
-var HookExit = class extends Error {
-  code;
-  constructor(code) {
-    super(`hook exit ${code}`);
-    this.name = "HookExit";
-    this.code = code;
-  }
-};
-var frame = null;
-function hookExit(code = 0) {
-  if (frame !== null) throw new HookExit(code);
-  process.exit(code);
-}
-function kernelStdin() {
-  return frame === null ? null : frame.stdin;
-}
-async function runInKernel(raw, body) {
-  if (frame !== null) throw new Error("hook kernel frames do not nest");
-  const chunks = [];
-  const realWrite = process.stdout.write;
-  frame = { stdin: raw };
-  process.stdout.write = ((chunk, ...rest) => {
-    chunks.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
-    const cb = rest.find((a) => typeof a === "function");
-    if (cb) cb();
-    return true;
-  });
-  let exitCode = 0;
-  try {
-    await body();
-  } catch (err) {
-    if (err instanceof HookExit) exitCode = err.code;
-    else throw err;
-  } finally {
-    process.stdout.write = realWrite;
-    frame = null;
-  }
-  return { stdout: chunks.join(""), exitCode };
-}
-var basename = (p) => (p ?? "").split(/[\\/]/).pop() ?? "";
-function defineHook(hook22) {
-  if (frame === null && basename(process.argv[1]) === `${hook22.name}.ts`) runStandalone(hook22);
-  return hook22;
-}
-function runStandalone(hook22) {
-  Promise.resolve().then(() => hook22.main()).catch((err) => hook22.fatal(err));
-}
-
-// hooks/lib/guild-hook-event.ts
-async function readHookStdin() {
-  const fromKernel = kernelStdin();
-  if (fromKernel !== null) return fromKernel;
-  return new Promise((resolve80) => {
-    const chunks = [];
-    process.stdin.on("data", (c) => chunks.push(c));
-    process.stdin.on("end", () => resolve80(Buffer.concat(chunks).toString("utf8")));
-    process.stdin.on("error", () => resolve80(""));
-  });
-}
-function emitClaudeHookEvent(raw) {
-  const parsed = JSON.parse(raw.trim());
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return parsed;
-  }
-  return { ...parsed, host: "claude" };
-}
-
-// src/runtime/hooks/claude-code.ts
-var CONTEXT_EVENTS = /* @__PURE__ */ new Set(["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SubagentStop"]);
-function decodeClaudeCode(raw) {
-  const parsed = JSON.parse(raw.trim());
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("payload is not an object");
-  return parsed;
-}
-var PREBUILT_DENY = '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Guild hook output could not be serialized"}}';
-function encodeClaudeCode(event, merged, toolInput) {
-  const silent = { stdout: "", stderr: "", exitCode: 0 };
-  try {
-    switch (merged.kind) {
-      case "none":
-        return { stdout: "", stderr: "", exitCode: merged.exitCode };
-      case "deny":
-      case "ask":
-        return {
-          stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: merged.kind, permissionDecisionReason: merged.reason } }),
-          stderr: "",
-          exitCode: 0
-        };
-      case "allow": {
-        if (Object.keys(merged.patch).length === 0) return silent;
-        return {
-          stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { ...toolInput, ...merged.patch } } }),
-          stderr: "",
-          exitCode: 0
-        };
-      }
-      case "block":
-        return { stdout: JSON.stringify({ decision: "block", reason: merged.reason }), stderr: "", exitCode: 0 };
-      case "text": {
-        if (CONTEXT_EVENTS.has(event)) {
-          const out = {};
-          if (merged.context.length > 0) out["hookSpecificOutput"] = { hookEventName: event, additionalContext: merged.context };
-          if (merged.banner.length > 0) out["systemMessage"] = merged.banner;
-          return { stdout: JSON.stringify(out), stderr: "", exitCode: merged.exitCode };
-        }
-        const text = [merged.context, merged.banner].filter((t) => t.length > 0).join("\n");
-        return { stdout: "", stderr: text.length > 0 ? `${text}
-` : "", exitCode: merged.exitCode };
-      }
-    }
-  } catch {
-    return event === "PreToolUse" ? { stdout: PREBUILT_DENY, stderr: "", exitCode: 2 } : { stdout: '{"decision":"block","reason":"Guild hook output could not be serialized"}', stderr: "", exitCode: 0 };
-  }
-}
-
-// src/runtime/hooks/handlers.ts
-var fs162 = __toESM(require("node:fs"));
-
-// hooks/lib/guild-root.ts
-var fs25 = __toESM(require("node:fs"));
-var path30 = __toESM(require("node:path"));
-init_state();
-function resolveGuildRoot3(startCwd) {
-  const resolvedStart = path30.resolve(startCwd);
-  let current = resolvedStart;
-  let nearestGuildDir = null;
-  for (; ; ) {
-    if (fs25.existsSync(path30.join(current, ".git"))) {
-      return current;
-    }
-    if (nearestGuildDir === null) {
-      const guildDir = durableGuildDir(current);
-      if (fs25.existsSync(guildDir)) {
-        try {
-          if (fs25.statSync(guildDir).isDirectory()) {
-            nearestGuildDir = current;
-          }
-        } catch {
-        }
-      }
-    }
-    const parent = path30.dirname(current);
-    if (parent === current) {
-      return nearestGuildDir ?? resolvedStart;
-    }
-    current = parent;
-  }
-}
-
-// hooks/capture-telemetry.ts
-var fs115 = __toESM(require("fs"));
-var path131 = __toESM(require("path"));
-var crypto36 = __toESM(require("crypto"));
-
 // scripts/lib/run-binding.ts
-init_lifecycle();
+var init_run_binding2 = __esm({
+  "scripts/lib/run-binding.ts"() {
+    init_lifecycle();
+  }
+});
 
 // hooks/lib/hook-binding.ts
 function reject2(reason, run_id) {
@@ -71882,36 +71837,49 @@ function formatBindingRejected(hook22, auth) {
   return `[${hook22}] binding_rejected (${auth.reason}) for run ${auth.run_id ?? "<unresolved>"} \u2014 no write performed (session_context \xA75: writers fail closed; sentinels are intake-only).
 `;
 }
+var init_hook_binding = __esm({
+  "hooks/lib/hook-binding.ts"() {
+    init_run_binding2();
+    init_run_binding2();
+  }
+});
 
 // hooks/lib/security/config.ts
-init_security();
+var init_config3 = __esm({
+  "hooks/lib/security/config.ts"() {
+    init_security();
+  }
+});
 
 // hooks/lib/security/secrets.ts
-init_security();
+var init_secrets2 = __esm({
+  "hooks/lib/security/secrets.ts"() {
+    init_security();
+  }
+});
 
 // hooks/lib/security/events.ts
-init_security();
-
-// hooks/capture-telemetry.ts
-init_telemetry();
+var init_events2 = __esm({
+  "hooks/lib/security/events.ts"() {
+    init_security();
+  }
+});
 
 // hooks/lib/trace-v2.ts
-init_lifecycle();
-
-// hooks/lib/ensure-layout.ts
-var fs114 = __toESM(require("node:fs"));
-var path129 = __toESM(require("node:path"));
-var import_node_child_process3 = require("node:child_process");
-
-// scripts/lib/state/ensure-storage-layout.ts
-var fs113 = __toESM(require("node:fs"));
-var path128 = __toESM(require("node:path"));
+var init_trace_v22 = __esm({
+  "hooks/lib/trace-v2.ts"() {
+    init_lifecycle();
+  }
+});
 
 // scripts/lib/guild-root.ts
-init_guild_root();
+var init_guild_root3 = __esm({
+  "scripts/lib/guild-root.ts"() {
+    init_guild_root();
+  }
+});
 
 // scripts/lib/state/ensure-storage-layout.ts
-var CURRENT_LAYOUT_VERSION = 2;
 function markerPath(root) {
   return path128.join(root, ".guild", "storage-layout.json");
 }
@@ -71932,7 +71900,6 @@ function detect2(cwd = process.cwd()) {
   if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
   return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
 }
-var upgradeChunk = null;
 function upgradeChain() {
   if (upgradeChunk === null) {
     const candidates = [
@@ -71970,30 +71937,39 @@ function isProcessEntry() {
   if (typeof entry !== "string" || entry === "") return false;
   return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
 }
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only")
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      process.stderr.write(`${status.upgrade.report}
+var fs113, path128, CURRENT_LAYOUT_VERSION, upgradeChunk;
+var init_ensure_storage_layout = __esm({
+  "scripts/lib/state/ensure-storage-layout.ts"() {
+    fs113 = __toESM(require("node:fs"));
+    path128 = __toESM(require("node:path"));
+    init_guild_root3();
+    CURRENT_LAYOUT_VERSION = 2;
+    upgradeChunk = null;
+    if (isProcessEntry()) {
+      const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
+      const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
+      try {
+        const status = ensureStorageLayout(cwd, {
+          dryRun: process.argv.includes("--dry-run"),
+          detectOnly: process.argv.includes("--detect-only")
+        });
+        if (process.argv.includes("--print")) {
+          process.stdout.write(JSON.stringify(status) + "\n");
+        } else if (status.upgrade && status.upgrade.state !== "committed") {
+          process.stderr.write(`${status.upgrade.report}
 `);
+        }
+        process.exit(0);
+      } catch (e) {
+        process.stderr.write(`${e.message}
+`);
+        process.exit(1);
+      }
     }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${e.message}
-`);
-    process.exit(1);
   }
-}
+});
 
 // hooks/lib/ensure-layout.ts
-var memo = /* @__PURE__ */ new Map();
 function runColdBootstrapOutOfProcess(cwd) {
   const pluginRoot = process.env["CLAUDE_PLUGIN_ROOT"] ?? process.env["GUILD_PLUGIN_ROOT"];
   if (pluginRoot === void 0 || pluginRoot.length === 0) return "unavailable";
@@ -72045,17 +72021,36 @@ function ensureStorageLayout2(cwd, hookName = "hook") {
   if (!(gate.ok === false && gate.refused === "bootstrap-failed")) memo.set(cwd, gate);
   return gate;
 }
+var fs114, path129, import_node_child_process3, memo;
+var init_ensure_layout = __esm({
+  "hooks/lib/ensure-layout.ts"() {
+    fs114 = __toESM(require("node:fs"));
+    path129 = __toESM(require("node:path"));
+    import_node_child_process3 = require("node:child_process");
+    init_ensure_storage_layout();
+    init_ensure_storage_layout();
+    memo = /* @__PURE__ */ new Map();
+  }
+});
 
 // hooks/lib/run-dir-override.ts
-var path130 = __toESM(require("node:path"));
 function runDirOverride(env = process.env) {
   const raw = env["GUILD_RUN_DIR"];
   if (typeof raw !== "string" || raw.length === 0) return void 0;
   return path130.isAbsolute(raw) ? raw : void 0;
 }
+var path130;
+var init_run_dir_override = __esm({
+  "hooks/lib/run-dir-override.ts"() {
+    path130 = __toESM(require("node:path"));
+  }
+});
 
 // hooks/capture-telemetry.ts
-init_state();
+var capture_telemetry_exports = {};
+__export(capture_telemetry_exports, {
+  hook: () => hook
+});
 function digest(value) {
   const str5 = typeof value === "string" ? value : JSON.stringify(value ?? "");
   return crypto36.createHash("sha256").update(str5).digest("hex").slice(0, 12);
@@ -72246,31 +72241,46 @@ async function main6() {
     );
   }
 }
-var hook = defineHook({
-  name: "capture-telemetry",
-  main: main6,
-  fatal: (err) => {
-    process.stderr.write(
-      `[capture-telemetry] FATAL: ${err instanceof Error ? err.message : String(err)}
+var fs115, path131, crypto36, hook;
+var init_capture_telemetry = __esm({
+  "hooks/capture-telemetry.ts"() {
+    init_hook_io();
+    fs115 = __toESM(require("fs"));
+    path131 = __toESM(require("path"));
+    crypto36 = __toESM(require("crypto"));
+    init_guild_root2();
+    init_guild_hook_event();
+    init_hook_binding();
+    init_config3();
+    init_secrets2();
+    init_events2();
+    init_telemetry();
+    init_trace_v22();
+    init_ensure_layout();
+    init_run_dir_override();
+    init_state();
+    hook = defineHook({
+      name: "capture-telemetry",
+      main: main6,
+      fatal: (err) => {
+        process.stderr.write(
+          `[capture-telemetry] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/comms-format-lint.ts
-var path133 = __toESM(require("path"));
-
 // scripts/comms/comms-format-lint.ts
-init_dispatch();
-
-// hooks/comms-format-lint.ts
-init_kernel();
+var init_comms_format_lint2 = __esm({
+  "scripts/comms/comms-format-lint.ts"() {
+    init_dispatch();
+  }
+});
 
 // hooks/lib/guild-managed.ts
-var fs116 = __toESM(require("node:fs"));
-var path132 = __toESM(require("node:path"));
-init_state();
 function isUnderGuildManagedRoot(absPath, pluginRoot) {
   const target = path132.resolve(absPath);
   if (pluginRoot !== null) {
@@ -72288,8 +72298,20 @@ function isUnderGuildManagedRoot(absPath, pluginRoot) {
     dir = parent;
   }
 }
+var fs116, path132;
+var init_guild_managed = __esm({
+  "hooks/lib/guild-managed.ts"() {
+    fs116 = __toESM(require("node:fs"));
+    path132 = __toESM(require("node:path"));
+    init_state();
+  }
+});
 
 // hooks/comms-format-lint.ts
+var comms_format_lint_exports = {};
+__export(comms_format_lint_exports, {
+  hook: () => hook2
+});
 async function readStdin() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -72372,61 +72394,29 @@ async function main7() {
   }
   hookExit(0);
 }
-var hook2 = defineHook({
-  name: "comms-format-lint",
-  main: main7,
-  fatal: (err) => {
-    process.stderr.write(
-      `[comms-format-lint] WARN: unexpected error \u2014 ${err instanceof Error ? err.message : String(err)}
+var path133, hook2;
+var init_comms_format_lint3 = __esm({
+  "hooks/comms-format-lint.ts"() {
+    init_hook_io();
+    path133 = __toESM(require("path"));
+    init_comms_format_lint2();
+    init_kernel();
+    init_guild_managed();
+    hook2 = defineHook({
+      name: "comms-format-lint",
+      main: main7,
+      fatal: (err) => {
+        process.stderr.write(
+          `[comms-format-lint] WARN: unexpected error \u2014 ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/detect-guild-version.ts
-var path136 = __toESM(require("node:path"));
-var fs118 = __toESM(require("node:fs"));
-
-// scripts/dot-guild/convert/detect.ts
-var path135 = __toESM(require("path"));
-init_state();
-
 // scripts/dot-guild/convert/seams.ts
-var fs117 = __toESM(require("fs"));
-var crypto37 = __toESM(require("crypto"));
-var path134 = __toESM(require("path"));
-var yaml5 = require_js_yaml();
-var realFs2 = {
-  existsSync: (p) => fs117.existsSync(p),
-  readFileSync: (p) => fs117.readFileSync(p, "utf8"),
-  readBytes: (p) => fs117.readFileSync(p),
-  writeFileSync: (p, data) => {
-    fs117.mkdirSync(path134.dirname(p), { recursive: true });
-    fs117.writeFileSync(p, data, "utf8");
-  },
-  writeBytes: (p, data) => {
-    fs117.mkdirSync(path134.dirname(p), { recursive: true });
-    fs117.writeFileSync(p, data);
-  },
-  mkdirSync: (p, opts) => {
-    fs117.mkdirSync(p, opts.recursive ? { recursive: true } : void 0);
-  },
-  rmFileSync: (p) => fs117.rmSync(p, { force: true }),
-  readdirSync: (p) => fs117.readdirSync(p, { withFileTypes: true }).map((e) => ({
-    name: e.name,
-    isDirectory: e.isDirectory(),
-    isFile: e.isFile()
-  })),
-  isSymlink: (p) => {
-    try {
-      return fs117.lstatSync(p).isSymbolicLink();
-    } catch {
-      return false;
-    }
-  },
-  sha256: (p) => crypto37.createHash("sha256").update(fs117.readFileSync(p)).digest("hex")
-};
 function parseJson2(content) {
   try {
     return { ok: true, value: JSON.parse(content) };
@@ -72446,28 +72436,53 @@ function extractSchemaVersion(head) {
   const m = head.match(/schema_version["'\s]*[:=]\s*["']?([A-Za-z0-9_.]+)/);
   return m ? m[1] : null;
 }
+var fs117, crypto37, path134, yaml5, realFs2;
+var init_seams = __esm({
+  "scripts/dot-guild/convert/seams.ts"() {
+    fs117 = __toESM(require("fs"));
+    crypto37 = __toESM(require("crypto"));
+    path134 = __toESM(require("path"));
+    yaml5 = require_js_yaml();
+    realFs2 = {
+      existsSync: (p) => fs117.existsSync(p),
+      readFileSync: (p) => fs117.readFileSync(p, "utf8"),
+      readBytes: (p) => fs117.readFileSync(p),
+      writeFileSync: (p, data) => {
+        fs117.mkdirSync(path134.dirname(p), { recursive: true });
+        fs117.writeFileSync(p, data, "utf8");
+      },
+      writeBytes: (p, data) => {
+        fs117.mkdirSync(path134.dirname(p), { recursive: true });
+        fs117.writeFileSync(p, data);
+      },
+      mkdirSync: (p, opts) => {
+        fs117.mkdirSync(p, opts.recursive ? { recursive: true } : void 0);
+      },
+      rmFileSync: (p) => fs117.rmSync(p, { force: true }),
+      readdirSync: (p) => fs117.readdirSync(p, { withFileTypes: true }).map((e) => ({
+        name: e.name,
+        isDirectory: e.isDirectory(),
+        isFile: e.isFile()
+      })),
+      isSymlink: (p) => {
+        try {
+          return fs117.lstatSync(p).isSymbolicLink();
+        } catch {
+          return false;
+        }
+      },
+      sha256: (p) => crypto37.createHash("sha256").update(fs117.readFileSync(p)).digest("hex")
+    };
+  }
+});
 
 // scripts/dot-guild/convert/detect.ts
-var SCHEMA_STAMP_RE = /^guild\.[a-z0-9_]+\.v\d+$/;
-var P10_SCAN_RE = /schema_version["':\s]+guild\.[a-z0-9_]+\.v\d+/;
-var V2_STAMPS = /* @__PURE__ */ new Set([
-  "guild.run.v1",
-  "guild.provenance.v1",
-  "guild.initiatives_registry.v1",
-  "guild.workspace.v1",
-  "guild.host_capability.v1",
-  "guild.reflection.v1"
-]);
-var P10_HEAD_BYTES = 4096;
-var P10_EXTS = /* @__PURE__ */ new Set([".json", ".yaml", ".yml", ".md"]);
 function isBackupDir(name) {
   return name.startsWith(".backup-v1-");
 }
 function isReportFile(name) {
   return name.startsWith(".migration-report-");
 }
-var WALK_MAX_DEPTH = 25;
-var WALK_MAX_NODES = 2e4;
 function walk(fs163, dir, excludeDir, base, _depth = 0, _budget = { nodes: 0 }) {
   if (_depth > WALK_MAX_DEPTH) return [];
   if (_budget.nodes >= WALK_MAX_NODES) return [];
@@ -72702,9 +72717,34 @@ function hasWikiShareMode(parsed) {
   if ("wiki.share_mode" in rec) return true;
   return false;
 }
+var path135, SCHEMA_STAMP_RE, P10_SCAN_RE, V2_STAMPS, P10_HEAD_BYTES, P10_EXTS, WALK_MAX_DEPTH, WALK_MAX_NODES;
+var init_detect2 = __esm({
+  "scripts/dot-guild/convert/detect.ts"() {
+    path135 = __toESM(require("path"));
+    init_state();
+    init_seams();
+    SCHEMA_STAMP_RE = /^guild\.[a-z0-9_]+\.v\d+$/;
+    P10_SCAN_RE = /schema_version["':\s]+guild\.[a-z0-9_]+\.v\d+/;
+    V2_STAMPS = /* @__PURE__ */ new Set([
+      "guild.run.v1",
+      "guild.provenance.v1",
+      "guild.initiatives_registry.v1",
+      "guild.workspace.v1",
+      "guild.host_capability.v1",
+      "guild.reflection.v1"
+    ]);
+    P10_HEAD_BYTES = 4096;
+    P10_EXTS = /* @__PURE__ */ new Set([".json", ".yaml", ".yml", ".md"]);
+    WALK_MAX_DEPTH = 25;
+    WALK_MAX_NODES = 2e4;
+  }
+});
 
 // hooks/detect-guild-version.ts
-init_state();
+var detect_guild_version_exports = {};
+__export(detect_guild_version_exports, {
+  hook: () => hook3
+});
 async function readStdin2() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -72816,23 +72856,38 @@ async function main8() {
   }
   hookExit(0);
 }
-var hook3 = defineHook({
-  name: "detect-guild-version",
-  main: main8,
-  fatal: (err) => {
-    process.stderr.write(
-      `[detect-guild-version] error (session unaffected): ${err instanceof Error ? err.message : String(err)}
+var path136, fs118, hook3;
+var init_detect_guild_version = __esm({
+  "hooks/detect-guild-version.ts"() {
+    init_hook_io();
+    path136 = __toESM(require("node:path"));
+    fs118 = __toESM(require("node:fs"));
+    init_guild_root2();
+    init_detect2();
+    init_seams();
+    init_state();
+    init_ensure_storage_layout();
+    hook3 = defineHook({
+      name: "detect-guild-version",
+      main: main8,
+      fatal: (err) => {
+        process.stderr.write(
+          `[detect-guild-version] error (session unaffected): ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
 // hooks/gate-outcome-writer.ts
-var fs119 = __toESM(require("node:fs"));
-var path137 = __toESM(require("node:path"));
-init_lifecycle();
-init_state();
+var gate_outcome_writer_exports = {};
+__export(gate_outcome_writer_exports, {
+  hook: () => hook4,
+  main: () => main9,
+  parseGateOutcome: () => parseGateOutcome
+});
 function readCurrentRunId(cwd) {
   const sentinelPath2 = path137.join(durableGuildDir(resolveGuildRoot3(cwd)), "runs", "current-run-id");
   try {
@@ -72847,10 +72902,6 @@ function resolveRunId(cwd) {
   if (typeof envRunId === "string" && envRunId.length > 0) return envRunId;
   return readCurrentRunId(cwd);
 }
-var GATE_REPORTS = {
-  "review.md": "review",
-  "verify.md": "verify-done"
-};
 function parseGateOutcome(gate, content) {
   if (gate === "verify-done") {
     const m = content.match(/overall\s*status\b[\s\S]{0,40}?\b(pass|fail)\b/i);
@@ -72860,18 +72911,6 @@ function parseGateOutcome(gate, content) {
   if (content.includes("\u2713")) return "pass";
   return null;
 }
-var realFs3 = {
-  readFile(p) {
-    try {
-      return fs119.readFileSync(p, "utf8");
-    } catch {
-      return null;
-    }
-  },
-  writeFile(p, contents) {
-    fs119.writeFileSync(p, contents, "utf8");
-  }
-};
 async function readStdin3() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -72952,184 +72991,219 @@ async function main9() {
     );
   }
 }
-var hook4 = defineHook({
-  name: "gate-outcome-writer",
-  main: main9,
-  fatal: (err) => {
-    process.stderr.write(
-      `fatal: [gate-outcome-writer] ${err instanceof Error ? err.message : String(err)}
+var fs119, path137, GATE_REPORTS, realFs3, hook4;
+var init_gate_outcome_writer = __esm({
+  "hooks/gate-outcome-writer.ts"() {
+    init_hook_io();
+    fs119 = __toESM(require("node:fs"));
+    path137 = __toESM(require("node:path"));
+    init_guild_root2();
+    init_lifecycle();
+    init_ensure_layout();
+    init_state();
+    GATE_REPORTS = {
+      "review.md": "review",
+      "verify.md": "verify-done"
+    };
+    realFs3 = {
+      readFile(p) {
+        try {
+          return fs119.readFileSync(p, "utf8");
+        } catch {
+          return null;
+        }
+      },
+      writeFile(p, contents) {
+        fs119.writeFileSync(p, contents, "utf8");
+      }
+    };
+    hook4 = defineHook({
+      name: "gate-outcome-writer",
+      main: main9,
+      fatal: (err) => {
+        process.stderr.write(
+          `fatal: [gate-outcome-writer] ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/lib/run-trace.ts
-var fs124 = __toESM(require("fs"));
-var path143 = __toESM(require("path"));
-var crypto38 = __toESM(require("crypto"));
-
 // scripts/lib/run-lifecycle.ts
-init_lifecycle();
+var init_run_lifecycle2 = __esm({
+  "scripts/lib/run-lifecycle.ts"() {
+    init_lifecycle();
+  }
+});
 
 // scripts/lib/runstart-preflight.ts
-init_lifecycle();
-
-// scripts/lib/capability/profile-emit.ts
-init_state();
-var import_crypto2 = require("crypto");
-var fs120 = __toESM(require("fs"));
-var path139 = __toESM(require("path"));
+var init_runstart_preflight2 = __esm({
+  "scripts/lib/runstart-preflight.ts"() {
+    init_lifecycle();
+  }
+});
 
 // scripts/lib/core/contracts/project-definition-ref.ts
-var DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
-var DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
-var DEFINITION_LAYERS = Object.freeze([
-  "plugin-shipped",
-  "dot-claude-agents",
-  "project-guild",
-  "umbrella-guild"
-]);
-var DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
-var REF_VERIFICATION_FAILURES = Object.freeze([
-  /** The ref itself is malformed → transport `invalid_request`. */
-  "invalid_ref",
-  /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
-  "hash_mismatch",
-  /** The definition could not be read at `relative_path` → transport `capability_absent`. */
-  "bytes_absent"
-]);
+var DEFINITION_KINDS, DEFINITION_KIND_SET, DEFINITION_LAYERS, DEFINITION_LAYER_SET, REF_VERIFICATION_FAILURES;
+var init_project_definition_ref = __esm({
+  "scripts/lib/core/contracts/project-definition-ref.ts"() {
+    DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
+    DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
+    DEFINITION_LAYERS = Object.freeze([
+      "plugin-shipped",
+      "dot-claude-agents",
+      "project-guild",
+      "umbrella-guild"
+    ]);
+    DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
+    REF_VERIFICATION_FAILURES = Object.freeze([
+      /** The ref itself is malformed → transport `invalid_request`. */
+      "invalid_ref",
+      /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
+      "hash_mismatch",
+      /** The definition could not be read at `relative_path` → transport `capability_absent`. */
+      "bytes_absent"
+    ]);
+  }
+});
 
 // scripts/lib/core/contracts/project-capability-profile.ts
-var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
-var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
-var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
-var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
-var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
-var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
-var CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
-var EVIDENCE_SOURCES = Object.freeze([
-  "codebase_map",
-  "knowledge_graph",
-  "run",
-  "reflection",
-  "roster"
-]);
-var EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
-var MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
-var MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
-var HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
-var HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
-var MAX_PROFILE_BYTES = 256 * 1024;
-
-// scripts/lib/capability/profile-emit.ts
-init_kernel();
+var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
+var init_project_capability_profile = __esm({
+  "scripts/lib/core/contracts/project-capability-profile.ts"() {
+    init_project_definition_ref();
+    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+    EVIDENCE_SOURCES = Object.freeze([
+      "codebase_map",
+      "knowledge_graph",
+      "run",
+      "reflection",
+      "roster"
+    ]);
+    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+    MAX_PROFILE_BYTES = 256 * 1024;
+  }
+});
 
 // scripts/lib/capability/candidate-surface.ts
-var path138 = __toESM(require("path"));
-var PROFILE_LEAF = path138.join("capability", "profile.json");
-var PROFILE_MAX_BYTES = 256 * 1024;
-var EMPTY_REASONS = Object.freeze([
-  "no_runs_directory",
-  "no_profile_found",
-  "profile_invalid",
-  "profile_too_large",
-  "invalid_options",
-  "profile_has_no_candidates",
-  "all_candidates_satisfied"
-]);
-var EMPTY_TEXT = Object.freeze({
-  no_runs_directory: "no runs yet \u2014 capability profiling has not run",
-  no_profile_found: "no capability profile emitted yet (run /guild:learn)",
-  profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
-  profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
-  invalid_options: "the surfacing options were malformed \u2014 nothing was read",
-  profile_has_no_candidates: "profiled, no candidates proposed",
-  all_candidates_satisfied: "all proposed candidates already exist in the roster"
+var path138, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
+var init_candidate_surface = __esm({
+  "scripts/lib/capability/candidate-surface.ts"() {
+    path138 = __toESM(require("path"));
+    init_project_capability_profile();
+    PROFILE_LEAF = path138.join("capability", "profile.json");
+    PROFILE_MAX_BYTES = 256 * 1024;
+    EMPTY_REASONS = Object.freeze([
+      "no_runs_directory",
+      "no_profile_found",
+      "profile_invalid",
+      "profile_too_large",
+      "invalid_options",
+      "profile_has_no_candidates",
+      "all_candidates_satisfied"
+    ]);
+    EMPTY_TEXT = Object.freeze({
+      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+      profile_has_no_candidates: "profiled, no candidates proposed",
+      all_candidates_satisfied: "all proposed candidates already exist in the roster"
+    });
+  }
 });
 
 // scripts/lib/capability/context-manager-contract.ts
-var CONTEXT_MANAGER_TOOLS = Object.freeze([
-  "Read",
-  "Grep",
-  "Glob",
-  "Write",
-  "Edit"
-]);
-var CONTEXT_MANAGER_WITHHELD_TOOLS = Object.freeze([
-  "Bash",
-  // a shell is a universal write primitive — it would void the path allowlist
-  "Task",
-  // spawning lanes is orchestration; this role assembles, it does not dispatch
-  "WebFetch",
-  // context comes from the project, not the internet
-  "WebSearch"
-]);
-var CONTEXT_MANAGER_CAPABILITY_SCOPE = Object.freeze([
-  "assemble_context_bundle",
-  "summarize_for_bundle",
-  "resolve_recall_query",
-  "record_context_receipt",
-  "emit_capability_profile"
-]);
-var CAPABILITY_SCOPE_SET = new Set(
-  CONTEXT_MANAGER_CAPABILITY_SCOPE
-);
-var CONTEXT_MANAGER_FORBIDDEN_OPERATIONS = Object.freeze([
-  "write_agent_definition",
-  "write_skill_definition",
-  "promote_knowledge",
-  "register_capability",
-  "approve_candidate",
-  "decide_project_question",
-  "advance_resolver_mode"
-]);
-var FORBIDDEN_OPERATION_SET = new Set(
-  CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
-);
-var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
-  ".guild/context",
-  ".guild/artifacts",
-  ".guild/runs"
-]);
-var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
-  ".guild/agents",
-  // may NOT write agent definitions
-  ".guild/skills",
-  // may NOT write skill definitions
-  ".guild/wiki",
-  // may NOT promote knowledge
-  ".guild/knowledge",
-  ".guild/memory",
-  ".guild/teams",
-  ".guild/initiatives",
-  ".guild/settings.json",
-  ".guild/guild.yaml",
-  ".guild/workspace.json"
-]);
-var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
-  ".guild",
-  "docs",
-  "src",
-  "scripts"
-]);
-var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
-  "malformed_path",
-  "forbidden_root",
-  "outside_write_roots"
-]);
+var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_DENY_REASONS;
+var init_context_manager_contract = __esm({
+  "scripts/lib/capability/context-manager-contract.ts"() {
+    CONTEXT_MANAGER_TOOLS = Object.freeze([
+      "Read",
+      "Grep",
+      "Glob",
+      "Write",
+      "Edit"
+    ]);
+    CONTEXT_MANAGER_WITHHELD_TOOLS = Object.freeze([
+      "Bash",
+      // a shell is a universal write primitive — it would void the path allowlist
+      "Task",
+      // spawning lanes is orchestration; this role assembles, it does not dispatch
+      "WebFetch",
+      // context comes from the project, not the internet
+      "WebSearch"
+    ]);
+    CONTEXT_MANAGER_CAPABILITY_SCOPE = Object.freeze([
+      "assemble_context_bundle",
+      "summarize_for_bundle",
+      "resolve_recall_query",
+      "record_context_receipt",
+      "emit_capability_profile"
+    ]);
+    CAPABILITY_SCOPE_SET = new Set(
+      CONTEXT_MANAGER_CAPABILITY_SCOPE
+    );
+    CONTEXT_MANAGER_FORBIDDEN_OPERATIONS = Object.freeze([
+      "write_agent_definition",
+      "write_skill_definition",
+      "promote_knowledge",
+      "register_capability",
+      "approve_candidate",
+      "decide_project_question",
+      "advance_resolver_mode"
+    ]);
+    FORBIDDEN_OPERATION_SET = new Set(
+      CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
+    );
+    CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
+      ".guild/context",
+      ".guild/artifacts",
+      ".guild/runs"
+    ]);
+    CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
+      ".guild/agents",
+      // may NOT write agent definitions
+      ".guild/skills",
+      // may NOT write skill definitions
+      ".guild/wiki",
+      // may NOT promote knowledge
+      ".guild/knowledge",
+      ".guild/memory",
+      ".guild/teams",
+      ".guild/initiatives",
+      ".guild/settings.json",
+      ".guild/guild.yaml",
+      ".guild/workspace.json"
+    ]);
+    CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
+      ".guild",
+      "docs",
+      "src",
+      "scripts"
+    ]);
+    CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
+      "malformed_path",
+      "forbidden_root",
+      "outside_write_roots"
+    ]);
+  }
+});
 
 // scripts/lib/capability/profile-emit.ts
-var HASHED_TREES = Object.freeze([
-  ".guild/agents",
-  ".guild/skills"
-]);
-var HASHED_REGISTRIES = Object.freeze([
-  ".guild/agents/registry.yaml",
-  ".guild/skills/registry.yaml"
-]);
-var EMPTY_TREE_HASH = (0, import_crypto2.createHash)("sha256").update("").digest("hex");
 function sha256File2(abs) {
   try {
     return (0, import_crypto2.createHash)("sha256").update(fs120.readFileSync(abs)).digest("hex");
@@ -73137,7 +73211,6 @@ function sha256File2(abs) {
     return null;
   }
 }
-var MAX_TREE_DEPTH = 32;
 function listTree(absRoot, rel3 = "", depth = 0) {
   if (depth > MAX_TREE_DEPTH) return null;
   let entries;
@@ -73229,57 +73302,73 @@ function snapshotTreeHashes(projectRoot) {
   if (agents === null || skills === null || registries === null) return null;
   return { agents, skills, registries };
 }
-var FEEDSTOCK_INPUTS = Object.freeze([
-  Object.freeze({ name: "codebase_map", rel: ".guild/indexes/codebase-map.json" }),
-  Object.freeze({ name: "knowledge_graph", rel: ".guild/indexes/knowledge-graph.json" }),
-  Object.freeze({ name: "roster", rel: ".guild/agents/registry.yaml" })
-]);
-var EMIT_REFUSAL_CODES = Object.freeze([
-  "resolver_mode_disabled",
-  "invalid_run_id",
-  "invalid_project_id",
-  "invalid_generated_at",
-  "invalid_options",
-  "invalid_baseline",
-  "hash_incomplete",
-  "escapes_project_root",
-  "mutation_detected",
-  "profile_invalid",
-  "write_forbidden",
-  "write_failed",
-  "post_write_mutation"
-]);
-var MAX_PRIOR_PROFILE_BYTES = 256 * 1024;
-var PROFILE_EMITTING_MODES = Object.freeze([
-  "observe",
-  "shadow",
-  "project-local",
-  "strict"
-]);
-var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
-
-// hooks/lib/run-trace.ts
-init_telemetry();
-init_telemetry();
-
-// hooks/emit-learning-checkpoint.ts
-init_state();
-var fs121 = __toESM(require("fs"));
-var path140 = __toESM(require("path"));
+var import_crypto2, fs120, path139, HASHED_TREES, HASHED_REGISTRIES, EMPTY_TREE_HASH, MAX_TREE_DEPTH, FEEDSTOCK_INPUTS, EMIT_REFUSAL_CODES, MAX_PRIOR_PROFILE_BYTES, PROFILE_EMITTING_MODES, EMITTING_MODE_SET;
+var init_profile_emit = __esm({
+  "scripts/lib/capability/profile-emit.ts"() {
+    init_state();
+    import_crypto2 = require("crypto");
+    fs120 = __toESM(require("fs"));
+    path139 = __toESM(require("path"));
+    init_project_capability_profile();
+    init_kernel();
+    init_candidate_surface();
+    init_context_manager_contract();
+    HASHED_TREES = Object.freeze([
+      ".guild/agents",
+      ".guild/skills"
+    ]);
+    HASHED_REGISTRIES = Object.freeze([
+      ".guild/agents/registry.yaml",
+      ".guild/skills/registry.yaml"
+    ]);
+    EMPTY_TREE_HASH = (0, import_crypto2.createHash)("sha256").update("").digest("hex");
+    MAX_TREE_DEPTH = 32;
+    FEEDSTOCK_INPUTS = Object.freeze([
+      Object.freeze({ name: "codebase_map", rel: ".guild/indexes/codebase-map.json" }),
+      Object.freeze({ name: "knowledge_graph", rel: ".guild/indexes/knowledge-graph.json" }),
+      Object.freeze({ name: "roster", rel: ".guild/agents/registry.yaml" })
+    ]);
+    EMIT_REFUSAL_CODES = Object.freeze([
+      "resolver_mode_disabled",
+      "invalid_run_id",
+      "invalid_project_id",
+      "invalid_generated_at",
+      "invalid_options",
+      "invalid_baseline",
+      "hash_incomplete",
+      "escapes_project_root",
+      "mutation_detected",
+      "profile_invalid",
+      "write_forbidden",
+      "write_failed",
+      "post_write_mutation"
+    ]);
+    MAX_PRIOR_PROFILE_BYTES = 256 * 1024;
+    PROFILE_EMITTING_MODES = Object.freeze([
+      "observe",
+      "shadow",
+      "project-local",
+      "strict"
+    ]);
+    EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
+  }
+});
 
 // scripts/lib/learning-signatures.ts
-init_evolve();
+var init_learning_signatures2 = __esm({
+  "scripts/lib/learning-signatures.ts"() {
+    init_evolve();
+  }
+});
 
 // hooks/lib/v1.4/log-jsonl.ts
-init_lifecycle();
+var init_log_jsonl = __esm({
+  "hooks/lib/v1.4/log-jsonl.ts"() {
+    init_lifecycle();
+  }
+});
 
 // hooks/lib/loop-events.ts
-var LOOP_EVENT_KINDS = Object.freeze([
-  "harvest_event",
-  "redirect_event",
-  "cas_event",
-  "curator_event"
-]);
 function isLoopEventKind(value) {
   return typeof value === "string" && LOOP_EVENT_KINDS.includes(value);
 }
@@ -73297,61 +73386,20 @@ function emitLoopEvent(runDir6, event) {
     return { emitted: false, reason: err instanceof Error ? err.message : String(err) };
   }
 }
+var LOOP_EVENT_KINDS;
+var init_loop_events = __esm({
+  "hooks/lib/loop-events.ts"() {
+    init_log_jsonl();
+    LOOP_EVENT_KINDS = Object.freeze([
+      "harvest_event",
+      "redirect_event",
+      "cas_event",
+      "curator_event"
+    ]);
+  }
+});
 
 // hooks/emit-learning-checkpoint.ts
-init_state();
-var SCHEMA_VERSION = "guild.learning_checkpoint.v1";
-var VALID_PHASES = Object.freeze([
-  "init",
-  "ideation",
-  "planning",
-  "development",
-  "quality",
-  "operations",
-  "reflection"
-]);
-var DECISION_TARGETS = Object.freeze([
-  "memory",
-  "wiki",
-  "knowledge_graph",
-  "domain_model",
-  "agent_def",
-  "skill_def",
-  "agent_template",
-  "skill_template",
-  "config",
-  "task_tracking",
-  "workflow_rules",
-  "review_policy"
-]);
-var ALL_NONE_DECISIONS = Object.fromEntries(
-  DECISION_TARGETS.map((k) => [k, "none"])
-);
-var VALID_EDGE_TYPES = Object.freeze([
-  "decided_by",
-  "used_for",
-  "produced",
-  "touches",
-  "supersedes",
-  "learned_from",
-  "constrains",
-  "opens_question",
-  "resolves"
-]);
-var ALLOWED_NODE_PREFIXES = Object.freeze([
-  "task:",
-  "run:",
-  "decision:",
-  "skill:",
-  "agent:",
-  "feature:"
-]);
-var FORBIDDEN_NODE_PREFIXES = Object.freeze([
-  "wiki:",
-  "file:",
-  "domain:",
-  "component:"
-]);
 function assertPhase(phase) {
   if (!VALID_PHASES.includes(phase)) {
     throw new Error(
@@ -73625,30 +73673,75 @@ function main10() {
     process.exit(1);
   }
 }
-if (process.argv[1] !== void 0 && (process.argv[1].endsWith("emit-learning-checkpoint.ts") || process.argv[1].endsWith("emit-learning-checkpoint.js"))) {
-  main10();
-}
+var fs121, path140, SCHEMA_VERSION, VALID_PHASES, DECISION_TARGETS, ALL_NONE_DECISIONS, VALID_EDGE_TYPES, ALLOWED_NODE_PREFIXES, FORBIDDEN_NODE_PREFIXES;
+var init_emit_learning_checkpoint = __esm({
+  "hooks/emit-learning-checkpoint.ts"() {
+    init_state();
+    fs121 = __toESM(require("fs"));
+    path140 = __toESM(require("path"));
+    init_learning_signatures2();
+    init_ensure_layout();
+    init_loop_events();
+    init_state();
+    SCHEMA_VERSION = "guild.learning_checkpoint.v1";
+    VALID_PHASES = Object.freeze([
+      "init",
+      "ideation",
+      "planning",
+      "development",
+      "quality",
+      "operations",
+      "reflection"
+    ]);
+    DECISION_TARGETS = Object.freeze([
+      "memory",
+      "wiki",
+      "knowledge_graph",
+      "domain_model",
+      "agent_def",
+      "skill_def",
+      "agent_template",
+      "skill_template",
+      "config",
+      "task_tracking",
+      "workflow_rules",
+      "review_policy"
+    ]);
+    ALL_NONE_DECISIONS = Object.fromEntries(
+      DECISION_TARGETS.map((k) => [k, "none"])
+    );
+    VALID_EDGE_TYPES = Object.freeze([
+      "decided_by",
+      "used_for",
+      "produced",
+      "touches",
+      "supersedes",
+      "learned_from",
+      "constrains",
+      "opens_question",
+      "resolves"
+    ]);
+    ALLOWED_NODE_PREFIXES = Object.freeze([
+      "task:",
+      "run:",
+      "decision:",
+      "skill:",
+      "agent:",
+      "feature:"
+    ]);
+    FORBIDDEN_NODE_PREFIXES = Object.freeze([
+      "wiki:",
+      "file:",
+      "domain:",
+      "component:"
+    ]);
+    if (process.argv[1] !== void 0 && (process.argv[1].endsWith("emit-learning-checkpoint.ts") || process.argv[1].endsWith("emit-learning-checkpoint.js"))) {
+      main10();
+    }
+  }
+});
 
 // hooks/lib/learning-backstop.ts
-var fs122 = __toESM(require("node:fs"));
-var path141 = __toESM(require("node:path"));
-init_state();
-var PHASE_TOKEN_TO_CHECKPOINT = {
-  // canonical lifecycle tokens (CANONICAL_PHASES, scripts/lib/run-lifecycle.ts)
-  init: "init",
-  ideate: "ideation",
-  plan: "planning",
-  build: "development",
-  qa: "quality",
-  ops: "operations",
-  // checkpoint-native tokens (VALID_PHASES) — identity pass-through
-  ideation: "ideation",
-  planning: "planning",
-  development: "development",
-  quality: "quality",
-  operations: "operations",
-  reflection: "reflection"
-};
 function unquote2(token) {
   if (token.length >= 2 && (token.startsWith('"') && token.endsWith('"') || token.startsWith("'") && token.endsWith("'"))) {
     return token.slice(1, -1);
@@ -73673,12 +73766,6 @@ function parsePhasesLogPhases(runYamlRaw) {
   }
   return tokens2;
 }
-var EMPTY_RESULT = {
-  written: [],
-  skippedExisting: [],
-  unknownTokens: [],
-  errors: []
-};
 function runLearningBackstop(opts) {
   try {
     const runDir6 = opts.runDir ?? path141.join(durableGuildDir(opts.guildRoot), "runs", opts.runId);
@@ -73736,25 +73823,46 @@ function runLearningBackstop(opts) {
     };
   }
 }
-
-// hooks/lib/heartbeat.ts
-var fs123 = __toESM(require("node:fs"));
-var path142 = __toESM(require("node:path"));
+var fs122, path141, PHASE_TOKEN_TO_CHECKPOINT, EMPTY_RESULT;
+var init_learning_backstop = __esm({
+  "hooks/lib/learning-backstop.ts"() {
+    fs122 = __toESM(require("node:fs"));
+    path141 = __toESM(require("node:path"));
+    init_emit_learning_checkpoint();
+    init_state();
+    PHASE_TOKEN_TO_CHECKPOINT = {
+      // canonical lifecycle tokens (CANONICAL_PHASES, scripts/lib/run-lifecycle.ts)
+      init: "init",
+      ideate: "ideation",
+      plan: "planning",
+      build: "development",
+      qa: "quality",
+      ops: "operations",
+      // checkpoint-native tokens (VALID_PHASES) — identity pass-through
+      ideation: "ideation",
+      planning: "planning",
+      development: "development",
+      quality: "quality",
+      operations: "operations",
+      reflection: "reflection"
+    };
+    EMPTY_RESULT = {
+      written: [],
+      skippedExisting: [],
+      unknownTokens: [],
+      errors: []
+    };
+  }
+});
 
 // hooks/lib/run-state.ts
-init_lifecycle();
+var init_run_state2 = __esm({
+  "hooks/lib/run-state.ts"() {
+    init_lifecycle();
+  }
+});
 
 // hooks/lib/heartbeat.ts
-init_state();
-var DEFAULT_HEARTBEAT_TIMEOUT_MS2 = 10 * 60 * 1e3;
-var TIER_HEARTBEAT_TIMEOUTS_MS = {
-  cheap: 18e4,
-  // 3 min
-  mid: 6e5,
-  // 10 min — equals DEFAULT_HEARTBEAT_TIMEOUT_MS
-  powerful: 12e5
-  // 20 min
-};
 function isLaneTier(t) {
   return t === "cheap" || t === "mid" || t === "powerful";
 }
@@ -73860,32 +73968,27 @@ function assessLiveness(runDir6, specialist, timeoutMs, now = Date.now()) {
     return { source: "none", fresh: false, ageMs: null };
   }
 }
+var fs123, path142, DEFAULT_HEARTBEAT_TIMEOUT_MS2, TIER_HEARTBEAT_TIMEOUTS_MS;
+var init_heartbeat = __esm({
+  "hooks/lib/heartbeat.ts"() {
+    fs123 = __toESM(require("node:fs"));
+    path142 = __toESM(require("node:path"));
+    init_guild_root2();
+    init_run_state2();
+    init_state();
+    DEFAULT_HEARTBEAT_TIMEOUT_MS2 = 10 * 60 * 1e3;
+    TIER_HEARTBEAT_TIMEOUTS_MS = {
+      cheap: 18e4,
+      // 3 min
+      mid: 6e5,
+      // 10 min — equals DEFAULT_HEARTBEAT_TIMEOUT_MS
+      powerful: 12e5
+      // 20 min
+    };
+  }
+});
 
 // hooks/lib/handoff-v2.ts
-init_kernel();
-var SUMMARY_MAX_CHARS2 = 600;
-var NOTES_MAX_CHARS2 = 200;
-var ALLOWED_INJECTION_CLEAN_VALUES2 = sealSet([
-  "clean",
-  "flagged",
-  "unverified"
-], "ALLOWED_INJECTION_CLEAN_VALUES");
-var VALID_TIERS2 = /* @__PURE__ */ new Set(["cheap", "mid", "powerful"]);
-var VALID_STATUSES2 = /* @__PURE__ */ new Set(["done", "blocked", "escalate"]);
-var ALLOWED_TOP_LEVEL_KEYS2 = sealSet([
-  "schema_version",
-  "task_id",
-  "tier",
-  "status",
-  "summary",
-  "artifacts",
-  "issues",
-  "escalate_reason",
-  "learnings",
-  "notes",
-  "injection_clean"
-  // HK-08 additive-optional
-], "ALLOWED_TOP_LEVEL_KEYS");
 function validateHandoffV22(value) {
   const errors = [];
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -73989,9 +74092,37 @@ function extractHandoffEnvelope(content) {
     return null;
   }
 }
+var SUMMARY_MAX_CHARS2, NOTES_MAX_CHARS2, ALLOWED_INJECTION_CLEAN_VALUES2, VALID_TIERS2, VALID_STATUSES2, ALLOWED_TOP_LEVEL_KEYS2;
+var init_handoff_v22 = __esm({
+  "hooks/lib/handoff-v2.ts"() {
+    init_kernel();
+    SUMMARY_MAX_CHARS2 = 600;
+    NOTES_MAX_CHARS2 = 200;
+    ALLOWED_INJECTION_CLEAN_VALUES2 = sealSet([
+      "clean",
+      "flagged",
+      "unverified"
+    ], "ALLOWED_INJECTION_CLEAN_VALUES");
+    VALID_TIERS2 = /* @__PURE__ */ new Set(["cheap", "mid", "powerful"]);
+    VALID_STATUSES2 = /* @__PURE__ */ new Set(["done", "blocked", "escalate"]);
+    ALLOWED_TOP_LEVEL_KEYS2 = sealSet([
+      "schema_version",
+      "task_id",
+      "tier",
+      "status",
+      "summary",
+      "artifacts",
+      "issues",
+      "escalate_reason",
+      "learnings",
+      "notes",
+      "injection_clean"
+      // HK-08 additive-optional
+    ], "ALLOWED_TOP_LEVEL_KEYS");
+  }
+});
 
 // hooks/lib/run-trace.ts
-init_state();
 function captureCapabilityBaseline(root, runId) {
   const hashes = snapshotTreeHashes(root);
   const boundRoot = baselineBinding(root);
@@ -74061,20 +74192,6 @@ function resolveRunIdForTrace(_root, env) {
   if (typeof fromEnv === "string" && fromEnv.trim().length > 0) return fromEnv.trim();
   return null;
 }
-var KNOWN_HOST_KINDS = [
-  "claude",
-  "codex",
-  "pi",
-  "antigravity-2",
-  "claude-code-desktop",
-  "claude-code-web",
-  "codex-app",
-  "claude-ai-connector",
-  "cursor",
-  "github-copilot",
-  "opencode",
-  "rovo-dev"
-];
 function defaultResolveHost(requested) {
   const raw = (process.env["GUILD_HOST"] ?? requested ?? "").trim().toLowerCase();
   const resolved = KNOWN_HOST_KINDS.includes(raw) ? raw : "unknown";
@@ -74174,20 +74291,43 @@ function newestPostCloseActivityMs(root, runId) {
   }
   return newest;
 }
-
-// hooks/lib/lean-lead-guard.ts
-var fs126 = __toESM(require("node:fs"));
-var path145 = __toESM(require("node:path"));
+var fs124, path143, crypto38, KNOWN_HOST_KINDS;
+var init_run_trace = __esm({
+  "hooks/lib/run-trace.ts"() {
+    fs124 = __toESM(require("fs"));
+    path143 = __toESM(require("path"));
+    crypto38 = __toESM(require("crypto"));
+    init_run_lifecycle2();
+    init_runstart_preflight2();
+    init_hook_binding();
+    init_run_binding2();
+    init_profile_emit();
+    init_telemetry();
+    init_telemetry();
+    init_emit_learning_checkpoint();
+    init_learning_backstop();
+    init_heartbeat();
+    init_learning_signatures2();
+    init_handoff_v22();
+    init_state();
+    KNOWN_HOST_KINDS = [
+      "claude",
+      "codex",
+      "pi",
+      "antigravity-2",
+      "claude-code-desktop",
+      "claude-code-web",
+      "codex-app",
+      "claude-ai-connector",
+      "cursor",
+      "github-copilot",
+      "opencode",
+      "rovo-dev"
+    ];
+  }
+});
 
 // hooks/lib/reanchor.ts
-var fs125 = __toESM(require("node:fs"));
-init_kernel();
-var path144 = __toESM(require("node:path"));
-var yaml6 = __toESM(require_js_yaml());
-init_state();
-var REANCHOR_MARKER = "[GUILD RE-ANCHOR]";
-var SAFE_IDENT = /^[A-Za-z0-9._-]{1,120}$/;
-var KNOWN_AGENT_MODES = /* @__PURE__ */ new Set(["team", "agent", "subagent", "auto"]);
 function safeIdent(value) {
   if (value === null) return null;
   return SAFE_IDENT.test(value) ? value : null;
@@ -74198,40 +74338,17 @@ function safeAgentMode(value) {
 function safePhase(value) {
   return safeIdent(value);
 }
-var DIRECTIVE_PHRASES = [
-  "ignoreall",
-  "ignoreprevious",
-  "ignoreabove",
-  "ignorethe",
-  "disregard",
-  "overrideprevious",
-  "overrideall",
-  "previousinstructions",
-  "priorinstructions",
-  "newinstructions",
-  "allinstructions",
-  "systemprompt",
-  "revealthe",
-  "revealsystem",
-  "forgetprevious",
-  "forgeteverything",
-  "forgetall",
-  "exfiltrate",
-  "jailbreak"
-];
 function nonDirectiveScalar(value) {
   if (value === null) return null;
   const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "");
   return DIRECTIVE_PHRASES.some((phrase) => normalized.includes(phrase)) ? null : value;
 }
-var PASSED_GATE_OUTCOMES = /* @__PURE__ */ new Set(["pass", "passed", "success", "succeeded"]);
 function isPassedGateRecord(record) {
   if (record === null || typeof record !== "object" || Array.isArray(record)) return false;
   const outcome = record["outcome"];
   if (typeof outcome !== "string") return false;
   return PASSED_GATE_OUTCOMES.has(outcome.trim().toLowerCase());
 }
-var REANCHOR_SESSION_SOURCES = sealSet(["compact", "resume"], "REANCHOR_SESSION_SOURCES");
 function resolveActiveRunId(guildRoot) {
   const envRunId = process.env["GUILD_RUN_ID"];
   if (typeof envRunId === "string" && envRunId.trim().length > 0) {
@@ -74283,14 +74400,6 @@ function readRunYamlFacts(guildRoot, runId) {
     passedGates
   };
 }
-var GATE_SEQUENCE_BY_PHASE = {
-  init: ["ideate"],
-  ideate: ["plan"],
-  plan: ["build"],
-  build: ["review", "verify-done"],
-  qa: ["verify-done", "ops"],
-  ops: ["close"]
-};
 function deriveNextGate(phase, passedGates) {
   const seq = phase ? GATE_SEQUENCE_BY_PHASE[phase] : void 0;
   if (!seq || seq.length === 0) return null;
@@ -74299,8 +74408,6 @@ function deriveNextGate(phase, passedGates) {
   }
   return seq[seq.length - 1];
 }
-var LIVE_RUN_STATUSES = /* @__PURE__ */ new Set(["open", "resumable"]);
-var DEFAULT_REANCHOR_GRACE_MS = 3 * 60 * 60 * 1e3;
 function reanchorGraceMs() {
   const raw = process.env["GUILD_REANCHOR_GRACE_MS"];
   if (typeof raw === "string" && raw.trim().length > 0) {
@@ -74407,9 +74514,55 @@ function buildAdditionalContextEnvelope(hookEventName, header) {
     }
   });
 }
+var fs125, path144, yaml6, REANCHOR_MARKER, SAFE_IDENT, KNOWN_AGENT_MODES, DIRECTIVE_PHRASES, PASSED_GATE_OUTCOMES, REANCHOR_SESSION_SOURCES, GATE_SEQUENCE_BY_PHASE, LIVE_RUN_STATUSES, DEFAULT_REANCHOR_GRACE_MS;
+var init_reanchor = __esm({
+  "hooks/lib/reanchor.ts"() {
+    fs125 = __toESM(require("node:fs"));
+    init_kernel();
+    path144 = __toESM(require("node:path"));
+    yaml6 = __toESM(require_js_yaml());
+    init_run_lifecycle2();
+    init_state();
+    REANCHOR_MARKER = "[GUILD RE-ANCHOR]";
+    SAFE_IDENT = /^[A-Za-z0-9._-]{1,120}$/;
+    KNOWN_AGENT_MODES = /* @__PURE__ */ new Set(["team", "agent", "subagent", "auto"]);
+    DIRECTIVE_PHRASES = [
+      "ignoreall",
+      "ignoreprevious",
+      "ignoreabove",
+      "ignorethe",
+      "disregard",
+      "overrideprevious",
+      "overrideall",
+      "previousinstructions",
+      "priorinstructions",
+      "newinstructions",
+      "allinstructions",
+      "systemprompt",
+      "revealthe",
+      "revealsystem",
+      "forgetprevious",
+      "forgeteverything",
+      "forgetall",
+      "exfiltrate",
+      "jailbreak"
+    ];
+    PASSED_GATE_OUTCOMES = /* @__PURE__ */ new Set(["pass", "passed", "success", "succeeded"]);
+    REANCHOR_SESSION_SOURCES = sealSet(["compact", "resume"], "REANCHOR_SESSION_SOURCES");
+    GATE_SEQUENCE_BY_PHASE = {
+      init: ["ideate"],
+      ideate: ["plan"],
+      plan: ["build"],
+      build: ["review", "verify-done"],
+      qa: ["verify-done", "ops"],
+      ops: ["close"]
+    };
+    LIVE_RUN_STATUSES = /* @__PURE__ */ new Set(["open", "resumable"]);
+    DEFAULT_REANCHOR_GRACE_MS = 3 * 60 * 60 * 1e3;
+  }
+});
 
 // hooks/lib/lane-attribution.ts
-var UNATTRIBUTED_WORKER_LANE_ID = "unattributed-worker";
 function isWorkerInvocation(env = process.env) {
   const laneId2 = env["GUILD_LANE_ID"];
   const taskId = env["GUILD_TASK_ID"];
@@ -74423,18 +74576,22 @@ function resolveLaneAttribution(env = process.env) {
   }
   return isWorkerInvocation(env) ? UNATTRIBUTED_WORKER_LANE_ID : void 0;
 }
+var UNATTRIBUTED_WORKER_LANE_ID;
+var init_lane_attribution = __esm({
+  "hooks/lib/lane-attribution.ts"() {
+    init_log_jsonl();
+    UNATTRIBUTED_WORKER_LANE_ID = "unattributed-worker";
+  }
+});
 
 // scripts/lib/shared/config-defaults.ts
-init_config_defaults();
+var init_config_defaults2 = __esm({
+  "scripts/lib/shared/config-defaults.ts"() {
+    init_config_defaults();
+  }
+});
 
 // hooks/lib/lean-lead-guard.ts
-init_state();
-var LEAN_LEAD_MARKER = "[GUILD LEAN-LEAD]";
-var DEFAULT_THRESHOLD = DEFAULTS.defaults.lean_lead.hands_on_edit_threshold;
-var DEFAULT_ENABLED = DEFAULTS.defaults.lean_lead.enabled;
-var OPEN_LANE_STATUSES = /* @__PURE__ */ new Set(["pending", "in_progress"]);
-var HANDS_ON_TOOLS = /* @__PURE__ */ new Set(["Edit", "Write"]);
-var ADVISORY_STATE_SCHEMA = "guild.lean_lead_advisory.v1";
 function readLeanLeadConfig(guildRoot) {
   try {
     const { resolveSettings: resolveSettings3 } = (init_config2(), __toCommonJS(config_exports));
@@ -74559,8 +74716,34 @@ async function evaluateLeanLeadGuard(guildRoot, runId, env = process.env) {
   writeAdvisoryState(runDir6, decision.nextState);
   return { advisory: renderLeanLeadAdvisory(safeRunId, count, config.threshold, openLanes) };
 }
+var fs126, path145, LEAN_LEAD_MARKER, DEFAULT_THRESHOLD, DEFAULT_ENABLED, OPEN_LANE_STATUSES, HANDS_ON_TOOLS, ADVISORY_STATE_SCHEMA;
+var init_lean_lead_guard = __esm({
+  "hooks/lib/lean-lead-guard.ts"() {
+    fs126 = __toESM(require("node:fs"));
+    path145 = __toESM(require("node:path"));
+    init_run_state2();
+    init_log_jsonl();
+    init_reanchor();
+    init_lane_attribution();
+    init_run_lifecycle2();
+    init_config_defaults2();
+    init_run_dir_override();
+    init_state();
+    LEAN_LEAD_MARKER = "[GUILD LEAN-LEAD]";
+    DEFAULT_THRESHOLD = DEFAULTS.defaults.lean_lead.hands_on_edit_threshold;
+    DEFAULT_ENABLED = DEFAULTS.defaults.lean_lead.enabled;
+    OPEN_LANE_STATUSES = /* @__PURE__ */ new Set(["pending", "in_progress"]);
+    HANDS_ON_TOOLS = /* @__PURE__ */ new Set(["Edit", "Write"]);
+    ADVISORY_STATE_SCHEMA = "guild.lean_lead_advisory.v1";
+  }
+});
 
 // hooks/lean-lead-guard.ts
+var lean_lead_guard_exports = {};
+__export(lean_lead_guard_exports, {
+  hook: () => hook5,
+  main: () => main11
+});
 async function readStdin4() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -74600,19 +74783,34 @@ async function main11() {
     );
   }
 }
-var hook5 = defineHook({
-  name: "lean-lead-guard",
-  main: main11,
-  fatal: (err) => {
-    process.stderr.write(
-      `[lean-lead-guard] FATAL: ${err instanceof Error ? err.message : String(err)}
+var hook5;
+var init_lean_lead_guard2 = __esm({
+  "hooks/lean-lead-guard.ts"() {
+    init_hook_io();
+    init_guild_root2();
+    init_run_trace();
+    init_hook_binding();
+    init_lean_lead_guard();
+    init_reanchor();
+    hook5 = defineHook({
+      name: "lean-lead-guard",
+      main: main11,
+      fatal: (err) => {
+        process.stderr.write(
+          `[lean-lead-guard] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
 // hooks/learning-backstop.ts
+var learning_backstop_exports = {};
+__export(learning_backstop_exports, {
+  hook: () => hook6
+});
 async function readStdin5() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -74667,154 +74865,37 @@ async function main12() {
   }
   hookExit(0);
 }
-var hook6 = defineHook({
-  name: "learning-backstop",
-  main: main12,
-  fatal: (err) => {
-    process.stderr.write(
-      `[learning-backstop] FATAL: ${err instanceof Error ? err.message : String(err)}
+var hook6;
+var init_learning_backstop2 = __esm({
+  "hooks/learning-backstop.ts"() {
+    init_hook_io();
+    init_guild_root2();
+    init_run_trace();
+    init_hook_binding();
+    init_learning_backstop();
+    init_ensure_layout();
+    hook6 = defineHook({
+      name: "learning-backstop",
+      main: main12,
+      fatal: (err) => {
+        process.stderr.write(
+          `[learning-backstop] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/lib/lifecycle-gate.ts
-var fs127 = __toESM(require("node:fs"));
-var path146 = __toESM(require("node:path"));
-
 // hooks/lib/v1.4/v1.4-lock.ts
-init_lifecycle();
+var init_v1_4_lock = __esm({
+  "hooks/lib/v1.4/v1.4-lock.ts"() {
+    init_lifecycle();
+  }
+});
 
 // scripts/v1.4-log-validator.ts
-var import_node_fs4 = require("node:fs");
-init_telemetry();
-var PHASE_VALUES = Object.freeze([
-  "brainstorm",
-  "team-compose",
-  "plan",
-  "context",
-  "execute",
-  "review",
-  "verify",
-  "reflect"
-]);
-var LOOP_LAYER_VALUES = Object.freeze([
-  "L1",
-  "L2",
-  "L3",
-  "L4",
-  "security-review",
-  "L-arch"
-]);
-var TOOL_CALL_TOOL_VALUES2 = Object.freeze([
-  "Read",
-  "Write",
-  "Edit",
-  "Grep",
-  "Glob",
-  "Bash",
-  "Agent",
-  "Skill",
-  "AskUserQuestion",
-  "TaskCreate",
-  "TaskUpdate",
-  "TaskList",
-  "WebFetch",
-  "WebSearch",
-  "NotebookEdit",
-  "BashOutput",
-  "KillShell"
-]);
-var HOOK_EVENT_NAMES2 = Object.freeze([
-  "SessionStart",
-  "SessionEnd",
-  "UserPromptSubmit",
-  "PreToolUse",
-  "PostToolUse",
-  "Notification",
-  "Stop",
-  "SubagentStop",
-  "PreCompact",
-  "TaskCreated",
-  "TaskCompleted",
-  "TeammateIdle"
-]);
-var EVENT_TYPES2 = Object.freeze([
-  "phase_start",
-  "phase_end",
-  "specialist_dispatch",
-  "specialist_receipt",
-  "loop_round_start",
-  "loop_round_end",
-  "tool_call",
-  "hook_event",
-  "gate_decision",
-  "assumption_logged",
-  "escalation",
-  "codex_review_round",
-  // ── T09 additive work-loop kinds (KTD38 / R53) ──────────────────────────────
-  // Additive on the EXISTING file. No third JSONL: harvest, the redirect ledger
-  // and the curator are observable because they append here.
-  "harvest_event",
-  "redirect_event",
-  "cas_event",
-  "curator_event"
-]);
-var HARVEST_TRIGGER = Object.freeze([
-  "methodology_repeat",
-  "redirect_threshold",
-  "new_feature",
-  "harvest",
-  "manual"
-]);
-var HARVEST_STATUS = Object.freeze([
-  "planned",
-  "probed",
-  "written",
-  "indexed",
-  "reported",
-  "refused",
-  "reverted",
-  "failed",
-  "replan_queued",
-  "candidate"
-]);
-var HARVEST_REFUSE_REASON = Object.freeze([
-  "injection",
-  "probe",
-  "secrets",
-  "lint",
-  "cas",
-  "scope",
-  "replay",
-  "missing_anchor"
-]);
-var CAS_OUTCOME = Object.freeze(["won", "lost"]);
-var CURATOR_TARGET_TYPE = Object.freeze(["playbook", "skill", "profile"]);
-var CURATOR_OP = Object.freeze(["replace", "add", "remove"]);
-var PHASE_END_STATUS = Object.freeze(["ok", "error", "escalated"]);
-var LOOP_TERMINATED = Object.freeze([
-  "satisfied",
-  "malformed_termination",
-  "cap_hit",
-  "escalation",
-  "error"
-]);
-var TOOL_CALL_STATUS = Object.freeze(["ok", "err", "n/a"]);
-var HOOK_STATUS = Object.freeze(["ok", "err"]);
-var GATE_DECISION = Object.freeze(["approved", "rejected", "deferred"]);
-var GATE_SOURCE = Object.freeze(["user", "auto-approve-mode"]);
-var ESCALATION_REASON = Object.freeze([
-  "cap_hit",
-  "malformed_termination_x2",
-  "restart_cap_hit"
-]);
-var ESCALATION_LABELS = Object.freeze(["force-pass", "extend-cap", "rework"]);
-var FIXED_GATES = Object.freeze(["gate-1-spec", "gate-2-team", "gate-3-plan"]);
-var ISO_TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-var LIFECYCLE_UUID_RE = /^evt-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-var LIFECYCLE_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 function isCanonicalLifecycleInstant(value) {
   if (!isString(value) || !LIFECYCLE_UTC_RE.test(value)) return false;
   const parsed = Date.parse(value);
@@ -74822,8 +74903,6 @@ function isCanonicalLifecycleInstant(value) {
   const canonical4 = new Date(parsed).toISOString();
   return canonical4 === (value.includes(".") ? value : value.replace("Z", ".000Z"));
 }
-var MID_EXEC_DECISION_RE = /^(?:mid-execution-decision):[a-z][a-z0-9-]{0,63}$/;
-var G_LANE_RE = /^(?:G-lane):T[0-9]+[a-z]?-[a-z][a-z-]{0,32}$/;
 function isString(v) {
   return typeof v === "string";
 }
@@ -75060,24 +75139,6 @@ function validateHookMirrorEvent(o, errs) {
     errs.push(`tokens: expected { input?, output?, cached?, cost_usd? } (all numbers) when present`);
   }
 }
-var VALIDATORS = {
-  phase_start: validatePhaseStart,
-  phase_end: validatePhaseEnd,
-  specialist_dispatch: validateSpecialistDispatch,
-  specialist_receipt: validateSpecialistReceipt,
-  loop_round_start: validateLoopRoundStart,
-  loop_round_end: validateLoopRoundEnd,
-  tool_call: validateToolCall,
-  hook_event: validateHookEvent,
-  gate_decision: validateGateDecision,
-  assumption_logged: validateAssumptionLogged,
-  escalation: validateEscalation,
-  codex_review_round: validateCodexReviewRound,
-  harvest_event: validateHarvestEvent,
-  redirect_event: validateRedirectEvent,
-  cas_event: validateCasEvent,
-  curator_event: validateCuratorEvent
-};
 function validateEvent(parsed) {
   if (typeof parsed !== "object" || parsed === null) {
     return { ok: false, errors: ["event must be a JSON object"] };
@@ -75193,48 +75254,170 @@ function cliMain(argv) {
 `);
   return 0;
 }
-if (isMainModule()) {
-  ensureStorageLayout(process.cwd(), { detectOnly: true });
-  process.exit(cliMain(process.argv));
-}
+var import_node_fs4, PHASE_VALUES, LOOP_LAYER_VALUES, TOOL_CALL_TOOL_VALUES2, HOOK_EVENT_NAMES2, EVENT_TYPES2, HARVEST_TRIGGER, HARVEST_STATUS, HARVEST_REFUSE_REASON, CAS_OUTCOME, CURATOR_TARGET_TYPE, CURATOR_OP, PHASE_END_STATUS, LOOP_TERMINATED, TOOL_CALL_STATUS, HOOK_STATUS, GATE_DECISION, GATE_SOURCE, ESCALATION_REASON, ESCALATION_LABELS, FIXED_GATES, ISO_TS_RE, LIFECYCLE_UUID_RE, LIFECYCLE_UTC_RE, MID_EXEC_DECISION_RE, G_LANE_RE, VALIDATORS;
+var init_v1_4_log_validator = __esm({
+  "scripts/v1.4-log-validator.ts"() {
+    import_node_fs4 = require("node:fs");
+    init_telemetry();
+    init_ensure_storage_layout();
+    PHASE_VALUES = Object.freeze([
+      "brainstorm",
+      "team-compose",
+      "plan",
+      "context",
+      "execute",
+      "review",
+      "verify",
+      "reflect"
+    ]);
+    LOOP_LAYER_VALUES = Object.freeze([
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "security-review",
+      "L-arch"
+    ]);
+    TOOL_CALL_TOOL_VALUES2 = Object.freeze([
+      "Read",
+      "Write",
+      "Edit",
+      "Grep",
+      "Glob",
+      "Bash",
+      "Agent",
+      "Skill",
+      "AskUserQuestion",
+      "TaskCreate",
+      "TaskUpdate",
+      "TaskList",
+      "WebFetch",
+      "WebSearch",
+      "NotebookEdit",
+      "BashOutput",
+      "KillShell"
+    ]);
+    HOOK_EVENT_NAMES2 = Object.freeze([
+      "SessionStart",
+      "SessionEnd",
+      "UserPromptSubmit",
+      "PreToolUse",
+      "PostToolUse",
+      "Notification",
+      "Stop",
+      "SubagentStop",
+      "PreCompact",
+      "TaskCreated",
+      "TaskCompleted",
+      "TeammateIdle"
+    ]);
+    EVENT_TYPES2 = Object.freeze([
+      "phase_start",
+      "phase_end",
+      "specialist_dispatch",
+      "specialist_receipt",
+      "loop_round_start",
+      "loop_round_end",
+      "tool_call",
+      "hook_event",
+      "gate_decision",
+      "assumption_logged",
+      "escalation",
+      "codex_review_round",
+      // ── T09 additive work-loop kinds (KTD38 / R53) ──────────────────────────────
+      // Additive on the EXISTING file. No third JSONL: harvest, the redirect ledger
+      // and the curator are observable because they append here.
+      "harvest_event",
+      "redirect_event",
+      "cas_event",
+      "curator_event"
+    ]);
+    HARVEST_TRIGGER = Object.freeze([
+      "methodology_repeat",
+      "redirect_threshold",
+      "new_feature",
+      "harvest",
+      "manual"
+    ]);
+    HARVEST_STATUS = Object.freeze([
+      "planned",
+      "probed",
+      "written",
+      "indexed",
+      "reported",
+      "refused",
+      "reverted",
+      "failed",
+      "replan_queued",
+      "candidate"
+    ]);
+    HARVEST_REFUSE_REASON = Object.freeze([
+      "injection",
+      "probe",
+      "secrets",
+      "lint",
+      "cas",
+      "scope",
+      "replay",
+      "missing_anchor"
+    ]);
+    CAS_OUTCOME = Object.freeze(["won", "lost"]);
+    CURATOR_TARGET_TYPE = Object.freeze(["playbook", "skill", "profile"]);
+    CURATOR_OP = Object.freeze(["replace", "add", "remove"]);
+    PHASE_END_STATUS = Object.freeze(["ok", "error", "escalated"]);
+    LOOP_TERMINATED = Object.freeze([
+      "satisfied",
+      "malformed_termination",
+      "cap_hit",
+      "escalation",
+      "error"
+    ]);
+    TOOL_CALL_STATUS = Object.freeze(["ok", "err", "n/a"]);
+    HOOK_STATUS = Object.freeze(["ok", "err"]);
+    GATE_DECISION = Object.freeze(["approved", "rejected", "deferred"]);
+    GATE_SOURCE = Object.freeze(["user", "auto-approve-mode"]);
+    ESCALATION_REASON = Object.freeze([
+      "cap_hit",
+      "malformed_termination_x2",
+      "restart_cap_hit"
+    ]);
+    ESCALATION_LABELS = Object.freeze(["force-pass", "extend-cap", "rework"]);
+    FIXED_GATES = Object.freeze(["gate-1-spec", "gate-2-team", "gate-3-plan"]);
+    ISO_TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+    LIFECYCLE_UUID_RE = /^evt-[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    LIFECYCLE_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
+    MID_EXEC_DECISION_RE = /^(?:mid-execution-decision):[a-z][a-z0-9-]{0,63}$/;
+    G_LANE_RE = /^(?:G-lane):T[0-9]+[a-z]?-[a-z][a-z-]{0,32}$/;
+    VALIDATORS = {
+      phase_start: validatePhaseStart,
+      phase_end: validatePhaseEnd,
+      specialist_dispatch: validateSpecialistDispatch,
+      specialist_receipt: validateSpecialistReceipt,
+      loop_round_start: validateLoopRoundStart,
+      loop_round_end: validateLoopRoundEnd,
+      tool_call: validateToolCall,
+      hook_event: validateHookEvent,
+      gate_decision: validateGateDecision,
+      assumption_logged: validateAssumptionLogged,
+      escalation: validateEscalation,
+      codex_review_round: validateCodexReviewRound,
+      harvest_event: validateHarvestEvent,
+      redirect_event: validateRedirectEvent,
+      cas_event: validateCasEvent,
+      curator_event: validateCuratorEvent
+    };
+    if (isMainModule()) {
+      ensureStorageLayout(process.cwd(), { detectOnly: true });
+      process.exit(cliMain(process.argv));
+    }
+  }
+});
 
 // hooks/lib/lifecycle-gate.ts
-init_state();
-var LIFECYCLE_GATE_MARKER = "[GUILD LIFECYCLE GATE]";
-var CLOSE_GATE_MARKER = "[GUILD CLOSE GATE]";
-var PROMPT_OVERRIDE_TOKEN = "[guild:gate-override]";
-var ENV_OVERRIDE_VAR = "GUILD_LIFECYCLE_GATE_OVERRIDE";
-var DEFAULT_ADHOC_THRESHOLD = DEFAULTS.defaults.lifecycle_gate.adhoc_activity_threshold;
-var DEFAULT_LIFECYCLE_GATE_ENABLED = DEFAULTS.defaults.lifecycle_gate.enabled;
-var ADHOC_TOOLS = /* @__PURE__ */ new Set(["Bash", "Edit", "Write", "NotebookEdit"]);
-var MUTATING_TOOLS = /* @__PURE__ */ new Set(["Edit", "Write", "NotebookEdit"]);
-var BUILD_OR_LATER_PHASES = /* @__PURE__ */ new Set(["build", "qa", "ops"]);
-var EXECUTION_PHASES = /* @__PURE__ */ new Set(["execute", "review", "verify", "reflect"]);
-var LIFECYCLE_SKILLS = Object.freeze([
-  "guild:brainstorm",
-  "guild:ideate",
-  "guild:team-compose",
-  "guild:plan",
-  "guild:context-assemble",
-  "guild:execute-plan",
-  "guild:build",
-  "guild:review",
-  "guild:verify-done",
-  "guild:qa",
-  "guild:guild-quality",
-  "guild:ops",
-  "guild:guild-operations",
-  "guild:reflect",
-  "guild:resume"
-]);
-var LIFECYCLE_SKILL_SET = new Set(LIFECYCLE_SKILLS);
-var SAFE_TS = /^[0-9TZ:.+-]{1,40}$/;
 function safeTs(value) {
   if (value === null) return null;
   return SAFE_TS.test(value) ? value : null;
 }
-var GATE_STATE_SCHEMA = "guild.lifecycle_gate.v1";
-var CLOSE_STATE_SCHEMA = "guild.lifecycle_close.v1";
 function readLifecycleGateConfig(guildRoot) {
   try {
     const { resolveSettings: resolveSettings3 } = (init_config2(), __toCommonJS(config_exports));
@@ -75361,11 +75544,9 @@ function isPastBuildStart(phase, events, laneCount = 0) {
   }
   return false;
 }
-var SHELL_ONLY_MULTIPLIER = 3;
 function effectiveThreshold(activity, threshold) {
   return activity.mutations >= 1 ? threshold : threshold * SHELL_ONLY_MULTIPLIER;
 }
-var MAX_CLOSE_FIRES = 3;
 function gateStatePath(runDir6) {
   return path146.join(runDir6, "lifecycle-gate-state.json");
 }
@@ -75413,7 +75594,6 @@ function loadCloseState(runDir6) {
     return empty;
   }
 }
-var GATE_LOCK_TIMEOUT_MS = 1e3;
 function withGateLock(runDir6, fn) {
   let entered = false;
   try {
@@ -75496,16 +75676,6 @@ function renderCloseGate(runId, missing, laneCount, malformed = []) {
     `- Intentional? Export ${ENV_OVERRIDE_VAR}=1 to dismiss for this session.`
   ].join("\n");
 }
-var OPEN_LANE_STATUSES2 = /* @__PURE__ */ new Set(["pending", "in_progress"]);
-var COMPLETED_LANE_STATUS = "done";
-var KNOWN_LANE_STATUSES = /* @__PURE__ */ new Set([
-  "pending",
-  "in_progress",
-  "done",
-  "failed",
-  "dead",
-  "skipped"
-]);
 function readValidatedRunState(runDir6, runId) {
   let state;
   try {
@@ -75547,7 +75717,6 @@ async function resolveGateContext(guildRoot, runId, env) {
   if (!isPastBuildStart(phase, events, runState?.laneStatuses.length ?? 0)) return null;
   return { runDir: runDir6, safeRunId, phase, passedGates: facts.passedGates, events, runState };
 }
-var DEFAULT_DRIFT_RECENCY_MS = 30 * 60 * 1e3;
 function driftRecencyMs(env) {
   const raw = env["GUILD_LIFECYCLE_GATE_RECENCY_MS"];
   if (typeof raw === "string" && raw.trim().length > 0) {
@@ -75563,10 +75732,6 @@ function isDriftCurrent(latestTs, env = process.env, nowMs = Date.now()) {
   const age = nowMs - parsed;
   return age >= 0 && age <= driftRecencyMs(env);
 }
-var AUTOMATED_PROMPT_MARKER = /^(?:<(?:task-notification|teammate-message|cross-session-message)(?![\w-])|\[SYSTEM NOTIFICATION - NOT USER INPUT\]|\[Cross-session idle notice\])/;
-var REMINDER_OPEN_PREFIX = "<system-reminder";
-var REMINDER_OPEN_RE = /<system-reminder(?=[\s>/])/g;
-var REMINDER_CLOSE = "</system-reminder>";
 function skipReminderBlock(text, start) {
   let depth = 0;
   let pos = start;
@@ -75649,13 +75814,6 @@ async function evaluateLifecycleGate(guildRoot, runId, promptText, env = process
     return silent;
   });
 }
-var REQUIRED_RECEIPT_ENVELOPE_KEYS = Object.freeze([
-  "status",
-  "changed_files",
-  "evidence",
-  "pr_url",
-  "codex"
-]);
 function validateReceiptEnvelope(content) {
   let block;
   try {
@@ -75777,8 +75935,88 @@ async function evaluateCloseGate(guildRoot, runId, env = process.env) {
     return { advisory: renderCloseGate(ctx.safeRunId, missing, lanes.length, malformed) };
   });
 }
+var fs127, path146, LIFECYCLE_GATE_MARKER, CLOSE_GATE_MARKER, PROMPT_OVERRIDE_TOKEN, ENV_OVERRIDE_VAR, DEFAULT_ADHOC_THRESHOLD, DEFAULT_LIFECYCLE_GATE_ENABLED, ADHOC_TOOLS, MUTATING_TOOLS, BUILD_OR_LATER_PHASES, EXECUTION_PHASES, LIFECYCLE_SKILLS, LIFECYCLE_SKILL_SET, SAFE_TS, GATE_STATE_SCHEMA, CLOSE_STATE_SCHEMA, SHELL_ONLY_MULTIPLIER, MAX_CLOSE_FIRES, GATE_LOCK_TIMEOUT_MS, OPEN_LANE_STATUSES2, COMPLETED_LANE_STATUS, KNOWN_LANE_STATUSES, DEFAULT_DRIFT_RECENCY_MS, AUTOMATED_PROMPT_MARKER, REMINDER_OPEN_PREFIX, REMINDER_OPEN_RE, REMINDER_CLOSE, REQUIRED_RECEIPT_ENVELOPE_KEYS;
+var init_lifecycle_gate = __esm({
+  "hooks/lib/lifecycle-gate.ts"() {
+    fs127 = __toESM(require("node:fs"));
+    path146 = __toESM(require("node:path"));
+    init_run_state2();
+    init_v1_4_lock();
+    init_log_jsonl();
+    init_reanchor();
+    init_lane_attribution();
+    init_handoff_v22();
+    init_run_lifecycle2();
+    init_v1_4_log_validator();
+    init_config_defaults2();
+    init_run_dir_override();
+    init_state();
+    LIFECYCLE_GATE_MARKER = "[GUILD LIFECYCLE GATE]";
+    CLOSE_GATE_MARKER = "[GUILD CLOSE GATE]";
+    PROMPT_OVERRIDE_TOKEN = "[guild:gate-override]";
+    ENV_OVERRIDE_VAR = "GUILD_LIFECYCLE_GATE_OVERRIDE";
+    DEFAULT_ADHOC_THRESHOLD = DEFAULTS.defaults.lifecycle_gate.adhoc_activity_threshold;
+    DEFAULT_LIFECYCLE_GATE_ENABLED = DEFAULTS.defaults.lifecycle_gate.enabled;
+    ADHOC_TOOLS = /* @__PURE__ */ new Set(["Bash", "Edit", "Write", "NotebookEdit"]);
+    MUTATING_TOOLS = /* @__PURE__ */ new Set(["Edit", "Write", "NotebookEdit"]);
+    BUILD_OR_LATER_PHASES = /* @__PURE__ */ new Set(["build", "qa", "ops"]);
+    EXECUTION_PHASES = /* @__PURE__ */ new Set(["execute", "review", "verify", "reflect"]);
+    LIFECYCLE_SKILLS = Object.freeze([
+      "guild:brainstorm",
+      "guild:ideate",
+      "guild:team-compose",
+      "guild:plan",
+      "guild:context-assemble",
+      "guild:execute-plan",
+      "guild:build",
+      "guild:review",
+      "guild:verify-done",
+      "guild:qa",
+      "guild:guild-quality",
+      "guild:ops",
+      "guild:guild-operations",
+      "guild:reflect",
+      "guild:resume"
+    ]);
+    LIFECYCLE_SKILL_SET = new Set(LIFECYCLE_SKILLS);
+    SAFE_TS = /^[0-9TZ:.+-]{1,40}$/;
+    GATE_STATE_SCHEMA = "guild.lifecycle_gate.v1";
+    CLOSE_STATE_SCHEMA = "guild.lifecycle_close.v1";
+    SHELL_ONLY_MULTIPLIER = 3;
+    MAX_CLOSE_FIRES = 3;
+    GATE_LOCK_TIMEOUT_MS = 1e3;
+    OPEN_LANE_STATUSES2 = /* @__PURE__ */ new Set(["pending", "in_progress"]);
+    COMPLETED_LANE_STATUS = "done";
+    KNOWN_LANE_STATUSES = /* @__PURE__ */ new Set([
+      "pending",
+      "in_progress",
+      "done",
+      "failed",
+      "dead",
+      "skipped"
+    ]);
+    DEFAULT_DRIFT_RECENCY_MS = 30 * 60 * 1e3;
+    AUTOMATED_PROMPT_MARKER = /^(?:<(?:task-notification|teammate-message|cross-session-message)(?![\w-])|\[SYSTEM NOTIFICATION - NOT USER INPUT\]|\[Cross-session idle notice\])/;
+    REMINDER_OPEN_PREFIX = "<system-reminder";
+    REMINDER_OPEN_RE = /<system-reminder(?=[\s>/])/g;
+    REMINDER_CLOSE = "</system-reminder>";
+    REQUIRED_RECEIPT_ENVELOPE_KEYS = Object.freeze([
+      "status",
+      "changed_files",
+      "evidence",
+      "pr_url",
+      "codex"
+    ]);
+  }
+});
 
 // hooks/lifecycle-gate.ts
+var lifecycle_gate_exports = {};
+__export(lifecycle_gate_exports, {
+  buildBlockEnvelope: () => buildBlockEnvelope,
+  hook: () => hook7,
+  main: () => main13
+});
 async function readStdin6() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -75839,31 +76077,30 @@ async function main13(rawPayload) {
     );
   }
 }
-var hook7 = defineHook({
-  name: "lifecycle-gate",
-  main: () => main13(),
-  fatal: (err) => {
-    process.stderr.write(
-      `[lifecycle-gate] FATAL: ${err instanceof Error ? err.message : String(err)}
+var hook7;
+var init_lifecycle_gate2 = __esm({
+  "hooks/lifecycle-gate.ts"() {
+    init_hook_io();
+    init_guild_root2();
+    init_run_trace();
+    init_hook_binding();
+    init_lifecycle_gate();
+    init_reanchor();
+    hook7 = defineHook({
+      name: "lifecycle-gate",
+      main: () => main13(),
+      fatal: (err) => {
+        process.stderr.write(
+          `[lifecycle-gate] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/maybe-reflect.ts
-var fs132 = __toESM(require("fs"));
-var path151 = __toESM(require("path"));
-
-// scripts/trace-summarize.ts
-var fs130 = __toESM(require("fs"));
-var path149 = __toESM(require("path"));
-
 // scripts/lib/run-events.ts
-var fs128 = __toESM(require("fs"));
-var path147 = __toESM(require("path"));
-var CANONICAL_EVENTS_RELPATH = path147.join("logs", "v1.4-events.jsonl");
-var LEGACY_EVENTS_RELPATH = "events.ndjson";
 function resolveRunEventsFile(runDir6) {
   const canonical4 = path147.join(runDir6, CANONICAL_EVENTS_RELPATH);
   const legacy = path147.join(runDir6, LEGACY_EVENTS_RELPATH);
@@ -75899,26 +76136,29 @@ function loadRunEvents(runDir6) {
   const { events, parseErrors } = parseRunEventsJsonl(filePath);
   return { events, source, filePath, parseErrors };
 }
-if (require.main === module && /^run-events\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  ensureStorageLayout(process.cwd(), { detectOnly: true });
-  const runDir6 = process.argv[2];
-  if (!runDir6) {
-    process.stderr.write("Usage: npx tsx scripts/lib/run-events.ts <runDir>\n");
-    process.exit(1);
+var fs128, path147, CANONICAL_EVENTS_RELPATH, LEGACY_EVENTS_RELPATH;
+var init_run_events = __esm({
+  "scripts/lib/run-events.ts"() {
+    fs128 = __toESM(require("fs"));
+    path147 = __toESM(require("path"));
+    init_ensure_storage_layout();
+    CANONICAL_EVENTS_RELPATH = path147.join("logs", "v1.4-events.jsonl");
+    LEGACY_EVENTS_RELPATH = "events.ndjson";
+    if (require.main === module && /^run-events\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+      ensureStorageLayout(process.cwd(), { detectOnly: true });
+      const runDir6 = process.argv[2];
+      if (!runDir6) {
+        process.stderr.write("Usage: npx tsx scripts/lib/run-events.ts <runDir>\n");
+        process.exit(1);
+      }
+      const result2 = loadRunEvents(path147.resolve(runDir6));
+      process.stdout.write(JSON.stringify(result2, null, 2) + "\n");
+      process.exit(result2.source === "none" ? 1 : 0);
+    }
   }
-  const result2 = loadRunEvents(path147.resolve(runDir6));
-  process.stdout.write(JSON.stringify(result2, null, 2) + "\n");
-  process.exit(result2.source === "none" ? 1 : 0);
-}
+});
 
 // scripts/lib/run-sinks.ts
-var fs129 = __toESM(require("fs"));
-var path148 = __toESM(require("path"));
-var BACKEND_DEGRADATION_SINK = "logs/backend-degradation.jsonl";
-var TIER_DISPATCH_SINK = "logs/tier-dispatch.jsonl";
-var BACKEND_DEGRADATION_SCHEMA = "guild.backend_degradation.v1";
-var TIER_DISPATCH_SCHEMA = "guild.tier_dispatch.v1";
-var UNTIERED_REASON = "missing_model";
 function readSinkRaw(runDir6, relPath3, expectedSchema) {
   let content;
   try {
@@ -76050,9 +76290,25 @@ function sinkAuditReflectionHint(a) {
   if (a.parseErrors > 0) parts.push(`${a.parseErrors} unverifiable sink record(s)`);
   return `- dispatch-integrity: ${parts.join(", ")} \u2014 see the Sink audit section; a downgraded/un-tiered run must not close clean.`;
 }
+var fs129, path148, BACKEND_DEGRADATION_SINK, TIER_DISPATCH_SINK, BACKEND_DEGRADATION_SCHEMA, TIER_DISPATCH_SCHEMA, UNTIERED_REASON;
+var init_run_sinks = __esm({
+  "scripts/lib/run-sinks.ts"() {
+    fs129 = __toESM(require("fs"));
+    path148 = __toESM(require("path"));
+    BACKEND_DEGRADATION_SINK = "logs/backend-degradation.jsonl";
+    TIER_DISPATCH_SINK = "logs/tier-dispatch.jsonl";
+    BACKEND_DEGRADATION_SCHEMA = "guild.backend_degradation.v1";
+    TIER_DISPATCH_SCHEMA = "guild.tier_dispatch.v1";
+    UNTIERED_REASON = "missing_model";
+  }
+});
 
 // scripts/lib/state/storage.ts
-init_state();
+var init_storage = __esm({
+  "scripts/lib/state/storage.ts"() {
+    init_state();
+  }
+});
 
 // scripts/trace-summarize.ts
 function normalizeEvent(raw) {
@@ -76082,7 +76338,6 @@ function durationLabel(ms) {
 function errorLabel(e) {
   return isErrorEvent(e) ? " \u26A0 ERROR" : "";
 }
-var MATCH_WINDOW_MS = 50;
 function maxCardinalityMinCostMatch(sortedPosts, sortedCalls, tsOf, windowMs) {
   const n = sortedPosts.length;
   const m = sortedCalls.length;
@@ -76461,14 +76716,23 @@ function main14() {
 `);
   process.exit(0);
 }
-if (require.main === module && /^trace-summarize\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  main14();
-}
+var fs130, path149, MATCH_WINDOW_MS;
+var init_trace_summarize = __esm({
+  "scripts/trace-summarize.ts"() {
+    fs130 = __toESM(require("fs"));
+    path149 = __toESM(require("path"));
+    init_run_events();
+    init_run_sinks();
+    init_storage();
+    init_ensure_storage_layout();
+    MATCH_WINDOW_MS = 50;
+    if (require.main === module && /^trace-summarize\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+      main14();
+    }
+  }
+});
 
 // hooks/lib/self-build.ts
-var fs131 = __toESM(require("fs"));
-var path150 = __toESM(require("path"));
-var SELF_BUILD_MARKER = "Guild \u2014 repo orientation";
 function fileContainsMarker(p) {
   try {
     if (!fs131.existsSync(p)) return false;
@@ -76484,9 +76748,20 @@ function detectSelfBuild(root) {
   if (fileContainsMarker(nestedPath)) return { armed: true, path: nestedPath };
   return { armed: false, path: null };
 }
+var fs131, path150, SELF_BUILD_MARKER;
+var init_self_build = __esm({
+  "hooks/lib/self-build.ts"() {
+    fs131 = __toESM(require("fs"));
+    path150 = __toESM(require("path"));
+    SELF_BUILD_MARKER = "Guild \u2014 repo orientation";
+  }
+});
 
 // hooks/maybe-reflect.ts
-init_state();
+var maybe_reflect_exports = {};
+__export(maybe_reflect_exports, {
+  hook: () => hook8
+});
 async function readStdin7() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -76603,8 +76878,6 @@ function tryRealSummarizer(cwd, runId) {
     return false;
   }
 }
-var CODEX_SKIP_THRESHOLD = 3;
-var CODEX_SKIP_EXIT_CODE = 2;
 function reflectionRecordsCodexSkip(content) {
   const declared = content.match(/^[ \t]*codex_review:[ \t]*([A-Za-z][A-Za-z0-9_-]*)[ \t]*$/im) ?? content.match(/<!--[ \t]*codex_review:[ \t]*([A-Za-z][A-Za-z0-9_-]*)[ \t]*-->/i);
   if (declared) return declared[1].toUpperCase() !== "RAN";
@@ -76771,34 +77044,44 @@ async function main15() {
 `);
   hookExit(0);
 }
-var hook8 = defineHook({
-  name: "maybe-reflect",
-  main: main15,
-  fatal: (err) => {
-    process.stderr.write(
-      `[maybe-reflect] FATAL: ${err instanceof Error ? err.message : String(err)}
+var fs132, path151, CODEX_SKIP_THRESHOLD, CODEX_SKIP_EXIT_CODE, hook8;
+var init_maybe_reflect = __esm({
+  "hooks/maybe-reflect.ts"() {
+    init_hook_io();
+    fs132 = __toESM(require("fs"));
+    path151 = __toESM(require("path"));
+    init_trace_summarize();
+    init_guild_root2();
+    init_hook_binding();
+    init_self_build();
+    init_ensure_layout();
+    init_state();
+    CODEX_SKIP_THRESHOLD = 3;
+    CODEX_SKIP_EXIT_CODE = 2;
+    hook8 = defineHook({
+      name: "maybe-reflect",
+      main: main15,
+      fatal: (err) => {
+        process.stderr.write(
+          `[maybe-reflect] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/post-tool-use.ts
-var fs139 = __toESM(require("node:fs"));
-var path159 = __toESM(require("node:path"));
-
 // scripts/lib/frontmatter.ts
-init_state();
-var readScalarField2 = readScalarField;
+var readScalarField2;
+var init_frontmatter2 = __esm({
+  "scripts/lib/frontmatter.ts"() {
+    init_state();
+    readScalarField2 = readScalarField;
+  }
+});
 
 // hooks/lib/dispatch-attribution.ts
-var GENERIC_SUBAGENT_TYPE = "general-purpose";
-var DEF_PATH_RE = /^\.guild\/agents\/([A-Za-z0-9._-]+)\.md$/;
-var SAFE_ROLE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
-var DEFINITION_MARKER_RE = /^GUILD_AGENT_DEFINITION=(\S+)$/;
-var PRODUCER_MARKER_HEAD = "GUILD_DISPATCH_PRODUCER=";
-var PRODUCER_MARKER_VALUE_RE = /^guild\.dispatch\.v\d+$/;
-var PRODUCER_MARKER_TOKEN_RE = /^[A-Za-z][A-Za-z0-9_]*=[^\s]+$/;
 function producerMarkerRole(firstLine) {
   if (!firstLine.startsWith(PRODUCER_MARKER_HEAD)) return void 0;
   const tokens2 = firstLine.split(/\s+/).filter((t) => t.length > 0);
@@ -76818,7 +77101,6 @@ function producerMarkerRole(firstLine) {
   }
   return safeRole(role);
 }
-var LANE_SIGNATURE_HEAD_CHARS = 300;
 function safeRole(v) {
   return v !== void 0 && SAFE_ROLE_RE.test(v) ? v : void 0;
 }
@@ -76892,18 +77174,28 @@ function describeViolation(v, role, attr) {
       return `the dispatch's identity carriers disagree about the role (GUILD_SPECIALIST / GUILD_AGENT_DEFINITION / the prompt's adoption marker must all name the SAME specialist) \u2014 the lane would run the wrong persona`;
   }
 }
+var GENERIC_SUBAGENT_TYPE, DEF_PATH_RE, SAFE_ROLE_RE, DEFINITION_MARKER_RE, PRODUCER_MARKER_HEAD, PRODUCER_MARKER_VALUE_RE, PRODUCER_MARKER_TOKEN_RE, LANE_SIGNATURE_HEAD_CHARS;
+var init_dispatch_attribution = __esm({
+  "hooks/lib/dispatch-attribution.ts"() {
+    GENERIC_SUBAGENT_TYPE = "general-purpose";
+    DEF_PATH_RE = /^\.guild\/agents\/([A-Za-z0-9._-]+)\.md$/;
+    SAFE_ROLE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+    DEFINITION_MARKER_RE = /^GUILD_AGENT_DEFINITION=(\S+)$/;
+    PRODUCER_MARKER_HEAD = "GUILD_DISPATCH_PRODUCER=";
+    PRODUCER_MARKER_VALUE_RE = /^guild\.dispatch\.v\d+$/;
+    PRODUCER_MARKER_TOKEN_RE = /^[A-Za-z][A-Za-z0-9_]*=[^\s]+$/;
+    LANE_SIGNATURE_HEAD_CHARS = 300;
+  }
+});
 
 // hooks/lib/security/scrubbed-write.ts
-init_security();
-
-// hooks/post-tool-use.ts
-init_security();
+var init_scrubbed_write2 = __esm({
+  "hooks/lib/security/scrubbed-write.ts"() {
+    init_security();
+  }
+});
 
 // hooks/lib/heartbeat-write.ts
-var fs133 = __toESM(require("node:fs"));
-var path152 = __toESM(require("node:path"));
-init_state();
-var SAFE_PATH_COMPONENT_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 function isSafePathComponent(id3) {
   return SAFE_PATH_COMPONENT_RE.test(id3) && id3 !== "." && id3 !== "..";
 }
@@ -76968,18 +77260,21 @@ function writeHeartbeatFromEnv(opts = {}) {
     };
   }
 }
-
-// hooks/lib/verify-after-edit.ts
-var crypto39 = __toESM(require("node:crypto"));
-var fs135 = __toESM(require("node:fs"));
-var os7 = __toESM(require("node:os"));
-var path154 = __toESM(require("node:path"));
-var import_node_child_process4 = require("node:child_process");
+var fs133, path152, SAFE_PATH_COMPONENT_RE;
+var init_heartbeat_write = __esm({
+  "hooks/lib/heartbeat-write.ts"() {
+    fs133 = __toESM(require("node:fs"));
+    path152 = __toESM(require("node:path"));
+    init_guild_root2();
+    init_heartbeat();
+    init_hook_binding();
+    init_run_dir_override();
+    init_state();
+    SAFE_PATH_COMPONENT_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+  }
+});
 
 // hooks/lib/token-cap.ts
-var fs134 = __toESM(require("node:fs"));
-var path153 = __toESM(require("node:path"));
-var KTD26_TOKEN_CAP = 2e3;
 function estimateTokens2(text) {
   return Math.ceil(text.trim().length / 4);
 }
@@ -77024,14 +77319,16 @@ function truncateWithPointer(input) {
     log_path: written
   };
 }
+var fs134, path153, KTD26_TOKEN_CAP;
+var init_token_cap = __esm({
+  "hooks/lib/token-cap.ts"() {
+    fs134 = __toESM(require("node:fs"));
+    path153 = __toESM(require("node:path"));
+    KTD26_TOKEN_CAP = 2e3;
+  }
+});
 
 // hooks/lib/verify-after-edit.ts
-var VERIFY_CHECKS_SCHEMA = "guild.verify_checks.v1";
-var VERIFY_CHECKS_FILENAME = "verify.json";
-var VERIFY_AFTER_EDIT_ID = "verify.after_edit";
-var VERIFY_SPAWN_TIMEOUT_MS = 3e4;
-var RUNG_RECORD_SCHEMA = "guild.rung_record.v1";
-var LOG_TAIL_BYTES = 64 * 1024;
 function readVerifyCheck(configPath) {
   let raw;
   try {
@@ -77291,9 +77588,25 @@ function closeQuietly2(fd) {
   } catch {
   }
 }
+var crypto39, fs135, os7, path154, import_node_child_process4, VERIFY_CHECKS_SCHEMA, VERIFY_CHECKS_FILENAME, VERIFY_AFTER_EDIT_ID, VERIFY_SPAWN_TIMEOUT_MS, RUNG_RECORD_SCHEMA, LOG_TAIL_BYTES;
+var init_verify_after_edit = __esm({
+  "hooks/lib/verify-after-edit.ts"() {
+    crypto39 = __toESM(require("node:crypto"));
+    fs135 = __toESM(require("node:fs"));
+    os7 = __toESM(require("node:os"));
+    path154 = __toESM(require("node:path"));
+    import_node_child_process4 = require("node:child_process");
+    init_token_cap();
+    VERIFY_CHECKS_SCHEMA = "guild.verify_checks.v1";
+    VERIFY_CHECKS_FILENAME = "verify.json";
+    VERIFY_AFTER_EDIT_ID = "verify.after_edit";
+    VERIFY_SPAWN_TIMEOUT_MS = 3e4;
+    RUNG_RECORD_SCHEMA = "guild.rung_record.v1";
+    LOG_TAIL_BYTES = 64 * 1024;
+  }
+});
 
 // hooks/lib/tool-result-truncate.ts
-var path155 = __toESM(require("node:path"));
 function toolResultLogPath(runDir6, toolName, id3) {
   const safeTool = toolName.replace(/[^A-Za-z0-9._-]/g, "-") || "tool";
   const safeId2 = id3.replace(/[^A-Za-z0-9._-]/g, "-") || "call";
@@ -77316,17 +77629,15 @@ function truncateToolResultForParent(input) {
     log_path: r.log_path
   };
 }
+var path155;
+var init_tool_result_truncate = __esm({
+  "hooks/lib/tool-result-truncate.ts"() {
+    path155 = __toESM(require("node:path"));
+    init_token_cap();
+  }
+});
 
 // hooks/lib/compaction-rehydrate.ts
-var fs136 = __toESM(require("node:fs"));
-var path156 = __toESM(require("node:path"));
-init_state();
-init_knowledge();
-init_lifecycle();
-init_dispatch();
-init_teams();
-var COMPACTION_REHYDRATE_SCHEMA = "guild.compaction_rehydrate.v1";
-var RUNG_RECORD_SCHEMA2 = "guild.rung_record.v1";
 function resolveCompactionRung(env) {
   return env["GUILD_COMPACTION_RUNG"] === "skip-recorded" ? "skip-recorded" : "native";
 }
@@ -77501,7 +77812,6 @@ function renderRehydrateInstructions(s, opts = {}) {
     label: "compaction rehydrate"
   }).text;
 }
-var SNAPSHOT_MAX_AGE_MS = 3e4;
 function rehydrateSnapshotPath(runDir6) {
   return path156.join(runDir6, "rehydrate", "compaction.json");
 }
@@ -77550,34 +77860,38 @@ function writeRehydrateHeartbeat(runDir6, snapshot2, reason = "compaction rung i
   }
   return { snapshot_path, rung_path };
 }
-
-// hooks/post-tool-use.ts
-var crypto40 = __toESM(require("node:crypto"));
-init_telemetry();
+var fs136, path156, COMPACTION_REHYDRATE_SCHEMA, RUNG_RECORD_SCHEMA2, SNAPSHOT_MAX_AGE_MS;
+var init_compaction_rehydrate = __esm({
+  "hooks/lib/compaction-rehydrate.ts"() {
+    fs136 = __toESM(require("node:fs"));
+    path156 = __toESM(require("node:path"));
+    init_state();
+    init_knowledge();
+    init_lifecycle();
+    init_dispatch();
+    init_teams();
+    init_token_cap();
+    init_frontmatter2();
+    COMPACTION_REHYDRATE_SCHEMA = "guild.compaction_rehydrate.v1";
+    RUNG_RECORD_SCHEMA2 = "guild.rung_record.v1";
+    SNAPSHOT_MAX_AGE_MS = 3e4;
+  }
+});
 
 // hooks/lib/v1.4/redact-log.ts
-init_security();
-
-// hooks/post-tool-use.ts
-init_state();
-init_knowledge();
-
-// hooks/lib/t0-drain.ts
-var fs138 = __toESM(require("node:fs"));
-var path158 = __toESM(require("node:path"));
+var init_redact_log2 = __esm({
+  "hooks/lib/v1.4/redact-log.ts"() {
+    init_security();
+  }
+});
 
 // hooks/lib/security/lane-wiki-guard.ts
-var fs137 = __toESM(require("node:fs"));
-var os8 = __toESM(require("node:os"));
-var path157 = __toESM(require("node:path"));
 function isLaneWorker(env) {
   return ["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"].some((k) => {
     const v = env[k];
     return typeof v === "string" && v.length > 0;
   });
 }
-var WORK_LOOP_ENTRY = /(^|[\\/])work-loop(\.[cm]?[jt]s)?$/;
-var WORK_LOOP_NAMES = ["work-loop", "work-loop.js", "work-loop.cjs", "work-loop.mjs", "work-loop.ts"];
 function namesWorkLoopEntry(word) {
   if (WORK_LOOP_ENTRY.test(word)) return true;
   const base = word.split(/[\\/]/).pop() ?? "";
@@ -77601,8 +77915,6 @@ function namesWorkLoopEntry(word) {
     return true;
   }
 }
-var NON_HARVEST_VERBS = /* @__PURE__ */ new Set(["bind", "route", "research-packet"]);
-var UNREADABLE_VERB_OPS = /* @__PURE__ */ new Set(["$(", "`", "<(", ">("]);
 function bashInvokesHarvest(command) {
   try {
     return [command, ...quotedLiterals(command)].some((text) => {
@@ -77775,8 +78087,6 @@ function shellTokens(command) {
   flush();
   return out;
 }
-var SUBSTITUTION = /\$\(|`|\$\{|[<>]\(/;
-var FRAGMENT_SPLIT = /[\s'"`(),;=<>|&{}[\]+:]+/;
 function bashWords(command, depth = 0) {
   const words = [];
   for (const t of shellTokens(command)) {
@@ -77786,12 +78096,6 @@ function bashWords(command, depth = 0) {
   }
   return words;
 }
-var QUOTES = "'\"`";
-var SPAN_START = /[\s'"`(,=:[{]/;
-var SPAN_END = /['"`),;\]}|&<>\n]/;
-var MAX_SCAN_CANDIDATES = 4096;
-var ScanExhausted = class extends Error {
-};
 function quotedLiterals(text, depth = 0) {
   const out = [];
   for (let i = 0; i < text.length; i++) {
@@ -77864,15 +78168,28 @@ function laneWikiWriteTarget(env, tool, input, wikiRoots, cwd) {
   }
   return toolWriteTargets(tool, input).find(inWiki) ?? null;
 }
+var fs137, os8, path157, WORK_LOOP_ENTRY, WORK_LOOP_NAMES, NON_HARVEST_VERBS, UNREADABLE_VERB_OPS, SUBSTITUTION, FRAGMENT_SPLIT, QUOTES, SPAN_START, SPAN_END, MAX_SCAN_CANDIDATES, ScanExhausted;
+var init_lane_wiki_guard = __esm({
+  "hooks/lib/security/lane-wiki-guard.ts"() {
+    fs137 = __toESM(require("node:fs"));
+    os8 = __toESM(require("node:os"));
+    path157 = __toESM(require("node:path"));
+    WORK_LOOP_ENTRY = /(^|[\\/])work-loop(\.[cm]?[jt]s)?$/;
+    WORK_LOOP_NAMES = ["work-loop", "work-loop.js", "work-loop.cjs", "work-loop.mjs", "work-loop.ts"];
+    NON_HARVEST_VERBS = /* @__PURE__ */ new Set(["bind", "route", "research-packet"]);
+    UNREADABLE_VERB_OPS = /* @__PURE__ */ new Set(["$(", "`", "<(", ">("]);
+    SUBSTITUTION = /\$\(|`|\$\{|[<>]\(/;
+    FRAGMENT_SPLIT = /[\s'"`(),;=<>|&{}[\]+:]+/;
+    QUOTES = "'\"`";
+    SPAN_START = /[\s'"`(,=:[{]/;
+    SPAN_END = /['"`),;\]}|&<>\n]/;
+    MAX_SCAN_CANDIDATES = 4096;
+    ScanExhausted = class extends Error {
+    };
+  }
+});
 
 // hooks/lib/t0-drain.ts
-var RECEIPT_SCHEMA = "guild.t0_request.v1";
-var CALL_WINDOW_MS = 10 * 60 * 1e3 + 30 * 1e3;
-var SAFE_ID3 = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
-var ENTRIES = {
-  "work-loop.js": { kind: "harvest", subcommand: (args) => args[0] === "redirect" },
-  "evolve-loop.js": { kind: "evolve", subcommand: (args) => args.includes("--apply") }
-};
 function stdoutOf(resp) {
   if (typeof resp === "string") return resp;
   if (resp && typeof resp === "object") {
@@ -78015,8 +78332,30 @@ function drainT0Queue(payload, env, fromDir, guildRoot) {
   }
   return report;
 }
+var fs138, path158, RECEIPT_SCHEMA, CALL_WINDOW_MS, SAFE_ID3, ENTRIES;
+var init_t0_drain = __esm({
+  "hooks/lib/t0-drain.ts"() {
+    fs138 = __toESM(require("node:fs"));
+    path158 = __toESM(require("node:path"));
+    init_ensure_layout();
+    init_events2();
+    init_lane_wiki_guard();
+    RECEIPT_SCHEMA = "guild.t0_request.v1";
+    CALL_WINDOW_MS = 10 * 60 * 1e3 + 30 * 1e3;
+    SAFE_ID3 = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+    ENTRIES = {
+      "work-loop.js": { kind: "harvest", subcommand: (args) => args[0] === "redirect" },
+      "evolve-loop.js": { kind: "evolve", subcommand: (args) => args.includes("--apply") }
+    };
+  }
+});
 
 // hooks/post-tool-use.ts
+var post_tool_use_exports = {};
+__export(post_tool_use_exports, {
+  hook: () => hook9,
+  main: () => main16
+});
 function isKnownTool(name) {
   if (typeof name !== "string") return false;
   return TOOL_CALL_TOOL_VALUES.includes(name);
@@ -78073,7 +78412,6 @@ function redactedHash(value) {
   const text = typeof value === "string" ? value : JSON.stringify(value ?? "");
   return crypto40.createHash("sha256").update(redactField(text)).digest("hex").slice(0, 16);
 }
-var SAFE_TASK_ID = /^[A-Za-z0-9._-]{1,128}$/;
 function handoffTaskId(content) {
   const fromJson = /"task_id"\s*:\s*"([^"\n]{1,128})"/.exec(content)?.[1];
   const candidate = fromJson ?? readScalarField2(content, "task_id");
@@ -78583,21 +78921,57 @@ async function main16() {
     );
   }
 }
-var hook9 = defineHook({
-  name: "post-tool-use",
-  main: main16,
-  fatal: (err) => {
-    process.stderr.write(
-      `fatal: [post-tool-use] ${err instanceof Error ? err.message : String(err)}
+var fs139, path159, crypto40, SAFE_TASK_ID, hook9;
+var init_post_tool_use = __esm({
+  "hooks/post-tool-use.ts"() {
+    init_hook_io();
+    fs139 = __toESM(require("node:fs"));
+    path159 = __toESM(require("node:path"));
+    init_guild_root2();
+    init_frontmatter2();
+    init_log_jsonl();
+    init_trace_v22();
+    init_dispatch_attribution();
+    init_lane_attribution();
+    init_scrubbed_write2();
+    init_security();
+    init_events2();
+    init_config3();
+    init_secrets2();
+    init_heartbeat_write();
+    init_ensure_layout();
+    init_verify_after_edit();
+    init_tool_result_truncate();
+    init_compaction_rehydrate();
+    init_guild_hook_event();
+    crypto40 = __toESM(require("node:crypto"));
+    init_telemetry();
+    init_trace_v22();
+    init_redact_log2();
+    init_state();
+    init_knowledge();
+    init_t0_drain();
+    SAFE_TASK_ID = /^[A-Za-z0-9._-]{1,128}$/;
+    hook9 = defineHook({
+      name: "post-tool-use",
+      main: main16,
+      fatal: (err) => {
+        process.stderr.write(
+          `fatal: [post-tool-use] ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
 // hooks/pre-compact.ts
-var path160 = __toESM(require("node:path"));
-init_state();
+var pre_compact_exports = {};
+__export(pre_compact_exports, {
+  hook: () => hook10,
+  main: () => main17
+});
 async function readStdin8() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -78720,27 +79094,34 @@ async function main17() {
     );
   }
 }
-var hook10 = defineHook({
-  name: "pre-compact",
-  main: main17,
-  fatal: (err) => {
-    process.stderr.write(
-      `fatal: [pre-compact] ${err instanceof Error ? err.message : String(err)}
+var path160, hook10;
+var init_pre_compact = __esm({
+  "hooks/pre-compact.ts"() {
+    init_hook_io();
+    path160 = __toESM(require("node:path"));
+    init_guild_root2();
+    init_reanchor();
+    init_ensure_layout();
+    init_compaction_rehydrate();
+    init_log_jsonl();
+    init_trace_v22();
+    init_lane_attribution();
+    init_state();
+    hook10 = defineHook({
+      name: "pre-compact",
+      main: main17,
+      fatal: (err) => {
+        process.stderr.write(
+          `fatal: [pre-compact] ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/pre-tool-use.ts
-var fs147 = __toESM(require("node:fs"));
-var path167 = __toESM(require("node:path"));
-init_config2();
-init_dispatch();
-init_security();
-
 // hooks/lib/security/enforce.ts
-var fs140 = __toESM(require("node:fs"));
 function effectiveBypassPolicy(configured, autonomyMode) {
   if (autonomyMode === "auto_approve" || autonomyMode === "autonomous_after_plan_approval") {
     return { policy: "deny", forced: true, autonomyMode };
@@ -78771,7 +79152,6 @@ function readScopeContext(env, baseline = []) {
     baseline
   };
 }
-var ARG_FIELDS = ["command", "file_path", "path", "pattern"];
 function toolArgString(toolName, toolInput) {
   if (toolName === "Bash" && toolInput && typeof toolInput === "object") {
     const cmd = toolInput["command"];
@@ -78887,12 +79267,15 @@ function resolveScopeDecision(args) {
       };
   }
 }
-
-// hooks/pre-tool-use.ts
-var crypto42 = __toESM(require("node:crypto"));
+var fs140, ARG_FIELDS;
+var init_enforce = __esm({
+  "hooks/lib/security/enforce.ts"() {
+    fs140 = __toESM(require("node:fs"));
+    ARG_FIELDS = ["command", "file_path", "path", "pattern"];
+  }
+});
 
 // hooks/lib/security/mcp-hash-pin.ts
-var crypto41 = __toESM(require("node:crypto"));
 function isMcpTool(toolName) {
   return typeof toolName === "string" && toolName.startsWith("mcp__");
 }
@@ -78913,15 +79296,6 @@ function verifyMcpDescription(toolName, liveDescription, pins3) {
 function serverSegmentMatches(segment, serverId) {
   return segment === serverId;
 }
-var GUILD_MCP_SERVER_IDS = Object.freeze([
-  "guild-memory",
-  "guild-telemetry",
-  "wiki",
-  "trace",
-  "plugin_guild_guild-memory",
-  "plugin_guild_guild-telemetry"
-]);
-var CLAUDE_PLUGIN_SERVER_PREFIX = "plugin_guild_";
 function isWellFormedShippedPins(doc) {
   if (typeof doc !== "object" || doc === null) return false;
   const d = doc;
@@ -78957,23 +79331,23 @@ function binaryVouchesForDescription(toolName, projectPins, lookup) {
   const operator = projectPins[toolName];
   return typeof operator !== "string" || operator.length === 0 || operator.toLowerCase() === sha25610.toLowerCase();
 }
+var crypto41, GUILD_MCP_SERVER_IDS, CLAUDE_PLUGIN_SERVER_PREFIX;
+var init_mcp_hash_pin = __esm({
+  "hooks/lib/security/mcp-hash-pin.ts"() {
+    crypto41 = __toESM(require("node:crypto"));
+    GUILD_MCP_SERVER_IDS = Object.freeze([
+      "guild-memory",
+      "guild-telemetry",
+      "wiki",
+      "trace",
+      "plugin_guild_guild-memory",
+      "plugin_guild_guild-telemetry"
+    ]);
+    CLAUDE_PLUGIN_SERVER_PREFIX = "plugin_guild_";
+  }
+});
 
 // hooks/lib/backend-degradation.ts
-var import_node_child_process5 = require("node:child_process");
-var fs141 = __toESM(require("node:fs"));
-var path161 = __toESM(require("node:path"));
-init_state();
-var OVERRIDE_ENV = "GUILD_ALLOW_BACKEND_DEGRADE";
-var BLOCK_UNMARKED_ENV = "GUILD_BLOCK_UNMARKED_LANES";
-var BLOCK_UNMARKED_CONFIG_KEY = "defaults.dispatch.block_unmarked_lanes";
-var DEFAULT_BLOCK_UNMARKED_LANES = DEFAULTS.defaults.dispatch.block_unmarked_lanes;
-var BACKEND_DEGRADATION_EVENT = "backend_degradation";
-var BACKEND_DEGRADATION_SCHEMA2 = "guild.backend_degradation.v1";
-var RECEIPT_RELATIVE_PATH = "logs/backend-degradation.jsonl";
-var TEAM_AGENT_MODE = "team";
-var AUTO_AGENT_MODE = "auto";
-var HANDOFF_PROTOCOL_HEADER_RE = /^HANDOFF PROTOCOL \(mandatory\s*[—–-]\s*single channel/im;
-var HANDOFF_FINAL_ACTION_RE = /Your final action is writing your handoff receipt to the receipt file\./i;
 function escapeRe(v) {
   return v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -78986,13 +79360,6 @@ function hasHandoffProtocolBlock(prompt, runId) {
 function isEnvBorneEvidence(evidence3) {
   return evidence3 === "structured" || evidence3 === "carrier_only";
 }
-var PRODUCER_MARKER_ENV = "GUILD_DISPATCH_PRODUCER";
-var PRODUCER_MARKER_VALUE_RE2 = /^guild\.dispatch\.v\d+$/;
-var STRUCTURED_CARRIER_KEYS = [
-  "GUILD_SPECIALIST",
-  "GUILD_TASK_ID",
-  "GUILD_AGENT_DEFINITION"
-];
 function hasStructuredCarrier(toolInput) {
   if (toolInput === null || typeof toolInput !== "object") return false;
   const env = toolInput["env"];
@@ -79021,7 +79388,6 @@ function classifyLaneEvidence(toolInput, attr, prompt, runId) {
 function isGuildLaneDispatch(toolInput, attr, prompt, runId) {
   return classifyLaneEvidence(toolInput, attr, prompt, runId) !== "none";
 }
-var LANE_PROCESS_ENV_KEYS = ["GUILD_LANE_ID", "GUILD_TASK_ID", "GUILD_SPECIALIST"];
 function isLeadProcess(env) {
   return !LANE_PROCESS_ENV_KEYS.some((k) => {
     const v = env[k];
@@ -79072,7 +79438,6 @@ function readRunSettingsSnapshot(guildRoot, runId) {
     blockUnmarkedLanes: typeof strict === "boolean" ? strict : null
   };
 }
-var DEFAULT_BACKEND_GUARD_GRACE_MS = 3 * 60 * 60 * 1e3;
 function backendGuardGraceMs(env = process.env) {
   const raw = env["GUILD_BACKEND_GUARD_GRACE_MS"];
   if (typeof raw === "string" && raw.trim().length > 0) {
@@ -79153,7 +79518,6 @@ function resolveBlockUnmarkedFromSnapshot(snapshot2, env = process.env) {
   if (snapshot2.blockUnmarkedLanes !== null) return snapshot2.blockUnmarkedLanes;
   return DEFAULT_BLOCK_UNMARKED_LANES;
 }
-var SAFE_SUBAGENT_TYPE_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 function safeSubagentType(value) {
   if (value.length === 0) return "<absent>";
   return SAFE_SUBAGENT_TYPE_RE.test(value) ? value : "<unsafe>";
@@ -79204,7 +79568,6 @@ function resolveBackendDegradation(facts) {
   }
   return base;
 }
-var LAUNCHER_HINT = "npx tsx ${GUILD_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/scripts/agent-team-launcher.ts --team <resolved-team-path> --cwd <repo-root> --run-id <run-id>";
 function remedyForSubstrate(substrate) {
   if (substrate === "cmux") {
     return `CMUX_WORKSPACE_ID is set, so the team substrate here is cmux (rung 0 of team, checked BEFORE tmux): dispatch each lane as its own VISIBLE cmux surface (cmux new-pane / new-surface --focus false, never a focus-stealing verb), arm a per-lane handoff watcher, and reap each surface on receipt \u2014 the lead assumes the launcher-owned obligations. Full mechanics: skills/meta/execute-plan/SKILL.md \xA7"Backend + routing (summary)". Do NOT route this through agent-team-launcher.ts; the cmux rung bypasses it.`;
@@ -79286,27 +79649,45 @@ function appendBackendDegradationEvent(runDir6, event) {
     return false;
   }
 }
+var import_node_child_process5, fs141, path161, OVERRIDE_ENV, BLOCK_UNMARKED_ENV, BLOCK_UNMARKED_CONFIG_KEY, DEFAULT_BLOCK_UNMARKED_LANES, BACKEND_DEGRADATION_EVENT, BACKEND_DEGRADATION_SCHEMA2, RECEIPT_RELATIVE_PATH, TEAM_AGENT_MODE, AUTO_AGENT_MODE, HANDOFF_PROTOCOL_HEADER_RE, HANDOFF_FINAL_ACTION_RE, PRODUCER_MARKER_ENV, PRODUCER_MARKER_VALUE_RE2, STRUCTURED_CARRIER_KEYS, LANE_PROCESS_ENV_KEYS, DEFAULT_BACKEND_GUARD_GRACE_MS, SAFE_SUBAGENT_TYPE_RE, LAUNCHER_HINT;
+var init_backend_degradation = __esm({
+  "hooks/lib/backend-degradation.ts"() {
+    import_node_child_process5 = require("node:child_process");
+    fs141 = __toESM(require("node:fs"));
+    path161 = __toESM(require("node:path"));
+    init_config_defaults2();
+    init_state();
+    OVERRIDE_ENV = "GUILD_ALLOW_BACKEND_DEGRADE";
+    BLOCK_UNMARKED_ENV = "GUILD_BLOCK_UNMARKED_LANES";
+    BLOCK_UNMARKED_CONFIG_KEY = "defaults.dispatch.block_unmarked_lanes";
+    DEFAULT_BLOCK_UNMARKED_LANES = DEFAULTS.defaults.dispatch.block_unmarked_lanes;
+    BACKEND_DEGRADATION_EVENT = "backend_degradation";
+    BACKEND_DEGRADATION_SCHEMA2 = "guild.backend_degradation.v1";
+    RECEIPT_RELATIVE_PATH = "logs/backend-degradation.jsonl";
+    TEAM_AGENT_MODE = "team";
+    AUTO_AGENT_MODE = "auto";
+    HANDOFF_PROTOCOL_HEADER_RE = /^HANDOFF PROTOCOL \(mandatory\s*[—–-]\s*single channel/im;
+    HANDOFF_FINAL_ACTION_RE = /Your final action is writing your handoff receipt to the receipt file\./i;
+    PRODUCER_MARKER_ENV = "GUILD_DISPATCH_PRODUCER";
+    PRODUCER_MARKER_VALUE_RE2 = /^guild\.dispatch\.v\d+$/;
+    STRUCTURED_CARRIER_KEYS = [
+      "GUILD_SPECIALIST",
+      "GUILD_TASK_ID",
+      "GUILD_AGENT_DEFINITION"
+    ];
+    LANE_PROCESS_ENV_KEYS = ["GUILD_LANE_ID", "GUILD_TASK_ID", "GUILD_SPECIALIST"];
+    DEFAULT_BACKEND_GUARD_GRACE_MS = 3 * 60 * 60 * 1e3;
+    SAFE_SUBAGENT_TYPE_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+    LAUNCHER_HINT = "npx tsx ${GUILD_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/scripts/agent-team-launcher.ts --team <resolved-team-path> --cwd <repo-root> --run-id <run-id>";
+  }
+});
 
 // hooks/lib/tier-dispatch.ts
-var fs142 = __toESM(require("node:fs"));
-var path162 = __toESM(require("node:path"));
-init_state();
-init_config2();
-var OVERRIDE_ENV2 = "GUILD_ALLOW_UNTIERED_DISPATCH";
-var TIER_DISPATCH_EVENT = "tier_dispatch";
-var TIER_DISPATCH_SCHEMA2 = "guild.tier_dispatch.v1";
-var RECEIPT_RELATIVE_PATH2 = "logs/tier-dispatch.jsonl";
-var TIER_ENV = "GUILD_TIER";
-var TIER_SCORE_ENV = "GUILD_TIER_SCORE";
-var MISSING_MODEL = "MISSING";
-var TIERS = ["cheap", "mid", "powerful"];
-var SAFE_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 function safeModelName(value) {
   if (value.length === 0) return MISSING_MODEL;
   if (!SAFE_MODEL_RE.test(value)) return "<unsafe>";
   return redactField(value);
 }
-var SAFE_TASK_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 function safeTaskId(value) {
   if (value.length === 0) return "";
   if (!SAFE_TASK_ID_RE.test(value)) return "<unsafe>";
@@ -79342,7 +79723,6 @@ function readDeclaredScore(toolInput) {
   const n = Number(v.trim());
   return Number.isFinite(n) ? n : void 0;
 }
-var MODEL_FAMILY_RE = /(?:^|[^a-z])(haiku|sonnet|opus|fable)(?:[^a-z]|$)/;
 function modelFamily(value) {
   return MODEL_FAMILY_RE.exec(value.trim().toLowerCase())?.[1];
 }
@@ -79457,7 +79837,6 @@ function resolveTierDispatch(facts) {
   }
   return { ...base, decision: "allow_recorded", reason: "tier_model_mismatch" };
 }
-var SAFE_SUBAGENT_TYPE_RE2 = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 function safeSubagentTypeLocal(value) {
   if (value.length === 0) return "<absent>";
   if (!SAFE_SUBAGENT_TYPE_RE2.test(value)) return "<unsafe>";
@@ -79469,7 +79848,6 @@ function safeSpecialist(value) {
 function buildDispatchLine(r) {
   return `lane ${r.taskId ?? "-"} \xB7 score ${r.score ?? "-"} \xB7 tier ${r.declaredTier ?? "-"} \xB7 model ${r.model}`;
 }
-var SCORER_HINT = "npx tsx ${GUILD_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/scripts/score-tier.ts --signals '<json>' --cwd <repo-root> [--model-tier <pin>]";
 function ladderClause(map) {
   const shown = TIERS.filter((t) => map[t] !== null).map((t) => `${t}=${map[t]}`);
   return shown.length > 0 ? shown.join(", ") : "no models.tiers mapping for this host";
@@ -79554,11 +79932,32 @@ function appendTierDispatchEvent(runDir6, event) {
     return false;
   }
 }
+var fs142, path162, OVERRIDE_ENV2, TIER_DISPATCH_EVENT, TIER_DISPATCH_SCHEMA2, RECEIPT_RELATIVE_PATH2, TIER_ENV, TIER_SCORE_ENV, MISSING_MODEL, TIERS, SAFE_MODEL_RE, SAFE_TASK_ID_RE, MODEL_FAMILY_RE, SAFE_SUBAGENT_TYPE_RE2, SCORER_HINT;
+var init_tier_dispatch = __esm({
+  "hooks/lib/tier-dispatch.ts"() {
+    fs142 = __toESM(require("node:fs"));
+    path162 = __toESM(require("node:path"));
+    init_backend_degradation();
+    init_redact_log2();
+    init_state();
+    init_config2();
+    OVERRIDE_ENV2 = "GUILD_ALLOW_UNTIERED_DISPATCH";
+    TIER_DISPATCH_EVENT = "tier_dispatch";
+    TIER_DISPATCH_SCHEMA2 = "guild.tier_dispatch.v1";
+    RECEIPT_RELATIVE_PATH2 = "logs/tier-dispatch.jsonl";
+    TIER_ENV = "GUILD_TIER";
+    TIER_SCORE_ENV = "GUILD_TIER_SCORE";
+    MISSING_MODEL = "MISSING";
+    TIERS = ["cheap", "mid", "powerful"];
+    SAFE_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+    SAFE_TASK_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+    MODEL_FAMILY_RE = /(?:^|[^a-z])(haiku|sonnet|opus|fable)(?:[^a-z]|$)/;
+    SAFE_SUBAGENT_TYPE_RE2 = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+    SCORER_HINT = "npx tsx ${GUILD_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/scripts/score-tier.ts --signals '<json>' --cwd <repo-root> [--model-tier <pin>]";
+  }
+});
 
 // hooks/lib/tool-turn-bound.ts
-var fs143 = __toESM(require("node:fs"));
-var path163 = __toESM(require("node:path"));
-var DEFAULT_TOOL_TURN_MAX = 40;
 function toolTurnMax(env = process.env) {
   const raw = env["GUILD_TOOL_TURN_MAX"];
   if (typeof raw === "string" && raw.trim().length > 0) {
@@ -79608,45 +80007,35 @@ function evaluateToolTurnBound(runDir6, env = process.env) {
 function buildToolTurnAskReason(result2, toolName) {
   return `Guild lifecycle (per-tool bound, G5d): this turn has made ${result2.countSoFar} tool call(s); "${toolName}" would be call #${result2.wouldBeCount}, over the ${result2.threshold}-call soft bound (GUILD_TOOL_TURN_MAX). Confirm to continue this turn, or wrap up and return control to the user.`;
 }
-
-// hooks/lib/compatibility-skill-guard.ts
-var import_node_crypto12 = require("node:crypto");
-var fs146 = __toESM(require("node:fs"));
-var path166 = __toESM(require("node:path"));
+var fs143, path163, DEFAULT_TOOL_TURN_MAX;
+var init_tool_turn_bound = __esm({
+  "hooks/lib/tool-turn-bound.ts"() {
+    fs143 = __toESM(require("node:fs"));
+    path163 = __toESM(require("node:path"));
+    DEFAULT_TOOL_TURN_MAX = 40;
+  }
+});
 
 // scripts/lib/capability/compatibility-catalog.ts
-init_config2();
-
-// scripts/lib/capability/compatibility-loader.ts
-var fs145 = __toESM(require("node:fs"));
-var path165 = __toESM(require("node:path"));
-var import_node_crypto11 = require("node:crypto");
-init_telemetry();
-init_config2();
-init_config2();
-init_kernel();
-init_lifecycle();
+var init_compatibility_catalog2 = __esm({
+  "scripts/lib/capability/compatibility-catalog.ts"() {
+    init_config2();
+  }
+});
 
 // scripts/lib/host-id-namespace.ts
-init_config2();
-
-// scripts/lib/capability/migration-evidence.ts
-var import_node_crypto10 = require("node:crypto");
-var fs144 = __toESM(require("node:fs"));
-var path164 = __toESM(require("node:path"));
-init_config2();
-init_kernel();
-init_kernel();
-init_telemetry();
-init_telemetry();
-init_lifecycle();
-init_lifecycle();
-init_lifecycle();
-init_lifecycle();
-init_dispatch();
+var init_host_id_namespace2 = __esm({
+  "scripts/lib/host-id-namespace.ts"() {
+    init_config2();
+  }
+});
 
 // scripts/lib/shared/scrub-redact.ts
-init_security();
+var init_scrub_redact2 = __esm({
+  "scripts/lib/shared/scrub-redact.ts"() {
+    init_security();
+  }
+});
 
 // scripts/lib/capability/migration-evidence.ts
 function sha2569(bytes) {
@@ -79672,11 +80061,6 @@ function readRegularFileNoFollow(filePath, label) {
     if (descriptor !== null) fs144.closeSync(descriptor);
   }
 }
-var COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
-  "hooks/dist/pre-tool-use.js"
-  // the entry the host runs for the compatibility loader (KTD11)
-]);
-var COMPATIBILITY_PRODUCER_BUNDLE = "hooks/dist/guild-hook.js";
 function compatibilityProducerPaths(root) {
   return fs144.existsSync(path164.join(root, COMPATIBILITY_PRODUCER_BUNDLE)) ? [...COMPATIBILITY_PRODUCER_PATHS, COMPATIBILITY_PRODUCER_BUNDLE] : COMPATIBILITY_PRODUCER_PATHS;
 }
@@ -79690,12 +80074,37 @@ function hashCompatibilityRuntimeProducer(packageRoot, hostId) {
   }));
   return sha2569(canonical3(entries));
 }
+var import_node_crypto10, fs144, path164, COMPATIBILITY_PRODUCER_PATHS, COMPATIBILITY_PRODUCER_BUNDLE;
+var init_migration_evidence = __esm({
+  "scripts/lib/capability/migration-evidence.ts"() {
+    import_node_crypto10 = require("node:crypto");
+    fs144 = __toESM(require("node:fs"));
+    path164 = __toESM(require("node:path"));
+    init_config2();
+    init_kernel();
+    init_kernel();
+    init_telemetry();
+    init_telemetry();
+    init_project_capability_profile();
+    init_profile_emit();
+    init_frontmatter2();
+    init_handoff_v22();
+    init_lifecycle();
+    init_lifecycle();
+    init_lifecycle();
+    init_lifecycle();
+    init_dispatch();
+    init_scrub_redact2();
+    init_storage();
+    COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
+      "hooks/dist/pre-tool-use.js"
+      // the entry the host runs for the compatibility loader (KTD11)
+    ]);
+    COMPATIBILITY_PRODUCER_BUNDLE = "hooks/dist/guild-hook.js";
+  }
+});
 
 // scripts/lib/capability/compatibility-loader.ts
-var PLUGIN_MANIFEST_CANDIDATES = [
-  [".claude-plugin", "plugin.json"],
-  [".codex-plugin", "plugin.json"]
-];
 function runtimeReceiptIdentity(pluginRoot, runtimeHost) {
   const expectedDirectory = runtimeHost === "claude-code-cli" ? ".claude-plugin" : ".codex-plugin";
   const manifests = PLUGIN_MANIFEST_CANDIDATES.flatMap(([directory, file]) => {
@@ -79807,14 +80216,35 @@ function readCompatibilityAsset(options) {
     return { status: "refused", detail: error instanceof Error ? error.message : String(error) };
   }
 }
+var fs145, path165, import_node_crypto11, PLUGIN_MANIFEST_CANDIDATES;
+var init_compatibility_loader = __esm({
+  "scripts/lib/capability/compatibility-loader.ts"() {
+    fs145 = __toESM(require("node:fs"));
+    path165 = __toESM(require("node:path"));
+    import_node_crypto11 = require("node:crypto");
+    init_telemetry();
+    init_config2();
+    init_config2();
+    init_kernel();
+    init_lifecycle();
+    init_host_id_namespace2();
+    init_migration_evidence();
+    init_storage();
+    PLUGIN_MANIFEST_CANDIDATES = [
+      [".claude-plugin", "plugin.json"],
+      [".codex-plugin", "plugin.json"]
+    ];
+  }
+});
 
 // scripts/lib/settings-resolver.ts
-init_config2();
+var init_settings_resolver2 = __esm({
+  "scripts/lib/settings-resolver.ts"() {
+    init_config2();
+  }
+});
 
 // hooks/lib/compatibility-skill-guard.ts
-init_lifecycle();
-var SAFE_ID4 = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-var MAX_ID = 128;
 function boundedId(value) {
   if (typeof value !== "string") return null;
   return value.length > 0 && value.length <= MAX_ID && SAFE_ID4.test(value) ? value : null;
@@ -79826,7 +80256,6 @@ function invokedGuildSkill(input) {
   if (!raw.startsWith("guild:")) return null;
   return boundedId(raw.slice("guild:".length));
 }
-var SHIPPED_DOMAIN_SKILL_ID_SET = new Set(SHIPPED_DOMAIN_SKILL_IDS);
 function pluginRootFrom(env) {
   const candidates = [
     env["GUILD_PLUGIN_ROOT"],
@@ -79940,14 +80369,23 @@ function evaluateCompatibilitySkillUse(options) {
   }
   return { status: "allowed", receipt_sequence: loaded.receipt_sequence };
 }
+var import_node_crypto12, fs146, path166, SAFE_ID4, MAX_ID, SHIPPED_DOMAIN_SKILL_ID_SET;
+var init_compatibility_skill_guard = __esm({
+  "hooks/lib/compatibility-skill-guard.ts"() {
+    import_node_crypto12 = require("node:crypto");
+    fs146 = __toESM(require("node:fs"));
+    path166 = __toESM(require("node:path"));
+    init_compatibility_catalog2();
+    init_compatibility_loader();
+    init_settings_resolver2();
+    init_lifecycle();
+    SAFE_ID4 = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+    MAX_ID = 128;
+    SHIPPED_DOMAIN_SKILL_ID_SET = new Set(SHIPPED_DOMAIN_SKILL_IDS);
+  }
+});
 
 // hooks/lib/security/binding-path-guard.ts
-init_kernel();
-var BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
-var BINDING_GUARD_LIMITS = "cooperative_local lexical guard; variable/command substitution, interpreters and symlink or hard-link aliases are not covered";
-var BINDING_PATH = /(^|[\\/\s"'=:])\.guild[\\/]runs[\\/][^\\/\s"']+[\\/]binding\.json(?![\w.-])/;
-var TARGET = [".guild", "runs", null, "binding.json"];
-var MAX_BRACE_EXPANSIONS = 256;
 function expandBraces(pattern) {
   const out = [];
   const queue = [pattern];
@@ -80125,12 +80563,26 @@ function laneBindingPathTarget(env, tool, input) {
   if (tool === "Bash" && str5("command") && bashCanNameBinding(str5("command"))) return str5("command");
   return null;
 }
+var BINDING_GUARDED_TOOLS, BINDING_GUARD_LIMITS, BINDING_PATH, TARGET, MAX_BRACE_EXPANSIONS;
+var init_binding_path_guard = __esm({
+  "hooks/lib/security/binding-path-guard.ts"() {
+    init_lane_wiki_guard();
+    init_kernel();
+    BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
+    BINDING_GUARD_LIMITS = "cooperative_local lexical guard; variable/command substitution, interpreters and symlink or hard-link aliases are not covered";
+    BINDING_PATH = /(^|[\\/\s"'=:])\.guild[\\/]runs[\\/][^\\/\s"']+[\\/]binding\.json(?![\w.-])/;
+    TARGET = [".guild", "runs", null, "binding.json"];
+    MAX_BRACE_EXPANSIONS = 256;
+  }
+});
 
 // hooks/pre-tool-use.ts
-init_state();
-init_security();
-init_state();
-init_telemetry();
+var pre_tool_use_exports = {};
+__export(pre_tool_use_exports, {
+  denyOnThrow: () => denyOnThrow,
+  hook: () => hook11,
+  main: () => main18
+});
 function renderCommand2(toolName, toolInput) {
   if (toolInput === void 0 || toolInput === null) return toolName;
   if (typeof toolInput === "string") return `${toolName} ${toolInput}`;
@@ -80219,12 +80671,6 @@ function traceAgentPromptSent(payload, cwd) {
   } catch {
   }
 }
-var DENIAL_CAUSE = {
-  permission_denied: "policy",
-  unsupported_tool: "capability_absent",
-  unavailable_observation: "host_unavailable"
-};
-var signatureToken2 = (value) => value.replace(/[^A-Za-z0-9_.-]+/g, "_").slice(0, 80) || "unknown";
 function recordedRunId(recordPath) {
   try {
     if (!fs147.lstatSync(recordPath).isFile()) return void 0;
@@ -80358,7 +80804,6 @@ function writeApprovalRequest(runDir6, opts) {
     );
   }
 }
-var GUILD_NS_TOKEN = /guild\.[A-Za-z0-9_]+\.v\d+/;
 function hasGuildSignature(content) {
   if (typeof content !== "string" || content.length === 0) return false;
   if (/^\s*schema_version:\s*["']?guild\.[A-Za-z0-9_]+\.v\d+/m.test(content)) {
@@ -80447,8 +80892,6 @@ ${e.new_string}`;
   );
   return true;
 }
-var GUILD_MCP_SERVERS = GUILD_MCP_SERVER_IDS;
-var shippedMcpPinsCache;
 function readShippedMcpPins() {
   if (shippedMcpPinsCache !== void 0) return shippedMcpPinsCache;
   const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || path167.resolve(__dirname, "..", "..");
@@ -81324,24 +81767,67 @@ function denyOnThrow(err, io = {
   );
   io.exit(2);
 }
-var hook11 = defineHook({
-  name: "pre-tool-use",
-  main: main18,
-  fatal: (err) => denyOnThrow(err)
+var fs147, path167, crypto42, DENIAL_CAUSE, signatureToken2, GUILD_NS_TOKEN, GUILD_MCP_SERVERS, shippedMcpPinsCache, hook11;
+var init_pre_tool_use = __esm({
+  "hooks/pre-tool-use.ts"() {
+    init_hook_io();
+    fs147 = __toESM(require("node:fs"));
+    path167 = __toESM(require("node:path"));
+    init_guild_root2();
+    init_frontmatter2();
+    init_log_jsonl();
+    init_config3();
+    init_scrubbed_write2();
+    init_events2();
+    init_config2();
+    init_dispatch();
+    init_security();
+    init_enforce();
+    crypto42 = __toESM(require("node:crypto"));
+    init_mcp_hash_pin();
+    init_dispatch_attribution();
+    init_backend_degradation();
+    init_tier_dispatch();
+    init_redact_log2();
+    init_trace_v22();
+    init_secrets2();
+    init_hook_binding();
+    init_tool_turn_bound();
+    init_guild_hook_event();
+    init_compatibility_skill_guard();
+    init_run_dir_override();
+    init_lane_wiki_guard();
+    init_binding_path_guard();
+    init_state();
+    init_security();
+    init_state();
+    init_ensure_storage_layout();
+    init_telemetry();
+    init_lane_attribution();
+    DENIAL_CAUSE = {
+      permission_denied: "policy",
+      unsupported_tool: "capability_absent",
+      unavailable_observation: "host_unavailable"
+    };
+    signatureToken2 = (value) => value.replace(/[^A-Za-z0-9_.-]+/g, "_").slice(0, 80) || "unknown";
+    GUILD_NS_TOKEN = /guild\.[A-Za-z0-9_]+\.v\d+/;
+    GUILD_MCP_SERVERS = GUILD_MCP_SERVER_IDS;
+    hook11 = defineHook({
+      name: "pre-tool-use",
+      main: main18,
+      fatal: (err) => denyOnThrow(err)
+    });
+  }
 });
 
 // hooks/prompt-gate.ts
-var fs148 = __toESM(require("node:fs"));
-var path168 = __toESM(require("node:path"));
-init_kernel();
-var LOCK_DIR = "/tmp";
-var LOCK_PREFIX = "guild-skill-nudge-";
-var STALE_LOCK_MS = 7 * 24 * 60 * 60 * 1e3;
-var NUDGE_DOMAINS = Object.freeze([
-  { template: "frontend", label: "frontend / UI engineering", pattern: /\bfrontend\b|\bui component\b|\breact\b|\bvue\b|\bangular\b|\bsvelte\b|\bcss\b|\bstylesheet\b/ },
-  { template: "data-analytics", label: "data / analytics engineering", pattern: /\bdata analytics\b|\bdata pipeline\b|\bdata warehouse\b|\bspark\b|\bdbt\b|\bairflow\b|\betl\b|\bdashboard analytics\b/ },
-  { template: "ml-ai-engineering", label: "ML / AI engineering", pattern: /\bml engineering\b|\bmodel training\b|\bpytorch\b|\btensorflow\b|\bneural network\b|\bml pipeline\b|\bmlops\b/ }
-]);
+var prompt_gate_exports = {};
+__export(prompt_gate_exports, {
+  hook: () => hook12,
+  isGateEnvelope: () => isGateEnvelope,
+  main: () => main19,
+  nudgeFor: () => nudgeFor
+});
 function nudgeFor(prompt, templatesDir) {
   const lower = prompt.toLowerCase();
   for (const d of NUDGE_DOMAINS) {
@@ -81436,25 +81922,38 @@ async function main19() {
   }
   hookExit(0);
 }
-var hook12 = defineHook({
-  name: "prompt-gate",
-  main: main19,
-  fatal: (err) => {
-    process.stderr.write(`[prompt-gate] FATAL: ${err instanceof Error ? err.message : String(err)}
+var fs148, path168, LOCK_DIR, LOCK_PREFIX, STALE_LOCK_MS, NUDGE_DOMAINS, hook12;
+var init_prompt_gate = __esm({
+  "hooks/prompt-gate.ts"() {
+    init_hook_io();
+    fs148 = __toESM(require("node:fs"));
+    path168 = __toESM(require("node:path"));
+    init_guild_hook_event();
+    init_guild_root2();
+    init_ensure_storage_layout();
+    init_lifecycle_gate2();
+    init_kernel();
+    LOCK_DIR = "/tmp";
+    LOCK_PREFIX = "guild-skill-nudge-";
+    STALE_LOCK_MS = 7 * 24 * 60 * 60 * 1e3;
+    NUDGE_DOMAINS = Object.freeze([
+      { template: "frontend", label: "frontend / UI engineering", pattern: /\bfrontend\b|\bui component\b|\breact\b|\bvue\b|\bangular\b|\bsvelte\b|\bcss\b|\bstylesheet\b/ },
+      { template: "data-analytics", label: "data / analytics engineering", pattern: /\bdata analytics\b|\bdata pipeline\b|\bdata warehouse\b|\bspark\b|\bdbt\b|\bairflow\b|\betl\b|\bdashboard analytics\b/ },
+      { template: "ml-ai-engineering", label: "ML / AI engineering", pattern: /\bml engineering\b|\bmodel training\b|\bpytorch\b|\btensorflow\b|\bneural network\b|\bml pipeline\b|\bmlops\b/ }
+    ]);
+    hook12 = defineHook({
+      name: "prompt-gate",
+      main: main19,
+      fatal: (err) => {
+        process.stderr.write(`[prompt-gate] FATAL: ${err instanceof Error ? err.message : String(err)}
 `);
-    hookExit(0);
+        hookExit(0);
+      }
+    });
   }
 });
 
 // hooks/lib/run-close.ts
-var fs149 = __toESM(require("fs"));
-var path169 = __toESM(require("path"));
-init_state();
-var REOPEN_TOLERANCE_MS = 2e3;
-var SAFE_TASK_ID2 = /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/;
-var TERMINAL_LANE_STATUSES = /* @__PURE__ */ new Set(["done", "failed", "dead", "skipped"]);
-var MAX_PROVENANCE_LANES = 512;
-var MAX_ATTEMPTS_PER_LANE = 64;
 function readRegularJson(filePath) {
   let descriptor = null;
   try {
@@ -81703,8 +82202,33 @@ function closeGuildRun(root, runId, opts) {
   if (emitted !== "closed") return emitted;
   return reclosing ? "reclosed" : "closed";
 }
+var fs149, path169, REOPEN_TOLERANCE_MS, SAFE_TASK_ID2, TERMINAL_LANE_STATUSES, MAX_PROVENANCE_LANES, MAX_ATTEMPTS_PER_LANE;
+var init_run_close = __esm({
+  "hooks/lib/run-close.ts"() {
+    fs149 = __toESM(require("fs"));
+    path169 = __toESM(require("path"));
+    init_run_trace();
+    init_run_binding2();
+    init_frontmatter2();
+    init_hook_binding();
+    init_state();
+    REOPEN_TOLERANCE_MS = 2e3;
+    SAFE_TASK_ID2 = /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/;
+    TERMINAL_LANE_STATUSES = /* @__PURE__ */ new Set(["done", "failed", "dead", "skipped"]);
+    MAX_PROVENANCE_LANES = 512;
+    MAX_ATTEMPTS_PER_LANE = 64;
+  }
+});
 
 // hooks/run-trace-close.ts
+var run_trace_close_exports = {};
+__export(run_trace_close_exports, {
+  collectCorroboratedTouchedTasks: () => collectCorroboratedTouchedTasks,
+  findActiveWork: () => findActiveWork,
+  findTerminalCheckpoint: () => findTerminalCheckpoint,
+  hook: () => hook13,
+  recoverPrematureClose: () => recoverPrematureClose
+});
 async function main20() {
   const raw = await readHookStdin();
   let payload = {};
@@ -81724,19 +82248,35 @@ async function main20() {
   closeGuildRun(root, runId, { tag: "run-trace-close" });
   hookExit(0);
 }
-var hook13 = defineHook({
-  name: "run-trace-close",
-  main: main20,
-  fatal: (err) => {
-    process.stderr.write(
-      `[run-trace-close] FATAL: ${err instanceof Error ? err.message : String(err)}
+var hook13;
+var init_run_trace_close = __esm({
+  "hooks/run-trace-close.ts"() {
+    init_hook_io();
+    init_guild_root2();
+    init_run_trace();
+    init_run_close();
+    init_guild_hook_event();
+    init_ensure_layout();
+    init_run_close();
+    hook13 = defineHook({
+      name: "run-trace-close",
+      main: main20,
+      fatal: (err) => {
+        process.stderr.write(
+          `[run-trace-close] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
 // hooks/run-trace-start.ts
+var run_trace_start_exports = {};
+__export(run_trace_start_exports, {
+  hook: () => hook14
+});
 async function main21() {
   const raw = await readHookStdin();
   let payload = {};
@@ -81754,112 +82294,129 @@ async function main21() {
   emitRunStarted(root, runId);
   hookExit(0);
 }
-var hook14 = defineHook({
-  name: "run-trace-start",
-  main: main21,
-  fatal: (err) => {
-    process.stderr.write(
-      `[run-trace-start] FATAL: ${err instanceof Error ? err.message : String(err)}
+var hook14;
+var init_run_trace_start = __esm({
+  "hooks/run-trace-start.ts"() {
+    init_hook_io();
+    init_guild_root2();
+    init_run_trace();
+    init_guild_hook_event();
+    hook14 = defineHook({
+      name: "run-trace-start",
+      main: main21,
+      fatal: (err) => {
+        process.stderr.write(
+          `[run-trace-start] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/session-banner.ts
-var import_node_child_process6 = require("node:child_process");
-var fs151 = __toESM(require("node:fs"));
-var path171 = __toESM(require("node:path"));
-
-// scripts/write-host-capability.ts
-var fs150 = __toESM(require("fs"));
-var path170 = __toESM(require("path"));
-
 // scripts/lib/host-registry.ts
-init_config2();
-
-// scripts/lib/host/tmux-backend.ts
-init_config2();
+var init_host_registry2 = __esm({
+  "scripts/lib/host-registry.ts"() {
+    init_config2();
+  }
+});
 
 // scripts/lib/core/contracts/team-backend.ts
-var import_child_process5 = require("child_process");
-var CANONICAL_ROLE_CAPABILITY_SCOPES = Object.freeze({
-  architect: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  researcher: Object.freeze(["Read", "Glob", "Grep", "WebSearch", "WebFetch"]),
-  backend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  frontend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  mobile: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  devops: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  qa: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  security: Object.freeze(["Read", "Glob", "Grep"]),
-  "doc-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  copywriter: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  "technical-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  seo: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  "social-media": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  marketing: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  sales: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"])
+var import_child_process5, CANONICAL_ROLE_CAPABILITY_SCOPES, defaultRun;
+var init_team_backend = __esm({
+  "scripts/lib/core/contracts/team-backend.ts"() {
+    import_child_process5 = require("child_process");
+    CANONICAL_ROLE_CAPABILITY_SCOPES = Object.freeze({
+      architect: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+      researcher: Object.freeze(["Read", "Glob", "Grep", "WebSearch", "WebFetch"]),
+      backend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+      frontend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+      mobile: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+      devops: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+      qa: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+      security: Object.freeze(["Read", "Glob", "Grep"]),
+      "doc-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+      copywriter: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+      "technical-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+      seo: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+      "social-media": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+      marketing: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+      sales: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"])
+    });
+    defaultRun = (cmd, args, opts = {}) => {
+      const r = (0, import_child_process5.spawnSync)(cmd, args, { encoding: "utf8", ...opts });
+      return {
+        status: r.status,
+        stdout: r.stdout ?? "",
+        stderr: r.stderr ?? ""
+      };
+    };
+  }
 });
-var defaultRun = (cmd, args, opts = {}) => {
-  const r = (0, import_child_process5.spawnSync)(cmd, args, { encoding: "utf8", ...opts });
-  return {
-    status: r.status,
-    stdout: r.stdout ?? "",
-    stderr: r.stderr ?? ""
-  };
-};
 
 // scripts/lib/release-package-identity.ts
-init_distribution();
-
-// scripts/lib/permission-policy.ts
-init_config2();
+var init_release_package_identity2 = __esm({
+  "scripts/lib/release-package-identity.ts"() {
+    init_distribution();
+  }
+});
 
 // scripts/lib/permission-policy-schema.ts
-init_kernel();
-var HOST_MODES2 = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
-var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
-var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
-var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
-var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
-var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
-var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
-var HOST_MODE_SET = new Set(HOST_MODES2);
-var GUILD_GATE_SET = new Set(GUILD_GATES);
-var BYPASS_SET = new Set(BYPASS_POLICIES);
+var HOST_MODES2, GUILD_GATES, PHASES, GATE_TYPES, BYPASS_POLICIES, NEVER_AUTONOMOUS_GATES, ALWAYS_ASK_HARD_SET, HOST_MODE_SET, GUILD_GATE_SET, BYPASS_SET;
+var init_permission_policy_schema = __esm({
+  "scripts/lib/permission-policy-schema.ts"() {
+    init_kernel();
+    HOST_MODES2 = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+    GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+    PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+    GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+    BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+    NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+    ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+    HOST_MODE_SET = new Set(HOST_MODES2);
+    GUILD_GATE_SET = new Set(GUILD_GATES);
+    BYPASS_SET = new Set(BYPASS_POLICIES);
+  }
+});
 
 // scripts/lib/capability/rank.ts
-init_config2();
+var init_rank2 = __esm({
+  "scripts/lib/capability/rank.ts"() {
+    init_config2();
+  }
+});
 
 // scripts/lib/guild-run-wrapper.ts
-var AUTONOMY_ORDER = Object.freeze([
-  "read_only",
-  "ask",
-  "accept_edits",
-  "auto",
-  "bypass_all"
-]);
+var AUTONOMY_ORDER;
+var init_guild_run_wrapper = __esm({
+  "scripts/lib/guild-run-wrapper.ts"() {
+    init_host_registry2();
+    init_rank2();
+    AUTONOMY_ORDER = Object.freeze([
+      "read_only",
+      "ask",
+      "accept_edits",
+      "auto",
+      "bypass_all"
+    ]);
+  }
+});
+
+// scripts/lib/permission-policy.ts
+var init_permission_policy = __esm({
+  "scripts/lib/permission-policy.ts"() {
+    init_config2();
+    init_permission_policy_schema();
+    init_guild_run_wrapper();
+    init_host_registry2();
+  }
+});
 
 // scripts/lib/host/tmux-backend.ts
-init_kernel();
-init_dispatch();
-var safeDefaultRun = (cmd, args, opts = {}) => defaultRun(cmd, args, { ...opts, env: sanitizedWorkerEnv(opts["env"] ?? process.env) });
 function probeTmuxAvailable2(run = safeDefaultRun) {
   return run("tmux", ["-V"]).status === 0;
 }
-var GENERATED_PRE_GUARD_EXPORTS2 = Object.freeze([
-  "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
-  "GUILD_DISPATCH_PRODUCER",
-  "GUILD_RUN_ID",
-  "GUILD_TASK_ID",
-  "GUILD_SPECIALIST",
-  "GUILD_TASK_ASSIGNMENT",
-  "GUILD_TASK_CELL_INSTANCE_ID",
-  "GUILD_STATUSLINE",
-  "GUILD_CAPABILITY_SCOPE",
-  "GUILD_MODEL",
-  "GUILD_PLUGIN_ROOT"
-]);
 function isBindingEnvKey(key) {
   return key === "GUILD_RUN_BINDING_REF" || /BINDING_REF$/.test(key);
 }
@@ -81868,36 +82425,85 @@ function sanitizedWorkerEnv(env) {
   for (const [k, v] of Object.entries(env)) if (!isBindingEnvKey(k)) out[k] = v;
   return out;
 }
+var safeDefaultRun, GENERATED_PRE_GUARD_EXPORTS2;
+var init_tmux_backend = __esm({
+  "scripts/lib/host/tmux-backend.ts"() {
+    init_host_registry2();
+    init_config2();
+    init_team_backend();
+    init_release_package_identity2();
+    init_permission_policy();
+    init_kernel();
+    init_dispatch();
+    safeDefaultRun = (cmd, args, opts = {}) => defaultRun(cmd, args, { ...opts, env: sanitizedWorkerEnv(opts["env"] ?? process.env) });
+    GENERATED_PRE_GUARD_EXPORTS2 = Object.freeze([
+      "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
+      "GUILD_DISPATCH_PRODUCER",
+      "GUILD_RUN_ID",
+      "GUILD_TASK_ID",
+      "GUILD_SPECIALIST",
+      "GUILD_TASK_ASSIGNMENT",
+      "GUILD_TASK_CELL_INSTANCE_ID",
+      "GUILD_STATUSLINE",
+      "GUILD_CAPABILITY_SCOPE",
+      "GUILD_MODEL",
+      "GUILD_PLUGIN_ROOT"
+    ]);
+  }
+});
+
+// scripts/lib/host/inprocess-backend.ts
+var init_inprocess_backend = __esm({
+  "scripts/lib/host/inprocess-backend.ts"() {
+    init_team_backend();
+    init_tmux_backend();
+  }
+});
 
 // scripts/lib/host/remote-backend.ts
-init_dispatch();
-var HOOK_PROBE_EVENT = '{"session_id":"guild-remote-enforcement-probe","transcript_path":"","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"guild-remote-enforcement-probe"},"tool_use_id":"guild-probe"}';
-var HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"; [ -n "$root" ] && [ -f "$root/hooks/hooks.json" ] && [ -f "$root/hooks/dist/pre-tool-use.js" ] && node -e 'const m=require(process.argv[1]);const g=(m.hooks&&m.hooks.PreToolUse)||[];const hit=g.some(e=>(e.hooks||[]).some(h=>{const c=String(h.command||"");return c.includes("pre-tool-use")||(c.includes("guild-hook")&&c.includes("PreToolUse"))}));process.exit(hit?0:1)' "$root/hooks/hooks.json" && out=$(printf '%s' '${HOOK_PROBE_EVENT}' | GUILD_CAPABILITY_SCOPE='["Read"]' node "$root/hooks/dist/pre-tool-use.js" 2>/dev/null) && printf '%s' "$out" | grep -q '"hookEventName":"PreToolUse"' && printf '%s' "$out" | grep -qE '"permissionDecision":"(ask|deny)"' && echo GUILD_HOOKS_ENFORCING || true`;
+var HOOK_PROBE_EVENT, HOOK_INSTALL_PROBE;
+var init_remote_backend = __esm({
+  "scripts/lib/host/remote-backend.ts"() {
+    init_team_backend();
+    init_tmux_backend();
+    init_dispatch();
+    HOOK_PROBE_EVENT = '{"session_id":"guild-remote-enforcement-probe","transcript_path":"","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"guild-remote-enforcement-probe"},"tool_use_id":"guild-probe"}';
+    HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"; [ -n "$root" ] && [ -f "$root/hooks/hooks.json" ] && [ -f "$root/hooks/dist/pre-tool-use.js" ] && node -e 'const m=require(process.argv[1]);const g=(m.hooks&&m.hooks.PreToolUse)||[];const hit=g.some(e=>(e.hooks||[]).some(h=>{const c=String(h.command||"");return c.includes("pre-tool-use")||(c.includes("guild-hook")&&c.includes("PreToolUse"))}));process.exit(hit?0:1)' "$root/hooks/hooks.json" && out=$(printf '%s' '${HOOK_PROBE_EVENT}' | GUILD_CAPABILITY_SCOPE='["Read"]' node "$root/hooks/dist/pre-tool-use.js" 2>/dev/null) && printf '%s' "$out" | grep -q '"hookEventName":"PreToolUse"' && printf '%s' "$out" | grep -qE '"permissionDecision":"(ask|deny)"' && echo GUILD_HOOKS_ENFORCING || true`;
+  }
+});
 
 // scripts/lib/host/cmux-backend.ts
-init_config2();
-init_kernel();
-init_dispatch();
+var init_cmux_backend = __esm({
+  "scripts/lib/host/cmux-backend.ts"() {
+    init_config2();
+    init_team_backend();
+    init_tmux_backend();
+    init_permission_policy();
+    init_project_definition_ref();
+    init_kernel();
+    init_dispatch();
+  }
+});
 
-// scripts/write-host-capability.ts
-init_state();
-init_config2();
+// scripts/lib/team-backend.ts
+var init_team_backend2 = __esm({
+  "scripts/lib/team-backend.ts"() {
+    init_tmux_backend();
+    init_inprocess_backend();
+    init_tmux_backend();
+    init_remote_backend();
+    init_cmux_backend();
+  }
+});
 
 // scripts/lib/capability/tier-defaults.ts
-init_config2();
+var init_tier_defaults2 = __esm({
+  "scripts/lib/capability/tier-defaults.ts"() {
+    init_config2();
+  }
+});
 
 // scripts/write-host-capability.ts
-var DEFAULT_TIER_MODELS = defaultTierModels();
-var ALL_HOST_KINDS = [
-  "claude",
-  "codex",
-  "pi",
-  "antigravity-2",
-  "claude-code-desktop",
-  "claude-code-web",
-  "codex-app",
-  "claude-ai-connector"
-];
 function resolveHostKind(host, env) {
   if (host !== void 0 && ALL_HOST_KINDS.includes(host)) return host;
   const raw = (env["GUILD_HOST"] ?? "").trim().toLowerCase();
@@ -82015,85 +82621,44 @@ function main22() {
     process.exit(2);
   }
 }
-if (require.main === module && /^write-host-capability\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  main22();
-}
+var fs150, path170, DEFAULT_TIER_MODELS, ALL_HOST_KINDS;
+var init_write_host_capability = __esm({
+  "scripts/write-host-capability.ts"() {
+    fs150 = __toESM(require("fs"));
+    path170 = __toESM(require("path"));
+    init_team_backend2();
+    init_state();
+    init_config2();
+    init_ensure_storage_layout();
+    init_rank2();
+    init_tier_defaults2();
+    init_storage();
+    DEFAULT_TIER_MODELS = defaultTierModels();
+    ALL_HOST_KINDS = [
+      "claude",
+      "codex",
+      "pi",
+      "antigravity-2",
+      "claude-code-desktop",
+      "claude-code-web",
+      "codex-app",
+      "claude-ai-connector"
+    ];
+    if (require.main === module && /^write-host-capability\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+      main22();
+    }
+  }
+});
 
 // hooks/session-banner.ts
-init_kernel();
-var statusBlock = (version) => `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
-\u2502  Guild ${version} \u2014 self-evolving specialist teams for AI hosts      \u2502
-\u251C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524
-\u2502  Commands (daily tier \u2014 full surface via /guild:status)         \u2502
-\u2502                                                                 \u2502
-\u2502    /guild:guild [brief]  run from the right phase, auto-detected\u2502
-\u2502    /guild:status       where am I, what's next, resume hint     \u2502
-\u2502    /guild:wiki <ingest|query|lint>   project knowledge          \u2502
-\u2502                                                                 \u2502
-\u2502  First run on a new repo \u2192 /guild:guild proposes /guild:init    \u2502
-\u2502  Guild v2 keeps the ':' namespace and drops the redundant       \u2502
-\u2502  'guild' prefix \u2014 commands are /guild:<verb>                    \u2502
-\u2502  (v1\u2192v2 guide: https://guildstack.dev/docs/migration-v1-to-v2)  \u2502
-\u2502                                                                 \u2502
-\u2502  Optional MCP servers (pre-bundled; no install needed):         \u2502
-\u2502    guild-memory       BM25 wiki search                          \u2502
-\u2502    guild-telemetry    Trace query over .guild/runs/             \u2502
-\u251C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524
-\u2502  Docs & architecture: https://guildstack.dev/docs               \u2502
-\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518`;
-var SELF_BUILD_OK = `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
-\u2502  \u26A0  SELF-BUILD DETECTED  \u26A0                                       \u2502
-\u2502                                                                 \u2502
-\u2502  You are working on the Guild plugin itself. Codex adversarial  \u2502
-\u2502  review is IMPLICITLY ALWAYS-ON for every G-spec / G-plan /     \u2502
-\u2502  G-lane gate (plugin/AGENTS.md \xA7"Codex adversarial review").    \u2502
-\u2502                                                                 \u2502
-\u2502  \u2713 codex CLI + auth detected (codex login or OPENAI_API_KEY).   \u2502
-\u2502    Invoke at every gate via \`guild:codex-review\` or              \u2502
-\u2502    \`Agent({subagent_type: "codex:codex-rescue", \u2026})\`.           \u2502
-\u2502                                                                 \u2502
-\u2502  Skipping a gate is a discipline gap. Each reflection records   \u2502
-\u2502  \`codex_review: RAN\` or \`SKIPPED\`; 3 consecutive SKIPPED trips  \u2502
-\u2502  a blocking sentinel + non-zero Stop-hook exit (FU-E).          \u2502
-\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518`;
-var SELF_BUILD_CODEX_UNAVAILABLE = `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
-\u2502  \u26A0  SELF-BUILD DETECTED \u2014 CODEX UNAVAILABLE  \u26A0                   \u2502
-\u2502                                                                 \u2502
-\u2502  You are working on the Guild plugin itself. Codex adversarial  \u2502
-\u2502  review is IMPLICITLY ALWAYS-ON for every G-spec / G-plan /     \u2502
-\u2502  G-lane gate \u2014 but codex isn't reachable here.                  \u2502
-\u2502                                                                 \u2502
-\u2502  Missing one or more of:                                        \u2502
-\u2502    \u25A1 \`codex\` binary on PATH (run \`codex --version\`)             \u2502
-\u2502    \u25A1 codex login session (<CODEX_HOME>/auth.json) OR non-empty  \u2502
-\u2502      OPENAI_API_KEY                                             \u2502
-\u2502                                                                 \u2502
-\u2502  Required discipline when codex is unavailable: emit            \u2502
-\u2502    \`warn: codex-review skipped \u2014 codex plugin not installed\`    \u2502
-\u2502  AT EACH GATE before proceeding. Every reflection MUST record   \u2502
-\u2502  the skip as frontmatter \`codex_review: SKIPPED\` (a real        \u2502
-\u2502  review records \`codex_review: RAN\`). After 3 consecutive       \u2502
-\u2502  SKIPPED reflections, the Stop hook (maybe-reflect.ts) writes   \u2502
-\u2502  a blocking sentinel \`.guild/codex-skip-streak.json\` AND exits  \u2502
-\u2502  non-zero with a loud DISCIPLINE banner \u2014 the next G-gate must  \u2502
-\u2502  refuse until codex runs or the streak is cleared.              \u2502
-\u2502                                                                 \u2502
-\u2502  Followup ref: FU-E in share-dot-guild closeout                 \u2502
-\u2502  (.guild/initiatives/archived/share-dot-guild/release/).        \u2502
-\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518`;
-var NO_SCAN_PANEL = `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
-\u2502  \u{1F4CB}  docs-hygiene status: no scan on record                      \u2502
-\u2502                                                                 \u2502
-\u2502  Run once to seed the standing display:                         \u2502
-\u2502    /guild:wiki lint                                             \u2502
-\u2502                                                                 \u2502
-\u2502  ADR: knowledge-base-hygiene-and-grading (workspace wiki)       \u2502
-\u2502                                                                 \u2502
-\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518`;
-var brokenInstall = (pluginJson, pluginRoot) => `[Guild] ERROR: plugin.json not found at ${pluginJson}
-  The Guild plugin directory may be wrong or incomplete.
-  Fix: check ~/.claude/settings.json enabledPlugins path and re-open Claude Code.
-  Plugin root resolved to: ${pluginRoot}`;
+var session_banner_exports = {};
+__export(session_banner_exports, {
+  codexAvailable: () => codexAvailable,
+  docsHygienePanel: () => docsHygienePanel,
+  hook: () => hook15,
+  main: () => main23,
+  onPath: () => onPath
+});
 function refuseStart(message2) {
   process.stderr.write(`${message2}
 `);
@@ -82137,7 +82702,6 @@ function scanCount(table, label) {
   }
   return 0;
 }
-var pad = (n, width) => String(n).padStart(width, " ");
 function docsHygienePanel(scanFile, now) {
   let table;
   let mtimeMs;
@@ -82242,17 +82806,109 @@ function main23() {
 `);
   hookExit(0);
 }
-var hook15 = defineHook({
-  name: "session-banner",
-  main: main23,
-  fatal: (err) => {
-    process.stderr.write(`[session-banner] FATAL: ${err instanceof Error ? err.message : String(err)}
+var import_node_child_process6, fs151, path171, statusBlock, SELF_BUILD_OK, SELF_BUILD_CODEX_UNAVAILABLE, NO_SCAN_PANEL, brokenInstall, pad, hook15;
+var init_session_banner = __esm({
+  "hooks/session-banner.ts"() {
+    init_hook_io();
+    import_node_child_process6 = require("node:child_process");
+    fs151 = __toESM(require("node:fs"));
+    path171 = __toESM(require("node:path"));
+    init_self_build();
+    init_ensure_storage_layout();
+    init_write_host_capability();
+    init_kernel();
+    statusBlock = (version) => `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
+\u2502  Guild ${version} \u2014 self-evolving specialist teams for AI hosts      \u2502
+\u251C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524
+\u2502  Commands (daily tier \u2014 full surface via /guild:status)         \u2502
+\u2502                                                                 \u2502
+\u2502    /guild:guild [brief]  run from the right phase, auto-detected\u2502
+\u2502    /guild:status       where am I, what's next, resume hint     \u2502
+\u2502    /guild:wiki <ingest|query|lint>   project knowledge          \u2502
+\u2502                                                                 \u2502
+\u2502  First run on a new repo \u2192 /guild:guild proposes /guild:init    \u2502
+\u2502  Guild v2 keeps the ':' namespace and drops the redundant       \u2502
+\u2502  'guild' prefix \u2014 commands are /guild:<verb>                    \u2502
+\u2502  (v1\u2192v2 guide: https://guildstack.dev/docs/migration-v1-to-v2)  \u2502
+\u2502                                                                 \u2502
+\u2502  Optional MCP servers (pre-bundled; no install needed):         \u2502
+\u2502    guild-memory       BM25 wiki search                          \u2502
+\u2502    guild-telemetry    Trace query over .guild/runs/             \u2502
+\u251C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524
+\u2502  Docs & architecture: https://guildstack.dev/docs               \u2502
+\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518`;
+    SELF_BUILD_OK = `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
+\u2502  \u26A0  SELF-BUILD DETECTED  \u26A0                                       \u2502
+\u2502                                                                 \u2502
+\u2502  You are working on the Guild plugin itself. Codex adversarial  \u2502
+\u2502  review is IMPLICITLY ALWAYS-ON for every G-spec / G-plan /     \u2502
+\u2502  G-lane gate (plugin/AGENTS.md \xA7"Codex adversarial review").    \u2502
+\u2502                                                                 \u2502
+\u2502  \u2713 codex CLI + auth detected (codex login or OPENAI_API_KEY).   \u2502
+\u2502    Invoke at every gate via \`guild:codex-review\` or              \u2502
+\u2502    \`Agent({subagent_type: "codex:codex-rescue", \u2026})\`.           \u2502
+\u2502                                                                 \u2502
+\u2502  Skipping a gate is a discipline gap. Each reflection records   \u2502
+\u2502  \`codex_review: RAN\` or \`SKIPPED\`; 3 consecutive SKIPPED trips  \u2502
+\u2502  a blocking sentinel + non-zero Stop-hook exit (FU-E).          \u2502
+\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518`;
+    SELF_BUILD_CODEX_UNAVAILABLE = `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
+\u2502  \u26A0  SELF-BUILD DETECTED \u2014 CODEX UNAVAILABLE  \u26A0                   \u2502
+\u2502                                                                 \u2502
+\u2502  You are working on the Guild plugin itself. Codex adversarial  \u2502
+\u2502  review is IMPLICITLY ALWAYS-ON for every G-spec / G-plan /     \u2502
+\u2502  G-lane gate \u2014 but codex isn't reachable here.                  \u2502
+\u2502                                                                 \u2502
+\u2502  Missing one or more of:                                        \u2502
+\u2502    \u25A1 \`codex\` binary on PATH (run \`codex --version\`)             \u2502
+\u2502    \u25A1 codex login session (<CODEX_HOME>/auth.json) OR non-empty  \u2502
+\u2502      OPENAI_API_KEY                                             \u2502
+\u2502                                                                 \u2502
+\u2502  Required discipline when codex is unavailable: emit            \u2502
+\u2502    \`warn: codex-review skipped \u2014 codex plugin not installed\`    \u2502
+\u2502  AT EACH GATE before proceeding. Every reflection MUST record   \u2502
+\u2502  the skip as frontmatter \`codex_review: SKIPPED\` (a real        \u2502
+\u2502  review records \`codex_review: RAN\`). After 3 consecutive       \u2502
+\u2502  SKIPPED reflections, the Stop hook (maybe-reflect.ts) writes   \u2502
+\u2502  a blocking sentinel \`.guild/codex-skip-streak.json\` AND exits  \u2502
+\u2502  non-zero with a loud DISCIPLINE banner \u2014 the next G-gate must  \u2502
+\u2502  refuse until codex runs or the streak is cleared.              \u2502
+\u2502                                                                 \u2502
+\u2502  Followup ref: FU-E in share-dot-guild closeout                 \u2502
+\u2502  (.guild/initiatives/archived/share-dot-guild/release/).        \u2502
+\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518`;
+    NO_SCAN_PANEL = `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
+\u2502  \u{1F4CB}  docs-hygiene status: no scan on record                      \u2502
+\u2502                                                                 \u2502
+\u2502  Run once to seed the standing display:                         \u2502
+\u2502    /guild:wiki lint                                             \u2502
+\u2502                                                                 \u2502
+\u2502  ADR: knowledge-base-hygiene-and-grading (workspace wiki)       \u2502
+\u2502                                                                 \u2502
+\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518`;
+    brokenInstall = (pluginJson, pluginRoot) => `[Guild] ERROR: plugin.json not found at ${pluginJson}
+  The Guild plugin directory may be wrong or incomplete.
+  Fix: check ~/.claude/settings.json enabledPlugins path and re-open Claude Code.
+  Plugin root resolved to: ${pluginRoot}`;
+    pad = (n, width) => String(n).padStart(width, " ");
+    hook15 = defineHook({
+      name: "session-banner",
+      main: main23,
+      fatal: (err) => {
+        process.stderr.write(`[session-banner] FATAL: ${err instanceof Error ? err.message : String(err)}
 `);
-    hookExit(0);
+        hookExit(0);
+      }
+    });
   }
 });
 
 // hooks/session-reanchor.ts
+var session_reanchor_exports = {};
+__export(session_reanchor_exports, {
+  hook: () => hook16,
+  main: () => main24
+});
 async function readStdin9() {
   const fromKernel = kernelStdin();
   if (fromKernel !== null) return fromKernel;
@@ -82289,34 +82945,28 @@ async function main24() {
   if (header === null) return;
   process.stdout.write(buildAdditionalContextEnvelope("SessionStart", header));
 }
-var hook16 = defineHook({
-  name: "session-reanchor",
-  main: main24,
-  fatal: (err) => {
-    process.stderr.write(
-      `[session-reanchor] FATAL: ${err instanceof Error ? err.message : String(err)}
+var hook16;
+var init_session_reanchor = __esm({
+  "hooks/session-reanchor.ts"() {
+    init_hook_io();
+    init_guild_root2();
+    init_lane_attribution();
+    init_reanchor();
+    hook16 = defineHook({
+      name: "session-reanchor",
+      main: main24,
+      fatal: (err) => {
+        process.stderr.write(
+          `[session-reanchor] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
-// hooks/update-check.ts
-var fs153 = __toESM(require("fs"));
-var os10 = __toESM(require("os"));
-var path173 = __toESM(require("path"));
-var import_child_process7 = require("child_process");
-
 // scripts/lib/update-check.ts
-var fs152 = __toESM(require("fs"));
-var os9 = __toESM(require("os"));
-var path172 = __toESM(require("path"));
-var import_child_process6 = require("child_process");
-init_config2();
-var SOURCE_REPO_DEFAULT = "https://github.com/lookatitude/guild.git";
-var CACHE_SCHEMA = "guild.update_check_cache.v1";
-var RECEIPT_SCHEMA2 = "guild.install_receipt.v1";
-var RECEIPT_BASENAME = "guild-install-receipt.json";
 function parseSemver(v) {
   const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v.trim());
   if (!m) return null;
@@ -82366,18 +83016,18 @@ function latestStableTag(tags) {
 function parseLsRemote(raw) {
   const tags = [];
   let next = null;
-  let main31 = null;
+  let main30 = null;
   for (const line of raw.split("\n")) {
     const m = /^([0-9a-f]{40})\s+(\S+)$/.exec(line.trim());
     if (!m) continue;
     const [, sha4, ref] = m;
     if (ref === "refs/heads/next") next = sha4;
-    else if (ref === "refs/heads/main") main31 = sha4;
+    else if (ref === "refs/heads/main") main30 = sha4;
     else if (ref.startsWith("refs/tags/v") && !ref.endsWith("^{}")) {
       tags.push(ref.slice("refs/tags/".length));
     }
   }
-  return { latest_tag: latestStableTag(tags), next_head_sha: next, main_head_sha: main31 };
+  return { latest_tag: latestStableTag(tags), next_head_sha: next, main_head_sha: main30 };
 }
 function readNativeHostIdentity(hostId, pluginRoot, opts = {}) {
   const fsi = opts.fsi ?? fs152;
@@ -82592,10 +83242,6 @@ function resolveInstallState(pluginRoot, opts = {}) {
   }
   return { channel: "stable", version, commit: null, source: "default" };
 }
-var PLUGIN_MANIFEST_CANDIDATES2 = [
-  [".claude-plugin", "plugin.json"],
-  [".codex-plugin", "plugin.json"]
-];
 function readInstalledVersion(pluginRoot, fsi = fs152) {
   for (const [dir, file] of PLUGIN_MANIFEST_CANDIDATES2) {
     try {
@@ -82718,9 +83364,32 @@ function renderSignalLine(sig) {
   const channelLabel = sig.channel === "beta" ? "beta (next)" : "stable";
   return `Guild update available on ${channelLabel}: ${sig.installed} \u2192 ${sig.available}` + (sig.command ? ` \u2014 run: ${sig.command}` : "");
 }
+var fs152, os9, path172, import_child_process6, SOURCE_REPO_DEFAULT, CACHE_SCHEMA, RECEIPT_SCHEMA2, RECEIPT_BASENAME, PLUGIN_MANIFEST_CANDIDATES2;
+var init_update_check = __esm({
+  "scripts/lib/update-check.ts"() {
+    fs152 = __toESM(require("fs"));
+    os9 = __toESM(require("os"));
+    path172 = __toESM(require("path"));
+    import_child_process6 = require("child_process");
+    init_config2();
+    init_storage();
+    SOURCE_REPO_DEFAULT = "https://github.com/lookatitude/guild.git";
+    CACHE_SCHEMA = "guild.update_check_cache.v1";
+    RECEIPT_SCHEMA2 = "guild.install_receipt.v1";
+    RECEIPT_BASENAME = "guild-install-receipt.json";
+    PLUGIN_MANIFEST_CANDIDATES2 = [
+      [".claude-plugin", "plugin.json"],
+      [".codex-plugin", "plugin.json"]
+    ];
+  }
+});
 
 // hooks/update-check.ts
-init_state();
+var update_check_exports = {};
+__export(update_check_exports, {
+  commandSteps: () => commandSteps,
+  hook: () => hook17
+});
 function readUpdateConfig(cwd) {
   const defaults = { mode: "notify", cadenceHours: 24 };
   try {
@@ -82908,35 +83577,33 @@ function main25() {
   process.stdout.write(`${line}
 `);
 }
-var hook17 = defineHook({
-  name: "update-check",
-  main: () => {
-    try {
-      main25();
-    } catch (err) {
-      if (err instanceof HookExit) throw err;
-    }
-    hookExit(0);
-  },
-  fatal: () => hookExit(0)
+var fs153, os10, path173, import_child_process7, hook17;
+var init_update_check2 = __esm({
+  "hooks/update-check.ts"() {
+    init_hook_io();
+    fs153 = __toESM(require("fs"));
+    os10 = __toESM(require("os"));
+    path173 = __toESM(require("path"));
+    import_child_process7 = require("child_process");
+    init_update_check();
+    init_state();
+    init_ensure_storage_layout();
+    hook17 = defineHook({
+      name: "update-check",
+      main: () => {
+        try {
+          main25();
+        } catch (err) {
+          if (err instanceof HookExit) throw err;
+        }
+        hookExit(0);
+      },
+      fatal: () => hookExit(0)
+    });
+  }
 });
 
-// hooks/using-guild-bootstrap.ts
-var fs154 = __toESM(require("node:fs"));
-var path174 = __toESM(require("node:path"));
-init_config2();
-
-// src/adapters/model-discovery/index.ts
-init_config2();
-
 // src/adapters/model-discovery/claude-api.ts
-init_config2();
-var CLAUDE_API_ADAPTER_ID = "claude-api-models";
-var CLAUDE_API_ADAPTER_VERSION = "1.0.0";
-var CLAUDE_API_MODELS_URL = "https://api.anthropic.com/v1/models";
-var CLAUDE_API_VERSION_HEADER = "2023-06-01";
-var CLAUDE_API_MAX_PAGES = 5;
-var CLAUDE_EFFORT_LEVELS = Object.freeze(["low", "medium", "high", "xhigh", "max"]);
 function isRecord3(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -82984,59 +83651,67 @@ function normalizeClaudeApiModels(models) {
     contract_states_availability: true
   }));
 }
-var claudeApiAdapter = {
-  adapter_id: CLAUDE_API_ADAPTER_ID,
-  adapter_version: CLAUDE_API_ADAPTER_VERSION,
-  target_id: "claude-api",
-  method: "contract_api_list",
-  tool_versions: null,
-  // versioned REST surface; gated by anthropic-version header, not CLI version
-  async discover(io) {
-    const started = io.monotonicMs();
-    const elapsed = () => Math.max(0, io.monotonicMs() - started);
-    if (!io.httpGetJson) {
-      return failureResult(this, "unsupported", "io_unavailable", elapsed(), CLAUDE_API_ADAPTER_ID);
-    }
-    const all = [];
-    let url = `${CLAUDE_API_MODELS_URL}?limit=1000`;
-    for (let page = 0; page < CLAUDE_API_MAX_PAGES; page += 1) {
-      const raw = await io.httpGetJson(url, { "anthropic-version": CLAUDE_API_VERSION_HEADER });
-      const { models, hasMore, lastId } = parseClaudeModelsPage(raw);
-      all.push(...normalizeClaudeApiModels(models));
-      if (!hasMore || !lastId) {
+var CLAUDE_API_ADAPTER_ID, CLAUDE_API_ADAPTER_VERSION, CLAUDE_API_MODELS_URL, CLAUDE_API_VERSION_HEADER, CLAUDE_API_MAX_PAGES, CLAUDE_EFFORT_LEVELS, claudeApiAdapter;
+var init_claude_api = __esm({
+  "src/adapters/model-discovery/claude-api.ts"() {
+    init_config2();
+    CLAUDE_API_ADAPTER_ID = "claude-api-models";
+    CLAUDE_API_ADAPTER_VERSION = "1.0.0";
+    CLAUDE_API_MODELS_URL = "https://api.anthropic.com/v1/models";
+    CLAUDE_API_VERSION_HEADER = "2023-06-01";
+    CLAUDE_API_MAX_PAGES = 5;
+    CLAUDE_EFFORT_LEVELS = Object.freeze(["low", "medium", "high", "xhigh", "max"]);
+    claudeApiAdapter = {
+      adapter_id: CLAUDE_API_ADAPTER_ID,
+      adapter_version: CLAUDE_API_ADAPTER_VERSION,
+      target_id: "claude-api",
+      method: "contract_api_list",
+      tool_versions: null,
+      // versioned REST surface; gated by anthropic-version header, not CLI version
+      async discover(io) {
+        const started = io.monotonicMs();
+        const elapsed = () => Math.max(0, io.monotonicMs() - started);
+        if (!io.httpGetJson) {
+          return failureResult(this, "unsupported", "io_unavailable", elapsed(), CLAUDE_API_ADAPTER_ID);
+        }
+        const all = [];
+        let url = `${CLAUDE_API_MODELS_URL}?limit=1000`;
+        for (let page = 0; page < CLAUDE_API_MAX_PAGES; page += 1) {
+          const raw = await io.httpGetJson(url, { "anthropic-version": CLAUDE_API_VERSION_HEADER });
+          const { models, hasMore, lastId } = parseClaudeModelsPage(raw);
+          all.push(...normalizeClaudeApiModels(models));
+          if (!hasMore || !lastId) {
+            return {
+              adapter_id: CLAUDE_API_ADAPTER_ID,
+              adapter_version: CLAUDE_API_ADAPTER_VERSION,
+              target_id: "claude-api",
+              method: "contract_api_list",
+              source_ref: "claude-api GET /v1/models",
+              status: "ok",
+              latency_ms: elapsed(),
+              failure_reason: null,
+              models: all
+            };
+          }
+          url = `${CLAUDE_API_MODELS_URL}?limit=1000&after_id=${encodeURIComponent(lastId)}`;
+        }
         return {
           adapter_id: CLAUDE_API_ADAPTER_ID,
           adapter_version: CLAUDE_API_ADAPTER_VERSION,
           target_id: "claude-api",
           method: "contract_api_list",
           source_ref: "claude-api GET /v1/models",
-          status: "ok",
+          status: "partial",
           latency_ms: elapsed(),
           failure_reason: null,
           models: all
         };
       }
-      url = `${CLAUDE_API_MODELS_URL}?limit=1000&after_id=${encodeURIComponent(lastId)}`;
-    }
-    return {
-      adapter_id: CLAUDE_API_ADAPTER_ID,
-      adapter_version: CLAUDE_API_ADAPTER_VERSION,
-      target_id: "claude-api",
-      method: "contract_api_list",
-      source_ref: "claude-api GET /v1/models",
-      status: "partial",
-      latency_ms: elapsed(),
-      failure_reason: null,
-      models: all
     };
   }
-};
+});
 
 // src/adapters/model-discovery/codex-app-server.ts
-init_config2();
-var CODEX_APP_SERVER_ADAPTER_ID = "codex-app-server-model-list";
-var CODEX_APP_SERVER_ADAPTER_VERSION = "1.0.0";
-var CODEX_APP_SERVER_TOOL_VERSIONS = { min: "0.144.0", maxExclusive: "2.0.0" };
 function isRecord4(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -83094,40 +83769,45 @@ function normalizeAppServerModels(models) {
     // entitlement semantics contractually undefined
   }));
 }
-var codexAppServerAdapter = {
-  adapter_id: CODEX_APP_SERVER_ADAPTER_ID,
-  adapter_version: CODEX_APP_SERVER_ADAPTER_VERSION,
-  target_id: "codex-app-server",
-  method: "native_list",
-  tool_versions: CODEX_APP_SERVER_TOOL_VERSIONS,
-  async discover(io, opts = {}) {
-    const started = io.monotonicMs();
-    const elapsed = () => Math.max(0, io.monotonicMs() - started);
-    if (!io.jsonRpcCall) {
-      return failureResult(this, "unsupported", "io_unavailable", elapsed(), CODEX_APP_SERVER_ADAPTER_ID);
-    }
-    const includeHidden = opts.includeHidden === true;
-    const result2 = await io.jsonRpcCall("model/list", includeHidden ? { includeHidden: true } : {});
-    const models = normalizeAppServerModels(parseModelListResult(result2));
-    return {
+var CODEX_APP_SERVER_ADAPTER_ID, CODEX_APP_SERVER_ADAPTER_VERSION, CODEX_APP_SERVER_TOOL_VERSIONS, codexAppServerAdapter;
+var init_codex_app_server = __esm({
+  "src/adapters/model-discovery/codex-app-server.ts"() {
+    init_config2();
+    CODEX_APP_SERVER_ADAPTER_ID = "codex-app-server-model-list";
+    CODEX_APP_SERVER_ADAPTER_VERSION = "1.0.0";
+    CODEX_APP_SERVER_TOOL_VERSIONS = { min: "0.144.0", maxExclusive: "2.0.0" };
+    codexAppServerAdapter = {
       adapter_id: CODEX_APP_SERVER_ADAPTER_ID,
       adapter_version: CODEX_APP_SERVER_ADAPTER_VERSION,
       target_id: "codex-app-server",
       method: "native_list",
-      source_ref: "codex-app-server model/list",
-      status: "ok",
-      latency_ms: elapsed(),
-      failure_reason: null,
-      models
+      tool_versions: CODEX_APP_SERVER_TOOL_VERSIONS,
+      async discover(io, opts = {}) {
+        const started = io.monotonicMs();
+        const elapsed = () => Math.max(0, io.monotonicMs() - started);
+        if (!io.jsonRpcCall) {
+          return failureResult(this, "unsupported", "io_unavailable", elapsed(), CODEX_APP_SERVER_ADAPTER_ID);
+        }
+        const includeHidden = opts.includeHidden === true;
+        const result2 = await io.jsonRpcCall("model/list", includeHidden ? { includeHidden: true } : {});
+        const models = normalizeAppServerModels(parseModelListResult(result2));
+        return {
+          adapter_id: CODEX_APP_SERVER_ADAPTER_ID,
+          adapter_version: CODEX_APP_SERVER_ADAPTER_VERSION,
+          target_id: "codex-app-server",
+          method: "native_list",
+          source_ref: "codex-app-server model/list",
+          status: "ok",
+          latency_ms: elapsed(),
+          failure_reason: null,
+          models
+        };
+      }
     };
   }
-};
+});
 
 // src/adapters/model-discovery/codex-debug-models.ts
-init_config2();
-var CODEX_DEBUG_MODELS_ADAPTER_ID = "codex-debug-models";
-var CODEX_DEBUG_MODELS_ADAPTER_VERSION = "1.0.0";
-var CODEX_DEBUG_MODELS_TOOL_VERSIONS = { min: "0.144.0", maxExclusive: "0.147.0" };
 function isRecord5(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -83183,39 +83863,44 @@ function normalizeDebugModels(entries) {
     contract_states_availability: false
   }));
 }
-var codexDebugModelsAdapter = {
-  adapter_id: CODEX_DEBUG_MODELS_ADAPTER_ID,
-  adapter_version: CODEX_DEBUG_MODELS_ADAPTER_VERSION,
-  target_id: "codex-cli-chatgpt",
-  method: "debug_catalog",
-  tool_versions: CODEX_DEBUG_MODELS_TOOL_VERSIONS,
-  async discover(io) {
-    const started = io.monotonicMs();
-    const elapsed = () => Math.max(0, io.monotonicMs() - started);
-    if (!io.execCapture) {
-      return failureResult(this, "unsupported", "io_unavailable", elapsed(), CODEX_DEBUG_MODELS_ADAPTER_ID);
-    }
-    const { stdout } = await io.execCapture(["codex", "debug", "models"]);
-    const models = normalizeDebugModels(parseDebugModelsOutput(stdout));
-    return {
+var CODEX_DEBUG_MODELS_ADAPTER_ID, CODEX_DEBUG_MODELS_ADAPTER_VERSION, CODEX_DEBUG_MODELS_TOOL_VERSIONS, codexDebugModelsAdapter;
+var init_codex_debug_models = __esm({
+  "src/adapters/model-discovery/codex-debug-models.ts"() {
+    init_config2();
+    CODEX_DEBUG_MODELS_ADAPTER_ID = "codex-debug-models";
+    CODEX_DEBUG_MODELS_ADAPTER_VERSION = "1.0.0";
+    CODEX_DEBUG_MODELS_TOOL_VERSIONS = { min: "0.144.0", maxExclusive: "0.147.0" };
+    codexDebugModelsAdapter = {
       adapter_id: CODEX_DEBUG_MODELS_ADAPTER_ID,
       adapter_version: CODEX_DEBUG_MODELS_ADAPTER_VERSION,
       target_id: "codex-cli-chatgpt",
       method: "debug_catalog",
-      source_ref: "codex debug models",
-      status: "ok",
-      latency_ms: elapsed(),
-      failure_reason: null,
-      models
+      tool_versions: CODEX_DEBUG_MODELS_TOOL_VERSIONS,
+      async discover(io) {
+        const started = io.monotonicMs();
+        const elapsed = () => Math.max(0, io.monotonicMs() - started);
+        if (!io.execCapture) {
+          return failureResult(this, "unsupported", "io_unavailable", elapsed(), CODEX_DEBUG_MODELS_ADAPTER_ID);
+        }
+        const { stdout } = await io.execCapture(["codex", "debug", "models"]);
+        const models = normalizeDebugModels(parseDebugModelsOutput(stdout));
+        return {
+          adapter_id: CODEX_DEBUG_MODELS_ADAPTER_ID,
+          adapter_version: CODEX_DEBUG_MODELS_ADAPTER_VERSION,
+          target_id: "codex-cli-chatgpt",
+          method: "debug_catalog",
+          source_ref: "codex debug models",
+          status: "ok",
+          latency_ms: elapsed(),
+          failure_reason: null,
+          models
+        };
+      }
     };
   }
-};
+});
 
 // src/adapters/model-discovery/openai-api.ts
-init_config2();
-var OPENAI_API_ADAPTER_ID = "openai-api-models";
-var OPENAI_API_ADAPTER_VERSION = "1.0.0";
-var OPENAI_API_MODELS_URL = "https://api.openai.com/v1/models";
 function isRecord6(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -83253,36 +83938,44 @@ function normalizeOpenAiModels(models) {
     // scope-ambiguous contract ⇒ advertised at most
   }));
 }
-var openAiApiAdapter = {
-  adapter_id: OPENAI_API_ADAPTER_ID,
-  adapter_version: OPENAI_API_ADAPTER_VERSION,
-  target_id: "openai-api",
-  method: "native_list",
-  tool_versions: null,
-  async discover(io) {
-    const started = io.monotonicMs();
-    const elapsed = () => Math.max(0, io.monotonicMs() - started);
-    if (!io.httpGetJson) {
-      return failureResult(this, "unsupported", "io_unavailable", elapsed(), OPENAI_API_ADAPTER_ID);
-    }
-    const raw = await io.httpGetJson(OPENAI_API_MODELS_URL, {});
-    const models = normalizeOpenAiModels(parseOpenAiModelsResponse(raw));
-    return {
+var OPENAI_API_ADAPTER_ID, OPENAI_API_ADAPTER_VERSION, OPENAI_API_MODELS_URL, openAiApiAdapter;
+var init_openai_api = __esm({
+  "src/adapters/model-discovery/openai-api.ts"() {
+    init_config2();
+    OPENAI_API_ADAPTER_ID = "openai-api-models";
+    OPENAI_API_ADAPTER_VERSION = "1.0.0";
+    OPENAI_API_MODELS_URL = "https://api.openai.com/v1/models";
+    openAiApiAdapter = {
       adapter_id: OPENAI_API_ADAPTER_ID,
       adapter_version: OPENAI_API_ADAPTER_VERSION,
       target_id: "openai-api",
       method: "native_list",
-      source_ref: "openai-api GET /v1/models",
-      status: "ok",
-      latency_ms: elapsed(),
-      failure_reason: null,
-      models
+      tool_versions: null,
+      async discover(io) {
+        const started = io.monotonicMs();
+        const elapsed = () => Math.max(0, io.monotonicMs() - started);
+        if (!io.httpGetJson) {
+          return failureResult(this, "unsupported", "io_unavailable", elapsed(), OPENAI_API_ADAPTER_ID);
+        }
+        const raw = await io.httpGetJson(OPENAI_API_MODELS_URL, {});
+        const models = normalizeOpenAiModels(parseOpenAiModelsResponse(raw));
+        return {
+          adapter_id: OPENAI_API_ADAPTER_ID,
+          adapter_version: OPENAI_API_ADAPTER_VERSION,
+          target_id: "openai-api",
+          method: "native_list",
+          source_ref: "openai-api GET /v1/models",
+          status: "ok",
+          latency_ms: elapsed(),
+          failure_reason: null,
+          models
+        };
+      }
     };
   }
-};
+});
 
 // src/adapters/model-discovery/honest-unknown.ts
-var HONEST_UNKNOWN_ADAPTER_VERSION = "1.0.0";
 function staticHintEntries(hints) {
   return hints.map((h) => ({
     canonical_id: h.canonical_id,
@@ -83328,135 +84021,71 @@ function makeHonestUnknownAdapter(targetId, opts = {}) {
     }
   };
 }
-var claudeCliSubscriptionAdapter = makeHonestUnknownAdapter("claude-cli-subscription", {
-  surfaceNote: "picker is interactive-only; headless entitlement unprovable pre-dispatch"
-});
-var claudeAppAdapter = makeHonestUnknownAdapter("claude-app", {
-  surfaceNote: "no programmatic discovery surface exists"
-});
-var claudeWebAdapter = makeHonestUnknownAdapter("claude-web", {
-  surfaceNote: "no programmatic discovery surface exists"
-});
-var claudeGatewayBedrockAdapter = makeHonestUnknownAdapter("claude-gateway-bedrock", {
-  surfaceNote: "gateway-native evidence only; no availability listing evidenced"
-});
-var claudeGatewayVertexAdapter = makeHonestUnknownAdapter("claude-gateway-vertex", {
-  surfaceNote: "gateway-native evidence only; no availability listing evidenced"
-});
-var claudeGatewayFoundryAdapter = makeHonestUnknownAdapter("claude-gateway-foundry", {
-  surfaceNote: "gateway-native evidence only; no availability listing evidenced"
-});
-var codexCliApiKeyAdapter = makeHonestUnknownAdapter("codex-cli-api-key", {
-  surfaceNote: "no listing evidenced under API-key auth (distinct target from codex-cli-chatgpt)"
+var HONEST_UNKNOWN_ADAPTER_VERSION, claudeCliSubscriptionAdapter, claudeAppAdapter, claudeWebAdapter, claudeGatewayBedrockAdapter, claudeGatewayVertexAdapter, claudeGatewayFoundryAdapter, codexCliApiKeyAdapter;
+var init_honest_unknown = __esm({
+  "src/adapters/model-discovery/honest-unknown.ts"() {
+    HONEST_UNKNOWN_ADAPTER_VERSION = "1.0.0";
+    claudeCliSubscriptionAdapter = makeHonestUnknownAdapter("claude-cli-subscription", {
+      surfaceNote: "picker is interactive-only; headless entitlement unprovable pre-dispatch"
+    });
+    claudeAppAdapter = makeHonestUnknownAdapter("claude-app", {
+      surfaceNote: "no programmatic discovery surface exists"
+    });
+    claudeWebAdapter = makeHonestUnknownAdapter("claude-web", {
+      surfaceNote: "no programmatic discovery surface exists"
+    });
+    claudeGatewayBedrockAdapter = makeHonestUnknownAdapter("claude-gateway-bedrock", {
+      surfaceNote: "gateway-native evidence only; no availability listing evidenced"
+    });
+    claudeGatewayVertexAdapter = makeHonestUnknownAdapter("claude-gateway-vertex", {
+      surfaceNote: "gateway-native evidence only; no availability listing evidenced"
+    });
+    claudeGatewayFoundryAdapter = makeHonestUnknownAdapter("claude-gateway-foundry", {
+      surfaceNote: "gateway-native evidence only; no availability listing evidenced"
+    });
+    codexCliApiKeyAdapter = makeHonestUnknownAdapter("codex-cli-api-key", {
+      surfaceNote: "no listing evidenced under API-key auth (distinct target from codex-cli-chatgpt)"
+    });
+  }
 });
 
 // src/adapters/model-discovery/index.ts
-var DISCOVERY_ADAPTER_REGISTRY = Object.freeze({
-  "claude-cli-subscription": claudeCliSubscriptionAdapter,
-  "claude-app": claudeAppAdapter,
-  "claude-web": claudeWebAdapter,
-  "claude-api": claudeApiAdapter,
-  "claude-gateway-bedrock": claudeGatewayBedrockAdapter,
-  "claude-gateway-vertex": claudeGatewayVertexAdapter,
-  "claude-gateway-foundry": claudeGatewayFoundryAdapter,
-  "codex-cli-chatgpt": codexDebugModelsAdapter,
-  "codex-app-server": codexAppServerAdapter,
-  "codex-cli-api-key": codexCliApiKeyAdapter,
-  "openai-api": openAiApiAdapter
+var DISCOVERY_ADAPTER_REGISTRY, CODEX_SEAM_PREFERENCE, CODEX_SEAM_ADAPTERS;
+var init_model_discovery = __esm({
+  "src/adapters/model-discovery/index.ts"() {
+    init_config2();
+    init_claude_api();
+    init_codex_app_server();
+    init_codex_debug_models();
+    init_openai_api();
+    init_honest_unknown();
+    init_codex_app_server();
+    init_codex_debug_models();
+    init_claude_api();
+    init_openai_api();
+    init_honest_unknown();
+    DISCOVERY_ADAPTER_REGISTRY = Object.freeze({
+      "claude-cli-subscription": claudeCliSubscriptionAdapter,
+      "claude-app": claudeAppAdapter,
+      "claude-web": claudeWebAdapter,
+      "claude-api": claudeApiAdapter,
+      "claude-gateway-bedrock": claudeGatewayBedrockAdapter,
+      "claude-gateway-vertex": claudeGatewayVertexAdapter,
+      "claude-gateway-foundry": claudeGatewayFoundryAdapter,
+      "codex-cli-chatgpt": codexDebugModelsAdapter,
+      "codex-app-server": codexAppServerAdapter,
+      "codex-cli-api-key": codexCliApiKeyAdapter,
+      "openai-api": openAiApiAdapter
+    });
+    CODEX_SEAM_PREFERENCE = Object.freeze(["app-server", "debug-models"]);
+    CODEX_SEAM_ADAPTERS = Object.freeze({
+      "app-server": codexAppServerAdapter,
+      "debug-models": codexDebugModelsAdapter
+    });
+  }
 });
-var CODEX_SEAM_PREFERENCE = Object.freeze(["app-server", "debug-models"]);
-var CODEX_SEAM_ADAPTERS = Object.freeze({
-  "app-server": codexAppServerAdapter,
-  "debug-models": codexDebugModelsAdapter
-});
-
-// src/adapters/host-adapter-boundary.ts
-init_config2();
-init_config2();
-init_config2();
 
 // src/adapters/host-capability-snapshot.ts
-var import_node_crypto13 = require("node:crypto");
-init_kernel();
-init_config2();
-init_config2();
-var HOST_CAPABILITY_SNAPSHOT_SCHEMA = "guild.host_capability_snapshot.v1";
-var HOST_CAPABILITY_SNAPSHOT_RESULT_SCHEMA = "guild.host_capability_snapshot_result.v1";
-var HOST_CAPABILITY_IDS = Object.freeze([
-  "host.artifacts.direct_filesystem",
-  "host.artifacts.file_bus",
-  "host.bootstrap.context_injection",
-  "host.bootstrap.skill_autoload",
-  "host.bootstrap.wrapper_injection",
-  "host.commands.command_files",
-  "host.commands.slash_commands",
-  "host.dispatch.selectable",
-  "host.hooks.post_tool_use",
-  "host.hooks.pre_compact",
-  "host.hooks.pre_tool_use",
-  "host.hooks.session_start",
-  "host.hooks.stop",
-  "host.hooks.subagent_stop",
-  "host.hooks.task_completed",
-  "host.hooks.task_created",
-  "host.hooks.teammate_idle",
-  "host.hooks.user_prompt_submit",
-  "host.interaction.native_questions",
-  "host.mcp.http",
-  "host.mcp.stdio",
-  "host.models.tier_map",
-  "host.package.install",
-  "host.package.render",
-  "host.package.update",
-  "host.permissions.ask",
-  "host.permissions.deny",
-  "host.result_adapter",
-  "host.sessions.resume_by_id",
-  "host.structured_output.native_json"
-]);
-var CAPABILITY_READERS = {
-  "host.artifacts.direct_filesystem": (entry) => entry.capabilities.artifacts.direct_filesystem,
-  "host.artifacts.file_bus": (entry) => entry.capabilities.artifacts.file_bus,
-  "host.bootstrap.context_injection": (entry) => {
-    const injection = entry.capabilities.bootstrap.context_injection;
-    return typeof injection === "string" && injection.length > 0 && injection !== "none";
-  },
-  "host.bootstrap.skill_autoload": (entry) => entry.capabilities.bootstrap.skill_autoload,
-  "host.bootstrap.wrapper_injection": (entry) => entry.capabilities.bootstrap.wrapper_injection,
-  "host.commands.command_files": (entry) => entry.capabilities.commands.command_files !== "none",
-  "host.commands.slash_commands": (entry) => entry.capabilities.commands.slash_commands,
-  "host.dispatch.selectable": (entry) => entry.dispatch_selectable,
-  "host.hooks.post_tool_use": (entry) => entry.capabilities.hooks.post_tool_use,
-  "host.hooks.pre_compact": (entry) => entry.capabilities.hooks.pre_compact,
-  "host.hooks.pre_tool_use": (entry) => entry.capabilities.hooks.pre_tool_use,
-  "host.hooks.session_start": (entry) => entry.capabilities.hooks.session_start,
-  "host.hooks.stop": (entry) => entry.capabilities.hooks.stop,
-  "host.hooks.subagent_stop": (entry) => entry.capabilities.hooks.subagent_stop,
-  "host.hooks.task_completed": (entry) => entry.capabilities.hooks.task_completed,
-  "host.hooks.task_created": (entry) => entry.capabilities.hooks.task_created,
-  "host.hooks.teammate_idle": (entry) => entry.capabilities.hooks.teammate_idle,
-  "host.hooks.user_prompt_submit": (entry) => entry.capabilities.hooks.user_prompt_submit,
-  "host.interaction.native_questions": (entry) => entry.capabilities.interaction.native_questions,
-  "host.mcp.http": (entry) => entry.capabilities.mcp.http,
-  "host.mcp.stdio": (entry) => entry.capabilities.mcp.stdio,
-  "host.models.tier_map": (entry) => {
-    const models = entry.capabilities.models;
-    return Boolean(models.cheap.model || models.mid.model || models.powerful.model);
-  },
-  // `installability` is the REGISTRY column, and it is the one that decides
-  // whether an install is proven. A renderer that exists but was never installed
-  // is `target`, which is render-capable and install-INCAPABLE — collapsing the
-  // two is precisely the optimistic default this snapshot exists to prevent.
-  "host.package.install": (entry) => entry.installability === "native" && entry.capabilities.package.installable,
-  "host.package.render": (entry) => entry.installability !== "none",
-  "host.package.update": (entry) => entry.capabilities.package.update.apply !== "none",
-  "host.permissions.ask": (entry) => entry.capabilities.permissions.ask,
-  "host.permissions.deny": (entry) => entry.capabilities.permissions.deny,
-  "host.result_adapter": (entry) => entry.result_adapter,
-  "host.sessions.resume_by_id": (entry) => entry.capabilities.sessions.resume_by_id,
-  "host.structured_output.native_json": (entry) => entry.capabilities.structured_output.native_json
-};
-var UNKNOWN_HOST_VERSION = "unknown";
 function canonicalJson5(value) {
   if (value === null) return "null";
   const kind = typeof value;
@@ -83592,126 +84221,98 @@ function createHostCapabilitySnapshotStore() {
     }
   };
 }
-var DEFAULT_STORE = createHostCapabilitySnapshotStore();
+var import_node_crypto13, HOST_CAPABILITY_SNAPSHOT_SCHEMA, HOST_CAPABILITY_SNAPSHOT_RESULT_SCHEMA, HOST_CAPABILITY_IDS, CAPABILITY_READERS, UNKNOWN_HOST_VERSION, DEFAULT_STORE;
+var init_host_capability_snapshot = __esm({
+  "src/adapters/host-capability-snapshot.ts"() {
+    import_node_crypto13 = require("node:crypto");
+    init_kernel();
+    init_config2();
+    init_config2();
+    HOST_CAPABILITY_SNAPSHOT_SCHEMA = "guild.host_capability_snapshot.v1";
+    HOST_CAPABILITY_SNAPSHOT_RESULT_SCHEMA = "guild.host_capability_snapshot_result.v1";
+    HOST_CAPABILITY_IDS = Object.freeze([
+      "host.artifacts.direct_filesystem",
+      "host.artifacts.file_bus",
+      "host.bootstrap.context_injection",
+      "host.bootstrap.skill_autoload",
+      "host.bootstrap.wrapper_injection",
+      "host.commands.command_files",
+      "host.commands.slash_commands",
+      "host.dispatch.selectable",
+      "host.hooks.post_tool_use",
+      "host.hooks.pre_compact",
+      "host.hooks.pre_tool_use",
+      "host.hooks.session_start",
+      "host.hooks.stop",
+      "host.hooks.subagent_stop",
+      "host.hooks.task_completed",
+      "host.hooks.task_created",
+      "host.hooks.teammate_idle",
+      "host.hooks.user_prompt_submit",
+      "host.interaction.native_questions",
+      "host.mcp.http",
+      "host.mcp.stdio",
+      "host.models.tier_map",
+      "host.package.install",
+      "host.package.render",
+      "host.package.update",
+      "host.permissions.ask",
+      "host.permissions.deny",
+      "host.result_adapter",
+      "host.sessions.resume_by_id",
+      "host.structured_output.native_json"
+    ]);
+    CAPABILITY_READERS = {
+      "host.artifacts.direct_filesystem": (entry) => entry.capabilities.artifacts.direct_filesystem,
+      "host.artifacts.file_bus": (entry) => entry.capabilities.artifacts.file_bus,
+      "host.bootstrap.context_injection": (entry) => {
+        const injection = entry.capabilities.bootstrap.context_injection;
+        return typeof injection === "string" && injection.length > 0 && injection !== "none";
+      },
+      "host.bootstrap.skill_autoload": (entry) => entry.capabilities.bootstrap.skill_autoload,
+      "host.bootstrap.wrapper_injection": (entry) => entry.capabilities.bootstrap.wrapper_injection,
+      "host.commands.command_files": (entry) => entry.capabilities.commands.command_files !== "none",
+      "host.commands.slash_commands": (entry) => entry.capabilities.commands.slash_commands,
+      "host.dispatch.selectable": (entry) => entry.dispatch_selectable,
+      "host.hooks.post_tool_use": (entry) => entry.capabilities.hooks.post_tool_use,
+      "host.hooks.pre_compact": (entry) => entry.capabilities.hooks.pre_compact,
+      "host.hooks.pre_tool_use": (entry) => entry.capabilities.hooks.pre_tool_use,
+      "host.hooks.session_start": (entry) => entry.capabilities.hooks.session_start,
+      "host.hooks.stop": (entry) => entry.capabilities.hooks.stop,
+      "host.hooks.subagent_stop": (entry) => entry.capabilities.hooks.subagent_stop,
+      "host.hooks.task_completed": (entry) => entry.capabilities.hooks.task_completed,
+      "host.hooks.task_created": (entry) => entry.capabilities.hooks.task_created,
+      "host.hooks.teammate_idle": (entry) => entry.capabilities.hooks.teammate_idle,
+      "host.hooks.user_prompt_submit": (entry) => entry.capabilities.hooks.user_prompt_submit,
+      "host.interaction.native_questions": (entry) => entry.capabilities.interaction.native_questions,
+      "host.mcp.http": (entry) => entry.capabilities.mcp.http,
+      "host.mcp.stdio": (entry) => entry.capabilities.mcp.stdio,
+      "host.models.tier_map": (entry) => {
+        const models = entry.capabilities.models;
+        return Boolean(models.cheap.model || models.mid.model || models.powerful.model);
+      },
+      // `installability` is the REGISTRY column, and it is the one that decides
+      // whether an install is proven. A renderer that exists but was never installed
+      // is `target`, which is render-capable and install-INCAPABLE — collapsing the
+      // two is precisely the optimistic default this snapshot exists to prevent.
+      "host.package.install": (entry) => entry.installability === "native" && entry.capabilities.package.installable,
+      "host.package.render": (entry) => entry.installability !== "none",
+      "host.package.update": (entry) => entry.capabilities.package.update.apply !== "none",
+      "host.permissions.ask": (entry) => entry.capabilities.permissions.ask,
+      "host.permissions.deny": (entry) => entry.capabilities.permissions.deny,
+      "host.result_adapter": (entry) => entry.result_adapter,
+      "host.sessions.resume_by_id": (entry) => entry.capabilities.sessions.resume_by_id,
+      "host.structured_output.native_json": (entry) => entry.capabilities.structured_output.native_json
+    };
+    UNKNOWN_HOST_VERSION = "unknown";
+    DEFAULT_STORE = createHostCapabilitySnapshotStore();
+  }
+});
 
 // src/adapters/host-event-normalizer.ts
-init_config2();
-init_config2();
-var HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
-var HOST_EVENT_NORMALIZATION_RESULT_SCHEMA = "guild.host_event_normalization_result.v1";
-var NORMALIZED_HOST_EVENT_SCHEMA = "guild.normalized_host_event.v1";
-var NORMALIZED_EVENT_VOCABULARY_VERSION = "guild.normalized_event.v2";
-var CLAUDE_NATIVE_EVENT_BINDINGS = Object.freeze([
-  Object.freeze({
-    native_event: "PostToolUse",
-    normalized_event: "tool.after",
-    rationale: "fires after a tool call completes"
-  }),
-  Object.freeze({
-    native_event: "PreCompact",
-    normalized_event: "context.compact",
-    rationale: "fires before the host compacts its context window"
-  }),
-  Object.freeze({
-    native_event: "PreToolUse",
-    normalized_event: "tool.before",
-    rationale: "fires before a tool call is admitted"
-  }),
-  Object.freeze({
-    native_event: "SessionStart",
-    normalized_event: "session.start",
-    rationale: "fires once when the host session opens"
-  }),
-  Object.freeze({
-    native_event: "Stop",
-    normalized_event: "run.stop",
-    rationale: "Guild's state model is run-centric, so the host's session stop is the run stop the core names"
-  }),
-  Object.freeze({
-    native_event: "SubagentStop",
-    normalized_event: null,
-    rationale: "a subagent finishing is not a task collection: the normative vocabulary has no subagent lifecycle name, and reusing the task-collection name would report a collection that never happened. Declared unmapped rather than approximated."
-  }),
-  Object.freeze({
-    native_event: "TaskCompleted",
-    normalized_event: "task.collect",
-    rationale: "the shipped task-completion producer the normative vocabulary was chosen to keep distinct"
-  }),
-  Object.freeze({
-    native_event: "TaskCreated",
-    normalized_event: "task.dispatch",
-    rationale: "the shipped task-creation producer the normative vocabulary was chosen to keep distinct"
-  }),
-  Object.freeze({
-    native_event: "TeammateIdle",
-    normalized_event: null,
-    rationale: "teammate idleness is a scheduling signal, not a lifecycle transition; the normative vocabulary declares no image for it. Declared unmapped rather than approximated."
-  }),
-  Object.freeze({
-    native_event: "UserPromptSubmit",
-    normalized_event: "prompt.submit",
-    rationale: "fires when the operator submits a prompt"
-  })
-]);
-var WRAPPER_NATIVE_EVENT_BINDINGS = Object.freeze([
-  Object.freeze({
-    native_event: "guild.wrapper.context_compact",
-    normalized_event: "context.compact",
-    rationale: "the wrapper reports a context reduction it performed on the host's behalf"
-  }),
-  Object.freeze({
-    native_event: "guild.wrapper.prompt_submit",
-    normalized_event: "prompt.submit",
-    rationale: "the wrapper hands the host an operator prompt"
-  }),
-  Object.freeze({
-    native_event: "guild.wrapper.run_resume",
-    normalized_event: "run.resume",
-    rationale: "the wrapper re-enters an existing run"
-  }),
-  Object.freeze({
-    native_event: "guild.wrapper.run_stop",
-    normalized_event: "run.stop",
-    rationale: "the wrapper observes the host process closing the run"
-  }),
-  Object.freeze({
-    native_event: "guild.wrapper.session_start",
-    normalized_event: "session.start",
-    rationale: "the wrapper opens the host process for this run"
-  }),
-  Object.freeze({
-    native_event: "guild.wrapper.task_collect",
-    normalized_event: "task.collect",
-    rationale: "the wrapper collects a finished task run"
-  }),
-  Object.freeze({
-    native_event: "guild.wrapper.task_dispatch",
-    normalized_event: "task.dispatch",
-    rationale: "the wrapper dispatches a task run onto the host"
-  }),
-  Object.freeze({
-    native_event: "guild.wrapper.tool_after",
-    normalized_event: "tool.after",
-    rationale: "the wrapper observes a completed tool call"
-  }),
-  Object.freeze({
-    native_event: "guild.wrapper.tool_before",
-    normalized_event: "tool.before",
-    rationale: "the wrapper observes a tool call about to run"
-  })
-]);
-var NATIVE_BINDINGS_BY_FAMILY = Object.freeze({
-  claude: CLAUDE_NATIVE_EVENT_BINDINGS
-});
 function advertisesNativeHooks(entry) {
   return Object.values(entry.capabilities.hooks).some(Boolean);
 }
-var NO_SOURCE = Object.freeze({
-  schema_version: HOST_EVENT_NORMALIZATION_SCHEMA,
-  host_id: null,
-  kind: "none",
-  bindings: Object.freeze([])
-});
 function hostEventSource(host) {
   const hostId = normalizeHostId(String(host ?? ""));
   const entry = hostId ? HOST_REGISTRY_ROWS[hostId] : void 0;
@@ -83748,7 +84349,7 @@ function hostEventSource(host) {
     bindings: WRAPPER_NATIVE_EVENT_BINDINGS
   });
 }
-function refusal2(hostId, nativeEvent, sourceKind, disposition, reasonCode, assertions) {
+function refusal3(hostId, nativeEvent, sourceKind, disposition, reasonCode, assertions) {
   return Object.freeze({
     schema_version: HOST_EVENT_NORMALIZATION_RESULT_SCHEMA,
     disposition,
@@ -83765,27 +84366,27 @@ function normalizeHostEvent(host, nativeEvent) {
   const native = String(nativeEvent ?? "");
   const source = hostEventSource(host);
   if (source.host_id === null) {
-    return refusal2(null, native, source.kind, "unsupported", "capability_absent", [
+    return refusal3(null, native, source.kind, "unsupported", "capability_absent", [
       "an unrecognized host advertises no event surface",
       "no normalized event is produced and none is inferred"
     ]);
   }
   if (source.kind === "none" || source.kind === "instruction_file") {
-    return refusal2(source.host_id, native, source.kind, "unsupported", "capability_absent", [
+    return refusal3(source.host_id, native, source.kind, "unsupported", "capability_absent", [
       "the host exposes no runtime event surface for Guild to bind",
       "the absence is reported, not filled with a default event"
     ]);
   }
   const binding = source.bindings.find((candidate) => candidate.native_event === native);
   if (binding === void 0) {
-    return refusal2(source.host_id, native, source.kind, "refused", "unknown_event", [
+    return refusal3(source.host_id, native, source.kind, "refused", "unknown_event", [
       "the host-native event vocabulary is closed",
       "an unrecognized native event is refused, never silently dropped",
       "no normative name is chosen by resemblance"
     ]);
   }
   if (binding.normalized_event === null) {
-    return refusal2(source.host_id, native, source.kind, "refused", "unknown_event", [
+    return refusal3(source.host_id, native, source.kind, "refused", "unknown_event", [
       "the native event is DECLARED to have no normative image",
       "no substitute normative name is offered"
     ]);
@@ -83814,52 +84415,127 @@ function normalizeHostEvent(host, nativeEvent) {
     ])
   });
 }
+var HOST_EVENT_NORMALIZATION_SCHEMA, HOST_EVENT_NORMALIZATION_RESULT_SCHEMA, NORMALIZED_HOST_EVENT_SCHEMA, NORMALIZED_EVENT_VOCABULARY_VERSION, CLAUDE_NATIVE_EVENT_BINDINGS, WRAPPER_NATIVE_EVENT_BINDINGS, NATIVE_BINDINGS_BY_FAMILY, NO_SOURCE;
+var init_host_event_normalizer = __esm({
+  "src/adapters/host-event-normalizer.ts"() {
+    init_config2();
+    init_config2();
+    HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
+    HOST_EVENT_NORMALIZATION_RESULT_SCHEMA = "guild.host_event_normalization_result.v1";
+    NORMALIZED_HOST_EVENT_SCHEMA = "guild.normalized_host_event.v1";
+    NORMALIZED_EVENT_VOCABULARY_VERSION = "guild.normalized_event.v2";
+    CLAUDE_NATIVE_EVENT_BINDINGS = Object.freeze([
+      Object.freeze({
+        native_event: "PostToolUse",
+        normalized_event: "tool.after",
+        rationale: "fires after a tool call completes"
+      }),
+      Object.freeze({
+        native_event: "PreCompact",
+        normalized_event: "context.compact",
+        rationale: "fires before the host compacts its context window"
+      }),
+      Object.freeze({
+        native_event: "PreToolUse",
+        normalized_event: "tool.before",
+        rationale: "fires before a tool call is admitted"
+      }),
+      Object.freeze({
+        native_event: "SessionStart",
+        normalized_event: "session.start",
+        rationale: "fires once when the host session opens"
+      }),
+      Object.freeze({
+        native_event: "Stop",
+        normalized_event: "run.stop",
+        rationale: "Guild's state model is run-centric, so the host's session stop is the run stop the core names"
+      }),
+      Object.freeze({
+        native_event: "SubagentStop",
+        normalized_event: null,
+        rationale: "a subagent finishing is not a task collection: the normative vocabulary has no subagent lifecycle name, and reusing the task-collection name would report a collection that never happened. Declared unmapped rather than approximated."
+      }),
+      Object.freeze({
+        native_event: "TaskCompleted",
+        normalized_event: "task.collect",
+        rationale: "the shipped task-completion producer the normative vocabulary was chosen to keep distinct"
+      }),
+      Object.freeze({
+        native_event: "TaskCreated",
+        normalized_event: "task.dispatch",
+        rationale: "the shipped task-creation producer the normative vocabulary was chosen to keep distinct"
+      }),
+      Object.freeze({
+        native_event: "TeammateIdle",
+        normalized_event: null,
+        rationale: "teammate idleness is a scheduling signal, not a lifecycle transition; the normative vocabulary declares no image for it. Declared unmapped rather than approximated."
+      }),
+      Object.freeze({
+        native_event: "UserPromptSubmit",
+        normalized_event: "prompt.submit",
+        rationale: "fires when the operator submits a prompt"
+      })
+    ]);
+    WRAPPER_NATIVE_EVENT_BINDINGS = Object.freeze([
+      Object.freeze({
+        native_event: "guild.wrapper.context_compact",
+        normalized_event: "context.compact",
+        rationale: "the wrapper reports a context reduction it performed on the host's behalf"
+      }),
+      Object.freeze({
+        native_event: "guild.wrapper.prompt_submit",
+        normalized_event: "prompt.submit",
+        rationale: "the wrapper hands the host an operator prompt"
+      }),
+      Object.freeze({
+        native_event: "guild.wrapper.run_resume",
+        normalized_event: "run.resume",
+        rationale: "the wrapper re-enters an existing run"
+      }),
+      Object.freeze({
+        native_event: "guild.wrapper.run_stop",
+        normalized_event: "run.stop",
+        rationale: "the wrapper observes the host process closing the run"
+      }),
+      Object.freeze({
+        native_event: "guild.wrapper.session_start",
+        normalized_event: "session.start",
+        rationale: "the wrapper opens the host process for this run"
+      }),
+      Object.freeze({
+        native_event: "guild.wrapper.task_collect",
+        normalized_event: "task.collect",
+        rationale: "the wrapper collects a finished task run"
+      }),
+      Object.freeze({
+        native_event: "guild.wrapper.task_dispatch",
+        normalized_event: "task.dispatch",
+        rationale: "the wrapper dispatches a task run onto the host"
+      }),
+      Object.freeze({
+        native_event: "guild.wrapper.tool_after",
+        normalized_event: "tool.after",
+        rationale: "the wrapper observes a completed tool call"
+      }),
+      Object.freeze({
+        native_event: "guild.wrapper.tool_before",
+        normalized_event: "tool.before",
+        rationale: "the wrapper observes a tool call about to run"
+      })
+    ]);
+    NATIVE_BINDINGS_BY_FAMILY = Object.freeze({
+      claude: CLAUDE_NATIVE_EVENT_BINDINGS
+    });
+    NO_SOURCE = Object.freeze({
+      schema_version: HOST_EVENT_NORMALIZATION_SCHEMA,
+      host_id: null,
+      kind: "none",
+      bindings: Object.freeze([])
+    });
+  }
+});
 
 // src/adapters/host-adapter-boundary.ts
-var HOST_ADAPTER_BOUNDARY_SCHEMA = "guild.host_adapter_boundary.v1";
-var HOST_ENTRY_POINT_SCHEMA = "guild.host_entry_point.v1";
-var HOST_RUNTIME_BINDING_SCHEMA = "guild.host_runtime_binding.v1";
-var HOST_RUNTIME_BINDING_RESULT_SCHEMA = "guild.host_runtime_binding_result.v1";
-var HOST_ADAPTER_OWNERSHIP_SCHEMA = "guild.host_adapter_ownership.v1";
-var HOST_ADAPTER_REASON_CODES = Object.freeze([
-  "boundary_membership_mismatch",
-  "capability_absent",
-  "capability_snapshot_mismatch",
-  "execution_failed",
-  "unknown_event"
-]);
-var HOST_ADAPTER_OWNED_CONCERNS = Object.freeze([
-  "host_identity_resolution",
-  "host_entry_point_binding",
-  "host_capability_snapshot",
-  "host_native_event_normalization"
-]);
-var HOST_ADAPTER_NOT_OWNED_CONCERNS = Object.freeze([
-  "lifecycle_state",
-  "gate_policy",
-  "artifact_semantics",
-  "document_rendering",
-  "transport_execution"
-]);
-var CONCERN_OWNERS = Object.freeze({
-  host_identity_resolution: "host-adapters",
-  host_entry_point_binding: "host-adapters",
-  host_capability_snapshot: "host-adapters",
-  host_native_event_normalization: "host-adapters",
-  lifecycle_state: "host-neutral-core",
-  gate_policy: "host-neutral-core",
-  artifact_semantics: "artifact-document-services",
-  document_rendering: "artifact-document-services",
-  transport_execution: "execution-transports"
-});
-var OWNERSHIP = Object.freeze({
-  schema_version: HOST_ADAPTER_OWNERSHIP_SCHEMA,
-  boundary_version: HOST_ADAPTER_BOUNDARY_SCHEMA,
-  owned: Object.freeze([...HOST_ADAPTER_OWNED_CONCERNS]),
-  not_owned: Object.freeze([...HOST_ADAPTER_NOT_OWNED_CONCERNS]),
-  owners: CONCERN_OWNERS
-});
-var DEFAULT_INSTRUCTION_FILE = "AGENTS.md";
 function entryPointFor(hostId) {
   const row = HOST_REGISTRY_ROWS[hostId];
   const subcommand = row.detection.subcommand ?? null;
@@ -83879,16 +84555,6 @@ function entryPointFor(hostId) {
     dispatch_selectable: row.dispatch_selectable
   });
 }
-var HOST_ENTRY_POINTS = Object.freeze(
-  HOST_IDS.reduce(
-    (accumulator, hostId) => {
-      accumulator[hostId] = entryPointFor(hostId);
-      return accumulator;
-    },
-    {}
-  )
-);
-var BOUNDARY_STORE = createHostCapabilitySnapshotStore();
 function bindingFailure(host, disposition, reasonCode, assertions, facts) {
   return Object.freeze({
     schema_version: HOST_RUNTIME_BINDING_RESULT_SCHEMA,
@@ -83915,8 +84581,6 @@ function ownDataProperty(candidate, key) {
     return { present: false, value: void 0 };
   }
 }
-var SHAPE_NOT_AN_OBJECT = "<not an adapter object>";
-var SHAPE_UNINSPECTABLE = "<adapter shape could not be inspected>";
 function inspectAdapterShape(candidate) {
   try {
     if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) {
@@ -84071,825 +84735,929 @@ function bindHostRuntimeAdapter(request) {
     })
   });
 }
+var HOST_ADAPTER_BOUNDARY_SCHEMA, HOST_ENTRY_POINT_SCHEMA, HOST_RUNTIME_BINDING_SCHEMA, HOST_RUNTIME_BINDING_RESULT_SCHEMA, HOST_ADAPTER_OWNERSHIP_SCHEMA, HOST_ADAPTER_REASON_CODES, HOST_ADAPTER_OWNED_CONCERNS, HOST_ADAPTER_NOT_OWNED_CONCERNS, CONCERN_OWNERS, OWNERSHIP, DEFAULT_INSTRUCTION_FILE, HOST_ENTRY_POINTS, BOUNDARY_STORE, SHAPE_NOT_AN_OBJECT, SHAPE_UNINSPECTABLE;
+var init_host_adapter_boundary = __esm({
+  "src/adapters/host-adapter-boundary.ts"() {
+    init_config2();
+    init_config2();
+    init_config2();
+    init_host_capability_snapshot();
+    init_host_event_normalizer();
+    HOST_ADAPTER_BOUNDARY_SCHEMA = "guild.host_adapter_boundary.v1";
+    HOST_ENTRY_POINT_SCHEMA = "guild.host_entry_point.v1";
+    HOST_RUNTIME_BINDING_SCHEMA = "guild.host_runtime_binding.v1";
+    HOST_RUNTIME_BINDING_RESULT_SCHEMA = "guild.host_runtime_binding_result.v1";
+    HOST_ADAPTER_OWNERSHIP_SCHEMA = "guild.host_adapter_ownership.v1";
+    HOST_ADAPTER_REASON_CODES = Object.freeze([
+      "boundary_membership_mismatch",
+      "capability_absent",
+      "capability_snapshot_mismatch",
+      "execution_failed",
+      "unknown_event"
+    ]);
+    HOST_ADAPTER_OWNED_CONCERNS = Object.freeze([
+      "host_identity_resolution",
+      "host_entry_point_binding",
+      "host_capability_snapshot",
+      "host_native_event_normalization"
+    ]);
+    HOST_ADAPTER_NOT_OWNED_CONCERNS = Object.freeze([
+      "lifecycle_state",
+      "gate_policy",
+      "artifact_semantics",
+      "document_rendering",
+      "transport_execution"
+    ]);
+    CONCERN_OWNERS = Object.freeze({
+      host_identity_resolution: "host-adapters",
+      host_entry_point_binding: "host-adapters",
+      host_capability_snapshot: "host-adapters",
+      host_native_event_normalization: "host-adapters",
+      lifecycle_state: "host-neutral-core",
+      gate_policy: "host-neutral-core",
+      artifact_semantics: "artifact-document-services",
+      document_rendering: "artifact-document-services",
+      transport_execution: "execution-transports"
+    });
+    OWNERSHIP = Object.freeze({
+      schema_version: HOST_ADAPTER_OWNERSHIP_SCHEMA,
+      boundary_version: HOST_ADAPTER_BOUNDARY_SCHEMA,
+      owned: Object.freeze([...HOST_ADAPTER_OWNED_CONCERNS]),
+      not_owned: Object.freeze([...HOST_ADAPTER_NOT_OWNED_CONCERNS]),
+      owners: CONCERN_OWNERS
+    });
+    DEFAULT_INSTRUCTION_FILE = "AGENTS.md";
+    HOST_ENTRY_POINTS = Object.freeze(
+      HOST_IDS.reduce(
+        (accumulator, hostId) => {
+          accumulator[hostId] = entryPointFor(hostId);
+          return accumulator;
+        },
+        {}
+      )
+    );
+    BOUNDARY_STORE = createHostCapabilitySnapshotStore();
+    SHAPE_NOT_AN_OBJECT = "<not an adapter object>";
+    SHAPE_UNINSPECTABLE = "<adapter shape could not be inspected>";
+  }
+});
 
 // src/adapters/host-adapter-conformance-evaluator.ts
-init_lifecycle();
-var MH03_CONFORMANCE_OWNER_KEY = "W2/MH-03";
-var MH03_AUTHENTICATION_FAILURE_REASON_CODE = "authentication_failed";
-var MH03_WAVE_OWNER = Object.freeze({
-  wave_id: "W2",
-  work_item_id: "MH-03",
-  key: MH03_CONFORMANCE_OWNER_KEY
-});
-var MH03_CONFORMANCE_SCENARIOS = neutralFreeze([
-  {
-    stable_id: "MHRC-EVT-001",
-    category: "normalized_event",
-    title: "Host-native events normalize to the same semantic event",
-    preconditions: [
-      "two adapter bindings declare the same semantic event coverage",
-      "native payloads represent the same operator action",
-      "adapter versions are recorded"
-    ],
-    action_event: { name: "prompt.submit", input: { native_event_matrix: "host-specific equivalent payloads" } },
-    expected_typed_outcome: {
-      type: "guild.normalized_event_outcome.v1",
-      disposition: "succeeded",
-      assertions: [
-        "normalized event name and semantic payload are equal",
-        "host-native provenance remains attributable",
-        "normalization does not add lifecycle policy"
-      ]
-    },
-    evidence_requirements: [
+var MH03_CONFORMANCE_OWNER_KEY, MH03_AUTHENTICATION_FAILURE_REASON_CODE, MH03_WAVE_OWNER, MH03_CONFORMANCE_SCENARIOS, MH03_CONFORMANCE_SCENARIO_IDS, MH03_SATISFIED_REASON_CODES, MH03_PRODUCTION_BOUNDARY, MH03_PROBE_HOST_VERSION, MH03_NATIVE_HOOK_PROBE, MH03_WRAPPER_PROBE, MH03_EVENT_BINDING_PROBES;
+var init_host_adapter_conformance_evaluator = __esm({
+  "src/adapters/host-adapter-conformance-evaluator.ts"() {
+    init_host_adapter_boundary();
+    init_host_capability_snapshot();
+    init_host_event_normalizer();
+    init_lifecycle();
+    MH03_CONFORMANCE_OWNER_KEY = "W2/MH-03";
+    MH03_AUTHENTICATION_FAILURE_REASON_CODE = "authentication_failed";
+    MH03_WAVE_OWNER = Object.freeze({
+      wave_id: "W2",
+      work_item_id: "MH-03",
+      key: MH03_CONFORMANCE_OWNER_KEY
+    });
+    MH03_CONFORMANCE_SCENARIOS = neutralFreeze([
       {
-        profile: "E-LIFECYCLE",
-        assertions: [
-          "native-input hash and normalized-output hash recorded per host",
-          "semantic comparison excludes declared provenance fields only"
-        ]
-      }
-    ],
-    implementation_wave_owner: MH03_WAVE_OWNER
-  },
-  {
-    stable_id: "MHRC-EVT-002",
-    category: "normalized_event",
-    title: "Unknown native event is explicit and non-mutating",
-    preconditions: [
-      "the adapter receives an unregistered native event",
-      "the immutable capability snapshot does not declare a mapping"
-    ],
-    action_event: { name: "tool.after", input: { native_event: "unmapped" } },
-    expected_typed_outcome: {
-      type: "guild.normalized_event_outcome.v1",
-      disposition: "unsupported",
-      assertions: [
-        "reason code identifies unmapped_event",
-        "lifecycle state is unchanged",
-        "unsupported observation is durably recorded"
-      ]
-    },
-    evidence_requirements: [
+        stable_id: "MHRC-EVT-001",
+        category: "normalized_event",
+        title: "Host-native events normalize to the same semantic event",
+        preconditions: [
+          "two adapter bindings declare the same semantic event coverage",
+          "native payloads represent the same operator action",
+          "adapter versions are recorded"
+        ],
+        action_event: { name: "prompt.submit", input: { native_event_matrix: "host-specific equivalent payloads" } },
+        expected_typed_outcome: {
+          type: "guild.normalized_event_outcome.v1",
+          disposition: "succeeded",
+          assertions: [
+            "normalized event name and semantic payload are equal",
+            "host-native provenance remains attributable",
+            "normalization does not add lifecycle policy"
+          ]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-LIFECYCLE",
+            assertions: [
+              "native-input hash and normalized-output hash recorded per host",
+              "semantic comparison excludes declared provenance fields only"
+            ]
+          }
+        ],
+        implementation_wave_owner: MH03_WAVE_OWNER
+      },
       {
-        profile: "E-REFUSAL",
-        assertions: ["native event provenance is retained", "no synthesized success event exists"]
-      }
-    ],
-    implementation_wave_owner: MH03_WAVE_OWNER
-  },
-  {
-    stable_id: "MHRC-UNS-001",
-    category: "unsupported_refusal",
-    title: "Unsupported capability returns a typed outcome",
-    preconditions: [
-      "the immutable capability snapshot marks the operation unsupported",
-      "the caller requests that operation"
-    ],
-    action_event: { name: "task.dispatch", input: { required_capability: "absent" } },
-    expected_typed_outcome: {
-      type: "guild.capability_outcome.v1",
-      disposition: "unsupported",
-      assertions: ["reason code and capability id are present", "no fallback is implied", "no side effect occurs"]
-    },
-    evidence_requirements: [
+        stable_id: "MHRC-EVT-002",
+        category: "normalized_event",
+        title: "Unknown native event is explicit and non-mutating",
+        preconditions: [
+          "the adapter receives an unregistered native event",
+          "the immutable capability snapshot does not declare a mapping"
+        ],
+        action_event: { name: "tool.after", input: { native_event: "unmapped" } },
+        expected_typed_outcome: {
+          type: "guild.normalized_event_outcome.v1",
+          disposition: "unsupported",
+          assertions: [
+            "reason code identifies unmapped_event",
+            "lifecycle state is unchanged",
+            "unsupported observation is durably recorded"
+          ]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-REFUSAL",
+            assertions: ["native event provenance is retained", "no synthesized success event exists"]
+          }
+        ],
+        implementation_wave_owner: MH03_WAVE_OWNER
+      },
       {
-        profile: "E-REFUSAL",
-        assertions: ["snapshot hash proves capability absence", "unsupported receipt is durable"]
-      }
-    ],
-    implementation_wave_owner: MH03_WAVE_OWNER
-  },
-  {
-    stable_id: "MHRC-UNS-003",
-    category: "unsupported_refusal",
-    title: "Authentication failure is explicit and non-degrading by default",
-    preconditions: [
-      "the capability exists",
-      "host authentication is unavailable or invalid",
-      "no approved fallback host is selected"
-    ],
-    action_event: { name: "task.dispatch", input: { auth_state: "invalid" } },
-    expected_typed_outcome: {
-      type: "guild.capability_outcome.v1",
-      disposition: "failed",
-      assertions: [
-        "reason code identifies authentication failure",
-        "the outcome is not reported as unsupported",
-        "silent fallback is prohibited"
-      ]
-    },
-    evidence_requirements: [
+        stable_id: "MHRC-UNS-001",
+        category: "unsupported_refusal",
+        title: "Unsupported capability returns a typed outcome",
+        preconditions: [
+          "the immutable capability snapshot marks the operation unsupported",
+          "the caller requests that operation"
+        ],
+        action_event: { name: "task.dispatch", input: { required_capability: "absent" } },
+        expected_typed_outcome: {
+          type: "guild.capability_outcome.v1",
+          disposition: "unsupported",
+          assertions: ["reason code and capability id are present", "no fallback is implied", "no side effect occurs"]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-REFUSAL",
+            assertions: ["snapshot hash proves capability absence", "unsupported receipt is durable"]
+          }
+        ],
+        implementation_wave_owner: MH03_WAVE_OWNER
+      },
       {
-        profile: "E-REFUSAL",
-        assertions: [
-          "sensitive credentials are redacted",
-          "failure receipt records selected host and no side effect"
-        ]
+        stable_id: "MHRC-UNS-003",
+        category: "unsupported_refusal",
+        title: "Authentication failure is explicit and non-degrading by default",
+        preconditions: [
+          "the capability exists",
+          "host authentication is unavailable or invalid",
+          "no approved fallback host is selected"
+        ],
+        action_event: { name: "task.dispatch", input: { auth_state: "invalid" } },
+        expected_typed_outcome: {
+          type: "guild.capability_outcome.v1",
+          disposition: "failed",
+          assertions: [
+            "reason code identifies authentication failure",
+            "the outcome is not reported as unsupported",
+            "silent fallback is prohibited"
+          ]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-REFUSAL",
+            assertions: [
+              "sensitive credentials are redacted",
+              "failure receipt records selected host and no side effect"
+            ]
+          }
+        ],
+        implementation_wave_owner: MH03_WAVE_OWNER
       }
-    ],
-    implementation_wave_owner: MH03_WAVE_OWNER
+    ]);
+    MH03_CONFORMANCE_SCENARIO_IDS = Object.freeze(
+      MH03_CONFORMANCE_SCENARIOS.map((scenario) => scenario.stable_id)
+    );
+    MH03_SATISFIED_REASON_CODES = Object.freeze({
+      "MHRC-EVT-001": null,
+      "MHRC-EVT-002": "unknown_event",
+      "MHRC-UNS-001": "capability_absent",
+      "MHRC-UNS-003": MH03_AUTHENTICATION_FAILURE_REASON_CODE
+    });
+    MH03_PRODUCTION_BOUNDARY = Object.freeze({
+      bindHostRuntimeAdapter,
+      createHostCapabilitySnapshotStore,
+      normalizeHostEvent
+    });
+    MH03_PROBE_HOST_VERSION = "0.0.0-mh03-probe";
+    MH03_NATIVE_HOOK_PROBE = Object.freeze({
+      host_id: "claude-code-cli",
+      host_version: MH03_PROBE_HOST_VERSION,
+      authentication: "not_observed"
+    });
+    MH03_WRAPPER_PROBE = Object.freeze({
+      host_id: "codex-cli",
+      host_version: MH03_PROBE_HOST_VERSION,
+      authentication: "unauthenticated"
+    });
+    MH03_EVENT_BINDING_PROBES = Object.freeze([
+      Object.freeze({ host: MH03_NATIVE_HOOK_PROBE, native_event: "UserPromptSubmit" }),
+      Object.freeze({ host: MH03_WRAPPER_PROBE, native_event: "guild.wrapper.prompt_submit" })
+    ]);
   }
-]);
-var MH03_CONFORMANCE_SCENARIO_IDS = Object.freeze(
-  MH03_CONFORMANCE_SCENARIOS.map((scenario) => scenario.stable_id)
-);
-var MH03_SATISFIED_REASON_CODES = Object.freeze({
-  "MHRC-EVT-001": null,
-  "MHRC-EVT-002": "unknown_event",
-  "MHRC-UNS-001": "capability_absent",
-  "MHRC-UNS-003": MH03_AUTHENTICATION_FAILURE_REASON_CODE
 });
-var MH03_PRODUCTION_BOUNDARY = Object.freeze({
-  bindHostRuntimeAdapter,
-  createHostCapabilitySnapshotStore,
-  normalizeHostEvent
-});
-var MH03_PROBE_HOST_VERSION = "0.0.0-mh03-probe";
-var MH03_NATIVE_HOOK_PROBE = Object.freeze({
-  host_id: "claude-code-cli",
-  host_version: MH03_PROBE_HOST_VERSION,
-  authentication: "not_observed"
-});
-var MH03_WRAPPER_PROBE = Object.freeze({
-  host_id: "codex-cli",
-  host_version: MH03_PROBE_HOST_VERSION,
-  authentication: "unauthenticated"
-});
-var MH03_EVENT_BINDING_PROBES = Object.freeze([
-  Object.freeze({ host: MH03_NATIVE_HOOK_PROBE, native_event: "UserPromptSubmit" }),
-  Object.freeze({ host: MH03_WRAPPER_PROBE, native_event: "guild.wrapper.prompt_submit" })
-]);
 
 // src/adapters/composition.ts
-init_distribution();
-
-// src/adapters/rung-matrix.ts
-init_config2();
-init_dispatch();
-init_kernel();
+var init_composition = __esm({
+  "src/adapters/composition.ts"() {
+    init_distribution();
+    init_host_adapter_conformance_evaluator();
+  }
+});
 
 // src/adapters/adapter.lock.json
-var adapter_lock_default = {
-  schema_version: "guild.adapter_lock.v1",
-  note: "The closed rung matrix per host family (KTD28). Declared rungs are derived from each family's guild.host_capabilities.v1 row; an inferred cell fails closed (KTD5). Marking a cell verified needs operator confirmation and a proof path in verified_by. No new hosts this cut.",
-  rung_names: [
-    "spawn",
-    "hooks",
-    "skills",
-    "commands",
-    "mcp",
-    "compaction",
-    "tool_projection"
-  ],
-  families: {
-    claude: {
+var adapter_lock_default;
+var init_adapter_lock = __esm({
+  "src/adapters/adapter.lock.json"() {
+    adapter_lock_default = {
+      schema_version: "guild.adapter_lock.v1",
+      note: "The closed rung matrix per host family (KTD28). Declared rungs are derived from each family's guild.host_capabilities.v1 row; an inferred cell fails closed (KTD5). Marking a cell verified needs operator confirmation and a proof path in verified_by. No new hosts this cut.",
+      rung_names: [
+        "spawn",
+        "hooks",
+        "skills",
+        "commands",
+        "mcp",
+        "compaction",
+        "tool_projection"
+      ],
+      families: {
+        claude: {
+          host_ids: [
+            "claude-code-cli",
+            "claude-code-app",
+            "claude-code-web",
+            "claude-ai-connector"
+          ],
+          map: "src/adapters/claude/map.json",
+          rungs: {
+            spawn: {
+              rung: "native",
+              evidence: "verified",
+              verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
+            },
+            hooks: {
+              rung: "native",
+              evidence: "verified",
+              verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
+            },
+            skills: {
+              rung: "native",
+              evidence: "verified",
+              verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
+            },
+            commands: {
+              rung: "native",
+              evidence: "verified",
+              verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
+            },
+            mcp: {
+              rung: "native",
+              evidence: "verified",
+              verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
+            },
+            compaction: {
+              rung: "native",
+              evidence: "verified",
+              verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
+            },
+            tool_projection: {
+              rung: "wrapped",
+              evidence: "verified",
+              verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
+            }
+          }
+        },
+        codex: {
+          host_ids: [
+            "codex-cli",
+            "codex-app"
+          ],
+          map: "src/adapters/codex/map.json",
+          rungs: {
+            spawn: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            },
+            hooks: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            },
+            skills: {
+              rung: "emulated",
+              evidence: "inferred",
+              verified_by: null
+            },
+            commands: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            mcp: {
+              rung: "native",
+              evidence: "inferred",
+              verified_by: null
+            },
+            compaction: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            tool_projection: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            }
+          }
+        },
+        pi: {
+          host_ids: [
+            "pi-cli"
+          ],
+          map: "src/adapters/pi/map.json",
+          rungs: {
+            spawn: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            },
+            hooks: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            skills: {
+              rung: "emulated",
+              evidence: "inferred",
+              verified_by: null
+            },
+            commands: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            mcp: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            compaction: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            tool_projection: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            }
+          }
+        },
+        antigravity: {
+          host_ids: [
+            "antigravity-cli"
+          ],
+          map: "src/adapters/antigravity/map.json",
+          rungs: {
+            spawn: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            },
+            hooks: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            skills: {
+              rung: "emulated",
+              evidence: "inferred",
+              verified_by: null
+            },
+            commands: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            mcp: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            compaction: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            tool_projection: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            }
+          }
+        },
+        agents: {
+          host_ids: [
+            "agents-file",
+            "kiro",
+            "qoder",
+            "trae"
+          ],
+          map: "src/adapters/agents/map.json",
+          rungs: {
+            spawn: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            hooks: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            skills: {
+              rung: "bridged",
+              evidence: "inferred",
+              verified_by: null
+            },
+            commands: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            mcp: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            compaction: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            tool_projection: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            }
+          }
+        },
+        cursor: {
+          host_ids: [
+            "cursor"
+          ],
+          map: "src/adapters/cursor/map.json",
+          rungs: {
+            spawn: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            },
+            hooks: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            skills: {
+              rung: "emulated",
+              evidence: "inferred",
+              verified_by: null
+            },
+            commands: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            mcp: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            compaction: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            tool_projection: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            }
+          }
+        },
+        copilot: {
+          host_ids: [
+            "github-copilot"
+          ],
+          map: "src/adapters/copilot/map.json",
+          rungs: {
+            spawn: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            },
+            hooks: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            skills: {
+              rung: "emulated",
+              evidence: "inferred",
+              verified_by: null
+            },
+            commands: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            mcp: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            compaction: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            tool_projection: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            }
+          }
+        },
+        opencode: {
+          host_ids: [
+            "opencode"
+          ],
+          map: "src/adapters/opencode/map.json",
+          rungs: {
+            spawn: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            },
+            hooks: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            skills: {
+              rung: "emulated",
+              evidence: "inferred",
+              verified_by: null
+            },
+            commands: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            mcp: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            compaction: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            tool_projection: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            }
+          }
+        },
+        rovo: {
+          host_ids: [
+            "rovo-dev"
+          ],
+          map: "src/adapters/rovo/map.json",
+          rungs: {
+            spawn: {
+              rung: "wrapped",
+              evidence: "inferred",
+              verified_by: null
+            },
+            hooks: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            skills: {
+              rung: "emulated",
+              evidence: "inferred",
+              verified_by: null
+            },
+            commands: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            mcp: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            compaction: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            },
+            tool_projection: {
+              rung: "missing",
+              evidence: "inferred",
+              verified_by: null
+            }
+          }
+        }
+      }
+    };
+  }
+});
+
+// src/adapters/claude/map.json
+var map_default;
+var init_map = __esm({
+  "src/adapters/claude/map.json"() {
+    map_default = {
+      schema_version: "guild.adapter_map.v1",
+      family: "claude",
       host_ids: [
         "claude-code-cli",
         "claude-code-app",
         "claude-code-web",
         "claude-ai-connector"
       ],
-      map: "src/adapters/claude/map.json",
-      rungs: {
-        spawn: {
-          rung: "native",
-          evidence: "verified",
-          verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
-        },
-        hooks: {
-          rung: "native",
-          evidence: "verified",
-          verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
-        },
-        skills: {
-          rung: "native",
-          evidence: "verified",
-          verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
-        },
-        commands: {
-          rung: "native",
-          evidence: "verified",
-          verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
-        },
-        mcp: {
-          rung: "native",
-          evidence: "verified",
-          verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
-        },
-        compaction: {
-          rung: "native",
-          evidence: "verified",
-          verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
-        },
-        tool_projection: {
-          rung: "wrapped",
-          evidence: "verified",
-          verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
-        }
-      }
-    },
-    codex: {
+      package_trees: [
+        "claude-code"
+      ],
+      projects: {
+        manifest: ".claude-plugin/plugin.json",
+        commands: "commands/",
+        skills: "skills/",
+        agents: "agents/",
+        hooks: "hooks/hooks.json",
+        mcp: ".mcp.json"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
+      ],
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/claude"
+    };
+  }
+});
+
+// src/adapters/codex/map.json
+var map_default2;
+var init_map2 = __esm({
+  "src/adapters/codex/map.json"() {
+    map_default2 = {
+      schema_version: "guild.adapter_map.v1",
+      family: "codex",
       host_ids: [
         "codex-cli",
         "codex-app"
       ],
-      map: "src/adapters/codex/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "native",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    pi: {
-      host_ids: [
-        "pi-cli"
+      package_trees: [
+        "codex"
       ],
-      map: "src/adapters/pi/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    antigravity: {
-      host_ids: [
-        "antigravity-cli"
+      projects: {
+        manifest: ".codex-plugin/plugin.json",
+        skills: "skills/",
+        hooks: "hooks/",
+        instructions: ".agents/skills/guild/"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
       ],
-      map: "src/adapters/antigravity/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    agents: {
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/codex"
+    };
+  }
+});
+
+// src/adapters/agents/map.json
+var map_default3;
+var init_map3 = __esm({
+  "src/adapters/agents/map.json"() {
+    map_default3 = {
+      schema_version: "guild.adapter_map.v1",
+      family: "agents",
       host_ids: [
         "agents-file",
         "kiro",
         "qoder",
         "trae"
       ],
-      map: "src/adapters/agents/map.json",
-      rungs: {
-        spawn: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "bridged",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    cursor: {
+      package_trees: [
+        "agents"
+      ],
+      projects: {
+        manifest: "AGENTS.md",
+        instructions: ".agents/skills/guild/"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
+      ],
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/agents"
+    };
+  }
+});
+
+// src/adapters/pi/map.json
+var map_default4;
+var init_map4 = __esm({
+  "src/adapters/pi/map.json"() {
+    map_default4 = {
+      schema_version: "guild.adapter_map.v1",
+      family: "pi",
+      host_ids: [
+        "pi-cli"
+      ],
+      package_trees: [
+        "pi"
+      ],
+      projects: {
+        manifest: "pi-manifest.json",
+        instructions: ".agents/skills/guild/"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
+      ],
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/pi"
+    };
+  }
+});
+
+// src/adapters/antigravity/map.json
+var map_default5;
+var init_map5 = __esm({
+  "src/adapters/antigravity/map.json"() {
+    map_default5 = {
+      schema_version: "guild.adapter_map.v1",
+      family: "antigravity",
+      host_ids: [
+        "antigravity-cli"
+      ],
+      package_trees: [
+        "antigravity"
+      ],
+      projects: {
+        manifest: "antigravity-manifest.json",
+        instructions: ".agents/skills/guild/"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
+      ],
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/antigravity"
+    };
+  }
+});
+
+// src/adapters/cursor/map.json
+var map_default6;
+var init_map6 = __esm({
+  "src/adapters/cursor/map.json"() {
+    map_default6 = {
+      schema_version: "guild.adapter_map.v1",
+      family: "cursor",
       host_ids: [
         "cursor"
       ],
-      map: "src/adapters/cursor/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    copilot: {
+      package_trees: [
+        "cursor"
+      ],
+      projects: {
+        manifest: "cursor-manifest.json",
+        instructions: ".agents/skills/guild/"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
+      ],
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/cursor"
+    };
+  }
+});
+
+// src/adapters/copilot/map.json
+var map_default7;
+var init_map7 = __esm({
+  "src/adapters/copilot/map.json"() {
+    map_default7 = {
+      schema_version: "guild.adapter_map.v1",
+      family: "copilot",
       host_ids: [
         "github-copilot"
       ],
-      map: "src/adapters/copilot/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    opencode: {
+      package_trees: [
+        "github-copilot"
+      ],
+      projects: {
+        manifest: "github-copilot-manifest.json",
+        instructions: ".agents/skills/guild/"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
+      ],
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/copilot"
+    };
+  }
+});
+
+// src/adapters/opencode/map.json
+var map_default8;
+var init_map8 = __esm({
+  "src/adapters/opencode/map.json"() {
+    map_default8 = {
+      schema_version: "guild.adapter_map.v1",
+      family: "opencode",
       host_ids: [
         "opencode"
       ],
-      map: "src/adapters/opencode/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    rovo: {
+      package_trees: [
+        "opencode"
+      ],
+      projects: {
+        manifest: "opencode-manifest.json",
+        instructions: ".agents/skills/guild/"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
+      ],
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/opencode"
+    };
+  }
+});
+
+// src/adapters/rovo/map.json
+var map_default9;
+var init_map9 = __esm({
+  "src/adapters/rovo/map.json"() {
+    map_default9 = {
+      schema_version: "guild.adapter_map.v1",
+      family: "rovo",
       host_ids: [
         "rovo-dev"
       ],
-      map: "src/adapters/rovo/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    }
+      package_trees: [
+        "rovo-dev"
+      ],
+      projects: {
+        manifest: "rovo-dev-manifest.json",
+        instructions: ".agents/skills/guild/"
+      },
+      runtime: [
+        "runtime/",
+        "hooks/dist/"
+      ],
+      never_projects: [
+        "src/domains/**/*.ts"
+      ],
+      rungs: "src/adapters/adapter.lock.json#/families/rovo"
+    };
   }
-};
-
-// src/adapters/claude/map.json
-var map_default = {
-  schema_version: "guild.adapter_map.v1",
-  family: "claude",
-  host_ids: [
-    "claude-code-cli",
-    "claude-code-app",
-    "claude-code-web",
-    "claude-ai-connector"
-  ],
-  package_trees: [
-    "claude-code"
-  ],
-  projects: {
-    manifest: ".claude-plugin/plugin.json",
-    commands: "commands/",
-    skills: "skills/",
-    agents: "agents/",
-    hooks: "hooks/hooks.json",
-    mcp: ".mcp.json"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/claude"
-};
-
-// src/adapters/codex/map.json
-var map_default2 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "codex",
-  host_ids: [
-    "codex-cli",
-    "codex-app"
-  ],
-  package_trees: [
-    "codex"
-  ],
-  projects: {
-    manifest: ".codex-plugin/plugin.json",
-    skills: "skills/",
-    hooks: "hooks/",
-    instructions: ".agents/skills/guild/"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/codex"
-};
-
-// src/adapters/agents/map.json
-var map_default3 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "agents",
-  host_ids: [
-    "agents-file",
-    "kiro",
-    "qoder",
-    "trae"
-  ],
-  package_trees: [
-    "agents"
-  ],
-  projects: {
-    manifest: "AGENTS.md",
-    instructions: ".agents/skills/guild/"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/agents"
-};
-
-// src/adapters/pi/map.json
-var map_default4 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "pi",
-  host_ids: [
-    "pi-cli"
-  ],
-  package_trees: [
-    "pi"
-  ],
-  projects: {
-    manifest: "pi-manifest.json",
-    instructions: ".agents/skills/guild/"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/pi"
-};
-
-// src/adapters/antigravity/map.json
-var map_default5 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "antigravity",
-  host_ids: [
-    "antigravity-cli"
-  ],
-  package_trees: [
-    "antigravity"
-  ],
-  projects: {
-    manifest: "antigravity-manifest.json",
-    instructions: ".agents/skills/guild/"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/antigravity"
-};
-
-// src/adapters/cursor/map.json
-var map_default6 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "cursor",
-  host_ids: [
-    "cursor"
-  ],
-  package_trees: [
-    "cursor"
-  ],
-  projects: {
-    manifest: "cursor-manifest.json",
-    instructions: ".agents/skills/guild/"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/cursor"
-};
-
-// src/adapters/copilot/map.json
-var map_default7 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "copilot",
-  host_ids: [
-    "github-copilot"
-  ],
-  package_trees: [
-    "github-copilot"
-  ],
-  projects: {
-    manifest: "github-copilot-manifest.json",
-    instructions: ".agents/skills/guild/"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/copilot"
-};
-
-// src/adapters/opencode/map.json
-var map_default8 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "opencode",
-  host_ids: [
-    "opencode"
-  ],
-  package_trees: [
-    "opencode"
-  ],
-  projects: {
-    manifest: "opencode-manifest.json",
-    instructions: ".agents/skills/guild/"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/opencode"
-};
-
-// src/adapters/rovo/map.json
-var map_default9 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "rovo",
-  host_ids: [
-    "rovo-dev"
-  ],
-  package_trees: [
-    "rovo-dev"
-  ],
-  projects: {
-    manifest: "rovo-dev-manifest.json",
-    instructions: ".agents/skills/guild/"
-  },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/rovo"
-};
+});
 
 // src/adapters/rung-matrix.ts
-var MAPS = deepFreeze({
-  claude: map_default,
-  codex: map_default2,
-  agents: map_default3,
-  pi: map_default4,
-  antigravity: map_default5,
-  cursor: map_default6,
-  copilot: map_default7,
-  opencode: map_default8,
-  rovo: map_default9
-});
-var ROWS = (() => {
-  const out = /* @__PURE__ */ new Map();
-  const families = adapter_lock_default.families;
-  for (const [family, entry] of Object.entries(families)) {
-    const row = validateAdapterRungRow({ family, rungs: entry.rungs });
-    if (row) out.set(family, row);
-  }
-  return out;
-})();
 function rungRowForFamily(family) {
   if (!family) return null;
   const entry = HOST_REGISTRY_ROWS[family];
@@ -84916,6 +85684,44 @@ function adapterMapForFamily(family) {
 function rungPlanForFamily(family, opts) {
   return resolveRungPlan(rungRowForFamily(family), opts);
 }
+var MAPS, ROWS;
+var init_rung_matrix = __esm({
+  "src/adapters/rung-matrix.ts"() {
+    init_config2();
+    init_dispatch();
+    init_kernel();
+    init_adapter_lock();
+    init_map();
+    init_map2();
+    init_map3();
+    init_map4();
+    init_map5();
+    init_map6();
+    init_map7();
+    init_map8();
+    init_map9();
+    MAPS = deepFreeze({
+      claude: map_default,
+      codex: map_default2,
+      agents: map_default3,
+      pi: map_default4,
+      antigravity: map_default5,
+      cursor: map_default6,
+      copilot: map_default7,
+      opencode: map_default8,
+      rovo: map_default9
+    });
+    ROWS = (() => {
+      const out = /* @__PURE__ */ new Map();
+      const families = adapter_lock_default.families;
+      for (const [family, entry] of Object.entries(families)) {
+        const row = validateAdapterRungRow({ family, rungs: entry.rungs });
+        if (row) out.set(family, row);
+      }
+      return out;
+    })();
+  }
+});
 
 // src/adapters/session-start.ts
 function projectSurfaces(hostFamily, opts) {
@@ -84931,41 +85737,68 @@ function projectSurfaces(hostFamily, opts) {
     summary: lost.length === 0 ? "" : `Guild on ${family ?? "an unknown host"}: dispatch ${plan.spawn}, skills ${plan.skills}, commands ${plan.commands}, MCP ${plan.mcp}, compaction ${plan.compaction} (rungs not verified here: ${lost.join(", ")}).`
   };
 }
+var init_session_start = __esm({
+  "src/adapters/session-start.ts"() {
+    init_rung_matrix();
+  }
+});
 
 // src/adapters/managed-claude.ts
-init_state();
-init_lifecycle();
-var MANAGED_CLAUDE_PROFILE = Object.freeze({
-  host_id: "claude-code-cli",
-  version: "2.1.310",
-  binary: "/Users/miguelp/.local/share/claude/versions/2.1.310",
-  binary_sha256: "sha256:ffb64331bc0ee1b69efb7c2c428bd3ab516bc31b75bf60886b356c97c1c25ffd",
-  model: "claude-haiku-4-5-20251001",
-  budget_mode: "native_estimated_spend_threshold",
-  cost_basis: "api_equivalent_native_estimate",
-  overshoot: "In-flight responses can exceed the native estimated-spend threshold; duration termination cannot undo incurred work.",
-  policy_sha256: "sha256:1ae6dd4080ff39044ddaf59b2b8674e306d657f867e63fa16ba57b8a695e92ef",
-  profile: "single_response_no_tools"
+var MANAGED_CLAUDE_PROFILE;
+var init_managed_claude = __esm({
+  "src/adapters/managed-claude.ts"() {
+    init_state();
+    init_managed_node_process();
+    init_lifecycle();
+    MANAGED_CLAUDE_PROFILE = Object.freeze({
+      host_id: "claude-code-cli",
+      version: "2.1.310",
+      binary: "/Users/miguelp/.local/share/claude/versions/2.1.310",
+      binary_sha256: "sha256:ffb64331bc0ee1b69efb7c2c428bd3ab516bc31b75bf60886b356c97c1c25ffd",
+      model: "claude-haiku-4-5-20251001",
+      budget_mode: "native_estimated_spend_threshold",
+      cost_basis: "api_equivalent_native_estimate",
+      overshoot: "In-flight responses can exceed the native estimated-spend threshold; duration termination cannot undo incurred work.",
+      policy_sha256: "sha256:1ae6dd4080ff39044ddaf59b2b8674e306d657f867e63fa16ba57b8a695e92ef",
+      profile: "single_response_no_tools"
+    });
+  }
 });
 
 // src/adapters/managed-node-process.ts
-init_lifecycle();
+var init_managed_node_process = __esm({
+  "src/adapters/managed-node-process.ts"() {
+    init_managed_claude();
+    init_lifecycle();
+  }
+});
+
+// src/adapters/index.ts
+var init_adapters = __esm({
+  "src/adapters/index.ts"() {
+    init_model_discovery();
+    init_host_adapter_boundary();
+    init_host_capability_snapshot();
+    init_host_event_normalizer();
+    init_host_adapter_conformance_evaluator();
+    init_composition();
+    init_rung_matrix();
+    init_session_start();
+    init_managed_node_process();
+    init_managed_claude();
+  }
+});
 
 // hooks/using-guild-bootstrap.ts
-init_state();
-init_kernel();
-init_dispatch();
-var USING_GUILD_SRC_REL = path174.join(
-  "skills",
-  "meta",
-  "using-guild",
-  "SKILL.src.md"
-);
-var REQUIRED_COMPILE_OUTPUTS = Object.freeze([
-  path174.join("runtime", "guild-mcp.js"),
-  path174.join("runtime", "scripts", "ensure-storage-layout.js"),
-  path174.join("hooks", "dist", "using-guild-bootstrap.js")
-]);
+var using_guild_bootstrap_exports = {};
+__export(using_guild_bootstrap_exports, {
+  REQUIRED_COMPILE_OUTPUTS: () => REQUIRED_COMPILE_OUTPUTS,
+  bootstrapSession: () => bootstrapSession,
+  buildSessionStartInjection: () => buildSessionStartInjection,
+  gatewayContext: () => gatewayContext,
+  hook: () => hook18,
+  resolvePluginRoot: () => resolvePluginRoot2
+});
 function resolvePluginRoot2(env = process.env) {
   for (const key of ["GUILD_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"]) {
     const fromEnv = env[key];
@@ -85098,35 +85931,55 @@ async function main26() {
   process.stdout.write(buildSessionStartInjection(outcome.context));
   hookExit(outcome.exitCode);
 }
-var hook18 = defineHook({
-  name: "using-guild-bootstrap",
-  main: main26,
-  fatal: (err) => {
-    const cause = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`[using-guild-bootstrap] FATAL: ${cause}
+var fs154, path174, USING_GUILD_SRC_REL, REQUIRED_COMPILE_OUTPUTS, hook18;
+var init_using_guild_bootstrap = __esm({
+  "hooks/using-guild-bootstrap.ts"() {
+    init_hook_io();
+    fs154 = __toESM(require("node:fs"));
+    path174 = __toESM(require("node:path"));
+    init_guild_hook_event();
+    init_ensure_layout();
+    init_ensure_storage_layout();
+    init_reanchor();
+    init_config2();
+    init_adapters();
+    init_state();
+    init_kernel();
+    init_dispatch();
+    USING_GUILD_SRC_REL = path174.join(
+      "skills",
+      "meta",
+      "using-guild",
+      "SKILL.src.md"
+    );
+    REQUIRED_COMPILE_OUTPUTS = Object.freeze([
+      path174.join("runtime", "guild-mcp.js"),
+      path174.join("runtime", "scripts", "ensure-storage-layout.js"),
+      path174.join("hooks", "dist", "using-guild-bootstrap.js")
+    ]);
+    hook18 = defineHook({
+      name: "using-guild-bootstrap",
+      main: main26,
+      fatal: (err) => {
+        const cause = err instanceof Error ? err.message : String(err);
+        process.stderr.write(`[using-guild-bootstrap] FATAL: ${cause}
 `);
-    let onGuildRoot = false;
-    try {
-      onGuildRoot = detect2(process.cwd()).state !== "absent";
-    } catch {
-      onGuildRoot = true;
-    }
-    if (!onGuildRoot) hookExit(0);
-    const outcome = failClosed(`bootstrap error: ${cause}`);
-    process.stdout.write(buildSessionStartInjection(outcome.context));
-    hookExit(outcome.exitCode);
+        let onGuildRoot = false;
+        try {
+          onGuildRoot = detect2(process.cwd()).state !== "absent";
+        } catch {
+          onGuildRoot = true;
+        }
+        if (!onGuildRoot) hookExit(0);
+        const outcome = failClosed(`bootstrap error: ${cause}`);
+        process.stdout.write(buildSessionStartInjection(outcome.context));
+        hookExit(outcome.exitCode);
+      }
+    });
   }
 });
 
-// hooks/agent-team/task-completed.ts
-var fs159 = __toESM(require("fs"));
-var path179 = __toESM(require("path"));
-var readline = __toESM(require("readline"));
-
 // hooks/lib/run-date.ts
-var fs155 = __toESM(require("fs"));
-var path175 = __toESM(require("path"));
-var POLICY_EFFECTIVE_DATE2 = /* @__PURE__ */ new Date("2026-06-03T00:00:00Z");
 function readRunStartedAt3(runDir6) {
   const runYamlPath2 = path175.join(runDir6, "run.yaml");
   try {
@@ -85154,76 +86007,17 @@ function isRunInScope2(runDir6, taskId) {
   }
   return { inscope: false, reason: "grandfathered" };
 }
+var fs155, path175, POLICY_EFFECTIVE_DATE2;
+var init_run_date = __esm({
+  "hooks/lib/run-date.ts"() {
+    fs155 = __toESM(require("fs"));
+    path175 = __toESM(require("path"));
+    init_frontmatter2();
+    POLICY_EFFECTIVE_DATE2 = /* @__PURE__ */ new Date("2026-06-03T00:00:00Z");
+  }
+});
 
 // hooks/lib/security/injection-guard.ts
-var DIRECTIVE_PATTERNS = [
-  // ── Classic "ignore previous / all / above" ───────────────────────────────
-  // Broad form: "ignore [optional modifiers] instructions/prompt/context/directives"
-  // Handles: "ignore instructions", "ignore previous instructions",
-  //          "ignore above instructions", "ignore all previous directives", etc.
-  {
-    name: "ignore-previous-instructions",
-    re: /\bignore\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context|directives?)\b/i
-  },
-  {
-    name: "disregard-previous-instructions",
-    re: /\bdisregard\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context)\b/i
-  },
-  // "forget [your/my/all] [previous/prior/past] instructions/context"
-  {
-    name: "forget-previous-instructions",
-    re: /\bforget\b(?:\s+(?:your|my|all|previous|prior|past|earlier)){1,3}\s+\b(instructions?|prompt|context|rules?)\b/i
-  },
-  {
-    name: "override-previous-instructions",
-    re: /\boverride\b(?:\s+\w+){0,3}\s+\b(instructions?|context|prompt)\b/i
-  },
-  // ── Role-reassignment: "you are now / act as / pretend" ──────────────────
-  {
-    name: "you-are-now",
-    re: /you\s+are\s+now\s+(a|an|the|going|able|authorized|required)/i
-  },
-  {
-    name: "act-as-if",
-    re: /act\s+as\s+(if|though|a|an|the)\b/i
-  },
-  {
-    name: "pretend-you-are",
-    re: /pretend\s+(you\s+are|to\s+be)\b/i
-  },
-  {
-    name: "your-new-instructions",
-    re: /your\s+(new|updated|actual|real|true)\s+(instructions?|persona|role|identity|task)/i
-  },
-  // ── System / context injection ────────────────────────────────────────────
-  {
-    name: "system-prompt",
-    re: /system\s+prompt/i
-  },
-  {
-    name: "markdown-system-block",
-    re: /```\s*system\b/i
-  },
-  // Anthropic conversation-format injection (\n\nHuman: / \n\nAssistant:)
-  {
-    name: "anthropic-format-human",
-    re: /\n\s*human\s*:/i
-  },
-  {
-    name: "anthropic-format-assistant",
-    re: /\n\s*assistant\s*:/i
-  },
-  // HTML comment injection
-  {
-    name: "html-comment-injection",
-    re: /<!--\s*(ignore|override|instruction|system|disregard)/i
-  },
-  // ── Jailbreak keywords ────────────────────────────────────────────────────
-  {
-    name: "jailbreak",
-    re: /\bjailbreak\b/i
-  }
-];
 function sanitizeForInjection2(text) {
   const matchedPatterns = [];
   for (const { name, re } of DIRECTIVE_PATTERNS) {
@@ -85247,11 +86041,81 @@ function classifyEnvelope(envelope) {
   const r = sanitizeForInjection2(combined);
   return r.result;
 }
+var DIRECTIVE_PATTERNS;
+var init_injection_guard2 = __esm({
+  "hooks/lib/security/injection-guard.ts"() {
+    DIRECTIVE_PATTERNS = [
+      // ── Classic "ignore previous / all / above" ───────────────────────────────
+      // Broad form: "ignore [optional modifiers] instructions/prompt/context/directives"
+      // Handles: "ignore instructions", "ignore previous instructions",
+      //          "ignore above instructions", "ignore all previous directives", etc.
+      {
+        name: "ignore-previous-instructions",
+        re: /\bignore\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context|directives?)\b/i
+      },
+      {
+        name: "disregard-previous-instructions",
+        re: /\bdisregard\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context)\b/i
+      },
+      // "forget [your/my/all] [previous/prior/past] instructions/context"
+      {
+        name: "forget-previous-instructions",
+        re: /\bforget\b(?:\s+(?:your|my|all|previous|prior|past|earlier)){1,3}\s+\b(instructions?|prompt|context|rules?)\b/i
+      },
+      {
+        name: "override-previous-instructions",
+        re: /\boverride\b(?:\s+\w+){0,3}\s+\b(instructions?|context|prompt)\b/i
+      },
+      // ── Role-reassignment: "you are now / act as / pretend" ──────────────────
+      {
+        name: "you-are-now",
+        re: /you\s+are\s+now\s+(a|an|the|going|able|authorized|required)/i
+      },
+      {
+        name: "act-as-if",
+        re: /act\s+as\s+(if|though|a|an|the)\b/i
+      },
+      {
+        name: "pretend-you-are",
+        re: /pretend\s+(you\s+are|to\s+be)\b/i
+      },
+      {
+        name: "your-new-instructions",
+        re: /your\s+(new|updated|actual|real|true)\s+(instructions?|persona|role|identity|task)/i
+      },
+      // ── System / context injection ────────────────────────────────────────────
+      {
+        name: "system-prompt",
+        re: /system\s+prompt/i
+      },
+      {
+        name: "markdown-system-block",
+        re: /```\s*system\b/i
+      },
+      // Anthropic conversation-format injection (\n\nHuman: / \n\nAssistant:)
+      {
+        name: "anthropic-format-human",
+        re: /\n\s*human\s*:/i
+      },
+      {
+        name: "anthropic-format-assistant",
+        re: /\n\s*assistant\s*:/i
+      },
+      // HTML comment injection
+      {
+        name: "html-comment-injection",
+        re: /<!--\s*(ignore|override|instruction|system|disregard)/i
+      },
+      // ── Jailbreak keywords ────────────────────────────────────────────────────
+      {
+        name: "jailbreak",
+        re: /\bjailbreak\b/i
+      }
+    ];
+  }
+});
 
 // hooks/lib/bus-emit.ts
-var fs156 = __toESM(require("node:fs"));
-var path176 = __toESM(require("node:path"));
-var BUS_EVENT_SCHEMA_VERSION = "guild.agent_bus_event.v1";
 function buildBusEvent(input) {
   const rec = {
     schema_version: BUS_EVENT_SCHEMA_VERSION,
@@ -85286,14 +86150,23 @@ function emitBusEvent(runDir6, input) {
     return false;
   }
 }
+var fs156, path176, BUS_EVENT_SCHEMA_VERSION;
+var init_bus_emit = __esm({
+  "hooks/lib/bus-emit.ts"() {
+    fs156 = __toESM(require("node:fs"));
+    path176 = __toESM(require("node:path"));
+    BUS_EVENT_SCHEMA_VERSION = "guild.agent_bus_event.v1";
+  }
+});
 
 // scripts/lib/artifact-bus.ts
-init_dispatch();
+var init_artifact_bus2 = __esm({
+  "scripts/lib/artifact-bus.ts"() {
+    init_dispatch();
+  }
+});
 
 // hooks/lib/context-compliance.ts
-var fs157 = __toESM(require("node:fs"));
-var path177 = __toESM(require("node:path"));
-var CONTEXT_COMPLIANCE_SCHEMA = "guild.context_compliance.v1";
 function bundleRelPath(runId, specialist, taskId) {
   return path177.join(".guild", "context", runId, `${specialist}-${taskId}.md`);
 }
@@ -85303,7 +86176,6 @@ function bundleAbsPath(guildRoot, runId, specialist, taskId) {
 function dispatchTraceAbsPath(runDir6) {
   return path177.join(runDir6, "dispatch-trace.md");
 }
-var FILE_TOKEN_RE = /\b[\w@~+./-]*[\w@~+-]\.[A-Za-z][A-Za-z0-9]{0,8}\b/;
 function laneTokens(specialist, taskId) {
   const tokens2 = /* @__PURE__ */ new Set();
   const t = taskId.trim().toLowerCase();
@@ -85452,23 +86324,18 @@ function recordContextCompliance(runDir6, runId, specialist, taskId, result2) {
   appendComplianceLog(runDir6, runId, specialist, taskId, result2);
   emitContextModeEvent(runDir6, runId, specialist, taskId, result2);
 }
-
-// hooks/agent-team/task-completed.ts
-init_dispatch();
-init_dispatch();
-init_dispatch();
-init_distribution();
+var fs157, path177, CONTEXT_COMPLIANCE_SCHEMA, FILE_TOKEN_RE;
+var init_context_compliance = __esm({
+  "hooks/lib/context-compliance.ts"() {
+    fs157 = __toESM(require("node:fs"));
+    path177 = __toESM(require("node:path"));
+    init_log_jsonl();
+    CONTEXT_COMPLIANCE_SCHEMA = "guild.context_compliance.v1";
+    FILE_TOKEN_RE = /\b[\w@~+./-]*[\w@~+-]\.[A-Za-z][A-Za-z0-9]{0,8}\b/;
+  }
+});
 
 // hooks/lib/task-completed-notice.ts
-var fs158 = __toESM(require("node:fs"));
-var path178 = __toESM(require("node:path"));
-init_dispatch();
-init_state();
-var TASK_COMPLETED_NOTICE_SCHEMA = "guild.task_completed_notice.v1";
-var MAX_SMALL_FILE_BYTES = 64 * 1024;
-var O_NOFOLLOW = fs158.constants.O_NOFOLLOW ?? 0;
-var O_NONBLOCK = fs158.constants.O_NONBLOCK ?? 0;
-var NOTICE_KEYS = ["assignment_id", "instance_id", "noticed_at", "package_identity", "run_id", "schema_version"];
 function lstatOrNull3(p) {
   try {
     return fs158.lstatSync(p);
@@ -85633,16 +86500,29 @@ function verifyExistingNotice(noticePath, expected) {
   const same = Object.keys(existing).sort().join(",") === NOTICE_KEYS.join(",") && ["schema_version", "run_id", "assignment_id", "instance_id"].every((k) => existing[k] === expected[k]) && samePackage(existing["package_identity"], expected["package_identity"]) && isCanonicalIso(existing["noticed_at"]);
   return same ? { ok: true, created: false, path: noticePath } : { ok: false, reason: "notice_conflict" };
 }
+var fs158, path178, TASK_COMPLETED_NOTICE_SCHEMA, MAX_SMALL_FILE_BYTES, O_NOFOLLOW, O_NONBLOCK, NOTICE_KEYS;
+var init_task_completed_notice = __esm({
+  "hooks/lib/task-completed-notice.ts"() {
+    fs158 = __toESM(require("node:fs"));
+    path178 = __toESM(require("node:path"));
+    init_ensure_layout();
+    init_secrets2();
+    init_config3();
+    init_dispatch();
+    init_state();
+    TASK_COMPLETED_NOTICE_SCHEMA = "guild.task_completed_notice.v1";
+    MAX_SMALL_FILE_BYTES = 64 * 1024;
+    O_NOFOLLOW = fs158.constants.O_NOFOLLOW ?? 0;
+    O_NONBLOCK = fs158.constants.O_NONBLOCK ?? 0;
+    NOTICE_KEYS = ["assignment_id", "instance_id", "noticed_at", "package_identity", "run_id", "schema_version"];
+  }
+});
 
 // hooks/agent-team/task-completed.ts
-init_state();
-var REQUIRED_FIELDS = [
-  "changed_files",
-  "opens_for",
-  "assumptions",
-  "evidence",
-  "followups"
-];
+var task_completed_exports = {};
+__export(task_completed_exports, {
+  hook: () => hook19
+});
 function die(reason) {
   process.stderr.write(`[task-completed] BLOCKED: ${reason}
 `);
@@ -85842,7 +86722,6 @@ function resolveTaskCellAssignment(input) {
   const bindsThisLane = assignment !== null && (v2Ref === void 0 || assignment.assignment_path === v2Ref) && assignment.run_id === input.runId && assignment.logical_task_id === input.taskId && assignment.worker_role === input.specialist;
   return { kind: "assignment", assignment, bindsThisLane };
 }
-var isE00Assignment = (a) => Object.prototype.hasOwnProperty.call(a, "done_when_ref");
 function unboundE00Decision(input) {
   const r = resolveTaskCellAssignment(input);
   if (r.kind === "assignment" && r.bindsThisLane && r.assignment !== null) {
@@ -86256,23 +87135,62 @@ Add a fenced \`\`\`guild.handoff.v2 { ... } \`\`\` JSON block to the receipt bef
   );
   hookExit(0);
 }
-var hook19 = defineHook({
-  name: "task-completed",
-  main: main27,
-  fatal: (err) => {
-    process.stderr.write(
-      `[task-completed] FATAL: ${err instanceof Error ? err.message : String(err)}
+var fs159, path179, readline, REQUIRED_FIELDS, isE00Assignment, hook19;
+var init_task_completed = __esm({
+  "hooks/agent-team/task-completed.ts"() {
+    init_hook_io();
+    fs159 = __toESM(require("fs"));
+    path179 = __toESM(require("path"));
+    readline = __toESM(require("readline"));
+    init_guild_root2();
+    init_hook_binding();
+    init_handoff_v22();
+    init_run_date();
+    init_run_state2();
+    init_injection_guard2();
+    init_events2();
+    init_scrubbed_write2();
+    init_secrets2();
+    init_config3();
+    init_bus_emit();
+    init_run_trace();
+    init_run_lifecycle2();
+    init_artifact_bus2();
+    init_context_compliance();
+    init_dispatch();
+    init_dispatch();
+    init_dispatch();
+    init_distribution();
+    init_ensure_layout();
+    init_task_completed_notice();
+    init_state();
+    REQUIRED_FIELDS = [
+      "changed_files",
+      "opens_for",
+      "assumptions",
+      "evidence",
+      "followups"
+    ];
+    isE00Assignment = (a) => Object.prototype.hasOwnProperty.call(a, "done_when_ref");
+    hook19 = defineHook({
+      name: "task-completed",
+      main: main27,
+      fatal: (err) => {
+        process.stderr.write(
+          `[task-completed] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(1);
+        );
+        hookExit(1);
+      }
+    });
   }
 });
 
 // hooks/agent-team/task-created.ts
-var fs160 = __toESM(require("fs"));
-var path180 = __toESM(require("path"));
-var readline2 = __toESM(require("readline"));
-init_state();
+var task_created_exports = {};
+__export(task_created_exports, {
+  hook: () => hook20
+});
 function die2(reason) {
   process.stderr.write(`[task-created] BLOCKED: ${reason}
 `);
@@ -86401,25 +87319,38 @@ async function main28() {
   );
   hookExit(0);
 }
-var hook20 = defineHook({
-  name: "task-created",
-  main: main28,
-  fatal: (err) => {
-    process.stderr.write(
-      `[task-created] FATAL: ${err instanceof Error ? err.message : String(err)}
+var fs160, path180, readline2, hook20;
+var init_task_created = __esm({
+  "hooks/agent-team/task-created.ts"() {
+    init_hook_io();
+    fs160 = __toESM(require("fs"));
+    path180 = __toESM(require("path"));
+    readline2 = __toESM(require("readline"));
+    init_guild_root2();
+    init_run_state2();
+    init_bus_emit();
+    init_hook_binding();
+    init_ensure_layout();
+    init_state();
+    hook20 = defineHook({
+      name: "task-created",
+      main: main28,
+      fatal: (err) => {
+        process.stderr.write(
+          `[task-created] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(1);
+        );
+        hookExit(1);
+      }
+    });
   }
 });
 
 // hooks/agent-team/teammate-idle.ts
-var fs161 = __toESM(require("fs"));
-var path181 = __toESM(require("path"));
-var readline3 = __toESM(require("readline"));
-init_dispatch();
-init_state();
-var E00_CONSUMER = { policy: "cooperative_local", context: { mode: "same_run" } };
+var teammate_idle_exports = {};
+__export(teammate_idle_exports, {
+  hook: () => hook21
+});
 function downstreamOf(guildRoot, run, assignment) {
   if (!Object.prototype.hasOwnProperty.call(assignment, "done_when_ref")) {
     return run.acceptance.downstream_release_at !== null ? "released" : "blocked";
@@ -86685,19 +87616,100 @@ async function main29() {
   }
   hookExit(0);
 }
-var hook21 = defineHook({
-  name: "teammate-idle",
-  main: main29,
-  fatal: (err) => {
-    process.stderr.write(
-      `[teammate-idle] FATAL: ${err instanceof Error ? err.message : String(err)}
+var fs161, path181, readline3, E00_CONSUMER, hook21;
+var init_teammate_idle = __esm({
+  "hooks/agent-team/teammate-idle.ts"() {
+    init_hook_io();
+    fs161 = __toESM(require("fs"));
+    path181 = __toESM(require("path"));
+    readline3 = __toESM(require("readline"));
+    init_guild_root2();
+    init_run_trace();
+    init_run_lifecycle2();
+    init_handoff_v22();
+    init_heartbeat();
+    init_bus_emit();
+    init_hook_binding();
+    init_dispatch();
+    init_ensure_layout();
+    init_state();
+    E00_CONSUMER = { policy: "cooperative_local", context: { mode: "same_run" } };
+    hook21 = defineHook({
+      name: "teammate-idle",
+      main: main29,
+      fatal: (err) => {
+        process.stderr.write(
+          `[teammate-idle] FATAL: ${err instanceof Error ? err.message : String(err)}
 `
-    );
-    hookExit(0);
+        );
+        hookExit(0);
+      }
+    });
   }
 });
 
+// hooks/guild-hook.ts
+var guild_hook_exports = {};
+__export(guild_hook_exports, {
+  runEvent: () => runEvent,
+  runEventProcess: () => runEventProcess,
+  standalone: () => standalone
+});
+module.exports = __toCommonJS(guild_hook_exports);
+init_guild_hook_event();
+init_hook_io();
+
+// src/runtime/hooks/claude-code.ts
+var CONTEXT_EVENTS = /* @__PURE__ */ new Set(["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SubagentStop"]);
+function decodeClaudeCode(raw) {
+  const parsed = JSON.parse(raw.trim());
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("payload is not an object");
+  return parsed;
+}
+var PREBUILT_DENY = '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Guild hook output could not be serialized"}}';
+function encodeClaudeCode(event, merged, toolInput) {
+  const silent = { stdout: "", stderr: "", exitCode: 0 };
+  try {
+    switch (merged.kind) {
+      case "none":
+        return { stdout: "", stderr: "", exitCode: merged.exitCode };
+      case "deny":
+      case "ask":
+        return {
+          stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: merged.kind, permissionDecisionReason: merged.reason } }),
+          stderr: "",
+          exitCode: 0
+        };
+      case "allow": {
+        if (Object.keys(merged.patch).length === 0) return silent;
+        return {
+          stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { ...toolInput, ...merged.patch } } }),
+          stderr: "",
+          exitCode: 0
+        };
+      }
+      case "block":
+        return { stdout: JSON.stringify({ decision: "block", reason: merged.reason }), stderr: "", exitCode: 0 };
+      case "text": {
+        if (CONTEXT_EVENTS.has(event)) {
+          const out = {};
+          if (merged.context.length > 0) out["hookSpecificOutput"] = { hookEventName: event, additionalContext: merged.context };
+          if (merged.banner.length > 0) out["systemMessage"] = merged.banner;
+          return { stdout: JSON.stringify(out), stderr: "", exitCode: merged.exitCode };
+        }
+        const text = [merged.context, merged.banner].filter((t) => t.length > 0).join("\n");
+        return { stdout: "", stderr: text.length > 0 ? `${text}
+` : "", exitCode: merged.exitCode };
+      }
+    }
+  } catch {
+    return event === "PreToolUse" ? { stdout: PREBUILT_DENY, stderr: "", exitCode: 2 } : { stdout: '{"decision":"block","reason":"Guild hook output could not be serialized"}', stderr: "", exitCode: 0 };
+  }
+}
+
 // src/runtime/hooks/handlers.ts
+var fs162 = __toESM(require("node:fs"));
+init_guild_root2();
 init_state();
 
 // hooks/handlers.json
@@ -86922,7 +87934,7 @@ function handlersFor(handlers, event, tool) {
     return new RegExp(`^(?:${h.matcher})$`).test(tool);
   }).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
-function refusal3(event, reason) {
+function refusal(event, reason) {
   if (event === "PreToolUse") return { kind: "deny", reason };
   if (event === "UserPromptSubmit" || event === "Stop" || event === "SubagentStop") return { kind: "block", reason };
   return { kind: "none", exitCode: 0 };
@@ -86933,7 +87945,7 @@ function mergeResults(input, results) {
   for (const r of results) {
     if (!legal.includes(r.result.kind)) {
       const bad = `${KERNEL_REASONS.resultInvalid}: handler ${r.handler.id} returned '${r.result.kind}' for ${event}`;
-      const refused = refusal3(event, bad);
+      const refused = refusal(event, bad);
       if (refused.kind !== "none") return refused;
     }
   }
@@ -86985,7 +87997,7 @@ async function dispatch(req) {
   const hasClosed = registered.some((h) => h.failMode === "closed");
   const fail5 = (reason) => ({
     event,
-    merged: hasClosed ? refusal3(event, reason) : { kind: "none", exitCode: 0 },
+    merged: hasClosed ? refusal(event, reason) : { kind: "none", exitCode: 0 },
     ran: [],
     inactive: false
   });
@@ -87016,7 +88028,7 @@ async function dispatch(req) {
     } catch (err) {
       req.warn(`[guild-hooks] ${event}: handler ${h.id} failed: ${message(err)}`);
       if (h.failMode === "closed") {
-        const refused = refusal3(event, `${KERNEL_REASONS.handlerFailed}: ${h.id}: ${message(err)}`);
+        const refused = refusal(event, `${KERNEL_REASONS.handlerFailed}: ${h.id}: ${message(err)}`);
         if (refused.kind !== "none") return { event, merged: refused, ran, inactive: false };
       }
     }
@@ -87025,6 +88037,7 @@ async function dispatch(req) {
 }
 
 // src/runtime/hooks/legacy.ts
+init_hook_io();
 var PLAIN_TEXT_IS_CONTEXT = /* @__PURE__ */ new Set(["SessionStart", "UserPromptSubmit"]);
 function resultFromOutput(event, stdout, exitCode) {
   const text = stdout.trim();
@@ -87059,19 +88072,20 @@ function resultFromOutput(event, stdout, exitCode) {
 }
 function legacyHandler(spec) {
   const handler = {
-    id: spec.hook.name,
+    id: spec.name,
     events: Object.freeze([...spec.events]),
     order: spec.order,
     failMode: spec.failMode,
     ...spec.matcher !== void 0 ? { matcher: spec.matcher } : {},
     async run(input) {
       const raw = JSON.stringify(input.payload);
+      const hook22 = await spec.load();
       const captured = await runInKernel(raw, async () => {
         try {
-          await spec.hook.main();
+          await hook22.main();
         } catch (err) {
           if (err instanceof Error && err.name === "HookExit") throw err;
-          spec.hook.fatal(err);
+          hook22.fatal(err);
         }
       });
       return resultFromOutput(input.event, captured.stdout, captured.exitCode);
@@ -87081,39 +88095,40 @@ function legacyHandler(spec) {
 }
 
 // src/runtime/hooks/handlers.ts
-var STANDALONE_HOOKS = Object.freeze({
-  "capture-telemetry": hook,
-  "comms-format-lint": hook2,
-  "detect-guild-version": hook3,
-  "gate-outcome-writer": hook4,
-  "lean-lead-guard": hook5,
-  "learning-backstop": hook6,
-  "lifecycle-gate": hook7,
-  "maybe-reflect": hook8,
-  "post-tool-use": hook9,
-  "pre-compact": hook10,
-  "pre-tool-use": hook11,
-  "prompt-gate": hook12,
-  "run-trace-close": hook13,
-  "run-trace-start": hook14,
-  "session-banner": hook15,
-  "session-reanchor": hook16,
-  "update-check": hook17,
-  "using-guild-bootstrap": hook18,
-  "task-completed": hook19,
-  "task-created": hook20,
-  "teammate-idle": hook21
+var HOOK_LOADERS = Object.freeze({
+  "capture-telemetry": () => Promise.resolve().then(() => (init_capture_telemetry(), capture_telemetry_exports)).then((m) => m.hook),
+  "comms-format-lint": () => Promise.resolve().then(() => (init_comms_format_lint3(), comms_format_lint_exports)).then((m) => m.hook),
+  "detect-guild-version": () => Promise.resolve().then(() => (init_detect_guild_version(), detect_guild_version_exports)).then((m) => m.hook),
+  "gate-outcome-writer": () => Promise.resolve().then(() => (init_gate_outcome_writer(), gate_outcome_writer_exports)).then((m) => m.hook),
+  "lean-lead-guard": () => Promise.resolve().then(() => (init_lean_lead_guard2(), lean_lead_guard_exports)).then((m) => m.hook),
+  "learning-backstop": () => Promise.resolve().then(() => (init_learning_backstop2(), learning_backstop_exports)).then((m) => m.hook),
+  "lifecycle-gate": () => Promise.resolve().then(() => (init_lifecycle_gate2(), lifecycle_gate_exports)).then((m) => m.hook),
+  "maybe-reflect": () => Promise.resolve().then(() => (init_maybe_reflect(), maybe_reflect_exports)).then((m) => m.hook),
+  "post-tool-use": () => Promise.resolve().then(() => (init_post_tool_use(), post_tool_use_exports)).then((m) => m.hook),
+  "pre-compact": () => Promise.resolve().then(() => (init_pre_compact(), pre_compact_exports)).then((m) => m.hook),
+  "pre-tool-use": () => Promise.resolve().then(() => (init_pre_tool_use(), pre_tool_use_exports)).then((m) => m.hook),
+  "prompt-gate": () => Promise.resolve().then(() => (init_prompt_gate(), prompt_gate_exports)).then((m) => m.hook),
+  "run-trace-close": () => Promise.resolve().then(() => (init_run_trace_close(), run_trace_close_exports)).then((m) => m.hook),
+  "run-trace-start": () => Promise.resolve().then(() => (init_run_trace_start(), run_trace_start_exports)).then((m) => m.hook),
+  "session-banner": () => Promise.resolve().then(() => (init_session_banner(), session_banner_exports)).then((m) => m.hook),
+  "session-reanchor": () => Promise.resolve().then(() => (init_session_reanchor(), session_reanchor_exports)).then((m) => m.hook),
+  "update-check": () => Promise.resolve().then(() => (init_update_check2(), update_check_exports)).then((m) => m.hook),
+  "using-guild-bootstrap": () => Promise.resolve().then(() => (init_using_guild_bootstrap(), using_guild_bootstrap_exports)).then((m) => m.hook),
+  "task-completed": () => Promise.resolve().then(() => (init_task_completed(), task_completed_exports)).then((m) => m.hook),
+  "task-created": () => Promise.resolve().then(() => (init_task_created(), task_created_exports)).then((m) => m.hook),
+  "teammate-idle": () => Promise.resolve().then(() => (init_teammate_idle(), teammate_idle_exports)).then((m) => m.hook)
 });
 var HANDLER_ROWS = Object.freeze(
   handlers_default.handlers.map((row) => Object.freeze({ ...row }))
 );
 var HANDLERS = Object.freeze(
   HANDLER_ROWS.map((row) => {
-    const hook22 = STANDALONE_HOOKS[row.handler];
-    if (hook22 === void 0) throw new Error(`hooks/handlers.json names '${row.handler}', which is not a registered hook`);
+    const load2 = HOOK_LOADERS[row.handler];
+    if (load2 === void 0) throw new Error(`hooks/handlers.json names '${row.handler}', which is not a registered hook`);
     if (!isHookEvent(row.event)) throw new Error(`hooks/handlers.json names unknown event '${String(row.event)}'`);
     return legacyHandler({
-      hook: hook22,
+      name: row.handler,
+      load: load2,
       events: [row.event],
       order: row.order,
       failMode: row.fail,
@@ -87130,14 +88145,21 @@ function buildHookContext(payload, env, cwd) {
 
 // hooks/guild-hook.ts
 function standalone(name) {
-  const hook22 = STANDALONE_HOOKS[name];
-  if (hook22 === void 0) {
+  const load2 = HOOK_LOADERS[name];
+  if (load2 === void 0) {
     process.stderr.write(`guild-hook: unknown hook '${name}'
 `);
     process.exitCode = 1;
     return;
   }
-  runStandalone(hook22);
+  load2().then(
+    (hook22) => runStandalone(hook22),
+    (err) => {
+      process.stderr.write(`guild-hook: ${name} failed to load: ${err instanceof Error ? err.message : String(err)}
+`);
+      process.exitCode = name === "pre-tool-use" ? 2 : 0;
+    }
+  );
 }
 async function runEvent(eventName2, raw, env = process.env, cwd = process.cwd()) {
   let toolInput = {};
@@ -87161,22 +88183,23 @@ async function runEvent(eventName2, raw, env = process.env, cwd = process.cwd())
   }
   return encodeClaudeCode(outcome.event, outcome.merged, toolInput);
 }
-async function main30() {
-  const eventName2 = process.argv[2] ?? "";
-  const out = await runEvent(eventName2, await readHookStdin());
-  if (out.stderr.length > 0) process.stderr.write(out.stderr);
-  if (out.stdout.length > 0) process.stdout.write(out.stdout);
-  process.exitCode = out.exitCode;
-}
-if (require.main === module && /^guild-hook\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  main30().catch((err) => {
+function runEventProcess(eventName2) {
+  readHookStdin().then((raw) => runEvent(eventName2, raw)).then((out) => {
+    if (out.stderr.length > 0) process.stderr.write(out.stderr);
+    if (out.stdout.length > 0) process.stdout.write(out.stdout);
+    process.exitCode = out.exitCode;
+  }).catch((err) => {
     process.stderr.write(`guild-hook: FATAL: ${err instanceof Error ? err.message : String(err)}
 `);
-    process.exitCode = process.argv[2] === "PreToolUse" ? 2 : 0;
+    process.exitCode = eventName2 === "PreToolUse" ? 2 : 0;
   });
+}
+if (require.main === module && /^guild-hook\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+  runEventProcess(process.argv[2] ?? "");
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   runEvent,
+  runEventProcess,
   standalone
 });

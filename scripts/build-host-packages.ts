@@ -122,6 +122,7 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   "hooks/hooks.json",
   "hooks/dist/emit-learning-checkpoint.js",
   "hooks/dist/guild-hook.js",
+  "hooks/dist/guild-hook-entry.js",
   "hooks/guild-hook.sh",
   "hooks/check-skill-coverage.sh",
   "hooks/dist/pre-tool-use.js",
@@ -659,6 +660,12 @@ function copyClaudeHooks(root: string, dest: string, inv: GuildInventoryV1, reso
     path.join(root, "hooks", "dist", "guild-hook.js"),
     path.join(dest, "hooks", "dist", "guild-hook.js"),
     "hooks/dist/guild-hook.js"
+  );
+  // The file the launcher runs: it starts the bundle for one event.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook-entry.js"),
+    path.join(dest, "hooks", "dist", "guild-hook-entry.js"),
+    "hooks/dist/guild-hook-entry.js"
   );
 }
 

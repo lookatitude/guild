@@ -7,27 +7,6 @@
 import * as fs from "node:fs";
 import type { StandaloneHook } from "../../../hooks/lib/hook-io";
 import { resolveGuildRoot } from "../../../hooks/lib/guild-root";
-import { hook as captureTelemetry } from "../../../hooks/capture-telemetry";
-import { hook as commsFormatLint } from "../../../hooks/comms-format-lint";
-import { hook as detectGuildVersion } from "../../../hooks/detect-guild-version";
-import { hook as gateOutcomeWriter } from "../../../hooks/gate-outcome-writer";
-import { hook as leanLeadGuard } from "../../../hooks/lean-lead-guard";
-import { hook as learningBackstop } from "../../../hooks/learning-backstop";
-import { hook as lifecycleGate } from "../../../hooks/lifecycle-gate";
-import { hook as maybeReflect } from "../../../hooks/maybe-reflect";
-import { hook as postToolUse } from "../../../hooks/post-tool-use";
-import { hook as preCompact } from "../../../hooks/pre-compact";
-import { hook as preToolUse } from "../../../hooks/pre-tool-use";
-import { hook as promptGate } from "../../../hooks/prompt-gate";
-import { hook as runTraceClose } from "../../../hooks/run-trace-close";
-import { hook as runTraceStart } from "../../../hooks/run-trace-start";
-import { hook as sessionBanner } from "../../../hooks/session-banner";
-import { hook as sessionReanchor } from "../../../hooks/session-reanchor";
-import { hook as updateCheck } from "../../../hooks/update-check";
-import { hook as usingGuildBootstrap } from "../../../hooks/using-guild-bootstrap";
-import { hook as taskCompleted } from "../../../hooks/agent-team/task-completed";
-import { hook as taskCreated } from "../../../hooks/agent-team/task-created";
-import { hook as teammateIdle } from "../../../hooks/agent-team/teammate-idle";
 import { durableGuildDir } from "../../domains/state";
 import handlerTable from "../../../hooks/handlers.json";
 import { isHookEvent, type Handler, type HookEvent } from "./kernel";
@@ -39,29 +18,34 @@ export interface HookContext {
   root: string;
 }
 
-/** Every hook that can also run as its own process, by the name of its entry file. */
-export const STANDALONE_HOOKS: Readonly<Record<string, StandaloneHook>> = Object.freeze({
-  "capture-telemetry": captureTelemetry,
-  "comms-format-lint": commsFormatLint,
-  "detect-guild-version": detectGuildVersion,
-  "gate-outcome-writer": gateOutcomeWriter,
-  "lean-lead-guard": leanLeadGuard,
-  "learning-backstop": learningBackstop,
-  "lifecycle-gate": lifecycleGate,
-  "maybe-reflect": maybeReflect,
-  "post-tool-use": postToolUse,
-  "pre-compact": preCompact,
-  "pre-tool-use": preToolUse,
-  "prompt-gate": promptGate,
-  "run-trace-close": runTraceClose,
-  "run-trace-start": runTraceStart,
-  "session-banner": sessionBanner,
-  "session-reanchor": sessionReanchor,
-  "update-check": updateCheck,
-  "using-guild-bootstrap": usingGuildBootstrap,
-  "task-completed": taskCompleted,
-  "task-created": taskCreated,
-  "teammate-idle": teammateIdle,
+/**
+ * Every hook, by the name of its entry file, as a loader. A hook's module is
+ * initialised only when something runs it: one entry process pays for the hooks
+ * of its own event, not for all of them (KTD29 budgets the after-edit path).
+ * TRAP: a static `import` of a hook module here initialises it in every process.
+ */
+export const HOOK_LOADERS: Readonly<Record<string, () => Promise<StandaloneHook>>> = Object.freeze({
+  "capture-telemetry": () => import("../../../hooks/capture-telemetry").then((m) => m.hook),
+  "comms-format-lint": () => import("../../../hooks/comms-format-lint").then((m) => m.hook),
+  "detect-guild-version": () => import("../../../hooks/detect-guild-version").then((m) => m.hook),
+  "gate-outcome-writer": () => import("../../../hooks/gate-outcome-writer").then((m) => m.hook),
+  "lean-lead-guard": () => import("../../../hooks/lean-lead-guard").then((m) => m.hook),
+  "learning-backstop": () => import("../../../hooks/learning-backstop").then((m) => m.hook),
+  "lifecycle-gate": () => import("../../../hooks/lifecycle-gate").then((m) => m.hook),
+  "maybe-reflect": () => import("../../../hooks/maybe-reflect").then((m) => m.hook),
+  "post-tool-use": () => import("../../../hooks/post-tool-use").then((m) => m.hook),
+  "pre-compact": () => import("../../../hooks/pre-compact").then((m) => m.hook),
+  "pre-tool-use": () => import("../../../hooks/pre-tool-use").then((m) => m.hook),
+  "prompt-gate": () => import("../../../hooks/prompt-gate").then((m) => m.hook),
+  "run-trace-close": () => import("../../../hooks/run-trace-close").then((m) => m.hook),
+  "run-trace-start": () => import("../../../hooks/run-trace-start").then((m) => m.hook),
+  "session-banner": () => import("../../../hooks/session-banner").then((m) => m.hook),
+  "session-reanchor": () => import("../../../hooks/session-reanchor").then((m) => m.hook),
+  "update-check": () => import("../../../hooks/update-check").then((m) => m.hook),
+  "using-guild-bootstrap": () => import("../../../hooks/using-guild-bootstrap").then((m) => m.hook),
+  "task-completed": () => import("../../../hooks/agent-team/task-completed").then((m) => m.hook),
+  "task-created": () => import("../../../hooks/agent-team/task-created").then((m) => m.hook),
+  "teammate-idle": () => import("../../../hooks/agent-team/teammate-idle").then((m) => m.hook),
 });
 
 /** One row of hooks/handlers.json. */
@@ -86,11 +70,12 @@ export const HANDLER_ROWS: readonly HandlerRow[] = Object.freeze(
  */
 export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze(
   HANDLER_ROWS.map((row) => {
-    const hook = STANDALONE_HOOKS[row.handler];
-    if (hook === undefined) throw new Error(`hooks/handlers.json names '${row.handler}', which is not a registered hook`);
+    const load = HOOK_LOADERS[row.handler];
+    if (load === undefined) throw new Error(`hooks/handlers.json names '${row.handler}', which is not a registered hook`);
     if (!isHookEvent(row.event)) throw new Error(`hooks/handlers.json names unknown event '${String(row.event)}'`);
     return legacyHandler<HookContext>({
-      hook,
+      name: row.handler,
+      load,
       events: [row.event],
       order: row.order,
       failMode: row.fail,

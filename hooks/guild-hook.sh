@@ -8,7 +8,7 @@
 # exits 2 (blocked); every other event exits 0 with a message.
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-ENTRY="$DIR/dist/guild-hook.js"
+ENTRY="$DIR/dist/guild-hook-entry.js"
 
 case "${GUILD_HOOK_RUNTIME:-}" in
   node|bun) RUNTIME="$GUILD_HOOK_RUNTIME" ;;
