@@ -20907,17 +20907,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join88 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join89 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join88(opts.homedir, ".claude"), join88(opts.homedir, ".config", "claude"));
+  roots.push(join89(opts.homedir, ".claude"), join89(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join88 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join89 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join88(opts.homedir, ".codex");
+  return override ? override : join89(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present2 = 0;
@@ -58273,11 +58273,11 @@ var require_codegen = __commonJS({
         const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
         return `${varKind} ${this.name}${rhs};` + _n;
       }
-      optimizeNames(names, constants9) {
+      optimizeNames(names, constants10) {
         if (!names[this.name.str])
           return;
         if (this.rhs)
-          this.rhs = optimizeExpr(this.rhs, names, constants9);
+          this.rhs = optimizeExpr(this.rhs, names, constants10);
         return this;
       }
       get names() {
@@ -58294,10 +58294,10 @@ var require_codegen = __commonJS({
       render({ _n }) {
         return `${this.lhs} = ${this.rhs};` + _n;
       }
-      optimizeNames(names, constants9) {
+      optimizeNames(names, constants10) {
         if (this.lhs instanceof code_1.Name && !names[this.lhs.str] && !this.sideEffects)
           return;
-        this.rhs = optimizeExpr(this.rhs, names, constants9);
+        this.rhs = optimizeExpr(this.rhs, names, constants10);
         return this;
       }
       get names() {
@@ -58358,8 +58358,8 @@ var require_codegen = __commonJS({
       optimizeNodes() {
         return `${this.code}` ? this : void 0;
       }
-      optimizeNames(names, constants9) {
-        this.code = optimizeExpr(this.code, names, constants9);
+      optimizeNames(names, constants10) {
+        this.code = optimizeExpr(this.code, names, constants10);
         return this;
       }
       get names() {
@@ -58388,12 +58388,12 @@ var require_codegen = __commonJS({
         }
         return nodes.length > 0 ? this : void 0;
       }
-      optimizeNames(names, constants9) {
+      optimizeNames(names, constants10) {
         const { nodes } = this;
         let i = nodes.length;
         while (i--) {
           const n = nodes[i];
-          if (n.optimizeNames(names, constants9))
+          if (n.optimizeNames(names, constants10))
             continue;
           subtractNames(names, n.names);
           nodes.splice(i, 1);
@@ -58446,12 +58446,12 @@ var require_codegen = __commonJS({
           return void 0;
         return this;
       }
-      optimizeNames(names, constants9) {
+      optimizeNames(names, constants10) {
         var _a;
-        this.else = (_a = this.else) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants9);
-        if (!(super.optimizeNames(names, constants9) || this.else))
+        this.else = (_a = this.else) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants10);
+        if (!(super.optimizeNames(names, constants10) || this.else))
           return;
-        this.condition = optimizeExpr(this.condition, names, constants9);
+        this.condition = optimizeExpr(this.condition, names, constants10);
         return this;
       }
       get names() {
@@ -58474,10 +58474,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.iteration})` + super.render(opts);
       }
-      optimizeNames(names, constants9) {
-        if (!super.optimizeNames(names, constants9))
+      optimizeNames(names, constants10) {
+        if (!super.optimizeNames(names, constants10))
           return;
-        this.iteration = optimizeExpr(this.iteration, names, constants9);
+        this.iteration = optimizeExpr(this.iteration, names, constants10);
         return this;
       }
       get names() {
@@ -58513,10 +58513,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
       }
-      optimizeNames(names, constants9) {
-        if (!super.optimizeNames(names, constants9))
+      optimizeNames(names, constants10) {
+        if (!super.optimizeNames(names, constants10))
           return;
-        this.iterable = optimizeExpr(this.iterable, names, constants9);
+        this.iterable = optimizeExpr(this.iterable, names, constants10);
         return this;
       }
       get names() {
@@ -58558,11 +58558,11 @@ var require_codegen = __commonJS({
         (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNodes();
         return this;
       }
-      optimizeNames(names, constants9) {
+      optimizeNames(names, constants10) {
         var _a, _b;
-        super.optimizeNames(names, constants9);
-        (_a = this.catch) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants9);
-        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants9);
+        super.optimizeNames(names, constants10);
+        (_a = this.catch) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants10);
+        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants10);
         return this;
       }
       get names() {
@@ -58863,7 +58863,7 @@ var require_codegen = __commonJS({
     function addExprNames(names, from) {
       return from instanceof code_1._CodeOrName ? addNames(names, from.names) : names;
     }
-    function optimizeExpr(expr, names, constants9) {
+    function optimizeExpr(expr, names, constants10) {
       if (expr instanceof code_1.Name)
         return replaceName(expr);
       if (!canOptimize(expr))
@@ -58878,14 +58878,14 @@ var require_codegen = __commonJS({
         return items;
       }, []));
       function replaceName(n) {
-        const c = constants9[n.str];
+        const c = constants10[n.str];
         if (c === void 0 || names[n.str] !== 1)
           return n;
         delete names[n.str];
         return c;
       }
       function canOptimize(e) {
-        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants9[c.str] !== void 0);
+        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants10[c.str] !== void 0);
       }
     }
     function subtractNames(names, from) {
@@ -76074,14 +76074,12 @@ var import_node_crypto10 = require("node:crypto");
 var fs76 = __toESM(require("node:fs"));
 var import_node_child_process4 = require("node:child_process");
 var path92 = __toESM(require("node:path"));
+var os7 = __toESM(require("node:os"));
 var import_node_crypto9 = require("node:crypto");
 init_state();
 init_lifecycle();
 var MANAGED_CLAUDE_PROFILE = Object.freeze({
   host_id: "claude-code-cli",
-  version: "2.1.310",
-  binary: "/Users/miguelp/.local/share/claude/versions/2.1.310",
-  binary_sha256: "sha256:ffb64331bc0ee1b69efb7c2c428bd3ab516bc31b75bf60886b356c97c1c25ffd",
   model: "claude-haiku-4-5-20251001",
   budget_mode: "native_estimated_spend_threshold",
   cost_basis: "api_equivalent_native_estimate",
@@ -76089,7 +76087,26 @@ var MANAGED_CLAUDE_PROFILE = Object.freeze({
   policy_sha256: "sha256:1ae6dd4080ff39044ddaf59b2b8674e306d657f867e63fa16ba57b8a695e92ef",
   profile: "single_response_no_tools"
 });
-function buildManagedClaudeLaunch(input, profile = MANAGED_CLAUDE_PROFILE) {
+function resolveManagedClaudeProfile(options = {}) {
+  const dirs = (options.path ?? process.env.PATH ?? "").split(path92.delimiter).filter((dir) => path92.isAbsolute(dir));
+  const home = options.home ?? os7.homedir();
+  if (home && path92.isAbsolute(home)) dirs.push(path92.join(home, ".local", "bin"));
+  for (const dir of dirs) {
+    const candidate = path92.join(dir, "claude");
+    let binary;
+    try {
+      fs76.accessSync(candidate, fs76.constants.X_OK);
+      binary = fs76.realpathSync(candidate);
+      if (!fs76.statSync(binary).isFile()) continue;
+    } catch {
+      continue;
+    }
+    const named = path92.basename(binary), version = /^\d+\.\d+\.\d+$/.test(named) && path92.basename(path92.dirname(binary)) === "versions" ? named : null;
+    return Object.freeze({ ...MANAGED_CLAUDE_PROFILE, binary, binary_sha256: "sha256:" + (0, import_node_crypto9.createHash)("sha256").update(fs76.readFileSync(binary)).digest("hex"), version, binary_evidence: "observed" });
+  }
+  throw new Error("Managed native host binary not found");
+}
+function buildManagedClaudeLaunch(input, profile = resolveManagedClaudeProfile()) {
   const p = profile;
   if (input.host_id !== p.host_id || input.model !== p.model || !path92.isAbsolute(input.sourceRoot) || fs76.realpathSync(input.sourceRoot) !== input.sourceRoot || typeof input.brief !== "string" || Buffer.byteLength(input.brief) > 4096 || !Number.isFinite(input.max_usd) || input.max_usd <= 0 || input.qualification === "probe" && input.max_usd > 0.01 || !Number.isSafeInteger(input.max_duration_ms) || input.max_duration_ms < 1 || input.qualification === "probe" && input.max_duration_ms > 3e4 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.native_session_id) || !["run.start", "run.rerun", "run.resume"].includes(input.operation)) throw new Error("Managed native profile refused");
   if (fs76.realpathSync(p.binary) !== p.binary || "sha256:" + (0, import_node_crypto9.createHash)("sha256").update(fs76.readFileSync(p.binary)).digest("hex") !== p.binary_sha256) throw new Error("Managed native binary pin changed");
@@ -76106,7 +76123,7 @@ function createManagedClaudeRuntime(input) {
   const authorization = JSON.parse(fs76.readFileSync(file, "utf8"));
   const candidate = authorization.schema_version === "guild.stack.managed_candidate_authorization.v1";
   if (!candidate && authorization.schema_version !== "guild.stack.managed_host_qualification.v1") throw new Error("Managed qualification schema invalid");
-  const p = input.profile ?? MANAGED_CLAUDE_PROFILE, facade = stackContained(packageRoot, "runtime/scripts/stack-operations.js"), entry = stackContained(packageRoot, "runtime/scripts/stack-run-worker.js"), operator = stackContained(packageRoot, "runtime/scripts/stack-qualify-host.js");
+  const p = input.profile ?? resolveManagedClaudeProfile(), facade = stackContained(packageRoot, "runtime/scripts/stack-operations.js"), entry = stackContained(packageRoot, "runtime/scripts/stack-run-worker.js"), operator = stackContained(packageRoot, "runtime/scripts/stack-qualify-host.js");
   const node = fs76.realpathSync(process.execPath);
   const worker = { node_binary: node, node_sha256: stackHash(fs76.readFileSync(node)), entry, entry_sha256: stackHash(fs76.readFileSync(entry)) };
   const authorize = () => {

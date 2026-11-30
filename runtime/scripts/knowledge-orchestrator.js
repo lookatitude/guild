@@ -7617,6 +7617,16 @@ function resolveSourceWorktreeRoot(cwd) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"])?.trim();
   return realRoot2(top ? top : cwd);
 }
+function probeWorktree(cwd) {
+  const lines = git(cwd, ["rev-parse", "--show-toplevel", "HEAD", "HEAD^{tree}"])?.split("\n");
+  if (lines && lines.length === 4 && lines[3] === "" && lines[0] && OID.test(lines[1]) && OID.test(lines[2])) {
+    return { root: realRoot2(lines[0]), commit: lines[1], tree: lines[2] };
+  }
+  const root = resolveSourceWorktreeRoot(cwd);
+  const commit = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
+  const tree = commit ? git(root, ["rev-parse", `${commit}^{tree}`])?.trim() || null : null;
+  return { root, commit, tree };
+}
 function readWorktreeHead(root) {
   try {
     const dotGit = path26.join(root, ".git");
@@ -7677,9 +7687,13 @@ function gitBlobOid(e, algo) {
   const oid = crypto7.createHash(algo).update(`blob ${body.length}\0`).update(body).digest("hex");
   return { mode: e.kind === "symlink" ? "link" : "blob", oid };
 }
-function headEntries(root) {
+function headEntries(root, commit) {
+  if (!commit) return /* @__PURE__ */ new Map();
+  const key = `${root}\0${commit}`;
+  const hit = headEntriesCache.get(key);
+  if (hit) return hit;
   const map = /* @__PURE__ */ new Map();
-  const out = git(root, ["ls-tree", "-r", "-z", "--full-tree", "HEAD"]);
+  const out = git(root, ["ls-tree", "-r", "-z", "--full-tree", commit]);
   if (out === null) return map;
   for (const rec of out.split("\0")) {
     const tab = rec.indexOf("	");
@@ -7688,16 +7702,19 @@ function headEntries(root) {
     const [mode, , oid] = rec.slice(0, tab).split(" ");
     map.set(p, { mode: mode === "120000" ? "link" : mode.startsWith("100") ? "blob" : "other", oid });
   }
+  if (headEntriesCache.size >= HEAD_ENTRIES_CACHE_MAX) headEntriesCache.delete(headEntriesCache.keys().next().value);
+  headEntriesCache.set(key, map);
   return map;
 }
 function computeSourceBasis(input) {
-  const root = resolveSourceWorktreeRoot(input.sourceRoot);
-  const headOid = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() ?? "";
-  const algo = headOid.length === 64 ? "sha256" : "sha1";
-  const head = headEntries(root);
+  const { root, commit, tree: treeOid } = input.probe ?? probeWorktree(input.sourceRoot);
+  const algo = commit?.length === 64 ? "sha256" : "sha1";
+  const head = headEntries(root, commit);
+  const overdue = input.deadline === void 0 ? () => false : () => Date.now() >= input.deadline;
   const inventory = [];
   const dirty = [];
   for (const rel2 of [...new Set(input.files)].sort()) {
+    if (overdue()) throw new BasisDeadlineExceeded();
     const e = readWorktreeEntry(root, rel2);
     if (e.kind !== "file") continue;
     const sha4 = bytesDigest(e.bytes);
@@ -7719,8 +7736,7 @@ function computeSourceBasis(input) {
     const e = readWorktreeEntry(root, rel2);
     resolverInputs[rel2] = e.kind === "file" ? bytesDigest(e.bytes) : null;
   }
-  const commit = git(root, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
-  const treeOid = commit ? git(root, ["rev-parse", "HEAD^{tree}"])?.trim() ?? null : null;
+  if (overdue()) throw new BasisDeadlineExceeded();
   const basis = {
     commit,
     tree: basisDigest({ git_tree: treeOid }),
@@ -7740,13 +7756,22 @@ function freshnessFor(published, observed) {
   if (published.resolver_unresolved?.length || observed.resolver_unresolved?.length) return "unknown";
   return published.source_basis_hash === observed.source_basis_hash ? "current_for_basis" : "stale";
 }
-var crypto7, import_node_child_process3, fs21, path26;
+var crypto7, import_node_child_process3, fs21, path26, OID, headEntriesCache, HEAD_ENTRIES_CACHE_MAX, BasisDeadlineExceeded;
 var init_source_basis = __esm({
   "src/domains/knowledge/source-basis.ts"() {
     crypto7 = __toESM(require("node:crypto"));
     import_node_child_process3 = require("node:child_process");
     fs21 = __toESM(require("node:fs"));
     path26 = __toESM(require("node:path"));
+    OID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
+    headEntriesCache = /* @__PURE__ */ new Map();
+    HEAD_ENTRIES_CACHE_MAX = 8;
+    BasisDeadlineExceeded = class extends Error {
+      constructor() {
+        super("source basis: time budget exceeded");
+        this.name = "BasisDeadlineExceeded";
+      }
+    };
   }
 });
 
@@ -30355,7 +30380,8 @@ function guildPaths(cwd) {
 }
 var SCAN_MAX_FILES = 2e4;
 function computeLearnSourceBasis(cwd, opts = {}) {
-  const sourceRoot = resolveSourceWorktreeRoot(cwd);
+  const probe = probeWorktree(cwd);
+  const sourceRoot = probe.root;
   const maxFiles = opts.maxFiles ?? SCAN_MAX_FILES;
   const { files, filter, truncated, unreadable, unsupported } = walkRepo(sourceRoot, maxFiles);
   const subGuilds = [...registeredSubGuildPaths(sourceRoot)].sort();
@@ -30375,6 +30401,8 @@ function computeLearnSourceBasis(cwd, opts = {}) {
   const tsconfig = loadTsconfigChain(sourceRoot);
   return computeSourceBasis({
     sourceRoot,
+    probe,
+    deadline: opts.deadline,
     files,
     inScope: (rel2) => !filter.isIgnored(rel2) && !subGuilds.some((g) => rel2 === g || rel2.startsWith(`${g}/`)),
     scanPolicy,
@@ -30395,6 +30423,7 @@ function computeLearnSourceBasis(cwd, opts = {}) {
     ]
   });
 }
+var LEARN_VERIFY_BUDGET = Object.freeze({ max_files: SCAN_MAX_FILES, max_bytes: 256 * 1024 * 1024, max_ms: 1e4 });
 function readJson4(filePath) {
   try {
     return JSON.parse(fs63.readFileSync(filePath, "utf8"));
