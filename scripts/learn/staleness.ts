@@ -18,9 +18,9 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { guildPaths, parseCwd, hasFlag, writeJson, readJson, computeLearnSourceBasis } from "./lib/paths";
+import { guildPaths, parseCwd, hasFlag, writeJson, readJson, computeLearnSourceBasis, estimateLearnScan, learnVerifyBudget } from "./lib/paths";
 import { knowledgeIndexesReadDir } from "../../src/domains/state";
-import { type ChannelState, type SourceBasis } from "../../src/domains/knowledge/source-basis";
+import { BasisDeadlineExceeded, type ChannelState, type SourceBasis } from "../../src/domains/knowledge/source-basis";
 import { reconcileBoundary, type FreshnessMarker } from "../../src/domains/knowledge/freshness-boundary";
 import { publicationStatus, type PublicationStatus } from "../../src/domains/knowledge/publication-boundary";
 import { headSha } from "./lib/git";
@@ -28,11 +28,11 @@ import { walkRepo } from "./lib/walk";
 import { isCodeLanguage, detectLanguage } from "./lib/languages";
 import { buildStore, analyzeChanges, classify, type FingerprintStore } from "./lib/fingerprint";
 
-function readTree(repoRoot: string): Record<string, string> {
-  const { files } = walkRepo(repoRoot);
+const codeFiles = (files: readonly string[]): string[] => files.filter((rel) => isCodeLanguage(detectLanguage(rel)));
+
+function readTree(repoRoot: string, files: readonly string[] = walkRepo(repoRoot).files): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const rel of files) {
-    if (!isCodeLanguage(detectLanguage(rel))) continue;
+  for (const rel of codeFiles(files)) {
     try {
       out[rel] = fs.readFileSync(path.join(repoRoot, rel), "utf8");
     } catch { /* skip */ }
@@ -45,10 +45,10 @@ function main(): void {
   const cwd = parseCwd(argv);
   const gp = guildPaths(cwd);
   const commit = headSha(gp.sourceRoot);
-  const tree = readTree(gp.sourceRoot);
-  const source = computeLearnSourceBasis(gp.sourceRoot);
 
   if (hasFlag(argv, "baseline")) {
+    const tree = readTree(gp.sourceRoot);
+    const source = computeLearnSourceBasis(gp.sourceRoot);
     // K01: the baseline names the worktree + basis it was taken from.
     const store = {
       ...buildStore(tree, commit),
@@ -66,6 +66,30 @@ function main(): void {
     return;
   }
 
+  // K02: the check is bounded (files, bytes, time). Size it with a walk + lstat
+  // before any byte is read; over budget the basis is never computed, freshness
+  // is `pending` and nothing is reported current.
+  const budget = learnVerifyBudget();
+  const deadline = Date.now() + budget.max_ms;
+  const estimate = estimateLearnScan(gp.sourceRoot, { maxBytes: budget.max_bytes, deadline });
+  const withinBudget =
+    !estimate.overdue && estimate.files.length <= budget.max_files && estimate.bytes <= budget.max_bytes;
+  let observed: SourceBasis | null = null;
+  let timedOut = false;
+  const observe = (): SourceBasis => {
+    if (!observed) {
+      try {
+        observed = computeLearnSourceBasis(gp.sourceRoot, { deadline });
+      } catch (err) {
+        if (err instanceof BasisDeadlineExceeded) timedOut = true;
+        throw err;
+      }
+    }
+    return observed;
+  };
+  const sizeEstimate = { files: estimate.overdue ? Number.POSITIVE_INFINITY : estimate.files.length, bytes: estimate.bytes };
+  const allCode = (): string[] => codeFiles(estimate.files);
+
   // Layout 2 with only a legacy `.guild/indexes` tree: it is read-only and was never
   // verified against this basis, so nothing in it is reported current. Run the full
   // learn pipeline to build the cache.
@@ -74,7 +98,7 @@ function main(): void {
       state: "FULL",
       reason: "legacy .guild/indexes tree on a layout 2 root: freshness unverified; run the full learn pipeline",
       freshness: "unknown",
-      filesToReanalyze: Object.keys(tree),
+      filesToReanalyze: allCode(),
       rerunArchitecture: true,
       publication: { error: "legacy .guild/indexes publication is not verified for this basis" },
     };
@@ -88,7 +112,13 @@ function main(): void {
   // (consumes after-edit hints; a dropped hook still shows as drift).
   let publication: PublicationStatus | { error: string } | null = null;
   try {
-    publication = publicationStatus({ indexesDir: gp.indexesDir, guildDir: gp.guildDir, observe: () => source });
+    publication = publicationStatus({
+      indexesDir: gp.indexesDir,
+      guildDir: gp.guildDir,
+      observe,
+      budget: withinBudget ? budget : { max_files: 0, max_bytes: 0 },
+      estimateBytes: estimate.bytes,
+    });
   } catch (err) {
     publication = { error: String((err as Error).message ?? err) };
   }
@@ -96,7 +126,7 @@ function main(): void {
   const store = readJson<FingerprintStore & FreshnessMarker>(gp.readPath(gp.fingerprint));
   if (!store) {
     process.stderr.write("[staleness] no baseline — treat as FULL (run --baseline after a build)\n");
-    const out = { state: "FULL", reason: "no fingerprint baseline", filesToReanalyze: Object.keys(tree), rerunArchitecture: true, publication };
+    const out = { state: "FULL", reason: "no fingerprint baseline", filesToReanalyze: allCode(), rerunArchitecture: true, publication };
     if (hasFlag(argv, "print")) process.stdout.write(JSON.stringify(out, null, 2) + "\n");
     else process.stdout.write("FULL\n");
     return;
@@ -105,22 +135,27 @@ function main(): void {
   // A baseline without a worktree identity, or from another worktree, proves
   // nothing about these bytes: freshness is unknown and the verdict is FULL.
   // K02: the stored basis is compared with the observed one; the baseline's
-  // commit stamp alone is a marker and never evidence. The basis is already
-  // computed, so the budget is the scan cap it ran under.
-  const freshness: ChannelState = reconcileBoundary({
-    marker: store,
-    hints: [],
-    estimate: { files: source.inventory.length, bytes: 0 },
-    budget: { max_files: Number.MAX_SAFE_INTEGER, max_bytes: Number.MAX_SAFE_INTEGER },
-    observe: (): SourceBasis => source,
-  }).state;
+  // commit stamp alone is a marker and never evidence.
+  let freshness: ChannelState;
+  try {
+    freshness = reconcileBoundary({ marker: store, hints: [], estimate: sizeEstimate, budget, observe }).state;
+  } catch (err) {
+    if (!timedOut) throw err;
+    freshness = "pending";
+  }
   const foreign = freshness === "unknown";
+  const pending = freshness === "pending";
+  // Over budget (pending, or a baseline without identity): no bytes are read for the fingerprint either.
+  const unread = pending || !withinBudget;
+  const tree = unread ? {} : readTree(gp.sourceRoot, estimate.files);
   const analysis = analyzeChanges(store, tree);
   const knownFiles = Object.keys(store.files);
-  const decision = foreign
-    ? { state: "FULL" as const, reason: "baseline has no source identity or was taken from another worktree", filesToReanalyze: Object.keys(tree), rerunArchitecture: true }
-    : classify(analysis, knownFiles.length, knownFiles);
-  const staleVsHead = foreign || store.generated_from_commit !== commit;
+  const decision = pending
+    ? { state: "FULL" as const, reason: "freshness check exceeds its budget (files, bytes or time); freshness pending", filesToReanalyze: allCode(), rerunArchitecture: true }
+    : foreign
+      ? { state: "FULL" as const, reason: "baseline has no source identity or was taken from another worktree", filesToReanalyze: unread ? allCode() : Object.keys(tree), rerunArchitecture: true }
+      : classify(analysis, knownFiles.length, knownFiles);
+  const staleVsHead = foreign || pending || store.generated_from_commit !== commit;
 
   const out = {
     ...decision,
@@ -129,13 +164,15 @@ function main(): void {
     head_commit: commit,
     stale: staleVsHead,
     publication,
-    analysis: {
-      new: analysis.newFiles.length,
-      deleted: analysis.deletedFiles.length,
-      structural: analysis.structural.length,
-      cosmetic: analysis.cosmetic.length,
-      unchanged: analysis.unchanged.length,
-    },
+    analysis: unread
+      ? null
+      : {
+          new: analysis.newFiles.length,
+          deleted: analysis.deletedFiles.length,
+          structural: analysis.structural.length,
+          cosmetic: analysis.cosmetic.length,
+          unchanged: analysis.unchanged.length,
+        },
   };
   process.stderr.write(
     `[staleness] ${decision.state} — ${decision.reason} (stale-vs-HEAD=${staleVsHead})\n`,
