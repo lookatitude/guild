@@ -5780,6 +5780,8 @@ function parseFlag(argv, name) {
 function hasFlag(argv, name) {
   return argv.includes(`--${name}`);
 }
+var SCAN_MAX_FILES = 2e4;
+var LEARN_VERIFY_BUDGET = Object.freeze({ max_files: SCAN_MAX_FILES, max_bytes: 256 * 1024 * 1024, max_ms: 1e4 });
 
 // src/domains/config/host-capabilities-schema.ts
 var UPDATE_COMMANDS = {
