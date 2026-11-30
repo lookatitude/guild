@@ -1,16 +1,32 @@
 import * as fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import * as path from "node:path";
+import * as os from "node:os";
 import { createHash } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import { stackHash, StackScope, stackContained, createGuildStorage, parseYaml } from "../domains/state";
 import { launchManagedWorker, requestManagedControl, inspectManagedWorker } from "./managed-node-process";
 import { type ManagedFacadeRuntime, type ManagedLaunchSpec, type ManagedWorkerPackage, readManagedAttempt, readManagedWorkerRequest, readManagedWorkerAcceptance, managedLaunchHash, stackCanonical, stackPreviewHash, stackManagedReview } from "../domains/lifecycle";
+// Fixed native policy. The host binary is not compiled in: resolveManagedClaudeProfile observes it at runtime.
 export const MANAGED_CLAUDE_PROFILE = Object.freeze({
- host_id:"claude-code-cli",version:"2.1.310",binary:"/Users/miguelp/.local/share/claude/versions/2.1.310",binary_sha256:"sha256:ffb64331bc0ee1b69efb7c2c428bd3ab516bc31b75bf60886b356c97c1c25ffd",model:"claude-haiku-4-5-20251001",budget_mode:"native_estimated_spend_threshold",cost_basis:"api_equivalent_native_estimate",overshoot:"In-flight responses can exceed the native estimated-spend threshold; duration termination cannot undo incurred work.",policy_sha256:"sha256:1ae6dd4080ff39044ddaf59b2b8674e306d657f867e63fa16ba57b8a695e92ef",profile:"single_response_no_tools"
+ host_id:"claude-code-cli",model:"claude-haiku-4-5-20251001",budget_mode:"native_estimated_spend_threshold",cost_basis:"api_equivalent_native_estimate",overshoot:"In-flight responses can exceed the native estimated-spend threshold; duration termination cannot undo incurred work.",policy_sha256:"sha256:1ae6dd4080ff39044ddaf59b2b8674e306d657f867e63fa16ba57b8a695e92ef",profile:"single_response_no_tools"
 });
-export function buildManagedClaudeLaunch(input:{sourceRoot:string;host_id:string;model:string;brief:string;max_usd:number;max_duration_ms:number;native_session_id:string;operation:string;qualification:"probe"|"qualified";baseline_usd?:number},profile:typeof MANAGED_CLAUDE_PROFILE=MANAGED_CLAUDE_PROFILE):ManagedLaunchSpec {
- // `profile` is a test seam (a fixture binary + digest); production callers use the pinned default.
+export type ManagedClaudeProfile = Readonly<typeof MANAGED_CLAUDE_PROFILE & {binary:string;binary_sha256:string;version?:string|null;binary_evidence?:"observed"}>;
+/** Observe the installed Claude Code host: first executable `claude` on PATH (then ~/.local/bin), realpath'd, with its version and sha256 recorded as evidence. Never executes the binary. */
+export function resolveManagedClaudeProfile(options:{path?:string;home?:string}={}):ManagedClaudeProfile {
+ const dirs=(options.path??process.env.PATH??"").split(path.delimiter).filter(dir=>path.isAbsolute(dir));
+ const home=options.home??os.homedir();if(home&&path.isAbsolute(home))dirs.push(path.join(home,".local","bin"));
+ for(const dir of dirs){
+  const candidate=path.join(dir,"claude");let binary:string;
+  try{fs.accessSync(candidate,fs.constants.X_OK);binary=fs.realpathSync(candidate);if(!fs.statSync(binary).isFile())continue;}catch{continue;}
+  // Discovery never executes the candidate: it is unauthorized until its digest matches. Version comes only from the versions/<semver> install layout.
+  const named=path.basename(binary),version=/^\d+\.\d+\.\d+$/.test(named)&&path.basename(path.dirname(binary))==="versions"?named:null;
+  return Object.freeze({...MANAGED_CLAUDE_PROFILE,binary,binary_sha256:"sha256:"+createHash("sha256").update(fs.readFileSync(binary)).digest("hex"),version,binary_evidence:"observed" as const});
+ }
+ throw new Error("Managed native host binary not found");
+}
+export function buildManagedClaudeLaunch(input:{sourceRoot:string;host_id:string;model:string;brief:string;max_usd:number;max_duration_ms:number;native_session_id:string;operation:string;qualification:"probe"|"qualified";baseline_usd?:number},profile:ManagedClaudeProfile=resolveManagedClaudeProfile()):ManagedLaunchSpec {
+ // `profile` is a test seam (a fixture binary + digest); production callers resolve the observed host. The realpath + digest re-check below fails closed if the binary moved or changed since observation.
  const p=profile;
  if(input.host_id!==p.host_id||input.model!==p.model||!path.isAbsolute(input.sourceRoot)||fs.realpathSync(input.sourceRoot)!==input.sourceRoot||typeof input.brief!=="string"||Buffer.byteLength(input.brief)>4096||!Number.isFinite(input.max_usd)||input.max_usd<=0||(input.qualification==="probe"&&input.max_usd>0.01)||!Number.isSafeInteger(input.max_duration_ms)||input.max_duration_ms<1||(input.qualification==="probe"&&input.max_duration_ms>30000)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.native_session_id)||!["run.start","run.rerun","run.resume"].includes(input.operation))throw new Error("Managed native profile refused");
  if(fs.realpathSync(p.binary)!==p.binary||"sha256:"+createHash("sha256").update(fs.readFileSync(p.binary)).digest("hex")!==p.binary_sha256)throw new Error("Managed native binary pin changed");
@@ -47,14 +63,14 @@ export interface ManagedClaudeAuthorization {
  observed_operations?:{operation:string;operation_id:string;run_id:string;attempt_id:string;preview_hash:string;launch_sha256:string;outcome_sha256:string;intent_sha256:string;approval_sha256:string;receipt_sha256:string;admission_sha256:string}[];
  allowed_operations:string[];max_queries:number;aggregate_estimate_stop_usd:number;
 }
-export function createManagedClaudeRuntime(input:{sourceRoot:string;packageRoot:string;authorizationFile:string;validate?:(schema:string,value:unknown)=>void;profile?:typeof MANAGED_CLAUDE_PROFILE}):ManagedFacadeRuntime {
+export function createManagedClaudeRuntime(input:{sourceRoot:string;packageRoot:string;authorizationFile:string;validate?:(schema:string,value:unknown)=>void;profile?:ManagedClaudeProfile}):ManagedFacadeRuntime {
  const sourceRoot=fs.realpathSync(input.sourceRoot),packageRoot=fs.realpathSync(input.packageRoot),file=input.authorizationFile;
  if(!path.isAbsolute(file)||fs.lstatSync(file).isSymbolicLink()||fs.statSync(file).size>16384||(fs.statSync(file).mode&0o077)!==0)throw new Error("Private operator authorization required");
  if(fs.realpathSync(execFileSync("/usr/bin/git",["-C",sourceRoot,"rev-parse","--show-toplevel"],{encoding:"utf8",timeout:2000,maxBuffer:4096}).trim())!==sourceRoot)throw new Error("Exact initialized Git/Guild root required");
  const authorization:ManagedClaudeAuthorization=JSON.parse(fs.readFileSync(file,"utf8"));
  const candidate=authorization.schema_version==="guild.stack.managed_candidate_authorization.v1";
  if(!candidate&&authorization.schema_version!=="guild.stack.managed_host_qualification.v1")throw new Error("Managed qualification schema invalid");
- const p=input.profile??MANAGED_CLAUDE_PROFILE,facade=stackContained(packageRoot,"runtime/scripts/stack-operations.js"),entry=stackContained(packageRoot,"runtime/scripts/stack-run-worker.js"),operator=stackContained(packageRoot,"runtime/scripts/stack-qualify-host.js");
+ const p=input.profile??resolveManagedClaudeProfile(),facade=stackContained(packageRoot,"runtime/scripts/stack-operations.js"),entry=stackContained(packageRoot,"runtime/scripts/stack-run-worker.js"),operator=stackContained(packageRoot,"runtime/scripts/stack-qualify-host.js");
  const node=fs.realpathSync(process.execPath);const worker:ManagedWorkerPackage={node_binary:node,node_sha256:stackHash(fs.readFileSync(node)),entry,entry_sha256:stackHash(fs.readFileSync(entry))};
  const authorize=()=>{
   if(stackHash(fs.readFileSync(file))!==authorizationHash||authorization.source_root!==sourceRoot||authorization.source_id!==new StackScope(sourceRoot).discover().root.source_id||authorization.package_root!==packageRoot||authorization.facade_sha256!==stackHash(fs.readFileSync(facade))||authorization.worker_sha256!==worker.entry_sha256||authorization.worker_sha256!==stackHash(fs.readFileSync(entry))||worker.node_sha256!==stackHash(fs.readFileSync(node))||authorization.operator_entry_sha256!==stackHash(fs.readFileSync(operator))||authorization.host_binary_sha256!==p.binary_sha256||authorization.model!==p.model||authorization.profile!==p.profile||authorization.policy_sha256!==p.policy_sha256||!/^sha256:[a-f0-9]{64}$/.test(authorization.review_manifest_sha256)||!Array.isArray(authorization.allowed_operations)||authorization.allowed_operations.some(op=>!["run.start","run.rerun","run.resume","run.cancel","initiative.resume"].includes(op))||!Number.isSafeInteger(authorization.max_queries)||authorization.max_queries<1||(candidate&&authorization.max_queries>6)||!Number.isFinite(authorization.aggregate_estimate_stop_usd)||authorization.aggregate_estimate_stop_usd<=0||(candidate&&authorization.aggregate_estimate_stop_usd>0.1))throw new Error("Source/package/profile authorization changed");
