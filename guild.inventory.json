@@ -1739,6 +1739,11 @@
       "kind": "lib"
     },
     {
+      "id": "lib/host-run-envelope",
+      "source_path": "scripts/lib/host-run-envelope.ts",
+      "kind": "lib"
+    },
+    {
       "id": "lib/host-smoke-store",
       "source_path": "scripts/lib/host-smoke-store.ts",
       "kind": "lib"

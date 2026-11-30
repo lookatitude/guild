@@ -68098,9 +68098,6 @@ init_state();
 init_lifecycle();
 var MANAGED_CLAUDE_PROFILE = Object.freeze({
   host_id: "claude-code-cli",
-  version: "2.1.310",
-  binary: "/Users/miguelp/.local/share/claude/versions/2.1.310",
-  binary_sha256: "sha256:ffb64331bc0ee1b69efb7c2c428bd3ab516bc31b75bf60886b356c97c1c25ffd",
   model: "claude-haiku-4-5-20251001",
   budget_mode: "native_estimated_spend_threshold",
   cost_basis: "api_equivalent_native_estimate",

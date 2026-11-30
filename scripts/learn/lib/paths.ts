@@ -19,6 +19,7 @@ import { indexesAreOffTree, knowledgeIndexesDir, legacyIndexesDir, knowledgeInde
 import { canonicalizeRealPath, isWithin } from "../../../src/domains/kernel";
 import {
   computeSourceBasis,
+  probeWorktree,
   readContainedFile,
   resolveSourceWorktreeRoot,
   type SourceBasis,
@@ -167,8 +168,9 @@ const SCAN_MAX_FILES = 20000;
  * (walkRepo: defaults + root .guildignore, regular files only, symlinks not
  * followed, registered sub-guilds skipped, bytes read raw).
  */
-export function computeLearnSourceBasis(cwd: string, opts: { maxFiles?: number } = {}): SourceBasis {
-  const sourceRoot = resolveSourceWorktreeRoot(cwd);
+export function computeLearnSourceBasis(cwd: string, opts: { maxFiles?: number; deadline?: number } = {}): SourceBasis {
+  const probe = probeWorktree(cwd);
+  const sourceRoot = probe.root;
   const maxFiles = opts.maxFiles ?? SCAN_MAX_FILES;
   const { files, filter, truncated, unreadable, unsupported } = walkRepo(sourceRoot, maxFiles);
   const subGuilds = [...registeredSubGuildPaths(sourceRoot)].sort();
@@ -188,6 +190,8 @@ export function computeLearnSourceBasis(cwd: string, opts: { maxFiles?: number }
   const tsconfig = loadTsconfigChain(sourceRoot);
   return computeSourceBasis({
     sourceRoot,
+    probe,
+    deadline: opts.deadline,
     files,
     inScope: (rel) => !filter.isIgnored(rel) && !subGuilds.some((g) => rel === g || rel.startsWith(`${g}/`)),
     scanPolicy,
@@ -207,6 +211,54 @@ export function computeLearnSourceBasis(cwd: string, opts: { maxFiles?: number }
       ...unsupported.map((p) => `scan: ${JSON.stringify(p)} has a backslash or non-UTF-8 bytes in its name; inventory incomplete`),
     ],
   });
+}
+
+/**
+ * Budget for a freshness check outside a build (the installed staleness CLI):
+ * the scan policy's file cap, plus a byte and a wall-clock cap. Over budget the
+ * basis is not computed and freshness is `pending`.
+ */
+export const LEARN_VERIFY_BUDGET = Object.freeze({ max_files: SCAN_MAX_FILES, max_bytes: 256 * 1024 * 1024, max_ms: 10_000 });
+
+/**
+ * `LEARN_VERIFY_BUDGET`, tightened by GUILD_LEARN_VERIFY_MAX_{FILES,BYTES,MS}.
+ * An override can only lower a cap; a larger or malformed value is ignored.
+ */
+export function learnVerifyBudget(env: NodeJS.ProcessEnv = process.env): { max_files: number; max_bytes: number; max_ms: number } {
+  const cap = (name: string, def: number): number => {
+    const raw = env[name];
+    const n = raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : NaN;
+    return Number.isSafeInteger(n) && n < def ? n : def;
+  };
+  return {
+    max_files: cap("GUILD_LEARN_VERIFY_MAX_FILES", LEARN_VERIFY_BUDGET.max_files),
+    max_bytes: cap("GUILD_LEARN_VERIFY_MAX_BYTES", LEARN_VERIFY_BUDGET.max_bytes),
+    max_ms: cap("GUILD_LEARN_VERIFY_MAX_MS", LEARN_VERIFY_BUDGET.max_ms),
+  };
+}
+
+export interface LearnScanEstimate {
+  /** Walked files, regular-file lstat only (no bytes read). */
+  files: string[];
+  /** Sum of their sizes; stops counting once past `maxBytes`. */
+  bytes: number;
+  /** True when the walk and stat ran past `deadline`. */
+  overdue: boolean;
+}
+
+/** Cheap size of a learn scan of the worktree at `sourceRoot`: walk + lstat, no reads. */
+export function estimateLearnScan(sourceRoot: string, opts: { maxBytes: number; deadline: number }): LearnScanEstimate {
+  const { files } = walkRepo(sourceRoot, SCAN_MAX_FILES);
+  let bytes = 0;
+  for (const rel of files) {
+    if (bytes > opts.maxBytes || Date.now() >= opts.deadline) break;
+    try {
+      bytes += fs.lstatSync(path.join(sourceRoot, rel)).size;
+    } catch {
+      /* gone since the walk: the basis will not inventory it either */
+    }
+  }
+  return { files, bytes, overdue: Date.now() >= opts.deadline };
 }
 
 /**
