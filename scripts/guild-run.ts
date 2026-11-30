@@ -48,6 +48,7 @@ import {
   resolveInstallState,
 } from "./lib/update-check";
 import { normalizeWithRepair, type BoundedRepairResult } from "./lib/result-normalizer";
+import { parseHostRunEnvelope, sumUsage, type HostRunEnvelope } from "./lib/host-run-envelope";
 import type { PermissionMode } from "./lib/host-capabilities-schema";
 import { createHostAdapter } from "./lib/host-adapter-factory";
 import type { HostAdapterResult } from "./lib/host-adapter-contract";
@@ -281,6 +282,57 @@ export function extractReceiptPaths(stdout: string): string[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(stdout)) !== null) out.add(m[0]);
   return [...out];
+}
+
+/**
+ * Usage across every host process this run started. A spawn that reported no
+ * usage makes the sum partial (its counters are null), never zero.
+ */
+export function wrapperUsageRecord(spawns: readonly HostRunEnvelope[]) {
+  const { usage, complete } = sumUsage(spawns.map((s) => s.usage));
+  const reasons = [...new Set(spawns.map((s) => s.usage_reason).filter((r): r is string => r !== null))];
+  const state = usage === null ? "unavailable" : complete && reasons.length === 0 ? "reported" : "partial";
+  return {
+    schema_version: "guild.run_wrapper_usage.v1" as const,
+    state,
+    reason: state === "reported" ? null : reasons.join("; ") || "host did not report usage",
+    semantics: "inclusive_input_cache_subset.v1" as const,
+    spawns: spawns.length,
+    spawns_reported: spawns.filter((s) => s.usage !== null).length,
+    ...(usage ?? {
+      input_inclusive: null, output: null, cache_read_subset: null, cache_write_subset: null,
+      reasoning_subset: null, cost_usd: null,
+    }),
+    cost_basis: usage?.cost_usd != null ? ("host_reported_estimate" as const) : ("unavailable" as const),
+  };
+}
+
+/**
+ * The logical run this wrapper ran under and its one immutable execution. A
+ * lane child inherits the run and task; a bare run is its own logical run. Each
+ * host process is one segment, pinned to the host conversation it reported.
+ */
+export function wrapperExecutionIdentity(
+  parsed: CliArgs,
+  lane: WrapperLaneIdentity | null,
+  hostId: string | null,
+  spawns: readonly HostRunEnvelope[],
+) {
+  return {
+    schema_version: "guild.run_wrapper_execution_identity.v1" as const,
+    logical_run_id: lane?.runId ?? guildRunId(parsed),
+    execution_id: `exec-${randomUUID()}`,
+    host_id: hostId,
+    host_session_id: spawns[0]?.session_id ?? null,
+    logical_task_id: lane?.taskId ?? null,
+    attempt: lane?.attempt ?? null,
+    segments: spawns.map((s, round) => ({
+      round,
+      host_session_id: s.session_id,
+      envelope: s.envelope,
+      usage_reported: s.usage !== null,
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -747,18 +799,27 @@ function main(): number {
   }
 
   let initial: RunOutcome;
+  let initialText = "";
+  // One entry per host process: the initial run plus each repair round.
+  const spawns: HostRunEnvelope[] = [];
+  const spawnText = (out: RunOutcome): string => {
+    const env = parseHostRunEnvelope(plan.envelope, out.stdout);
+    spawns.push(env);
+    return env.text;
+  };
   let latestStructuredStdout = "";
   let normalized: BoundedRepairResult | null = null;
   let repairRefusal: string | null = null;
   let repairsStarted = 0;
   try {
     initial = spawnHost(plan, plan.args);
-    latestStructuredStdout = initial.stdout;
+    initialText = spawnText(initial);
+    latestStructuredStdout = initialText;
     if (parsed.contract) {
       const contract = parsed.contract;
       try {
         normalized = normalizeWithRepair(
-          initial.stdout,
+          initialText,
           contract,
           (repairPrompt) => {
             // Each repair process is its own admission, or no process at all.
@@ -769,11 +830,11 @@ function main(): number {
               envOverride = next.env;
             }
             repairsStarted++;
-            latestStructuredStdout = spawnHost(
+            latestStructuredStdout = spawnText(spawnHost(
               plan,
               rebuildArgsWithPrompt(plan, repairRoundPrompt(plan.prompt, repairPrompt)),
               envOverride,
-            ).stdout;
+            ));
             return latestStructuredStdout;
           },
           { maxRounds: parsed.maxRepair }
@@ -794,8 +855,10 @@ function main(): number {
   } finally {
     restoreInstructionFiles(backups);
   }
-  const sessionId = extractSessionId(initial.stdout);
-  const receiptPaths = extractReceiptPaths(initial.stdout);
+  const sessionId = spawns[0]?.session_id ?? extractSessionId(initialText);
+  const receiptPaths = extractReceiptPaths(initialText);
+  const usage = wrapperUsageRecord(spawns);
+  const executionIdentity = wrapperExecutionIdentity(parsed, lane, hostAdapter.host_id, spawns);
 
   const record = {
     schema_version: "guild.run_wrapper_record.v1",
@@ -807,6 +870,8 @@ function main(): number {
     bootstrap_method: plan.bootstrap.method,
     host_adapter: hostAdapter,
     session_id: sessionId,
+    execution_identity: executionIdentity,
+    usage,
     exit: initial.exit,
     receipt_paths: receiptPaths,
     contract: parsed.contract ?? null,
@@ -832,8 +897,12 @@ function main(): number {
   }
 
   // Stream the host's own output through, then the wrapper record on stderr.
-  process.stdout.write(streamedHostOutput(initial.stdout, latestStructuredStdout, normalized));
+  process.stdout.write(streamedHostOutput(initialText, latestStructuredStdout, normalized));
   if (initial.stderr) process.stderr.write(initial.stderr);
+  // JSON mode carries some host failures only in stdout; keep them visible.
+  for (const [round, s] of spawns.entries()) {
+    if (s.error !== null) process.stderr.write(`guild-run: host error (round ${round}): ${s.error}\n`);
+  }
   process.stderr.write("guild-run: " + JSON.stringify(record) + "\n");
 
   if (initial.exit !== 0) return 3;

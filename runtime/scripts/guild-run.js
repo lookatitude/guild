@@ -587,9 +587,9 @@ var require_common = __commonJS({
       }
       return target;
     }
-    function repeat(string, count) {
+    function repeat(string, count2) {
       let result8 = "";
-      for (let cycle = 0; cycle < count; cycle += 1) {
+      for (let cycle = 0; cycle < count2; cycle += 1) {
         result8 += string;
       }
       return result8;
@@ -1958,11 +1958,11 @@ var require_loader = __commonJS({
       }
       return false;
     }
-    function writeFoldedLines(state, count) {
-      if (count === 1) {
+    function writeFoldedLines(state, count2) {
+      if (count2 === 1) {
         state.result += " ";
-      } else if (count > 1) {
-        state.result += common.repeat("\n", count - 1);
+      } else if (count2 > 1) {
+        state.result += common.repeat("\n", count2 - 1);
       }
     }
     function readPlainScalar(state, nodeIndent, withinFlowCollection) {
@@ -8983,8 +8983,8 @@ function runPromoteUpstreamCli(argv = process.argv.slice(2)) {
 `);
     process.stdout.write(`[promote-upstream] Staged candidates: ${candidates.length}
 `);
-    for (const [repo, count] of byRepo) {
-      process.stdout.write(`  ${repo}: ${count}
+    for (const [repo, count2] of byRepo) {
+      process.stdout.write(`  ${repo}: ${count2}
 `);
     }
     process.stdout.write(
@@ -14393,12 +14393,12 @@ function evaluateG5(input) {
       blockers.push(`release ${snap.label}: by_asset is not a plain own-data object`);
     } else {
       let derived = 0;
-      for (const [assetId, count] of Object.entries(snap.byAsset)) {
-        if (!isCount(count)) {
-          blockers.push(`release ${snap.label}: by_asset[${assetId}] is not a valid count (${String(count)})`);
+      for (const [assetId, count2] of Object.entries(snap.byAsset)) {
+        if (!isCount(count2)) {
+          blockers.push(`release ${snap.label}: by_asset[${assetId}] is not a valid count (${String(count2)})`);
           continue;
         }
-        derived += count;
+        derived += count2;
       }
       if (!isCount(snap.total)) {
         blockers.push(
@@ -22132,9 +22132,9 @@ function codeWord(message) {
   }
   return symbols;
 }
-function hexWords(value, count) {
+function hexWords(value, count2) {
   const words = [];
-  for (let index = 0; index < count; index += 1) {
+  for (let index = 0; index < count2; index += 1) {
     words.push(value.slice(index * 64, index * 64 + 64));
   }
   return words;
@@ -23717,7 +23717,7 @@ function extractNeutralImportEdges(source) {
     seen.push(key);
     edges.push(edge);
   };
-  const add = (specifier, form) => {
+  const add2 = (specifier, form) => {
     if (specifier.length > 0) push({ kind: "resolved", specifier, form });
     else push({ kind: "unresolved", form, detail: "empty specifier" });
   };
@@ -23745,11 +23745,11 @@ function extractNeutralImportEdges(source) {
       } else if (argument.length === 0) {
         push({ kind: "unresolved", form, detail: "no argument" });
       } else if (argument.length === 1 && argument[0].kind === "string") {
-        add(argument[0].value, form);
+        add2(argument[0].value, form);
       } else {
         const cast = typedImportCastSpecifier(tokens, openIndex2);
         if (cast !== void 0) {
-          add(cast, form);
+          add2(cast, form);
         } else {
           push({
             kind: "unresolved",
@@ -23770,7 +23770,7 @@ function extractNeutralImportEdges(source) {
     }
     if (isImport && next.kind === "punct" && next.value === ".") continue;
     if (isImport && next.kind === "string") {
-      add(next.value, "import");
+      add2(next.value, "import");
       continue;
     }
     let depth = 0;
@@ -23787,7 +23787,7 @@ function extractNeutralImportEdges(source) {
       if (candidate.kind === "ident" && candidate.value === "from") {
         const specifier = tokens[j + 1];
         if (specifier !== void 0 && specifier.kind === "string") {
-          add(specifier.value, isExport ? "export from" : "import from");
+          add2(specifier.value, isExport ? "export from" : "import from");
         }
         break;
       }
@@ -36241,11 +36241,11 @@ function bm25Score(queryTokens, docs) {
   const avgdl = docs.reduce((s, d) => s + d.tokens.length, 0) / N;
   const df = /* @__PURE__ */ new Map();
   for (const q of new Set(queryTokens)) {
-    let count = 0;
+    let count2 = 0;
     for (const d of docs) {
-      if (d.tokens.includes(q)) count++;
+      if (d.tokens.includes(q)) count2++;
     }
-    df.set(q, count);
+    df.set(q, count2);
   }
   const scores = new Array(N).fill(0);
   for (let i = 0; i < N; i++) {
@@ -37493,13 +37493,13 @@ function queryTerms(query) {
 }
 function countOccurrences(lowerContent, term) {
   if (term.length === 0) return 0;
-  let count = 0;
+  let count2 = 0;
   let idx = lowerContent.indexOf(term);
   while (idx !== -1) {
-    count += 1;
+    count2 += 1;
     idx = lowerContent.indexOf(term, idx + term.length);
   }
-  return count;
+  return count2;
 }
 function extractSnippet(content, terms) {
   const lines = content.split("\n");
@@ -53491,7 +53491,9 @@ __export(guild_run_exports, {
   hostAdapterRuntimeReceipt: () => hostAdapterRuntimeReceipt,
   parseArgs: () => parseArgs11,
   repairRoundPrompt: () => repairRoundPrompt,
-  streamedHostOutput: () => streamedHostOutput
+  streamedHostOutput: () => streamedHostOutput,
+  wrapperExecutionIdentity: () => wrapperExecutionIdentity,
+  wrapperUsageRecord: () => wrapperUsageRecord
 });
 module.exports = __toCommonJS(guild_run_exports);
 var fs73 = __toESM(require("node:fs"));
@@ -53684,7 +53686,7 @@ function planWrapperInvocation(request, capsOverride) {
   const prompt = promptParts.join("\n");
   const binary = HOST_BINARY[request.host] ?? request.host;
   const args = [];
-  if (isCodexCli(request.host)) args.push("exec");
+  if (isCodexCli(request.host)) args.push("exec", "--json");
   const subcommand = hostSubcommand(request.host);
   if (subcommand) args.push(subcommand);
   args.push(...launch.args, ...modelParams2.args, ...bootstrap.args);
@@ -53692,7 +53694,7 @@ function planWrapperInvocation(request, capsOverride) {
     args.push("--resume", request.resume.sessionId);
   }
   if (isClaudeCli(request.host)) {
-    args.push("-p", prompt);
+    args.push("--output-format", "json", "-p", prompt);
   } else if (request.host === "opencode") {
     args.push("run", prompt);
   } else if (isPiCli(request.host) || isAntigravityCli(request.host) || WRAPPED_CLI_HOSTS.has(request.host)) {
@@ -53723,7 +53725,8 @@ function planWrapperInvocation(request, capsOverride) {
       stderr: true,
       exit: true,
       receipt_paths: true
-    }
+    },
+    envelope: isClaudeCli(request.host) ? "claude_json" : isCodexCli(request.host) ? "codex_jsonl" : null
   };
   if (soInstruction) plan.structured_output_instruction = soInstruction;
   return plan;
@@ -54400,6 +54403,136 @@ function normalizeWithRepair(initialRaw, wire, reask, opts = {}) {
     rounds_used: rounds,
     failed_closed: true
   };
+}
+
+// scripts/lib/host-run-envelope.ts
+function isObj5(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+function count(v) {
+  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null;
+}
+function sessionId(v) {
+  return typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(v) ? v : null;
+}
+function usageReason(u) {
+  return u.input_inclusive === null || u.output === null ? "host reported partial usage" : null;
+}
+function claudeUsage(result8) {
+  const raw = result8["usage"];
+  if (!isObj5(raw)) return null;
+  const base = count(raw["input_tokens"]);
+  const cacheRead = count(raw["cache_read_input_tokens"]);
+  const cacheWrite = count(raw["cache_creation_input_tokens"]);
+  const details = isObj5(raw["output_tokens_details"]) ? raw["output_tokens_details"] : {};
+  const cost = result8["total_cost_usd"];
+  return {
+    input_inclusive: base !== null && cacheRead !== null && cacheWrite !== null ? base + cacheRead + cacheWrite : null,
+    output: count(raw["output_tokens"]),
+    cache_read_subset: cacheRead,
+    cache_write_subset: cacheWrite,
+    reasoning_subset: count(details["thinking_tokens"]),
+    cost_usd: typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? cost : null
+  };
+}
+function parseClaude(stdout) {
+  let doc;
+  try {
+    doc = JSON.parse(stdout.trim());
+  } catch {
+    return null;
+  }
+  const result8 = Array.isArray(doc) ? [...doc].reverse().find((r) => isObj5(r) && r["type"] === "result") : doc;
+  if (!isObj5(result8) || result8["type"] !== "result") return null;
+  const usage2 = claudeUsage(result8);
+  const errors = Array.isArray(result8["errors"]) ? result8["errors"].filter((e) => typeof e === "string") : [];
+  const failed2 = result8["is_error"] === true || errors.length > 0;
+  return {
+    envelope: "claude_json",
+    error: failed2 ? errors.join("; ") || String(result8["subtype"] ?? "host reported an error") : null,
+    text: typeof result8["result"] === "string" ? result8["result"] : "",
+    session_id: sessionId(result8["session_id"]),
+    usage: usage2,
+    usage_reason: usage2 === null ? "host did not report usage" : usageReason(usage2)
+  };
+}
+function parseCodex(stdout) {
+  const rows = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const row = JSON.parse(line);
+      if (isObj5(row)) rows.push(row);
+    } catch {
+    }
+  }
+  if (!rows.some((r) => r["type"] === "thread.started" || r["type"] === "turn.completed")) return null;
+  let session = null;
+  let text = "";
+  let usage2 = null;
+  let turns = 0;
+  const errors = [];
+  for (const row of rows) {
+    const err = row["type"] === "error" ? row : row["type"] === "turn.failed" && isObj5(row["error"]) ? row["error"] : null;
+    if (err !== null) errors.push(typeof err["message"] === "string" ? err["message"] : "host reported an error");
+    if (row["type"] === "thread.started" && session === null) session = sessionId(row["thread_id"]);
+    if (row["type"] === "item.completed" && isObj5(row["item"]) && row["item"]["type"] === "agent_message" && typeof row["item"]["text"] === "string") {
+      text = row["item"]["text"];
+    }
+    if (row["type"] === "turn.completed" && isObj5(row["usage"])) {
+      turns++;
+      const u = row["usage"];
+      const next = {
+        input_inclusive: count(u["input_tokens"]),
+        output: count(u["output_tokens"]),
+        cache_read_subset: count(u["cached_input_tokens"]),
+        cache_write_subset: count(u["cache_write_input_tokens"]),
+        reasoning_subset: count(u["reasoning_output_tokens"]),
+        cost_usd: null
+      };
+      usage2 = usage2 === null ? next : sumUsage([usage2, next]).usage;
+    }
+  }
+  return {
+    envelope: "codex_jsonl",
+    error: errors.length > 0 ? errors.join("; ") : null,
+    text,
+    session_id: session,
+    usage: usage2,
+    usage_reason: usage2 === null ? "host did not report usage" : turns > 0 ? usageReason(usage2) : null
+  };
+}
+function parseHostRunEnvelope(kind, stdout) {
+  const parsed = kind === "claude_json" ? parseClaude(stdout) : kind === "codex_jsonl" ? parseCodex(stdout) : null;
+  if (parsed) return parsed;
+  return {
+    envelope: "text",
+    text: stdout,
+    session_id: null,
+    usage: null,
+    error: null,
+    usage_reason: kind === null ? "host has no machine-readable envelope" : "host output was not a recognized envelope"
+  };
+}
+function add(a, b) {
+  return a === null || b === null ? null : a + b;
+}
+function sumUsage(parts) {
+  if (parts.length === 0 || parts.every((p) => p === null)) return { usage: null, complete: false };
+  const nil = { input_inclusive: null, output: null, cache_read_subset: null, cache_write_subset: null, reasoning_subset: null, cost_usd: null };
+  const first = parts[0] ?? nil;
+  const usage2 = parts.slice(1).reduce((acc, p) => {
+    const q = p ?? nil;
+    return {
+      input_inclusive: add(acc.input_inclusive, q.input_inclusive),
+      output: add(acc.output, q.output),
+      cache_read_subset: add(acc.cache_read_subset, q.cache_read_subset),
+      cache_write_subset: add(acc.cache_write_subset, q.cache_write_subset),
+      reasoning_subset: add(acc.reasoning_subset, q.reasoning_subset),
+      cost_usd: add(acc.cost_usd, q.cost_usd)
+    };
+  }, { ...first });
+  return { usage: usage2, complete: parts.every((p) => p !== null) };
 }
 
 // scripts/lib/host-adapter-contract.ts
@@ -58734,6 +58867,45 @@ function extractReceiptPaths(stdout) {
   while ((m = re.exec(stdout)) !== null) out.add(m[0]);
   return [...out];
 }
+function wrapperUsageRecord(spawns) {
+  const { usage: usage2, complete } = sumUsage(spawns.map((s) => s.usage));
+  const reasons = [...new Set(spawns.map((s) => s.usage_reason).filter((r) => r !== null))];
+  const state = usage2 === null ? "unavailable" : complete && reasons.length === 0 ? "reported" : "partial";
+  return {
+    schema_version: "guild.run_wrapper_usage.v1",
+    state,
+    reason: state === "reported" ? null : reasons.join("; ") || "host did not report usage",
+    semantics: "inclusive_input_cache_subset.v1",
+    spawns: spawns.length,
+    spawns_reported: spawns.filter((s) => s.usage !== null).length,
+    ...usage2 ?? {
+      input_inclusive: null,
+      output: null,
+      cache_read_subset: null,
+      cache_write_subset: null,
+      reasoning_subset: null,
+      cost_usd: null
+    },
+    cost_basis: usage2?.cost_usd != null ? "host_reported_estimate" : "unavailable"
+  };
+}
+function wrapperExecutionIdentity(parsed, lane, hostId, spawns) {
+  return {
+    schema_version: "guild.run_wrapper_execution_identity.v1",
+    logical_run_id: lane?.runId ?? guildRunId(parsed),
+    execution_id: `exec-${(0, import_node_crypto4.randomUUID)()}`,
+    host_id: hostId,
+    host_session_id: spawns[0]?.session_id ?? null,
+    logical_task_id: lane?.taskId ?? null,
+    attempt: lane?.attempt ?? null,
+    segments: spawns.map((s, round) => ({
+      round,
+      host_session_id: s.session_id,
+      envelope: s.envelope,
+      usage_reported: s.usage !== null
+    }))
+  };
+}
 function streamedHostOutput(initial, latest, normalized) {
   return normalized?.ok === true ? latest : initial;
 }
@@ -58999,18 +59171,26 @@ function main6() {
     }
   }
   let initial;
+  let initialText = "";
+  const spawns = [];
+  const spawnText = (out) => {
+    const env = parseHostRunEnvelope(plan.envelope, out.stdout);
+    spawns.push(env);
+    return env.text;
+  };
   let latestStructuredStdout = "";
   let normalized = null;
   let repairRefusal = null;
   let repairsStarted = 0;
   try {
     initial = spawnHost(plan, plan.args);
-    latestStructuredStdout = initial.stdout;
+    initialText = spawnText(initial);
+    latestStructuredStdout = initialText;
     if (parsed.contract) {
       const contract = parsed.contract;
       try {
         normalized = normalizeWithRepair(
-          initial.stdout,
+          initialText,
           contract,
           (repairPrompt) => {
             let envOverride = {};
@@ -59020,11 +59200,11 @@ function main6() {
               envOverride = next.env;
             }
             repairsStarted++;
-            latestStructuredStdout = spawnHost(
+            latestStructuredStdout = spawnText(spawnHost(
               plan,
               rebuildArgsWithPrompt(plan, repairRoundPrompt(plan.prompt, repairPrompt)),
               envOverride
-            ).stdout;
+            ));
             return latestStructuredStdout;
           },
           { maxRounds: parsed.maxRepair }
@@ -59045,8 +59225,10 @@ function main6() {
   } finally {
     restoreInstructionFiles(backups);
   }
-  const sessionId = extractSessionId(initial.stdout);
-  const receiptPaths = extractReceiptPaths(initial.stdout);
+  const sessionId2 = spawns[0]?.session_id ?? extractSessionId(initialText);
+  const receiptPaths = extractReceiptPaths(initialText);
+  const usage2 = wrapperUsageRecord(spawns);
+  const executionIdentity = wrapperExecutionIdentity(parsed, lane, hostAdapter.host_id, spawns);
   const record = {
     schema_version: "guild.run_wrapper_record.v1",
     host: plan.host,
@@ -59056,7 +59238,9 @@ function main6() {
     launch_mode: plan.launch,
     bootstrap_method: plan.bootstrap.method,
     host_adapter: hostAdapter,
-    session_id: sessionId,
+    session_id: sessionId2,
+    execution_identity: executionIdentity,
+    usage: usage2,
     exit: initial.exit,
     receipt_paths: receiptPaths,
     contract: parsed.contract ?? null,
@@ -59078,8 +59262,12 @@ function main6() {
 `);
     }
   }
-  process.stdout.write(streamedHostOutput(initial.stdout, latestStructuredStdout, normalized));
+  process.stdout.write(streamedHostOutput(initialText, latestStructuredStdout, normalized));
   if (initial.stderr) process.stderr.write(initial.stderr);
+  for (const [round, s] of spawns.entries()) {
+    if (s.error !== null) process.stderr.write(`guild-run: host error (round ${round}): ${s.error}
+`);
+  }
   process.stderr.write("guild-run: " + JSON.stringify(record) + "\n");
   if (initial.exit !== 0) return 3;
   if (normalized && !normalized.ok) return 2;
@@ -59100,5 +59288,7 @@ if (require.main === module) {
   hostAdapterRuntimeReceipt,
   parseArgs,
   repairRoundPrompt,
-  streamedHostOutput
+  streamedHostOutput,
+  wrapperExecutionIdentity,
+  wrapperUsageRecord
 });
