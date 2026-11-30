@@ -58,7 +58,8 @@ import {
 export const PROJECT_READ_LIMITS = Object.freeze({ sources: 100, runs_per_source: 10000, page: 1000 });
 const TRACE_SCHEMA = "guild.trace.analysis.v3";
 
-export interface ProjectSource { source_id: string; root: string }
+/** `unavailable_reason`: the caller already knows the source is unavailable (e.g. a registered child with a bad manifest). */
+export interface ProjectSource { source_id: string; root: string; unavailable_reason?: string | null }
 export interface SourceDiagnostics {
   source_id: string; state: "available" | "unavailable"; reason: string | null;
   runs: number; runs_without_trace: number; invalid_events: number; pending_requests: number | null; duplicates: number;
@@ -154,6 +155,7 @@ function unavailableSource(s: ProjectSource, reason: string): { facts: SourceFac
 }
 
 function readSource(s: ProjectSource, asOf: string, pricing: PriceTable | null): { facts: SourceFacts; diag: SourceDiagnostics } {
+  if (s.unavailable_reason) return unavailableSource(s, s.unavailable_reason);
   let st: fs.Stats;
   try { st = fs.statSync(s.root); } catch { return unavailableSource(s, "source root is offline or unreadable"); }
   if (!st.isDirectory()) return unavailableSource(s, "source root is not a directory");
