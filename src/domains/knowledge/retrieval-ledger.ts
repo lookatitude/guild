@@ -30,6 +30,7 @@ import * as path from "node:path";
 import { isRefused, prepareContainedWrite } from "../kernel";
 import { scrubTraceText, traceStringIsUnsafe } from "../telemetry";
 import { readPublicationRecord } from "./publication";
+import { ephemeralQueryKey, keyedQueryDigest } from "./query-key";
 import type { ChannelState } from "./source-basis";
 
 export const RETRIEVAL_RECORD_SCHEMA = "guild.knowledge.retrieval.v1" as const;
@@ -47,13 +48,13 @@ export const RETRIEVAL_LIMITS = Object.freeze({
   max_files: 20_000,
 });
 
-export type RetrievalEntryPoint = "recall_api" | "recall_cli" | "phase_start" | "memory_adapter";
+export type RetrievalEntryPoint = "recall_api" | "recall_cli" | "phase_start" | "memory_adapter" | "mcp_wiki_search";
 export type UseCapture = "supported" | "unsupported";
 export type LaunchPath = "stack_launch" | "non_stack";
 export type RetrievalStatus = "hit" | "miss" | "error";
 export type ConsumerKind = "handoff" | "artifact" | "task" | "prompt" | "decision";
 
-const ENTRY_POINTS: readonly RetrievalEntryPoint[] = ["recall_api", "recall_cli", "phase_start", "memory_adapter"];
+const ENTRY_POINTS: readonly RetrievalEntryPoint[] = ["recall_api", "recall_cli", "phase_start", "memory_adapter", "mcp_wiki_search"];
 const CONSUMER_KINDS: readonly ConsumerKind[] = ["handoff", "artifact", "task", "prompt", "decision"];
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 /** Query and use ids carry no dot, so `<id>.started.json` and `<id>.capture.json` never collide with a record. */
@@ -109,6 +110,8 @@ export interface RetrievalContext {
   /** Explicit id (tests, replay); default a fresh random id. */
   query_id?: string;
   capture_preview?: boolean;
+  /** Per-root HMAC key for `query.sha256` (K05). Absent: a process-local key, never a bare hash. */
+  query_key?: Buffer;
   private_literals?: readonly string[];
   /** Owner `.guild/indexes`: binds the record to the published recall generation. Absent: `unbound`. */
   indexesDir?: string;
@@ -226,9 +229,43 @@ type WriteOutcome = "written" | "identical" | "conflict" | "containment" | "fail
  * Create `target` exactly once, inside `root`. A temp file is linked into place,
  * so the name never holds torn bytes and a second writer cannot replace it.
  */
+/**
+ * Every existing directory from below `root` down to `dir` is a real directory,
+ * not a symlink (one pointing at the run root itself included), and `dir`
+ * resolves strictly inside `root`.
+ */
+function noLinkBelow(root: string, dir: string): boolean {
+  const rel = path.relative(root, dir);
+  if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) return false;
+  // The run dir itself must be a real directory too: a swapped-in link would become the accepted root.
+  try {
+    if (!fs.lstatSync(root).isDirectory()) return false;
+  } catch {
+    return false;
+  }
+  let cur = root;
+  for (const seg of rel.split(path.sep)) {
+    cur = path.join(cur, seg);
+    try {
+      if (!fs.lstatSync(cur).isDirectory()) return false;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return true;
+      return false;
+    }
+  }
+  try {
+    return fs.realpathSync(dir).startsWith(fs.realpathSync(root) + path.sep);
+  } catch {
+    return false;
+  }
+}
+
 function writeOnce(root: string, target: string, bytes: Buffer): WriteOutcome {
-  const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true });
+  // A symlinked knowledge/, retrieval/ or uses/ dir below the run is refused, not followed.
+  if (!noLinkBelow(root, path.dirname(target))) return "containment";
+  const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
+  if (!noLinkBelow(root, path.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;
   let fd: number | null = null;
@@ -240,6 +277,17 @@ function writeOnce(root: string, target: string, bytes: Buffer): WriteOutcome {
     fd = null;
     try {
       fs.linkSync(tmp, dest);
+      // Post-publish placement: an ancestor swapped after prepare means the record
+      // landed outside the run; take it back and report the loss.
+      if (!noLinkBelow(root, path.dirname(target)) || fs.realpathSync(path.dirname(target)) !== path.dirname(dest)) {
+        // Unlink only our own file: the name may now resolve to someone else's record.
+        try {
+          const ours = fs.lstatSync(tmp);
+          const there = fs.lstatSync(dest);
+          if (there.isFile() && there.ino === ours.ino && there.dev === ours.dev) fs.unlinkSync(dest);
+        } catch { /* best effort */ }
+        return "containment";
+      }
       return "written";
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "EEXIST") return existingOutcome(root, target, bytes);
@@ -328,7 +376,8 @@ function sanitizeQuery(query: string, ctx: RetrievalContext): RetrievalRecord["q
     truncated = p?.truncated ?? false;
     if (preview !== null && Buffer.byteLength(preview, "utf8") > RETRIEVAL_LIMITS.max_preview_bytes) preview = null;
   }
-  return { ...base, sha256: sha(full.content), redacted: full.redacted, truncated, withheld: preview === null && !!ctx.capture_preview, preview };
+  const mac = keyedQueryDigest(ctx.query_key ?? ephemeralQueryKey(), full.content);
+  return { ...base, sha256: `sha256:${mac}`, redacted: full.redacted, truncated, withheld: preview === null && !!ctx.capture_preview, preview };
 }
 
 function resultEntries(items: readonly RetrievalItem[], literals: readonly string[], limit: number = RETRIEVAL_LIMITS.max_results): RetrievalRecord["results"] {

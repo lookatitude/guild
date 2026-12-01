@@ -726,7 +726,7 @@
         "${CLAUDE_PLUGIN_ROOT}/runtime/guild-mcp.js",
         "wiki"
       ],
-      "read_only": true,
+      "read_only": false,
       "description": "D-MCP declared capability (docs/v2/security.html §MCP trust surface). Definition-file field, not a guild.* contract. /guild:audit validates declaration vs observed egress; undeclared egress/write is a violation."
     },
     {
@@ -1736,6 +1736,11 @@
     {
       "id": "lib/host-router",
       "source_path": "scripts/lib/host-router.ts",
+      "kind": "lib"
+    },
+    {
+      "id": "lib/host-run-envelope",
+      "source_path": "scripts/lib/host-run-envelope.ts",
       "kind": "lib"
     },
     {
