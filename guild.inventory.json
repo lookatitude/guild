@@ -1,11 +1,11 @@
 {
   "schema_version": "guild.inventory.v1",
   "generated_at": "1970-01-01T00:00:00.000Z",
-  "plugin_version": "3.2.0",
+  "plugin_version": "3.3.0",
   "manifest": {
     "name": "guild",
-    "version": "3.2.0",
-    "description": "A team-of-specialists plugin for AI coding hosts: 15 domain specialist type templates across engineering, content, and commercial groups (minted into your project on demand) plus 3 machinery agents, the v2 single-verb lifecycle (init · ideate · plan · build · qa · ops), a categorized wiki with decision capture, and a self-evolution loop with shadow-mode gating.",
+    "version": "3.3.0",
+    "description": "A team-of-specialists plugin for AI coding hosts: 15 domain specialist type templates across engineering, content, and commercial groups (minted into your project on demand) plus 4 machinery agents, the v2 single-verb lifecycle (init · ideate · plan · build · qa · ops), a categorized wiki with decision capture, and a self-evolution loop with shadow-mode gating.",
     "homepage": "https://guildstack.dev",
     "repository": "https://github.com/lookatitude/guild",
     "author": {
@@ -726,7 +726,7 @@
         "${CLAUDE_PLUGIN_ROOT}/runtime/guild-mcp.js",
         "wiki"
       ],
-      "read_only": true,
+      "read_only": false,
       "description": "D-MCP declared capability (docs/v2/security.html §MCP trust surface). Definition-file field, not a guild.* contract. /guild:audit validates declaration vs observed egress; undeclared egress/write is a violation."
     },
     {
@@ -814,11 +814,6 @@
       "kind": "cli"
     },
     {
-      "id": "check-docs-architecture",
-      "source_path": "scripts/check-docs-architecture.ts",
-      "kind": "cli"
-    },
-    {
       "id": "check-domain-ownership",
       "source_path": "scripts/check-domain-ownership.ts",
       "kind": "cli"
@@ -831,6 +826,11 @@
     {
       "id": "check-handoff-receipts",
       "source_path": "scripts/check-handoff-receipts.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "check-host-mcp-claims",
+      "source_path": "scripts/check-host-mcp-claims.ts",
       "kind": "cli"
     },
     {
@@ -1149,6 +1149,11 @@
       "kind": "cli"
     },
     {
+      "id": "learn/lib/dependency-manifest",
+      "source_path": "scripts/learn/lib/dependency-manifest.ts",
+      "kind": "cli"
+    },
+    {
       "id": "learn/lib/domain",
       "source_path": "scripts/learn/lib/domain.ts",
       "kind": "cli"
@@ -1224,6 +1229,11 @@
       "kind": "cli"
     },
     {
+      "id": "learn/lib/publish",
+      "source_path": "scripts/learn/lib/publish.ts",
+      "kind": "cli"
+    },
+    {
       "id": "learn/lib/resolve-calls-py",
       "source_path": "scripts/learn/lib/resolve-calls-py.ts",
       "kind": "cli"
@@ -1256,6 +1266,11 @@
     {
       "id": "learn/lib/tour",
       "source_path": "scripts/learn/lib/tour.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "learn/lib/tsconfig-chain",
+      "source_path": "scripts/learn/lib/tsconfig-chain.ts",
       "kind": "cli"
     },
     {
@@ -1724,6 +1739,11 @@
       "kind": "lib"
     },
     {
+      "id": "lib/host-run-envelope",
+      "source_path": "scripts/lib/host-run-envelope.ts",
+      "kind": "lib"
+    },
+    {
       "id": "lib/host-smoke-store",
       "source_path": "scripts/lib/host-smoke-store.ts",
       "kind": "lib"
@@ -2069,6 +2089,21 @@
       "kind": "lib"
     },
     {
+      "id": "lib/stack-contract-reader-validator",
+      "source_path": "scripts/lib/stack-contract-reader-validator.ts",
+      "kind": "lib"
+    },
+    {
+      "id": "lib/stack-contract-validator",
+      "source_path": "scripts/lib/stack-contract-validator.ts",
+      "kind": "lib"
+    },
+    {
+      "id": "lib/stack-migration",
+      "source_path": "scripts/lib/stack-migration.ts",
+      "kind": "lib"
+    },
+    {
       "id": "lib/state/ensure-storage-layout",
       "source_path": "scripts/lib/state/ensure-storage-layout.ts",
       "kind": "lib"
@@ -2274,6 +2309,26 @@
       "kind": "cli"
     },
     {
+      "id": "stack-migration",
+      "source_path": "scripts/stack-migration.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "stack-operations",
+      "source_path": "scripts/stack-operations.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "stack-qualify-host",
+      "source_path": "scripts/stack-qualify-host.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "stack-run-worker",
+      "source_path": "scripts/stack-run-worker.ts",
+      "kind": "cli"
+    },
+    {
       "id": "stamp-recall-importance",
       "source_path": "scripts/stamp-recall-importance.ts",
       "kind": "cli"
@@ -2289,8 +2344,23 @@
       "kind": "cli"
     },
     {
+      "id": "task-cell-ack",
+      "source_path": "scripts/task-cell-ack.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "task-cell-api",
+      "source_path": "scripts/task-cell-api.ts",
+      "kind": "cli"
+    },
+    {
       "id": "task-cell-audit",
       "source_path": "scripts/task-cell-audit.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "task-cell-controller",
+      "source_path": "scripts/task-cell-controller.ts",
       "kind": "cli"
     },
     {
@@ -2391,11 +2461,6 @@
     {
       "id": "workspace-role-localize",
       "source_path": "scripts/workspace-role-localize.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "workspace/check-command-coverage",
-      "source_path": "scripts/workspace/check-command-coverage.ts",
       "kind": "cli"
     },
     {

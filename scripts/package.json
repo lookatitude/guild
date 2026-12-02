@@ -7,7 +7,6 @@
     "build:inventory": "npx tsx build-inventory.ts",
     "check:inventory": "npx tsx build-inventory.ts --check",
     "build:hosts": "npx tsx build-host-packages.ts",
-    "check:docs-architecture": "npx tsx check-docs-architecture.ts",
     "check:modules": "npx tsx check-domain-ownership.ts",
     "check:path-containment": "npx tsx check-path-containment.ts",
     "sync:claude-install": "npx tsx build-host-packages.ts --sync-claude-install",
@@ -15,6 +14,7 @@
     "check:module-source-of-truth": "npm run check:modules -- --root .. && npm run check:claude-install -- --root ..",
     "verify:host-packages": "npx tsx build-host-packages.ts --check-claude-install --root .. && npx tsx verify-host-packages.ts --root ..",
     "check:host-support-matrix": "npx tsx generate-support-matrix.ts --check",
+    "check:host-mcp-claims": "npx tsx check-host-mcp-claims.ts --entities ../.guild/wiki/entities",
     "check:channel-integrity": "npx tsx check-channel-integrity.ts",
     "check:stable-promotion": "npx tsx check-channel-integrity.ts promotion",
     "capture:activated-host": "node dist/activated-host-conformance.js capture",
@@ -39,6 +39,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
     "esbuild": "0.28.2",
     "tsx": "^4.21.0",
     "typescript": "^5.5.0"

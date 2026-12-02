@@ -2,7 +2,7 @@ name: Publish stable release after next merges to main
 
 # The reviewed release unit is the exact same-repository `next -> main` PR.
 # next already carries the bare X.Y.Z from the release cut commit, so main's
-# manifest matches the tag. After merge, CI re-runs the promotion gate, reads
+# manifest matches the tag. After merge, CI re-runs the version gate, reads
 # the tag from that manifest, tags the merge commit, and publishes the GitHub
 # Release. It never rewrites protected branches; the dev-version bump that
 # reopens next is a normal follow-up PR.
@@ -25,7 +25,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      attestations: read
     steps:
       - name: Checkout the reviewed merge commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -52,23 +51,7 @@ jobs:
           test "$(git rev-parse "$MERGE_SHA^{tree}")" = "$(git rev-parse "$PR_HEAD_SHA^{tree}")"
           git merge-base --is-ancestor "$MERGE_SHA" origin/main
 
-      - name: Verify the v2.7.0 GitHub OIDC provenance attestation
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          VERSION="$(node -p "require('./.claude-plugin/plugin.json').version")"
-          if [[ "$VERSION" == 2.7.0-beta.* ]]; then
-            gh attestation verify .guild/artifacts/release/v2.7.0/release-basis.json \
-              --repo "$GITHUB_REPOSITORY" \
-              --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release-evidence-attestation.yml@refs/heads/next" \
-              --source-ref refs/heads/next \
-              --source-digest "$PR_HEAD_SHA" \
-              --deny-self-hosted-runners
-          fi
-
-      - name: Re-verify hash-bound promotion evidence
+      - name: Re-check release version and manifests
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           MERGE_HEAD: ${{ github.event.pull_request.merge_commit_sha }}

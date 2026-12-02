@@ -229,7 +229,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
   Object.freeze({
     path: "src/runtime/mcp/guild-memory/index.ts",
     status: "waived",
-    note: "WAIVER: the read-only guild-memory MCP server proves EXCLUSION, not containment: a requested wiki root must NOT be the plugin payload or live beneath it. It walks the candidate's real ancestry comparing (device, inode) to the payload so case variants and links fail closed; checkContained proves the opposite relation. It performs no write. tests/rails/mcp-project-root-scoping.test.ts pins payload, relative, symlink and case-variant roots.",
+    note: "WAIVER: the read-only guild-memory MCP server proves EXCLUSION, not containment: a requested wiki root must NOT be the plugin payload or live beneath it. It walks the candidate's real ancestry comparing (device, inode) to the payload so case variants and links fail closed; checkContained proves the opposite relation. It performs no write itself: K05 retrieval records go through the knowledge-domain ledger writer, which is contained. tests/rails/mcp-project-root-scoping.test.ts pins payload, relative, symlink and case-variant roots.",
   }),
   Object.freeze({
     path: "src/runtime/mcp/guild-telemetry/index.ts",

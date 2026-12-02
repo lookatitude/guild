@@ -10,6 +10,37 @@ from v1.0.0 onward.
 
 _Entries are generated at the release cut by `scripts/release-changelog.ts`._
 
+## [3.3.0] — 2026-12-01
+
+Composable workflows land, execution traces gain a full lifecycle, and project knowledge tracks its own freshness. This release also fixes every issue open against v3.2.0, including marketplace installs that could not run intake.
+
+### Fixed
+
+- **Marketplace installs work end to end.** Command scripts resolve the installed plugin root without a user env var, and `using-guild` ships as a rendered skill, so `/guild:guild` intake runs on a Claude Code marketplace install (#289, PR #322).
+- **Hooks no-op outside a Guild root.** The comms-format-lint PostToolUse hook no longer fails with ENOENT in other repositories (#149, PR #322).
+- **Lifecycle gate stays silent on host-injected prompts.** Task notifications, teammate and cross-session messages no longer trigger the gate (#264, PR #320).
+- **Learn finalize keeps structure and project identity.** Unmarked structure is carried forward from provenance; orphan domains are dropped (#317, PR #318).
+- **Derived indexes leave the repo on layout-2 roots.** Learn writes indexes to the platform cache. Legacy `.guild/indexes` stays readable for one release (#283, PR #323).
+- **Codex installs start both Guild MCP servers,** and a CI check keeps each host wiki page's MCP block in sync with the registry (#115, #116, PR #324). Codex PreToolUse blocking is re-confirmed on codex-cli 0.172 (#94).
+- **Short provenance author identities are accepted** (PR #319). The installer tests fit the local budget (#259, PR #321). The real-tmux teardown no longer flakes on a draining server (PR #339).
+
+### Added
+
+- **Composable workflows:** a component registry and deterministic compiler, protected paths with source-bound assurance, phase workflow and team composed together, and persisted, bounded invocation state (W01–W04).
+- **Execution lifecycle:** logical run and execution identities, a fixed run controller with grants and epoch fencing, worker ingress with attempt ownership, work closure with exclusive follow-up transfer, and P05 host supervision (R01–R05).
+- **Trace and analysis:** bounded trace capture with provenance; usage, time and attribution normalized once; versioned run analysis; C9 metric series and a complete project read service (T01–T04).
+- **Knowledge freshness:** separate scan and publication owners, conservative invalidation, atomic generation publication, decision and memory propagation, and instrumented recall (K01–K05).
+- **Guild Stack v1 to v2:** a reader-only contract checkpoint and reversible migration tooling with a dry-run (A03, A04).
+
+### Notes
+
+- **rovo-dev** stays at `inferred` provenance. Verifying it needs an Atlassian Rovo Dev token (#110).
+- **guild-memory now writes when a run is bound.** MCP `wiki_search` records K05 retrieval rows (HMAC-keyed query, no query text by default); `recall --ledger --run-id <id>` reads them back.
+- **Host runs capture identity and usage.** `guild-run` drives Claude Code and Codex in JSON mode, so run records carry the native session id, execution identity, and reported usage.
+- **The managed Claude launch path resolves the host binary at runtime** and records its digest as evidence instead of pinning one version.
+- **The managed launch path (`run.start`, `run.resume`, `run.cancel` through the installed facade) is not qualified yet.** It needs an operator-written candidate authorization before it runs; wrapper host runs are unaffected.
+- **Host-smoke receipts** were re-captured for 3.3.0 on the operator box. Seven hosts verified; the rest are honest targets.
+
 ## [2.6.0] — 2026-08-07
 
 ### Added

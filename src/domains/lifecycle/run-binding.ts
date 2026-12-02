@@ -24,7 +24,8 @@
 import * as crypto from "crypto";
 import * as fsReal from "fs";
 import * as path from "path";
-import { writeContainedFile } from "../kernel";
+import { RUN_KIND_FILE, assertRunKindAllows, parseRunKind, claimRunKind, reservedIdentityFieldsIn, writeContainedFile } from "../kernel";
+import { RUN_BINDING_V1_FIELDS } from "./run-binding-fields";
 import { initStableLockfile, withStableLock } from "./stable-lock";
 import { durableGuildDir } from "../state";
 
@@ -71,15 +72,23 @@ export interface BindingFs {
   /** Atomically replace one physically-contained file. Production always supplies this. */
   writeFileAtomicContained?(root: string, absPath: string, contents: string): void;
   /** Create a new file without replacing an existing inode. */
-  writeFileExclusive?(absPath: string, contents: string): boolean;
+  writeFileExclusive?(absPath: string, contents: string, mode?: number): boolean;
   readFile(absPath: string): string | null;
   exists(absPath: string): boolean;
 }
 
+// binding.json carries the run nonce: the real writers create and update it
+// owner-only (0600, CD21). chmod after the write also tightens a record created
+// earlier with a wider mode the first time this process updates it.
+const PRIVATE_BINDING_MODE = 0o600;
+
 function realBindingFs(): BindingFs {
   return {
     mkdirp: (p) => fsReal.mkdirSync(p, { recursive: true }),
-    writeFile: (p, c) => fsReal.writeFileSync(p, c, "utf8"),
+    writeFile: (p, c) => {
+      fsReal.writeFileSync(p, c, { encoding: "utf8", mode: PRIVATE_BINDING_MODE });
+      fsReal.chmodSync(p, PRIVATE_BINDING_MODE);
+    },
     writeFileAtomicContained: (root, p, c) => {
       const result = writeContainedFile(root, p, Buffer.from(c, "utf8"), { policy: "physical" });
       if (!result.written) {
@@ -89,7 +98,8 @@ function realBindingFs(): BindingFs {
     writeFileExclusive: (p, c) => {
       fsReal.mkdirSync(path.dirname(p), { recursive: true });
       try {
-        fsReal.writeFileSync(p, c, { encoding: "utf8", flag: "wx" });
+        fsReal.writeFileSync(p, c, { encoding: "utf8", flag: "wx", mode: PRIVATE_BINDING_MODE });
+        fsReal.chmodSync(p, PRIVATE_BINDING_MODE);
         return true;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
@@ -225,7 +235,8 @@ export interface RunBindingLocator {
  * would orphan in-flight holders). Resume RESTORES the existing record via
  * loadRunBinding; it never re-mints.
  */
-export function mintRunBinding(opts: RunBindingLocator): RunBindingRecord {
+export function mintRunBinding(opts: RunBindingLocator & { readonly reserved_binding_ref?: string }): RunBindingRecord {
+  if (opts.reserved_binding_ref !== undefined && !/^rb-[a-f0-9]{32}$/.test(opts.reserved_binding_ref)) throw new Error("run-binding: invalid private reserved binding");
   const fs = opts.fs ?? realBindingFs();
   const p = runBindingPath(opts.root, opts.run_id);
   if (fs.exists(p)) {
@@ -237,16 +248,21 @@ export function mintRunBinding(opts: RunBindingLocator): RunBindingRecord {
   const record: RunBindingRecord = {
     schema_version: "guild.run_binding.v1",
     run_id: opts.run_id,
-    binding_ref: `rb-${crypto.randomBytes(16).toString("hex")}`,
+    binding_ref: opts.reserved_binding_ref ?? `rb-${crypto.randomBytes(16).toString("hex")}`,
     state: "open",
   };
   fs.mkdirp(path.dirname(p));
+  // R01: claim the run as v1 before the binding exists; a v2 logical run that
+  // claimed first makes this throw (RunKindConflictError) and nothing is written.
+  // An injected BindingFs cannot claim exclusively; it gets the check-only gate.
+  if (opts.fs === undefined) claimRunKind(path.dirname(p), "v1");
+  else assertRunKindAllows(path.dirname(p), "v1", { readFile: (f) => fs.readFile(f), exists: (f) => fs.exists(f) });
   const contents = JSON.stringify(record, null, 2) + "\n";
   // Production adapters publish the binding with O_EXCL. The preliminary
   // exists check above improves the normal diagnostic but is not the race
   // control: only this exclusive create makes one same-ID starter the owner.
   const created = fs.writeFileExclusive
-    ? fs.writeFileExclusive(p, contents)
+    ? fs.writeFileExclusive(p, contents, PRIVATE_BINDING_MODE)
     : !fs.exists(p) && (fs.writeFile(p, contents), true);
   if (!created) {
     throw new Error(
@@ -271,6 +287,8 @@ export function validateRunBindingRecord(
   if (parsed === null || typeof parsed !== "object") return null;
   const o = parsed as Record<string, unknown>;
   if (o["schema_version"] !== "guild.run_binding.v1") return null;
+  // R01: a v1 binding that carries a v2 identity field is refused, not trimmed.
+  if (reservedIdentityFieldsIn(o, RUN_BINDING_V1_FIELDS).length > 0) return null;
   if (typeof o["run_id"] !== "string" || o["run_id"] !== expectedRunId) return null;
   const ref = o["binding_ref"];
   if (typeof ref !== "string" || !/^rb-[A-Za-z0-9_-]+$/.test(ref)) return null;
@@ -300,6 +318,10 @@ export function readRunBindingRecord(opts: RunBindingLocator): RunBindingReadRes
   const fs = opts.fs ?? realBindingFs();
   const raw = fs.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
+  // R01: a v1 binding inside a run claimed as v2 is a mixed layout — closed, never writable.
+  const kindRaw = fs.readFile(path.join(path.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kind = parseRunKind(kindRaw);
+  if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);

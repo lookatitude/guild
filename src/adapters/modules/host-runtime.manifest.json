@@ -29,6 +29,7 @@
       "lib/host-public-state",
       "lib/host-registry",
       "lib/host-registry-schema",
+      "lib/host-run-envelope",
       "lib/host-router",
       "lib/host-smoke-store",
       "lib/host-types",
@@ -40,7 +41,8 @@
       "lib/result-normalizer",
       "lib/support-matrix",
       "host-smoke",
-      "generate-support-matrix"
+      "generate-support-matrix",
+      "check-host-mcp-claims"
     ],
     "script_id_prefixes": [
       "lib/host-adapters/"

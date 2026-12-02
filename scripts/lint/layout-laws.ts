@@ -1890,14 +1890,43 @@ const SKILL_VERSIONS_DELETER = "src/domains/state/upgrade-steps.ts";
 
 // ---------------------------------------------------------------- the checks
 /**
- * KTD29 outranks KTD27 for these two imports only (T16, lead decision D1 after the
- * R43 cycle cut). Through the domain index, guild-root pulls upgrade steps and
+ * KTD29 outranks KTD27 for these imports only. T16 (lead decision D1 after the
+ * R43 cycle cut): through the domain index, guild-root pulls upgrade steps and
  * js-yaml into the SessionStart bundle, and config-defaults drags telemetry past the
- * blocking status require-graph allowlist. Key: importer -> "<domain>/<file>".
+ * blocking status require-graph allowlist. K01: learn scripts import the source
+ * basis directly, because the knowledge index would pull recall/harvest into the
+ * learn runtime bundles. Key: importer -> ["<domain>/<file>"].
  */
-const KTD29_DEEP_IMPORTS: ReadonlyMap<string, string> = new Map([
-  ["scripts/lib/guild-root.ts", "state/guild-root"],
-  ["scripts/lib/shared/config-defaults.ts", "config/config-defaults"],
+const LEARN_SOURCE_BASIS = ["knowledge/source-basis"] as const;
+const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
+  ["scripts/lib/guild-root.ts", ["state/guild-root"]],
+  ["scripts/lib/shared/config-defaults.ts", ["config/config-defaults"]],
+  // K01 (CW-13): avoids pulling recall/harvest into learn runtime bundles.
+  ["scripts/learn/k-stage-staleness.ts", LEARN_SOURCE_BASIS],
+  ["scripts/learn/lib/ignore.ts", LEARN_SOURCE_BASIS],
+  ["scripts/learn/lib/paths.ts", LEARN_SOURCE_BASIS],
+  ["scripts/learn/lib/resolve-calls-ts.ts", LEARN_SOURCE_BASIS],
+  ["scripts/learn/lib/tsconfig-chain.ts", LEARN_SOURCE_BASIS],
+  ["scripts/learn/scan.ts", LEARN_SOURCE_BASIS],
+  // K02 (CW-16): same bundle reason; staleness also reaches the freshness boundary.
+  ["scripts/learn/staleness.ts", ["knowledge/source-basis", "knowledge/freshness-boundary", "knowledge/publication-boundary"]],
+  ["scripts/learn/lib/dependency-manifest.ts", LEARN_SOURCE_BASIS],
+  ["scripts/learn/lib/dependency-invalidation.test.ts", ["knowledge/source-basis", "knowledge/freshness-boundary"]],
+  ["scripts/learn/lib/source-basis.test.ts", ["knowledge/source-basis", "knowledge/working-set"]],
+  // K03 (CW-20): same bundle reason; learn writers publish through the generation store.
+  // K04 (CW-25): same bundle reason; learn generations carry the decision refs.
+  ["scripts/learn/lib/publish.ts", ["knowledge/publication", "knowledge/source-basis", "knowledge/decision-propagation", "kernel/sealed-collections"]],
+  ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publication", "knowledge/decision-propagation"]],
+  // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
+  // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
+  // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
+  // free of it for the same reason.
+  ["scripts/stack-operations.ts", ["lifecycle/stack-contract-reader", "telemetry/project-read-v2", "telemetry/metric-series-v2"]],
+  ["scripts/lib/stack-contract-reader-validator.ts", ["lifecycle/stack-contracts.v2.generated.json"]],
+  ["scripts/lib/stack-contract-reader.test.ts", ["lifecycle/stack-contract-reader", "lifecycle/stack-contracts.v2.generated.json"]],
+  // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the
+  // trace capture, which stays off the telemetry index until activation.
+  ["src/domains/lifecycle/trace-capture.test.ts", ["telemetry/trace-capture-v3"]],
 ]);
 
 const CHECKS: Check[] = [
@@ -2013,7 +2042,7 @@ const CHECKS: Check[] = [
           if (self && self.name === target.name && self.tree === target.tree) continue;
           const tail = resolved.slice(`src/${target.tree}/${target.name}/`.length);
           if (tail === "index" || tail === "") continue;
-          if (KTD29_DEEP_IMPORTS.get(f) === `${target.name}/${tail}`) continue;
+          if (KTD29_DEEP_IMPORTS.get(f)?.includes(`${target.name}/${tail}`)) continue;
           v.push({
             check: "index-only-domain-imports",
             path: f,
@@ -2355,6 +2384,46 @@ const CHECKS: Check[] = [
           if (body.includes(forbidden)) {
             v.push({ check: "refresh-touched-scope", path: f, detail: `refreshTouched module references ${forbidden}` });
           }
+        }
+      }
+      return v;
+    },
+  },
+  {
+    id: "e00-no-legacy-release-primitives",
+    ktd: "KTD21",
+    title: "E00 controller modules reach release only through the qualified CD17b facade",
+    run(ctx) {
+      // Legacy release primitives keep their semantics for legacy callers; E00
+      // gates must never consume an unqualified acceptance (fixture_non_authority).
+      const e00 = [
+        "src/domains/dispatch/task-cell-controller.ts",
+        "src/domains/dispatch/principal-provider.ts",
+        "scripts/task-cell-controller.ts",
+        "scripts/task-cell-ack.ts",
+      ];
+      const banned = ["isDownstreamReleased", "gateDependencies", "releasedLogicalTasks", "dependencyGate"];
+      const v: Violation[] = [];
+      for (const f of e00) {
+        const abs = path.join(ctx.root, f);
+        if (!fs.existsSync(abs)) continue;
+        const body = read(abs);
+        for (const name of banned) {
+          if (new RegExp(`\\b${name}\\b`).test(body)) {
+            v.push({ check: "e00-no-legacy-release-primitives", path: f, detail: `E00 module references ${name}` });
+          }
+        }
+        // findRunAcceptances is legal only inside the findQualifiedRunAcceptances wrapper.
+        const decl = /function\s+findQualifiedRunAcceptances\b[^{]*\{/.exec(body);
+        let outside = body;
+        if (decl) {
+          let depth = 1;
+          let i = decl.index + decl[0].length;
+          for (; i < body.length && depth > 0; i++) depth += body[i] === "{" ? 1 : body[i] === "}" ? -1 : 0;
+          outside = body.slice(0, decl.index) + body.slice(i);
+        }
+        if (/\bfindRunAcceptances\s*\(/.test(outside)) {
+          v.push({ check: "e00-no-legacy-release-primitives", path: f, detail: "raw findRunAcceptances outside the qualified wrapper" });
         }
       }
       return v;
