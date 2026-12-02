@@ -246,40 +246,30 @@ Day-to-day workflow (features, fixes, docs — everything non-release):
    channel for testing; it reaches stable only with the next release.
 
 Release workflow (operator-driven, when `next` is ready):
-1. **Release cut.** Open a PR into `next` that changes only the version: run
-   `finalize:stable-release -- prepare`, `build:inventory`,
-   `sync:claude-install`, and `build:hosts -- --sync-native-identity` (all under
-   `npm --prefix scripts run`, with `--root ..`). It drops `-beta.N`, so `next`
-   carries bare `MAJOR.MINOR.PATCH` in `.claude-plugin/*`, `.codex-plugin`,
-   `guild.inventory.json`, and the native identity. Merge it; that merge SHA is
-   the evidence source commit.
-2. Produce the hash-bound evidence for that exact SHA and merge an
-   evidence-only PR into `next` (only
-   `.guild/artifacts/release/vMAJOR.MINOR.PATCH/{promotion,conformance}.json`).
-   Confirm green CI, current-reference obligations reconciled through the
-   workspace maintainer pipeline, and a curated PR body suitable as release
-   notes. The legacy D8 work-item acceptance in
-   `src/domains/lifecycle/initiative-workitems.ts` still names `docs/v2`;
-   retain and satisfy applicable source-defined gates with explicit evidence,
-   not by treating this prose change as a parser or runtime change. Exact v2.7.0 has a separately named, GitHub-OIDC-attested
-   provenance-only basis that explicitly does not establish conformance
-   authority; it is mechanically unavailable to later versions.
-3. Open the release PR from the repository's exact `next` branch to `main`.
-   `branch-policy.yml` rejects every other head branch, all forks, and any
-   `next` manifest that is not the bare release version.
-4. Merge the PR using GitHub's **Create a merge commit** method. Squash and
-   rebase merges are invalid because the evidence-bound `next` source commit
-   must remain an ancestor of the merged `main` commit. CI also requires the
-   merged tree to equal the exact reviewed `next` tree, re-runs promotion
-   evidence, verifies any required release-basis OIDC identity, reads the tag
-   from the bare manifest, tags the exact merge commit with the built-in
-   repository token, and publishes the PR body as the GitHub Release. CI does
-   not commit or push to either protected branch. `main` now carries the bare
-   stable version.
-5. Verify the workflow, tag, GitHub Release, and that the peeled tag equals the
+1. **Release cut.** Open a PR into `next` that sets the release version and
+   adds the release notes: run `finalize:stable-release -- prepare`,
+   `build:inventory`, `sync:claude-install`, and
+   `build:hosts -- --sync-native-identity` (all under `npm --prefix scripts run`,
+   with `--root ..`), and add the `CHANGELOG.md` entry. It drops `-beta.N`, so
+   `next` carries bare `MAJOR.MINOR.PATCH` in `.claude-plugin/*`,
+   `.codex-plugin`, `guild.inventory.json`, and the native identity. Merge it
+   once CI is green. Open the matching website release notes and docs update
+   in the same rollout.
+2. Open the release PR from the repository's exact `next` branch to `main`,
+   with the release notes as the PR body. `branch-policy.yml` rejects every
+   other head branch, all forks, any `next` manifest that is not a bare version
+   newer than `main`, and generated-manifest drift. Tests and build run on the
+   PR as usual. No release-evidence files are required.
+3. Merge the PR using GitHub's **Create a merge commit** method, so `next`
+   stays an ancestor of `main`. CI requires the merged tree to equal the
+   reviewed `next` tree, re-runs the version gate, reads the tag from the bare
+   manifest, tags the exact merge commit with the built-in repository token,
+   and publishes the PR body as the GitHub Release. CI does not commit or push
+   to either protected branch. `main` now carries the bare stable version.
+4. Verify the workflow, tag, GitHub Release, and that the peeled tag equals the
    merged `main` commit. A re-run accepts an existing tag only when it already
    points to that exact merge commit, then creates a missing Release if needed.
-6. **Dev-version bump.** Open a PR into `next` that sets the next target
+5. **Dev-version bump.** Open a PR into `next` that sets the next target
    (e.g. `MAJOR.(MINOR+1).0-beta.1`) with the same regeneration commands,
    editing `.claude-plugin/plugin.json` instead of running `prepare`. Until it
    merges, `channel-integrity` fails any `next` PR that changes code, because
