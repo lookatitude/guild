@@ -27,6 +27,7 @@ import { buildLaneBundle, type LaneBundle } from "./lane-bundle";
 import { searchWiki, type RecallBackend, type SearchResult } from "./wiki-index";
 import { loadWorkingSet } from "./working-set";
 import { instrumentRetrieval } from "./retrieval-ledger";
+import { recallQueryKey } from "./query-key";
 
 export interface PhaseStartOptions {
   cwd: string;
@@ -154,6 +155,7 @@ export function phaseStartRecall(query: string, opts: PhaseStartOptions): PhaseS
         entry_point: "phase_start",
         mode: `phase_start_${policy.backend}`.replace(/[^a-z0-9_:-]/g, "_"),
         use_capture: "unsupported",
+        query_key: recallQueryKey(storage),
         unbound_reason: "phase start reads the wiki cache index, which is not a published channel",
       }, runSearch, (s) => s.hits.map((h) => ({ ref: `wiki:${h.rel}`, content: h.title }))).result
     : runSearch();

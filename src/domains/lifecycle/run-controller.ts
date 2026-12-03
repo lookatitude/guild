@@ -548,6 +548,8 @@ export interface RunController {
   attemptClaims(grant_id: string): AttemptGrantClaims | undefined;
   /** HMAC of `message` under the attempt's worker secret; the secret itself never leaves the controller. */
   attemptMac(grant_id: string, message: string): string;
+  /** `text` with every case-insensitive occurrence of the attempt's worker secret replaced; the secret stays inside. */
+  scrubAttemptSecret(grant_id: string, text: string): string;
   /** HMAC under the controller key, domain-separated by `purpose`; only the controller can mint or check it. */
   controllerMac(purpose: string, message: string): string;
   /** Effective admission of an attempt grant's execution (explicit state, else epoch-derived). */
@@ -960,6 +962,14 @@ export function openRunController(opts: OpenControllerOptions): RunController {
       if (!g) throw new ControllerRefusal("request_invalid", `unknown attempt grant ${grant_id}`);
       const { claims_hash: _h, ...claims } = g;
       return hmac(workerSecret(claims), message);
+    },
+
+    scrubAttemptSecret(grant_id, text) {
+      const g = view.attemptGrants.get(grant_id);
+      if (!g) throw new ControllerRefusal("request_invalid", `unknown attempt grant ${grant_id}`);
+      const { claims_hash: _h, ...claims } = g;
+      // The secret is lowercase hex (no regex metacharacters); matching on the original string keeps offsets exact.
+      return text.replace(new RegExp(workerSecret(claims), "gi"), "<ATTEMPT-SECRET-REDACTED>");
     },
   };
 }

@@ -1928,7 +1928,9 @@ const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<strin
   ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publication", "knowledge/decision-propagation"]],
   // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
   // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
-  ["scripts/stack-operations.ts", ["lifecycle/stack-contract-reader"]],
+  // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
+  // free of it for the same reason.
+  ["scripts/stack-operations.ts", ["lifecycle/stack-contract-reader", "telemetry/project-read-v2", "telemetry/metric-series-v2"]],
   ["scripts/lib/stack-contract-reader-validator.ts", ["lifecycle/stack-contracts.v2.generated.json"]],
   ["scripts/lib/stack-contract-reader.test.ts", ["lifecycle/stack-contract-reader", "lifecycle/stack-contracts.v2.generated.json"]],
   // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the

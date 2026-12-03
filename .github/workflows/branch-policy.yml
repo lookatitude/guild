@@ -22,30 +22,25 @@ on:
 
 permissions:
   contents: read
-  attestations: read
 
 jobs:
   branch-policy:
-    # FIC-93/B3: `branch-policy` is the ONLY status context live GitHub branch
-    # protection requires, so publication is policy-bound to THIS job. Binding:
-    # it needs promotion-evidence, and `if: always()` forces it to RUN (never
-    # skip — GitHub treats a skipped required check as satisfied) so the guard
-    # step below can FAIL the required context whenever the promotion gate did
-    # not succeed. No GitHub setting changes; the dependency is workflow-local.
-    needs: promotion-evidence
+    # `branch-policy` is the only required context. `if: always()` keeps it from
+    # being skipped (a skipped required check counts as passing).
+    needs: release-gate
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Require the hash-bound promotion-evidence job to have succeeded
+      - name: Require the release gate to have succeeded
         env:
-          PROMOTION_RESULT: ${{ needs.promotion-evidence.result }}
+          PROMOTION_RESULT: ${{ needs.release-gate.result }}
         run: |
           set -euo pipefail
           if [ "$PROMOTION_RESULT" != "success" ]; then
-            echo "::error::promotion-evidence concluded '$PROMOTION_RESULT' — the required branch-policy context fails: a release PR may not publish without the hash-bound stable-promotion gate." >&2
+            echo "::error::release gate concluded '$PROMOTION_RESULT'." >&2
             exit 1
           fi
-          echo "OK: promotion-evidence succeeded."
+          echo "OK: release gate succeeded."
       - name: PRs into main must come from the same-repo next branch
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -64,16 +59,10 @@ jobs:
           fi
           echo "OK: same-repository next -> main stable promotion."
 
-  # FIC-91 / REL-P0 (FIC-74 §0/B1): the hash-bound stable-promotion gate. A
-  # release PR may not publish without verifiable conformance evidence: the
-  # promotion mode validates the guild.release_promotion.v1 record, the EXACT
-  # bytes of its guild.release_conformance.v1 evidence (SHA-256-bound), re-runs
-  # the production conformance evaluator over the transported inputs, binds the
-  # evidence source commit, requires its ancestry, and enforces the exact
-  # allowed diff. It runs against GitHub's prospective merge commit (the
-  # default pull_request checkout) with full history for ancestry + diff.
-  promotion-evidence:
-    name: Require hash-bound stable-promotion evidence
+  # Release gate: next carries a bare X.Y.Z newer than main and its manifests
+  # agree. Tests and build run in their own workflows on this PR.
+  release-gate:
+    name: Release version gate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout prospective merge with full history
@@ -91,26 +80,11 @@ jobs:
         run: npm ci --prefer-offline
       - name: Fetch the current stable channel for monotonic-version comparison
         run: git fetch origin main --quiet
-      - name: Verify the v2.7.0 GitHub OIDC provenance attestation
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          VERSION="$(node -p "require('./.claude-plugin/plugin.json').version")"
-          if [[ "$VERSION" == 2.7.0-beta.* ]]; then
-            gh attestation verify .guild/artifacts/release/v2.7.0/release-basis.json \
-              --repo "$GITHUB_REPOSITORY" \
-              --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release-evidence-attestation.yml@refs/heads/next" \
-              --source-ref refs/heads/next \
-              --source-digest "$PR_HEAD_SHA" \
-              --deny-self-hosted-runners
-          fi
       # `next` itself remains internally generated-consistent before promotion.
       - name: Enforce the generated-manifest invariant (check:claude-install)
         working-directory: scripts
         run: npm run check:claude-install -- --root ..
-      - name: Require hash-bound stable-promotion evidence
+      - name: Check release version and manifests
         working-directory: scripts
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}

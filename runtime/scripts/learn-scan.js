@@ -6117,6 +6117,8 @@ function guildPaths(cwd) {
     readPath: (p) => knowledgeIndexReadPath(repoRoot, path22.relative(indexesDir, p))
   };
 }
+var SCAN_MAX_FILES = 2e4;
+var LEARN_VERIFY_BUDGET = Object.freeze({ max_files: SCAN_MAX_FILES, max_bytes: 256 * 1024 * 1024, max_ms: 1e4 });
 function writeJson(filePath, data) {
   fs17.mkdirSync(path22.dirname(filePath), { recursive: true });
   fs17.writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");

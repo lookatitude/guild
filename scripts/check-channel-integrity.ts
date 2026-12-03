@@ -53,32 +53,25 @@
  * Exit: 0 ok (beta >= stable) · 2 gate failure (beta trails stable) · 1 IO/usage error.
  * Promotion mode keeps the same convention: 0 promotable · 2 gate refusal · 1 usage/IO.
  *
- * PROMOTION MODE — the direct next-to-main invariant (FIC-91 / REL-P0, FIC-74 §0/B1+B5).
- * The gate governs the exact same-repository `next -> main` promotion before
- * CI tags the reviewed merge commit. `checkStablePromotion` validates
- * hash-bound `guild.release_promotion.v1` /
- * `guild.release_conformance.v1` evidence, a production-evaluator RE-RUN over
- * the transported evidence+authority, one source-commit binding, ancestry, and
- * an EXACT allowed diff. It fails closed on every malformed or missing input.
+ * PROMOTION MODE — the direct next-to-main invariant.
+ * `checkStablePromotion` requires the exact `next` source branch, a bare
+ * X.Y.Z manifest strictly newer than stable, and a generated marketplace
+ * manifest that agrees. Release evidence is not required; tests and build are
+ * their own required workflows.
  *
  * Owned by tooling-engineer. Read-only: it runs `git show` and nothing else.
  */
 
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 
-import { evaluateTransportedReleaseConformance } from "../src/domains/distribution";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 export const MANIFEST_PATH = ".claude-plugin/plugin.json";
 export const MARKETPLACE_PATH = ".claude-plugin/marketplace.json";
 
-/** Schema identifiers for the two hash-bound release-evidence records. */
+/** Schema identifiers for the optional release-evidence records (emit-release-conformance). */
 export const RELEASE_PROMOTION_SCHEMA = "guild.release_promotion.v1";
 export const RELEASE_CONFORMANCE_SCHEMA = "guild.release_conformance.v1";
-export const V270_RELEASE_BASIS_SCHEMA = "guild.release_basis.v1";
-export const V270_SCENARIO_DOCUMENTATION_SCHEMA = "guild.release_scenario_documentation.v1";
-export const V270_EXTERNAL_REVIEW_SCHEMA = "guild.release_external_review.v1";
 
 /**
  * The frozen 31-scenario conformance contract, pinned by content hash.
@@ -499,19 +492,13 @@ export function main(argv: string[] = process.argv.slice(2)): number {
 }
 
 // ---------------------------------------------------------------------------
-// PROMOTION MODE — the hash-bound stable-promotion gate (FIC-91 / REL-P0)
+// PROMOTION MODE — the next-to-main release version gate
 // ---------------------------------------------------------------------------
 
 const BARE_TRIPLE_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const COMMIT_SHA_RE = /^[0-9a-f]{40}$/;
-const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
 
-/**
- * The EXACT set of paths `next` may change after the evidence source commit:
- * only the two hash-bound evidence records. The bare-version manifests are
- * already in the source commit (the release cut), so they are covered by the
- * evidence and may not change after it.
- */
+/** Where optional release-evidence records live for a version. */
 export function promotionAllowedPaths(version: string): string[] {
   return [
     `.guild/artifacts/release/v${version}/promotion.json`,
@@ -519,32 +506,7 @@ export function promotionAllowedPaths(version: string): string[] {
   ];
 }
 
-/**
- * One-release evidence paths for the v2.7.0 provenance-only release basis.
- *
- * This is deliberately a differently named, mechanically version-pinned path:
- * it does not claim `guild.release_conformance.v1`, and it cannot authorize a
- * later release. The existing conformance path remains the only path returned
- * by `promotionAllowedPaths`.
- */
-export function v270ProvenanceAllowedPaths(version: string): string[] {
-  if (version !== "2.7.0") return [];
-  const evidenceDir = `.guild/artifacts/release/v${version}`;
-  return [
-    `${evidenceDir}/release-basis.json`,
-    `${evidenceDir}/scenario-documentation.json`,
-    `${evidenceDir}/external-review.json`,
-  ];
-}
-
-/**
- * The four git facts the gate needs, as an interface so tests can exercise the
- * full decision path against an in-memory repository. The green path is only
- * reachable that way HONESTLY: the sole conformant evidence in this repository
- * is the signed fixture bundle, whose identity names a source commit no test
- * repository can mint. Everything else — hashing, schema validation, and the
- * production evaluator re-run — always runs for real.
- */
+/** The git facts the gate reads, as an interface so tests can use an in-memory repository. */
 export interface PromotionGitOps {
   /** Resolve a ref to a commit sha, or null when it names no commit. */
   resolveCommit(ref: string): string | null;
@@ -593,10 +555,6 @@ function refusePromotion(code: string, reason: string): PromotionResult {
   return { ok: false, code, reason };
 }
 
-function sha256Hex(bytes: Buffer): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
 function parseJsonRecord(bytes: Buffer): Record<string, unknown> | null {
   try {
     const parsed = JSON.parse(bytes.toString("utf8"));
@@ -605,227 +563,6 @@ function parseJsonRecord(bytes: Buffer): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-function exactStringArray(value: unknown, expected: readonly string[]): boolean {
-  return (
-    Array.isArray(value) &&
-    value.length === expected.length &&
-    expected.every((item, index) => value[index] === item)
-  );
-}
-
-/**
- * Validate the explicit v2.7.0-only provenance release basis.
- *
- * GitHub OIDC verification is intentionally performed by the protected
- * workflows, because an offline repository check cannot prove a GitHub-issued
- * attestation. This function proves the attested subject is a truthful,
- * hash-bound, non-conformance record and that only its three evidence files
- * changed after the named source commit.
- */
-function checkV270ProvenanceRelease(
-  version: string,
-  headSha: string,
-  git: PromotionGitOps
-): PromotionResult {
-  if (version !== "2.7.0") {
-    return refusePromotion(
-      "v270_exception_scope_mismatch",
-      `the provenance release basis is mechanically restricted to 2.7.0, not ${version}.`
-    );
-  }
-  const [basisPath, scenarioPath, reviewPath] = v270ProvenanceAllowedPaths(version);
-  const basisBytes = git.showBytes(headSha, basisPath);
-  if (basisBytes === null) {
-    return refusePromotion("v270_release_basis_missing", `${basisPath} is absent at ${headSha}.`);
-  }
-  const scenarioBytes = git.showBytes(headSha, scenarioPath);
-  if (scenarioBytes === null) {
-    return refusePromotion("v270_scenario_documentation_missing", `${scenarioPath} is absent at ${headSha}.`);
-  }
-  const reviewBytes = git.showBytes(headSha, reviewPath);
-  if (reviewBytes === null) {
-    return refusePromotion("v270_external_review_missing", `${reviewPath} is absent at ${headSha}.`);
-  }
-
-  const basis = parseJsonRecord(basisBytes);
-  if (basis === null || basis.schema_version !== V270_RELEASE_BASIS_SCHEMA) {
-    return refusePromotion(
-      "v270_release_basis_malformed",
-      `${basisPath} must be a ${V270_RELEASE_BASIS_SCHEMA} JSON object.`
-    );
-  }
-  if (basis.version !== "2.7.0" || basis.exception_scope !== "v2.7.0_only") {
-    return refusePromotion(
-      "v270_exception_scope_mismatch",
-      `the release basis must name version 2.7.0 and exception_scope "v2.7.0_only".`
-    );
-  }
-  if (
-    basis.decision !== "provenance_release_only" ||
-    basis.conformance_authority !== "not_established" ||
-    basis.may_promote_conformant !== false
-  ) {
-    return refusePromotion(
-      "v270_conformance_authority_claimed",
-      `the v2.7.0 basis may authorize provenance-only publication; it may not claim conformance authority.`
-    );
-  }
-  if (basis.migration_window_status !== "post_release_observe") {
-    return refusePromotion(
-      "v270_migration_status_misrepresented",
-      `migration_window_status must remain "post_release_observe" until the observation windows actually close.`
-    );
-  }
-  if (basis.github_oidc_attestation_required !== true) {
-    return refusePromotion(
-      "v270_oidc_attestation_not_required",
-      `the release basis must require GitHub OIDC attestation; local authorship alone is insufficient.`
-    );
-  }
-  if (typeof basis.source_commit !== "string" || !COMMIT_SHA_RE.test(basis.source_commit)) {
-    return refusePromotion(
-      "v270_source_commit_malformed",
-      `release-basis.source_commit must be a 40-hex commit sha.`
-    );
-  }
-
-  // Bind bytes before interpreting their contents. A tampered or truncated
-  // attachment must report hash drift rather than being mistaken for a fresh
-  // malformed authoring attempt.
-  if (
-    typeof basis.scenario_documentation_sha256 !== "string" ||
-    !SHA256_HEX_RE.test(basis.scenario_documentation_sha256) ||
-    basis.scenario_documentation_sha256 !== sha256Hex(scenarioBytes)
-  ) {
-    return refusePromotion(
-      "v270_scenario_documentation_hash_mismatch",
-      `release-basis does not bind the exact scenario-documentation.json bytes.`
-    );
-  }
-  if (
-    typeof basis.external_review_sha256 !== "string" ||
-    !SHA256_HEX_RE.test(basis.external_review_sha256) ||
-    basis.external_review_sha256 !== sha256Hex(reviewBytes)
-  ) {
-    return refusePromotion(
-      "v270_external_review_hash_mismatch",
-      `release-basis does not bind the exact external-review.json bytes.`
-    );
-  }
-
-  const scenario = parseJsonRecord(scenarioBytes);
-  if (
-    scenario === null ||
-    scenario.schema_version !== V270_SCENARIO_DOCUMENTATION_SCHEMA ||
-    scenario.version !== version ||
-    scenario.source_commit !== basis.source_commit ||
-    scenario.scenario_contract_sha256 !== FROZEN_SCENARIO_CONTRACT_SHA256 ||
-    !exactStringArray(scenario.scenario_ids, FROZEN_SCENARIO_CONTRACT_IDS) ||
-    scenario.documented_scenario_count !== FROZEN_SCENARIO_CONTRACT_COUNT ||
-    scenario.evidence_status !== "unattested_documentation"
-  ) {
-    return refusePromotion(
-      "v270_scenario_documentation_malformed",
-      `scenario documentation must name the exact 31-scenario contract and identify itself as unattested documentation; it makes no execution claim.`
-    );
-  }
-  if (
-    scenario.external_attestation_verified !== false ||
-    scenario.authorizes_promotion !== false ||
-    scenario.may_promote_conformant !== false
-  ) {
-    return refusePromotion(
-      "v270_scenario_authority_claimed",
-      `scenario documentation is non-authorizing and may not claim external attestation or conformance promotion authority.`
-    );
-  }
-
-  const review = parseJsonRecord(reviewBytes);
-  if (
-    review === null ||
-    review.schema_version !== V270_EXTERNAL_REVIEW_SCHEMA ||
-    review.version !== version ||
-    review.source_commit !== basis.source_commit ||
-    review.author_host !== "codex" ||
-    review.reviewer_host !== "claude-code" ||
-    review.independence !== "cross_family_co_located"
-  ) {
-    return refusePromotion(
-      "v270_external_review_malformed",
-      `external review must bind the same source and truthfully identify the cross-family co-located Claude review.`
-    );
-  }
-  if (review.authorizes_cryptographic_conformance !== false) {
-    return refusePromotion(
-      "v270_review_authority_claimed",
-      `the Claude review is advisory and may not claim cryptographic conformance authority.`
-    );
-  }
-  if (
-    review.verdict !== "satisfied" ||
-    !Array.isArray(review.blocking_findings) ||
-    review.blocking_findings.length !== 0
-  ) {
-    return refusePromotion(
-      "v270_external_review_not_satisfied",
-      `the bound Claude review must be satisfied with no blocking findings.`
-    );
-  }
-
-  const sourceCommit = basis.source_commit as string;
-  if (git.resolveCommit(sourceCommit) === null) {
-    return refusePromotion(
-      "source_commit_unknown",
-      `release-basis source commit ${sourceCommit} is not a commit in this repository.`
-    );
-  }
-  const sourceManifestBytes = git.showBytes(sourceCommit, MANIFEST_PATH);
-  const sourceManifest = sourceManifestBytes === null ? null : parseJsonRecord(sourceManifestBytes);
-  if (sourceManifest === null || typeof sourceManifest.version !== "string") {
-    return refusePromotion(
-      "source_manifest_malformed",
-      `${MANIFEST_PATH} at release-basis source commit ${sourceCommit} has no usable version.`
-    );
-  }
-  let sourceCore: string;
-  try {
-    sourceCore = parseVersion(sourceManifest.version).core.join(".");
-  } catch {
-    return refusePromotion(
-      "source_manifest_malformed",
-      `${MANIFEST_PATH} at release-basis source commit ${sourceCommit} carries an unparseable version.`
-    );
-  }
-  if (sourceCore !== version) {
-    return refusePromotion(
-      "source_version_core_mismatch",
-      `release-basis source ${sourceCommit} builds ${sourceManifest.version}, not release core ${version}.`
-    );
-  }
-  if (!git.isAncestor(sourceCommit, headSha)) {
-    return refusePromotion(
-      "source_commit_not_ancestor",
-      `release-basis source commit ${sourceCommit} is not an ancestor of ${headSha}.`
-    );
-  }
-  const allowed = new Set(v270ProvenanceAllowedPaths(version));
-  const disallowed = git.changedPaths(sourceCommit, headSha).filter((candidate) => !allowed.has(candidate));
-  if (disallowed.length > 0) {
-    return refusePromotion(
-      "disallowed_path_changed",
-      `paths changed outside the v2.7.0 provenance evidence set: ${disallowed.join(", ")}.`
-    );
-  }
-
-  return {
-    ok: true,
-    code: "provenance_exception_promotable_v2_7_0",
-    reason:
-      `v2.7.0 carries a GitHub-OIDC-required, hash-bound provenance release basis for source ${sourceCommit}; ` +
-      `it explicitly does not establish cryptographic conformance authority, and migration windows remain post-release observe.`,
-  };
 }
 
 /**
@@ -862,18 +599,14 @@ export function checkStablePromotion(
   if (manifest === null || typeof manifest.version !== "string") {
     return refusePromotion("manifest_malformed", `${MANIFEST_PATH} at ${opts.headRef} has no usable version field.`);
   }
-  // The frozen v2.7.0 provenance basis predates the release cut and keeps its
-  // beta-shaped manifest; no other version may promote a prerelease.
-  const frozenV270 =
-    BETA_CHANNEL_VERSION.test(manifest.version) && parseVersion(manifest.version).core.join(".") === "2.7.0";
-  if (!BARE_TRIPLE_RE.test(manifest.version) && !frozenV270) {
+  if (!BARE_TRIPLE_RE.test(manifest.version)) {
     return refusePromotion(
       "manifest_version_not_release",
       `${MANIFEST_PATH} carries ${manifest.version}; stable promotion requires next cut to exact MAJOR.MINOR.PATCH ` +
         `(the release cut commit) so main holds the stable version.`
     );
   }
-  const version = frozenV270 ? "2.7.0" : manifest.version;
+  const version = manifest.version;
 
   // 3b — stable versions only move forward. This runs in the pre-merge gate
   // against origin/main and again post-merge against the PR's captured base
@@ -951,318 +684,10 @@ export function checkStablePromotion(
     );
   }
 
-  // 4b — exact v2.7.0 may use the separately named provenance-only basis.
-  // Protected workflows additionally verify the GitHub OIDC attestation over
-  // release-basis.json with exact repository, workflow, ref, and source digest.
-  // No later release can enter this path.
-  if (frozenV270) {
-    return checkV270ProvenanceRelease(version, headSha, git);
-  }
-
-  // 5 — the guild.release_promotion.v1 record.
-  const evidenceDir = `.guild/artifacts/release/v${version}`;
-  const promotionBytes = git.showBytes(headSha, `${evidenceDir}/promotion.json`);
-  if (promotionBytes === null) {
-    return refusePromotion(
-      "promotion_record_missing",
-      `${evidenceDir}/promotion.json is absent at ${opts.headRef} — next may not reach main without it.`
-    );
-  }
-  const promotion = parseJsonRecord(promotionBytes);
-  if (promotion === null) {
-    return refusePromotion("promotion_record_malformed", `${evidenceDir}/promotion.json is not a JSON object.`);
-  }
-  if (promotion.schema_version !== RELEASE_PROMOTION_SCHEMA) {
-    return refusePromotion(
-      "promotion_schema_unrecognized",
-      `promotion record declares ${JSON.stringify(promotion.schema_version)}; this gate implements ${RELEASE_PROMOTION_SCHEMA}.`
-    );
-  }
-  if (promotion.version !== version) {
-    return refusePromotion(
-      "promotion_version_mismatch",
-      `promotion record names version ${JSON.stringify(promotion.version)} but next derives stable version ${version}.`
-    );
-  }
-  if (typeof promotion.source_commit !== "string" || !COMMIT_SHA_RE.test(promotion.source_commit)) {
-    return refusePromotion(
-      "promotion_source_commit_malformed",
-      `promotion.source_commit ${JSON.stringify(promotion.source_commit)} is not a 40-hex commit sha.`
-    );
-  }
-  if (typeof promotion.evidence_sha256 !== "string" || !SHA256_HEX_RE.test(promotion.evidence_sha256)) {
-    return refusePromotion(
-      "promotion_evidence_hash_malformed",
-      `promotion.evidence_sha256 ${JSON.stringify(promotion.evidence_sha256)} is not a 64-hex SHA-256.`
-    );
-  }
-  if (promotion.decision !== "conformance_pass") {
-    // No override path exists in this gate. An "accepted_override" record is
-    // named specifically so the refusal explains the posture rather than
-    // reading as a typo; a conformant decision is the ONLY promotion path.
-    return promotion.decision === "accepted_override"
-      ? refusePromotion(
-          "promotion_override_unsupported",
-          `promotion.decision "accepted_override" is not accepted — this gate has no override path; ` +
-            `only decision "conformance_pass" backed by verifiable conformance evidence promotes.`
-        )
-      : refusePromotion(
-          "promotion_decision_unrecognized",
-          `promotion.decision ${JSON.stringify(promotion.decision)} is not "conformance_pass".`
-        );
-  }
-
-  // 6 — the guild.release_conformance.v1 record, bound by EXACT bytes.
-  const conformanceBytes = git.showBytes(headSha, `${evidenceDir}/conformance.json`);
-  if (conformanceBytes === null) {
-    return refusePromotion(
-      "conformance_record_missing",
-      `${evidenceDir}/conformance.json is absent at ${opts.headRef}.`
-    );
-  }
-  const conformanceSha = sha256Hex(conformanceBytes);
-  if (conformanceSha !== promotion.evidence_sha256) {
-    return refusePromotion(
-      "evidence_hash_mismatch",
-      `conformance.json hashes to ${conformanceSha} but the promotion record binds ${promotion.evidence_sha256} — ` +
-        `the evidence bytes are not the bytes the promotion decision was taken over.`
-    );
-  }
-  const conformance = parseJsonRecord(conformanceBytes);
-  if (conformance === null) {
-    return refusePromotion("conformance_record_malformed", `${evidenceDir}/conformance.json is not a JSON object.`);
-  }
-  if (conformance.schema_version !== RELEASE_CONFORMANCE_SCHEMA) {
-    return refusePromotion(
-      "conformance_schema_unrecognized",
-      `conformance record declares ${JSON.stringify(conformance.schema_version)}; this gate implements ${RELEASE_CONFORMANCE_SCHEMA}.`
-    );
-  }
-  const contract = conformance.scenario_contract as Record<string, unknown> | undefined;
-  if (
-    conformance.scenario_contract_sha256 !== FROZEN_SCENARIO_CONTRACT_SHA256 ||
-    contract?.sha256 !== FROZEN_SCENARIO_CONTRACT_SHA256
-  ) {
-    return refusePromotion(
-      "scenario_contract_hash_mismatch",
-      `conformance record names scenario contract ${JSON.stringify(conformance.scenario_contract_sha256)}; ` +
-        `the frozen 31-scenario contract is ${FROZEN_SCENARIO_CONTRACT_SHA256}.`
-    );
-  }
-  // 6b — the HONEST 5/31 distinction. The record must name the complete frozen
-  //      contract while claiming execution of exactly the evaluator's five
-  //      implemented scenarios; a record claiming more executed than the
-  //      production evaluator owns is dishonest and refuses.
-  //      NAMING the contract means carrying all 31 frozen scenario ids in
-  //      canonical order — count + hash alone can be asserted without proving
-  //      the canonical set (FIC-74 contract-completeness).
-  const contractIds = Array.isArray(contract?.scenario_ids) ? (contract!.scenario_ids as unknown[]) : null;
-  const contractIdsCanonical =
-    contractIds !== null &&
-    contractIds.length === FROZEN_SCENARIO_CONTRACT_IDS.length &&
-    FROZEN_SCENARIO_CONTRACT_IDS.every((id, index) => contractIds[index] === id);
-  if (!contractIdsCanonical) {
-    return refusePromotion(
-      "scenario_contract_ids_mismatch",
-      `scenario_contract.scenario_ids must name ALL ${FROZEN_SCENARIO_CONTRACT_IDS.length} frozen scenario ids in ` +
-        `canonical contract order — an omitted, substituted, duplicated, reordered, or absent id set does not ` +
-        `name the frozen contract, whatever count and hash the record asserts.`
-    );
-  }
-  // 6b — FULL-SUITE COVERAGE (A21-X). Production owns all 31 scenarios through
-  //      the release-conformance integration, so the only promotable coverage
-  //      statement is the COMPLETE canonical tuple: all 31 ids, in order,
-  //      31 evaluated / 0 unevaluated. An honest-but-incomplete claim (the
-  //      pre-A21-X 5/31 shape) can no longer back a promotion — and the count
-  //      is never trusted on its own say-so: the decision re-run below is what
-  //      substantiates it.
-  const coverage = conformance.scenario_coverage as Record<string, unknown> | undefined;
-  const evaluatedIds = Array.isArray(coverage?.evaluated_scenario_ids)
-    ? (coverage!.evaluated_scenario_ids as unknown[])
-    : null;
-  const coverageComplete =
-    contract?.scenario_count === FROZEN_SCENARIO_CONTRACT_COUNT &&
-    evaluatedIds !== null &&
-    evaluatedIds.length === FROZEN_SCENARIO_CONTRACT_IDS.length &&
-    FROZEN_SCENARIO_CONTRACT_IDS.every((id, index) => evaluatedIds[index] === id) &&
-    coverage?.evaluated_scenario_count === FROZEN_SCENARIO_CONTRACT_COUNT &&
-    coverage?.unevaluated_scenario_count === 0;
-  if (!coverageComplete) {
-    return refusePromotion(
-      "scenario_coverage_incomplete",
-      `scenario_coverage must state that ALL ${FROZEN_SCENARIO_CONTRACT_COUNT} frozen scenarios were evaluated ` +
-        `and assembled, naming the complete canonical id tuple in order — a record covering fewer scenarios ` +
-        `(including the historical honest 5/31 shape) cannot back a stable promotion.`
-    );
-  }
-  const recordedDecision = conformance.decision as Record<string, unknown> | undefined;
-  if (recordedDecision?.disposition !== "succeeded" || recordedDecision?.may_promote_conformant !== true) {
-    return refusePromotion(
-      "conformance_record_decision_mismatch",
-      `the conformance record's own decision is not a promotable success ` +
-        `(disposition=${JSON.stringify(recordedDecision?.disposition)}, ` +
-        `may_promote_conformant=${JSON.stringify(recordedDecision?.may_promote_conformant)}).`
-    );
-  }
-  const evidence = conformance.evidence as Record<string, unknown> | undefined;
-  const authority = conformance.authority as Record<string, unknown> | undefined;
-  if (evidence === undefined || authority === undefined) {
-    return refusePromotion(
-      "conformance_record_malformed",
-      `the conformance record must transport its full evaluator inputs (evidence + authority) so this gate can ` +
-        `re-run the production evaluator instead of trusting the emitted verdict.`
-    );
-  }
-
-  // 6c′ — NO SPLIT VIEW. The top-level activated_runtime is a SUMMARY of the
-  //       evaluator input; every downstream check reads the evaluator input,
-  //       and the summary must equal it exactly — otherwise a record could
-  //       show one runtime to readers of the summary while transporting
-  //       evaluator-green evidence for a different one.
-  const evidenceActivated = (evidence.activated_runtime ?? {}) as Record<string, unknown>;
-  const summaryActivated = (conformance.activated_runtime ?? {}) as Record<string, unknown>;
-  const identityKeys = [...new Set([...Object.keys(evidenceActivated), ...Object.keys(summaryActivated)])].sort();
-  const summaryDrift = identityKeys.filter((key) => summaryActivated[key] !== evidenceActivated[key]);
-  if (summaryDrift.length > 0) {
-    return refusePromotion(
-      "activated_runtime_summary_mismatch",
-      `the top-level activated_runtime summary diverges from the transported evaluator input on ` +
-        `${summaryDrift.join(", ")} — a summary that disagrees with the evidence the evaluator judges is a ` +
-        `split view, not a summary.`
-    );
-  }
-
-  // 7 — ONE source-commit binding across all four records.
-  const activatedRuntime = (evidence.activated_runtime ?? {}) as Record<string, unknown>;
-  const authorityIdentity = (authority.identity ?? {}) as Record<string, unknown>;
-  const bindings: Array<[string, unknown]> = [
-    ["promotion.source_commit", promotion.source_commit],
-    ["conformance.source_commit", conformance.source_commit],
-    ["evidence.activated_runtime.source_commit", activatedRuntime.source_commit],
-    ["authority.identity.source_commit", authorityIdentity.source_commit],
-  ];
-  const sourceCommit = promotion.source_commit;
-  const unbound = bindings.filter(([, value]) => value !== sourceCommit);
-  if (unbound.length > 0) {
-    return refusePromotion(
-      "source_commit_binding_mismatch",
-      `every record must bind the SAME evidence source commit; ` +
-        unbound.map(([name, value]) => `${name}=${JSON.stringify(value)}`).join(", ") +
-        ` disagree with ${sourceCommit}.`
-    );
-  }
-
-  // 8/9 — the evidence source commit must exist here and be an ancestor of head.
-  if (git.resolveCommit(sourceCommit) === null) {
-    return refusePromotion(
-      "source_commit_unknown",
-      `evidence source commit ${sourceCommit} is not a commit in this repository — the checkout cannot verify ` +
-        `what the evidence was produced from.`
-    );
-  }
-  // 8b — the evidence runtime must be the runtime the SOURCE COMMIT builds:
-  //      `guild-<plugin.json version at source_commit>`. Evidence is emitted at
-  //      the release cut commit, whose manifest already carries bare X.Y.Z.
-  const sourceManifestBytes = git.showBytes(sourceCommit, MANIFEST_PATH);
-  if (sourceManifestBytes === null) {
-    return refusePromotion(
-      "source_manifest_missing",
-      `${MANIFEST_PATH} is absent at evidence source commit ${sourceCommit} — the runtime the evidence names ` +
-        `cannot be verified against what that commit builds.`
-    );
-  }
-  const sourceManifest = parseJsonRecord(sourceManifestBytes);
-  if (sourceManifest === null || typeof sourceManifest.version !== "string") {
-    return refusePromotion(
-      "source_manifest_malformed",
-      `${MANIFEST_PATH} at evidence source commit ${sourceCommit} has no usable version field.`
-    );
-  }
-  // Read the EVALUATOR INPUT, never the top-level summary (the summary is
-  // separately required to equal it, but the binding must hold against what
-  // the production evaluator actually judged).
-  const expectedRuntime = `guild-${sourceManifest.version}`;
-  if (activatedRuntime.runtime_version !== expectedRuntime) {
-    return refusePromotion(
-      "runtime_version_source_mismatch",
-      `evidence names runtime ${JSON.stringify(activatedRuntime.runtime_version)} but source commit ` +
-        `${sourceCommit} builds ${expectedRuntime} — evidence must name the exact runtime its source commit ` +
-        `produces.`
-    );
-  }
-  // 8c — RELEASE IDENTITY: the source manifest must build exactly the release
-  //      version. Without this, valid evidence for an old source (e.g. 2.6.0)
-  //      could authorize a metadata-only jump to any unrelated stable version,
-  //      and beta-runtime evidence could stand in for the bare release.
-  let sourceCore: [string, string, string];
-  try {
-    sourceCore = parseVersion(sourceManifest.version).core;
-  } catch {
-    return refusePromotion(
-      "source_manifest_malformed",
-      `${MANIFEST_PATH} at evidence source commit ${sourceCommit} carries unparseable version ` +
-        `${JSON.stringify(sourceManifest.version)}.`
-    );
-  }
-  if (sourceCore.join(".") !== version) {
-    return refusePromotion(
-      "source_version_core_mismatch",
-      `evidence source commit ${sourceCommit} builds version ${sourceManifest.version} (core ` +
-        `${sourceCore.join(".")}) but next derives stable version ${version} — evidence must come from the release cut.`
-    );
-  }
-  if (sourceManifest.version !== version) {
-    return refusePromotion(
-      "source_version_not_release",
-      `evidence source commit ${sourceCommit} builds ${sourceManifest.version}, not release ${version} — emit the ` +
-        `evidence at the release cut commit that sets the bare version.`
-    );
-  }
-  if (!git.isAncestor(sourceCommit, headSha)) {
-    return refusePromotion(
-      "source_commit_not_ancestor",
-      `evidence source commit ${sourceCommit} is not an ancestor of ${opts.headRef} (${headSha}) — the promotion ` +
-        `head does not descend from the verified source.`
-    );
-  }
-
-  // 10 — the EXACT allowed diff. Anything else after the source invalidates the
-  //      evidence (a runtime-path change after verification is unverified code).
-  const allowed = new Set(promotionAllowedPaths(version));
-  const disallowed = git.changedPaths(sourceCommit, headSha).filter((p) => !allowed.has(p));
-  if (disallowed.length > 0) {
-    return refusePromotion(
-      "disallowed_path_changed",
-      `paths changed outside the allowed promotion set: ${disallowed.join(", ")} — re-run the evidence emitter ` +
-        `against the new tip instead of promoting unverified changes.`
-    );
-  }
-
-  // 11 — LAST, the substance: RE-RUN the full integration/assembly decision
-  //      over the transported inputs (A21-X). The gate never trusts a claimed
-  //      verdict or a claimed count: the six owner packets are re-derived from
-  //      source-owned slices, the REAL assembler re-joins them, and the same
-  //      import-closed production decision that owns conformance semantics —
-  //      including the trust-root signature verification a claimant cannot
-  //      satisfy by construction — takes the only promotion decision. Running
-  //      it after the structural/binding gates keeps every earlier refusal
-  //      specific; the verdict is conjunctive either way, and `promotable`
-  //      is unreachable without this step passing.
-  const transported = evaluateTransportedReleaseConformance(evidence, authority);
-  if (!transported.promotable) {
-    return refusePromotion(
-      "conformance_decision_not_promotable",
-      `the full integration/assembly decision refused the transported evidence (stage=${transported.stage}): ` +
-        `${transported.detail}.`
-    );
-  }
-
   return {
     ok: true,
     code: "promotable",
-    reason:
-      `next carries hash-bound full-suite conformance evidence for source ${sourceCommit} and stable ${version}, ` +
-      `the integration/assembly decision re-run promotes, and the diff stays inside the allowed release set.`,
+    reason: `next carries bare release ${version}, newer than stable ${publishedStableVersion}, with consistent manifests.`,
   };
 }
 

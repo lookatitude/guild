@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3547
+  module_export: 3550
   eval: 228
-  total: 3904
+  total: 3907
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -49,7 +49,7 @@ domains:
   - id: "knowledge"
     tree: "src/domains/knowledge"
     modules: ["context", "knowledge", "learning"]
-    exports: 268
+    exports: 271
     orphans: []
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
@@ -14319,6 +14319,11 @@ entries:
     target: "domain:knowledge#SPARSE_TRACKED_FILE_LIMIT"
     disposition: domain-export
     note: "imported outside the domain by scripts/learn/learn-route.ts"
+  - id: "export:knowledge#instrumentedRetrieval"
+    kind: module_export
+    target: "domain:knowledge#instrumentedRetrieval"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
   - id: "export:knowledge#parseLearnArgs"
     kind: module_export
     target: "domain:knowledge#parseLearnArgs"
@@ -14327,6 +14332,16 @@ entries:
   - id: "export:knowledge#protectFields"
     kind: module_export
     target: "domain:knowledge#protectFields"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
+  - id: "export:knowledge#readRetrievalLedger"
+    kind: module_export
+    target: "domain:knowledge#readRetrievalLedger"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp-retrieval.test.ts"
+  - id: "export:knowledge#recallRetrievalContext"
+    kind: module_export
+    target: "domain:knowledge#recallRetrievalContext"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
   - id: "export:knowledge#routeLearn"
