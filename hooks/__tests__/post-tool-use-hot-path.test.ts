@@ -110,7 +110,7 @@ describe("post-tool-use hot path on the candidate build (C04H)", () => {
     // A COMPLETE candidate checkout: the hook bundles plus the lazy domain
     // chunks they resolve from the package root (C04). Without the chunks the
     // candidate exercises the fail-closed path instead of the shipped layout.
-    for (const id of ["hooks/pre-tool-use", "hooks/post-tool-use", "scripts/lifecycle-api", "scripts/telemetry-api", "scripts/adapters-api"]) {
+    for (const id of ["hooks/guild-hook", "hooks/pre-tool-use", "hooks/post-tool-use", "scripts/lifecycle-api", "scripts/telemetry-api", "scripts/adapters-api"]) {
       const t = targets().find((x) => x.id === id);
       if (!t) throw new Error(`compile table lost ${id}`);
       const outAbs = path.join(candidateRoot, t.out);

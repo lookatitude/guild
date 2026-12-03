@@ -291,7 +291,7 @@ describe("MH-03 acceptance 1 — immutable per host/run capability snapshot", ()
 // WITHOUT importing Claude-specific shapes into the lifecycle core.
 // ---------------------------------------------------------------------------
 
-describe("MH-03 acceptance 2 — host event normalization into guild.normalized_event.v2", () => {
+describe("MH-03 acceptance 2 — host event normalization into guild.normalized_event.v3", () => {
   test("every declared normalized target is a member of the CORE's v2 vocabulary", () => {
     const declared = [...CLAUDE_NATIVE_EVENT_BINDINGS, ...WRAPPER_NATIVE_EVENT_BINDINGS];
     expect(declared.length).toBeGreaterThan(0);
@@ -326,7 +326,7 @@ describe("MH-03 acceptance 2 — host event normalization into guild.normalized_
       expect(result.disposition).toBe("succeeded");
       expect(result.reason_code).toBeNull();
       expect(result.event!.name).toBe(normalized);
-      expect(result.event!.vocabulary_version).toBe("guild.normalized_event.v2");
+      expect(result.event!.vocabulary_version).toBe("guild.normalized_event.v3");
       expect(result.event!.host_native).toEqual({
         host_id: "claude-code-cli",
         native_event: native,

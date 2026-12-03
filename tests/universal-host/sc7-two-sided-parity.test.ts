@@ -174,28 +174,30 @@ describe("SC-7 DISCOVERY_RULES — the impl HONORS the declared id_rule (non-cir
     }
   });
 
-  it("hooks: discovered ids EQUAL ids independently re-derived from hooks/hooks.json", () => {
-    // Parse the canonical source DIRECTLY (not via discoverSurfaces' e.event) and
-    // derive '<event>:<script-basename>' per the documented id_rule, then assert
-    // discoverSurfaces produced exactly that set. Independent of the impl.
-    const raw = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "hooks/hooks.json"), "utf8")) as {
-      hooks?: Record<string, Array<{ hooks?: Array<{ command?: string }> }>>;
+  it("hooks: discovered ids EQUAL ids independently re-derived from hooks/handlers.json", () => {
+    // Since the hook kernel, hooks.json names one launcher per event and the
+    // bindings are the rows of hooks/handlers.json. Parse that file DIRECTLY
+    // (not via discoverSurfaces) and derive '<event>:<handler>.js' per the
+    // documented id_rule, then assert discoverSurfaces produced exactly that set.
+    const raw = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "hooks/handlers.json"), "utf8")) as {
+      handlers?: Array<{ event?: string; handler?: string }>;
     };
     const expected = new Set<string>();
-    for (const [event, blocks] of Object.entries(raw.hooks ?? {})) {
-      for (const block of blocks) {
-        for (const inner of block.hooks ?? []) {
-          const cmd = inner.command;
-          if (!cmd) continue;
-          const m = /\$\{CLAUDE_PLUGIN_ROOT\}\/([^\s"']+)/.exec(cmd);
-          const sp = m ? m[1] : cmd.trim().split(/\s+/).pop();
-          if (!sp || !sp.includes("/")) continue;
-          expected.add(`${event}:${sp.split("/").pop()}`);
-        }
-      }
+    for (const row of raw.handlers ?? []) {
+      if (row.event && row.handler) expected.add(`${row.event}:${row.handler}.js`);
     }
     expect(expected.size).toBeGreaterThan(0);
     expect(new Set(d.hooks.map((e) => e.id))).toEqual(expected);
+    // And hooks.json launches every one of those events, through the launcher only.
+    const registered = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "hooks/hooks.json"), "utf8")) as {
+      hooks?: Record<string, Array<{ hooks?: Array<{ command?: string }> }>>;
+    };
+    const events = new Set((raw.handlers ?? []).map((r) => r.event));
+    expect(new Set(Object.keys(registered.hooks ?? {}))).toEqual(events);
+    for (const [event, blocks] of Object.entries(registered.hooks ?? {})) {
+      const commands = blocks.flatMap((b) => (b.hooks ?? []).map((h) => h.command));
+      expect(commands).toEqual([`sh "\${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh" ${event}`]);
+    }
   });
 
   it("mcp_servers: discovered ids EQUAL the keys independently read from .mcp.json", () => {

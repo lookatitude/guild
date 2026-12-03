@@ -39,6 +39,7 @@
  * tool calls have no lane.
  */
 
+import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveGuildRoot } from "./lib/guild-root.js";
@@ -2173,7 +2174,7 @@ export function denyOnThrow(
     cwd: process.env["GUILD_CWD"] ?? process.cwd(),
     stdout: (text) => void process.stdout.write(text),
     stderr: (text) => void process.stderr.write(text),
-    exit: (code) => process.exit(code),
+    exit: (code) => hookExit(code),
   },
 ): void {
   const reason = err instanceof Error ? err.message : String(err);
@@ -2200,10 +2201,8 @@ export function denyOnThrow(
   io.exit(2);
 }
 
-// Allow tests to import without auto-executing.
-if (
-  process.argv[1] !== undefined &&
-  (process.argv[1].endsWith("pre-tool-use.ts") || process.argv[1].endsWith("pre-tool-use.js"))
-) {
-  main().catch((err: unknown) => denyOnThrow(err));
-}
+export const hook = defineHook({
+  name: "pre-tool-use",
+  main,
+  fatal: (err: unknown) => denyOnThrow(err),
+});

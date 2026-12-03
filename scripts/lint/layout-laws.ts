@@ -1222,6 +1222,18 @@ function aliasAllowlist(ctx: Ctx): string[] {
 
 /** hooks.json command string -> the authored source file it is built from. */
 function hookSources(ctx: Ctx): Array<{ event: string; source: string }> {
+  // The handler table is the registration since the hook kernel: hooks.json
+  // names one launcher per event, which says nothing about what runs on it.
+  const table = readJson(path.join(ctx.root, "hooks/handlers.json"));
+  if (table && Array.isArray(table.handlers)) {
+    const rows = (table.handlers as Array<{ event?: unknown; source?: unknown }>)
+      .filter((r) => typeof r.event === "string" && typeof r.source === "string" && exists(path.join(ctx.root, r.source as string)))
+      .map((r) => ({ event: r.event as string, source: r.source as string }));
+    const seenRow = new Set<string>();
+    return rows
+      .filter((e) => { const k = `${e.event}::${e.source}`; if (seenRow.has(k)) return false; seenRow.add(k); return true; })
+      .sort((a, b) => (`${a.event}${a.source}` < `${b.event}${b.source}` ? -1 : 1));
+  }
   const j = readJson(path.join(ctx.root, "hooks/hooks.json"));
   const events = j?.hooks ?? j ?? {};
   const out: Array<{ event: string; source: string }> = [];
@@ -2612,6 +2624,58 @@ const CHECKS: Check[] = [
         const termLines = lines.filter((l) => /^\s*[-*]\s+\*\*[^*]+\*\*\s*[—:-]\s+/.test(l)).length;
         if (termLines >= 12) {
           v.push({ check: "glossary-not-in-always-on-prefix", path: f, detail: `${termLines} term-definition lines look like a glossary dump` });
+        }
+      }
+      return v;
+    },
+  },
+  {
+    id: "cli-commands-declare-authority",
+    ktd: "KTD27",
+    title: "every guild command has a row naming who may run it",
+    run(ctx) {
+      const v: Violation[] = [];
+      const tablePath = "src/runtime/cli/commands.json";
+      const usagePath = "scripts/runtime-usage.ts";
+      if (!exists(path.join(ctx.root, usagePath))) return v;
+      const table = readJson(path.join(ctx.root, tablePath));
+      if (!table || typeof table.commands !== "object" || table.commands === null) {
+        return [{ check: "cli-commands-declare-authority", path: tablePath, detail: "missing or has no commands object" }];
+      }
+      const commands = table.commands as Record<string, { script?: unknown; authority?: unknown }>;
+      const allowed = new Set(["session", "assignment", "operator", "none", "bootstrap"]);
+      // Every runtime script that is not a library is a command.
+      const usage = read(path.join(ctx.root, usagePath));
+      const body = usage.slice(Math.max(0, usage.indexOf("deepFreeze({")));
+      const executables = [...body.matchAll(/^\s+"?([a-z0-9-]+)"?:\s*(LIBRARY)?/gm)].filter((m) => !m[2]).map((m) => m[1] as string);
+      for (const id of executables) {
+        if (!commands[id]) v.push({ check: "cli-commands-declare-authority", path: tablePath, detail: `runtime script '${id}' has no command row` });
+      }
+      for (const [name, row] of Object.entries(commands)) {
+        const script = typeof row.script === "string" ? row.script : "";
+        if (script === `runtime/scripts/${name}.js` ? !executables.includes(name) : !/^hooks\/dist\/[a-z-]+\.js$/.test(script)) {
+          v.push({ check: "cli-commands-declare-authority", path: tablePath, detail: `command '${name}' names '${script}', which is not a compiled command` });
+        }
+        const authority = Array.isArray(row.authority) ? (row.authority as unknown[]) : [];
+        if (authority.length === 0) {
+          v.push({ check: "cli-commands-declare-authority", path: tablePath, detail: `command '${name}' declares no authority` });
+        }
+        for (const a of authority) {
+          if (typeof a !== "string" || !allowed.has(a)) {
+            v.push({ check: "cli-commands-declare-authority", path: tablePath, detail: `command '${name}' declares unknown authority '${String(a)}'` });
+          }
+        }
+        // `none` means read-only for everyone: it cannot sit beside a credential.
+        if (authority.includes("none") && authority.length > 1) {
+          v.push({ check: "cli-commands-declare-authority", path: tablePath, detail: `command '${name}' mixes 'none' with another authority` });
+        }
+        if (authority.includes("bootstrap") && name !== "run-ensure") {
+          v.push({ check: "cli-commands-declare-authority", path: tablePath, detail: `command '${name}' declares 'bootstrap', which only run-ensure may` });
+        }
+      }
+      for (const [alias, target] of Object.entries((table.aliases ?? {}) as Record<string, unknown>)) {
+        if (typeof target !== "string" || !commands[target]) {
+          v.push({ check: "cli-commands-declare-authority", path: tablePath, detail: `alias '${alias}' points at a command that does not exist` });
         }
       }
       return v;

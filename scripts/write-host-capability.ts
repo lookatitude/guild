@@ -261,6 +261,8 @@ function main(): void {
   }
 }
 
-if (require.main === module) {
+// Gated on the entry basename: this module is also bundled into the hook
+// bundle, where `require.main === module` is true for every inlined module.
+if (require.main === module && /^write-host-capability\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
   main();
 }

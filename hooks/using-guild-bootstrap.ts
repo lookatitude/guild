@@ -48,6 +48,7 @@
  * Runner:  bundled to dist/using-guild-bootstrap.js via esbuild (hooks/package.json).
  */
 
+import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
@@ -283,17 +284,19 @@ async function main(): Promise<void> {
   const outcome = bootstrapSession({ cwd, env: process.env, pluginRoot: resolvePluginRoot() });
   if (outcome.kind === "noop") {
     process.stderr.write(`[using-guild-bootstrap] warn: ${outcome.reason}; skipping context injection.\n`);
-    process.exit(0);
+    hookExit(0);
   }
   if (outcome.kind === "fail_closed") {
     process.stderr.write(`[using-guild-bootstrap] FAIL CLOSED: ${outcome.reason}\n`);
   }
   process.stdout.write(buildSessionStartInjection(outcome.context));
-  process.exit(outcome.exitCode);
+  hookExit(outcome.exitCode);
 }
 
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "using-guild-bootstrap",
+  main,
+  fatal: (err: unknown) => {
     const cause = err instanceof Error ? err.message : String(err);
     process.stderr.write(`[using-guild-bootstrap] FATAL: ${cause}\n`);
     // Off a Guild root an internal error never blocks the session. On one, the
@@ -304,9 +307,9 @@ if (require.main === module) {
     } catch {
       onGuildRoot = true;
     }
-    if (!onGuildRoot) process.exit(0);
+    if (!onGuildRoot) hookExit(0);
     const outcome = failClosed(`bootstrap error: ${cause}`);
     process.stdout.write(buildSessionStartInjection(outcome.context));
-    process.exit(outcome.exitCode);
-  });
-}
+    hookExit(outcome.exitCode);
+  },
+});

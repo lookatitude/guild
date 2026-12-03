@@ -101,19 +101,13 @@ describe("self-build.ts — detectSelfBuild() umbrella + negative cases", () => 
   });
 });
 
-describe("self-build.ts — bootstrap.sh mirrors the SAME marker literal", () => {
-  it("bootstrap.sh's SELF_BUILD_MARKER bash literal matches the TS constant", () => {
-    const bootstrapPath = path.join(PLUGIN_ROOT, "hooks", "bootstrap.sh");
-    const content = fs.readFileSync(bootstrapPath, "utf8");
-    const m = content.match(/SELF_BUILD_MARKER="([^"]+)"/);
-    expect(m).not.toBeNull();
-    expect(m?.[1]).toBe(SELF_BUILD_MARKER);
-  });
-
-  it("bootstrap.sh checks BOTH the direct and nested AGENTS.md paths", () => {
-    const bootstrapPath = path.join(PLUGIN_ROOT, "hooks", "bootstrap.sh");
-    const content = fs.readFileSync(bootstrapPath, "utf8");
-    expect(content).toContain('${PWD}/AGENTS.md');
-    expect(content).toContain('${PWD}/plugin/AGENTS.md');
+describe("self-build.ts — the session banner uses the one detector", () => {
+  // The shell hook used to carry a second copy of the marker literal, which is
+  // how the two drifted once. Its TypeScript port imports the detector instead.
+  it("session-banner.ts calls detectSelfBuild and holds no marker literal of its own", () => {
+    const content = fs.readFileSync(path.join(PLUGIN_ROOT, "hooks", "session-banner.ts"), "utf8");
+    expect(content).toContain('import { detectSelfBuild } from "./lib/self-build.js";');
+    expect(content).toContain("detectSelfBuild(cwd)");
+    expect(content).not.toContain(SELF_BUILD_MARKER);
   });
 });

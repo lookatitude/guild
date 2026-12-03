@@ -63,6 +63,7 @@
  * Runner: bundled to dist/run-trace.js via esbuild (hooks/package.json).
  */
 
+import { defineHook } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
 import { upgradeLayoutAtRunStart } from "./lib/ensure-layout.js";
@@ -287,9 +288,15 @@ async function main(): Promise<void> {
   process.exit(1);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[run-trace] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
-  );
-  process.exit(1);
+// A command-line tool that lives beside the hooks, not a hook: it is in the hook
+// bundle only so its code ships once. It has no row in hooks/handlers.json.
+export const hook = defineHook({
+  name: "run-trace",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[run-trace] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    process.exit(1);
+  },
 });

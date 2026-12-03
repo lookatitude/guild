@@ -40,6 +40,7 @@
  * Runner:  bundled to dist/lean-lead-guard.js via esbuild (hooks/package.json).
  */
 
+import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 // Observational guard (emits a Stop additionalContext envelope; no run-tree
@@ -57,6 +58,8 @@ interface StopPayload {
 }
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -106,11 +109,13 @@ export async function main(): Promise<void> {
   }
 }
 
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "lean-lead-guard",
+  main,
+  fatal: (err: unknown) => {
     process.stderr.write(
       `[lean-lead-guard] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
     );
-    process.exit(0); // never block session end
-  });
-}
+    hookExit(0); // never block session end
+  },
+});

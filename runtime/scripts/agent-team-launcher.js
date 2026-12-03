@@ -7498,7 +7498,12 @@ var init_host_capabilities_schema = __esm({
         subagent_stop: true,
         task_created: true,
         task_completed: true,
-        teammate_idle: true
+        teammate_idle: true,
+        // Documented Claude Code events. Guild registers a handler for each when the
+        // package that owns its behaviour lands; the host emitting it is the fact here.
+        session_end: true,
+        subagent_start: true,
+        tool_batch: false
       },
       permissions: {
         deny: true,
@@ -7647,7 +7652,10 @@ var init_host_capabilities_schema = __esm({
         subagent_stop: false,
         task_created: false,
         task_completed: false,
-        teammate_idle: false
+        teammate_idle: false,
+        session_end: false,
+        subagent_start: false,
+        tool_batch: false
       },
       permissions: {
         // `deny` CONFIRMED ON-BOX (issue #94) — see hooks.pre_tool_use above: a
@@ -7752,7 +7760,10 @@ var init_host_capabilities_schema = __esm({
       subagent_stop: false,
       task_created: false,
       task_completed: false,
-      teammate_idle: false
+      teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false
     };
     AGENTS_FILE_CAPABILITIES = {
       schema_version: "guild.host_capabilities.v1",
@@ -7846,7 +7857,10 @@ var init_host_capabilities_schema = __esm({
       "subagent_stop",
       "task_created",
       "task_completed",
-      "teammate_idle"
+      "teammate_idle",
+      "session_end",
+      "subagent_start",
+      "tool_batch"
     ]);
   }
 });
@@ -7921,7 +7935,10 @@ function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectab
       subagent_stop: false,
       task_created: false,
       task_completed: false,
-      teammate_idle: false
+      teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false
     },
     permissions: {
       deny: false,
@@ -15447,12 +15464,12 @@ function readArray2(value) {
 function toCanonicalRelPath(absPath, root) {
   const rel2 = path34.relative(root, absPath);
   if (rel2.length === 0 || rel2.startsWith("..") || path34.isAbsolute(rel2)) return null;
-  const posix6 = rel2.split(path34.sep).join("/");
-  if (posix6.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix6)) return null;
-  for (const seg of posix6.split("/")) {
+  const posix7 = rel2.split(path34.sep).join("/");
+  if (posix7.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix7)) return null;
+  for (const seg of posix7.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix6;
+  return posix7;
 }
 function describe3(v) {
   try {
@@ -20919,7 +20936,7 @@ function mapLegacyNeutralEventName(name) {
       assertions: ["the submitted name is already a normative event name"],
       facts: {
         submitted_event_name: name,
-        normative_version: "guild.normalized_event.v2",
+        normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
         normative_event_name: name,
         candidates: [],
         compatibility_kind: "unchanged"
@@ -20938,7 +20955,7 @@ function mapLegacyNeutralEventName(name) {
       ],
       facts: {
         submitted_event_name: name ?? null,
-        normative_version: "guild.normalized_event.v2",
+        normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
         in_normative_vocabulary: isNeutralEventName(name)
       }
     });
@@ -20955,7 +20972,7 @@ function mapLegacyNeutralEventName(name) {
       facts: {
         submitted_event_name: rule.from,
         superseded_version: "guild.normalized_event.v1",
-        normative_version: "guild.normalized_event.v2",
+        normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
         normative_event_name: null,
         candidates: [...rule.candidates],
         compatibility_kind: rule.kind
@@ -20973,14 +20990,14 @@ function mapLegacyNeutralEventName(name) {
     facts: {
       submitted_event_name: rule.from,
       superseded_version: "guild.normalized_event.v1",
-      normative_version: "guild.normalized_event.v2",
+      normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
       normative_event_name: rule.to,
       candidates: [],
       compatibility_kind: rule.kind
     }
   });
 }
-var NEUTRAL_CONTRACTS_SCHEMA_VERSION, NEUTRAL_CONTRACT_VERSION, NEUTRAL_LIFECYCLE_PHASES, NEUTRAL_DISPOSITIONS, NEUTRAL_OBSERVATION_STATES, NEUTRAL_OUTCOME_TYPES, NEUTRAL_EVENT_NAMES, NEUTRAL_SUPPORT_STATES, NEUTRAL_SUPPORT_STATUS_VALUES, NEUTRAL_SCENARIO_CATEGORIES, NEUTRAL_REASON_CODES, NEUTRAL_SHA256_K, NEUTRAL_SHA256_INIT, NEUTRAL_EVENT_COMPATIBILITY_KINDS, NEUTRAL_EVENT_COMPATIBILITY_RULES, NEUTRAL_SUPERSEDED_EVENT_NAMES_V1, NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2, NEUTRAL_NORMALIZED_EVENT_VOCABULARY;
+var NEUTRAL_CONTRACTS_SCHEMA_VERSION, NEUTRAL_CONTRACT_VERSION, NEUTRAL_LIFECYCLE_PHASES, NEUTRAL_DISPOSITIONS, NEUTRAL_OBSERVATION_STATES, NEUTRAL_OUTCOME_TYPES, NEUTRAL_EVENT_NAMES, NEUTRAL_SUPPORT_STATES, NEUTRAL_SUPPORT_STATUS_VALUES, NEUTRAL_SCENARIO_CATEGORIES, NEUTRAL_REASON_CODES, NEUTRAL_SHA256_K, NEUTRAL_SHA256_INIT, NEUTRAL_EVENT_COMPATIBILITY_KINDS, NEUTRAL_EVENT_COMPATIBILITY_RULES, NEUTRAL_NORMATIVE_EVENT_VERSION, NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3, NEUTRAL_EVENT_NAMES_V2, NEUTRAL_SUPERSEDED_EVENT_NAMES_V1, NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2, NEUTRAL_NORMALIZED_EVENT_VOCABULARY;
 var init_neutral_runtime_contracts = __esm({
   "src/domains/lifecycle/neutral-runtime-contracts.ts"() {
     NEUTRAL_CONTRACTS_SCHEMA_VERSION = "guild.runtime.contracts.v1";
@@ -21021,6 +21038,9 @@ var init_neutral_runtime_contracts = __esm({
       "task.collect",
       "run.resume",
       "run.stop",
+      "session.end",
+      "subagent.start",
+      "tool.batch",
       "package.render",
       "package.install",
       "package.activate",
@@ -21272,6 +21292,11 @@ var init_neutral_runtime_contracts = __esm({
         candidates: ["task.dispatch", "task.collect"]
       }
     ]);
+    NEUTRAL_NORMATIVE_EVENT_VERSION = "guild.normalized_event.v3";
+    NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3 = Object.freeze(["session.end", "subagent.start", "tool.batch"]);
+    NEUTRAL_EVENT_NAMES_V2 = Object.freeze(
+      NEUTRAL_EVENT_NAMES.filter((name) => !NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3.includes(name))
+    );
     NEUTRAL_SUPERSEDED_EVENT_NAMES_V1 = Object.freeze([
       "session.start",
       "session.resume",
@@ -21283,13 +21308,13 @@ var init_neutral_runtime_contracts = __esm({
       "session.stop"
     ]);
     NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2 = Object.freeze(NEUTRAL_EVENT_NAMES.filter(
-      (name) => !NEUTRAL_EVENT_COMPATIBILITY_RULES.some(
+      (name) => !NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3.includes(name) && !NEUTRAL_EVENT_COMPATIBILITY_RULES.some(
         (rule) => rule.to === name || rule.candidates.indexOf(name) !== -1
       )
     ));
     NEUTRAL_NORMALIZED_EVENT_VOCABULARY = neutralFreeze({
-      block_id: "guild.normalized_event_vocabulary.v1",
-      normative_version: "guild.normalized_event.v2",
+      block_id: "guild.normalized_event_vocabulary.v2",
+      normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
       reconciles: "MH-02-R1-B05",
       vocabulary_owner: "host-neutral-core",
       native_mapping_owner: "host-adapters",
@@ -21302,6 +21327,13 @@ var init_neutral_runtime_contracts = __esm({
           status: "superseded",
           superseded_by: "guild.normalized_event.v2",
           event_types: [...NEUTRAL_SUPERSEDED_EVENT_NAMES_V1]
+        },
+        {
+          // v2 -> v3 is a pure extension: every v2 name is still normative, unchanged.
+          version: "guild.normalized_event.v2",
+          status: "superseded",
+          superseded_by: NEUTRAL_NORMATIVE_EVENT_VERSION,
+          event_types: [...NEUTRAL_EVENT_NAMES_V2]
         }
       ],
       compatibility: {
@@ -21319,7 +21351,8 @@ var init_neutral_runtime_contracts = __esm({
           kind: rule.kind,
           candidates: [...rule.candidates]
         })),
-        introduced_in_v2: [...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2]
+        introduced_in_v2: [...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2],
+        introduced_in_v3: [...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3]
       }
     });
   }
@@ -32361,6 +32394,9 @@ var init_receipt_journal = __esm({
       "task.collect",
       "run.resume",
       "run.stop",
+      "session.end",
+      "subagent.start",
+      "tool.batch",
       "package.render",
       "package.install",
       "package.activate",
@@ -61739,7 +61775,7 @@ var InProcessTeamBackend = class {
 var import_node_crypto6 = require("node:crypto");
 init_dispatch();
 var HOOK_PROBE_EVENT = '{"session_id":"guild-remote-enforcement-probe","transcript_path":"","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"guild-remote-enforcement-probe"},"tool_use_id":"guild-probe"}';
-var HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"; [ -n "$root" ] && [ -f "$root/hooks/hooks.json" ] && [ -f "$root/hooks/dist/pre-tool-use.js" ] && node -e 'const m=require(process.argv[1]);const g=(m.hooks&&m.hooks.PreToolUse)||[];const hit=g.some(e=>(e.hooks||[]).some(h=>String(h.command||"").includes("pre-tool-use")));process.exit(hit?0:1)' "$root/hooks/hooks.json" && out=$(printf '%s' '${HOOK_PROBE_EVENT}' | GUILD_CAPABILITY_SCOPE='["Read"]' node "$root/hooks/dist/pre-tool-use.js" 2>/dev/null) && printf '%s' "$out" | grep -q '"hookEventName":"PreToolUse"' && printf '%s' "$out" | grep -qE '"permissionDecision":"(ask|deny)"' && echo GUILD_HOOKS_ENFORCING || true`;
+var HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"; [ -n "$root" ] && [ -f "$root/hooks/hooks.json" ] && [ -f "$root/hooks/dist/pre-tool-use.js" ] && node -e 'const m=require(process.argv[1]);const g=(m.hooks&&m.hooks.PreToolUse)||[];const hit=g.some(e=>(e.hooks||[]).some(h=>{const c=String(h.command||"");return c.includes("pre-tool-use")||(c.includes("guild-hook")&&c.includes("PreToolUse"))}));process.exit(hit?0:1)' "$root/hooks/hooks.json" && out=$(printf '%s' '${HOOK_PROBE_EVENT}' | GUILD_CAPABILITY_SCOPE='["Read"]' node "$root/hooks/dist/pre-tool-use.js" 2>/dev/null) && printf '%s' "$out" | grep -q '"hookEventName":"PreToolUse"' && printf '%s' "$out" | grep -qE '"permissionDecision":"(ask|deny)"' && echo GUILD_HOOKS_ENFORCING || true`;
 var HOOK_INSTALL_SIGNAL = "GUILD_HOOKS_ENFORCING";
 var SshRemoteTransport = class {
   kind = "ssh";
@@ -64633,12 +64669,16 @@ function readRegularFileNoFollow(filePath, label) {
 }
 var COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
   "hooks/dist/pre-tool-use.js"
-  // the compatibility loader ships compiled in this bundle (KTD11)
+  // the entry the host runs for the compatibility loader (KTD11)
 ]);
+var COMPATIBILITY_PRODUCER_BUNDLE = "hooks/dist/guild-hook.js";
+function compatibilityProducerPaths(root) {
+  return fs88.existsSync(path105.join(root, COMPATIBILITY_PRODUCER_BUNDLE)) ? [...COMPATIBILITY_PRODUCER_PATHS, COMPATIBILITY_PRODUCER_BUNDLE] : COMPATIBILITY_PRODUCER_PATHS;
+}
 function hashCompatibilityRuntimeProducer(packageRoot, hostId) {
   const root = fs88.realpathSync(packageRoot);
   const manifestPath = hostId === "claude-code-cli" ? ".claude-plugin/plugin.json" : ".codex-plugin/plugin.json";
-  const paths = [manifestPath, ...COMPATIBILITY_PRODUCER_PATHS];
+  const paths = [manifestPath, ...compatibilityProducerPaths(root)];
   const entries = paths.map((relativePath) => Object.freeze({
     path: relativePath,
     sha256: sha2568(readRegularFileNoFollow(path105.join(root, relativePath), `${hostId} compatibility producer ${relativePath}`))
@@ -66579,12 +66619,15 @@ var HOST_CAPABILITY_IDS = Object.freeze([
   "host.hooks.post_tool_use",
   "host.hooks.pre_compact",
   "host.hooks.pre_tool_use",
+  "host.hooks.session_end",
   "host.hooks.session_start",
   "host.hooks.stop",
+  "host.hooks.subagent_start",
   "host.hooks.subagent_stop",
   "host.hooks.task_completed",
   "host.hooks.task_created",
   "host.hooks.teammate_idle",
+  "host.hooks.tool_batch",
   "host.hooks.user_prompt_submit",
   "host.interaction.native_questions",
   "host.mcp.http",
@@ -66614,12 +66657,15 @@ var CAPABILITY_READERS = {
   "host.hooks.post_tool_use": (entry) => entry.capabilities.hooks.post_tool_use,
   "host.hooks.pre_compact": (entry) => entry.capabilities.hooks.pre_compact,
   "host.hooks.pre_tool_use": (entry) => entry.capabilities.hooks.pre_tool_use,
+  "host.hooks.session_end": (entry) => entry.capabilities.hooks.session_end,
   "host.hooks.session_start": (entry) => entry.capabilities.hooks.session_start,
   "host.hooks.stop": (entry) => entry.capabilities.hooks.stop,
+  "host.hooks.subagent_start": (entry) => entry.capabilities.hooks.subagent_start,
   "host.hooks.subagent_stop": (entry) => entry.capabilities.hooks.subagent_stop,
   "host.hooks.task_completed": (entry) => entry.capabilities.hooks.task_completed,
   "host.hooks.task_created": (entry) => entry.capabilities.hooks.task_created,
   "host.hooks.teammate_idle": (entry) => entry.capabilities.hooks.teammate_idle,
+  "host.hooks.tool_batch": (entry) => entry.capabilities.hooks.tool_batch,
   "host.hooks.user_prompt_submit": (entry) => entry.capabilities.hooks.user_prompt_submit,
   "host.interaction.native_questions": (entry) => entry.capabilities.interaction.native_questions,
   "host.mcp.http": (entry) => entry.capabilities.mcp.http,
@@ -66788,7 +66834,7 @@ init_config2();
 var HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
 var HOST_EVENT_NORMALIZATION_RESULT_SCHEMA = "guild.host_event_normalization_result.v1";
 var NORMALIZED_HOST_EVENT_SCHEMA = "guild.normalized_host_event.v1";
-var NORMALIZED_EVENT_VOCABULARY_VERSION = "guild.normalized_event.v2";
+var NORMALIZED_EVENT_VOCABULARY_VERSION = "guild.normalized_event.v3";
 var CLAUDE_NATIVE_EVENT_BINDINGS = Object.freeze([
   Object.freeze({
     native_event: "PostToolUse",
@@ -66839,6 +66885,18 @@ var CLAUDE_NATIVE_EVENT_BINDINGS = Object.freeze([
     native_event: "UserPromptSubmit",
     normalized_event: "prompt.submit",
     rationale: "fires when the operator submits a prompt"
+  })
+]);
+var CLAUDE_DOCUMENTED_EVENT_BINDINGS = Object.freeze([
+  Object.freeze({
+    native_event: "SessionEnd",
+    normalized_event: "session.end",
+    rationale: "fires once when the host session is over. Stop ends a turn and stays run.stop; the two are never merged"
+  }),
+  Object.freeze({
+    native_event: "SubagentStart",
+    normalized_event: "subagent.start",
+    rationale: "fires when a worker the host spawned is starting, before it does any work"
   })
 ]);
 var WRAPPER_NATIVE_EVENT_BINDINGS = Object.freeze([

@@ -779,7 +779,8 @@ describe("lean-lead-guard.js — end-to-end (real bundle)", () => {
 
   it("bundle exists and contains the marker (dist-grep rail)", () => {
     expect(fs.existsSync(bundle)).toBe(true);
-    expect(fs.readFileSync(bundle, "utf8")).toContain(LEAN_LEAD_MARKER);
+    // `bundle` is a thin entry; the guard's body is in the shared hook bundle.
+    expect(fs.readFileSync(path.join(path.dirname(bundle), "guild-hook.js"), "utf8")).toContain(LEAN_LEAD_MARKER);
   });
 
   it("emits the Stop additionalContext envelope end-to-end when the budget is exceeded", () => {

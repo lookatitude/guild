@@ -217,7 +217,7 @@ describe("MHRC-LIF-001 equivalent phase entry", () => {
     expect(result.outcome.reason_code).toBe("event_vocabulary_superseded");
     expect(result.outcome.facts.normative_event_name).toBe("tool.before");
     expect(result.outcome.facts.superseded_version).toBe("guild.normalized_event.v1");
-    expect(result.outcome.facts.normative_version).toBe("guild.normalized_event.v2");
+    expect(result.outcome.facts.normative_version).toBe("guild.normalized_event.v3");
     expect(result.state_changed).toBe(false);
   });
 

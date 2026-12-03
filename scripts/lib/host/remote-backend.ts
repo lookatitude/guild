@@ -105,7 +105,10 @@ const HOOK_INSTALL_PROBE =
   // already a hard requirement two lines down, so parsing costs nothing extra.
   'node -e \'const m=require(process.argv[1]);' +
   'const g=(m.hooks&&m.hooks.PreToolUse)||[];' +
-  'const hit=g.some(e=>(e.hooks||[]).some(h=>String(h.command||"").includes("pre-tool-use")));' +
+  // Since 3.4.0 the registration is the launcher with the event as its argument;
+  // an older install registers the gate binary by name. Both count.
+  'const hit=g.some(e=>(e.hooks||[]).some(h=>{const c=String(h.command||"");' +
+  'return c.includes("pre-tool-use")||(c.includes("guild-hook")&&c.includes("PreToolUse"))}));' +
   'process.exit(hit?0:1)\' "$root/hooks/hooks.json" && ' +
   `out=$(printf '%s' '${HOOK_PROBE_EVENT}' | ` +
   'GUILD_CAPABILITY_SCOPE=\'["Read"]\' ' +

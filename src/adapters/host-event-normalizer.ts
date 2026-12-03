@@ -48,7 +48,9 @@ export const HOST_EVENT_NORMALIZATION_RESULT_SCHEMA = "guild.host_event_normaliz
 export const NORMALIZED_HOST_EVENT_SCHEMA = "guild.normalized_host_event.v1";
 
 /** The normative vocabulary version every binding below targets. */
-export const NORMALIZED_EVENT_VOCABULARY_VERSION = "guild.normalized_event.v2";
+// A literal, not an import: this boundary imports the lifecycle core type-only,
+// so no runtime edge exists. The adapter suite pins it to the core's constant.
+export const NORMALIZED_EVENT_VOCABULARY_VERSION = "guild.normalized_event.v3";
 
 // ---------------------------------------------------------------------------
 // Event sources
@@ -136,6 +138,58 @@ export const CLAUDE_NATIVE_EVENT_BINDINGS: readonly HostNativeEventBinding[] = O
     rationale: "fires when the operator submits a prompt",
   }),
 ]);
+
+/**
+ * Claude Code events the host documents and Guild does not bind yet. Each has an
+ * image in the v3 vocabulary; it moves into the bound table above in the same
+ * change that adds its handler row to `hooks/handlers.json` and its launcher
+ * entry to `hooks/hooks.json`. Until then the adapter refuses the native name as
+ * unbound, exactly as it refuses any other event it has no row for.
+ */
+export const CLAUDE_DOCUMENTED_EVENT_BINDINGS: readonly HostNativeEventBinding[] = Object.freeze([
+  Object.freeze({
+    native_event: "SessionEnd",
+    normalized_event: "session.end" as NeutralEventName,
+    rationale:
+      "fires once when the host session is over. Stop ends a turn and stays run.stop; the two are never merged",
+  }),
+  Object.freeze({
+    native_event: "SubagentStart",
+    normalized_event: "subagent.start" as NeutralEventName,
+    rationale: "fires when a worker the host spawned is starting, before it does any work",
+  }),
+]);
+
+/** One tool call inside a host's batch event. */
+export interface BatchedToolCall {
+  /** The host's id for the call. A call without one cannot be de-duplicated and is always delivered. */
+  readonly call_id: string | null;
+  readonly tool_name: string;
+  readonly tool_input: unknown;
+}
+
+/**
+ * Expand a `tool.batch` into the per-call events the handlers see: one
+ * `tool.before` (or `tool.after`) per call, in the batch's order. A call whose id
+ * is in `delivered` is dropped, and every id delivered here is added to it, so a
+ * host that reports a call both alone and inside a batch runs its gates once.
+ */
+export function expandToolBatch(
+  phase: "tool.before" | "tool.after",
+  calls: readonly BatchedToolCall[],
+  delivered: Set<string>,
+): Array<{ normalized_event: NeutralEventName; call: BatchedToolCall }> {
+  const out: Array<{ normalized_event: NeutralEventName; call: BatchedToolCall }> = [];
+  for (const call of calls) {
+    if (call.call_id !== null) {
+      const key = `${phase}:${call.call_id}`;
+      if (delivered.has(key)) continue;
+      delivered.add(key);
+    }
+    out.push({ normalized_event: phase as NeutralEventName, call });
+  }
+  return out;
+}
 
 /**
  * The guild-run wrapper surface. Hosts without a hook surface get their events

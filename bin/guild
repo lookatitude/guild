@@ -1,0 +1,35 @@
+#!/bin/sh
+# bin/guild — the Guild command line. Runs the compiled dispatcher under Bun
+# when it is on PATH, otherwise Node (KTD6). GUILD_HOOK_RUNTIME=node|bun forces one.
+# TRAP: resolves its own location through symlinks, because hosts and package
+# managers link this file into a bin directory elsewhere.
+
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in
+    /*) SELF="$LINK" ;;
+    *) SELF="$(dirname -- "$SELF")/$LINK" ;;
+  esac
+done
+ROOT=$(CDPATH= cd -- "$(dirname -- "$SELF")/.." && pwd)
+ENTRY="$ROOT/runtime/guild.js"
+
+case "${GUILD_HOOK_RUNTIME:-}" in
+  node|bun) RUNTIME="$GUILD_HOOK_RUNTIME" ;;
+  *)
+    if command -v bun >/dev/null 2>&1; then RUNTIME=bun
+    else RUNTIME=node
+    fi
+    ;;
+esac
+
+if ! command -v "$RUNTIME" >/dev/null 2>&1; then
+  echo "guild: need Node 22.13 or later, or Bun, on PATH." >&2
+  exit 127
+fi
+if [ ! -f "$ENTRY" ]; then
+  echo "guild: missing $ENTRY. Re-install Guild." >&2
+  exit 1
+fi
+exec "$RUNTIME" "$ENTRY" "$@"

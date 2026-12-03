@@ -116,6 +116,8 @@ describe("#274 — a bundled library main block runs only from its own entry", (
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "guild-main-guard-"));
     const bad: string[] = [];
     for (const t of targets()) {
+      // A generated entry is fixed text that bundles nothing; there is no main block in it to guard.
+      if (t.shim !== undefined) continue;
       const options = buildOptionsForTarget(t, path.join(scratch, t.out));
       const r = esbuild.buildSync({ ...options, metafile: true, write: false });
       bad.push(...mainGuardViolations(t, options.absWorkingDir as string, Object.keys(r.metafile?.inputs ?? {})));

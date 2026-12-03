@@ -30,6 +30,7 @@ import {
   parseBuildScript,
   parseEsbuildInvocations,
   delegatesToCompileStep,
+  HOOK_ENTRY_SHIM_RE,
 } from "./check-bundle-determinism";
 import { aliasForTarget, buildOptionsForTarget, targets, type Target } from "./compile";
 
@@ -424,7 +425,12 @@ describe("the REAL repository", () => {
 
   it("REGRESSION (#75): the two entrypoints that bundle ../scripts/** carry no foreign js-yaml", () => {
     // These are the exact two bundles the issue reported as non-reproducible.
+    // Both hook bodies now ship inside the one hook bundle; the two old paths
+    // are generated entries that call into it and bundle nothing themselves.
     for (const rel of ["dist/detect-guild-version.js", "agent-team/dist/task-completed.js"]) {
+      expect(HOOK_ENTRY_SHIM_RE.test(fs.readFileSync(path.join(REPO, "hooks", rel), "utf8"))).toBe(true);
+    }
+    for (const rel of ["dist/guild-hook.js"]) {
       const text = fs.readFileSync(path.join(REPO, "hooks", rel), "utf8");
       expect(findForeignModulePaths(text)).toEqual([]);
       expect(text).toContain("node_modules/js-yaml/");
@@ -442,8 +448,11 @@ describe("the REAL repository", () => {
 
     const all = targets();
     expect(all.length).toBeGreaterThanOrEqual(20);
-    const bundled = all.filter((t) => t.group === "hooks" || t.group === "agent-team");
-    expect(bundled.length).toBeGreaterThanOrEqual(20);
+    const hookTargets = all.filter((t) => t.group === "hooks" || t.group === "agent-team");
+    expect(hookTargets.length).toBeGreaterThanOrEqual(20);
+    // A per-hook entry is generated text, not an esbuild build: it has no alias to pin.
+    const bundled = hookTargets.filter((t) => t.shim === undefined);
+    expect(bundled.map((t) => t.id)).toContain("hooks/guild-hook");
     // Assert on the options object esbuild actually receives (buildOne passes
     // buildOptionsForTarget(...) straight to esbuild.buildSync), not on a helper.
     const optionsFor = (t: Target) => buildOptionsForTarget(t, path.join(REPO, "scratch", `${t.id}.js`));

@@ -49,6 +49,7 @@
  * Runner:  bundled to dist/lifecycle-gate.js via esbuild (hooks/package.json).
  */
 
+import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 // The lifecycle gate is OBSERVATIONAL (it emits a block envelope; it does not
@@ -70,6 +71,8 @@ interface HookPayload {
 }
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -83,8 +86,9 @@ export function buildBlockEnvelope(reason: string): string {
   return JSON.stringify({ decision: "block", reason });
 }
 
-export async function main(): Promise<void> {
-  const raw = await readStdin();
+/** `rawPayload` lets the prompt gate, which has already read stdin, run this gate in-process. */
+export async function main(rawPayload?: string): Promise<void> {
+  const raw = rawPayload ?? (await readStdin());
   let payload: HookPayload = {};
   try {
     if (raw.trim().length > 0) {
@@ -156,11 +160,13 @@ export async function main(): Promise<void> {
   }
 }
 
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "lifecycle-gate",
+  main: () => main(),
+  fatal: (err: unknown) => {
     process.stderr.write(
       `[lifecycle-gate] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
     );
-    process.exit(0); // never wedge a prompt or a session end
-  });
-}
+    hookExit(0); // never wedge a prompt or a session end
+  },
+});

@@ -93,6 +93,8 @@ describe("hook bundles never fire bundled CLI entry points", () => {
   test("anti-vacuity: a planted marker emitted by a copied real bundle is detected", () => {
     const planted = join(scratch, "planted-cli-leak.js");
     copyFileSync(join(DIST, "run-trace-start.js"), planted);
+    // The entry requires the shared bundle from its own directory.
+    copyFileSync(join(DIST, "guild-hook.js"), join(scratch, "guild-hook.js"));
     appendFileSync(planted, '\nprocess.stdout.write("advisory-example-001");\n', "utf8");
     const out = runBundle(planted);
     expect(LEAK_MARKERS.some((marker) => out.includes(marker))).toBe(true);

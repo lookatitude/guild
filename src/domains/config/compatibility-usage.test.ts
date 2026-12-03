@@ -68,7 +68,8 @@ describe("S8 — rides the EXISTING receipt vocabularies (no closed set widened)
 
   it("ANTI-VACUITY: the frozen vocabularies still have their documented sizes", () => {
     // A widened set would make the assertions above pass trivially.
-    expect(RECEIPT_EVENT_NAMES).toHaveLength(19);
+    // 22 since guild.normalized_event.v3 (session.end, subagent.start, tool.batch).
+    expect(RECEIPT_EVENT_NAMES).toHaveLength(22);
     expect(RECEIPT_OUTCOME_TYPES).toHaveLength(10);
     expect(RECEIPT_DISPOSITIONS).toHaveLength(5);
   });

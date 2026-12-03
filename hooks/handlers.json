@@ -1,0 +1,178 @@
+{
+  "$comment": "The hook handler table: one row per (event, handler). hooks.json names only the event; this file says what runs on it, in what order, and whether a failure blocks. fail=closed means a throw denies or blocks.",
+  "handlers": [
+    {
+      "event": "SessionStart",
+      "handler": "session-banner",
+      "source": "hooks/session-banner.ts",
+      "order": 10,
+      "fail": "open"
+    },
+    {
+      "event": "SessionStart",
+      "handler": "detect-guild-version",
+      "source": "hooks/detect-guild-version.ts",
+      "order": 20,
+      "fail": "open"
+    },
+    {
+      "event": "SessionStart",
+      "handler": "update-check",
+      "source": "hooks/update-check.ts",
+      "order": 30,
+      "fail": "open"
+    },
+    {
+      "event": "SessionStart",
+      "handler": "using-guild-bootstrap",
+      "source": "hooks/using-guild-bootstrap.ts",
+      "order": 40,
+      "fail": "open"
+    },
+    {
+      "event": "SessionStart",
+      "handler": "session-reanchor",
+      "source": "hooks/session-reanchor.ts",
+      "order": 50,
+      "fail": "open"
+    },
+    {
+      "event": "UserPromptSubmit",
+      "handler": "prompt-gate",
+      "source": "hooks/prompt-gate.ts",
+      "order": 10,
+      "fail": "open"
+    },
+    {
+      "event": "UserPromptSubmit",
+      "handler": "capture-telemetry",
+      "source": "hooks/capture-telemetry.ts",
+      "order": 20,
+      "fail": "open"
+    },
+    {
+      "event": "UserPromptSubmit",
+      "handler": "run-trace-start",
+      "source": "hooks/run-trace-start.ts",
+      "order": 30,
+      "fail": "open"
+    },
+    {
+      "event": "PreToolUse",
+      "handler": "pre-tool-use",
+      "source": "hooks/pre-tool-use.ts",
+      "order": 10,
+      "fail": "closed",
+      "matcher": "*"
+    },
+    {
+      "event": "PostToolUse",
+      "handler": "capture-telemetry",
+      "source": "hooks/capture-telemetry.ts",
+      "order": 20,
+      "fail": "open",
+      "matcher": "*"
+    },
+    {
+      "event": "PostToolUse",
+      "handler": "post-tool-use",
+      "source": "hooks/post-tool-use.ts",
+      "order": 30,
+      "fail": "open",
+      "matcher": "*"
+    },
+    {
+      "event": "PostToolUse",
+      "handler": "comms-format-lint",
+      "source": "hooks/comms-format-lint.ts",
+      "order": 40,
+      "fail": "open",
+      "matcher": "Write|Edit"
+    },
+    {
+      "event": "PostToolUse",
+      "handler": "gate-outcome-writer",
+      "source": "hooks/gate-outcome-writer.ts",
+      "order": 50,
+      "fail": "open",
+      "matcher": "Write|Edit"
+    },
+    {
+      "event": "PreCompact",
+      "handler": "pre-compact",
+      "source": "hooks/pre-compact.ts",
+      "order": 10,
+      "fail": "open"
+    },
+    {
+      "event": "SubagentStop",
+      "handler": "capture-telemetry",
+      "source": "hooks/capture-telemetry.ts",
+      "order": 20,
+      "fail": "open"
+    },
+    {
+      "event": "SubagentStop",
+      "handler": "maybe-reflect",
+      "source": "hooks/maybe-reflect.ts",
+      "order": 30,
+      "fail": "open"
+    },
+    {
+      "event": "Stop",
+      "handler": "maybe-reflect",
+      "source": "hooks/maybe-reflect.ts",
+      "order": 30,
+      "fail": "open"
+    },
+    {
+      "event": "Stop",
+      "handler": "run-trace-close",
+      "source": "hooks/run-trace-close.ts",
+      "order": 40,
+      "fail": "open"
+    },
+    {
+      "event": "Stop",
+      "handler": "learning-backstop",
+      "source": "hooks/learning-backstop.ts",
+      "order": 50,
+      "fail": "open"
+    },
+    {
+      "event": "Stop",
+      "handler": "lean-lead-guard",
+      "source": "hooks/lean-lead-guard.ts",
+      "order": 60,
+      "fail": "open"
+    },
+    {
+      "event": "Stop",
+      "handler": "lifecycle-gate",
+      "source": "hooks/lifecycle-gate.ts",
+      "order": 70,
+      "fail": "open"
+    },
+    {
+      "event": "TaskCreated",
+      "handler": "task-created",
+      "source": "hooks/agent-team/task-created.ts",
+      "order": 10,
+      "fail": "open"
+    },
+    {
+      "event": "TaskCompleted",
+      "handler": "task-completed",
+      "source": "hooks/agent-team/task-completed.ts",
+      "order": 10,
+      "fail": "open"
+    },
+    {
+      "event": "TeammateIdle",
+      "handler": "teammate-idle",
+      "source": "hooks/agent-team/teammate-idle.ts",
+      "order": 10,
+      "fail": "open"
+    }
+  ]
+}

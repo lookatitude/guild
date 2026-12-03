@@ -73,6 +73,12 @@ afterEach(() => {
 
 describe("hooks.json — tool-call hook registration", () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(REPO, "hooks", "hooks.json"), "utf8")).hooks;
+  // hooks.json names one launcher per event; what runs on it is the handler table.
+  const table: Array<{ event: string; handler: string; matcher?: string }> = JSON.parse(
+    fs.readFileSync(path.join(REPO, "hooks", "handlers.json"), "utf8"),
+  ).handlers;
+  const handlersOf = (event: string, matcher?: string) =>
+    table.filter((r) => r.event === event && (matcher === undefined || r.matcher === matcher)).map((r) => r.handler);
 
   it("PreToolUse and the first PostToolUse group match every tool ('*')", () => {
     expect(hooks.PreToolUse[0].matcher).toBe("*");
@@ -80,13 +86,13 @@ describe("hooks.json — tool-call hook registration", () => {
   });
 
   it("the '*' PostToolUse group runs capture-telemetry AND post-tool-use", () => {
-    const cmds: string[] = hooks.PostToolUse[0].hooks.map((h: { command: string }) => h.command);
-    expect(cmds.some((c) => c.includes("capture-telemetry.js"))).toBe(true);
-    expect(cmds.some((c) => c.includes("post-tool-use.js"))).toBe(true);
+    expect(hooks.PostToolUse[0].hooks[0].command).toContain("guild-hook.sh\" PostToolUse");
+    expect(handlersOf("PostToolUse", "*")).toEqual(["capture-telemetry", "post-tool-use"]);
   });
 
   it("PreCompact is registered to pre-compact.js", () => {
-    expect(hooks.PreCompact[0].hooks[0].command).toContain("pre-compact.js");
+    expect(hooks.PreCompact[0].hooks[0].command).toContain("guild-hook.sh\" PreCompact");
+    expect(handlersOf("PreCompact")).toEqual(["pre-compact"]);
   });
 });
 

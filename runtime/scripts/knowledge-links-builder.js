@@ -8815,6 +8815,9 @@ var init_receipt_journal = __esm({
       "task.collect",
       "run.resume",
       "run.stop",
+      "session.end",
+      "subagent.start",
+      "tool.batch",
       "package.render",
       "package.install",
       "package.activate",
@@ -13606,7 +13609,12 @@ var init_host_capabilities_schema = __esm({
         subagent_stop: true,
         task_created: true,
         task_completed: true,
-        teammate_idle: true
+        teammate_idle: true,
+        // Documented Claude Code events. Guild registers a handler for each when the
+        // package that owns its behaviour lands; the host emitting it is the fact here.
+        session_end: true,
+        subagent_start: true,
+        tool_batch: false
       },
       permissions: {
         deny: true,
@@ -13755,7 +13763,10 @@ var init_host_capabilities_schema = __esm({
         subagent_stop: false,
         task_created: false,
         task_completed: false,
-        teammate_idle: false
+        teammate_idle: false,
+        session_end: false,
+        subagent_start: false,
+        tool_batch: false
       },
       permissions: {
         // `deny` CONFIRMED ON-BOX (issue #94) — see hooks.pre_tool_use above: a
@@ -13860,7 +13871,10 @@ var init_host_capabilities_schema = __esm({
       subagent_stop: false,
       task_created: false,
       task_completed: false,
-      teammate_idle: false
+      teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false
     };
     AGENTS_FILE_CAPABILITIES = {
       schema_version: "guild.host_capabilities.v1",
@@ -13954,7 +13968,10 @@ var init_host_capabilities_schema = __esm({
       "subagent_stop",
       "task_created",
       "task_completed",
-      "teammate_idle"
+      "teammate_idle",
+      "session_end",
+      "subagent_start",
+      "tool_batch"
     ]);
   }
 });
@@ -14029,7 +14046,10 @@ function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectab
       subagent_stop: false,
       task_created: false,
       task_completed: false,
-      teammate_idle: false
+      teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false
     },
     permissions: {
       deny: false,

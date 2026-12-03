@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3550
+  module_export: 3556
   eval: 228
-  total: 3907
+  total: 3913
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 869
+    exports: 872
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -84,7 +84,7 @@ domains:
   - id: "adapters"
     tree: "src/adapters"
     modules: ["host-runtime"]
-    exports: 136
+    exports: 139
     orphans: []
 entries:
   - id: "command:build"
@@ -12744,6 +12744,16 @@ entries:
     kind: module_export
     target: "domain:state#writeManifest"
     disposition: domain-fold
+  - id: "export:adapters#BatchedToolCall"
+    kind: module_export
+    target: "domain:adapters#BatchedToolCall"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/batch.ts"
+  - id: "export:adapters#CLAUDE_DOCUMENTED_EVENT_BINDINGS"
+    kind: module_export
+    target: "domain:adapters#CLAUDE_DOCUMENTED_EVENT_BINDINGS"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/handlers.ts"
   - id: "export:adapters#MANAGED_CLAUDE_PROFILE"
     kind: module_export
     target: "domain:adapters#MANAGED_CLAUDE_PROFILE"
@@ -12774,6 +12784,11 @@ entries:
     target: "domain:adapters#createManagedClaudeRuntime"
     disposition: domain-export
     note: "imported outside the domain by scripts/stack-qualify-host.ts"
+  - id: "export:adapters#expandToolBatch"
+    kind: module_export
+    target: "domain:adapters#expandToolBatch"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/batch.ts"
   - id: "export:adapters#inspectManagedWorker"
     kind: module_export
     target: "domain:adapters#inspectManagedWorker"
@@ -14509,6 +14524,21 @@ entries:
     target: "domain:lifecycle#ManagedWorkerRequest"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:lifecycle#NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3"
+    kind: module_export
+    target: "domain:lifecycle#NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3"
+    disposition: domain-export
+    note: "imported outside the domain by src/adapters/tool-batch.test.ts"
+  - id: "export:lifecycle#NEUTRAL_EVENT_NAMES_V2"
+    kind: module_export
+    target: "domain:lifecycle#NEUTRAL_EVENT_NAMES_V2"
+    disposition: domain-export
+    note: "imported outside the domain by src/adapters/tool-batch.test.ts"
+  - id: "export:lifecycle#NEUTRAL_NORMATIVE_EVENT_VERSION"
+    kind: module_export
+    target: "domain:lifecycle#NEUTRAL_NORMATIVE_EVENT_VERSION"
+    disposition: domain-export
+    note: "imported outside the domain by src/adapters/tool-batch.test.ts"
   - id: "export:lifecycle#ORPHAN_LATENCY_MS"
     kind: module_export
     target: "domain:lifecycle#ORPHAN_LATENCY_MS"
@@ -16625,7 +16655,7 @@ entries:
     kind: eval
     target: "eval-corpus:verification-contract"
     disposition: eval-bound
-    note: "three planes: Bun author, CI compile, Node on the user path"
+    note: "three planes: Bun author, CI compile, and a user path that runs under Bun when present, else Node"
     r_ids: ["KTD6"]
     fixtures: ["tests/verification-contract/verification-contract.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#KTD7"
@@ -16653,7 +16683,7 @@ entries:
     kind: eval
     target: "eval-corpus:verification-contract"
     disposition: eval-bound
-    note: "no Bun on the user PATH; runtime fails closed without compile outputs"
+    note: "Bun is optional on the user PATH, never required; runtime fails closed without compile outputs"
     r_ids: ["KTD10"]
     fixtures: ["tests/universal-host/t04-command-dispatch-shape.test.ts", "tests/verification-contract/verification-contract.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#KTD11"

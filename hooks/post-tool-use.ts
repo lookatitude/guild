@@ -23,6 +23,7 @@
  * Exit:    Always 0 — telemetry must not block.
  */
 
+import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -397,7 +398,7 @@ function runGuildArtifactScrub(
     // Failure ladder — raw MUST NOT survive at the canonical path:
     //   STEP 1: Best-effort quarantine rename (preserves content for human review).
     //   STEP 2: If rename failed, MUST destroy raw at canonical: overwrite then unlink.
-    //   HARD:   If canonical removal also fails → critical event + process.exit(1).
+    //   HARD:   If canonical removal also fails → critical event + hookExit(1).
 
     let quarantineDone = false;
     try {
@@ -451,7 +452,7 @@ function runGuildArtifactScrub(
           });
           appendSecurityEvent(effectiveRunDir, evt);
         } catch {}
-        process.exit(1);
+        hookExit(1);
       }
 
       process.stderr.write(
@@ -1022,17 +1023,15 @@ export async function main(): Promise<void> {
   }
 }
 
-if (
-  process.argv[1] !== undefined &&
-  (process.argv[1].endsWith("post-tool-use.ts") ||
-    process.argv[1].endsWith("post-tool-use.js"))
-) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "post-tool-use",
+  main,
+  fatal: (err: unknown) => {
     process.stderr.write(
       `fatal: [post-tool-use] ${
         err instanceof Error ? err.message : String(err)
       }\n`,
     );
-    process.exit(0);
-  });
-}
+    hookExit(0);
+  },
+});

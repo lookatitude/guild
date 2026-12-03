@@ -1314,13 +1314,27 @@ export function hashRuntimePackage(packageRoot: string): string {
 }
 
 const COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
-  "hooks/dist/pre-tool-use.js", // the compatibility loader ships compiled in this bundle (KTD11)
+  "hooks/dist/pre-tool-use.js", // the entry the host runs for the compatibility loader (KTD11)
 ]);
+
+/**
+ * Since 3.4.0 the entry above is a thin file that calls into the hook bundle,
+ * which is where the loader's code is. A package that ships the bundle has it
+ * bound too. TRAP: it is added only when present, so evidence recorded for a
+ * package from before the bundle existed still verifies byte for byte.
+ */
+const COMPATIBILITY_PRODUCER_BUNDLE = "hooks/dist/guild-hook.js";
+
+function compatibilityProducerPaths(root: string): readonly string[] {
+  return fs.existsSync(path.join(root, COMPATIBILITY_PRODUCER_BUNDLE))
+    ? [...COMPATIBILITY_PRODUCER_PATHS, COMPATIBILITY_PRODUCER_BUNDLE]
+    : COMPATIBILITY_PRODUCER_PATHS;
+}
 
 export function hashCompatibilityRuntimeProducer(packageRoot: string, hostId: MigrationRuntimeHost): string {
   const root = fs.realpathSync(packageRoot);
   const manifestPath = hostId === "claude-code-cli" ? ".claude-plugin/plugin.json" : ".codex-plugin/plugin.json";
-  const paths = [manifestPath, ...COMPATIBILITY_PRODUCER_PATHS];
+  const paths = [manifestPath, ...compatibilityProducerPaths(root)];
   const entries = paths.map((relativePath) => Object.freeze({
     path: relativePath,
     sha256: sha256(readRegularFileNoFollow(path.join(root, relativePath), `${hostId} compatibility producer ${relativePath}`)),
@@ -1391,7 +1405,7 @@ export function snapshotMigrationRuntimePackage(packageRoot: string, host: Migra
     try { return sha256(readRegularFileNoFollow(path.join(fs.realpathSync(supportedInstallRoot), entry.path), `${host} live install file ${entry.path}`)) === entry.sha256; }
     catch { return false; }
   });
-  const requiredInstallPaths = new Set([binding.manifest_path, ...COMPATIBILITY_PRODUCER_PATHS]);
+  const requiredInstallPaths = new Set([binding.manifest_path, ...compatibilityProducerPaths(fs.realpathSync(packageRoot))]);
   if ([...requiredInstallPaths].some((required) => !installFiles.some((entry) => entry.path === required))) throw new Error(`supported ${host} install root omits a required compatibility producer file`);
   const value = validateRuntimePackage({ ...binding, install_surface_sha256: sha256(canonical(installFiles)), files, install_files: installFiles }, host);
   if (!value) throw new Error(`generated ${host} runtime package snapshot is invalid`);

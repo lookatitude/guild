@@ -116,11 +116,16 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   ".mcp.json",
   "AGENTS.md",
   "CLAUDE.md",
+  "bin/guild",
   "command-src/command-registry.json",
   "hooks/bootstrap.sh",
   "hooks/emit-learning-checkpoint.ts",
   "hooks/hooks.json",
   "hooks/dist/emit-learning-checkpoint.js",
+  "hooks/dist/guild-hook.js",
+  "hooks/dist/guild-hook-entry.js",
+  "hooks/guild-hook.sh",
+  "hooks/check-skill-coverage.sh",
   "hooks/dist/pre-tool-use.js",
   "hooks/dist/update-check.js",
   "scripts/codex-guild-prompt-bridge.ts",
@@ -201,6 +206,11 @@ function writeLauncher(dest: string, host: string): void {
   const abs = path.join(dest, "bin", "guild-run");
   writeFileEnsured(abs, renderLauncherScript(host));
   fs.chmodSync(abs, 0o755);
+  // The one command line ships beside the host launcher in every package; it
+  // runs runtime/guild.js, which every package already carries with runtime/.
+  const guild = path.join(dest, "bin", "guild");
+  writeFileEnsured(guild, fs.readFileSync(path.resolve(__dirname, "..", "bin", "guild"), "utf8"));
+  fs.chmodSync(guild, 0o755);
 }
 
 const CODEX_HOOK_COMMAND = 'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/codex-guild-prompt-bridge.js"';
@@ -284,6 +294,12 @@ function writeCodexHookBridge(root: string, dest: string): void {
     path.join(root, "hooks", "dist", "update-check.js"),
     path.join(dest, "hooks", "dist", "update-check.js"),
     "hooks/dist/update-check.js"
+  );
+  // update-check.js is a thin entry: the hook bundle it requires ships with it.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook.js"),
+    path.join(dest, "hooks", "dist", "guild-hook.js"),
+    "hooks/dist/guild-hook.js"
   );
   // Same rule for the PreToolUse deny bridge (issue #94): a registered hook whose
   // binary is absent is that same defect class — the manifest would advertise
@@ -625,6 +641,8 @@ function copyFileRequired(srcAbs: string, destAbs: string, label: string): void 
  */
 const STANDALONE_HOOK_CLI_ENTRYPOINTS: ReadonlyArray<{ ts: string; js: string }> = [
   { ts: path.join("hooks", "emit-learning-checkpoint.ts"), js: path.join("hooks", "dist", "emit-learning-checkpoint.js") },
+  // Every hooks/dist entry, that one included, is a thin file into this bundle.
+  { ts: path.join("hooks", "guild-hook.ts"), js: path.join("hooks", "dist", "guild-hook.js") },
 ];
 
 /** Ship every standalone hook CLI entrypoint into a rendered package tree. Fails CLOSED. */
@@ -638,10 +656,25 @@ function copyStandaloneHookEntrypoints(root: string, dest: string): void {
 function copyClaudeHooks(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver): void {
   copyFileEnsured(path.join(root, "hooks", "hooks.json"), path.join(dest, "hooks", "hooks.json"));
   copyFileEnsured(path.join(root, "hooks", "bootstrap.sh"), path.join(dest, "hooks", "bootstrap.sh"));
+  copyFileEnsured(path.join(root, "hooks", "check-skill-coverage.sh"), path.join(dest, "hooks", "check-skill-coverage.sh"));
+  // hooks.json launches every event through this script.
+  copyFileRequired(path.join(root, "hooks", "guild-hook.sh"), path.join(dest, "hooks", "guild-hook.sh"), "hooks/guild-hook.sh");
   for (const h of inv.hooks) {
     resources.copy("hooks", h, path.join(dest, h.source_path));
   }
   copyStandaloneHookEntrypoints(root, dest);
+  // Every hooks/dist/<hook>.js is a thin entry into this one bundle.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook.js"),
+    path.join(dest, "hooks", "dist", "guild-hook.js"),
+    "hooks/dist/guild-hook.js"
+  );
+  // The file the launcher runs: it starts the bundle for one event.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook-entry.js"),
+    path.join(dest, "hooks", "dist", "guild-hook-entry.js"),
+    "hooks/dist/guild-hook-entry.js"
+  );
 }
 
 /**
@@ -893,6 +926,12 @@ export function writeAgentsTree(
     path.join(root, "hooks", "dist", "update-check.js"),
     path.join(dest, "hooks", "dist", "update-check.js"),
     "hooks/dist/update-check.js"
+  );
+  // update-check.js is a thin entry: the hook bundle it requires ships with it.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook.js"),
+    path.join(dest, "hooks", "dist", "guild-hook.js"),
+    "hooks/dist/guild-hook.js"
   );
   writeLauncher(dest, "agents");
   return dest;

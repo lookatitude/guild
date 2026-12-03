@@ -216,7 +216,10 @@ const result = {
 const observe = (event, extra = {}) => {
   result.events.push({ seq: result.events.length + 1, event, ...extra });
   result.steps = Object.fromEntries(steps.map((s, i) => [s, i + 1]));
-  fs.writeFileSync(path.join(root, ".tc-hook-result.json"), JSON.stringify(result) + "\n");
+  // Temp file + rename: the test polls this file while the worker runs and must never read a partial write.
+  const resultPath = path.join(root, ".tc-hook-result.json");
+  fs.writeFileSync(`${resultPath}.tmp`, JSON.stringify(result) + "\n");
+  fs.renameSync(`${resultPath}.tmp`, resultPath);
 };
 observe("receipt_written");
 if (mode.mode !== "no-ack") {

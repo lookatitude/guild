@@ -1514,7 +1514,8 @@ describe("lifecycle-gate — dist bundle wiring", () => {
 
   it("the built bundle exists and carries both markers (dist-grep rail)", () => {
     expect(fs.existsSync(BUNDLE)).toBe(true);
-    const bundle = fs.readFileSync(BUNDLE, "utf8");
+    // BUNDLE is a thin entry; the gate's body is in the shared hook bundle.
+    const bundle = fs.readFileSync(path.join(path.dirname(BUNDLE), "guild-hook.js"), "utf8");
     expect(bundle).toContain(LIFECYCLE_GATE_MARKER);
     expect(bundle).toContain(CLOSE_GATE_MARKER);
   });

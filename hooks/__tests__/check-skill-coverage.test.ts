@@ -14,6 +14,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { isGateEnvelope } from "../prompt-gate";
 import { spawnSync } from "child_process";
 import * as path from "path";
 import * as fs from "fs";
@@ -262,42 +263,34 @@ approve
     });
 
     it("ignores malformed gate output instead of forwarding it as a decision", () => {
-      // A stub bundle that prints a crash message + concatenated JSON. A prefix
-      // test would forward this as a hook decision AND suppress the nudge.
-      const stubRoot = fs.mkdtempSync(path.join(os.tmpdir(), "guild-stub-gate-"));
-      fs.mkdirSync(path.join(stubRoot, "hooks", "dist"), { recursive: true });
-      fs.mkdirSync(path.join(stubRoot, "templates", "specialists"), { recursive: true });
-      fs.writeFileSync(
-        path.join(stubRoot, "hooks", "dist", "lifecycle-gate.js"),
-        'process.stdout.write(\'{"decision":"block","reason":"a"}{"decision":"block"}\');\n',
-      );
-      try {
-        const { exitCode, stdout, stderr } = runScript(
-          "help me set up a pytorch training pipeline",
-          { GUILD_CWD: workRoot, GUILD_PLUGIN_ROOT: stubRoot },
-        );
-        expect(exitCode).toBe(0);
-        expect(stdout).not.toContain('"decision"');
-        expect(stderr).toContain("ignoring unrecognized lifecycle-gate output");
-        // ...and the ordinary nudge still gets its turn.
-        expect(stdout).toMatch(/ML \/ AI engineering/);
-      } finally {
-        fs.rmSync(stubRoot, { recursive: true, force: true });
-      }
+      // The gate runs in-process now, so there is no bundle to stub. What the
+      // shell guarded is the shape check itself: a crash message, a stray
+      // warning, or concatenated JSON is never a hook decision.
+      expect(isGateEnvelope('{"decision":"block","reason":"a"}{"decision":"block"}')).toBe(false);
+      expect(isGateEnvelope("TypeError: boom")).toBe(false);
+      expect(isGateEnvelope('{"decision":"block"}')).toBe(false);
+      expect(isGateEnvelope('{"decision":"block","reason":"a","extra":1}')).toBe(false);
+      expect(isGateEnvelope('{"hookSpecificOutput":{"hookEventName":"Stop","additionalContext":"x"}}')).toBe(false);
+      expect(isGateEnvelope('{"decision":"block","reason":"a"}')).toBe(true);
+      expect(isGateEnvelope('{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"x"}}')).toBe(true);
     });
 
-    it("degrades to silence when the gate bundle is absent (source-only checkout)", () => {
+    it("degrades to silence when the compiled hook is absent (source-only checkout)", () => {
       seedDriftingRun();
-      // A plugin root with no dist/ — the shell must skip the gate, not error.
+      // The script alone, with no dist/ beside it: it must exit quietly, not error.
       const bare = fs.mkdtempSync(path.join(os.tmpdir(), "guild-bare-root-"));
-      fs.mkdirSync(path.join(bare, "templates", "specialists"), { recursive: true });
+      fs.mkdirSync(path.join(bare, "hooks"), { recursive: true });
+      const lone = path.join(bare, "hooks", "check-skill-coverage.sh");
+      fs.copyFileSync(SCRIPT, lone);
       try {
-        const { exitCode, stdout } = runScript("keep going", {
-          GUILD_CWD: workRoot,
-          GUILD_PLUGIN_ROOT: bare,
+        const result = spawnSync("bash", [lone], {
+          input: JSON.stringify({ prompt: "keep going", session_id: `test-${crypto.randomUUID()}` }),
+          encoding: "utf8",
+          env: { ...process.env, GUILD_CWD: workRoot },
+          timeout: 15000,
         });
-        expect(exitCode).toBe(0);
-        expect(stdout.trim()).toBe("");
+        expect(result.status).toBe(0);
+        expect((result.stdout ?? "").trim()).toBe("");
       } finally {
         fs.rmSync(bare, { recursive: true, force: true });
       }
