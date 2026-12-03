@@ -22,14 +22,19 @@
 
 name: compile gates
 
+# TRAP: `main` is deliberately absent. A next -> main PR is not re-tested;
+# branch-policy.yml requires a green push run of THIS workflow on `next` for the
+# exact head commit. Renaming this file or its push trigger breaks that proof.
 on:
   pull_request:
-    branches: [next, main]
+    branches: [next]
   push:
-    branches: [next, main]
+    branches: [next]
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
 concurrency:
   group: compile-gates-${{ github.workflow }}-${{ github.ref }}
@@ -110,8 +115,47 @@ jobs:
         working-directory: scripts
         run: npx tsx lint/skill-link-integrity.ts --root ..
 
+  # Push to next only. A merge whose tree equals the merged PR's head tree was
+  # already tested by that PR's green run, so the shards are skipped. Any
+  # doubt (no PR, tree differs, no green run, API error) leaves skip=false.
+  tested-tree:
+    name: already tested as a PR head?
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - name: Compare the pushed tree with the merged PR head
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          skip=false
+          api="repos/${GITHUB_REPOSITORY}"
+          pushed="$(gh api "$api/git/commits/${GITHUB_SHA}" --jq .tree.sha || true)"
+          heads="$(gh api "$api/commits/${GITHUB_SHA}/pulls" \
+            --jq '.[] | select(.merged_at != null and .base.ref == "next") | .head.sha' || true)"
+          for head in $heads; do
+            tree="$(gh api "$api/git/commits/${head}" --jq .tree.sha || true)"
+            [ -n "$pushed" ] && [ "$tree" = "$pushed" ] || continue
+            green="$(gh api --method GET "$api/actions/workflows/compile-gates.yml/runs" \
+              -f event=pull_request -f head_sha="$head" -f status=success \
+              --jq '.workflow_runs | length' || echo 0)"
+            if [ "${green:-0}" -gt 0 ]; then
+              skip=true
+              echo "Tree $pushed was tested as PR head $head; skipping bun test." | tee -a "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+          done
+          [ "$skip" = true ] || echo "No green PR run for this exact tree; running bun test." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
   bun-test:
     name: bun test (blocking · shard ${{ matrix.shard }}/4)
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

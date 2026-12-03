@@ -258,14 +258,16 @@ Release workflow (operator-driven, when `next` is ready):
 2. Open the release PR from the repository's exact `next` branch to `main`,
    with the release notes as the PR body. `branch-policy.yml` rejects every
    other head branch, all forks, any `next` manifest that is not a bare version
-   newer than `main`, and generated-manifest drift. Tests and build run on the
-   PR as usual. No release-evidence files are required.
+   newer than `main`, generated-manifest drift, and a `next` head without a
+   green `compile gates` push run. Tests are not re-run on this PR: `next`
+   already ran them on the same commit. No release-evidence files are required.
 3. Merge the PR using GitHub's **Create a merge commit** method, so `next`
    stays an ancestor of `main`. CI requires the merged tree to equal the
    reviewed `next` tree, re-runs the version gate, reads the tag from the bare
    manifest, tags the exact merge commit with the built-in repository token,
-   and publishes the PR body as the GitHub Release. CI does not commit or push
-   to either protected branch. `main` now carries the bare stable version.
+   and publishes the PR body as the GitHub Release. It then opens, without
+   merging, the `next` -> `main` PRs in the workspace and website repos. CI
+   does not commit or push to either protected branch. `main` now carries the bare stable version.
 4. Verify the workflow, tag, GitHub Release, and that the peeled tag equals the
    merged `main` commit. A re-run accepts an existing tag only when it already
    points to that exact merge commit, then creates a missing Release if needed.

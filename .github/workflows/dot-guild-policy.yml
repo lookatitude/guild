@@ -14,10 +14,12 @@
 
 name: .guild/ policy check
 
+# TRAP: push is `next` only. `["**"]` ran every gate twice on a branch with an
+# open PR (once per trigger); feature branches are covered by pull_request.
 on:
   pull_request:
   push:
-    branches: ["**"]
+    branches: [next]
 
 jobs:
   dot-guild-policy:
