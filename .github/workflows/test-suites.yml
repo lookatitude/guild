@@ -3,11 +3,18 @@
 
 name: test suites
 
+# TRAP: path-filtered. An audit result changes with a lockfile or the advisory
+# feed, never with other code, so the weekly schedule catches new advisories.
 on:
   pull_request:
-    branches: [next, main]
+    branches: [next]
+    paths: ["**/package-lock.json", ".github/workflows/test-suites.yml"]
   push:
-    branches: [next, main]
+    branches: [next]
+    paths: ["**/package-lock.json", ".github/workflows/test-suites.yml"]
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
