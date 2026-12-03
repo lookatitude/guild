@@ -6071,6 +6071,7 @@ function guildPaths(cwd) {
   };
 }
 var SCAN_MAX_FILES = 2e4;
+var LEARN_VERIFY_BUDGET = Object.freeze({ max_files: SCAN_MAX_FILES, max_bytes: 256 * 1024 * 1024, max_ms: 1e4 });
 function scannedFileList(gp) {
   return walkRepo(gp.sourceRoot, SCAN_MAX_FILES).files;
 }

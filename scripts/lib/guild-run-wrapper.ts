@@ -185,6 +185,11 @@ export interface WrapperPlan {
     exit: boolean;
     receipt_paths: boolean;
   };
+  /**
+   * The machine-readable stdout envelope requested from the host (null: text
+   * mode). Host-specific wire shape; the capture contract above stays identical.
+   */
+  envelope: "claude_json" | "codex_jsonl" | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -427,7 +432,9 @@ export function planWrapperInvocation(
   // subcommand (INFERRED — confirm on-box at SC-3).
   // W4 D1: registry bridge — exact isClaudeCli/isCodexCli replace `=== "claude"` / `=== "codex"`.
   const args: string[] = [];
-  if (isCodexCli(request.host as HostKind)) args.push("exec");
+  // Machine-readable stdout carries the native session id and usage; text mode
+  // carries neither (lib/host-run-envelope.ts parses both envelopes).
+  if (isCodexCli(request.host as HostKind)) args.push("exec", "--json");
   // G4b — the 2 wrapped-CLI hosts whose capability is a subcommand of a shared bin
   // (github-copilot -> `gh copilot`, rovo-dev -> `acli rovodev`); derived live from
   // the registry, not a hardcoded per-host check.
@@ -439,7 +446,7 @@ export function planWrapperInvocation(
     args.push("--resume", request.resume.sessionId);
   }
   if (isClaudeCli(request.host as HostKind)) {
-    args.push("-p", prompt);
+    args.push("--output-format", "json", "-p", prompt);
   } else if (request.host === "opencode") {
     // VERIFIED 2026-07-30 on opencode 1.18.5 (issue #104 host verification):
     // `-p` is silently IGNORED and the interactive TUI opens — the G4b `-p`
@@ -492,6 +499,11 @@ export function planWrapperInvocation(
       exit: true,
       receipt_paths: true,
     },
+    envelope: isClaudeCli(request.host as HostKind)
+      ? "claude_json"
+      : isCodexCli(request.host as HostKind)
+        ? "codex_jsonl"
+        : null,
   };
   if (soInstruction) plan.structured_output_instruction = soInstruction;
   return plan;

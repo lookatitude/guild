@@ -18,8 +18,10 @@ import { guildPaths, resolveMainRepoRoot, computeLearnSourceBasis } from "./path
 import {
   basisDigest,
   canonicalJson,
+  BasisDeadlineExceeded,
   computeSourceBasis,
   freshnessFor,
+  probeWorktree,
   readWorktreeHead,
   sourceWorktreeId,
 } from "../../../src/domains/knowledge/source-basis";
@@ -76,6 +78,33 @@ describe("C13 canonical basis digest", () => {
     };
     expect(basisDigest(basis)).toBe("sha256:a4f6e1546e8312a9107c6e79a5d6d929b9cd47a808e35f5d67cb1e520230fb9b");
     expect(canonicalJson({ b: [1, null, "x"], a: { d: true, c: "é" } })).toBe('{"a":{"c":"é","d":true},"b":[1,null,"x"]}');
+  });
+});
+
+describe("AT49 · one-call worktree probe", () => {
+  test("probe matches the separate git calls; unborn and non-git fall back", () => {
+    const main = seedMain();
+    fs.mkdirSync(path.join(main, "src/deep"), { recursive: true });
+    const p = probeWorktree(path.join(main, "src/deep"));
+    expect(p).toEqual({ root: real(main), commit: git(main, "rev-parse", "HEAD"), tree: git(main, "rev-parse", "HEAD^{tree}") });
+    const unborn = path.join(tmp, "unborn");
+    fs.mkdirSync(unborn);
+    git(unborn, "init", "-q");
+    expect(probeWorktree(unborn)).toEqual({ root: real(unborn), commit: null, tree: null });
+    const plain = path.join(tmp, "plain");
+    fs.mkdirSync(plain);
+    expect(probeWorktree(plain).commit).toBeNull();
+  });
+
+  test("the probed basis equals the unprobed one, still sees an edit, and honours a deadline", () => {
+    const main = seedMain();
+    const before = computeLearnSourceBasis(main);
+    const input = { sourceRoot: main, files: ["src/a.ts", "src/b.ts"], inScope: () => true, scanPolicy: {}, resolverPolicy: {} };
+    expect(computeSourceBasis({ ...input, probe: probeWorktree(main) }).source_basis_hash).toBe(computeSourceBasis(input).source_basis_hash);
+    expect(computeLearnSourceBasis(main).source_basis_hash).toBe(before.source_basis_hash);
+    write(main, "src/a.ts", "export const a = 'EDIT';\n");
+    expect(freshnessFor(before, computeLearnSourceBasis(main))).toBe("stale");
+    expect(() => computeLearnSourceBasis(main, { deadline: Date.now() - 1 })).toThrow(BasisDeadlineExceeded);
   });
 });
 
