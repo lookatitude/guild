@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   branch-policy:
@@ -59,12 +60,28 @@ jobs:
           fi
           echo "OK: same-repository next -> main stable promotion."
 
-  # Release gate: next carries a bare X.Y.Z newer than main and its manifests
-  # agree. Tests and build run in their own workflows on this PR.
+  # Release gate: next carries a bare X.Y.Z newer than main, its manifests
+  # agree, and this exact commit already passed compile gates on next. Tests do
+  # NOT run again on this PR (compile-gates.yml has no `main` trigger).
   release-gate:
     name: Release version gate
     runs-on: ubuntu-latest
     steps:
+      # A run still in progress fails here: re-run this job once it is green.
+      - name: Require green compile gates on next for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          green="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/actions/workflows/compile-gates.yml/runs" \
+            -f branch=next -f event=push -f head_sha="$HEAD_SHA" -f status=success \
+            --jq '.workflow_runs | length')"
+          if [ "$green" -lt 1 ]; then
+            echo "::error::No successful 'compile gates' push run on next for $HEAD_SHA. Wait for it, or fix next, then re-run this job." >&2
+            exit 1
+          fi
+          echo "OK: compile gates passed on next at $HEAD_SHA."
       - name: Checkout prospective merge with full history
         uses: actions/checkout@v7
         with:

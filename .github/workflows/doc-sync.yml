@@ -49,8 +49,10 @@ jobs:
             echo "status: **blocked** (no GUILD_SYNC_TOKEN). Manual: \`gh workflow run reference-sync -R lookatitude/guild-workspace\`" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          CHANNEL=next; [ "$GITHUB_REF_NAME" = main ] && CHANNEL=stable
           GH_TOKEN="$TOKEN" gh api repos/lookatitude/guild-workspace/dispatches -f event_type=plugin-changed \
-            -F "client_payload[next_ref]=next" -F "client_payload[source_sha]=$GITHUB_SHA"
+            -F "client_payload[next_ref]=next" -F "client_payload[source_sha]=$GITHUB_SHA" \
+            -F "client_payload[channel]=$CHANNEL"
           echo "status: dispatched plugin-changed for $GITHUB_REF_NAME @ $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   doc-sync:
