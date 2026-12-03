@@ -1,0 +1,44 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "ES2023"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": [
+      "node",
+      "bun"
+    ],
+    "typeRoots": [
+      "./scripts/node_modules/@types",
+      "./hooks/node_modules/@types"
+    ],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "hooks/**/*.ts",
+    "mcp-servers/**/*.ts"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/fixtures/**",
+    "**/dist/**",
+    ".worktrees/**",
+    "**/*.test.ts",
+    "**/__tests__/**",
+    "**/test-support/**",
+    "tests/**",
+    "test-preload.ts",
+    "scripts/codex-guild-prompt-bridge.ts"
+  ]
+}

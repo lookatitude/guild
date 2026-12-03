@@ -4451,6 +4451,27 @@ var init_reserved_identity_fields = __esm({
   }
 });
 
+// src/domains/kernel/runtime-floor.ts
+function runtimeFloorViolation(versions = process.versions) {
+  if (typeof versions.bun === "string" && versions.bun.length > 0) return null;
+  const found = typeof versions.node === "string" ? versions.node : "";
+  const match = /^v?(\d+)\.(\d+)\./.exec(found);
+  const refusal3 = `Guild requires ${RUNTIME_FLOOR_REQUIREMENT}; this session is running Node ${found || "(unknown version)"}. Upgrade Node or install Bun, then start a new session.`;
+  if (match === null) return refusal3;
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  if (major > NODE_FLOOR.major) return null;
+  if (major === NODE_FLOOR.major && minor >= NODE_FLOOR.minor) return null;
+  return refusal3;
+}
+var NODE_FLOOR, RUNTIME_FLOOR_REQUIREMENT;
+var init_runtime_floor = __esm({
+  "src/domains/kernel/runtime-floor.ts"() {
+    NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
+    RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
@@ -4464,6 +4485,7 @@ var init_kernel = __esm({
     init_plugin_root();
     init_canonical_hash();
     init_reserved_identity_fields();
+    init_runtime_floor();
   }
 });
 
@@ -55155,6 +55177,7 @@ init_lifecycle();
 
 // hooks/using-guild-bootstrap.ts
 init_state();
+init_kernel();
 init_dispatch();
 var USING_GUILD_SRC_REL = path87.join(
   "skills",
@@ -55217,6 +55240,8 @@ function bootstrapSession(input) {
     const context = gatewayContext(composed.text);
     return context.length === 0 ? { kind: "noop", exitCode: 0, reason: "using-guild source is empty" } : { kind: "inject", context, exitCode: 0 };
   }
+  const floor = runtimeFloorViolation(input.versions ?? process.versions);
+  if (floor !== null) return failClosed(floor);
   if (pluginRoot === null) return failClosed("the Guild plugin root cannot be resolved");
   const missing = REQUIRED_COMPILE_OUTPUTS.filter((rel2) => !fs71.existsSync(path87.join(pluginRoot, rel2)));
   if (missing.length > 0) return failClosed(`compile outputs missing: ${missing.join(", ")}`);

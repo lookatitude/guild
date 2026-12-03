@@ -4709,6 +4709,27 @@ var init_reserved_identity_fields = __esm({
   }
 });
 
+// src/domains/kernel/runtime-floor.ts
+function runtimeFloorViolation(versions = process.versions) {
+  if (typeof versions.bun === "string" && versions.bun.length > 0) return null;
+  const found = typeof versions.node === "string" ? versions.node : "";
+  const match = /^v?(\d+)\.(\d+)\./.exec(found);
+  const refusal2 = `Guild requires ${RUNTIME_FLOOR_REQUIREMENT}; this session is running Node ${found || "(unknown version)"}. Upgrade Node or install Bun, then start a new session.`;
+  if (match === null) return refusal2;
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  if (major > NODE_FLOOR.major) return null;
+  if (major === NODE_FLOOR.major && minor >= NODE_FLOOR.minor) return null;
+  return refusal2;
+}
+var NODE_FLOOR, RUNTIME_FLOOR_REQUIREMENT;
+var init_runtime_floor = __esm({
+  "src/domains/kernel/runtime-floor.ts"() {
+    NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
+    RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
+  }
+});
+
 // src/domains/kernel/index.ts
 var kernel_exports = {};
 __export(kernel_exports, {
@@ -4767,6 +4788,7 @@ __export(kernel_exports, {
   reservedIdentityFieldsIn: () => reservedIdentityFieldsIn,
   resolvePluginRoot: () => resolvePluginRoot,
   resolveValidatedPluginRoot: () => resolveValidatedPluginRoot,
+  runtimeFloorViolation: () => runtimeFloorViolation,
   sealMap: () => sealMap,
   sealSet: () => sealSet,
   sealedCollectionValues: () => sealedCollectionValues,
@@ -4791,6 +4813,7 @@ var init_kernel = __esm({
     init_plugin_root();
     init_canonical_hash();
     init_reserved_identity_fields();
+    init_runtime_floor();
   }
 });
 

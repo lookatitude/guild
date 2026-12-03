@@ -9919,6 +9919,15 @@ var init_reserved_identity_fields = __esm({
   }
 });
 
+// src/domains/kernel/runtime-floor.ts
+var NODE_FLOOR, RUNTIME_FLOOR_REQUIREMENT;
+var init_runtime_floor = __esm({
+  "src/domains/kernel/runtime-floor.ts"() {
+    NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
+    RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
@@ -9932,6 +9941,7 @@ var init_kernel = __esm({
     init_plugin_root();
     init_canonical_hash();
     init_reserved_identity_fields();
+    init_runtime_floor();
   }
 });
 
@@ -76991,8 +77001,8 @@ function parseSpan(raw, kind) {
   const start = traceInstantMicros(iv.start);
   let end = iv.end === null ? null : traceInstantMicros(iv.end);
   if (end !== null && end < start) return null;
-  if (d !== null && end === null) return null;
   if (d !== null) {
+    if (end === null) return null;
     const dMicros = decimalScaled(d, 3);
     if (dMicros === null) return null;
     if (end - start - dMicros > 1000n || dMicros - (end - start) > 1000n) return "mismatch";

@@ -496,7 +496,8 @@ function readHostCapability(cwd: string): HostCapabilitySlice | null {
 function hostSupportsPreToolUseAsk(cwd: string): boolean {
   const fromManifest = readHostCapability(cwd)?.tool_support?.pre_tool_use_ask;
   if (typeof fromManifest === "boolean") return fromManifest;
-  const caps = HOST_REGISTRY_ROWS[resolveHostResolution(process.env).id]?.capabilities;
+  const hostId = resolveHostResolution(process.env).id;
+  const caps = (HOST_REGISTRY_ROWS as Record<string, (typeof HOST_REGISTRY_ROWS)[keyof typeof HOST_REGISTRY_ROWS] | undefined>)[hostId]?.capabilities;
   if (caps === undefined) return true;
   const hasUsableDeny =
     caps.hooks.pre_tool_use === true &&
@@ -2151,30 +2152,58 @@ export async function main(): Promise<void> {
   if (toolName === "Agent" && !askedTurnBound) traceAgentPromptSent(payload, cwd);
 }
 
+/** Where a failed run of this hook reports and exits; injectable so the wrapper is testable. */
+export interface FailClosedIo {
+  cwd: string;
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+  exit: (code: number) => void;
+}
+
+/**
+ * Fail closed when the hook itself throws. This hook is the security gate, so
+ * an unhandled error on a Guild root must DENY the tool call, not let it run.
+ * Outside a Guild root the hook has no authority and stays silent (exit 0).
+ * TRAP: the deny goes out as both the decision JSON and exit code 2, because an
+ * earlier guard may already have written to stdout before the throw.
+ */
+export function denyOnThrow(
+  err: unknown,
+  io: FailClosedIo = {
+    cwd: process.env["GUILD_CWD"] ?? process.cwd(),
+    stdout: (text) => void process.stdout.write(text),
+    stderr: (text) => void process.stderr.write(text),
+    exit: (code) => process.exit(code),
+  },
+): void {
+  const reason = err instanceof Error ? err.message : String(err);
+  io.stderr(`fatal: [pre-tool-use] ${reason}\n`);
+  let onGuildRoot = true;
+  try {
+    onGuildRoot = fs.existsSync(durableGuildDir(resolveGuildRoot(io.cwd)));
+  } catch {
+    onGuildRoot = true;
+  }
+  if (!onGuildRoot) {
+    io.exit(0);
+    return;
+  }
+  io.stdout(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `Guild security hook failed closed: ${reason}`,
+      },
+    }),
+  );
+  io.exit(2);
+}
+
 // Allow tests to import without auto-executing.
 if (
   process.argv[1] !== undefined &&
-  process.argv[1].endsWith("pre-tool-use.ts")
+  (process.argv[1].endsWith("pre-tool-use.ts") || process.argv[1].endsWith("pre-tool-use.js"))
 ) {
-  main().catch((err: unknown) => {
-    process.stderr.write(
-      `fatal: [pre-tool-use] ${
-        err instanceof Error ? err.message : String(err)
-      }\n`,
-    );
-    process.exit(0); // never block.
-  });
-} else if (
-  process.argv[1] !== undefined &&
-  process.argv[1].endsWith("pre-tool-use.js")
-) {
-  // dist build entrypoint
-  main().catch((err: unknown) => {
-    process.stderr.write(
-      `fatal: [pre-tool-use] ${
-        err instanceof Error ? err.message : String(err)
-      }\n`,
-    );
-    process.exit(0);
-  });
+  main().catch((err: unknown) => denyOnThrow(err));
 }

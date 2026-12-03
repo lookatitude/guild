@@ -347,18 +347,19 @@ Source of truth for the cut: `.guild/artifacts/reports/plugin-layout-implementat
 (operator-locked, rev 20). The lines below are the grep target every reshape lane
 (T02–T17) asserts against; each is a rule, not a style note. Numbers are lint-fail.
 The runnable form is `scripts/lint/layout-laws.ts` (`npm run lint:layout` in `scripts/`).
-Where a line here and the source plan disagree, the source plan wins.
+Where a line here and the source plan disagree, the source plan wins, except for the
+lines marked as amended or clarified for 3.4.0, which this file owns.
 
-- **KTD1.** Twelve domains. Public API is twelve index.ts. Adapters and src/runtime are not a 13th domain.
+- **KTD1.** Twelve domains. Public API is twelve index.ts. Adapters and src/runtime are not a 13th domain. An index.ts lists named exports only; no export *. (Clarified for 3.4.0.)
 - **KTD2.** One authoring home: commands/, skills/ (playbooks under skills/playbooks/), agents/, templates/, hooks/ at the plugin root, each once. src/surfaces/ holds only graphs and prompts. (Amended by the operator at T16.)
 - **KTD3.** Two D-MCP ids (wiki | trace), one runtime/guild-mcp.js. No union of wiki+runs.
 - **KTD4.** Host maps live in src/adapters/ + adapter.lock.json. Domains must not import a host family adapter.
 - **KTD5.** Per-cell inferred rungs. Unverified rungs fail closed, never guessed. Live-host verification of unverified rungs is out of this cut.
-- **KTD6.** Three planes: Bun author (P1), CI compile on next and main (P2), Node on the user path (P3).
-- **KTD7.** Compile outputs are committed (runtime/guild-mcp.js, hooks/dist/). Users run node.
+- **KTD6.** Three planes: Bun author (P1), CI compile on next and main (P2), the user path (P3). The user path runs the committed outputs under Bun when it is on PATH, otherwise Node 22.13 or later. (Amended for 3.4.0.)
+- **KTD7.** Compile outputs are committed (runtime/guild-mcp.js, hooks/dist/) and stay Node-compatible. Users run them under Bun or Node, never from source. (Amended for 3.4.0.)
 - **KTD8.** Pattern lock: a new host-visible skill is an assembler or it is a playbook. Playbooks are not in plugin.json skills.
 - **KTD9.** No dual-home mirrors. Git history is the archive. No shipping plugin/_archive/.
-- **KTD10.** No Bun on the user PATH. Runtime fail-closed if compile outputs are missing.
+- **KTD10.** Bun is optional on the user PATH, never required. Runtime fail-closed if compile outputs are missing, or if the runtime is Node older than 22.13 and not Bun. (Amended for 3.4.0.)
 - **KTD11.** Test runner is bun test. Spawn path is compiled Node, not npx tsx.
 - **KTD12.** Capability coverage replaces file-count identity. Every command token and skill body maps to remaining command, remaining assembler, named chapter/playbook, hook policy, or domain function.
 - **KTD13.** Specialist recipes are not host skills. Starter feedstock is skills/specialists/, copy-on-mint (KTD20); templates stay at templates/specialists/. Neither is in plugin.json skills. Root authoring paths reflect KTD2's T16 amendment; the copy-on-mint rule is unchanged.
@@ -375,7 +376,7 @@ Where a line here and the source plan disagree, the source plan wins.
 - **KTD24.** Instruction rank: hooks > done_when > project AGENTS.md > playbook > skill body > using-guild. Commands ≤40 lines. Closed failure enum.
 - **KTD25.** Three-stage disclosure. Fold principles into using-guild. Prefix 2%/1500. Catalog ≤8k. Per-skill description ≤350 tokens.
 - **KTD26.** Parents see citations, not sources. Lane bundle ≤1200 tokens (working-set ≤400; glossary hits ≤200 of the 1200). Tool results into T1/T0 ≤2000 tokens + pointer. Compaction rehydrates from disk.
-- **KTD27.** One import direction, one folder shape. Domain index is the API. Adapters map, they do not own truth. Workflows tree dies. Tests colocated. Skill scripts compile; they are not prompt text. Host tools / MCP / domain functions / scripts are distinct and must not be mixed.
+- **KTD27.** One import direction, one folder shape. The direction is an ordered list, enforced by lint: kernel, state, security, telemetry, config, knowledge, lifecycle, teams, dispatch, review, evolve, distribution, then adapters, then runtime; a file imports its own area and earlier ones. (Clarified for 3.4.0.) Domain index is the API. Adapters map, they do not own truth. Workflows tree dies. Tests colocated. Skill scripts compile; they are not prompt text. Host tools / MCP / domain functions / scripts are distinct and must not be mixed.
 - **KTD28.** Closed adapter rungs with stated missing behavior. Projection-only host packages. No-spawn → lead_only. Unprojected tools never given to an isolated worker.
 - **KTD29.** One JS graph. Marker-read start when current (50ms). Indexes lazy. after_edit ≤250ms. No per-host JS bundle.
 - **KTD30.** done_when oracles. Progress ledger on disk. Default 4 instances/run. Assignment host from session binding.

@@ -412,7 +412,7 @@ function computeStats(runId: string, events: TelemetryEvent[]): RunStats {
     new Date(endedAt).getTime() - new Date(startedAt).getTime();
 
   const specialists = Array.from(
-    new Set(events.map((e) => e.specialist).filter(Boolean))
+    new Set(events.map((e) => e.specialist).filter((s): s is string => Boolean(s)))
   ).sort();
 
   const toolMap = new Map<string, number>();

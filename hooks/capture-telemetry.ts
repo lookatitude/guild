@@ -367,8 +367,8 @@ async function main(): Promise<void> {
 
   Object.assign(
     event,
-    pruneUndefined(
-      resolveTraceV2Fields({
+    pruneUndefined({
+      ...resolveTraceV2Fields({
         runId,
         eventType: eventName,
         ts,
@@ -377,7 +377,7 @@ async function main(): Promise<void> {
         tokens,
         payloadRef,
       }),
-    ),
+    }),
   );
 
   // ── HK-01/HK-02: route to CANONICAL logs/v1.4-events.jsonl (primary) ─────

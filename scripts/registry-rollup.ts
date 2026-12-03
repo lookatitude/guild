@@ -222,7 +222,7 @@ export function buildInitiativesRegistry(guildDir: string): InitiativesRegistry 
       if (existing) {
         // Only a VALID manifest gets field authority. An invalid legacy body
         // may seed a new entry, but cannot roll a trusted cached entry backward.
-        const authoritative = { ...fromManifest };
+        const authoritative: Partial<RegistryEntry> = { ...fromManifest };
         delete authoritative.run_ids;
         delete authoritative.last_run_id;
         delete authoritative.final_status; // bucket-derived, not manifest-supplied

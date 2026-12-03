@@ -36,7 +36,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 
 import {
   detect,
@@ -103,7 +103,7 @@ function runColdBootstrapOutOfProcess(cwd: string): ColdBootstrapOutcome {
   // failed (codex lead round 3), which a fixture can only drive with a short bound.
   const rawTimeout = Number(process.env["GUILD_LAYOUT_CLI_TIMEOUT_MS"]);
   const timeoutMs = Number.isInteger(rawTimeout) && rawTimeout > 0 ? rawTimeout : 60_000;
-  let r: ReturnType<typeof spawnSync<string>>;
+  let r: SpawnSyncReturns<string>;
   try {
     r = spawnSync(process.execPath, [cli, `--cwd=${cwd}`], { encoding: "utf8", timeout: timeoutMs });
   } catch {
@@ -238,7 +238,7 @@ export function upgradeLayoutAtRunStart(cwd: string): string | null {
 
   const deadline = Date.now() + RUN_START_LOCK_WAIT_MS;
   for (;;) {
-    let r: ReturnType<typeof spawnSync<string>>;
+    let r: SpawnSyncReturns<string>;
     try {
       r = spawnSync(process.execPath, [cli, `--cwd=${cwd}`, "--print"], { encoding: "utf8", timeout: 60_000 });
     } catch (e) {

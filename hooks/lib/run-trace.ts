@@ -270,7 +270,7 @@ function skippedFilesPath(root: string, runId: string): string {
  */
 export function resolveRunIdForTrace(
   _root: string,
-  env: { GUILD_RUN_ID?: string },
+  env: { GUILD_RUN_ID?: string | undefined; [key: string]: string | undefined },
 ): string | null {
   // T3b §5: the WRITER-identity resolver is env-only — a moved current-run-id
   // sentinel can never resolve a writer's run identity (SC-1). OBSERVATIONAL

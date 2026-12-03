@@ -178,7 +178,7 @@ export function federateSelfBuildDefinitions(options: SelfBuildFederationOptions
       entry.from.content_hash === locator.content_hash
     );
     if (existing) {
-      if (existing.to.project_id !== ref.project_id || existing.to.relative_path !== ref.relative_path || existing.to.content_hash !== ref.content_hash) {
+      if (existing.to === null || existing.to.project_id !== ref.project_id || existing.to.relative_path !== ref.relative_path || existing.to.content_hash !== ref.content_hash) {
         return { status: "refused" as const, detail: `umbrella historical locator already maps elsewhere for ${id}` };
       }
       continue;

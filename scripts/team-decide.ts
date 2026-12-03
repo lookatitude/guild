@@ -325,7 +325,7 @@ export function main(argv: string[] = process.argv.slice(2)): number {
       });
       if (!b.ok) return refused(b.violations);
       // The binding changes the proposal bytes, so the stamped proposal is returned under its recomputed hash.
-      const stamped = { ...(loaded.proposal as Record<string, unknown>), plan_ref: b.plan_ref, provenance: b.provenance };
+      const stamped: Record<string, unknown> = { ...(loaded.proposal as Record<string, unknown>), plan_ref: b.plan_ref, provenance: b.provenance };
       stamped.proposal_hash = proposalHashOf(stamped as unknown as TeamProposalV2);
       process.stdout.write(JSON.stringify({ plan_ref: b.plan_ref, provenance: b.provenance, proposal: stamped }, null, 2) + "\n");
       return 0;

@@ -7,7 +7,7 @@ guide to getting set up, understanding the repo layout, and submitting changes.
 
 1. **Clone + install tooling.** Most of Guild is plain Markdown and YAML, but
    the hooks, scripts, and MCP servers run on Node. You'll need:
-   - Node 18+ (tested on 20.x) — `brew install node` on macOS.
+   - Node 22.13 or later — `brew install node` on macOS.
    - `tmux` (only if you plan to exercise the agent-team launcher).
    - `python3` (already present on macOS; Linux may need `apt install python3`).
 

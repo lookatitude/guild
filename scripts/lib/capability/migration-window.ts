@@ -1278,7 +1278,7 @@ export function migrateMigrationWindowV4ToV5(projectRoot: string): { window: Mig
   if (existing !== null && existing !== serialized) throw new Error("migration window v5 collision refuses replacement");
   if (existing === null) {
     const target = path.join(fs.realpathSync(projectRoot), MIGRATION_WINDOW_V5_RELPATH);
-    const written = writeContainedFile(projectRoot, target, serialized, { policy: "physical" });
+    const written = writeContainedFile(projectRoot, target, Buffer.from(serialized, "utf8"), { policy: "physical" });
     if (!written.written) throw new Error(`migration window v5 write refused [${written.code}]`);
   }
   return { window, path: MIGRATION_WINDOW_V5_RELPATH };
