@@ -654,7 +654,11 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Hardened the same day: the token sits in single quotes (nothing in a root is evaluated), the
   // non-substituting fallback reads ${CLAUDE_PLUGIN_ROOT-}, and the whole path is double-quoted.
   // Prose mentions of the root (not executed) keep the bare ${CLAUDE_PLUGIN_ROOT} token.
-  commands: "5aa9dc061a8476b488089d27c4458069dfcf84e4",
+  // Re-ratified 2026-12-04 (3.4.0 Run view and lifetime): maintain's `gc` row runs the
+  // lifetime sweep (`guild run sweep`), from the run-view core commit ec62fd13, which left
+  // this pin stale. Same tree as origin/next. ANTI-VACUITY: SC-W2-5, SC-W3-6(A) and
+  // check-surface-pins were RED.
+  commands: "b49645088d566ee85f09943f365e8f4790ce8709",
   // Re-ratified 2026-09-14 (T01 pattern lock): using-guild absorbed the principles
   // body, the glossary one-liner and "bare /guild is T0" (KTD25); no other skill changed.
   // Re-ratified 2026-09-14 (T03 skills fold): 17 indexed assemblers + references/ chapters,
@@ -759,7 +763,13 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-04 (3.4.0 Capabilities): create-skill gains the tool chapter
   // (references/tool.md) and its Tool mode / same-session loading sections. The indexed
   // list stays at 17. ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
-  skills: "1c709602f243176d0e1ed33e402f0ef348d82978",
+  // Re-ratified 2026-12-04 (3.4.0 Run view and lifetime): evolve's `gc` row runs
+  // `guild run sweep` (ec62fd13), and execute-plan's resume chapter goes through
+  // `guild run continue`: the continuation's replay, inherited lanes and gates, rerun and
+  // resumable lanes, renewed approval, and dead-lane checkpoints read from the parked run.
+  // skill-src execute-plan entry re-extracted (byte-identical round-trip). ANTI-VACUITY:
+  // SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  skills: "3bcf0e52c5eb94e6af53e2174ebf803d51279395",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */
