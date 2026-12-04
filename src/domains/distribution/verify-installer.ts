@@ -213,7 +213,7 @@ const INSTALLER_EXECUTION_CALLS: Record<InstallerHost, string[]> = {
   ],
   "agents-file": [],
   "pi-cli": ["pi\tinstall <root>/dist/pi"],
-  "antigravity-cli": ["agy\tplugin validate <root>/dist/antigravity", "agy\tplugin install <root>/dist/antigravity"],
+  "antigravity-cli": ["agy\tplugin validate <root>/dist/antigravity", "agy\tplugin install <root>/dist/antigravity", "agy\tplugin list"],
   cursor: [],
   "github-copilot": [
     "copilot\tplugin marketplace remove guild",
@@ -236,7 +236,7 @@ const INSTALLER_EXECUTION_FILES: Record<InstallerHost, string[]> = {
   "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
   "agents-file": ["dist/agents/AGENTS.md", "dist/agents/.agents/skills/guild/meta/using-guild/SKILL.src.md"],
   "pi-cli": ["dist/pi/pi-manifest.json"],
-  "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json"],
+  "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json", "dist/antigravity/hooks.json", "dist/antigravity/hooks/dist/guild-hook-entry.js"],
   cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
   "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
   opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],

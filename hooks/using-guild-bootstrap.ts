@@ -78,6 +78,10 @@ const USING_GUILD_SRC_REL = path.join(
   "using-guild",
   "SKILL.src.md",
 );
+/** The same source in an AGENTS.md-layout package (Antigravity, Pi), which ships skills under .agents/skills/guild/. */
+const AGENTS_USING_GUILD_SRC_REL = path.join(".agents", "skills", "guild", "meta", "using-guild", "SKILL.src.md");
+const hasGateway = (dir: string): boolean =>
+  fs.existsSync(path.join(dir, USING_GUILD_SRC_REL)) || fs.existsSync(path.join(dir, AGENTS_USING_GUILD_SRC_REL));
 
 /** Compile outputs a Guild session cannot run without (KTD7/KTD10). */
 export const REQUIRED_COMPILE_OUTPUTS: readonly string[] = Object.freeze([
@@ -96,12 +100,12 @@ export function resolvePluginRoot(env: NodeJS.ProcessEnv = process.env): string 
   for (const key of ["GUILD_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"]) {
     const fromEnv = env[key];
     if (typeof fromEnv === "string" && fromEnv.length > 0) {
-      if (fs.existsSync(path.join(fromEnv, USING_GUILD_SRC_REL))) return fromEnv;
+      if (hasGateway(fromEnv)) return fromEnv;
     }
   }
   let dir = __dirname;
   for (let i = 0; i < 6; i++) {
-    if (fs.existsSync(path.join(dir, USING_GUILD_SRC_REL))) return dir;
+    if (hasGateway(dir)) return dir;
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;

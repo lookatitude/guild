@@ -1,0 +1,18 @@
+{
+ "artifactDirectoryPath": "/work/home/.gemini/antigravity-cli/brain/c5b04fa5-0c50-4796-9f1b-138f0863d799",
+ "continuationActive": false,
+ "conversationId": "c5b04fa5-0c50-4796-9f1b-138f0863d799",
+ "cwd": "/work/project",
+ "error": "",
+ "executionNum": 0,
+ "fullyIdle": true,
+ "hookEventName": "Stop",
+ "lastUserInput": "Run the probe steps.",
+ "modelName": "gemini-4-hydrogen-high",
+ "rootConversationId": "c5b04fa5-0c50-4796-9f1b-138f0863d799",
+ "terminationReason": "NO_TOOL_CALL",
+ "transcriptPath": "/work/home/.gemini/antigravity-cli/brain/c5b04fa5-0c50-4796-9f1b-138f0863d799/.system_generated/logs/transcript_full.jsonl",
+ "workspacePaths": [
+  "/work/project"
+ ]
+}

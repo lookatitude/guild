@@ -1,0 +1,9 @@
+{
+  "session_id": "s-1",
+  "cwd": "/work/project",
+  "hook_event_name": "UserPromptSubmit",
+  "workspace_roots": [
+    "/work/project"
+  ],
+  "prompt": "user prompt text"
+}

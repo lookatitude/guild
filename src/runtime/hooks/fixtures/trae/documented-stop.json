@@ -1,0 +1,11 @@
+{
+  "session_id": "s-1",
+  "cwd": "/work/project",
+  "hook_event_name": "Stop",
+  "workspace_roots": [
+    "/work/project"
+  ],
+  "stop_hook_active": false,
+  "loop_count": 0,
+  "last_assistant_message": "final model output text"
+}

@@ -6,12 +6,13 @@
  */
 
 import { deliveryVerdict, type PairLevel } from "../../adapters";
+import { antigravityWorkingDir, decodeAntigravity, encodeAntigravity } from "./antigravity";
 import { decodeClaudeCode, encodeClaudeCode, type EncodedHookOutput } from "./claude-code";
 import { codexDelivered, decodeCodex, encodeCodex } from "./codex";
 import { decodeCopilot } from "./copilot";
 import type { HookEvent, MergedResult } from "./kernel";
 
-export const HOOK_HOSTS = Object.freeze(["claude", "copilot", "codex"] as const);
+export const HOOK_HOSTS = Object.freeze(["claude", "copilot", "codex", "antigravity"] as const);
 export type HookHost = (typeof HOOK_HOSTS)[number];
 
 /** The registry host id each hook host's evidence is recorded under. */
@@ -19,6 +20,7 @@ export const HOOK_HOST_REGISTRY_ID: Readonly<Record<HookHost, string>> = Object.
   claude: "claude-code-cli",
   copilot: "github-copilot",
   codex: "codex-cli",
+  antigravity: "antigravity-cli",
 });
 
 export function isHookHost(v: unknown): v is HookHost {
@@ -35,6 +37,10 @@ export interface HostDecoded {
 
 export function decodeFor(host: HookHost, raw: string): HostDecoded {
   if (host === "codex") return decodeCodex(raw);
+  if (host === "antigravity") {
+    const d = decodeAntigravity(raw);
+    return { payload: d.payload, patchCalls: null, stringInput: d.rewritten };
+  }
   if (host === "copilot") {
     const d = decodeCopilot(raw);
     return { ...d, stringInput: typeof (JSON.parse(raw.trim()) as Record<string, unknown>)["tool_input"] === "string" };
@@ -42,7 +48,13 @@ export function decodeFor(host: HookHost, raw: string): HostDecoded {
   return { payload: decodeClaudeCode(raw), patchCalls: null, stringInput: false };
 }
 
+/** The directory the hook process must run in, when the host starts it elsewhere; null to stay. */
+export function workingDirFor(host: HookHost, raw: string): string | null {
+  return host === "antigravity" ? antigravityWorkingDir(raw) : null;
+}
+
 export function encodeFor(host: HookHost, event: HookEvent, merged: MergedResult, toolInput: Readonly<Record<string, unknown>>): EncodedHookOutput {
+  if (host === "antigravity") return encodeAntigravity(event, merged);
   return host === "codex" ? encodeCodex(event, merged, toolInput) : encodeClaudeCode(event, merged, toolInput);
 }
 

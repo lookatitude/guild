@@ -183,18 +183,25 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     aliases: ["antigravity", "antigravity-2", "agy"],
     detect: {
       binaries: ["agy"],
-      configDirs: [{ base: "home", rel: ".gemini/antigravity" }],
+      configDirs: [
+        { base: "home", rel: ".gemini/antigravity-cli" },
+        { base: "home", rel: ".gemini/antigravity" },
+      ],
       apps: [{ mac: "Antigravity.app", win: "Programs/Antigravity" }],
       markers: [],
     },
     versionArgs: ["--version"],
     method: "plugin-command",
-    scope: { user: true, project: false },
-    verifyArgs: null,
-    uninstall: null,
-    uninstallEvidence: null,
+    scope: {
+      user: true,
+      project: false,
+      limit: "agy plugin install writes ~/.gemini/config/plugins/guild/ only; a workspace plugin (.agents/plugins/) is an app and IDE copy, not a CLI command",
+    },
+    verifyArgs: ["plugin", "list"],
+    uninstall: [["plugin", "uninstall", "guild"]],
+    uninstallEvidence: "verified",
     registrations: [],
-    evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
+    evidence: { "PreToolUse/deny": "verified", hooks: "documented", mcp: "documented", skills: "documented" },
     distDir: "antigravity",
   },
   {
@@ -318,7 +325,10 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     aliases: ["trae-cn"],
     detect: {
       binaries: [],
-      configDirs: [{ base: "home", rel: ".trae" }],
+      configDirs: [
+        { base: "home", rel: ".trae" },
+        { base: "home", rel: ".trae-cn" },
+      ],
       apps: [{ mac: "Trae.app", win: "Programs/Trae" }],
       markers: [".trae"],
     },
