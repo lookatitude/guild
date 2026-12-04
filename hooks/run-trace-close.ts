@@ -34,10 +34,8 @@
  * premature — re-run the close path so provenance.json, the terminal learning
  * checkpoint, and the run_closed trace line all reflect the LATEST state. A
  * run that has genuinely gone quiet since its close is left alone (idempotent
- * no-op, same as before). This composes with the pre-existing self-heal guard
- * (closeStalePriorOpenRun, invoked when the NEXT run starts) for runs that
- * never reach a later Stop at all — that guard finalizes truly-abandoned
- * still-open runs; this one keeps a still-active run's CLOSED record current.
+ * no-op, same as before). A run that never reaches a later Stop is left to
+ * the sweep; this guard keeps a still-active run's CLOSED record current.
  *
  * Run-id resolution: GUILD_RUN_ID env ONLY (session_context §5 / T3b —
  * sentinels are interactive intake, never a writer identity); the close write

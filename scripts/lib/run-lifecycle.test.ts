@@ -6,7 +6,7 @@
  * Covers:
  *   - createRunLifecycle wires injected now()/fs/resolveHost (no Date.now, no
  *     global fs, no Claude pin).
- *   - startRun writes exactly run.yaml (guild.run.v1) + current-run-id + logs/;
+ *   - startRun writes exactly run.yaml (guild.run.v1) + logs/, and no per-root run pointer;
  *     returns the run_id; records initiative as a SCALAR field only.
  *   - NN#5: startRun({initiative}) creates ZERO .guild/initiatives/<slug>/ dir.
  *   - host-neutrality: a NON-claude HostKind resolves + is recorded verbatim
@@ -142,7 +142,7 @@ function baseStartOpts(over: Partial<StartRunOpts> = {}): StartRunOpts {
 // ── startRun ──────────────────────────────────────────────────────────────────
 
 describe("run-lifecycle — startRun (SC-B §1)", () => {
-  it("returns a run_id and writes it to .guild/runs/current-run-id", () => {
+  it("returns a run_id and writes no per-root run pointer", () => {
     const mem = memFs();
     const env = makeEnv(mem);
     const initializeRunBindingExclusion = mock();
@@ -152,7 +152,7 @@ describe("run-lifecycle — startRun (SC-B §1)", () => {
     expect(typeof runId).toBe("string");
     expect(runId.length).toBeGreaterThan(0);
     const sentinel = path.join(ROOT, ".guild", "runs", "current-run-id");
-    expect(mem.files.get(sentinel)).toBe(runId);
+    expect(mem.files.get(sentinel)).toBeUndefined();
     expect(initializeRunBindingExclusion).toHaveBeenCalledWith(ROOT, runId);
   });
 
@@ -380,7 +380,7 @@ describe("run-lifecycle — startRun (SC-B §1)", () => {
     }
   });
 
-  it("writes EXACTLY run.yaml + current-run-id + binding.json + session-context.json + session-binding.json at start", () => {
+  it("writes EXACTLY run.yaml + binding.json + session-context.json + session-binding.json at start", () => {
     // T3 (guild.session_context.v1): startRun additionally mints the run
     // binding (§5) and freezes the session context (§1) — both run-scoped.
     // U-CFG (KTD22): plus guild.session_binding.v1 — host and model identity
@@ -391,7 +391,6 @@ describe("run-lifecycle — startRun (SC-B §1)", () => {
     const written = [...mem.files.keys()].sort();
     expect(written).toEqual(
       [
-        path.join(ROOT, ".guild", "runs", "current-run-id"),
         path.join(ROOT, ".guild", "runs", runId, "run.yaml"),
         path.join(ROOT, ".guild", "runs", runId, "binding.json"),
         path.join(ROOT, ".guild", "runs", runId, "session-context.json"),
@@ -553,37 +552,31 @@ describe("run-lifecycle — closeRun (SC-B §2)", () => {
     ).toThrow();
   });
 
-  // ── G5(a) — current-run-id sentinel is cleared at close ──────────────────
-  // v23x-deferred-followups rf-wi-05, origin oir-wi-58: before this fix,
-  // closeRun never touched the sentinel, so every guard reading it stayed
-  // "armed" for a run that had already closed.
-  describe("G5(a) — current-run-id sentinel cleared at close", () => {
+  // ── A run pointer left by an earlier version is cleared at close ─────────
+  // A start writes no pointer any more; one left on disk by an earlier version
+  // that still names the run being closed is cleared, and one naming another
+  // run is left alone.
+  describe("a legacy run pointer at close", () => {
     const sentinelPath = path.join(ROOT, ".guild", "runs", "current-run-id");
 
-    it("clears the sentinel when it still points at the run being closed", () => {
+    it("is cleared when it names the run being closed", () => {
       const mem = memFs();
       const lc = createRunLifecycle(makeEnv(mem));
       const runId = lc.startRun(baseStartOpts({ initiative: null }));
-      expect(mem.files.get(sentinelPath)).toBe(runId); // sanity: sentinel armed at start
-      // T3 F2: closeRun requires the run's minted binding nonce (fail-closed §5).
+      expect(mem.files.get(sentinelPath)).toBeUndefined();
+      mem.files.set(sentinelPath, runId);
       lc.closeRun(runId, { status: "closed", binding_ref: refOf(mem, runId) });
       const cleared = mem.files.get(sentinelPath);
-      // Every real reader (capture-telemetry.ts readCurrentRunId, run-trace.ts
-      // readSentinel, ...) treats a trimmed-empty value identically to a
-      // missing sentinel — this is the actual "cleared" contract.
       expect(cleared === undefined || cleared.trim() === "").toBe(true);
     });
 
-    it("does NOT clobber a NEWER run's sentinel when closing an OLDER run out of order", () => {
+    it("is left alone when it names another run", () => {
       const mem = memFs();
       const lc = createRunLifecycle(makeEnv(mem));
       const olderRunId = lc.startRun(baseStartOpts({ initiative: "alpha" }));
       const newerRunId = lc.startRun(baseStartOpts({ initiative: "beta" }));
-      expect(mem.files.get(sentinelPath)).toBe(newerRunId);
-      // T3 F2: closeRun requires the run's minted binding nonce (fail-closed §5).
+      mem.files.set(sentinelPath, newerRunId);
       lc.closeRun(olderRunId, { status: "closed", binding_ref: refOf(mem, olderRunId) });
-      // The sentinel still names the NEWER (still-current) run — closing an
-      // older run must never disarm guards for the run that is actually live.
       expect(mem.files.get(sentinelPath)).toBe(newerRunId);
     });
   });

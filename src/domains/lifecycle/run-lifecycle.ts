@@ -5,7 +5,7 @@
  *   .guild/initiatives/active/learn-knowledge-convergence/artifacts/run-lifecycle-contract.md §4.
  *
  * `startRun` writes the `guild.run.v1` start manifest (run.yaml) + the
- * current-run-id sentinel + an empty logs/ dir, and returns the run-id.
+ * an empty logs/ dir, and returns the run-id. It writes no per-root run pointer.
  * `closeRun` writes the `guild.provenance.v1` close-shape (provenance.json),
  * references the terminal `guild.trace_event.v1` BY POINTER, references the
  * final learning checkpoint, and flips run.yaml.status.
@@ -296,7 +296,7 @@ export interface CloseRunOpts {
 
 export interface RunLifecycle {
   /**
-   * Writes run.yaml + current-run-id + logs/ dir and returns the run-id.
+   * Writes run.yaml + logs/ dir and returns the run-id.
    * (The run_started trace event is emitted by B3's hook leg, not here.)
    * MUST NOT create any .guild/initiatives/ directory (NN#5).
    */
@@ -1037,15 +1037,6 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
               `owns the open run binding`,
           );
         }
-        // The sentinel is outside the run tree. Remove it only when it still
-        // names this failed transaction; a later concurrent start wins.
-        try {
-          if (env.fs.readFile(sentinelPath(root))?.trim() === runId) {
-            env.fs.removeTree(sentinelPath(root));
-          }
-        } catch (error) {
-          rollbackFailures.push(`sentinel cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
-        }
         try {
           env.fs.removeTree(runDir(root, runId));
         } catch (error) {
@@ -1217,12 +1208,6 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
         }
       }
 
-      // current-run-id sentinel — interactive command intake ONLY (§5): it may
-      // locate a candidate run for a user-typed command; it never authorizes a
-      // write and never serves as a fallback binding. It is the final start
-      // write, after all receipt-backed transaction work has succeeded.
-      env.fs.writeFile(sentinelPath(root), runId);
-
       return runId;
       } catch (error) {
         if (ownsBaselineRunTransaction) rollbackBaselineRunTransaction(error);
@@ -1343,18 +1328,8 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
 
       // §5: revoke the binding at run close — post-close writes fail closed.
       closeRunBinding({ root, run_id: runId, fs: env.fs });
-      // G5(a) (v23x-deferred-followups rf-wi-05, origin oir-wi-58): clear the
-      // current-run-id sentinel IFF it still points at the run being closed.
-      // Before this, closeRun never touched the sentinel — every one of its
-      // readers (capture-telemetry.ts, pre-tool-use.ts, pre-compact.ts,
-      // post-tool-use.ts, reanchor.ts, lifecycle-gate.ts) had to independently
-      // reimplement a "prove freshness" workaround because a CLOSED run's id
-      // stayed armed until the NEXT startRun overwrote it. Every sentinel
-      // reader already treats an empty/whitespace-only file identically to a
-      // missing one (`value.length > 0 ? value : undefined`), so writing ""
-      // is a safe, effective clear — no reader needs to change.
-      // Guarded on identity so an out-of-order close (closing an OLDER run
-      // while a NEWER one is current) can never clobber the newer sentinel.
+      // A start no longer writes the per-root pointer; one left by an earlier
+      // version that still names this run is cleared so no reader finds it.
       const sp = sentinelPath(root);
       const currentSentinel = env.fs.readFile(sp);
       if (currentSentinel !== null && currentSentinel.trim() === runId) {
