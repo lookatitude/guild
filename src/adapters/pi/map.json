@@ -19,36 +19,64 @@
     "src/domains/**/*.ts"
   ],
   "rungs": "src/adapters/adapter.lock.json#/families/pi",
-  "register": "none",
-  "codec": null,
-  "hooks_config": "TypeScript extension API",
+  "register": "module-shim",
+  "codec": {
+    "id": "pi",
+    "revision": 1
+  },
+  "hooks_config": "extensions/guild.js (pi package) loads hooks/dist/pi-extension.js",
   "events": {
-    "SessionStart": "before_agent_start",
-    "UserPromptSubmit": null,
+    "SessionStart": "session_start",
+    "UserPromptSubmit": "before_agent_start",
     "PreToolUse": "tool_call",
-    "PostToolUse": null,
-    "PreCompact": null,
+    "PostToolUse": "tool_result",
+    "PreCompact": "session_before_compact",
     "SubagentStop": null,
-    "Stop": null,
+    "Stop": "agent_end",
     "TaskCreated": null,
     "TaskCompleted": null,
     "TeammateIdle": null,
-    "SessionEnd": null,
+    "SessionEnd": "session_shutdown",
     "SubagentStart": null
   },
   "decode": {
-    "session_key": null,
-    "cwd": null,
-    "tool": null,
-    "input": null,
-    "result": null,
-    "call_id": null,
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "toolName",
+    "input": "input",
+    "result": "content",
+    "call_id": "toolCallId",
     "agent_id": null
   },
   "encode": {
+    "SessionStart": {
+      "context": "message.content",
+      "banner": "stderr",
+      "exit_code": "exit"
+    },
+    "UserPromptSubmit": {
+      "context": "message.content",
+      "block": "stderr"
+    },
     "PreToolUse": {
-      "deny": "block"
-    }
+      "deny": "block=true",
+      "ask": "block=true",
+      "input_patch": "input"
+    },
+    "PostToolUse": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "PreCompact": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "Stop": {
+      "context": "stderr",
+      "block": "stderr",
+      "exit_code": "exit"
+    },
+    "SessionEnd": {}
   },
   "surfaces": {
     "mcp": ".pi/mcp.json",

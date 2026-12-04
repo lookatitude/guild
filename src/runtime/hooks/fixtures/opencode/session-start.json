@@ -1,0 +1,7 @@
+{
+  "directory": "/work/proj",
+  "host_event": "session.prompt",
+  "sessionID": "ses_dbd9b2113ffe40zkYIl2Hv8sLH",
+  "source": "startup",
+  "hook_event_name": "SessionStart"
+}
