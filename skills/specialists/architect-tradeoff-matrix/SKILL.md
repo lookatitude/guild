@@ -31,7 +31,7 @@ Reduce a fuzzy "which of these should we do?" to a scannable table, with axes ch
 
 ## Output shape
 
-A markdown fragment (usually returned inline to the architect, may be persisted at `.guild/runs/<run-id>/tradeoffs/<slug>.md` if the run tracks artifacts):
+A markdown fragment (usually returned inline to the architect, may be persisted at `.guild/runs/<run-id>/lanes/<lane-id>/tradeoffs/<slug>.md` if the run tracks artifacts):
 
 1. **Options** — 2–4 named options, one-line summary each.
 2. **Matrix** — markdown table: rows = options, columns = axes, cells = score + reason.

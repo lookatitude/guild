@@ -266,6 +266,8 @@ The file-based handoff design is correct; this section makes it **enforced and s
 - **R2 — SendMessage is a one-line pointer; pasting the envelope is forbidden.** In team/pane mode: after the receipt file is written, send exactly one line via SendMessage: `done · <task-id> · status:<done|blocked|escalate> · receipt:<absolute-path>`. Nothing else. **Pasting the envelope text into chat or into the SendMessage body is explicitly forbidden** — this is the dual-channel defect (F2): two copies in two shapes, neither authoritative. The lead never reads handoff content from chat.
 - **R3 — The lead reads receipt files; it never parses chat.** The orchestrator collects handoffs by reading receipt files (deterministic). SendMessage is a liveness signal; the lead checks the file, not the message body. This removes the "did it send the envelope?" non-determinism (F1).
 
+- **R6 — A lane writes inside its own area.** Besides its receipt, a lane writes run files only under `.guild/runs/<run-id>/lanes/<lane-id>/` (the lane id is `GUILD_LANE_ID`, else `GUILD_TASK_ID`), and the one shared run file `assumptions.md`. The specialist recipes put their deliverables there (`lanes/<lane-id>/adr/<slug>.md`, `lanes/<lane-id>/research/<slug>.md`, …). The PreToolUse authorization table denies a lane's write to any other run path, including another lane's folder.
+
 ### Canonical prompt injection block (R5)
 
 **Copy the block below verbatim into every agent's prompt before dispatch.** Substitute `<RECEIPT_PATH>` and `<TASK_ID>` with the values for this lane. Do **not** paraphrase or rewrite it per-brief — per-brief rewording is the root cause of F1/F2 and must not recur.

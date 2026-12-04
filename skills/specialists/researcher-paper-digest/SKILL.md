@@ -1,6 +1,6 @@
 ---
 name: researcher-paper-digest
-description: Summarizes a single academic paper or long-form article with a critical read — Problem / Approach / Results / Limitations / Relevance. Output: `.guild/runs/<run-id>/research/digests/<slug>.md`. Pulled by the `researcher` specialist. TRIGGER: "summarize this paper", "digest this arxiv link", "what does this paper say", "give me the TL;DR on this PDF", "break down this research article", "read this whitepaper and summarize". DO NOT TRIGGER for: open-ended topic research spanning multiple sources (use `researcher-deep-dive`), N-way option comparison (use `researcher-comparison-table`), rewriting the paper as marketing copy (copywriter), producing user-facing docs from it (technical-writer), technical blog post from the paper (copywriter-long-form).
+description: Summarizes a single academic paper or long-form article with a critical read — Problem / Approach / Results / Limitations / Relevance. Output: `.guild/runs/<run-id>/lanes/<lane-id>/research/digests/<slug>.md`. Pulled by the `researcher` specialist. TRIGGER: "summarize this paper", "digest this arxiv link", "what does this paper say", "give me the TL;DR on this PDF", "break down this research article", "read this whitepaper and summarize". DO NOT TRIGGER for: open-ended topic research spanning multiple sources (use `researcher-deep-dive`), N-way option comparison (use `researcher-comparison-table`), rewriting the paper as marketing copy (copywriter), producing user-facing docs from it (technical-writer), technical blog post from the paper (copywriter-long-form).
 when_to_use: The parent `researcher` specialist pulls this skill when a specific paper, preprint, whitepaper, or long article needs a critical summary the team can cite. Also fires on explicit user request.
 type: specialist
 work_class: research
@@ -24,7 +24,7 @@ Read the paper critically and produce a structured digest that lets a busy reade
 
 ## Output shape
 
-Markdown file at `.guild/runs/<run-id>/research/digests/<slug>.md`:
+Markdown file at `.guild/runs/<run-id>/lanes/<lane-id>/research/digests/<slug>.md`:
 
 1. **Citation** — authors · title · venue/arxiv ID · year · URL.
 2. **TL;DR** — 3 bullets.

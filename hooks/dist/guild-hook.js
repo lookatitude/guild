@@ -6353,7 +6353,6 @@ function laneRunPathOwner(inRun, lane) {
   const parts = inRun.split("/");
   if (parts.some((p) => p === "" || p === "." || p === "..")) return "other";
   if (parts.length === 1 && LANE_SHARED_RUN_FILES.includes(parts[0])) return "shared";
-  if (parts.length >= 2 && LANE_SHARED_RUN_FOLDERS.includes(parts[0])) return "shared";
   const ids = [lane.task_id, lane.lane_id].filter((v) => typeof v === "string" && v.length > 0);
   if (ids.length === 0 || parts.length < 2) return "other";
   const [area, name] = parts;
@@ -6365,22 +6364,10 @@ function laneRunPathOwner(inRun, lane) {
   if (parts.length === 2 && area === "learnings" && name.endsWith(`-${task}.json`)) return "own";
   return "other";
 }
-var LANE_SHARED_RUN_FILES, LANE_SHARED_RUN_FOLDERS;
+var LANE_SHARED_RUN_FILES;
 var init_lane_run_paths = __esm({
   "src/domains/state/lane-run-paths.ts"() {
     LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
-    LANE_SHARED_RUN_FOLDERS = Object.freeze([
-      "adr",
-      "content",
-      "design",
-      "qa",
-      "research",
-      "sales",
-      "seo",
-      "social",
-      "tests",
-      "tradeoffs"
-    ]);
   }
 });
 

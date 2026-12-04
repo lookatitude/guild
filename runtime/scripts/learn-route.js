@@ -5574,22 +5574,10 @@ var init_index_cache = __esm({
 });
 
 // src/domains/state/lane-run-paths.ts
-var LANE_SHARED_RUN_FILES, LANE_SHARED_RUN_FOLDERS;
+var LANE_SHARED_RUN_FILES;
 var init_lane_run_paths = __esm({
   "src/domains/state/lane-run-paths.ts"() {
     LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
-    LANE_SHARED_RUN_FOLDERS = Object.freeze([
-      "adr",
-      "content",
-      "design",
-      "qa",
-      "research",
-      "sales",
-      "seo",
-      "social",
-      "tests",
-      "tradeoffs"
-    ]);
   }
 });
 

@@ -31,7 +31,7 @@ Markdown with:
 5. **Indexation** — coverage report summary, excluded-by-reason breakdown.
 6. **Followups** — findings that need deeper investigation.
 
-Store at `.guild/runs/<run-id>/seo/audit-<date>.md` if tracked.
+Store at `.guild/runs/<run-id>/lanes/<lane-id>/seo/audit-<date>.md` if tracked.
 
 ## Anti-patterns
 

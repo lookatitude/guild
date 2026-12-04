@@ -5090,18 +5090,6 @@ if (typeof module !== "undefined" && require.main === module && /^index-migrate\
 
 // src/domains/state/lane-run-paths.ts
 var LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
-var LANE_SHARED_RUN_FOLDERS = Object.freeze([
-  "adr",
-  "content",
-  "design",
-  "qa",
-  "research",
-  "sales",
-  "seo",
-  "social",
-  "tests",
-  "tradeoffs"
-]);
 
 // src/domains/state/storage-artifact-registry.ts
 var STORAGE_ARTIFACT_REGISTRY = deepFreeze([

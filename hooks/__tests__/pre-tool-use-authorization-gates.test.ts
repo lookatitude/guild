@@ -12,7 +12,7 @@
  *   [x] an ask and a deny on one call                                     → DENY
  *   [x] two denies on one call: only the winner's security event is written
  *   [x] a lane writes its own handoff and a shared run file                → PASS
- *   [x] a lane writes another lane's handoff                              → DENY
+ *   [x] a lane writes another lane's handoff or lanes/<id>/adr/ file      → DENY
  *   [x] a lane with no bound task or lane id writes a non-shared file      → DENY
  */
 
@@ -153,14 +153,18 @@ describe("per-lane ownership of run files", () => {
   it("lets a lane write its own handoff and a shared run file", () => {
     expect(runHook(write(`runs/${RUN_ID}/handoffs/backend-T1.md`), LANE_T1).decision).toBeUndefined();
     expect(runHook(write(`runs/${RUN_ID}/assumptions.md`), LANE_T1).decision).toBeUndefined();
-  }, 120_000);
+    expect(runHook(write(`runs/${RUN_ID}/lanes/lane-a/adr/0001-cache.md`), LANE_T1).decision).toBeUndefined();
+  }, 180_000);
 
   it("denies a lane's write to another lane's handoff", () => {
     const r = runHook(write(`runs/${RUN_ID}/handoffs/backend-T2.md`), LANE_T1);
     expect(r.decision).toBe("deny");
     expect(r.reason).toContain("lane.run_record.write");
     expect(r.reason).toContain("belongs to another writer");
-  }, 60_000);
+    const adr = runHook(write(`runs/${RUN_ID}/lanes/lane-b/adr/0001-cache.md`), LANE_T1);
+    expect(adr.decision).toBe("deny");
+    expect(adr.reason).toContain("lane.run_record.write");
+  }, 120_000);
 
   it("denies a lane with no bound task or lane id anything but the shared files", () => {
     const unbound = { GUILD_TASK_CELL_INSTANCE_ID: INSTANCE };
