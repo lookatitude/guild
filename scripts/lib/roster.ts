@@ -34,6 +34,7 @@
 import * as fs from "fs";
 import { sealSet } from "../../src/domains/kernel/index";
 import { tierForModel } from "../../src/domains/config/index";
+import { layout3Active, type LayoutActivation } from "../../src/domains/state/index";
 import * as path from "path";
 // The ONE shared, js-yaml-backed frontmatter/YAML reader (OD-3): all reading
 // goes through it — this file only DUMPS YAML directly.
@@ -46,7 +47,7 @@ import {
 // by hand-joining ".guild". One constructor means one place decides where a
 // project's definitions live, so a layout change moves the mint with it.
 import { createGuildStorage } from "./state/storage";
-import { gateProfileCreation, resolveMintScope, type WorkflowClass } from "../../src/domains/teams";
+import { definitionDefaults, gateProfileCreation, inheritanceRoot, resolveMintScope, type WorkflowClass } from "../../src/domains/teams";
 import { durableGuildDir } from "./state/storage";
 
 const yaml = require("js-yaml") as {
@@ -56,7 +57,7 @@ const yaml = require("js-yaml") as {
 // ── Types ──────────────────────────────────────────────────────────────────
 
 export type Tier = "cheap" | "mid" | "powerful";
-export type RosterSource = "shipped" | "project" | "template";
+export type RosterSource = "shipped" | "project" | "workspace" | "template";
 
 /**
  * The machinery agents the plugin ships as registered, dispatchable agents
@@ -96,6 +97,12 @@ export interface RosterAgentEntry {
   /** Optional authoritative purpose binding — closed guild.model_policy.v2 §2 purpose enum (guild.agent_template.v2). */
   work_class: string | null;
   tools: string[] | null;
+  /**
+   * 3.4.0, defaulted when read (no file is rewritten): `scope` is `project` unless
+   * the frontmatter says `workspace`; `guild_tools` is the `tools` list, [] when absent.
+   */
+  scope: "project" | "workspace";
+  guild_tools: string[];
   skills: string[];
   derived_from_template: string | null;
   specialist_type: string | null;
@@ -143,7 +150,12 @@ export interface RosterResolution {
    * .guild/agents/ (mintFromTemplate), and the INSTANCE joins the roster.
    */
   templates: RosterAgentEntry[];
-  /** Union of shipped + project; project wins on name collision. */
+  /**
+   * 3.4.0: the workspace root's specialists marked `scope: workspace`, inherited
+   * by this project and read in place (never copied). Empty outside a workspace.
+   */
+  workspace: RosterAgentEntry[];
+  /** Union of shipped + workspace + project; project wins, then workspace. */
   roster: RosterAgentEntry[];
   /** Project-local skills under .guild/skills/<id>/SKILL.md (proposed-* excluded). */
   project_skills: RosterSkillEntry[];
@@ -246,6 +258,8 @@ function readAgentEntry(
     default_tier: tier,
     work_class: asString(fm["work_class"]),
     tools: fm["tools"] !== undefined ? asStringList(fm["tools"]) : null,
+    scope: definitionDefaults(fm).scope,
+    guild_tools: definitionDefaults(fm).tools,
     skills: asStringList(fm["skills"]),
     derived_from_template: asString(fm["derived_from_template"]),
     specialist_type: asString(fm["specialist_type"]),
@@ -531,6 +545,8 @@ export function listSpecialistTemplates(
 export function resolveRoster(opts: {
   projectRoot: string;
   pluginRoot: string;
+  /** Layout 3 activation; workspace inheritance is a layout 3 capability. */
+  activation?: LayoutActivation;
 }): RosterResolution {
   const projectRoot = path.resolve(opts.projectRoot);
   const pluginRoot = path.resolve(opts.pluginRoot);
@@ -561,8 +577,20 @@ export function resolveRoster(opts: {
     project.push(entry);
   }
 
+  // Workspace inheritance (layout 3): the workspace root's shared definitions only.
+  const workspace: RosterAgentEntry[] = [];
+  const wsRoot = layout3Active(projectRoot, opts.activation) ? inheritanceRoot(projectRoot) : null;
+  if (wsRoot !== null) {
+    const wsAgents = definitionTree(wsRoot).agents;
+    for (const f of listAgentFiles(wsAgents)) {
+      const entry = readAgentEntry(wsRoot, definitionRel(wsRoot, path.join(wsAgents, f)), "workspace", warnings);
+      if (entry && entry.scope === "workspace") workspace.push(entry);
+    }
+  }
+
   const byName = new Map<string, RosterAgentEntry>();
   for (const s of shipped) byName.set(s.name, s);
+  for (const w of workspace) byName.set(w.name, w);
   for (const p of project) {
     if (byName.has(p.name)) {
       warnings.push(
@@ -578,6 +606,7 @@ export function resolveRoster(opts: {
     project_root: projectRoot,
     shipped,
     project,
+    workspace,
     templates,
     roster: [...byName.values()].sort((a, b) => a.name.localeCompare(b.name)),
     project_skills: listProjectSkills(projectRoot),

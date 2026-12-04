@@ -24,6 +24,8 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
   "rollback-walker": "--skill <slug> [--steps <n>] [--apply] [--cwd <path>]",
   "evolve-loop":
     "--skill <slug> --run-id <id> [--proposed-edit <path>] [--cwd <path>]\n       --apply <delta.json> [--run-id <id>] [--auto] [--cwd <path>]",
+  tool:
+    "run <name> [--args <json>] [--cwd <dir>]\n       mcp <name> [--cwd <dir>]\n       dry-run <name> [--args <json>] [--cwd <dir>]\n       approve <name> --approver <who> [--cwd <dir>]   (a person at a terminal)\n       list [--cwd <dir>]\n       verify <name> [--cwd <dir>]",
   "work-loop": "<bind|route|redirect|research-packet> --run-id <id> [--cwd <dir>]",
   "capability-adopt": "<verb> [flags]   (`help` lists the verbs)",
   "capability-profile":
@@ -93,6 +95,7 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
     "--cwd <projectRoot> [--plugin-root <dir>] [--write-registry] [--check] [--force] [--quiet]\n       mint <name> --class <workflowClass> [--host-native] --cwd <projectRoot>\n       migrate-team-roster --class <workflowClass> --cwd <projectRoot> [--dry-run]\n       --check-workspace-scopes --cwd <workspaceRoot>",
   "run-analysis":
     "run analyze <run-id> [--cwd <root>]\n       run compare <run-id> <run-id...> [--cwd <root>]\n       initiative analyze <initiative-id> [--cwd <root>]\n       artifact inspect <run|comparison> <source-id> [--cwd <root>]",
+  "run-lock": "inspect|clear <run-dir | exclusion-file>",
   "telemetry-api": LIBRARY,
   "adapters-api": LIBRARY,
   "run-lifecycle": LIBRARY,

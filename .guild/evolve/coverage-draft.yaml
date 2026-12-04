@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3560
+  module_export: 3607
   eval: 228
-  total: 3917
+  total: 3964
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -24,12 +24,12 @@ domains:
   - id: "config"
     tree: "src/domains/config"
     modules: ["capability", "config", "prompting"]
-    exports: 605
+    exports: 606
     orphans: []
   - id: "dispatch"
     tree: "src/domains/dispatch"
     modules: ["communication", "dispatch"]
-    exports: 487
+    exports: 492
     orphans: []
   - id: "distribution"
     tree: "src/domains/distribution"
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 872
+    exports: 877
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -64,17 +64,17 @@ domains:
   - id: "security"
     tree: "src/domains/security"
     modules: ["security"]
-    exports: 108
+    exports: 132
     orphans: []
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 186
+    exports: 190
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
     modules: ["specialists", "teams", "templates"]
-    exports: 166
+    exports: 174
     orphans: []
   - id: "telemetry"
     tree: "src/domains/telemetry"
@@ -13299,6 +13299,11 @@ entries:
     target: "domain:config#tierForModel"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/capability/workspace-role-localize.ts"
+  - id: "export:config#toolHostGate"
+    kind: module_export
+    target: "domain:config#toolHostGate"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:config#validateDegradationReceipt"
     kind: module_export
     target: "domain:config#validateDegradationReceipt"
@@ -13519,6 +13524,11 @@ entries:
     target: "domain:dispatch#TaskCellSpawnResult"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/host/tmux-backend.ts"
+  - id: "export:dispatch#ToolRefusal"
+    kind: module_export
+    target: "domain:dispatch#ToolRefusal"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/tool.ts"
   - id: "export:dispatch#WORKER_TRUST_POLICIES"
     kind: module_export
     target: "domain:dispatch#WORKER_TRUST_POLICIES"
@@ -13534,6 +13544,11 @@ entries:
     target: "domain:dispatch#approveOraclePlan"
     disposition: domain-export
     note: "imported outside the domain by scripts/task-cell-api.ts"
+  - id: "export:dispatch#approveTool"
+    kind: module_export
+    target: "domain:dispatch#approveTool"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/tool.ts"
   - id: "export:dispatch#buildAcceptance"
     kind: module_export
     target: "domain:dispatch#buildAcceptance"
@@ -13604,6 +13619,11 @@ entries:
     target: "domain:dispatch#deriveReviewerCellAuthority"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#dryRunProposedTool"
+    kind: module_export
+    target: "domain:dispatch#dryRunProposedTool"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/tool.ts"
   - id: "export:dispatch#findOrphanedAttempts"
     kind: module_export
     target: "domain:dispatch#findOrphanedAttempts"
@@ -13639,6 +13659,11 @@ entries:
     target: "domain:dispatch#isWorkerTrustPolicy"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#launchMcpTool"
+    kind: module_export
+    target: "domain:dispatch#launchMcpTool"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/tool.ts"
   - id: "export:dispatch#loadConfirmationEntries"
     kind: module_export
     target: "domain:dispatch#loadConfirmationEntries"
@@ -13739,6 +13764,11 @@ entries:
     target: "domain:dispatch#runDeterministicFloor"
     disposition: domain-export
     note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+  - id: "export:dispatch#runProjectTool"
+    kind: module_export
+    target: "domain:dispatch#runProjectTool"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/tool.ts"
   - id: "export:dispatch#sealTerminalAttempt"
     kind: module_export
     target: "domain:dispatch#sealTerminalAttempt"
@@ -14414,6 +14444,11 @@ entries:
     target: "domain:lifecycle#LANE_RESUME_SCHEMA_VERSION"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-state.ts"
+  - id: "export:lifecycle#LOCK_HOLDER_SCHEMA"
+    kind: module_export
+    target: "domain:lifecycle#LOCK_HOLDER_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/run-lock.test.ts"
   - id: "export:lifecycle#LaneAdjudicationRef"
     kind: module_export
     target: "domain:lifecycle#LaneAdjudicationRef"
@@ -14649,6 +14684,11 @@ entries:
     target: "domain:lifecycle#SidecarPreEntry"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/v1.4/log-jsonl-sidecar.ts"
+  - id: "export:lifecycle#StableLockTimeoutError"
+    kind: module_export
+    target: "domain:lifecycle#StableLockTimeoutError"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/__tests__/lifecycle-gate-lock.test.ts"
   - id: "export:lifecycle#StackFacade"
     kind: module_export
     target: "domain:lifecycle#StackFacade"
@@ -14704,6 +14744,11 @@ entries:
     target: "domain:lifecycle#assertManagedBudgetAdmission"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:lifecycle#breakFilePath"
+    kind: module_export
+    target: "domain:lifecycle#breakFilePath"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/run-lock.test.ts"
   - id: "export:lifecycle#buildD8Input"
     kind: module_export
     target: "domain:lifecycle#buildD8Input"
@@ -14734,6 +14779,11 @@ entries:
     target: "domain:lifecycle#claimManagedAttempt"
     disposition: domain-export
     note: "imported outside the domain by tests/e2e/stack-a08-process.test.ts"
+  - id: "export:lifecycle#clearReportedLock"
+    kind: module_export
+    target: "domain:lifecycle#clearReportedLock"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/run-lock.ts"
   - id: "export:lifecycle#composePhase"
     kind: module_export
     target: "domain:lifecycle#composePhase"
@@ -14764,6 +14814,11 @@ entries:
     target: "domain:lifecycle#genSpanId"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/trace-v2.ts"
+  - id: "export:lifecycle#inspectExclusion"
+    kind: module_export
+    target: "domain:lifecycle#inspectExclusion"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/run-lock.ts"
   - id: "export:lifecycle#isCanonicalLaneReceipt"
     kind: module_export
     target: "domain:lifecycle#isCanonicalLaneReceipt"
@@ -15004,6 +15059,11 @@ entries:
     target: "domain:security#BypassPolicy"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/security/config.ts"
+  - id: "export:security#ConfinementSpec"
+    kind: module_export
+    target: "domain:security#ConfinementSpec"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:security#FailModeDurable"
     kind: module_export
     target: "domain:security#FailModeDurable"
@@ -15014,11 +15074,26 @@ entries:
     target: "domain:security#FailModeTelemetry"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/security/config.ts"
+  - id: "export:security#HOST_SANDBOX_LAUNCHERS"
+    kind: module_export
+    target: "domain:security#HOST_SANDBOX_LAUNCHERS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#HostSandboxLauncher"
+    kind: module_export
+    target: "domain:security#HostSandboxLauncher"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:security#McpAvailability"
     kind: module_export
     target: "domain:security#McpAvailability"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/security/config.ts"
+  - id: "export:security#PROPOSED_TOOL_PREFIX"
+    kind: module_export
+    target: "domain:security#PROPOSED_TOOL_PREFIX"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:security#PROSE_SNAPSHOT_SEGMENT"
     kind: module_export
     target: "domain:security#PROSE_SNAPSHOT_SEGMENT"
@@ -15034,6 +15109,16 @@ entries:
     target: "domain:security#ResolveAutonomyModeOpts"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/security/config.ts"
+  - id: "export:security#SANDBOX_PROVIDERS"
+    kind: module_export
+    target: "domain:security#SANDBOX_PROVIDERS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#SandboxProvider"
+    kind: module_export
+    target: "domain:security#SandboxProvider"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
   - id: "export:security#ScrubResult"
     kind: module_export
     target: "domain:security#ScrubResult"
@@ -15049,11 +15134,61 @@ entries:
     target: "domain:security#SecurityConfig"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/security/config.ts"
+  - id: "export:security#TOOL_MANIFEST_FILE"
+    kind: module_export
+    target: "domain:security#TOOL_MANIFEST_FILE"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/teams/capability-resolve.ts"
+  - id: "export:security#TOOL_NAME_RE"
+    kind: module_export
+    target: "domain:security#TOOL_NAME_RE"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#ToolApproval"
+    kind: module_export
+    target: "domain:security#ToolApproval"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#ToolArgsSchema"
+    kind: module_export
+    target: "domain:security#ToolArgsSchema"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/capabilities.ts"
+  - id: "export:security#ToolExecutionManifest"
+    kind: module_export
+    target: "domain:security#ToolExecutionManifest"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#ToolManifest"
+    kind: module_export
+    target: "domain:security#ToolManifest"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#UNCONFINED_LINE"
+    kind: module_export
+    target: "domain:security#UNCONFINED_LINE"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
   - id: "export:security#applySecretsPolicy"
     kind: module_export
     target: "domain:security#applySecretsPolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:security#approvalDigest"
+    kind: module_export
+    target: "domain:security#approvalDigest"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#approvalSummary"
+    kind: module_export
+    target: "domain:security#approvalSummary"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#buildExecutionManifest"
+    kind: module_export
+    target: "domain:security#buildExecutionManifest"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:security#classifyActionTokens"
     kind: module_export
     target: "domain:security#classifyActionTokens"
@@ -15089,6 +15224,11 @@ entries:
     target: "domain:security#parseSecurityConfig"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:security#planConfinement"
+    kind: module_export
+    target: "domain:security#planConfinement"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:security#priorFromToolResponse"
     kind: module_export
     target: "domain:security#priorFromToolResponse"
@@ -15129,6 +15269,16 @@ entries:
     target: "domain:security#readTaskRunAutonomyPolicy"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/security/config.ts"
+  - id: "export:security#readToolApproval"
+    kind: module_export
+    target: "domain:security#readToolApproval"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/teams/capability-resolve.ts"
+  - id: "export:security#readToolManifest"
+    kind: module_export
+    target: "domain:security#readToolManifest"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
   - id: "export:security#recordProseSnapshot"
     kind: module_export
     target: "domain:security#recordProseSnapshot"
@@ -15154,11 +15304,46 @@ entries:
     target: "domain:security#securityDefaults"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:security#selectSandboxProvider"
+    kind: module_export
+    target: "domain:security#selectSandboxProvider"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
   - id: "export:security#takeProseSnapshot"
     kind: module_export
     target: "domain:security#takeProseSnapshot"
     disposition: domain-export
     note: "imported outside the domain by hooks/post-tool-use.ts"
+  - id: "export:security#toolApprovalWriteDenial"
+    kind: module_export
+    target: "domain:security#toolApprovalWriteDenial"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
+  - id: "export:security#validateToolArgs"
+    kind: module_export
+    target: "domain:security#validateToolArgs"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#verifyToolApproval"
+    kind: module_export
+    target: "domain:security#verifyToolApproval"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#writeToolApproval"
+    kind: module_export
+    target: "domain:security#writeToolApproval"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:state#LAYOUT_3_ACTIVATION"
+    kind: module_export
+    target: "domain:state#LAYOUT_3_ACTIVATION"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:state#LayoutActivation"
+    kind: module_export
+    target: "domain:state#LayoutActivation"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:state#RESOLVED_SETTINGS_DIGEST_FILE"
     kind: module_export
     target: "domain:state#RESOLVED_SETTINGS_DIGEST_FILE"
@@ -15224,6 +15409,16 @@ entries:
     target: "domain:state#knowledgeIndexesReadDir"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/graph-query.ts"
+  - id: "export:state#layout3Active"
+    kind: module_export
+    target: "domain:state#layout3Active"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:state#layout3InactiveReason"
+    kind: module_export
+    target: "domain:state#layout3InactiveReason"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:state#legacyIndexesDir"
     kind: module_export
     target: "domain:state#legacyIndexesDir"
@@ -15269,6 +15464,16 @@ entries:
     target: "domain:state#verifyResolvedSettingsDigest"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/h2-snapshot-digest.test.ts"
+  - id: "export:teams#CAPABILITY_KINDS"
+    kind: module_export
+    target: "domain:teams#CAPABILITY_KINDS"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/capabilities.ts"
+  - id: "export:teams#CapabilityKind"
+    kind: module_export
+    target: "domain:teams#CapabilityKind"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/capabilities.ts"
   - id: "export:teams#DECISION_VOCABULARY"
     kind: module_export
     target: "domain:teams#DECISION_VOCABULARY"
@@ -15314,11 +15519,26 @@ entries:
     target: "domain:teams#composeProposal"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/phase-composition.test.ts"
+  - id: "export:teams#definitionDefaults"
+    kind: module_export
+    target: "domain:teams#definitionDefaults"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/roster.ts"
   - id: "export:teams#dispatchGate"
     kind: module_export
     target: "domain:teams#dispatchGate"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:teams#findCapability"
+    kind: module_export
+    target: "domain:teams#findCapability"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-admission.ts"
+  - id: "export:teams#inheritanceRoot"
+    kind: module_export
+    target: "domain:teams#inheritanceRoot"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/roster.ts"
   - id: "export:teams#kindCoverage"
     kind: module_export
     target: "domain:teams#kindCoverage"
@@ -15349,6 +15569,11 @@ entries:
     target: "domain:teams#proposalHashOf"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/phase-composition.test.ts"
+  - id: "export:teams#reconcileProjection"
+    kind: module_export
+    target: "domain:teams#reconcileProjection"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/using-guild-bootstrap.ts"
   - id: "export:teams#recordDecision"
     kind: module_export
     target: "domain:teams#recordDecision"
@@ -15369,6 +15594,11 @@ entries:
     target: "domain:teams#resolveApprovalOverride"
     disposition: domain-export
     note: "imported outside the domain by scripts/agent-team-launcher.ts"
+  - id: "export:teams#resolveCapabilities"
+    kind: module_export
+    target: "domain:teams#resolveCapabilities"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/tool.ts"
   - id: "export:teams#scanCapReintroduction"
     kind: module_export
     target: "domain:teams#scanCapReintroduction"
@@ -15379,6 +15609,11 @@ entries:
     target: "domain:teams#teamPlanDir"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/t6b-command-surfaces.test.ts"
+  - id: "export:teams#toolDirOf"
+    kind: module_export
+    target: "domain:teams#toolDirOf"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
   - id: "export:teams#validateProposal"
     kind: module_export
     target: "domain:teams#validateProposal"

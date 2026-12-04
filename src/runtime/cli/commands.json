@@ -320,6 +320,12 @@
         "session"
       ]
     },
+    "run-lock": {
+      "script": "runtime/scripts/run-lock.js",
+      "authority": [
+        "operator"
+      ]
+    },
     "run-trace": {
       "script": "hooks/dist/run-trace.js",
       "authority": [
@@ -397,6 +403,14 @@
       "script": "runtime/scripts/team-decide.js",
       "authority": [
         "session"
+      ]
+    },
+    "tool": {
+      "script": "runtime/scripts/tool.js",
+      "authority": [
+        "session",
+        "assignment",
+        "operator"
       ]
     },
     "trace-summarize": {

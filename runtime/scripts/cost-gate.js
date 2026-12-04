@@ -4369,6 +4369,9 @@ var POLICY_CONFIG_FILES = Object.freeze({
   workspace: "config/workspace.json"
 });
 
+// src/domains/state/layout-activation.ts
+var LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: false });
+
 // src/domains/state/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK = `---
 schema_version: guild.glossary.v1
@@ -7122,6 +7125,94 @@ var RELEASE_LIKE_TOKENS = Object.freeze(["ship", "merge", "promote"]);
 var PRIVILEGED_ROOTS = Object.freeze(["permission", "credential", "secret", "privilege", "sudo"]);
 var PRIVILEGED_TOKENS = Object.freeze(["grant", "grants", "admin"]);
 
+// src/domains/security/tool-manifest.ts
+var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({}), required: Object.freeze([]) });
+
+// src/domains/security/tool-sandbox.ts
+var import_node_child_process2 = require("node:child_process");
+var fs15 = __toESM(require("node:fs"));
+var path21 = __toESM(require("node:path"));
+function realAbsolute(p) {
+  const abs = path21.resolve(p);
+  try {
+    return fs15.realpathSync(abs);
+  } catch {
+    const parent = path21.dirname(abs);
+    return parent === abs ? abs : path21.join(realAbsolute(parent), path21.basename(abs));
+  }
+}
+function interpreterPrefix(argv) {
+  const first = argv[0];
+  if (first === void 0 || !path21.isAbsolute(first)) return null;
+  return path21.dirname(path21.dirname(realAbsolute(first)));
+}
+var SEATBELT_BIN = "/usr/bin/sandbox-exec";
+var DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
+function sbString(p) {
+  return `"${p.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+function seatbeltProfile(spec) {
+  const prefix = interpreterPrefix(spec.argv);
+  const reads = [...DARWIN_RUNTIME_READ, ...prefix ? [prefix] : [], ...spec.readPaths, ...spec.writePaths].map(realAbsolute);
+  const writes = spec.writePaths.map(realAbsolute);
+  const rules = [
+    "(version 1)",
+    "(allow default)",
+    // Reads: nothing but the runtime and what was declared. Metadata (stat) stays
+    // open so path resolution works; file contents do not.
+    '(deny file-read* (subpath "/"))',
+    "(allow file-read-metadata)",
+    `(allow file-read* (literal "/") ${reads.map((p) => `(subpath ${sbString(p)})`).join(" ")})`,
+    '(deny file-write* (subpath "/"))',
+    `(allow file-write* (literal "/dev/null") (literal "/dev/tty") ${writes.map((p) => `(subpath ${sbString(p)})`).join(" ")})`
+  ];
+  if (spec.network === "none") rules.push("(deny network*)");
+  return rules.join("\n");
+}
+var seatbeltProvider = Object.freeze({
+  id: "seatbelt",
+  available: () => process.platform === "darwin" && fs15.existsSync(SEATBELT_BIN),
+  wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
+});
+var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
+function findOnPath(name) {
+  for (const dir of (process.env["PATH"] ?? "").split(path21.delimiter).filter(Boolean)) {
+    const p = path21.join(dir, name);
+    try {
+      if ((fs15.statSync(p).mode & 73) !== 0) return p;
+    } catch {
+    }
+  }
+  return null;
+}
+var bwrapUsable;
+function bubblewrapUsable() {
+  if (bwrapUsable !== void 0) return bwrapUsable;
+  const bin = process.platform === "linux" ? findOnPath("bwrap") : null;
+  bwrapUsable = bin !== null && (0, import_node_child_process2.spawnSync)(bin, ["--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"], { stdio: "ignore", timeout: 1e4 }).status === 0;
+  return bwrapUsable;
+}
+function bubblewrapArgs(spec) {
+  const args = ["--unshare-all", "--die-with-parent", "--new-session"];
+  if (spec.network === "allow") args.push("--share-net");
+  for (const p of LINUX_RUNTIME_READ) args.push("--ro-bind-try", p, p);
+  args.push("--proc", "/proc", "--dev", "/dev");
+  const prefix = interpreterPrefix(spec.argv);
+  if (prefix) args.push("--ro-bind-try", prefix, prefix);
+  for (const p of spec.readPaths.map(realAbsolute)) args.push("--ro-bind-try", p, p);
+  for (const p of spec.writePaths.map(realAbsolute)) args.push("--bind-try", p, p);
+  const cwd = realAbsolute(spec.cwd);
+  args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
+  return args;
+}
+var bubblewrapProvider = Object.freeze({
+  id: "bubblewrap",
+  available: bubblewrapUsable,
+  wrap: (spec) => ({ argv: [findOnPath("bwrap") ?? "bwrap", ...bubblewrapArgs(spec), ...spec.argv] })
+});
+var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
+var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
+
 // src/domains/config/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
   "I'm not sure",
@@ -7470,6 +7561,12 @@ var POLICY_KEYS = deepFreeze([
     note: "harvest auto-promotes decisions on this cwd; false = candidates-only (KTD35)"
   },
   {
+    key: "capabilities.projection",
+    type: "boolean",
+    default: false,
+    note: "project this root's specialists, skills and mcp tools into the host's own folders at SessionStart (opt-in; layout 3)"
+  },
+  {
     key: "agent_mode",
     type: "enum",
     values: ["auto", "team", "agent", "subagent"],
@@ -7586,13 +7683,13 @@ var SESSION_BINDING_V1_FIELDS = Object.freeze([
 ]);
 
 // src/domains/config/settings-resolver.ts
-var fs17 = __toESM(require("fs"));
-var path23 = __toESM(require("path"));
+var fs18 = __toESM(require("fs"));
+var path24 = __toESM(require("path"));
 var crypto4 = __toESM(require("crypto"));
 
 // src/domains/config/settings-reader.ts
-var fs16 = __toESM(require("fs"));
-var path22 = __toESM(require("path"));
+var fs17 = __toESM(require("fs"));
+var path23 = __toESM(require("path"));
 
 // src/domains/config/model-policy.ts
 var POLICY_PURPOSES = Object.freeze([
@@ -8099,13 +8196,13 @@ var OPERATOR_BASELINE_POLICY = deepFreeze({
 });
 
 // src/domains/config/workspace-manifest.ts
-var fs15 = __toESM(require("fs"));
-var path21 = __toESM(require("path"));
+var fs16 = __toESM(require("fs"));
+var path22 = __toESM(require("path"));
 function parseWorkspaceManifest(manifestPath) {
   let raw;
   try {
-    if (!fs15.existsSync(manifestPath)) return { status: "absent" };
-    raw = fs15.readFileSync(manifestPath, "utf8");
+    if (!fs16.existsSync(manifestPath)) return { status: "absent" };
+    raw = fs16.readFileSync(manifestPath, "utf8");
   } catch (e) {
     return { status: "parse_error", error: e instanceof Error ? e.message : String(e) };
   }
@@ -8121,10 +8218,10 @@ function parseWorkspaceManifest(manifestPath) {
   return { status: "not_workspace" };
 }
 function discoverWorkspace(startDir) {
-  let current = path21.dirname(startDir);
-  const fsRoot = path21.parse(current).root;
+  let current = path22.dirname(startDir);
+  const fsRoot = path22.parse(current).root;
   while (current !== fsRoot) {
-    const manifestPath = path21.join(durableGuildDir2(current), "workspace.json");
+    const manifestPath = path22.join(durableGuildDir2(current), "workspace.json");
     const parsed = parseWorkspaceManifest(manifestPath);
     if (parsed.status === "workspace") {
       return { rootDir: current, manifest: parsed.manifest };
@@ -8132,7 +8229,7 @@ function discoverWorkspace(startDir) {
     if (parsed.status === "not_workspace") {
       return null;
     }
-    const parent = path21.dirname(current);
+    const parent = path22.dirname(current);
     if (parent === current) break;
     current = parent;
   }
@@ -8353,21 +8450,21 @@ function rigorProfile(rigor) {
   }
 }
 function parseSettingsFile(filePath) {
-  if (!fs16.existsSync(filePath)) return {};
+  if (!fs17.existsSync(filePath)) return {};
   let parsed;
   try {
-    parsed = JSON.parse(fs16.readFileSync(filePath, "utf8"));
+    parsed = JSON.parse(fs17.readFileSync(filePath, "utf8"));
   } catch {
     return {};
   }
   return parseSettingsFile_fromParsed(parsed);
 }
 function parseLocalFile(guildDir) {
-  const localPath = path22.join(guildDir, "settings.local.json");
-  if (!fs16.existsSync(localPath)) return {};
+  const localPath = path23.join(guildDir, "settings.local.json");
+  if (!fs17.existsSync(localPath)) return {};
   let localParsed;
   try {
-    localParsed = JSON.parse(fs16.readFileSync(localPath, "utf8"));
+    localParsed = JSON.parse(fs17.readFileSync(localPath, "utf8"));
   } catch {
     return {};
   }
@@ -8567,17 +8664,17 @@ function isValidInitiativeId(id) {
   return true;
 }
 function isContainedIn(candidatePath, baseDir) {
-  const resolved = path22.resolve(candidatePath);
-  const resolvedBase = path22.resolve(baseDir);
-  return resolved.startsWith(resolvedBase + path22.sep);
+  const resolved = path23.resolve(candidatePath);
+  const resolvedBase = path23.resolve(baseDir);
+  return resolved.startsWith(resolvedBase + path23.sep);
 }
 function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
   try {
     if (!isValidInitiativeId(id)) return false;
     const registryPath = independentIndexReadPath(workspaceRoot2, "initiatives-registry.yaml");
-    if (fs16.existsSync(registryPath)) {
+    if (fs17.existsSync(registryPath)) {
       try {
-        const raw = fs16.readFileSync(registryPath, "utf8");
+        const raw = fs17.readFileSync(registryPath, "utf8");
         const parsed = yaml.load(raw);
         if (isPlainObject4(parsed)) {
           const list = parsed["initiatives"];
@@ -8595,33 +8692,33 @@ function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
         return false;
       }
     }
-    const initiativesBase = path22.join(durableGuildDir2(workspaceRoot2), "initiatives");
-    const activePath = path22.join(
+    const initiativesBase = path23.join(durableGuildDir2(workspaceRoot2), "initiatives");
+    const activePath = path23.join(
       initiativesBase,
       "active",
       id,
       "initiative.yaml"
     );
-    const archivedPath = path22.join(
+    const archivedPath = path23.join(
       initiativesBase,
       "archived",
       id,
       "initiative.yaml"
     );
-    const activeBase = path22.join(initiativesBase, "active");
-    const archivedBase = path22.join(initiativesBase, "archived");
+    const activeBase = path23.join(initiativesBase, "active");
+    const archivedBase = path23.join(initiativesBase, "archived");
     if (!isContainedIn(activePath, activeBase) && !isContainedIn(archivedPath, archivedBase)) {
       return false;
     }
     let yamlPath = null;
-    if (isContainedIn(activePath, activeBase) && fs16.existsSync(activePath)) {
+    if (isContainedIn(activePath, activeBase) && fs17.existsSync(activePath)) {
       yamlPath = activePath;
-    } else if (isContainedIn(archivedPath, archivedBase) && fs16.existsSync(archivedPath)) {
+    } else if (isContainedIn(archivedPath, archivedBase) && fs17.existsSync(archivedPath)) {
       yamlPath = archivedPath;
     }
     if (yamlPath !== null) {
       try {
-        const raw = fs16.readFileSync(yamlPath, "utf8");
+        const raw = fs17.readFileSync(yamlPath, "utf8");
         const parsed = yaml.load(raw);
         if (isPlainObject4(parsed)) {
           const doc = parsed["initiative"];
@@ -8651,7 +8748,7 @@ function resolveSettings(opts) {
   let wsLocalSettings = {};
   if (ws !== null) {
     const wsGuildDir = durableGuildDir2(ws.rootDir);
-    const rawWsSettings = parseSettingsFile(path22.join(wsGuildDir, "settings.json"));
+    const rawWsSettings = parseSettingsFile(path23.join(wsGuildDir, "settings.json"));
     const wsInheritable = {};
     for (const [k, v] of Object.entries(rawWsSettings)) {
       const key = k;
@@ -8686,7 +8783,7 @@ function resolveSettings(opts) {
     }
   }
   const projectGuildDir = durableGuildDir2(cwd);
-  const projectSettings = parseSettingsFile(path22.join(projectGuildDir, "settings.json"));
+  const projectSettings = parseSettingsFile(path23.join(projectGuildDir, "settings.json"));
   stampLayer(sources, projectSettings, "project");
   let projectLocalSettings = {};
   try {
@@ -8804,20 +8901,20 @@ var _telemetryApi = null;
 function telemetryApi() {
   if (_telemetryApi !== null) return _telemetryApi;
   if (__filename.endsWith(".ts")) {
-    const sourceBarrel = path23.join(__dirname, "..", "telemetry");
+    const sourceBarrel = path24.join(__dirname, "..", "telemetry");
     _telemetryApi = require(sourceBarrel);
     return _telemetryApi;
   }
-  const sibling = path23.join(__dirname, "telemetry-api.js");
-  if (fs17.existsSync(sibling)) {
+  const sibling = path24.join(__dirname, "telemetry-api.js");
+  if (fs18.existsSync(sibling)) {
     _telemetryApi = require(sibling);
     return _telemetryApi;
   }
-  for (let dir = path23.dirname(__dirname); ; ) {
-    const isPackageRoot = fs17.existsSync(path23.join(dir, "runtime")) || fs17.existsSync(path23.join(dir, ".claude-plugin")) || fs17.existsSync(path23.join(dir, ".codex-plugin")) || fs17.existsSync(path23.join(dir, "guild.inventory.json"));
+  for (let dir = path24.dirname(__dirname); ; ) {
+    const isPackageRoot = fs18.existsSync(path24.join(dir, "runtime")) || fs18.existsSync(path24.join(dir, ".claude-plugin")) || fs18.existsSync(path24.join(dir, ".codex-plugin")) || fs18.existsSync(path24.join(dir, "guild.inventory.json"));
     if (isPackageRoot) {
-      const chunk = path23.join(dir, "runtime", "scripts", "telemetry-api.js");
-      if (!fs17.existsSync(chunk)) {
+      const chunk = path24.join(dir, "runtime", "scripts", "telemetry-api.js");
+      if (!fs18.existsSync(chunk)) {
         throw new Error(
           `guild: runtime/scripts/telemetry-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
         );
@@ -8825,7 +8922,7 @@ function telemetryApi() {
       _telemetryApi = require(chunk);
       return _telemetryApi;
     }
-    const parent = path23.dirname(dir);
+    const parent = path24.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -8838,7 +8935,7 @@ function resolveSettings2(opts) {
   const result = resolveSettings(opts);
   const { cwd, flags = {} } = opts;
   const _traceRunId = process.env["GUILD_RUN_ID"] ?? "";
-  const _traceRunDir = _traceRunId && cwd ? path23.join(durableGuildDir2(cwd), "runs", _traceRunId) : void 0;
+  const _traceRunDir = _traceRunId && cwd ? path24.join(durableGuildDir2(cwd), "runs", _traceRunId) : void 0;
   const _telemetry = _traceRunDir ? telemetryApi() : null;
   try {
     const assembled = result.config;

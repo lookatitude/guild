@@ -314,6 +314,8 @@ describe("P1-3 · config set writes the closed policy key set and refuses the re
       // R46: concurrency cap. Listed here so the closed set and this table stay
       // the same length — the assertion below is what actually enforces that.
       ["dispatch.max_instances", "6"],
+      // 3.4.0 Capabilities: opt-in host projection of project definitions.
+      ["capabilities.projection", "true"],
     ];
     expect(accepted).toHaveLength(POLICY_KEYS.length);
     const root = mkRoot();
