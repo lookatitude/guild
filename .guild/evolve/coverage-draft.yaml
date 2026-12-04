@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3681
+  module_export: 3680
   eval: 228
-  total: 4038
+  total: 4037
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -49,12 +49,12 @@ domains:
   - id: "knowledge"
     tree: "src/domains/knowledge"
     modules: ["context", "knowledge", "learning"]
-    exports: 292
+    exports: 293
     orphans: []
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 903
+    exports: 901
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -12753,7 +12753,7 @@ entries:
     kind: module_export
     target: "domain:adapters#CLAUDE_DOCUMENTED_EVENT_BINDINGS"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/hooks/handlers.ts"
+    note: "imported outside the domain by src/runtime/hooks/handlers.test.ts"
   - id: "export:adapters#MANAGED_CLAUDE_PROFILE"
     kind: module_export
     target: "domain:adapters#MANAGED_CLAUDE_PROFILE"
@@ -13748,7 +13748,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#recordRetrievalForCaller"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/authority-cli-seam.test.ts"
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
   - id: "export:dispatch#recordToolRunClaim"
     kind: module_export
     target: "domain:dispatch#recordToolRunClaim"
@@ -14444,6 +14444,11 @@ entries:
     target: "domain:knowledge#instrumentedRetrieval"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
+  - id: "export:knowledge#intakeKnowledgeBlock"
+    kind: module_export
+    target: "domain:knowledge#intakeKnowledgeBlock"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/session-run.ts"
   - id: "export:knowledge#mutateEdgeDocument"
     kind: module_export
     target: "domain:knowledge#mutateEdgeDocument"
@@ -15064,11 +15069,6 @@ entries:
     target: "domain:lifecycle#mh07UnclassifiedSources"
     disposition: domain-export
     note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
-  - id: "export:lifecycle#moveSpooledRetrievals"
-    kind: module_export
-    target: "domain:lifecycle#moveSpooledRetrievals"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/post-tool-use.ts"
   - id: "export:lifecycle#normalizeTokens"
     kind: module_export
     target: "domain:lifecycle#normalizeTokens"
@@ -15179,11 +15179,6 @@ entries:
     target: "domain:lifecycle#resolveTraceV2Fields"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/trace-v2.ts"
-  - id: "export:lifecycle#retrievalSpoolDir"
-    kind: module_export
-    target: "domain:lifecycle#retrievalSpoolDir"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/post-tool-use.ts"
   - id: "export:lifecycle#routeAtPersistedCursor"
     kind: module_export
     target: "domain:lifecycle#routeAtPersistedCursor"

@@ -27,16 +27,18 @@ import { resolveRunDir, sanitizeForInjection } from "../security";
 import { createGuildStorage, withStableLock, type GuildStorage } from "../state";
 import {
   assertThisCwdWiki,
+  commitWikiPage,
   harvestCasLockDir,
   HarvestRefusal,
-  scrubbedWikiWriter,
-  assertScrubbedWriter,
+  wikiWriteStagingPath,
+  type WikiPageFaults,
 } from "./harvest";
+
+export { wikiWriteStagingPath };
 import {
   newOpId,
   readHarvestJournal,
   readInverse,
-  recordInverse,
   sha256,
   upsertOp,
   type HarvestOp,
@@ -44,15 +46,7 @@ import {
 import { containsRecallTag } from "./recall-protect";
 import { renderWikiPage } from "./wiki-render";
 
-/** Points at which a test stops the process. Production passes none. */
-export interface WikiWriteFaults {
-  /** After the journal entry and inverse exist, before the staging file is written. */
-  beforeWrite?: () => void;
-  /** After the staging file is complete, before it is renamed onto the page. */
-  beforeRename?: () => void;
-  /** After the rename, before the journal entry is marked done. */
-  afterRename?: () => void;
-}
+export type WikiWriteFaults = WikiPageFaults;
 
 export interface WikiWriteInput {
   storage?: GuildStorage;
@@ -84,11 +78,6 @@ export interface WikiWriteResult {
   sha256?: string;
   refused?: WikiWriteRefusal;
   detail?: string;
-}
-
-/** Where a page's bytes are staged before the rename: beside the wiki, same filesystem, never indexed. */
-export function wikiWriteStagingPath(wikiRoot: string, opId: string): string {
-  return path.join(path.dirname(wikiRoot), ".wiki-write-staging", `${opId}.md`);
 }
 
 function readOrNull(p: string): string | null {
@@ -137,54 +126,44 @@ export function writeWikiPage(input: WikiWriteInput): WikiWriteResult {
     reason: input.approval.reason,
     at: input.approval.at ?? new Date().toISOString(),
   };
-  const writer = assertScrubbedWriter(scrubbedWikiWriter);
-
-  return withStableLock(harvestCasLockDir(storage, abs), (): WikiWriteResult => {
-    const before = readOrNull(abs);
-    const beforeSha = before === null ? null : sha256(before);
-    if (beforeSha !== input.expected_sha256) {
-      return fail("cas", `the page on disk is ${beforeSha ?? "absent"}, the caller read ${input.expected_sha256 ?? "absent"}`);
-    }
-    const afterSha = sha256(content);
-    // Inverse first, then the journal entry that points at it: a planned entry
-    // always has the bytes recovery and revert need.
-    recordInverse(
-      input.run_id,
-      {
-        op_id: opId,
-        files: [{ path: abs, before, ...(before === null ? {} : { before_sha256: beforeSha as string }), after_sha256: afterSha }],
-      },
-      storeOpts,
-    );
-    const op: HarvestOp = {
-      op_id: opId,
-      trigger: "manual",
-      kind: "wiki_write",
-      category: input.category,
-      wiki_path: abs,
-      before_hash: beforeSha ?? "",
-      after_hash: afterSha,
-      approval,
-      status: "planned",
-    };
-    upsertOp(input.run_id, op, storeOpts);
-
-    input.faults?.beforeWrite?.();
-    const staging = wikiWriteStagingPath(wikiRoot, opId);
-    storage.ensureDir(path.dirname(staging));
-    const wrote = writer(staging, content, { runDir, runId: input.run_id });
-    if (!wrote.written || readOrNull(staging) !== content) {
-      fs.rmSync(staging, { force: true });
-      upsertOp(input.run_id, { ...op, status: "refused", refuse_reason: "secrets" }, storeOpts);
-      return fail("secrets", wrote.blocked ? "the secret scrub refused the page" : "the staged page did not land as rendered");
-    }
-    input.faults?.beforeRename?.();
-    storage.ensureDir(path.dirname(abs));
-    fs.renameSync(staging, abs);
-    input.faults?.afterRename?.();
-    upsertOp(input.run_id, { ...op, status: "reported" }, storeOpts);
-    return { ok: true, op_id: opId, path: abs, sha256: afterSha };
+  const planned: HarvestOp = {
+    op_id: opId,
+    trigger: "manual",
+    kind: "wiki_write",
+    category: input.category,
+    wiki_path: abs,
+    before_hash: "",
+    after_hash: "",
+    approval,
+    status: "planned",
+  };
+  // The one journaled page write (harvest's), exact: a scrub that changed any
+  // byte refuses the page rather than landing a redacted one.
+  const committed = commitWikiPage({
+    storage,
+    run_id: input.run_id,
+    runDir,
+    op_id: opId,
+    abs,
+    content,
+    expected: input.expected_sha256,
+    exact: true,
+    plan: (beforeSha, afterSha) => {
+      planned.before_hash = beforeSha ?? "";
+      planned.after_hash = afterSha;
+      upsertOp(input.run_id, planned, storeOpts);
+    },
+    ...(input.faults ? { faults: input.faults } : {}),
   });
+  if (committed.outcome === "cas") {
+    return fail("cas", `the page on disk is ${committed.before_sha256 ?? "absent"}, the caller read ${input.expected_sha256 ?? "absent"}`);
+  }
+  if (committed.outcome === "scrub") {
+    upsertOp(input.run_id, { ...planned, status: "refused", refuse_reason: "secrets" }, storeOpts);
+    return fail("secrets", committed.blocked ? "the secret scrub refused the page" : "the staged page did not land as rendered");
+  }
+  upsertOp(input.run_id, { ...planned, status: "reported" }, storeOpts);
+  return { ok: true, op_id: opId, path: abs, sha256: committed.landed_sha256 };
 }
 
 export interface WikiWriteRecovery {

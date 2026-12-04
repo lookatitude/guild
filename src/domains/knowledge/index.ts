@@ -21,7 +21,9 @@ export * from "./wiki-frontmatter-contract";
 // only auto wiki writer there is — reaching into `workflows/` for it would be a
 // second door onto the same durable surface.
 export * from "./glossary";
-export * from "./harvest";
+export {
+  DECISION_SCHEMA, HARVEST_WRITER_ID, SCRUBBED_WRITER_BRAND, type WikiWriter, scrubbedWikiWriter, HarvestRefusal, assertScrubbedWriter, guardWikiWrite, assertThisCwdWiki, playbooksRoot, assertThisCwdPlaybook, FORBIDDEN_HARVEST_KEYS, type DecisionPage, renderDecisionPage, type HarvestInput, type NextNeed, type HarvestResult, harvestCasLockDir, harvestDecision, type PlaybookSpanLocation, locatePlaybookSpan, renderPlaybookSpan, type PlaybookSpanInput, type PlaybookSpanContext, type PlaybookSpanResult, replacePlaybookSpan, type PlaybookSpanPlan, planPlaybookSpan, applyPlaybookSpanPlan, locateAnchorOffset, type RevertBlock, type RevertResult, revertHarvest,
+} from "./harvest";
 export * from "./harvest-journal";
 export * from "./lane-bundle";
 export * from "./redirect-ledger";
@@ -58,4 +60,4 @@ export { createLocalStore, KnowledgeStoreInactiveError } from "./store-local";
 export { queryWithWorkspaceScope, queryWorkspaceSync } from "./store-workspace";
 export { mutateEdgeDocument } from "./edge-document";
 export { recallQueryKey } from "./query-key";
-export { storeHitPath } from "./store-recall";
+export { intakeKnowledgeBlock, storeHitPath } from "./store-recall";

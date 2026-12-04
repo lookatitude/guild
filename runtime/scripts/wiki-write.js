@@ -12815,8 +12815,70 @@ function assertThisCwdWiki(storage, absTarget) {
     );
   }
 }
+function readFileOrNull(absPath) {
+  try {
+    return fs32.readFileSync(absPath, "utf8");
+  } catch {
+    return null;
+  }
+}
+function recordInverseOnce(runId, inverse, opts) {
+  if (readInverse(runId, inverse.op_id, opts)) return;
+  recordInverse(runId, inverse, opts);
+}
 function harvestCasLockDir(storage, absPath) {
   return storage.runtime("harvest-cas", sha2563(path37.resolve(absPath)).slice(0, 16));
+}
+function wikiWriteStagingPath(wikiRoot2, opId) {
+  return path37.join(path37.dirname(wikiRoot2), ".wiki-write-staging", `${opId}.md`);
+}
+function commitWikiPage(c) {
+  const writer = assertScrubbedWriter(c.writer ?? scrubbedWikiWriter);
+  const scope = c.storage.project ?? c.storage.workspace;
+  if (!scope) throw new HarvestRefusal("this root owns no wiki", "scope");
+  const storeOpts = { storage: c.storage };
+  return withStableLock(harvestCasLockDir(c.storage, c.abs), () => {
+    const before = readFileOrNull(c.abs);
+    const beforeSha = before === null ? null : sha2563(before);
+    if (c.expected !== void 0 && c.expected !== beforeSha) return { outcome: "cas", before_sha256: beforeSha };
+    const afterSha = sha2563(c.content);
+    recordInverseOnce(
+      c.run_id,
+      { op_id: c.op_id, files: [{ path: c.abs, before, ...before === null ? {} : { before_sha256: beforeSha }, after_sha256: afterSha }] },
+      storeOpts
+    );
+    c.plan?.(beforeSha, afterSha);
+    c.faults?.beforeWrite?.();
+    const staging = wikiWriteStagingPath(scope.knowledge(), c.op_id);
+    c.storage.ensureDir(path37.dirname(staging));
+    const wrote = writer(staging, c.content, { runDir: c.runDir, runId: c.run_id });
+    const staged = readFileOrNull(staging);
+    if (!wrote.written || staged === null || c.exact && staged !== c.content) {
+      guardRunWrite(staging, () => fs32.rmSync(staging, { force: true }));
+      return { outcome: "scrub", blocked: wrote.blocked || wrote.written && staged !== c.content };
+    }
+    c.faults?.beforeRename?.();
+    c.storage.ensureDir(path37.dirname(c.abs));
+    guardRunWrite(c.abs, () => fs32.renameSync(staging, c.abs));
+    c.faults?.afterRename?.();
+    stampLandedFile(c.run_id, c.op_id, c.abs, staged, storeOpts);
+    const landedSha = sha2563(staged);
+    return { outcome: "written", before_sha256: beforeSha, landed: staged, landed_sha256: landedSha };
+  });
+}
+function stampLandedFile(runId, opId, filePath, landed, opts, span) {
+  const inverse = readInverse(runId, opId, opts);
+  if (!inverse) return;
+  const entry = inverse.files.find((f) => f.path === filePath);
+  if (!entry) return;
+  entry.after = landed;
+  entry.after_sha256 = sha2563(landed);
+  if (span && entry.span) {
+    entry.span.after_span = span.after_span;
+    entry.span.after_len = span.after_span.length;
+    entry.span.after_sha256 = sha2563(span.after_span);
+  }
+  recordInverse(runId, inverse, opts);
 }
 var fs32, path37, SCRUBBED_WRITER_BRAND, scrubbedWikiWriter, HarvestRefusal, FORBIDDEN_HARVEST_KEYS;
 var init_harvest = __esm({
@@ -17547,17 +17609,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join66 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join65 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join66(opts.homedir, ".claude"), join66(opts.homedir, ".config", "claude"));
+  roots.push(join65(opts.homedir, ".claude"), join65(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join66 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join65 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join66(opts.homedir, ".codex");
+  return override ? override : join65(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present = 0;
@@ -28756,9 +28818,6 @@ var init_wiki_lint_knowledge = __esm({
 });
 
 // src/domains/knowledge/wiki-write.ts
-function wikiWriteStagingPath(wikiRoot2, opId) {
-  return path70.join(path70.dirname(wikiRoot2), ".wiki-write-staging", `${opId}.md`);
-}
 function readOrNull(p) {
   try {
     return fs63.readFileSync(p, "utf8");
@@ -28797,50 +28856,42 @@ function writeWikiPage(input) {
     reason: input.approval.reason,
     at: input.approval.at ?? (/* @__PURE__ */ new Date()).toISOString()
   };
-  const writer = assertScrubbedWriter(scrubbedWikiWriter);
-  return withStableLock(harvestCasLockDir(storage, abs), () => {
-    const before = readOrNull(abs);
-    const beforeSha = before === null ? null : sha2563(before);
-    if (beforeSha !== input.expected_sha256) {
-      return fail2("cas", `the page on disk is ${beforeSha ?? "absent"}, the caller read ${input.expected_sha256 ?? "absent"}`);
-    }
-    const afterSha = sha2563(content);
-    recordInverse(
-      input.run_id,
-      {
-        op_id: opId,
-        files: [{ path: abs, before, ...before === null ? {} : { before_sha256: beforeSha }, after_sha256: afterSha }]
-      },
-      storeOpts
-    );
-    const op = {
-      op_id: opId,
-      trigger: "manual",
-      kind: "wiki_write",
-      category: input.category,
-      wiki_path: abs,
-      before_hash: beforeSha ?? "",
-      after_hash: afterSha,
-      approval,
-      status: "planned"
-    };
-    upsertOp(input.run_id, op, storeOpts);
-    input.faults?.beforeWrite?.();
-    const staging = wikiWriteStagingPath(wikiRoot2, opId);
-    storage.ensureDir(path70.dirname(staging));
-    const wrote = writer(staging, content, { runDir, runId: input.run_id });
-    if (!wrote.written || readOrNull(staging) !== content) {
-      fs63.rmSync(staging, { force: true });
-      upsertOp(input.run_id, { ...op, status: "refused", refuse_reason: "secrets" }, storeOpts);
-      return fail2("secrets", wrote.blocked ? "the secret scrub refused the page" : "the staged page did not land as rendered");
-    }
-    input.faults?.beforeRename?.();
-    storage.ensureDir(path70.dirname(abs));
-    fs63.renameSync(staging, abs);
-    input.faults?.afterRename?.();
-    upsertOp(input.run_id, { ...op, status: "reported" }, storeOpts);
-    return { ok: true, op_id: opId, path: abs, sha256: afterSha };
+  const planned = {
+    op_id: opId,
+    trigger: "manual",
+    kind: "wiki_write",
+    category: input.category,
+    wiki_path: abs,
+    before_hash: "",
+    after_hash: "",
+    approval,
+    status: "planned"
+  };
+  const committed = commitWikiPage({
+    storage,
+    run_id: input.run_id,
+    runDir,
+    op_id: opId,
+    abs,
+    content,
+    expected: input.expected_sha256,
+    exact: true,
+    plan: (beforeSha, afterSha) => {
+      planned.before_hash = beforeSha ?? "";
+      planned.after_hash = afterSha;
+      upsertOp(input.run_id, planned, storeOpts);
+    },
+    ...input.faults ? { faults: input.faults } : {}
   });
+  if (committed.outcome === "cas") {
+    return fail2("cas", `the page on disk is ${committed.before_sha256 ?? "absent"}, the caller read ${input.expected_sha256 ?? "absent"}`);
+  }
+  if (committed.outcome === "scrub") {
+    upsertOp(input.run_id, { ...planned, status: "refused", refuse_reason: "secrets" }, storeOpts);
+    return fail2("secrets", committed.blocked ? "the secret scrub refused the page" : "the staged page did not land as rendered");
+  }
+  upsertOp(input.run_id, { ...planned, status: "reported" }, storeOpts);
+  return { ok: true, op_id: opId, path: abs, sha256: committed.landed_sha256 };
 }
 function recoverWikiWrites(runId, opts = {}) {
   const storage = opts.storage ?? createGuildStorage(opts.cwd ?? process.cwd());

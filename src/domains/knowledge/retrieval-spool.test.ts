@@ -137,6 +137,19 @@ describe("one record per retrieval id", () => {
   });
 });
 
+describe("the one retrieval spool (the lifecycle spool from the authority channel folded in)", () => {
+  it("finishing one run's entries moves them once and leaves another run's entry in the spool", () => {
+    const mine = call(RUN_A);
+    const theirs = call(RUN_B);
+    expect(locked(RUN_A, () => finalizeRunClaims(storage, root, RUN_A)).map((r) => r.status)).toEqual(["written"]);
+    expect(records(RUN_A).map((r) => r.query_id)).toEqual([mine]);
+    expect(records(RUN_B)).toEqual([]);
+    expect(locked(RUN_A, () => finalizeRunClaims(storage, root, RUN_A))).toEqual([]);
+    expect(records(RUN_A)).toHaveLength(1);
+    expect(spoolFiles().filter((f) => f.includes(theirs))).toHaveLength(2);
+  });
+});
+
 describe("the run the query started in", () => {
   it("a session that moves to the next run between the query and the recovery of its claim: the record goes to the first run", () => {
     const sentinel = path.join(root, ".guild", "runs", "current-run-id");

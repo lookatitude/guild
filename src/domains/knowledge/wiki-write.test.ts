@@ -8,6 +8,9 @@
  *       recovered to a consistent page and journal; revert then restores the
  *       earlier bytes
  *   [x] the wiki-write CLI writes through the operation
+ *   [x] decision capture (harvest's promotion, which wiki-promote runs) writes
+ *       its page through the same operation: same page lock and staging, the
+ *       harvest journal and inverse, and revert restores what it replaced
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
@@ -17,7 +20,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { createGuildStorage, type GuildStorage } from "../state";
-import { revertHarvest } from "./harvest";
+import { harvestCasLockDir, harvestDecision, revertHarvest, scrubbedWikiWriter, type WikiWriter } from "./harvest";
 import { findOp, readHarvestJournal, readInverse, sha256 } from "./harvest-journal";
 import { recoverWikiWrites, wikiWriteStagingPath, writeWikiPage } from "./wiki-write";
 import { renderWikiPage } from "./wiki-render";
@@ -186,6 +189,68 @@ describe("killed writes recover to a consistent page and journal", () => {
     fs.writeFileSync(page, "hand edit\n");
     expect(recoverWikiWrites(RUN_ID, { storage }).conflicts).toEqual([{ op_id: "op-kill-conflict", path: page }]);
     expect(fs.readFileSync(page, "utf8")).toBe("hand edit\n");
+  });
+});
+
+describe("decision capture writes through the same operation", () => {
+  it("a promoted decision is staged, renamed under the page lock, journaled with its inverse, and reverts to the page it replaced", () => {
+    const rel = "decisions/use-fts5.md";
+    const page = path.join(wiki, rel);
+    const first = write(rel, "First take: use BM25 files.", null, "decisions");
+    expect(first.ok).toBe(true);
+    const prior = fs.readFileSync(page, "utf8");
+
+    const seen: Array<{ staged: boolean; locked: boolean }> = [];
+    const lockDir = harvestCasLockDir(storage, page);
+    const writer: WikiWriter = Object.assign(
+      (abs: string, content: string, opts: { runDir: string; runId: string }) => {
+        if (content.includes("searches an FTS5 snapshot")) seen.push({ staged: path.basename(path.dirname(abs)) === ".wiki-write-staging", locked: fs.existsSync(path.join(lockDir, "logs", ".lock.exclusion")) });
+        return scrubbedWikiWriter(abs, content, opts);
+      },
+      { __guild_scrubbed_writer__: true as const },
+    );
+    const r = harvestDecision({
+      storage,
+      run_id: RUN_ID,
+      runDir,
+      slug: "use-fts5",
+      title: "Use FTS5",
+      body: "The knowledge store searches an FTS5 snapshot.",
+      reasoning: "One query core for every recall surface.",
+      trigger: "manual",
+      expect_before_hash: sha256(prior),
+      op_id: "op-decision",
+      writer,
+    } as Parameters<typeof harvestDecision>[0]);
+    expect(r.promoted).toBe(true);
+    expect(seen).toEqual([{ staged: true, locked: true }]);
+    expect(fs.readFileSync(page, "utf8")).toContain("FTS5");
+    expect(findOp(RUN_ID, "op-decision", { storage })?.before_hash).toBe(sha256(prior));
+    const inverse = readInverse(RUN_ID, "op-decision", { storage })!;
+    expect(inverse.files.find((f) => f.path === page)).toMatchObject({ before: prior, after_sha256: sha256(fs.readFileSync(page, "utf8")) });
+
+    expect(revertHarvest(RUN_ID, "op-decision", { storage, runDir }).ok).toBe(true);
+    expect(fs.readFileSync(page, "utf8")).toBe(prior);
+  });
+
+  it("a stale digest refuses the decision unwritten, through the same compare", () => {
+    const rel = "decisions/use-fts5.md";
+    write(rel, "Already decided.", null, "decisions");
+    const r = harvestDecision({
+      storage,
+      run_id: RUN_ID,
+      runDir,
+      slug: "use-fts5",
+      title: "Use FTS5",
+      body: "Another take.",
+      reasoning: "r",
+      trigger: "manual",
+      expect_before_hash: null,
+      op_id: "op-stale",
+    } as Parameters<typeof harvestDecision>[0]);
+    expect(r.promoted).toBe(false);
+    expect(r.op.refuse_reason).toBe("cas");
+    expect(fs.readFileSync(path.join(wiki, rel), "utf8")).toContain("Already decided.");
   });
 });
 

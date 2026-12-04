@@ -10,6 +10,13 @@
  *   guild knowledge sweep
  *
  * Output is JSON on stdout. Exit codes: 0 ok, 1 not found, 2 usage, 3 refused.
+ *
+ * Run through `guild knowledge`, the dispatcher's admitCommand hands this process
+ * its authority: a session token becomes GUILD_RUN_ID / GUILD_RUN_BINDING_REF /
+ * GUILD_RUN_ROOT, a worker's live assignment GUILD_ASSIGNMENT_PATH (its
+ * --assignment flag stays in the arguments and is read past here). A query, get
+ * or neighbors call then records its retrieval through that authority before it
+ * prints; one with no authority records nothing.
  */
 
 import * as fs from "node:fs";
@@ -24,6 +31,7 @@ import {
   sweepRetrievalSpool,
   type KnowledgeItemKind,
 } from "../../domains/knowledge";
+import { recordRetrievalForCaller } from "../../domains/dispatch";
 import { createGuildStorage, discoverGuild, layout3Active, layout3InactiveReason, LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../domains/state";
 
 export interface KnowledgeCliDeps {
@@ -31,6 +39,8 @@ export interface KnowledgeCliDeps {
   activation?: LayoutActivation;
   stdout?: (s: string) => void;
   stderr?: (s: string) => void;
+  /** The authority admitCommand handed this process (default: process.env). */
+  env?: NodeJS.ProcessEnv;
   /** The layout bootstrap (KTD23); tests on a layout 3 fixture pass a no-op. */
   ensureLayout?: (cwd: string, opts: { detectOnly: boolean }) => void;
 }
@@ -66,6 +76,7 @@ export function knowledgeMain(argv: readonly string[], deps: KnowledgeCliDeps = 
   const kind = flag(args, "--kind");
   const candidates = bool(args, "--candidates");
   const workspace = bool(args, "--workspace");
+  flag(args, "--assignment"); // admitted by the dispatcher; the authority is GUILD_ASSIGNMENT_PATH
   const [verb, ...rest] = args;
   const activation = deps.activation ?? LAYOUT_3_ACTIVATION;
   if (verb === undefined || verb === "help" || verb === "--help") {
@@ -84,6 +95,13 @@ export function knowledgeMain(argv: readonly string[], deps: KnowledgeCliDeps = 
     return 3;
   }
   const json = (v: unknown): number => (out(JSON.stringify(v, null, 2) + "\n"), 0);
+  const env = deps.env ?? process.env;
+  /** Record a retrieval through the caller's authority, then print. A refused record prints nothing. */
+  const recorded = (query: string, results: string[], v: unknown): number => {
+    const r = recordRetrievalForCaller(env, { query, results });
+    if (r.ok === false && r.reason !== "no_authority") return (err(`guild knowledge: retrieval not recorded (${r.reason})\n`), 3);
+    return json(v);
+  };
   try {
     switch (verb) {
       case "query": {
@@ -97,18 +115,20 @@ export function knowledgeMain(argv: readonly string[], deps: KnowledgeCliDeps = 
           : child
             ? queryWorkspaceSync(root, q, { activation, scope: child })
             : createLocalStore({ root, activation }).querySync(q);
-        return json({ ...res, hits: res.hits.map((h) => ({ ...h, path: storeHitPath(h) })) });
+        const hits = res.hits.map((h) => ({ ...h, path: storeHitPath(h) }));
+        return recorded(text, hits.map((h) => h.path), { ...res, hits });
       }
       case "get": {
         if (!rest[0]) return (err(USAGE), 2);
         const item = createLocalStore({ root, activation }).getSync(rest[0]);
         if (!item) return (err(`guild knowledge: no item ${rest[0]}\n`), 1);
         const { frontmatter_text: _fm, ...shown } = item;
-        return json(shown);
+        return recorded(rest[0], [item.id], shown);
       }
       case "neighbors": {
         if (!rest[0]) return (err(USAGE), 2);
-        return json({ items: createLocalStore({ root, activation }).neighborsSync(rest[0]).map((i) => ({ id: i.id, kind: i.kind, channel: i.channel, status: i.status, title: i.title, source_path: i.source_path })) });
+        const items = createLocalStore({ root, activation }).neighborsSync(rest[0]).map((i) => ({ id: i.id, kind: i.kind, channel: i.channel, status: i.status, title: i.title, source_path: i.source_path }));
+        return recorded(rest[0], items.map((i) => i.id), { items });
       }
       case "propose": {
         const text = bodyFile !== undefined ? fs.readFileSync(bodyFile, "utf8") : body;

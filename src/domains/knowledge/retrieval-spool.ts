@@ -1,5 +1,7 @@
 /**
  * retrieval-spool.ts — retrieval evidence for store queries made through MCP.
+ * This is Guild's one retrieval spool: knowledge owns it so the server, the
+ * hooks and the run close (all later in the import order) share it.
  *
  * An MCP server cannot tell which session called it, so it never writes into a
  * run. Three immutable files in the cache root, all named by one Guild-owned

@@ -12,7 +12,7 @@ afterEach(() => fx.cleanup());
 function run(argv: string[], activation = RELEASED): { code: number; out: string; err: string } {
   let out = "";
   let err = "";
-  const code = knowledgeMain([...argv, "--cwd", fx.project], { activation, stdout: (s) => (out += s), stderr: (s) => (err += s), ensureLayout: () => {} });
+  const code = knowledgeMain([...argv, "--cwd", fx.project], { activation, stdout: (s) => (out += s), stderr: (s) => (err += s), ensureLayout: () => {}, env: {} });
   return { code, out, err };
 }
 

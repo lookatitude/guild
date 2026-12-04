@@ -7,7 +7,6 @@
 import * as fs from "node:fs";
 import type { StandaloneHook } from "../../../hooks/lib/hook-io";
 import { resolveGuildRoot } from "../../../hooks/lib/guild-root";
-import { CLAUDE_DOCUMENTED_EVENT_BINDINGS } from "../../adapters";
 import { durableGuildDir } from "../../domains/state";
 import handlerTable from "../../../hooks/handlers.json";
 import { isHookEvent, type Handler, type HookEvent } from "./kernel";
@@ -87,11 +86,9 @@ export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze([
     const load = HOOK_LOADERS[row.handler];
     if (load === undefined) throw new Error(`hooks/handlers.json names '${row.handler}', which is not a registered hook`);
     if (!isHookEvent(row.event)) throw new Error(`hooks/handlers.json names unknown event '${String(row.event)}'`);
-    if (CLAUDE_DOCUMENTED_EVENT_BINDINGS.some((b) => b.native_event === row.event)) {
-      // A handler on an event the adapter still lists as documented-but-unbound
-      // would run on a name the adapter refuses. Move the binding first.
-      throw new Error(`hooks/handlers.json registers '${row.handler}' on ${row.event}, which the Claude Code adapter does not bind yet`);
-    }
+    // A row on an event the Claude Code adapter lists as documented-but-unbound is
+    // refused by handlers.test.ts, not here: loading the adapters
+    // to check it cost every hook process its whole module graph (KTD29).
     return legacyHandler<HookContext>({
       name: row.handler,
       load,
