@@ -366,7 +366,31 @@ function expectArtifacts(root: string, host: InstallerHost, errors: string[]): v
 }
 
 /**
- * Dry run per host: the full plan and command list, one render, no write.
+ * One host's view of a multi-host dry run: the lines outside every host
+ * section and outside the plan table (render, consent, results), plus that
+ * host's own section. Another host's commands never satisfy its snippets.
+ */
+export function dryRunHostView(stdout: string, host: InstallerHost): string {
+  const lines = stdout.split(/\r?\n/);
+  const header = /^\[guild\] .+ \(([a-z0-9-]+)\) — dry-run$/;
+  const kept: string[] = [];
+  let section: string | null = null;
+  let inTable = false;
+  for (const line of lines) {
+    const m = header.exec(line);
+    if (m) section = m[1];
+    else if (line.startsWith("[guild] result: ")) section = null;
+    if (line === "[guild] plan:") inTable = true;
+    else if (inTable && !line.startsWith("  ")) inTable = false;
+    if (inTable && line !== "[guild] plan:") continue;
+    if (section === null || section === host) kept.push(line);
+  }
+  return kept.join("\n");
+}
+
+/**
+ * Dry runs for every host, rendered once per invocation: one multi-host run,
+ * plus the desktop Code tab alone (beside the claude CLI it is only "covered").
  * The bootstrap gets only the verifier's own runtime plus /usr/bin:/bin on
  * PATH (or `pathEnv`), so no host binary is required.
  */
@@ -377,6 +401,8 @@ export function verifyInstallerDryRuns(options: VerifyOptions = {}): InstallerVe
   if (missing) return missing;
   const checks: string[] = [];
   const errors: string[] = [];
+  const all = INSTALLER_HOST_EXPECTATIONS.map((e) => e.host);
+  const groups: InstallerHost[][] = [all.filter((h) => h !== "claude-code-desktop"), ["claude-code-desktop"]];
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guild-installer-dry-"));
   try {
@@ -385,8 +411,8 @@ export function verifyInstallerDryRuns(options: VerifyOptions = {}): InstallerVe
     writeRuntimeLink(bin);
     const env = isolatedEnv(tmp, `${bin}${path.delimiter}${options.pathEnv ?? "/usr/bin:/bin"}`);
     const tokens = { root: physicalRoot(root), home: env["HOME"]! };
-    for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
-      const res = spawnSync("bash", [installScript, "--dry-run", "--host", expectation.host], {
+    for (const group of groups) {
+      const res = spawnSync("bash", [installScript, "--dry-run", "--yes", "--hosts", group.join(",")], {
         cwd: root,
         encoding: "utf8",
         input: "",
@@ -394,22 +420,23 @@ export function verifyInstallerDryRuns(options: VerifyOptions = {}): InstallerVe
         maxBuffer: 10 * 1024 * 1024,
       });
       if (res.status !== 0) {
-        errors.push(`${expectation.host}: install.sh dry-run exited ${res.status}: ${res.stderr || res.stdout}`);
+        for (const host of group) errors.push(`${host}: install.sh dry-run exited ${res.status}: ${res.stderr || res.stdout}`);
         continue;
       }
-      const outputErrors = verifyInstallerDryRunOutput(expectation.host, res.stdout, tokens);
-      if ((res.stdout.match(/^\[guild\] render: /gm) ?? []).length !== 1) {
-        outputErrors.push(`${expectation.host}: dry-run did not render exactly once`);
+      const renders = (res.stdout.match(/^\[guild\] render: /gm) ?? []).length;
+      const wroteHome = fs.readdirSync(env["HOME"]!).length > 0;
+      for (const host of group) {
+        const outputErrors = verifyInstallerDryRunOutput(host, dryRunHostView(res.stdout, host), tokens);
+        if (renders !== 1) outputErrors.push(`${host}: dry-run rendered ${renders} times, not once`);
+        if (wroteHome) outputErrors.push(`${host}: dry-run wrote under the home folder`);
+        errors.push(...outputErrors);
+        if (outputErrors.length === 0) checks.push(`${host}:install.sh --dry-run`);
       }
-      if (fs.readdirSync(env["HOME"]!).length > 0) {
-        outputErrors.push(`${expectation.host}: dry-run wrote under the home folder`);
-      }
-      errors.push(...outputErrors);
-      if (outputErrors.length === 0) checks.push(`${expectation.host}:install.sh --dry-run`);
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+  checks.sort((a, b) => all.indexOf(a.split(":")[0] as InstallerHost) - all.indexOf(b.split(":")[0] as InstallerHost));
   return { ok: errors.length === 0, checks, errors };
 }
 

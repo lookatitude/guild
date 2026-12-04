@@ -54,7 +54,10 @@ switch ($env:GUILD_INSTALLER_RUNTIME) {
 
 # Source: this checkout, or a shallow clone of the channel's branch.
 $ScriptDir = if ($PSCommandPath) { Split-Path -Parent $PSCommandPath } else { $null }
+# The core reports on stderr; under 'Stop', Windows PowerShell 5.1 can turn a
+# native command's stderr into a terminating error and lose its exit code.
 if ($ScriptDir -and (Test-Path -LiteralPath (Join-Path $ScriptDir 'installer\dist\guild-installer.js'))) {
+  $ErrorActionPreference = 'Continue'
   & $Runtime (Join-Path $ScriptDir 'installer\dist\guild-installer.js') @GuildArgs
   exit $LASTEXITCODE
 }
@@ -84,6 +87,7 @@ try {
   if (-not (Test-Path -LiteralPath $Entry)) {
     Fail "$Ref predates the Windows installer (no installer\dist\guild-installer.js). Use --channel beta, or install from WSL with install.sh."
   }
+  $ErrorActionPreference = 'Continue'
   & $Runtime $Entry --source-clone --source-ref $Ref @GuildArgs
   $code = $LASTEXITCODE
 } finally {

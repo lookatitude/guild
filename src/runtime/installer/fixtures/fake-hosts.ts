@@ -97,6 +97,14 @@ export interface Sandbox {
   env: Record<string, string>;
 }
 
+/** The folder holding git.exe on the runner's PATH, alone, so no host CLI comes with it. */
+function gitFolder(): string[] {
+  for (const dir of (process.env["PATH"] ?? process.env["Path"] ?? "").split(path.delimiter)) {
+    if (dir && fs.existsSync(path.join(dir, "git.exe"))) return [dir];
+  }
+  return [];
+}
+
 /** A fresh temp folder, physical so paths match what child processes report as cwd. */
 function sandboxRoot(): string {
   return canonicalizeRealPath(fs.mkdtempSync(path.join(os.tmpdir(), "guild-installer-sandbox-")));
@@ -115,7 +123,11 @@ export function makeSandbox(opts: { fakes?: string[]; extraPath?: string[] } = {
   const tripwire = path.join(root, "tripwire.log");
   writeTripwires(bin, tripwire);
   writeRuntimeShim(bin);
-  const sysPath = process.platform === "win32" ? [process.env["SystemRoot"] ? path.join(process.env["SystemRoot"], "System32") : "C:\\Windows\\System32"] : ["/usr/bin", "/bin"];
+  // Rendering from a checkout runs `git ls-files` (the package identity gate).
+  // /usr/bin carries git on POSIX; on Windows its folder is added by itself.
+  const sysPath = process.platform === "win32"
+    ? [process.env["SystemRoot"] ? path.join(process.env["SystemRoot"], "System32") : "C:\\Windows\\System32", ...gitFolder()]
+    : ["/usr/bin", "/bin"];
   const env: Record<string, string> = {
     PATH: [bin, ...(opts.extraPath ?? []), ...sysPath].join(path.delimiter),
     HOME: home,

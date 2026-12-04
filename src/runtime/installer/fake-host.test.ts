@@ -19,6 +19,8 @@ const REPO = path.resolve(__dirname, "..", "..", "..");
 const CORE = path.join(REPO, "installer", "dist", "guild-installer.js");
 const WIN = process.platform === "win32";
 const T = 120_000;
+// The sandbox PATH holds only System32, so Windows PowerShell is named by its full path.
+const POWERSHELL = path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
 
 let DIST = "";
 const sandboxes: Sandbox[] = [];
@@ -431,14 +433,14 @@ describe("runtime check before anything is written", () => {
 
   it.if(WIN)("install.ps1 runs the core and passes its exit code through", () => {
     const s = sandbox();
-    const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(REPO, "install.ps1"), "--host", "codex-app"], {
+    const r = spawnSync(POWERSHELL, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(REPO, "install.ps1"), "--host", "codex-app"], {
       cwd: s.project,
       env: s.env,
       encoding: "utf8",
       timeout: T,
     });
     expect(r.status).toBe(4);
-    const ok = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(REPO, "install.ps1"), "--host", "claude-code-cli", "--dist", DIST], {
+    const ok = spawnSync(POWERSHELL, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(REPO, "install.ps1"), "--host", "claude-code-cli", "--dist", DIST], {
       cwd: s.project,
       env: s.env,
       encoding: "utf8",

@@ -13,6 +13,7 @@ import {
   verifyInstallerDryRuns,
   verifyInstallerHostExecutionLog,
   verifyNoPackageRunnerCalls,
+  dryRunHostView,
 } from "./verify-installer";
 
 describe("verify installer dry-runs", () => {
@@ -61,6 +62,28 @@ describe("verify installer dry-runs", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   }, 300_000);
+
+  it("CONTROL: a host's view of a multi-host dry run excludes other hosts' sections and the plan table", () => {
+    const out = [
+      "[guild] render: /r (channel stable, ref main) -> /r/dist (dry-run: rendered to a temporary folder)",
+      "[guild] plan:",
+      "  pi-cli | user | pi install | /r/dist/pi/guild-install-receipt.json | none | documented",
+      "[guild] ",
+      "[guild] Pi CLI (pi-cli) — dry-run",
+      "[guild] would run: pi install /r/dist/pi",
+      "[guild] Cursor (cursor) — dry-run",
+      "[guild] would prepare: /r/dist/cursor",
+      "[guild] result: pi-cli PASS dry-run: planned",
+      "[guild] result: cursor PASS dry-run: planned",
+    ].join("\n");
+    const pi = dryRunHostView(out, "pi-cli");
+    expect(pi).toContain("would run: pi install /r/dist/pi");
+    expect(pi).toContain("[guild] render: /r");
+    expect(pi).toContain("result: pi-cli PASS dry-run");
+    expect(pi).not.toContain("would prepare: /r/dist/cursor");
+    expect(pi).not.toContain("guild-install-receipt.json");
+    expect(dryRunHostView(out, "cursor")).not.toContain("would run: pi install");
+  });
 
   it("CONTROL: a call to npx, tsx or npm is an error — the installer runs compiled code only", () => {
     expect(verifyNoPackageRunnerCalls("pi-cli", ["pi\tinstall /x/dist/pi"])).toEqual([]);

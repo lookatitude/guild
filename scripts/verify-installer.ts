@@ -12,6 +12,7 @@ export {
   verifyInstallerFixtureExecutions,
   verifyInstallerLiveIsolatedExecutions,
   verifyNoPackageRunnerCalls,
+  dryRunHostView,
   PACKAGE_RUNNERS,
   parseVerifyInstallerArgs,
   runVerifyInstallerCli,
