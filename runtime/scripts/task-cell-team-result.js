@@ -52922,7 +52922,6 @@ var init_lifecycle = __esm({
     init_workflow_component_compiler();
     init_phase_composition();
     init_stable_lock();
-    init_process_liveness();
     init_learning_checkpoint_5();
     init_workflow_graph_load();
     init_workflow_router();

@@ -130,8 +130,7 @@ export { PHASE_BINDING_PREFIX, composePhase, loadPhaseCompositionInputs, phaseBi
 // U-TIER (T08 rework-r2): the per-run stable lock. Exported so the dispatch
 // instance cap can make "count the run's slots" and "claim one" a single atomic
 // step rather than an observation followed by a hopeful write.
-export * from "./stable-lock";
-export { type HolderProcess, type Liveness, type ProcessProbe, type ProcessStartProvider, START_TIME_TOLERANCE_MS, holderLiveness, processExists, startProviderFor } from "./process-liveness";
+export { LOCK_HOLDER_SCHEMA, StableLockTimeoutError, type WithStableLockOpts, breakFilePath, clearReportedLock, clearStaleExclusionSentinel, exclusionSentinelPath, initStableLockfile, inspectExclusion, stableLockPath, withStableLock, withStableLockAsync } from "./stable-lock";
 
 // ── T09 work loop (U-LOOP) ───────────────────────────────────────────────────
 // The RUNTIME half of the class graphs: load/merge the authored YAML, carry the

@@ -17908,14 +17908,6 @@ function releaseExclusion(handle) {
     return false;
   }
 }
-function exclusionHeldBy(handle) {
-  try {
-    const read = readLockHolder(handle.path);
-    return read.state === "held" && read.holder.token === handle.holder.token;
-  } catch {
-    return false;
-  }
-}
 function judge(state, holder) {
   if (holder.host !== currentHost()) return "unknown";
   const seen = state.aliveSeen.get(holder.token);
@@ -68015,7 +68007,6 @@ __export(index_exports, {
   RELEASE_GATE: () => RELEASE_GATE,
   RELEASE_ROLE: () => RELEASE_ROLE,
   RELEASE_STATUS: () => RELEASE_STATUS,
-  REPORTED_LOCK_REASONS: () => REPORTED_LOCK_REASONS,
   REVIEW_SEVERITIES: () => REVIEW_SEVERITIES,
   REVIEW_VERDICTS: () => REVIEW_VERDICTS,
   ROTATION_THRESHOLD_BYTES: () => ROTATION_THRESHOLD_BYTES,
@@ -68025,7 +68016,6 @@ __export(index_exports, {
   RUN_STATE_SCHEMA_VERSION: () => RUN_STATE_SCHEMA_VERSION,
   ResolvedSettingsIntegrityError: () => ResolvedSettingsIntegrityError,
   SPEC_REQUIREMENT_PRIORITIES: () => SPEC_REQUIREMENT_PRIORITIES,
-  START_TIME_TOLERANCE_MS: () => START_TIME_TOLERANCE_MS,
   SUPPORTED_DOCUMENT_SCHEMA_VERSIONS: () => SUPPORTED_DOCUMENT_SCHEMA_VERSIONS,
   StableLockTimeoutError: () => StableLockTimeoutError,
   StackFacade: () => StackFacade,
@@ -68048,8 +68038,6 @@ __export(index_exports, {
   WORK_ITEM_STATUS: () => WORK_ITEM_STATUS,
   WORK_ITEM_TYPES: () => WORK_ITEM_TYPES,
   WorkflowGraphLoadError: () => WorkflowGraphLoadError,
-  acquireExclusion: () => acquireExclusion,
-  acquireExclusionAsync: () => acquireExclusionAsync,
   analyzeNeutralCapabilityUse: () => analyzeNeutralCapabilityUse,
   appendActivity: () => appendActivity,
   appendEvent: () => appendEvent,
@@ -68090,7 +68078,6 @@ __export(index_exports, {
   classifyIntake: () => classifyIntake,
   classifyProposal: () => classifyProposal,
   classifyWorkClass: () => classifyWorkClass,
-  clearLockCommand: () => clearLockCommand,
   clearReportedLock: () => clearReportedLock,
   clearStaleExclusionSentinel: () => clearStaleExclusionSentinel,
   closeRunBinding: () => closeRunBinding,
@@ -68128,7 +68115,6 @@ __export(index_exports, {
   evaluateNeutralGate: () => evaluateNeutralGate,
   evaluateNeutralModuleBoundaries: () => evaluateNeutralModuleBoundaries,
   evaluateNeutralPolicy: () => evaluateNeutralPolicy,
-  exclusionHeldBy: () => exclusionHeldBy,
   exclusionSentinelPath: () => exclusionSentinelPath,
   extractDocumentHtmlBinding: () => extractDocumentHtmlBinding,
   extractNeutralImportEdges: () => extractNeutralImportEdges,
@@ -68139,7 +68125,6 @@ __export(index_exports, {
   hasCanonicalReceiptWrapper: () => hasCanonicalReceiptWrapper,
   hashCanonicalValue: () => hashCanonicalValue,
   hashDocumentRecord: () => hashDocumentRecord,
-  holderLiveness: () => holderLiveness,
   importLegacyMarkdown: () => importLegacyMarkdown,
   initRunManifest: () => initRunManifest,
   initStableLockfile: () => initStableLockfile,
@@ -68235,7 +68220,6 @@ __export(index_exports, {
   normalizeWorkflowDecision: () => normalizeWorkflowDecision,
   openMigrationJournal: () => openMigrationJournal,
   overlayGraphPath: () => overlayGraphPath,
-  parseLockHolder: () => parseLockHolder,
   parseMarkLaneDeadArgs: () => parseMarkLaneDeadArgs,
   parseReceiptDocument: () => parseReceiptDocument,
   parseResumeLanesArgs: () => parseResumeLanesArgs,
@@ -68248,7 +68232,6 @@ __export(index_exports, {
   pluginGraphPath: () => pluginGraphPath,
   populateReleaseDocsWorkItems: () => populateReleaseDocsWorkItems,
   prepareManagedWorker: () => prepareManagedWorker,
-  processExists: () => processExists,
   projectDocumentRecord: () => projectDocumentRecord,
   projectValidatedRecord: () => projectValidatedRecord,
   pruneUndefined: () => pruneUndefined,
@@ -68258,7 +68241,6 @@ __export(index_exports, {
   readArchive: () => readArchive,
   readHeartbeatAges: () => readHeartbeatAges,
   readHookBindingEnvelope: () => readHookBindingEnvelope,
-  readLockHolder: () => readLockHolder,
   readManagedAttempt: () => readManagedAttempt,
   readManagedWorkerAcceptance: () => readManagedWorkerAcceptance,
   readManagedWorkerRequest: () => readManagedWorkerRequest,
@@ -68280,7 +68262,6 @@ __export(index_exports, {
   readWorkspaceKnowledgeConfig: () => readWorkspaceKnowledgeConfig,
   reconcileManagedAttempt: () => reconcileManagedAttempt,
   recordManagedWorkerAcceptance: () => recordManagedWorkerAcceptance,
-  releaseExclusion: () => releaseExclusion,
   renderDocumentHtml: () => renderDocumentHtml,
   renderValidatedRecordHtml: () => renderValidatedRecordHtml,
   reopenRunBinding: () => reopenRunBinding,
@@ -68332,7 +68313,6 @@ __export(index_exports, {
   stackP05Schemas: () => stackP05Schemas,
   stackPreviewHash: () => stackPreviewHash,
   stagePendingSubstantiveOperation: () => stagePendingSubstantiveOperation,
-  startProviderFor: () => startProviderFor,
   summaryPath: () => summaryPath,
   sweepLaneLiveness: () => sweepLaneLiveness,
   sweepOrphanedSidecar: () => sweepOrphanedSidecar,
@@ -68369,8 +68349,6 @@ __export(index_exports, {
   verifyRenderedDocumentBinding: () => verifyRenderedDocumentBinding,
   verifyRunBinding: () => verifyRunBinding,
   wireRunManifest: () => wireRunManifest,
-  withExclusion: () => withExclusion,
-  withExclusionAsync: () => withExclusionAsync,
   withRunBindingExclusion: () => withRunBindingExclusion,
   withStableLock: () => withStableLock,
   withStableLockAsync: () => withStableLockAsync,
@@ -68410,7 +68388,6 @@ var init_index = __esm({
     init_workflow_component_compiler();
     init_phase_composition();
     init_stable_lock();
-    init_process_liveness();
     init_learning_checkpoint_5();
     init_workflow_graph_load();
     init_workflow_router();
@@ -68624,7 +68601,6 @@ init_index();
   RELEASE_GATE,
   RELEASE_ROLE,
   RELEASE_STATUS,
-  REPORTED_LOCK_REASONS,
   REVIEW_SEVERITIES,
   REVIEW_VERDICTS,
   ROTATION_THRESHOLD_BYTES,
@@ -68634,7 +68610,6 @@ init_index();
   RUN_STATE_SCHEMA_VERSION,
   ResolvedSettingsIntegrityError,
   SPEC_REQUIREMENT_PRIORITIES,
-  START_TIME_TOLERANCE_MS,
   SUPPORTED_DOCUMENT_SCHEMA_VERSIONS,
   StableLockTimeoutError,
   StackFacade,
@@ -68657,8 +68632,6 @@ init_index();
   WORK_ITEM_STATUS,
   WORK_ITEM_TYPES,
   WorkflowGraphLoadError,
-  acquireExclusion,
-  acquireExclusionAsync,
   analyzeNeutralCapabilityUse,
   appendActivity,
   appendEvent,
@@ -68699,7 +68672,6 @@ init_index();
   classifyIntake,
   classifyProposal,
   classifyWorkClass,
-  clearLockCommand,
   clearReportedLock,
   clearStaleExclusionSentinel,
   closeRunBinding,
@@ -68737,7 +68709,6 @@ init_index();
   evaluateNeutralGate,
   evaluateNeutralModuleBoundaries,
   evaluateNeutralPolicy,
-  exclusionHeldBy,
   exclusionSentinelPath,
   extractDocumentHtmlBinding,
   extractNeutralImportEdges,
@@ -68748,7 +68719,6 @@ init_index();
   hasCanonicalReceiptWrapper,
   hashCanonicalValue,
   hashDocumentRecord,
-  holderLiveness,
   importLegacyMarkdown,
   initRunManifest,
   initStableLockfile,
@@ -68844,7 +68814,6 @@ init_index();
   normalizeWorkflowDecision,
   openMigrationJournal,
   overlayGraphPath,
-  parseLockHolder,
   parseMarkLaneDeadArgs,
   parseReceiptDocument,
   parseResumeLanesArgs,
@@ -68857,7 +68826,6 @@ init_index();
   pluginGraphPath,
   populateReleaseDocsWorkItems,
   prepareManagedWorker,
-  processExists,
   projectDocumentRecord,
   projectValidatedRecord,
   pruneUndefined,
@@ -68867,7 +68835,6 @@ init_index();
   readArchive,
   readHeartbeatAges,
   readHookBindingEnvelope,
-  readLockHolder,
   readManagedAttempt,
   readManagedWorkerAcceptance,
   readManagedWorkerRequest,
@@ -68889,7 +68856,6 @@ init_index();
   readWorkspaceKnowledgeConfig,
   reconcileManagedAttempt,
   recordManagedWorkerAcceptance,
-  releaseExclusion,
   renderDocumentHtml,
   renderValidatedRecordHtml,
   reopenRunBinding,
@@ -68941,7 +68907,6 @@ init_index();
   stackP05Schemas,
   stackPreviewHash,
   stagePendingSubstantiveOperation,
-  startProviderFor,
   summaryPath,
   sweepLaneLiveness,
   sweepOrphanedSidecar,
@@ -68978,8 +68943,6 @@ init_index();
   verifyRenderedDocumentBinding,
   verifyRunBinding,
   wireRunManifest,
-  withExclusion,
-  withExclusionAsync,
   withRunBindingExclusion,
   withStableLock,
   withStableLockAsync,

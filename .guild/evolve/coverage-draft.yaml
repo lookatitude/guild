@@ -15,7 +15,7 @@ counts:
   eval: 228
   total: 3918
   unmapped: 0
-  domain_orphans: 26
+  domain_orphans: 0
   domain_targets_missing: 0
 # The KTD36 fold, as data: which modules folded into each domain and whether
 # the domain's public API is exactly what those modules published. `orphans` is
@@ -54,8 +54,8 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 903
-    orphans: ["ClearLockResult", "ExclusionHandle", "ExclusionReport", "HolderProcess", "HolderRead", "Liveness", "LockFileReport", "ProcessProbe", "ProcessStartProvider", "REPORTED_LOCK_REASONS", "START_TIME_TOLERANCE_MS", "StableLockBlockReason", "StableLockFaults", "StableLockHolder", "acquireExclusion", "acquireExclusionAsync", "clearLockCommand", "exclusionHeldBy", "holderLiveness", "parseLockHolder", "processExists", "readLockHolder", "releaseExclusion", "startProviderFor", "withExclusion", "withExclusionAsync"]
+    exports: 877
+    orphans: []
   - id: "review"
     tree: "src/domains/review"
     modules: ["quality", "review"]
