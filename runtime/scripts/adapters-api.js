@@ -37340,7 +37340,29 @@ var init_verify_installer = __esm({
           "result: agents-file PASS dry-run"
         ]
       },
-      ...["cursor", "opencode", "rovo-dev"].map((host) => ({
+      {
+        host: "opencode",
+        snippets: [
+          RENDER_SNIPPET,
+          "OpenCode (opencode) \u2014 dry-run",
+          "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+          "opencode/plugins/guild.js",
+          "Guild Stack installed into OpenCode (plugin ",
+          "result: opencode PASS dry-run"
+        ]
+      },
+      {
+        host: "cursor",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cursor (cursor) \u2014 dry-run",
+          "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+          "would write: <home>/.cursor/hooks.json",
+          "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
+          "result: cursor PASS dry-run"
+        ]
+      },
+      ...["rovo-dev"].map((host) => ({
         host,
         snippets: [
           RENDER_SNIPPET,
@@ -57925,9 +57947,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "wrapped",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json (Pi 0.80.10, darwin-arm64)"
         },
         skills: {
           rung: "emulated",
@@ -57958,9 +57980,129 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "pi-cli",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionEnd:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
           pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "pi docs/extensions.md tool_call (read 2026-12-04): no ask; Guild sends ask as block",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "pi docs/extensions.md tool_call (read 2026-12-04): event.input is mutable",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "pi docs/extensions.md before_agent_start (read 2026-12-04): returned message is sent to the model",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionStart:banner",
+          level: "documented",
+          proof: "Guild shim: banner text goes to the Pi UI notify, or stderr without a UI",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "pi docs/extensions.md session_before_compact (read 2026-12-04)",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -58068,9 +58210,129 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "cursor",
+          pair: "SessionStart:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "UserPromptSubmit:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PostToolUse:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "Stop:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "SessionEnd:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
           pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -58090,9 +58352,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "wrapped",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json (OpenCode 2.4.1, darwin-arm64)"
         },
         skills: {
           rung: "emulated",
@@ -58123,9 +58385,99 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "opencode",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
           pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "Guild shim: OpenCode has no ask; Guild throws, as for deny",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "OpenCode 2.4.1 tool execute.before: e.input mutated in place reached the tool (Guild shim probe, 2026-12-04); no Guild handler patches input yet",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "OpenCode 2.4.1 session.context: e.system entries reach the model (probe 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "OpenCode 2.4.1 session.hook('compaction') registers (probe 2026-12-04); not fired in the proof",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -58806,36 +59158,63 @@ var map_default9 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/cursor",
-  register: "none",
-  codec: null,
-  hooks_config: ".cursor/hooks.json",
+  register: "json-hooks-file",
+  codec: {
+    id: "cursor",
+    revision: 1
+  },
+  hooks_config: "~/.cursor/hooks.json (Guild writes it when absent; otherwise prints the entries to merge)",
   events: {
     SessionStart: "sessionStart",
-    UserPromptSubmit: null,
+    UserPromptSubmit: "beforeSubmitPrompt",
     PreToolUse: "preToolUse",
     PostToolUse: "postToolUse",
-    PreCompact: null,
+    PreCompact: "preCompact",
     SubagentStop: null,
-    Stop: null,
+    Stop: "stop",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
-    SessionEnd: null,
+    SessionEnd: "sessionEnd",
     SubagentStart: null
   },
   decode: {
     session_key: "conversation_id",
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_output",
+    call_id: "tool_use_id",
     agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "additional_context",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      block: "continue=false"
+    },
     PreToolUse: {
-      deny: "permission=deny"
-    }
+      deny: "permission=deny",
+      ask: "permission=deny",
+      input_patch: "updated_input"
+    },
+    PostToolUse: {
+      context: "additional_context",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "stderr",
+      block: "stderr",
+      exit_code: "exit"
+    },
+    SessionEnd: {}
   },
   surfaces: {
     mcp: ".cursor/mcp.json",
@@ -59201,15 +59580,18 @@ var map_default15 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/opencode",
-  register: "none",
-  codec: null,
-  hooks_config: "plugin module",
+  register: "module-shim",
+  codec: {
+    id: "opencode",
+    revision: 1
+  },
+  hooks_config: "plugins/guild.js (Guild-owned, in the OpenCode config folder) loads hooks/dist/opencode-plugin.js",
   events: {
-    SessionStart: null,
-    UserPromptSubmit: null,
-    PreToolUse: "permission.evaluate",
-    PostToolUse: null,
-    PreCompact: null,
+    SessionStart: "session.prompt",
+    UserPromptSubmit: "session.prompt",
+    PreToolUse: "tool.execute.before",
+    PostToolUse: "tool.execute.after",
+    PreCompact: "session.compaction",
     SubagentStop: null,
     Stop: null,
     TaskCreated: null,
@@ -59219,17 +59601,36 @@ var map_default15 = {
     SubagentStart: null
   },
   decode: {
-    session_key: null,
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    session_key: "sessionID",
+    cwd: "directory",
+    tool: "tool",
+    input: "input",
+    result: "result",
+    call_id: "id",
     agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "system",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "system",
+      block: "stderr"
+    },
     PreToolUse: {
-      deny: "permission.evaluate"
+      deny: "error",
+      ask: "error",
+      input_patch: "input"
+    },
+    PostToolUse: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
     }
   },
   surfaces: {
@@ -59263,36 +59664,64 @@ var map_default16 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/pi",
-  register: "none",
-  codec: null,
-  hooks_config: "TypeScript extension API",
+  register: "module-shim",
+  codec: {
+    id: "pi",
+    revision: 1
+  },
+  hooks_config: "extensions/guild.js (pi package) loads hooks/dist/pi-extension.js",
   events: {
-    SessionStart: "before_agent_start",
-    UserPromptSubmit: null,
+    SessionStart: "session_start",
+    UserPromptSubmit: "before_agent_start",
     PreToolUse: "tool_call",
-    PostToolUse: null,
-    PreCompact: null,
+    PostToolUse: "tool_result",
+    PreCompact: "session_before_compact",
     SubagentStop: null,
-    Stop: null,
+    Stop: "agent_end",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
-    SessionEnd: null,
+    SessionEnd: "session_shutdown",
     SubagentStart: null
   },
   decode: {
-    session_key: null,
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "toolName",
+    input: "input",
+    result: "content",
+    call_id: "toolCallId",
     agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "message.content",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "message.content",
+      block: "stderr"
+    },
     PreToolUse: {
-      deny: "block"
-    }
+      deny: "block=true",
+      ask: "block=true",
+      input_patch: "input"
+    },
+    PostToolUse: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "stderr",
+      block: "stderr",
+      exit_code: "exit"
+    },
+    SessionEnd: {}
   },
   surfaces: {
     mcp: ".pi/mcp.json",

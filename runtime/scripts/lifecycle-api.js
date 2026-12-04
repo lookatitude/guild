@@ -40243,7 +40243,29 @@ var init_verify_installer = __esm({
           "result: agents-file PASS dry-run"
         ]
       },
-      ...["cursor", "opencode", "rovo-dev"].map((host) => ({
+      {
+        host: "opencode",
+        snippets: [
+          RENDER_SNIPPET,
+          "OpenCode (opencode) \u2014 dry-run",
+          "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+          "opencode/plugins/guild.js",
+          "Guild Stack installed into OpenCode (plugin ",
+          "result: opencode PASS dry-run"
+        ]
+      },
+      {
+        host: "cursor",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cursor (cursor) \u2014 dry-run",
+          "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+          "would write: <home>/.cursor/hooks.json",
+          "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
+          "result: cursor PASS dry-run"
+        ]
+      },
+      ...["rovo-dev"].map((host) => ({
         host,
         snippets: [
           RENDER_SNIPPET,

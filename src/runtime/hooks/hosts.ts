@@ -9,9 +9,11 @@ import { deliveryVerdict, type PairLevel } from "../../adapters";
 import { decodeClaudeCode, encodeClaudeCode, type EncodedHookOutput } from "./claude-code";
 import { codexDelivered, decodeCodex, encodeCodex } from "./codex";
 import { decodeCopilot } from "./copilot";
+import { cursorDelivered, decodeCursor, encodeCursor } from "./cursor";
 import type { HookEvent, MergedResult } from "./kernel";
+import { decodeShim, encodeShim, shimDelivered } from "./module-shims";
 
-export const HOOK_HOSTS = Object.freeze(["claude", "copilot", "codex"] as const);
+export const HOOK_HOSTS = Object.freeze(["claude", "copilot", "codex", "cursor", "opencode", "pi"] as const);
 export type HookHost = (typeof HOOK_HOSTS)[number];
 
 /** The registry host id each hook host's evidence is recorded under. */
@@ -19,6 +21,9 @@ export const HOOK_HOST_REGISTRY_ID: Readonly<Record<HookHost, string>> = Object.
   claude: "claude-code-cli",
   copilot: "github-copilot",
   codex: "codex-cli",
+  cursor: "cursor",
+  opencode: "opencode",
+  pi: "pi-cli",
 });
 
 export function isHookHost(v: unknown): v is HookHost {
@@ -35,6 +40,8 @@ export interface HostDecoded {
 
 export function decodeFor(host: HookHost, raw: string): HostDecoded {
   if (host === "codex") return decodeCodex(raw);
+  if (host === "pi" || host === "opencode") return decodeShim(host, raw);
+  if (host === "cursor") return { payload: decodeCursor(raw), patchCalls: null, stringInput: false };
   if (host === "copilot") {
     const d = decodeCopilot(raw);
     return { ...d, stringInput: typeof (JSON.parse(raw.trim()) as Record<string, unknown>)["tool_input"] === "string" };
@@ -43,12 +50,23 @@ export function decodeFor(host: HookHost, raw: string): HostDecoded {
 }
 
 export function encodeFor(host: HookHost, event: HookEvent, merged: MergedResult, toolInput: Readonly<Record<string, unknown>>): EncodedHookOutput {
-  return host === "codex" ? encodeCodex(event, merged, toolInput) : encodeClaudeCode(event, merged, toolInput);
+  if (host === "codex") return encodeCodex(event, merged, toolInput);
+  if (host === "pi" || host === "opencode") return encodeShim(host, event, merged);
+  if (host === "cursor") return encodeCursor(event, merged);
+  return encodeClaudeCode(event, merged, toolInput);
+}
+
+/** The merged result as the host can carry it (an ask becomes a deny where the host has no ask). */
+function hostDelivered(host: HookHost, merged: MergedResult): MergedResult {
+  if (host === "codex") return codexDelivered(merged);
+  if (host === "pi" || host === "opencode") return shimDelivered(host, merged);
+  if (host === "cursor") return cursorDelivered(merged);
+  return merged;
 }
 
 /** The event-and-decision pairs an answer uses on this host. Empty means nothing is delivered. */
 export function deliveredPairs(host: HookHost, event: HookEvent, merged: MergedResult): string[] {
-  const m = host === "codex" ? codexDelivered(merged) : merged;
+  const m = hostDelivered(host, merged);
   switch (m.kind) {
     case "none":
       return m.exitCode !== 0 ? [`${event}:exit_code`] : [];

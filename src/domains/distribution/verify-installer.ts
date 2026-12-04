@@ -143,7 +143,29 @@ export const INSTALLER_HOST_EXPECTATIONS: readonly InstallerHostExpectation[] = 
       "result: agents-file PASS dry-run",
     ],
   },
-  ...(["cursor", "opencode", "rovo-dev"] as const).map((host) => ({
+  {
+    host: "opencode",
+    snippets: [
+      RENDER_SNIPPET,
+      "OpenCode (opencode) — dry-run",
+      "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+      "opencode/plugins/guild.js",
+      "Guild Stack installed into OpenCode (plugin ",
+      "result: opencode PASS dry-run",
+    ],
+  },
+  {
+    host: "cursor",
+    snippets: [
+      RENDER_SNIPPET,
+      "Cursor (cursor) — dry-run",
+      "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+      "would write: <home>/.cursor/hooks.json",
+      "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
+      "result: cursor PASS dry-run",
+    ],
+  },
+  ...(["rovo-dev"] as const).map((host) => ({
     host,
     snippets: [
       RENDER_SNIPPET,

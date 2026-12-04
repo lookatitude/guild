@@ -126,6 +126,8 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   "hooks/dist/emit-learning-checkpoint.js",
   "hooks/dist/guild-hook.js",
   "hooks/dist/guild-hook-entry.js",
+  "hooks/dist/opencode-plugin.js",
+  "hooks/dist/pi-extension.js",
   "hooks/guild-hook.sh",
   "hooks/check-skill-coverage.sh",
   "hooks/dist/pre-tool-use.js",
@@ -262,6 +264,27 @@ function writeCodexHookBridge(root: string, dest: string, inv: GuildInventoryV1,
     path.join(dest, "command-src", "command-registry.json")
   );
 }
+/**
+ * The hook runtime a host without hook commands needs: the hook entry, the
+ * kernel bundle, every handler entry the kernel checks for, and (Pi, OpenCode)
+ * the module shim the host loads, which spawns the entry beside it.
+ */
+function writeHookRuntime(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver, shim: "pi-extension" | "opencode-plugin" | null): void {
+  for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
+  const files = ["guild-hook-entry.js", "guild-hook.js", ...(shim === null ? [] : [`${shim}.js`])];
+  for (const file of files) {
+    copyFileRequired(path.join(root, "hooks", "dist", file), path.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
+  // SessionStart composes the always-on prefix from <plugin root>/skills/meta/using-guild/,
+  // and on a Guild root fails closed without it. These packages keep their skill tree
+  // under .agents/skills/guild/, so the one source file is shipped where the hook reads it.
+  const usingGuild = path.join("skills", "meta", "using-guild", "SKILL.src.md");
+  copyFileRequired(path.join(root, usingGuild), path.join(dest, usingGuild), usingGuild);
+}
+
+/** Pi loads every .js file in a package's extensions/ folder; this one loads Guild's shim. */
+export const PI_EXTENSION_FILE = 'module.exports = require("../hooks/dist/pi-extension.js");\n';
+
 function copyFileEnsured(srcAbs: string, destAbs: string): boolean {
   if (!fs.existsSync(srcAbs)) return false;
   fs.mkdirSync(path.dirname(destAbs), { recursive: true });
@@ -897,6 +920,8 @@ export function writePiTree(
   writeFileEnsured(path.join(dest, "pi-manifest.json"), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
   writeLauncher(root, dest, "pi");
+  writeHookRuntime(root, dest, inv, resources, "pi-extension");
+  writeFileEnsured(path.join(dest, "extensions", "guild.js"), PI_EXTENSION_FILE);
   return dest;
 }
 
@@ -989,6 +1014,8 @@ export function writeNewCliTree(
   writeFileEnsured(path.join(dest, `${hostId}-manifest.json`), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
   writeLauncher(root, dest, hostId);
+  if (hostId === "opencode") writeHookRuntime(root, dest, inv, resources, "opencode-plugin");
+  if (hostId === "cursor") writeHookRuntime(root, dest, inv, resources, null);
   return dest;
 }
 

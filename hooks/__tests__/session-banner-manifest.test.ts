@@ -31,6 +31,14 @@ describe("session banner plugin manifest", () => {
     expect(pluginManifestPath(r)).toBe(path.join(r, ".codex-plugin", "plugin.json"));
   });
 
+  it("reads the root manifest of a Pi, OpenCode or Cursor package", () => {
+    for (const host of ["pi", "opencode", "cursor"]) {
+      const r = root(null);
+      fs.writeFileSync(path.join(r, `${host}-manifest.json`), '{"version":"0.0.0"}');
+      expect(pluginManifestPath(r)).toBe(path.join(r, `${host}-manifest.json`));
+    }
+  });
+
   it("names the Claude manifest when neither exists", () => {
     const r = root(null);
     expect(pluginManifestPath(r)).toBe(path.join(r, ".claude-plugin", "plugin.json"));
