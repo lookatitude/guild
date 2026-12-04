@@ -30,6 +30,8 @@ nodes:
     station: "harvest"
     assembler: "reflect"
     inner_loop: false
+  # Reserved: reaching it completes the run. No station, no outgoing edge.
+  - id: "end"
 edges:
   - { from: "detect", on: "next", to: "brownfield" }
   - { from: "detect", on: "skip", to: "greenfield" }
@@ -41,3 +43,4 @@ edges:
   - { from: "learn", on: "next", to: "harvest" }
   - { from: "learn", on: "change_class", to: { class: "product", entry: "intake" }, change_class: "product" }
   - { from: "harvest", on: "harvest", to: "harvest" }
+  - { from: "harvest", on: "complete", to: "end" }

@@ -27,6 +27,8 @@ nodes:
     station: "harvest"
     assembler: "reflect"
     inner_loop: false
+  # Reserved: reaching it completes the run. No station, no outgoing edge.
+  - id: "end"
 edges:
   - { from: "recall", on: "next", to: "reproduce" }
   - { from: "recall", on: "skip", to: "reproduce" }
@@ -37,3 +39,4 @@ edges:
   - { from: "verify", on: "next", to: "harvest" }
   - { from: "verify", on: "replan", to: "fix" }
   - { from: "harvest", on: "harvest", to: "harvest" }
+  - { from: "harvest", on: "complete", to: "end" }

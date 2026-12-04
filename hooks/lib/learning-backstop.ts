@@ -33,8 +33,8 @@
  * a previous backstop) is never overwritten. Fail-open: per-phase failures
  * are collected, never thrown.
  *
- * Entry: hooks/learning-backstop.ts (Stop event — wired AFTER maybe-reflect
- * and run-trace-close in hooks/hooks.json).
+ * Entry: hooks/learning-backstop.ts (Stop event — after maybe-reflect and
+ * before run-trace-close, which runs last, in hooks/handlers.json).
  * Tests: hooks/__tests__/learning-backstop.test.ts
  */
 

@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3691
+  module_export: 3701
   eval: 228
-  total: 4048
+  total: 4058
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 925
+    exports: 935
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -14479,6 +14479,11 @@ entries:
     target: "domain:lifecycle#CloseRunResult"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-close-sequence.test.ts"
+  - id: "export:lifecycle#END_NODE_ID"
+    kind: module_export
+    target: "domain:lifecycle#END_NODE_ID"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
   - id: "export:lifecycle#EVENT_LOG_SIDECAR_MAX_BYTES"
     kind: module_export
     target: "domain:lifecycle#EVENT_LOG_SIDECAR_MAX_BYTES"
@@ -14809,6 +14814,11 @@ entries:
     target: "domain:lifecycle#TraceV2Fields"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/trace-v2.ts"
+  - id: "export:lifecycle#appendGateRecord"
+    kind: module_export
+    target: "domain:lifecycle#appendGateRecord"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
   - id: "export:lifecycle#appendSidecarPre"
     kind: module_export
     target: "domain:lifecycle#appendSidecarPre"
@@ -14819,6 +14829,11 @@ entries:
     target: "domain:lifecycle#assertManagedBudgetAdmission"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:lifecycle#bindCursorAtRun"
+    kind: module_export
+    target: "domain:lifecycle#bindCursorAtRun"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
   - id: "export:lifecycle#breakFilePath"
     kind: module_export
     target: "domain:lifecycle#breakFilePath"
@@ -14889,6 +14904,11 @@ entries:
     target: "domain:lifecycle#createComponentRegistry"
     disposition: domain-export
     note: "imported outside the domain by scripts/team-decide-bind.test.ts"
+  - id: "export:lifecycle#currentRoutingSeq"
+    kind: module_export
+    target: "domain:lifecycle#currentRoutingSeq"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
   - id: "export:lifecycle#drainT0Request"
     kind: module_export
     target: "domain:lifecycle#drainT0Request"
@@ -14919,6 +14939,11 @@ entries:
     target: "domain:lifecycle#findTerminalCheckpoint"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-close.ts"
+  - id: "export:lifecycle#finishOrParkRun"
+    kind: module_export
+    target: "domain:lifecycle#finishOrParkRun"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/session-verbs.ts"
   - id: "export:lifecycle#genSpanId"
     kind: module_export
     target: "domain:lifecycle#genSpanId"
@@ -14934,6 +14959,11 @@ entries:
     target: "domain:lifecycle#inspectExclusion"
     disposition: domain-export
     note: "imported outside the domain by scripts/run-lock.ts"
+  - id: "export:lifecycle#invalidGateCheckpoint"
+    kind: module_export
+    target: "domain:lifecycle#invalidGateCheckpoint"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
   - id: "export:lifecycle#isCanonicalLaneReceipt"
     kind: module_export
     target: "domain:lifecycle#isCanonicalLaneReceipt"
@@ -14954,6 +14984,11 @@ entries:
     target: "domain:lifecycle#isWorkerProcess"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/guild.ts"
+  - id: "export:lifecycle#journalEndsAtEnd"
+    kind: module_export
+    target: "domain:lifecycle#journalEndsAtEnd"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-close.ts"
   - id: "export:lifecycle#laneReceiptContractDefects"
     kind: module_export
     target: "domain:lifecycle#laneReceiptContractDefects"
@@ -14964,6 +14999,11 @@ entries:
     target: "domain:lifecycle#laneResumeCheckpointPath"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-state.ts"
+  - id: "export:lifecycle#lastRoutingRecord"
+    kind: module_export
+    target: "domain:lifecycle#lastRoutingRecord"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
   - id: "export:lifecycle#listLiveMemoryFiles"
     kind: module_export
     target: "domain:lifecycle#listLiveMemoryFiles"
@@ -15034,6 +15074,11 @@ entries:
     target: "domain:lifecycle#moveSpooledRetrievals"
     disposition: domain-export
     note: "imported outside the domain by hooks/post-tool-use.ts"
+  - id: "export:lifecycle#nodeActivation"
+    kind: module_export
+    target: "domain:lifecycle#nodeActivation"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
   - id: "export:lifecycle#normalizeTokens"
     kind: module_export
     target: "domain:lifecycle#normalizeTokens"
@@ -15119,6 +15164,11 @@ entries:
     target: "domain:lifecycle#readSessionRecord"
     disposition: domain-export
     note: "imported outside the domain by hooks/session-run.ts"
+  - id: "export:lifecycle#readTransitionJournal"
+    kind: module_export
+    target: "domain:lifecycle#readTransitionJournal"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
   - id: "export:lifecycle#reconcileManagedAttempt"
     kind: module_export
     target: "domain:lifecycle#reconcileManagedAttempt"

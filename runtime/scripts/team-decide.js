@@ -34828,7 +34828,7 @@ var init_write_task_run = __esm({
 });
 
 // src/domains/lifecycle/workflow-graph-overlay.ts
-var WORKFLOW_CLASSES, WORKFLOW_EDGE_OUTCOMES, PROTECTED_NODE_IDS, RELEASE_GATE, PROTECTED_NODE_STATIONS, PROTECTED_NODE_ROLES, RELEASE_ROLE, CLASS_DEFAULT_ENTRIES;
+var WORKFLOW_CLASSES, WORKFLOW_EDGE_OUTCOMES, END_NODE_ID, PROTECTED_NODE_IDS, RELEASE_GATE, PROTECTED_NODE_STATIONS, PROTECTED_NODE_ROLES, RELEASE_ROLE, CLASS_DEFAULT_ENTRIES;
 var init_workflow_graph_overlay = __esm({
   "src/domains/lifecycle/workflow-graph-overlay.ts"() {
     WORKFLOW_CLASSES = Object.freeze(["product", "research", "debug", "ops", "init"]);
@@ -34838,8 +34838,10 @@ var init_workflow_graph_overlay = __esm({
       "replan",
       "harvest",
       "escalate",
-      "change_class"
+      "change_class",
+      "complete"
     ]);
+    END_NODE_ID = "end";
     PROTECTED_NODE_IDS = Object.freeze(["product.qa", "d5", "d8", "ops.first-run"]);
     RELEASE_GATE = Object.freeze({
       class: "product",
@@ -35219,6 +35221,7 @@ function checkStep(s, depth, ids, where) {
   if (s.kind === "parallel") fail2("parallel-join-unsupported", `${where}: parallel joins are excluded from the first release`);
   if (!COMPONENT_STEP_KINDS.includes(s.kind)) fail2("unknown-step-kind", `${where}: step kind '${s.kind}' is not one of ${COMPONENT_STEP_KINDS.join(", ")}`);
   if (typeof s.id !== "string" || !STEP_ID.test(s.id)) fail2("invalid-component", `${where}: step id '${show2(s.id)}' must match ${STEP_ID}`);
+  if (s.id === END_NODE_ID) fail2("reserved-id", `${where}: step id '${END_NODE_ID}' is reserved for the class graph's end node`);
   if (ids.has(s.id)) fail2("duplicate-step-id", `${where}: step id '${s.id}' is declared twice in one component`);
   ids.add(s.id);
   const at = `${where}/${s.id}`;
@@ -35262,6 +35265,7 @@ function checkStep(s, depth, ids, where) {
       if (!isPlain(ref) || exactKeys(ref, ["id", "version"]) !== null || typeof ref.id !== "string" || !ID2.test(ref.id) || typeof ref.version !== "string" || !VERSION.test(ref.version)) {
         fail2("invalid-component", `${at}: component must be a typed reference {id, version}`);
       }
+      if (ref.id === END_NODE_ID) fail2("reserved-id", `${at}: a component may not target '${END_NODE_ID}'`);
       return;
     }
   }
@@ -35275,6 +35279,7 @@ function checkComponent(raw) {
     if (doc.schema_version !== WORKFLOW_COMPONENT_SCHEMA_VERSION) fail2("invalid-component", `schema_version '${show2(doc.schema_version)}' is not ${WORKFLOW_COMPONENT_SCHEMA_VERSION}`);
     if (typeof doc.id !== "string" || !ID2.test(doc.id)) fail2("invalid-component", `component id '${show2(doc.id)}' is not an id`);
     if (typeof doc.version !== "string" || !VERSION.test(doc.version)) fail2("invalid-component", `component version '${show2(doc.version)}' is invalid`);
+    if (doc.id === END_NODE_ID) fail2("reserved-id", `component id '${END_NODE_ID}' is reserved for the class graph's end node`);
     const where = `${doc.id}@${doc.version}`;
     if (!Array.isArray(doc.effects) || doc.effects.length === 0 || new Set(doc.effects).size !== doc.effects.length || !doc.effects.every((e) => COMPONENT_EFFECTS.includes(e))) {
       fail2("invalid-component", `${where}: effects must be a non-empty unique subset of ${COMPONENT_EFFECTS.join(", ")}`);
@@ -35592,6 +35597,9 @@ function compileWorkflow(registry, rawRequest) {
     checkEffects(closure);
     const rootKey = refKey(root);
     const x = expand(closure, rootKey, roles);
+    for (const n of x.nodes) if (n.id === END_NODE_ID) fail2("reserved-id", `node '${END_NODE_ID}' is reserved for the class graph`);
+    for (const e of x.edges) if (e.to === END_NODE_ID) fail2("reserved-id", `edge ${e.from} targets '${END_NODE_ID}', which only the class graph may`);
+    if (x.entry === END_NODE_ID) fail2("reserved-id", `entry '${END_NODE_ID}' is reserved for the class graph`);
     const protectedGates = checkGates(request.class, x);
     const components = closure.order.map((k) => {
       const e = closure.entries.get(k);
@@ -36106,12 +36114,24 @@ var init_workflow_router = __esm({
   }
 });
 
+// src/domains/lifecycle/transition-journal.ts
+var init_transition_journal = __esm({
+  "src/domains/lifecycle/transition-journal.ts"() {
+    init_state();
+    init_run_meta();
+    init_workflow_graph_overlay();
+    init_workflow_router();
+  }
+});
+
 // src/domains/lifecycle/t0-queue.ts
 var init_t0_queue = __esm({
   "src/domains/lifecycle/t0-queue.ts"() {
     init_state();
     init_workflow_graph_load();
     init_workflow_router();
+    init_run_meta();
+    init_transition_journal();
   }
 });
 
@@ -54194,6 +54214,7 @@ var init_lifetime_sweep = __esm({
     init_run_binding();
     init_run_index();
     init_run_lifecycle();
+    init_transition_journal();
     init_run_view();
     init_close_sequence();
     init_session_run();
@@ -54274,6 +54295,7 @@ var init_lifecycle = __esm({
     init_run_index();
     init_memory_lifetime();
     init_lifetime_sweep();
+    init_transition_journal();
     stackContractBundle = deepFreeze(stack_contracts_generated_default);
     stackP05Schemas = deepFreeze(stack_p05_schemas_default);
     stackManagedSchemas = deepFreeze(managed_run_schemas_default);

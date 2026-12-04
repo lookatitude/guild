@@ -24,7 +24,7 @@ import * as path from "node:path";
 
 import { loadYamlApi } from "../kernel";
 import { createGuildStorage, type GuildStorage } from "../state";
-import { WORKFLOW_CLASSES, type WorkflowClass } from "./workflow-graph-overlay";
+import { END_NODE_ID, WORKFLOW_CLASSES, type WorkflowClass } from "./workflow-graph-overlay";
 import { PROTECTED_PATHS_VERSION, verifyProtectedPaths, type ProtectedPathRule } from "./workflow-protected-paths";
 
 export const WORKFLOW_COMPONENT_SCHEMA_VERSION = "guild.workflow_component.v1" as const;
@@ -130,6 +130,8 @@ export type CompileRule =
   | "class-gate-missing"
   | "gate-not-protected"
   | "invalid-gate-scope"
+  // `end` completes a run and belongs to the class graph alone.
+  | "reserved-id"
   | ProtectedPathRule;
 
 export interface CompileViolation { rule: CompileRule; detail: string }
@@ -362,6 +364,7 @@ function checkStep(s: unknown, depth: number, ids: Set<string>, where: string): 
   if (s.kind === "parallel") fail("parallel-join-unsupported", `${where}: parallel joins are excluded from the first release`);
   if (!(COMPONENT_STEP_KINDS as readonly string[]).includes(s.kind)) fail("unknown-step-kind", `${where}: step kind '${s.kind}' is not one of ${COMPONENT_STEP_KINDS.join(", ")}`);
   if (typeof s.id !== "string" || !STEP_ID.test(s.id)) fail("invalid-component", `${where}: step id '${show(s.id)}' must match ${STEP_ID}`);
+  if (s.id === END_NODE_ID) fail("reserved-id", `${where}: step id '${END_NODE_ID}' is reserved for the class graph's end node`);
   if (ids.has(s.id)) fail("duplicate-step-id", `${where}: step id '${s.id}' is declared twice in one component`);
   ids.add(s.id);
   const at = `${where}/${s.id}`;
@@ -405,6 +408,7 @@ function checkStep(s: unknown, depth: number, ids: Set<string>, where: string): 
       if (!isPlain(ref) || exactKeys(ref, ["id", "version"]) !== null || typeof ref.id !== "string" || !ID.test(ref.id) || typeof ref.version !== "string" || !VERSION.test(ref.version)) {
         fail("invalid-component", `${at}: component must be a typed reference {id, version}`);
       }
+      if (ref.id === END_NODE_ID) fail("reserved-id", `${at}: a component may not target '${END_NODE_ID}'`);
       return;
     }
   }
@@ -424,6 +428,7 @@ function checkComponent(raw: unknown): { doc?: ComponentDocument; violations: Co
     if (doc.schema_version !== WORKFLOW_COMPONENT_SCHEMA_VERSION) fail("invalid-component", `schema_version '${show(doc.schema_version)}' is not ${WORKFLOW_COMPONENT_SCHEMA_VERSION}`);
     if (typeof doc.id !== "string" || !ID.test(doc.id)) fail("invalid-component", `component id '${show(doc.id)}' is not an id`);
     if (typeof doc.version !== "string" || !VERSION.test(doc.version)) fail("invalid-component", `component version '${show(doc.version)}' is invalid`);
+    if (doc.id === END_NODE_ID) fail("reserved-id", `component id '${END_NODE_ID}' is reserved for the class graph's end node`);
     const where = `${doc.id}@${doc.version}`;
     if (!Array.isArray(doc.effects) || doc.effects.length === 0 || new Set(doc.effects).size !== doc.effects.length || !doc.effects.every((e) => (COMPONENT_EFFECTS as readonly unknown[]).includes(e))) {
       fail("invalid-component", `${where}: effects must be a non-empty unique subset of ${COMPONENT_EFFECTS.join(", ")}`);
@@ -812,6 +817,9 @@ export function compileWorkflow(registry: WorkflowComponentRegistry, rawRequest:
     checkEffects(closure);
     const rootKey = refKey(root);
     const x = expand(closure, rootKey, roles);
+    for (const n of x.nodes) if (n.id === END_NODE_ID) fail("reserved-id", `node '${END_NODE_ID}' is reserved for the class graph`);
+    for (const e of x.edges) if (e.to === END_NODE_ID) fail("reserved-id", `edge ${e.from} targets '${END_NODE_ID}', which only the class graph may`);
+    if (x.entry === END_NODE_ID) fail("reserved-id", `entry '${END_NODE_ID}' is reserved for the class graph`);
     const protectedGates = checkGates(request.class, x);
 
     const components = closure.order.map((k) => {

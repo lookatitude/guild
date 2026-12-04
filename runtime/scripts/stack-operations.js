@@ -46095,6 +46095,7 @@ function validateWorkflowGraphOverlay(pluginDefault, overlay, classDefaults) {
       }
     }
   }
+  violations.push(...endViolations(defaultGraph, defaultIds, overlayNodes, present2, mergedEdges, mergedAdj, effectiveEntry, gates));
   const cls = overlayGraph.class;
   if (typeof cls === "string" && !WORKFLOW_CLASSES2.includes(cls)) {
     violations.push({ rule: "unknown-class", detail: `'${cls}' is not one of the five classes` });
@@ -46134,6 +46135,57 @@ function validateWorkflowGraphOverlay(pluginDefault, overlay, classDefaults) {
   const ok = violations.length === 0;
   return { ok, valid: ok, violations };
 }
+function endViolations(defaultGraph, defaultIds, overlayNodes, present2, mergedEdges, mergedAdj, effectiveEntry, gates) {
+  const out = [];
+  const intoEnd = (e) => !!e && (e.to === END_NODE_ID || typeof e.to === "object" && e.to !== null && e.to.entry === END_NODE_ID);
+  const key = (e) => `${String(e.from)} -${String(e.on)}->`;
+  if (!defaultIds.has(END_NODE_ID)) {
+    for (const e of mergedEdges) {
+      if (!intoEnd(e)) continue;
+      out.push({ rule: "end-edge-foreign", detail: `edge ${key(e)} targets '${END_NODE_ID}', which only a class default may declare` });
+    }
+    return out;
+  }
+  if (!present2.has(END_NODE_ID)) {
+    out.push({ rule: "end-node-missing", detail: `overlay drops the reserved node '${END_NODE_ID}'` });
+  }
+  for (const n of overlayNodes) {
+    if (!n || n.id !== END_NODE_ID) continue;
+    const extra = Object.keys(n).filter((k) => k !== "id" && n[k] !== void 0);
+    if (extra.length > 0) {
+      out.push({ rule: "end-node-not-terminal", detail: `node '${END_NODE_ID}' may carry only its id, not ${extra.join(", ")}` });
+    }
+  }
+  const allowed = (defaultGraph.edges ?? []).filter((e) => intoEnd(e));
+  const allowedKeys = new Set(allowed.map(key));
+  for (const e of mergedEdges) {
+    if (!e) continue;
+    if (e.from === END_NODE_ID) {
+      out.push({ rule: "end-node-not-terminal", detail: `edge ${key(e)} leaves '${END_NODE_ID}', which has no outgoing edge` });
+    }
+    if (e.on === "complete" && !intoEnd(e)) {
+      out.push({ rule: "end-edge-foreign", detail: `edge ${key(e)} fires on complete but does not target '${END_NODE_ID}'` });
+    }
+    if (intoEnd(e) && (typeof e.to !== "string" || !allowedKeys.has(key(e)))) {
+      out.push({ rule: "end-edge-foreign", detail: `edge ${key(e)} enters '${END_NODE_ID}'; only the class default's complete edge may` });
+    }
+  }
+  for (const e of allowed) {
+    if (mergedEdges.some((m) => m && m.from === e.from && m.on === e.on && m.to === END_NODE_ID)) continue;
+    out.push({ rule: "end-edge-missing", detail: `overlay drops the edge ${key(e)} '${END_NODE_ID}'` });
+  }
+  if (effectiveEntry !== void 0 && reachableFrom(mergedAdj, effectiveEntry).has(END_NODE_ID)) {
+    for (const gate of gates) {
+      if (!present2.has(gate)) continue;
+      if (dominates(mergedAdj, effectiveEntry, gate, END_NODE_ID)) continue;
+      out.push({
+        rule: "end-ungated",
+        detail: `required node '${gate}' does not dominate '${END_NODE_ID}' from entry '${effectiveEntry}'`
+      });
+    }
+  }
+  return out;
+}
 function applyWorkflowGraphOverlay(pluginDefault, overlay) {
   const merged = overlay ? {
     ...pluginDefault,
@@ -46167,6 +46219,9 @@ function validateWorkflowGraphDocument(doc) {
     violations.push({ rule: "unknown-edge-endpoint", detail: `entry '${String(g.entry)}' is not a declared node` });
   }
   for (const e of g.edges ?? []) {
+    if (e && e.from === END_NODE_ID) {
+      violations.push({ rule: "end-node-not-terminal", detail: `edge leaves '${END_NODE_ID}', which has no outgoing edge` });
+    }
     if (!e || typeof e.from !== "string" || !ids.has(e.from)) {
       violations.push({ rule: "unknown-edge-endpoint", detail: `edge from '${String(e?.from)}' is not a declared node` });
     }
@@ -46190,7 +46245,7 @@ function validateWorkflowGraphDocument(doc) {
   const ok = violations.length === 0;
   return { ok, valid: ok, violations };
 }
-var WORKFLOW_CLASSES2, WORKFLOW_EDGE_OUTCOMES, PROTECTED_NODE_IDS, RELEASE_GATE, PROTECTED_NODE_STATIONS, PROTECTED_NODE_ROLES, RELEASE_ROLE, CLASS_DEFAULT_ENTRIES;
+var WORKFLOW_CLASSES2, WORKFLOW_EDGE_OUTCOMES, END_NODE_ID, PROTECTED_NODE_IDS, RELEASE_GATE, PROTECTED_NODE_STATIONS, PROTECTED_NODE_ROLES, RELEASE_ROLE, CLASS_DEFAULT_ENTRIES;
 var init_workflow_graph_overlay = __esm({
   "src/domains/lifecycle/workflow-graph-overlay.ts"() {
     WORKFLOW_CLASSES2 = Object.freeze(["product", "research", "debug", "ops", "init"]);
@@ -46200,8 +46255,10 @@ var init_workflow_graph_overlay = __esm({
       "replan",
       "harvest",
       "escalate",
-      "change_class"
+      "change_class",
+      "complete"
     ]);
+    END_NODE_ID = "end";
     PROTECTED_NODE_IDS = Object.freeze(["product.qa", "d5", "d8", "ops.first-run"]);
     RELEASE_GATE = Object.freeze({
       class: "product",
@@ -46379,12 +46436,24 @@ var init_workflow_router = __esm({
   }
 });
 
+// src/domains/lifecycle/transition-journal.ts
+var init_transition_journal = __esm({
+  "src/domains/lifecycle/transition-journal.ts"() {
+    init_state();
+    init_run_meta();
+    init_workflow_graph_overlay();
+    init_workflow_router();
+  }
+});
+
 // src/domains/lifecycle/t0-queue.ts
 var init_t0_queue = __esm({
   "src/domains/lifecycle/t0-queue.ts"() {
     init_state();
     init_workflow_graph_load();
     init_workflow_router();
+    init_run_meta();
+    init_transition_journal();
   }
 });
 
@@ -59641,6 +59710,7 @@ var init_lifetime_sweep = __esm({
     init_run_binding();
     init_run_index();
     init_run_lifecycle();
+    init_transition_journal();
     init_run_view();
     init_close_sequence();
     init_session_run();
@@ -59721,6 +59791,7 @@ var init_lifecycle = __esm({
     init_run_index();
     init_memory_lifetime();
     init_lifetime_sweep();
+    init_transition_journal();
     stackContractBundle = deepFreeze(stack_contracts_generated_default);
     stackP05Schemas = deepFreeze(stack_p05_schemas_default);
     stackManagedSchemas = deepFreeze(managed_run_schemas_default);
