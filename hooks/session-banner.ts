@@ -188,9 +188,15 @@ export function docsHygienePanel(scanFile: string, now: number): string {
   ].join("\n");
 }
 
+/** The plugin manifest: the Codex package carries it under .codex-plugin/, every other package under .claude-plugin/. */
+export function pluginManifestPath(pluginRoot: string): string {
+  const manifests = [".claude-plugin", ".codex-plugin"].map((d) => path.join(pluginRoot, d, "plugin.json"));
+  return manifests.find((m) => fs.existsSync(m)) ?? manifests[0]!;
+}
+
 export function main(): void {
   const pluginRoot = ownPluginRoot(__dirname);
-  const pluginJson = path.join(pluginRoot, ".claude-plugin", "plugin.json");
+  const pluginJson = pluginManifestPath(pluginRoot);
   const cwd = process.cwd();
 
   // Children and later hooks read the plugin root from the environment.

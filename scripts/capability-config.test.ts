@@ -88,8 +88,9 @@ describe("S5 — the four capability keys exist in the generated schema", () => 
     // +1 (dynamic-host-model-routing T5): capability model_policy (guild.model_policy.v2).
     // +1 (#93): defaults.dispatch.block_unmarked_lanes — the backend-degradation
     // guard's strict rung, promoted from the GUILD_BLOCK_UNMARKED_LANES env flag.
+    // +24 (3.4.0): models.tiers.{cheap,mid,powerful} slots for the 8 new hosts.
     // +5 (3.4.0 run lifetime core): the lifetime.* policy keys.
-    expect(CONFIG_SCHEMA.length).toBe(148);
+    expect(CONFIG_SCHEMA.length).toBe(172);
     expect(new Set(CONFIG_SCHEMA.map((s) => s.key)).size).toBe(CONFIG_SCHEMA.length);
   });
 });

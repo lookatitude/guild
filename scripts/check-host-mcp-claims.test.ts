@@ -138,6 +138,6 @@ describe("the real host entity pages agree with the registry rows", () => {
       .readdirSync(ENTITIES)
       .filter((f) => readHostBlock(fs.readFileSync(path.join(ENTITIES, f), "utf8")) !== null);
     expect(withHostId.length).toBeGreaterThanOrEqual(9);
-    expect(Object.keys(HOST_REGISTRY_ROWS).length).toBe(16);
+    expect(Object.keys(HOST_REGISTRY_ROWS).length).toBe(24);
   });
 });

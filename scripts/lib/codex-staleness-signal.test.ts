@@ -164,13 +164,13 @@ describe("the RENDERED Codex package (not the source text)", () => {
     if (inventoryBefore !== null) fs.writeFileSync(inventoryPath, inventoryBefore);
   });
 
-  it("wires SessionStart at --host codex-cli in the EMITTED manifest", () => {
+  it("wires SessionStart to the hook entry at --host codex in the EMITTED manifest (the kernel runs update-check as codex-cli)", () => {
     const m = JSON.parse(fs.readFileSync(path.join(codexRoot, "hooks", "codex-hooks.json"), "utf8")) as {
       hooks: Record<string, { hooks: { command: string }[] }[]>;
     };
     const cmd = m.hooks["SessionStart"]?.[0]?.hooks?.[0]?.command ?? "";
-    expect(cmd).toContain("hooks/dist/update-check.js");
-    expect(cmd).toContain("--host codex-cli");
+    expect(cmd).toContain('hooks/dist/guild-hook-entry.js" SessionStart --host codex');
+    expect(fs.readFileSync(path.join(codexRoot, "hooks", "dist", "guild-hook.js"), "utf8")).toContain("update-check");
     // additive — the prompt bridge must survive
     expect(m.hooks["UserPromptSubmit"]?.[0]?.hooks?.[0]?.command ?? "").toContain("codex-guild-prompt-bridge");
   });
