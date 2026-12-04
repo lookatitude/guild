@@ -7817,11 +7817,8 @@ var init_authorization = __esm({
       "definition_lists_tool"
     ]);
     AUTHORIZATION_SWITCHES = Object.freeze({
-      /**
-       * The lead writes the wiki only through harvest's journaled write. Off until
-       * Knowledge core's journaled wiki writer lands; the gate migration turns it on.
-       */
-      lead_wiki_direct_write_deny: false
+      /** The lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage). */
+      lead_wiki_direct_write_deny: true
     });
     allow = (reason) => Object.freeze({ effect: "allow", reason });
     ask = (reason) => Object.freeze({ effect: "ask", reason });
@@ -7829,7 +7826,7 @@ var init_authorization = __esm({
     allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
     WRITES = {
       lead: {
-        wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
+        wiki: deny("the lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage)", "lead_wiki_direct_write_deny"),
         knowledge: allow("the lead writes candidates and memory"),
         definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
         run_record: allowIf("the lead writes its own run", "own_run"),

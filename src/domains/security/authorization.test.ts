@@ -71,12 +71,14 @@ describe("authorization table", () => {
     expect(d.reason).toContain("own_run could not be checked");
   });
 
-  it("ships the lead's direct wiki-write deny switched off", () => {
-    expect(AUTHORIZATION_SWITCHES.lead_wiki_direct_write_deny).toBe(false);
-    const off = authorize({ actor: "lead", resource: "wiki", operation: "write" });
-    expect(off).toEqual({ decision: "allow", row: "lead.wiki.write", reason: "lead_wiki_direct_write_deny is switched off" });
-    const on = authorize({ actor: "lead", resource: "wiki", operation: "write", switches: { lead_wiki_direct_write_deny: true } });
+  it("ships the lead's direct wiki-write deny switched on, naming the journaled write", () => {
+    expect(AUTHORIZATION_SWITCHES.lead_wiki_direct_write_deny).toBe(true);
+    const on = authorize({ actor: "lead", resource: "wiki", operation: "write" });
     expect(on.decision).toBe("deny");
+    expect(on.reason).toContain("wiki-write");
+    expect(on.reason).toContain("commitWikiPage");
+    const off = authorize({ actor: "lead", resource: "wiki", operation: "write", switches: { lead_wiki_direct_write_deny: false } });
+    expect(off).toEqual({ decision: "allow", row: "lead.wiki.write", reason: "lead_wiki_direct_write_deny is switched off" });
   });
 
   describe("project tools", () => {

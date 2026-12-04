@@ -12051,11 +12051,8 @@ var init_authorization = __esm({
       "definition_lists_tool"
     ]);
     AUTHORIZATION_SWITCHES = Object.freeze({
-      /**
-       * The lead writes the wiki only through harvest's journaled write. Off until
-       * Knowledge core's journaled wiki writer lands; the gate migration turns it on.
-       */
-      lead_wiki_direct_write_deny: false
+      /** The lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage). */
+      lead_wiki_direct_write_deny: true
     });
     allow = (reason) => Object.freeze({ effect: "allow", reason });
     ask = (reason) => Object.freeze({ effect: "ask", reason });
@@ -12063,7 +12060,7 @@ var init_authorization = __esm({
     allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
     WRITES = {
       lead: {
-        wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
+        wiki: deny("the lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage)", "lead_wiki_direct_write_deny"),
         knowledge: allow("the lead writes candidates and memory"),
         definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
         run_record: allowIf("the lead writes its own run", "own_run"),
@@ -112337,20 +112334,21 @@ function laneWikiWriteGate({ payload, cwd }) {
     }
   };
 }
-function wikiDirectWriteDenial(toolName, toolInput, cwd, activation = LAYOUT_3_ACTIVATION) {
+function wikiDirectWriteDenial(toolName, toolInput, cwd, activation = LAYOUT_3_ACTIVATION, actor = "lead") {
   const ti = toolInput !== null && typeof toolInput === "object" ? toolInput : {};
   const root = resolveGuildRoot2(cwd);
-  if (!layout3Active(root, activation)) return null;
+  if (!layout3Active(root, activation) && authorize({ actor, resource: "wiki", operation: "write" }).decision !== "deny") return null;
   const storage = createGuildStorage(root);
   const wikiRoots = [storage.project?.knowledge(), storage.workspace?.knowledge()].filter(
     (r) => typeof r === "string"
   );
   const target = wikiDirectWriteTarget(toolName, ti, wikiRoots, cwd);
   if (target === null) return null;
-  return `a direct write to the wiki is denied (${target}); write the page with \`wiki-write <draft.md> --category <c> --path <rel> ...\` so it is journaled and revertible`;
+  return `a direct write to the wiki is denied (${target}); write the page with the journaled wiki write \`wiki-write <draft.md> --category <c> --path <rel> ...\` (it commits through commitWikiPage), so it is journaled and revertible`;
 }
 function wikiDirectWriteGate({ payload, cwd }) {
-  const reason = wikiDirectWriteDenial(payload.tool_name ?? "", payload.tool_input, cwd);
+  const actor = resolveActor({ env: process.env, agent_type: agentTypeOf(payload), session: null }).kind;
+  const reason = wikiDirectWriteDenial(payload.tool_name ?? "", payload.tool_input, cwd, LAYOUT_3_ACTIVATION, actor);
   if (reason === null) return null;
   return {
     decision: "deny",
