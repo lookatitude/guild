@@ -9,7 +9,9 @@
  *   Prose (Markdown under .guild/wiki/**, runs/<id>/review/**, runs/<id>/handoffs/**)
  *   is never rewritten in place. A credential shape (or an invalid operator
  *   pattern) on disk after Write|Edit restores the prior bytes PreToolUse
- *   snapshotted and emits secret_scrub_blocked; nothing is quarantined.
+ *   snapshotted (or the host reported) and emits secret_scrub_blocked; nothing
+ *   is quarantined. The lead's direct wiki write is denied at PreToolUse, so the
+ *   wiki cases model a write that reached disk anyway with the host's originalFile.
  *   provenance.json keeps scrub-in-place: ok=false → quarantine ladder.
  *   PostToolUse exits 0 (non-blocking).
  *
@@ -64,13 +66,14 @@ function spawnHook(
   tmp: string,
   toolName: "Write" | "Edit",
   filePath: string,
+  originalFile?: string,
 ): { exitCode: number; stderr: string } {
   const payload = {
     hook_event_name: "PostToolUse",
     tool_name: toolName,
     // The tool's input is the bytes it wrote (what is on disk now).
     tool_input: { file_path: filePath, content: fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf8") : "" },
-    tool_response: { success: true },
+    tool_response: { success: true, ...(originalFile !== undefined ? { type: "update", filePath, originalFile } : {}) },
     session_id: RUN.replace("run-", ""),
     cwd: tmp,
   };
@@ -159,11 +162,9 @@ describe("post-tool-use.ts — HK-06 durable-surface scrub (prose: refuse, never
       const wikiPath = path.join(tmp, ".guild", "wiki", "some-page.md");
       fs.mkdirSync(path.dirname(wikiPath), { recursive: true });
       const prior = "# Page\nprior body\n";
-      fs.writeFileSync(wikiPath, prior, "utf8");
-      snapshotViaPre(tmp, wikiPath);
       fs.writeFileSync(wikiPath, `# Page\nToken: ${FAKE_SECRET}\n`, "utf8");
 
-      spawnHook(tmp, "Write", wikiPath);
+      spawnHook(tmp, "Write", wikiPath, prior);
 
       const onDisk = fs.readFileSync(wikiPath, "utf8");
       expect(onDisk).not.toContain(FAKE_SECRET);
@@ -198,11 +199,9 @@ describe("post-tool-use.ts — HK-06 durable-surface scrub (prose: refuse, never
         "",
       ].join("\n");
       fs.mkdirSync(path.dirname(wikiPath), { recursive: true });
-      fs.writeFileSync(wikiPath, content, "utf8");
-      snapshotViaPre(tmp, wikiPath);
       fs.writeFileSync(wikiPath, `${content}api_key: ${FAKE_SECRET}\n`, "utf8");
 
-      const { exitCode } = spawnHook(tmp, "Write", wikiPath);
+      const { exitCode } = spawnHook(tmp, "Write", wikiPath, content);
       expect(exitCode).toBe(0);
 
       const onDisk = fs.readFileSync(wikiPath, "utf8");
@@ -221,11 +220,9 @@ describe("post-tool-use.ts — HK-06 durable-surface scrub (prose: refuse, never
       const wikiPath = path.join(tmp, ".guild", "wiki", "quarantine-me.md");
       fs.mkdirSync(path.dirname(wikiPath), { recursive: true });
       const prior = "# Page\nPrior.\n";
-      fs.writeFileSync(wikiPath, prior, "utf8");
-      snapshotViaPre(tmp, wikiPath);
       fs.writeFileSync(wikiPath, `# Page\nSome content.\n`, "utf8");
 
-      spawnHook(tmp, "Write", wikiPath);
+      spawnHook(tmp, "Write", wikiPath, prior);
 
       expect(fs.readFileSync(wikiPath, "utf8")).toBe(prior);
       expect(fs.existsSync(wikiPath + ".quarantined")).toBe(false);
@@ -416,27 +413,13 @@ describe("post-tool-use.ts — HK-06 durable-surface scrub (prose: refuse, never
         const wikiPath = path.join(freshTmp, ".guild", "wiki", "no-run-id-page.md");
         fs.mkdirSync(path.dirname(wikiPath), { recursive: true });
         const prior = "# Page\nPrior.\n";
-        fs.writeFileSync(wikiPath, prior, "utf8");
-        const preResult = spawnSync(process.execPath, [PRE_SCRIPT], {
-          input: JSON.stringify({
-            hook_event_name: "PreToolUse",
-            tool_name: "Edit",
-            tool_input: { file_path: wikiPath, old_string: "\u0000absent\u0000", new_string: "x" },
-            session_id: "no-run-session",
-            cwd: freshTmp,
-          }),
-          encoding: "utf8",
-          env: { ...hermeticEnv(), GUILD_CWD: freshTmp, GUILD_RUN_ID: "", GUILD_RUN_DIR: "" },
-          timeout: 30000,
-        });
-        expect(preResult.stdout ?? "").not.toContain('"deny"');
         fs.writeFileSync(wikiPath, `# Page\nToken: ${FAKE_SECRET}\n`, "utf8");
 
         const payload = {
           hook_event_name: "PostToolUse",
           tool_name: "Write",
           tool_input: { file_path: wikiPath, content: `# Page\nToken: ${FAKE_SECRET}\n` },
-          tool_response: { success: true },
+          tool_response: { success: true, type: "update", filePath: wikiPath, originalFile: prior },
           session_id: "no-run-session",
           cwd: freshTmp,
         };
