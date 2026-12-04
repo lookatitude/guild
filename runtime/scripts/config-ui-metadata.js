@@ -6963,6 +6963,13 @@ var init_run_write_guard = __esm({
   }
 });
 
+// src/domains/state/run-locator.ts
+var init_run_locator = __esm({
+  "src/domains/state/run-locator.ts"() {
+    init_storage_roots();
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -6998,6 +7005,7 @@ var init_state = __esm({
     init_stable_lock();
     init_process_liveness();
     init_run_write_guard();
+    init_run_locator();
   }
 });
 
@@ -7112,10 +7120,10 @@ var init_authorization = __esm({
        */
       lead_wiki_direct_write_deny: false
     });
-    allow = (reason) => ({ effect: "allow", reason });
-    ask = (reason) => ({ effect: "ask", reason });
-    deny = (reason, sw) => ({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
-    allowIf = (reason, ...predicates) => ({ effect: "allow_if", predicates, reason });
+    allow = (reason) => Object.freeze({ effect: "allow", reason });
+    ask = (reason) => Object.freeze({ effect: "ask", reason });
+    deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
+    allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
     WRITES = {
       lead: {
         wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
@@ -7157,7 +7165,7 @@ var init_authorization = __esm({
       machinery: deny("machinery agents run no project tools")
     };
     APPROVE = deny("a tool's approval.json is written only by `guild tool approve`, run by a person at a terminal");
-    AUTHORIZATION_TABLE = buildTable();
+    AUTHORIZATION_TABLE = Object.freeze(buildTable());
     BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
     MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
     LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);
@@ -7332,6 +7340,7 @@ var init_share_set = __esm({
       "provenance.json",
       "summary.md",
       "run.yaml",
+      "run-meta.json",
       "run-state.json"
     ], "SHARED_SCRUBBED_NAMES");
     CANONICAL_RUN_LOG = path17.join("logs", "v1.4-events.jsonl");
@@ -7752,6 +7761,14 @@ var init_config_defaults = __esm({
       loops: null,
       loop_cap: 16,
       codex_cap: 5,
+      // Run and memory lifetimes (lifetime-policy.ts). memory_delete_days null never deletes.
+      lifetime: {
+        idle_minutes: 120,
+        abandon_days: 14,
+        archive_days: 30,
+        memory_archive_days: 90,
+        memory_delete_days: null
+      },
       // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
       // routing intent. null = not configured — v2 routing stays off and the legacy
       // tier maps drive generic preferences for the §6 migration window. When set, the
@@ -9295,8 +9312,10 @@ var init_settings_reader = __esm({
       "loop_cap",
       "codex_cap",
       "defaults",
-      "model_policy"
+      "model_policy",
       // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
+      "lifetime"
+      // run and memory lifetimes (lifetime-policy.ts)
     ], "RESOLVER_TIER1_KEYS");
     VALID_CAPABILITY_KEYS = /* @__PURE__ */ new Set([
       "resolver_mode",
@@ -10455,6 +10474,16 @@ var init_tool_host_gate = __esm({
   }
 });
 
+// src/domains/config/lifetime-policy.ts
+var DEFAULT_LIFETIME_POLICY;
+var init_lifetime_policy = __esm({
+  "src/domains/config/lifetime-policy.ts"() {
+    init_state();
+    init_config_defaults();
+    DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
+  }
+});
+
 // src/domains/config/index.ts
 var init_config2 = __esm({
   "src/domains/config/index.ts"() {
@@ -10512,6 +10541,7 @@ var init_config2 = __esm({
     init_models_command();
     init_settings_reader();
     init_tool_host_gate();
+    init_lifetime_policy();
   }
 });
 
@@ -12084,6 +12114,12 @@ var EXPLICIT = {
   loops: meta({ group: "startup", label: "Active loops (CSV)", control: "text", safety_class: "normal" }),
   loop_cap: meta({ group: "startup", label: "Loop cap", control: "number", safety_class: "normal" }),
   codex_cap: meta({ group: "startup", label: "Codex review round cap", control: "number", safety_class: "normal" }),
+  // ── Run and memory lifetimes ───────────────────────────────────────────
+  "lifetime.idle_minutes": meta({ group: "startup", label: "Run idle minutes before parking", control: "number", safety_class: "normal" }),
+  "lifetime.abandon_days": meta({ group: "startup", label: "Parked run abandon days", control: "number", safety_class: "normal" }),
+  "lifetime.archive_days": meta({ group: "startup", label: "Finished run archive days", control: "number", safety_class: "normal" }),
+  "lifetime.memory_archive_days": meta({ group: "startup", label: "Memory archive days", control: "number", safety_class: "normal" }),
+  "lifetime.memory_delete_days": meta({ group: "startup", label: "Archived memory delete days", control: "number", safety_class: "advanced" }),
   // ── Capability localization (S5 — cap-loc-D04/D03) ─────────────────────
   // Not `security_sensitive`: these select WHICH DEFINITIONS RESOLVE, never what a
   // lane may DO (that stays with capability_scope + the permission keys), so

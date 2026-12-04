@@ -7213,10 +7213,10 @@ var AUTHORIZATION_SWITCHES = Object.freeze({
    */
   lead_wiki_direct_write_deny: false
 });
-var allow = (reason) => ({ effect: "allow", reason });
-var ask = (reason) => ({ effect: "ask", reason });
-var deny = (reason, sw) => ({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
-var allowIf = (reason, ...predicates) => ({ effect: "allow_if", predicates, reason });
+var allow = (reason) => Object.freeze({ effect: "allow", reason });
+var ask = (reason) => Object.freeze({ effect: "ask", reason });
+var deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
+var allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
 var WRITES = {
   lead: {
     wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
@@ -7283,7 +7283,7 @@ function buildTable() {
   }
   return Object.freeze(rows.map((r) => Object.freeze(r)));
 }
-var AUTHORIZATION_TABLE = buildTable();
+var AUTHORIZATION_TABLE = Object.freeze(buildTable());
 var BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
 var MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
 var LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);
@@ -7418,6 +7418,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "provenance.json",
   "summary.md",
   "run.yaml",
+  "run-meta.json",
   "run-state.json"
 ], "SHARED_SCRUBBED_NAMES");
 var CANONICAL_RUN_LOG = path21.join("logs", "v1.4-events.jsonl");
@@ -7718,6 +7719,14 @@ var DEFAULTS = deepFreeze({
   loops: null,
   loop_cap: 16,
   codex_cap: 5,
+  // Run and memory lifetimes (lifetime-policy.ts). memory_delete_days null never deletes.
+  lifetime: {
+    idle_minutes: 120,
+    abandon_days: 14,
+    archive_days: 30,
+    memory_archive_days: 90,
+    memory_delete_days: null
+  },
   // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
   // routing intent. null = not configured — v2 routing stays off and the legacy
   // tier maps drive generic preferences for the §6 migration window. When set, the
@@ -8309,8 +8318,10 @@ var RESOLVER_TIER1_KEYS = sealSet([
   "loop_cap",
   "codex_cap",
   "defaults",
-  "model_policy"
+  "model_policy",
   // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
+  "lifetime"
+  // run and memory lifetimes (lifetime-policy.ts)
 ], "RESOLVER_TIER1_KEYS");
 
 // src/domains/config/catalog-cache.ts
@@ -9126,6 +9137,9 @@ var CLI_NATIVE_HOSTS = sealSet([
   "qoder",
   "trae"
 ], "CLI_NATIVE_HOSTS");
+
+// src/domains/config/lifetime-policy.ts
+var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
 
 // scripts/dot-guild/convert/index.ts
 var path28 = __toESM(require("path"));

@@ -134,7 +134,8 @@ describe("a plain session", () => {
     expect(r.stdout).toContain(runId);
     const ensured = guild(["run", "ensure", "--session", replacement]);
     expect(ensured.status).toBe(0);
-    expect(JSON.parse(ensured.stdout)).toEqual({ run_id: runId });
+    expect((JSON.parse(ensured.stdout) as { run_id: string; token?: string }).run_id).toBe(runId);
+    expect((JSON.parse(ensured.stdout) as { token?: string }).token).toBeUndefined();
     // The original still works until the following replacement.
     expect(guild(["run", "ensure", "--session", token]).status).toBe(0);
     hook("SessionStart", { session_id: "plain-1", source: "resume" });
@@ -173,7 +174,43 @@ describe("workers and run ensure", () => {
     const pb = JSON.parse(b.stdout) as { run_id: string; token: string };
     expect(pa.token).not.toBe(pb.token);
     expect(pa.run_id).not.toBe(pb.run_id);
-    expect(JSON.parse(guild(["run", "ensure", "--session", pa.token]).stdout)).toEqual({ run_id: pa.run_id });
+    const again = JSON.parse(guild(["run", "ensure", "--session", pa.token]).stdout) as { run_id: string; token?: string; parked: string[] };
+    expect(again.run_id).toBe(pa.run_id);
+    expect(again.token).toBeUndefined();
+    expect(again.parked).toEqual([]);
     expect(guild(["run", "ensure", "--session", `gst_${"C".repeat(43)}`]).status).toBe(3);
+  }, 60_000);
+});
+
+describe("session start and session end", () => {
+  const backdate = (dir: string, ms: number): void => {
+    const t = new Date(Date.now() - ms);
+    for (const f of filesUnder(dir)) fs.utimesSync(f, t, t);
+  };
+  const closeStatus = (id: string): string | null => {
+    const p = path.join(root, ".guild", "runs", id, "provenance.json");
+    return fs.existsSync(p) ? (JSON.parse(fs.readFileSync(p, "utf8")) as { status: string }).status : null;
+  };
+
+  it("session start parks an idle run of another session and never this session's own", () => {
+    const idle = hook("UserPromptSubmit", { session_id: "idle-1", prompt: "hi" });
+    const idleRun = (/run: (run-[A-Za-z0-9._-]+)/.exec(idle.stdout) ?? [])[1] as string;
+    const own = hook("UserPromptSubmit", { session_id: "own-1", prompt: "hi" });
+    const ownRun = (/run: (run-[A-Za-z0-9._-]+)/.exec(own.stdout) ?? [])[1] as string;
+    backdate(path.join(root, ".guild", "runs", idleRun), 3 * 60 * 60_000);
+    backdate(path.join(root, ".guild", "runs", ownRun), 3 * 60 * 60_000);
+    expect(hook("SessionStart", { session_id: "own-1", source: "resume" }).status).toBe(0);
+    expect(closeStatus(idleRun)).toBe("resumable");
+    expect(closeStatus(ownRun)).toBeNull();
+  }, 60_000);
+
+  it("session end parks the session's run as resumable and closes the session", () => {
+    const r = hook("UserPromptSubmit", { session_id: "end-1", prompt: "hi" });
+    const runId = (/run: (run-[A-Za-z0-9._-]+)/.exec(r.stdout) ?? [])[1] as string;
+    const token = (TOKEN_RE.exec(r.stdout) ?? [""])[0];
+    const ended = hook("SessionEnd", { session_id: "end-1", reason: "exit" });
+    expect(ended.status).toBe(0);
+    expect(closeStatus(runId)).toBe("resumable");
+    expect(guild(["run", "ensure", "--session", token]).status).toBe(3);
   }, 60_000);
 });

@@ -60,10 +60,12 @@ export interface AuthorizationRow {
   readonly cell: Cell;
 }
 
-const allow = (reason: string): Cell => ({ effect: "allow", reason });
-const ask = (reason: string): Cell => ({ effect: "ask", reason });
-const deny = (reason: string, sw?: AuthorizationSwitch): Cell => ({ effect: "deny", reason, ...(sw ? { switch: sw } : {}) });
-const allowIf = (reason: string, ...predicates: Predicate[]): Cell => ({ effect: "allow_if", predicates, reason });
+const allow = (reason: string): Cell => Object.freeze({ effect: "allow", reason });
+const ask = (reason: string): Cell => Object.freeze({ effect: "ask", reason });
+const deny = (reason: string, sw?: AuthorizationSwitch): Cell =>
+  Object.freeze({ effect: "deny", reason, ...(sw ? { switch: sw } : {}) });
+const allowIf = (reason: string, ...predicates: Predicate[]): Cell =>
+  Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
 
 /**
  * The table, one cell per (actor, resource class, operation). Read is allowed
@@ -139,7 +141,7 @@ function buildTable(): readonly AuthorizationRow[] {
   return Object.freeze(rows.map((r) => Object.freeze(r)));
 }
 
-export const AUTHORIZATION_TABLE: readonly AuthorizationRow[] = buildTable();
+export const AUTHORIZATION_TABLE: readonly AuthorizationRow[] = Object.freeze(buildTable());
 
 const BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
 

@@ -21,6 +21,8 @@ node_modules/
 !/evidence/host-smoke/**
 !/evidence/desktop-app-smoke/
 !/evidence/desktop-app-smoke/**
+!/evidence/host-proofs/
+!/evidence/host-proofs/**
 
 # Anchor to repo root: `!.guild/` (unanchored, no internal /) would re-include nested
 # dirs like hooks/.guild/ or scripts/.guild/. Leading / anchors to gitignore directory.
@@ -106,6 +108,7 @@ node_modules/
 !.guild/runs/*/summary.md
 !.guild/runs/*/share-payloads.flag
 !.guild/runs/*/run-state.json
+!.guild/runs/*/run-meta.json
 !.guild/runs/_archive/rename-manifest.yaml
 !.guild/runs/_archive/rename-runs.mjs
 

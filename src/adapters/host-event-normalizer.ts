@@ -133,6 +133,12 @@ export const CLAUDE_NATIVE_EVENT_BINDINGS: readonly HostNativeEventBinding[] = O
       "vocabulary declares no image for it. Declared unmapped rather than approximated.",
   }),
   Object.freeze({
+    native_event: "SessionEnd",
+    normalized_event: "session.end" as NeutralEventName,
+    rationale:
+      "fires once when the host session is over. Stop ends a turn and stays run.stop; the two are never merged",
+  }),
+  Object.freeze({
     native_event: "UserPromptSubmit",
     normalized_event: "prompt.submit" as NeutralEventName,
     rationale: "fires when the operator submits a prompt",
@@ -147,12 +153,6 @@ export const CLAUDE_NATIVE_EVENT_BINDINGS: readonly HostNativeEventBinding[] = O
  * unbound, exactly as it refuses any other event it has no row for.
  */
 export const CLAUDE_DOCUMENTED_EVENT_BINDINGS: readonly HostNativeEventBinding[] = Object.freeze([
-  Object.freeze({
-    native_event: "SessionEnd",
-    normalized_event: "session.end" as NeutralEventName,
-    rationale:
-      "fires once when the host session is over. Stop ends a turn and stays run.stop; the two are never merged",
-  }),
   Object.freeze({
     native_event: "SubagentStart",
     normalized_event: "subagent.start" as NeutralEventName,
