@@ -109,7 +109,6 @@ describe("recall — METRIC 5: recall_roundtrip", () => {
     // Single recall call — query hits both the wiki fact and the KG node name
     const result = recall("authentication JWT tokens AuthJwtConfig", {
       cwd: repo,
-      _indexConfig: { enabled: false }, // force file-BM25 (no SQLite index)
     });
 
     // ── UNCONDITIONAL asserts — no if-guards ───────────────────────────────

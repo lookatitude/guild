@@ -733,7 +733,7 @@
   ],
   "mcp_servers": [
     {
-      "id": "guild-memory",
+      "id": "guild-knowledge",
       "source_path": ".mcp.json",
       "transport": "stdio",
       "command": "node",
@@ -1059,11 +1059,6 @@
       "kind": "cli"
     },
     {
-      "id": "index-migrate",
-      "source_path": "scripts/index-migrate.ts",
-      "kind": "cli"
-    },
-    {
       "id": "initiative-gate",
       "source_path": "scripts/initiative-gate.ts",
       "kind": "cli"
@@ -1199,11 +1194,6 @@
       "kind": "cli"
     },
     {
-      "id": "learn/lib/graph-query-projection",
-      "source_path": "scripts/learn/lib/graph-query-projection.ts",
-      "kind": "cli"
-    },
-    {
       "id": "learn/lib/ignore",
       "source_path": "scripts/learn/lib/ignore.ts",
       "kind": "cli"
@@ -1231,11 +1221,6 @@
     {
       "id": "learn/lib/layers",
       "source_path": "scripts/learn/lib/layers.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "learn/lib/parity-harness",
-      "source_path": "scripts/learn/lib/parity-harness.ts",
       "kind": "cli"
     },
     {
@@ -1799,11 +1784,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/index-cache",
-      "source_path": "scripts/lib/index-cache.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/ingest-importance",
       "source_path": "scripts/lib/ingest-importance.ts",
       "kind": "lib"
@@ -2179,11 +2159,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/wiki-recall",
-      "source_path": "scripts/lib/wiki-recall.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/workspace-project-root",
       "source_path": "scripts/lib/workspace-project-root.ts",
       "kind": "lib"
@@ -2496,6 +2471,11 @@
     {
       "id": "wiki-revert",
       "source_path": "scripts/wiki-revert.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "wiki-write",
+      "source_path": "scripts/wiki-write.ts",
       "kind": "cli"
     },
     {

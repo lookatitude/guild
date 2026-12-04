@@ -144,7 +144,7 @@ describe("installs into every detected host and reports pass or fail for each", 
     }
     const claude = recs.find((x) => x["host"] === "claude-code-cli")!;
     expect(claude["registrations"]).toContain("hook:PreToolUse");
-    expect(claude["registrations"]).toContain("mcp:guild-memory");
+    expect(claude["registrations"]).toContain("mcp:guild-knowledge");
     // Codex's package-local receipt lands in the plugin cache folder codex just wrote.
     const codex = recs.find((x) => x["host"] === "codex-cli")!;
     expect(codex["package_dir"]).toBe(path.join(s.home, ".codex", "plugins", "cache", "guild", "guild", "9.9.9"));
@@ -242,7 +242,7 @@ describe("in-place shared-config edit (Trae, project scope)", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("in-place edit (trae):");
     const cfg = JSON.parse(fs.readFileSync(path.join(s.project, ".trae", "mcp.json"), "utf8"));
-    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-memory", "guild-telemetry", "mine"]);
+    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-knowledge", "guild-telemetry", "mine"]);
     const recs = receipts(path.join(s.project, ".guild", "receipts"));
     expect(recs).toHaveLength(1);
     expect(recs[0]["scope"]).toBe("project");
@@ -344,7 +344,7 @@ describe("uninstall", () => {
     expect(u.stderr).toContain("guild-telemetry was edited after Guild wrote it; left in place");
     expect(u.stderr).toContain("was changed after Guild wrote it; left in place");
     const now = JSON.parse(fs.readFileSync(file, "utf8"));
-    expect(now.mcpServers["guild-memory"]).toBeUndefined();
+    expect(now.mcpServers["guild-knowledge"]).toBeUndefined();
     expect(now.mcpServers["guild-telemetry"].args).toContain("--verbose");
     expect(fs.readFileSync(path.join(s.home, ".guild", "packages", "stable", "trae", "AGENTS.md"), "utf8")).toBe("my notes\n");
     const left = receipts(path.join(s.project, ".guild", "receipts"));

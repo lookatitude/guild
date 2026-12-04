@@ -113,7 +113,6 @@ describe("composite recall — integration (re-rank + gate)", () => {
       cwd: repo,
       limit: 10,
       _kgDisabled: true,
-      _indexConfig: { enabled: false },
     });
     const paths = res.chunks.map((c) => c.source_path.replace(/\\/g, "/"));
     expect(paths).toContain(".guild/wiki/context/note.md"); // no gate in default mode

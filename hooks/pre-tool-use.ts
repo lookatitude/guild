@@ -159,7 +159,7 @@ import {
 } from "./lib/guild-hook-event.js";
 import { evaluateCompatibilitySkillUse } from "./lib/compatibility-skill-guard.js";
 import { runDirOverride } from "./lib/run-dir-override.js";
-import { laneWikiWriteTarget } from "./lib/security/lane-wiki-guard.js";
+import { laneWikiWriteTarget, wikiDirectWriteTarget } from "./lib/security/lane-wiki-guard.js";
 import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "./lib/security/binding-path-guard.js";
 import { createGuildStorage } from "../src/domains/state";
 import {
@@ -1169,6 +1169,43 @@ function laneWikiWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
 }
 
 /**
+ * Layout 3 authorization row: every wiki write goes through the journaled wiki
+ * write operation (`wiki-write`, harvest, wiki-promote), which runs in process.
+ * A direct file write under this root's wiki, by any caller, is denied.
+ * Returns the denial reason, or null.
+ */
+export function wikiDirectWriteDenial(
+  toolName: string,
+  toolInput: unknown,
+  cwd: string,
+  activation: LayoutActivation = LAYOUT_3_ACTIVATION,
+): string | null {
+  const ti = toolInput !== null && typeof toolInput === "object" ? (toolInput as Record<string, unknown>) : {};
+  const root = resolveGuildRoot(cwd);
+  if (!layout3Active(root, activation)) return null;
+  const storage = createGuildStorage(root);
+  const wikiRoots = [storage.project?.knowledge(), storage.workspace?.knowledge()].filter(
+    (r): r is string => typeof r === "string",
+  );
+  const target = wikiDirectWriteTarget(toolName, ti, wikiRoots, cwd);
+  if (target === null) return null;
+  return (
+    `a direct write to the wiki is denied (${target}); write the page with ` +
+    `\`wiki-write <draft.md> --category <c> --path <rel> ...\` so it is journaled and revertible`
+  );
+}
+
+function wikiDirectWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const reason = wikiDirectWriteDenial(payload.tool_name ?? "", payload.tool_input, cwd);
+  if (reason === null) return null;
+  return {
+    decision: "deny",
+    reason: `Guild security (wiki_direct_write_refused): ${reason}`,
+    trace: { cause: "wiki_direct_write", kind: "permission_denied" },
+  };
+}
+
+/**
  * #108 / D2 PreToolUse half of the prose policy. A Write/Edit/MultiEdit to wiki, review or
  * handoff Markdown whose resulting bytes carry a credential shape is denied, naming
  * the span. Otherwise the prior bytes are snapshotted to session scratch so
@@ -2040,6 +2077,7 @@ type GateId =
   | "project_tool"
   | "lane_wiki_write"
   | "closed_run_write"
+  | "wiki_direct_write"
   | "prose_credential"
   | "resource_write"
   | "security"
@@ -2073,11 +2111,12 @@ const GATES: readonly Gate[] = Object.freeze(
     { id: "project_tool", rank: 8, evaluate: projectToolGate },
     { id: "lane_wiki_write", rank: 9, evaluate: laneWikiWriteGate },
     { id: "closed_run_write", rank: 10, evaluate: closedRunWriteGate },
-    { id: "prose_credential", rank: 11, evaluate: proseCredentialGate },
-    { id: "resource_write", rank: 12, evaluate: resourceWriteGate },
-    { id: "security", rank: 13, evaluate: securityGate },
-    { id: "boundary_guard", rank: 14, evaluate: boundaryGuardGate },
-    { id: "tool_turn_bound", rank: 15, evaluate: toolTurnBoundGate, advisory: true },
+    { id: "wiki_direct_write", rank: 11, evaluate: wikiDirectWriteGate },
+    { id: "prose_credential", rank: 12, evaluate: proseCredentialGate },
+    { id: "resource_write", rank: 13, evaluate: resourceWriteGate },
+    { id: "security", rank: 14, evaluate: securityGate },
+    { id: "boundary_guard", rank: 15, evaluate: boundaryGuardGate },
+    { id: "tool_turn_bound", rank: 16, evaluate: toolTurnBoundGate, advisory: true },
   ].sort((x, y) => x.rank - y.rank) as Gate[],
 );
 

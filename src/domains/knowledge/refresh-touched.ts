@@ -4,8 +4,11 @@
  * After an edit, three things and only three things are rebuilt:
  *
  *   1. the `guild.working_set.v1` card,
- *   2. the BM25 index, INCREMENTALLY, over the wiki plus the touched paths,
- *   3. the TOUCHED SUBSET of the v1 knowledge-links edge layer.
+ *   2. the keyword index: on a layout 3 root the knowledge snapshot is only MARKED
+ *      out of date (the next verifying query rebuilds it from the bytes it reads);
+ *      an older root has no index to update (its search reads the pages each call),
+ *   3. the TOUCHED SUBSET of the v1 knowledge-links edge layer, through the one
+ *      locked edge-document helper.
  *
  * What it must not do is the whole point of the function existing, and is enforced
  * by a layout lint (`refresh-touched-scope`) rather than by this comment: a module
@@ -23,10 +26,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { createGuildStorage, type GuildStorage } from "../state";
-import { KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION } from "./knowledge-links-contract";
+import { createGuildStorage, LAYOUT_3_ACTIVATION, layout3Active, type GuildStorage, type LayoutActivation } from "../state";
+import { knowledgeLinksFile, mutateEdgeDocument } from "./edge-document";
+import { markSnapshotOutOfDate } from "./store-snapshot";
 import { hintPublicationFromCwd, type HintResult } from "./publication-boundary";
-import { refreshWikiIndexPaths } from "./wiki-index";
 import {
   buildWorkingSetCard,
   computeFingerprint,
@@ -41,13 +44,19 @@ export interface RefreshTouchedOptions {
   phase?: string;
   pinned_decision_ids?: readonly string[];
   open_question_ids?: readonly string[];
+  /** The run and task whose card this is (keys the working-set cache). */
+  run_id?: string;
+  task_id?: string;
+  activation?: LayoutActivation;
 }
 
 export interface RefreshTouchedResult {
-  /** Wiki-relative paths re-indexed. */
+  /** Layout 2: the wiki-relative paths the edit touched (search reads them on its next call). */
   reindexed: string[];
   /** Link ids whose edges were recomputed. */
   relinked: string[];
+  /** Layout 3: the snapshot was marked out of date instead of writing an index. */
+  snapshot_marked: boolean;
   card: WorkingSet;
   card_path: string;
   /** K03: the touched paths logged against the owner's published generation. */
@@ -56,25 +65,7 @@ export interface RefreshTouchedResult {
 
 /** The v1 edge layer this function updates a subset of. */
 export function knowledgeLinksPath(storage: GuildStorage): string {
-  return storage.cache("indexes", "knowledge-links.json");
-}
-
-interface EdgeDoc {
-  schema_version?: string;
-  links?: Array<{ id?: string; from?: string; to?: string; kind?: string }>;
-}
-
-function readEdges(storage: GuildStorage): EdgeDoc {
-  const p = knowledgeLinksPath(storage);
-  try {
-    if (!fs.existsSync(p)) return { schema_version: KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION, links: [] };
-    const parsed = JSON.parse(fs.readFileSync(p, "utf8")) as EdgeDoc;
-    return parsed && Array.isArray(parsed.links)
-      ? parsed
-      : { schema_version: KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION, links: [] };
-  } catch {
-    return { schema_version: KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION, links: [] };
-  }
+  return knowledgeLinksFile(storage);
 }
 
 /**
@@ -92,30 +83,24 @@ function readEdges(storage: GuildStorage): EdgeDoc {
  * build — which is the right trade for a path that runs after every edit.
  */
 function pruneTouchedEdges(storage: GuildStorage, touched: readonly string[]): string[] {
-  const doc = readEdges(storage);
-  const links = doc.links ?? [];
   const suffixes = [...new Set(touched.map((p) => p.replace(/^\.\//, "")).filter((p) => p !== ""))];
   const cites = (v: unknown): boolean =>
     typeof v === "string" && suffixes.some((t) => v === t || v.endsWith(`:${t}`) || v.endsWith(`/${t}`));
-
-  const dropped: string[] = [];
-  const kept = links.filter((l) => {
-    if (cites(l.from) || cites(l.to)) {
-      if (typeof l.id === "string") dropped.push(l.id);
-      return false;
-    }
-    return true;
-  });
-  if (dropped.length === 0) return [];
-
   const p = knowledgeLinksPath(storage);
-  storage.ensureDir(path.dirname(p));
-  fs.writeFileSync(
-    p,
-    JSON.stringify({ ...doc, schema_version: doc.schema_version ?? KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION, links: kept }),
-    "utf8",
-  );
-  return dropped;
+  if (!fs.existsSync(p)) return [];
+  const dropped: string[] = [];
+  mutateEdgeDocument(p, (doc) => {
+    dropped.length = 0;
+    const kept = doc.links.filter((l) => {
+      if (cites(l.from) || cites(l.to)) {
+        dropped.push(typeof l.id === "string" ? l.id : `${l.from}|${l.to}|${l.type ?? ""}`);
+        return false;
+      }
+      return true;
+    });
+    return dropped.length === 0 ? null : { ...doc, links: kept };
+  });
+  return [...dropped];
 }
 
 /**
@@ -139,7 +124,16 @@ export function refreshTouched(
     }
   }
 
-  if (wikiRel.length > 0) refreshWikiIndexPaths(wikiRel, { storage });
+  const active = layout3Active(storage.activeRoot, opts.activation ?? LAYOUT_3_ACTIVATION);
+  let snapshot_marked = false;
+  if (active) {
+    // Layout 3: no keyword index is written here. The snapshot is marked out of
+    // date; the next verifying query hashes the inputs and rebuilds it.
+    if (wikiRel.length > 0) {
+      markSnapshotOutOfDate(storage, wikiRel);
+      snapshot_marked = true;
+    }
+  }
 
   // Citation keys: how the edge layer spells these files, not where they live.
   const citationKeys: string[] = [...wikiRel];
@@ -159,9 +153,11 @@ export function refreshTouched(
     storage,
     pinned_decision_ids: opts.pinned_decision_ids ?? [],
     open_question_ids: opts.open_question_ids ?? [],
-    fingerprint: computeFingerprint({ storage, open_question_ids: opts.open_question_ids ?? [] }),
+    ...(opts.run_id ? { run_id: opts.run_id } : {}),
+    ...(opts.task_id ? { task_id: opts.task_id } : {}),
+    fingerprint: computeFingerprint({ storage, open_question_ids: opts.open_question_ids ?? [], pinned_decision_ids: opts.pinned_decision_ids ?? [], phase, run_id: opts.run_id, task_id: opts.task_id }),
   });
   const card_path = writeWorkingSet(storage, card);
 
-  return { reindexed: wikiRel, relinked, card, card_path, publication_hint };
+  return { reindexed: active ? [] : wikiRel, relinked, snapshot_marked, card, card_path, publication_hint };
 }

@@ -74,22 +74,3 @@ proves the oracle is **self-consistent** — every labeled id resolves to a real
 fixture symbol (grounded in the repo extractor `analyzeSource`), dead functions
 truly have no callers, and `cross_file` flags are accurate — with anti-vacuity
 tests that confirm a broken oracle entry is caught.
-
-## SQLite-optional parity
-
-Every CLRA feature must answer **identically** with the SQLite index cache
-`off` (the source of truth) and `on` (acceleration). Gates assert this with the
-parity harness ([`../../../lib/parity-harness.ts`](../../../lib/parity-harness.ts)):
-
-```ts
-import { runBothIndexModes } from "../lib/parity-harness";
-const outcome = runBothIndexModes((ctx) => myStructuralQuery(ctx.config), {
-  overrides: { kg_node_threshold: 0 }, // ensure the projection engages on small graphs
-});
-expect(outcome.identical).toBe(true);
-expect(outcome.ranBoth).toBe(true);   // neither mode silently skipped
-```
-
-`ctx.config` is an `IndexBlock` with `enabled` forced to match the mode; pass it
-to `ensure*Index()` so the `on` run uses the SQLite projection and the `off` run
-falls back to the canonical JSON.

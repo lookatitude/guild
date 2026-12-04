@@ -189,6 +189,13 @@
         "session"
       ]
     },
+    "knowledge": {
+      "script": "runtime/scripts/knowledge.js",
+      "authority": [
+        "session",
+        "assignment"
+      ]
+    },
     "knowledge-links-builder": {
       "script": "runtime/scripts/knowledge-links-builder.js",
       "authority": [
@@ -455,6 +462,12 @@
     },
     "wiki-revert": {
       "script": "runtime/scripts/wiki-revert.js",
+      "authority": [
+        "session"
+      ]
+    },
+    "wiki-write": {
+      "script": "runtime/scripts/wiki-write.js",
       "authority": [
         "session"
       ]

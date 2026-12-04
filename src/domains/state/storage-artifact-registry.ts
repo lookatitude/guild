@@ -214,17 +214,6 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
 
   // ── cache: derived, rebuildable, off the repo ─────────────────────────────
   {
-    id: "index-sqlite",
-    storageClass: "cache",
-    resourceClass: "machine_local",
-    scope: "local",
-    shareable: false,
-    rebuildable: true,
-    retention: { kind: "ttl", ttl_hours: 24 * 30 },
-    cleanupOwner: "cache-gc",
-    description: "BM25/recall SQLite index — rebuildable from the wiki (was .guild/index.sqlite).",
-  },
-  {
     id: "codebase-map",
     storageClass: "cache",
     resourceClass: "machine_local",

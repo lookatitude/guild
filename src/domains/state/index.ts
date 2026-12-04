@@ -14,7 +14,6 @@ export * from "./frontmatter";
 export * from "./guild-discovery";
 export * from "./guild-root";
 export * from "./snapshot-digest";
-export * from "./index-cache";
 export { laneRunPathOwner } from "./lane-run-paths";
 export * from "./storage-artifact-registry";
 export * from "./storage-fs";
@@ -39,13 +38,6 @@ export * from "./upgrade-steps";
 // ── from src/modules/migrations ──────────────────────────────────────────
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
 
-export {
-  CURRENT_SCHEMA_VERSION,
-  type MigrationResult,
-  resolveGuildRoot as indexMigrateResolveGuildRoot,
-  runIndexMigrateCli,
-  runMigrations,
-} from "./index-migrate";
 export {
   type FmSplit,
   STRUCTURAL_BASENAMES,

@@ -30,14 +30,8 @@ import * as path from "node:path";
 
 import { checkContained, isRefused, loadYamlApi } from "../kernel";
 import { isProtoPoisonKey } from "../security";
-import {
-  dispatchGate,
-  proposalHashOf,
-  validateProposal,
-  type DispatchGateVerdict,
-  type TeamDecisionV1,
-  type TeamProposalV2,
-} from "../teams";
+import { type DispatchGateVerdict, type TeamDecisionV1, type TeamProposalV2 } from "../teams";
+import type * as teamsApi from "../teams";
 import {
   compileWorkflow,
   type CompileManifest,
@@ -49,6 +43,13 @@ import {
   type WorkflowProjectionV2,
 } from "./workflow-component-compiler";
 import type { WorkflowClass } from "./workflow-graph-overlay";
+
+// Lazy: teams sits above lifecycle in the import order, and a static import
+// initialises its whole graph in every hook process (KTD29 after-edit budget).
+function teams(): typeof teamsApi {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("../teams") as typeof teamsApi;
+}
 
 export const PHASE_COMPOSITION_SCHEMA_VERSION = "guild.phase_composition.v1" as const;
 export const QA_POLICY_SCHEMA_VERSION = "guild.qa_policy.v1" as const;
@@ -275,9 +276,10 @@ function checkQaPolicy(raw: unknown): QaPolicy {
 }
 
 function checkProposal(raw: unknown, phase: string): TeamProposalV2 {
-  let verdict: ReturnType<typeof validateProposal>;
+  const teamsApi = teams();
+  let verdict: ReturnType<typeof teamsApi.validateProposal>;
   try {
-    verdict = validateProposal(raw);
+    verdict = teamsApi.validateProposal(raw);
   } catch (err) {
     fail("invalid-team", `team proposal could not be validated: ${(err as Error).message.split("\n")[0].slice(0, 200)}`);
   }
@@ -422,7 +424,7 @@ function composeInner(registry: WorkflowComponentRegistry, rawInput: PhaseCompos
     fail("team-not-bound", "team proposal provenance does not carry this phase binding (workflow, QA policy, plan); recompose the proposal and renew approval");
   }
 
-  const proposalHash = proposalHashOf(team);
+  const proposalHash = teams().proposalHashOf(team);
   const participants = sortStr(team.participants.map((p) => p.participant_id));
   const body: Omit<PhaseCompositionV1, "composition_hash"> = {
     schema_version: PHASE_COMPOSITION_SCHEMA_VERSION,
@@ -554,7 +556,7 @@ export function phaseDispatchGate(
     if (err instanceof Abort) return { allowed: false, reason: err.violation.detail };
     throw err;
   }
-  return dispatchGate(proposal as object, decided as TeamDecisionV1 | null | undefined);
+  return teams().dispatchGate(proposal as object, decided as TeamDecisionV1 | null | undefined);
 }
 
 // ---------------------------------------------------------------- loading

@@ -40,12 +40,19 @@ export interface WorkingSetFingerprint {
   git_head: string;
   /** sha256 of the sorted open-question ids. */
   open_questions_hash: string;
+  /**
+   * sha256 over every other card input: phase, run, task, pinned decision ids and
+   * learn stamp. Two sessions in one phase with different pins get different cards.
+   */
+  inputs_hash?: string;
 }
 
 export interface WorkingSet {
   schema_version: typeof WORKING_SET_SCHEMA;
   fingerprint: WorkingSetFingerprint;
   phase: string;
+  run_id?: string;
+  task_id?: string;
   pinned_decision_ids: string[];
   open_question_ids: string[];
   learn_stamp?: string;
@@ -93,6 +100,17 @@ export interface FingerprintOptions {
   cwd?: string;
   storage?: GuildStorage;
   open_question_ids?: readonly string[];
+  pinned_decision_ids?: readonly string[];
+  phase?: string;
+  run_id?: string;
+  task_id?: string;
+  learn_stamp?: string;
+}
+
+/** The hash of every card input other than the wiki, the head and the open questions. */
+function hashCardInputs(o: { phase?: string; run_id?: string; task_id?: string; pinned_decision_ids?: readonly string[]; learn_stamp?: string }): string {
+  const body = JSON.stringify([o.phase ?? "", o.run_id ?? "", o.task_id ?? "", [...(o.pinned_decision_ids ?? [])], o.learn_stamp ?? ""]);
+  return crypto.createHash("sha256").update(body, "utf8").digest("hex").slice(0, 32);
 }
 
 function storageFor(opts: { cwd?: string; storage?: GuildStorage }): GuildStorage {
@@ -112,6 +130,7 @@ export function computeFingerprint(opts: FingerprintOptions = {}): WorkingSetFin
     wiki_mtime: wiki && fs.existsSync(wiki) ? newestMtime(wiki) : 0,
     git_head: readWorktreeHead(storage.activeRoot),
     open_questions_hash: hashOpenQuestions(opts.open_question_ids ?? []),
+    inputs_hash: hashCardInputs(opts),
   };
 }
 
@@ -119,18 +138,24 @@ export function fingerprintsMatch(a: WorkingSetFingerprint, b: WorkingSetFingerp
   return (
     a.wiki_mtime === b.wiki_mtime &&
     a.git_head === b.git_head &&
-    a.open_questions_hash === b.open_questions_hash
+    a.open_questions_hash === b.open_questions_hash &&
+    (a.inputs_hash ?? "") === (b.inputs_hash ?? "")
   );
 }
 
-/** Where the card is cached. Rebuildable, so it lives off the repo. */
-export function workingSetCardPath(storage: GuildStorage, phase: string): string {
-  const safe = phase.replace(/[^A-Za-z0-9._-]/g, "-") || "unknown";
-  return storage.cache("working-set", `${safe}.json`);
+const safeSegment = (v: string): string => v.replace(/[^A-Za-z0-9._-]/g, "-") || "unknown";
+
+/**
+ * Where the card is cached. Rebuildable, so it lives off the repo. Keyed by run,
+ * task and phase when a run is known, so sessions never share a card.
+ */
+export function workingSetCardPath(storage: GuildStorage, phase: string, key: { run_id?: string; task_id?: string } = {}): string {
+  if (key.run_id) return storage.cache("working-set", safeSegment(key.run_id), safeSegment(key.task_id ?? "_"), `${safeSegment(phase)}.json`);
+  return storage.cache("working-set", `${safeSegment(phase)}.json`);
 }
 
-export function readWorkingSet(storage: GuildStorage, phase: string): WorkingSet | null {
-  const p = workingSetCardPath(storage, phase);
+export function readWorkingSet(storage: GuildStorage, phase: string, key: { run_id?: string; task_id?: string } = {}): WorkingSet | null {
+  const p = workingSetCardPath(storage, phase, key);
   try {
     if (!fs.existsSync(p)) return null;
     const parsed = JSON.parse(fs.readFileSync(p, "utf8")) as WorkingSet;
@@ -140,10 +165,13 @@ export function readWorkingSet(storage: GuildStorage, phase: string): WorkingSet
   }
 }
 
+/** Write the card by temporary file and rename: a reader never sees a partial card. */
 export function writeWorkingSet(storage: GuildStorage, card: WorkingSet): string {
-  const p = workingSetCardPath(storage, card.phase);
+  const p = workingSetCardPath(storage, card.phase, card);
   storage.ensureDir(path.dirname(p));
-  fs.writeFileSync(p, JSON.stringify(card, null, 2) + "\n", "utf8");
+  const tmp = `${p}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(card, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
+  fs.renameSync(tmp, p);
   return p;
 }
 
@@ -154,6 +182,8 @@ export interface BuildWorkingSetInput {
   pinned_decision_ids?: readonly string[];
   open_question_ids?: readonly string[];
   learn_stamp?: string;
+  run_id?: string;
+  task_id?: string;
 }
 
 export interface WorkingSetLoad {
@@ -178,11 +208,16 @@ export function loadWorkingSet(input: BuildWorkingSetInput): WorkingSetLoad {
   const fingerprint = computeFingerprint({
     storage,
     open_question_ids: input.open_question_ids ?? [],
+    pinned_decision_ids: input.pinned_decision_ids ?? [],
+    phase: input.phase,
+    run_id: input.run_id,
+    task_id: input.task_id,
+    learn_stamp: input.learn_stamp,
   });
 
-  const cached = readWorkingSet(storage, input.phase);
+  const cached = readWorkingSet(storage, input.phase, input);
   if (cached && fingerprintsMatch(cached.fingerprint, fingerprint)) {
-    return { card: cached, fresh: true, path: workingSetCardPath(storage, input.phase) };
+    return { card: cached, fresh: true, path: workingSetCardPath(storage, input.phase, input) };
   }
 
   const card = buildWorkingSetCard({ ...input, fingerprint });
@@ -205,6 +240,8 @@ export function buildWorkingSetCard(
     schema_version: WORKING_SET_SCHEMA,
     fingerprint: input.fingerprint,
     phase: input.phase,
+    ...(input.run_id ? { run_id: input.run_id } : {}),
+    ...(input.task_id ? { task_id: input.task_id } : {}),
     pinned_decision_ids: [...(input.pinned_decision_ids ?? [])],
     open_question_ids: [...(input.open_question_ids ?? [])],
     card_tokens: 0,

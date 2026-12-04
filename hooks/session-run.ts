@@ -10,6 +10,8 @@
  *                     starting a lightweight session run under the session's
  *                     lock when it has none. When a run is started, the run id
  *                     and the session token are injected once, as context.
+ *                     On a layout 3 root the prompt's knowledge block follows:
+ *                     approved store items that match the prompt, cited.
  *   SessionStart      On source=compact|resume, issue a replacement token under
  *                     the session's lock and inject it: the model may have
  *                     lost the earlier one with the context that carried it.
@@ -39,7 +41,8 @@ import {
   replaceSessionToken,
   sweepRunLifetimes,
 } from "../src/domains/lifecycle";
-import { durableGuildDir } from "../src/domains/state";
+import { intakeKnowledgeBlock } from "../src/domains/knowledge";
+import { durableGuildDir, LAYOUT_3_ACTIVATION, layout3Active, type LayoutActivation } from "../src/domains/state";
 import * as fs from "node:fs";
 
 /** How long a prompt waits for the session lock before going on without a run. */
@@ -60,7 +63,20 @@ export function sessionBlock(runId: string, token: string, replacement: boolean)
   ].join("\n");
 }
 
-async function main(): Promise<void> {
+/** The prompt's knowledge block, or "" (inactive root, no prompt, no approved match, or a store error). */
+export function promptKnowledgeBlock(root: string, prompt: unknown, activation: LayoutActivation): string {
+  if (typeof prompt !== "string" || prompt.trim() === "" || !layout3Active(root, activation)) return "";
+  try {
+    const block = intakeKnowledgeBlock(prompt, { cwd: root, activation });
+    return block.text === "" ? "" : `<guild-knowledge>\n${block.text}\n</guild-knowledge>`;
+  } catch (err) {
+    process.stderr.write(`[session-run] knowledge block skipped: ${err instanceof Error ? err.message : String(err)}\n`);
+    return "";
+  }
+}
+
+/** The handler body. `activation` is the layout 3 release switch; tests pass a released one. */
+export async function sessionRunMain(opts: { activation?: LayoutActivation } = {}): Promise<void> {
   const raw = await readHookStdin();
   let payload: Record<string, unknown>;
   try {
@@ -118,12 +134,14 @@ async function main(): Promise<void> {
   } else if (result.status === "ready" && result.token !== null) {
     process.stdout.write(sessionBlock(result.run_id, result.token, false) + "\n");
   }
+  const knowledge = promptKnowledgeBlock(root, payload["prompt"], opts.activation ?? LAYOUT_3_ACTIVATION);
+  if (knowledge !== "") process.stdout.write(knowledge + "\n");
   hookExit(0);
 }
 
 export const hook = defineHook({
   name: "session-run",
-  main,
+  main: () => sessionRunMain(),
   fatal: (err: unknown) => {
     process.stderr.write(`[session-run] FATAL: ${err instanceof Error ? err.message : String(err)}\n`);
     hookExit(0);
