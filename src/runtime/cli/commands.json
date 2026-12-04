@@ -399,6 +399,14 @@
         "session"
       ]
     },
+    "tool": {
+      "script": "runtime/scripts/tool.js",
+      "authority": [
+        "session",
+        "assignment",
+        "operator"
+      ]
+    },
     "trace-summarize": {
       "script": "runtime/scripts/trace-summarize.js",
       "authority": [

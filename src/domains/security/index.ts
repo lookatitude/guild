@@ -59,3 +59,35 @@ export {
   resolveTelemetryField,
   type ScrubResult,
 } from "./secrets";
+
+// ── 3.4.0 Capabilities: project tool manifest, approval pin, sandbox, guard ──
+export {
+  PROPOSED_TOOL_PREFIX,
+  readToolManifest,
+  TOOL_MANIFEST_FILE,
+  TOOL_NAME_RE,
+  validateToolArgs,
+  type ToolArgsSchema,
+  type ToolManifest,
+} from "./tool-manifest";
+export {
+  approvalDigest,
+  approvalSummary,
+  buildExecutionManifest,
+  readToolApproval,
+  UNCONFINED_LINE,
+  verifyToolApproval,
+  writeToolApproval,
+  type ToolApproval,
+  type ToolExecutionManifest,
+} from "./tool-approval";
+export {
+  HOST_SANDBOX_LAUNCHERS,
+  planConfinement,
+  SANDBOX_PROVIDERS,
+  selectSandboxProvider,
+  type ConfinementSpec,
+  type HostSandboxLauncher,
+  type SandboxProvider,
+} from "./tool-sandbox";
+export { toolApprovalWriteDenial } from "./tool-guard";

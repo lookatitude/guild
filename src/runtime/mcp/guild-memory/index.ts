@@ -479,6 +479,9 @@ function loadAllPages(wikiRoot: string): WikiPage[] {
 // Pure BM25 utilities live in ./bm25.ts so tests can import them without
 // starting the MCP server (index.ts executes main() at module load time).
 import { tokenize, bm25Score } from "./bm25";
+import { registerCapabilityTools, type CapabilityRegistration } from "./capabilities";
+import { findPluginRoot } from "../../../domains/kernel";
+import type { LayoutActivation } from "../../../domains/state";
 import { durableGuildDir } from "../../../domains/state";
 
 interface Scored {
@@ -618,6 +621,35 @@ function errorResult(message: string): {
     content: [{ type: "text" as const, text: message }],
     isError: true,
   };
+}
+
+export interface BuildServerOptions {
+  /** The project whose tools are served; null (the default) serves none, as for --describe. */
+  projectRoot?: string | null;
+  activation?: LayoutActivation;
+  env?: NodeJS.ProcessEnv;
+  pluginRoot?: string;
+}
+
+/** The server and its capability registration, so the entry can re-sync project tools. */
+export function buildServerWithCapabilities(opts: BuildServerOptions = {}): { server: McpServer; capabilities: CapabilityRegistration } {
+  const server = buildServer();
+  const capabilities = registerCapabilityTools(server, {
+    projectRoot: opts.projectRoot ?? null,
+    activation: opts.activation,
+    env: opts.env,
+    pluginRoot: opts.pluginRoot,
+    cwdDescription: CWD_PARAM_DESCRIPTION,
+    resolveCwd: (cwd) => {
+      if (cwd) {
+        if (NO_CWD_FALLBACK && !path.isAbsolute(cwd)) throw new RelativeProjectRootError("cwd", cwd);
+        return path.resolve(cwd);
+      }
+      if (NO_CWD_FALLBACK) throw new UnresolvedProjectRootError();
+      return process.cwd();
+    },
+  });
+  return { server, capabilities };
 }
 
 export function buildServer(): McpServer {
@@ -854,7 +886,18 @@ export function buildServer(): McpServer {
 async function main(): Promise<void> {
   // Read-only entry: detect the layout (a future one fails closed), never upgrade.
   ensureStorageLayout(process.cwd(), { detectOnly: true });
-  const server = buildServer();
+  const { server, capabilities } = buildServerWithCapabilities({
+    projectRoot: NO_CWD_FALLBACK ? null : process.cwd(),
+    pluginRoot: findPluginRoot(__dirname) ?? undefined,
+  });
+  // A tool approved mid-session appears without a restart (list_changed on change).
+  setInterval(() => {
+    try {
+      capabilities.sync();
+    } catch {
+      /* next tick */
+    }
+  }, 2000).unref();
   const transport = new StdioServerTransport();
   await server.connect(transport);
   // stderr only — stdout is the MCP transport.

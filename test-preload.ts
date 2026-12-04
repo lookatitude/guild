@@ -49,7 +49,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 for (const key of Object.keys(process.env)) {
-  if (/^(GUILD_SSH_LIVE_TARGET|GUILD_ADAPTER_LIVE|CODEX_BIN)$/.test(key)) continue; // explicit live-suite opt-ins
+  if (/^(GUILD_SSH_LIVE_TARGET|GUILD_ADAPTER_LIVE|CODEX_BIN|GUILD_REQUIRE_BWRAP)$/.test(key)) continue; // explicit live-suite opt-ins
   if (/^(GUILD_|CLAUDE_|CODEX_)/.test(key) || key === "CLAUDECODE") delete process.env[key];
 }
 
