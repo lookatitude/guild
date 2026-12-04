@@ -1,0 +1,11 @@
+{
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "turn_id": "00000000-0000-4000-8000-000000000001",
+  "transcript_path": "/home/user/.codex/sessions/2026/12/04/rollout-2026-12-04T00-00-00-00000000-0000-4000-8000-000000000000.jsonl",
+  "cwd": "/work/project",
+  "hook_event_name": "Stop",
+  "model": "gpt-6.2-sol",
+  "permission_mode": "bypassPermissions",
+  "stop_hook_active": false,
+  "last_assistant_message": "done"
+}

@@ -1,11 +1,8 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "agents",
   "host_ids": [
-    "agents-file",
-    "kiro",
-    "qoder",
-    "trae"
+    "agents-file"
   ],
   "package_trees": [
     "agents"
@@ -21,5 +18,39 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/agents"
+  "rungs": "src/adapters/adapter.lock.json#/families/agents",
+  "register": "none",
+  "codec": null,
+  "hooks_config": null,
+  "events": {
+    "SessionStart": null,
+    "UserPromptSubmit": null,
+    "PreToolUse": null,
+    "PostToolUse": null,
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": null,
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": null,
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": null,
+    "cwd": null,
+    "tool": null,
+    "input": null,
+    "result": null,
+    "call_id": null,
+    "agent_id": null
+  },
+  "encode": {},
+  "surfaces": {
+    "mcp": null,
+    "skills": ".agents/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
 }

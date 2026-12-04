@@ -255,9 +255,9 @@ describe("host-support gate — anti-vacuity matrix (AC-RUN-3, ADR §5.3)", () =
     expect(gatePasses(promotedRow)).toBe(true);
   });
 
-  // ── totality — both derive functions are total over all 16 hosts ─────────────
-  it("derive functions return a LEGAL value for all 16 hosts × every final_state × receipt", () => {
-    expect(HOST_IDS).toHaveLength(16);
+  // ── totality — both derive functions are total over all 24 hosts ─────────────
+  it("derive functions return a LEGAL value for all 24 hosts × every final_state × receipt", () => {
+    expect(HOST_IDS).toHaveLength(24);
     const finalStates = ["verified", "degraded", "unavailable", "enqueue_only", "manual_instruction"];
     for (const host of HOST_IDS) {
       const reg = HOST_REGISTRY_ROWS[host];

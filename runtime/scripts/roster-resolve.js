@@ -5144,6 +5144,24 @@ function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectab
     models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
   };
 }
+function documentedHost(host_id, family, surface_kind, bin, marker) {
+  const capabilities = inferredCaps(host_id, family, surface_kind, false);
+  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
+  return {
+    schema_version: "guild.host_registry.v1",
+    host_id,
+    family,
+    // A file surface takes the universal AGENTS.md package, like Kiro, Qoder and Trae.
+    adapter_binding: surface_kind === "file" ? "agents-file" : "self",
+    surface_kind,
+    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
+    installability: "target",
+    result_adapter: false,
+    dispatch_selectable: false,
+    capabilities,
+    provenance: "inferred"
+  };
+}
 function validateHostRegistryEntry(value) {
   const errors = [];
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -5284,7 +5302,7 @@ function validateHostRegistryEntry(value) {
 function isHostRegistryEntry(value) {
   return validateHostRegistryEntry(value).valid;
 }
-var HOST_IDS, HOST_FAMILIES, AUTH_PROBES, CLAUDE_ENTRY, CODEX_ENTRY, AGENTS_FILE_ENTRY, PI_ENTRY, ANTIGRAVITY_ENTRY, CLAUDE_APP_ENTRY, CLAUDE_WEB_ENTRY, CODEX_APP_ENTRY, CLAUDE_AI_CONNECTOR_ENTRY, CURSOR_ENTRY, GITHUB_COPILOT_ENTRY, OPENCODE_ENTRY, ROVO_DEV_ENTRY, KIRO_ENTRY, QODER_ENTRY, TRAE_ENTRY, HOST_REGISTRY_ROWS, HOST_ID_SET, FAMILY_SET, INSTALLABILITY_SET, SURFACE_SET, AUTH_PROBE_SET, ADAPTER_BINDING_SET, MARKER_SCOPE_SET;
+var HOST_IDS, HOST_FAMILIES, AUTH_PROBES, CLAUDE_ENTRY, CODEX_ENTRY, AGENTS_FILE_ENTRY, PI_ENTRY, ANTIGRAVITY_ENTRY, CLAUDE_APP_ENTRY, CLAUDE_WEB_ENTRY, CODEX_APP_ENTRY, CLAUDE_AI_CONNECTOR_ENTRY, CURSOR_ENTRY, GITHUB_COPILOT_ENTRY, OPENCODE_ENTRY, ROVO_DEV_ENTRY, KIRO_ENTRY, QODER_ENTRY, TRAE_ENTRY, GEMINI_CLI_ENTRY, DEVIN_DESKTOP_ENTRY, FACTORY_DROID_ENTRY, QWEN_CODE_ENTRY, CLINE_ENTRY, AMP_ENTRY, GOOSE_ENTRY, AIDER_ENTRY, HOST_REGISTRY_ROWS, HOST_ID_SET, FAMILY_SET, INSTALLABILITY_SET, SURFACE_SET, AUTH_PROBE_SET, ADAPTER_BINDING_SET, MARKER_SCOPE_SET;
 var init_host_registry_schema = __esm({
   "src/domains/config/host-registry-schema.ts"() {
     init_kernel();
@@ -5306,11 +5324,20 @@ var init_host_registry_schema = __esm({
       "github-copilot",
       "opencode",
       "rovo-dev",
-      // new IDE-embedded (3) — bind the universal agents-file adapter (adapter_binding: "agents-file").
-      // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9). host id set = 16.
+      // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
+      // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
       "kiro",
       "qoder",
-      "trae"
+      "trae",
+      // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
     ]);
     HOST_FAMILIES = Object.freeze([
       "claude",
@@ -5321,7 +5348,18 @@ var init_host_registry_schema = __esm({
       "cursor",
       "copilot",
       "opencode",
-      "rovo"
+      "rovo",
+      "kiro",
+      "qoder",
+      "trae",
+      "gemini",
+      "devin",
+      "factory",
+      "qwen",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
     ]);
     AUTH_PROBES = Object.freeze([
       "codex_stored_or_env",
@@ -5594,7 +5632,9 @@ var init_host_registry_schema = __esm({
     KIRO_ENTRY = {
       schema_version: "guild.host_registry.v1",
       host_id: "kiro",
-      family: "agents",
+      family: "kiro",
+      // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
       adapter_binding: "agents-file",
       surface_kind: "file",
       detection: {
@@ -5614,13 +5654,15 @@ var init_host_registry_schema = __esm({
       // a row per registry id, but a capability row is not a dispatch surface). The
       // honest column for a pane-less file surface is false.
       dispatch_selectable: false,
-      capabilities: inferredCaps("kiro", "agents", "file"),
+      capabilities: inferredCaps("kiro", "kiro", "file"),
       provenance: "inferred"
     };
     QODER_ENTRY = {
       schema_version: "guild.host_registry.v1",
       host_id: "qoder",
-      family: "agents",
+      family: "qoder",
+      // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
       adapter_binding: "agents-file",
       surface_kind: "file",
       detection: {
@@ -5635,13 +5677,15 @@ var init_host_registry_schema = __esm({
       // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
       // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
       dispatch_selectable: false,
-      capabilities: inferredCaps("qoder", "agents", "file"),
+      capabilities: inferredCaps("qoder", "qoder", "file"),
       provenance: "inferred"
     };
     TRAE_ENTRY = {
       schema_version: "guild.host_registry.v1",
       host_id: "trae",
-      family: "agents",
+      family: "trae",
+      // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
       adapter_binding: "agents-file",
       surface_kind: "file",
       detection: {
@@ -5656,9 +5700,17 @@ var init_host_registry_schema = __esm({
       // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
       // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
       dispatch_selectable: false,
-      capabilities: inferredCaps("trae", "agents", "file"),
+      capabilities: inferredCaps("trae", "trae", "file"),
       provenance: "inferred"
     };
+    GEMINI_CLI_ENTRY = documentedHost("gemini-cli", "gemini", "cli", "gemini", null);
+    DEVIN_DESKTOP_ENTRY = documentedHost("devin-desktop", "devin", "file", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+    FACTORY_DROID_ENTRY = documentedHost("factory-droid", "factory", "cli", "droid", null);
+    QWEN_CODE_ENTRY = documentedHost("qwen-code", "qwen", "cli", "qwen", null);
+    CLINE_ENTRY = documentedHost("cline", "cline", "file", null, { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+    AMP_ENTRY = documentedHost("amp", "amp", "cli", "amp", null);
+    GOOSE_ENTRY = documentedHost("goose", "goose", "cli", "goose", null);
+    AIDER_ENTRY = documentedHost("aider", "aider", "cli", "aider", null);
     HOST_REGISTRY_ROWS = deepFreeze({
       "claude-code-cli": CLAUDE_ENTRY,
       "codex-cli": CODEX_ENTRY,
@@ -5675,7 +5727,15 @@ var init_host_registry_schema = __esm({
       "rovo-dev": ROVO_DEV_ENTRY,
       kiro: KIRO_ENTRY,
       qoder: QODER_ENTRY,
-      trae: TRAE_ENTRY
+      trae: TRAE_ENTRY,
+      "gemini-cli": GEMINI_CLI_ENTRY,
+      "devin-desktop": DEVIN_DESKTOP_ENTRY,
+      "factory-droid": FACTORY_DROID_ENTRY,
+      "qwen-code": QWEN_CODE_ENTRY,
+      cline: CLINE_ENTRY,
+      amp: AMP_ENTRY,
+      goose: GOOSE_ENTRY,
+      aider: AIDER_ENTRY
     });
     HOST_ID_SET = new Set(HOST_IDS);
     FAMILY_SET = new Set(HOST_FAMILIES);
@@ -5894,7 +5954,16 @@ var init_adapter_fallback_ladders = __esm({
         // new-IDE (INFERRED) — dereference agents-file (bridged file-bus / instruction file)
         kiro: "bridged",
         qoder: "bridged",
-        trae: "bridged"
+        trae: "bridged",
+        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        "gemini-cli": "bridged",
+        "devin-desktop": "bridged",
+        "factory-droid": "bridged",
+        "qwen-code": "bridged",
+        "cline": "bridged",
+        "amp": "bridged",
+        "goose": "bridged",
+        "aider": "bridged"
       },
       session: {
         "claude-code-cli": "native",
@@ -5919,7 +5988,16 @@ var init_adapter_fallback_ladders = __esm({
         // new-IDE (INFERRED) — mirror agents-file (re-bootstrap through the instruction file)
         kiro: "emulated",
         qoder: "emulated",
-        trae: "emulated"
+        trae: "emulated",
+        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        "gemini-cli": "emulated",
+        "devin-desktop": "emulated",
+        "factory-droid": "emulated",
+        "qwen-code": "emulated",
+        "cline": "emulated",
+        "amp": "emulated",
+        "goose": "emulated",
+        "aider": "emulated"
       },
       semantic_tool: {
         "claude-code-cli": "native",
@@ -5943,7 +6021,16 @@ var init_adapter_fallback_ladders = __esm({
         // new-IDE (INFERRED) — mirror agents-file (instruction/file-bus name map)
         kiro: "bridged",
         qoder: "bridged",
-        trae: "bridged"
+        trae: "bridged",
+        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        "gemini-cli": "bridged",
+        "devin-desktop": "bridged",
+        "factory-droid": "bridged",
+        "qwen-code": "bridged",
+        "cline": "bridged",
+        "amp": "bridged",
+        "goose": "bridged",
+        "aider": "bridged"
       },
       browser: {
         "claude-code-cli": "bridged",
@@ -5968,7 +6055,16 @@ var init_adapter_fallback_ladders = __esm({
         // new-IDE (INFERRED) — mirror agents-file (none)
         kiro: "degraded",
         qoder: "degraded",
-        trae: "degraded"
+        trae: "degraded",
+        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        "gemini-cli": "degraded",
+        "devin-desktop": "degraded",
+        "factory-droid": "degraded",
+        "qwen-code": "degraded",
+        "cline": "degraded",
+        "amp": "degraded",
+        "goose": "degraded",
+        "aider": "degraded"
       }
     };
     INFERRED_HOSTS = sealSet([
@@ -5986,7 +6082,16 @@ var init_adapter_fallback_ladders = __esm({
       "rovo-dev",
       "kiro",
       "qoder",
-      "trae"
+      "trae",
+      // added in 3.4.0 at the documented level.
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
     ], "INFERRED_HOSTS");
     RUNG_SET = new Set(RUNGS);
     SURFACE_SET2 = new Set(ADAPTER_SURFACES);
@@ -12054,9 +12159,9 @@ var init_config_defaults = __esm({
         // gap (see tier-defaults.ts's `tierDefaults()` for the runtime-computed
         // equivalent this static scaffold mirrors).
         tiers: {
-          cheap: { "claude-code-cli": "haiku", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null },
-          mid: { "claude-code-cli": "sonnet", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null },
-          powerful: { "claude-code-cli": "opus", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null }
+          cheap: { "claude-code-cli": "haiku", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null },
+          mid: { "claude-code-cli": "sonnet", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null },
+          powerful: { "claude-code-cli": "opus", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null }
         },
         scoreWeights: {
           workType: 0,
@@ -20422,7 +20527,16 @@ var init_host_open_preflight = __esm({
       // verified-multi-host new-IDE hosts (file surface, agents-file bound)
       "kiro",
       "qoder",
-      "trae"
+      "trae",
+      // 3.4.0 documented hosts (AGENTS.md package)
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
     ], "CLI_NATIVE_HOSTS");
   }
 });
@@ -37944,11 +38058,31 @@ var init_verify_host_packages = __esm({
 });
 
 // src/domains/distribution/verify-installer.ts
-var RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, PACKAGE_RUNNERS;
+var DOCUMENTED_HOSTS, NEW_DOCUMENTED_HOSTS, DOCUMENTED_INSTRUCTIONS, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, CLAUDE_CALLS, INSTALLER_EXECUTION_CALLS, INSTALLER_EXECUTION_FILES, PACKAGE_RUNNERS;
 var init_verify_installer = __esm({
   "src/domains/distribution/verify-installer.ts"() {
     init_kernel();
     init_build_inventory();
+    DOCUMENTED_HOSTS = Object.freeze([
+      "kiro",
+      "qoder",
+      "trae",
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
+    ]);
+    NEW_DOCUMENTED_HOSTS = ["gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"];
+    DOCUMENTED_INSTRUCTIONS = Object.freeze({
+      "gemini-cli": "GEMINI.md",
+      "qwen-code": "QWEN.md",
+      cline: ".clinerules/",
+      aider: "CONVENTIONS.md (aider --read)"
+    });
     RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
     CLAUDE_SNIPPETS = [
       RENDER_SNIPPET,
@@ -38038,8 +38172,68 @@ var init_verify_installer = __esm({
           `Copy it into your ${host} project root (marker: .${host}/). ${host} reads root AGENTS.md.`,
           `result: ${host} PASS dry-run`
         ]
+      })),
+      ...NEW_DOCUMENTED_HOSTS.map((host) => ({
+        host,
+        snippets: [
+          RENDER_SNIPPET,
+          `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
+          "<root>/dist/agents/AGENTS.md",
+          "<root>/dist/agents/.agents/skills/guild",
+          `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
+          `result: ${host} PASS dry-run`
+        ]
       }))
     ]);
+    CLAUDE_CALLS = [
+      "claude	plugin validate <root>/dist/claude-code",
+      "claude	plugin marketplace add <root>/dist/claude-code",
+      "claude	plugin marketplace update guild",
+      "claude	plugin install guild@guild",
+      "claude	plugin list"
+    ];
+    INSTALLER_EXECUTION_CALLS = {
+      "claude-code-cli": CLAUDE_CALLS,
+      "claude-code-desktop": CLAUDE_CALLS,
+      "codex-cli": [
+        "codex	plugin marketplace remove guild",
+        "codex	plugin marketplace add <root>/dist/codex-marketplace",
+        "codex	plugin add guild@guild",
+        "codex	plugin list"
+      ],
+      "agents-file": [],
+      "pi-cli": ["pi	install <root>/dist/pi"],
+      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity"],
+      cursor: [],
+      "github-copilot": [
+        "copilot	plugin marketplace remove guild",
+        "copilot	plugin marketplace add <home>/.guild/packages/stable/github-copilot",
+        "copilot	plugin install guild@guild",
+        "copilot	plugin list"
+      ],
+      opencode: [],
+      "rovo-dev": [],
+      kiro: [],
+      qoder: [],
+      trae: [],
+      ...Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, []]))
+    };
+    INSTALLER_EXECUTION_FILES = {
+      "claude-code-cli": ["dist/claude-code/.claude-plugin/plugin.json"],
+      "claude-code-desktop": ["dist/claude-code/.claude-plugin/plugin.json"],
+      "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
+      "agents-file": ["dist/agents/AGENTS.md", "dist/agents/.agents/skills/guild/meta/using-guild/SKILL.src.md"],
+      "pi-cli": ["dist/pi/pi-manifest.json"],
+      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json"],
+      cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
+      "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
+      opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],
+      "rovo-dev": ["dist/rovo-dev/rovo-dev-manifest.json", "dist/rovo-dev/bin/guild-run"],
+      kiro: ["dist/agents/AGENTS.md"],
+      qoder: ["dist/agents/AGENTS.md"],
+      trae: ["dist/agents/AGENTS.md"],
+      ...Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, ["dist/agents/AGENTS.md"]]))
+    };
     PACKAGE_RUNNERS = deepFreeze(["npx", "tsx", "npm"]);
   }
 });

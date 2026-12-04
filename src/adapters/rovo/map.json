@@ -1,5 +1,5 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "rovo",
   "host_ids": [
     "rovo-dev"
@@ -18,5 +18,39 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/rovo"
+  "rungs": "src/adapters/adapter.lock.json#/families/rovo",
+  "register": "none",
+  "codec": null,
+  "hooks_config": null,
+  "events": {
+    "SessionStart": null,
+    "UserPromptSubmit": null,
+    "PreToolUse": "on_tool_permission",
+    "PostToolUse": null,
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": null,
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": null,
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": null,
+    "cwd": null,
+    "tool": null,
+    "input": null,
+    "result": null,
+    "call_id": null,
+    "agent_id": null
+  },
+  "encode": {},
+  "surfaces": {
+    "mcp": "~/.rovodev/mcp.json",
+    "skills": ".rovodev/skills/",
+    "agents": ".rovodev/subagents/",
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
 }

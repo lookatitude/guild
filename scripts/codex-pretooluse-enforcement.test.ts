@@ -56,7 +56,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { buildHostPackages } from "./build-host-packages";
+import { buildHostPackages, CODEX_HOOK_EVENTS, codexEntryCommand } from "./build-host-packages";
 import { PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "./build-inventory";
 import { CODEX_CAPABILITIES } from "./lib/host-capabilities-schema";
 import { HOST_REGISTRY_ROWS } from "./lib/host-registry-schema";
@@ -241,20 +241,28 @@ describe("the generated Codex package wires PreToolUse to Guild's enforcement bi
     expect(manifest.hooks["PreToolUse"]?.[0]?.hooks?.[0]?.type).toBe("command");
   });
 
-  it("points PreToolUse at Guild's REAL enforcement binary (reuse, not a rewrite)", () => {
-    const cmd = manifest.hooks["PreToolUse"]?.[0]?.hooks?.[0]?.command ?? "";
-    expect(cmd).toContain("pre-tool-use.js");
+  it("points every registered event at the one hook entry with --host codex", () => {
+    expect(Object.keys(manifest.hooks).sort()).toEqual([...CODEX_HOOK_EVENTS].sort());
+    for (const event of CODEX_HOOK_EVENTS) {
+      const cmds = (manifest.hooks[event] ?? []).flatMap((g) => g.hooks.map((h) => h.command));
+      expect(cmds.at(-1)).toBe(codexEntryCommand(event));
+      expect(cmds.at(-1)).toContain(`guild-hook-entry.js" ${event} --host codex`);
+    }
   });
 
-  it("SHIPS that binary — the issue-#55 defect class (signal without its binary)", () => {
-    expect(fs.existsSync(path.join(distRoot, "codex", "hooks", "dist", "pre-tool-use.js"))).toBe(true);
+  it("SHIPS the entry, the kernel it loads, and every hook bundle the kernel reaches", () => {
+    const dist = path.join(distRoot, "codex", "hooks", "dist");
+    for (const f of ["guild-hook-entry.js", "guild-hook.js", "pre-tool-use.js", "session-banner.js", "using-guild-bootstrap.js"]) {
+      expect(fs.existsSync(path.join(dist, f)), f).toBe(true);
+    }
   });
 
-  it("does not disturb the SessionStart / UserPromptSubmit wiring PR #88 landed", () => {
-    expect(manifest.hooks["SessionStart"]?.[0]?.hooks?.[0]?.command ?? "").toContain("update-check");
-    expect(manifest.hooks["UserPromptSubmit"]?.[0]?.hooks?.[0]?.command ?? "").toContain(
-      "codex-guild-prompt-bridge",
-    );
+  it("does not ship the Claude hooks.json, which Codex would also load", () => {
+    expect(fs.existsSync(path.join(distRoot, "codex", "hooks", "hooks.json"))).toBe(false);
+  });
+
+  it("keeps the prompt bridge first on UserPromptSubmit", () => {
+    expect(manifest.hooks["UserPromptSubmit"]?.[0]?.hooks?.[0]?.command ?? "").toContain("codex-guild-prompt-bridge");
   });
 });
 

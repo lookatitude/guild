@@ -75,6 +75,14 @@ export interface PlanContext {
   selected: string[];
 }
 
+/** Where a documented host reads its instructions, when it is not AGENTS.md. */
+const DOCUMENTED_INSTRUCTIONS: Readonly<Record<string, string>> = Object.freeze({
+  "gemini-cli": "GEMINI.md",
+  "qwen-code": "QWEN.md",
+  cline: ".clinerules/",
+  aider: "CONVENTIONS.md (aider --read)",
+});
+
 export function packagesDir(env: Env): string {
   return env["GUILD_PACKAGES_DIR"] || path.join(durableGuildDir(homeDir(env)), "packages");
 }
@@ -299,6 +307,26 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
       }
       return plan;
     }
+    case "gemini-cli":
+    case "devin-desktop":
+    case "factory-droid":
+    case "qwen-code":
+    case "cline":
+    case "amp":
+    case "goose":
+    case "aider":
+      return {
+        ...base,
+        method: "universal AGENTS.md package (own adapter, documented level)",
+        packageDir: pkg,
+        files: [path.join(pkg, PACKAGE_RECEIPT_BASENAME)],
+        notes: [
+          `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
+          `  ${path.join(pkg, "AGENTS.md")}`,
+          `  ${path.join(pkg, ".agents", "skills", "guild")}`,
+          `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
+        ],
+      };
     default:
       throw new Error(`no install plan for host ${host}`);
   }

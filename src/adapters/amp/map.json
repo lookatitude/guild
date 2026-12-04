@@ -1,0 +1,60 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "amp",
+  "host_ids": [
+    "amp"
+  ],
+  "package_trees": [
+    "agents"
+  ],
+  "projects": {
+    "manifest": "AGENTS.md",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/amp",
+  "register": "none",
+  "codec": null,
+  "hooks_config": ".amp/plugins/ (TypeScript plugin API)",
+  "events": {
+    "SessionStart": "session.start",
+    "UserPromptSubmit": null,
+    "PreToolUse": "tool.call",
+    "PostToolUse": "tool.result",
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": null,
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": null,
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": null,
+    "cwd": null,
+    "tool": null,
+    "input": null,
+    "result": null,
+    "call_id": null,
+    "agent_id": null
+  },
+  "encode": {
+    "PreToolUse": {
+      "deny": "reject-and-continue"
+    }
+  },
+  "surfaces": {
+    "mcp": null,
+    "skills": ".agents/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
+}
