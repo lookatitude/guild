@@ -36,10 +36,12 @@
 #   --project       install with --scope project (current directory) instead of user scope
 #   --channel C     stable (main, default) | beta (next) — clone-fallback ref selector
 #
-# Supported host ids (16 = 5 keep + 4 refuse + 4 new-CLI + 3 new-IDE; ADR §1.1):
+# Supported host ids (24 = 5 keep + 4 refuse + 4 new-CLI + 11 documented):
 #   keep/CLI+file : claude-code-cli codex-cli pi-cli antigravity-cli agents-file
 #   new-CLI       : cursor github-copilot opencode rovo-dev
-#   new-IDE       : kiro qoder trae        (bind the agents-file package; ADR §3.1)
+#   documented    : kiro qoder trae gemini-cli devin-desktop factory-droid
+#                   qwen-code cline amp goose aider
+#                   (own adapter, no hooks registered yet: AGENTS.md package)
 #   refuse (app)  : claude-code-app claude-code-web codex-app claude-ai-connector
 #
 # Exit codes:
@@ -117,7 +119,7 @@ it never silently multi-writes.
 Supported host ids:
   claude-code-cli codex-cli pi-cli antigravity-cli agents-file
   cursor github-copilot opencode rovo-dev
-  kiro qoder trae
+  kiro qoder trae gemini-cli devin-desktop factory-droid qwen-code cline amp goose aider
   claude-code-app claude-code-web codex-app claude-ai-connector  (recognized, refused)
 
 Environment:
@@ -144,6 +146,14 @@ normalize_host() {
     kiro)                                               printf 'kiro' ;;
     qoder)                                              printf 'qoder' ;;
     trae|trae-cn)                                       printf 'trae' ;;
+    gemini|gemini-cli)                                  printf 'gemini-cli' ;;
+    devin|devin-desktop)                                printf 'devin-desktop' ;;
+    droid|factory|factory-droid)                        printf 'factory-droid' ;;
+    qwen|qwen-code)                                     printf 'qwen-code' ;;
+    cline)                                              printf 'cline' ;;
+    amp)                                                printf 'amp' ;;
+    goose)                                              printf 'goose' ;;
+    aider)                                              printf 'aider' ;;
     claude-code-desktop)                                printf 'claude-code-app' ;;
     claude-code-app|claude-code-web|codex-app|claude-ai-connector) printf '%s' "$1" ;;
     *) return 1 ;;
@@ -372,10 +382,18 @@ detect_hosts() {
   fi
   command -v opencode     >/dev/null 2>&1 && detected="$detected opencode"
   command -v acli >/dev/null 2>&1 && acli rovodev --help   >/dev/null 2>&1 && detected="$detected rovo-dev"
+  command -v gemini       >/dev/null 2>&1 && detected="$detected gemini-cli"
+  command -v droid        >/dev/null 2>&1 && detected="$detected factory-droid"
+  command -v qwen         >/dev/null 2>&1 && detected="$detected qwen-code"
+  command -v amp          >/dev/null 2>&1 && detected="$detected amp"
+  command -v goose        >/dev/null 2>&1 && detected="$detected goose"
+  command -v aider        >/dev/null 2>&1 && detected="$detected aider"
   # Additive IDE project-marker probe against the current project root (ADR §3.3).
   [ -d "$(pwd)/.kiro" ]  && detected="$detected kiro"
   [ -d "$(pwd)/.qoder" ] && detected="$detected qoder"
   [ -d "$(pwd)/.trae" ]  && detected="$detected trae"
+  [ -d "$(pwd)/.devin" ] && detected="$detected devin-desktop"
+  [ -e "$(pwd)/.clinerules" ] && detected="$detected cline"
   printf '%s' "${detected# }"
 }
 
@@ -384,8 +402,8 @@ if [ -z "${REQUESTED_HOSTS// /}" ]; then
   AUTO_DETECT=1
   RESOLVED_HOSTS="$(detect_hosts)"
   if [ -z "$RESOLVED_HOSTS" ]; then
-    warn "No supported AI coding host found on PATH (looked for: claude, codex, pi, agy, cursor-agent, copilot, gh, opencode, acli)."
-    warn "No IDE project marker found either (.kiro/ .qoder/ .trae/)."
+    warn "No supported AI coding host found on PATH (looked for: claude, codex, pi, agy, cursor-agent, copilot, gh, opencode, acli, gemini, droid, qwen, amp, goose, aider)."
+    warn "No IDE project marker found either (.kiro/ .qoder/ .trae/ .devin/ .clinerules)."
     warn ""
     warn "Install a supported host first, or render the universal package:"
     warn ""
@@ -413,7 +431,7 @@ else
       esac
     else
       printf 'guild-install: unsupported host: %s\n' "$h" >&2
-      printf 'guild-install: supported: claude-code-cli codex-cli pi-cli antigravity-cli agents-file cursor github-copilot opencode rovo-dev kiro qoder trae claude-code-app claude-code-web codex-app claude-ai-connector\n' >&2
+      printf 'guild-install: supported: claude-code-cli codex-cli pi-cli antigravity-cli agents-file cursor github-copilot opencode rovo-dev kiro qoder trae gemini-cli devin-desktop factory-droid qwen-code cline amp goose aider claude-code-app claude-code-web codex-app claude-ai-connector\n' >&2
       exit 2
     fi
   done
@@ -810,18 +828,19 @@ install_github_copilot() {
   say ""
 }
 
-# New-IDE hosts (kiro/qoder/trae): file surface, adapter_binding "agents-file"
-# (ADR §3.1) — they REUSE the universal agents-file package (dist/agents), never a
-# per-host tree. The editor reads root AGENTS.md; the marker dir is detection only.
-install_new_ide() {
+# Documented hosts: each has its own adapter map at the documented level, and
+# Guild registers no hooks with it yet. They take the universal AGENTS.md
+# package (dist/agents); the marker is detection only.
+install_documented_host() {
   host="$1"; mode="$2"
   case "$host" in
-    kiro)  marker=".kiro" ;;
-    qoder) marker=".qoder" ;;
-    trae)  marker=".trae" ;;
-    *)     marker="" ;;
+    gemini-cli) instructions="GEMINI.md" ;;
+    qwen-code)  instructions="QWEN.md" ;;
+    cline)      instructions=".clinerules/" ;;
+    aider)      instructions="CONVENTIONS.md (aider --read)" ;;
+    *)          instructions="AGENTS.md" ;;
   esac
-  say "$host (new-IDE, agents-file binding) — $mode"
+  say "$host (own adapter, documented level) — $mode"
   IDE_PATH="$RENDERED_DIST/agents"
   if [ "$DRY_RUN" -eq 0 ] && [ ! -d "$IDE_PATH" ]; then
     warn "expected rendered agents-file package missing: $IDE_PATH"
@@ -830,10 +849,10 @@ install_new_ide() {
   installed_any=1
   write_receipt "$host" "$IDE_PATH"
   say ""
-  say "Guild Stack package for $host is the universal AGENTS.md package (adapter_binding: agents-file):"
+  say "Guild Stack package for $host is the universal AGENTS.md package; Guild registers no hooks with $host yet:"
   say "  $IDE_PATH/AGENTS.md"
   say "  $IDE_PATH/.agents/skills/guild"
-  say "Copy it into your $host project root (marker: $marker/). $host reads root AGENTS.md."
+  say "Copy it into your $host project root. $host reads its instructions from $instructions."
   say ""
 }
 
@@ -848,7 +867,8 @@ dispatch_host() {
     agents-file)      install_agents_file "$mode" ;;
     github-copilot)   install_github_copilot "$mode" ;;
     cursor|opencode|rovo-dev) install_new_cli "$host" "$mode" ;;
-    kiro|qoder|trae)  install_new_ide "$host" "$mode" ;;
+    kiro|qoder|trae|gemini-cli|devin-desktop|factory-droid|qwen-code|cline|amp|goose|aider)
+                      install_documented_host "$host" "$mode" ;;
     *)
       warn "internal: no install path for host $host"
       return 1

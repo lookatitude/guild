@@ -53,7 +53,7 @@ describe("README documents the registry's own update commands", () => {
   it("every registry host is accounted for in the section", () => {
     const rows = HOST_REGISTRY_ROWS as Record<string, { host_id: string; installability: string }>;
     const ids = Object.keys(rows);
-    expect(ids).toHaveLength(16); // a 17th host must update this section too
+    expect(ids).toHaveLength(24); // a 25th host must update this section too
     for (const id of ids) {
       // Word-boundary, not substring: "codex-cli" must not be satisfied by an
       // unrelated mention, and "cursor" must not match inside another word.
@@ -105,7 +105,7 @@ describe("README documents the registry's own update commands", () => {
         expect(section.indexOf(id)).toBeGreaterThan(section.indexOf(UPDATE_COMMANDS.self_update));
       }
     }
-    // 1 claude + 6 wrappers + (4 file surfaces + codex) + 4 refused = 16.
-    expect(executed).toEqual({ marketplace_cli: 1, self_update: 6, reinstall_command: 5, refused: 4 });
+    // 1 claude + 6 wrappers + (4 file surfaces + 8 documented hosts + codex) + 4 refused = 24.
+    expect(executed).toEqual({ marketplace_cli: 1, self_update: 6, reinstall_command: 13, refused: 4 });
   });
 });

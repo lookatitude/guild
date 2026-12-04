@@ -50,12 +50,12 @@ import {
 } from "../../scripts/lib/advisory-record";
 
 describe("P1 SC-9 — L0 contract surfaces BEHAVE (not just exist) after L7–L11 edits", () => {
-  it("host-registry: validator accepts a real row, rejects an empty object; 16 canonical ids", () => {
+  it("host-registry: validator accepts a real row, rejects an empty object; 24 canonical ids", () => {
     // Host-adapter migration (R0–R13) + verified-multi-host expansion (G4b): the
-    // registry roster is the 16 canonical ids — the original 9 (legacy claude/codex/
+    // registry roster is the 24 canonical ids — the original 9 (legacy claude/codex/
     // .agents/pi/antigravity renamed + 4 app/web/connector surfaces) plus the 4
     // wrapped-CLI hosts (cursor/github-copilot/opencode/rovo-dev) and the 3
-    // agents-file IDE hosts (kiro/qoder/trae).
+    // agents-file IDE hosts (kiro/qoder/trae), plus 3.4.0's 8 documented hosts.
     expect(validateHostRegistryEntry(HOST_REGISTRY_ROWS["claude-code-cli"]).valid).toBe(true);
     expect(validateHostRegistryEntry({}).valid).toBe(false); // would pass if validator no-op'd
     expect([...HOST_IDS]).toEqual([
@@ -75,6 +75,14 @@ describe("P1 SC-9 — L0 contract surfaces BEHAVE (not just exist) after L7–L1
       "kiro",
       "qoder",
       "trae",
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider",
     ]);
   });
 

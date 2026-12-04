@@ -37,7 +37,15 @@
         "rovo-dev": null,
         "kiro": null,
         "qoder": null,
-        "trae": null
+        "trae": null,
+        "gemini-cli": null,
+        "devin-desktop": null,
+        "factory-droid": null,
+        "qwen-code": null,
+        "cline": null,
+        "amp": null,
+        "goose": null,
+        "aider": null
       },
       "mid": {
         "claude-code-cli": "sonnet",
@@ -55,7 +63,15 @@
         "rovo-dev": null,
         "kiro": null,
         "qoder": null,
-        "trae": null
+        "trae": null,
+        "gemini-cli": null,
+        "devin-desktop": null,
+        "factory-droid": null,
+        "qwen-code": null,
+        "cline": null,
+        "amp": null,
+        "goose": null,
+        "aider": null
       },
       "powerful": {
         "claude-code-cli": "opus",
@@ -73,7 +89,15 @@
         "rovo-dev": null,
         "kiro": null,
         "qoder": null,
-        "trae": null
+        "trae": null,
+        "gemini-cli": null,
+        "devin-desktop": null,
+        "factory-droid": null,
+        "qwen-code": null,
+        "cline": null,
+        "amp": null,
+        "goose": null,
+        "aider": null
       }
     },
     "scoreWeights": {

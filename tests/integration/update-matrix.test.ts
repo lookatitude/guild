@@ -1,7 +1,7 @@
 /**
  * tests/integration/update-matrix.test.ts — F03: the updater host matrix.
  *
- * Exercises ALL 16 registry host rows through the PRODUCTION hook bundle
+ * Exercises ALL 24 registry host rows through the PRODUCTION hook bundle
  * (hooks/dist/update-check.js) with isolated host registries under a fixture
  * HOME — no real account/config writes, no network (PATH carries no git, so
  * the detached refresh fails open).
@@ -53,7 +53,14 @@ const PINNED_MATRIX: Record<string, { check: string; apply: string; command: str
   "rovo-dev": { check: "receipt", apply: "self_update", command: "guild-run update", auto_capable: false },
   kiro: { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
   qoder: { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
-  trae: { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
+  trae: { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },  "gemini-cli": { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
+  "devin-desktop": { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
+  "factory-droid": { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
+  "qwen-code": { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
+  "cline": { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
+  "amp": { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
+  "goose": { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
+  "aider": { check: "receipt", apply: "reinstall_command", command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update", auto_capable: false },
 };
 
 function mkTmp(prefix: string): string {
@@ -136,8 +143,8 @@ function runHook(f: Fixture, opts: { args?: string[]; env?: Record<string, strin
 }
 
 describe("pinned declared matrix (F03-AC2 — no claim broadening)", () => {
-  it("the 16 registry rows equal the pinned declaration, byte for byte", () => {
-    expect(ALL_HOSTS.length).toBe(16);
+  it("the 24 registry rows equal the pinned declaration, byte for byte", () => {
+    expect(ALL_HOSTS.length).toBe(24);
     expect(Object.keys(PINNED_MATRIX).sort()).toEqual([...ALL_HOSTS].sort());
     for (const h of ALL_HOSTS) {
       expect({ host: h, ...HOST_REGISTRY_ROWS[h].capabilities.package.update }).toEqual({ host: h, ...PINNED_MATRIX[h] });

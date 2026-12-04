@@ -1,5 +1,5 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "copilot",
   "host_ids": [
     "github-copilot"
@@ -18,5 +18,67 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/copilot"
+  "rungs": "src/adapters/adapter.lock.json#/families/copilot",
+  "register": "plugin-manifest",
+  "codec": {
+    "id": "copilot",
+    "revision": 1
+  },
+  "hooks_config": "hooks/copilot-hooks.json (plugin)",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_result",
+    "call_id": "tool_use_id",
+    "agent_id": "agent_id"
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext",
+      "banner": "systemMessage",
+      "exit_code": "exit"
+    },
+    "UserPromptSubmit": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block"
+    },
+    "PreToolUse": {
+      "deny": "hookSpecificOutput.permissionDecision=deny",
+      "ask": "hookSpecificOutput.permissionDecision=ask",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext",
+      "exit_code": "exit"
+    },
+    "Stop": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block",
+      "exit_code": "exit"
+    },
+    "SessionEnd": {}
+  },
+  "surfaces": {
+    "mcp": ".mcp.json",
+    "skills": "skills/",
+    "agents": "agents/",
+    "commands": "commands/",
+    "instructions": "AGENTS.md"
+  }
 }

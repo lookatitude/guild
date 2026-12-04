@@ -1,5 +1,5 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "pi",
   "host_ids": [
     "pi-cli"
@@ -18,5 +18,43 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/pi"
+  "rungs": "src/adapters/adapter.lock.json#/families/pi",
+  "register": "none",
+  "codec": null,
+  "hooks_config": "TypeScript extension API",
+  "events": {
+    "SessionStart": "before_agent_start",
+    "UserPromptSubmit": null,
+    "PreToolUse": "tool_call",
+    "PostToolUse": null,
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": null,
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": null,
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": null,
+    "cwd": null,
+    "tool": null,
+    "input": null,
+    "result": null,
+    "call_id": null,
+    "agent_id": null
+  },
+  "encode": {
+    "PreToolUse": {
+      "deny": "block"
+    }
+  },
+  "surfaces": {
+    "mcp": ".pi/mcp.json",
+    "skills": ".pi/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
 }

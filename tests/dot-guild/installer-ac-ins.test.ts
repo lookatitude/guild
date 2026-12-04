@@ -116,7 +116,7 @@ describe("install.sh AC-INS contract (dry-run only)", () => {
       expect(run.renderCount).toBe(1); // build-once across the whole set
       expect(run.stdout).toContain("cursor (new-CLI)");
       expect(run.stdout).toContain("Pi CLI");
-      expect(run.stdout).toContain("trae (new-IDE");
+      expect(run.stdout).toContain("trae (own adapter, documented level)");
     });
 
     it("de-dupes a repeated id — --hosts cursor,cursor,pi-cli resolves to 2 hosts, one render", () => {

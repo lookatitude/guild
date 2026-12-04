@@ -210,7 +210,8 @@ describe("V12.0 — the persist matrix covers every CONFIG_UI_METADATA key", () 
     // +1 (dynamic-host-model-routing T5): capability model_policy (guild.model_policy.v2).
     // +1 (#93): defaults.dispatch.block_unmarked_lanes — the backend-degradation
     // guard's strict rung, promoted from the GUILD_BLOCK_UNMARKED_LANES env flag.
-    expect(KEY_EDITS.length).toBe(143);
+    // +24 (3.4.0): models.tiers.{cheap,mid,powerful} for the 8 new hosts.
+    expect(KEY_EDITS.length).toBe(167);
     // every enum/object_editor key resolved to a concrete value (no generator throw)
     for (const e of KEY_EDITS) expect(typeof e.value).toBe("string");
   });

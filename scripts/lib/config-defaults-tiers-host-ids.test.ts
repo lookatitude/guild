@@ -5,7 +5,7 @@
  * is a hand-written literal (the file cannot import HOST_IDS at runtime — see its
  * own doc comment: it must stay free of internal runtime imports so core settings
  * code can load it before the host-runtime layer). That literal previously carried
- * only 9 of the registry's 16 host ids — cursor/github-copilot/opencode/rovo-dev/
+ * only 9 of the registry host ids — cursor/github-copilot/opencode/rovo-dev/
  * kiro/qoder/trae had no tier slot at all. This test is the drift guard: it asserts
  * the literal's key set is EXACTLY HOST_IDS, for every tier, so the two can never
  * silently diverge again.
@@ -19,7 +19,7 @@ describe("config-defaults DEFAULTS.models.tiers — every registry HOST_ID has a
   const expectedKeys = [...HOST_IDS].sort();
 
   for (const tier of ["cheap", "mid", "powerful"] as const) {
-    it(`tiers.${tier} carries exactly the 16 HOST_IDS keys`, () => {
+    it(`tiers.${tier} carries exactly the HOST_IDS keys`, () => {
       const keys = Object.keys(DEFAULTS.models.tiers[tier]).sort();
       expect(keys).toEqual(expectedKeys);
     });

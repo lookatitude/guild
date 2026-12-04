@@ -63,15 +63,15 @@ describe("P1-L8 role resolver — contract + default==today (SC-5)", () => {
     expect(r.adversarial.strength).toBe("weak");
   });
 
-  it("availableRegistryRows drops families with no registry row (gemini, D10) and keeps registry order", () => {
+  it("availableRegistryRows drops families with no registry row and keeps registry order", () => {
     const det: DetectionResult = {
       authorHost: "claude",
       authorTrust: "verified",
       providers: [
         host(),
-        // gemini family was dropped (D10) — it is no longer a HostFamily, so cast a
-        // raw legacy "gemini" string to exercise the "no registry row ⇒ dropped" path.
-        { id: "gemini-cli", kind: "cli", detected: true, authed: false, selectable: false, family: "gemini" as unknown as DetectedProvider["family"], detail: "" },
+        // A family with no registry row: cast a raw string to exercise the
+        // "no registry row ⇒ dropped" path (gemini has a row again since 3.4.0).
+        { id: "mistral-cli", kind: "cli", detected: true, authed: false, selectable: false, family: "mistral" as unknown as DetectedProvider["family"], detail: "" },
         codex(true),
       ],
     };
@@ -83,7 +83,7 @@ describe("P1-L8 role resolver — contract + default==today (SC-5)", () => {
       "claude-code-web",
       "codex-app",
       "claude-ai-connector",
-    ]); // gemini dropped; registry order
+    ]); // unknown family dropped; registry order
   });
 });
 

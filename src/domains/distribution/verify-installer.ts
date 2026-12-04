@@ -26,10 +26,18 @@ export type InstallerHost =
   | "github-copilot"
   | "opencode"
   | "rovo-dev"
-  // new-IDE (file surface, adapter_binding: agents-file; ADR §3.1)
+  // documented: own adapter, no hooks registered yet; the universal AGENTS.md package
   | "kiro"
   | "qoder"
-  | "trae";
+  | "trae"
+  | "gemini-cli"
+  | "devin-desktop"
+  | "factory-droid"
+  | "qwen-code"
+  | "cline"
+  | "amp"
+  | "goose"
+  | "aider";
 
 export interface InstallerHostExpectation {
   host: InstallerHost;
@@ -55,6 +63,29 @@ interface VerifyOptions {
 // every host path below is `dist/...` (never `./dist/...`; L4 dropped the `./`).
 const BUILD_ONCE_SNIPPET =
   "would run: npx tsx scripts/build-host-packages.ts --root . --out dist --generated-at <generated-at>";
+
+/** Hosts on their own adapter at the documented level: install.sh hands them the universal AGENTS.md package. */
+export const DOCUMENTED_HOSTS = Object.freeze([
+  "kiro",
+  "qoder",
+  "trae",
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider",
+] as const satisfies readonly InstallerHost[]);
+
+/** Where a documented host reads its instructions, when it is not AGENTS.md. */
+const DOCUMENTED_INSTRUCTIONS: Readonly<Partial<Record<InstallerHost, string>>> = Object.freeze({
+  "gemini-cli": "GEMINI.md",
+  "qwen-code": "QWEN.md",
+  "cline": ".clinerules/",
+  "aider": "CONVENTIONS.md (aider --read)",
+});
 
 export const INSTALLER_HOST_EXPECTATIONS: readonly InstallerHostExpectation[] = deepFreeze([
   // ── keep/CLI+file ───────────────────────────────────────────────────────────
@@ -163,47 +194,25 @@ export const INSTALLER_HOST_EXPECTATIONS: readonly InstallerHostExpectation[] = 
       "dist/rovo-dev/bin/guild-run --host rovo-dev --prompt",
     ],
   },
-  // ── new-IDE (adapter_binding: agents-file — REUSE dist/agents; ADR §3.1) ───────
-  {
-    host: "kiro",
+  // ── documented: own adapter, universal AGENTS.md package (dist/agents) ──────
+  ...DOCUMENTED_HOSTS.map((host) => ({
+    host,
     snippets: [
       BUILD_ONCE_SNIPPET,
-      "kiro (new-IDE, agents-file binding)",
-      "Guild Stack package for kiro is the universal AGENTS.md package (adapter_binding: agents-file):",
+      `${host} (own adapter, documented level)`,
+      `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
       "dist/agents/AGENTS.md",
       "dist/agents/.agents/skills/guild",
-      "Copy it into your kiro project root (marker: .kiro/). kiro reads root AGENTS.md.",
+      `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
     ],
-  },
-  {
-    host: "qoder",
-    snippets: [
-      BUILD_ONCE_SNIPPET,
-      "qoder (new-IDE, agents-file binding)",
-      "Guild Stack package for qoder is the universal AGENTS.md package (adapter_binding: agents-file):",
-      "dist/agents/AGENTS.md",
-      "dist/agents/.agents/skills/guild",
-      "Copy it into your qoder project root (marker: .qoder/). qoder reads root AGENTS.md.",
-    ],
-  },
-  {
-    host: "trae",
-    snippets: [
-      BUILD_ONCE_SNIPPET,
-      "trae (new-IDE, agents-file binding)",
-      "Guild Stack package for trae is the universal AGENTS.md package (adapter_binding: agents-file):",
-      "dist/agents/AGENTS.md",
-      "dist/agents/.agents/skills/guild",
-      "Copy it into your trae project root (marker: .trae/). trae reads root AGENTS.md.",
-    ],
-  },
+  })),
 ]);
 
 const REAL_TIMESTAMP = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/;
 
 // Host-binary calls the install path actually invokes (fake-bin log lines,
 // "<binary>\t<args>"). Run from root, RENDERED_DIST is `dist` so paths carry no
-// `./`. new-CLI (installability: target) and new-IDE (agents-file binding) hosts
+// `./`. new-CLI (installability: target) and documented (AGENTS.md package) hosts
 // invoke NO host binary — the rendered package tree is the whole deliverable — so
 // their expected call log is empty.
 const INSTALLER_EXECUTION_CALLS: Record<InstallerHost, string[]> = {
@@ -232,14 +241,12 @@ const INSTALLER_EXECUTION_CALLS: Record<InstallerHost, string[]> = {
   ],
   opencode: [],
   "rovo-dev": [],
-  kiro: [],
-  qoder: [],
-  trae: [],
+  ...(Object.fromEntries(DOCUMENTED_HOSTS.map((h) => [h, [] as string[]])) as Record<(typeof DOCUMENTED_HOSTS)[number], string[]>),
 };
 
 // A repo-relative artifact each host's render must have produced. new-CLI hosts
-// materialize dist/<id>/<id>-manifest.json + dist/<id>/bin/guild-run; new-IDE
-// hosts bind the universal dist/agents package (adapter_binding: agents-file).
+// materialize dist/<id>/<id>-manifest.json + dist/<id>/bin/guild-run; documented
+// hosts take the universal dist/agents package.
 const INSTALLER_EXECUTION_FILES: Record<InstallerHost, string[]> = {
   "claude-code-cli": ["dist/claude-code/.claude-plugin/plugin.json"],
   "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
@@ -250,10 +257,14 @@ const INSTALLER_EXECUTION_FILES: Record<InstallerHost, string[]> = {
   "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
   opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],
   "rovo-dev": ["dist/rovo-dev/rovo-dev-manifest.json", "dist/rovo-dev/bin/guild-run"],
-  kiro: ["dist/agents/AGENTS.md"],
-  qoder: ["dist/agents/AGENTS.md"],
-  trae: ["dist/agents/AGENTS.md"],
+  ...(Object.fromEntries(DOCUMENTED_HOSTS.map((h) => [h, ["dist/agents/AGENTS.md"]])) as Record<(typeof DOCUMENTED_HOSTS)[number], string[]>),
 };
+
+/** Every binary install.sh probes on PATH: the fixture rail puts a fake of each on PATH. */
+export const INSTALLER_FAKE_HOST_BINARIES = Object.freeze([
+  "claude", "codex", "pi", "agy", "cursor-agent", "copilot", "gh", "opencode", "acli",
+  "gemini", "droid", "qwen", "amp", "goose", "aider",
+] as const);
 
 export function verifyInstallerDryRunOutput(host: InstallerHost, stdout: string): string[] {
   const expectation = INSTALLER_HOST_EXPECTATIONS.find((entry) => entry.host === host);
@@ -349,16 +360,16 @@ function hostBinaryFor(host: InstallerHost): string | null {
     case "github-copilot":
       return "copilot";
     // agents-file renders a file package; new-CLI hosts render a package tree and
-    // call no binary; new-IDE hosts bind the universal agents-file package — none
+    // call no binary; documented hosts bind the universal AGENTS.md package — none
     // of these require a host binary on PATH to complete the install path.
     case "agents-file":
     case "cursor":
     case "opencode":
     case "rovo-dev":
-    case "kiro":
-    case "qoder":
-    case "trae":
       return null;
+    default:
+      if ((DOCUMENTED_HOSTS as readonly string[]).includes(host)) return null;
+      throw new Error(`no installer binary rule for ${String(host)}`);
   }
 }
 
@@ -444,7 +455,7 @@ export function verifyInstallerFixtureExecutions(options: VerifyOptions = {}): I
     // their native plugin managers (claude/codex/pi/agy); the new-CLI detection
     // binaries (cursor-agent/gh/opencode/acli) round out the isolated fixture set
     // even though the new-CLI install path renders a package tree and calls none.
-    for (const binary of ["claude", "codex", "pi", "agy", "cursor-agent", "copilot", "gh", "opencode", "acli"]) {
+    for (const binary of INSTALLER_FAKE_HOST_BINARIES) {
       writeFakeHostBinary(fakeBin, binary);
     }
     writeNpxShim(fakeBin);
@@ -511,14 +522,25 @@ export function verifyInstallerLiveIsolatedExecutions(options: VerifyOptions = {
     };
   }
 
-  for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
-    const binary = hostBinaryFor(expectation.host);
-    if (binary && !executableOnPath(binary, pathEnv)) {
-      errors.push(`${expectation.host}: real host binary not found on PATH: ${binary}`);
-      continue;
-    }
+  // The documented hosts share one install path (the AGENTS.md package): they run
+  // as one multi-host install, so the rail renders once for them, not once each.
+  const documented = INSTALLER_HOST_EXPECTATIONS.filter((e) => (DOCUMENTED_HOSTS as readonly string[]).includes(e.host));
+  const groups = [...INSTALLER_HOST_EXPECTATIONS.filter((e) => !documented.includes(e)).map((e) => [e]), documented];
 
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `guild-installer-live-${expectation.host}-`));
+  for (const group of groups) {
+    const missingBinary = group.filter((expectation) => {
+      const binary = hostBinaryFor(expectation.host);
+      if (binary && !executableOnPath(binary, pathEnv)) {
+        errors.push(`${expectation.host}: real host binary not found on PATH: ${binary}`);
+        return true;
+      }
+      return false;
+    });
+    if (missingBinary.length > 0) continue;
+    const label = group.length === 1 ? group[0]!.host : "documented";
+    const hostArgs = group.length === 1 ? ["--host", group[0]!.host] : ["--yes", "--hosts", group.map((e) => e.host).join(",")];
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `guild-installer-live-${label}-`));
     try {
       const home = path.join(tmp, "home");
       const config = path.join(tmp, "config");
@@ -527,7 +549,7 @@ export function verifyInstallerLiveIsolatedExecutions(options: VerifyOptions = {
       const state = path.join(tmp, "state");
       for (const dir of [home, config, cache, data, state]) fs.mkdirSync(dir, { recursive: true });
 
-      const res = spawnSync("bash", [installScript, "--host", expectation.host], {
+      const res = spawnSync("bash", [installScript, ...hostArgs], {
         cwd: root,
         encoding: "utf8",
         env: {
@@ -546,52 +568,57 @@ export function verifyInstallerLiveIsolatedExecutions(options: VerifyOptions = {
         maxBuffer: 30 * 1024 * 1024,
       });
 
-      if (res.error) {
-        errors.push(`${expectation.host}: live isolated installer failed to execute: ${res.error.message}`);
-        continue;
-      }
-      if (res.status !== 0) {
-        errors.push(
-          `${expectation.host}: live isolated install.sh exited ${res.status}: ${res.stderr || res.stdout}`
-        );
-        continue;
-      }
-      if (res.stdout.includes("would run:")) {
-        errors.push(`${expectation.host}: live isolated execution unexpectedly used dry-run output`);
-      }
-      if (!res.stdout.includes("running: npx tsx")) {
-        errors.push(`${expectation.host}: live isolated execution did not run host package generation`);
-      }
-      for (const call of INSTALLER_EXECUTION_CALLS[expectation.host]) {
-        if (call === "copilot\tplugin marketplace add <abs-guild-packages-copilot>") {
-          if (!res.stdout.includes("running: copilot plugin marketplace add ") || !res.stdout.includes("/.guild/packages/stable/github-copilot")) {
-            errors.push(`${expectation.host}: live isolated output missing host command: copilot plugin marketplace add <abs-guild-packages-copilot>`);
-          }
+      for (const expectation of group) {
+        if (res.error) {
+          errors.push(`${expectation.host}: live isolated installer failed to execute: ${res.error.message}`);
           continue;
         }
-        if (call === "codex\tplugin marketplace add <abs-dist-codex-marketplace>") {
-          if (
-            !res.stdout.includes("running: codex plugin marketplace add ") ||
-            !res.stdout.includes("/dist/codex-marketplace")
-          ) {
-            errors.push(`${expectation.host}: live isolated output missing host command: codex plugin marketplace add <abs-dist-codex-marketplace>`);
-          }
+        if (res.status !== 0) {
+          errors.push(
+            `${expectation.host}: live isolated install.sh exited ${res.status}: ${res.stderr || res.stdout}`
+          );
           continue;
         }
-        const rendered = call.replace("\t", " ");
-        if (!res.stdout.includes(`running: ${rendered}`) && !res.stdout.includes(`running: ${call.split("\t")[0]}`)) {
-          errors.push(`${expectation.host}: live isolated output missing host command: ${rendered}`);
+        if (res.stdout.includes("would run:")) {
+          errors.push(`${expectation.host}: live isolated execution unexpectedly used dry-run output`);
         }
-      }
-      for (const rel of INSTALLER_EXECUTION_FILES[expectation.host]) {
-        const abs = path.join(root, rel);
-        if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
-          errors.push(`${expectation.host}: expected generated install artifact missing: ${rel}`);
+        if (!res.stdout.includes("running: npx tsx")) {
+          errors.push(`${expectation.host}: live isolated execution did not run host package generation`);
         }
-      }
+        if (group.length > 1 && !res.stdout.includes(`Guild Stack package for ${expectation.host} is the universal AGENTS.md package`)) {
+          errors.push(`${expectation.host}: live isolated multi-host install did not dispatch this host`);
+        }
+        for (const call of INSTALLER_EXECUTION_CALLS[expectation.host]) {
+          if (call === "copilot\tplugin marketplace add <abs-guild-packages-copilot>") {
+            if (!res.stdout.includes("running: copilot plugin marketplace add ") || !res.stdout.includes("/.guild/packages/stable/github-copilot")) {
+              errors.push(`${expectation.host}: live isolated output missing host command: copilot plugin marketplace add <abs-guild-packages-copilot>`);
+            }
+            continue;
+          }
+          if (call === "codex\tplugin marketplace add <abs-dist-codex-marketplace>") {
+            if (
+              !res.stdout.includes("running: codex plugin marketplace add ") ||
+              !res.stdout.includes("/dist/codex-marketplace")
+            ) {
+              errors.push(`${expectation.host}: live isolated output missing host command: codex plugin marketplace add <abs-dist-codex-marketplace>`);
+            }
+            continue;
+          }
+          const rendered = call.replace("\t", " ");
+          if (!res.stdout.includes(`running: ${rendered}`) && !res.stdout.includes(`running: ${call.split("\t")[0]}`)) {
+            errors.push(`${expectation.host}: live isolated output missing host command: ${rendered}`);
+          }
+        }
+        for (const rel of INSTALLER_EXECUTION_FILES[expectation.host]) {
+          const abs = path.join(root, rel);
+          if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+            errors.push(`${expectation.host}: expected generated install artifact missing: ${rel}`);
+          }
+        }
 
-      const hostErrors = errors.filter((error) => error.startsWith(`${expectation.host}:`));
-      if (hostErrors.length === 0) checks.push(`${expectation.host}:install.sh live isolated execution`);
+        const hostErrors = errors.filter((error) => error.startsWith(`${expectation.host}:`));
+        if (hostErrors.length === 0) checks.push(`${expectation.host}:install.sh live isolated execution`);
+      }
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

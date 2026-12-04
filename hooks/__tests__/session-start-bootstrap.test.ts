@@ -182,7 +182,8 @@ describe("R48 a throwing bootstrap step on a Guild root fails closed", () => {
 
 describe("KTD28 every rung loss the Codex bootstrap reports lands on the run", () => {
   const DIST_JS = path.join(PLUGIN_ROOT, "hooks", "dist", "using-guild-bootstrap.js");
-  const RUNG_NAMES = ["spawn", "tool_projection", "hooks", "skills", "commands", "mcp", "compaction"];
+  // Codex's hooks rung is verified (live proof on codex-cli 0.172.0), so it is no loss.
+  const RUNG_NAMES = ["spawn", "tool_projection", "skills", "commands", "mcp", "compaction"];
 
   function lossLines(root: string, runId: string): Array<{ attempted: string }> {
     const log = path.join(root, ".guild", "runs", runId, "logs", "v1.4-events.jsonl");
@@ -216,13 +217,13 @@ describe("KTD28 every rung loss the Codex bootstrap reports lands on the run", (
     });
   }
 
-  it("KTD28 · a Codex bootstrap on a run writes seven loss records, one per rung", () => {
+  it("KTD28 · a Codex bootstrap on a run writes six loss records, one per unverified rung", () => {
     const runId = "run-codex-losses";
     const root = guildRoot("losses", runId);
     const out = withoutRunEnv(() => bootstrapSession({ cwd: root, env: { CODEX_HOME: "/x" }, pluginRoot: PLUGIN_ROOT }));
     expect(out.kind).toBe("inject");
     const lines = lossLines(root, runId);
-    expect(lines).toHaveLength(7);
+    expect(lines).toHaveLength(6);
     expect(lines.map((l) => l.attempted.split(":")[0]).sort()).toEqual([...RUNG_NAMES].sort());
     if (out.kind === "inject") expect(out.context).not.toContain("could NOT record");
   });
@@ -234,16 +235,16 @@ describe("KTD28 every rung loss the Codex bootstrap reports lands on the run", (
     const out = withoutRunEnv(() => bootstrapSession({ cwd: root, env: { CODEX_HOME: "/x" }, pluginRoot: PLUGIN_ROOT }));
     expect(out.kind).toBe("inject");
     if (out.kind === "inject") {
-      expect(out.context).toContain(`Guild could NOT record 7 of 7 rung losses on run ${runId}`);
+      expect(out.context).toContain(`Guild could NOT record 6 of 6 rung losses on run ${runId}`);
       expect(out.context).toContain("isolated spawn is refused");
     }
   });
 
-  it("KTD28 · the compiled hook records the seven losses; CONTROL: the recording removed from a copied bundle leaves none (red)", () => {
+  it("KTD28 · the compiled hook records the six losses; CONTROL: the recording removed from a copied bundle leaves none (red)", () => {
     const runId = "run-codex-bundle";
     const real = guildRoot("bundle", runId);
     expect(spawnCodex(DIST_JS, real).status).toBe(0);
-    expect(lossLines(real, runId)).toHaveLength(7);
+    expect(lossLines(real, runId)).toHaveLength(6);
 
     const src = fs.readFileSync(HOOK_BUNDLE, "utf8");
     const call = /else notes\.push\(\.\.\.recordProjectionLosses\([^;]*;/;

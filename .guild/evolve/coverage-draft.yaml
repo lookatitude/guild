@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3556
+  module_export: 3560
   eval: 228
-  total: 3913
+  total: 3917
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -34,7 +34,7 @@ domains:
   - id: "distribution"
     tree: "src/domains/distribution"
     modules: ["distribution", "docs-sync"]
-    exports: 241
+    exports: 243
     orphans: []
   - id: "evolve"
     tree: "src/domains/evolve"
@@ -84,7 +84,7 @@ domains:
   - id: "adapters"
     tree: "src/adapters"
     modules: ["host-runtime"]
-    exports: 139
+    exports: 141
     orphans: []
 entries:
   - id: "command:build"
@@ -12769,6 +12769,11 @@ entries:
     target: "domain:adapters#ManagedNodeProcessPort"
     disposition: domain-export
     note: "imported outside the domain by scripts/stack-run-worker.ts"
+  - id: "export:adapters#PairLevel"
+    kind: module_export
+    target: "domain:adapters#PairLevel"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/hosts.ts"
   - id: "export:adapters#buildManagedClaudeLaunch"
     kind: module_export
     target: "domain:adapters#buildManagedClaudeLaunch"
@@ -12784,6 +12789,11 @@ entries:
     target: "domain:adapters#createManagedClaudeRuntime"
     disposition: domain-export
     note: "imported outside the domain by scripts/stack-qualify-host.ts"
+  - id: "export:adapters#deliveryVerdict"
+    kind: module_export
+    target: "domain:adapters#deliveryVerdict"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/hosts.ts"
   - id: "export:adapters#expandToolBatch"
     kind: module_export
     target: "domain:adapters#expandToolBatch"
@@ -13839,6 +13849,11 @@ entries:
     target: "domain:distribution#CommandEntry"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/inventory-schema.ts"
+  - id: "export:distribution#DOCUMENTED_HOSTS"
+    kind: module_export
+    target: "domain:distribution#DOCUMENTED_HOSTS"
+    disposition: domain-export
+    note: "imported outside the domain by src/adapters/host-membership.test.ts"
   - id: "export:distribution#DocEntry"
     kind: module_export
     target: "domain:distribution#DocEntry"
@@ -13869,6 +13884,11 @@ entries:
     target: "domain:distribution#GuildPluginManifest"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
+  - id: "export:distribution#INSTALLER_FAKE_HOST_BINARIES"
+    kind: module_export
+    target: "domain:distribution#INSTALLER_FAKE_HOST_BINARIES"
+    disposition: domain-export
+    note: "imported outside the domain by src/adapters/host-membership.test.ts"
   - id: "export:distribution#INVENTORY_CATEGORIES"
     kind: module_export
     target: "domain:distribution#INVENTORY_CATEGORIES"
