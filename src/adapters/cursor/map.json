@@ -1,5 +1,5 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "cursor",
   "host_ids": [
     "cursor"
@@ -18,5 +18,43 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/cursor"
+  "rungs": "src/adapters/adapter.lock.json#/families/cursor",
+  "register": "none",
+  "codec": null,
+  "hooks_config": ".cursor/hooks.json",
+  "events": {
+    "SessionStart": "sessionStart",
+    "UserPromptSubmit": null,
+    "PreToolUse": "preToolUse",
+    "PostToolUse": "postToolUse",
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": null,
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": null,
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "conversation_id",
+    "cwd": null,
+    "tool": null,
+    "input": null,
+    "result": null,
+    "call_id": null,
+    "agent_id": null
+  },
+  "encode": {
+    "PreToolUse": {
+      "deny": "permission=deny"
+    }
+  },
+  "surfaces": {
+    "mcp": ".cursor/mcp.json",
+    "skills": ".cursor/skills/",
+    "agents": ".cursor/agents/",
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
 }

@@ -367,7 +367,9 @@ export function findPackageReceiptLeaks(repoPath: string, trackedOnlyMode = fals
       if (!shareable(relToRepo)) continue; // not ignored/tracked ⇒ not shared ⇒ skip
       let content: string;
       try { content = fs.readFileSync(abs, "utf8"); } catch { continue; }
-      const { opPaths, secrets } = redact(content);
+      // A `sha256:<64 hex>` digest names public content (adapter and package
+      // digests); it is not a credential, so the hex rule must not see it.
+      const { opPaths, secrets } = redact(content.replace(/\bsha256:[0-9a-f]{64}\b/g, "sha256:<digest>"));
       if (opPaths > 0) {
         flags.push({
           runId: "(evidence)",

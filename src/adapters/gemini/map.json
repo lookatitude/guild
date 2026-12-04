@@ -1,0 +1,70 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "gemini",
+  "host_ids": [
+    "gemini-cli"
+  ],
+  "package_trees": [
+    "agents"
+  ],
+  "projects": {
+    "manifest": "AGENTS.md",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/gemini",
+  "register": "none",
+  "codec": null,
+  "hooks_config": ".gemini/settings.json#hooks; ~/.gemini/settings.json#hooks",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "BeforeAgent",
+    "PreToolUse": "BeforeTool",
+    "PostToolUse": "AfterTool",
+    "PreCompact": "PreCompress",
+    "SubagentStop": null,
+    "Stop": "AfterAgent",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_response",
+    "call_id": null,
+    "agent_id": null
+  },
+  "encode": {
+    "PreToolUse": {
+      "deny": "decision=deny",
+      "input_patch": "hookSpecificOutput.tool_input"
+    },
+    "UserPromptSubmit": {
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext"
+    }
+  },
+  "surfaces": {
+    "mcp": ".gemini/settings.json#mcpServers",
+    "skills": ".gemini/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "GEMINI.md"
+  }
+}

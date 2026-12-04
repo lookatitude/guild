@@ -43,7 +43,7 @@ const ROWS = HOST_IDS.map((id) => HOST_REGISTRY_ROWS[id]);
 // ── SC-1 — the five-host namespace ──────────────────────────────────────────
 
 describe("P1 SC-1 — canonical host namespace (host-adapter migration)", () => {
-  it("is EXACTLY the 16 canonical ids — legacy ids renamed, Gemini dropped (D10), G4b's 7 new hosts added", () => {
+  it("is EXACTLY the 24 canonical ids — legacy ids renamed, G4b's 7 hosts and 3.4.0's 8 documented hosts added", () => {
     // verified-multi-host expansion (G4b): 4 wrapped-CLI hosts + 3 agents-file IDE
     // hosts joined the original 9. This test's "9 canonical ids" claim was stale —
     // the registry already carried 16 rows before this lane started; only the
@@ -67,9 +67,17 @@ describe("P1 SC-1 — canonical host namespace (host-adapter migration)", () => 
       "kiro",
       "qoder",
       "trae",
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider",
     ]);
+    // The sunset `gemini` family id (D10) stays gone; Gemini CLI returns as `gemini-cli` (3.4.0).
     expect((HOST_IDS as readonly string[])).not.toContain("gemini");
-    expect((HOST_IDS as readonly string[])).not.toContain("gemini-cli");
     // The legacy bare ids were RENAMED away (no compat aliases survive in the roster).
     for (const legacy of ["claude", "codex", ".agents", "pi", "antigravity"]) {
       expect((HOST_IDS as readonly string[])).not.toContain(legacy);
@@ -137,6 +145,15 @@ describe("P1 SC-2 — independent capability columns (replace hasAdapter)", () =
       kiro: { installability: "target", result_adapter: false, dispatch_selectable: false },
       qoder: { installability: "target", result_adapter: false, dispatch_selectable: false },
       trae: { installability: "target", result_adapter: false, dispatch_selectable: false },
+      // 3.4.0 documented hosts: AGENTS.md package target, no dispatch path yet.
+      "gemini-cli": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      "devin-desktop": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      "factory-droid": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      "qwen-code": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      "cline": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      "amp": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      "goose": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      "aider": { installability: "target", result_adapter: false, dispatch_selectable: false },
     };
     for (const id of HOST_IDS) {
       const row = HOST_REGISTRY_ROWS[id];

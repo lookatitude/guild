@@ -19,56 +19,17 @@ import {
   type RungPlan,
 } from "../domains/dispatch";
 import { deepFreeze } from "../domains/kernel";
-import LOCK from "./adapter.lock.json";
-import CLAUDE_MAP from "./claude/map.json";
-import CODEX_MAP from "./codex/map.json";
-import AGENTS_MAP from "./agents/map.json";
-import PI_MAP from "./pi/map.json";
-import ANTIGRAVITY_MAP from "./antigravity/map.json";
-import CURSOR_MAP from "./cursor/map.json";
-import COPILOT_MAP from "./copilot/map.json";
-import OPENCODE_MAP from "./opencode/map.json";
-import ROVO_MAP from "./rovo/map.json";
+import { ADAPTER_LOCK, ADAPTER_LOCK_SCHEMA, ADAPTER_MAPS, ADAPTER_MAP_SCHEMA, type AdapterMap } from "./maps";
 
-export const ADAPTER_LOCK_SCHEMA = "guild.adapter_lock.v1" as const;
-export const ADAPTER_MAP_SCHEMA = "guild.adapter_map.v1" as const;
+export { ADAPTER_LOCK_SCHEMA, ADAPTER_MAP_SCHEMA, type AdapterMap };
 
-export interface AdapterMap {
-  schema_version: typeof ADAPTER_MAP_SCHEMA;
-  family: string;
-  host_ids: readonly string[];
-  /** `dist/<tree>` package directories this family's hosts install from. */
-  package_trees: readonly string[];
-  /** Surface -> path inside the package. The projector copies exactly these. */
-  projects: Readonly<Record<string, string>>;
-  runtime: readonly string[];
-  /** Globs a package of this family must never contain (KTD28: no domain copies). */
-  never_projects: readonly string[];
-  rungs: string;
-}
-
-const MAPS: Readonly<Record<string, AdapterMap>> = deepFreeze({
-  claude: CLAUDE_MAP,
-  codex: CODEX_MAP,
-  agents: AGENTS_MAP,
-  pi: PI_MAP,
-  antigravity: ANTIGRAVITY_MAP,
-  cursor: CURSOR_MAP,
-  copilot: COPILOT_MAP,
-  opencode: OPENCODE_MAP,
-  rovo: ROVO_MAP,
-} as unknown as Record<string, AdapterMap>);
-
-interface LockFamily {
-  host_ids: string[];
-  map: string;
-  rungs: unknown;
-}
+const LOCK = ADAPTER_LOCK;
+const MAPS = ADAPTER_MAPS;
 
 /** Every family row, validated once. A row that fails validation is absent, so it fails closed. */
 const ROWS: ReadonlyMap<string, AdapterRungRow> = (() => {
   const out = new Map<string, AdapterRungRow>();
-  const families = (LOCK as { families: Record<string, LockFamily> }).families;
+  const families = LOCK.families;
   for (const [family, entry] of Object.entries(families)) {
     const row = validateAdapterRungRow({ family, rungs: entry.rungs });
     if (row) out.set(family, row);
@@ -76,9 +37,9 @@ const ROWS: ReadonlyMap<string, AdapterRungRow> = (() => {
   return out;
 })();
 
-/** Families named by the lock: the closed host-family list, no more (no new hosts). */
+/** Families named by the lock: the closed host-family list. */
 export function adapterLockFamilies(): readonly string[] {
-  return Object.keys((LOCK as { families: Record<string, LockFamily> }).families);
+  return Object.keys(LOCK.families);
 }
 
 /** The validated rung row for a host family, or null (unknown family ⇒ every rung missing). */
@@ -167,7 +128,7 @@ export function checkPackageAgainstMap(distRoot: string, family: string): string
 /** Closed-matrix self-check: one row per registry family, seven rungs each. */
 export function adapterLockProblems(): string[] {
   const problems: string[] = [];
-  const lock = LOCK as { schema_version?: string; rung_names?: string[]; families: Record<string, LockFamily> };
+  const lock = LOCK;
   if (lock.schema_version !== ADAPTER_LOCK_SCHEMA) problems.push("adapter.lock.json schema_version");
   if (JSON.stringify(lock.rung_names) !== JSON.stringify([...ADAPTER_RUNG_NAMES])) problems.push("rung_names drift");
   const families = Object.keys(lock.families).sort();
