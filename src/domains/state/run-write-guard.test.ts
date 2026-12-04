@@ -49,6 +49,10 @@ describe("guardRunWrite", () => {
       fs.appendFileSync(log, "{}\n");
     });
     expect(fs.existsSync(log)).toBe(true);
+    // The close and its repair rewrite the close record itself.
+    const record = path.join(run, "provenance.json");
+    guardRunWrite(record, () => fs.writeFileSync(record, '{"status":"closed"}'));
+    expect(fs.readFileSync(record, "utf8")).toBe('{"status":"closed"}');
   });
 
   test("a holder of the run lock passes through without taking it again", () => {

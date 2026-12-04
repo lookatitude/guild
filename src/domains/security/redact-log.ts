@@ -95,7 +95,7 @@ export const TOKEN_SHAPE_PATTERNS: readonly RegExp[] = Object.freeze([
   Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
   // Guild session tokens, by form, and the value given to --session.
   Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
-  Object.freeze(/(?<=--session(?:=|\s+))(?!\[REDACTED)["']?[^\s"'[]+/g),
+  Object.freeze(/(?<=--session(?:=|\s+))(?!\x5BREDACTED)["']?[^\s"'\x5B]+/g),
 ] as const);
 
 /** Apply group 1 — token-shape redaction. */

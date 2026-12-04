@@ -6865,9 +6865,20 @@ var init_stable_lock = __esm({
 });
 
 // src/domains/state/run-write-guard.ts
+var WRITES_ALLOWED_AFTER_CLOSE;
 var init_run_write_guard = __esm({
   "src/domains/state/run-write-guard.ts"() {
+    init_kernel();
     init_stable_lock();
+    WRITES_ALLOWED_AFTER_CLOSE = sealSet([
+      "run.yaml",
+      "logs/v1.4-events.jsonl",
+      "binding.json",
+      "disposition.json",
+      "logs/.lock",
+      "logs/.lock.exclusion",
+      "logs/.lock.exclusion.break"
+    ], "WRITES_ALLOWED_AFTER_CLOSE");
   }
 });
 
@@ -6989,7 +7000,7 @@ var init_redact_log = __esm({
       Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
       // Guild session tokens, by form, and the value given to --session.
       Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
-      Object.freeze(/(?<=--session(?:=|\s+))(?!\[REDACTED)["']?[^\s"'[]+/g)
+      Object.freeze(/(?<=--session(?:=|\s+))(?!\x5BREDACTED)["']?[^\s"'\x5B]+/g)
     ]);
     SENSITIVE_HOME_DIRS = Object.freeze([
       ".claude",

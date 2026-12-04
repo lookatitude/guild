@@ -15,13 +15,14 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { sealSet } from "../kernel";
 import { exclusionSentinelPath, holdsExclusionSync, withStableLock } from "./stable-lock";
 
 /** The record a close writes; its presence means the run is closed. */
 export const RUN_CLOSE_RECORD_FILE = "provenance.json" as const;
 
 /** Files a close and its repair may write after the close record (relative to the run dir). */
-export const WRITES_ALLOWED_AFTER_CLOSE: ReadonlySet<string> = new Set([
+export const WRITES_ALLOWED_AFTER_CLOSE: ReadonlySet<string> = sealSet<string>([
   "run.yaml",
   "logs/v1.4-events.jsonl",
   "binding.json",
@@ -29,7 +30,7 @@ export const WRITES_ALLOWED_AFTER_CLOSE: ReadonlySet<string> = new Set([
   "logs/.lock",
   "logs/.lock.exclusion",
   "logs/.lock.exclusion.break",
-]);
+], "WRITES_ALLOWED_AFTER_CLOSE");
 
 /** Refused because the run already has a close record. */
 export class RunClosedError extends Error {
@@ -51,7 +52,8 @@ export function runOfTarget(target: string): { readonly run_dir: string; readonl
 
 /**
  * Run `change`, which writes `target`, under the run's lock and only if the run
- * has no close record (or the target is a file the close may still write). A
+ * has no close record (or the target is the close record itself, which the
+ * close and its repair rewrite, or a file the close may still write). A
  * target outside any run directory, or in a run directory that does not exist
  * yet, is written as it is: there is no run to protect.
  */
@@ -59,7 +61,7 @@ export function guardRunWrite<T>(target: string, change: () => T): T {
   const run = runOfTarget(target);
   if (run === null || !fs.existsSync(run.run_dir)) return change();
   const check = (): T => {
-    if (!WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs.existsSync(path.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs.existsSync(path.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();

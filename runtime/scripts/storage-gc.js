@@ -5984,6 +5984,17 @@ var REPORTED_LOCK_REASONS = Object.freeze([
 ]);
 var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
 
+// src/domains/state/run-write-guard.ts
+var WRITES_ALLOWED_AFTER_CLOSE = sealSet([
+  "run.yaml",
+  "logs/v1.4-events.jsonl",
+  "binding.json",
+  "disposition.json",
+  "logs/.lock",
+  "logs/.lock.exclusion",
+  "logs/.lock.exclusion.break"
+], "WRITES_ALLOWED_AFTER_CLOSE");
+
 // scripts/lib/state/storage-gc.ts
 if (require.main === module) {
   const argv = process.argv.slice(2);

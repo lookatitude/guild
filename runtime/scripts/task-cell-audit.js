@@ -9489,7 +9489,7 @@ function guardRunWrite(target, change) {
   const run = runOfTarget(target);
   if (run === null || !fs18.existsSync(run.run_dir)) return change();
   const check = () => {
-    if (!WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs18.existsSync(path22.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs18.existsSync(path22.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();
@@ -9502,9 +9502,10 @@ var init_run_write_guard = __esm({
   "src/domains/state/run-write-guard.ts"() {
     fs18 = __toESM(require("node:fs"));
     path22 = __toESM(require("node:path"));
+    init_kernel();
     init_stable_lock();
     RUN_CLOSE_RECORD_FILE = "provenance.json";
-    WRITES_ALLOWED_AFTER_CLOSE = /* @__PURE__ */ new Set([
+    WRITES_ALLOWED_AFTER_CLOSE = sealSet([
       "run.yaml",
       "logs/v1.4-events.jsonl",
       "binding.json",
@@ -9512,7 +9513,7 @@ var init_run_write_guard = __esm({
       "logs/.lock",
       "logs/.lock.exclusion",
       "logs/.lock.exclusion.break"
-    ]);
+    ], "WRITES_ALLOWED_AFTER_CLOSE");
     RunClosedError = class extends Error {
       constructor(run_id) {
         super(`run_closed: ${run_id} has a close record; no write performed`);
@@ -10328,7 +10329,7 @@ var init_redact_log = __esm({
       Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
       // Guild session tokens, by form, and the value given to --session.
       Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
-      Object.freeze(/(?<=--session(?:=|\s+))(?!\[REDACTED)["']?[^\s"'[]+/g)
+      Object.freeze(/(?<=--session(?:=|\s+))(?!\x5BREDACTED)["']?[^\s"'\x5B]+/g)
     ]);
     SENSITIVE_HOME_DIRS = Object.freeze([
       ".claude",

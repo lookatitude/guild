@@ -5997,7 +5997,7 @@ function withStableLock(runDir, fn, opts = {}) {
 var fs15 = __toESM(require("node:fs"));
 var path18 = __toESM(require("node:path"));
 var RUN_CLOSE_RECORD_FILE = "provenance.json";
-var WRITES_ALLOWED_AFTER_CLOSE = /* @__PURE__ */ new Set([
+var WRITES_ALLOWED_AFTER_CLOSE = sealSet([
   "run.yaml",
   "logs/v1.4-events.jsonl",
   "binding.json",
@@ -6005,7 +6005,7 @@ var WRITES_ALLOWED_AFTER_CLOSE = /* @__PURE__ */ new Set([
   "logs/.lock",
   "logs/.lock.exclusion",
   "logs/.lock.exclusion.break"
-]);
+], "WRITES_ALLOWED_AFTER_CLOSE");
 var RunClosedError = class extends Error {
   constructor(run_id) {
     super(`run_closed: ${run_id} has a close record; no write performed`);
@@ -6025,7 +6025,7 @@ function guardRunWrite(target, change) {
   const run = runOfTarget(target);
   if (run === null || !fs15.existsSync(run.run_dir)) return change();
   const check = () => {
-    if (!WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs15.existsSync(path18.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs15.existsSync(path18.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();

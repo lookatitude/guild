@@ -16,7 +16,8 @@ const FIXTURE = path.join(__dirname, "__fixtures__", "sidecar-worker.ts");
 const BUN = Bun.which("bun") ?? "bun";
 
 function tmpRun(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guild-sidecar-"));
+  // A real run path: the run-write guard locks only a directory under .guild/runs/.
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "guild-sidecar-")), ".guild", "runs", "run-20261204-000000-sidecar");
   fs.mkdirSync(path.join(dir, "logs"), { recursive: true });
   return dir;
 }

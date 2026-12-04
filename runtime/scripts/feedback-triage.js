@@ -5610,6 +5610,17 @@ var REPORTED_LOCK_REASONS = Object.freeze([
 ]);
 var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
 
+// src/domains/state/run-write-guard.ts
+var WRITES_ALLOWED_AFTER_CLOSE = sealSet([
+  "run.yaml",
+  "logs/v1.4-events.jsonl",
+  "binding.json",
+  "disposition.json",
+  "logs/.lock",
+  "logs/.lock.exclusion",
+  "logs/.lock.exclusion.break"
+], "WRITES_ALLOWED_AFTER_CLOSE");
+
 // scripts/lib/frontmatter.ts
 var parseFrontmatter2 = parseFrontmatter;
 
@@ -5630,7 +5641,7 @@ var TOKEN_SHAPE_PATTERNS = Object.freeze([
   Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
   // Guild session tokens, by form, and the value given to --session.
   Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
-  Object.freeze(/(?<=--session(?:=|\s+))(?!\[REDACTED)["']?[^\s"'[]+/g)
+  Object.freeze(/(?<=--session(?:=|\s+))(?!\x5BREDACTED)["']?[^\s"'\x5B]+/g)
 ]);
 var SENSITIVE_HOME_DIRS = Object.freeze([
   ".claude",

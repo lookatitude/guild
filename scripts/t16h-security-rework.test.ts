@@ -111,7 +111,8 @@ function t0Call(entry: string, args: string[], opts: { env?: Record<string, stri
 }
 
 /** Files the queue itself adds (request, claim, result): not a write of the gated target. */
-const notQueue = (f: string): boolean => !f.split(path.sep).includes("queue");
+// The run lock file a guarded append leaves behind is not a write.
+const notQueue = (f: string): boolean => !f.split(path.sep).includes("queue") && !f.endsWith(path.join("logs", ".lock"));
 
 function write(rel: string, body: string): string {
   const abs = path.join(repo, rel);

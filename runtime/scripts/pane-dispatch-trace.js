@@ -5725,7 +5725,7 @@ function withStableLock(runDir, fn, opts = {}) {
 var fs12 = __toESM(require("node:fs"));
 var path15 = __toESM(require("node:path"));
 var RUN_CLOSE_RECORD_FILE = "provenance.json";
-var WRITES_ALLOWED_AFTER_CLOSE = /* @__PURE__ */ new Set([
+var WRITES_ALLOWED_AFTER_CLOSE = sealSet([
   "run.yaml",
   "logs/v1.4-events.jsonl",
   "binding.json",
@@ -5733,7 +5733,7 @@ var WRITES_ALLOWED_AFTER_CLOSE = /* @__PURE__ */ new Set([
   "logs/.lock",
   "logs/.lock.exclusion",
   "logs/.lock.exclusion.break"
-]);
+], "WRITES_ALLOWED_AFTER_CLOSE");
 var RunClosedError = class extends Error {
   constructor(run_id) {
     super(`run_closed: ${run_id} has a close record; no write performed`);
@@ -5753,7 +5753,7 @@ function guardRunWrite(target, change) {
   const run = runOfTarget(target);
   if (run === null || !fs12.existsSync(run.run_dir)) return change();
   const check = () => {
-    if (!WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs12.existsSync(path15.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs12.existsSync(path15.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();
@@ -8601,7 +8601,7 @@ var TOKEN_SHAPE_PATTERNS = Object.freeze([
   Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
   // Guild session tokens, by form, and the value given to --session.
   Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
-  Object.freeze(/(?<=--session(?:=|\s+))(?!\[REDACTED)["']?[^\s"'[]+/g)
+  Object.freeze(/(?<=--session(?:=|\s+))(?!\x5BREDACTED)["']?[^\s"'\x5B]+/g)
 ]);
 var SENSITIVE_HOME_DIRS = Object.freeze([
   ".claude",
