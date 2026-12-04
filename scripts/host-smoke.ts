@@ -337,7 +337,21 @@ function nativeSmoke(host: HostId, boxId: string, capturedAt: string, activation
 
   // Hooks wired: every compiled dist js the manifest references must exist on disk.
   const hooksJson = readFileSync(hooksJsonPath, "utf8");
-  const refDist = [...new Set(hooksJson.match(/hooks\/dist\/[A-Za-z0-9._-]+\.js/g) ?? [])].sort();
+  const refs = new Set(hooksJson.match(/hooks\/dist\/[A-Za-z0-9._-]+\.js/g) ?? []);
+  // Since 3.4.0 hooks.json registers one launcher per event; the launcher runs the shared
+  // bundle, which runs the handlers listed in hooks/handlers.json.
+  if (hooksJson.includes("hooks/guild-hook.sh")) {
+    for (const rel of ["hooks/guild-hook.sh", "hooks/dist/guild-hook-entry.js", "hooks/dist/guild-hook.js"]) refs.add(rel);
+    try {
+      const table = JSON.parse(readFileSync(join(root, "hooks", "handlers.json"), "utf8")) as { handlers?: Array<{ source?: string }> };
+      for (const row of table.handlers ?? []) {
+        if (typeof row.source === "string") refs.add(row.source.replace(/\/([^/]+)\.ts$/, "/dist/$1.js"));
+      }
+    } catch {
+      refs.add("hooks/handlers.json");
+    }
+  }
+  const refDist = [...refs].sort();
   const missingDist = refDist.filter((rel) => !existsSync(join(root, rel)));
   if (refDist.length === 0 || missingDist.length > 0) {
     return {
