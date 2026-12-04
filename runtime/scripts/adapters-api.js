@@ -19939,7 +19939,10 @@ var init_compose_prompt = __esm({
     DIALECTS_DIRNAME = "dialects";
     USING_GUILD_BASE_RELS = Object.freeze([
       "skills/meta/using-guild/SKILL.md",
-      "skills/meta/using-guild/SKILL.src.md"
+      "skills/meta/using-guild/SKILL.src.md",
+      // AGENTS.md-layout packages (Antigravity, Pi, ...) ship the skill tree here.
+      ".agents/skills/guild/meta/using-guild/SKILL.md",
+      ".agents/skills/guild/meta/using-guild/SKILL.src.md"
     ]);
     PLUGIN_DIALECTS_REL = "src/surfaces/prompts/dialects";
   }
@@ -37704,7 +37707,7 @@ var init_verify_installer = __esm({
       ],
       "agents-file": [],
       "pi-cli": ["pi	install <root>/dist/pi"],
-      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity"],
+      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity", "agy	plugin list"],
       cursor: [],
       "github-copilot": [
         "copilot	plugin marketplace remove guild",
@@ -37725,7 +37728,7 @@ var init_verify_installer = __esm({
       "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
       "agents-file": ["dist/agents/AGENTS.md", "dist/agents/.agents/skills/guild/meta/using-guild/SKILL.src.md"],
       "pi-cli": ["dist/pi/pi-manifest.json"],
-      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json"],
+      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json", "dist/antigravity/hooks.json", "dist/antigravity/hooks/dist/guild-hook-entry.js"],
       cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
       "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
       opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],
@@ -57595,9 +57598,39 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "kiro",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
           pair: "PreToolUse:deny",
           level: "documented",
-          proof: "https://kiro.dev/docs/hooks/ (read 2026-12-04)",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
           host_version_range: null,
           surface: "file",
           platform: null,
@@ -57607,7 +57640,7 @@ var adapter_lock_default = {
           host_id: "kiro",
           pair: "PreToolUse:input_patch",
           level: "documented",
-          proof: "https://kiro.dev/docs/hooks/ (read 2026-12-04)",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
           host_version_range: null,
           surface: "file",
           platform: null,
@@ -57615,9 +57648,19 @@ var adapter_lock_default = {
         },
         {
           host_id: "kiro",
-          pair: "SessionStart:context",
+          pair: "PostToolUse:context",
           level: "documented",
-          proof: "https://kiro.dev/docs/hooks/ (read 2026-12-04)",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "PreCompact:context",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
           host_version_range: null,
           surface: "file",
           platform: null,
@@ -57627,7 +57670,7 @@ var adapter_lock_default = {
           host_id: "kiro",
           pair: "SubagentStop:block",
           level: "documented",
-          proof: "https://kiro.dev/docs/hooks/ (read 2026-12-04)",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
           host_version_range: null,
           surface: "file",
           platform: null,
@@ -57680,9 +57723,9 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "trae",
-          pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29; docs.trae.ai unreachable 2026-12-04",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
           host_version_range: null,
           surface: "file",
           platform: null,
@@ -57690,9 +57733,9 @@ var adapter_lock_default = {
         },
         {
           host_id: "trae",
-          pair: "SessionStart:context",
-          level: "declared",
-          proof: "design table read 2026-11-29; docs.trae.ai unreachable 2026-12-04",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
           host_version_range: null,
           surface: "file",
           platform: null,
@@ -57701,8 +57744,68 @@ var adapter_lock_default = {
         {
           host_id: "trae",
           pair: "UserPromptSubmit:context",
-          level: "declared",
-          proof: "design table read 2026-11-29; docs.trae.ai unreachable 2026-12-04",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PostToolUse:block",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "Stop:block",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
           host_version_range: null,
           surface: "file",
           platform: null,
@@ -58348,9 +58451,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "native",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8, PreToolUse:deny verified)"
         },
         skills: {
           rung: "emulated",
@@ -58381,9 +58484,119 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "antigravity-cli",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
           pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "SessionStart:banner",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "Stop:context",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "Stop:block",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -58737,7 +58950,8 @@ var map_default4 = {
     "antigravity"
   ],
   projects: {
-    manifest: "antigravity-manifest.json",
+    manifest: "plugin.json",
+    hooks: "hooks.json",
     instructions: ".agents/skills/guild/"
   },
   runtime: [
@@ -58748,17 +58962,20 @@ var map_default4 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/antigravity",
-  register: "none",
-  codec: null,
-  hooks_config: "plugin hooks.json; .agents/hooks.json",
+  register: "plugin-manifest",
+  codec: {
+    id: "antigravity",
+    revision: 1
+  },
+  hooks_config: "hooks.json (plugin root, run with the plugin root as cwd); .agents/hooks.json; ~/.gemini/config/hooks.json",
   events: {
-    SessionStart: null,
+    SessionStart: "SessionStart",
     UserPromptSubmit: null,
     PreToolUse: "PreToolUse",
-    PostToolUse: null,
+    PostToolUse: "PostToolUse",
     PreCompact: null,
     SubagentStop: null,
-    Stop: null,
+    Stop: "Stop",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
@@ -58766,17 +58983,30 @@ var map_default4 = {
     SubagentStart: null
   },
   decode: {
-    session_key: null,
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    session_key: "conversationId",
+    cwd: "cwd",
+    tool: "toolCall.name",
+    input: "toolCall.args",
+    result: "result",
+    call_id: "toolCall.id",
     agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "injectSteps[].systemMessage.systemMessage",
+      banner: "injectSteps[].systemMessage.systemMessage"
+    },
     PreToolUse: {
-      deny: "decision"
+      deny: "decision=deny",
+      ask: "decision=ask",
+      input_patch: "overwrite"
+    },
+    PostToolUse: {
+      context: "stderr"
+    },
+    Stop: {
+      context: "stderr",
+      block: "decision=continue"
     }
   },
   surfaces: {
@@ -59502,10 +59732,10 @@ var map_default14 = {
   rungs: "src/adapters/adapter.lock.json#/families/kiro",
   register: "none",
   codec: null,
-  hooks_config: ".kiro/hooks/<id>.json; ~/.kiro/hooks/",
+  hooks_config: ".kiro/hooks/*.json ({version, hooks[{name, trigger, matcher, action}]}); ~/.kiro/hooks/; agent profile hooks[]",
   events: {
     SessionStart: "SessionStart",
-    UserPromptSubmit: null,
+    UserPromptSubmit: "UserPromptSubmit",
     PreToolUse: "PreToolUse",
     PostToolUse: "PostToolUse",
     PreCompact: "PreCompact",
@@ -59527,11 +59757,21 @@ var map_default14 = {
     agent_id: "agent_id"
   },
   encode: {
+    SessionStart: {
+      context: "stdout"
+    },
+    UserPromptSubmit: {
+      block: "exit!=0",
+      context: "stdout"
+    },
     PreToolUse: {
       deny: "exit!=0",
       input_patch: "hookSpecificOutput.updatedInput"
     },
-    SessionStart: {
+    PostToolUse: {
+      context: "stdout"
+    },
+    PreCompact: {
       context: "stdout"
     },
     SubagentStop: {
@@ -59866,11 +60106,11 @@ var map_default19 = {
   rungs: "src/adapters/adapter.lock.json#/families/rovo",
   register: "none",
   codec: null,
-  hooks_config: null,
+  hooks_config: "~/.rovodev/config.yml eventHooks (on_tool_permission only; notification commands with no documented payload or decision)",
   events: {
     SessionStart: null,
     UserPromptSubmit: null,
-    PreToolUse: "on_tool_permission",
+    PreToolUse: null,
     PostToolUse: null,
     PreCompact: null,
     SubagentStop: null,
@@ -59924,15 +60164,15 @@ var map_default20 = {
   rungs: "src/adapters/adapter.lock.json#/families/trae",
   register: "none",
   codec: null,
-  hooks_config: ".trae/hooks.json; ~/.trae/hooks.json",
+  hooks_config: ".trae/hooks.json; ~/.trae-cn/hooks.json (TRAE CN); also merges .claude/settings.json hooks",
   events: {
     SessionStart: "SessionStart",
     UserPromptSubmit: "UserPromptSubmit",
     PreToolUse: "PreToolUse",
-    PostToolUse: null,
+    PostToolUse: "PostToolUse",
     PreCompact: null,
     SubagentStop: null,
-    Stop: null,
+    Stop: "Stop",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
@@ -59946,17 +60186,27 @@ var map_default20 = {
     input: "tool_input",
     result: "tool_response",
     call_id: "tool_use_id",
-    agent_id: "agent_id"
+    agent_id: null
   },
   encode: {
-    PreToolUse: {
-      deny: "decision"
-    },
     SessionStart: {
-      context: "stdout"
+      context: "hookSpecificOutput.additionalContext"
     },
     UserPromptSubmit: {
-      context: "stdout"
+      block: "decision=block",
+      context: "hookSpecificOutput.additionalContext"
+    },
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny",
+      ask: "hookSpecificOutput.permissionDecision=ask",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
+    Stop: {
+      block: "decision=block"
     }
   },
   surfaces: {

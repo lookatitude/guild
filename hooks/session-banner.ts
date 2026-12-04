@@ -188,9 +188,12 @@ export function docsHygienePanel(scanFile: string, now: number): string {
   ].join("\n");
 }
 
-/** The plugin manifest: the Codex package carries it under .codex-plugin/, every other package under .claude-plugin/. */
+/**
+ * The plugin manifest: the Codex package carries it under .codex-plugin/, the
+ * Antigravity package at its root, every other package under .claude-plugin/.
+ */
 export function pluginManifestPath(pluginRoot: string): string {
-  const manifests = [".claude-plugin", ".codex-plugin"].map((d) => path.join(pluginRoot, d, "plugin.json"));
+  const manifests = [".claude-plugin", ".codex-plugin", ""].map((d) => path.join(pluginRoot, d, "plugin.json"));
   return manifests.find((m) => fs.existsSync(m)) ?? manifests[0]!;
 }
 

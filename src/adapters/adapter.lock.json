@@ -1046,9 +1046,39 @@
       "evidence": [
         {
           "host_id": "kiro",
+          "pair": "SessionStart:context",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "UserPromptSubmit:block",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
           "pair": "PreToolUse:deny",
           "level": "documented",
-          "proof": "https://kiro.dev/docs/hooks/ (read 2026-12-04)",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
           "host_version_range": null,
           "surface": "file",
           "platform": null,
@@ -1058,7 +1088,7 @@
           "host_id": "kiro",
           "pair": "PreToolUse:input_patch",
           "level": "documented",
-          "proof": "https://kiro.dev/docs/hooks/ (read 2026-12-04)",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
           "host_version_range": null,
           "surface": "file",
           "platform": null,
@@ -1066,9 +1096,19 @@
         },
         {
           "host_id": "kiro",
-          "pair": "SessionStart:context",
+          "pair": "PostToolUse:context",
           "level": "documented",
-          "proof": "https://kiro.dev/docs/hooks/ (read 2026-12-04)",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "PreCompact:context",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
           "host_version_range": null,
           "surface": "file",
           "platform": null,
@@ -1078,7 +1118,7 @@
           "host_id": "kiro",
           "pair": "SubagentStop:block",
           "level": "documented",
-          "proof": "https://kiro.dev/docs/hooks/ (read 2026-12-04)",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
           "host_version_range": null,
           "surface": "file",
           "platform": null,
@@ -1131,9 +1171,9 @@
       "evidence": [
         {
           "host_id": "trae",
-          "pair": "PreToolUse:deny",
-          "level": "declared",
-          "proof": "design table read 2026-11-29; docs.trae.ai unreachable 2026-12-04",
+          "pair": "SessionStart:context",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
           "host_version_range": null,
           "surface": "file",
           "platform": null,
@@ -1141,9 +1181,9 @@
         },
         {
           "host_id": "trae",
-          "pair": "SessionStart:context",
-          "level": "declared",
-          "proof": "design table read 2026-11-29; docs.trae.ai unreachable 2026-12-04",
+          "pair": "UserPromptSubmit:block",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
           "host_version_range": null,
           "surface": "file",
           "platform": null,
@@ -1152,8 +1192,68 @@
         {
           "host_id": "trae",
           "pair": "UserPromptSubmit:context",
-          "level": "declared",
-          "proof": "design table read 2026-11-29; docs.trae.ai unreachable 2026-12-04",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PreToolUse:deny",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PostToolUse:block",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "Stop:block",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
           "host_version_range": null,
           "surface": "file",
           "platform": null,
@@ -1799,9 +1899,9 @@
           "verified_by": null
         },
         "hooks": {
-          "rung": "missing",
-          "evidence": "inferred",
-          "verified_by": null
+          "rung": "native",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8, PreToolUse:deny verified)"
         },
         "skills": {
           "rung": "emulated",
@@ -1832,9 +1932,119 @@
       "evidence": [
         {
           "host_id": "antigravity-cli",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
           "pair": "PreToolUse:deny",
-          "level": "declared",
-          "proof": "design table read 2026-11-29",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "SessionStart:banner",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "Stop:context",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "Stop:block",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
           "host_version_range": null,
           "surface": "cli",
           "platform": null,

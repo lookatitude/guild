@@ -129,6 +129,7 @@ describe("installs into every detected host and reports pass or fail for each", 
       `pi install ${path.join(DIST, "pi")}`,
       `agy plugin validate ${path.join(DIST, "antigravity")}`,
       `agy plugin install ${path.join(DIST, "antigravity")}`,
+      "agy plugin list",
     ]);
     expect(fs.existsSync(s.tripwire)).toBe(false);
 

@@ -21,10 +21,10 @@
   "rungs": "src/adapters/adapter.lock.json#/families/kiro",
   "register": "none",
   "codec": null,
-  "hooks_config": ".kiro/hooks/<id>.json; ~/.kiro/hooks/",
+  "hooks_config": ".kiro/hooks/*.json ({version, hooks[{name, trigger, matcher, action}]}); ~/.kiro/hooks/; agent profile hooks[]",
   "events": {
     "SessionStart": "SessionStart",
-    "UserPromptSubmit": null,
+    "UserPromptSubmit": "UserPromptSubmit",
     "PreToolUse": "PreToolUse",
     "PostToolUse": "PostToolUse",
     "PreCompact": "PreCompact",
@@ -46,11 +46,21 @@
     "agent_id": "agent_id"
   },
   "encode": {
+    "SessionStart": {
+      "context": "stdout"
+    },
+    "UserPromptSubmit": {
+      "block": "exit!=0",
+      "context": "stdout"
+    },
     "PreToolUse": {
       "deny": "exit!=0",
       "input_patch": "hookSpecificOutput.updatedInput"
     },
-    "SessionStart": {
+    "PostToolUse": {
+      "context": "stdout"
+    },
+    "PreCompact": {
       "context": "stdout"
     },
     "SubagentStop": {

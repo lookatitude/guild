@@ -21,11 +21,11 @@
   "rungs": "src/adapters/adapter.lock.json#/families/rovo",
   "register": "none",
   "codec": null,
-  "hooks_config": null,
+  "hooks_config": "~/.rovodev/config.yml eventHooks (on_tool_permission only; notification commands with no documented payload or decision)",
   "events": {
     "SessionStart": null,
     "UserPromptSubmit": null,
-    "PreToolUse": "on_tool_permission",
+    "PreToolUse": null,
     "PostToolUse": null,
     "PreCompact": null,
     "SubagentStop": null,

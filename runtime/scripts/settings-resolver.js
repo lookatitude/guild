@@ -9254,7 +9254,10 @@ var YOU_ARE_HOST_RE = new RegExp(
 );
 var USING_GUILD_BASE_RELS = Object.freeze([
   "skills/meta/using-guild/SKILL.md",
-  "skills/meta/using-guild/SKILL.src.md"
+  "skills/meta/using-guild/SKILL.src.md",
+  // AGENTS.md-layout packages (Antigravity, Pi, ...) ship the skill tree here.
+  ".agents/skills/guild/meta/using-guild/SKILL.md",
+  ".agents/skills/guild/meta/using-guild/SKILL.src.md"
 ]);
 
 // src/domains/config/init-scaffold-manifest.ts
