@@ -8587,10 +8587,10 @@ var init_authorization = __esm({
        */
       lead_wiki_direct_write_deny: false
     });
-    allow = (reason) => ({ effect: "allow", reason });
-    ask = (reason) => ({ effect: "ask", reason });
-    deny = (reason, sw) => ({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
-    allowIf = (reason, ...predicates) => ({ effect: "allow_if", predicates, reason });
+    allow = (reason) => Object.freeze({ effect: "allow", reason });
+    ask = (reason) => Object.freeze({ effect: "ask", reason });
+    deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
+    allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
     WRITES = {
       lead: {
         wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
@@ -8632,7 +8632,7 @@ var init_authorization = __esm({
       machinery: deny("machinery agents run no project tools")
     };
     APPROVE = deny("a tool's approval.json is written only by `guild tool approve`, run by a person at a terminal");
-    AUTHORIZATION_TABLE = buildTable();
+    AUTHORIZATION_TABLE = Object.freeze(buildTable());
     BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
     MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
     LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);

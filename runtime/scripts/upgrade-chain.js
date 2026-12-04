@@ -7210,10 +7210,10 @@ var AUTHORIZATION_SWITCHES = Object.freeze({
    */
   lead_wiki_direct_write_deny: false
 });
-var allow = (reason) => ({ effect: "allow", reason });
-var ask = (reason) => ({ effect: "ask", reason });
-var deny = (reason, sw) => ({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
-var allowIf = (reason, ...predicates) => ({ effect: "allow_if", predicates, reason });
+var allow = (reason) => Object.freeze({ effect: "allow", reason });
+var ask = (reason) => Object.freeze({ effect: "ask", reason });
+var deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
+var allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
 var WRITES = {
   lead: {
     wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
@@ -7280,7 +7280,7 @@ function buildTable() {
   }
   return Object.freeze(rows.map((r) => Object.freeze(r)));
 }
-var AUTHORIZATION_TABLE = buildTable();
+var AUTHORIZATION_TABLE = Object.freeze(buildTable());
 var BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
 var MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
 var LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);
