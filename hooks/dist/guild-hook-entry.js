@@ -6,4 +6,4 @@ let dir = process.env.GUILD_CWD || process.cwd(), root = false;
 for (;;) { if (fs.existsSync(path.join(dir, ".guild"))) { root = true; break; } const up = path.dirname(dir); if (up === dir) break; dir = up; }
 if (root && typeof mod.enableCompileCache === "function") { try { mod.enableCompileCache(); } catch {} }
 // Runs every handler of the event named in argv[2].
-require("./guild-hook.js").runEventProcess(process.argv[2] || "");
+require("./guild-hook.js").runEventProcess(process.argv[2] || "", process.argv.slice(3));

@@ -1,0 +1,9 @@
+{
+  "hook_event_name": "Stop",
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "timestamp": "2026-12-04T05:49:45.593Z",
+  "cwd": "/work/project",
+  "transcript_path": "/home/user/.copilot/session-state/00000000-0000-4000-8000-000000000000/events.jsonl",
+  "stop_reason": "end_turn",
+  "stop_hook_active": false
+}

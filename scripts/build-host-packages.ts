@@ -45,6 +45,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
+import { canonicalizeRealPath, isWithin } from "../src/domains/kernel/index";
 
 import type { GuildInventoryV1 } from "./lib/inventory-schema";
 import { validateInventoryV1 } from "./lib/inventory-schema";
@@ -80,6 +81,7 @@ import {
 import { checkSubset, type PackageReferences } from "./lib/parity-contract";
 import { adapterLockFamilies, checkPackageAgainstMap } from "../src/adapters";
 import { renderLauncherScript } from "./lib/guild-run-wrapper";
+import { readScalarField, splitFrontmatter } from "./lib/frontmatter";
 import {
   buildModuleResourcePlan,
   type ModuleResourcePlan,
@@ -1051,6 +1053,124 @@ export function writeNewCliTree(
 }
 
 // ---------------------------------------------------------------------------
+// GitHub Copilot CLI — a native plugin (3.4.0 Hosts and installer, first slice)
+// ---------------------------------------------------------------------------
+
+/**
+ * The Claude Code events Copilot CLI fires with Claude-shaped payloads, each
+ * observed live (evidence/host-proofs/github-copilot/). Copilot also fires its
+ * own camelCase names; Guild registers only these, so one event runs once.
+ */
+export const COPILOT_HOOK_EVENTS = Object.freeze(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"] as const);
+
+/** hooks.json restricted to the Copilot events, every launcher told it runs under Copilot. */
+export function renderCopilotHooks(claudeHooks: { hooks: Record<string, unknown[]> }): { hooks: Record<string, unknown[]> } {
+  const out: Record<string, unknown[]> = {};
+  for (const event of COPILOT_HOOK_EVENTS) {
+    const groups = claudeHooks.hooks[event];
+    if (!Array.isArray(groups)) throw new Error(`hooks/hooks.json has no ${event} entry for the Copilot package`);
+    out[event] = groups.map((g) => {
+      const group = g as { matcher?: string; hooks: Array<{ type: string; command: string }> };
+      return {
+        ...(group.matcher !== undefined ? { matcher: group.matcher } : {}),
+        hooks: group.hooks.map((h) => ({ ...h, command: `${h.command} --host copilot` })),
+      };
+    });
+  }
+  return { hooks: out };
+}
+
+/** A relative path token in a skill body: `./x`, `../x`, or `dir/x.ext`. */
+const SKILL_BODY_PATH = /(?<![A-Za-z0-9_\/.:-])((?:\.{1,2}\/)*[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:md|json|ya?ml|ts|js|mjs|cjs|sh|txt))(?![A-Za-z0-9_\/-])/g;
+
+/**
+ * Copilot CLI loads only `skills/<name>/SKILL.md`, ignoring the manifest's skill
+ * list, while Guild's assemblers are nested (`skills/knowledge/learn/`). Each
+ * indexed assembler gets a flat `skills/<frontmatter name>/SKILL.md`; every
+ * relative path in its body that resolves to a shipped file is re-pointed at the
+ * nested original, so references, scripts and sibling skills still resolve.
+ * Returns the flat directory names written.
+ */
+export function writeCopilotFlatSkills(dest: string, skillDirs: readonly string[]): string[] {
+  const written: string[] = [];
+  for (const rel of skillDirs) {
+    const nested = path.join(dest, rel);
+    const skillFile = path.join(nested, "SKILL.md");
+    if (!fs.existsSync(skillFile)) continue; // composed at runtime (using-guild ships SKILL.src.md only)
+    if (path.resolve(path.dirname(nested)) === path.resolve(dest, "skills")) continue; // already skills/<name>/
+    const body = fs.readFileSync(skillFile, "utf8");
+    const name = readScalarField(splitFrontmatter(body).frontmatter ?? "", "name")?.trim();
+    if (!name) throw new Error(`${rel}SKILL.md has no frontmatter name`);
+    const flat = path.join(dest, "skills", name);
+    if (fs.existsSync(flat)) throw new Error(`Copilot flat skill ${name} collides with an existing skills/${name}`);
+    const rewritten = body.replace(SKILL_BODY_PATH, (token: string) => {
+      const target = path.resolve(nested, token);
+      if (!fs.existsSync(target) || !isWithin(canonicalizeRealPath(target), canonicalizeRealPath(dest))) return token;
+      return path.relative(flat, target).split(path.sep).join("/");
+    });
+    writeFileEnsured(path.join(flat, "SKILL.md"), rewritten);
+    written.push(name);
+  }
+  return written;
+}
+
+/**
+ * Emit the Copilot package: the Claude tree's commands, skills, agents, hooks and
+ * runtime, with Copilot's own manifest (`plugin.json` at the root, hooks pointing
+ * at hooks/copilot-hooks.json) and a local marketplace (`.github/plugin/`) so
+ * `copilot plugin marketplace add <dir>` + `copilot plugin install guild@guild`
+ * installs it. Copilot loads a local marketplace in place: the directory must stay.
+ * The wrapped-CLI manifest and bin/guild-run stay, so guild-run keeps working.
+ */
+export function writeCopilotTree(
+  root: string,
+  inv: GuildInventoryV1,
+  distRoot: string,
+  generatedAt: string,
+  resourceResolver?: ModuleResourceResolver
+): string {
+  const dest = path.join(distRoot, "github-copilot");
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  const neutral = toNeutralManifest(inv);
+  const manifest = { ...renderClaudePluginPackage(neutral, { renderedAt: generatedAt }), hooks: "hooks/copilot-hooks.json" };
+  writeFileEnsured(path.join(dest, "plugin.json"), stableJson(manifest));
+  writeFileEnsured(
+    path.join(dest, ".github", "plugin", "marketplace.json"),
+    stableJson(renderClaudeMarketplacePackage(neutral, { renderedAt: generatedAt }))
+  );
+  writeFileEnsured(
+    path.join(dest, "github-copilot-manifest.json"),
+    stableJson(renderWrappedCliPackage(neutral, { renderedAt: generatedAt }, wrappedCliSpec("github-copilot")))
+  );
+  for (const e of inv.commands) resources.copy("commands", e, path.join(dest, e.source_path));
+  for (const sp of resources.sourcePathsForCategory("skills")) {
+    resources.copyBySourcePath("skills", sp, path.join(dest, sp));
+  }
+  for (const e of inv.agents) resources.copy("agents", e, path.join(dest, e.source_path));
+  copyShippedScripts(inv, dest, resources);
+  copyClaudeHooks(root, dest, inv, resources);
+  writeFileEnsured(
+    path.join(dest, "hooks", "copilot-hooks.json"),
+    stableJson(renderCopilotHooks(readJson(path.join(root, "hooks", "hooks.json")) as { hooks: Record<string, unknown[]> }))
+  );
+  if (inv.mcp_servers.length > 0) {
+    resources.copy("mcp_servers", inv.mcp_servers[0], path.join(dest, ".mcp.json"));
+  } else {
+    copyFileEnsured(path.join(root, ".mcp.json"), path.join(dest, ".mcp.json"));
+  }
+  copyFileEnsured(path.join(root, "AGENTS.md"), path.join(dest, "AGENTS.md"));
+  exposeGuildSkillTree(root, inv, dest, resources);
+  writeCopilotFlatSkills(dest, (manifest.skills ?? []) as string[]);
+  copyScriptRuntime(root, dest);
+  copyCompiledRuntime(root, dest);
+  copyTemplates(root, dest);
+  copyModuleRuntime(root, dest);
+  writeLauncher(dest, "github-copilot");
+  return dest;
+}
+
+// ---------------------------------------------------------------------------
 // Gate references
 // ---------------------------------------------------------------------------
 
@@ -1200,7 +1320,10 @@ export function buildHostPackages(opts: {
   // verified-multi-host-support: the 4 new-CLI trees on the shared renderer base.
   const newCliDirs: Record<string, string> = {};
   for (const hostId of NEW_CLI_HOST_IDS) {
-    newCliDirs[hostId] = writeNewCliTree(opts.root, inv, opts.distRoot, opts.generatedAt, hostId, resources);
+    newCliDirs[hostId] =
+      hostId === "github-copilot"
+        ? writeCopilotTree(opts.root, inv, opts.distRoot, opts.generatedAt, resources)
+        : writeNewCliTree(opts.root, inv, opts.distRoot, opts.generatedAt, hostId, resources);
   }
   writeReleasePackageIdentitySet(inv.manifest.version, {
     "claude-code": claudeDir,

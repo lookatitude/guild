@@ -325,16 +325,29 @@ function appendTraceLine(file: string, event: TraceEventV1): void {
   fs.appendFileSync(file, JSON.stringify(event) + "\n", "utf8");
 }
 
-function readTraceLines(file: string): TraceEventV1[] {
+/**
+ * Read the run's trace lines. An invalid line (a truncated last line left by an
+ * interrupted append, or a corrupt line in the middle) is skipped; the rest of
+ * the log is still read.
+ */
+export function readTraceLines(file: string): TraceEventV1[] {
+  let text: string;
   try {
-    return fs
-      .readFileSync(file, "utf8")
-      .split("\n")
-      .filter((l) => l.trim().length > 0)
-      .map((l) => JSON.parse(l) as TraceEventV1);
+    text = fs.readFileSync(file, "utf8");
   } catch {
     return [];
   }
+  const out: TraceEventV1[] = [];
+  for (const line of text.split("\n")) {
+    if (line.trim().length === 0) continue;
+    try {
+      const parsed: unknown = JSON.parse(line);
+      if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) out.push(parsed as TraceEventV1);
+    } catch {
+      // skipped: not a complete JSON line
+    }
+  }
+  return out;
 }
 
 // ── 1. run_started (SC-B) ─────────────────────────────────────────────────────

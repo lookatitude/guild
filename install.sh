@@ -367,7 +367,9 @@ detect_hosts() {
   # installed. Probe the subcommand itself, matching `gh copilot --help` /
   # `acli rovodev --help`; a generic `gh`/`acli` install with no extension must
   # NOT be misdetected as github-copilot/rovo-dev.
-  command -v gh   >/dev/null 2>&1 && gh copilot --help     >/dev/null 2>&1 && detected="$detected github-copilot"
+  if command -v copilot >/dev/null 2>&1; then detected="$detected github-copilot"
+  elif command -v gh >/dev/null 2>&1 && gh copilot --help >/dev/null 2>&1; then detected="$detected github-copilot"
+  fi
   command -v opencode     >/dev/null 2>&1 && detected="$detected opencode"
   command -v acli >/dev/null 2>&1 && acli rovodev --help   >/dev/null 2>&1 && detected="$detected rovo-dev"
   # Additive IDE project-marker probe against the current project root (ADR §3.3).
@@ -382,7 +384,7 @@ if [ -z "${REQUESTED_HOSTS// /}" ]; then
   AUTO_DETECT=1
   RESOLVED_HOSTS="$(detect_hosts)"
   if [ -z "$RESOLVED_HOSTS" ]; then
-    warn "No supported AI coding host found on PATH (looked for: claude, codex, pi, agy, cursor-agent, gh, opencode, acli)."
+    warn "No supported AI coding host found on PATH (looked for: claude, codex, pi, agy, cursor-agent, copilot, gh, opencode, acli)."
     warn "No IDE project marker found either (.kiro/ .qoder/ .trae/)."
     warn ""
     warn "Install a supported host first, or render the universal package:"
@@ -746,7 +748,7 @@ install_agents_file() {
   say ""
 }
 
-# New-CLI hosts (cursor/github-copilot/opencode/rovo-dev): installability "target",
+# New-CLI hosts (cursor/opencode/rovo-dev): installability "target",
 # no native plugin manager — the package tree is the deliverable, bootstrapped via
 # the bundled guild-run wrapper (ADR §4/AC-BOOT-1). Package tree = dist/<id>.
 install_new_cli() {
@@ -770,6 +772,41 @@ install_new_cli() {
   say "Package bootstrap: AGENTS.md plus .agents/skills/guild and $host-manifest.json (installability: target)."
   say "This host has no native plugin manager — bootstrap through the bundled guild-run wrapper:"
   say "    $NEW_CLI_PATH/bin/guild-run --host $host --prompt \"your task\""
+  say ""
+}
+
+# GitHub Copilot CLI: a native plugin. Copilot loads a local marketplace IN PLACE
+# (it copies nothing), so the package is copied to a directory Guild owns before
+# it is registered; a rendered dist/ in a temp or working directory would vanish.
+install_github_copilot() {
+  say "GitHub Copilot CLI — $1"
+  if command -v copilot >/dev/null 2>&1; then COPILOT_CMD="copilot"; else COPILOT_CMD="gh copilot"; fi
+  COPILOT_SRC="$RENDERED_DIST/github-copilot"
+  COPILOT_DEST="${GUILD_PACKAGES_DIR:-$HOME/.guild/packages}/$CHANNEL/github-copilot"
+  if [ "$DRY_RUN" -eq 0 ]; then
+    if [ ! -f "$COPILOT_SRC/plugin.json" ]; then
+      warn "expected rendered Copilot package missing: $COPILOT_SRC"
+      return 1
+    fi
+    rm -rf "$COPILOT_DEST.new"
+    mkdir -p "$(dirname "$COPILOT_DEST")"
+    cp -R "$COPILOT_SRC" "$COPILOT_DEST.new"
+    rm -rf "$COPILOT_DEST"
+    mv "$COPILOT_DEST.new" "$COPILOT_DEST"
+  else
+    say "would copy: $COPILOT_SRC -> $COPILOT_DEST"
+  fi
+  # shellcheck disable=SC2086
+  run_allow_fail $COPILOT_CMD plugin marketplace remove guild
+  # shellcheck disable=SC2086
+  run $COPILOT_CMD plugin marketplace add "$COPILOT_DEST"
+  # shellcheck disable=SC2086
+  run $COPILOT_CMD plugin install "$PLUGIN_SPEC"
+  installed_any=1
+  write_receipt github-copilot "$COPILOT_DEST"
+  say ""
+  say "Guild Stack installed into GitHub Copilot CLI (plugin $PLUGIN_SPEC, loaded from $COPILOT_DEST)."
+  say "Start a new copilot session in a Guild project; Guild's hooks run on every session, prompt and tool call."
   say ""
 }
 
@@ -809,7 +846,8 @@ dispatch_host() {
     pi-cli)           install_pi_cli "$mode" ;;
     antigravity-cli)  install_antigravity_cli "$mode" ;;
     agents-file)      install_agents_file "$mode" ;;
-    cursor|github-copilot|opencode|rovo-dev) install_new_cli "$host" "$mode" ;;
+    github-copilot)   install_github_copilot "$mode" ;;
+    cursor|opencode|rovo-dev) install_new_cli "$host" "$mode" ;;
     kiro|qoder|trae)  install_new_ide "$host" "$mode" ;;
     *)
       warn "internal: no install path for host $host"

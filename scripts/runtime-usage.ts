@@ -95,6 +95,7 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
     "--cwd <projectRoot> [--plugin-root <dir>] [--write-registry] [--check] [--force] [--quiet]\n       mint <name> --class <workflowClass> [--host-native] --cwd <projectRoot>\n       migrate-team-roster --class <workflowClass> --cwd <projectRoot> [--dry-run]\n       --check-workspace-scopes --cwd <workspaceRoot>",
   "run-analysis":
     "run analyze <run-id> [--cwd <root>]\n       run compare <run-id> <run-id...> [--cwd <root>]\n       initiative analyze <initiative-id> [--cwd <root>]\n       artifact inspect <run|comparison> <source-id> [--cwd <root>]",
+  "run-lock": "inspect|clear <run-dir | exclusion-file>",
   "telemetry-api": LIBRARY,
   "adapters-api": LIBRARY,
   "run-lifecycle": LIBRARY,
