@@ -293,9 +293,6 @@ function seedRun(
   if (opts.runYaml !== false) {
     fs.writeFileSync(path.join(runDir, "run.yaml"), `schema_version: guild.run.v1\nrun_id: ${runId}\n`, "utf8");
   }
-  if (opts.provenance !== false) {
-    fs.writeFileSync(path.join(runDir, "provenance.json"), JSON.stringify({ status: "closed" }) + "\n", "utf8");
-  }
   if (opts.events !== false) {
     fs.mkdirSync(path.join(runDir, "logs"), { recursive: true });
     fs.writeFileSync(path.join(runDir, "logs", "v1.4-events.jsonl"), '{"event":"UserPromptSubmit"}\n', "utf8");
@@ -316,6 +313,10 @@ function seedRun(
       opts.taskCell.logicalTaskId,
       opts.taskCell.workerRole,
     );
+  }
+  // The close record is written last, as a close does: anything newer is a late write.
+  if (opts.provenance !== false) {
+    fs.writeFileSync(path.join(runDir, "provenance.json"), JSON.stringify({ status: "closed" }) + "\n", "utf8");
   }
   return runDir;
 }

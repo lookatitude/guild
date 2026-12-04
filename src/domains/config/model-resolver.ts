@@ -24,6 +24,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
+import { guardRunWrite } from "../state";
 
 import {
   canonicalYaml,
@@ -958,10 +959,12 @@ export function persistResolutionReceipt(runDir: string, receipt: ResolutionRece
     throw new Error("run_binding_mismatch: receipt has no dispatch_id — refusing to write");
   }
   const dir = path.join(runDir, "resolution");
-  fs.mkdirSync(dir, { recursive: true });
   const target = path.join(dir, `${receipt.dispatch_id}.receipt.yaml`);
   const tmp = `${target}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, canonicalYaml(receipt as unknown as Record<string, unknown>), "utf8");
-  fs.renameSync(tmp, target);
+  guardRunWrite(target, () => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(tmp, canonicalYaml(receipt as unknown as Record<string, unknown>), "utf8");
+    fs.renameSync(tmp, target);
+  });
   return target;
 }

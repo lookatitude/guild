@@ -26,7 +26,7 @@ import { createGuildStorage, durableGuildDir } from "../state";
 import { loadRunBinding, runBindingPath, type RunBindingRecord } from "./run-binding";
 import { makeCanonicalRunId } from "./run-lifecycle";
 import { RUN_CLOSE_RECORD_FILE } from "./run-write";
-import { StableLockTimeoutError, withExclusion, type WithStableLockOpts } from "./stable-lock";
+import { StableLockTimeoutError, withExclusion, type WithStableLockOpts } from "../state";
 
 export const SESSION_RUN_SCHEMA = "guild.session_run.v1" as const;
 export const SESSION_TOKEN_POINTER_SCHEMA = "guild.session_token_pointer.v1" as const;

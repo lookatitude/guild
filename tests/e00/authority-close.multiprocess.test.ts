@@ -12,9 +12,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { CellsOpenError } from "../../src/domains/lifecycle/cell-records";
-import { createRealEnv, createRunLifecycle } from "../../src/domains/lifecycle/run-lifecycle";
-import { validateRunRecordDir } from "../../src/domains/lifecycle/run-record-validate";
+import { CellsOpenError, createRealEnv, createRunLifecycle, validateRunRecordDir } from "../../src/domains/lifecycle";
 
 type Runtime = "node" | "bun";
 

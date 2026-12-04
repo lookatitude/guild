@@ -10,7 +10,7 @@ import * as path from "node:path";
 
 import { appendSidecarPre, consumeSidecarPre, sweepOrphanedSidecarFull } from "./event-log-sidecar";
 import { sidecarPath } from "./event-log-writer";
-import { exclusionSentinelPath } from "./stable-lock";
+import { exclusionSentinelPath } from "../state";
 
 const FIXTURE = path.join(__dirname, "__fixtures__", "sidecar-worker.ts");
 const BUN = Bun.which("bun") ?? "bun";

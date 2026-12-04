@@ -83,6 +83,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
+import { guardRunWrite } from "../state";
 
 import {
   loadPersistedDecisions,
@@ -244,8 +245,10 @@ export function recordApprovalOverride(input: {
   record["refusal_reason"] = input.refusal_reason;
   record["override_reason"] = input.override_reason;
   record["degradation"] = true;
-  fs.mkdirSync(dir, { recursive: true });
-  fs.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+  guardRunWrite(target, () => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+  });
   return target;
 }
 

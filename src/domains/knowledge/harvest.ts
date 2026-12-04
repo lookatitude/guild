@@ -51,7 +51,7 @@ import { classifyPermissionContent, sanitizeForInjection } from "../security";
 import { containsRecallTag } from "./recall-protect";
 import { appendSecurityEvent, buildSecurityEvent, resolveRunDir } from "../security";
 import { scrubbedWrite } from "../security";
-import { createGuildStorage, type GuildStorage, readScalarField, type ScopedDurablePaths } from "../state";
+import { createGuildStorage, guardRunWrite, type GuildStorage, readScalarField, type ScopedDurablePaths } from "../state";
 import {
   findOp,
   isTerminalHarvestStatus,
@@ -1733,7 +1733,7 @@ export function revertHarvest(
   for (const { file, write } of plans) {
     try {
       if (write === null) {
-        if (fs.existsSync(file.path)) fs.rmSync(file.path);
+        if (fs.existsSync(file.path)) guardRunWrite(file.path, () => fs.rmSync(file.path));
       } else {
         storage.ensureDir(path.dirname(file.path));
         const wrote = writer(file.path, write, { runDir, runId });

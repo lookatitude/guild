@@ -7135,6 +7135,36 @@ var init_stack_scope = __esm({
   }
 });
 
+// src/domains/state/process-liveness.ts
+var PROCESS_STARTED_AT;
+var init_process_liveness = __esm({
+  "src/domains/state/process-liveness.ts"() {
+    PROCESS_STARTED_AT = Math.round(Date.now() - process.uptime() * 1e3);
+  }
+});
+
+// src/domains/state/stable-lock.ts
+var REPORTED_LOCK_REASONS, SLEEP_CELL;
+var init_stable_lock = __esm({
+  "src/domains/state/stable-lock.ts"() {
+    init_process_liveness();
+    REPORTED_LOCK_REASONS = Object.freeze([
+      "unknown-holder",
+      "other-host",
+      "no-identity",
+      "stuck-breaker"
+    ]);
+    SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
+  }
+});
+
+// src/domains/state/run-write-guard.ts
+var init_run_write_guard = __esm({
+  "src/domains/state/run-write-guard.ts"() {
+    init_stable_lock();
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -7165,6 +7195,9 @@ var init_state = __esm({
     init_write_manifest();
     init_plugin_install_guard();
     init_stack_scope();
+    init_stable_lock();
+    init_process_liveness();
+    init_run_write_guard();
   }
 });
 
@@ -7662,6 +7695,7 @@ var init_scrubbed_write = __esm({
     init_config();
     init_events();
     init_prose_scrub();
+    init_state();
   }
 });
 
@@ -10312,6 +10346,7 @@ var init_model_catalog = __esm({
 var FALLBACK_FAILURE_TAXONOMY, RESOLUTION_STATUSES;
 var init_model_resolver = __esm({
   "src/domains/config/model-resolver.ts"() {
+    init_state();
     init_kernel();
     init_model_catalog();
     init_model_policy();

@@ -802,8 +802,8 @@ export function probeCodexPreToolUseEnforcement(
   const attempt = (
     permissionMode: string | undefined,
   ): { status: number | null; decision: string | null } => {
-    const runDir = nodepath.join(sandbox, "run");
-    nodefs.mkdirSync(runDir, { recursive: true });
+    const probeDir = nodepath.join(sandbox, "run");
+    nodefs.mkdirSync(probeDir, { recursive: true });
     const r = run("node", [script, ...(parsed?.args ?? [])], {
       input: JSON.stringify({
         session_id: "guild-codex-enforcement-probe",
@@ -822,7 +822,7 @@ export function probeCodexPreToolUseEnforcement(
         ...process.env,
         ...env,
         GUILD_RUN_ID: "run-guild-codex-enforcement-probe",
-        GUILD_RUN_DIR: runDir,
+        GUILD_RUN_DIR: probeDir,
         // Pinned, not inherited: an ambient GUILD_CWD from the launcher's own
         // session takes priority over the event's `cwd` inside the hook, which
         // would silently judge the wrong project's policy.

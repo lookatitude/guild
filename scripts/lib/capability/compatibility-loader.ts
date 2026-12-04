@@ -19,7 +19,7 @@ import {
 } from "../../../src/domains/lifecycle/index";
 import { normalizeHostId } from "../host-id-namespace";
 import { hashCompatibilityRuntimeProducer, type MigrationRuntimeHost } from "./migration-evidence";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir, guardRunWrite } from "../state/storage";
 
 const PLUGIN_MANIFEST_CANDIDATES: ReadonlyArray<readonly [string, string]> = [
   [".claude-plugin", "plugin.json"],
@@ -161,7 +161,7 @@ export function readCompatibilityAsset(options: {
       if (fs.existsSync(payloadPath)) {
         if (!fs.lstatSync(payloadPath).isFile() || !fs.readFileSync(payloadPath).equals(payloadBytes)) return { status: "refused", detail: "compatibility payload identity collision" };
       } else {
-        const written = writeContainedFile(options.projectRoot, payloadPath, payloadBytes, { policy: "physical" });
+        const written = guardRunWrite(payloadPath, () => writeContainedFile(options.projectRoot, payloadPath, payloadBytes, { policy: "physical" }));
         if (!written.written) return { status: "refused", detail: `compatibility payload write refused [${written.code}]: ${written.detail}` };
       }
       const journalPath = path.join(receipts, "journal.jsonl");
@@ -220,7 +220,7 @@ export function readCompatibilityAsset(options: {
         { uniqueOperation: true },
       );
       if (!appended.durable || appended.sequence === null) {
-        try { fs.rmSync(payloadPath, { force: true }); } catch { /* refusal below remains authoritative */ }
+        try { guardRunWrite(payloadPath, () => fs.rmSync(payloadPath, { force: true })); } catch { /* refusal below remains authoritative */ }
         return { status: "refused", detail: appended.failure?.message ?? "compatibility receipt was not durable" };
       }
       return { status: "loaded", bytes, payload: emitted.payload, receipt_sequence: appended.sequence, receipt_recorded_at: recordedAt };

@@ -83,7 +83,7 @@ import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js
 import { detectSelfBuild } from "./lib/self-build.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
-import { durableGuildDir } from "../src/domains/state";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -267,7 +267,7 @@ function writeStubSummary(runDir: string, runId: string, events: TelemetryEvent[
   ];
 
   const summaryPath = path.join(runDir, "summary.md");
-  fs.writeFileSync(summaryPath, lines.join("\n") + "\n", "utf8");
+  guardRunWrite(summaryPath, () => fs.writeFileSync(summaryPath, lines.join("\n") + "\n", "utf8"));
   process.stderr.write(`[maybe-reflect] wrote fallback summary to ${summaryPath}\n`);
 }
 

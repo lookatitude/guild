@@ -6867,6 +6867,18 @@ if (typeof module !== "undefined" && require.main === module && /^promote-upstre
   runPromoteUpstreamCli();
 }
 
+// src/domains/state/process-liveness.ts
+var PROCESS_STARTED_AT = Math.round(Date.now() - process.uptime() * 1e3);
+
+// src/domains/state/stable-lock.ts
+var REPORTED_LOCK_REASONS = Object.freeze([
+  "unknown-holder",
+  "other-host",
+  "no-identity",
+  "stuck-breaker"
+]);
+var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
+
 // scripts/lib/capability/profile-emit.ts
 var import_crypto = require("crypto");
 var fs17 = __toESM(require("fs"));

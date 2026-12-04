@@ -12,9 +12,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { recordRetrievalForCaller, recordToolRunClaim } from "../../src/domains/dispatch/worker-authority";
-import { createRealEnv, createRunLifecycle } from "../../src/domains/lifecycle/run-lifecycle";
-import { ensureSessionRun } from "../../src/domains/lifecycle/session-run";
+import { recordRetrievalForCaller, recordToolRunClaim } from "../../src/domains/dispatch";
+import { createRealEnv, createRunLifecycle, ensureSessionRun } from "../../src/domains/lifecycle";
 import { admitCommand, type CommandRow } from "../../src/runtime/cli/guild";
 import { LANE_RUN, runControllerLane } from "./support/controller-lane";
 

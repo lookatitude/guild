@@ -3084,8 +3084,8 @@ __export(trace_summarize_exports, {
   summarizeRun: () => summarizeRun
 });
 module.exports = __toCommonJS(trace_summarize_exports);
-var fs14 = __toESM(require("fs"));
-var path18 = __toESM(require("path"));
+var fs16 = __toESM(require("fs"));
+var path19 = __toESM(require("path"));
 
 // scripts/lib/run-events.ts
 var fs3 = __toESM(require("fs"));
@@ -5366,8 +5366,8 @@ function runFederatedQueryCli(argv = process.argv.slice(2)) {
     process.exit(1);
   }
   try {
-    const plan = federatedQuery(cwd, query, scope);
-    process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
+    const plan2 = federatedQuery(cwd, query, scope);
+    process.stdout.write(JSON.stringify(plan2, null, 2) + "\n");
   } catch (e) {
     process.stderr.write(`[workspace/federated-query] ERROR: ${e.message}
 `);
@@ -5588,6 +5588,447 @@ function runPromoteUpstreamCli(argv = process.argv.slice(2)) {
 }
 if (typeof module !== "undefined" && require.main === module && /^promote-upstream\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
   runPromoteUpstreamCli();
+}
+
+// src/domains/state/stable-lock.ts
+var crypto3 = __toESM(require("node:crypto"));
+var import_node_fs = require("node:fs");
+var import_node_path = require("node:path");
+
+// src/domains/state/process-liveness.ts
+var import_node_child_process2 = require("node:child_process");
+var fs14 = __toESM(require("node:fs"));
+var os = __toESM(require("node:os"));
+var START_TIME_TOLERANCE_MS = 2e3;
+function currentHost() {
+  return os.hostname();
+}
+var PROCESS_STARTED_AT = Math.round(Date.now() - process.uptime() * 1e3);
+function currentProcessStartedAt() {
+  return PROCESS_STARTED_AT;
+}
+var linuxBootTimeMs;
+function linuxBootTime() {
+  if (linuxBootTimeMs !== void 0) return linuxBootTimeMs;
+  try {
+    const m = /^btime\s+(\d+)\s*$/m.exec(fs14.readFileSync("/proc/stat", "utf8"));
+    linuxBootTimeMs = m ? Number(m[1]) * 1e3 : null;
+  } catch {
+    linuxBootTimeMs = null;
+  }
+  return linuxBootTimeMs;
+}
+var linuxStartProvider = {
+  platform: "linux",
+  probe(pid) {
+    let stat;
+    try {
+      stat = fs14.readFileSync(`/proc/${pid}/stat`, "utf8");
+    } catch {
+      return null;
+    }
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    if (fields[0] === "Z" || fields[0] === "X") return { zombie: true };
+    const ticks = Number(fields[19]);
+    const boot = linuxBootTime();
+    if (!Number.isFinite(ticks) || boot === null) return null;
+    return { started_at: boot + Math.round(ticks / 100 * 1e3) };
+  }
+};
+var psStartProvider = {
+  platform: "darwin",
+  probe(pid) {
+    const r = (0, import_node_child_process2.spawnSync)("ps", ["-o", "stat=,lstart=", "-p", String(pid)], {
+      encoding: "utf8",
+      timeout: 2e3,
+      env: { ...process.env, LC_ALL: "C", LANG: "C" }
+    });
+    if (r.status !== 0 || typeof r.stdout !== "string") return null;
+    const text = r.stdout.trim().replace(/\s+/g, " ");
+    if (text === "") return null;
+    const space = text.indexOf(" ");
+    if (space < 0) return null;
+    if (text.startsWith("Z")) return { zombie: true };
+    const ms = Date.parse(text.slice(space + 1));
+    return Number.isFinite(ms) ? { started_at: ms } : null;
+  }
+};
+var windowsStartProvider = {
+  platform: "win32",
+  probe(pid) {
+    const r = (0, import_node_child_process2.spawnSync)(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`
+      ],
+      { encoding: "utf8", timeout: 5e3, windowsHide: true }
+    );
+    if (r.status !== 0 || typeof r.stdout !== "string") return null;
+    const ms = Date.parse(r.stdout.trim());
+    return Number.isFinite(ms) ? { started_at: ms } : null;
+  }
+};
+var unknownStartProvider = {
+  platform: "other",
+  probe: () => null
+};
+function startProviderFor(platform = process.platform) {
+  if (platform === "linux") return linuxStartProvider;
+  if (platform === "win32") return windowsStartProvider;
+  if (platform === "darwin" || platform === "freebsd" || platform === "openbsd" || platform === "sunos" || platform === "aix") {
+    return psStartProvider;
+  }
+  return unknownStartProvider;
+}
+function processExists(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    const code = err.code;
+    if (code === "ESRCH") return false;
+    if (code === "EPERM") return true;
+    return null;
+  }
+}
+function holderLiveness(holder, opts = {}) {
+  if (!Number.isInteger(holder.pid) || holder.pid <= 0) return "unknown";
+  if (typeof holder.host !== "string" || holder.host !== (opts.host ?? currentHost())) return "unknown";
+  const exists = processExists(holder.pid);
+  if (exists === false) return "dead";
+  if (exists === null) return "unknown";
+  const probe = (opts.provider ?? startProviderFor()).probe(holder.pid);
+  if (probe === null || !Number.isFinite(holder.acquired_at)) return "unknown";
+  if ("zombie" in probe) return "dead";
+  return probe.started_at > holder.acquired_at + START_TIME_TOLERANCE_MS ? "dead" : "alive";
+}
+
+// src/domains/state/stable-lock.ts
+function stableLockPath(runDir) {
+  return (0, import_node_path.join)(runDir, "logs", ".lock");
+}
+function exclusionSentinelPath(runDir) {
+  return (0, import_node_path.join)(runDir, "logs", ".lock.exclusion");
+}
+function breakFilePath(exclusionPath) {
+  return `${exclusionPath}.break`;
+}
+function clearLockCommand(exclusionPath) {
+  return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
+}
+function initStableLockfile(runDir) {
+  const path20 = stableLockPath(runDir);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path20), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path20)) return;
+  try {
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path20, "wx"));
+  } catch (err) {
+    if (err?.code !== "EEXIST") throw err;
+  }
+}
+var LOCK_HOLDER_SCHEMA = "guild.lock_holder.v1";
+function newHolder() {
+  return {
+    schema_version: LOCK_HOLDER_SCHEMA,
+    pid: process.pid,
+    host: currentHost(),
+    started_at: currentProcessStartedAt(),
+    acquired_at: Date.now(),
+    token: crypto3.randomBytes(12).toString("hex")
+  };
+}
+function parseLockHolder(text) {
+  let v;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v;
+  if (o["schema_version"] !== LOCK_HOLDER_SCHEMA) return null;
+  if (!Number.isInteger(o["pid"]) || o["pid"] <= 0) return null;
+  if (typeof o["host"] !== "string" || o["host"] === "") return null;
+  if (!Number.isFinite(o["started_at"]) || !Number.isFinite(o["acquired_at"])) return null;
+  if (typeof o["token"] !== "string" || !/^[a-f0-9]{8,64}$/.test(o["token"])) return null;
+  return {
+    schema_version: LOCK_HOLDER_SCHEMA,
+    pid: o["pid"],
+    host: o["host"],
+    started_at: o["started_at"],
+    acquired_at: o["acquired_at"],
+    token: o["token"]
+  };
+}
+function readLockHolder(path20) {
+  let text;
+  try {
+    text = (0, import_node_fs.readFileSync)(path20, "utf8");
+  } catch (err) {
+    if (err.code === "ENOENT") return { state: "absent" };
+    throw err;
+  }
+  const holder = parseLockHolder(text);
+  return holder ? { state: "held", holder } : { state: "no-identity", text };
+}
+var REPORTED_LOCK_REASONS = Object.freeze([
+  "unknown-holder",
+  "other-host",
+  "no-identity",
+  "stuck-breaker"
+]);
+var StableLockTimeoutError = class extends Error {
+  constructor(path20, timeoutMs, reason, holder, clearCommand) {
+    super(
+      `v1.4-lock: timed out waiting for ${path20} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+    );
+    this.path = path20;
+    this.timeoutMs = timeoutMs;
+    this.reason = reason;
+    this.holder = holder;
+    this.clearCommand = clearCommand;
+    this.name = "StableLockTimeoutError";
+  }
+  path;
+  timeoutMs;
+  reason;
+  holder;
+  clearCommand;
+  code = "stable-lock-timeout";
+};
+function describeReason(reason, holder) {
+  const who = holder ? `pid ${holder.pid} on ${holder.host}` : "an unidentified holder";
+  switch (reason) {
+    case "live-holder":
+      return `held by live ${who}.`;
+    case "unknown-holder":
+      return `held by ${who} whose liveness cannot be determined.`;
+    case "other-host":
+      return `held by ${who}, another host.`;
+    case "no-identity":
+      return "the exclusion file carries no holder identity.";
+    case "live-breaker":
+      return `a dead holder is being cleared by live ${who}.`;
+    case "stuck-breaker":
+      return `a break file was left by ${who}, which is not alive.`;
+  }
+}
+var DEFAULT_BACKOFF_MS = [2, 5, 10, 25, 50, 100, 200];
+var DEFAULT_TIMEOUT_MS = 5e3;
+var ALIVE_CACHE_MS = 1e3;
+var LINK_UNSUPPORTED = /* @__PURE__ */ new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EXDEV", "EMLINK"]);
+function createWithIdentity(path20, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path20), { recursive: true });
+  const body = JSON.stringify(holder) + "\n";
+  const tmp = `${path20}.${holder.pid}.${holder.token}.tmp`;
+  const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
+  try {
+    (0, import_node_fs.writeSync)(fd, body);
+  } finally {
+    (0, import_node_fs.closeSync)(fd);
+  }
+  try {
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path20);
+    return true;
+  } catch (err) {
+    const code = err.code ?? "";
+    if (code === "EEXIST") return false;
+    if (!LINK_UNSUPPORTED.has(code)) throw err;
+  } finally {
+    try {
+      (0, import_node_fs.unlinkSync)(tmp);
+    } catch {
+    }
+  }
+  let fd2;
+  try {
+    fd2 = (0, import_node_fs.openSync)(path20, "wx", 384);
+  } catch (err) {
+    if (err.code === "EEXIST") return false;
+    throw err;
+  }
+  try {
+    (0, import_node_fs.writeSync)(fd2, body);
+  } finally {
+    (0, import_node_fs.closeSync)(fd2);
+  }
+  return true;
+}
+function removeIfToken(path20, token) {
+  const read = readLockHolder(path20);
+  if (read.state !== "held" || read.holder.token !== token) return false;
+  try {
+    (0, import_node_fs.unlinkSync)(path20);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function releaseExclusion(handle) {
+  try {
+    return removeIfToken(handle.path, handle.holder.token);
+  } catch {
+    return false;
+  }
+}
+function judge(state, holder) {
+  if (holder.host !== currentHost()) return "unknown";
+  const seen = state.aliveSeen.get(holder.token);
+  if (seen !== void 0 && Date.now() - seen < ALIVE_CACHE_MS && holderPidExists(holder.pid)) return "alive";
+  const verdict = state.liveness(holder);
+  if (verdict === "alive") state.aliveSeen.set(holder.token, Date.now());
+  else state.aliveSeen.delete(holder.token);
+  return verdict;
+}
+function holderPidExists(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === "EPERM";
+  }
+}
+function unknownReason(holder) {
+  return holder.host === currentHost() ? "unknown-holder" : "other-host";
+}
+function breakDeadHolder(path20, dead, state) {
+  const breakPath = breakFilePath(path20);
+  const me = newHolder();
+  if (!createWithIdentity(breakPath, me, state.faults)) {
+    const b = readLockHolder(breakPath);
+    if (b.state === "absent") return { kind: "retry" };
+    if (b.state === "no-identity") return { kind: "wait", reason: "stuck-breaker", holder: null };
+    return judge(state, b.holder) === "alive" ? { kind: "wait", reason: "live-breaker", holder: b.holder } : { kind: "wait", reason: "stuck-breaker", holder: b.holder };
+  }
+  try {
+    state.faults?.whileBreakHeld?.();
+    const again = readLockHolder(path20);
+    if (again.state === "held" && again.holder.token === dead.token) {
+      try {
+        (0, import_node_fs.unlinkSync)(path20);
+      } catch (err) {
+        if (err.code !== "ENOENT") throw err;
+      }
+    }
+  } finally {
+    removeIfToken(breakPath, me.token);
+  }
+  return { kind: "retry" };
+}
+function attemptOnce(path20, state) {
+  const me = newHolder();
+  if (createWithIdentity(path20, me, state.faults)) return { kind: "held", handle: { path: path20, holder: me } };
+  const read = readLockHolder(path20);
+  if (read.state === "absent") return { kind: "retry" };
+  if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
+  const verdict = judge(state, read.holder);
+  if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
+  if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
+  state.faults?.afterDeadHolderSeen?.(read.holder);
+  return breakDeadHolder(path20, read.holder, state);
+}
+var MAX_IMMEDIATE_RETRIES = 64;
+function plan(opts) {
+  return {
+    state: { liveness: opts.liveness ?? ((h) => holderLiveness(h)), faults: opts.faults, aliveSeen: /* @__PURE__ */ new Map() },
+    timeoutMs: opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
+  };
+}
+function timeoutError(path20, timeoutMs, last) {
+  const reported = REPORTED_LOCK_REASONS.includes(last.reason);
+  return new StableLockTimeoutError(path20, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path20) : null);
+}
+var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
+function sleepSyncMs(ms) {
+  Atomics.wait(SLEEP_CELL, 0, 0, ms);
+}
+function acquireExclusion(path20, opts = {}) {
+  const { state, timeoutMs, backoff } = plan(opts);
+  const start = Date.now();
+  let attempt = 0;
+  let retries = 0;
+  for (; ; ) {
+    const r = attemptOnce(path20, state);
+    if (r.kind === "held") return r.handle;
+    if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
+    const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path20, timeoutMs, last);
+    sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
+    attempt += 1;
+    retries = 0;
+  }
+}
+var HELD_SYNC = /* @__PURE__ */ new Map();
+function holdsExclusionSync(path20) {
+  return (HELD_SYNC.get(path20) ?? 0) > 0;
+}
+function withExclusion(path20, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path20) ?? 0;
+  if (depth > 0) {
+    HELD_SYNC.set(path20, depth + 1);
+    try {
+      return fn();
+    } finally {
+      HELD_SYNC.set(path20, depth);
+    }
+  }
+  const handle = acquireExclusion(path20, opts);
+  HELD_SYNC.set(path20, 1);
+  try {
+    return fn();
+  } finally {
+    HELD_SYNC.delete(path20);
+    releaseExclusion(handle);
+  }
+}
+function withStableLock(runDir, fn, opts = {}) {
+  initStableLockfile(runDir);
+  return withExclusion(exclusionSentinelPath(runDir), fn, opts);
+}
+
+// src/domains/state/run-write-guard.ts
+var fs15 = __toESM(require("node:fs"));
+var path18 = __toESM(require("node:path"));
+var RUN_CLOSE_RECORD_FILE = "provenance.json";
+var WRITES_ALLOWED_AFTER_CLOSE = /* @__PURE__ */ new Set([
+  "run.yaml",
+  "logs/v1.4-events.jsonl",
+  "binding.json",
+  "disposition.json",
+  "logs/.lock",
+  "logs/.lock.exclusion",
+  "logs/.lock.exclusion.break"
+]);
+var RunClosedError = class extends Error {
+  constructor(run_id) {
+    super(`run_closed: ${run_id} has a close record; no write performed`);
+    this.run_id = run_id;
+    this.name = "RunClosedError";
+  }
+  run_id;
+  diagnostic = "run_closed";
+};
+var RUN_TARGET = /^(.*[\\/]\.guild[\\/]runs[\\/](run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}))(?:[\\/](.*))?$/;
+function runOfTarget(target) {
+  const m = RUN_TARGET.exec(path18.resolve(target));
+  if (m === null) return null;
+  return { run_dir: m[1], run_id: m[2], rel: (m[3] ?? "").split(path18.sep).join("/") };
+}
+function guardRunWrite(target, change) {
+  const run = runOfTarget(target);
+  if (run === null || !fs15.existsSync(run.run_dir)) return change();
+  const check = () => {
+    if (!WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs15.existsSync(path18.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+      throw new RunClosedError(run.run_id);
+    }
+    return change();
+  };
+  if (holdsExclusionSync(exclusionSentinelPath(run.run_dir))) return check();
+  return withStableLock(run.run_dir, check);
 }
 
 // scripts/trace-summarize.ts
@@ -5960,17 +6401,19 @@ function buildSummary(runId, events, sinkAudit) {
 }
 function summarizeRun(runId, cwdArg, outArg) {
   ensureStorageLayout(cwdArg, { detectOnly: true });
-  const cwd = path18.resolve(cwdArg);
-  const runDir = path18.join(durableGuildDir(cwd), "runs", runId);
-  const outFile = outArg ? path18.resolve(outArg) : path18.join(runDir, "summary.md");
+  const cwd = path19.resolve(cwdArg);
+  const runDir = path19.join(durableGuildDir(cwd), "runs", runId);
+  const outFile = outArg ? path19.resolve(outArg) : path19.join(runDir, "summary.md");
   const { events, source, filePath, parseErrors } = loadRunEvents(runDir);
   if (source === "none") {
-    throw new Error(`no event log found for run ${runId} (looked for ${filePath} and ${path18.join(runDir, "events.ndjson")})`);
+    throw new Error(`no event log found for run ${runId} (looked for ${filePath} and ${path19.join(runDir, "events.ndjson")})`);
   }
   const sinkAudit = loadRunSinks(runDir);
   const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
-  fs14.mkdirSync(path18.dirname(outFile), { recursive: true });
-  fs14.writeFileSync(outFile, summary, "utf8");
+  guardRunWrite(outFile, () => {
+    fs16.mkdirSync(path19.dirname(outFile), { recursive: true });
+    fs16.writeFileSync(outFile, summary, "utf8");
+  });
   return { outFile, parseErrors };
 }
 function main() {

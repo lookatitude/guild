@@ -35,7 +35,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { createGuildStorage } from "../../src/domains/state/index.js";
+import { createGuildStorage, guardRunWrite } from "../../src/domains/state/index.js";
 import { readWorkingSet, type WorkingSet } from "../../src/domains/knowledge/index.js";
 import { readWorkflowCursor, type WorkflowCursor } from "../../src/domains/lifecycle/index.js";
 import { progressLedgerPath, validateProgressLedgerV1, type ProgressLedgerV1 } from "../../src/domains/dispatch/index.js";
@@ -390,33 +390,38 @@ export function writeRehydrateHeartbeat(
   let snapshot_path: string | null = null;
   let rung_path: string | null = null;
   try {
-    snapshot_path = rehydrateSnapshotPath(runDir);
-    fs.mkdirSync(path.dirname(snapshot_path), { recursive: true });
-    fs.writeFileSync(snapshot_path, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+    const target = rehydrateSnapshotPath(runDir);
+    snapshot_path = target;
+    guardRunWrite(target, () => {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+    });
   } catch {
     snapshot_path = null;
   }
   try {
     const dir = path.join(runDir, "rungs");
-    fs.mkdirSync(dir, { recursive: true });
-    rung_path = path.join(dir, "compaction.json");
-    fs.writeFileSync(
-      rung_path,
-      `${JSON.stringify(
-        {
-          schema_version: RUNG_RECORD_SCHEMA,
-          rung_id: "compaction",
-          rung: snapshot.rung,
-          state: snapshot.rung === "skip-recorded" ? "skip-recorded" : "pass",
-          reason,
-          updated_at: snapshot.taken_at,
-          sources: snapshot.sources,
-        },
-        null,
-        2,
-      )}\n`,
-      "utf8",
-    );
+    guardRunWrite(path.join(runDir, "rungs", "compaction.json"), () => {
+      fs.mkdirSync(dir, { recursive: true });
+      rung_path = path.join(dir, "compaction.json");
+      fs.writeFileSync(
+        rung_path,
+        `${JSON.stringify(
+          {
+            schema_version: RUNG_RECORD_SCHEMA,
+            rung_id: "compaction",
+            rung: snapshot.rung,
+            state: snapshot.rung === "skip-recorded" ? "skip-recorded" : "pass",
+            reason,
+            updated_at: snapshot.taken_at,
+            sources: snapshot.sources,
+          },
+          null,
+          2,
+        )}\n`,
+        "utf8",
+      );
+    });
   } catch {
     rung_path = null;
   }

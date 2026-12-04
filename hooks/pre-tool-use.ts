@@ -528,7 +528,6 @@ function writeApprovalRequest(
 ): void {
   try {
     const approvalDir = path.join(runDir, "agent-bus", "approvals");
-    fs.mkdirSync(approvalDir, { recursive: true });
     const ts = new Date().toISOString();
     // Deterministic file name: <ts-safe>-<tool>.json
     const safeTs = ts.replace(/[:.]/g, "-");
@@ -2141,7 +2140,6 @@ export async function main(): Promise<void> {
   }
 
   try {
-    fs.mkdirSync(path.join(runDir, "logs"), { recursive: true });
     appendSidecarPre(runDir, entry);
   } catch (err) {
     process.stderr.write(

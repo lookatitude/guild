@@ -9,25 +9,15 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { durableGuildDir } from "../state";
+import { RUN_CLOSE_RECORD_FILE, RunClosedError, durableGuildDir } from "../state";
 import { BindingRejectedError, verifyRunBinding, withRunBindingExclusion } from "./run-binding";
 
-/** The record a close writes; its presence means the run is closed. */
-export const RUN_CLOSE_RECORD_FILE = "provenance.json" as const;
+export { RUN_CLOSE_RECORD_FILE, RunClosedError };
 
 export interface RunWriteAuthority {
   readonly root: string;
   readonly run_id: string;
   readonly binding_ref: string | undefined;
-}
-
-/** Refused because the run already has a close record. */
-export class RunClosedError extends Error {
-  readonly diagnostic = "run_closed" as const;
-  constructor(readonly run_id: string) {
-    super(`run_closed: ${run_id} has a close record; no write performed`);
-    this.name = "RunClosedError";
-  }
 }
 
 export function runDirFor(root: string, runId: string): string {

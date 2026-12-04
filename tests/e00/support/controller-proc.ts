@@ -22,9 +22,8 @@ import * as path from "node:path";
 // Bundled for Node, the distribution index must initialize before lifecycle
 // (lifecycle/run-record-validate imports it back).
 import "../../../src/domains/distribution/index";
-import { createRealEnv, createRunLifecycle } from "../../../src/domains/lifecycle/run-lifecycle";
-import { approveOraclePlan, recordAuthorityDecision, startTaskCellController, taskCellPaths, writeAckClaim } from "../../../src/domains/dispatch/index";
-import { recordRetrievalForCaller } from "../../../src/domains/dispatch/worker-authority";
+import { createRealEnv, createRunLifecycle } from "../../../src/domains/lifecycle/index";
+import { approveOraclePlan, recordAuthorityDecision, recordRetrievalForCaller, startTaskCellController, taskCellPaths, writeAckClaim } from "../../../src/domains/dispatch/index";
 import { composeStationTeam } from "../../../src/domains/teams/index";
 import { FIXED_NOW, FULL_RUNGS, FakeWorkerPort, receiptBytes } from "./e00-harness";
 import { writeApprovedTeam } from "./team-authority-fixture";

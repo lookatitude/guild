@@ -24,7 +24,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { hasCloseRecord, runDirFor, withRunWrite, type RunWriteAuthority } from "./run-write";
-import { withStableLock } from "./stable-lock";
+import { withStableLock } from "../state";
 
 export const WORKER_CLAIM_SCHEMA = "guild.worker_claim.v1" as const;
 export const CLAIM_RECORD_SCHEMA = "guild.claim_record.v1" as const;

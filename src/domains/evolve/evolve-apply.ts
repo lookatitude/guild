@@ -31,7 +31,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { createGuildStorage, type GuildStorage } from "../state";
+import { createGuildStorage, guardRunWrite, type GuildStorage } from "../state";
 import { assertNotRuntimeTree, checkContained, isRefused } from "../kernel";
 import {
   SCRUBBED_WRITER_BRAND,
@@ -489,7 +489,7 @@ export function applyEvolveDelta(
     now: ctx.now,
   });
 
-  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  guardRunWrite(abs, () => fs.mkdirSync(path.dirname(abs), { recursive: true }));
 
   // Every project-home definition is prompt-loaded, and the glossary IS a wiki page.
   // KTD37 has exactly one choke point for those bytes, and "the evolve writer is not

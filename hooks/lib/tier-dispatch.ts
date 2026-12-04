@@ -63,7 +63,7 @@ import {
   type LaneEvidence,
 } from "./backend-degradation.js";
 import { redactField } from "./v1.4/redact-log.js";
-import { durableGuildDir } from "../../src/domains/state";
+import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 import { CLAUDE_TIER_FALLBACK } from "../../src/domains/config/index.js";
 
 /** The env var an operator sets to consciously dispatch a lane without a tier. */
@@ -855,8 +855,10 @@ export function buildTierDispatchEvent(input: BuildTierReceiptInput): TierDispat
 export function appendTierDispatchEvent(runDir: string, event: TierDispatchEvent): boolean {
   try {
     const file = path.join(runDir, RECEIPT_RELATIVE_PATH);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.appendFileSync(file, JSON.stringify(event) + "\n", "utf8");
+    guardRunWrite(file, () => {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.appendFileSync(file, JSON.stringify(event) + "\n", "utf8");
+    });
     return true;
   } catch (err) {
     process.stderr.write(

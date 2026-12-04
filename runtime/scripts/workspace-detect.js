@@ -5559,6 +5559,18 @@ if (typeof module !== "undefined" && require.main === module && /^promote-upstre
   runPromoteUpstreamCli();
 }
 
+// src/domains/state/process-liveness.ts
+var PROCESS_STARTED_AT = Math.round(Date.now() - process.uptime() * 1e3);
+
+// src/domains/state/stable-lock.ts
+var REPORTED_LOCK_REASONS = Object.freeze([
+  "unknown-holder",
+  "other-host",
+  "no-identity",
+  "stuck-breaker"
+]);
+var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
+
 // src/domains/config/host-capabilities-schema.ts
 var UPDATE_COMMANDS = {
   marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",

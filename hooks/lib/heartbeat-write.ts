@@ -38,7 +38,7 @@ import { resolveGuildRoot } from "./guild-root.js";
 import { heartbeatPath } from "./heartbeat.js";
 import { authorizeHookWrite, type HookWriteAuth } from "./hook-binding.js";
 import { runDirOverride } from "./run-dir-override.js";
-import { durableGuildDir } from "../../src/domains/state";
+import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -101,21 +101,23 @@ export function writeHeartbeat(
     );
   }
   const finalPath = heartbeatPath(runDir, specialist);
-  fs.mkdirSync(path.dirname(finalPath), { recursive: true });
-  const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random()
-    .toString(36)
-    .slice(2)}`;
-  fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2) + "\n", "utf8");
-  try {
-    fs.renameSync(tmpPath, finalPath);
-  } catch (err) {
+  guardRunWrite(finalPath, () => {
+    fs.mkdirSync(path.dirname(finalPath), { recursive: true });
+    const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2)}`;
+    fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2) + "\n", "utf8");
     try {
-      fs.unlinkSync(tmpPath); // never leave a partial temp behind
-    } catch {
-      /* best-effort */
+      fs.renameSync(tmpPath, finalPath);
+    } catch (err) {
+      try {
+        fs.unlinkSync(tmpPath); // never leave a partial temp behind
+      } catch {
+        /* best-effort */
+      }
+      throw err;
     }
-    throw err;
-  }
+  });
   return finalPath;
 }
 

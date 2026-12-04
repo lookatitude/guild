@@ -111,7 +111,7 @@ import {
   type ReviewPartyFacts,
   type WrittenAdjudication,
 } from "./independence-predicates";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, guardRunWrite } from "../state";
 
 /** Run-dir-relative directory holding written §7a blocks. */
 export const INDEPENDENCE_DIR = "independence";
@@ -318,11 +318,13 @@ export function persistIndependenceAdjudication(input: {
     binding_ref: binding.binding_ref,
   });
   const dir = path.join(durableGuildDir(root), "runs", verified.run_id, INDEPENDENCE_DIR);
-  fs.mkdirSync(dir, { recursive: true });
   const target = path.join(dir, `${label}.json`);
   const tmp = `${target}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, JSON.stringify(block, null, 2) + "\n", "utf8");
-  fs.renameSync(tmp, target);
+  guardRunWrite(target, () => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(tmp, JSON.stringify(block, null, 2) + "\n", "utf8");
+    fs.renameSync(tmp, target);
+  });
   return {
     absPath: target,
     ref: path.join(INDEPENDENCE_DIR, `${label}.json`),

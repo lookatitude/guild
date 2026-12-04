@@ -14,7 +14,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { currentHost, holderLiveness, type Liveness } from "./process-liveness";
+import { currentHost, holderLiveness, type Liveness } from "../state";
 import { withRunWrite, type RunWriteAuthority } from "./run-write";
 
 export const CELL_RECORD_SCHEMA = "guild.cell_record.v1" as const;

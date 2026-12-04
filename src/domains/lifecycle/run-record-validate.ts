@@ -34,7 +34,7 @@ import { isCanonicalRunId } from "./run-lifecycle";
 import { validateHandoffV2 } from "../distribution";
 import { RECEIPT_FRONTMATTER_SCHEMA_VERSION, hasCanonicalReceiptWrapper, missingReceiptSections, parseReceiptDocument, readReceiptMachineBlock, topLevelFencedBlocks, readReceiptFrontmatter } from "./document-receipts";
 import { validateTaskAssignmentV2 } from "../dispatch";
-import { durableGuildDir, parseYaml } from "../state";
+import { WRITES_ALLOWED_AFTER_CLOSE, durableGuildDir, parseYaml } from "../state";
 import { FAILED_START_DIR } from "./session-run";
 
 export const RUN_RECORD_VALIDATION_SCHEMA = "guild.run_record_validation.v1" as const;
@@ -78,15 +78,7 @@ const LIFECYCLE_OWNED_ENTRIES: ReadonlySet<string> = new Set(["_archive", FAILED
  * the disposition file, and the run lock's own files. Anything else newer than
  * the close record is a late write.
  */
-export const WRITES_ALLOWED_AFTER_CLOSE: ReadonlySet<string> = new Set([
-  "run.yaml",
-  "logs/v1.4-events.jsonl",
-  "binding.json",
-  "disposition.json",
-  "logs/.lock",
-  "logs/.lock.exclusion",
-  "logs/.lock.exclusion.break",
-]);
+export { WRITES_ALLOWED_AFTER_CLOSE };
 
 /** The command a session run is started with; it marks the run as a session run. */
 export const SESSION_RUN_COMMAND = "/guild:session" as const;

@@ -43,7 +43,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { withStableLock } from "./stable-lock.js";
+import { guardRunWrite, withStableLock } from "../state";
 import { runDirFor, withRunWrite } from "./run-write";
 import { resolveGuildRoot } from "../state";
 import { durableGuildDir } from "../state";
@@ -239,23 +239,25 @@ export function loadRunState(runDir: string): RunStateV1 | null {
  * (see `upsertLane`). Exposed for the launcher's full-rewrite seeding path.
  */
 export function writeRunStateAtomic(runDir: string, state: RunStateV1): void {
-  fs.mkdirSync(runDir, { recursive: true });
   const finalPath = runStatePath(runDir);
-  const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random()
-    .toString(36)
-    .slice(2)}`;
-  fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
-  try {
-    fs.renameSync(tmpPath, finalPath);
-  } catch (err) {
-    // Clean up the temp file if the rename failed, then re-throw.
+  guardRunWrite(finalPath, () => {
+    fs.mkdirSync(runDir, { recursive: true });
+    const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2)}`;
+    fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
     try {
-      fs.unlinkSync(tmpPath);
-    } catch {
-      /* best-effort */
+      fs.renameSync(tmpPath, finalPath);
+    } catch (err) {
+      // Clean up the temp file if the rename failed, then re-throw.
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {
+        /* best-effort */
+      }
+      throw err;
     }
-    throw err;
-  }
+  });
 }
 
 // ── Locked read-modify-write ───────────────────────────────────────────────────
