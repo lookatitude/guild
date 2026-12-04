@@ -88,8 +88,8 @@ const INSTALLABLE_IDS = [
 
 const REFUSE_IDS = ["claude-code-app", "claude-code-web", "codex-app", "claude-ai-connector"];
 
-// Trae's project MCP file is edited in place, so even a single-host Trae run asks.
-const SINGLE_HOST_ARGS = (id: string) => (id === "trae" ? ["--yes", "--host", id] : ["--host", id]);
+// Trae's and Rovo Dev's MCP files are edited in place, so even a single-host run asks.
+const SINGLE_HOST_ARGS = (id: string) => (id === "trae" || id === "rovo-dev" ? ["--yes", "--host", id] : ["--host", id]);
 
 describe("install.sh AC-INS contract (dry-run only)", () => {
   it("the installer script exists at the plugin repo root", () => {

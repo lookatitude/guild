@@ -46,8 +46,8 @@ describe("write strategy order: host command, then a Guild-owned file, then in p
         if (s === "in-place") inPlace++;
       }
     }
-    // Trae's project MCP file is the one in-place target today.
-    expect(inPlace).toBe(2);
+    // Trae's project .trae/mcp.json and Rovo Dev's ~/.rovodev/mcp.json are the in-place targets today.
+    expect(inPlace).toBe(4);
   });
 });
 

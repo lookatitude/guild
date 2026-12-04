@@ -53,6 +53,8 @@ export interface RegistrationSpec {
   hookFolder?: string;
   /** Case 3: the one shared file, relative to the config root, and the JSON key path. */
   sharedFile?: { rel: string; keyPath: string[] };
+  /** Extra fields the host's MCP entry carries beside command and args. */
+  entryFields?: Record<string, string>;
 }
 
 export interface HostSpec {
@@ -85,6 +87,8 @@ export interface HostSpec {
 
 export const PLUGIN_SPEC = "guild@guild";
 export const MARKETPLACE_NAME = "guild";
+/** Stands for the receipt's package folder in an uninstall argv. */
+export const PACKAGE_DIR_ARG = "<package-dir>";
 
 /** Case 3 limit, printed in the plan table whenever an in-place edit is planned. */
 export const IN_PLACE_LIMIT =
@@ -141,8 +145,9 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     method: "plugin-command",
     scope: { user: true, project: false },
     verifyArgs: ["plugin", "list"],
+    // Verified live on codex-cli 0.172.0: evidence/host-proofs/codex/2026-12-04-darwin-arm64-uninstall.json
     uninstall: [["plugin", "remove", PLUGIN_SPEC], ["plugin", "marketplace", "remove", MARKETPLACE_NAME]],
-    uninstallEvidence: "declared",
+    uninstallEvidence: "verified",
     registrations: [],
     evidence: { "PreToolUse/deny": "verified", hooks: "documented", mcp: "documented", skills: "documented" },
     distDir: "codex-marketplace",
@@ -171,8 +176,9 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     method: "plugin-command",
     scope: { user: true, project: false },
     verifyArgs: null,
-    uninstall: null,
-    uninstallEvidence: null,
+    // `pi remove <source>` takes the same source `pi install` was given.
+    uninstall: [["remove", PACKAGE_DIR_ARG]],
+    uninstallEvidence: "verified",
     registrations: [],
     evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
     distDir: "pi",
@@ -198,6 +204,7 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
       limit: "agy plugin install writes ~/.gemini/config/plugins/guild/ only; a workspace plugin (.agents/plugins/) is an app and IDE copy, not a CLI command",
     },
     verifyArgs: ["plugin", "list"],
+    // agy names an installed plugin by plugin.json "name", which is "guild".
     uninstall: [["plugin", "uninstall", "guild"]],
     uninstallEvidence: "verified",
     registrations: [],
@@ -267,15 +274,16 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     },
     versionArgs: ["--version"],
     method: "package-dir",
-    scope: {
-      user: true,
-      project: false,
-      limit: "no MCP write: Rovo Dev's documentation disagrees on the MCP file name",
-    },
+    scope: { user: true, project: false },
     verifyArgs: null,
     uninstall: null,
     uninstallEvidence: null,
-    registrations: [],
+    // ~/.rovodev/mcp.json is the file the MCP page, the IDE page and `acli rovodev mcp`
+    // name; the settings page's mcp_config.json default is the outlier.
+    registrations: [
+      { id: "mcp:guild-memory", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-memory"] }, entryFields: { transport: "stdio" } },
+      { id: "mcp:guild-telemetry", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-telemetry"] }, entryFields: { transport: "stdio" } },
+    ],
     evidence: { hooks: "declared", mcp: "documented", skills: "documented" },
     distDir: "rovo-dev",
   },
