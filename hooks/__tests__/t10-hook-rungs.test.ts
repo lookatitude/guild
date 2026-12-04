@@ -1338,7 +1338,7 @@ describe("F7 hook source edits are rebuilt into dist", () => {
     // PRE_COMPACT are thin entries that call into it.
     const post = fs.readFileSync(HOOK_BUNDLE, "utf8");
     for (const symbol of [
-      "runVerifyAfterEdit",
+      "startVerifyAfterEdit",
       "VERIFY_CHECKS_FILENAME",
       "guild.rung_record.v1",
       "truncateToolResultForParent",

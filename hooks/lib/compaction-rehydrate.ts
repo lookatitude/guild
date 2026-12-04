@@ -38,10 +38,24 @@ import * as path from "node:path";
 import { createGuildStorage, guardRunWrite } from "../../src/domains/state/index.js";
 import { readWorkingSet, type WorkingSet } from "../../src/domains/knowledge/index.js";
 import { readWorkflowCursor, type WorkflowCursor } from "../../src/domains/lifecycle/index.js";
-import { progressLedgerPath, validateProgressLedgerV1, type ProgressLedgerV1 } from "../../src/domains/dispatch/index.js";
-import { ORCHESTRATOR_WINDOW, foldOrchestratorContext, type OrchestratorContext } from "../../src/domains/teams/index.js";
+import type { ProgressLedgerV1 } from "../../src/domains/dispatch/index.js";
+import type { OrchestratorContext } from "../../src/domains/teams/index.js";
+import type * as dispatchApi from "../../src/domains/dispatch/index.js";
+import type * as teamsApi from "../../src/domains/teams/index.js";
 import { KTD26_TOKEN_CAP, truncateWithPointer } from "./token-cap.js";
 import { readScalarField } from "../../scripts/lib/frontmatter";
+
+// Lazy: only a stale-snapshot rehydrate reads the progress ledger and the
+// orchestrator window; loading dispatch and teams for every PostToolUse spawn
+// cost the after-edit path (KTD29, 250ms) their whole module graphs.
+function dispatchModule(): typeof dispatchApi {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("../../src/domains/dispatch/index.js") as typeof dispatchApi;
+}
+function teamsModule(): typeof teamsApi {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("../../src/domains/teams/index.js") as typeof teamsApi;
+}
 
 export const COMPACTION_REHYDRATE_SCHEMA = "guild.compaction_rehydrate.v1" as const;
 export const RUNG_RECORD_SCHEMA = "guild.rung_record.v1" as const;
@@ -233,7 +247,8 @@ export function rehydrateFromDisk(input: RehydrateInput): RehydrateSnapshot {
   }
 
   const envelopes = readGoalStatusEnvelopes(input.runDir);
-  const goal_status = foldOrchestratorContext(envelopes, ORCHESTRATOR_WINDOW);
+  const teams = teamsModule();
+  const goal_status = teams.foldOrchestratorContext(envelopes, teams.ORCHESTRATOR_WINDOW);
 
   let assignment: Record<string, unknown> | null = null;
   let progress_ledger: ProgressLedgerV1 | null = null;
@@ -241,12 +256,12 @@ export function rehydrateFromDisk(input: RehydrateInput): RehydrateSnapshot {
     const cellDir = path.join(input.runDir, "task-cells", input.logicalTaskId);
     assignment = readNewestAssignment(cellDir);
     try {
-      const ledgerPath = progressLedgerPath({
+      const ledgerPath = dispatchModule().progressLedgerPath({
         run_id: input.runId,
         logical_task_id: input.logicalTaskId,
         guildDir: durableDirOf(input.runDir),
       });
-      progress_ledger = validateProgressLedgerV1(readJsonOrNull(ledgerPath));
+      progress_ledger = dispatchModule().validateProgressLedgerV1(readJsonOrNull(ledgerPath));
     } catch {
       progress_ledger = null;
     }

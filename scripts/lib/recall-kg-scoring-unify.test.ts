@@ -14,9 +14,8 @@
  *   2. ANTI-VACUITY — a node high by importance/confidence but LOW by raw
  *                   term-match now surfaces in the bundle top-N, and was ABSENT
  *                   under the old flat scoring (old algorithm replicated inline).
- *   3. SQLITE-OFF PARITY — the bundle KG ranking is identical with index:off and
- *                   index:on (runBothIndexModes); the branch reads the JSON
- *                   projection and never requires SQLite.
+ *   3. DETERMINISM — the bundle KG ranking is identical across two calls; the
+ *                   branch reads the JSON projection.
  *   4. SECURITY   — every KG chunk stays untrusted + trust-tier wrapped.
  *
  * Run: cd scripts && npx jest --no-coverage recall-kg-scoring-unify
@@ -30,7 +29,6 @@ import { spawnSync } from "node:child_process";
 
 import { recall } from "./recall";
 import { rankKgNodes } from "./shared/graph-scoring";
-import { runBothIndexModes } from "../learn/lib/parity-harness";
 import type { GraphNode, GraphEdge } from "../learn/lib/schema";
 
 const KG_QUERY_SCRIPT = path.resolve(__dirname, "../learn/kg-query.ts");
@@ -209,21 +207,12 @@ describe("G15 — bundle KG ranking == kg-query CLI ranking", () => {
     expect(oldTop).not.toEqual(newTop);
   });
 
-  test("3. SQLITE-OFF PARITY: bundle KG ranking identical with index:off and index:on", () => {
+  test("3. DETERMINISM: bundle KG ranking identical across calls", () => {
     const cwd = makeFixtureRepo();
-    const outcome = runBothIndexModes((ctx) => {
-      const r = recall(QUERY, {
-        cwd,
-        limit: 10,
-        _bm25Disabled: true,
-        _indexConfig: { enabled: ctx.config.enabled },
-      });
-      return kgIdsFromRecall(r.chunks);
-    });
-    expect(outcome.ranBoth).toBe(true);
-    expect(outcome.executed).toEqual(["off", "on"]);
-    expect(outcome.identical).toBe(true);
-    expect(outcome.off.length).toBeGreaterThan(0);
+    const run = () => kgIdsFromRecall(recall(QUERY, { cwd, limit: 10, _bm25Disabled: true }).chunks);
+    const first = run();
+    expect(first.length).toBeGreaterThan(0);
+    expect(run()).toEqual(first);
   });
 
   test("4. SECURITY: every KG chunk stays untrusted + trust-tier wrapped", () => {

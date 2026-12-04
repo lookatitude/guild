@@ -68,12 +68,14 @@ describe("KTD3 one MCP binary, two D-MCP ids", () => {
       } else {
         // 3.4.0 Capabilities adds the definition trees capability_list/get read and the tool scratch.
         const caps = [".guild/storage-layout.json", ".guild/agents/**", ".guild/skills/**", ".guild/tools/**"];
+        // 3.4.0 Knowledge core: the store reads memory, candidates, the graph publication and its snapshots.
+        const store = [".guild/memory/summaries/**", ".guild/memory/lessons/**", ".guild/knowledge/candidates/**", "<knowledge-indexes>/**", "<cache>/knowledge/**"];
         expect(
           s.mcp_capability.read_paths.slice(1).every(
-            (r) => r.startsWith(".guild/runs/") || r.startsWith("<runtime-state>/") || caps.includes(r) || r.startsWith("<workspace>/.guild/") || r === "${CLAUDE_PLUGIN_ROOT}/agents/**",
+            (r) => r.startsWith(".guild/runs/") || r.startsWith("<runtime-state>/") || caps.includes(r) || store.includes(r) || r.startsWith("<workspace>/.guild/") || r === "${CLAUDE_PLUGIN_ROOT}/agents/**",
           ),
         ).toBe(true);
-        expect(s.mcp_capability.write_paths).toEqual([".guild/runs/*/knowledge/**", "<runtime-state>/telemetry/**", "<temporary>/tools/**"]);
+        expect(s.mcp_capability.write_paths).toEqual([".guild/runs/*/knowledge/**", "<runtime-state>/telemetry/**", "<temporary>/tools/**", ".guild/knowledge/candidates/**", "<cache>/knowledge/**", ".guild/runs/*/logs/.lock"]);
       }
       return id;
     });

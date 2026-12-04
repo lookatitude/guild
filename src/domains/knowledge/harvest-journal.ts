@@ -80,6 +80,12 @@ export interface HarvestOp {
   replan_decision_ids?: string[];
   status: HarvestStatus;
   refuse_reason?: HarvestRefuseReason;
+  /** Set by the journaled wiki write operation (`writeWikiPage`); absent on decision harvests. */
+  kind?: "wiki_write";
+  /** The page category the operation wrote (decisions, standards, concepts, index, ...). */
+  category?: string;
+  /** Who approved the write, recorded before the write. */
+  approval?: { by: string; at: string; reason: string };
 }
 
 export interface HarvestJournal {

@@ -5,7 +5,7 @@
  *
  * The fs_scanner is the MCP-unavailable degradation path: a direct filesystem
  * walk of .guild/wiki/ + .guild/runs/ with naive term matching, returned in the
- * same consumer-facing shape as wiki-recall.ts (drop-in when MCP is down).
+ * in a pre-sorted, rank-free shape (drop-in when MCP is down).
  *
  * Coverage map:
  *  - term match: a query term present in a file produces a hit for that file.

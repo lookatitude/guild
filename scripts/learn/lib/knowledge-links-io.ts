@@ -30,7 +30,7 @@
  */
 
 import * as fs from "fs";
-import * as path from "path";
+import { mutateEdgeDocument } from "../../../src/domains/knowledge";
 
 export const KNOWLEDGE_LINKS_SCHEMA_VERSION = "guild.knowledge_links.v1" as const;
 
@@ -76,14 +76,25 @@ export function loadKnowledgeLinksDoc(file: string): KnowledgeLinksDoc {
   return { schema_version: KNOWLEDGE_LINKS_SCHEMA_VERSION, links: [] };
 }
 
-/** Write a KnowledgeLinksDoc to disk — ALWAYS as `schema_version` (never `version`). */
+/**
+ * Write a KnowledgeLinksDoc to disk — ALWAYS as `schema_version` (never
+ * `version`). Goes through the locked edge-document helper: published by rename.
+ */
 export function writeKnowledgeLinksDoc(file: string, doc: KnowledgeLinksDoc): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const out = {
-    schema_version: doc.schema_version || KNOWLEDGE_LINKS_SCHEMA_VERSION,
-    links: doc.links,
-  };
-  fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n", "utf8");
+  mutateEdgeDocument(file, () => ({ schema_version: doc.schema_version || KNOWLEDGE_LINKS_SCHEMA_VERSION, links: doc.links }));
+}
+
+/**
+ * Change the document from what is on disk now, under the edge-document lock.
+ * Every read-modify-write of knowledge-links.json uses this, so no writer loses
+ * another's edges and no pruned edge comes back.
+ */
+export function mutateKnowledgeLinksDoc(file: string, mutate: (doc: KnowledgeLinksDoc) => KnowledgeLinksDoc | null): KnowledgeLinksDoc {
+  const out = mutateEdgeDocument(file, (d) => {
+    const next = mutate({ schema_version: d.schema_version, links: d.links as unknown as KnowledgeLink[] });
+    return next === null ? null : { schema_version: next.schema_version || KNOWLEDGE_LINKS_SCHEMA_VERSION, links: next.links as unknown as typeof d.links };
+  });
+  return { schema_version: out.schema_version, links: out.links as unknown as KnowledgeLink[] };
 }
 
 /** Composite dedup key for a knowledge link — from|to|type (run_id excluded by design). */
@@ -104,17 +115,20 @@ export interface AppendBatchResult {
  * `version` key or drops the version key entirely on rewrite.
  */
 export function appendKnowledgeLinksBatch(file: string, batch: KnowledgeLink[]): AppendBatchResult {
-  const doc = loadKnowledgeLinksDoc(file);
-  const existing = new Set(doc.links.map(linkKey));
   let added = 0;
-  for (const link of batch) {
-    const key = linkKey(link);
-    if (!existing.has(key)) {
-      existing.add(key);
-      doc.links.push(link);
-      added++;
+  const out = mutateKnowledgeLinksDoc(file, (doc) => {
+    added = 0;
+    const existing = new Set(doc.links.map(linkKey));
+    const links = [...doc.links];
+    for (const link of batch) {
+      const key = linkKey(link);
+      if (!existing.has(key)) {
+        existing.add(key);
+        links.push(link);
+        added++;
+      }
     }
-  }
-  writeKnowledgeLinksDoc(file, { schema_version: KNOWLEDGE_LINKS_SCHEMA_VERSION, links: doc.links });
-  return { added, total: doc.links.length };
+    return { schema_version: KNOWLEDGE_LINKS_SCHEMA_VERSION, links };
+  });
+  return { added, total: out.links.length };
 }

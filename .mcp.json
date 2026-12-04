@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "guild-memory": {
+    "guild-knowledge": {
       "type": "stdio",
       "command": "node",
       "args": [
@@ -13,6 +13,11 @@
         "read_only": false,
         "read_paths": [
           ".guild/wiki/**",
+          ".guild/memory/summaries/**",
+          ".guild/memory/lessons/**",
+          ".guild/knowledge/candidates/**",
+          "<knowledge-indexes>/**",
+          "<cache>/knowledge/**",
           ".guild/runs/current-run-id",
           ".guild/runs/*/knowledge/**",
           "<runtime-state>/telemetry/recall-query-hmac.key",
@@ -28,7 +33,10 @@
         "write_paths": [
           ".guild/runs/*/knowledge/**",
           "<runtime-state>/telemetry/**",
-          "<temporary>/tools/**"
+          "<temporary>/tools/**",
+          ".guild/knowledge/candidates/**",
+          "<cache>/knowledge/**",
+          ".guild/runs/*/logs/.lock"
         ],
         "network": "none",
         "tool_execution": {

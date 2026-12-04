@@ -51,7 +51,14 @@ import {
   readResumeEnabled,
   type LaneResumeCheckpoint,
 } from "./run-state";
-import { readPlanTaskIdSet } from "../teams";
+import type * as teamsApi from "../teams";
+
+// Lazy: teams sits above lifecycle in the import order, and a static import
+// initialises its whole graph in every hook process (KTD29 after-edit budget).
+function teams(): typeof teamsApi {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("../teams") as typeof teamsApi;
+}
 
 // ── Output type ─────────────────────────────────────────────────────────────
 
@@ -148,7 +155,7 @@ export function scanResumableLanes(runDir: string, cwd?: string, slug?: string):
   // no slug / no plan file) we cannot validate, so we skip validation rather than
   // drop every valid lane — the write-side task-id join remains the primary defense.
   const planSlug = slug ?? runState?.plan_slug ?? null;
-  const planTaskIds = planSlug ? readPlanTaskIdSet(repoRoot, planSlug) : new Set<string>();
+  const planTaskIds = planSlug ? teams().readPlanTaskIdSet(repoRoot, planSlug) : new Set<string>();
   const validateAgainstPlan = planTaskIds.size > 0;
   const omittedOrphans: string[] = [];
 

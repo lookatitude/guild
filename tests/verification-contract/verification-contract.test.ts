@@ -685,8 +685,6 @@ interface DocRule {
   locked: RegExp[];
   /** no D8 doc may match any `retired` pattern */
   retired?: RegExp[];
-  /** Exact source-qualified compatibility mentions excluded only in the named files. */
-  sourceQualifications?: Partial<Record<string, RegExp[]>>;
 }
 
 /** Whitespace-normalized, so a sentence wrapped across lines still matches. */
@@ -704,11 +702,7 @@ function docProblems(texts: Texts, rules: DocRule[]): string[] {
     }
     for (const re of rule.retired ?? []) {
       for (const [f, t] of Object.entries(texts)) {
-        const unqualified = (rule.sourceQualifications?.[f] ?? []).reduce(
-          (text, qualification) => text.replace(new RegExp(qualification.source, "g"), ""),
-          t,
-        );
-        if (re.test(unqualified)) out.push(`${rule.id}: ${f} still says ${re}`);
+        if (re.test(t)) out.push(`${rule.id}: ${f} still says ${re}`);
       }
     }
   }
@@ -810,14 +804,7 @@ const R28_RULES: DocRule[] = [
   },
 ];
 
-const INDEX_CACHE_SOURCE = /Retained (?:`index-cache` compatibility helpers still derive `\.guild\/index\.sqlite`|source exceptions include `\.guild\/index\.sqlite` in `src\/domains\/state\/index-cache\.ts` compatibility helpers)/;
-const INDEX_CACHE_CLASSIFICATION = /storage (?:architecture|contract) classifies (?:the SQLite index|rebuildable caches) as (?:an )?external/;
-const INDEX_CACHE_WRITE_CAVEAT = /(?:this source path is not evidence of a freshly observed cache write|do not commit derived indexes or describe these source paths as freshly observed writes)/;
-const INDEX_CACHE_SOURCE_MENTIONS = [
-  INDEX_CACHE_SOURCE,
-  /Retained source paths include `\.guild\/index\.sqlite` in compatibility helpers/,
-  /Its declared external-cache classification and retained `\.guild\/index\.sqlite` compatibility path are distinct, as qualified above/,
-];
+const INDEX_CACHE_CLASSIFICATION = /storage (?:architecture|contract) classifies rebuildable caches as (?:an )?external/;
 
 /** F9: each colliding sentence reads the locked way, and its retired form is gone everywhere. */
 const F9_RULES: DocRule[] = [
@@ -849,15 +836,11 @@ const F9_RULES: DocRule[] = [
       /SQLite read-through wiki cache\*\* — lazy-build/,
       /\b(?:all (?:rebuildable )?caches|every (?:rebuildable )?cache|caches(?: \([^)]*\))?(?: and scratch)?) (?:always )?(?:live|lives|are|is|stay|stays)(?: stored)? (?:entirely |exclusively )?(?:off[- ](?:the )?repo|outside (?:the )?(?:repo(?:sitory)?|durable state|`?\.guild\/`?)|external)/i,
     ],
-    sourceQualifications: {
-      "README.md": INDEX_CACHE_SOURCE_MENTIONS,
-      "AGENTS.md": INDEX_CACHE_SOURCE_MENTIONS,
-    },
   },
   {
     id: "cache-source-qualification",
     files: ["README.md", "AGENTS.md"],
-    locked: [INDEX_CACHE_CLASSIFICATION, INDEX_CACHE_SOURCE, INDEX_CACHE_WRITE_CAVEAT],
+    locked: [INDEX_CACHE_CLASSIFICATION],
   },
   {
     id: "skill-versions",
@@ -980,34 +963,23 @@ describe("T17 plugin-local docs and producer boundary", () => {
 
   const cacheRules = F9_RULES.filter((rule) => ["bm25", "cache-source-qualification"].includes(rule.id));
   const qualifiedCacheDocs: Texts = {
-    "README.md": "A missing embedding model fails open to BM25. The storage architecture classifies the SQLite index as an external, rebuildable cache. Retained `index-cache` compatibility helpers still derive `.guild/index.sqlite`; this source path is not evidence of a freshly observed cache write. Retained source paths include `.guild/index.sqlite` in compatibility helpers.",
-    "AGENTS.md": "A missing embedding model fails open to BM25. The storage contract classifies rebuildable caches as external and scratch as temporary. Retained source exceptions include `.guild/index.sqlite` in `src/domains/state/index-cache.ts` compatibility helpers; do not commit derived indexes or describe these source paths as freshly observed writes. Its declared external-cache classification and retained `.guild/index.sqlite` compatibility path are distinct, as qualified above.",
+    "README.md": "A missing embedding model fails open to BM25. The storage architecture classifies rebuildable caches as external.",
+    "AGENTS.md": "A missing embedding model fails open to BM25. The storage contract classifies rebuildable caches as external and scratch as temporary.",
     "commands/wiki.md": "A cache-only rerank fails open to BM25.",
   };
 
-  test("F9 · CONTROL: source-qualified compatibility paths preserve the external-cache distinction", () => {
+  test("F9 · CONTROL: the external-cache classification passes", () => {
     expect(cacheRules.map((rule) => rule.id)).toEqual(["bm25", "cache-source-qualification"]);
     expect(docProblems(qualifiedCacheDocs, cacheRules)).toEqual([]);
   });
 
-  test("F9 · CONTROL: source qualifications do not exempt other D8 docs from the retired path guard", () => {
+  test("F9 · CONTROL: any `.guild/index.sqlite` mention in a D8 doc is flagged (the index was deleted)", () => {
     const bm25 = cacheRules.find((rule) => rule.id === "bm25")!;
-    expect(Object.keys(bm25.sourceQualifications ?? {}).sort()).toEqual(["AGENTS.md", "README.md"]);
-    const otherDocs = D8_DOCS.filter((f) => !["README.md", "AGENTS.md"].includes(f));
-    expect(otherDocs).toContain("commands/wiki.md");
-    const qualifiedMentions = [
-      "Retained `index-cache` compatibility helpers still derive `.guild/index.sqlite`",
-      "Retained source exceptions include `.guild/index.sqlite` in `src/domains/state/index-cache.ts` compatibility helpers",
-      "Retained source paths include `.guild/index.sqlite` in compatibility helpers",
-      "Its declared external-cache classification and retained `.guild/index.sqlite` compatibility path are distinct, as qualified above",
-    ];
-    for (const f of otherDocs) {
+    for (const f of D8_DOCS) {
       const valid = { ...qualifiedCacheDocs, [f]: `${qualifiedCacheDocs[f] ?? ""} A cache-only rerank fails open to BM25.` };
       expect(docProblems(valid, cacheRules)).toEqual([]);
-      for (const mention of qualifiedMentions) {
-        const planted = { ...valid, [f]: `${valid[f]} ${mention}` };
-        expect(docProblems(planted, cacheRules)).toContain(`bm25: ${f} still says ${bm25.retired![0]}`);
-      }
+      const planted = { ...valid, [f]: `${valid[f]} Retained source paths include \`.guild/index.sqlite\` in compatibility helpers.` };
+      expect(docProblems(planted, cacheRules)).toContain(`bm25: ${f} still says ${bm25.retired![0]}`);
     }
   });
 

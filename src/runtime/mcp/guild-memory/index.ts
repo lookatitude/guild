@@ -475,14 +475,13 @@ function loadAllPages(wikiRoot: string): WikiPage[] {
   return pages;
 }
 
-// ─── BM25 ranking (delegated to ./bm25.ts for testable re-use) ───────────────
-// Pure BM25 utilities live in ./bm25.ts so tests can import them without
-// starting the MCP server (index.ts executes main() at module load time).
-import { tokenize, bm25Score } from "./bm25";
+// ─── Ranking: the knowledge domain's one wiki ranker ─────────────────────────
+import { rankWikiDocuments, tokenize } from "../../../domains/knowledge";
 import { registerCapabilityTools, type CapabilityRegistration } from "./capabilities";
 import { findPluginRoot } from "../../../domains/kernel";
-import type { LayoutActivation } from "../../../domains/state";
+import { LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../../domains/state";
 import { durableGuildDir } from "../../../domains/state";
+import { knowledgeGet, knowledgeQuery, knowledgeToolsActive, registerKnowledgeTools } from "./knowledge-tools";
 
 interface Scored {
   page: WikiPage;
@@ -494,24 +493,8 @@ function rankPages(
   query: string,
   limit: number
 ): Scored[] {
-  const qTokens = tokenize(query);
-  if (qTokens.length === 0) return [];
-  const docTokens = pages.map((p) => {
-    // Title weighted 2x by duplication — cheap and predictable. p.title is
-    // always derived (frontmatter title → first H1 → filename), so this is
-    // no longer inert for canonical pages (which carry no `title:` field).
-    return { tokens: tokenize(p.title + "\n" + p.title + "\n" + p.body) };
-  });
-  const scores = bm25Score(qTokens, docTokens);
-  const ranked: Scored[] = pages
-    .map((p, i) => ({ page: p, score: scores[i] }))
-    .filter((s) => s.score > 0);
-  ranked.sort(
-    (a, b) =>
-      b.score - a.score ||
-      a.page.relPath.localeCompare(b.page.relPath)
-  );
-  return ranked.slice(0, limit);
+  const docs = pages.map((page) => ({ rel: page.relPath, title: page.title, body: page.body, page }));
+  return rankWikiDocuments(docs, query, { limit }).map(({ doc, score }) => ({ page: doc.page, score }));
 }
 
 function excerpt(body: string, queryTokens: string[], maxLen = 160): string {
@@ -633,7 +616,7 @@ export interface BuildServerOptions {
 
 /** The server and its capability registration, so the entry can re-sync project tools. */
 export function buildServerWithCapabilities(opts: BuildServerOptions = {}): { server: McpServer; capabilities: CapabilityRegistration } {
-  const server = buildServer();
+  const server = buildServer({ ...(opts.activation ? { activation: opts.activation } : {}) });
   const capabilities = registerCapabilityTools(server, {
     projectRoot: opts.projectRoot ?? null,
     activation: opts.activation,
@@ -652,9 +635,10 @@ export function buildServerWithCapabilities(opts: BuildServerOptions = {}): { se
   return { server, capabilities };
 }
 
-export function buildServer(): McpServer {
+export function buildServer(opts: { activation?: LayoutActivation } = {}): McpServer {
+  const activation = opts.activation ?? LAYOUT_3_ACTIVATION;
   const server = new McpServer(
-    { name: "guild-memory", version: "0.1.0" },
+    { name: "guild-knowledge", version: "0.1.0" },
     {
       // Flag-aware: under --no-cwd-fallback there is no default root at all, so
       // the instructions must say REQUIRED, not "override". A caller reading the
@@ -704,11 +688,26 @@ export function buildServer(): McpServer {
           .regex(RUN_ID_RE)
           .optional()
           .describe("Run to record this search under (K05 retrieval ledger); defaults to the bound run"),
+        retrieval_id: z.string().optional().describe("Set by Guild's pre-tool hook; leave unset"),
+        session: z.string().optional().describe("Session id, for hosts with no post-tool event (layout 3 roots)"),
+        task_id: z.string().optional().describe("Task to attribute the record to (layout 3 roots)"),
       },
     },
-    async ({ query, category, limit, cwd, run_id }) => {
+    async ({ query, category, limit, cwd, run_id, retrieval_id, session, task_id }) => {
       const wikiRoot = resolveWikiRoot(cwd);
       const projectRoot = projectRootOf(wikiRoot);
+      // Layout 3: the old name answers through knowledge_query's handler.
+      if (projectRoot && knowledgeToolsActive(projectRoot, activation)) {
+        return knowledgeQuery(projectRoot, {
+          query,
+          ...(limit ? { limit } : {}),
+          ...(category ? { category } : {}),
+          ...(retrieval_id ? { retrieval_id } : {}),
+          ...(session ? { session } : {}),
+          ...(run_id ? { run_id } : {}),
+          ...(task_id ? { task_id } : {}),
+        }, { activation, resolveRun: retrievalRun }, "wiki_search");
+      }
       const run = projectRoot ? retrievalRun(projectRoot, run_id) : null;
       const ctx = projectRoot && run
         ? recallRetrievalContext({
@@ -788,10 +787,16 @@ export function buildServer(): McpServer {
           .string()
           .optional()
           .describe(CWD_PARAM_DESCRIPTION),
+        retrieval_id: z.string().optional().describe("Set by Guild's pre-tool hook; leave unset"),
       },
     },
-    async ({ path: rel, cwd }) => {
+    async ({ path: rel, cwd, retrieval_id }) => {
       const wikiRoot = resolveWikiRoot(cwd);
+      const getRoot = projectRootOf(wikiRoot);
+      if (getRoot && knowledgeToolsActive(getRoot, activation)) {
+        const id = `wiki:${rel.replace(/\\/g, "/").replace(/\.md$/, "")}`;
+        return knowledgeGet(getRoot, id, retrieval_id ? { retrieval_id } : {}, { activation, resolveRun: retrievalRun });
+      }
       const abs = resolveInsideWiki(wikiRoot, rel);
       if (!abs) return errorResult(`Path escapes wiki root: ${rel}`);
       if (!fs.existsSync(abs)) return errorResult(`Page not found: ${rel}`);
@@ -878,6 +883,18 @@ export function buildServer(): McpServer {
     }
   );
 
+  registerKnowledgeTools(server, {
+    activation,
+    cwdDescription: CWD_PARAM_DESCRIPTION,
+    resolveRoot: (cwd) => {
+      const wikiRoot = resolveWikiRoot(cwd);
+      const root = projectRootOf(wikiRoot);
+      if (!root) throw new UnresolvedProjectRootError();
+      return root;
+    },
+    resolveRun: retrievalRun,
+  });
+
   return server;
 }
 
@@ -901,7 +918,7 @@ async function main(): Promise<void> {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   // stderr only — stdout is the MCP transport.
-  process.stderr.write("[guild-memory] ready\n");
+  process.stderr.write("[guild-knowledge] ready\n");
 }
 
 // KTD3: this module is a LIBRARY for the single compiled binary
@@ -910,7 +927,7 @@ async function main(): Promise<void> {
 // server to read its tool descriptions without opening a transport.
 export function runAsEntry(): void {
   main().catch((err) => {
-    process.stderr.write(`[guild-memory] fatal: ${err?.stack ?? err}\n`);
+    process.stderr.write(`[guild-knowledge] fatal: ${err?.stack ?? err}\n`);
     process.exit(1);
   });
 }

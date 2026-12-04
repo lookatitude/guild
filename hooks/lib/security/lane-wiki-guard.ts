@@ -389,6 +389,194 @@ export function toolWriteTargets(tool: string, input: Record<string, unknown>): 
   return [];
 }
 
+/** Every file an apply_patch body names: Add, Update, Delete, or the target of a Move. */
+const PATCH_FILE_HEADER = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/;
+
+function applyPatchTargets(input: Record<string, unknown>): string[] {
+  const body = ["patch", "input", "command"].map((k) => input[k]).find((v): v is string => typeof v === "string");
+  if (body === undefined) return [];
+  const out: string[] = [];
+  for (const line of body.split(/\r?\n/)) {
+    const m = PATCH_FILE_HEADER.exec(line);
+    if (m && m[1]) out.push(m[1]);
+  }
+  return out;
+}
+
+/** Operators that end one simple command and start the next. */
+const COMMAND_BREAKS = new Set([";", "&&", "||", "|", "|&", "&", "\n", "(", ")", "$(", "`", "{", "}", ";;"]);
+/** A redirection that opens its word for writing (`>&2` and `>&-` name a descriptor, not a file). */
+const WRITE_REDIRECT = /^\d*(>|>>|>\||<>|&>|&>>|>&)$/;
+/** Prefixes that run the next word as the command. */
+const COMMAND_PREFIXES = new Set(["sudo", "doas", "env", "command", "builtin", "exec", "nohup", "time", "nice", "ionice", "stdbuf", "timeout", "xargs"]);
+/** Every positional argument is written, removed or created. */
+const WRITES_EVERY_OPERAND = new Set(["tee", "rm", "rmdir", "unlink", "touch", "mkdir", "truncate", "shred", "mv", "chmod", "chown", "chgrp", "patch"]);
+/** The last positional argument (or `-t <dir>`) is the destination. */
+const WRITES_LAST_OPERAND = new Set(["cp", "install", "ln", "rsync", "scp"]);
+/** Edits its file operands in place when given `-i` / `--in-place`. */
+const IN_PLACE_EDITORS = new Set(["sed", "gsed", "perl", "ruby"]);
+/** Interpreters whose inline program (`-c` / `-e`) cannot be read: naming the wiki in it is refused. */
+const INLINE_INTERPRETERS = /^(python[\d.]*|node|bun|deno|perl|ruby|php|osascript)$/;
+const GIT_WRITE_VERBS = new Set(["checkout", "restore", "mv", "rm", "stash", "reset", "clean", "apply", "am", "merge", "pull", "switch"]);
+
+function isKnownVerb(v: string): boolean {
+  return WRITES_EVERY_OPERAND.has(v) || WRITES_LAST_OPERAND.has(v) || IN_PLACE_EDITORS.has(v) || INLINE_INTERPRETERS.test(v) || ["dd", "curl", "wget", "tar", "unzip", "git"].includes(v);
+}
+
+/** One simple command's words and the files its redirections write. */
+interface SimpleCommand {
+  words: string[];
+  redirects: string[];
+}
+
+function simpleCommands(command: string): SimpleCommand[] {
+  const out: SimpleCommand[] = [];
+  let cur: SimpleCommand = { words: [], redirects: [] };
+  const toks = shellTokens(command);
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i]!;
+    if (t.kind === "word") {
+      cur.words.push(t.value);
+      continue;
+    }
+    if (COMMAND_BREAKS.has(t.value)) {
+      if (cur.words.length > 0 || cur.redirects.length > 0) out.push(cur);
+      cur = { words: [], redirects: [] };
+      continue;
+    }
+    const next = toks[i + 1];
+    if (next?.kind === "word") {
+      i++;
+      if (WRITE_REDIRECT.test(t.value) && !(t.value.endsWith(">&") && /^(\d+|-)$/.test(next.value))) cur.redirects.push(next.value);
+    }
+  }
+  if (cur.words.length > 0 || cur.redirects.length > 0) out.push(cur);
+  return out;
+}
+
+const isOption = (w: string): boolean => w.startsWith("-") && w !== "-";
+const positionals = (words: readonly string[]): string[] => {
+  const out: string[] = [];
+  let ended = false;
+  for (const w of words) {
+    if (!ended && w === "--") ended = true;
+    else if (ended || !isOption(w)) out.push(w);
+  }
+  return out;
+};
+
+/** The files one simple command writes, from its verb and operands. */
+function commandWriteTargets(words: readonly string[]): string[] {
+  let i = 0;
+  let prefixed = false;
+  while (i < words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]!) || COMMAND_PREFIXES.has(path.basename(words[i]!)))) {
+    prefixed = prefixed || COMMAND_PREFIXES.has(path.basename(words[i]!));
+    i++;
+  }
+  // A prefix's own options and their values (`sudo -u me`, `timeout -s KILL 5`): the verb is the first known writer after them.
+  if (prefixed) {
+    const k = words.findIndex((w, n) => n >= i && isKnownVerb(path.basename(w)));
+    if (k !== -1) i = k;
+  }
+  const verb = words[i] !== undefined ? path.basename(words[i]!) : "";
+  const args = words.slice(i + 1);
+  const out: string[] = [];
+  for (const a of args) {
+    const m = /^(?:of|--output|--target-directory|--directory|--in-place)=(.+)$/.exec(a);
+    if (m && verb !== "") out.push(m[1]!);
+  }
+  if (WRITES_EVERY_OPERAND.has(verb)) out.push(...positionals(args));
+  if (WRITES_LAST_OPERAND.has(verb)) {
+    const pos = positionals(args);
+    if (pos.length > 0) out.push(pos[pos.length - 1]!);
+    const t = args.findIndex((a) => a === "-t" || a === "--target-directory");
+    if (t !== -1 && args[t + 1] !== undefined) out.push(args[t + 1]!);
+  }
+  if (IN_PLACE_EDITORS.has(verb) && args.some((a) => /^-[A-Za-z]*i/.test(a) || a.startsWith("--in-place"))) out.push(...positionals(args));
+  if (INLINE_INTERPRETERS.test(verb)) {
+    // The inline program is not parsed: any path it names counts as written.
+    args.forEach((a, k) => {
+      const program = /^-[A-Za-z]*[ceE]$/.test(a) ? args[k + 1] : undefined;
+      if (program !== undefined) out.push(...quotedLiterals(program), ...absoluteSpans(program), ...program.split(FRAGMENT_SPLIT));
+    });
+  }
+  if (verb === "curl" || verb === "wget") {
+    args.forEach((a, k) => {
+      if ((a === "-o" || a === "-O" || a === "--output" || a === "--output-document" || a === "-P") && args[k + 1] !== undefined) out.push(args[k + 1]!);
+    });
+  }
+  if (verb === "tar" || verb === "unzip") {
+    args.forEach((a, k) => {
+      if ((a === "-C" || a === "-d" || a === "-f") && args[k + 1] !== undefined) out.push(args[k + 1]!);
+    });
+  }
+  if (verb === "git" && args.some((a) => GIT_WRITE_VERBS.has(a))) out.push(...positionals(args));
+  return out;
+}
+
+/**
+ * The first wiki path a Bash command WRITES, or null. Reads are allowed (`cat`,
+ * `grep`, `cp <wiki page> /tmp/`); a write is a redirection into the wiki
+ * (`>`, `>>`, `&>`, `>|`, `<>`), a writer verb with a wiki operand (`tee`, `rm`,
+ * `touch`, `mkdir`, `mv`, `cp`/`install`/`ln`/`rsync` destination, `sed -i`,
+ * `dd of=`, `curl -o`, `tar -C`, `git checkout|restore|...`), or an inline
+ * interpreter program (`python -c`, `node -e`) that names the wiki at all. The
+ * lane lexer reads the words; quoted programs (`sh -c '...'`) and substitutions
+ * are re-read to a bounded depth, and a `cd`/`pushd` moves the base later
+ * relative paths resolve from. A path computed at run time is not visible.
+ */
+export function bashWikiWriteTarget(command: string, inWikiFrom: (p: string, cwd: string | null) => boolean): string | null {
+  try {
+    return scanBashWikiWrite(command, inWikiFrom, 0);
+  } catch (err) {
+    if (err instanceof ScanExhausted) return "(command exceeds the wiki-path scan limit)";
+    throw err;
+  }
+}
+
+function scanBashWikiWrite(command: string, inWikiFrom: (p: string, cwd: string | null) => boolean, depth: number): string | null {
+  let base: string | null = null;
+  for (const c of simpleCommands(command)) {
+    const verb = c.words[0] !== undefined ? path.basename(c.words[0]) : "";
+    if ((verb === "cd" || verb === "pushd") && c.words[1] !== undefined) {
+      base = base === null || path.isAbsolute(c.words[1]) ? c.words[1] : path.join(base, c.words[1]);
+      continue;
+    }
+    for (const t of [...c.redirects, ...commandWriteTargets(c.words)]) if (inWikiFrom(t, base)) return t;
+  }
+  if (depth < 4) {
+    // `sh -c '...'`, `eval "..."`, `$(...)` and backticks: the nested program is re-read.
+    const nested = [...quotedLiterals(command), ...bashWords(command).filter((w) => SUBSTITUTION.test(w) || /[\s;&|><]/.test(w))];
+    for (const n of new Set(nested)) {
+      if (n === command) continue;
+      const hit = scanBashWikiWrite(n, inWikiFrom, depth + 1);
+      if (hit !== null) return hit;
+    }
+  }
+  return null;
+}
+
+/**
+ * Layout 3: the first wiki target a tool call would write, for ANY caller (lead
+ * included), or null. Every wiki write goes through the journaled operation,
+ * which runs in process and never through a tool; a Bash command that writes
+ * into the wiki is read by `bashWikiWriteTarget`.
+ */
+export function wikiDirectWriteTarget(
+  tool: string,
+  input: Record<string, unknown>,
+  wikiRoots: readonly string[],
+  cwd: string,
+): string | null {
+  if (tool === "Bash") {
+    const command = input["command"];
+    if (typeof command !== "string") return null;
+    return bashWikiWriteTarget(command, (t, base) => resolvesUnderWiki(wikiRoots, t, base === null ? cwd : path.resolve(cwd, base)));
+  }
+  const targets = tool === "apply_patch" ? applyPatchTargets(input) : toolWriteTargets(tool, input);
+  return targets.find((t) => resolvesUnderWiki(wikiRoots, t, cwd)) ?? null;
+}
+
 /**
  * The first wiki target a lane worker's call would write, or null. Pure apart
  * from the realpath reads. Null for any non-lane session.

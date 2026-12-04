@@ -51,7 +51,7 @@ import { classifyPermissionContent, sanitizeForInjection } from "../security";
 import { containsRecallTag } from "./recall-protect";
 import { appendSecurityEvent, buildSecurityEvent, resolveRunDir } from "../security";
 import { scrubbedWrite } from "../security";
-import { createGuildStorage, guardRunWrite, type GuildStorage, readScalarField, type ScopedDurablePaths } from "../state";
+import { createGuildStorage, guardRunWrite, withStableLock, type GuildStorage, readScalarField, type ScopedDurablePaths } from "../state";
 import {
   findOp,
   isTerminalHarvestStatus,
@@ -66,7 +66,6 @@ import {
   type HarvestRefuseReason,
   type HarvestTrigger,
 } from "./harvest-journal";
-import { refreshWikiIndexPaths } from "./wiki-index";
 import { recordDecisionPromotion, recordDecisionRevert } from "./decision-catalog";
 import { checkContained, isRefused, isWithin } from "../kernel";
 import { propagateDecisions, publishDecisionCandidates, recordAcceptedDecision, type EntityRef } from "./decision-propagation";
@@ -465,6 +464,90 @@ export function harvestCasLockDir(storage: GuildStorage, absPath: string): strin
   return storage.runtime("harvest-cas", sha256(path.resolve(absPath)).slice(0, 16));
 }
 
+/** Where a page's bytes are staged before the rename: beside the wiki, same filesystem, never indexed. */
+export function wikiWriteStagingPath(wikiRoot: string, opId: string): string {
+  return path.join(path.dirname(wikiRoot), ".wiki-write-staging", `${opId}.md`);
+}
+
+/** Points at which a test stops the process. Production passes none. */
+export interface WikiPageFaults {
+  /** After the journal entry and inverse exist, before the staging file is written. */
+  beforeWrite?: () => void;
+  /** After the staging file is complete, before it is renamed onto the page. */
+  beforeRename?: () => void;
+  /** After the rename, before the journal entry is marked done. */
+  afterRename?: () => void;
+}
+
+export interface WikiPageCommit {
+  storage: GuildStorage;
+  run_id: string;
+  runDir: string;
+  op_id: string;
+  /** Absolute page path inside this root's wiki. */
+  abs: string;
+  /** The rendered page, before the scrub. */
+  content: string;
+  /** sha256 the page must carry now; null: it must not exist; undefined: no check. */
+  expected?: string | null;
+  writer?: WikiWriter;
+  /** True: a scrub that changed any byte refuses the write. False: the scrubbed bytes land. */
+  exact: boolean;
+  /** Under the page lock, after the inverse and before the write: the caller's journal entry. */
+  plan?: (before_sha256: string | null, after_sha256: string) => void;
+  faults?: WikiPageFaults;
+}
+
+export type WikiPageCommitResult =
+  | { outcome: "cas"; before_sha256: string | null }
+  | { outcome: "scrub"; blocked: boolean }
+  | { outcome: "written"; before_sha256: string | null; landed: string; landed_sha256: string };
+
+/**
+ * The one journaled wiki page write, for every page category: under the page
+ * lock, check the digest the caller read, record the full inverse (once per op),
+ * let the caller journal its entry, fill a staging file through the scrubbing
+ * writer and rename it onto the page. `revertHarvest` replays the inverse for any
+ * category. Decision promotion and `writeWikiPage` both call it.
+ */
+export function commitWikiPage(c: WikiPageCommit): WikiPageCommitResult {
+  const writer = assertScrubbedWriter(c.writer ?? scrubbedWikiWriter);
+  const scope = c.storage.project ?? c.storage.workspace;
+  if (!scope) throw new HarvestRefusal("this root owns no wiki", "scope");
+  const storeOpts = { storage: c.storage };
+  return withStableLock(harvestCasLockDir(c.storage, c.abs), (): WikiPageCommitResult => {
+    const before = readFileOrNull(c.abs);
+    const beforeSha = before === null ? null : sha256(before);
+    if (c.expected !== undefined && c.expected !== beforeSha) return { outcome: "cas", before_sha256: beforeSha };
+    const afterSha = sha256(c.content);
+    // Inverse first: a planned entry always has the bytes recovery and revert need.
+    recordInverseOnce(
+      c.run_id,
+      { op_id: c.op_id, files: [{ path: c.abs, before, ...(before === null ? {} : { before_sha256: beforeSha as string }), after_sha256: afterSha }] },
+      storeOpts,
+    );
+    c.plan?.(beforeSha, afterSha);
+    c.faults?.beforeWrite?.();
+    const staging = wikiWriteStagingPath(scope.knowledge(), c.op_id);
+    c.storage.ensureDir(path.dirname(staging));
+    const wrote = writer(staging, c.content, { runDir: c.runDir, runId: c.run_id });
+    const staged = readFileOrNull(staging);
+    if (!wrote.written || staged === null || (c.exact && staged !== c.content)) {
+      guardRunWrite(staging, () => fs.rmSync(staging, { force: true }));
+      return { outcome: "scrub", blocked: wrote.blocked || (wrote.written && staged !== c.content) };
+    }
+    c.faults?.beforeRename?.();
+    c.storage.ensureDir(path.dirname(c.abs));
+    guardRunWrite(c.abs, () => fs.renameSync(staging, c.abs));
+    c.faults?.afterRename?.();
+    // What the op actually wrote: the inverse converges on the landed bytes (the
+    // scrub may have rewritten the buffer), so revert compares against the page.
+    stampLandedFile(c.run_id, c.op_id, c.abs, staged, storeOpts);
+    const landedSha = sha256(staged);
+    return { outcome: "written", before_sha256: beforeSha, landed: staged, landed_sha256: landedSha };
+  });
+}
+
 /**
  * Run one harvest op end to end. Resumable: pass the `op_id` of a crashed op and
  * the already-completed steps are skipped by status.
@@ -660,117 +743,85 @@ export function harvestDecision(input: HarvestInput): HarvestResult {
   // both write — the compare-and-swap degraded to "compare, then hope". The lock
   // is per PAGE and per ROOT, so the loser is the second writer to acquire it and
   // it loses on the hash, deterministically, with a `cas_event` on its own run.
-  const lockDir = harvestCasLockDir(storage, wikiAbs);
-  const cas = lifecycleApi().withStableLock(lockDir, (): HarvestResult | null => {
-    const before = fs.existsSync(wikiAbs) ? fs.readFileSync(wikiAbs, "utf8") : null;
-    const beforeHash = before === null ? "" : sha256(before);
-    const expected =
-      input.expect_before_hash !== undefined
-        ? input.expect_before_hash === null
-          ? ""
-          : input.expect_before_hash
-        : existing?.before_hash;
-    if (expected !== undefined && expected !== beforeHash) {
-      try {
-        lifecycleApi().appendEvent(input.runDir, {
-          ts: now,
-          event: "cas_event",
-          run_id: input.run_id,
-          target: wikiAbs,
-          outcome: "lost",
-          expected_hash: expected,
-          actual_hash: beforeHash,
-        });
-      } catch {
-        /* observability only */
-      }
-      emitSecurity(input.runDir, input.run_id, "wiki_cas_conflict", "blocked", `CAS lost on ${wikiAbs}`);
-      return refuse(input, op, "cas", "the page changed under this op", storeOpts);
-    }
-    op.before_hash = beforeHash;
-
-    const page = renderDecisionPage({
-      id: decisionId,
-      slug: input.slug,
-      title: input.title,
-      status: "canonical",
-      trigger: input.trigger,
-      source_refs: input.source_refs ?? [],
-      reasoning: input.reasoning,
-      created_at: now,
-      body: input.body,
-      ...(input.replaces ? { replaces: input.replaces } : {}),
-      ...(input.glossary_term ? { glossary_term: input.glossary_term } : {}),
-    });
-
-    // ── inverse FIRST, and COMPLETE ─────────────────────────────────────────
-    //
-    // The record that goes out before the write already describes both ends of
-    // the change: the bytes that were there (`before`) and a fingerprint of the
-    // bytes that are ABOUT to be there (`after_sha256`, over the exact buffer
-    // handed to the writer). A crash anywhere after this point therefore leaves
-    // an inverse revert can act on — it is never left holding half an op.
-    //
-    // The fingerprint, not the bytes: the writer scrubs, so the buffer is still
-    // pre-scrub input at this point and putting it in the journal would keep a
-    // redacted secret in the one durable place nobody scrubs. A hash of the
-    // whole page leaks nothing and is all revert needs. It is re-stamped from
-    // disk once the write lands, so the scrubbed case converges.
-    //
-    // Recorded exactly ONCE: a resumed op re-reading the file would record the
-    // bytes it had already written as the "before", turning revert into a no-op.
-    // The playbook entry is NOT recorded here — it is written immediately before
-    // the playbook write, from the same buffer (see `finishHarvest`), because an
-    // entry that exists means "the write may have happened".
-    const inverseFiles: HarvestInverseFile[] = [
-      {
-        path: wikiAbs,
-        before,
-        ...(before === null ? {} : { before_sha256: sha256(before) }),
-        after_sha256: sha256(page),
-      },
-    ];
-    recordInverseOnce(input.run_id, { op_id: op.op_id, files: inverseFiles }, storeOpts);
-
-    // ── write ───────────────────────────────────────────────────────────────
-    const writer = assertScrubbedWriter(input.writer ?? scrubbedWikiWriter);
-    storage.ensureDir(path.dirname(wikiAbs));
-    const wrote = writer(wikiAbs, page, { runDir: input.runDir, runId: input.run_id });
-    if (!wrote.written) {
-      return refuse(
-        input,
-        op,
-        wrote.blocked ? "secrets" : "lint",
-        wrote.blocked ? "the secret scrub blocked the durable write" : "the write did not land",
-        storeOpts,
-      );
-    }
-    // What the op actually wrote, READ BACK FROM DISK. The rendered `page` is the
-    // pre-scrub input: journalling it would keep a scrubbed secret in the journal
-    // AND make a legitimate revert's equality check fail against the scrubbed
-    // page it is comparing to.
-    const landed = readFileOrNull(wikiAbs) ?? "";
-    stampLandedFile(input.run_id, op.op_id, wikiAbs, landed, storeOpts);
-    op.after_hash = sha256(landed);
-    op.status = "written";
-    upsertOp(input.run_id, op, storeOpts);
-    emitHarvestEvent(input.runDir, input.run_id, op);
+  const expected =
+    input.expect_before_hash !== undefined
+      ? input.expect_before_hash === null
+        ? ""
+        : input.expect_before_hash
+      : existing?.before_hash;
+  const page = renderDecisionPage({
+    id: decisionId,
+    slug: input.slug,
+    title: input.title,
+    status: "canonical",
+    trigger: input.trigger,
+    source_refs: input.source_refs ?? [],
+    reasoning: input.reasoning,
+    created_at: now,
+    body: input.body,
+    ...(input.replaces ? { replaces: input.replaces } : {}),
+    ...(input.glossary_term ? { glossary_term: input.glossary_term } : {}),
+  });
+  // The one journaled page write: page lock, digest check, inverse first, staged
+  // scrubbed write renamed onto the page. Harvest accepts the scrubbed bytes and
+  // the inverse is re-stamped from them, so a legitimate revert compares against
+  // the page the reader sees and the journal never holds a scrubbed secret.
+  const committed = commitWikiPage({
+    storage,
+    run_id: input.run_id,
+    runDir: input.runDir,
+    op_id: op.op_id,
+    abs: wikiAbs,
+    content: page,
+    ...(expected !== undefined ? { expected: expected === "" ? null : expected } : {}),
+    ...(input.writer ? { writer: input.writer } : {}),
+    exact: false,
+  });
+  if (committed.outcome === "cas") {
+    const actual = committed.before_sha256 ?? "";
     try {
       lifecycleApi().appendEvent(input.runDir, {
         ts: now,
         event: "cas_event",
         run_id: input.run_id,
         target: wikiAbs,
-        outcome: "won",
-        expected_hash: beforeHash,
-        actual_hash: beforeHash,
+        outcome: "lost",
+        expected_hash: expected ?? "",
+        actual_hash: actual,
       });
     } catch {
       /* observability only */
     }
-    return null;
-  });
-  if (cas) return cas;
+    emitSecurity(input.runDir, input.run_id, "wiki_cas_conflict", "blocked", `CAS lost on ${wikiAbs}`);
+    return refuse(input, op, "cas", "the page changed under this op", storeOpts);
+  }
+  if (committed.outcome === "scrub") {
+    return refuse(
+      input,
+      op,
+      committed.blocked ? "secrets" : "lint",
+      committed.blocked ? "the secret scrub blocked the durable write" : "the write did not land",
+      storeOpts,
+    );
+  }
+  op.before_hash = committed.before_sha256 ?? "";
+  op.after_hash = committed.landed_sha256;
+  op.status = "written";
+  upsertOp(input.run_id, op, storeOpts);
+  emitHarvestEvent(input.runDir, input.run_id, op);
+  try {
+    lifecycleApi().appendEvent(input.runDir, {
+      ts: now,
+      event: "cas_event",
+      run_id: input.run_id,
+      target: wikiAbs,
+      outcome: "won",
+      expected_hash: op.before_hash,
+      actual_hash: op.before_hash,
+    });
+  } catch {
+    /* observability only */
+  }
 
   return finishHarvest(input, op, storage, scope.knowledge(), decisionId, now, storeOpts);
 }
@@ -868,8 +919,6 @@ function finishHarvest(
   storeOpts: { storage?: GuildStorage; cwd?: string },
 ): HarvestResult {
   const wikiAbs = op.wiki_path as string;
-  // ── index the page just written (not the recall projection — R62) ─────────
-  refreshWikiIndexPaths([path.relative(wikiRoot, wikiAbs).split(path.sep).join("/")], { storage });
   // ── the human catalog: link from index.md, append log.md (#220) ───────────
   // Idempotent, so a resumed op re-entering here adds nothing twice. Locked on
   // index.md: two promotions at once must not each drop the other's link. A
@@ -1774,15 +1823,6 @@ export function revertHarvest(
         unverified.map((b) => `${b.path} (${b.reason}: ${b.detail})`).join("; ") +
         `. The op stays OPEN — it is not marked reverted.`,
     };
-  }
-
-  const scope = storage.project ?? storage.workspace;
-  if (scope) {
-    const wikiRoot = scope.knowledge();
-    const rel = restored
-      .filter((p) => isWithin(p, wikiRoot))
-      .map((p) => path.relative(wikiRoot, p).split(path.sep).join("/"));
-    if (rel.length > 0) refreshWikiIndexPaths(rel, { storage });
   }
 
   // Preserve the op's own fields — trigger, decision id, superseded ids. Only the

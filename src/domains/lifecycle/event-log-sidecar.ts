@@ -33,7 +33,7 @@ import {
 import { dirname } from "node:path";
 
 import { redactEventFields } from "../security";
-import { guardRunWrite } from "../state";
+import { guardRunWrite, withStableLock } from "../state";
 
 import {
   type ToolCallTool,

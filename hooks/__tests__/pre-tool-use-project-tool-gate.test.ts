@@ -23,7 +23,7 @@ import { approveTool } from "../../src/domains/dispatch";
 import { buildLayout3Fixture, CLAUDE_ENV, ECHO_SCRIPT, RELEASED, writeTool, type Layout3Fixture } from "../../tests/fixtures/layout-3-capabilities";
 
 const SCRIPT = path.resolve(__dirname, "../pre-tool-use.ts");
-const MCP = (tool: string) => `mcp__plugin_guild_guild-memory__${tool}`;
+const MCP = (tool: string) => `mcp__plugin_guild_guild-knowledge__${tool}`;
 let fx: Layout3Fixture;
 
 beforeEach(() => {

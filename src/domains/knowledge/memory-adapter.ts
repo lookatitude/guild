@@ -66,7 +66,6 @@ function fallbackPayload(query: MemoryQuery, discovery: GuildDiscovery): MemoryP
       cwd: discovery.activeRoot,
       category: query.category,
       limit: query.limit,
-      _indexConfig: { enabled: false },
       ...(composite ? { composite } : {}),
     }),
   };

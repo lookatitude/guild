@@ -262,7 +262,7 @@ describe("the generated Codex manifest ships the flag WITH cwd — they are one 
  * requires `cwd` on every tool.
  */
 describe.each([
-  ["guild-memory", MEMORY_BIN, ["capability_get", "capability_list", "wiki_get", "wiki_list", "wiki_search"]],
+  ["guild-knowledge", MEMORY_BIN, ["capability_get", "capability_list", "knowledge_get", "knowledge_neighbors", "knowledge_propose", "knowledge_query", "knowledge_status", "wiki_get", "wiki_list", "wiki_search"]],
   [
     "guild-telemetry",
     TELEMETRY_BIN,
@@ -316,7 +316,7 @@ describe.each([
 });
 
 describe.each([
-  ["guild-memory", MEMORY_BIN, "wiki_list"],
+  ["guild-knowledge", MEMORY_BIN, "wiki_list"],
   ["guild-telemetry", TELEMETRY_BIN, "trace_list_runs"],
 ] as Array<[string, readonly string[], string]>)("%s rejects a RELATIVE root in flagged mode", (_n, bin, tool) => {
   let payload: string;
@@ -364,7 +364,7 @@ describe.each([
  * candidate that IS the payload or lives beneath it.
  */
 describe.each([
-  ["guild-memory", MEMORY_BIN, "wiki_list", "GUILD_MEMORY_WIKI_ROOT"],
+  ["guild-knowledge", MEMORY_BIN, "wiki_list", "GUILD_MEMORY_WIKI_ROOT"],
   ["guild-telemetry", TELEMETRY_BIN, "trace_list_runs", "GUILD_TELEMETRY_CWD"],
 ] as Array<[string, readonly string[], string, string]>)(
   "%s refuses payload-scoped roots in flagged mode",
@@ -448,7 +448,7 @@ describe.each([
  * ancestors of paths that do not exist yet.
  */
 describe.each([
-  ["guild-memory", MEMORY_BIN, "wiki_list", "wiki"],
+  ["guild-knowledge", MEMORY_BIN, "wiki_list", "wiki"],
   ["guild-telemetry", TELEMETRY_BIN, "trace_list_runs", "runs"],
 ] as Array<[string, readonly string[], string, string]>)(
   "%s refuses a root whose DATA DIR symlinks into the payload",
@@ -498,7 +498,7 @@ describe.each([
  * not exist yet and therefore cannot be stat'ed.
  */
 describe.each([
-  ["guild-memory", MEMORY_BIN, "wiki_list"],
+  ["guild-knowledge", MEMORY_BIN, "wiki_list"],
   ["guild-telemetry", TELEMETRY_BIN, "trace_list_runs"],
 ] as Array<[string, readonly string[], string]>)("%s payload identity is not string-based", (_n, bin, tool) => {
   let payload: string;
@@ -545,7 +545,7 @@ describe.each([
  * the wiki directory itself, guild-telemetry's at the project root.
  */
 describe.each([
-  ["guild-memory", MEMORY_BIN, "wiki_list", "GUILD_MEMORY_WIKI_ROOT", true],
+  ["guild-knowledge", MEMORY_BIN, "wiki_list", "GUILD_MEMORY_WIKI_ROOT", true],
   ["guild-telemetry", TELEMETRY_BIN, "trace_list_runs", "GUILD_TELEMETRY_CWD", false],
 ] as Array<[string, readonly string[], string, string, boolean]>)(
   "%s accepts a legitimate absolute env override",
@@ -577,7 +577,7 @@ describe.each([
  * a blanket fold would reject the consumer (gate r7 blocker).
  */
 describe.each([
-  ["guild-memory", MEMORY_BIN, "wiki_list"],
+  ["guild-knowledge", MEMORY_BIN, "wiki_list"],
   ["guild-telemetry", TELEMETRY_BIN, "trace_list_runs"],
 ] as Array<[string, readonly string[], string]>)("%s: case folding does not over-reject", (_n, bin, tool) => {
   /**

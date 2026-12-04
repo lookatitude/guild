@@ -2,7 +2,7 @@
  * src/runtime/mcp.ts — the ONE Guild MCP binary (KTD3), compiled to
  * `runtime/guild-mcp.js` by scripts/compile.ts.
  *
- * Two D-MCP ids and no third: `wiki` (guild-memory) and `trace`
+ * Two D-MCP ids and no third: `wiki` (guild-knowledge) and `trace`
  * (guild-telemetry). Their read-only KTD16 read paths are declared per server
  * in `.mcp.json` (`mcp_capability.read_paths`). Each id delegates to its server
  * module, so the stdio transport, ready line and fatal handler stay what they
@@ -38,7 +38,7 @@ interface Entry {
 }
 
 const REGISTRY: Readonly<Record<McpId, Entry>> = Object.freeze({
-  wiki: { server: "guild-memory", build: buildWiki, run: runWiki },
+  wiki: { server: "guild-knowledge", build: buildWiki, run: runWiki },
   trace: { server: "guild-telemetry", build: buildTrace, run: runTrace },
 });
 
