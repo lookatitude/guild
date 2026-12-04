@@ -81,7 +81,7 @@ import {
   verifyToolApproval,
   type IngestPauseEntry,
 } from "../src/domains/security";
-import { LAYOUT_3_ACTIVATION, layout3Active, resourceClassForGuildPath, type LayoutActivation } from "../src/domains/state";
+import { LAYOUT_3_ACTIVATION, laneRunPathOwner, layout3Active, resourceClassForGuildPath, type LayoutActivation } from "../src/domains/state";
 import { findCapability, toolDirOf } from "../src/domains/teams";
 import {
   effectiveBypassPolicy,
@@ -970,6 +970,12 @@ function projectToolGate({ payload, cwd }: GateContext): GateVerdict | null {
   const reason = projectToolGateReason(payload.tool_name ?? "", payload.tool_input, cwd, LAYOUT_3_ACTIVATION, agentTypeOf(payload));
   if (reason === null) return null;
   return { decision: "deny", reason: `Guild project tools: ${reason}`, trace: { cause: "project_tool", kind: "permission_denied" } };
+}
+
+/** A worker identity variable, when the dispatch set one. */
+function envId(name: string): string | null {
+  const v = process.env[name];
+  return typeof v === "string" && v.trim().length > 0 ? v : null;
 }
 
 /** The host's name for the agent making the call, when the payload carries one. */
@@ -1963,7 +1969,8 @@ function resourceWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
     agent_type: agentType,
     session: runId !== undefined && isSafeRunId(runId) ? { ok: true, run_id: runId } : null,
   });
-  const targetRun = /^(?:runs|context)\/([^/]+)\//.exec(target)?.[1] ?? null;
+  const runMatch = /^(runs|context)\/([^/]+)\/(.+)$/.exec(target);
+  const targetRun = runMatch?.[2] ?? null;
   const inRun = (who: string): string | null =>
     targetRun !== null && targetRun === actor.run_id ? null : `.guild/${target} is not in ${who} run (${actor.run_id ?? "no run is bound"})`;
   const contextManagerPath = (): string | null => {
@@ -1979,7 +1986,16 @@ function resourceWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
     operation: "write",
     predicates: {
       own_run: () => inRun("this session's"),
-      own_lane_files: () => inRun("this lane's"),
+      own_lane_files: () => {
+        const outside = inRun("this lane's");
+        if (outside !== null) return outside;
+        const lane = { task_id: envId("GUILD_TASK_ID"), lane_id: envId("GUILD_LANE_ID") };
+        const owner = runMatch?.[1] === "runs" ? laneRunPathOwner(runMatch[3], lane) : "other";
+        if (owner !== "other") return null;
+        return lane.task_id === null && lane.lane_id === null
+          ? `.guild/${target} is not a shared run file, and this lane has no bound task or lane id`
+          : `.guild/${target} belongs to another writer; lane ${lane.lane_id ?? lane.task_id} writes its own handoff, its lanes/<id>/ folder and the shared run files`;
+      },
       not_tool_approval: () =>
         /^tools\/[^/]+\/approval\.json$/.test(target) ? "a tool's approval.json is written only by `guild tool approve`" : null,
       machinery_contract: contextManagerPath,

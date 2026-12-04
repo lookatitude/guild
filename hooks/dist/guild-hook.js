@@ -6348,6 +6348,42 @@ var init_index_cache = __esm({
   }
 });
 
+// src/domains/state/lane-run-paths.ts
+function laneRunPathOwner(inRun, lane) {
+  const parts = inRun.split("/");
+  if (parts.some((p) => p === "" || p === "." || p === "..")) return "other";
+  if (parts.length === 1 && LANE_SHARED_RUN_FILES.includes(parts[0])) return "shared";
+  if (parts.length >= 2 && LANE_SHARED_RUN_FOLDERS.includes(parts[0])) return "shared";
+  const ids = [lane.task_id, lane.lane_id].filter((v) => typeof v === "string" && v.length > 0);
+  if (ids.length === 0 || parts.length < 2) return "other";
+  const [area, name] = parts;
+  if (area === "lanes" && parts.length >= 3 && ids.includes(name)) return "own";
+  const task = lane.task_id;
+  if (typeof task !== "string" || task.length === 0) return "other";
+  if (area === "task-cells" && parts.length >= 3 && name === task) return "own";
+  if (parts.length === 2 && area === "handoffs" && name.endsWith(`-${task}.md`)) return "own";
+  if (parts.length === 2 && area === "learnings" && name.endsWith(`-${task}.json`)) return "own";
+  return "other";
+}
+var LANE_SHARED_RUN_FILES, LANE_SHARED_RUN_FOLDERS;
+var init_lane_run_paths = __esm({
+  "src/domains/state/lane-run-paths.ts"() {
+    LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
+    LANE_SHARED_RUN_FOLDERS = Object.freeze([
+      "adr",
+      "content",
+      "design",
+      "qa",
+      "research",
+      "sales",
+      "seo",
+      "social",
+      "tests",
+      "tradeoffs"
+    ]);
+  }
+});
+
 // src/domains/state/storage-artifact-registry.ts
 function artifactPolicy(id3) {
   return BY_ID.get(id3) ?? null;
@@ -9659,6 +9695,7 @@ __export(state_exports, {
   knowledgeIndexReadPath: () => knowledgeIndexReadPath,
   knowledgeIndexesDir: () => knowledgeIndexesDir,
   knowledgeIndexesReadDir: () => knowledgeIndexesReadDir,
+  laneRunPathOwner: () => laneRunPathOwner,
   layout3Active: () => layout3Active,
   layout3InactiveReason: () => layout3InactiveReason,
   legacyIndexesDir: () => legacyIndexesDir,
@@ -9735,6 +9772,7 @@ var init_state = __esm({
     init_guild_root();
     init_snapshot_digest();
     init_index_cache();
+    init_lane_run_paths();
     init_storage_artifact_registry();
     init_storage_fs();
     init_storage_janitor();
@@ -86597,6 +86635,10 @@ function projectToolGate({ payload, cwd }) {
   if (reason === null) return null;
   return { decision: "deny", reason: `Guild project tools: ${reason}`, trace: { cause: "project_tool", kind: "permission_denied" } };
 }
+function envId(name) {
+  const v = process.env[name];
+  return typeof v === "string" && v.trim().length > 0 ? v : null;
+}
 function agentTypeOf(payload) {
   const agentType = payload.agent_type;
   return typeof agentType === "string" ? agentType : null;
@@ -87178,7 +87220,8 @@ function resourceWriteGate({ payload, cwd }) {
     agent_type: agentType,
     session: runId !== void 0 && isSafeRunId(runId) ? { ok: true, run_id: runId } : null
   });
-  const targetRun = /^(?:runs|context)\/([^/]+)\//.exec(target)?.[1] ?? null;
+  const runMatch = /^(runs|context)\/([^/]+)\/(.+)$/.exec(target);
+  const targetRun = runMatch?.[2] ?? null;
   const inRun = (who) => targetRun !== null && targetRun === actor.run_id ? null : `.guild/${target} is not in ${who} run (${actor.run_id ?? "no run is bound"})`;
   const contextManagerPath = () => {
     const raw2 = agentType ?? "";
@@ -87193,7 +87236,14 @@ function resourceWriteGate({ payload, cwd }) {
     operation: "write",
     predicates: {
       own_run: () => inRun("this session's"),
-      own_lane_files: () => inRun("this lane's"),
+      own_lane_files: () => {
+        const outside = inRun("this lane's");
+        if (outside !== null) return outside;
+        const lane = { task_id: envId("GUILD_TASK_ID"), lane_id: envId("GUILD_LANE_ID") };
+        const owner = runMatch?.[1] === "runs" ? laneRunPathOwner(runMatch[3], lane) : "other";
+        if (owner !== "other") return null;
+        return lane.task_id === null && lane.lane_id === null ? `.guild/${target} is not a shared run file, and this lane has no bound task or lane id` : `.guild/${target} belongs to another writer; lane ${lane.lane_id ?? lane.task_id} writes its own handoff, its lanes/<id>/ folder and the shared run files`;
+      },
       not_tool_approval: () => /^tools\/[^/]+\/approval\.json$/.test(target) ? "a tool's approval.json is written only by `guild tool approve`" : null,
       machinery_contract: contextManagerPath,
       context_manager_path: contextManagerPath

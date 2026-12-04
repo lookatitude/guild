@@ -15,6 +15,7 @@ export * from "./guild-discovery";
 export * from "./guild-root";
 export * from "./snapshot-digest";
 export * from "./index-cache";
+export { laneRunPathOwner } from "./lane-run-paths";
 export * from "./storage-artifact-registry";
 export * from "./storage-fs";
 export * from "./storage-janitor";

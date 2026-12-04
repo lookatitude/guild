@@ -14456,6 +14456,26 @@ var init_index_cache = __esm({
   }
 });
 
+// src/domains/state/lane-run-paths.ts
+var LANE_SHARED_RUN_FILES, LANE_SHARED_RUN_FOLDERS;
+var init_lane_run_paths = __esm({
+  "src/domains/state/lane-run-paths.ts"() {
+    LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
+    LANE_SHARED_RUN_FOLDERS = Object.freeze([
+      "adr",
+      "content",
+      "design",
+      "qa",
+      "research",
+      "sales",
+      "seo",
+      "social",
+      "tests",
+      "tradeoffs"
+    ]);
+  }
+});
+
 // src/domains/state/storage-artifact-registry.ts
 var STORAGE_ARTIFACT_REGISTRY, BY_ID;
 var init_storage_artifact_registry = __esm({
@@ -16863,6 +16883,7 @@ var init_state = __esm({
     init_guild_root();
     init_snapshot_digest();
     init_index_cache();
+    init_lane_run_paths();
     init_storage_artifact_registry();
     init_storage_fs();
     init_storage_janitor();
