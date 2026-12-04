@@ -1,0 +1,28 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "codex-cli",
+ "host_version": "0.172.0",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-04",
+ "package": "dist/codex-marketplace rendered by installer/dist/guild-installer.js --render-only; installed and removed by install.sh --yes --host codex-cli and install.sh --uninstall --yes, with HOME and CODEX_HOME set to an empty temp folder",
+ "findings": [
+  "Install ran codex plugin marketplace remove guild (allowed to fail on a clean CODEX_HOME), codex plugin marketplace add <dist>/codex-marketplace and codex plugin add guild@guild; codex plugin list showed guild@guild installed, enabled, 3.4.0-beta.2.",
+  "Install left [marketplaces.guild] and [plugins.\"guild@guild\"] in <CODEX_HOME>/config.toml and the plugin copy under <CODEX_HOME>/plugins/cache/guild/guild.",
+  "Uninstall ran codex plugin remove guild@guild, then codex plugin marketplace remove guild; both exited 0 and the installer exited 0.",
+  "After uninstall, codex plugin list printed 'No marketplace plugins found.', config.toml was empty, <CODEX_HOME>/plugins/cache/guild/guild was gone and no install receipt remained under <HOME>/.guild/receipts.",
+  "Codex leaves an empty <CODEX_HOME>/plugins/cache/guild folder after plugin remove; it holds no files and no config refers to it."
+ ],
+ "pairs": [
+  {
+   "pair": "uninstall:plugin-remove",
+   "level": "verified",
+   "proof": "codex plugin remove guild@guild exited 0; the plugin entry left config.toml and the cache copy was deleted"
+  },
+  {
+   "pair": "uninstall:marketplace-remove",
+   "level": "verified",
+   "proof": "codex plugin marketplace remove guild exited 0; the marketplace entry left config.toml and codex plugin list showed no marketplace"
+  }
+ ],
+ "test": "src/runtime/installer/live-host.test.ts (Codex CLI case; runs where codex is on PATH)"
+}

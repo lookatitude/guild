@@ -250,6 +250,29 @@ describe("in-place shared-config edit (Trae, project scope)", () => {
   }, T);
 });
 
+describe("in-place shared-config edit (Rovo Dev, ~/.rovodev/mcp.json)", () => {
+  it("writes both stdio MCP entries beside the user's, they start, and uninstall restores the user's file", () => {
+    const s = sandbox();
+    const file = path.join(s.home, ".rovodev", "mcp.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"mcpServers":{"mine":{"command":"x","transport":"stdio"}}}\n');
+    const r = install(s, ["--yes", "--host", "rovo-dev", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("in-place edit (rovo-dev):");
+    const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-memory", "guild-telemetry", "mine"]);
+    const bin = path.join(DIST, "rovo-dev", "runtime", "guild-mcp.js");
+    expect(cfg.mcpServers["guild-memory"]).toEqual({ command: "node", args: [bin, "wiki"], transport: "stdio" });
+    expect(cfg.mcpServers["guild-telemetry"]).toEqual({ command: "node", args: [bin, "trace"], transport: "stdio" });
+    const smoke = spawnSync(process.execPath, [bin, "wiki"], { cwd: s.project, input: "", encoding: "utf8", timeout: 30_000 });
+    expect(smoke.stderr).toMatch(/\bready\b/);
+
+    expect(install(s, ["--uninstall", "--yes"]).status).toBe(0);
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({ mcpServers: { mine: { command: "x", transport: "stdio" } } });
+    expect(receipts(path.join(s.home, ".guild", "receipts"))).toEqual([]);
+  }, T);
+});
+
 describe("uninstall", () => {
   it("leaves no Guild entry: host plugin removed, package folder, shared keys, package receipt and receipts gone", () => {
     const s = sandbox();
@@ -271,6 +294,25 @@ describe("uninstall", () => {
     expect(cfg).toEqual({ mcpServers: { mine: { command: "x" } } });
     expect(fs.existsSync(path.join(s.home, ".guild", "packages", "stable", "trae"))).toBe(false);
     expect(receipts(path.join(s.project, ".guild", "receipts"))).toEqual([]);
+  }, T);
+
+  it("Pi and Antigravity: uninstall exits 0 and leaves no entry in either host's registry", () => {
+    const s = sandbox();
+    expect(install(s, ["--yes", "--hosts", "pi-cli,antigravity-cli", ...DIST_ARGS()]).status).toBe(0);
+    const piSettings = path.join(s.home, ".pi", "agent", "settings.json");
+    const agyManifest = path.join(s.home, ".gemini", "config", "import_manifest.json");
+    expect(JSON.parse(fs.readFileSync(piSettings, "utf8")).packages).toEqual([path.join(DIST, "pi")]);
+    expect(JSON.parse(fs.readFileSync(agyManifest, "utf8")).imports.map((p: { name: string }) => p.name)).toEqual(["guild"]);
+    fs.writeFileSync(s.log, "");
+
+    const u = install(s, ["--uninstall", "--yes"]);
+    expect(u.stderr).not.toContain("no documented uninstall command");
+    expect(u.status).toBe(0);
+    expect(calls(s).map(line).sort()).toEqual([`pi remove ${path.join(DIST, "pi")}`, "agy plugin uninstall guild"].sort());
+    expect(JSON.parse(fs.readFileSync(piSettings, "utf8")).packages).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(agyManifest, "utf8")).imports).toEqual([]);
+    expect(receipts(path.join(s.home, ".guild", "receipts"))).toEqual([]);
+    for (const dir of ["pi", "antigravity"]) expect(fs.existsSync(path.join(DIST, dir, "guild-install-receipt.json"))).toBe(false);
   }, T);
 
   it("removes no user-edited entry: an edited key and an edited package folder stay, with a warning and exit 5", () => {

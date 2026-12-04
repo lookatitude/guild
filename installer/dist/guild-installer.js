@@ -54763,6 +54763,7 @@ var path7 = __toESM(require("node:path"));
 init_kernel();
 var PLUGIN_SPEC = "guild@guild";
 var MARKETPLACE_NAME = "guild";
+var PACKAGE_DIR_ARG = "<package-dir>";
 var IN_PLACE_LIMIT = "An editor that writes the file in place during the write is preserved (its bytes land in the backup link and are re-merged). An editor that replaces the file by rename between the backup link and Guild's rename loses its version; this is not recoverable. Close the host before installing.";
 var INSTALLER_HOSTS = deepFreeze([
   {
@@ -54813,8 +54814,9 @@ var INSTALLER_HOSTS = deepFreeze([
     method: "plugin-command",
     scope: { user: true, project: false },
     verifyArgs: ["plugin", "list"],
+    // Verified live on codex-cli 0.172.0: evidence/host-proofs/codex/2026-12-04-darwin-arm64-uninstall.json
     uninstall: [["plugin", "remove", PLUGIN_SPEC], ["plugin", "marketplace", "remove", MARKETPLACE_NAME]],
-    uninstallEvidence: "declared",
+    uninstallEvidence: "verified",
     registrations: [],
     evidence: { "PreToolUse/deny": "verified", hooks: "documented", mcp: "documented", skills: "documented" },
     distDir: "codex-marketplace"
@@ -54843,8 +54845,9 @@ var INSTALLER_HOSTS = deepFreeze([
     method: "plugin-command",
     scope: { user: true, project: false },
     verifyArgs: null,
-    uninstall: null,
-    uninstallEvidence: null,
+    // `pi remove <source>` takes the same source `pi install` was given.
+    uninstall: [["remove", PACKAGE_DIR_ARG]],
+    uninstallEvidence: "verified",
     registrations: [],
     evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
     distDir: "pi"
@@ -54863,8 +54866,9 @@ var INSTALLER_HOSTS = deepFreeze([
     method: "plugin-command",
     scope: { user: true, project: false },
     verifyArgs: null,
-    uninstall: null,
-    uninstallEvidence: null,
+    // agy names an installed plugin by plugin.json "name", which is "guild".
+    uninstall: [["plugin", "uninstall", "guild"]],
+    uninstallEvidence: "verified",
     registrations: [],
     evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
     distDir: "antigravity"
@@ -54932,15 +54936,16 @@ var INSTALLER_HOSTS = deepFreeze([
     },
     versionArgs: ["--version"],
     method: "package-dir",
-    scope: {
-      user: true,
-      project: false,
-      limit: "no MCP write: Rovo Dev's documentation disagrees on the MCP file name"
-    },
+    scope: { user: true, project: false },
     verifyArgs: null,
     uninstall: null,
     uninstallEvidence: null,
-    registrations: [],
+    // ~/.rovodev/mcp.json is the file the MCP page, the IDE page and `acli rovodev mcp`
+    // name; the settings page's mcp_config.json default is the outlier.
+    registrations: [
+      { id: "mcp:guild-memory", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-memory"] }, entryFields: { transport: "stdio" } },
+      { id: "mcp:guild-telemetry", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-telemetry"] }, entryFields: { transport: "stdio" } }
+    ],
     evidence: { hooks: "declared", mcp: "documented", skills: "documented" },
     distDir: "rovo-dev"
   },
@@ -58719,7 +58724,7 @@ function sharedEditsFor(spec, scope, cwd, env, mcpBinary) {
       configRoot: root,
       file: path96.join(root, ...reg.sharedFile.rel.split("/")),
       keyPath: reg.sharedFile.keyPath,
-      value: { command: "node", args: [mcpBinary, server === "guild-telemetry" ? "trace" : "wiki"] }
+      value: { command: "node", args: [mcpBinary, server === "guild-telemetry" ? "trace" : "wiki"], ...reg.entryFields }
     });
   }
   return edits;
@@ -58868,8 +58873,8 @@ function planHost(host, ctx) {
       };
     case "cursor":
     case "opencode":
-    case "rovo-dev":
-      return {
+    case "rovo-dev": {
+      const plan2 = {
         ...base,
         method: "rendered package folder plus guild-run launcher (no host plugin manager)",
         packageDir: pkg,
@@ -58881,6 +58886,16 @@ function planHost(host, ctx) {
           `    ${path96.join(pkg, "bin", "guild-run")} --host ${host} --prompt "your task"`
         ]
       };
+      if (host === "rovo-dev") {
+        const edits = sharedEditsFor(spec, ctx.scope, ctx.cwd, ctx.env, path96.join(pkg, "runtime", "guild-mcp.js"));
+        plan2.method = "rendered package folder plus guild-run launcher, with MCP entries written into ~/.rovodev/mcp.json (in-place edit)";
+        plan2.sharedEdits = edits;
+        plan2.inPlace = edits.length > 0;
+        plan2.files = [...plan2.files, ...new Set(edits.map((e) => `${e.file} (in-place: ${e.keyPath.join(".")})`))];
+        plan2.notes.push("Rovo Dev reads ~/.rovodev/mcp.json; if your ~/.rovodev/config.yml sets mcp.mcpConfigPath elsewhere, move the two guild entries there.");
+      }
+      return plan2;
+    }
     case "kiro":
     case "qoder":
     case "trae": {
@@ -59160,7 +59175,15 @@ function uninstallReceipt(receipt2, ctx) {
       }
       const bin = receipt2.host === "claude-code-desktop" ? "claude" : spec.detect.binaries[0];
       let ok = true;
-      for (const args of spec.uninstall) {
+      if (spec.uninstall.some((args) => args.includes(PACKAGE_DIR_ARG)) && !receipt2.package_dir) {
+        const m = `${receipt2.host}: the receipt names no package folder, so the host's remove command has no source; remove ${PLUGIN_SPEC} with the host's own plugin manager`;
+        ctx.warn(m);
+        messages.push(m);
+        left.push(entry);
+        continue;
+      }
+      for (const template of spec.uninstall) {
+        const args = template.map((a) => a === PACKAGE_DIR_ARG ? receipt2.package_dir : a);
         const scoped = receipt2.scope === "project" && args[1] === "uninstall" ? [...args, "--scope", "project"] : args;
         const r = runStep({ bin, args: scoped }, stepCtx);
         if (!r.ok) {

@@ -12,7 +12,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { hostSpec, IN_PLACE_LIMIT, MARKETPLACE_NAME, PLUGIN_SPEC, chooseWriteStrategy, type HostSpec } from "./hosts";
+import { hostSpec, IN_PLACE_LIMIT, MARKETPLACE_NAME, PACKAGE_DIR_ARG, PLUGIN_SPEC, chooseWriteStrategy, type HostSpec } from "./hosts";
 import { displayCommand, findOnPath, homeDir, runFile, type Env } from "./platform";
 import { packageDir, packageRegistrations, packageVersion } from "./render";
 import {
@@ -97,7 +97,7 @@ export function sharedEditsFor(spec: HostSpec, scope: Scope, cwd: string, env: E
       configRoot: root,
       file: path.join(root, ...reg.sharedFile.rel.split("/")),
       keyPath: reg.sharedFile.keyPath,
-      value: { command: "node", args: [mcpBinary, server === "guild-telemetry" ? "trace" : "wiki"] },
+      value: { command: "node", args: [mcpBinary, server === "guild-telemetry" ? "trace" : "wiki"], ...reg.entryFields },
     });
   }
   return edits;
@@ -247,8 +247,8 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
       };
     case "cursor":
     case "opencode":
-    case "rovo-dev":
-      return {
+    case "rovo-dev": {
+      const plan: HostPlan = {
         ...base,
         method: "rendered package folder plus guild-run launcher (no host plugin manager)",
         packageDir: pkg,
@@ -260,6 +260,16 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
           `    ${path.join(pkg, "bin", "guild-run")} --host ${host} --prompt "your task"`,
         ],
       };
+      if (host === "rovo-dev") {
+        const edits = sharedEditsFor(spec, ctx.scope, ctx.cwd, ctx.env, path.join(pkg, "runtime", "guild-mcp.js"));
+        plan.method = "rendered package folder plus guild-run launcher, with MCP entries written into ~/.rovodev/mcp.json (in-place edit)";
+        plan.sharedEdits = edits;
+        plan.inPlace = edits.length > 0;
+        plan.files = [...plan.files, ...new Set(edits.map((e) => `${e.file} (in-place: ${e.keyPath.join(".")})`))];
+        plan.notes.push("Rovo Dev reads ~/.rovodev/mcp.json; if your ~/.rovodev/config.yml sets mcp.mcpConfigPath elsewhere, move the two guild entries there.");
+      }
+      return plan;
+    }
     case "kiro":
     case "qoder":
     case "trae": {
@@ -613,7 +623,15 @@ export function uninstallReceipt(
       }
       const bin = receipt.host === "claude-code-desktop" ? "claude" : spec.detect.binaries[0];
       let ok = true;
-      for (const args of spec.uninstall) {
+      if (spec.uninstall.some((args) => args.includes(PACKAGE_DIR_ARG)) && !receipt.package_dir) {
+        const m = `${receipt.host}: the receipt names no package folder, so the host's remove command has no source; remove ${PLUGIN_SPEC} with the host's own plugin manager`;
+        ctx.warn(m);
+        messages.push(m);
+        left.push(entry);
+        continue;
+      }
+      for (const template of spec.uninstall) {
+        const args = template.map((a) => (a === PACKAGE_DIR_ARG ? (receipt.package_dir as string) : a));
         const scoped = receipt.scope === "project" && args[1] === "uninstall" ? [...args, "--scope", "project"] : args;
         const r = runStep({ bin, args: scoped }, stepCtx);
         if (!r.ok) {
