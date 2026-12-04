@@ -3,7 +3,7 @@
  *
  * A page is superseded when its own frontmatter says `status: superseded`, or
  * when another page names it in `supersedes:` (wiki path, path without `.md`,
- * or bare slug). Every wiki branch (A sqlite, B file-BM25, C fsScan) must drop
+ * or bare slug). Every wiki branch (B file-BM25, C fsScan) must drop
  * it; the superseding page stays recallable. Anti-vacuity: the same old page
  * IS recalled when nothing supersedes it.
  */
@@ -36,13 +36,12 @@ const OLD = "---\ntype: decision\n---\n# Old cache policy\n\nThe zebra cache pol
 const newPage = (supersedes: string): string =>
   `---\ntype: decision\nsupersedes: ${supersedes}\n---\n# New cache policy\n\nThe zebra cache policy uses lru eviction.\n`;
 
-type Branch = "A" | "B" | "C";
+type Branch = "B" | "C";
 const BRANCH_OPTS: Record<Branch, Record<string, unknown>> = {
-  A: { _indexConfig: { enabled: true, wiki_file_threshold: 1 } },
-  B: { _indexConfig: { enabled: false } },
-  C: { _indexConfig: { enabled: false }, _bm25Disabled: true },
+  B: {},
+  C: { _bm25Disabled: true },
 };
-const EXPECTED_SOURCE: Record<Branch, string> = { A: "sqlite", B: "file-bm25", C: "fs-scan" };
+const EXPECTED_SOURCE: Record<Branch, string> = { B: "file-bm25", C: "fs-scan" };
 
 function recalledPaths(repo: string, branch: Branch): { source: string; paths: string[] } {
   const r = recall("zebra cache policy", { cwd: repo, _kgDisabled: true, ...BRANCH_OPTS[branch] });
@@ -53,7 +52,7 @@ const OLD_REL = path.join(".guild", "wiki", "decisions", "old-cache.md");
 const NEW_REL = path.join(".guild", "wiki", "decisions", "new-cache.md");
 
 describe("G12 R6 — superseded wiki pages are not recalled", () => {
-  for (const branch of ["A", "B", "C"] as Branch[]) {
+  for (const branch of ["B", "C"] as Branch[]) {
     it(`branch ${branch}: anti-vacuity — the old page IS recalled when nothing supersedes it`, () => {
       const repo = mkRepo();
       write(repo, "decisions/old-cache.md", OLD);
@@ -98,7 +97,7 @@ describe("G12 R6 — superseded wiki pages are not recalled", () => {
     const repo = mkRepo();
     write(repo, "decisions/old-cache.md", OLD.replace("redis eviction", "zebra zebra zebra cache cache policy policy"));
     write(repo, "decisions/new-cache.md", newPage("old-cache"));
-    const r = recall("zebra cache policy", { cwd: repo, _kgDisabled: true, limit: 1, _indexConfig: { enabled: false } });
+    const r = recall("zebra cache policy", { cwd: repo, _kgDisabled: true, limit: 1 });
     expect(r.chunks.map((c) => c.source_path)).toEqual([NEW_REL]);
   });
 });

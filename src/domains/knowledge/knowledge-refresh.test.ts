@@ -14,7 +14,6 @@ import { knowledgeLinksFile, mutateEdgeDocument, readEdgeDocument } from "./edge
 import { refreshTouched } from "./refresh-touched";
 import { createLocalStore } from "./store-local";
 import { readCurrent, readOutOfDate, snapshotsDir } from "./store-snapshot";
-import { wikiIndexPath } from "./wiki-index";
 import { loadWorkingSet, workingSetCardPath } from "./working-set";
 
 const WORKER = path.join(import.meta.dir, "..", "..", "..", "tests", "fixtures", "knowledge-edges-worker.ts");
@@ -47,7 +46,7 @@ describe("after-edit refresh on a layout 3 root", () => {
     const r = refreshTouched([page], { storage: storage(), activation: RELEASED });
     expect(r.snapshot_marked).toBe(true);
     expect(r.reindexed).toEqual([]);
-    expect(fs.existsSync(wikiIndexPath(storage()))).toBe(false);
+    expect(fs.existsSync(storage().cache("wiki-index"))).toBe(false);
     expect(fs.readdirSync(snapshotsDir(s.storage)).sort()).toEqual(snapshotsBefore);
     expect(readCurrent(s.storage)!.snapshot_key).toBe(before.snapshot_key!);
     expect(readOutOfDate(s.storage)!.paths).toEqual(["concepts/snapshot.md"]);

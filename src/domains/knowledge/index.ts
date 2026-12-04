@@ -39,7 +39,6 @@ export * from "./memory-adapter";
 export * from "./protect-chunks-cli";
 export * from "./recall";
 export * from "./recall-protect";
-export * from "./wiki-recall";
 
 // ── from src/modules/learning ──────────────────────────────────────────
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;

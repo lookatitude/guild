@@ -3,11 +3,8 @@
  *
  * Generic identifier-aware tokenizer PRIMITIVE (base layer). This is lower-level
  * than BM25 scoring: it is the camel/snake-aware tokenizer shared by callers at
- * different layers — knowledge's file-BM25 (knowledge/workflows/bm25) AND state's
- * FTS projection (state/workflows/index-cache, the kg_symbols_fts build). It lives
- * in `kernel` (the dependency base, depends_on nothing) so BOTH can import ONE
- * implementation downward, without `state` taking an upward dependency on the
- * higher `knowledge` module. bm25.ts re-exports `TOKEN_RE` and
+ * different layers. It lives in `kernel` (the dependency base, depends_on nothing)
+ * so any layer can import ONE implementation downward. bm25.ts re-exports `TOKEN_RE` and
  * `tokenizeIdentifierAware` so every existing consumer import path is unchanged.
  *
  * Pure: no I/O, no module deps. Safe to import from any context (tests too).

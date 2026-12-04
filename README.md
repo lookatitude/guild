@@ -110,14 +110,13 @@ constitute a new stable release or fresh host verification.
   Richer service fixtures do not establish production reader availability.
 - **Recall** — `recall.backend: bm25 | hybrid` (default `bm25`). Embeddings are
   cache only; a missing embedding model fails open to BM25. The storage
-  architecture classifies the SQLite index as an external, rebuildable cache
-  (`index: "auto"`, default; disable with `index: "off"`). Retained
-  `index-cache` compatibility helpers still derive `.guild/index.sqlite`;
-  this source path is not evidence of a freshly observed cache write.
+  architecture classifies rebuildable caches as external. Layout 3 recall
+  answers from the knowledge store; on older layouts wiki search ranks the
+  pages in memory on each call, so no keyword index is written.
 - **Learning and evolution** — cheap mapping, deeper structural/semantic
   graphs, onboarding, diff analysis, and artifact harvest. Plain init stays
   cheap; deep learning is opt-in. The Stage-2 boundary keeps `refreshTouched`
-  limited to the working-set card, incremental BM25, and touched knowledge links;
+  limited to the working-set card, the knowledge snapshot mark, and touched knowledge links;
   it never triggers the deep graph. `scripts/learn/extract-structural.ts` is an
   experimental on-demand extractor; the normal learn skill's Stage-2 path uses
   `analyze-structural.ts`. Reflection proposes improvements; shadow evaluation
@@ -431,9 +430,8 @@ Evolve replaces the selected span and keeps a compact history (inverse spans and
 before/after hashes) on platform state for rollback. Run records retain their
 per-run evidence; there is no `skill-versions/` tree for these bodies. The storage
 contract places rebuildable caches and
-scratch outside durable state. Retained source paths include
-`.guild/index.sqlite` in compatibility helpers and a cheap Init CodebaseMap
-under `.guild/indexes/`; derived indexes must not be committed. Workspace
+scratch outside durable state. Init's cheap CodebaseMap lives under
+`.guild/indexes/`; derived indexes must not be committed. Workspace
 federation reads child project state in place instead of copying it.
 
 ## Principles

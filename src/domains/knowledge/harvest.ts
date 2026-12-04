@@ -66,7 +66,6 @@ import {
   type HarvestRefuseReason,
   type HarvestTrigger,
 } from "./harvest-journal";
-import { refreshWikiIndexPaths } from "./wiki-index";
 import { recordDecisionPromotion, recordDecisionRevert } from "./decision-catalog";
 import { checkContained, isRefused, isWithin } from "../kernel";
 import { propagateDecisions, publishDecisionCandidates, recordAcceptedDecision, type EntityRef } from "./decision-propagation";
@@ -920,8 +919,6 @@ function finishHarvest(
   storeOpts: { storage?: GuildStorage; cwd?: string },
 ): HarvestResult {
   const wikiAbs = op.wiki_path as string;
-  // ── index the page just written (not the recall projection — R62) ─────────
-  refreshWikiIndexPaths([path.relative(wikiRoot, wikiAbs).split(path.sep).join("/")], { storage });
   // ── the human catalog: link from index.md, append log.md (#220) ───────────
   // Idempotent, so a resumed op re-entering here adds nothing twice. Locked on
   // index.md: two promotions at once must not each drop the other's link. A
@@ -1826,15 +1823,6 @@ export function revertHarvest(
         unverified.map((b) => `${b.path} (${b.reason}: ${b.detail})`).join("; ") +
         `. The op stays OPEN — it is not marked reverted.`,
     };
-  }
-
-  const scope = storage.project ?? storage.workspace;
-  if (scope) {
-    const wikiRoot = scope.knowledge();
-    const rel = restored
-      .filter((p) => isWithin(p, wikiRoot))
-      .map((p) => path.relative(wikiRoot, p).split(path.sep).join("/"));
-    if (rel.length > 0) refreshWikiIndexPaths(rel, { storage });
   }
 
   // Preserve the op's own fields — trigger, decision id, superseded ids. Only the

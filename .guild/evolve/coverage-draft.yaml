@@ -11,12 +11,12 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3680
+  module_export: 3681
   eval: 228
-  total: 4037
+  total: 4038
   unmapped: 0
-  domain_orphans: 0
-  domain_targets_missing: 0
+  domain_orphans: 1
+  domain_targets_missing: 25
 # The KTD36 fold, as data: which modules folded into each domain and whether
 # the domain's public API is exactly what those modules published. `orphans` is
 # a domain export no module row claims; a non-empty list is a failed review.
@@ -49,8 +49,8 @@ domains:
   - id: "knowledge"
     tree: "src/domains/knowledge"
     modules: ["context", "knowledge", "learning"]
-    exports: 293
-    orphans: []
+    exports: 280
+    orphans: ["RankableWikiDoc"]
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
@@ -69,7 +69,7 @@ domains:
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 214
+    exports: 204
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -14474,6 +14474,11 @@ entries:
     target: "domain:knowledge#queryWorkspaceSync"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/knowledge.ts"
+  - id: "export:knowledge#rankWikiDocuments"
+    kind: module_export
+    target: "domain:knowledge#rankWikiDocuments"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
   - id: "export:knowledge#readRetrievalLedger"
     kind: module_export
     target: "domain:knowledge#readRetrievalLedger"

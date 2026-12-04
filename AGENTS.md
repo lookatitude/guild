@@ -185,9 +185,7 @@ Files here are latest-only: evolve replaces the wrong span and keeps a compact
 history (inverse span + `before_hash`) on platform state, so there is no
 `skill-versions/` tree. Ingested blobs are `knowledge/sources/`, never `raw/`.
 The storage contract classifies rebuildable caches as external and scratch as
-temporary. Retained source exceptions include `.guild/index.sqlite` in
-`src/domains/state/index-cache.ts` compatibility helpers and Init's cheap
-CodebaseMap under `.guild/indexes/` (layout 1 or unmarked roots only: on layout 2 every
+temporary. Init's cheap CodebaseMap is written under `.guild/indexes/` (layout 1 or unmarked roots only: on layout 2 every
 learn index resolves through `knowledgeIndexesDir` on the platform cache root,
 with `.guild/indexes/` read as a fallback until `caches-out` removes it); do not commit derived indexes or describe
 these source paths as freshly observed writes. Opening Guild on an older layout upgrades it lazily on the first
@@ -214,10 +212,9 @@ redaction pattern. Redaction must preserve structure so the run remains useful
 for replay and learning.
 
 Recall is `recall.backend: bm25 | hybrid` (default `bm25`). Embeddings are cache
-only, and a missing embedding model fails open to BM25. The wiki read path uses a
-lazy SQLite read-through cache (`index: "auto"`, default; disable with
-`index: "off"`). Its declared external-cache classification and retained
-`.guild/index.sqlite` compatibility path are distinct, as qualified above.
+only, and a missing embedding model fails open to BM25. Layout 3 recall answers
+from the knowledge store; on older layouts wiki search ranks the pages in memory
+on each call, so no keyword index is written.
 
 ## Branch + PR discipline (mandatory) — the next/main channel model
 
@@ -399,7 +396,7 @@ lines marked as amended or clarified for 3.4.0, which this file owns.
 - **KTD47.** Ingested blobs = GuildStorage.definition("sources/<id>"). Not .guild/raw. Wiki ingest of citing pages stays human.
 - **KTD48.** Compact history replaces skill-versions/. Shadow/rollback reads inverse spans. Upgrade deletes leftover version trees.
 - **KTD49.** guild.research_packet.v1 on the run. Working files OS temp. Distilled decision may auto-promote. Class bind via intake, --class=, or /guild research.
-- **KTD50.** refreshTouched = card + touched v1 links + incremental BM25 on layout 2; on layout 3 it marks the knowledge snapshot out of date instead and writes no index. Never graph, recall projection, validate-graph on v2, tour, or full learn. (Amended for 3.4.0.)
+- **KTD50.** refreshTouched = card + touched v1 links; on layout 3 it also marks the knowledge snapshot out of date. It writes no keyword index on any layout (layout 2 search ranks the pages in memory). Never graph, recall projection, validate-graph on v2, tour, or full learn. (Amended for 3.4.0.)
 - **KTD51.** Product intent = goal.v1. Cell roll-up = goal_status.v1. Spec/plan are lifecycle documents. Define is feedstock. Work-items are D8. Team compose per-phase; per-goal is a slice.
 - **KTD52.** Adversarial wrappers are L3 invoked by stations, not required graph nodes. Overlay/rigor may skip. Product qa is the one review gate (KTD58).
 - **KTD53.** Harvest supersede of a pinned decision → replan. No silent spec rewrite. No pin → no replan.

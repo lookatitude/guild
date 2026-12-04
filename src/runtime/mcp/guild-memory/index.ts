@@ -475,10 +475,8 @@ function loadAllPages(wikiRoot: string): WikiPage[] {
   return pages;
 }
 
-// ─── BM25 ranking (delegated to ./bm25.ts for testable re-use) ───────────────
-// Pure BM25 utilities live in ./bm25.ts so tests can import them without
-// starting the MCP server (index.ts executes main() at module load time).
-import { tokenize, bm25Score } from "./bm25";
+// ─── Ranking: the knowledge domain's one wiki ranker ─────────────────────────
+import { rankWikiDocuments, tokenize } from "../../../domains/knowledge";
 import { registerCapabilityTools, type CapabilityRegistration } from "./capabilities";
 import { findPluginRoot } from "../../../domains/kernel";
 import { LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../../domains/state";
@@ -495,24 +493,8 @@ function rankPages(
   query: string,
   limit: number
 ): Scored[] {
-  const qTokens = tokenize(query);
-  if (qTokens.length === 0) return [];
-  const docTokens = pages.map((p) => {
-    // Title weighted 2x by duplication — cheap and predictable. p.title is
-    // always derived (frontmatter title → first H1 → filename), so this is
-    // no longer inert for canonical pages (which carry no `title:` field).
-    return { tokens: tokenize(p.title + "\n" + p.title + "\n" + p.body) };
-  });
-  const scores = bm25Score(qTokens, docTokens);
-  const ranked: Scored[] = pages
-    .map((p, i) => ({ page: p, score: scores[i] }))
-    .filter((s) => s.score > 0);
-  ranked.sort(
-    (a, b) =>
-      b.score - a.score ||
-      a.page.relPath.localeCompare(b.page.relPath)
-  );
-  return ranked.slice(0, limit);
+  const docs = pages.map((page) => ({ rel: page.relPath, title: page.title, body: page.body, page }));
+  return rankWikiDocuments(docs, query, { limit }).map(({ doc, score }) => ({ page: doc.page, score }));
 }
 
 function excerpt(body: string, queryTokens: string[], maxLen = 160): string {

@@ -46,7 +46,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { guardRunWrite } from "../../src/domains/state";
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess, type SpawnSyncReturns } from "node:child_process";
 
 import { KTD26_TOKEN_CAP, truncateWithPointer } from "./token-cap.js";
 
@@ -325,13 +325,16 @@ function readLogTail(logPath: string): string {
   }
 }
 
-/**
- * Run (or record the absence of) the project's after-edit check.
- *
- * Never throws: this is called from a hook that must exit 0 whatever happens.
- * The verdict is in the return value, and on disk.
- */
-export function runVerifyAfterEdit(input: RunVerifyAfterEditInput): VerifyOutcome {
+interface PreparedSpawn {
+  spec: VerifyCheckSpec;
+  rung: VerifyRung;
+  log: { fd: number; logPath: string } | null;
+  env: NodeJS.ProcessEnv;
+  finish: (o: Omit<VerifyOutcome, "record_path">) => VerifyOutcome;
+}
+
+/** Everything before the spawn. A table that names no command settles here. */
+function prepareVerify(input: RunVerifyAfterEditInput): { done: VerifyOutcome } | { spawn: PreparedSpawn } {
   const env = input.env ?? process.env;
   const now = input.now ?? (() => new Date().toISOString());
   const read = readVerifyCheck(input.configPath);
@@ -356,19 +359,21 @@ export function runVerifyAfterEdit(input: RunVerifyAfterEditInput): VerifyOutcom
   // Nothing is spawned: there is no command this table can be said to name.
   if (read.kind === "invalid") {
     const rung = resolveVerifyRung(env, true);
-    return finish({
-      rung: rung === "skip-recorded" ? "native" : rung,
-      state: "fail",
-      ran: false,
-      exit_code: null,
-      reason: `malformed-check-table: ${read.field}`,
-      stderr_excerpt:
-        `guild: ${VERIFY_AFTER_EDIT_ID} check table is malformed ` +
-        `(${read.field}) — a declared oracle that cannot be read is a FAILURE, not a pass.\n`,
-      log_path: null,
-      log_bytes: 0,
-      duration_ms: 0,
-    });
+    return {
+      done: finish({
+        rung: rung === "skip-recorded" ? "native" : rung,
+        state: "fail",
+        ran: false,
+        exit_code: null,
+        reason: `malformed-check-table: ${read.field}`,
+        stderr_excerpt:
+          `guild: ${VERIFY_AFTER_EDIT_ID} check table is malformed ` +
+          `(${read.field}) — a declared oracle that cannot be read is a FAILURE, not a pass.\n`,
+        log_path: null,
+        log_bytes: 0,
+        duration_ms: 0,
+      }),
+    };
   }
 
   const rung = resolveVerifyRung(env, read.kind === "ok");
@@ -376,52 +381,49 @@ export function runVerifyAfterEdit(input: RunVerifyAfterEditInput): VerifyOutcom
   if (read.kind === "absent" || rung === "skip-recorded") {
     // The recorded loss. `skip-recorded` is a ledger state (KTD30), so the outer
     // qa gate sees a cell that was never inner-verified rather than a green one.
-    return finish({
-      rung: "skip-recorded",
-      state: "skip-recorded",
-      ran: false,
-      exit_code: null,
-      reason: read.kind === "absent" ? "no-declared-check" : "host-declared-skip-recorded",
-      stderr_excerpt: "",
-      log_path: null,
-      log_bytes: 0,
-      duration_ms: 0,
-    });
+    return {
+      done: finish({
+        rung: "skip-recorded",
+        state: "skip-recorded",
+        ran: false,
+        exit_code: null,
+        reason: read.kind === "absent" ? "no-declared-check" : "host-declared-skip-recorded",
+        stderr_excerpt: "",
+        log_path: null,
+        log_bytes: 0,
+        duration_ms: 0,
+      }),
+    };
   }
 
-  const spec = read.spec;
-  const log = openLog(input.runDir);
-  const spawnFn =
-    input.spawn ?? ((c, a, o) => spawnSync(c, a, { ...o, encoding: "utf8" }));
-  const startedNs = process.hrtime.bigint();
-  let result: SpawnSyncReturns<string>;
-  try {
-    result = spawnFn(spec.command, spec.args, {
-      cwd: input.cwd,
-      timeout: spec.timeout_ms,
-      env: env as NodeJS.ProcessEnv,
-      // The oracle's stdout AND stderr go straight to the log fd. Nothing is
-      // buffered, so `maxBuffer` cannot be exceeded however large the output.
-      stdio: log === null ? ["ignore", "ignore", "ignore"] : ["ignore", log.fd, log.fd],
-    });
-  } catch (err) {
-    const duration_ms = Number(process.hrtime.bigint() - startedNs) / 1e6;
-    if (log !== null) closeQuietly(log.fd);
-    return finish({
-      rung,
-      state: "fail",
-      ran: false,
-      exit_code: null,
-      reason: `oracle-unrunnable: ${err instanceof Error ? err.message : String(err)}`,
-      stderr_excerpt: `guild: ${VERIFY_AFTER_EDIT_ID} could not be run (${
-        err instanceof Error ? err.message : String(err)
-      }). A declared oracle that cannot run is a FAILURE, not a pass.\n`,
-      log_path: log === null ? null : log.logPath,
-      log_bytes: log === null ? 0 : byteSize(log.logPath),
-      duration_ms,
-    });
-  }
-  const duration_ms = Number(process.hrtime.bigint() - startedNs) / 1e6;
+  return { spawn: { spec: read.spec, rung, log: openLog(input.runDir), env, finish } };
+}
+
+/** The spawn threw before the child existed. */
+function settleUnrunnable(p: PreparedSpawn, err: unknown, duration_ms: number): VerifyOutcome {
+  const { rung, log, finish } = p;
+  if (log !== null) closeQuietly(log.fd);
+  const why = err instanceof Error ? err.message : String(err);
+  return finish({
+    rung,
+    state: "fail",
+    ran: false,
+    exit_code: null,
+    reason: `oracle-unrunnable: ${why}`,
+    stderr_excerpt: `guild: ${VERIFY_AFTER_EDIT_ID} could not be run (${why}). A declared oracle that cannot run is a FAILURE, not a pass.\n`,
+    log_path: log === null ? null : log.logPath,
+    log_bytes: log === null ? 0 : byteSize(log.logPath),
+    duration_ms,
+  });
+}
+
+/** Everything after the child exited. */
+function settleVerify(
+  p: PreparedSpawn,
+  result: { status: number | null; signal: NodeJS.Signals | null; error?: Error },
+  duration_ms: number,
+): VerifyOutcome {
+  const { spec, rung, log, finish } = p;
   if (log !== null) closeQuietly(log.fd);
 
   const logPath = log === null ? null : log.logPath;
@@ -497,6 +499,77 @@ export function runVerifyAfterEdit(input: RunVerifyAfterEditInput): VerifyOutcom
     log_path: logPath,
     log_bytes: logBytes,
     duration_ms,
+  });
+}
+
+const elapsedMs = (startedNs: bigint): number => Number(process.hrtime.bigint() - startedNs) / 1e6;
+
+/**
+ * Run (or record the absence of) the project's after-edit check.
+ *
+ * Never throws: this is called from a hook that must exit 0 whatever happens.
+ * The verdict is in the return value, and on disk.
+ */
+export function runVerifyAfterEdit(input: RunVerifyAfterEditInput): VerifyOutcome {
+  const prepared = prepareVerify(input);
+  if ("done" in prepared) return prepared.done;
+  const p = prepared.spawn;
+  const spawnFn =
+    input.spawn ?? ((c, a, o) => spawnSync(c, a, { ...o, encoding: "utf8" }));
+  const startedNs = process.hrtime.bigint();
+  let result: SpawnSyncReturns<string>;
+  try {
+    result = spawnFn(p.spec.command, p.spec.args, {
+      cwd: input.cwd,
+      timeout: p.spec.timeout_ms,
+      env: p.env,
+      // The oracle's stdout AND stderr go straight to the log fd. Nothing is
+      // buffered, so `maxBuffer` cannot be exceeded however large the output.
+      stdio: p.log === null ? ["ignore", "ignore", "ignore"] : ["ignore", p.log.fd, p.log.fd],
+    });
+  } catch (err) {
+    return settleUnrunnable(p, err, elapsedMs(startedNs));
+  }
+  return settleVerify(p, result, elapsedMs(startedNs));
+}
+
+/**
+ * The same rung with the check running while the caller keeps working: the
+ * child starts now, and the promise settles (and records) once it exits. Same
+ * outcomes and never-throw contract as `runVerifyAfterEdit`.
+ */
+export function startVerifyAfterEdit(input: Omit<RunVerifyAfterEditInput, "spawn">): Promise<VerifyOutcome> {
+  const prepared = prepareVerify(input);
+  if ("done" in prepared) return Promise.resolve(prepared.done);
+  const p = prepared.spawn;
+  const startedNs = process.hrtime.bigint();
+  let child: ChildProcess;
+  try {
+    child = spawn(p.spec.command, p.spec.args, {
+      cwd: input.cwd,
+      env: p.env,
+      stdio: p.log === null ? ["ignore", "ignore", "ignore"] : ["ignore", p.log.fd, p.log.fd],
+    });
+  } catch (err) {
+    return Promise.resolve(settleUnrunnable(p, err, elapsedMs(startedNs)));
+  }
+  return new Promise<VerifyOutcome>((resolve) => {
+    let settled = false;
+    // spawnSync's `timeout` kills with SIGTERM; match it so a hung check reads
+    // the same on both paths ("terminated by signal SIGTERM").
+    const timer = setTimeout(() => child.kill("SIGTERM"), p.spec.timeout_ms);
+    const settle = (result: { status: number | null; signal: NodeJS.Signals | null; error?: Error }): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        resolve(settleVerify(p, result, elapsedMs(startedNs)));
+      } catch (err) {
+        resolve(settleUnrunnable(p, err, elapsedMs(startedNs)));
+      }
+    };
+    child.once("error", (error) => settle({ status: null, signal: null, error }));
+    child.once("close", (status, signal) => settle({ status, signal }));
   });
 }
 

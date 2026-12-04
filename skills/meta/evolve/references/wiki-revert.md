@@ -23,8 +23,7 @@ refused; the JSON names the reason. A blocked promotion resumes with the same
 - the decision page, back to the bytes it had before the op (a page that did not
   exist before is **deleted**, not emptied — a reverted page must stop being
   recallable);
-- the project playbook span the same op replaced;
-- the BM25 index for both.
+- the project playbook span the same op replaced.
 
 It does **not** touch git. Revert works on a dirty tree and never commits, in
 either direction.

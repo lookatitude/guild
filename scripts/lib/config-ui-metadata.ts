@@ -170,7 +170,7 @@ const EXPLICIT: Record<string, ConfigUiMeta> = {
   // ── Startup / workflow ─────────────────────────────────────────────────
   rigor: meta({ group: "startup", label: "Rigor profile", control: "enum", safety_class: "normal" }),
   review: meta({ group: "startup", label: "Review mode", control: "enum", safety_class: "dangerous" }),
-  index: meta({ group: "startup", label: "Wiki SQLite index", control: "enum", safety_class: "normal" }),
+  index: meta({ group: "startup", label: "Index (retired)", control: "enum", safety_class: "normal" }),
   record_status_runs: meta({ group: "startup", label: "Record status runs", control: "boolean", safety_class: "normal" }),
   codex_skip_enforcement: meta({ group: "startup", label: "Codex review skip enforcement", control: "enum", safety_class: "security_sensitive" }),
   agent_mode: meta({ group: "startup", label: "Dispatch backend (agent mode)", control: "enum", safety_class: "advanced" }),
@@ -280,7 +280,7 @@ const EXPLICIT: Record<string, ConfigUiMeta> = {
   "defaults.reporting": meta({ group: "wiki_quality", label: "Reporting verbosity", control: "enum", safety_class: "normal" }),
 
   // ── Indexing thresholds (defaults.index.*) ─────────────────────────────
-  "defaults.index.enabled": meta({ group: "indexing", label: "SQLite index cache enabled", control: "boolean", safety_class: "normal" }),
+  "defaults.index.enabled": meta({ group: "indexing", label: "Index enabled (retired)", control: "boolean", safety_class: "normal" }),
   "defaults.index.kg_node_threshold": meta({ group: "indexing", label: "Index — KG node threshold", control: "number", safety_class: "advanced" }),
   "defaults.index.kg_size_threshold_mb": meta({ group: "indexing", label: "Index — KG size threshold (MB)", control: "number", safety_class: "advanced" }),
   "defaults.index.links_edge_threshold": meta({ group: "indexing", label: "Index — links edge threshold", control: "number", safety_class: "advanced" }),

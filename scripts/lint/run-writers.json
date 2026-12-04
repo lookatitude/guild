@@ -89,11 +89,6 @@
     },
     {
       "file": "hooks/lib/verify-after-edit.ts",
-      "function": "runVerifyAfterEdit",
-      "kind": "binding_writer"
-    },
-    {
-      "file": "hooks/lib/verify-after-edit.ts",
       "function": "writeRungRecord",
       "kind": "binding_writer"
     },

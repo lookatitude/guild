@@ -6,7 +6,7 @@
  *   1. the `guild.working_set.v1` card,
  *   2. the keyword index: on a layout 3 root the knowledge snapshot is only MARKED
  *      out of date (the next verifying query rebuilds it from the bytes it reads);
- *      on an older root the BM25 index is updated incrementally,
+ *      an older root has no index to update (its search reads the pages each call),
  *   3. the TOUCHED SUBSET of the v1 knowledge-links edge layer, through the one
  *      locked edge-document helper.
  *
@@ -30,7 +30,6 @@ import { createGuildStorage, LAYOUT_3_ACTIVATION, layout3Active, type GuildStora
 import { knowledgeLinksFile, mutateEdgeDocument } from "./edge-document";
 import { markSnapshotOutOfDate } from "./store-snapshot";
 import { hintPublicationFromCwd, type HintResult } from "./publication-boundary";
-import { refreshWikiIndexPaths } from "./wiki-index";
 import {
   buildWorkingSetCard,
   computeFingerprint,
@@ -52,7 +51,7 @@ export interface RefreshTouchedOptions {
 }
 
 export interface RefreshTouchedResult {
-  /** Wiki-relative paths re-indexed. */
+  /** Layout 2: the wiki-relative paths the edit touched (search reads them on its next call). */
   reindexed: string[];
   /** Link ids whose edges were recomputed. */
   relinked: string[];
@@ -134,8 +133,6 @@ export function refreshTouched(
       markSnapshotOutOfDate(storage, wikiRel);
       snapshot_marked = true;
     }
-  } else if (wikiRel.length > 0) {
-    refreshWikiIndexPaths(wikiRel, { storage });
   }
 
   // Citation keys: how the edge layer spells these files, not where they live.

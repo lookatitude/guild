@@ -114,11 +114,11 @@ describe("G10 — recall-decision event emission", () => {
 });
 
 // ---------------------------------------------------------------------------
-// FINDING 2 — SQLite-off==on parity: an unscored branch never reports a
-// threshold-derived skip the scored branch wouldn't (no coerced-0 divergence).
+// FINDING 2 — an unscored branch (fs-scan) never reports a threshold-derived
+// skip the scored branch wouldn't (no coerced-0 divergence).
 // ---------------------------------------------------------------------------
 
-/** A repo with 2 wiki files (one matches "payment"), so sqlite + file-bm25 both return. */
+/** A repo with 2 wiki files (one matches "payment"), so fs-scan + file-bm25 both return. */
 function makeRepoWithWiki(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "g10-parity-"));
   TEMP_DIRS.push(dir);
@@ -133,9 +133,9 @@ function readDecision(runDir: string): Record<string, unknown> {
   return readDecisionEvents(runDir)[0]!;
 }
 
-describe("G10 FINDING-2 — index:on (sqlite) vs index:off (bm25) skip parity", () => {
-  test("the SAME query on vs off yields a consistent skip decision (unscored marker on the sqlite side)", () => {
-    // index:ON → sqlite branch wins (enabled, file count 2 > threshold 1).
+describe("G10 FINDING-2 — unscored (fs-scan) vs scored (bm25) skip parity", () => {
+  test("the SAME query yields a consistent skip decision (unscored marker on the fs-scan side)", () => {
+    // BM25 disabled → the fs-scan branch answers, with no comparable score.
     const onCwd = makeRepoWithWiki();
     const onDir = path.join(onCwd, ".guild", "runs", "run-on");
     recall("payment", {
@@ -143,12 +143,12 @@ describe("G10 FINDING-2 — index:on (sqlite) vs index:off (bm25) skip parity", 
       runId: "run-on",
       runDir: onDir,
       _kgDisabled: true,
+      _bm25Disabled: true,
       recallScoreThreshold: 0.4,
-      _indexConfig: { enabled: true, wiki_file_threshold: 1 },
     });
     const onEv = readDecision(onDir);
 
-    // index:OFF → file-bm25 branch wins (sqlite disabled).
+    // The file-bm25 branch answers with a real score.
     const offCwd = makeRepoWithWiki();
     const offDir = path.join(offCwd, ".guild", "runs", "run-off");
     recall("payment", {
@@ -157,7 +157,6 @@ describe("G10 FINDING-2 — index:on (sqlite) vs index:off (bm25) skip parity", 
       runDir: offDir,
       _kgDisabled: true,
       recallScoreThreshold: 0.4,
-      _indexConfig: { enabled: false },
     });
     const offEv = readDecision(offDir);
 
@@ -165,10 +164,9 @@ describe("G10 FINDING-2 — index:on (sqlite) vs index:off (bm25) skip parity", 
     expect(onEv["chunk_count"] as number).toBeGreaterThan(0);
     expect(offEv["chunk_count"] as number).toBeGreaterThan(0);
 
-    // The sqlite side is explicitly UNSCORED — it never claims a threshold skip
-    // off a coerced-0. THIS is the parity fix: previously it reported
-    // read_skip_fired=false off a fake 0 while the bm25 side could report true.
-    expect(onEv["branch"]).toBe("sqlite");
+    // The fs-scan side is explicitly UNSCORED — it never claims a threshold skip
+    // off a coerced-0.
+    expect(onEv["branch"]).toBe("fs-scan");
     expect(onEv["scored"]).toBe(false);
     expect(onEv["read_skip_fired"]).toBe(false);
 
@@ -177,8 +175,7 @@ describe("G10 FINDING-2 — index:on (sqlite) vs index:off (bm25) skip parity", 
     expect(offEv["scored"]).toBe(true);
     expect(typeof offEv["top_score"]).toBe("number");
 
-    // Aggregated, the unscored sqlite event is EXCLUDED from the skip-rate, so the
-    // two index modes cannot report a different skip-rate for the same corpus.
+    // Aggregated, the unscored event is EXCLUDED from the skip-rate.
     const recs = [onEv, offEv].map((e) => ({
       run_id: "", lane_id: "",
       query_hash: e["query_hash"] as string,

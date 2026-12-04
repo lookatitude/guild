@@ -6,8 +6,8 @@
  *
  * Architecture: wave3-drecall-spotlighting.md §"Step 4" (single choke-point)
  *
- * Three recall paths feed through this module:
- *   1. SQLite wiki_fts      (wiki-recall.ts calls protectChunks internally)
+ * Recall paths feed through this module:
+ *   1. recall.ts branches  (file-BM25, fsScan, KG, structural)
  *   2. guild-memory MCP BM25 (pipe raw hits through protect-chunks.ts CLI)
  *   3. fsScan direct read   (pipe raw hits through protect-chunks.ts CLI)
  *
@@ -35,7 +35,7 @@ import { makeSecurityDecisionEvent } from "../telemetry";
 // ── Public types ──────────────────────────────────────────────────────────────
 
 /**
- * Trust tier classification — same semantics as wiki-recall's pre-extraction tiers.
+ * Trust tier classification.
  *   "operator"  — operator-layer PATH-ALLOWLIST pages. Content NOT wrapped.
  *                 Frontmatter `owner: operator` grants AT MOST "trusted" (never operator).
  *   "trusted"   — human-reviewed (confidence:high + source_refs, or owner:reviewed/operator).
@@ -93,7 +93,6 @@ export interface ProtectChunksOpts {
   runId?: string;
   /**
    * Tool name stamped in quarantine security events (default: "protectChunks").
-   * Pass "wikiRecall" from the SQLite path for audit-trail continuity.
    */
   callerTool?: string;
   /**

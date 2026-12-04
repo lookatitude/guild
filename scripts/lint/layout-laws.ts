@@ -1039,8 +1039,7 @@ const GUILD_JOIN_ALLOWLIST = [
   "scripts/lib/state/",
   // storage-v2 / layout migration: must name the legacy shape in order to move it.
   // T12 folded `migrations` into the state domain, so the exemption is now the
-  // four migration files by name rather than a whole module directory.
-  "src/domains/state/index-migrate.ts",
+  // migration files by name rather than a whole module directory.
   "src/domains/state/wiki-importance.ts",
   "src/domains/lifecycle/host-cutover-controller.ts",
   "scripts/dot-guild/",

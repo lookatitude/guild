@@ -762,7 +762,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-04 (3.4.0 Knowledge core): wiki-ingest and reflect name the one
   // journaled wiki write operation (scripts/wiki-write.ts) and the lessons it records.
   // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
-  skills: "2cf75622e410f54ca2a7031985c95355635ad8ad",
+  // Re-ratified 2026-12-04 (3.4.0 Knowledge core, indexes deleted): wiki-query,
+  // query-modes and wiki-revert stop naming the deleted wiki-recall path and BM25 index.
+  // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  skills: "f9fa9b7fface68d3c222addec0e7e3cbb8d98658",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */
