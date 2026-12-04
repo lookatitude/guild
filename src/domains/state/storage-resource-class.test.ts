@@ -25,8 +25,18 @@ describe("every storage area names a resource class", () => {
   it("resolves the class of the areas the table governs", () => {
     expect(assertRegistered("wiki-page").resourceClass).toBe("wiki");
     expect(assertRegistered("run-record").resourceClass).toBe("run_record");
+    expect(assertRegistered("run-artifact").resourceClass).toBe("run_artifact");
     expect(assertRegistered("definition-tool").resourceClass).toBe("definitions");
     expect(assertRegistered("knowledge-candidate").resourceClass).toBe("knowledge");
     expect(() => assertRegistered("no-such-area")).toThrow();
   });
+
+  it("maps every runs/** area to the run record or to run artifacts", () => {
+    const runAreas = STORAGE_ARTIFACT_REGISTRY.filter((r) => r.description.includes(".guild/runs/"));
+    expect(runAreas.map((r) => r.id).sort()).toEqual(["run-artifact", "run-record"]);
+    for (const r of runAreas) expect(["run_record", "run_artifact"]).toContain(r.resourceClass);
+    expect(assertRegistered("run-artifact").description).toContain(".guild/runs/<run-id>/capability/**");
+    expect(assertRegistered("run-record").description).toContain("except capability/**");
+  });
 });
+

@@ -56,7 +56,10 @@ export const DURABLE_CLASSES: ReadonlySet<StorageClass> = sealSet<StorageClass>(
  *   wiki          .guild/wiki/**: written only through harvest's journaled write
  *   knowledge     knowledge candidates and memory
  *   definitions   project agents, skills and tools
- *   run_record    a run's own record
+ *   run_record    a run's authoritative files: events, state, ledger,
+ *                 provenance, close and disposition records
+ *   run_artifact  evidence assembled for a run: context bundles and
+ *                 capability evidence (what context-manager writes)
  *   config        root identity and durable policy config
  *   work_record   initiatives and analysis outputs
  *   machine_local caches, runtime state, scratch and worktrees, off the repo
@@ -69,6 +72,7 @@ export const RESOURCE_CLASSES = Object.freeze([
   "knowledge",
   "definitions",
   "run_record",
+  "run_artifact",
   "config",
   "work_record",
   "machine_local",

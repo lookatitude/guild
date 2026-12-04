@@ -3608,6 +3608,7 @@ var RESOURCE_CLASSES = Object.freeze([
   "knowledge",
   "definitions",
   "run_record",
+  "run_artifact",
   "config",
   "work_record",
   "machine_local",
@@ -4033,7 +4034,18 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
     rebuildable: false,
     retention: { kind: "until-archive" },
     cleanupOwner: "initiative-archive",
-    description: ".guild/runs/<run-id>/** \u2014 the KTD16 frozen run record the benchmark reads (logs/v1.4-events.jsonl)."
+    description: ".guild/runs/<run-id>/** except capability/** \u2014 the KTD16 frozen run record the benchmark reads: events (logs/v1.4-events.jsonl), state, ledger, provenance, close and disposition records."
+  },
+  {
+    id: "run-artifact",
+    storageClass: "durable-record",
+    resourceClass: "run_artifact",
+    scope: "project",
+    shareable: true,
+    rebuildable: true,
+    retention: { kind: "until-archive" },
+    cleanupOwner: "initiative-archive",
+    description: ".guild/runs/<run-id>/capability/** and .guild/context/<run-id>/** \u2014 capability evidence and context bundles assembled for a run (context-manager's declared write paths)."
   },
   {
     id: "analysis-artifact",

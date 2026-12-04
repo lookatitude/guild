@@ -6696,6 +6696,7 @@ var init_storage_policy = __esm({
       "knowledge",
       "definitions",
       "run_record",
+      "run_artifact",
       "config",
       "work_record",
       "machine_local",
@@ -7516,7 +7517,18 @@ var init_storage_artifact_registry = __esm({
         rebuildable: false,
         retention: { kind: "until-archive" },
         cleanupOwner: "initiative-archive",
-        description: ".guild/runs/<run-id>/** \u2014 the KTD16 frozen run record the benchmark reads (logs/v1.4-events.jsonl)."
+        description: ".guild/runs/<run-id>/** except capability/** \u2014 the KTD16 frozen run record the benchmark reads: events (logs/v1.4-events.jsonl), state, ledger, provenance, close and disposition records."
+      },
+      {
+        id: "run-artifact",
+        storageClass: "durable-record",
+        resourceClass: "run_artifact",
+        scope: "project",
+        shareable: true,
+        rebuildable: true,
+        retention: { kind: "until-archive" },
+        cleanupOwner: "initiative-archive",
+        description: ".guild/runs/<run-id>/capability/** and .guild/context/<run-id>/** \u2014 capability evidence and context bundles assembled for a run (context-manager's declared write paths)."
       },
       {
         id: "analysis-artifact",
@@ -10324,6 +10336,7 @@ var init_authorization = __esm({
       "own_run",
       "own_lane_files",
       "machinery_contract",
+      "context_manager_path",
       "not_tool_approval",
       "approval_pin_matches",
       "definition_lists_tool"
@@ -10345,6 +10358,7 @@ var init_authorization = __esm({
         knowledge: allow("the lead writes candidates and memory"),
         definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
         run_record: allowIf("the lead writes its own run", "own_run"),
+        run_artifact: allowIf("the lead writes its own run's evidence", "own_run"),
         config: ask("durable config changes are confirmed by the operator"),
         work_record: allow("the lead writes initiatives and analysis"),
         machine_local: allow("machine-local state is Guild's own"),
@@ -10355,6 +10369,7 @@ var init_authorization = __esm({
         knowledge: allow("a lane worker stages candidates and memory"),
         definitions: deny("a lane worker does not write agents, skills or tools"),
         run_record: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+        run_artifact: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
         config: deny("a lane worker does not change durable config"),
         work_record: allow("a lane worker may record its work"),
         machine_local: allow("machine-local state is Guild's own"),
@@ -10364,7 +10379,8 @@ var init_authorization = __esm({
         wiki: deny("machinery agents never write the wiki"),
         knowledge: allowIf("machinery agents write knowledge only as their contract allows", "machinery_contract"),
         definitions: deny("machinery agents never write agents, skills or tools"),
-        run_record: deny("machinery agents read the run record"),
+        run_record: deny("machinery agents read the run record, never write it"),
+        run_artifact: allowIf("machinery agents write run evidence only under context-manager's declared paths", "context_manager_path"),
         config: deny("machinery agents never change config"),
         work_record: deny("machinery agents do not write work records"),
         machine_local: allow("machine-local state is Guild's own"),

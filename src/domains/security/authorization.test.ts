@@ -29,6 +29,36 @@ describe("authorization table", () => {
     expect(authorize({ actor: "machinery", resource: "run_record", operation: "write" }).decision).toBe("deny");
   });
 
+  describe("run record and run artifacts", () => {
+    it("machinery agents read the run record and never write it", () => {
+      expect(authorize({ actor: "machinery", resource: "run_record", operation: "read" }).decision).toBe("allow");
+      const w = authorize({ actor: "machinery", resource: "run_record", operation: "write", predicates: { context_manager_path: ok } });
+      expect(w).toMatchObject({ decision: "deny", row: "machinery.run_record.write" });
+    });
+
+    it("machinery agents write run artifacts only under context-manager's declared paths", () => {
+      const inside = authorize({ actor: "machinery", resource: "run_artifact", operation: "write", predicates: { context_manager_path: ok } });
+      expect(inside).toMatchObject({ decision: "allow", row: "machinery.run_artifact.write" });
+      const outside = authorize({
+        actor: "machinery",
+        resource: "run_artifact",
+        operation: "write",
+        predicates: { context_manager_path: () => "not a context-manager write root" },
+      });
+      expect(outside).toEqual({ decision: "deny", row: "machinery.run_artifact.write", reason: "not a context-manager write root" });
+      expect(authorize({ actor: "machinery", resource: "run_artifact", operation: "write" }).decision).toBe("deny");
+    });
+
+    it("the lead and lanes keep their own-run and own-lane limits on both classes", () => {
+      for (const resource of ["run_record", "run_artifact"] as const) {
+        expect(authorize({ actor: "lead", resource, operation: "write", predicates: { own_run: ok } }).decision).toBe("allow");
+        expect(authorize({ actor: "lead", resource, operation: "write", predicates: { own_run: () => "another run" } }).decision).toBe("deny");
+        expect(authorize({ actor: "lane", resource, operation: "write", predicates: { own_lane_files: ok } }).decision).toBe("allow");
+        expect(authorize({ actor: "lane", resource, operation: "write", predicates: { own_lane_files: () => "another lane" } }).decision).toBe("deny");
+      }
+    });
+  });
+
   it("allows a predicate cell only when every predicate holds", () => {
     expect(authorize({ actor: "lane", resource: "run_record", operation: "write", predicates: { own_lane_files: ok } }).decision).toBe("allow");
     const other = authorize({ actor: "lane", resource: "run_record", operation: "write", predicates: { own_lane_files: () => "not this lane's file" } });
