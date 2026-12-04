@@ -1,0 +1,14 @@
+{
+  "session_id": "s-1",
+  "cwd": "/work/project",
+  "hook_event_name": "PreToolUse",
+  "workspace_roots": [
+    "/work/project"
+  ],
+  "tool_use_id": "toolcall-id-string",
+  "tool_name": "RunCommand",
+  "llm_tool_name": "RunCommand",
+  "tool_input": {
+    "command": "echo hi"
+  }
+}

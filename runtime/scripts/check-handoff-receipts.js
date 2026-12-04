@@ -29329,7 +29329,10 @@ var init_compose_prompt = __esm({
     DIALECTS_DIRNAME = "dialects";
     USING_GUILD_BASE_RELS = Object.freeze([
       "skills/meta/using-guild/SKILL.md",
-      "skills/meta/using-guild/SKILL.src.md"
+      "skills/meta/using-guild/SKILL.src.md",
+      // AGENTS.md-layout packages (Antigravity, Pi, ...) ship the skill tree here.
+      ".agents/skills/guild/meta/using-guild/SKILL.md",
+      ".agents/skills/guild/meta/using-guild/SKILL.src.md"
     ]);
     PLUGIN_DIALECTS_REL = "src/surfaces/prompts/dialects";
   }
@@ -37532,7 +37535,7 @@ var init_verify_installer = __esm({
       ],
       "agents-file": [],
       "pi-cli": ["pi	install <root>/dist/pi"],
-      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity"],
+      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity", "agy	plugin list"],
       cursor: [],
       "github-copilot": [
         "copilot	plugin marketplace remove guild",
@@ -37553,7 +37556,7 @@ var init_verify_installer = __esm({
       "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
       "agents-file": ["dist/agents/AGENTS.md", "dist/agents/.agents/skills/guild/meta/using-guild/SKILL.src.md"],
       "pi-cli": ["dist/pi/pi-manifest.json"],
-      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json"],
+      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json", "dist/antigravity/hooks.json", "dist/antigravity/hooks/dist/guild-hook-entry.js"],
       cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
       "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
       opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],

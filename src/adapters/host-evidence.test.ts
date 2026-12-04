@@ -152,3 +152,45 @@ describe("the hosts added in 3.4.0 claim nothing verified", () => {
     }
   });
 });
+
+describe("Antigravity evidence (live proof on agy 1.0.8)", () => {
+  const proof = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json"), "utf8")) as {
+    adapter_digest: string;
+    pairs: Array<{ pair: string; level: string }>;
+  };
+
+  test("the lock marks verified exactly the pairs the proof observed, bound to this map's digest", () => {
+    const observed = proof.pairs.filter((p) => p.level === "verified").map((p) => p.pair).sort();
+    const locked = ADAPTER_LOCK.families["antigravity"]!.evidence.filter((e) => e.level === "verified").map((e) => e.pair).sort();
+    expect(locked).toEqual(observed);
+    expect(proof.adapter_digest).toBe(adapterDigest(ADAPTER_MAPS["antigravity"]!));
+    const documented = ADAPTER_LOCK.families["antigravity"]!.evidence.filter((e) => e.level === "documented").map((e) => e.pair).sort();
+    expect(documented).toEqual(proof.pairs.filter((p) => p.level === "documented").map((p) => p.pair).sort());
+  });
+
+  test("the hooks rung is verified because PreToolUse:deny is; an unobserved pair is withheld", () => {
+    const hooks = (ADAPTER_LOCK.families["antigravity"]!.rungs as Record<string, { rung: string; evidence: string; verified_by: string }>)["hooks"]!;
+    expect(hooks.evidence).toBe("verified");
+    expect(hooks.verified_by).toContain("evidence/host-proofs/antigravity/");
+    expect(pairLevel("antigravity-cli", "PreToolUse:deny")).toBe("verified");
+    expect(pairLevel("antigravity-cli", "PreToolUse:deny", { host_version: "1.0.9" })).toBe("documented");
+    expect(pairLevel("antigravity-cli", "PreToolUse:deny", { platform: "linux-x64" })).toBe("documented");
+    expect(deliveryVerdict("antigravity-cli", ["SessionStart:context"]).deliver).toBe(true);
+    expect(deliveryVerdict("antigravity-cli", ["PreToolUse:ask"]).deliver).toBe(false);
+  });
+});
+
+describe("Kiro, Trae and Rovo Dev stay documented", () => {
+  test("Kiro and Trae carry documented pairs with a vendor-docs proof; Rovo Dev maps no hook event", () => {
+    for (const [family, doc] of [["kiro", "kiro.dev/docs/hooks"], ["trae", "docs.trae.cn/ide_hook-configuration-reference"]] as const) {
+      const evidence = ADAPTER_LOCK.families[family]!.evidence;
+      expect(evidence.length, family).toBeGreaterThan(0);
+      for (const e of evidence) {
+        expect(e.level).toBe("documented");
+        expect(e.proof).toContain(doc);
+      }
+    }
+    expect(Object.values(ADAPTER_MAPS["rovo"]!.events).every((e) => e === null)).toBe(true);
+    expect(ADAPTER_LOCK.families["rovo"]!.evidence).toEqual([]);
+  });
+});
