@@ -64312,9 +64312,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "native",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json (Copilot CLI 1.0.120, darwin-arm64)"
         },
         skills: {
           rung: "emulated",

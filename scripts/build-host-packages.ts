@@ -1078,6 +1078,40 @@ export function renderCopilotHooks(claudeHooks: { hooks: Record<string, unknown[
   return { hooks: out };
 }
 
+/** A relative path token in a skill body: `./x`, `../x`, or `dir/x.ext`. */
+const SKILL_BODY_PATH = /(?<![A-Za-z0-9_\/.:-])((?:\.{1,2}\/)*[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:md|json|ya?ml|ts|js|mjs|cjs|sh|txt))(?![A-Za-z0-9_\/-])/g;
+
+/**
+ * Copilot CLI loads only `skills/<name>/SKILL.md`, ignoring the manifest's skill
+ * list, while Guild's assemblers are nested (`skills/knowledge/learn/`). Each
+ * indexed assembler gets a flat `skills/<frontmatter name>/SKILL.md`; every
+ * relative path in its body that resolves to a shipped file is re-pointed at the
+ * nested original, so references, scripts and sibling skills still resolve.
+ * Returns the flat directory names written.
+ */
+export function writeCopilotFlatSkills(dest: string, skillDirs: readonly string[]): string[] {
+  const written: string[] = [];
+  for (const rel of skillDirs) {
+    const nested = path.join(dest, rel);
+    const skillFile = path.join(nested, "SKILL.md");
+    if (!fs.existsSync(skillFile)) continue; // composed at runtime (using-guild ships SKILL.src.md only)
+    if (path.resolve(path.dirname(nested)) === path.resolve(dest, "skills")) continue; // already skills/<name>/
+    const body = fs.readFileSync(skillFile, "utf8");
+    const name = /^name:\s*(\S+)\s*$/m.exec(body)?.[1];
+    if (!name) throw new Error(`${rel}SKILL.md has no frontmatter name`);
+    const flat = path.join(dest, "skills", name);
+    if (fs.existsSync(flat)) throw new Error(`Copilot flat skill ${name} collides with an existing skills/${name}`);
+    const rewritten = body.replace(SKILL_BODY_PATH, (token: string) => {
+      const target = path.resolve(nested, token);
+      if (!target.startsWith(path.resolve(dest) + path.sep) || !fs.existsSync(target)) return token;
+      return path.relative(flat, target).split(path.sep).join("/");
+    });
+    writeFileEnsured(path.join(flat, "SKILL.md"), rewritten);
+    written.push(name);
+  }
+  return written;
+}
+
 /**
  * Emit the Copilot package: the Claude tree's commands, skills, agents, hooks and
  * runtime, with Copilot's own manifest (`plugin.json` at the root, hooks pointing
@@ -1125,6 +1159,7 @@ export function writeCopilotTree(
   }
   copyFileEnsured(path.join(root, "AGENTS.md"), path.join(dest, "AGENTS.md"));
   exposeGuildSkillTree(root, inv, dest, resources);
+  writeCopilotFlatSkills(dest, (manifest.skills ?? []) as string[]);
   copyScriptRuntime(root, dest);
   copyCompiledRuntime(root, dest);
   copyTemplates(root, dest);
