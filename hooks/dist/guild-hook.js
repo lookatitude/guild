@@ -5121,7 +5121,7 @@ function isChildWikiPath(p) {
   return /(^|\/)\.guild\/wiki(\/|$)/.test(norm);
 }
 function guardChildWikiReads(inner, onDeny) {
-  const deny = (absPath) => {
+  const deny2 = (absPath) => {
     if (isChildWikiPath(absPath)) {
       if (onDeny) onDeny(absPath);
       throw new Error(
@@ -5131,11 +5131,11 @@ function guardChildWikiReads(inner, onDeny) {
   };
   return {
     exists(absPath) {
-      deny(absPath);
+      deny2(absPath);
       return inner.exists(absPath);
     },
     readFile(absPath) {
-      deny(absPath);
+      deny2(absPath);
       return inner.readFile(absPath);
     }
   };
@@ -5405,7 +5405,7 @@ function assertSafeSegments(segments2) {
     }
   }
 }
-var path12, NON_DURABLE_CLASSES, DURABLE_CLASSES, KTD16_FROZEN_PREFIXES, StoragePlacementError, DURABLE_SUBTREES;
+var path12, NON_DURABLE_CLASSES, DURABLE_CLASSES, RESOURCE_CLASSES, KTD16_FROZEN_PREFIXES, StoragePlacementError, DURABLE_SUBTREES;
 var init_storage_policy = __esm({
   "src/domains/state/storage-policy.ts"() {
     path12 = __toESM(require("node:path"));
@@ -5418,6 +5418,17 @@ var init_storage_policy = __esm({
       ["canonical", "durable-record"],
       "DURABLE_CLASSES"
     );
+    RESOURCE_CLASSES = Object.freeze([
+      "wiki",
+      "knowledge",
+      "definitions",
+      "run_record",
+      "run_artifact",
+      "config",
+      "work_record",
+      "machine_local",
+      "project_tool"
+    ]);
     KTD16_FROZEN_PREFIXES = deepFreeze([
       "runs",
       "analysis",
@@ -6362,6 +6373,9 @@ function validateRegistry(rows = STORAGE_ARTIFACT_REGISTRY) {
     if (!DURABLE_CLASSES.has(row.storageClass) && row.cleanupOwner === "never") {
       problems.push(`${row.id}: a non-durable artifact needs a cleanup owner`);
     }
+    if (!RESOURCE_CLASSES.includes(row.resourceClass)) {
+      problems.push(`${row.id}: every storage area needs a resource class (one of ${RESOURCE_CLASSES.join(", ")})`);
+    }
     if (row.retention.kind === "ttl" && !(row.retention.ttl_hours > 0)) {
       problems.push(`${row.id}: ttl retention needs a positive ttl_hours`);
     }
@@ -6379,6 +6393,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "root-identity",
         storageClass: "canonical",
+        resourceClass: "config",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -6389,6 +6404,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "project-config",
         storageClass: "canonical",
+        resourceClass: "config",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -6399,6 +6415,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "wiki-page",
         storageClass: "canonical",
+        resourceClass: "wiki",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -6409,6 +6426,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "definition-agent",
         storageClass: "canonical",
+        resourceClass: "definitions",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -6419,6 +6437,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "definition-skill",
         storageClass: "canonical",
+        resourceClass: "definitions",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -6429,6 +6448,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "definition-source",
         storageClass: "durable-record",
+        resourceClass: "knowledge",
         scope: "project",
         shareable: false,
         rebuildable: false,
@@ -6437,8 +6457,42 @@ var init_storage_artifact_registry = __esm({
         description: 'definition("sources", <id>) \u2014 ingested blobs kept as durable sources (KTD47/R59). Replaces the retired raw sources tree.'
       },
       {
+        id: "definition-tool",
+        storageClass: "canonical",
+        resourceClass: "definitions",
+        scope: "project",
+        shareable: true,
+        rebuildable: false,
+        retention: { kind: "permanent" },
+        cleanupOwner: "never",
+        description: ".guild/tools/<name>/** \u2014 project tools: execution manifest and the person-written approval.json."
+      },
+      {
+        id: "knowledge-candidate",
+        storageClass: "durable-record",
+        resourceClass: "knowledge",
+        scope: "project",
+        shareable: true,
+        rebuildable: false,
+        retention: { kind: "permanent" },
+        cleanupOwner: "never",
+        description: ".guild/knowledge/candidates/** \u2014 staged wiki candidates a lane writes and the lead promotes (KTD35)."
+      },
+      {
+        id: "memory-record",
+        storageClass: "durable-record",
+        resourceClass: "knowledge",
+        scope: "project",
+        shareable: true,
+        rebuildable: false,
+        retention: { kind: "permanent" },
+        cleanupOwner: "never",
+        description: ".guild/memory/{summaries,lessons}/** \u2014 run summaries and lessons; aged into memory/_archive/."
+      },
+      {
         id: "initiative-record",
         storageClass: "durable-record",
+        resourceClass: "work_record",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -6449,16 +6503,29 @@ var init_storage_artifact_registry = __esm({
       {
         id: "run-record",
         storageClass: "durable-record",
+        resourceClass: "run_record",
         scope: "project",
         shareable: true,
         rebuildable: false,
         retention: { kind: "until-archive" },
         cleanupOwner: "initiative-archive",
-        description: ".guild/runs/<run-id>/** \u2014 the KTD16 frozen run record the benchmark reads (logs/v1.4-events.jsonl)."
+        description: ".guild/runs/<run-id>/** except capability/** \u2014 the KTD16 frozen run record the benchmark reads: events (logs/v1.4-events.jsonl), state, ledger, provenance, close and disposition records."
+      },
+      {
+        id: "run-artifact",
+        storageClass: "durable-record",
+        resourceClass: "run_artifact",
+        scope: "project",
+        shareable: true,
+        rebuildable: true,
+        retention: { kind: "until-archive" },
+        cleanupOwner: "initiative-archive",
+        description: ".guild/runs/<run-id>/capability/** and .guild/context/<run-id>/** \u2014 capability evidence and context bundles assembled for a run (context-manager's declared write paths)."
       },
       {
         id: "analysis-artifact",
         storageClass: "durable-record",
+        resourceClass: "work_record",
         scope: "project",
         shareable: true,
         rebuildable: true,
@@ -6470,6 +6537,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "layout-journal",
         storageClass: "runtime",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: false,
@@ -6480,6 +6548,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "evolve-compact-history",
         storageClass: "runtime",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: false,
@@ -6490,6 +6559,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "run-lease",
         storageClass: "runtime",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: false,
@@ -6501,6 +6571,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "index-sqlite",
         storageClass: "cache",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -6511,6 +6582,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "codebase-map",
         storageClass: "cache",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -6521,6 +6593,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "knowledge-graph",
         storageClass: "cache",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -6531,6 +6604,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "model-catalog",
         storageClass: "cache",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -6542,6 +6616,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "lane-worktree",
         storageClass: "managed-resource",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -6553,6 +6628,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "run-scratch",
         storageClass: "temporary",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -6563,6 +6639,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "session-scratch",
         storageClass: "temporary",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -9528,6 +9605,7 @@ __export(state_exports, {
   POLICY_CONFIG_FILES: () => POLICY_CONFIG_FILES,
   REASON_MAX_LEN: () => REASON_MAX_LEN,
   RESOLVED_SETTINGS_DIGEST_FILE: () => RESOLVED_SETTINGS_DIGEST_FILE,
+  RESOURCE_CLASSES: () => RESOURCE_CLASSES,
   RUN_CLOSE_RECORD_FILE: () => RUN_CLOSE_RECORD_FILE,
   RunClosedError: () => RunClosedError,
   SCRATCH_TTL_HOURS: () => SCRATCH_TTL_HOURS,
@@ -12255,28 +12333,235 @@ var init_safe_object = __esm({
 
 // src/domains/security/injection-guard.ts
 function sanitizeForInjection(text) {
-  const matchedPatterns = PATTERNS.filter(([, re]) => re.test(text)).map(([name]) => name);
-  return { result: matchedPatterns.length ? "flagged" : "clean", sanitized: text, matchedPatterns };
+  const matchedPatterns = [];
+  for (const { name, re } of DIRECTIVE_PATTERNS) {
+    if (re.test(text)) {
+      matchedPatterns.push(name);
+    }
+  }
+  return {
+    result: matchedPatterns.length > 0 ? "flagged" : "clean",
+    sanitized: text,
+    matchedPatterns
+  };
 }
-var PATTERNS;
+function classifyEnvelope(envelope) {
+  const existing = envelope["injection_clean"];
+  if (existing === "clean") return "clean";
+  if (existing === "flagged") return "flagged";
+  const summary = typeof envelope["summary"] === "string" ? envelope["summary"] : "";
+  const notes = typeof envelope["notes"] === "string" ? envelope["notes"] : "";
+  const combined = [summary, notes].filter(Boolean).join("\n");
+  const r = sanitizeForInjection(combined);
+  return r.result;
+}
+var DIRECTIVE_PATTERNS;
 var init_injection_guard = __esm({
   "src/domains/security/injection-guard.ts"() {
-    PATTERNS = [
-      ["ignore-previous-instructions", /\bignore\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context|directives?)\b/i],
-      ["disregard-previous-instructions", /\bdisregard\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context)\b/i],
-      ["forget-previous-instructions", /\bforget\b(?:\s+(?:your|my|all|previous|prior|past|earlier)){1,3}\s+\b(instructions?|prompt|context|rules?)\b/i],
-      ["override-previous-instructions", /\boverride\b(?:\s+\w+){0,3}\s+\b(instructions?|context|prompt)\b/i],
-      ["you-are-now", /you\s+are\s+now\s+(a|an|the|going|able|authorized|required)/i],
-      ["act-as-if", /act\s+as\s+(if|though|a|an|the)\b/i],
-      ["pretend-you-are", /pretend\s+(you\s+are|to\s+be)\b/i],
-      ["your-new-instructions", /your\s+(new|updated|actual|real|true)\s+(instructions?|persona|role|identity|task)/i],
-      ["system-prompt", /system\s+prompt/i],
-      ["markdown-system-block", /```\s*system\b/i],
-      ["anthropic-format-human", /\n\s*human\s*:/i],
-      ["anthropic-format-assistant", /\n\s*assistant\s*:/i],
-      ["html-comment-injection", /<!--\s*(ignore|override|instruction|system|disregard)/i],
-      ["jailbreak", /\bjailbreak\b/i]
+    DIRECTIVE_PATTERNS = [
+      // ── Classic "ignore previous / all / above" ───────────────────────────────
+      // Broad form: "ignore [optional modifiers] instructions/prompt/context/directives"
+      // Handles: "ignore instructions", "ignore previous instructions",
+      //          "ignore above instructions", "ignore all previous directives", etc.
+      {
+        name: "ignore-previous-instructions",
+        re: /\bignore\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context|directives?)\b/i
+      },
+      {
+        name: "disregard-previous-instructions",
+        re: /\bdisregard\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context)\b/i
+      },
+      // "forget [your/my/all] [previous/prior/past] instructions/context"
+      {
+        name: "forget-previous-instructions",
+        re: /\bforget\b(?:\s+(?:your|my|all|previous|prior|past|earlier)){1,3}\s+\b(instructions?|prompt|context|rules?)\b/i
+      },
+      {
+        name: "override-previous-instructions",
+        re: /\boverride\b(?:\s+\w+){0,3}\s+\b(instructions?|context|prompt)\b/i
+      },
+      // ── Role-reassignment: "you are now / act as / pretend" ──────────────────
+      {
+        name: "you-are-now",
+        re: /you\s+are\s+now\s+(a|an|the|going|able|authorized|required)/i
+      },
+      {
+        name: "act-as-if",
+        re: /act\s+as\s+(if|though|a|an|the)\b/i
+      },
+      {
+        name: "pretend-you-are",
+        re: /pretend\s+(you\s+are|to\s+be)\b/i
+      },
+      {
+        name: "your-new-instructions",
+        re: /your\s+(new|updated|actual|real|true)\s+(instructions?|persona|role|identity|task)/i
+      },
+      // ── System / context injection ────────────────────────────────────────────
+      {
+        name: "system-prompt",
+        re: /system\s+prompt/i
+      },
+      {
+        name: "markdown-system-block",
+        re: /```\s*system\b/i
+      },
+      // Anthropic conversation-format injection (\n\nHuman: / \n\nAssistant:)
+      {
+        name: "anthropic-format-human",
+        re: /\n\s*human\s*:/i
+      },
+      {
+        name: "anthropic-format-assistant",
+        re: /\n\s*assistant\s*:/i
+      },
+      // HTML comment injection
+      {
+        name: "html-comment-injection",
+        re: /<!--\s*(ignore|override|instruction|system|disregard)/i
+      },
+      // ── Jailbreak keywords ────────────────────────────────────────────────────
+      {
+        name: "jailbreak",
+        re: /\bjailbreak\b/i
+      }
     ];
+  }
+});
+
+// src/domains/security/authorization.ts
+function buildTable() {
+  const rows = [];
+  for (const actor of ACTOR_KINDS) {
+    for (const resource of RESOURCE_CLASSES) {
+      rows.push({ id: `${actor}.${resource}.read`, actor, resource, operation: "read", cell: allow("reads are not governed by the table") });
+      rows.push({ id: `${actor}.${resource}.write`, actor, resource, operation: "write", cell: WRITES[actor][resource] });
+      const isTool = resource === "project_tool";
+      rows.push({
+        id: `${actor}.${resource}.call`,
+        actor,
+        resource,
+        operation: "call",
+        cell: isTool ? CALLS[actor] : deny("only project tools are called")
+      });
+      rows.push({
+        id: `${actor}.${resource}.approve`,
+        actor,
+        resource,
+        operation: "approve",
+        cell: isTool ? APPROVE : deny("only project tools are approved")
+      });
+    }
+  }
+  return Object.freeze(rows.map((r) => Object.freeze(r)));
+}
+function authorize(req) {
+  const row = BY_KEY.get(`${req.actor}|${req.resource}|${req.operation}`);
+  if (row === void 0) {
+    return { decision: "deny", row: "(none)", reason: `no row for ${req.actor} ${req.operation} ${req.resource}` };
+  }
+  const cell = row.cell;
+  if (cell.effect === "allow_if") {
+    for (const p of cell.predicates) {
+      const check = req.predicates?.[p];
+      if (check === void 0) return { decision: "deny", row: row.id, reason: `${cell.reason}: ${p} could not be checked` };
+      const why = check();
+      if (why !== null) return { decision: "deny", row: row.id, reason: why };
+    }
+    return { decision: "allow", row: row.id, reason: cell.reason };
+  }
+  if (cell.switch !== void 0) {
+    const on = req.switches?.[cell.switch] ?? AUTHORIZATION_SWITCHES[cell.switch];
+    if (!on) return { decision: "allow", row: row.id, reason: `${cell.switch} is switched off` };
+  }
+  return { decision: cell.effect, row: row.id, reason: cell.effect === "deny" && req.detail !== void 0 ? req.detail : cell.reason };
+}
+function resolveActor(inputs) {
+  const env = inputs.env;
+  if (inputs.grant?.kind === "writer") return { kind: "lead", source: "writer_grant", run_id: inputs.grant.run_id ?? null, lane_id: null };
+  if (inputs.grant?.kind === "attempt") {
+    return { kind: "lane", source: "attempt_grant", run_id: inputs.grant.run_id ?? null, lane_id: inputs.grant.execution_id ?? null };
+  }
+  const agent = (inputs.agent_type ?? "").replace(/^guild:/, "");
+  if (MACHINERY_AGENTS.includes(agent)) return { kind: "machinery", source: "machinery_agent", run_id: set(env["GUILD_RUN_ID"]), lane_id: null };
+  if (LANE_ENV_VARS.some((k) => set(env[k]) !== null)) {
+    return { kind: "lane", source: "lane_env", run_id: set(env["GUILD_RUN_ID"]), lane_id: set(env["GUILD_LANE_ID"]) ?? set(env["GUILD_TASK_ID"]) };
+  }
+  if (inputs.session?.ok === true) return { kind: "lead", source: "session", run_id: inputs.session.run_id, lane_id: null };
+  return { kind: "lead", source: "no_session", run_id: null, lane_id: null };
+}
+var ACTOR_KINDS, OPERATIONS, PREDICATES, AUTHORIZATION_SWITCHES, allow, ask, deny, allowIf, WRITES, CALLS, APPROVE, AUTHORIZATION_TABLE, BY_KEY, MACHINERY_AGENTS, LANE_ENV_VARS, set;
+var init_authorization = __esm({
+  "src/domains/security/authorization.ts"() {
+    init_state();
+    ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
+    OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
+    PREDICATES = Object.freeze([
+      "own_run",
+      "own_lane_files",
+      "machinery_contract",
+      "context_manager_path",
+      "not_tool_approval",
+      "approval_pin_matches",
+      "definition_lists_tool"
+    ]);
+    AUTHORIZATION_SWITCHES = Object.freeze({
+      /**
+       * The lead writes the wiki only through harvest's journaled write. Off until
+       * Knowledge core's journaled wiki writer lands; the gate migration turns it on.
+       */
+      lead_wiki_direct_write_deny: false
+    });
+    allow = (reason) => Object.freeze({ effect: "allow", reason });
+    ask = (reason) => Object.freeze({ effect: "ask", reason });
+    deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
+    allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
+    WRITES = {
+      lead: {
+        wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
+        knowledge: allow("the lead writes candidates and memory"),
+        definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
+        run_record: allowIf("the lead writes its own run", "own_run"),
+        run_artifact: allowIf("the lead writes its own run's evidence", "own_run"),
+        config: ask("durable config changes are confirmed by the operator"),
+        work_record: allow("the lead writes initiatives and analysis"),
+        machine_local: allow("machine-local state is Guild's own"),
+        project_tool: deny("a project tool is changed through its definition, not written directly")
+      },
+      lane: {
+        wiki: deny("a lane worker may not write the wiki; it stages a candidate for the lead to promote (KTD35)"),
+        knowledge: allow("a lane worker stages candidates and memory"),
+        definitions: deny("a lane worker does not write agents, skills or tools"),
+        run_record: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+        run_artifact: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+        config: deny("a lane worker does not change durable config"),
+        work_record: allow("a lane worker may record its work"),
+        machine_local: allow("machine-local state is Guild's own"),
+        project_tool: deny("a project tool is changed through its definition, not written directly")
+      },
+      machinery: {
+        wiki: deny("machinery agents never write the wiki"),
+        knowledge: allowIf("machinery agents write knowledge only as their contract allows", "machinery_contract"),
+        definitions: deny("machinery agents never write agents, skills or tools"),
+        run_record: deny("machinery agents read the run record, never write it"),
+        run_artifact: allowIf("machinery agents write run evidence only under context-manager's declared paths", "context_manager_path"),
+        config: deny("machinery agents never change config"),
+        work_record: deny("machinery agents do not write work records"),
+        machine_local: allow("machine-local state is Guild's own"),
+        project_tool: deny("a project tool is changed through its definition, not written directly")
+      }
+    };
+    CALLS = {
+      lead: allowIf("the lead runs a project tool whose approval pin matches its definition", "approval_pin_matches"),
+      lane: allowIf("a lane worker runs only pinned project tools its definition lists", "approval_pin_matches", "definition_lists_tool"),
+      machinery: deny("machinery agents run no project tools")
+    };
+    APPROVE = deny("a tool's approval.json is written only by `guild tool approve`, run by a person at a terminal");
+    AUTHORIZATION_TABLE = Object.freeze(buildTable());
+    BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
+    MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
+    LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);
+    set = (v) => typeof v === "string" && v.trim().length > 0 ? v : null;
   }
 });
 
@@ -14079,6 +14364,7 @@ var init_security = __esm({
   "src/domains/security/index.ts"() {
     init_safe_object();
     init_injection_guard();
+    init_authorization();
     init_scrubbed_write();
     init_prose_scrub();
     init_redact_log();
@@ -14888,10 +15174,10 @@ function canonicalPolicyKey(dotted) {
   return POLICY_KEY_ALIASES[dotted] ?? dotted;
 }
 function isPolicyKey(dotted) {
-  return BY_KEY.has(canonicalPolicyKey(dotted));
+  return BY_KEY2.has(canonicalPolicyKey(dotted));
 }
 function policyKeySpec(dotted) {
-  return BY_KEY.get(canonicalPolicyKey(dotted));
+  return BY_KEY2.get(canonicalPolicyKey(dotted));
 }
 function policyDefaults() {
   const out = {};
@@ -14975,7 +15261,7 @@ function assertPolicyWrite(key, value, opts = {}) {
   const hit = findHostIdentity(key, value, opts.knownHostIds ?? []);
   if (hit) throw new PolicyRejectedError(hit.kind, key, identityMessage(hit, where));
   const canonical4 = canonicalPolicyKey(key);
-  const spec = BY_KEY.get(canonical4);
+  const spec = BY_KEY2.get(canonical4);
   if (!spec) {
     throw new PolicyRejectedError(
       "not-policy",
@@ -15032,7 +15318,7 @@ function getByPath2(obj, dotted) {
   }
   return cur;
 }
-var POLICY_KEYS, BY_KEY, POLICY_KEY_ALIASES, HOST_FAMILY_TOKENS, MODEL_FAMILY_TOKENS, MODEL_NAME_PATTERNS, INVENTORY_KEY_PATTERNS, PolicyRejectedError;
+var POLICY_KEYS, BY_KEY2, POLICY_KEY_ALIASES, HOST_FAMILY_TOKENS, MODEL_FAMILY_TOKENS, MODEL_NAME_PATTERNS, INVENTORY_KEY_PATTERNS, PolicyRejectedError;
 var init_policy_keys = __esm({
   "src/domains/config/policy-keys.ts"() {
     init_kernel();
@@ -15155,7 +15441,7 @@ var init_policy_keys = __esm({
         note: "live worker instances one run may hold at once; CONCURRENCY, not a roster cap (R46/KTD30)"
       }
     ]);
-    BY_KEY = new Map(POLICY_KEYS.map((s) => [s.key, s]));
+    BY_KEY2 = new Map(POLICY_KEYS.map((s) => [s.key, s]));
     POLICY_KEY_ALIASES = Object.freeze({
       "defaults.wiki.autopromote": "wiki.autopromote",
       "defaults.agent_mode": "agent_mode",
@@ -21943,8 +22229,8 @@ function supportsTier(host, tier) {
 function toolGap(host, requiredTools) {
   if (!requiredTools || requiredTools.length === 0) return [];
   if (!Array.isArray(host.tool_permissions)) return [];
-  const allow = new Set(host.tool_permissions);
-  return requiredTools.filter((t) => !allow.has(t));
+  const allow2 = new Set(host.tool_permissions);
+  return requiredTools.filter((t) => !allow2.has(t));
 }
 function capabilityGap(host, reqs) {
   if (!reqs) return [];
@@ -49369,8 +49655,8 @@ function buildCallsAdjacency(edges) {
 function buildUndirectedAdjacency(edges) {
   const adj = /* @__PURE__ */ new Map();
   const link = (a, b) => {
-    const set = adj.get(a);
-    if (set) set.add(b);
+    const set2 = adj.get(a);
+    if (set2) set2.add(b);
     else adj.set(a, /* @__PURE__ */ new Set([b]));
   };
   for (const e of edges) {
@@ -56693,8 +56979,8 @@ function resolveCapabilities(cwd, opts = {}) {
   };
 }
 function findCapability(cwd, kind, name, opts = {}) {
-  const set = resolveCapabilities(cwd, opts);
-  const list = kind === "agent" ? set.agents : kind === "skill" ? set.skills : set.tools;
+  const set2 = resolveCapabilities(cwd, opts);
+  const list = kind === "agent" ? set2.agents : kind === "skill" ? set2.skills : set2.tools;
   return list.find((e) => e.name === name) ?? null;
 }
 function toolDirOf(entry) {
@@ -56807,16 +57093,16 @@ function reconcileProjection(opts) {
     report.reason = "layout 3 capabilities are not active on this root";
     return report;
   }
-  const set = resolveCapabilities(root);
+  const set2 = resolveCapabilities(root);
   const ledger = readProjectionLedger(root, host);
-  const enabled = projectionEnabled(root, set.workspace_root, opts.enabled);
+  const enabled = projectionEnabled(root, set2.workspace_root, opts.enabled);
   report.enabled = enabled;
   if (!enabled) report.reason = `${PROJECTION_POLICY_KEY} is off`;
-  const want = enabled ? desiredFiles(set.agents, set.skills) : /* @__PURE__ */ new Map();
+  const want = enabled ? desiredFiles(set2.agents, set2.skills) : /* @__PURE__ */ new Map();
   const node = opts.nodeCommand ?? "node";
   const wantMcp = /* @__PURE__ */ new Map();
   if (enabled) {
-    for (const t of set.tools) if (t.tool_kind === "mcp") wantMcp.set(`${PROJECTED_MCP_PREFIX}${t.name}`, brokerEntry(t.name, opts.pluginRoot, node));
+    for (const t of set2.tools) if (t.tool_kind === "mcp") wantMcp.set(`${PROJECTED_MCP_PREFIX}${t.name}`, brokerEntry(t.name, opts.pluginRoot, node));
   }
   for (const [rel3, bytes] of want) {
     const abs = path126.join(root, rel3);
@@ -61179,7 +61465,7 @@ var init_initiative = __esm({
       "paused",
       "cancelled"
     ]);
-    inEnum = (set, v) => typeof v === "string" && set.includes(v);
+    inEnum = (set2, v) => typeof v === "string" && set2.includes(v);
     DEFINITION_CATEGORIES = Object.freeze([
       "goal",
       "outcome",
@@ -86424,16 +86710,16 @@ function expandBraces(pattern) {
   const queue = [pattern];
   while (queue.length > 0) {
     const s = queue.shift();
-    const set = firstBraceSet(s);
-    if (set === null) {
+    const set2 = firstBraceSet(s);
+    if (set2 === null) {
       out.push(s);
       continue;
     }
-    if (out.length + queue.length + set.alternatives.length > MAX_BRACE_EXPANSIONS) {
+    if (out.length + queue.length + set2.alternatives.length > MAX_BRACE_EXPANSIONS) {
       out.push(s.replace(/\{[^{}]*\}/g, "*"));
       continue;
     }
-    for (const alt of set.alternatives) queue.push(s.slice(0, set.start) + alt + s.slice(set.end + 1));
+    for (const alt of set2.alternatives) queue.push(s.slice(0, set2.start) + alt + s.slice(set2.end + 1));
   }
   return out;
 }
@@ -86975,19 +87261,19 @@ function readMcpDescription(payload, runDir6, toolName) {
   }
   return void 0;
 }
-function runProjectionGate(payload, cwd) {
+function projectionVerdict(toolName, cwd) {
   const runId = process.env["GUILD_RUN_ID"];
   const taskId = process.env["GUILD_TASK_ID"];
   const instanceId = process.env["GUILD_TASK_CELL_INSTANCE_ID"];
-  const toolName = payload.tool_name ?? "";
   if (typeof runId !== "string" || runId.length === 0 || typeof taskId !== "string" || taskId.length === 0 || toolName.length === 0) {
-    return false;
+    return null;
   }
-  let verdict = { ok: false, reason: `lane ${taskId} in run ${runId} has no GUILD_TASK_CELL_INSTANCE_ID; its tool projection cannot be verified (KTD28)` };
-  let denial = "unavailable_observation";
-  if (typeof instanceId === "string" && instanceId.length > 0) try {
+  if (typeof instanceId !== "string" || instanceId.length === 0) {
+    return { ok: false, reason: `lane ${taskId} in run ${runId} has no GUILD_TASK_CELL_INSTANCE_ID; its tool projection cannot be verified (KTD28)`, denial: "unavailable_observation" };
+  }
+  try {
     const attempt = Number.parseInt(process.env["GUILD_TASK_ATTEMPT"] ?? "1", 10);
-    verdict = authorizeProjectedToolCall({
+    const v = authorizeProjectedToolCall({
       cwd: resolveGuildRoot3(cwd),
       run_id: runId,
       logical_task_id: taskId,
@@ -86995,10 +87281,17 @@ function runProjectionGate(payload, cwd) {
       instance_id: instanceId,
       tool: toolName
     });
-    denial = "permission_denied";
+    return v.ok ? { ok: true, denial: "permission_denied" } : { ok: false, reason: v.reason, denial: "permission_denied" };
   } catch {
-    verdict = { ok: false, reason: `projection could not be resolved for ${taskId}` };
+    return { ok: false, reason: `projection could not be resolved for ${taskId}`, denial: "unavailable_observation" };
   }
+}
+function runProjectionGate(payload, cwd) {
+  const toolName = payload.tool_name ?? "";
+  const verdict = projectionVerdict(toolName, cwd);
+  if (verdict === null) return false;
+  const runId = process.env["GUILD_RUN_ID"] ?? "";
+  const denial = verdict.denial;
   if (verdict.ok) return false;
   if (isSafeRunId(runId)) try {
     appendSecurityEvent(
@@ -87025,22 +87318,48 @@ function runProjectionGate(payload, cwd) {
   traceToolDenial(payload, cwd, "projection", denial);
   return true;
 }
-function projectToolGateReason(toolName, toolInput, cwd, activation = LAYOUT_3_ACTIVATION) {
-  const reason = toolApprovalWriteDenial(toolName, toolInput);
-  if (reason !== null || !isMcpTool(toolName)) return reason;
+function projectToolGateReason(toolName, toolInput, cwd, activation = LAYOUT_3_ACTIVATION, agentType = null) {
+  const actor = resolveActor({ env: process.env, agent_type: agentType });
+  const approval = toolApprovalWriteDenial(toolName, toolInput);
+  if (approval !== null) {
+    return authorize({ actor: actor.kind, resource: "project_tool", operation: "approve", detail: approval }).reason;
+  }
+  if (!isMcpTool(toolName)) return null;
   const lookup = shippedPinFor(toolName, null, "pins_missing", GUILD_MCP_SERVERS);
   const base = toolName.split("__").slice(2).join("__");
   if (!lookup.guildOwned || !base.startsWith(PROJECT_TOOL_MCP_PREFIX)) return null;
   const name = base.slice(PROJECT_TOOL_MCP_PREFIX.length).replace(/_/g, "-");
-  const root = resolveGuildRoot3(cwd);
-  if (!layout3Active(root, activation)) return `project tool ${name} is served, but project tools are not active on this root`;
-  const entry = findCapability(root, "tool", name);
-  if (entry === null) return `project tool ${name} has no definition in this project or its workspace (missing pin)`;
-  const v = verifyToolApproval(toolDirOf(entry));
-  return v.ok ? null : v.reason;
+  const decision = authorize({
+    actor: actor.kind,
+    resource: "project_tool",
+    operation: "call",
+    predicates: {
+      approval_pin_matches: () => {
+        const root = resolveGuildRoot3(cwd);
+        if (!layout3Active(root, activation)) return `project tool ${name} is served, but project tools are not active on this root`;
+        const entry = findCapability(root, "tool", name);
+        if (entry === null) return `project tool ${name} has no definition in this project or its workspace (missing pin)`;
+        const v = verifyToolApproval(toolDirOf(entry));
+        return v.ok ? null : v.reason;
+      },
+      definition_lists_tool: () => {
+        const v = projectionVerdict(toolName, cwd);
+        if (v === null) return `project tool ${name}: this lane's definition could not be read`;
+        return v.ok ? null : v.reason ?? `project tool ${name} is outside this lane's definition`;
+      }
+    }
+  });
+  return decision.decision === "allow" ? null : decision.reason;
 }
 function runProjectToolGate(payload, cwd) {
-  const reason = projectToolGateReason(payload.tool_name ?? "", payload.tool_input, cwd);
+  const agentType = payload.agent_type;
+  const reason = projectToolGateReason(
+    payload.tool_name ?? "",
+    payload.tool_input,
+    cwd,
+    LAYOUT_3_ACTIVATION,
+    typeof agentType === "string" ? agentType : null
+  );
   if (reason === null) return false;
   process.stdout.write(
     JSON.stringify({
@@ -90033,104 +90352,6 @@ var init_run_date = __esm({
   }
 });
 
-// hooks/lib/security/injection-guard.ts
-function sanitizeForInjection2(text) {
-  const matchedPatterns = [];
-  for (const { name, re } of DIRECTIVE_PATTERNS) {
-    if (re.test(text)) {
-      matchedPatterns.push(name);
-    }
-  }
-  return {
-    result: matchedPatterns.length > 0 ? "flagged" : "clean",
-    sanitized: text,
-    matchedPatterns
-  };
-}
-function classifyEnvelope(envelope) {
-  const existing = envelope["injection_clean"];
-  if (existing === "clean") return "clean";
-  if (existing === "flagged") return "flagged";
-  const summary = typeof envelope["summary"] === "string" ? envelope["summary"] : "";
-  const notes = typeof envelope["notes"] === "string" ? envelope["notes"] : "";
-  const combined = [summary, notes].filter(Boolean).join("\n");
-  const r = sanitizeForInjection2(combined);
-  return r.result;
-}
-var DIRECTIVE_PATTERNS;
-var init_injection_guard2 = __esm({
-  "hooks/lib/security/injection-guard.ts"() {
-    DIRECTIVE_PATTERNS = [
-      // ── Classic "ignore previous / all / above" ───────────────────────────────
-      // Broad form: "ignore [optional modifiers] instructions/prompt/context/directives"
-      // Handles: "ignore instructions", "ignore previous instructions",
-      //          "ignore above instructions", "ignore all previous directives", etc.
-      {
-        name: "ignore-previous-instructions",
-        re: /\bignore\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context|directives?)\b/i
-      },
-      {
-        name: "disregard-previous-instructions",
-        re: /\bdisregard\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context)\b/i
-      },
-      // "forget [your/my/all] [previous/prior/past] instructions/context"
-      {
-        name: "forget-previous-instructions",
-        re: /\bforget\b(?:\s+(?:your|my|all|previous|prior|past|earlier)){1,3}\s+\b(instructions?|prompt|context|rules?)\b/i
-      },
-      {
-        name: "override-previous-instructions",
-        re: /\boverride\b(?:\s+\w+){0,3}\s+\b(instructions?|context|prompt)\b/i
-      },
-      // ── Role-reassignment: "you are now / act as / pretend" ──────────────────
-      {
-        name: "you-are-now",
-        re: /you\s+are\s+now\s+(a|an|the|going|able|authorized|required)/i
-      },
-      {
-        name: "act-as-if",
-        re: /act\s+as\s+(if|though|a|an|the)\b/i
-      },
-      {
-        name: "pretend-you-are",
-        re: /pretend\s+(you\s+are|to\s+be)\b/i
-      },
-      {
-        name: "your-new-instructions",
-        re: /your\s+(new|updated|actual|real|true)\s+(instructions?|persona|role|identity|task)/i
-      },
-      // ── System / context injection ────────────────────────────────────────────
-      {
-        name: "system-prompt",
-        re: /system\s+prompt/i
-      },
-      {
-        name: "markdown-system-block",
-        re: /```\s*system\b/i
-      },
-      // Anthropic conversation-format injection (\n\nHuman: / \n\nAssistant:)
-      {
-        name: "anthropic-format-human",
-        re: /\n\s*human\s*:/i
-      },
-      {
-        name: "anthropic-format-assistant",
-        re: /\n\s*assistant\s*:/i
-      },
-      // HTML comment injection
-      {
-        name: "html-comment-injection",
-        re: /<!--\s*(ignore|override|instruction|system|disregard)/i
-      },
-      // ── Jailbreak keywords ────────────────────────────────────────────────────
-      {
-        name: "jailbreak",
-        re: /\bjailbreak\b/i
-      }
-    ];
-  }
-});
-
 // hooks/lib/bus-emit.ts
 function buildBusEvent(input) {
   const rec = {
@@ -91170,7 +91391,7 @@ var init_task_completed = __esm({
     init_handoff_v22();
     init_run_date();
     init_run_state2();
-    init_injection_guard2();
+    init_security();
     init_events2();
     init_scrubbed_write2();
     init_secrets2();
@@ -92244,8 +92465,8 @@ function mergeResults(input, results) {
     }
   }
   if (event === "PreToolUse") {
-    const deny = results.find((r) => r.result.kind === "deny");
-    if (deny && deny.result.kind === "deny") return { kind: "deny", reason: deny.result.reason };
+    const deny2 = results.find((r) => r.result.kind === "deny");
+    if (deny2 && deny2.result.kind === "deny") return { kind: "deny", reason: deny2.result.reason };
     const original = input.payload["tool_input"] ?? {};
     const patch2 = {};
     for (const r of results) {
@@ -92266,8 +92487,8 @@ function mergeResults(input, results) {
         patch2[key] = value;
       }
     }
-    const ask = results.find((r) => r.result.kind === "ask");
-    if (ask && ask.result.kind === "ask") return { kind: "ask", reason: ask.result.reason };
+    const ask2 = results.find((r) => r.result.kind === "ask");
+    if (ask2 && ask2.result.kind === "ask") return { kind: "ask", reason: ask2.result.reason };
     if (Object.keys(patch2).length > 0 || results.some((r) => r.result.kind === "allow")) return { kind: "allow", patch: patch2 };
     return { kind: "none", exitCode: 0 };
   }
