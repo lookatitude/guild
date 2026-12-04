@@ -54617,7 +54617,8 @@ var commands_default = {
         "session",
         "assignment",
         "operator"
-      ]
+      ],
+      tool_arg: 1
     },
     "trace-summarize": {
       script: "runtime/scripts/trace-summarize.js",
@@ -54875,9 +54876,9 @@ function admitCommand(row, args, env, cwd) {
   if (accepted.includes("none") || accepted.includes("bootstrap")) return { ok: true, args, env: {} };
   if (accepted.includes("assignment") && isWorkerProcess(env)) {
     if (row.assignment_kind === "stack") return { ok: true, args, env: {} };
-    const assignment = takeFlag(args, "assignment").value;
+    const { value: assignment, rest: positional } = takeFlag(args, "assignment");
     if (assignment === void 0 || assignment === "") return { ok: false, reason: "needs a live assignment; pass --assignment <path to assignment.json>" };
-    const tool = row.tool_arg !== void 0 ? args[row.tool_arg] : void 0;
+    const tool = row.tool_arg !== void 0 ? positional[row.tool_arg] : void 0;
     const auth = resolveAssignmentAuthority(assignment, tool !== void 0 ? { tool } : {});
     if (auth.ok === false) return { ok: false, reason: `assignment refused (${auth.reason})` };
     return { ok: true, args, env: { GUILD_ASSIGNMENT_PATH: auth.assignment_path } };

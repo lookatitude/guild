@@ -1,8 +1,8 @@
 /**
  * Assignment authority at the CLI dispatcher seam (admitCommand in
- * src/runtime/cli/guild.ts). `guild tool run` and `guild knowledge` register
- * through this seam as command rows; until they ship, stub rows of the same
- * shape stand in. A worker is admitted only with a live assignment in an open
+ * src/runtime/cli/guild.ts). `guild tool` is the real row from commands.json;
+ * `guild knowledge` registers through the same seam when Knowledge core ships,
+ * so a stub row of its shape stands in. A worker is admitted only with a live assignment in an open
  * run, a tool only when the assignment's projection lists it; what it records
  * becomes a claim in its outbox. A session caller with a token records into
  * its run directly.
@@ -14,11 +14,11 @@ import * as path from "node:path";
 
 import { recordRetrievalForCaller, recordToolRunClaim } from "../../src/domains/dispatch";
 import { createRealEnv, createRunLifecycle, ensureSessionRun } from "../../src/domains/lifecycle";
-import { admitCommand, type CommandRow } from "../../src/runtime/cli/guild";
+import { COMMANDS, admitCommand, type CommandRow } from "../../src/runtime/cli/guild";
 import { LANE_RUN, runControllerLane } from "./support/controller-lane";
 
 const KNOWLEDGE: CommandRow = { script: "runtime/scripts/knowledge.js", authority: ["session", "assignment"] };
-const TOOL: CommandRow = { script: "runtime/scripts/tool.js", authority: ["assignment"], verbs: { run: ["session", "assignment"] }, tool_arg: 1 };
+const TOOL = COMMANDS["tool"] as CommandRow;
 const SESSION_ONLY: CommandRow = { script: "runtime/scripts/session-only.js", authority: ["session"] };
 const WORKER = { GUILD_TASK_CELL_INSTANCE_ID: "instance-1" };
 const stubPreflight = (c: any): void => {
@@ -39,6 +39,8 @@ describe("assignment authority at the dispatcher seam", () => {
           seen["knowledge"] = live(KNOWLEDGE, ["search", "how"]);
           seen["tool_listed"] = live(TOOL, ["run", "read"]);
           seen["tool_unlisted"] = live(TOOL, ["run", "deploy"]);
+          seen["tool_flag_first"] = admitCommand(TOOL, ["--assignment", abs, "run", "read"], WORKER, "/");
+          seen["tool_list"] = live(TOOL, ["list"]);
           seen["session_only"] = live(SESSION_ONLY, []);
           seen["no_assignment"] = admitCommand(KNOWLEDGE, ["search", "how"], WORKER, "/");
           seen["retrieval"] = recordRetrievalForCaller({ GUILD_ASSIGNMENT_PATH: abs }, { query: "how", results: ["wiki/a.md"] }, () => "2026-10-26T13:00:00.000Z");
@@ -49,6 +51,8 @@ describe("assignment authority at the dispatcher seam", () => {
     expect(seen["knowledge"]).toEqual({ ok: true, args: ["search", "how", "--assignment", assignment], env: { GUILD_ASSIGNMENT_PATH: assignment } });
     expect(seen["tool_listed"]).toMatchObject({ ok: true, env: { GUILD_ASSIGNMENT_PATH: assignment } });
     expect(seen["tool_unlisted"]).toEqual({ ok: false, reason: "assignment refused (tool_not_listed: deploy)" });
+    expect(seen["tool_flag_first"]).toMatchObject({ ok: true, env: { GUILD_ASSIGNMENT_PATH: assignment } });
+    expect(seen["tool_list"]).toMatchObject({ ok: true });
     expect((seen["session_only"] as { ok: boolean }).ok).toBe(false);
     expect((seen["no_assignment"] as { reason: string }).reason).toContain("needs a live assignment");
     expect(seen["retrieval"]).toMatchObject({ ok: true, via: "assignment_claim" });

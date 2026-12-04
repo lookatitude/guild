@@ -144,9 +144,9 @@ export function admitCommand(row: CommandRow, args: readonly string[], env: Node
   if (accepted.includes("none") || accepted.includes("bootstrap")) return { ok: true, args, env: {} };
   if (accepted.includes("assignment") && isWorkerProcess(env)) {
     if (row.assignment_kind === "stack") return { ok: true, args, env: {} };
-    const assignment = takeFlag(args, "assignment").value;
+    const { value: assignment, rest: positional } = takeFlag(args, "assignment");
     if (assignment === undefined || assignment === "") return { ok: false, reason: "needs a live assignment; pass --assignment <path to assignment.json>" };
-    const tool = row.tool_arg !== undefined ? args[row.tool_arg] : undefined;
+    const tool = row.tool_arg !== undefined ? positional[row.tool_arg] : undefined;
     const auth = resolveAssignmentAuthority(assignment, tool !== undefined ? { tool } : {});
     if (auth.ok === false) return { ok: false, reason: `assignment refused (${auth.reason})` };
     return { ok: true, args, env: { GUILD_ASSIGNMENT_PATH: auth.assignment_path } };

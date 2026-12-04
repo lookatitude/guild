@@ -420,7 +420,8 @@
         "session",
         "assignment",
         "operator"
-      ]
+      ],
+      "tool_arg": 1
     },
     "trace-summarize": {
       "script": "runtime/scripts/trace-summarize.js",
