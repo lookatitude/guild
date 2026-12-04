@@ -122,6 +122,8 @@ const PROSE_SECRET_LABELS: ReadonlySet<string> = new Set([
   "GitLab personal access token",
   "npm token",
   "HuggingFace token",
+  "Guild session token",
+  "Guild session argument",
 ]);
 
 /** Token shapes SECRET_PATTERNS lacks, taken from the log group-1 list by prefix. */

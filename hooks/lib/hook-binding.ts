@@ -37,6 +37,8 @@ import {
   verifyRunBinding,
   type BindingRejectReason,
 } from "../../scripts/lib/run-binding.js";
+import { isWorkerProcess, resolveSessionAuthority } from "../../src/domains/lifecycle";
+import { currentHookSessionKey } from "./hook-io.js";
 
 export type { BindingRejectReason } from "../../scripts/lib/run-binding.js";
 export { locateCandidateRunId } from "../../scripts/lib/run-binding.js";
@@ -58,6 +60,35 @@ export interface AuthorizeHookWriteOpts {
   bindingRef?: string;
   /** Env seam for tests; defaults to process.env. */
   env?: Record<string, string | undefined>;
+  /** The host session; defaults to the session key in the event's payload. */
+  sessionKey?: { session_key: string; host_id: string } | null;
+}
+
+/**
+ * Authority through the session the event belongs to: its run, when the
+ * session is ready, the run is open and its binding is owner-only. Null when
+ * the event names no session or the process is a worker, so the caller falls
+ * through to the launched-binding path and its refusal.
+ */
+function authorizeFromSession(
+  root: string,
+  env: Record<string, string | undefined>,
+  given: { session_key: string; host_id: string } | null | undefined,
+  runId: string | undefined,
+): HookWriteAuth | null {
+  if (isWorkerProcess(env)) return null;
+  const key = given === undefined ? currentHookSessionKey() : given;
+  if (key === null) return null;
+  const auth = resolveSessionAuthority({ root, host_id: key.host_id, session_key: key.session_key }, { env });
+  if (auth.ok === false) {
+    if (auth.reason === "no-session") return null;
+    return reject(auth.reason === "run-closed" ? "binding_closed" : "binding_unverifiable", auth.run_id);
+  }
+  // Only the session's own run.
+  if (runId !== undefined && runId !== auth.run_id) return null;
+  const verdict = verifyRunBinding({ root, run_id: auth.run_id, binding_ref: auth.binding_ref });
+  if (verdict.ok === false) return reject(verdict.reason, auth.run_id);
+  return { ok: true, run_id: auth.run_id, binding_ref: auth.binding_ref };
 }
 
 function reject(reason: BindingRejectReason, run_id: string | null): HookWriteAuth {
@@ -76,6 +107,12 @@ export function authorizeHookWrite(
   const envelope = readHookBindingEnvelope(env);
   const envRunId = env["GUILD_RUN_ID"]?.trim();
   const runId = opts.runId ?? envelope?.run_id ?? (envRunId || undefined);
+  if (!runId || (opts.bindingRef === undefined && !(envelope && envelope.run_id === runId))) {
+    // No launched binding: a hook acting for the session its payload names may
+    // load that session's own run's nonce. Never for a worker.
+    const viaSession = authorizeFromSession(root, env, opts.sessionKey, runId);
+    if (viaSession !== null) return viaSession;
+  }
   if (!runId) return reject("binding_absent", null);
 
   // Rework F1: the nonce must be PRESENTED by the caller — explicit opt or

@@ -93,6 +93,7 @@ import {
 // Rework F1 mint-origin seam (see mintOriginBindingRef below) — NOT an
 // authorization-recovery import: authorizeHookWrite never touches it.
 import { loadRunBinding } from "../../scripts/lib/run-binding.js";
+import { withRunWrite, type RunWriteFaults } from "../../src/domains/lifecycle";
 import type { HostKind } from "../../src/domains/config";
 import { baselineBinding, snapshotTreeHashes } from "../../scripts/lib/capability/profile-emit.js";
 import {
@@ -706,6 +707,21 @@ export function startRunOnly(
   }
 }
 
+/**
+ * The thin start entry for a session's run: the reserved identity the session
+ * already wrote as starting, the lightweight class, errors thrown to the
+ * caller, and no attempt to close a previous run.
+ */
+export function startReservedRun(
+  root: string,
+  resolveHost: HookResolveHost,
+  reserved: { readonly run_id: string; readonly binding_ref: string },
+  opts: StartAndCloseOpts = {},
+): string {
+  const env = { ...createRealEnv(root, resolveHost as ResolveHost), reservedStart: { run_id: reserved.run_id, binding_ref: reserved.binding_ref } };
+  return createRunLifecycle(env).startRun(buildStartRunOpts(root, { command: "/guild:session", ...opts, run_class: "lightweight" }));
+}
+
 function hashFile(file: string): string | null {
   try {
     return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -1128,6 +1144,8 @@ export function writeSkippedFiles(
   opts: {
     /** Rework F1: caller-held nonce (else the env envelope must name runId). */
     binding_ref?: string;
+    /** Test seam: pause the writer before it takes the run's lock. */
+    faults?: RunWriteFaults;
   } = {},
 ): string | null {
   const auth = authorizeHookWrite(root, { runId, bindingRef: opts.binding_ref });
@@ -1143,8 +1161,20 @@ export function writeSkippedFiles(
     skipped_count: entries.length,
     skipped: entries,
   };
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify(body, null, 2) + "\n", "utf8");
+  // The verification above only resolves the nonce; the write itself runs
+  // under the run's lock, verified again, and is refused once a close record
+  // exists.
+  try {
+    withRunWrite({ root, run_id: runId, binding_ref: auth.binding_ref }, () => {
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      const tmp = `${out}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(body, null, 2) + "\n", "utf8");
+      fs.renameSync(tmp, out);
+    }, opts.faults);
+  } catch (err) {
+    process.stderr.write(`[run-trace] skipped-files write refused for ${runId}: ${err instanceof Error ? err.message : String(err)}\n`);
+    return null;
+  }
   return out;
 }
 

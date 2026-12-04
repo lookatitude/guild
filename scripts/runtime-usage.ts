@@ -64,7 +64,7 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
   "feedback-triage":
     "triage --run-id <id> --findings <findings.json> [--cwd <dir>]\n       file --run-id <id> --finding <finding-id> (--approve <operator> | --deny [reason]) [--cwd <dir>] [--dry-run]",
   "guild-run":
-    "--host claude|codex [--mode <mode>] [--cwd <dir>] [--prompt <text> | --prompt-file <path>] [--contract <wire>] [--dry-run]",
+    "--host claude|codex [--mode <mode>] [--cwd <dir>] [--prompt <text> | --prompt-file <path>] [--contract <wire>] [--dry-run]\n       ensure [--session <token>] [--cwd <root>]\n       close --session <token> [--cwd <root>]",
   "ideation-min-build-cli": "[--cwd <root>] [--name <n>] [--description <d>] [--language <l>] [--now <iso>]",
   "ingest-similarity": "--category <category> --title <title> --content-file <path> [--cwd <root>]",
   "instantiate-template": "<template-id|path.json> [--slug=<s>] [--out-dir=<d>] [--cwd=<d>] [--stdout]",
@@ -79,7 +79,7 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
   "learn-staleness": "[--cwd <path>] [--baseline] [--print]",
   "lifecycle-api": LIBRARY,
   "lint-context-bundle": "--bundle <file>",
-  "mark-lane-dead": "<runDir> <laneId> --attempts <n> [--last-error <s>] [--run-id <id>] [--cwd <root>]",
+  "mark-lane-dead": "<runDir> <laneId> --attempts <n> [--last-error <s>] [--run-id <id>] [--cwd <root>] [--session <token>]",
   "lane-receipt-wait":
     "--cwd <repo> --run-id <run> --specialist <role> --task-id <id> --dispatched-at <iso> [--timeout-ms <n>] [--poll-ms <n>] [--no-record]",
   "pane-send": "--target <tmux-target> --message <text> [--host <claude|codex>] [--settle-ms <ms>] [--poll-limit <n>]",

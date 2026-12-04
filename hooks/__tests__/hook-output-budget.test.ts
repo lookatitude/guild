@@ -37,6 +37,8 @@ const BUDGETS: Readonly<Record<string, Budget>> = {
   "SessionStart:hooks/dist/update-check.js": { stdout: 0, stderr: 0 },
   "SessionStart:hooks/dist/using-guild-bootstrap.js": { stdout: 12288, stderr: 0 },
   "SessionStart:hooks/dist/session-reanchor.js": { stdout: 0, stderr: 0 },
+  "SessionStart:hooks/dist/session-run.js": { stdout: 512, stderr: 0 },
+  "UserPromptSubmit:hooks/dist/session-run.js": { stdout: 512, stderr: 256 },
   "UserPromptSubmit:hooks/dist/prompt-gate.js": { stdout: 0, stderr: 0 },
   "UserPromptSubmit:hooks/dist/capture-telemetry.js": { stdout: 0, stderr: 512 },
   "UserPromptSubmit:hooks/dist/run-trace-start.js": { stdout: 0, stderr: 0 },

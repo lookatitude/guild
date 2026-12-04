@@ -15,7 +15,7 @@ import * as fs from "fs";
 import * as path from "path";
 // Canonical single-source share-set membership (re-arch WAVE 1). audit.ts imports
 // the same module — no "keep in sync" duplicate.
-import { inShareSet, isPayloadFile } from "../lib/shared/share-set";
+import { inShareSet, isPayloadFile, isShareableRunDir } from "../lib/shared/share-set";
 // Canonical single-source redaction applier (verified-multi-host-support L0 §6.4,
 // security F1). The operator-path + tilde-Claude-path + secret-pattern logic lives
 // in ONE module; audit.ts's package/receipt leak scan imports the SAME `redact` so
@@ -63,7 +63,7 @@ function findRunDirs(workspace: string, globHint?: string): string[] {
   const runsDir = path.join(workspace, ".guild", "runs");
   if (!fs.existsSync(runsDir)) return [];
   return fs.readdirSync(runsDir, { withFileTypes: true })
-    .filter(e => e.isDirectory()).map(e => path.join(runsDir, e.name));
+    .filter(e => e.isDirectory() && isShareableRunDir(e.name)).map(e => path.join(runsDir, e.name));
 }
 
 function processRun(runDir: string, dryRun: boolean): { files: number; changed: number; excluded: number; secrets: number } {

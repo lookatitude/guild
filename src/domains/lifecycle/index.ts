@@ -131,6 +131,23 @@ export { PHASE_BINDING_PREFIX, composePhase, loadPhaseCompositionInputs, phaseBi
 // instance cap can make "count the run's slots" and "claim one" a single atomic
 // step rather than an observation followed by a hopeful write.
 export { LOCK_HOLDER_SCHEMA, StableLockTimeoutError, type WithStableLockOpts, breakFilePath, clearReportedLock, clearStaleExclusionSentinel, exclusionSentinelPath, initStableLockfile, inspectExclusion, stableLockPath, withStableLock, withStableLockAsync } from "./stable-lock";
+// Authority channel: session state, session tokens, and the run-write helper.
+// Only the names used outside the domain are published here.
+export {
+  FAILED_START_DIR,
+  closeSessionIfNamesRun,
+  countFailedStarts,
+  ensureSessionRun,
+  isWorkerProcess,
+  readSessionRecord,
+  replaceSessionToken,
+  resolveSessionAuthority,
+  resolveSessionToken,
+  resolveTokenAuthority,
+  sweepSessionFiles,
+  withSessionLock,
+} from "./session-run";
+export { RUN_CLOSE_RECORD_FILE, withRunWrite, type RunWriteFaults } from "./run-write";
 
 // ── T09 work loop (U-LOOP) ───────────────────────────────────────────────────
 // The RUNTIME half of the class graphs: load/merge the authored YAML, carry the

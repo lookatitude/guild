@@ -1,0 +1,96 @@
+#!/usr/bin/env -S npx tsx
+/**
+ * hooks/session-run.ts
+ *
+ * Events:  UserPromptSubmit, SessionStart
+ * Purpose: Give every session in a Guild root its own run and a session token.
+ *
+ *   UserPromptSubmit  Make sure the session owns an open run (ensureSessionRun),
+ *                     starting a lightweight session run under the session's
+ *                     lock when it has none. When a run is started, the run id
+ *                     and the session token are injected once, as context.
+ *   SessionStart      On source=compact|resume, issue a replacement token under
+ *                     the session's lock and inject it: the model may have
+ *                     lost the earlier one with the context that carried it.
+ *
+ * A worker (GUILD_TASK_ID, GUILD_LANE_ID or GUILD_TASK_CELL_INSTANCE_ID) does
+ * nothing here. When the session lock is busy past this hook's budget (another
+ * hook of the same event is starting the run), the event proceeds with no run
+ * and nothing is written. Exit is always 0: this never blocks a prompt.
+ */
+
+import { defineHook, hookExit, currentHookSessionKey } from "./lib/hook-io.js";
+import { readHookStdin } from "./lib/guild-hook-event.js";
+import { resolveGuildRoot } from "./lib/guild-root.js";
+import { defaultResolveHost, startReservedRun } from "./lib/run-trace.js";
+import { ensureSessionRun, isWorkerProcess, readSessionRecord, replaceSessionToken } from "../src/domains/lifecycle";
+import { durableGuildDir } from "../src/domains/state";
+import * as fs from "node:fs";
+
+/** How long a prompt waits for the session lock before going on without a run. */
+const LOCK_BUDGET_MS = 1_500;
+
+/** The block the model sees. The token is shown here and nowhere else. */
+export function sessionBlock(runId: string, token: string, replacement: boolean): string {
+  return [
+    "<guild-session>",
+    `run: ${runId}`,
+    `session token: ${token}`,
+    replacement
+      ? "This replaces the session token you were given earlier; use this one from now on."
+      : "Guild commands that act for this session take --session <token>. Never pass the token to a subagent, a pane, or a file.",
+    "</guild-session>",
+  ].join("\n");
+}
+
+async function main(): Promise<void> {
+  const raw = await readHookStdin();
+  let payload: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(raw.trim()) as unknown;
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) hookExit(0);
+    payload = parsed as Record<string, unknown>;
+  } catch {
+    hookExit(0);
+  }
+  if (isWorkerProcess(process.env)) hookExit(0);
+  const key = currentHookSessionKey();
+  if (key === null) hookExit(0);
+  const cwd = process.env["GUILD_CWD"] ?? (typeof payload["cwd"] === "string" ? (payload["cwd"] as string) : process.cwd());
+  const root = resolveGuildRoot(cwd);
+  if (!fs.existsSync(durableGuildDir(root))) hookExit(0);
+  const loc = { root, host_id: key.host_id, session_key: key.session_key };
+  const event = payload["hook_event_name"];
+
+  if (event === "SessionStart") {
+    const source = payload["source"];
+    if (source !== "compact" && source !== "resume") hookExit(0);
+    const token = replaceSessionToken(loc, { lockTimeoutMs: LOCK_BUDGET_MS });
+    const record = token === null ? null : readSessionRecord(loc);
+    if (token !== null && record?.run_id) process.stdout.write(sessionBlock(record.run_id, token, true) + "\n");
+    hookExit(0);
+  }
+
+  const result = ensureSessionRun({
+    ...loc,
+    lockTimeoutMs: LOCK_BUDGET_MS,
+    start: (reserved) => {
+      startReservedRun(root, defaultResolveHost, reserved, { cwd });
+    },
+  });
+  if (result.status === "failed") {
+    process.stderr.write(`[session-run] session run could not start: ${result.error}\n`);
+  } else if (result.status === "ready" && result.token !== null) {
+    process.stdout.write(sessionBlock(result.run_id, result.token, false) + "\n");
+  }
+  hookExit(0);
+}
+
+export const hook = defineHook({
+  name: "session-run",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(`[session-run] FATAL: ${err instanceof Error ? err.message : String(err)}\n`);
+    hookExit(0);
+  },
+});

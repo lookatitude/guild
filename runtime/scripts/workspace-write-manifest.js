@@ -6747,7 +6747,10 @@ var TOKEN_SHAPE_PATTERNS = Object.freeze([
   Object.freeze(/\bgithub_pat_[A-Za-z0-9_]{82}\b/g),
   Object.freeze(/\bxox[bp]-[A-Za-z0-9-]{10,}/g),
   Object.freeze(/\bAKIA[0-9A-Z]{16}\b/g),
-  Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g)
+  Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
+  // Guild session tokens, by form, and the value given to --session.
+  Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
+  Object.freeze(/(?<=--session(?:=|\s+))(?!\[REDACTED)["']?[^\s"'[]+/g)
 ]);
 var SENSITIVE_HOME_DIRS = Object.freeze([
   ".claude",
@@ -6846,6 +6849,11 @@ var SECRET_PATTERNS = Object.freeze([
   Object.freeze([Object.freeze(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i), "email-address"]),
   Object.freeze([Object.freeze(/\b(?:acct|cus|cust|usr)_[A-Za-z0-9][A-Za-z0-9_-]{4,}\b/i), "customer-identifier"]),
   Object.freeze([Object.freeze(/\b(?:customer|account|user)[_-]?id\s*[:=]\s*["']?[A-Za-z0-9][A-Za-z0-9._-]{3,}/i), "customer-identifier"]),
+  // Guild session tokens: matched on their fixed form alone, so neither the
+  // long-hex exemption nor an entropy heuristic decides them. The value after
+  // --session is matched too, whatever it looks like.
+  Object.freeze([Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/), "Guild session token"]),
+  Object.freeze([Object.freeze(/--session(?:=|\s+)(?!<REDACTED)["']?[^\s"'<]+/), "Guild session argument"]),
   // High-entropy string heuristic: 40+ hex chars (SHA-like)
   Object.freeze([Object.freeze(/\b[0-9a-f]{40,}\b/), "high-entropy hex string (potential secret)"])
 ]);
@@ -6861,6 +6869,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "run-state.json"
 ], "SHARED_SCRUBBED_NAMES");
 var CANONICAL_RUN_LOG = path18.join("logs", "v1.4-events.jsonl");
+var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start"], "UNSHARED_RUN_CONTAINERS");
 
 // src/domains/security/prose-scrub.ts
 var PROSE_SECRET_LABELS = /* @__PURE__ */ new Set([
@@ -6878,7 +6887,9 @@ var PROSE_SECRET_LABELS = /* @__PURE__ */ new Set([
   "GitHub token",
   "GitLab personal access token",
   "npm token",
-  "HuggingFace token"
+  "HuggingFace token",
+  "Guild session token",
+  "Guild session argument"
 ]);
 var TOKEN_SHAPE_EXTRAS = [
   ["\\bgithub_pat_", "GitHub fine-grained token"],

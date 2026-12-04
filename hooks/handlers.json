@@ -37,6 +37,20 @@
       "fail": "open"
     },
     {
+      "event": "SessionStart",
+      "handler": "session-run",
+      "source": "hooks/session-run.ts",
+      "order": 60,
+      "fail": "open"
+    },
+    {
+      "event": "UserPromptSubmit",
+      "handler": "session-run",
+      "source": "hooks/session-run.ts",
+      "order": 5,
+      "fail": "open"
+    },
+    {
       "event": "UserPromptSubmit",
       "handler": "prompt-gate",
       "source": "hooks/prompt-gate.ts",

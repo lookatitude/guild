@@ -49,7 +49,9 @@
       "init"
     ],
     "hooks": [
-      "PostToolUse:gate-outcome-writer.js"
+      "PostToolUse:gate-outcome-writer.js",
+      "SessionStart:session-run.js",
+      "UserPromptSubmit:session-run.js"
     ],
     "scripts": [
       "check-lane-liveness",
@@ -67,6 +69,7 @@
       "lib/run-binding",
       "lib/run-lifecycle",
       "lib/run-manifest-wiring",
+      "lib/session-verbs",
       "lib/run-record-validate",
       "lib/runstart-preflight",
       "stack-operations",

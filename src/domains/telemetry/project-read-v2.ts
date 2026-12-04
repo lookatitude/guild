@@ -177,8 +177,9 @@ function readSource(s: ProjectSource, asOf: string, pricing: PriceTable | null):
     let l: fs.Stats;
     try { l = fs.lstatSync(path.join(runsDir, n)); } catch { unsupportedReasons.set(n, "run entry cannot be inspected"); continue; }
     if (!l.isDirectory() && !l.isSymbolicLink()) continue;
-    // KTD16 retention rotates run dirs into runs/_archive/; that container is not a run and is not read.
-    if (n === "_archive" && l.isDirectory()) continue;
+    // KTD16 retention rotates run dirs into runs/_archive/, and a failed session
+    // start is moved to runs/_failed-start/; neither container is a run, neither is read.
+    if ((n === "_archive" || n === "_failed-start") && l.isDirectory()) continue;
     if (l.isSymbolicLink()) unsupportedReasons.set(n, "run directory is a symlink");
     else if (!TRACE_ID_RE.test(n) || n.includes(":")) unsupportedReasons.set(n, "run directory name is not a contract path segment");
     else dirs.push(n);

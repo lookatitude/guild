@@ -44,6 +44,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { withStableLock } from "./stable-lock.js";
+import { runDirFor, withRunWrite } from "./run-write";
 import { resolveGuildRoot } from "../state";
 import { durableGuildDir } from "../state";
 
@@ -332,7 +333,17 @@ export function upsertLane(
       },
     );
   }
-  return withStableLock(runDir, () => {
+  return withStableLock(runDir, () => upsertLaneHeld(runDir, init, laneId, patch));
+}
+
+/** The upsert itself. The caller holds the run's lock. */
+function upsertLaneHeld(
+  runDir: string,
+  init: RunStateInit,
+  laneId: string,
+  patch: LanePatch
+): RunStateV1 {
+  {
     const now = new Date().toISOString();
     const state = loadRunState(runDir) ?? newCheckpoint(init, now);
     const prev = state.lanes[laneId];
@@ -357,7 +368,7 @@ export function upsertLane(
     state.last_checkpoint_at = now;
     writeRunStateAtomic(runDir, state);
     return state;
-  });
+  }
 }
 
 /**
@@ -500,29 +511,37 @@ export function markLaneDead(
   init: RunStateInit,
   laneId: string,
   signal: LaneExhaustionSignal,
-  cwd: string
+  cwd: string,
+  binding_ref: string | undefined,
 ): RunStateV1 {
-  // 1. Always update run-state with dead status + final attempt count (locked).
-  const state = upsertLane(runDir, init, laneId, {
-    status: "dead",
-    attempt: signal.attempts,
-  });
-
-  // 2. Write resume checkpoint only when defaults.resume.enabled is true.
-  if (readResumeEnabled(cwd)) {
-    const checkpoint: LaneResumeCheckpoint = {
-      schema_version: LANE_RESUME_SCHEMA_VERSION,
-      lane_id: laneId,
-      run_id: init.runId,
-      attempts: signal.attempts,
-      last_attempt_at: signal.lastAttemptAt,
-      resumable_at: new Date().toISOString(),
-      ...(typeof signal.lastError === "string" ? { last_error: signal.lastError } : {}),
-    };
-    const checkpointPath = laneResumeCheckpointPath(runDir, laneId);
-    fs.mkdirSync(path.dirname(checkpointPath), { recursive: true });
-    fs.writeFileSync(checkpointPath, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
+  // A Guild writer that presents a binding: the run's lock, the binding
+  // verified, no close record, then both writes under the same lock.
+  const root = path.resolve(runDir, "..", "..", "..");
+  if (path.resolve(runDir) !== runDirFor(root, init.runId)) {
+    throw new Error(`mark-lane-dead: ${runDir} is not the directory of run ${init.runId}`);
   }
+  const resumeEnabled = readResumeEnabled(cwd);
+  return withRunWrite({ root, run_id: init.runId, binding_ref }, () => {
+    // 1. Always update run-state with dead status + final attempt count.
+    const state = upsertLaneHeld(runDir, init, laneId, { status: "dead", attempt: signal.attempts });
 
-  return state;
+    // 2. Write resume checkpoint only when defaults.resume.enabled is true.
+    if (resumeEnabled) {
+      const checkpoint: LaneResumeCheckpoint = {
+        schema_version: LANE_RESUME_SCHEMA_VERSION,
+        lane_id: laneId,
+        run_id: init.runId,
+        attempts: signal.attempts,
+        last_attempt_at: signal.lastAttemptAt,
+        resumable_at: new Date().toISOString(),
+        ...(typeof signal.lastError === "string" ? { last_error: signal.lastError } : {}),
+      };
+      const checkpointPath = laneResumeCheckpointPath(runDir, laneId);
+      fs.mkdirSync(path.dirname(checkpointPath), { recursive: true });
+      const tmp = `${checkpointPath}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
+      fs.renameSync(tmp, checkpointPath);
+    }
+    return state;
+  });
 }
