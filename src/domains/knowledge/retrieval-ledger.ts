@@ -381,13 +381,20 @@ function sanitizeQuery(query: string, ctx: RetrievalContext): RetrievalRecord["q
 }
 
 function resultEntries(items: readonly RetrievalItem[], literals: readonly string[], limit: number = RETRIEVAL_LIMITS.max_results): RetrievalRecord["results"] {
+  return digestEntries(
+    items.map((it) => ({ ref: it.ref, content_sha256: sha(typeof it.content === "string" ? it.content : "") })),
+    literals,
+    limit,
+  );
+}
+
+function digestEntries(items: readonly DigestItem[], literals: readonly string[], limit: number): RetrievalRecord["results"] {
   return items.slice(0, limit).map((it, ordinal) => {
     const ref = typeof it.ref === "string" ? it.ref : "";
-    const content = typeof it.content === "string" ? it.content : "";
     const safe = ref.length > 0 && Buffer.byteLength(ref, "utf8") <= RETRIEVAL_LIMITS.max_ref_bytes && !traceStringIsUnsafe(ref, literals);
     // The ref enters the fingerprint only when it is safe to store; content is the
     // project's own wiki/graph text, hashed so a use can name the exact result.
-    const ref_sha256 = sha(JSON.stringify([safe ? ref : null, ordinal, sha(content)]));
+    const ref_sha256 = sha(JSON.stringify([safe ? ref : null, ordinal, it.content_sha256]));
     return { ordinal, ref: safe ? ref : null, ref_sha256 };
   });
 }
@@ -975,4 +982,135 @@ export function readRetrievalLedger(runDir: string): RetrievalLedger {
     losses: [...losses.entries()].map(([code, n]) => ({ code, count: n })).sort((a, b) => (a.code < b.code ? -1 : 1)),
     groups,
   };
+}
+
+// ── fixed records (spooled store queries) ────────────────────────────────────
+
+/** One returned item named by the digest of its content (`sha256:<hex>`), never by its text. */
+export interface DigestItem {
+  ref: string;
+  content_sha256: string;
+}
+
+/** The ledger-equivalent fields of one query, computed before anything touches disk. */
+export interface PreparedRetrievalEvidence {
+  query: RetrievalRecord["query"];
+  outcome: RetrievalRecord["outcome"];
+  results: RetrievalRecord["results"];
+  results_truncated: boolean;
+  all_results_sha256: string;
+  results_identity_verifiable: boolean;
+}
+
+/** The sha256 a DigestItem carries for `content`. */
+export function contentDigest(content: string): string {
+  return sha(content);
+}
+
+/** The monotonic clock id of this process, as a record names it. */
+export function retrievalClockRef(): string {
+  return PROCESS_CLOCK_REF;
+}
+
+/**
+ * Scrub, key-hash and bound a query and fingerprint its results exactly as a
+ * v1 record would. The raw query and the result text are not in the output.
+ */
+export function prepareRetrievalEvidence(
+  query: string,
+  items: readonly DigestItem[],
+  opts: { capture_preview?: boolean; query_key?: Buffer; private_literals?: readonly string[] } = {},
+): PreparedRetrievalEvidence {
+  const literals = opts.private_literals ?? [];
+  const ctx = { capture_preview: opts.capture_preview, query_key: opts.query_key, private_literals: literals } as RetrievalContext;
+  const results = digestEntries(items, literals, RETRIEVAL_LIMITS.max_results);
+  const every = digestEntries(items, literals, Number.MAX_SAFE_INTEGER);
+  const all_results_sha256 = sha(JSON.stringify(every.map((e) => e.ref_sha256)));
+  return {
+    query: sanitizeQuery(typeof query === "string" ? query : "", ctx),
+    outcome: { status: items.length > 0 ? "hit" : "miss", result_count: items.length, error_code: null },
+    results,
+    results_truncated: items.length > results.length,
+    all_results_sha256,
+    results_identity_verifiable: every.every((e) => e.ref !== null),
+  };
+}
+
+export interface FixedRetrievalInput {
+  runDir: string;
+  run_id: string;
+  query_id: string;
+  task_id: string | null;
+  entry_point: RetrievalEntryPoint;
+  mode: string;
+  use_capture: UseCapture;
+  launch_path: LaunchPath;
+  evidence: PreparedRetrievalEvidence;
+  clock: { started_at: string; completed_at: string; start_ns: string; end_ns: string; clock_ref: string };
+  source_id?: string;
+  /** Why the record names no generation: a store query never reads the recall export. */
+  unbound_reason: string;
+}
+
+/** The v1 record a fixed input determines. Same input, same bytes. */
+export function buildFixedRetrievalRecord(input: FixedRetrievalInput): RetrievalRecord {
+  const ev = input.evidence;
+  const startNs = BigInt(input.clock.start_ns);
+  const endNs = BigInt(input.clock.end_ns);
+  return {
+    schema_version: RETRIEVAL_RECORD_SCHEMA,
+    query_id: input.query_id,
+    run_id: input.run_id,
+    source_id: safeId(input.source_id) ? input.source_id : "local",
+    task_id: safeId(input.task_id) ? input.task_id : null,
+    entry_point: input.entry_point,
+    launch_path: input.launch_path,
+    mode: input.mode,
+    identity: { kind: "original", of: null, attempt: 1 },
+    query: ev.query,
+    generation: { state: "unbound", generation: null, publication_sha256: null, recall_channel_state: null, reason: input.unbound_reason },
+    clock: {
+      controller_started_at: input.clock.started_at,
+      controller_completed_at: input.clock.completed_at,
+      monotonic: { clock: "process.hrtime", clock_ref: input.clock.clock_ref, start_ns: input.clock.start_ns, end_ns: input.clock.end_ns },
+      duration_ms: endNs >= startNs ? Number((endNs - startNs) / 1000n) / 1000 : 0,
+    },
+    outcome: ev.outcome,
+    results: ev.results,
+    results_truncated: ev.results_truncated,
+    all_results_sha256: ev.all_results_sha256,
+    results_identity_verifiable: ev.results_identity_verifiable,
+    results_digest: resultsDigest(ev.results, ev.outcome.result_count, ev.outcome.status, ev.all_results_sha256),
+    use_capture: input.use_capture,
+  };
+}
+
+export type FixedWriteOutcome = "written" | "identical" | "conflict" | "containment" | "failed" | "invalid";
+
+/**
+ * Write a fixed record (and its use-capture marker) once. A repeat with the same
+ * input is `identical`; a different record under the same id is `conflict`.
+ */
+export function writeFixedRetrievalRecord(input: FixedRetrievalInput): { outcome: FixedWriteOutcome; record: RetrievalRecord } {
+  const record = buildFixedRetrievalRecord(input);
+  if (typeof input.runDir !== "string" || !path.isAbsolute(input.runDir) || !validRecord(record, input.query_id)) return { outcome: "invalid", record };
+  const bytes = Buffer.from(JSON.stringify(record));
+  const out = writeOnce(input.runDir, path.join(retrievalDir(input.runDir), `${input.query_id}.json`), bytes);
+  if ((out === "written" || out === "identical") && record.use_capture === "supported" && record.outcome.status !== "error") {
+    const marker = { schema_version: USE_CAPTURE_SCHEMA, query_id: input.query_id, retrieval_sha256: sha(bytes) };
+    const m = writeOnce(input.runDir, path.join(usesDir(input.runDir), `${input.query_id}.capture.json`), Buffer.from(JSON.stringify(marker)));
+    if (m !== "written" && m !== "identical") return { outcome: m === "conflict" ? "conflict" : m, record };
+  }
+  return { outcome: out, record };
+}
+
+/** Create one immutable file under `runs/<run>/knowledge/<folder>/`: identical bytes are a no-op. */
+export function writeRunKnowledgeFileOnce(runDir: string, folder: string, name: string, bytes: Buffer): FixedWriteOutcome {
+  if (!/^[a-z][a-z0-9-]{0,63}$/.test(folder) || !/^[A-Za-z0-9][A-Za-z0-9_:-]{0,127}\.json$/.test(name)) return "invalid";
+  return writeOnce(runDir, path.join(runDir, "knowledge", folder, name), bytes);
+}
+
+/** Is `query_id` a valid ledger query id? */
+export function isLedgerQueryId(v: unknown): v is string {
+  return safeQid(v);
 }

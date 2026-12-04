@@ -134,16 +134,19 @@ export function serverSegmentMatches(segment: string, serverId: string): boolean
 }
 
 /**
- * Every spelling of a Guild MCP server this build recognises, exactly. Two shipped
- * server ids (`.mcp.json` keys), the two D-MCP ids `runtime/guild-mcp.js` is
+ * Every spelling of a Guild MCP server this build recognises, exactly. The shipped
+ * server ids (`.mcp.json` keys, plus `guild-memory`, the wiki server's name before
+ * 3.4.0, so a stale host config still fails closed), the two D-MCP ids `runtime/guild-mcp.js` is
  * launched under, and the Claude plugin install's spelling of each server key
  * (`plugin_<plugin>_<server>`), because a host may name the server after any.
  */
 export const GUILD_MCP_SERVER_IDS = Object.freeze([
+  "guild-knowledge",
   "guild-memory",
   "guild-telemetry",
   "wiki",
   "trace",
+  "plugin_guild_guild-knowledge",
   "plugin_guild_guild-memory",
   "plugin_guild_guild-telemetry",
 ] as const);

@@ -157,7 +157,7 @@ import {
 } from "./lib/guild-hook-event.js";
 import { evaluateCompatibilitySkillUse } from "./lib/compatibility-skill-guard.js";
 import { runDirOverride } from "./lib/run-dir-override.js";
-import { laneWikiWriteTarget } from "./lib/security/lane-wiki-guard.js";
+import { laneWikiWriteTarget, wikiDirectWriteTarget } from "./lib/security/lane-wiki-guard.js";
 import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "./lib/security/binding-path-guard.js";
 import { createGuildStorage } from "../src/domains/state";
 import {
@@ -1186,6 +1186,49 @@ function runLaneWikiWriteGate(payload: GuildHookEvent, cwd: string): boolean {
 }
 
 /**
+ * Layout 3 authorization row: every wiki write goes through the journaled wiki
+ * write operation (`wiki-write`, harvest, wiki-promote), which runs in process.
+ * A direct file write under this root's wiki, by any caller, is denied.
+ * Returns the denial reason, or null.
+ */
+export function wikiDirectWriteDenial(
+  toolName: string,
+  toolInput: unknown,
+  cwd: string,
+  activation: LayoutActivation = LAYOUT_3_ACTIVATION,
+): string | null {
+  const ti = toolInput !== null && typeof toolInput === "object" ? (toolInput as Record<string, unknown>) : {};
+  const root = resolveGuildRoot(cwd);
+  if (!layout3Active(root, activation)) return null;
+  const storage = createGuildStorage(root);
+  const wikiRoots = [storage.project?.knowledge(), storage.workspace?.knowledge()].filter(
+    (r): r is string => typeof r === "string",
+  );
+  const target = wikiDirectWriteTarget(toolName, ti, wikiRoots, cwd);
+  if (target === null) return null;
+  return (
+    `a direct write to the wiki is denied (${target}); write the page with ` +
+    `\`wiki-write <draft.md> --category <c> --path <rel> ...\` so it is journaled and revertible`
+  );
+}
+
+function runWikiDirectWriteGate(payload: GuildHookEvent, cwd: string): boolean {
+  const reason = wikiDirectWriteDenial(payload.tool_name ?? "", payload.tool_input, cwd);
+  if (reason === null) return false;
+  process.stdout.write(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `Guild security (wiki_direct_write_refused): ${reason}`,
+      },
+    }),
+  );
+  traceToolDenial(payload, cwd, "wiki_direct_write", "permission_denied");
+  return true;
+}
+
+/**
  * #108 / D2 PreToolUse half of the prose policy. A Write/Edit/MultiEdit to wiki, review or
  * handoff Markdown whose resulting bytes carry a credential shape is denied, naming
  * the span. Otherwise the prior bytes are snapshotted to session scratch so
@@ -2118,6 +2161,9 @@ export async function main(): Promise<void> {
 
   // A host-tool write into a run that has its close record is a hard deny.
   if (runClosedRunWriteGate(payload, cwd)) return;
+  // Layout 3 — a direct wiki write by any caller is a hard deny; the journaled
+  // wiki write operation is the only path.
+  if (runWikiDirectWriteGate(payload, cwd)) return;
 
   // #108 / D2 — a prose write carrying a credential shape is a hard deny naming
   // the span; prose is never rewritten in place downstream.

@@ -26,4 +26,4 @@ export * from "./canonical-hash";
 // R01: v2 identity field names v1 readers refuse instead of silently dropping.
 export * from "./reserved-identity-fields";
 // The Node 22.13-or-Bun floor, checked at session start and by the installer.
-export { runtimeFloorViolation, type RuntimeVersions } from "./runtime-floor";
+export { RUNTIME_FLOOR_REQUIREMENT, runtimeFloorViolation, type RuntimeVersions } from "./runtime-floor";

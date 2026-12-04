@@ -53,6 +53,7 @@ import { ensureStorageLayout } from "./lib/ensure-layout.js";
 // T10 (KTD38): the four additive work-loop event kinds on the EXISTING JSONL.
 import { emitLoopEvent } from "./lib/loop-events.js";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
+import { mutateEdgeDocument } from "../src/domains/knowledge";
 
 // ── Schema constants ───────────────────────────────────────────────────────
 
@@ -348,50 +349,16 @@ function appendKnowledgeLinksIndex(
 ): void {
   if (links.length === 0) return;
 
-  const indexDir = knowledgeIndexesDir(guildRoot);
-  const indexPath = path.join(indexDir, "knowledge-links.json");
-
-  // Read existing links (safe — missing file = empty list).
-  let existing: KnowledgeLink[] = [];
-  if (fs.existsSync(indexPath)) {
-    try {
-      const raw = fs.readFileSync(indexPath, "utf8");
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      if (Array.isArray(parsed["links"])) {
-        existing = parsed["links"] as KnowledgeLink[];
-      }
-    } catch (e) {
-      process.stderr.write(
-        `[emit-learning-checkpoint] WARN: could not parse knowledge-links.json — ` +
-          `starting fresh: ${String(e)}\n`,
-      );
-      existing = [];
-    }
-  }
-
-  // Dedup: composite key is \0-joined {from, to, type}.
-  const existingKeys = new Set(
-    existing.map((l) => `${l.from}\0${l.to}\0${l.type}`),
-  );
-  const novel = links.filter(
-    (l) => !existingKeys.has(`${l.from}\0${l.to}\0${l.type}`),
-  );
-
-  if (novel.length === 0) return; // all already present — no write needed
-
-  const merged = [...existing, ...novel];
-
+  const indexPath = path.join(knowledgeIndexesDir(guildRoot), "knowledge-links.json");
+  // One locked read-dedupe-rename through the edge-document helper: a concurrent
+  // link refresh or learn write is never lost.
   try {
-    fs.mkdirSync(indexDir, { recursive: true });
-    fs.writeFileSync(
-      indexPath,
-      JSON.stringify(
-        { schema_version: "guild.knowledge_links.v1", links: merged },
-        null,
-        2,
-      ) + "\n",
-      "utf8",
-    );
+    mutateEdgeDocument(indexPath, (doc) => {
+      const existingKeys = new Set(doc.links.map((l) => `${l.from}\0${l.to}\0${l.type}`));
+      const novel = links.filter((l) => !existingKeys.has(`${l.from}\0${l.to}\0${l.type}`));
+      if (novel.length === 0) return null; // all already present — no write needed
+      return { schema_version: "guild.knowledge_links.v1", links: [...doc.links, ...novel] };
+    });
   } catch (e) {
     process.stderr.write(
       `[emit-learning-checkpoint] WARN: could not write knowledge-links.json: ${String(e)}\n`,

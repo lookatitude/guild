@@ -21,11 +21,14 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
   "trace-summarize": "--run-id <id> [--cwd <path>] [--out <path>]",
   "wiki-revert": "<harvest_op_id> --run <run-id> [--cwd <dir>]\n       --list --run <run-id> [--cwd <dir>]",
   "wiki-promote": "<slug | candidate-path> [--run <run-id>] [--op <op-id>] [--cwd <dir>]",
+  "wiki-write": "<draft.md> --category <c> --path <wiki-rel.md> --approved-by <who> --reason <text> (--new | --expect <sha256>) [--run <run-id>] [--op <op-id>] [--cwd <dir>]\n       --recover --run <run-id> [--cwd <dir>]",
   "rollback-walker": "--skill <slug> [--steps <n>] [--apply] [--cwd <path>]",
   "evolve-loop":
     "--skill <slug> --run-id <id> [--proposed-edit <path>] [--cwd <path>]\n       --apply <delta.json> [--run-id <id>] [--auto] [--cwd <path>]",
   tool:
     "run <name> [--args <json>] [--cwd <dir>]\n       mcp <name> [--cwd <dir>]\n       dry-run <name> [--args <json>] [--cwd <dir>]\n       approve <name> --approver <who> [--cwd <dir>]   (a person at a terminal)\n       list [--cwd <dir>]\n       verify <name> [--cwd <dir>]",
+  knowledge:
+    "query <text> [--limit <n>] [--candidates] [--workspace] [--child <name>] [--cwd <dir>]\n       get <id> [--cwd <dir>]\n       neighbors <id> [--cwd <dir>]\n       propose --title <t> (--body <text> | --body-file <path>) [--kind <k>] [--cwd <dir>]\n       status [--cwd <dir>]\n       sweep [--cwd <dir>]",
   "work-loop": "<bind|route|redirect|research-packet> --run-id <id> [--cwd <dir>]",
   "capability-adopt": "<verb> [flags]   (`help` lists the verbs)",
   "capability-profile":

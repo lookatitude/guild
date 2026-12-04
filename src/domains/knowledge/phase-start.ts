@@ -20,12 +20,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { createGuildStorage, type GuildStorage } from "../state";
+import { createGuildStorage, type GuildStorage, type LayoutActivation } from "../state";
 import { resolveGlossary, type Glossary } from "./glossary";
 import { neutralizeRecallTags, protectChunks, type ProtectChunksOpts } from "./recall-protect";
 import { buildLaneBundle, type LaneBundle } from "./lane-bundle";
 import { searchWiki, type RecallBackend, type SearchResult } from "./wiki-index";
 import { loadWorkingSet } from "./working-set";
+import { storeHitPath, storeRecall, storeRecallActive } from "./store-recall";
 import { instrumentRetrieval } from "./retrieval-ledger";
 import { recallQueryKey } from "./query-key";
 
@@ -40,6 +41,8 @@ export interface PhaseStartOptions {
   /** Where a quarantine security event lands. No event when absent. */
   runId?: string;
   runDir?: string;
+  /** Layout 3 activation; an active root builds the bundle from a store query. */
+  activation?: LayoutActivation;
 }
 
 export interface PhaseStartResult {
@@ -139,12 +142,25 @@ export function phaseStartRecall(query: string, opts: PhaseStartOptions): PhaseS
   const policy = resolveRecallPolicy(opts.cwd);
   // No embedding reranker ships in this cut, so `hybrid` is served as BM25 with
   // the loss recorded — never an error, never a silent pretend-hybrid.
-  const runSearch = (): SearchResult => searchWiki(query, {
+  const fromStore = storeRecallActive(opts.cwd, opts.activation);
+  const storeTexts = new Map<string, string>();
+  const runSearch = (): SearchResult => fromStore ? storeSearch() : searchWiki(query, {
     storage,
     backend: policy.backend,
     ...(policy.min_score !== undefined ? { min_score: policy.min_score } : {}),
     ...(policy.max_hits !== undefined ? { max_hits: policy.max_hits } : {}),
   });
+  // Layout 3: the store's query core, candidates off. A hit's gist is probed
+  // with the protected text the store returned for it.
+  function storeSearch(): SearchResult {
+    const res = storeRecall(query, { cwd: opts.cwd, ...(opts.activation ? { activation: opts.activation } : {}), limit: policy.max_hits ?? 10 });
+    const hits = res.hits.filter((h) => !h.unapproved && !h.quarantined).map((h) => {
+      const rel = storeHitPath(h);
+      storeTexts.set(rel, h.text);
+      return { rel, title: h.title, score: h.score };
+    });
+    return { hits, backend: "bm25", ...(policy.backend === "hybrid" ? { degraded_reason: "no embedding reranker; the store served keyword order" } : {}), built_index: false };
+  }
   // K05: a run-scoped phase start is one recorded retrieval. Its hits feed a lane
   // bundle with no use-reporting path, so use capture is unsupported here.
   const recordDir = opts.runDir ?? (opts.runId ? (storage.project ?? storage.workspace)?.runRecord(opts.runId) : undefined);
@@ -172,7 +188,7 @@ export function phaseStartRecall(query: string, opts: PhaseStartOptions): PhaseS
     // The title comes from the cache index, so it is probed with the page it names.
     hits: search.hits.map((h) => ({
       path: `wiki:${h.rel}`,
-      gist: protectLine(h.title, { source_path: h.rel, content: `${h.title}\n${pageText(storage, h.rel)}` }, protect),
+      gist: protectLine(h.title, { source_path: h.rel, content: `${h.title}\n${fromStore ? storeTexts.get(h.rel) ?? "" : pageText(storage, h.rel)}` }, protect),
       score: h.score,
     })),
     assignment_text: query,

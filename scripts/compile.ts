@@ -142,6 +142,9 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // `guild:decisions` promotion: a staged decision candidate → wiki/decisions via
   // harvest, with the index.md / log.md entries (#220).
   { id: "wiki-promote", entry: "scripts/wiki-promote.ts" },
+  // The journaled wiki write for every page category (ingest, the lead); direct
+  // wiki writes are denied on a layout 3 root.
+  { id: "wiki-write", entry: "scripts/wiki-write.ts" },
   // `/guild:maintain rollback <skill> [n]` — the compact-history walker (KTD48/R60).
   // Compiled for the same reason as wiki-revert: an operator reaches for rollback
   // exactly when something went wrong, which is the worst moment to need a working tsx.
@@ -155,6 +158,8 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "work-loop", entry: "scripts/work-loop.ts" },
   // 3.4.0 Capabilities: `guild tool run|mcp|dry-run|approve|list|verify`.
   { id: "tool", entry: "src/runtime/cli/tool.ts" },
+  // 3.4.0 Knowledge core: `guild knowledge query|get|neighbors|propose|status|sweep`.
+  { id: "knowledge", entry: "src/runtime/cli/knowledge.ts" },
   // Every script a `commands/*.md` body spawns today with `npx tsx`. Compiling
   // them here is T02's half of the fix; T04 owns swapping the command bodies to
   // `node "$GUILD_PLUGIN_ROOT/runtime/scripts/<id>.js"` (command bodies are that

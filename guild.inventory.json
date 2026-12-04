@@ -728,7 +728,7 @@
   ],
   "mcp_servers": [
     {
-      "id": "guild-memory",
+      "id": "guild-knowledge",
       "source_path": ".mcp.json",
       "transport": "stdio",
       "command": "node",
@@ -2491,6 +2491,11 @@
     {
       "id": "wiki-revert",
       "source_path": "scripts/wiki-revert.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "wiki-write",
+      "source_path": "scripts/wiki-write.ts",
       "kind": "cli"
     },
     {

@@ -389,6 +389,35 @@ export function toolWriteTargets(tool: string, input: Record<string, unknown>): 
   return [];
 }
 
+/** Every file an apply_patch body names: Add, Update, Delete, or the target of a Move. */
+const PATCH_FILE_HEADER = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/;
+
+function applyPatchTargets(input: Record<string, unknown>): string[] {
+  const body = ["patch", "input", "command"].map((k) => input[k]).find((v): v is string => typeof v === "string");
+  if (body === undefined) return [];
+  const out: string[] = [];
+  for (const line of body.split(/\r?\n/)) {
+    const m = PATCH_FILE_HEADER.exec(line);
+    if (m && m[1]) out.push(m[1]);
+  }
+  return out;
+}
+
+/**
+ * Layout 3: the first wiki target a file-writing tool call would write, for ANY
+ * caller (lead included), or null. Every wiki write goes through the journaled
+ * operation, which runs in process and never through a tool.
+ */
+export function wikiDirectWriteTarget(
+  tool: string,
+  input: Record<string, unknown>,
+  wikiRoots: readonly string[],
+  cwd: string,
+): string | null {
+  const targets = tool === "apply_patch" ? applyPatchTargets(input) : toolWriteTargets(tool, input);
+  return targets.find((t) => resolvesUnderWiki(wikiRoots, t, cwd)) ?? null;
+}
+
 /**
  * The first wiki target a lane worker's call would write, or null. Pure apart
  * from the realpath reads. Null for any non-lane session.

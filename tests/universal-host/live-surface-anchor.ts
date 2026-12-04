@@ -759,7 +759,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-04 (3.4.0 Capabilities): create-skill gains the tool chapter
   // (references/tool.md) and its Tool mode / same-session loading sections. The indexed
   // list stays at 17. ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
-  skills: "1c709602f243176d0e1ed33e402f0ef348d82978",
+  // Re-ratified 2026-12-04 (3.4.0 Knowledge core): wiki-ingest and reflect name the one
+  // journaled wiki write operation (scripts/wiki-write.ts) and the lessons it records.
+  // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  skills: "2cf75622e410f54ca2a7031985c95355635ad8ad",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

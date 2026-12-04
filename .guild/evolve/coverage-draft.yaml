@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3659
+  module_export: 3681
   eval: 228
-  total: 4016
+  total: 4038
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -44,12 +44,12 @@ domains:
   - id: "kernel"
     tree: "src/domains/kernel"
     modules: ["kernel"]
-    exports: 104
+    exports: 105
     orphans: []
   - id: "knowledge"
     tree: "src/domains/knowledge"
     modules: ["context", "knowledge", "learning"]
-    exports: 271
+    exports: 292
     orphans: []
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
@@ -14284,6 +14284,11 @@ entries:
     target: "domain:kernel#RESERVED_IDENTITY_FIELDS"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/execution-identity.test.ts"
+  - id: "export:kernel#RUNTIME_FLOOR_REQUIREMENT"
+    kind: module_export
+    target: "domain:kernel#RUNTIME_FLOOR_REQUIREMENT"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/store-sqlite.ts"
   - id: "export:kernel#RUN_KIND_FILE"
     kind: module_export
     target: "domain:kernel#RUN_KIND_FILE"
@@ -14379,6 +14384,21 @@ entries:
     target: "domain:kernel#sha256Hex"
     disposition: domain-export
     note: "imported outside the domain by src/domains/config/model-resolver.ts"
+  - id: "export:knowledge#KnowledgeItemKind"
+    kind: module_export
+    target: "domain:knowledge#KnowledgeItemKind"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
+  - id: "export:knowledge#KnowledgeResult"
+    kind: module_export
+    target: "domain:knowledge#KnowledgeResult"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/knowledge-tools.ts"
+  - id: "export:knowledge#KnowledgeStoreInactiveError"
+    kind: module_export
+    target: "domain:knowledge#KnowledgeStoreInactiveError"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/knowledge-tools.ts"
   - id: "export:knowledge#LearnTargetFacts"
     kind: module_export
     target: "domain:knowledge#LearnTargetFacts"
@@ -14389,11 +14409,46 @@ entries:
     target: "domain:knowledge#SPARSE_TRACKED_FILE_LIMIT"
     disposition: domain-export
     note: "imported outside the domain by scripts/learn/learn-route.ts"
+  - id: "export:knowledge#allocateRetrievalId"
+    kind: module_export
+    target: "domain:knowledge#allocateRetrievalId"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/knowledge-evidence.ts"
+  - id: "export:knowledge#contentDigest"
+    kind: module_export
+    target: "domain:knowledge#contentDigest"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/knowledge-evidence.test.ts"
+  - id: "export:knowledge#createLocalStore"
+    kind: module_export
+    target: "domain:knowledge#createLocalStore"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
+  - id: "export:knowledge#finalizeRetrievalLocked"
+    kind: module_export
+    target: "domain:knowledge#finalizeRetrievalLocked"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/knowledge-evidence.ts"
+  - id: "export:knowledge#finalizeRunClaims"
+    kind: module_export
+    target: "domain:knowledge#finalizeRunClaims"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/run-lifecycle.ts"
+  - id: "export:knowledge#finalizeWithSessionBinding"
+    kind: module_export
+    target: "domain:knowledge#finalizeWithSessionBinding"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/knowledge-tools.ts"
   - id: "export:knowledge#instrumentedRetrieval"
     kind: module_export
     target: "domain:knowledge#instrumentedRetrieval"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
+  - id: "export:knowledge#mutateEdgeDocument"
+    kind: module_export
+    target: "domain:knowledge#mutateEdgeDocument"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/learn/lib/knowledge-links-io.ts"
   - id: "export:knowledge#parseLearnArgs"
     kind: module_export
     target: "domain:knowledge#parseLearnArgs"
@@ -14404,26 +14459,81 @@ entries:
     target: "domain:knowledge#protectFields"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
+  - id: "export:knowledge#queryWithWorkspaceScope"
+    kind: module_export
+    target: "domain:knowledge#queryWithWorkspaceScope"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
+  - id: "export:knowledge#queryWorkspaceSync"
+    kind: module_export
+    target: "domain:knowledge#queryWorkspaceSync"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
   - id: "export:knowledge#readRetrievalLedger"
     kind: module_export
     target: "domain:knowledge#readRetrievalLedger"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/mcp-retrieval.test.ts"
+    note: "imported outside the domain by src/runtime/hooks/knowledge-evidence.test.ts"
+  - id: "export:knowledge#recallQueryKey"
+    kind: module_export
+    target: "domain:knowledge#recallQueryKey"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-memory/knowledge-tools.ts"
   - id: "export:knowledge#recallRetrievalContext"
     kind: module_export
     target: "domain:knowledge#recallRetrievalContext"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
+  - id: "export:knowledge#recordReflectionLessons"
+    kind: module_export
+    target: "domain:knowledge#recordReflectionLessons"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/analyze-runs.ts"
+  - id: "export:knowledge#recoverWikiWrites"
+    kind: module_export
+    target: "domain:knowledge#recoverWikiWrites"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/wiki-write.ts"
+  - id: "export:knowledge#retrievalSpoolStatus"
+    kind: module_export
+    target: "domain:knowledge#retrievalSpoolStatus"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
   - id: "export:knowledge#routeLearn"
     kind: module_export
     target: "domain:knowledge#routeLearn"
     disposition: domain-export
     note: "imported outside the domain by scripts/learn/learn-route.ts"
+  - id: "export:knowledge#storeHitPath"
+    kind: module_export
+    target: "domain:knowledge#storeHitPath"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
+  - id: "export:knowledge#sweepRetrievalSpool"
+    kind: module_export
+    target: "domain:knowledge#sweepRetrievalSpool"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
   - id: "export:knowledge#wikiPageCategory"
     kind: module_export
     target: "domain:knowledge#wikiPageCategory"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/ingest-importance-shim.test.ts"
+  - id: "export:knowledge#writeCallBinding"
+    kind: module_export
+    target: "domain:knowledge#writeCallBinding"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/knowledge-evidence.ts"
+  - id: "export:knowledge#writeRetrievalEnvelope"
+    kind: module_export
+    target: "domain:knowledge#writeRetrievalEnvelope"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/knowledge-evidence.test.ts"
+  - id: "export:knowledge#writeWikiPage"
+    kind: module_export
+    target: "domain:knowledge#writeWikiPage"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/wiki-write.ts"
   - id: "export:lifecycle#BuiltD8Input"
     kind: module_export
     target: "domain:lifecycle#BuiltD8Input"
@@ -15718,7 +15828,7 @@ entries:
     kind: module_export
     target: "domain:state#withStableLock"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/event-log-writer.ts"
+    note: "imported outside the domain by src/domains/knowledge/edge-document.ts"
   - id: "export:state#withStableLockAsync"
     kind: module_export
     target: "domain:state#withStableLockAsync"

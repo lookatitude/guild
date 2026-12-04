@@ -185,8 +185,14 @@ function parse(root: string, rel: string): ts.SourceFile | null {
       sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, kind);
     } catch { sf = null; }
   }
-  AST_CACHE.set(k, sf);
+  // Compiled bundles are large and read once or twice per check: caching their
+  // ASTs holds every bundle in memory at once and exhausts the default heap.
+  if (!isCompiledJs(rel)) AST_CACHE.set(k, sf);
   return sf;
+}
+
+function isCompiledJs(rel: string): boolean {
+  return /\.(js|mjs|cjs)$/.test(rel);
 }
 
 function eachNode(node: ts.Node, fn: (n: ts.Node) => void): void {
@@ -1374,7 +1380,7 @@ function singleFileProgram(root: string, rel: string): ts.Program | null {
         : originalGet(name, lang, onErr, shouldCreate);
     program = ts.createProgram([abs], options, host);
   } catch { program = null; }
-  PROGRAM_CACHE.set(k, program);
+  if (!isCompiledJs(rel)) PROGRAM_CACHE.set(k, program);
   return program;
 }
 

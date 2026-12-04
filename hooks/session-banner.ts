@@ -43,7 +43,7 @@ const statusBlock = (version: string): string => `┌─────────
 │  (v1→v2 guide: https://guildstack.dev/docs/migration-v1-to-v2)  │
 │                                                                 │
 │  Optional MCP servers (pre-bundled; no install needed):         │
-│    guild-memory       BM25 wiki search                          │
+│    guild-knowledge    Wiki, graph and memory search             │
 │    guild-telemetry    Trace query over .guild/runs/             │
 ├─────────────────────────────────────────────────────────────────┤
 │  Docs & architecture: https://guildstack.dev/docs               │

@@ -47,3 +47,15 @@ export * from "./graph-query";
 // The /guild:learn router (G10 R1-R2): only what the compiled CLI consumes is public.
 export { parseLearnArgs, routeLearn, SPARSE_TRACKED_FILE_LIMIT, type LearnTargetFacts } from "./learn-route";
 export * from "./wiki-lint-knowledge";
+
+// ── Knowledge core (3.4.0, layout 3) ─────────────────────────────────────────
+export { writeWikiPage, recoverWikiWrites, type WikiWriteResult } from "./wiki-write";
+export { recordReflectionLessons } from "./memory-lessons";
+export { allocateRetrievalId, writeCallBinding, finalizeRetrievalLocked, finalizeRunClaims, writeRetrievalEnvelope, finalizeWithSessionBinding, sweepRetrievalSpool, retrievalSpoolStatus } from "./retrieval-spool";
+export { contentDigest } from "./retrieval-ledger";
+export { type KnowledgeItemKind, type KnowledgeResult } from "./store-model";
+export { createLocalStore, KnowledgeStoreInactiveError } from "./store-local";
+export { queryWithWorkspaceScope, queryWorkspaceSync } from "./store-workspace";
+export { mutateEdgeDocument } from "./edge-document";
+export { recallQueryKey } from "./query-key";
+export { storeHitPath } from "./store-recall";

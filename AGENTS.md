@@ -399,7 +399,7 @@ lines marked as amended or clarified for 3.4.0, which this file owns.
 - **KTD47.** Ingested blobs = GuildStorage.definition("sources/<id>"). Not .guild/raw. Wiki ingest of citing pages stays human.
 - **KTD48.** Compact history replaces skill-versions/. Shadow/rollback reads inverse spans. Upgrade deletes leftover version trees.
 - **KTD49.** guild.research_packet.v1 on the run. Working files OS temp. Distilled decision may auto-promote. Class bind via intake, --class=, or /guild research.
-- **KTD50.** refreshTouched = card + incremental BM25 + touched v1 links. Never graph, recall projection, validate-graph on v2, tour, or full learn.
+- **KTD50.** refreshTouched = card + touched v1 links + incremental BM25 on layout 2; on layout 3 it marks the knowledge snapshot out of date instead and writes no index. Never graph, recall projection, validate-graph on v2, tour, or full learn. (Amended for 3.4.0.)
 - **KTD51.** Product intent = goal.v1. Cell roll-up = goal_status.v1. Spec/plan are lifecycle documents. Define is feedstock. Work-items are D8. Team compose per-phase; per-goal is a slice.
 - **KTD52.** Adversarial wrappers are L3 invoked by stations, not required graph nodes. Overlay/rigor may skip. Product qa is the one review gate (KTD58).
 - **KTD53.** Harvest supersede of a pinned decision → replan. No silent spec rewrite. No pin → no replan.

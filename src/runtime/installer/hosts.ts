@@ -333,7 +333,7 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     uninstall: null,
     uninstallEvidence: null,
     registrations: [
-      { id: "mcp:guild-memory", kind: "mcp", scope: "project", sharedFile: { rel: ".trae/mcp.json", keyPath: ["mcpServers", "guild-memory"] } },
+      { id: "mcp:guild-knowledge", kind: "mcp", scope: "project", sharedFile: { rel: ".trae/mcp.json", keyPath: ["mcpServers", "guild-knowledge"] } },
       { id: "mcp:guild-telemetry", kind: "mcp", scope: "project", sharedFile: { rel: ".trae/mcp.json", keyPath: ["mcpServers", "guild-telemetry"] } },
     ],
     evidence: { instructions: "documented", mcp: "documented" },

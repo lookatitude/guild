@@ -29,7 +29,7 @@ const SCRIPT = path.join(PLUGIN, "hooks", "pre-tool-use.ts");
 const PINS = "runtime/mcp-descriptions.pins.json";
 const BINARY = "runtime/guild-mcp.js";
 // The spelling the Claude plugin install gives Guild's tools (plr-wi-15-1).
-const TOOL = "mcp__plugin_guild_guild-memory__wiki_search";
+const TOOL = "mcp__plugin_guild_guild-knowledge__wiki_search";
 
 const sha = (s: string): string => crypto.createHash("sha256").update(s, "utf8").digest("hex");
 
@@ -126,9 +126,9 @@ describe("T15 · F12 — compile pins the MCP hashes (KTD60)", () => {
     expect(pinProblems(PLUGIN, doc)).toEqual([]);
     // CONTROL: one flipped tool hash and a stale binary hash are both caught.
     const planted: PinDoc = JSON.parse(JSON.stringify(doc));
-    planted.servers["guild-memory"].tools.wiki_search = "0".repeat(64);
+    planted.servers["guild-knowledge"].tools.wiki_search = "0".repeat(64);
     planted.binary_sha256 = "f".repeat(64);
-    expect(pinProblems(PLUGIN, planted)).toEqual(["binary_sha256", "guild-memory.wiki_search"]);
+    expect(pinProblems(PLUGIN, planted)).toEqual(["binary_sha256", "guild-knowledge.wiki_search"]);
   });
 
   it("F12 · PreToolUse passes a Guild tool serving its pinned description", () => {
@@ -163,13 +163,13 @@ describe("T15 · F12 — compile pins the MCP hashes (KTD60)", () => {
     const doc = JSON.parse(fs.readFileSync(path.join(PLUGIN, PINS), "utf8")) as ShippedMcpPins;
     const look = (t: string) => shippedPinFor(t, doc, undefined, GUILD_MCP_SERVER_IDS);
     const guild = look(TOOL);
-    expect(guild.sha256).toBe(doc.servers["guild-memory"].tools.wiki_search);
+    expect(guild.sha256).toBe(doc.servers["guild-knowledge"].tools.wiki_search);
     expect(binaryVouchesForDescription(TOOL, {}, guild)).toBe(true);
     expect(binaryVouchesForDescription(TOOL, { [TOOL]: "0".repeat(64) }, guild)).toBe(false);
     for (const spoof of [
       "mcp__plugin_evil_guild-memory__wiki_search",
       "mcp__plugin_guild_guild-memory-x__wiki_search",
-      "mcp__third_party_plugin_guild_guild-memory__wiki_search",
+      "mcp__third_party_plugin_guild_guild-knowledge__wiki_search",
     ]) {
       expect(look(spoof).guildOwned).toBe(false);
       expect(binaryVouchesForDescription(spoof, {}, look(spoof))).toBe(false);

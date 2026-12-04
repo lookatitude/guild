@@ -51,6 +51,7 @@ import {
   loadKnowledgeLinksDoc,
   writeKnowledgeLinksDoc,
   appendKnowledgeLinksBatch,
+  mutateKnowledgeLinksDoc,
   KNOWLEDGE_LINKS_SCHEMA_VERSION,
 } from "./learn/lib/knowledge-links-io";
 import { durableGuildDir } from "./lib/state/storage";
@@ -147,25 +148,22 @@ export function tombstoneLinks(
   reason: string,
   tombstonedAt: string,
 ): { tombstoned: number } {
-  const doc = loadKnowledgeLinks(file);
   let n = 0;
-  for (const l of doc.links) {
-    if (l.tombstoned) continue;
-    if (match.from !== undefined && l.from !== match.from) continue;
-    if (match.to !== undefined && l.to !== match.to) continue;
-    if (match.type !== undefined && l.type !== match.type) continue;
-    l.tombstoned = true;
-    l.tombstoned_at = tombstonedAt;
-    l.tombstoned_reason = reason;
-    n++;
-  }
-  if (n > 0) {
-    // G2b-4 fix: write via the shared helper (always `schema_version`) —
-    // the previous raw fs.writeFileSync(doc) persisted THIS module's local
-    // `version` key, silently dropping `schema_version` on rewrite whenever
-    // the on-disk file had been written by a schema_version-keyed producer.
-    writeKnowledgeLinksDoc(file, { schema_version: KNOWLEDGE_LINKS_SCHEMA_VERSION, links: doc.links });
-  }
+  mutateKnowledgeLinksDoc(file, (doc) => {
+    n = 0;
+    const links = doc.links.map((l) => ({ ...l }));
+    for (const l of links) {
+      if (l.tombstoned) continue;
+      if (match.from !== undefined && l.from !== match.from) continue;
+      if (match.to !== undefined && l.to !== match.to) continue;
+      if (match.type !== undefined && l.type !== match.type) continue;
+      l.tombstoned = true;
+      l.tombstoned_at = tombstonedAt;
+      l.tombstoned_reason = reason;
+      n++;
+    }
+    return n > 0 ? { schema_version: KNOWLEDGE_LINKS_SCHEMA_VERSION, links } : null;
+  });
   return { tombstoned: n };
 }
 

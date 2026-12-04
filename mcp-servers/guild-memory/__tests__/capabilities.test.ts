@@ -125,7 +125,7 @@ describe(".mcp.json declaration", () => {
     const decl = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, ".mcp.json"), "utf8")) as {
       mcpServers: Record<string, { mcp_capability: { read_paths: string[]; write_paths: string[]; tool_execution?: { sandbox: string[] } } }>;
     };
-    const cap = decl.mcpServers["guild-memory"]!.mcp_capability;
+    const cap = decl.mcpServers["guild-knowledge"]!.mcp_capability;
     for (const p of [".guild/storage-layout.json", ".guild/agents/**", ".guild/skills/**", ".guild/tools/**", "<workspace>/.guild/agents/**", "<workspace>/.guild/skills/**", "<workspace>/.guild/tools/**", "${CLAUDE_PLUGIN_ROOT}/agents/**"]) {
       expect(cap.read_paths).toContain(p);
     }
