@@ -181,6 +181,13 @@ const EXPLICIT: Record<string, ConfigUiMeta> = {
   loop_cap: meta({ group: "startup", label: "Loop cap", control: "number", safety_class: "normal" }),
   codex_cap: meta({ group: "startup", label: "Codex review round cap", control: "number", safety_class: "normal" }),
 
+  // ── Run and memory lifetimes ───────────────────────────────────────────
+  "lifetime.idle_minutes": meta({ group: "startup", label: "Run idle minutes before parking", control: "number", safety_class: "normal" }),
+  "lifetime.abandon_days": meta({ group: "startup", label: "Parked run abandon days", control: "number", safety_class: "normal" }),
+  "lifetime.archive_days": meta({ group: "startup", label: "Finished run archive days", control: "number", safety_class: "normal" }),
+  "lifetime.memory_archive_days": meta({ group: "startup", label: "Memory archive days", control: "number", safety_class: "normal" }),
+  "lifetime.memory_delete_days": meta({ group: "startup", label: "Archived memory delete days", control: "number", safety_class: "advanced" }),
+
   // ── Capability localization (S5 — cap-loc-D04/D03) ─────────────────────
   // Not `security_sensitive`: these select WHICH DEFINITIONS RESOLVE, never what a
   // lane may DO (that stays with capability_scope + the permission keys), so
