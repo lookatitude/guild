@@ -11,12 +11,12 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3681
+  module_export: 3685
   eval: 228
-  total: 4038
+  total: 4042
   unmapped: 0
-  domain_orphans: 1
-  domain_targets_missing: 25
+  domain_orphans: 0
+  domain_targets_missing: 0
 # The KTD36 fold, as data: which modules folded into each domain and whether
 # the domain's public API is exactly what those modules published. `orphans` is
 # a domain export no module row claims; a non-empty list is a failed review.
@@ -44,13 +44,13 @@ domains:
   - id: "kernel"
     tree: "src/domains/kernel"
     modules: ["kernel"]
-    exports: 105
+    exports: 109
     orphans: []
   - id: "knowledge"
     tree: "src/domains/knowledge"
     modules: ["context", "knowledge", "learning"]
-    exports: 280
-    orphans: ["RankableWikiDoc"]
+    exports: 279
+    orphans: []
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
@@ -69,7 +69,7 @@ domains:
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 204
+    exports: 201
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -2497,16 +2497,19 @@ entries:
     disposition: domain-fold
   - id: "module:context#WikiChunk"
     kind: module_export
-    target: "domain:knowledge#WikiChunk"
-    disposition: domain-fold
+    target: "retired:3.4.0: the SQLite wiki_fts recall path was deleted"
+    disposition: deleted
+    note: "3.4.0: the SQLite wiki_fts recall path was deleted"
   - id: "module:context#WikiHit"
     kind: module_export
-    target: "domain:knowledge#WikiHit"
-    disposition: domain-fold
+    target: "retired:3.4.0: the SQLite wiki_fts recall path was deleted"
+    disposition: deleted
+    note: "3.4.0: the SQLite wiki_fts recall path was deleted"
   - id: "module:context#WikiRecallResult"
     kind: module_export
-    target: "domain:knowledge#WikiRecallResult"
-    disposition: domain-fold
+    target: "retired:3.4.0: the SQLite wiki_fts recall path was deleted"
+    disposition: deleted
+    note: "3.4.0: the SQLite wiki_fts recall path was deleted"
   - id: "module:context#classifyStructuralIntent"
     kind: module_export
     target: "domain:knowledge#classifyStructuralIntent"
@@ -2537,16 +2540,18 @@ entries:
     disposition: domain-fold
   - id: "module:context#isIdentifierAwareQuery"
     kind: module_export
-    target: "domain:knowledge#isIdentifierAwareQuery"
-    disposition: domain-fold
+    target: "retired:3.4.0: the SQLite wiki_fts recall path was deleted"
+    disposition: deleted
+    note: "3.4.0: the SQLite wiki_fts recall path was deleted"
   - id: "module:context#neutralizeRecallTags"
     kind: module_export
     target: "domain:knowledge#neutralizeRecallTags"
     disposition: domain-fold
   - id: "module:context#normalizeFtsQuery"
     kind: module_export
-    target: "domain:knowledge#normalizeFtsQuery"
-    disposition: domain-fold
+    target: "retired:3.4.0: the SQLite wiki_fts recall path was deleted"
+    disposition: deleted
+    note: "3.4.0: the SQLite wiki_fts recall path was deleted"
   - id: "module:context#protectChunks"
     kind: module_export
     target: "domain:knowledge#protectChunks"
@@ -2589,16 +2594,18 @@ entries:
     disposition: domain-fold
   - id: "module:context#runWikiRecallCli"
     kind: module_export
-    target: "domain:knowledge#runWikiRecallCli"
-    disposition: domain-fold
+    target: "retired:3.4.0: the SQLite wiki_fts recall path was deleted"
+    disposition: deleted
+    note: "3.4.0: the SQLite wiki_fts recall path was deleted"
   - id: "module:context#selectMemoryTransport"
     kind: module_export
     target: "domain:knowledge#selectMemoryTransport"
     disposition: domain-fold
   - id: "module:context#wikiRecall"
     kind: module_export
-    target: "domain:knowledge#wikiRecall"
-    disposition: domain-fold
+    target: "retired:3.4.0: the SQLite wiki_fts recall path was deleted"
+    disposition: deleted
+    note: "3.4.0: the SQLite wiki_fts recall path was deleted"
   - id: "module:dashboard"
     kind: module_export
     target: "domain:telemetry"
@@ -7262,8 +7269,9 @@ entries:
     disposition: domain-fold
   - id: "module:knowledge#IndexedDoc"
     kind: module_export
-    target: "domain:knowledge#IndexedDoc"
-    disposition: domain-fold
+    target: "retired:3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
+    disposition: deleted
+    note: "3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
   - id: "module:knowledge#JournalOptions"
     kind: module_export
     target: "domain:knowledge#JournalOptions"
@@ -7494,8 +7502,9 @@ entries:
     disposition: domain-fold
   - id: "module:knowledge#WIKI_INDEX_SCHEMA"
     kind: module_export
-    target: "domain:knowledge#WIKI_INDEX_SCHEMA"
-    disposition: domain-fold
+    target: "retired:3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
+    disposition: deleted
+    note: "3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
   - id: "module:knowledge#WIKI_PAGE_TYPES"
     kind: module_export
     target: "domain:knowledge#WIKI_PAGE_TYPES"
@@ -7526,8 +7535,9 @@ entries:
     disposition: domain-fold
   - id: "module:knowledge#WikiIndex"
     kind: module_export
-    target: "domain:knowledge#WikiIndex"
-    disposition: domain-fold
+    target: "retired:3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
+    disposition: deleted
+    note: "3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
   - id: "module:knowledge#WikiPageType"
     kind: module_export
     target: "domain:knowledge#WikiPageType"
@@ -7598,8 +7608,9 @@ entries:
     disposition: domain-fold
   - id: "module:knowledge#buildWikiIndex"
     kind: module_export
-    target: "domain:knowledge#buildWikiIndex"
-    disposition: domain-fold
+    target: "retired:3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
+    disposition: deleted
+    note: "3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
   - id: "module:knowledge#buildWorkingSetCard"
     kind: module_export
     target: "domain:knowledge#buildWorkingSetCard"
@@ -7746,8 +7757,9 @@ entries:
     disposition: domain-fold
   - id: "module:knowledge#readWikiIndex"
     kind: module_export
-    target: "domain:knowledge#readWikiIndex"
-    disposition: domain-fold
+    target: "retired:3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
+    disposition: deleted
+    note: "3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
   - id: "module:knowledge#readWorkingSet"
     kind: module_export
     target: "domain:knowledge#readWorkingSet"
@@ -7770,8 +7782,9 @@ entries:
     disposition: domain-fold
   - id: "module:knowledge#refreshWikiIndexPaths"
     kind: module_export
-    target: "domain:knowledge#refreshWikiIndexPaths"
-    disposition: domain-fold
+    target: "retired:3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
+    disposition: deleted
+    note: "3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
   - id: "module:knowledge#renderDecisionPage"
     kind: module_export
     target: "domain:knowledge#renderDecisionPage"
@@ -7870,8 +7883,9 @@ entries:
     disposition: domain-fold
   - id: "module:knowledge#wikiIndexPath"
     kind: module_export
-    target: "domain:knowledge#wikiIndexPath"
-    disposition: domain-fold
+    target: "retired:3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
+    disposition: deleted
+    note: "3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
   - id: "module:knowledge#workingSetCardPath"
     kind: module_export
     target: "domain:knowledge#workingSetCardPath"
@@ -7890,8 +7904,9 @@ entries:
     disposition: domain-fold
   - id: "module:knowledge#writeWikiIndex"
     kind: module_export
-    target: "domain:knowledge#writeWikiIndex"
-    disposition: domain-fold
+    target: "retired:3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
+    disposition: deleted
+    note: "3.4.0: the persisted wiki BM25 index was deleted; search ranks in memory"
   - id: "module:knowledge#writeWorkingSet"
     kind: module_export
     target: "domain:knowledge#writeWorkingSet"
@@ -10050,8 +10065,9 @@ entries:
     disposition: domain-fold
   - id: "module:migrations#CURRENT_SCHEMA_VERSION"
     kind: module_export
-    target: "domain:state#CURRENT_SCHEMA_VERSION"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite and its migration runner were deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite and its migration runner were deleted"
   - id: "module:migrations#FmSplit"
     kind: module_export
     target: "domain:state#FmSplit"
@@ -10126,8 +10142,9 @@ entries:
     disposition: domain-fold
   - id: "module:migrations#MigrationResult"
     kind: module_export
-    target: "domain:state#MigrationResult"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite and its migration runner were deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite and its migration runner were deleted"
   - id: "module:migrations#STRUCTURAL_BASENAMES"
     kind: module_export
     target: "domain:state#STRUCTURAL_BASENAMES"
@@ -10166,16 +10183,19 @@ entries:
     disposition: domain-fold
   - id: "module:migrations#resolveGuildRoot"
     kind: module_export
-    target: "domain:state#indexMigrateResolveGuildRoot"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite and its migration runner were deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite and its migration runner were deleted"
   - id: "module:migrations#runIndexMigrateCli"
     kind: module_export
-    target: "domain:state#runIndexMigrateCli"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite and its migration runner were deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite and its migration runner were deleted"
   - id: "module:migrations#runMigrations"
     kind: module_export
-    target: "domain:state#runMigrations"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite and its migration runner were deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite and its migration runner were deleted"
   - id: "module:migrations#splitFrontmatter"
     kind: module_export
     target: "domain:state#wikiImportanceSplitFrontmatter"
@@ -10858,12 +10878,14 @@ entries:
     disposition: domain-fold
   - id: "module:state#CacheResult"
     kind: module_export
-    target: "domain:state#CacheResult"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite was deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite was deleted"
   - id: "module:state#CacheStatus"
     kind: module_export
-    target: "domain:state#CacheStatus"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite was deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite was deleted"
   - id: "module:state#CleanupOwner"
     kind: module_export
     target: "domain:state#CleanupOwner"
@@ -10878,8 +10900,9 @@ entries:
     disposition: domain-fold
   - id: "module:state#DEFAULT_INDEX_BLOCK"
     kind: module_export
-    target: "domain:state#DEFAULT_INDEX_BLOCK"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite was deleted; nothing reads defaults.index"
+    disposition: deleted
+    note: "3.4.0: index.sqlite was deleted; nothing reads defaults.index"
   - id: "module:state#DEPENDENCY_GRAPH_SCHEMA_VERSION"
     kind: module_export
     target: "domain:state#DEPENDENCY_GRAPH_SCHEMA_VERSION"
@@ -10962,8 +10985,9 @@ entries:
     disposition: domain-fold
   - id: "module:state#IndexBlock"
     kind: module_export
-    target: "domain:state#IndexBlock"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite was deleted; nothing reads defaults.index"
+    disposition: deleted
+    note: "3.4.0: index.sqlite was deleted; nothing reads defaults.index"
   - id: "module:state#KTD16_FROZEN_PREFIXES"
     kind: module_export
     target: "domain:state#KTD16_FROZEN_PREFIXES"
@@ -11186,16 +11210,19 @@ entries:
     disposition: domain-fold
   - id: "module:state#ensureKgIndex"
     kind: module_export
-    target: "domain:state#ensureKgIndex"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite was deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite was deleted"
   - id: "module:state#ensureKgProjectionIndex"
     kind: module_export
-    target: "domain:state#ensureKgProjectionIndex"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite was deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite was deleted"
   - id: "module:state#ensureWikiFtsIndex"
     kind: module_export
-    target: "domain:state#ensureWikiFtsIndex"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite was deleted"
+    disposition: deleted
+    note: "3.4.0: index.sqlite was deleted"
   - id: "module:state#formatGcReport"
     kind: module_export
     target: "domain:state#formatGcReport"
@@ -11330,8 +11357,9 @@ entries:
     disposition: domain-fold
   - id: "module:state#resolveMainRepoRoot"
     kind: module_export
-    target: "domain:state#resolveMainRepoRoot"
-    disposition: domain-fold
+    target: "retired:3.4.0: index.sqlite was deleted; nothing reads defaults.index"
+    disposition: deleted
+    note: "3.4.0: index.sqlite was deleted; nothing reads defaults.index"
   - id: "module:state#resolveStorageRoots"
     kind: module_export
     target: "domain:state#resolveStorageRoots"
@@ -14279,6 +14307,11 @@ entries:
     target: "domain:evolve#runDefineSelfCheck"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/define-schema.ts"
+  - id: "export:kernel#LANE_ID_RE"
+    kind: module_export
+    target: "domain:kernel#LANE_ID_RE"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/event-log-schema.ts"
   - id: "export:kernel#RESERVED_IDENTITY_FIELDS"
     kind: module_export
     target: "domain:kernel#RESERVED_IDENTITY_FIELDS"
@@ -14289,6 +14322,11 @@ entries:
     target: "domain:kernel#RUNTIME_FLOOR_REQUIREMENT"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/store-sqlite.ts"
+  - id: "export:kernel#RUN_ID_RE"
+    kind: module_export
+    target: "domain:kernel#RUN_ID_RE"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/event-log-schema.ts"
   - id: "export:kernel#RUN_KIND_FILE"
     kind: module_export
     target: "domain:kernel#RUN_KIND_FILE"
@@ -14339,6 +14377,16 @@ entries:
     target: "domain:kernel#isPlainSafe"
     disposition: domain-export
     note: "imported outside the domain by src/domains/teams/index.ts"
+  - id: "export:kernel#isSafeLaneId"
+    kind: module_export
+    target: "domain:kernel#isSafeLaneId"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/event-log-schema.ts"
+  - id: "export:kernel#isSafeRunId"
+    kind: module_export
+    target: "domain:kernel#isSafeRunId"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/event-log-schema.ts"
   - id: "export:kernel#isSha256Hex"
     kind: module_export
     target: "domain:kernel#isSha256Hex"

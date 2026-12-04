@@ -87773,7 +87773,7 @@ function verifyInstallerFixtureExecutions(options = {}) {
         GUILD_INSTALL_FAKE_HOST_LOG: logFile
       });
       const tokens2 = { root: physicalRoot(root), home: env["HOME"] };
-      const res = (0, import_node_child_process7.spawnSync)("bash", [installScript, "--host", expectation.host], {
+      const res = (0, import_node_child_process7.spawnSync)("bash", [installScript, "--yes", "--host", expectation.host], {
         cwd: root,
         encoding: "utf8",
         input: "",
@@ -87822,7 +87822,7 @@ function verifyInstallerLiveIsolatedExecutions(options = {}) {
     try {
       const env = isolatedEnv(tmp, pathEnv);
       const tokens2 = { root: physicalRoot(root), home: env["HOME"] };
-      const res = (0, import_node_child_process7.spawnSync)("bash", [installScript, "--host", expectation.host], {
+      const res = (0, import_node_child_process7.spawnSync)("bash", [installScript, "--yes", "--host", expectation.host], {
         cwd: root,
         encoding: "utf8",
         input: "",

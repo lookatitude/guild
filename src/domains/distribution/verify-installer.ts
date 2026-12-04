@@ -471,7 +471,8 @@ export function verifyInstallerFixtureExecutions(options: VerifyOptions = {}): I
         GUILD_INSTALL_FAKE_HOST_LOG: logFile,
       });
       const tokens = { root: physicalRoot(root), home: env["HOME"]! };
-      const res = spawnSync("bash", [installScript, "--host", expectation.host], {
+      // --yes: an in-place shared-config edit (Rovo Dev) asks even for one host.
+      const res = spawnSync("bash", [installScript, "--yes", "--host", expectation.host], {
         cwd: root,
         encoding: "utf8",
         input: "",
@@ -527,7 +528,8 @@ export function verifyInstallerLiveIsolatedExecutions(options: VerifyOptions = {
     try {
       const env = isolatedEnv(tmp, pathEnv);
       const tokens = { root: physicalRoot(root), home: env["HOME"]! };
-      const res = spawnSync("bash", [installScript, "--host", expectation.host], {
+      // --yes: an in-place shared-config edit (Rovo Dev) asks even for one host.
+      const res = spawnSync("bash", [installScript, "--yes", "--host", expectation.host], {
         cwd: root,
         encoding: "utf8",
         input: "",
