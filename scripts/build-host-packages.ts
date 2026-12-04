@@ -45,6 +45,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
+import { canonicalizeRealPath, isWithin } from "../src/domains/kernel/index";
 
 import type { GuildInventoryV1 } from "./lib/inventory-schema";
 import { validateInventoryV1 } from "./lib/inventory-schema";
@@ -1103,7 +1104,7 @@ export function writeCopilotFlatSkills(dest: string, skillDirs: readonly string[
     if (fs.existsSync(flat)) throw new Error(`Copilot flat skill ${name} collides with an existing skills/${name}`);
     const rewritten = body.replace(SKILL_BODY_PATH, (token: string) => {
       const target = path.resolve(nested, token);
-      if (!target.startsWith(path.resolve(dest) + path.sep) || !fs.existsSync(target)) return token;
+      if (!fs.existsSync(target) || !isWithin(canonicalizeRealPath(target), canonicalizeRealPath(dest))) return token;
       return path.relative(flat, target).split(path.sep).join("/");
     });
     writeFileEnsured(path.join(flat, "SKILL.md"), rewritten);
