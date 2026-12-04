@@ -4038,7 +4038,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
     rebuildable: false,
     retention: { kind: "permanent" },
     cleanupOwner: "never",
-    description: ".guild/config/{project,workspace}.json \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
+    description: ".guild/config/{project,workspace}.json, .guild/settings.json, .guild/workspace.json and .guild/workspace/** \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
   },
   {
     id: "wiki-page",

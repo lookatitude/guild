@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { RESOURCE_CLASSES, type ArtifactPolicy } from "./storage-policy";
-import { STORAGE_ARTIFACT_REGISTRY, assertRegistered, validateRegistry } from "./storage-artifact-registry";
+import { STORAGE_ARTIFACT_REGISTRY, assertRegistered, resourceClassForGuildPath, validateRegistry } from "./storage-artifact-registry";
 
 describe("every storage area names a resource class", () => {
   it("the shipped registry is valid and every row carries a known class", () => {
@@ -38,5 +38,16 @@ describe("every storage area names a resource class", () => {
     expect(assertRegistered("run-artifact").description).toContain(".guild/runs/<run-id>/capability/**");
     expect(assertRegistered("run-record").description).toContain("except capability/**");
   });
-});
 
+  it("classifies a path under .guild/ by the storage area that owns it", () => {
+    expect(resourceClassForGuildPath("runs/run-1/logs/v1.4-events.jsonl")).toBe("run_record");
+    expect(resourceClassForGuildPath("runs/run-1/capability/profile.json")).toBe("run_artifact");
+    expect(resourceClassForGuildPath("context/run-1/bundle.md")).toBe("run_artifact");
+    expect(resourceClassForGuildPath("wiki/decisions/x.md")).toBe("wiki");
+    expect(resourceClassForGuildPath("knowledge/candidates/c.md")).toBe("knowledge");
+    expect(resourceClassForGuildPath("tools/echo/approval.json")).toBe("definitions");
+    expect(resourceClassForGuildPath("settings.json")).toBe("config");
+    expect(resourceClassForGuildPath("guild.yaml")).toBe("config");
+    expect(resourceClassForGuildPath("plan/x.md")).toBe("work_record");
+  });
+});

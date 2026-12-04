@@ -99,7 +99,7 @@ const WRITES: Readonly<Record<ActorKind, Readonly<Record<ResourceClass, Cell>>>>
     run_record: deny("machinery agents read the run record, never write it"),
     run_artifact: allowIf("machinery agents write run evidence only under context-manager's declared paths", "context_manager_path"),
     config: deny("machinery agents never change config"),
-    work_record: deny("machinery agents do not write work records"),
+    work_record: allowIf("machinery agents write work records only as their contract allows", "machinery_contract"),
     machine_local: allow("machine-local state is Guild's own"),
     project_tool: deny("a project tool is changed through its definition, not written directly"),
   },
@@ -228,7 +228,8 @@ export function resolveActor(inputs: ActorInputs): Actor {
   if (inputs.grant?.kind === "attempt") {
     return { kind: "lane", source: "attempt_grant", run_id: inputs.grant.run_id ?? null, lane_id: inputs.grant.execution_id ?? null };
   }
-  const agent = (inputs.agent_type ?? "").replace(/^guild:/, "");
+  const raw = inputs.agent_type ?? "";
+  const agent = raw.startsWith("guild:") ? raw.slice("guild:".length) : raw;
   if ((MACHINERY_AGENTS as readonly string[]).includes(agent)) return { kind: "machinery", source: "machinery_agent", run_id: set(env["GUILD_RUN_ID"]), lane_id: null };
   if (LANE_ENV_VARS.some((k) => set(env[k]) !== null)) {
     return { kind: "lane", source: "lane_env", run_id: set(env["GUILD_RUN_ID"]), lane_id: set(env["GUILD_LANE_ID"]) ?? set(env["GUILD_TASK_ID"]) };

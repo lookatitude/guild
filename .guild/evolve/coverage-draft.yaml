@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3663
+  module_export: 3664
   eval: 228
-  total: 4020
+  total: 4021
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -69,7 +69,7 @@ domains:
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 216
+    exports: 217
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -15699,6 +15699,11 @@ entries:
     target: "domain:state#resolvedSettingsDigestRecord"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-lifecycle.ts"
+  - id: "export:state#resourceClassForGuildPath"
+    kind: module_export
+    target: "domain:state#resourceClassForGuildPath"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:state#stableLockPath"
     kind: module_export
     target: "domain:state#stableLockPath"

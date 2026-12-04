@@ -5364,7 +5364,7 @@ var init_storage_artifact_registry = __esm({
         rebuildable: false,
         retention: { kind: "permanent" },
         cleanupOwner: "never",
-        description: ".guild/config/{project,workspace}.json \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
+        description: ".guild/config/{project,workspace}.json, .guild/settings.json, .guild/workspace.json and .guild/workspace/** \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
       },
       {
         id: "wiki-page",
@@ -7156,7 +7156,7 @@ var init_authorization = __esm({
         run_record: deny("machinery agents read the run record, never write it"),
         run_artifact: allowIf("machinery agents write run evidence only under context-manager's declared paths", "context_manager_path"),
         config: deny("machinery agents never change config"),
-        work_record: deny("machinery agents do not write work records"),
+        work_record: allowIf("machinery agents write work records only as their contract allows", "machinery_contract"),
         machine_local: allow("machine-local state is Guild's own"),
         project_tool: deny("a project tool is changed through its definition, not written directly")
       }
