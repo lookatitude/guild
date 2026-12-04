@@ -1,0 +1,8 @@
+{
+  "hook_event_name": "SessionStart",
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "timestamp": "2026-12-04T05:49:35.593Z",
+  "cwd": "/work/project",
+  "source": "new",
+  "initial_prompt": "Run the shell command: echo hi. Then reply ok."
+}
