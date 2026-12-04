@@ -58,6 +58,7 @@
       "mark-lane-dead",
       "resume-lanes",
       "retry-lane",
+      "run-lock",
       "validate-run-record",
       "work-loop",
       "write-run-manifest",

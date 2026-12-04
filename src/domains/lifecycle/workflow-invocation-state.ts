@@ -36,6 +36,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { checkContained, isRefused, prepareContainedWrite, writeContainedFile } from "../kernel";
+import { type ExclusionHandle, StableLockTimeoutError, acquireExclusion, parseLockHolder, releaseExclusion } from "./stable-lock";
 import type { CompileManifest, ComponentCondition, WorkflowProjectionV2 } from "./workflow-component-compiler";
 
 export const WORKFLOW_INVOCATION_STATE_SCHEMA = "guild.workflow_invocation_state.v1" as const;
@@ -44,7 +45,7 @@ export const INVOCATION_STATE_FILE = "workflow-invocations.json" as const;
 export const INVOCATION_HEAD_FILE = "workflow-invocations.head.json" as const;
 export const INVOCATION_LOCK_FILE = "workflow-invocations.lock" as const;
 
-const LIMITS = Object.freeze({ inputNodes: 4096, fileNodes: 4 << 20, fileBytes: 4 << 20, headBytes: 4096, lockBytes: 256, invocations: 1000, questions: 64, evidence: 64, artifacts: 64, reason: 500, depth: 16 });
+const LIMITS = Object.freeze({ inputNodes: 4096, fileNodes: 4 << 20, fileBytes: 4 << 20, headBytes: 4096, lockBytes: 4096, invocations: 1000, questions: 64, evidence: 64, artifacts: 64, reason: 500, depth: 16 });
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const HASH = /^sha256:[a-f0-9]{64}$/;
 
@@ -157,8 +158,11 @@ export interface StoreContext {
 
 /** Crash injection for tests; the production path passes nothing. */
 export interface StoreOptions {
-  /** Crash injection for tests: after the head names the pending snapshot, and after both writes landed. */
-  faults?: { afterHead?: () => void; afterSnapshot?: () => void };
+  /**
+   * Crash injection for tests: after the head names the pending snapshot, after
+   * both writes landed, and after the lock's dead holder was seen (before it is broken).
+   */
+  faults?: { afterHead?: () => void; afterSnapshot?: () => void; afterDeadLockHolderSeen?: () => void };
   /** Lower the snapshot size cap (tests); can never raise it. */
   maxStateBytes?: number;
 }
@@ -597,21 +601,14 @@ function persist(ctx: StoreContext, prev: InvocationStateV1 | null, next: Omit<I
   return full;
 }
 
-function pidAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return (err as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
-
 /**
- * One controller at a time per run: an exclusive-create lock file holding
- * `<pid>:<nonce>`. A lock whose pid is dead is a crashed holder and is taken
- * over; a live holder refuses with `state-locked`.
+ * One controller at a time per run, on the hardened per-run lock: the lock file
+ * is an exclusion file created complete with the holder's identity. A dead
+ * holder is cleared under its break file, so two waiters that both saw it dead
+ * cannot remove each other's lock; a live or unknown holder refuses with
+ * `state-locked` (one attempt, no wait).
  */
-let heldLock: { path: string; token: string } | null = null;
+let heldLock: ExclusionHandle | null = null;
 
 /** Every state write re-proves this process still owns the run lock. */
 function assertLockHeld(ctx: StoreContext): void {
@@ -622,60 +619,33 @@ function assertLockHeld(ctx: StoreContext): void {
   } catch {
     text = null;
   }
-  if (!heldLock || text !== heldLock.token) refuse("state-locked", `run ${ctx.run_id} lock is not held by this controller`);
+  const holder = text === null ? null : parseLockHolder(text);
+  if (!heldLock || holder === null || holder.token !== heldLock.holder.token) refuse("state-locked", `run ${ctx.run_id} lock is not held by this controller`);
 }
 
-function withLock<T>(ctx: StoreContext, fn: () => T): T {
+function withLock<T>(ctx: StoreContext, fn: () => T, opts: StoreOptions = {}): T {
   const p = paths(ctx);
   const prep = prepareContainedWrite(ctx.root, p.lock, { requireRegularFileLeaf: true });
   if (isRefused(prep)) refuse("path-not-contained", `lock: [${prep.code}]`);
-  const token = `${process.pid}:${crypto.randomBytes(8).toString("hex")}`;
-  // Publish a fully written owner record atomically: write a private temp, then
-  // link() it to the lock name (fails if the name exists). No reader ever sees
-  // an empty lock.
-  const tmp = `${prep.realPath}.${token.replace(":", "-")}.tmp`;
-  const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, 0o600);
+  let handle: ExclusionHandle;
   try {
-    fs.writeSync(fd, token);
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
-  let held = false;
-  try {
-    for (let attempt = 0; attempt < 2 && !held; attempt++) {
-      try {
-        fs.linkSync(tmp, prep.realPath);
-        held = true;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "EEXIST") refuse("write-failed", `lock: ${(err as Error).message}`);
-        const text = readContained(ctx.root, p.lock, LIMITS.lockBytes) ?? "";
-        const pid = Number(/^(\d+):/.exec(text)?.[1]);
-        if (Number.isInteger(pid) && pid > 0 && pidAlive(pid)) refuse("state-locked", `run ${ctx.run_id} is held by live controller pid ${pid}`);
-        if (attempt === 1) break;
-        try {
-          fs.unlinkSync(prep.realPath);
-        } catch {
-          // Another controller took it over first; the retry decides.
-        }
-      }
+    const seen = opts.faults?.afterDeadLockHolderSeen;
+    handle = acquireExclusion(prep.realPath, { timeoutMs: 0, ...(seen ? { faults: { afterDeadHolderSeen: () => seen() } } : {}) });
+  } catch (err) {
+    if (err instanceof StableLockTimeoutError) {
+      const who = err.holder ? ` by ${err.holder.pid === process.pid ? "this process" : `controller pid ${err.holder.pid}`}` : "";
+      refuse("state-locked", `run ${ctx.run_id} is held${who} (${err.reason})${err.clearCommand ? `; ${err.clearCommand}` : ""}`);
     }
-  } finally {
-    fs.rmSync(tmp, { force: true });
+    refuse("write-failed", `lock: ${(err as Error).message}`);
   }
-  if (!held) refuse("state-locked", `run ${ctx.run_id} lock could not be taken`);
   const outer = heldLock;
-  heldLock = { path: prep.realPath, token };
+  heldLock = handle;
   try {
     assertLockHeld(ctx);
     return fn();
   } finally {
     heldLock = outer;
-    try {
-      if (fs.readFileSync(prep.realPath, "utf8") === token) fs.unlinkSync(prep.realPath);
-    } catch {
-      // Already gone.
-    }
+    releaseExclusion(handle);
   }
 }
 
@@ -729,7 +699,7 @@ export function initInvocationState(ctx: StoreContext, raw: InvocationBasis, opt
       refuse("state-exists", "the run already holds invocation state; resume it");
     }
     return persist(ctx, null, { schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA, run_id: ctx.run_id, basis, basis_hash: sha256Of(basis), stack: [], invocations: [], previous: null }, opts);
-  }));
+  }, opts));
 }
 
 /** Verified state for this basis. Never writes. */
@@ -811,7 +781,7 @@ export function openInvocation(ctx: StoreContext, raw: InvocationBasis, rawIn: O
     next.stack.push(id);
     persist(ctx, state, next, opts);
     return inv;
-  }));
+  }, opts));
 }
 
 /**
@@ -838,7 +808,7 @@ export function beginRound(ctx: StoreContext, raw: InvocationBasis, rawIn: { inv
     target.rounds.push({ round: n, status: "started", outcome: null, unresolved_questions: [], evidence: [], obligations_accepted: false, artifacts: [] });
     persist(ctx, state, next, opts);
     return { invocation_id: inv.id, round: n };
-  }));
+  }, opts));
 }
 
 export interface CompleteRoundInput {
@@ -886,7 +856,7 @@ export function completeRound(ctx: StoreContext, raw: InvocationBasis, rawIn: Co
     if (d.state === "accepted") next.stack.pop();
     persist(ctx, state, next, opts);
     return { state: d.state, escalation: d.escalation, replayed: false };
-  }));
+  }, opts));
 }
 
 /** Operator/controller cancel of the innermost open invocation (the way past an exhausted loop short of a replan). */
@@ -906,7 +876,7 @@ export function cancelInvocation(ctx: StoreContext, raw: InvocationBasis, rawIn:
     next.stack.pop();
     persist(ctx, state, next, opts);
     return target;
-  }));
+  }, opts));
 }
 
 /**
@@ -937,7 +907,7 @@ export function replanInvocationState(ctx: StoreContext, raw: InvocationBasis, r
       cancelled_invocations: openInv.map((i) => i.id).sort(),
     };
     return persist(ctx, old, { schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA, run_id: ctx.run_id, basis, basis_hash: basisHash, stack: [], invocations: [], previous }, opts);
-  }));
+  }, opts));
 }
 
 function lastCompleted(inv: InvocationRecord): string[] {
