@@ -48,6 +48,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { guardRunWrite } from "../../src/domains/state";
 import { appendEvent, isSafeLaneId, isSafeRunId } from "./v1.4/log-jsonl.js";
 
 // ── Schema ───────────────────────────────────────────────────────────────────
@@ -276,7 +277,6 @@ export function appendComplianceLog(
   result: ContextComplianceResult,
 ): boolean {
   try {
-    fs.mkdirSync(runDir, { recursive: true });
     const rec = {
       schema_version: CONTEXT_COMPLIANCE_SCHEMA,
       ts: new Date().toISOString(),
@@ -292,11 +292,11 @@ export function appendComplianceLog(
       gap: result.gap,
       reason: result.reason,
     };
-    fs.appendFileSync(
-      path.join(runDir, "context-compliance.jsonl"),
-      JSON.stringify(rec) + "\n",
-      "utf8",
-    );
+    const target = path.join(runDir, "context-compliance.jsonl");
+    guardRunWrite(target, () => {
+      fs.mkdirSync(runDir, { recursive: true });
+      fs.appendFileSync(target, JSON.stringify(rec) + "\n", "utf8");
+    });
     return true;
   } catch (err) {
     process.stderr.write(

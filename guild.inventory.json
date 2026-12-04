@@ -641,6 +641,11 @@
       "event": "SessionStart"
     },
     {
+      "id": "SessionStart:session-run.js",
+      "source_path": "hooks/dist/session-run.js",
+      "event": "SessionStart"
+    },
+    {
       "id": "SessionStart:update-check.js",
       "source_path": "hooks/dist/update-check.js",
       "event": "SessionStart"
@@ -713,6 +718,11 @@
     {
       "id": "UserPromptSubmit:run-trace-start.js",
       "source_path": "hooks/dist/run-trace-start.js",
+      "event": "UserPromptSubmit"
+    },
+    {
+      "id": "UserPromptSubmit:session-run.js",
+      "source_path": "hooks/dist/session-run.js",
       "event": "UserPromptSubmit"
     }
   ],
@@ -2044,6 +2054,11 @@
       "kind": "lib"
     },
     {
+      "id": "lib/session-verbs",
+      "source_path": "scripts/lib/session-verbs.ts",
+      "kind": "lib"
+    },
+    {
       "id": "lib/settings-resolver",
       "source_path": "scripts/lib/settings-resolver.ts",
       "kind": "lib"
@@ -2206,6 +2221,11 @@
     {
       "id": "lint/packaged-install-smoke",
       "source_path": "scripts/lint/packaged-install-smoke.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "lint/run-writers",
+      "source_path": "scripts/lint/run-writers.ts",
       "kind": "cli"
     },
     {

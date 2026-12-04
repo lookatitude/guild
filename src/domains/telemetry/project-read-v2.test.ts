@@ -562,6 +562,7 @@ describe("AT29 · query snapshot", () => {
     at28Sources();
     fs.mkdirSync(path.join(rootOf("source-b"), ".guild/runs/bad run"));
     fs.mkdirSync(path.join(rootOf("source-b"), ".guild/runs/_archive"));
+    fs.mkdirSync(path.join(rootOf("source-b"), ".guild/runs/_failed-start/run-partial"), { recursive: true });
     const snap = open();
     expect(pt(series(snap, "M01.run_count"))).toMatchObject({ value: 2, exact_total: null, coverage: { state: "partial" } });
     expect(snap.diagnostics.find((d) => d.source_id === "source-b")!.run_errors).toEqual([{ run_id: "bad run", reason: "run directory name is not a contract path segment" }]);

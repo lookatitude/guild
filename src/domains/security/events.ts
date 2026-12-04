@@ -23,7 +23,7 @@ import * as path from "node:path";
 import { resolveGuildRoot } from "../state";
 import { redactField } from "./redact-log.js";
 import type { BypassPolicy } from "./config.js";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, guardRunWrite } from "../state";
 
 /** Why a security record was emitted. */
 export type SecurityEventType =
@@ -321,8 +321,11 @@ export function buildSecurityEvent(input: SecurityEventInput): SecurityEventV1 {
 export function appendSecurityEvent(runDir: string, record: SecurityEventV1): boolean {
   try {
     const logsDir = path.join(runDir, "logs");
-    fs.mkdirSync(logsDir, { recursive: true });
-    fs.appendFileSync(path.join(logsDir, "security-events.jsonl"), JSON.stringify(record) + "\n", "utf8");
+    const target = path.join(logsDir, "security-events.jsonl");
+    guardRunWrite(target, () => {
+      fs.mkdirSync(logsDir, { recursive: true });
+      fs.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+    });
     return true;
   } catch (err) {
     process.stderr.write(

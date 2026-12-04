@@ -114,6 +114,8 @@ import { createGuildStorage, durableGuildDir } from "../src/domains/state";
 import { refreshTouched } from "../src/domains/knowledge";
 // T16I (KTD33/KTD43): the lead session drains the T0 write queue from its own tool result.
 import { drainT0Queue } from "./lib/t0-drain.js";
+import { authorizeHookWrite } from "./lib/hook-binding.js";
+import { moveSpooledRetrievals, retrievalSpoolDir } from "../src/domains/lifecycle";
 
 function isKnownTool(name: string | undefined): name is ToolCallTool {
   if (typeof name !== "string") return false;
@@ -561,6 +563,22 @@ export async function main(): Promise<void> {
     );
   }
   // ── end T0 queue drain ───────────────────────────────────────────────────
+
+  // ── Authority channel: this call's spooled retrieval evidence → the session's run ──
+  // A knowledge call spools its evidence under the call id; this handler holds the
+  // run authority and moves it into the run's retrieval ledger (run lock, binding
+  // verified). Non-fatal: an entry left behind is finished by the close or sweep.
+  try {
+    const rawCallId = (payload as Record<string, unknown>)["tool_use_id"];
+    if (typeof rawCallId === "string" && rawCallId !== "" && fs.existsSync(retrievalSpoolDir(guildRoot))) {
+      const auth = authorizeHookWrite(guildRoot);
+      if (auth.ok) moveSpooledRetrievals({ root: guildRoot, run_id: auth.run_id, binding_ref: auth.binding_ref }, { callId: rawCallId });
+    }
+  } catch (err) {
+    process.stderr.write(
+      `warn: [post-tool-use] retrieval spool move failed (non-fatal): ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+  }
 
   // ── G-9 (SC-5): structured heartbeat write ────────────────────────────────
   // When GUILD_RUN_ID + GUILD_SPECIALIST are both exported (the dispatch path

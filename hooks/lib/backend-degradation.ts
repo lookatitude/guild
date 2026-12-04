@@ -55,6 +55,7 @@
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { guardRunWrite } from "../../src/domains/state";
 
 import type { DispatchAttribution } from "./dispatch-attribution.js";
 // #93: the ONE canonical default for the strict rung. Imported from the same
@@ -1344,8 +1345,10 @@ export function appendBackendDegradationEvent(
 ): boolean {
   try {
     const file = path.join(runDir, RECEIPT_RELATIVE_PATH);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.appendFileSync(file, JSON.stringify(event) + "\n", "utf8");
+    guardRunWrite(file, () => {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.appendFileSync(file, JSON.stringify(event) + "\n", "utf8");
+    });
     return true;
   } catch (err) {
     process.stderr.write(

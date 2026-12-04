@@ -28,7 +28,7 @@ import * as path from "node:path";
 // R-TRACE (Wave 6): additive degradation trace — NEVER changes return value
 import { emitTraceEvent } from "./guild-trace-emit";
 import { makeDegradationEvent } from "./guild-trace-events";
-import { durableGuildDir } from "./state/storage";
+import { durableGuildDir, guardRunWrite } from "./state/storage";
 
 /** Schema version for the degradation event record. */
 export const READBACK_DEGRADATION_SCHEMA = "guild.degradation_event.v1" as const;
@@ -85,7 +85,6 @@ export function emitReadbackDegradation(
   const runDir = path.join(durableGuildDir(cwd), "runs", runId);
   try {
     const eventsLog = path.join(runDir, "logs", "v1.4-events.jsonl");
-    fs.mkdirSync(path.dirname(eventsLog), { recursive: true });
     const record: ReadbackDegradationRecord = {
       schema_version: READBACK_DEGRADATION_SCHEMA,
       event_name: READBACK_DEGRADATION_EVENT,
@@ -95,7 +94,10 @@ export function emitReadbackDegradation(
       message,
       at,
     };
-    fs.appendFileSync(eventsLog, JSON.stringify(record) + "\n", "utf8");
+    guardRunWrite(eventsLog, () => {
+      fs.mkdirSync(path.dirname(eventsLog), { recursive: true });
+      fs.appendFileSync(eventsLog, JSON.stringify(record) + "\n", "utf8");
+    });
   } catch {
     /* never throw — the events log append is best-effort */
   }

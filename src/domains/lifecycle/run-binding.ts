@@ -26,8 +26,7 @@ import * as fsReal from "fs";
 import * as path from "path";
 import { RUN_KIND_FILE, assertRunKindAllows, parseRunKind, claimRunKind, reservedIdentityFieldsIn, writeContainedFile } from "../kernel";
 import { RUN_BINDING_V1_FIELDS } from "./run-binding-fields";
-import { initStableLockfile, withStableLock } from "./stable-lock";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, initStableLockfile, withStableLock } from "../state";
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 

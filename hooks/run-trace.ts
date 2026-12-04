@@ -79,6 +79,7 @@ import {
   type SkippedFileEntry,
 } from "./lib/run-trace.js";
 import { closeGuildRun } from "./lib/run-close.js";
+import { FAILED_START_DIR, countFailedStarts } from "../src/domains/lifecycle";
 import { validateRunId } from "../scripts/lib/run-lifecycle.js";
 
 /**
@@ -220,6 +221,9 @@ async function main(): Promise<void> {
   if (sub === "status") {
     const runId = recordStatusLightweight(root, defaultResolveHost, { cwd });
     if (runId) process.stdout.write(runId + "\n");
+    // A failed session start is quarantined under runs/_failed-start/, never listed as a run.
+    const failed = countFailedStarts(root);
+    if (failed > 0) process.stdout.write(`failed session starts: ${failed} (runs/${FAILED_START_DIR}/)\n`);
     process.exit(0);
   }
 

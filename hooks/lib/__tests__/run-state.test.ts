@@ -10,6 +10,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { mintRunBinding } from "../../../src/domains/lifecycle";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -238,6 +239,17 @@ describe("run-state.ts", () => {
   });
 
   describe("markLaneDead + resume checkpoint (R-016c)", () => {
+    let ref = "";
+    beforeEach(() => {
+      ref = mintRunBinding({ root: tmpDir, run_id: "run-abc" }).binding_ref;
+    });
+
+    it("is refused without the run's binding and writes nothing", () => {
+      fs.mkdirSync(path.join(tmpDir, ".git"), { recursive: true });
+      expect(() => markLaneDead(runDir, { runId: "run-abc" }, "x-1", { attempts: 1, lastAttemptAt: "t" }, tmpDir, undefined)).toThrow(/binding_rejected/);
+      expect(fs.existsSync(runStatePath(runDir))).toBe(false);
+    });
+
     // Helper: write a minimal settings.json under tmpDir/.guild/
     function writeSettings(content: unknown): void {
       const guildDir = path.join(tmpDir, ".guild");
@@ -259,7 +271,8 @@ describe("run-state.ts", () => {
         { runId: "run-abc", planSlug: "auth" },
         "backend-001",
         signal,
-        tmpDir
+        tmpDir,
+        ref
       );
 
       // run-state.json: lane is dead
@@ -281,7 +294,8 @@ describe("run-state.ts", () => {
         { runId: "run-abc", planSlug: "auth", waveIndex: 1 },
         "backend-001",
         signal,
-        tmpDir
+        tmpDir,
+        ref
       );
 
       // run-state.json: lane is dead
@@ -307,7 +321,8 @@ describe("run-state.ts", () => {
         { runId: "run-abc" },
         "qa-001",
         { attempts: 1, lastAttemptAt: "2026-06-07T11:00:00.000Z" },
-        tmpDir
+        tmpDir,
+        ref
       );
       const cp = loadLaneResumeCheckpoint(runDir, "qa-001");
       expect(cp).not.toBeNull();
@@ -323,7 +338,8 @@ describe("run-state.ts", () => {
         { runId: "run-abc" },
         "backend-001",
         signal,
-        tmpDir
+        tmpDir,
+        ref
       );
       // Should write checkpoint because default is true
       expect(fs.existsSync(laneResumeCheckpointPath(runDir, "backend-001"))).toBe(true);

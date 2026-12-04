@@ -280,3 +280,31 @@ describe("scrubbedWrite on prose surfaces", () => {
     expect(stored).toContain("[REDACTED_TOKEN]");
   });
 });
+
+describe("a Guild session token in prose", () => {
+  // Assembled in pieces so this fixture never carries a scannable token.
+  const TOKEN = `gst_${"Qw3-".repeat(10)}abc`;
+
+  test("the token is a credential shape for the prose validator", () => {
+    expect(TOKEN).toMatch(/^gst_[A-Za-z0-9_-]{43}$/);
+    expect(evaluateProseContent(`run with --session ${TOKEN}\n`, POLICY).ok).toBe(false);
+  });
+
+  for (const [what, rel, surface] of [
+    ["a handoff receipt", path.join("handoffs", "backend-T1.md"), "handoff"],
+    ["a review report", "review.md", "review"],
+    ["a verification report", "verify.md", "review"],
+  ] as const) {
+    test(`${what} containing a session token is refused before anything is written`, () => {
+      const root = tmpdir();
+      const runDir = path.join(root, ".guild", "runs", "run-prose");
+      fs.mkdirSync(runDir, { recursive: true });
+      const out = path.join(runDir, rel);
+      expect(classifyGuildScrubSurface(out, root)).toBe(surface);
+      const result = scrubbedWrite(out, `# Receipt\n\ntoken: ${TOKEN}\n`, { surface, runDir, runId: "run-prose" });
+      expect(result).toMatchObject({ written: false, blocked: true });
+      expect(fs.existsSync(out)).toBe(false);
+      expect(fs.readFileSync(path.join(runDir, "logs", "security-events.jsonl"), "utf8")).not.toContain(TOKEN);
+    });
+  }
+});

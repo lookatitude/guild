@@ -33,7 +33,7 @@ import {
 import { dirname } from "node:path";
 
 import { redactEventFields } from "../security";
-import { withStableLock } from "./stable-lock.js";
+import { guardRunWrite } from "../state";
 
 import {
   type ToolCallTool,
@@ -191,8 +191,8 @@ export function mutateSidecar<T>(
   faults: SidecarWriteFaults = {},
 ): T {
   const path = sidecarPath(runDir);
-  mkdirSync(dirname(path), { recursive: true });
-  return withStableLock(runDir, () => {
+  return guardRunWrite(path, () => {
+    mkdirSync(dirname(path), { recursive: true });
     const text = existsSync(path) ? readFileSync(path, "utf8") : "";
     const { next, result } = mutate(text);
     if (next === null) return result;
@@ -234,8 +234,6 @@ export function appendSidecarPre(
   opts: SidecarAppendOptions = {},
 ): void {
   validateSidecarEntry(entry);
-  const path = sidecarPath(runDir);
-  mkdirSync(dirname(path), { recursive: true });
   const redacted = redactEventFields(entry as unknown as Record<string, unknown>, opts.fieldCap) as unknown as SidecarPreEntry;
   const line = JSON.stringify(redacted) + "\n";
   const maxBytes = opts.maxBytes ?? SIDECAR_MAX_BYTES;

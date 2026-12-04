@@ -24,6 +24,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { guardRunWrite } from "../../src/domains/state";
+
 // ── Schema ───────────────────────────────────────────────────────────────────
 
 /** Lifecycle event kinds written to agent-bus/events.ndjson. */
@@ -97,13 +99,12 @@ export function buildBusEvent(input: BusEventInput): BusEventRecord {
 export function emitBusEvent(runDir: string, input: BusEventInput): boolean {
   try {
     const busDir = path.join(runDir, "agent-bus");
-    fs.mkdirSync(busDir, { recursive: true });
+    const target = path.join(busDir, "events.ndjson");
     const record = buildBusEvent(input);
-    fs.appendFileSync(
-      path.join(busDir, "events.ndjson"),
-      JSON.stringify(record) + "\n",
-      "utf8",
-    );
+    guardRunWrite(target, () => {
+      fs.mkdirSync(busDir, { recursive: true });
+      fs.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+    });
     return true;
   } catch (err) {
     process.stderr.write(

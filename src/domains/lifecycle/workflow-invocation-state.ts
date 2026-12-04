@@ -36,7 +36,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { checkContained, isRefused, prepareContainedWrite, writeContainedFile } from "../kernel";
-import { type ExclusionHandle, StableLockTimeoutError, acquireExclusion, parseLockHolder, releaseExclusion } from "./stable-lock";
+import { type ExclusionHandle, StableLockTimeoutError, acquireExclusion, parseLockHolder, releaseExclusion } from "../state";
 import type { CompileManifest, ComponentCondition, WorkflowProjectionV2 } from "./workflow-component-compiler";
 
 export const WORKFLOW_INVOCATION_STATE_SCHEMA = "guild.workflow_invocation_state.v1" as const;

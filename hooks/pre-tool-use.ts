@@ -60,6 +60,7 @@ import {
 import { readSecurityConfig, resolveRunAutonomyMode } from "./lib/security/config.js";
 // HK-06: bus surface — approval_request writes go through scrubbedWrite.
 import { scrubbedWrite } from "./lib/security/scrubbed-write.js";
+import { closedRunWriteTarget, type ClosedRunWrite } from "./lib/security/closed-run-guard.js";
 import {
   appendSecurityEvent,
   buildSecurityEvent,
@@ -531,7 +532,6 @@ function writeApprovalRequest(
 ): void {
   try {
     const approvalDir = path.join(runDir, "agent-bus", "approvals");
-    fs.mkdirSync(approvalDir, { recursive: true });
     const ts = new Date().toISOString();
     // Deterministic file name: <ts-safe>-<tool>.json
     const safeTs = ts.replace(/[:.]/g, "-");
@@ -1100,6 +1100,35 @@ function runLaneBindingPathGate(payload: GuildHookEvent, cwd: string): boolean {
     }),
   );
   traceToolDenial(payload, cwd, "binding_path", "permission_denied");
+  return true;
+}
+
+/**
+ * Authority channel: an agent's Write / Edit / MultiEdit / NotebookEdit into a
+ * run directory that has its close record is denied, for every session. The
+ * close, its repair and reconcile are Guild writers and never pass through here.
+ */
+function runClosedRunWriteGate(payload: GuildHookEvent, cwd: string): boolean {
+  const tool = payload.tool_name ?? "";
+  const ti = (payload.tool_input ?? {}) as Record<string, unknown>;
+  let hit: ClosedRunWrite | null;
+  try {
+    hit = closedRunWriteTarget(tool, ti, path.join(durableGuildDir(resolveGuildRoot(cwd)), "runs"), cwd);
+  } catch {
+    return false;
+  }
+  if (hit === null) return false;
+  const reason = `${hit.target} is inside run ${hit.run_id}, which is closed (its close record exists); a closed run takes no further writes`;
+  process.stdout.write(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `Guild (run_closed): ${reason}`,
+      },
+    }),
+  );
+  traceToolDenial(payload, cwd, "closed_run_write", "permission_denied");
   return true;
 }
 
@@ -2087,6 +2116,9 @@ export async function main(): Promise<void> {
   // could answer an approvable `ask` for the same write.
   if (runLaneWikiWriteGate(payload, cwd)) return;
 
+  // A host-tool write into a run that has its close record is a hard deny.
+  if (runClosedRunWriteGate(payload, cwd)) return;
+
   // #108 / D2 — a prose write carrying a credential shape is a hard deny naming
   // the span; prose is never rewritten in place downstream.
   if (runProseCredentialGate(payload, cwd)) return;
@@ -2171,7 +2203,6 @@ export async function main(): Promise<void> {
   }
 
   try {
-    fs.mkdirSync(path.join(runDir, "logs"), { recursive: true });
     appendSidecarPre(runDir, entry);
   } catch (err) {
     process.stderr.write(

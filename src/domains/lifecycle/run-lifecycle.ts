@@ -5,7 +5,7 @@
  *   .guild/initiatives/active/learn-knowledge-convergence/artifacts/run-lifecycle-contract.md §4.
  *
  * `startRun` writes the `guild.run.v1` start manifest (run.yaml) + the
- * current-run-id sentinel + an empty logs/ dir, and returns the run-id.
+ * an empty logs/ dir, and returns the run-id. It writes no per-root run pointer.
  * `closeRun` writes the `guild.provenance.v1` close-shape (provenance.json),
  * references the terminal `guild.trace_event.v1` BY POINTER, references the
  * final learning checkpoint, and flips run.yaml.status.
@@ -35,6 +35,8 @@
  * record_status_runs reader (B1 §3 schema delta), both default-safe-when-absent.
  */
 
+import { admitCloseForCells } from "./cell-records";
+import { publishClaimsHeld } from "./worker-claims";
 import * as crypto from "crypto";
 import { bindSessionForRun, detectSession, isUnknownHost } from "../config";
 import { composeSessionPrompt } from "../config";
@@ -294,7 +296,7 @@ export interface CloseRunOpts {
 
 export interface RunLifecycle {
   /**
-   * Writes run.yaml + current-run-id + logs/ dir and returns the run-id.
+   * Writes run.yaml + logs/ dir and returns the run-id.
    * (The run_started trace event is emitted by B3's hook leg, not here.)
    * MUST NOT create any .guild/initiatives/ directory (NN#5).
    */
@@ -385,6 +387,8 @@ interface ProvenanceRecord {
   coverage?: { scanned_count: number; skipped_count: number; skipped_files_ref: string };
   artifacts: Record<string, string>;
   benchmark_eligible: boolean;
+  /** Cells whose controller died before recording them settled. */
+  unsettled_cells?: string[];
 }
 
 /** The minimal start-manifest fields closeRun must read back off disk. */
@@ -1033,15 +1037,6 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
               `owns the open run binding`,
           );
         }
-        // The sentinel is outside the run tree. Remove it only when it still
-        // names this failed transaction; a later concurrent start wins.
-        try {
-          if (env.fs.readFile(sentinelPath(root))?.trim() === runId) {
-            env.fs.removeTree(sentinelPath(root));
-          }
-        } catch (error) {
-          rollbackFailures.push(`sentinel cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
-        }
         try {
           env.fs.removeTree(runDir(root, runId));
         } catch (error) {
@@ -1213,12 +1208,6 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
         }
       }
 
-      // current-run-id sentinel — interactive command intake ONLY (§5): it may
-      // locate a candidate run for a user-typed command; it never authorizes a
-      // write and never serves as a fallback binding. It is the final start
-      // write, after all receipt-backed transaction work has succeeded.
-      env.fs.writeFile(sentinelPath(root), runId);
-
       return runId;
       } catch (error) {
         if (ownsBaselineRunTransaction) rollbackBaselineRunTransaction(error);
@@ -1274,6 +1263,11 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
       // close: a legacy run is migrated (mint via run start tooling) or refused.
       assertWritableBinding({ root, run_id: runId, binding_ref: opts.binding_ref, fs: env.fs });
       assertNoPendingSubstantiveOperation({ root, run_id: runId, fs: env.fs });
+      // Authority channel: a cell open and not settled by a live controller
+      // refuses the close; one whose controller is dead is recorded unsettled.
+      const unsettledCells = admitCloseForCells(runDir(root, runId), runId);
+      // Claims left by workers whose controller did not publish them.
+      publishClaimsHeld(root, runId);
 
       const facts = readStartFacts(env, root, runId);
       const runClass = facts.run_class;
@@ -1309,6 +1303,7 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
         benchmark_eligible: opts.status === "closed",
       };
       if (opts.coverage) provenance.coverage = opts.coverage;
+      if (unsettledCells.length > 0) provenance.unsettled_cells = unsettledCells;
 
       // HK-06: route provenance.json through scrubbedWrite (fail-CLOSED).
       // When the seam is absent (legacy / test env without HK-06), fall through
@@ -1333,18 +1328,8 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
 
       // §5: revoke the binding at run close — post-close writes fail closed.
       closeRunBinding({ root, run_id: runId, fs: env.fs });
-      // G5(a) (v23x-deferred-followups rf-wi-05, origin oir-wi-58): clear the
-      // current-run-id sentinel IFF it still points at the run being closed.
-      // Before this, closeRun never touched the sentinel — every one of its
-      // readers (capture-telemetry.ts, pre-tool-use.ts, pre-compact.ts,
-      // post-tool-use.ts, reanchor.ts, lifecycle-gate.ts) had to independently
-      // reimplement a "prove freshness" workaround because a CLOSED run's id
-      // stayed armed until the NEXT startRun overwrote it. Every sentinel
-      // reader already treats an empty/whitespace-only file identically to a
-      // missing one (`value.length > 0 ? value : undefined`), so writing ""
-      // is a safe, effective clear — no reader needs to change.
-      // Guarded on identity so an out-of-order close (closing an OLDER run
-      // while a NEWER one is current) can never clobber the newer sentinel.
+      // A start no longer writes the per-root pointer; one left by an earlier
+      // version that still names this run is cleared so no reader finds it.
       const sp = sentinelPath(root);
       const currentSentinel = env.fs.readFile(sp);
       if (currentSentinel !== null && currentSentinel.trim() === runId) {

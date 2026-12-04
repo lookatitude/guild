@@ -65,3 +65,26 @@ export {
 } from "./plugin-install-guard";
 
 export * from "./stack-scope";
+
+// ── the stable lock, process liveness and the run-write guard (authority channel) ──
+export {
+  LOCK_HOLDER_SCHEMA,
+  StableLockTimeoutError,
+  acquireExclusion,
+  breakFilePath,
+  clearReportedLock,
+  clearStaleExclusionSentinel,
+  exclusionSentinelPath,
+  initStableLockfile,
+  inspectExclusion,
+  parseLockHolder,
+  releaseExclusion,
+  stableLockPath,
+  withExclusion,
+  withStableLock,
+  withStableLockAsync,
+  type ExclusionHandle,
+  type WithStableLockOpts,
+} from "./stable-lock";
+export { currentHost, holderLiveness, type Liveness } from "./process-liveness";
+export { RUN_CLOSE_RECORD_FILE, RunClosedError, WRITES_ALLOWED_AFTER_CLOSE, guardRunWrite } from "./run-write-guard";

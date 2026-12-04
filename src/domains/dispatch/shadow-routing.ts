@@ -50,7 +50,7 @@ import type { ReviewServedEvidence } from "../review";
 import {
   selfReferentialHash,
 } from "../teams";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, guardRunWrite } from "../state";
 
 // ── M1: shadow resolution ────────────────────────────────────────────────────
 
@@ -183,11 +183,13 @@ export function persistShadowArtifacts(
   });
   const dispatchId = String(result.receipt.dispatch_id);
   const dir = path.join(durableGuildDir(root), "runs", verified.run_id, "shadow");
-  fs.mkdirSync(dir, { recursive: true });
   const writeAtomic = (target: string, body: string): void => {
     const tmp = `${target}.tmp-${process.pid}`;
-    fs.writeFileSync(tmp, body, "utf8");
-    fs.renameSync(tmp, target);
+    guardRunWrite(target, () => {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(tmp, body, "utf8");
+      fs.renameSync(tmp, target);
+    });
   };
   const receiptPath = path.join(dir, `${dispatchId}.shadow-receipt.json`);
   const comparisonPath = path.join(dir, `${dispatchId}.shadow-comparison.json`);

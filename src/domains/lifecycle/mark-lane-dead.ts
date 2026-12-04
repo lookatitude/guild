@@ -34,6 +34,8 @@ import {
   type RunStateInit,
   type LaneExhaustionSignal,
 } from "./run-state";
+import { readHookBindingEnvelope } from "./run-binding";
+import { resolveTokenAuthority } from "./session-run";
 
 // ── Parsed args ───────────────────────────────────────────────────────────────
 
@@ -53,6 +55,8 @@ export interface MarkLaneDeadArgs {
   waveIndex?: number;
   /** Consuming-repo root (for reading defaults.resume.enabled). */
   cwd?: string;
+  /** A session token; the session's run must be the run being written. */
+  session?: string;
 }
 
 // ── Arg parser (pure, testable) ─────────────────────────────────────────────
@@ -72,6 +76,7 @@ export function parseMarkLaneDeadArgs(
   let programId: string | undefined;
   let waveIndex: number | undefined;
   let cwd: string | undefined;
+  let session: string | undefined;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -103,6 +108,10 @@ export function parseMarkLaneDeadArgs(
       cwd = argv[++i];
     } else if (arg.startsWith("--cwd=")) {
       cwd = arg.slice("--cwd=".length);
+    } else if (arg === "--session" && argv[i + 1] !== undefined) {
+      session = argv[++i];
+    } else if (arg.startsWith("--session=")) {
+      session = arg.slice("--session=".length);
     } else if (!arg.startsWith("--")) {
       positionals.push(arg);
     }
@@ -114,7 +123,7 @@ export function parseMarkLaneDeadArgs(
       error:
         "usage: mark-lane-dead.ts <runDir> <laneId> --attempts <n> " +
         "[--last-error <s>] [--run-id <s>] [--plan-slug <s>] " +
-        "[--program-id <s>] [--wave-index <n>] [--cwd <p>]",
+        "[--program-id <s>] [--wave-index <n>] [--cwd <p>] [--session <token>]",
     };
   }
   if (attempts === undefined || !Number.isFinite(attempts) || attempts < 1) {
@@ -131,6 +140,7 @@ export function parseMarkLaneDeadArgs(
     programId,
     waveIndex: waveIndex !== undefined && Number.isFinite(waveIndex) ? Math.floor(waveIndex) : undefined,
     cwd,
+    session,
   };
 }
 
@@ -153,7 +163,21 @@ function repoRootFromRunDir(runDir: string): string {
  * Invoke markLaneDead with the parsed args. Returns an exit code (0 ok, 1 error).
  * Never throws — wraps markLaneDead so the CLI and tests share one path.
  */
-export function markLaneDeadFromArgs(args: MarkLaneDeadArgs): number {
+/**
+ * The nonce this caller presents for `runId`: the launch envelope naming that
+ * run, or the run of the session whose token was given. Undefined otherwise,
+ * and the write is refused.
+ */
+function presentedBindingRef(args: MarkLaneDeadArgs, runId: string, env: NodeJS.ProcessEnv): string | undefined {
+  if (args.session !== undefined) {
+    const auth = resolveTokenAuthority(repoRootFromRunDir(args.runDir), args.session, { env });
+    return auth.ok && auth.run_id === runId ? auth.binding_ref : undefined;
+  }
+  const envelope = readHookBindingEnvelope(env);
+  return envelope !== null && envelope.run_id === runId ? envelope.binding_ref : undefined;
+}
+
+export function markLaneDeadFromArgs(args: MarkLaneDeadArgs, env: NodeJS.ProcessEnv = process.env): number {
   const cwd = args.cwd ?? repoRootFromRunDir(args.runDir);
   const runId = args.runId ?? path.basename(args.runDir);
 
@@ -171,7 +195,7 @@ export function markLaneDeadFromArgs(args: MarkLaneDeadArgs): number {
   };
 
   try {
-    markLaneDead(args.runDir, init, args.laneId, signal, cwd);
+    markLaneDead(args.runDir, init, args.laneId, signal, cwd, presentedBindingRef(args, runId, env));
     return 0;
   } catch (e) {
     process.stderr.write(`[mark-lane-dead] ERROR: ${(e as Error).message}\n`);

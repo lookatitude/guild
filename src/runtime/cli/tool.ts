@@ -15,7 +15,7 @@
 import * as fs from "node:fs";
 
 import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
-import { approveTool, dryRunProposedTool, launchMcpTool, runProjectTool, type ToolRefusal } from "../../domains/dispatch";
+import { approveTool, dryRunProposedTool, launchMcpTool, recordToolRunClaim, runProjectTool, type ToolRefusal } from "../../domains/dispatch";
 import { verifyToolApproval } from "../../domains/security";
 import { layout3Active, layout3InactiveReason, LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../domains/state";
 import { resolveCapabilities, toolDirOf } from "../../domains/teams";
@@ -80,6 +80,8 @@ export function toolMain(argv: readonly string[], deps: ToolCliDeps = {}): numbe
   const cwd = flag(args, "--cwd") ?? deps.cwd ?? process.cwd();
   const rawArgs = flag(args, "--args");
   const approver = flag(args, "--approver");
+  // A worker's live assignment; the dispatcher has already admitted it.
+  flag(args, "--assignment");
   const [verb, name] = args;
   const env = deps.env ?? process.env;
   const activation = deps.activation ?? LAYOUT_3_ACTIVATION;
@@ -113,7 +115,14 @@ export function toolMain(argv: readonly string[], deps: ToolCliDeps = {}): numbe
       out(r.stdout);
       if (r.stderr) err(r.stderr);
       if (r.timedOut) err(`guild tool: ${name} timed out\n`);
-      return r.timedOut ? 124 : r.exitCode;
+      const code = r.timedOut ? 124 : r.exitCode;
+      const assignment = env["GUILD_ASSIGNMENT_PATH"];
+      if (verb === "run" && assignment !== undefined && assignment !== "") {
+        // A worker writes no run record: its tool run is a claim the controller publishes.
+        const claim = recordToolRunClaim(assignment, name, { exit: code });
+        if (!claim.ok) err(`guild tool: run not recorded (${claim.reason})\n`);
+      }
+      return code;
     }
     case "mcp": {
       if (!name) return (err(USAGE), 2);

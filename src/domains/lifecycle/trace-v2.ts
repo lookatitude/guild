@@ -34,6 +34,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
+import { guardRunWrite } from "../state";
 
 /** Contract identity constants (bound by pointer, see header). */
 export const TRACE_EVENT_SCHEMA = "guild.trace_event.v2" as const;
@@ -279,8 +280,10 @@ export function writePayloadSidecar(
     }
 
     const file = payloadSidecarPath(runDir, evtId);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, serialized + "\n", "utf8");
+    guardRunWrite(file, () => {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, serialized + "\n", "utf8");
+    });
     return payloadRef(evtId);
   } catch {
     return undefined;

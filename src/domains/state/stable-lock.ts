@@ -459,12 +459,36 @@ export async function acquireExclusionAsync(path: string, opts: WithStableLockOp
   }
 }
 
-/** Run `fn` holding the exclusion file at `path`. */
+/**
+ * Exclusion files this process holds through the synchronous `withExclusion`,
+ * with their nesting depth. A synchronous critical section cannot interleave
+ * with any other code in the process, so a nested `withExclusion` on a path
+ * already held here runs `fn` directly instead of waiting on itself.
+ */
+const HELD_SYNC = new Map<string, number>();
+
+/** Whether this process holds `path` through a synchronous `withExclusion` right now. */
+export function holdsExclusionSync(path: string): boolean {
+  return (HELD_SYNC.get(path) ?? 0) > 0;
+}
+
+/** Run `fn` holding the exclusion file at `path`. Re-entrant within one synchronous call. */
 export function withExclusion<T>(path: string, fn: () => T, opts: WithStableLockOpts = {}): T {
+  const depth = HELD_SYNC.get(path) ?? 0;
+  if (depth > 0) {
+    HELD_SYNC.set(path, depth + 1);
+    try {
+      return fn();
+    } finally {
+      HELD_SYNC.set(path, depth);
+    }
+  }
   const handle = acquireExclusion(path, opts);
+  HELD_SYNC.set(path, 1);
   try {
     return fn();
   } finally {
+    HELD_SYNC.delete(path);
     releaseExclusion(handle);
   }
 }

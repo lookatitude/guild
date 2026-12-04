@@ -52,7 +52,7 @@ import { classifyPhase, type ArtifactSet } from "../scripts/lib/learning-signatu
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
 // T10 (KTD38): the four additive work-loop event kinds on the EXISTING JSONL.
 import { emitLoopEvent } from "./lib/loop-events.js";
-import { durableGuildDir } from "../src/domains/state";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 
 // ── Schema constants ───────────────────────────────────────────────────────
 
@@ -444,7 +444,6 @@ export function writeCheckpoint(opts: WriteCheckpointOpts): string {
 
   // Compute paths
   const learningDir = path.join(durableGuildDir(guildRoot), "runs", opts.runId, "learning");
-  fs.mkdirSync(learningDir, { recursive: true });
   const checkpointFile = path.join(learningDir, `${opts.phase}-${opts.runId}.yaml`);
 
   // Relative reflections path (stored in the YAML for reference; actual write uses absolute)
@@ -465,7 +464,10 @@ export function writeCheckpoint(opts: WriteCheckpointOpts): string {
     ...(opts.backstop === true ? { backstop: true } : {}),
   });
 
-  fs.writeFileSync(checkpointFile, yaml, "utf8");
+  guardRunWrite(checkpointFile, () => {
+    fs.mkdirSync(learningDir, { recursive: true });
+    fs.writeFileSync(checkpointFile, yaml, "utf8");
+  });
 
   // Append non-none verdicts to reflections queue (VC-K7 guard inside)
   appendReflections(guildRoot, opts.runId, opts.phase, decisions);
