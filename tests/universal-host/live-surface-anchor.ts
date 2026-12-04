@@ -764,7 +764,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // list stays at 17. ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
   // Re-ratified 2026-12-04 (3.4.0 run lifetime core): evolve's `gc` row names the lifetime sweep.
   // ANTI-VACUITY: SC-W3-6(B) and check-surface-pins were RED on PR #363.
-  skills: "6aee2d7ff529de38d966b6d92a5f63cc8621e031",
+  // Re-ratified 2026-12-04 (3.4.0 authorization gates, merged with next): specialist recipes
+  // write deliverables under lanes/<lane-id>/<kind>/; execute-plan dispatch.md gains R6 and
+  // names the dispatch integrity gate. ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED.
+  skills: "d0ebd6782391624b0a50de92b907a2fa99ac6c4c",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

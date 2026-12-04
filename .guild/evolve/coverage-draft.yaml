@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3687
+  module_export: 3689
   eval: 228
-  total: 4044
+  total: 4046
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -69,7 +69,7 @@ domains:
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 221
+    exports: 223
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -15764,6 +15764,11 @@ entries:
     target: "domain:state#knowledgeIndexesReadDir"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/graph-query.ts"
+  - id: "export:state#laneRunPathOwner"
+    kind: module_export
+    target: "domain:state#laneRunPathOwner"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:state#layout3Active"
     kind: module_export
     target: "domain:state#layout3Active"
@@ -15814,6 +15819,11 @@ entries:
     target: "domain:state#resolvedSettingsDigestRecord"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-lifecycle.ts"
+  - id: "export:state#resourceClassForGuildPath"
+    kind: module_export
+    target: "domain:state#resourceClassForGuildPath"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:state#runArchiveDir"
     kind: module_export
     target: "domain:state#runArchiveDir"

@@ -4185,6 +4185,9 @@ if (typeof module !== "undefined" && require.main === module && /^index-migrate\
   runIndexMigrateCli();
 }
 
+// src/domains/state/lane-run-paths.ts
+var LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
+
 // src/domains/state/storage-artifact-registry.ts
 var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   // ── canonical: the knowledge a user would mourn ───────────────────────────
@@ -4208,7 +4211,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
     rebuildable: false,
     retention: { kind: "permanent" },
     cleanupOwner: "never",
-    description: ".guild/config/{project,workspace}.json \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
+    description: ".guild/config/{project,workspace}.json, .guild/settings.json, .guild/workspace.json and .guild/workspace/** \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
   },
   {
     id: "wiki-page",

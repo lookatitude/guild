@@ -8390,9 +8390,45 @@ var init_index_cache = __esm({
   }
 });
 
+// src/domains/state/lane-run-paths.ts
+function laneRunPathOwner(inRun, lane) {
+  const parts = inRun.split("/");
+  if (parts.some((p) => p === "" || p === "." || p === "..")) return "other";
+  if (parts.length === 1 && LANE_SHARED_RUN_FILES.includes(parts[0])) return "shared";
+  const ids = [lane.task_id, lane.lane_id].filter((v) => typeof v === "string" && v.length > 0);
+  if (ids.length === 0 || parts.length < 2) return "other";
+  const [area, name] = parts;
+  if (area === "lanes" && parts.length >= 3 && ids.includes(name)) return "own";
+  const task = lane.task_id;
+  if (typeof task !== "string" || task.length === 0) return "other";
+  if (area === "task-cells" && parts.length >= 3 && name === task) return "own";
+  if (parts.length === 2 && area === "handoffs" && name.endsWith(`-${task}.md`)) return "own";
+  if (parts.length === 2 && area === "learnings" && name.endsWith(`-${task}.json`)) return "own";
+  return "other";
+}
+var LANE_SHARED_RUN_FILES;
+var init_lane_run_paths = __esm({
+  "src/domains/state/lane-run-paths.ts"() {
+    LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
+  }
+});
+
 // src/domains/state/storage-artifact-registry.ts
 function artifactPolicy(id3) {
   return BY_ID.get(id3) ?? null;
+}
+function resourceClassForGuildPath(relToGuild) {
+  if (RUN_ARTIFACT_IN_RUN.test(relToGuild)) return assertRegistered("run-artifact").resourceClass;
+  let best = null;
+  let bestLen = -1;
+  for (const [prefix, id3] of AREA_PREFIXES) {
+    const hit = prefix.endsWith("/") ? relToGuild.startsWith(prefix) : relToGuild === prefix;
+    if (hit && prefix.length > bestLen) {
+      best = id3;
+      bestLen = prefix.length;
+    }
+  }
+  return best === null ? "work_record" : assertRegistered(best).resourceClass;
 }
 function assertRegistered(id3) {
   const policy = BY_ID.get(id3);
@@ -8424,7 +8460,7 @@ function validateRegistry(rows = STORAGE_ARTIFACT_REGISTRY) {
   }
   return problems;
 }
-var STORAGE_ARTIFACT_REGISTRY_SCHEMA, STORAGE_ARTIFACT_REGISTRY, BY_ID;
+var STORAGE_ARTIFACT_REGISTRY_SCHEMA, STORAGE_ARTIFACT_REGISTRY, BY_ID, AREA_PREFIXES, RUN_ARTIFACT_IN_RUN;
 var init_storage_artifact_registry = __esm({
   "src/domains/state/storage-artifact-registry.ts"() {
     init_kernel();
@@ -8452,7 +8488,7 @@ var init_storage_artifact_registry = __esm({
         rebuildable: false,
         retention: { kind: "permanent" },
         cleanupOwner: "never",
-        description: ".guild/config/{project,workspace}.json \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
+        description: ".guild/config/{project,workspace}.json, .guild/settings.json, .guild/workspace.json and .guild/workspace/** \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
       },
       {
         id: "wiki-page",
@@ -8691,6 +8727,26 @@ var init_storage_artifact_registry = __esm({
       }
     ]);
     BY_ID = new Map(STORAGE_ARTIFACT_REGISTRY.map((p) => [p.id, p]));
+    AREA_PREFIXES = [
+      ["guild.yaml", "root-identity"],
+      ["config/", "project-config"],
+      ["settings.json", "project-config"],
+      ["workspace.json", "project-config"],
+      ["workspace/", "project-config"],
+      ["wiki/", "wiki-page"],
+      ["agents/", "definition-agent"],
+      ["skills/", "definition-skill"],
+      ["tools/", "definition-tool"],
+      ["knowledge/sources/", "definition-source"],
+      ["knowledge/candidates/", "knowledge-candidate"],
+      ["memory/", "memory-record"],
+      ["initiatives/", "initiative-record"],
+      ["runs/", "run-record"],
+      ["context/", "run-artifact"],
+      ["analysis/", "analysis-artifact"],
+      ["recommendations/", "analysis-artifact"]
+    ];
+    RUN_ARTIFACT_IN_RUN = /^runs\/[^/]+\/capability\//;
   }
 });
 
@@ -10868,12 +10924,12 @@ function stackId(value) {
     throw new StackError("invalid_id", "Invalid source or entity identity");
   return value;
 }
-function stackContained(root, relative46, missing = false) {
-  if (!relative46 || path29.isAbsolute(relative46) || /[\\%\x00-\x1f]/.test(relative46) || relative46.split("/").some((x) => !x || x === "." || x === ".."))
+function stackContained(root, relative47, missing = false) {
+  if (!relative47 || path29.isAbsolute(relative47) || /[\\%\x00-\x1f]/.test(relative47) || relative47.split("/").some((x) => !x || x === "." || x === ".."))
     throw new StackError("path_refused", "Invalid relative record path", 403);
-  const target = path29.join(root, ...relative46.split("/"));
+  const target = path29.join(root, ...relative47.split("/"));
   let current = root;
-  for (const part of relative46.split("/")) {
+  for (const part of relative47.split("/")) {
     current = path29.join(current, part);
     try {
       const st = fs24.lstatSync(current);
@@ -10892,9 +10948,9 @@ function stackContained(root, relative46, missing = false) {
     throw new StackError("path_refused", "Record escaped owning root", 403);
   return target;
 }
-function stackRead(root, relative46, optional = false) {
+function stackRead(root, relative47, optional = false) {
   try {
-    const p = stackContained(root, relative46);
+    const p = stackContained(root, relative47);
     const st = fs24.statSync(p);
     if (!st.isFile() || st.size > 1024 * 1024)
       throw new StackError(
@@ -11717,6 +11773,7 @@ __export(state_exports, {
   knowledgeIndexReadPath: () => knowledgeIndexReadPath,
   knowledgeIndexesDir: () => knowledgeIndexesDir,
   knowledgeIndexesReadDir: () => knowledgeIndexesReadDir,
+  laneRunPathOwner: () => laneRunPathOwner,
   layout3Active: () => layout3Active,
   layout3InactiveReason: () => layout3InactiveReason,
   legacyIndexesDir: () => legacyIndexesDir,
@@ -11748,6 +11805,7 @@ __export(state_exports, {
   resolveStorageRoots: () => resolveStorageRoots,
   resolvedSettingsDigest: () => resolvedSettingsDigest,
   resolvedSettingsDigestRecord: () => resolvedSettingsDigestRecord,
+  resourceClassForGuildPath: () => resourceClassForGuildPath,
   runArchiveDir: () => runArchiveDir,
   runFederatedQueryCli: () => runFederatedQueryCli,
   runIndexMigrateCli: () => runIndexMigrateCli,
@@ -11795,6 +11853,7 @@ var init_state = __esm({
     init_guild_root();
     init_snapshot_digest();
     init_index_cache();
+    init_lane_run_paths();
     init_storage_artifact_registry();
     init_storage_fs();
     init_storage_janitor();
@@ -12551,7 +12610,8 @@ function resolveActor(inputs) {
   if (inputs.grant?.kind === "attempt") {
     return { kind: "lane", source: "attempt_grant", run_id: inputs.grant.run_id ?? null, lane_id: inputs.grant.execution_id ?? null };
   }
-  const agent = (inputs.agent_type ?? "").replace(/^guild:/, "");
+  const raw = inputs.agent_type ?? "";
+  const agent = raw.startsWith("guild:") ? raw.slice("guild:".length) : raw;
   if (MACHINERY_AGENTS.includes(agent)) return { kind: "machinery", source: "machinery_agent", run_id: set(env["GUILD_RUN_ID"]), lane_id: null };
   if (LANE_ENV_VARS.some((k) => set(env[k]) !== null)) {
     return { kind: "lane", source: "lane_env", run_id: set(env["GUILD_RUN_ID"]), lane_id: set(env["GUILD_LANE_ID"]) ?? set(env["GUILD_TASK_ID"]) };
@@ -12615,7 +12675,7 @@ var init_authorization = __esm({
         run_record: deny("machinery agents read the run record, never write it"),
         run_artifact: allowIf("machinery agents write run evidence only under context-manager's declared paths", "context_manager_path"),
         config: deny("machinery agents never change config"),
-        work_record: deny("machinery agents do not write work records"),
+        work_record: allowIf("machinery agents write work records only as their contract allows", "machinery_contract"),
         machine_local: allow("machine-local state is Guild's own"),
         project_tool: deny("a project tool is changed through its definition, not written directly")
       }
@@ -39965,9 +40025,9 @@ function createRunLifecycle(env) {
     materializeRunStart(plan2) {
       const rootHint = env.__rootHint;
       if (!path76.isAbsolute(plan2.root) || rootHint !== void 0 && plan2.root !== rootHint) throw new Error("staged start belongs to another source");
-      const safeRelative = (relative46) => {
-        if (typeof relative46 !== "string" || !relative46 || path76.isAbsolute(relative46) || /[\\%\x00-\x1f]/.test(relative46) || relative46.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
-        const abs = path76.join(plan2.root, relative46);
+      const safeRelative = (relative47) => {
+        if (typeof relative47 !== "string" || !relative47 || path76.isAbsolute(relative47) || /[\\%\x00-\x1f]/.test(relative47) || relative47.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
+        const abs = path76.join(plan2.root, relative47);
         if (fsNode.existsSync(plan2.root) && isRefused(checkContained(plan2.root, abs, { policy: "physical" }))) throw new Error("staged start physical path refused");
         return abs;
       };
@@ -70682,7 +70742,7 @@ function p05Redact(v) {
     }));
   return v;
 }
-function p05ArtifactText(bytes, relative46) {
+function p05ArtifactText(bytes, relative47) {
   const structured = (value) => {
     const seen = /* @__PURE__ */ new Set();
     let nodes = 0;
@@ -70703,9 +70763,9 @@ function p05ArtifactText(bytes, relative46) {
     return value;
   };
   try {
-    if (/\.json$/i.test(relative46)) return structured(JSON.parse(bytes));
-    if (/\.jsonl$/i.test(relative46)) return bytes.split(/\r?\n/).map((line) => line.trim() ? structured(JSON.parse(line)) : line).join("\n");
-    if (/\.ya?ml$/i.test(relative46)) return structured(yaml7(bytes));
+    if (/\.json$/i.test(relative47)) return structured(JSON.parse(bytes));
+    if (/\.jsonl$/i.test(relative47)) return bytes.split(/\r?\n/).map((line) => line.trim() ? structured(JSON.parse(line)) : line).join("\n");
+    if (/\.ya?ml$/i.test(relative47)) return structured(yaml7(bytes));
     try {
       return structured(JSON.parse(bytes));
     } catch {
@@ -72594,18 +72654,18 @@ var init_stack_operations = __esm({
           profile: s.kind === "workspace" ? "hybrid" : "standalone"
         });
       }
-      runtime(relative46, source) {
+      runtime(relative47, source) {
         const storage = this.storage(source);
         fs127.mkdirSync(storage.root.state, { recursive: true });
         const base = canonicalizeRealPath(storage.root.state);
         return stackContained(
           base,
-          "roots/" + storage.rootId + "/stack/" + relative46,
+          "roots/" + storage.rootId + "/stack/" + relative47,
           true
         );
       }
-      saveRuntime(relative46, value, source) {
-        const target = this.runtime(relative46, source);
+      saveRuntime(relative47, value, source) {
+        const target = this.runtime(relative47, source);
         fs127.mkdirSync(path141.dirname(target), { recursive: true, mode: 448 });
         const temp = target + ".tmp-" + (0, import_node_crypto10.randomUUID)();
         const fd = fs127.openSync(temp, "wx", 384);
@@ -72627,8 +72687,8 @@ var init_stack_operations = __esm({
           fs127.rmSync(temp, { force: true });
         }
       }
-      loadRuntime(relative46, source) {
-        const p = this.runtime(relative46, source);
+      loadRuntime(relative47, source) {
+        const p = this.runtime(relative47, source);
         try {
           return JSON.parse(fs127.readFileSync(p, "utf8"));
         } catch (e) {
@@ -72706,7 +72766,7 @@ var init_stack_operations = __esm({
         const manifests = [
           ".claude-plugin/plugin.json",
           ".codex-plugin/plugin.json"
-        ].map((relative46) => stackRead(this.packageRoot, relative46, true)).filter((x) => x !== null).map((x) => JSON.parse(x));
+        ].map((relative47) => stackRead(this.packageRoot, relative47, true)).filter((x) => x !== null).map((x) => JSON.parse(x));
         if (!manifests.length || manifests.some(
           (x) => x.name !== manifests[0].name || x.version !== manifests[0].version
         ))
@@ -72875,7 +72935,7 @@ var init_stack_operations = __esm({
           );
         const out = [];
         let seen = 0;
-        const walk2 = (relative46, depth) => {
+        const walk2 = (relative47, depth) => {
           if (depth > 8 || seen > 1e4)
             throw new StackError(
               "collection_limit",
@@ -72884,7 +72944,7 @@ var init_stack_operations = __esm({
             );
           let names;
           try {
-            const p = stackContained(source.realpath, relative46);
+            const p = stackContained(source.realpath, relative47);
             names = fs127.readdirSync(p).sort();
           } catch (e) {
             if (e.code === "ENOENT") return;
@@ -72892,7 +72952,7 @@ var init_stack_operations = __esm({
           }
           for (const name of names) {
             seen++;
-            const rel3 = relative46 + "/" + name;
+            const rel3 = relative47 + "/" + name;
             const p = stackContained(source.realpath, rel3);
             const st = fs127.statSync(p);
             if (st.isDirectory()) {
@@ -73107,11 +73167,11 @@ var init_stack_operations = __esm({
           fs127.rmSync(p, { recursive: true, force: true });
         }
       }
-      evidence(source, relative46) {
-        const bytes = stackRead(source.realpath, relative46);
+      evidence(source, relative47) {
+        const bytes = stackRead(source.realpath, relative47);
         return {
           source_id: source.source_id,
-          path: relative46.slice(7),
+          path: relative47.slice(7),
           sha256: stackHash(bytes),
           schema_version: "guild.policy.v1",
           observed_at: this.now().toISOString(),
@@ -73429,8 +73489,8 @@ var init_stack_operations = __esm({
               "A rejection or return requires rationale",
               422
             );
-          const relative46 = this.artifactPath(input.operation_id, "approval");
-          const existing = stackRead(source.realpath, relative46, true);
+          const relative47 = this.artifactPath(input.operation_id, "approval");
+          const existing = stackRead(source.realpath, relative47, true);
           const approval = {
             schema_version: "guild.stack.approval-record.v1",
             approval_id: input.operation_id,
@@ -73456,7 +73516,7 @@ var init_stack_operations = __esm({
           }
           this.screenedWrite(
             source,
-            relative46,
+            relative47,
             JSON.stringify(approval, null, 2) + "\n",
             input.operation_id,
             true
@@ -73886,15 +73946,15 @@ var init_stack_operations = __esm({
             }
           const id3 = "op-" + (0, import_node_crypto10.randomUUID)(), allocated = (request.operation === "initiative.create" ? "initiative-" : request.operation === "decision.propose" ? "decision-" : "event-") + (0, import_node_crypto10.randomUUID)(), at = this.now().toISOString();
           const domain = this.domain(source), snapshot2 = this.snapshotP05(source, domain), plan2 = domain.plan(request.operation, request.arguments, request.targets, id3, allocated, at);
-          const addEvidence = (relative46, expectedHash) => {
-            stackContained(source.realpath, relative46);
-            const bytes = domain.read(relative46, false), sha25612 = stackHash(bytes);
+          const addEvidence = (relative47, expectedHash) => {
+            stackContained(source.realpath, relative47);
+            const bytes = domain.read(relative47, false), sha25612 = stackHash(bytes);
             if (expectedHash !== void 0 && expectedHash !== sha25612)
               throw new StackError("invalid_evidence", "Evidence changed before preview", 409);
-            const existing = snapshot2.find((s) => s.path === relative46);
+            const existing = snapshot2.find((s) => s.path === relative47);
             if (existing && existing.sha256 !== sha25612)
               throw new StackError("stale_preview", "Evidence changed while planning", 409);
-            if (!existing) snapshot2.push({ path: relative46, bytes, sha256: sha25612 });
+            if (!existing) snapshot2.push({ path: relative47, bytes, sha256: sha25612 });
           };
           for (const w of plan2.writes) {
             if (!w.after_bytes || !/\.(json|yaml)$/.test(w.path)) continue;
@@ -83385,7 +83445,45 @@ var init_candidate_surface = __esm({
 });
 
 // scripts/lib/capability/context-manager-contract.ts
-var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_DENY_REASONS;
+function isCanonicalRelPath3(v) {
+  if (typeof v !== "string") return false;
+  if (v.length === 0 || v.length > CONTEXT_MANAGER_PATH_MAX_LEN) return false;
+  if (CONTROL_CHARS5.test(v)) return false;
+  if (v.includes("\\")) return false;
+  if (v.startsWith("/")) return false;
+  if (/^[A-Za-z]:/.test(v)) return false;
+  for (const seg of v.split("/")) {
+    if (seg.length === 0) return false;
+    if (seg === "." || seg === "..") return false;
+    const stripped = seg.replace(/[. ]+$/, "");
+    if (stripped === "." || stripped === "..") return false;
+    if (stripped.length === 0) return false;
+  }
+  return true;
+}
+function isUnderRoot(path204, root) {
+  if (path204 === root) return true;
+  const p = path204.split("/");
+  const r = root.split("/");
+  if (p.length <= r.length) return false;
+  for (let i = 0; i < r.length; i++) if (p[i] !== r[i]) return false;
+  return true;
+}
+function classifyContextManagerWrite(relPath3) {
+  try {
+    if (!isCanonicalRelPath3(relPath3)) return { allowed: false, reason: "malformed_path" };
+    for (const forbidden of CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS) {
+      if (isUnderRoot(relPath3, forbidden)) return { allowed: false, reason: "forbidden_root" };
+    }
+    for (const root of CONTEXT_MANAGER_WRITE_ROOTS) {
+      if (relPath3 !== root && isUnderRoot(relPath3, root)) return { allowed: true, root };
+    }
+    return { allowed: false, reason: "outside_write_roots" };
+  } catch {
+    return { allowed: false, reason: "malformed_path" };
+  }
+}
+var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_PATH_MAX_LEN, CONTROL_CHARS5, CONTEXT_MANAGER_DENY_REASONS;
 var init_context_manager_contract = __esm({
   "scripts/lib/capability/context-manager-contract.ts"() {
     CONTEXT_MANAGER_TOOLS = Object.freeze([
@@ -83452,6 +83550,8 @@ var init_context_manager_contract = __esm({
       "src",
       "scripts"
     ]);
+    CONTEXT_MANAGER_PATH_MAX_LEN = 512;
+    CONTROL_CHARS5 = /[\u0000-\u001f\u007f]/;
     CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
       "malformed_path",
       "forbidden_root",
@@ -90154,11 +90254,11 @@ function resolveBackendDegradation(facts) {
   if (!facts.isLead) return base;
   if (!facts.runFresh) return base;
   if (evidence3 === "none") return base;
-  const decide = (blockable) => !blockable ? "allow_recorded" : facts.overrideEngaged ? "allow_override" : "deny";
+  const decide2 = (blockable) => !blockable ? "allow_recorded" : facts.overrideEngaged ? "allow_override" : "deny";
   if (facts.snapshotTampered === true) {
     return {
       ...base,
-      decision: decide(isEnvBorneEvidence(evidence3)),
+      decision: decide2(isEnvBorneEvidence(evidence3)),
       reason: "snapshot_integrity_failed"
     };
   }
@@ -90170,14 +90270,14 @@ function resolveBackendDegradation(facts) {
       const blockable = isEnvBorneEvidence(evidence3) || blockUnmarked && evidence3 === "prompt_only" && !hasProducerMarker(facts.toolInput);
       return {
         ...base,
-        decision: decide(blockable),
+        decision: decide2(blockable),
         reason,
         effectiveBackend: "team"
       };
     }
   }
   if (blockUnmarked && evidence3 === "carrier_only") {
-    return { ...base, decision: decide(true), reason: "producer_marker_missing" };
+    return { ...base, decision: decide2(true), reason: "producer_marker_missing" };
   }
   if (facts.agentMode === TEAM_AGENT_MODE && !hasSubstrate) {
     return { ...base, decision: "allow_recorded", reason: "team_substrate_unavailable" };
@@ -91441,15 +91541,15 @@ function hasGuildSignature(content) {
 function isInsideGuildDir(absPath) {
   return path188.resolve(absPath).split(path188.sep).includes(".guild");
 }
-function runBoundaryGuard(payload, cwd, ctx) {
+function boundaryGuardGate({ payload, cwd }) {
   const tool = payload.tool_name;
   if (tool !== "Write" && tool !== "Edit" && tool !== "MultiEdit") {
-    return false;
+    return null;
   }
   const ti = payload.tool_input;
-  if (ti === void 0 || ti === null || typeof ti !== "object") return false;
+  if (ti === void 0 || ti === null || typeof ti !== "object") return null;
   const filePath = typeof ti.file_path === "string" ? ti.file_path : void 0;
-  if (filePath === void 0 || filePath.length === 0) return false;
+  if (filePath === void 0 || filePath.length === 0) return null;
   let content = "";
   if (typeof ti.content === "string") content += ti.content;
   if (typeof ti.new_string === "string") content += `
@@ -91462,56 +91562,41 @@ ${e.new_string}`;
       }
     }
   }
-  if (!hasGuildSignature(content)) return false;
+  if (!hasGuildSignature(content)) return null;
   const abs = path188.isAbsolute(filePath) ? filePath : path188.resolve(cwd, filePath);
-  if (isInsideGuildDir(abs)) return false;
+  if (isInsideGuildDir(abs)) return null;
   const guardReason = `Guild-owned-file boundary (P5-boundary-001): a Guild-signed artifact would be written OUTSIDE the consuming repo's .guild/ (${abs}). Guild-owned files belong under .guild/ (or .guild/agents/proposed/, .guild/skills/proposed-*). Confirm this write is intentional.`;
   const toolName = payload.tool_name ?? "";
-  if (ctx !== void 0 && !ctx.hostSupportsAsk) {
-    if (ctx.runId !== void 0 && ctx.runDir !== void 0) {
-      writeApprovalRequest(ctx.runDir, {
-        runId: ctx.runId,
-        laneId: ctx.laneId,
-        tool: toolName,
-        detail: guardReason,
-        dispatchRung: ctx.dispatchRung
-      });
-      appendSecurityEvent(
-        ctx.runDir,
-        buildSecurityEvent({
-          run_id: ctx.runId,
-          lane_id: ctx.laneId,
-          dispatch_rung: ctx.dispatchRung,
-          event_type: "capability_scope_degrade",
-          decision: "deny",
-          tool: toolName,
-          detail: `Host lacks PreToolUse ask \u2014 boundary-guard degraded to file-bus approval_request. ${guardReason}`,
-          permission_mode: "degraded"
-        })
-      );
-    }
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason: `Guild security (capability_scope_degrade): host lacks PreToolUse ask. Approval request written to agent-bus/approvals/ (permission_mode: degraded). Original: ${guardReason}`
-        }
-      })
-    );
-    traceToolDenial(payload, cwd, "boundary_guard", "unavailable_observation");
-    return true;
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "ask",
-        permissionDecisionReason: guardReason
+  if (!hostSupportsPreToolUseAsk(cwd)) {
+    const runId = resolveRunId4(cwd);
+    const runDir6 = runId !== void 0 ? runDirOverride() ?? path188.join(durableGuildDir(resolveGuildRoot3(cwd)), "runs", runId) : void 0;
+    const laneEnv = process.env["GUILD_LANE_ID"];
+    const laneId2 = typeof laneEnv === "string" && laneEnv.length > 0 ? laneEnv : void 0;
+    const dispatchRung = (process.env["GUILD_DISPATCH_RUNG"] ?? "").trim() || void 0;
+    return {
+      decision: "deny",
+      reason: `Guild security (capability_scope_degrade): host lacks PreToolUse ask. Approval request written to agent-bus/approvals/ (permission_mode: degraded). Original: ${guardReason}`,
+      trace: { cause: "boundary_guard", kind: "unavailable_observation" },
+      effects: () => {
+        if (runId === void 0 || runDir6 === void 0) return;
+        writeApprovalRequest(runDir6, { runId, laneId: laneId2, tool: toolName, detail: guardReason, dispatchRung });
+        appendSecurityEvent(
+          runDir6,
+          buildSecurityEvent({
+            run_id: runId,
+            lane_id: laneId2,
+            dispatch_rung: dispatchRung,
+            event_type: "capability_scope_degrade",
+            decision: "deny",
+            tool: toolName,
+            detail: `Host lacks PreToolUse ask \u2014 boundary-guard degraded to file-bus approval_request. ${guardReason}`,
+            permission_mode: "degraded"
+          })
+        );
       }
-    })
-  );
-  return true;
+    };
+  }
+  return { decision: "ask", reason: guardReason };
 }
 function readShippedMcpPins() {
   if (shippedMcpPinsCache !== void 0) return shippedMcpPinsCache;
@@ -91588,37 +91673,26 @@ function projectionVerdict(toolName, cwd) {
     return { ok: false, reason: `projection could not be resolved for ${taskId}`, denial: "unavailable_observation" };
   }
 }
-function runProjectionGate(payload, cwd) {
+function projectionGate({ payload, cwd }) {
   const toolName = payload.tool_name ?? "";
   const verdict = projectionVerdict(toolName, cwd);
-  if (verdict === null) return false;
+  if (verdict === null || verdict.ok) return null;
   const runId = process.env["GUILD_RUN_ID"] ?? "";
-  const denial = verdict.denial;
-  if (verdict.ok) return false;
-  if (isSafeRunId(runId)) try {
-    appendSecurityEvent(
-      runDirOverride() ?? resolveRunDir(cwd, runId),
-      buildSecurityEvent({
-        run_id: runId,
-        event_type: "capability_scope_violation",
-        decision: "deny",
-        tool: toolName,
-        detail: verdict.reason ?? "tool is outside this assignment's projection"
-      })
-    );
-  } catch {
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: verdict.reason ?? "tool is outside this assignment's projection"
+  const reason = verdict.reason ?? "tool is outside this assignment's projection";
+  return {
+    decision: "deny",
+    reason,
+    trace: { cause: "projection", kind: verdict.denial },
+    effects: () => {
+      if (isSafeRunId(runId)) try {
+        appendSecurityEvent(
+          runDirOverride() ?? resolveRunDir(cwd, runId),
+          buildSecurityEvent({ run_id: runId, event_type: "capability_scope_violation", decision: "deny", tool: toolName, detail: reason })
+        );
+      } catch {
       }
-    })
-  );
-  traceToolDenial(payload, cwd, "projection", denial);
-  return true;
+    }
+  };
 }
 function projectToolGateReason(toolName, toolInput, cwd, activation = LAYOUT_3_ACTIVATION, agentType = null) {
   const actor = resolveActor({ env: process.env, agent_type: agentType });
@@ -91653,29 +91727,20 @@ function projectToolGateReason(toolName, toolInput, cwd, activation = LAYOUT_3_A
   });
   return decision.decision === "allow" ? null : decision.reason;
 }
-function runProjectToolGate(payload, cwd) {
-  const agentType = payload.agent_type;
-  const reason = projectToolGateReason(
-    payload.tool_name ?? "",
-    payload.tool_input,
-    cwd,
-    LAYOUT_3_ACTIVATION,
-    typeof agentType === "string" ? agentType : null
-  );
-  if (reason === null) return false;
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `Guild project tools: ${reason}`
-      }
-    })
-  );
-  traceToolDenial(payload, cwd, "project_tool", "permission_denied");
-  return true;
+function projectToolGate({ payload, cwd }) {
+  const reason = projectToolGateReason(payload.tool_name ?? "", payload.tool_input, cwd, LAYOUT_3_ACTIVATION, agentTypeOf(payload));
+  if (reason === null) return null;
+  return { decision: "deny", reason: `Guild project tools: ${reason}`, trace: { cause: "project_tool", kind: "permission_denied" } };
 }
-function runIngestPauseGate(payload, cwd) {
+function envId(name) {
+  const v = process.env[name];
+  return typeof v === "string" && v.trim().length > 0 ? v : null;
+}
+function agentTypeOf(payload) {
+  const agentType = payload.agent_type;
+  return typeof agentType === "string" ? agentType : null;
+}
+function ingestPauseGate({ payload, cwd }) {
   const tool = payload.tool_name ?? "";
   const ti = payload.tool_input ?? {};
   const root = resolveGuildRoot3(cwd);
@@ -91685,59 +91750,47 @@ function runIngestPauseGate(payload, cwd) {
   try {
     if (tool === "Write" || tool === "Edit" || tool === "MultiEdit" || tool === "NotebookEdit") {
       const target = typeof ti["file_path"] === "string" ? ti["file_path"] : ti["notebook_path"];
-      if (typeof target !== "string" || target.length === 0) return false;
+      if (typeof target !== "string" || target.length === 0) return null;
       blocking = ingestPauseBlocking(root, target);
-      if (blocking === null) return false;
+      if (blocking === null) return null;
       reason = `wiki-ingest is paused (${blocking.pause_reason}) on ${blocking.candidate_path}; the operator must choose supersede / skip / proceed and clear the pause first`;
     } else if (tool === "Bash") {
       const command = typeof ti["command"] === "string" ? ti["command"] : "";
       const entries = readIngestPause(root);
-      if (entries.length === 0) return false;
+      if (entries.length === 0) return null;
       if (/ingest-similarity/.test(command) && /--clear-pause/.test(command)) {
         blocking = entries[0];
         decision = hostSupportsPreToolUseAsk(cwd) ? "ask" : "deny";
         reason = decision === "ask" ? "clearing a wiki-ingest pause is the operator's decision" : "clearing a wiki-ingest pause is the operator's decision; run it from your own shell";
       } else {
         blocking = entries.find((e) => command.includes(e.candidate_path)) ?? (/\.guild\/wiki\b/.test(command) ? entries[0] : null);
-        if (blocking === null) return false;
+        if (blocking === null) return null;
         reason = `wiki-ingest is paused on ${blocking.candidate_path}; a shell write to the wiki is refused`;
       }
     } else {
-      return false;
+      return null;
     }
   } catch {
-    return false;
+    return null;
   }
   const runId = resolveRunId4(cwd);
-  if (runId !== void 0 && isSafeRunId(runId)) try {
-    appendSecurityEvent(
-      runDirOverride() ?? resolveRunDir(cwd, runId),
-      buildSecurityEvent({
-        run_id: runId,
-        event_type: "injection_attempt_detected",
-        decision,
-        tool,
-        detail: reason
-      })
-    );
-  } catch {
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: decision,
-        permissionDecisionReason: reason
+  const clearPause = tool === "Bash" && /--clear-pause/.test(String(ti["command"] ?? ""));
+  return {
+    decision,
+    reason,
+    ...decision === "deny" ? { trace: { cause: "ingest_pause", kind: clearPause ? "unavailable_observation" : "permission_denied" } } : {},
+    effects: () => {
+      if (runId !== void 0 && isSafeRunId(runId)) try {
+        appendSecurityEvent(
+          runDirOverride() ?? resolveRunDir(cwd, runId),
+          buildSecurityEvent({ run_id: runId, event_type: "injection_attempt_detected", decision, tool, detail: reason })
+        );
+      } catch {
       }
-    })
-  );
-  if (decision === "deny") {
-    const clearPause = tool === "Bash" && /--clear-pause/.test(String(ti["command"] ?? ""));
-    traceToolDenial(payload, cwd, "ingest_pause", clearPause ? "unavailable_observation" : "permission_denied");
-  }
-  return true;
+    }
+  };
 }
-function runLaneBindingPathGate(payload, cwd) {
+function laneBindingPathGate({ payload, cwd }) {
   const tool = payload.tool_name ?? "";
   const ti = payload.tool_input ?? {};
   let target;
@@ -91746,62 +91799,47 @@ function runLaneBindingPathGate(payload, cwd) {
   } catch {
     target = "<binding guard could not evaluate the input>";
   }
-  if (target === null) return false;
+  if (target === null) return null;
   const reason = `a lane worker may not access a run binding (${tool} input names or can resolve to .guild/runs/<run>/binding.json); the controller holds the binding (CD21, accident prevention; ${BINDING_GUARD_LIMITS})`;
   const runId = resolveRunId4(cwd);
-  if (runId !== void 0 && isSafeRunId(runId)) {
-    try {
-      const laneEnv = process.env["GUILD_LANE_ID"];
-      appendSecurityEvent(
-        runDirOverride() ?? resolveRunDir(cwd, runId),
-        buildSecurityEvent({
-          run_id: runId,
-          lane_id: typeof laneEnv === "string" && isSafeLaneId(laneEnv) ? laneEnv : void 0,
-          event_type: "capability_scope_violation",
-          decision: "deny",
-          tool,
-          detail: `binding_path_refused: ${reason}`
-        })
-      );
-    } catch {
-    }
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `Guild security (binding_path_refused): ${reason}`
+  return {
+    decision: "deny",
+    reason: `Guild security (binding_path_refused): ${reason}`,
+    trace: { cause: "binding_path", kind: "permission_denied" },
+    effects: () => {
+      if (runId === void 0 || !isSafeRunId(runId)) return;
+      try {
+        const laneEnv = process.env["GUILD_LANE_ID"];
+        appendSecurityEvent(
+          runDirOverride() ?? resolveRunDir(cwd, runId),
+          buildSecurityEvent({
+            run_id: runId,
+            lane_id: typeof laneEnv === "string" && isSafeLaneId(laneEnv) ? laneEnv : void 0,
+            event_type: "capability_scope_violation",
+            decision: "deny",
+            tool,
+            detail: `binding_path_refused: ${reason}`
+          })
+        );
+      } catch {
       }
-    })
-  );
-  traceToolDenial(payload, cwd, "binding_path", "permission_denied");
-  return true;
+    }
+  };
 }
-function runClosedRunWriteGate(payload, cwd) {
+function closedRunWriteGate({ payload, cwd }) {
   const tool = payload.tool_name ?? "";
   const ti = payload.tool_input ?? {};
   let hit;
   try {
     hit = closedRunWriteTarget(tool, ti, path188.join(durableGuildDir(resolveGuildRoot3(cwd)), "runs"), cwd);
   } catch {
-    return false;
+    return null;
   }
-  if (hit === null) return false;
+  if (hit === null) return null;
   const reason = `${hit.target} is inside run ${hit.run_id}, which is closed (its close record exists); a closed run takes no further writes`;
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `Guild (run_closed): ${reason}`
-      }
-    })
-  );
-  traceToolDenial(payload, cwd, "closed_run_write", "permission_denied");
-  return true;
+  return { decision: "deny", reason: `Guild (run_closed): ${reason}`, trace: { cause: "closed_run_write", kind: "permission_denied" } };
 }
-function runLaneWikiWriteGate(payload, cwd) {
+function laneWikiWriteGate({ payload, cwd }) {
   const tool = payload.tool_name ?? "";
   const ti = payload.tool_input ?? {};
   const storage = createGuildStorage(resolveGuildRoot3(cwd));
@@ -91809,49 +91847,45 @@ function runLaneWikiWriteGate(payload, cwd) {
     (r) => typeof r === "string"
   );
   const target = laneWikiWriteTarget(process.env, tool, ti, wikiRoots, cwd);
-  if (target === null) return false;
+  if (target === null) return null;
   const reason = `a lane worker may not write the wiki (${target} resolves under ${wikiRoots.join(" | ")}); stage a candidate under .guild/knowledge/candidates/ for the lead to promote (KTD35)`;
   const runId = resolveRunId4(cwd);
-  if (runId !== void 0 && isSafeRunId(runId)) {
-    try {
-      const laneEnv = process.env["GUILD_LANE_ID"];
-      appendSecurityEvent(
-        runDirOverride() ?? resolveRunDir(cwd, runId),
-        buildSecurityEvent({
-          run_id: runId,
-          lane_id: typeof laneEnv === "string" && isSafeLaneId(laneEnv) ? laneEnv : void 0,
-          event_type: "lane_wiki_write_refused",
-          decision: "deny",
-          tool,
-          detail: reason
-        })
-      );
-    } catch {
-    }
-  } else {
-    process.stderr.write("warn: [pre-tool-use] lane_wiki_write_refused not logged (no run id resolvable).\n");
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `Guild security (lane_wiki_write_refused): ${reason}`
+  return {
+    decision: "deny",
+    reason: `Guild security (lane_wiki_write_refused): ${reason}`,
+    trace: { cause: "lane_wiki_write", kind: "permission_denied" },
+    effects: () => {
+      if (runId === void 0 || !isSafeRunId(runId)) {
+        process.stderr.write("warn: [pre-tool-use] lane_wiki_write_refused not logged (no run id resolvable).\n");
+        return;
       }
-    })
-  );
-  traceToolDenial(payload, cwd, "lane_wiki_write", "permission_denied");
-  return true;
+      try {
+        const laneEnv = process.env["GUILD_LANE_ID"];
+        appendSecurityEvent(
+          runDirOverride() ?? resolveRunDir(cwd, runId),
+          buildSecurityEvent({
+            run_id: runId,
+            lane_id: typeof laneEnv === "string" && isSafeLaneId(laneEnv) ? laneEnv : void 0,
+            event_type: "lane_wiki_write_refused",
+            decision: "deny",
+            tool,
+            detail: reason
+          })
+        );
+      } catch {
+      }
+    }
+  };
 }
-function runProseCredentialGate(payload, cwd) {
+function proseCredentialGate({ payload, cwd }) {
   const tool = payload.tool_name ?? "";
-  if (!PROSE_WRITE_TOOLS.has(tool)) return false;
+  if (!PROSE_WRITE_TOOLS.has(tool)) return null;
   const ti = payload.tool_input;
   const rawFilePath = ti && typeof ti === "object" ? ti["file_path"] : void 0;
-  if (typeof rawFilePath !== "string" || rawFilePath.length === 0) return false;
+  if (typeof rawFilePath !== "string" || rawFilePath.length === 0) return null;
   const guildRoot = resolveGuildRoot3(cwd);
   const absPath = path188.resolve(typeof payload.cwd === "string" && payload.cwd.length > 0 ? payload.cwd : cwd, rawFilePath);
-  if (proseTargetSurface(absPath, guildRoot) === null) return false;
+  if (proseTargetSurface(absPath, guildRoot) === null) return null;
   let current = null;
   try {
     current = fs170.readFileSync(absPath, "utf8");
@@ -91864,32 +91898,21 @@ function runProseCredentialGate(payload, cwd) {
     if (!verdict.ok) {
       const reason = describeProseRefusal(verdict, proseFileLabel(absPath, guildRoot));
       const runId = resolveRunId4(cwd);
-      if (runId !== void 0 && isSafeRunId(runId)) {
-        try {
-          appendSecurityEvent(
-            runDirOverride() ?? resolveRunDir(cwd, runId),
-            buildSecurityEvent({
-              run_id: runId,
-              event_type: "secret_scrub_blocked",
-              decision: "deny",
-              tool,
-              detail: reason
-            })
-          );
-        } catch {
-        }
-      }
-      process.stdout.write(
-        JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: "PreToolUse",
-            permissionDecision: "deny",
-            permissionDecisionReason: `Guild security (secret_scrub_blocked): ${reason}`
+      return {
+        decision: "deny",
+        reason: `Guild security (secret_scrub_blocked): ${reason}`,
+        trace: { cause: "prose_credential", kind: "permission_denied" },
+        effects: () => {
+          if (runId === void 0 || !isSafeRunId(runId)) return;
+          try {
+            appendSecurityEvent(
+              runDirOverride() ?? resolveRunDir(cwd, runId),
+              buildSecurityEvent({ run_id: runId, event_type: "secret_scrub_blocked", decision: "deny", tool, detail: reason })
+            );
+          } catch {
           }
-        })
-      );
-      traceToolDenial(payload, cwd, "prose_credential", "permission_denied");
-      return true;
+        }
+      };
     }
   }
   recordProseSnapshot(
@@ -91897,9 +91920,9 @@ function runProseCredentialGate(payload, cwd) {
     proseSnapshotKey(payload.session_id ?? "", hookToolUseId(payload), absPath),
     current
   );
-  return false;
+  return null;
 }
-function runSecurityEnforcement(payload, cwd) {
+function securityGate({ payload, cwd }) {
   const sec = readSecurityConfig(cwd);
   const toolName = payload.tool_name ?? "";
   let scope = readScopeContext(process.env, sec.allowed_tools);
@@ -91923,7 +91946,7 @@ function runSecurityEnforcement(payload, cwd) {
   const mcpPinned = isMcpTool(toolName) && mcpPins[toolName] !== void 0;
   const projectTool = shippedLookup.guildOwned && shippedLookup.failure === "tool_not_pinned" && toolName.split("__").slice(2).join("__").startsWith(PROJECT_TOOL_MCP_PREFIX);
   const guildPinUnavailable = shippedLookup.guildOwned && !projectTool && shippedLookup.failure !== void 0 && sec.tool_description_hashes[toolName] === void 0;
-  if (scope === null && !mcpPinned && !guildPinUnavailable) return false;
+  if (scope === null && !mcpPinned && !guildPinUnavailable) return null;
   const runId = resolveRunId4(cwd);
   const runDir6 = runId !== void 0 ? runDirOverride() ?? resolveRunDir(cwd, runId) : void 0;
   const laneEnv = process.env["GUILD_LANE_ID"];
@@ -91951,43 +91974,27 @@ function runSecurityEnforcement(payload, cwd) {
   };
   const gate = (permissionDecision, eventType, reason) => {
     if (permissionDecision === "ask" && !hostSupportsAsk && runId !== void 0 && runDir6 !== void 0) {
-      writeApprovalRequest(runDir6, {
-        runId,
-        laneId: laneId2,
-        tool: toolName,
-        detail: reason,
-        dispatchRung
-      });
-      emit({
-        event_type: "capability_scope_degrade",
+      return {
         decision: "deny",
-        tool: toolName,
-        detail: `Host lacks PreToolUse ask \u2014 degraded to file-bus approval_request. Original: ${reason}`,
-        permission_mode: "degraded"
-      });
-      process.stdout.write(
-        JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: "PreToolUse",
-            permissionDecision: "deny",
-            permissionDecisionReason: `Guild security (capability_scope_degrade): host lacks PreToolUse ask. Approval request written to agent-bus/approvals/ (permission_mode: degraded). Original: ${reason}`
-          }
-        })
-      );
-      traceToolDenial(payload, cwd, eventType, "unavailable_observation");
-      return true;
-    }
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision,
-          permissionDecisionReason: `Guild security (${eventType}): ${reason}`
+        reason: `Guild security (capability_scope_degrade): host lacks PreToolUse ask. Approval request written to agent-bus/approvals/ (permission_mode: degraded). Original: ${reason}`,
+        trace: { cause: eventType, kind: "unavailable_observation" },
+        effects: () => {
+          writeApprovalRequest(runDir6, { runId, laneId: laneId2, tool: toolName, detail: reason, dispatchRung });
+          emit({
+            event_type: "capability_scope_degrade",
+            decision: "deny",
+            tool: toolName,
+            detail: `Host lacks PreToolUse ask \u2014 degraded to file-bus approval_request. Original: ${reason}`,
+            permission_mode: "degraded"
+          });
         }
-      })
-    );
-    if (permissionDecision === "deny") traceToolDenial(payload, cwd, eventType, "permission_denied");
-    return true;
+      };
+    }
+    return {
+      decision: permissionDecision,
+      reason: `Guild security (${eventType}): ${reason}`,
+      ...permissionDecision === "deny" ? { trace: { cause: eventType, kind: "permission_denied" } } : {}
+    };
   };
   const hostRes = resolveHostResolution(process.env);
   if (hostRes.degraded) {
@@ -92044,7 +92051,7 @@ function runSecurityEnforcement(payload, cwd) {
           detail: `MCP tool "${toolName}" has no live description; the verified Guild MCP binary stands in for it.`,
           permission_mode: permissionMode
         });
-        return false;
+        return null;
       }
       if (shippedLookup.guildOwned) {
         const reason = `MCP tool "${toolName}" is a Guild tool with a shipped pin but no live description to verify against \u2014 refusing rather than trusting it (PI-6).`;
@@ -92065,47 +92072,43 @@ function runSecurityEnforcement(payload, cwd) {
     emit({ event_type: "mcp_description_unpinned", decision: "ask", tool: toolName, detail: reason, permission_mode: permissionMode });
     return gate("ask", "mcp_description_unpinned", `${reason} Re-install Guild or run \`bun run compile\`.`);
   }
-  return false;
+  return null;
 }
-function runDispatchIntegrityGuard(payload, cwd) {
-  if (payload.tool_name !== "Agent") return false;
+function dispatchIntegrityGate({ payload, cwd }) {
+  if (payload.tool_name !== "Agent") return null;
   const runId = resolveRunId4(cwd);
-  if (typeof runId !== "string" || runId.length === 0) return false;
+  if (typeof runId !== "string" || runId.length === 0) return null;
   const attr = resolveDispatchAttribution(payload.tool_input);
-  if (attr === null) return false;
+  if (attr === null) return null;
   const violations = dispatchViolations(attr);
-  if (violations.length === 0) return false;
+  if (violations.length === 0) return null;
   const role = attr.specialist ?? "<unknown>";
   const detail = violations.map((v) => describeViolation(v, role, attr)).join("; ");
   const reason = `Guild dispatch integrity (#58): a lane claiming the Guild "${role}" specialist is being dispatched as subagent_type="general-purpose", but ${detail}. The specialist's persona, scoped skills, tool permissions, and TRIGGER/DO-NOT-TRIGGER boundaries would be silently stripped \u2014 a real "${role}" lane and a bare generic agent would be indistinguishable. guild:execute-plan's backend descriptor (composeInProcessDispatch + buildPrompt) sets every required carrier; re-dispatch through it. Blocking this dispatch. [violations: ${violations.join(",")}]`;
-  try {
-    const runDir6 = runDirOverride() ?? resolveRunDir(cwd, runId);
-    const laneEnv = process.env["GUILD_LANE_ID"];
-    const laneId2 = typeof laneEnv === "string" && laneEnv.length > 0 && isSafeLaneId(laneEnv) ? laneEnv : void 0;
-    appendSecurityEvent(
-      runDir6,
-      buildSecurityEvent({
-        run_id: runId,
-        lane_id: laneId2,
-        event_type: "dispatch_attribution_missing",
-        decision: "deny",
-        tool: "Agent",
-        detail: reason
-      })
-    );
-  } catch {
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: reason
+  return {
+    decision: "deny",
+    reason,
+    trace: { cause: "dispatch_integrity", kind: "permission_denied" },
+    effects: () => {
+      try {
+        const runDir6 = runDirOverride() ?? resolveRunDir(cwd, runId);
+        const laneEnv = process.env["GUILD_LANE_ID"];
+        const laneId2 = typeof laneEnv === "string" && laneEnv.length > 0 && isSafeLaneId(laneEnv) ? laneEnv : void 0;
+        appendSecurityEvent(
+          runDir6,
+          buildSecurityEvent({
+            run_id: runId,
+            lane_id: laneId2,
+            event_type: "dispatch_attribution_missing",
+            decision: "deny",
+            tool: "Agent",
+            detail: reason
+          })
+        );
+      } catch {
       }
-    })
-  );
-  traceToolDenial(payload, cwd, "dispatch_integrity", "permission_denied");
-  return true;
+    }
+  };
 }
 function evaluateBackendDegradation(payload, cwd) {
   if (payload.tool_name !== "Agent") return null;
@@ -92199,16 +92202,10 @@ function evaluateBackendDegradation(payload, cwd) {
   }
   return { deny: result2.decision === "deny", message: message2 };
 }
-function emitBackendDegradationDeny(message2) {
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: message2
-      }
-    })
-  );
+function backendDegradationGate({ payload, cwd }) {
+  const outcome = evaluateBackendDegradation(payload, cwd);
+  if (outcome === null || !outcome.deny) return null;
+  return { decision: "deny", reason: outcome.message, trace: { cause: "backend_degradation", kind: "permission_denied" } };
 }
 function evaluateTierDispatch(payload, cwd) {
   if (payload.tool_name !== "Agent") return null;
@@ -92281,16 +92278,121 @@ function evaluateTierDispatch(payload, cwd) {
   );
   return { deny: result2.decision === "deny", message: message2 };
 }
-function emitTierDispatchDeny(message2) {
+function tierDispatchGate({ payload, cwd }) {
+  const outcome = evaluateTierDispatch(payload, cwd);
+  if (outcome === null || !outcome.deny) return null;
+  return { decision: "deny", reason: outcome.message, trace: { cause: "tier_dispatch", kind: "permission_denied" } };
+}
+function storageLayoutGate({ cwd }) {
+  try {
+    ensureStorageLayout(resolveGuildRoot3(cwd), { detectOnly: true });
+    return null;
+  } catch (e) {
+    return { decision: "deny", reason: e instanceof Error ? e.message : String(e) };
+  }
+}
+function compatibilitySkillGate({ payload, cwd }) {
+  const runId = resolveRunId4(cwd);
+  const validRunId = typeof runId === "string" && runId.length > 0 && isSafeRunId(runId) ? runId : null;
+  const verdict = evaluateCompatibilitySkillUse({ payload, projectRoot: resolveGuildRoot3(cwd), runId: validRunId, env: process.env });
+  if (verdict.status !== "denied") return null;
+  const kind = /absent from the valid compatibility catalog/.test(verdict.reason) ? "unsupported_tool" : /unavailable in resolver mode/.test(verdict.reason) ? "permission_denied" : "unavailable_observation";
+  return { decision: "deny", reason: verdict.reason, trace: { cause: "compatibility_skill", kind } };
+}
+function resourceWriteGate({ payload, cwd }) {
+  const tool = payload.tool_name ?? "";
+  if (!HOST_WRITE_TOOLS.has(tool)) return null;
+  const ti = payload.tool_input ?? {};
+  const raw = typeof ti["file_path"] === "string" ? ti["file_path"] : ti["notebook_path"];
+  if (typeof raw !== "string" || raw.length === 0) return null;
+  const guildDir = durableGuildDir(resolveGuildRoot3(cwd));
+  const base = typeof payload.cwd === "string" && payload.cwd.length > 0 ? payload.cwd : cwd;
+  const rel3 = path188.relative(guildDir, path188.resolve(base, raw));
+  if (rel3.length === 0 || rel3.startsWith("..") || path188.isAbsolute(rel3)) return null;
+  const target = rel3.split(path188.sep).join("/");
+  const runId = resolveRunId4(cwd);
+  const agentType = agentTypeOf(payload);
+  const actor = resolveActor({
+    env: process.env,
+    agent_type: agentType,
+    session: runId !== void 0 && isSafeRunId(runId) ? { ok: true, run_id: runId } : null
+  });
+  const runMatch = /^(runs|context)\/([^/]+)\/(.+)$/.exec(target);
+  const targetRun = runMatch?.[2] ?? null;
+  const inRun = (who) => targetRun !== null && targetRun === actor.run_id ? null : `.guild/${target} is not in ${who} run (${actor.run_id ?? "no run is bound"})`;
+  const contextManagerPath = () => {
+    const raw2 = agentType ?? "";
+    const agent = raw2.startsWith("guild:") ? raw2.slice("guild:".length) : raw2;
+    if (agent !== "context-manager") return `${agent} has no write contract; only context-manager declares write paths`;
+    const v = classifyContextManagerWrite(`.guild/${target}`);
+    return v.allowed ? null : `context-manager may not write .guild/${target} (${v.reason})`;
+  };
+  const d = authorize({
+    actor: actor.kind,
+    resource: resourceClassForGuildPath(target),
+    operation: "write",
+    predicates: {
+      own_run: () => inRun("this session's"),
+      own_lane_files: () => {
+        const outside = inRun("this lane's");
+        if (outside !== null) return outside;
+        const lane = { task_id: envId("GUILD_TASK_ID"), lane_id: envId("GUILD_LANE_ID") };
+        const owner = runMatch?.[1] === "runs" ? laneRunPathOwner(runMatch[3], lane) : "other";
+        if (owner !== "other") return null;
+        return lane.task_id === null && lane.lane_id === null ? `.guild/${target} is not a shared run file, and this lane has no bound task or lane id` : `.guild/${target} belongs to another writer; lane ${lane.lane_id ?? lane.task_id} writes its own handoff, its lanes/<id>/ folder and the shared run files`;
+      },
+      not_tool_approval: () => /^tools\/[^/]+\/approval\.json$/.test(target) ? "a tool's approval.json is written only by `guild tool approve`" : null,
+      machinery_contract: contextManagerPath,
+      context_manager_path: contextManagerPath
+    }
+  });
+  if (d.decision === "allow") return null;
+  const reason = `Guild authorization (${d.row}): ${d.reason}`;
+  if (d.decision === "ask" && hostSupportsPreToolUseAsk(cwd)) return { decision: "ask", reason };
+  return {
+    decision: "deny",
+    reason: d.decision === "ask" ? `${reason}; this host cannot ask, so make the change from your own shell` : reason,
+    trace: { cause: "resource_write", kind: d.decision === "ask" ? "unavailable_observation" : "permission_denied" }
+  };
+}
+function toolTurnBoundGate({ payload, cwd }) {
+  const runId = resolveRunId4(cwd);
+  const toolName = payload.tool_name ?? "";
+  if (typeof runId !== "string" || runId.length === 0 || !isSafeRunId(runId) || !isKnownTool2(toolName)) return null;
+  try {
+    const bound = evaluateToolTurnBound(runDirOverride() ?? path188.join(durableGuildDir(resolveGuildRoot3(cwd)), "runs", runId));
+    return bound.ask ? { decision: "ask", reason: buildToolTurnAskReason(bound, toolName) } : null;
+  } catch (err) {
+    process.stderr.write(
+      `warn: [pre-tool-use] tool-turn-bound eval failed: ${err instanceof Error ? err.message : String(err)}
+`
+    );
+    return null;
+  }
+}
+function decide(ctx) {
+  let winner = null;
+  for (const gate of GATES) {
+    if (winner !== null && winner.verdict.decision === "deny" && gate.always !== true) continue;
+    const verdict = gate.evaluate(ctx);
+    if (verdict === null) continue;
+    if (gate.sealing === true && verdict.decision === "deny") return { gate, verdict };
+    if (winner === null || verdict.decision === "deny" && winner.verdict.decision === "ask") winner = { gate, verdict };
+  }
+  return winner;
+}
+function emitVerdict(ctx, verdict) {
+  verdict.effects?.();
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: message2
+        permissionDecision: verdict.decision,
+        permissionDecisionReason: verdict.reason
       }
     })
   );
+  if (verdict.trace !== void 0) traceToolDenial(ctx.payload, ctx.cwd, verdict.trace.cause, verdict.trace.kind);
 }
 async function main18() {
   const raw = await readHookStdin();
@@ -92302,83 +92404,13 @@ async function main18() {
     return;
   }
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
-  try {
-    ensureStorageLayout(resolveGuildRoot3(cwd), { detectOnly: true });
-  } catch (e) {
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason: e instanceof Error ? e.message : String(e)
-        }
-      })
-    );
-    return;
-  }
-  const backend = evaluateBackendDegradation(payload, cwd);
-  const tier = evaluateTierDispatch(payload, cwd);
-  if (runDispatchIntegrityGuard(payload, cwd)) return;
-  if (backend !== null && backend.deny) {
-    emitBackendDegradationDeny(backend.message);
-    traceToolDenial(payload, cwd, "backend_degradation", "permission_denied");
-    return;
-  }
-  if (tier !== null && tier.deny) {
-    emitTierDispatchDeny(tier.message);
-    traceToolDenial(payload, cwd, "tier_dispatch", "permission_denied");
+  const ctx = { payload, cwd };
+  const winner = decide(ctx);
+  if (winner !== null && winner.gate.advisory !== true) {
+    emitVerdict(ctx, winner.verdict);
     return;
   }
   const runId = resolveRunId4(cwd);
-  const validRunId = typeof runId === "string" && runId.length > 0 && isSafeRunId(runId) ? runId : null;
-  const compatibilitySkill = evaluateCompatibilitySkillUse({
-    payload,
-    projectRoot: resolveGuildRoot3(cwd),
-    runId: validRunId,
-    env: process.env
-  });
-  if (compatibilitySkill.status === "denied") {
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason: compatibilitySkill.reason
-        }
-      })
-    );
-    traceToolDenial(
-      payload,
-      cwd,
-      "compatibility_skill",
-      /absent from the valid compatibility catalog/.test(compatibilitySkill.reason) ? "unsupported_tool" : /unavailable in resolver mode/.test(compatibilitySkill.reason) ? "permission_denied" : "unavailable_observation"
-    );
-    return;
-  }
-  if (runProjectionGate(payload, cwd)) return;
-  if (runLaneBindingPathGate(payload, cwd)) return;
-  if (runIngestPauseGate(payload, cwd)) return;
-  if (runProjectToolGate(payload, cwd)) return;
-  if (runLaneWikiWriteGate(payload, cwd)) return;
-  if (runClosedRunWriteGate(payload, cwd)) return;
-  if (runProseCredentialGate(payload, cwd)) return;
-  if (runSecurityEnforcement(payload, cwd)) return;
-  {
-    const bgHostSupportsAsk = hostSupportsPreToolUseAsk(cwd);
-    const bgRunId = resolveRunId4(cwd);
-    const bgRunDir = bgRunId !== void 0 ? runDirOverride() ?? path188.join(durableGuildDir(resolveGuildRoot3(cwd)), "runs", bgRunId) : void 0;
-    const bgLaneEnv = process.env["GUILD_LANE_ID"];
-    const bgLaneId = typeof bgLaneEnv === "string" && bgLaneEnv.length > 0 ? bgLaneEnv : void 0;
-    const bgDispatchRung = (process.env["GUILD_DISPATCH_RUNG"] ?? "").trim() || void 0;
-    if (runBoundaryGuard(payload, cwd, {
-      hostSupportsAsk: bgHostSupportsAsk,
-      runId: bgRunId,
-      runDir: bgRunDir,
-      laneId: bgLaneId,
-      dispatchRung: bgDispatchRung
-    }))
-      return;
-  }
   if (typeof runId !== "string" || runId.length === 0) {
     process.stderr.write(
       "warn: [pre-tool-use] GUILD_RUN_ID unset and current-run-id missing \u2014 falling through (no sidecar write).\n"
@@ -92422,28 +92454,11 @@ async function main18() {
 `
     );
   }
-  let askedTurnBound = false;
-  try {
-    const bound = evaluateToolTurnBound(runDir6);
-    if (bound.ask) {
-      askedTurnBound = true;
-      process.stdout.write(
-        JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: "PreToolUse",
-            permissionDecision: "ask",
-            permissionDecisionReason: buildToolTurnAskReason(bound, toolName)
-          }
-        })
-      );
-    }
-  } catch (err) {
-    process.stderr.write(
-      `warn: [pre-tool-use] tool-turn-bound eval failed: ${err instanceof Error ? err.message : String(err)}
-`
-    );
+  if (winner !== null) {
+    emitVerdict(ctx, winner.verdict);
+    return;
   }
-  if (toolName === "Agent" && !askedTurnBound) traceAgentPromptSent(payload, cwd);
+  if (toolName === "Agent") traceAgentPromptSent(payload, cwd);
 }
 function denyOnThrow(err, io = {
   cwd: process.env["GUILD_CWD"] ?? process.cwd(),
@@ -92475,7 +92490,7 @@ function denyOnThrow(err, io = {
   );
   io.exit(2);
 }
-var fs170, path188, crypto51, DENIAL_CAUSE, signatureToken2, GUILD_NS_TOKEN, GUILD_MCP_SERVERS, shippedMcpPinsCache, PROJECT_TOOL_MCP_PREFIX, hook12;
+var fs170, path188, crypto51, DENIAL_CAUSE, signatureToken2, GUILD_NS_TOKEN, GUILD_MCP_SERVERS, shippedMcpPinsCache, PROJECT_TOOL_MCP_PREFIX, HOST_WRITE_TOOLS, GATES, hook12;
 var init_pre_tool_use = __esm({
   "hooks/pre-tool-use.ts"() {
     init_hook_io();
@@ -92513,6 +92528,7 @@ var init_pre_tool_use = __esm({
     init_security();
     init_state();
     init_ensure_storage_layout();
+    init_context_manager_contract();
     init_telemetry();
     init_lane_attribution();
     DENIAL_CAUSE = {
@@ -92524,6 +92540,27 @@ var init_pre_tool_use = __esm({
     GUILD_NS_TOKEN = /guild\.[A-Za-z0-9_]+\.v\d+/;
     GUILD_MCP_SERVERS = GUILD_MCP_SERVER_IDS;
     PROJECT_TOOL_MCP_PREFIX = "tool_";
+    HOST_WRITE_TOOLS = /* @__PURE__ */ new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
+    GATES = Object.freeze(
+      [
+        { id: "storage_layout", rank: 0, evaluate: storageLayoutGate, sealing: true },
+        { id: "dispatch_integrity", rank: 1, evaluate: dispatchIntegrityGate },
+        { id: "backend_degradation", rank: 2, evaluate: backendDegradationGate, always: true },
+        { id: "tier_dispatch", rank: 3, evaluate: tierDispatchGate, always: true },
+        { id: "compatibility_skill", rank: 4, evaluate: compatibilitySkillGate },
+        { id: "projection", rank: 5, evaluate: projectionGate },
+        { id: "binding_path", rank: 6, evaluate: laneBindingPathGate },
+        { id: "ingest_pause", rank: 7, evaluate: ingestPauseGate },
+        { id: "project_tool", rank: 8, evaluate: projectToolGate },
+        { id: "lane_wiki_write", rank: 9, evaluate: laneWikiWriteGate },
+        { id: "closed_run_write", rank: 10, evaluate: closedRunWriteGate },
+        { id: "prose_credential", rank: 11, evaluate: proseCredentialGate },
+        { id: "resource_write", rank: 12, evaluate: resourceWriteGate },
+        { id: "security", rank: 13, evaluate: securityGate },
+        { id: "boundary_guard", rank: 14, evaluate: boundaryGuardGate },
+        { id: "tool_turn_bound", rank: 15, evaluate: toolTurnBoundGate, advisory: true }
+      ].sort((x, y) => x.rank - y.rank)
+    );
     hook12 = defineHook({
       name: "pre-tool-use",
       main: main18,
@@ -92691,11 +92728,11 @@ function pathIsPhysicallyContained(parent, candidate) {
   }
 }
 function directoryChainIsPhysical(parent, candidate) {
-  const relative46 = path190.relative(parent, candidate);
-  if (relative46.length === 0 || relative46.startsWith("..") || path190.isAbsolute(relative46)) return false;
+  const relative47 = path190.relative(parent, candidate);
+  if (relative47.length === 0 || relative47.startsWith("..") || path190.isAbsolute(relative47)) return false;
   let current = parent;
   try {
-    for (const segment of relative46.split(path190.sep)) {
+    for (const segment of relative47.split(path190.sep)) {
       current = path190.join(current, segment);
       const stats = fs172.lstatSync(current);
       if (!stats.isDirectory() || stats.isSymbolicLink()) return false;

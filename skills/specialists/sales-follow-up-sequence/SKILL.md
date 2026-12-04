@@ -23,7 +23,7 @@ Produce the cadence that carries a deal from "call went well" to signed — or t
 
 ## Output shape
 
-A markdown file at `.guild/runs/<run-id>/sales/followup-<slug>.md` with sections:
+A markdown file at `.guild/runs/<run-id>/lanes/<lane-id>/sales/followup-<slug>.md` with sections:
 
 1. **Trigger event** — post-discovery / demo / proposal / stall-N-days.
 2. **Cadence table** — step · channel · day · purpose · value-add hook.

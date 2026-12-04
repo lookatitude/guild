@@ -31,7 +31,7 @@ Markdown with:
 5. **Gap analysis** — clusters without a page; proposed page type and rough brief.
 6. **Recommendations** — prioritized: quick wins, strategic bets, don't-chase.
 
-Store at `.guild/runs/<run-id>/seo/keywords-<slug>.md` if tracked.
+Store at `.guild/runs/<run-id>/lanes/<lane-id>/seo/keywords-<slug>.md` if tracked.
 
 ## Anti-patterns
 

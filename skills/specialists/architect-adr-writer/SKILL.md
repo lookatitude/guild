@@ -1,6 +1,6 @@
 ---
 name: architect-adr-writer
-description: Writes a full Architecture Decision Record (ADR) with Context / Drivers / Options / Decision / Consequences / Date / Status. Output: `.guild/runs/<run-id>/adr/<slug>.md`. Pulled by the `architect` specialist. TRIGGER: "write an ADR for X", "capture this decision as an ADR", "document the decision to use X over Y", "record this architecture choice", "draft an ADR", "log the decision on the database engine". DO NOT TRIGGER for: greenfield system design (use `architect-systems-design`), scoring unresolved options before a decision exists (use `architect-tradeoff-matrix`), persisting the decision to the project wiki (that is `guild:decisions` — this skill writes the ADR file; the architect agent hands off to `guild:decisions` if the user wants it durable in `wiki/decisions/`).
+description: Writes a full Architecture Decision Record (ADR) with Context / Drivers / Options / Decision / Consequences / Date / Status. Output: `.guild/runs/<run-id>/lanes/<lane-id>/adr/<slug>.md`. Pulled by the `architect` specialist. TRIGGER: "write an ADR for X", "capture this decision as an ADR", "document the decision to use X over Y", "record this architecture choice", "draft an ADR", "log the decision on the database engine". DO NOT TRIGGER for: greenfield system design (use `architect-systems-design`), scoring unresolved options before a decision exists (use `architect-tradeoff-matrix`), persisting the decision to the project wiki (that is `guild:decisions` — this skill writes the ADR file; the architect agent hands off to `guild:decisions` if the user wants it durable in `wiki/decisions/`).
 when_to_use: The parent `architect` specialist pulls this skill when a decision has been made (or is about to be) and needs a durable, auditable record before the team moves on. Also fires on explicit user request.
 type: specialist
 ---
@@ -23,7 +23,7 @@ Write one ADR following the classic MADR/Nygard shape, scoped to a single decisi
 
 ## Output shape
 
-A markdown file at `.guild/runs/<run-id>/adr/<slug>.md`, 60–150 lines. Sections in order:
+A markdown file at `.guild/runs/<run-id>/lanes/<lane-id>/adr/<slug>.md`, 60–150 lines. Sections in order:
 
 ```
 # ADR: <decision sentence>
