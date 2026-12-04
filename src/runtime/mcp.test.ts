@@ -66,8 +66,14 @@ describe("KTD3 one MCP binary, two D-MCP ids", () => {
         expect(s.mcp_capability.read_paths).toEqual([KTD16_READ_PATHS[id]]);
         expect(s.mcp_capability.write_paths).toEqual([]);
       } else {
-        expect(s.mcp_capability.read_paths.slice(1).every((r) => r.startsWith(".guild/runs/") || r.startsWith("<runtime-state>/"))).toBe(true);
-        expect(s.mcp_capability.write_paths).toEqual([".guild/runs/*/knowledge/**", "<runtime-state>/telemetry/**"]);
+        // 3.4.0 Capabilities adds the definition trees capability_list/get read and the tool scratch.
+        const caps = [".guild/storage-layout.json", ".guild/agents/**", ".guild/skills/**", ".guild/tools/**"];
+        expect(
+          s.mcp_capability.read_paths.slice(1).every(
+            (r) => r.startsWith(".guild/runs/") || r.startsWith("<runtime-state>/") || caps.includes(r) || r.startsWith("<workspace>/.guild/") || r === "${CLAUDE_PLUGIN_ROOT}/agents/**",
+          ),
+        ).toBe(true);
+        expect(s.mcp_capability.write_paths).toEqual([".guild/runs/*/knowledge/**", "<runtime-state>/telemetry/**", "<temporary>/tools/**"]);
       }
       return id;
     });

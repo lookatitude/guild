@@ -214,14 +214,24 @@ jobs:
             (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
           done
 
+      # The tool sandbox suite proves bubblewrap confinement here. TRAP: Ubuntu
+      # 24.04 blocks unprivileged user namespaces through AppArmor, so bwrap
+      # installs but cannot run until the sysctl is lifted.
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
       # TRAP: `--isolate` is not optional. Without it Bun runs every file in ONE
       # global and module registry, so env, mocks and module state leak between
       # suites (Jest gave each file its own). bunfig.toml has no key for it.
       - name: bun test --isolate
         # Scales only spawn-included wall-clock asserts (t10 F1: 250ms -> 1000ms).
         # Hook-internal budgets stay unscaled. Unset locally = 1x.
+        # TOOL_SANDBOX_REQUIRE_BWRAP turns an unusable bwrap into a failure, not a skip.
         env:
           WALLCLOCK_BUDGET_MULTIPLIER: "4"
+          TOOL_SANDBOX_REQUIRE_BWRAP: "1"
         run: bun test --isolate --shard=${{ matrix.shard }}/4
 
   node-only-runtime:

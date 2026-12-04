@@ -130,3 +130,11 @@ export {
   type TaskCellInstanceIds,
   writeAcceptanceRecord,
 } from "./task-cell-acceptance";
+// ── 3.4.0 Capabilities: project tool admission, run, MCP broker, approval ──
+export {
+  approveTool,
+  dryRunProposedTool,
+  launchMcpTool,
+  runProjectTool,
+  type ToolRefusal,
+} from "./tool-run";

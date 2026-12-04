@@ -150,6 +150,12 @@ export const POLICY_KEYS: readonly PolicyKeySpec[] = deepFreeze([
     note: "harvest auto-promotes decisions on this cwd; false = candidates-only (KTD35)",
   },
   {
+    key: "capabilities.projection",
+    type: "boolean",
+    default: false,
+    note: "project this root's specialists, skills and mcp tools into the host's own folders at SessionStart (opt-in; layout 3)",
+  },
+  {
     key: "agent_mode",
     type: "enum",
     values: ["auto", "team", "agent", "subagent"],

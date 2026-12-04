@@ -4252,6 +4252,9 @@ var POLICY_CONFIG_FILES = Object.freeze({
   workspace: "config/workspace.json"
 });
 
+// src/domains/state/layout-activation.ts
+var LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: false });
+
 // src/domains/state/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK = `---
 schema_version: guild.glossary.v1

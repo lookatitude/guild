@@ -55,6 +55,19 @@ Everything this skill writes lands in the **consuming repo's `.guild/`** — **n
 
   **Successor (not yet shipped — do not assume it exists):** decision D11 (injection contract versioning) settles the transport half as a **first-class pinned skill-bundle injection** — the definition + skill bundle rides as an **additive optional field on the existing `spawn` request under contract major 1** (no new `ExecutionOperation`, no `transports.v2`), with ports declaring injection support explicitly and the runtime **refusing** (`unsupported` / `capability_absent`) rather than silently dispatching a stripped request. When that lands, it supersedes this degraded path. Until then the degraded path is still the only same-session mechanism and remains supported; treat it as deprecated-pending-D11, not removed.
 
+## Tool mode
+
+When the missing capability is code that must RUN (a command or an MCP server),
+not a method an agent follows, load `references/tool.md` and follow it instead of
+the steps below. A tool is always human approved; it is never evolution-only.
+
+## Loading in the creating session
+
+On a layout 3 root an agent loads a just-registered skill or specialist through the
+Guild MCP server's `capability_get` (kind and name), with no restart and on every
+host that runs the MCP server. The degraded prompt-injection path below remains for
+roots that are not on layout 3.
+
 ## 7-step workflow
 
 Seven ordered steps, each gate passing before the next runs. Full procedure — step-3 boundary-scan method and the step-4/5 adjacent-edit + evolve-gate flow — in `workflow.md`:
@@ -95,6 +108,7 @@ read the one chapter you were routed to, and never inline a chapter here.
 | Chapter | Covers |
 |---|---|
 | `references/writing-skills.md` | The authoring discipline that fills the canonical SKILL.template.md skeleton — a method, not the skeleton |
+| `references/tool.md` | Tool mode: draft a project tool, dry-run it in the sandbox, have a person approve the digest, register by move |
 
 ## Chapter pointers (resolve before you dispatch)
 
