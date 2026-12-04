@@ -240,8 +240,9 @@ curl -fsSL https://guildstack.dev/install.sh | bash -s -- --host codex-cli --cha
 Use `--channel beta` instead to retain a beta installation; if the registered
 source type is unknown, inspect it before choosing either path.
 
-**File-surface hosts — `agents-file`, `kiro`, `qoder`, `trae`** are
-snapshot copies using the universal AGENTS-file adapter:
+**AGENTS.md-package hosts — `agents-file`, `kiro`, `qoder`, `trae`,
+`gemini-cli`, `devin-desktop`, `factory-droid`, `qwen-code`, `cline`, `amp`,
+`goose`, `aider`** are snapshot copies of the universal AGENTS.md package:
 
 ```bash
 curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update

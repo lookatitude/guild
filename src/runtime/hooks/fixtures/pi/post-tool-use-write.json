@@ -1,0 +1,19 @@
+{
+  "session_id": "01a24262-3f64-7ce0-9f91-71ba7e2d576c",
+  "cwd": "/work/proj",
+  "host_event": "tool_result",
+  "toolName": "write",
+  "toolCallId": "call_14",
+  "input": {
+    "path": "notes/ok.txt",
+    "content": "ok\n"
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "Successfully wrote 3 bytes to notes/ok.txt"
+    }
+  ],
+  "isError": false,
+  "hook_event_name": "PostToolUse"
+}

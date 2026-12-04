@@ -1,0 +1,8 @@
+{
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "transcript_path": "/home/user/.codex/sessions/rollout.jsonl",
+  "cwd": "/work/project",
+  "hook_event_name": "PreCompact",
+  "model": "gpt-6.2-sol",
+  "trigger": "auto"
+}

@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3706
+  module_export: 3715
   eval: 228
-  total: 4063
+  total: 4072
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -34,7 +34,7 @@ domains:
   - id: "distribution"
     tree: "src/domains/distribution"
     modules: ["distribution", "docs-sync"]
-    exports: 243
+    exports: 244
     orphans: []
   - id: "evolve"
     tree: "src/domains/evolve"
@@ -64,12 +64,12 @@ domains:
   - id: "security"
     tree: "src/domains/security"
     modules: ["security"]
-    exports: 133
+    exports: 135
     orphans: []
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 206
+    exports: 210
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -84,7 +84,7 @@ domains:
   - id: "adapters"
     tree: "src/adapters"
     modules: ["host-runtime"]
-    exports: 139
+    exports: 141
     orphans: []
 entries:
   - id: "command:build"
@@ -12797,6 +12797,11 @@ entries:
     target: "domain:adapters#ManagedNodeProcessPort"
     disposition: domain-export
     note: "imported outside the domain by scripts/stack-run-worker.ts"
+  - id: "export:adapters#PairLevel"
+    kind: module_export
+    target: "domain:adapters#PairLevel"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/hosts.ts"
   - id: "export:adapters#buildManagedClaudeLaunch"
     kind: module_export
     target: "domain:adapters#buildManagedClaudeLaunch"
@@ -12812,6 +12817,11 @@ entries:
     target: "domain:adapters#createManagedClaudeRuntime"
     disposition: domain-export
     note: "imported outside the domain by scripts/stack-qualify-host.ts"
+  - id: "export:adapters#deliveryVerdict"
+    kind: module_export
+    target: "domain:adapters#deliveryVerdict"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/hosts.ts"
   - id: "export:adapters#expandToolBatch"
     kind: module_export
     target: "domain:adapters#expandToolBatch"
@@ -13932,6 +13942,11 @@ entries:
     target: "domain:distribution#CommandEntry"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/inventory-schema.ts"
+  - id: "export:distribution#DOCUMENTED_HOSTS"
+    kind: module_export
+    target: "domain:distribution#DOCUMENTED_HOSTS"
+    disposition: domain-export
+    note: "imported outside the domain by src/adapters/host-membership.test.ts"
   - id: "export:distribution#DocEntry"
     kind: module_export
     target: "domain:distribution#DocEntry"
@@ -15557,6 +15572,11 @@ entries:
     target: "domain:security#approvalSummary"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#authorize"
+    kind: module_export
+    target: "domain:security#authorize"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:security#buildExecutionManifest"
     kind: module_export
     target: "domain:security#buildExecutionManifest"
@@ -15662,6 +15682,11 @@ entries:
     target: "domain:security#recordProseSnapshot"
     disposition: domain-export
     note: "imported outside the domain by hooks/pre-tool-use.ts"
+  - id: "export:security#resolveActor"
+    kind: module_export
+    target: "domain:security#resolveActor"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:security#resolveRunAutonomyMode"
     kind: module_export
     target: "domain:security#resolveRunAutonomyMode"
@@ -15747,11 +15772,21 @@ entries:
     target: "domain:state#RESOLVED_SETTINGS_DIGEST_FILE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/h2-snapshot-digest.test.ts"
+  - id: "export:state#RESOURCE_CLASSES"
+    kind: module_export
+    target: "domain:state#RESOURCE_CLASSES"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/security/authorization.test.ts"
   - id: "export:state#RUN_CLOSE_RECORD_FILE"
     kind: module_export
     target: "domain:state#RUN_CLOSE_RECORD_FILE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-write.ts"
+  - id: "export:state#ResourceClass"
+    kind: module_export
+    target: "domain:state#ResourceClass"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/security/authorization.ts"
   - id: "export:state#RunClosedError"
     kind: module_export
     target: "domain:state#RunClosedError"
@@ -15887,6 +15922,11 @@ entries:
     target: "domain:state#knowledgeIndexesReadDir"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/graph-query.ts"
+  - id: "export:state#laneRunPathOwner"
+    kind: module_export
+    target: "domain:state#laneRunPathOwner"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:state#layout3Active"
     kind: module_export
     target: "domain:state#layout3Active"
@@ -15937,6 +15977,11 @@ entries:
     target: "domain:state#resolvedSettingsDigestRecord"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-lifecycle.ts"
+  - id: "export:state#resourceClassForGuildPath"
+    kind: module_export
+    target: "domain:state#resourceClassForGuildPath"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:state#runArchiveDir"
     kind: module_export
     target: "domain:state#runArchiveDir"

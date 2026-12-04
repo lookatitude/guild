@@ -1,0 +1,9 @@
+{
+  "session_id": "s-1",
+  "cwd": "/work/project",
+  "hook_event_name": "SessionStart",
+  "workspace_roots": [
+    "/work/project"
+  ],
+  "source": "startup"
+}

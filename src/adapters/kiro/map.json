@@ -1,0 +1,77 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "kiro",
+  "host_ids": [
+    "kiro"
+  ],
+  "package_trees": [
+    "agents"
+  ],
+  "projects": {
+    "manifest": "AGENTS.md",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/kiro",
+  "register": "none",
+  "codec": null,
+  "hooks_config": ".kiro/hooks/*.json ({version, hooks[{name, trigger, matcher, action}]}); ~/.kiro/hooks/; agent profile hooks[]",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": "PreCompact",
+    "SubagentStop": "SubagentStop",
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": null,
+    "call_id": null,
+    "agent_id": "agent_id"
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "stdout"
+    },
+    "UserPromptSubmit": {
+      "block": "exit!=0",
+      "context": "stdout"
+    },
+    "PreToolUse": {
+      "deny": "exit!=0",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
+    "PostToolUse": {
+      "context": "stdout"
+    },
+    "PreCompact": {
+      "context": "stdout"
+    },
+    "SubagentStop": {
+      "block": "decision=block"
+    }
+  },
+  "surfaces": {
+    "mcp": ".kiro/settings/mcp.json",
+    "skills": ".kiro/skills/",
+    "agents": ".kiro/agents/",
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
+}

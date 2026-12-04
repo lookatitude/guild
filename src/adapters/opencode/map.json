@@ -1,5 +1,5 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "opencode",
   "host_ids": [
     "opencode"
@@ -18,5 +18,65 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/opencode"
+  "rungs": "src/adapters/adapter.lock.json#/families/opencode",
+  "register": "module-shim",
+  "codec": {
+    "id": "opencode",
+    "revision": 1
+  },
+  "hooks_config": "plugins/guild.js (Guild-owned, in the OpenCode config folder) loads hooks/dist/opencode-plugin.js",
+  "events": {
+    "SessionStart": "session.prompt",
+    "UserPromptSubmit": "session.prompt",
+    "PreToolUse": "tool.execute.before",
+    "PostToolUse": "tool.execute.after",
+    "PreCompact": "session.compaction",
+    "SubagentStop": null,
+    "Stop": null,
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": null,
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "sessionID",
+    "cwd": "directory",
+    "tool": "tool",
+    "input": "input",
+    "result": "result",
+    "call_id": "id",
+    "agent_id": null
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "system",
+      "banner": "stderr",
+      "exit_code": "exit"
+    },
+    "UserPromptSubmit": {
+      "context": "system",
+      "block": "stderr"
+    },
+    "PreToolUse": {
+      "deny": "error",
+      "ask": "error",
+      "input_patch": "input"
+    },
+    "PostToolUse": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "PreCompact": {
+      "context": "stderr",
+      "exit_code": "exit"
+    }
+  },
+  "surfaces": {
+    "mcp": "opencode.json#mcp",
+    "skills": ".opencode/skills/",
+    "agents": ".opencode/agents/",
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
 }

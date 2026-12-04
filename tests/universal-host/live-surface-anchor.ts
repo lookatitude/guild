@@ -770,7 +770,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-04 (3.4.0 Knowledge core, indexes deleted): wiki-query,
   // query-modes and wiki-revert stop naming the deleted wiki-recall path and BM25 index.
   // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
-  skills: "1bcf58d3e8254fa5ce625981b6c6f559f47dfa11",
+  // Re-ratified 2026-12-04 (3.4.0 authorization gates, merged with next): specialist recipes
+  // write deliverables under lanes/<lane-id>/<kind>/; execute-plan dispatch.md gains R6 and
+  // names the dispatch integrity gate. ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED.
+  skills: "9fab7d66f6d825ae1af7b394162f90c4de2907f8",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

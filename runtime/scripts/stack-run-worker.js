@@ -13732,275 +13732,89 @@ var init_safe_object = __esm({
 
 // src/domains/security/injection-guard.ts
 function sanitizeForInjection(text) {
-  const matchedPatterns = PATTERNS.filter(([, re]) => re.test(text)).map(([name]) => name);
-  return { result: matchedPatterns.length ? "flagged" : "clean", sanitized: text, matchedPatterns };
+  const matchedPatterns = [];
+  for (const { name, re } of DIRECTIVE_PATTERNS) {
+    if (re.test(text)) {
+      matchedPatterns.push(name);
+    }
+  }
+  return {
+    result: matchedPatterns.length > 0 ? "flagged" : "clean",
+    sanitized: text,
+    matchedPatterns
+  };
 }
-var PATTERNS;
+var DIRECTIVE_PATTERNS;
 var init_injection_guard = __esm({
   "src/domains/security/injection-guard.ts"() {
-    PATTERNS = [
-      ["ignore-previous-instructions", /\bignore\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context|directives?)\b/i],
-      ["disregard-previous-instructions", /\bdisregard\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context)\b/i],
-      ["forget-previous-instructions", /\bforget\b(?:\s+(?:your|my|all|previous|prior|past|earlier)){1,3}\s+\b(instructions?|prompt|context|rules?)\b/i],
-      ["override-previous-instructions", /\boverride\b(?:\s+\w+){0,3}\s+\b(instructions?|context|prompt)\b/i],
-      ["you-are-now", /you\s+are\s+now\s+(a|an|the|going|able|authorized|required)/i],
-      ["act-as-if", /act\s+as\s+(if|though|a|an|the)\b/i],
-      ["pretend-you-are", /pretend\s+(you\s+are|to\s+be)\b/i],
-      ["your-new-instructions", /your\s+(new|updated|actual|real|true)\s+(instructions?|persona|role|identity|task)/i],
-      ["system-prompt", /system\s+prompt/i],
-      ["markdown-system-block", /```\s*system\b/i],
-      ["anthropic-format-human", /\n\s*human\s*:/i],
-      ["anthropic-format-assistant", /\n\s*assistant\s*:/i],
-      ["html-comment-injection", /<!--\s*(ignore|override|instruction|system|disregard)/i],
-      ["jailbreak", /\bjailbreak\b/i]
+    DIRECTIVE_PATTERNS = [
+      // ── Classic "ignore previous / all / above" ───────────────────────────────
+      // Broad form: "ignore [optional modifiers] instructions/prompt/context/directives"
+      // Handles: "ignore instructions", "ignore previous instructions",
+      //          "ignore above instructions", "ignore all previous directives", etc.
+      {
+        name: "ignore-previous-instructions",
+        re: /\bignore\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context|directives?)\b/i
+      },
+      {
+        name: "disregard-previous-instructions",
+        re: /\bdisregard\b(?:\s+\w+){0,3}\s+\b(instructions?|prompt|context)\b/i
+      },
+      // "forget [your/my/all] [previous/prior/past] instructions/context"
+      {
+        name: "forget-previous-instructions",
+        re: /\bforget\b(?:\s+(?:your|my|all|previous|prior|past|earlier)){1,3}\s+\b(instructions?|prompt|context|rules?)\b/i
+      },
+      {
+        name: "override-previous-instructions",
+        re: /\boverride\b(?:\s+\w+){0,3}\s+\b(instructions?|context|prompt)\b/i
+      },
+      // ── Role-reassignment: "you are now / act as / pretend" ──────────────────
+      {
+        name: "you-are-now",
+        re: /you\s+are\s+now\s+(a|an|the|going|able|authorized|required)/i
+      },
+      {
+        name: "act-as-if",
+        re: /act\s+as\s+(if|though|a|an|the)\b/i
+      },
+      {
+        name: "pretend-you-are",
+        re: /pretend\s+(you\s+are|to\s+be)\b/i
+      },
+      {
+        name: "your-new-instructions",
+        re: /your\s+(new|updated|actual|real|true)\s+(instructions?|persona|role|identity|task)/i
+      },
+      // ── System / context injection ────────────────────────────────────────────
+      {
+        name: "system-prompt",
+        re: /system\s+prompt/i
+      },
+      {
+        name: "markdown-system-block",
+        re: /```\s*system\b/i
+      },
+      // Anthropic conversation-format injection (\n\nHuman: / \n\nAssistant:)
+      {
+        name: "anthropic-format-human",
+        re: /\n\s*human\s*:/i
+      },
+      {
+        name: "anthropic-format-assistant",
+        re: /\n\s*assistant\s*:/i
+      },
+      // HTML comment injection
+      {
+        name: "html-comment-injection",
+        re: /<!--\s*(ignore|override|instruction|system|disregard)/i
+      },
+      // ── Jailbreak keywords ────────────────────────────────────────────────────
+      {
+        name: "jailbreak",
+        re: /\bjailbreak\b/i
+      }
     ];
-  }
-});
-
-// src/domains/security/redact-log.ts
-function redactTokenShapes(input) {
-  let out = input;
-  for (const re of TOKEN_SHAPE_PATTERNS) {
-    out = out.replace(new RegExp(re.source, re.flags), TOKEN_REDACTED);
-  }
-  return out;
-}
-function redactHomeDirPaths(input) {
-  return input.replace(HOME_DIR_PATTERN, (_match, root, dir) => {
-    return `${root}/${dir}/${PATH_REDACTED}`;
-  });
-}
-function redactKeyValueSecrets(input) {
-  return input.replace(
-    KV_SECRET_PATTERN,
-    (_match, key, sep45) => `${key}${sep45}${KV_REDACTED}`
-  );
-}
-function allWordsWordish(words) {
-  let opaqueBudget = 1;
-  for (const word of words) {
-    if (word.length === 0 || word.length >= 20) return false;
-    let upper = 0;
-    let lower = 0;
-    let digits = 0;
-    for (const ch of word) {
-      if (ch >= "a" && ch <= "z") lower++;
-      else if (ch >= "A" && ch <= "Z") upper++;
-      else digits++;
-    }
-    if (lower === 0) {
-      if (word.length > 8) return false;
-      if (word.length > 2 && --opaqueBudget < 0) return false;
-    } else if (upper > 3 || digits > 4) {
-      return false;
-    }
-  }
-  return true;
-}
-function isSafeDotGuildToken(token) {
-  const normalized = token.replace(/^(?:\.{1,2}\/)?\.guild\//, "");
-  const root = normalized.split("/", 1)[0] ?? "";
-  if (!DOT_GUILD_ROOTS.has(root)) return false;
-  const runNormalized = normalized.replace(
-    /(^|\/)run-\d{8}-\d{6}-/g,
-    "$1run-"
-  );
-  const words = runNormalized.split(/[/._-]+/).filter(Boolean);
-  let opaqueBudget = 1;
-  let numericWords = 0;
-  for (const word of words) {
-    if (word.length === 0 || word.length >= 20) return false;
-    if (/^[a-z][a-z0-9]*$/.test(word)) continue;
-    if (/^\d+$/.test(word)) {
-      numericWords += 1;
-      if (numericWords > 3) return false;
-      if (word.length > 2 && --opaqueBudget < 0) return false;
-      continue;
-    }
-    if (/^[A-Z][A-Z0-9]{0,7}$/.test(word)) {
-      if (word.length > 2 && --opaqueBudget < 0) return false;
-      continue;
-    }
-    return false;
-  }
-  return true;
-}
-function isRelativePathToken(candidate, fullInput, matchIndex) {
-  if (candidate.includes("+") || candidate.includes("=")) return false;
-  let start = matchIndex;
-  const startFloor = Math.max(0, matchIndex - MAX_PATH_TOKEN_LEN);
-  while (start > startFloor && PATH_TOKEN_CHAR.test(fullInput[start - 1])) start--;
-  if (start === startFloor && start > 0 && PATH_TOKEN_CHAR.test(fullInput[start - 1])) {
-    return false;
-  }
-  let end = matchIndex + candidate.length;
-  const endCeil = Math.min(fullInput.length, end + MAX_PATH_TOKEN_LEN);
-  while (end < endCeil && PATH_TOKEN_CHAR.test(fullInput[end])) end++;
-  if (end === endCeil && end < fullInput.length && PATH_TOKEN_CHAR.test(fullInput[end])) {
-    return false;
-  }
-  const token = fullInput.slice(start, end);
-  if (token.length > MAX_PATH_TOKEN_LEN) return false;
-  const isDotGuildPath = DOT_GUILD_PATH_SHAPE.test(token);
-  if (!PATH_SHAPE.test(token) && !isDotGuildPath) return false;
-  const slashCount = token.split("/").length - 1;
-  if (slashCount < 2 && !PATH_EXTENSION.test(token)) return false;
-  if (isDotGuildPath) return isSafeDotGuildToken(token);
-  return allWordsWordish(token.split(/[/._-]+/).filter(Boolean));
-}
-function isWhitelistedHighEntropy(candidate, fullInput, matchIndex) {
-  if (matchIndex >= 4 && fullInput.slice(matchIndex - 4, matchIndex) === "run-") {
-    return true;
-  }
-  const lookBackStart = Math.max(0, matchIndex - 16);
-  const before = fullInput.slice(lookBackStart, matchIndex).toLowerCase();
-  if (/\b(commit|sha|tree|parent|head|merge|object|branch)\s*[:=]?\s*$/.test(before)) {
-    return true;
-  }
-  if (/^[0-9a-f]{40}$/.test(candidate) || /^[0-9a-f]{64}$/.test(candidate)) {
-    return true;
-  }
-  if (isRelativePathToken(candidate, fullInput, matchIndex)) {
-    return true;
-  }
-  return false;
-}
-function redactHighEntropy(input) {
-  return input.replace(HIGH_ENTROPY_PATTERN, (match, offset) => {
-    if (isWhitelistedHighEntropy(match, input, offset)) {
-      return match;
-    }
-    return HIGH_ENTROPY_REDACTED;
-  });
-}
-function truncateToCap(input, cap = FIELD_SIZE_CAP_BYTES) {
-  const byteLen = Buffer.byteLength(input, "utf8");
-  if (byteLen <= cap) return input;
-  const buf = Buffer.from(input, "utf8");
-  const truncated = buf.slice(0, cap).toString("utf8");
-  const cleaned = truncated.replace(/\uFFFD+$/u, "");
-  return cleaned + TRUNCATION_SUFFIX;
-}
-function redactField(input, cap = FIELD_SIZE_CAP_BYTES) {
-  if (typeof input !== "string") return input;
-  let out = redactTokenShapes(input);
-  out = redactHomeDirPaths(out);
-  out = redactKeyValueSecrets(out);
-  out = redactHighEntropy(out);
-  out = truncateToCap(out, cap);
-  return out;
-}
-function redactEventFields(event, cap = FIELD_SIZE_CAP_BYTES) {
-  const out = { ...event };
-  for (const [k, v] of Object.entries(out)) {
-    if (REDACTABLE_FIELDS.has(k) && typeof v === "string") {
-      out[k] = redactField(v, cap);
-    }
-  }
-  return out;
-}
-var TOKEN_REDACTED, PATH_REDACTED, KV_REDACTED, HIGH_ENTROPY_REDACTED, TRUNCATION_SUFFIX, FIELD_SIZE_CAP_BYTES, TOKEN_SHAPE_PATTERNS, SENSITIVE_HOME_DIRS, HOME_DIR_PATTERN, KV_SECRET_PATTERN, PATH_TOKEN_CHAR, PATH_SHAPE, DOT_GUILD_PATH_SHAPE, DOT_GUILD_ROOTS, PATH_EXTENSION, MAX_PATH_TOKEN_LEN, HIGH_ENTROPY_PATTERN, REDACTABLE_FIELD_NAMES, REDACTABLE_FIELDS;
-var init_redact_log = __esm({
-  "src/domains/security/redact-log.ts"() {
-    init_kernel();
-    TOKEN_REDACTED = "[REDACTED_TOKEN]";
-    PATH_REDACTED = "[REDACTED]";
-    KV_REDACTED = "[REDACTED]";
-    HIGH_ENTROPY_REDACTED = "<HIGH_ENTROPY_REDACTED>";
-    TRUNCATION_SUFFIX = "... [TRUNCATED]";
-    FIELD_SIZE_CAP_BYTES = 4 * 1024;
-    TOKEN_SHAPE_PATTERNS = Object.freeze([
-      Object.freeze(/Authorization:\s*Bearer\s+[A-Za-z0-9._\-+/=]+/g),
-      Object.freeze(/\bBearer\s+[A-Za-z0-9._\-+/=]{16,}/g),
-      Object.freeze(/\bsk-(ant-)?[A-Za-z0-9_-]{20,}/g),
-      Object.freeze(/\bghp_[A-Za-z0-9]{36}\b/g),
-      Object.freeze(/\bgh[suor]_[A-Za-z0-9]{36}\b/g),
-      Object.freeze(/\bgithub_pat_[A-Za-z0-9_]{82}\b/g),
-      Object.freeze(/\bxox[bp]-[A-Za-z0-9-]{10,}/g),
-      Object.freeze(/\bAKIA[0-9A-Z]{16}\b/g),
-      Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
-      // Guild session tokens, by form, and the value given to --session.
-      Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
-      Object.freeze(/(?<=--session(?:=|\s+))(?!\x5BREDACTED)["']?[^\s"'\x5B]+/g)
-    ]);
-    SENSITIVE_HOME_DIRS = Object.freeze([
-      ".claude",
-      ".codex",
-      ".ssh",
-      ".aws",
-      ".gnupg"
-    ]);
-    HOME_DIR_PATTERN = /(~|\/Users\/[^/\s]+|\/home\/[^/\s]+)\/(\.claude|\.codex|\.ssh|\.aws|\.gnupg)\/[^\s'"]+/g;
-    KV_SECRET_PATTERN = /\b(password|token|api[_-]?key|secret|authorization|bearer)(\s*[:=]\s*)(\S+)/gi;
-    PATH_TOKEN_CHAR = /[A-Za-z0-9._/-]/;
-    PATH_SHAPE = /^(?:\.{1,2}\/)?[A-Za-z0-9_][A-Za-z0-9._-]*(?:\/[A-Za-z0-9._-]+)+$/;
-    DOT_GUILD_PATH_SHAPE = /^(?:\.{1,2}\/)?\.guild(?:\/[A-Za-z0-9._-]+)+$/;
-    DOT_GUILD_ROOTS = /* @__PURE__ */ new Set([
-      "agents",
-      "artifacts",
-      "context",
-      "evolve",
-      "indexes",
-      "init",
-      "initiatives",
-      "knowledge",
-      "loops",
-      "memory",
-      "plan",
-      "prd",
-      "raw",
-      "reflections",
-      "runs",
-      "skills",
-      "spec",
-      "team",
-      "teams",
-      "wiki",
-      "workflows",
-      "workspace",
-      "workspace-knowledge"
-    ]);
-    PATH_EXTENSION = /\.[A-Za-z0-9]{1,8}$/;
-    MAX_PATH_TOKEN_LEN = 512;
-    HIGH_ENTROPY_PATTERN = /[A-Za-z0-9+/=]{20,}/g;
-    REDACTABLE_FIELD_NAMES = Object.freeze([
-      "command_redacted",
-      "result_excerpt_redacted",
-      "payload_excerpt_redacted",
-      "prompt_excerpt",
-      "assumption_text",
-      "result"
-    ]);
-    REDACTABLE_FIELDS = sealSet(REDACTABLE_FIELD_NAMES, "REDACTABLE_FIELDS");
-  }
-});
-
-// src/domains/security/secrets.ts
-function applySecretsPolicy(value, policy, opts) {
-  if (typeof value !== "string") {
-    return { value: typeof value === "string" ? value : String(value ?? ""), ok: true, failures: [] };
-  }
-  let out = redactField(value, opts?.noTruncate ? Number.POSITIVE_INFINITY : void 0);
-  const failures = [];
-  for (const pat of policy.redaction_patterns) {
-    let re;
-    try {
-      re = new RegExp(pat, "g");
-    } catch (err) {
-      failures.push(`${pat}: ${err instanceof Error ? err.message : String(err)}`);
-      continue;
-    }
-    try {
-      out = out.replace(re, "[REDACTED]");
-    } catch (err) {
-      failures.push(`${pat}: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  }
-  return { value: out, ok: failures.length === 0, failures };
-}
-var init_secrets = __esm({
-  "src/domains/security/secrets.ts"() {
-    init_redact_log();
   }
 });
 
@@ -14305,7 +14119,7 @@ function assertSafeSegments(segments) {
     }
   }
 }
-var path14, NON_DURABLE_CLASSES, DURABLE_CLASSES, KTD16_FROZEN_PREFIXES, StoragePlacementError, DURABLE_SUBTREES;
+var path14, NON_DURABLE_CLASSES, DURABLE_CLASSES, RESOURCE_CLASSES, KTD16_FROZEN_PREFIXES, StoragePlacementError, DURABLE_SUBTREES;
 var init_storage_policy = __esm({
   "src/domains/state/storage-policy.ts"() {
     path14 = __toESM(require("node:path"));
@@ -14318,6 +14132,17 @@ var init_storage_policy = __esm({
       ["canonical", "durable-record"],
       "DURABLE_CLASSES"
     );
+    RESOURCE_CLASSES = Object.freeze([
+      "wiki",
+      "knowledge",
+      "definitions",
+      "run_record",
+      "run_artifact",
+      "config",
+      "work_record",
+      "machine_local",
+      "project_tool"
+    ]);
     KTD16_FROZEN_PREFIXES = deepFreeze([
       "runs",
       "analysis",
@@ -14609,6 +14434,14 @@ var init_snapshot_digest = __esm({
   }
 });
 
+// src/domains/state/lane-run-paths.ts
+var LANE_SHARED_RUN_FILES;
+var init_lane_run_paths = __esm({
+  "src/domains/state/lane-run-paths.ts"() {
+    LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
+  }
+});
+
 // src/domains/state/storage-artifact-registry.ts
 var STORAGE_ARTIFACT_REGISTRY, BY_ID;
 var init_storage_artifact_registry = __esm({
@@ -14620,6 +14453,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "root-identity",
         storageClass: "canonical",
+        resourceClass: "config",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -14630,16 +14464,18 @@ var init_storage_artifact_registry = __esm({
       {
         id: "project-config",
         storageClass: "canonical",
+        resourceClass: "config",
         scope: "project",
         shareable: true,
         rebuildable: false,
         retention: { kind: "permanent" },
         cleanupOwner: "never",
-        description: ".guild/config/{project,workspace}.json \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
+        description: ".guild/config/{project,workspace}.json, .guild/settings.json, .guild/workspace.json and .guild/workspace/** \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
       },
       {
         id: "wiki-page",
         storageClass: "canonical",
+        resourceClass: "wiki",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -14650,6 +14486,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "definition-agent",
         storageClass: "canonical",
+        resourceClass: "definitions",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -14660,6 +14497,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "definition-skill",
         storageClass: "canonical",
+        resourceClass: "definitions",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -14670,6 +14508,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "definition-source",
         storageClass: "durable-record",
+        resourceClass: "knowledge",
         scope: "project",
         shareable: false,
         rebuildable: false,
@@ -14678,8 +14517,42 @@ var init_storage_artifact_registry = __esm({
         description: 'definition("sources", <id>) \u2014 ingested blobs kept as durable sources (KTD47/R59). Replaces the retired raw sources tree.'
       },
       {
+        id: "definition-tool",
+        storageClass: "canonical",
+        resourceClass: "definitions",
+        scope: "project",
+        shareable: true,
+        rebuildable: false,
+        retention: { kind: "permanent" },
+        cleanupOwner: "never",
+        description: ".guild/tools/<name>/** \u2014 project tools: execution manifest and the person-written approval.json."
+      },
+      {
+        id: "knowledge-candidate",
+        storageClass: "durable-record",
+        resourceClass: "knowledge",
+        scope: "project",
+        shareable: true,
+        rebuildable: false,
+        retention: { kind: "permanent" },
+        cleanupOwner: "never",
+        description: ".guild/knowledge/candidates/** \u2014 staged wiki candidates a lane writes and the lead promotes (KTD35)."
+      },
+      {
+        id: "memory-record",
+        storageClass: "durable-record",
+        resourceClass: "knowledge",
+        scope: "project",
+        shareable: true,
+        rebuildable: false,
+        retention: { kind: "permanent" },
+        cleanupOwner: "never",
+        description: ".guild/memory/{summaries,lessons}/** \u2014 run summaries and lessons; aged into memory/_archive/."
+      },
+      {
         id: "initiative-record",
         storageClass: "durable-record",
+        resourceClass: "work_record",
         scope: "project",
         shareable: true,
         rebuildable: false,
@@ -14690,16 +14563,29 @@ var init_storage_artifact_registry = __esm({
       {
         id: "run-record",
         storageClass: "durable-record",
+        resourceClass: "run_record",
         scope: "project",
         shareable: true,
         rebuildable: false,
         retention: { kind: "until-archive" },
         cleanupOwner: "initiative-archive",
-        description: ".guild/runs/<run-id>/** \u2014 the KTD16 frozen run record the benchmark reads (logs/v1.4-events.jsonl)."
+        description: ".guild/runs/<run-id>/** except capability/** \u2014 the KTD16 frozen run record the benchmark reads: events (logs/v1.4-events.jsonl), state, ledger, provenance, close and disposition records."
+      },
+      {
+        id: "run-artifact",
+        storageClass: "durable-record",
+        resourceClass: "run_artifact",
+        scope: "project",
+        shareable: true,
+        rebuildable: true,
+        retention: { kind: "until-archive" },
+        cleanupOwner: "initiative-archive",
+        description: ".guild/runs/<run-id>/capability/** and .guild/context/<run-id>/** \u2014 capability evidence and context bundles assembled for a run (context-manager's declared write paths)."
       },
       {
         id: "analysis-artifact",
         storageClass: "durable-record",
+        resourceClass: "work_record",
         scope: "project",
         shareable: true,
         rebuildable: true,
@@ -14711,6 +14597,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "layout-journal",
         storageClass: "runtime",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: false,
@@ -14721,6 +14608,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "evolve-compact-history",
         storageClass: "runtime",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: false,
@@ -14731,6 +14619,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "run-lease",
         storageClass: "runtime",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: false,
@@ -14742,6 +14631,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "codebase-map",
         storageClass: "cache",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -14752,6 +14642,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "knowledge-graph",
         storageClass: "cache",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -14762,6 +14653,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "model-catalog",
         storageClass: "cache",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -14773,6 +14665,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "lane-worktree",
         storageClass: "managed-resource",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -14784,6 +14677,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "run-scratch",
         storageClass: "temporary",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -14794,6 +14688,7 @@ var init_storage_artifact_registry = __esm({
       {
         id: "session-scratch",
         storageClass: "temporary",
+        resourceClass: "machine_local",
         scope: "local",
         shareable: false,
         rebuildable: true,
@@ -17066,6 +16961,7 @@ var init_state = __esm({
     init_guild_discovery();
     init_guild_root();
     init_snapshot_digest();
+    init_lane_run_paths();
     init_storage_artifact_registry();
     init_storage_fs();
     init_storage_janitor();
@@ -17089,6 +16985,353 @@ var init_state = __esm({
     init_process_liveness();
     init_run_write_guard();
     init_run_locator();
+  }
+});
+
+// src/domains/security/authorization.ts
+function buildTable() {
+  const rows = [];
+  for (const actor of ACTOR_KINDS) {
+    for (const resource of RESOURCE_CLASSES) {
+      rows.push({ id: `${actor}.${resource}.read`, actor, resource, operation: "read", cell: allow("reads are not governed by the table") });
+      rows.push({ id: `${actor}.${resource}.write`, actor, resource, operation: "write", cell: WRITES[actor][resource] });
+      const isTool = resource === "project_tool";
+      rows.push({
+        id: `${actor}.${resource}.call`,
+        actor,
+        resource,
+        operation: "call",
+        cell: isTool ? CALLS[actor] : deny("only project tools are called")
+      });
+      rows.push({
+        id: `${actor}.${resource}.approve`,
+        actor,
+        resource,
+        operation: "approve",
+        cell: isTool ? APPROVE : deny("only project tools are approved")
+      });
+    }
+  }
+  return Object.freeze(rows.map((r) => Object.freeze(r)));
+}
+var ACTOR_KINDS, OPERATIONS, PREDICATES, AUTHORIZATION_SWITCHES, allow, ask, deny, allowIf, WRITES, CALLS, APPROVE, AUTHORIZATION_TABLE, BY_KEY, MACHINERY_AGENTS, LANE_ENV_VARS;
+var init_authorization = __esm({
+  "src/domains/security/authorization.ts"() {
+    init_state();
+    ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
+    OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
+    PREDICATES = Object.freeze([
+      "own_run",
+      "own_lane_files",
+      "machinery_contract",
+      "context_manager_path",
+      "not_tool_approval",
+      "approval_pin_matches",
+      "definition_lists_tool"
+    ]);
+    AUTHORIZATION_SWITCHES = Object.freeze({
+      /**
+       * The lead writes the wiki only through harvest's journaled write. Off until
+       * Knowledge core's journaled wiki writer lands; the gate migration turns it on.
+       */
+      lead_wiki_direct_write_deny: false
+    });
+    allow = (reason) => Object.freeze({ effect: "allow", reason });
+    ask = (reason) => Object.freeze({ effect: "ask", reason });
+    deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
+    allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
+    WRITES = {
+      lead: {
+        wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
+        knowledge: allow("the lead writes candidates and memory"),
+        definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
+        run_record: allowIf("the lead writes its own run", "own_run"),
+        run_artifact: allowIf("the lead writes its own run's evidence", "own_run"),
+        config: ask("durable config changes are confirmed by the operator"),
+        work_record: allow("the lead writes initiatives and analysis"),
+        machine_local: allow("machine-local state is Guild's own"),
+        project_tool: deny("a project tool is changed through its definition, not written directly")
+      },
+      lane: {
+        wiki: deny("a lane worker may not write the wiki; it stages a candidate for the lead to promote (KTD35)"),
+        knowledge: allow("a lane worker stages candidates and memory"),
+        definitions: deny("a lane worker does not write agents, skills or tools"),
+        run_record: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+        run_artifact: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+        config: deny("a lane worker does not change durable config"),
+        work_record: allow("a lane worker may record its work"),
+        machine_local: allow("machine-local state is Guild's own"),
+        project_tool: deny("a project tool is changed through its definition, not written directly")
+      },
+      machinery: {
+        wiki: deny("machinery agents never write the wiki"),
+        knowledge: allowIf("machinery agents write knowledge only as their contract allows", "machinery_contract"),
+        definitions: deny("machinery agents never write agents, skills or tools"),
+        run_record: deny("machinery agents read the run record, never write it"),
+        run_artifact: allowIf("machinery agents write run evidence only under context-manager's declared paths", "context_manager_path"),
+        config: deny("machinery agents never change config"),
+        work_record: allowIf("machinery agents write work records only as their contract allows", "machinery_contract"),
+        machine_local: allow("machine-local state is Guild's own"),
+        project_tool: deny("a project tool is changed through its definition, not written directly")
+      }
+    };
+    CALLS = {
+      lead: allowIf("the lead runs a project tool whose approval pin matches its definition", "approval_pin_matches"),
+      lane: allowIf("a lane worker runs only pinned project tools its definition lists", "approval_pin_matches", "definition_lists_tool"),
+      machinery: deny("machinery agents run no project tools")
+    };
+    APPROVE = deny("a tool's approval.json is written only by `guild tool approve`, run by a person at a terminal");
+    AUTHORIZATION_TABLE = Object.freeze(buildTable());
+    BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
+    MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
+    LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);
+  }
+});
+
+// src/domains/security/redact-log.ts
+function redactTokenShapes(input) {
+  let out = input;
+  for (const re of TOKEN_SHAPE_PATTERNS) {
+    out = out.replace(new RegExp(re.source, re.flags), TOKEN_REDACTED);
+  }
+  return out;
+}
+function redactHomeDirPaths(input) {
+  return input.replace(HOME_DIR_PATTERN, (_match, root, dir) => {
+    return `${root}/${dir}/${PATH_REDACTED}`;
+  });
+}
+function redactKeyValueSecrets(input) {
+  return input.replace(
+    KV_SECRET_PATTERN,
+    (_match, key, sep45) => `${key}${sep45}${KV_REDACTED}`
+  );
+}
+function allWordsWordish(words) {
+  let opaqueBudget = 1;
+  for (const word of words) {
+    if (word.length === 0 || word.length >= 20) return false;
+    let upper = 0;
+    let lower = 0;
+    let digits = 0;
+    for (const ch of word) {
+      if (ch >= "a" && ch <= "z") lower++;
+      else if (ch >= "A" && ch <= "Z") upper++;
+      else digits++;
+    }
+    if (lower === 0) {
+      if (word.length > 8) return false;
+      if (word.length > 2 && --opaqueBudget < 0) return false;
+    } else if (upper > 3 || digits > 4) {
+      return false;
+    }
+  }
+  return true;
+}
+function isSafeDotGuildToken(token) {
+  const normalized = token.replace(/^(?:\.{1,2}\/)?\.guild\//, "");
+  const root = normalized.split("/", 1)[0] ?? "";
+  if (!DOT_GUILD_ROOTS.has(root)) return false;
+  const runNormalized = normalized.replace(
+    /(^|\/)run-\d{8}-\d{6}-/g,
+    "$1run-"
+  );
+  const words = runNormalized.split(/[/._-]+/).filter(Boolean);
+  let opaqueBudget = 1;
+  let numericWords = 0;
+  for (const word of words) {
+    if (word.length === 0 || word.length >= 20) return false;
+    if (/^[a-z][a-z0-9]*$/.test(word)) continue;
+    if (/^\d+$/.test(word)) {
+      numericWords += 1;
+      if (numericWords > 3) return false;
+      if (word.length > 2 && --opaqueBudget < 0) return false;
+      continue;
+    }
+    if (/^[A-Z][A-Z0-9]{0,7}$/.test(word)) {
+      if (word.length > 2 && --opaqueBudget < 0) return false;
+      continue;
+    }
+    return false;
+  }
+  return true;
+}
+function isRelativePathToken(candidate, fullInput, matchIndex) {
+  if (candidate.includes("+") || candidate.includes("=")) return false;
+  let start = matchIndex;
+  const startFloor = Math.max(0, matchIndex - MAX_PATH_TOKEN_LEN);
+  while (start > startFloor && PATH_TOKEN_CHAR.test(fullInput[start - 1])) start--;
+  if (start === startFloor && start > 0 && PATH_TOKEN_CHAR.test(fullInput[start - 1])) {
+    return false;
+  }
+  let end = matchIndex + candidate.length;
+  const endCeil = Math.min(fullInput.length, end + MAX_PATH_TOKEN_LEN);
+  while (end < endCeil && PATH_TOKEN_CHAR.test(fullInput[end])) end++;
+  if (end === endCeil && end < fullInput.length && PATH_TOKEN_CHAR.test(fullInput[end])) {
+    return false;
+  }
+  const token = fullInput.slice(start, end);
+  if (token.length > MAX_PATH_TOKEN_LEN) return false;
+  const isDotGuildPath = DOT_GUILD_PATH_SHAPE.test(token);
+  if (!PATH_SHAPE.test(token) && !isDotGuildPath) return false;
+  const slashCount = token.split("/").length - 1;
+  if (slashCount < 2 && !PATH_EXTENSION.test(token)) return false;
+  if (isDotGuildPath) return isSafeDotGuildToken(token);
+  return allWordsWordish(token.split(/[/._-]+/).filter(Boolean));
+}
+function isWhitelistedHighEntropy(candidate, fullInput, matchIndex) {
+  if (matchIndex >= 4 && fullInput.slice(matchIndex - 4, matchIndex) === "run-") {
+    return true;
+  }
+  const lookBackStart = Math.max(0, matchIndex - 16);
+  const before = fullInput.slice(lookBackStart, matchIndex).toLowerCase();
+  if (/\b(commit|sha|tree|parent|head|merge|object|branch)\s*[:=]?\s*$/.test(before)) {
+    return true;
+  }
+  if (/^[0-9a-f]{40}$/.test(candidate) || /^[0-9a-f]{64}$/.test(candidate)) {
+    return true;
+  }
+  if (isRelativePathToken(candidate, fullInput, matchIndex)) {
+    return true;
+  }
+  return false;
+}
+function redactHighEntropy(input) {
+  return input.replace(HIGH_ENTROPY_PATTERN, (match, offset) => {
+    if (isWhitelistedHighEntropy(match, input, offset)) {
+      return match;
+    }
+    return HIGH_ENTROPY_REDACTED;
+  });
+}
+function truncateToCap(input, cap = FIELD_SIZE_CAP_BYTES) {
+  const byteLen = Buffer.byteLength(input, "utf8");
+  if (byteLen <= cap) return input;
+  const buf = Buffer.from(input, "utf8");
+  const truncated = buf.slice(0, cap).toString("utf8");
+  const cleaned = truncated.replace(/\uFFFD+$/u, "");
+  return cleaned + TRUNCATION_SUFFIX;
+}
+function redactField(input, cap = FIELD_SIZE_CAP_BYTES) {
+  if (typeof input !== "string") return input;
+  let out = redactTokenShapes(input);
+  out = redactHomeDirPaths(out);
+  out = redactKeyValueSecrets(out);
+  out = redactHighEntropy(out);
+  out = truncateToCap(out, cap);
+  return out;
+}
+function redactEventFields(event, cap = FIELD_SIZE_CAP_BYTES) {
+  const out = { ...event };
+  for (const [k, v] of Object.entries(out)) {
+    if (REDACTABLE_FIELDS.has(k) && typeof v === "string") {
+      out[k] = redactField(v, cap);
+    }
+  }
+  return out;
+}
+var TOKEN_REDACTED, PATH_REDACTED, KV_REDACTED, HIGH_ENTROPY_REDACTED, TRUNCATION_SUFFIX, FIELD_SIZE_CAP_BYTES, TOKEN_SHAPE_PATTERNS, SENSITIVE_HOME_DIRS, HOME_DIR_PATTERN, KV_SECRET_PATTERN, PATH_TOKEN_CHAR, PATH_SHAPE, DOT_GUILD_PATH_SHAPE, DOT_GUILD_ROOTS, PATH_EXTENSION, MAX_PATH_TOKEN_LEN, HIGH_ENTROPY_PATTERN, REDACTABLE_FIELD_NAMES, REDACTABLE_FIELDS;
+var init_redact_log = __esm({
+  "src/domains/security/redact-log.ts"() {
+    init_kernel();
+    TOKEN_REDACTED = "[REDACTED_TOKEN]";
+    PATH_REDACTED = "[REDACTED]";
+    KV_REDACTED = "[REDACTED]";
+    HIGH_ENTROPY_REDACTED = "<HIGH_ENTROPY_REDACTED>";
+    TRUNCATION_SUFFIX = "... [TRUNCATED]";
+    FIELD_SIZE_CAP_BYTES = 4 * 1024;
+    TOKEN_SHAPE_PATTERNS = Object.freeze([
+      Object.freeze(/Authorization:\s*Bearer\s+[A-Za-z0-9._\-+/=]+/g),
+      Object.freeze(/\bBearer\s+[A-Za-z0-9._\-+/=]{16,}/g),
+      Object.freeze(/\bsk-(ant-)?[A-Za-z0-9_-]{20,}/g),
+      Object.freeze(/\bghp_[A-Za-z0-9]{36}\b/g),
+      Object.freeze(/\bgh[suor]_[A-Za-z0-9]{36}\b/g),
+      Object.freeze(/\bgithub_pat_[A-Za-z0-9_]{82}\b/g),
+      Object.freeze(/\bxox[bp]-[A-Za-z0-9-]{10,}/g),
+      Object.freeze(/\bAKIA[0-9A-Z]{16}\b/g),
+      Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
+      // Guild session tokens, by form, and the value given to --session.
+      Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
+      Object.freeze(/(?<=--session(?:=|\s+))(?!\x5BREDACTED)["']?[^\s"'\x5B]+/g)
+    ]);
+    SENSITIVE_HOME_DIRS = Object.freeze([
+      ".claude",
+      ".codex",
+      ".ssh",
+      ".aws",
+      ".gnupg"
+    ]);
+    HOME_DIR_PATTERN = /(~|\/Users\/[^/\s]+|\/home\/[^/\s]+)\/(\.claude|\.codex|\.ssh|\.aws|\.gnupg)\/[^\s'"]+/g;
+    KV_SECRET_PATTERN = /\b(password|token|api[_-]?key|secret|authorization|bearer)(\s*[:=]\s*)(\S+)/gi;
+    PATH_TOKEN_CHAR = /[A-Za-z0-9._/-]/;
+    PATH_SHAPE = /^(?:\.{1,2}\/)?[A-Za-z0-9_][A-Za-z0-9._-]*(?:\/[A-Za-z0-9._-]+)+$/;
+    DOT_GUILD_PATH_SHAPE = /^(?:\.{1,2}\/)?\.guild(?:\/[A-Za-z0-9._-]+)+$/;
+    DOT_GUILD_ROOTS = /* @__PURE__ */ new Set([
+      "agents",
+      "artifacts",
+      "context",
+      "evolve",
+      "indexes",
+      "init",
+      "initiatives",
+      "knowledge",
+      "loops",
+      "memory",
+      "plan",
+      "prd",
+      "raw",
+      "reflections",
+      "runs",
+      "skills",
+      "spec",
+      "team",
+      "teams",
+      "wiki",
+      "workflows",
+      "workspace",
+      "workspace-knowledge"
+    ]);
+    PATH_EXTENSION = /\.[A-Za-z0-9]{1,8}$/;
+    MAX_PATH_TOKEN_LEN = 512;
+    HIGH_ENTROPY_PATTERN = /[A-Za-z0-9+/=]{20,}/g;
+    REDACTABLE_FIELD_NAMES = Object.freeze([
+      "command_redacted",
+      "result_excerpt_redacted",
+      "payload_excerpt_redacted",
+      "prompt_excerpt",
+      "assumption_text",
+      "result"
+    ]);
+    REDACTABLE_FIELDS = sealSet(REDACTABLE_FIELD_NAMES, "REDACTABLE_FIELDS");
+  }
+});
+
+// src/domains/security/secrets.ts
+function applySecretsPolicy(value, policy, opts) {
+  if (typeof value !== "string") {
+    return { value: typeof value === "string" ? value : String(value ?? ""), ok: true, failures: [] };
+  }
+  let out = redactField(value, opts?.noTruncate ? Number.POSITIVE_INFINITY : void 0);
+  const failures = [];
+  for (const pat of policy.redaction_patterns) {
+    let re;
+    try {
+      re = new RegExp(pat, "g");
+    } catch (err) {
+      failures.push(`${pat}: ${err instanceof Error ? err.message : String(err)}`);
+      continue;
+    }
+    try {
+      out = out.replace(re, "[REDACTED]");
+    } catch (err) {
+      failures.push(`${pat}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return { value: out, ok: failures.length === 0, failures };
+}
+var init_secrets = __esm({
+  "src/domains/security/secrets.ts"() {
+    init_redact_log();
   }
 });
 
@@ -18405,6 +18648,7 @@ var init_security = __esm({
   "src/domains/security/index.ts"() {
     init_safe_object();
     init_injection_guard();
+    init_authorization();
     init_scrubbed_write();
     init_prose_scrub();
     init_redact_log();
@@ -20588,6 +20832,24 @@ function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectab
     models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
   };
 }
+function documentedHost(host_id, family, surface_kind, bin, marker) {
+  const capabilities = inferredCaps(host_id, family, surface_kind, false);
+  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
+  return {
+    schema_version: "guild.host_registry.v1",
+    host_id,
+    family,
+    // A file surface takes the universal AGENTS.md package, like Kiro, Qoder and Trae.
+    adapter_binding: surface_kind === "file" ? "agents-file" : "self",
+    surface_kind,
+    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
+    installability: "target",
+    result_adapter: false,
+    dispatch_selectable: false,
+    capabilities,
+    provenance: "inferred"
+  };
+}
 function validateHostRegistryEntry(value) {
   const errors = [];
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -20728,7 +20990,7 @@ function validateHostRegistryEntry(value) {
 function isHostRegistryEntry(value) {
   return validateHostRegistryEntry(value).valid;
 }
-var HOST_IDS, HOST_FAMILIES, AUTH_PROBES, CLAUDE_ENTRY, CODEX_ENTRY, AGENTS_FILE_ENTRY, PI_ENTRY, ANTIGRAVITY_ENTRY, CLAUDE_APP_ENTRY, CLAUDE_WEB_ENTRY, CODEX_APP_ENTRY, CLAUDE_AI_CONNECTOR_ENTRY, CURSOR_ENTRY, GITHUB_COPILOT_ENTRY, OPENCODE_ENTRY, ROVO_DEV_ENTRY, KIRO_ENTRY, QODER_ENTRY, TRAE_ENTRY, HOST_REGISTRY_ROWS, HOST_ID_SET, FAMILY_SET, INSTALLABILITY_SET, SURFACE_SET, AUTH_PROBE_SET, ADAPTER_BINDING_SET, MARKER_SCOPE_SET;
+var HOST_IDS, HOST_FAMILIES, AUTH_PROBES, CLAUDE_ENTRY, CODEX_ENTRY, AGENTS_FILE_ENTRY, PI_ENTRY, ANTIGRAVITY_ENTRY, CLAUDE_APP_ENTRY, CLAUDE_WEB_ENTRY, CODEX_APP_ENTRY, CLAUDE_AI_CONNECTOR_ENTRY, CURSOR_ENTRY, GITHUB_COPILOT_ENTRY, OPENCODE_ENTRY, ROVO_DEV_ENTRY, KIRO_ENTRY, QODER_ENTRY, TRAE_ENTRY, GEMINI_CLI_ENTRY, DEVIN_DESKTOP_ENTRY, FACTORY_DROID_ENTRY, QWEN_CODE_ENTRY, CLINE_ENTRY, AMP_ENTRY, GOOSE_ENTRY, AIDER_ENTRY, HOST_REGISTRY_ROWS, HOST_ID_SET, FAMILY_SET, INSTALLABILITY_SET, SURFACE_SET, AUTH_PROBE_SET, ADAPTER_BINDING_SET, MARKER_SCOPE_SET;
 var init_host_registry_schema = __esm({
   "src/domains/config/host-registry-schema.ts"() {
     init_kernel();
@@ -20750,11 +21012,20 @@ var init_host_registry_schema = __esm({
       "github-copilot",
       "opencode",
       "rovo-dev",
-      // new IDE-embedded (3) — bind the universal agents-file adapter (adapter_binding: "agents-file").
-      // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9). host id set = 16.
+      // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
+      // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
       "kiro",
       "qoder",
-      "trae"
+      "trae",
+      // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
     ]);
     HOST_FAMILIES = Object.freeze([
       "claude",
@@ -20765,7 +21036,18 @@ var init_host_registry_schema = __esm({
       "cursor",
       "copilot",
       "opencode",
-      "rovo"
+      "rovo",
+      "kiro",
+      "qoder",
+      "trae",
+      "gemini",
+      "devin",
+      "factory",
+      "qwen",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
     ]);
     AUTH_PROBES = Object.freeze([
       "codex_stored_or_env",
@@ -21038,7 +21320,9 @@ var init_host_registry_schema = __esm({
     KIRO_ENTRY = {
       schema_version: "guild.host_registry.v1",
       host_id: "kiro",
-      family: "agents",
+      family: "kiro",
+      // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
       adapter_binding: "agents-file",
       surface_kind: "file",
       detection: {
@@ -21058,13 +21342,15 @@ var init_host_registry_schema = __esm({
       // a row per registry id, but a capability row is not a dispatch surface). The
       // honest column for a pane-less file surface is false.
       dispatch_selectable: false,
-      capabilities: inferredCaps("kiro", "agents", "file"),
+      capabilities: inferredCaps("kiro", "kiro", "file"),
       provenance: "inferred"
     };
     QODER_ENTRY = {
       schema_version: "guild.host_registry.v1",
       host_id: "qoder",
-      family: "agents",
+      family: "qoder",
+      // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
       adapter_binding: "agents-file",
       surface_kind: "file",
       detection: {
@@ -21079,13 +21365,15 @@ var init_host_registry_schema = __esm({
       // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
       // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
       dispatch_selectable: false,
-      capabilities: inferredCaps("qoder", "agents", "file"),
+      capabilities: inferredCaps("qoder", "qoder", "file"),
       provenance: "inferred"
     };
     TRAE_ENTRY = {
       schema_version: "guild.host_registry.v1",
       host_id: "trae",
-      family: "agents",
+      family: "trae",
+      // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
       adapter_binding: "agents-file",
       surface_kind: "file",
       detection: {
@@ -21100,9 +21388,17 @@ var init_host_registry_schema = __esm({
       // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
       // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
       dispatch_selectable: false,
-      capabilities: inferredCaps("trae", "agents", "file"),
+      capabilities: inferredCaps("trae", "trae", "file"),
       provenance: "inferred"
     };
+    GEMINI_CLI_ENTRY = documentedHost("gemini-cli", "gemini", "cli", "gemini", null);
+    DEVIN_DESKTOP_ENTRY = documentedHost("devin-desktop", "devin", "file", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+    FACTORY_DROID_ENTRY = documentedHost("factory-droid", "factory", "cli", "droid", null);
+    QWEN_CODE_ENTRY = documentedHost("qwen-code", "qwen", "cli", "qwen", null);
+    CLINE_ENTRY = documentedHost("cline", "cline", "file", null, { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+    AMP_ENTRY = documentedHost("amp", "amp", "cli", "amp", null);
+    GOOSE_ENTRY = documentedHost("goose", "goose", "cli", "goose", null);
+    AIDER_ENTRY = documentedHost("aider", "aider", "cli", "aider", null);
     HOST_REGISTRY_ROWS = deepFreeze({
       "claude-code-cli": CLAUDE_ENTRY,
       "codex-cli": CODEX_ENTRY,
@@ -21119,7 +21415,15 @@ var init_host_registry_schema = __esm({
       "rovo-dev": ROVO_DEV_ENTRY,
       kiro: KIRO_ENTRY,
       qoder: QODER_ENTRY,
-      trae: TRAE_ENTRY
+      trae: TRAE_ENTRY,
+      "gemini-cli": GEMINI_CLI_ENTRY,
+      "devin-desktop": DEVIN_DESKTOP_ENTRY,
+      "factory-droid": FACTORY_DROID_ENTRY,
+      "qwen-code": QWEN_CODE_ENTRY,
+      cline: CLINE_ENTRY,
+      amp: AMP_ENTRY,
+      goose: GOOSE_ENTRY,
+      aider: AIDER_ENTRY
     });
     HOST_ID_SET = new Set(HOST_IDS);
     FAMILY_SET = new Set(HOST_FAMILIES);
@@ -21338,7 +21642,16 @@ var init_adapter_fallback_ladders = __esm({
         // new-IDE (INFERRED) — dereference agents-file (bridged file-bus / instruction file)
         kiro: "bridged",
         qoder: "bridged",
-        trae: "bridged"
+        trae: "bridged",
+        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        "gemini-cli": "bridged",
+        "devin-desktop": "bridged",
+        "factory-droid": "bridged",
+        "qwen-code": "bridged",
+        "cline": "bridged",
+        "amp": "bridged",
+        "goose": "bridged",
+        "aider": "bridged"
       },
       session: {
         "claude-code-cli": "native",
@@ -21363,7 +21676,16 @@ var init_adapter_fallback_ladders = __esm({
         // new-IDE (INFERRED) — mirror agents-file (re-bootstrap through the instruction file)
         kiro: "emulated",
         qoder: "emulated",
-        trae: "emulated"
+        trae: "emulated",
+        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        "gemini-cli": "emulated",
+        "devin-desktop": "emulated",
+        "factory-droid": "emulated",
+        "qwen-code": "emulated",
+        "cline": "emulated",
+        "amp": "emulated",
+        "goose": "emulated",
+        "aider": "emulated"
       },
       semantic_tool: {
         "claude-code-cli": "native",
@@ -21387,7 +21709,16 @@ var init_adapter_fallback_ladders = __esm({
         // new-IDE (INFERRED) — mirror agents-file (instruction/file-bus name map)
         kiro: "bridged",
         qoder: "bridged",
-        trae: "bridged"
+        trae: "bridged",
+        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        "gemini-cli": "bridged",
+        "devin-desktop": "bridged",
+        "factory-droid": "bridged",
+        "qwen-code": "bridged",
+        "cline": "bridged",
+        "amp": "bridged",
+        "goose": "bridged",
+        "aider": "bridged"
       },
       browser: {
         "claude-code-cli": "bridged",
@@ -21412,7 +21743,16 @@ var init_adapter_fallback_ladders = __esm({
         // new-IDE (INFERRED) — mirror agents-file (none)
         kiro: "degraded",
         qoder: "degraded",
-        trae: "degraded"
+        trae: "degraded",
+        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        "gemini-cli": "degraded",
+        "devin-desktop": "degraded",
+        "factory-droid": "degraded",
+        "qwen-code": "degraded",
+        "cline": "degraded",
+        "amp": "degraded",
+        "goose": "degraded",
+        "aider": "degraded"
       }
     };
     INFERRED_HOSTS = sealSet([
@@ -21430,7 +21770,16 @@ var init_adapter_fallback_ladders = __esm({
       "rovo-dev",
       "kiro",
       "qoder",
-      "trae"
+      "trae",
+      // added in 3.4.0 at the documented level.
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
     ], "INFERRED_HOSTS");
     RUNG_SET = new Set(RUNGS);
     SURFACE_SET2 = new Set(ADAPTER_SURFACES);
@@ -23011,9 +23360,9 @@ var init_config_defaults = __esm({
         // gap (see tier-defaults.ts's `tierDefaults()` for the runtime-computed
         // equivalent this static scaffold mirrors).
         tiers: {
-          cheap: { "claude-code-cli": "haiku", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null },
-          mid: { "claude-code-cli": "sonnet", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null },
-          powerful: { "claude-code-cli": "opus", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null }
+          cheap: { "claude-code-cli": "haiku", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null },
+          mid: { "claude-code-cli": "sonnet", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null },
+          powerful: { "claude-code-cli": "opus", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null }
         },
         scoreWeights: {
           workType: 0,
@@ -23197,10 +23546,10 @@ function canonicalPolicyKey(dotted) {
   return POLICY_KEY_ALIASES[dotted] ?? dotted;
 }
 function isPolicyKey(dotted) {
-  return BY_KEY.has(canonicalPolicyKey(dotted));
+  return BY_KEY2.has(canonicalPolicyKey(dotted));
 }
 function policyKeySpec(dotted) {
-  return BY_KEY.get(canonicalPolicyKey(dotted));
+  return BY_KEY2.get(canonicalPolicyKey(dotted));
 }
 function policyDefaults() {
   const out = {};
@@ -23284,7 +23633,7 @@ function assertPolicyWrite(key, value, opts = {}) {
   const hit = findHostIdentity(key, value, opts.knownHostIds ?? []);
   if (hit) throw new PolicyRejectedError(hit.kind, key, identityMessage(hit, where));
   const canonical3 = canonicalPolicyKey(key);
-  const spec = BY_KEY.get(canonical3);
+  const spec = BY_KEY2.get(canonical3);
   if (!spec) {
     throw new PolicyRejectedError(
       "not-policy",
@@ -23341,7 +23690,7 @@ function getByPath2(obj2, dotted) {
   }
   return cur;
 }
-var POLICY_KEYS, BY_KEY, POLICY_KEY_ALIASES, HOST_FAMILY_TOKENS, MODEL_FAMILY_TOKENS, MODEL_NAME_PATTERNS, INVENTORY_KEY_PATTERNS, PolicyRejectedError;
+var POLICY_KEYS, BY_KEY2, POLICY_KEY_ALIASES, HOST_FAMILY_TOKENS, MODEL_FAMILY_TOKENS, MODEL_NAME_PATTERNS, INVENTORY_KEY_PATTERNS, PolicyRejectedError;
 var init_policy_keys = __esm({
   "src/domains/config/policy-keys.ts"() {
     init_kernel();
@@ -23464,7 +23813,7 @@ var init_policy_keys = __esm({
         note: "live worker instances one run may hold at once; CONCURRENCY, not a roster cap (R46/KTD30)"
       }
     ]);
-    BY_KEY = new Map(POLICY_KEYS.map((s) => [s.key, s]));
+    BY_KEY2 = new Map(POLICY_KEYS.map((s) => [s.key, s]));
     POLICY_KEY_ALIASES = Object.freeze({
       "defaults.wiki.autopromote": "wiki.autopromote",
       "defaults.agent_mode": "agent_mode",
@@ -30252,8 +30601,8 @@ function supportsTier(host, tier) {
 function toolGap(host, requiredTools) {
   if (!requiredTools || requiredTools.length === 0) return [];
   if (!Array.isArray(host.tool_permissions)) return [];
-  const allow = new Set(host.tool_permissions);
-  return requiredTools.filter((t) => !allow.has(t));
+  const allow2 = new Set(host.tool_permissions);
+  return requiredTools.filter((t) => !allow2.has(t));
 }
 function capabilityGap(host, reqs) {
   if (!reqs) return [];
@@ -30631,7 +30980,10 @@ var init_compose_prompt = __esm({
     DIALECTS_DIRNAME = "dialects";
     USING_GUILD_BASE_RELS = Object.freeze([
       "skills/meta/using-guild/SKILL.md",
-      "skills/meta/using-guild/SKILL.src.md"
+      "skills/meta/using-guild/SKILL.src.md",
+      // AGENTS.md-layout packages (Antigravity, Pi, ...) ship the skill tree here.
+      ".agents/skills/guild/meta/using-guild/SKILL.md",
+      ".agents/skills/guild/meta/using-guild/SKILL.src.md"
     ]);
     PLUGIN_DIALECTS_REL = "src/surfaces/prompts/dialects";
   }
@@ -31379,7 +31731,16 @@ var init_host_open_preflight = __esm({
       // verified-multi-host new-IDE hosts (file surface, agents-file bound)
       "kiro",
       "qoder",
-      "trae"
+      "trae",
+      // 3.4.0 documented hosts (AGENTS.md package)
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
     ], "CLI_NATIVE_HOSTS");
   }
 });
@@ -57341,6 +57702,14 @@ function hostBinaryFor(host) {
     case "kiro":
     case "qoder":
     case "trae":
+    case "gemini-cli":
+    case "devin-desktop":
+    case "factory-droid":
+    case "qwen-code":
+    case "cline":
+    case "amp":
+    case "goose":
+    case "aider":
       return null;
   }
 }
@@ -57587,7 +57956,7 @@ usage: verify-installer.ts [--root <pluginRoot>] [--install-script <path>] [--ex
   );
   return 0;
 }
-var import_node_child_process6, fs109, os9, path122, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, REAL_TIMESTAMP, CLAUDE_CALLS, INSTALLER_EXECUTION_CALLS, INSTALLER_EXECUTION_FILES, PACKAGE_RUNNERS;
+var import_node_child_process6, fs109, os9, path122, DOCUMENTED_HOSTS, NEW_DOCUMENTED_HOSTS, DOCUMENTED_INSTRUCTIONS, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, REAL_TIMESTAMP, CLAUDE_CALLS, INSTALLER_EXECUTION_CALLS, INSTALLER_EXECUTION_FILES, PACKAGE_RUNNERS;
 var init_verify_installer = __esm({
   "src/domains/distribution/verify-installer.ts"() {
     import_node_child_process6 = require("node:child_process");
@@ -57596,6 +57965,26 @@ var init_verify_installer = __esm({
     os9 = __toESM(require("node:os"));
     path122 = __toESM(require("node:path"));
     init_build_inventory();
+    DOCUMENTED_HOSTS = Object.freeze([
+      "kiro",
+      "qoder",
+      "trae",
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
+    ]);
+    NEW_DOCUMENTED_HOSTS = ["gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"];
+    DOCUMENTED_INSTRUCTIONS = Object.freeze({
+      "gemini-cli": "GEMINI.md",
+      "qwen-code": "QWEN.md",
+      cline: ".clinerules/",
+      aider: "CONVENTIONS.md (aider --read)"
+    });
     RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
     CLAUDE_SNIPPETS = [
       RENDER_SNIPPET,
@@ -57651,7 +58040,29 @@ var init_verify_installer = __esm({
           "result: agents-file PASS dry-run"
         ]
       },
-      ...["cursor", "opencode", "rovo-dev"].map((host) => ({
+      {
+        host: "opencode",
+        snippets: [
+          RENDER_SNIPPET,
+          "OpenCode (opencode) \u2014 dry-run",
+          "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+          "opencode/plugins/guild.js",
+          "Guild Stack installed into OpenCode (plugin ",
+          "result: opencode PASS dry-run"
+        ]
+      },
+      {
+        host: "cursor",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cursor (cursor) \u2014 dry-run",
+          "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+          "would write: <home>/.cursor/hooks.json",
+          "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
+          "result: cursor PASS dry-run"
+        ]
+      },
+      ...["rovo-dev"].map((host) => ({
         host,
         snippets: [
           RENDER_SNIPPET,
@@ -57685,6 +58096,17 @@ var init_verify_installer = __esm({
           `Copy it into your ${host} project root (marker: .${host}/). ${host} reads root AGENTS.md.`,
           `result: ${host} PASS dry-run`
         ]
+      })),
+      ...NEW_DOCUMENTED_HOSTS.map((host) => ({
+        host,
+        snippets: [
+          RENDER_SNIPPET,
+          `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
+          "<root>/dist/agents/AGENTS.md",
+          "<root>/dist/agents/.agents/skills/guild",
+          `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
+          `result: ${host} PASS dry-run`
+        ]
       }))
     ]);
     REAL_TIMESTAMP = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/;
@@ -57706,7 +58128,7 @@ var init_verify_installer = __esm({
       ],
       "agents-file": [],
       "pi-cli": ["pi	install <root>/dist/pi"],
-      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity"],
+      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity", "agy	plugin list"],
       cursor: [],
       "github-copilot": [
         "copilot	plugin marketplace remove guild",
@@ -57718,7 +58140,8 @@ var init_verify_installer = __esm({
       "rovo-dev": [],
       kiro: [],
       qoder: [],
-      trae: []
+      trae: [],
+      ...Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, []]))
     };
     INSTALLER_EXECUTION_FILES = {
       "claude-code-cli": ["dist/claude-code/.claude-plugin/plugin.json"],
@@ -57726,14 +58149,15 @@ var init_verify_installer = __esm({
       "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
       "agents-file": ["dist/agents/AGENTS.md", "dist/agents/.agents/skills/guild/meta/using-guild/SKILL.src.md"],
       "pi-cli": ["dist/pi/pi-manifest.json"],
-      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json"],
+      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json", "dist/antigravity/hooks.json", "dist/antigravity/hooks/dist/guild-hook-entry.js"],
       cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
       "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
       opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],
       "rovo-dev": ["dist/rovo-dev/rovo-dev-manifest.json", "dist/rovo-dev/bin/guild-run"],
       kiro: ["dist/agents/AGENTS.md"],
       qoder: ["dist/agents/AGENTS.md"],
-      trae: ["dist/agents/AGENTS.md"]
+      trae: ["dist/agents/AGENTS.md"],
+      ...Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, ["dist/agents/AGENTS.md"]]))
     };
     PACKAGE_RUNNERS = deepFreeze(["npx", "tsx", "npm"]);
   }
@@ -58976,6 +59400,7 @@ __export(distribution_exports, {
   DEFAULT_CONCERN_ENUM: () => DEFAULT_CONCERN_ENUM,
   DEFERRED_CONTRACTS: () => DEFERRED_CONTRACTS,
   DISCOVERY_RULES: () => DISCOVERY_RULES,
+  DOCUMENTED_HOSTS: () => DOCUMENTED_HOSTS,
   DOMAIN_IDS: () => DOMAIN_IDS,
   EQUIVALENCE_SURFACES: () => EQUIVALENCE_SURFACES,
   EXISTING_CONTRACTS: () => EXISTING_CONTRACTS,
@@ -91598,8 +92023,9 @@ init_kernel();
 
 // src/adapters/adapter.lock.json
 var adapter_lock_default = {
-  schema_version: "guild.adapter_lock.v1",
-  note: "The closed rung matrix per host family (KTD28). Declared rungs are derived from each family's guild.host_capabilities.v1 row; an inferred cell fails closed (KTD5). Marking a cell verified needs operator confirmation and a proof path in verified_by. No new hosts this cut.",
+  schema_version: "guild.adapter_lock.v2",
+  revision: 2,
+  note: "The closed rung matrix per host family (KTD28). Declared rungs are derived from each family's guild.host_capabilities.v1 row; an inferred cell fails closed (KTD5). Marking a cell verified needs operator confirmation and a proof path in verified_by. Revision 2 (3.4.0): evidence per event-and-decision pair, bound to host version, platform and adapter digest; Kiro, Qoder and Trae on their own adapters; eight hosts added at their documented level.",
   rung_names: [
     "spawn",
     "hooks",
@@ -91608,6 +92034,11 @@ var adapter_lock_default = {
     "mcp",
     "compaction",
     "tool_projection"
+  ],
+  pair_levels: [
+    "declared",
+    "documented",
+    "verified"
   ],
   families: {
     claude: {
@@ -91654,7 +92085,389 @@ var adapter_lock_default = {
           evidence: "verified",
           verified_by: "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
         }
-      }
+      },
+      evidence: [
+        {
+          host_id: "claude-code-cli",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SessionStart:banner",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SessionStart:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "UserPromptSubmit:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "UserPromptSubmit:block",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PreToolUse:ask",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PreToolUse:input_patch",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PostToolUse:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PostToolUse:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PreCompact:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PreCompact:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "PreCompact:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SubagentStop:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SubagentStop:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SubagentStop:block",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SubagentStop:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "Stop:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "Stop:block",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "Stop:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TaskCreated:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TaskCreated:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TaskCreated:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TaskCompleted:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TaskCompleted:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TaskCompleted:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TeammateIdle:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TeammateIdle:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "TeammateIdle:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SessionEnd:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SubagentStart:observe",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SubagentStart:context",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          host_id: "claude-code-cli",
+          pair: "SubagentStart:exit_code",
+          level: "verified",
+          proof: "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          host_version_range: "2.1.318",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        }
+      ]
     },
     codex: {
       host_ids: [
@@ -91669,9 +92482,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
+          rung: "native",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json (Codex CLI 0.172.0, darwin-arm64)"
         },
         skills: {
           rung: "emulated",
@@ -91698,182 +92511,229 @@ var adapter_lock_default = {
           evidence: "inferred",
           verified_by: null
         }
-      }
-    },
-    pi: {
-      host_ids: [
-        "pi-cli"
-      ],
-      map: "src/adapters/pi/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
+      },
+      evidence: [
+        {
+          host_id: "codex-cli",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.172.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
         },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+        {
+          host_id: "codex-cli",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.172.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
         },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
+        {
+          host_id: "codex-cli",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.172.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
         },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+        {
+          host_id: "codex-cli",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.172.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
         },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+        {
+          host_id: "codex-cli",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.172.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
         },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+        {
+          host_id: "codex-cli",
+          pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.172.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
         },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+        {
+          host_id: "codex-cli",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.172.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
+        },
+        {
+          host_id: "codex-cli",
+          pair: "SessionStart:banner",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "Stop:block",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "SubagentStop:observe",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "SubagentStop:block",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "SubagentStart:observe",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "SubagentStart:context",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "SessionEnd:observe",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "SessionStart:exit_code",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "PostToolUse:exit_code",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "codex-cli",
+          pair: "Stop:exit_code",
+          level: "documented",
+          proof: "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
         }
-      }
-    },
-    antigravity: {
-      host_ids: [
-        "antigravity-cli"
-      ],
-      map: "src/adapters/antigravity/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    agents: {
-      host_ids: [
-        "agents-file",
-        "kiro",
-        "qoder",
-        "trae"
-      ],
-      map: "src/adapters/agents/map.json",
-      rungs: {
-        spawn: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "bridged",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
-    },
-    cursor: {
-      host_ids: [
-        "cursor"
-      ],
-      map: "src/adapters/cursor/map.json",
-      rungs: {
-        spawn: {
-          rung: "wrapped",
-          evidence: "inferred",
-          verified_by: null
-        },
-        hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        skills: {
-          rung: "emulated",
-          evidence: "inferred",
-          verified_by: null
-        },
-        commands: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        mcp: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        compaction: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        },
-        tool_projection: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
-        }
-      }
+      ]
     },
     copilot: {
       host_ids: [
@@ -91916,13 +92776,1431 @@ var adapter_lock_default = {
           evidence: "inferred",
           verified_by: null
         }
-      }
+      },
+      evidence: [
+        {
+          host_id: "github-copilot",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: launcher called once per session with --host copilot",
+          host_version_range: "1.0.120",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          host_id: "github-copilot",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: launcher called once per prompt with --host copilot",
+          host_version_range: "1.0.120",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          host_id: "github-copilot",
+          pair: "PreToolUse:deny",
+          level: "verified",
+          proof: 'evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: Guild lane_wiki_write gate denied an Edit of .guild/wiki/probe.md; Copilot showed "Denied by preToolUse hook" and did not create the file',
+          host_version_range: "1.0.120",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          host_id: "github-copilot",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: payload captured with tool_result (fixture src/runtime/hooks/fixtures/copilot/post-tool-use-bash.json)",
+          host_version_range: "1.0.120",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          host_id: "github-copilot",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: launcher called once at turn end with --host copilot",
+          host_version_range: "1.0.120",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          host_id: "github-copilot",
+          pair: "SessionEnd:observe",
+          level: "documented",
+          proof: "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: payload captured (fixture session-end.json); Guild registers no SessionEnd handler yet",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "github-copilot",
+          pair: "SessionStart:context",
+          level: "declared",
+          proof: "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: not checked: whether additionalContext reaches the model",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "github-copilot",
+          pair: "PreToolUse:input_patch",
+          level: "declared",
+          proof: "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: not checked; refused for patch-string inputs",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
     },
-    opencode: {
+    qoder: {
       host_ids: [
-        "opencode"
+        "qoder"
       ],
-      map: "src/adapters/opencode/map.json",
+      map: "src/adapters/qoder/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "qoder",
+          pair: "SessionStart:observe",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "UserPromptSubmit:observe",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "PreToolUse:observe",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "PostToolUse:observe",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "Stop:observe",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "SubagentStop:observe",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qoder",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    kiro: {
+      host_ids: [
+        "kiro"
+      ],
+      map: "src/adapters/kiro/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "kiro",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "PreCompact:context",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "kiro",
+          pair: "SubagentStop:block",
+          level: "documented",
+          proof: "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    trae: {
+      host_ids: [
+        "trae"
+      ],
+      map: "src/adapters/trae/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "trae",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "PostToolUse:block",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "trae",
+          pair: "Stop:block",
+          level: "documented",
+          proof: "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    gemini: {
+      host_ids: [
+        "gemini-cli"
+      ],
+      map: "src/adapters/gemini/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "gemini-cli",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    devin: {
+      host_ids: [
+        "devin-desktop"
+      ],
+      map: "src/adapters/devin/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "devin-desktop",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "devin-desktop",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "devin-desktop",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "devin-desktop",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "devin-desktop",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "file",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    factory: {
+      host_ids: [
+        "factory-droid"
+      ],
+      map: "src/adapters/factory/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "factory-droid",
+          pair: "PreToolUse:deny",
+          level: "declared",
+          proof: "design table read 2026-11-29 (Claude-style); docs.factory.ai hooks page 404 on 2026-12-04",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    qwen: {
+      host_ids: [
+        "qwen-code"
+      ],
+      map: "src/adapters/qwen/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "qwen-code",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qwen-code",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qwen-code",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qwen-code",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qwen-code",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    cline: {
+      host_ids: [
+        "cline"
+      ],
+      map: "src/adapters/cline/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: []
+    },
+    amp: {
+      host_ids: [
+        "amp"
+      ],
+      map: "src/adapters/amp/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "amp",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "https://ampcode.com/docs/plugin-api (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    goose: {
+      host_ids: [
+        "goose"
+      ],
+      map: "src/adapters/goose/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: []
+    },
+    aider: {
+      host_ids: [
+        "aider"
+      ],
+      map: "src/adapters/aider/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: []
+    },
+    agents: {
+      host_ids: [
+        "agents-file"
+      ],
+      map: "src/adapters/agents/map.json",
+      rungs: {
+        spawn: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        skills: {
+          rung: "bridged",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: []
+    },
+    pi: {
+      host_ids: [
+        "pi-cli"
+      ],
+      map: "src/adapters/pi/map.json",
+      rungs: {
+        spawn: {
+          rung: "wrapped",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "wrapped",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json (Pi 0.80.10, darwin-arm64)"
+        },
+        skills: {
+          rung: "emulated",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "pi-cli",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionEnd:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "pi docs/extensions.md tool_call (read 2026-12-04): no ask; Guild sends ask as block",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "pi docs/extensions.md tool_call (read 2026-12-04): event.input is mutable",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "pi docs/extensions.md before_agent_start (read 2026-12-04): returned message is sent to the model",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionStart:banner",
+          level: "documented",
+          proof: "Guild shim: banner text goes to the Pi UI notify, or stderr without a UI",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "pi docs/extensions.md session_before_compact (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    antigravity: {
+      host_ids: [
+        "antigravity-cli"
+      ],
+      map: "src/adapters/antigravity/map.json",
+      rungs: {
+        spawn: {
+          rung: "wrapped",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "native",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8, PreToolUse:deny verified)"
+        },
+        skills: {
+          rung: "emulated",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "antigravity-cli",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          host_version_range: "1.0.8",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "SessionStart:banner",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "Stop:context",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "antigravity-cli",
+          pair: "Stop:block",
+          level: "documented",
+          proof: "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    cursor: {
+      host_ids: [
+        "cursor"
+      ],
+      map: "src/adapters/cursor/map.json",
       rungs: {
         spawn: {
           rung: "wrapped",
@@ -91959,7 +94237,284 @@ var adapter_lock_default = {
           evidence: "inferred",
           verified_by: null
         }
-      }
+      },
+      evidence: [
+        {
+          host_id: "cursor",
+          pair: "SessionStart:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "UserPromptSubmit:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PostToolUse:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "Stop:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "SessionEnd:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:deny",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
+    },
+    opencode: {
+      host_ids: [
+        "opencode"
+      ],
+      map: "src/adapters/opencode/map.json",
+      rungs: {
+        spawn: {
+          rung: "wrapped",
+          evidence: "inferred",
+          verified_by: null
+        },
+        hooks: {
+          rung: "wrapped",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json (OpenCode 2.4.1, darwin-arm64)"
+        },
+        skills: {
+          rung: "emulated",
+          evidence: "inferred",
+          verified_by: null
+        },
+        commands: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        mcp: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        compaction: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        },
+        tool_projection: {
+          rung: "missing",
+          evidence: "inferred",
+          verified_by: null
+        }
+      },
+      evidence: [
+        {
+          host_id: "opencode",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "Guild shim: OpenCode has no ask; Guild throws, as for deny",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "OpenCode 2.4.1 tool execute.before: e.input mutated in place reached the tool (Guild shim probe, 2026-12-04); no Guild handler patches input yet",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "OpenCode 2.4.1 session.context: e.system entries reach the model (probe 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "OpenCode 2.4.1 session.hook('compaction') registers (probe 2026-12-04); not fired in the proof",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
     },
     rovo: {
       host_ids: [
@@ -92002,14 +94557,272 @@ var adapter_lock_default = {
           evidence: "inferred",
           verified_by: null
         }
-      }
+      },
+      evidence: []
     }
   }
 };
 
-// src/adapters/claude/map.json
+// src/adapters/agents/map.json
 var map_default = {
-  schema_version: "guild.adapter_map.v1",
+  schema_version: "guild.adapter_map.v2",
+  family: "agents",
+  host_ids: [
+    "agents-file"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/agents",
+  register: "none",
+  codec: null,
+  hooks_config: null,
+  events: {
+    SessionStart: null,
+    UserPromptSubmit: null,
+    PreToolUse: null,
+    PostToolUse: null,
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: null,
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: null,
+    cwd: null,
+    tool: null,
+    input: null,
+    result: null,
+    call_id: null,
+    agent_id: null
+  },
+  encode: {},
+  surfaces: {
+    mcp: null,
+    skills: ".agents/skills/",
+    agents: null,
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/aider/map.json
+var map_default2 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "aider",
+  host_ids: [
+    "aider"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/aider",
+  register: "none",
+  codec: null,
+  hooks_config: null,
+  events: {
+    SessionStart: null,
+    UserPromptSubmit: null,
+    PreToolUse: null,
+    PostToolUse: null,
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: null,
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: null,
+    cwd: null,
+    tool: null,
+    input: null,
+    result: null,
+    call_id: null,
+    agent_id: null
+  },
+  encode: {},
+  surfaces: {
+    mcp: null,
+    skills: null,
+    agents: null,
+    commands: null,
+    instructions: "CONVENTIONS.md"
+  }
+};
+
+// src/adapters/amp/map.json
+var map_default3 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "amp",
+  host_ids: [
+    "amp"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/amp",
+  register: "none",
+  codec: null,
+  hooks_config: ".amp/plugins/ (TypeScript plugin API)",
+  events: {
+    SessionStart: "session.start",
+    UserPromptSubmit: null,
+    PreToolUse: "tool.call",
+    PostToolUse: "tool.result",
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: null,
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: null,
+    cwd: null,
+    tool: null,
+    input: null,
+    result: null,
+    call_id: null,
+    agent_id: null
+  },
+  encode: {
+    PreToolUse: {
+      deny: "reject-and-continue"
+    }
+  },
+  surfaces: {
+    mcp: null,
+    skills: ".agents/skills/",
+    agents: null,
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/antigravity/map.json
+var map_default4 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "antigravity",
+  host_ids: [
+    "antigravity-cli"
+  ],
+  package_trees: [
+    "antigravity"
+  ],
+  projects: {
+    manifest: "plugin.json",
+    hooks: "hooks.json",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/antigravity",
+  register: "plugin-manifest",
+  codec: {
+    id: "antigravity",
+    revision: 1
+  },
+  hooks_config: "hooks.json (plugin root, run with the plugin root as cwd); .agents/hooks.json; ~/.gemini/config/hooks.json",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: null,
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "conversationId",
+    cwd: "cwd",
+    tool: "toolCall.name",
+    input: "toolCall.args",
+    result: "result",
+    call_id: "toolCall.id",
+    agent_id: null
+  },
+  encode: {
+    SessionStart: {
+      context: "injectSteps[].systemMessage.systemMessage",
+      banner: "injectSteps[].systemMessage.systemMessage"
+    },
+    PreToolUse: {
+      deny: "decision=deny",
+      ask: "decision=ask",
+      input_patch: "overwrite"
+    },
+    PostToolUse: {
+      context: "stderr"
+    },
+    Stop: {
+      context: "stderr",
+      block: "decision=continue"
+    }
+  },
+  surfaces: {
+    mcp: ".agents/mcp_config.json",
+    skills: ".agents/skills/",
+    agents: ".agents/agents/",
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/claude/map.json
+var map_default5 = {
+  schema_version: "guild.adapter_map.v2",
   family: "claude",
   host_ids: [
     "claude-code-cli",
@@ -92035,12 +94848,157 @@ var map_default = {
   never_projects: [
     "src/domains/**/*.ts"
   ],
-  rungs: "src/adapters/adapter.lock.json#/families/claude"
+  rungs: "src/adapters/adapter.lock.json#/families/claude",
+  register: "plugin-manifest",
+  codec: {
+    id: "claude",
+    revision: 1
+  },
+  hooks_config: "hooks/hooks.json (plugin)",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: "PreCompact",
+    SubagentStop: "SubagentStop",
+    Stop: "Stop",
+    TaskCreated: "TaskCreated",
+    TaskCompleted: "TaskCompleted",
+    TeammateIdle: "TeammateIdle",
+    SessionEnd: "SessionEnd",
+    SubagentStart: "SubagentStart"
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_response",
+    call_id: "tool_use_id",
+    agent_id: "agent_id"
+  },
+  encode: {
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext",
+      banner: "systemMessage",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny",
+      ask: "hookSpecificOutput.permissionDecision=ask",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    SubagentStop: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block",
+      exit_code: "exit"
+    },
+    TaskCreated: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    TaskCompleted: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    TeammateIdle: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    SessionEnd: {},
+    SubagentStart: {
+      context: "hookSpecificOutput.additionalContext",
+      exit_code: "exit"
+    }
+  },
+  surfaces: {
+    mcp: ".mcp.json",
+    skills: "skills/",
+    agents: "agents/",
+    commands: "commands/",
+    instructions: "CLAUDE.md"
+  }
+};
+
+// src/adapters/cline/map.json
+var map_default6 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "cline",
+  host_ids: [
+    "cline"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/cline",
+  register: "none",
+  codec: null,
+  hooks_config: "TypeScript AgentPlugin hooks (beforeTool, afterTool, ...), not shell hooks",
+  events: {
+    SessionStart: null,
+    UserPromptSubmit: null,
+    PreToolUse: null,
+    PostToolUse: null,
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: null,
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: null,
+    cwd: null,
+    tool: null,
+    input: null,
+    result: null,
+    call_id: null,
+    agent_id: null
+  },
+  encode: {},
+  surfaces: {
+    mcp: null,
+    skills: ".cline/skills/",
+    agents: null,
+    commands: null,
+    instructions: ".clinerules/"
+  }
 };
 
 // src/adapters/codex/map.json
-var map_default2 = {
-  schema_version: "guild.adapter_map.v1",
+var map_default7 = {
+  schema_version: "guild.adapter_map.v2",
   family: "codex",
   host_ids: [
     "codex-cli",
@@ -92062,111 +95020,87 @@ var map_default2 = {
   never_projects: [
     "src/domains/**/*.ts"
   ],
-  rungs: "src/adapters/adapter.lock.json#/families/codex"
-};
-
-// src/adapters/agents/map.json
-var map_default3 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "agents",
-  host_ids: [
-    "agents-file",
-    "kiro",
-    "qoder",
-    "trae"
-  ],
-  package_trees: [
-    "agents"
-  ],
-  projects: {
-    manifest: "AGENTS.md",
-    instructions: ".agents/skills/guild/"
+  rungs: "src/adapters/adapter.lock.json#/families/codex",
+  register: "plugin-manifest",
+  codec: {
+    id: "codex",
+    revision: 1
   },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/agents"
-};
-
-// src/adapters/pi/map.json
-var map_default4 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "pi",
-  host_ids: [
-    "pi-cli"
-  ],
-  package_trees: [
-    "pi"
-  ],
-  projects: {
-    manifest: "pi-manifest.json",
-    instructions: ".agents/skills/guild/"
+  hooks_config: "hooks/codex-hooks.json (plugin); $CODEX_HOME/hooks.json; .codex/hooks.json",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: "PreCompact",
+    SubagentStop: "SubagentStop",
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "SessionEnd",
+    SubagentStart: "SubagentStart"
   },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/pi"
-};
-
-// src/adapters/antigravity/map.json
-var map_default5 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "antigravity",
-  host_ids: [
-    "antigravity-cli"
-  ],
-  package_trees: [
-    "antigravity"
-  ],
-  projects: {
-    manifest: "antigravity-manifest.json",
-    instructions: ".agents/skills/guild/"
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_response",
+    call_id: "tool_use_id",
+    agent_id: "agent_id"
   },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/antigravity"
-};
-
-// src/adapters/cursor/map.json
-var map_default6 = {
-  schema_version: "guild.adapter_map.v1",
-  family: "cursor",
-  host_ids: [
-    "cursor"
-  ],
-  package_trees: [
-    "cursor"
-  ],
-  projects: {
-    manifest: "cursor-manifest.json",
-    instructions: ".agents/skills/guild/"
+  encode: {
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext",
+      banner: "systemMessage",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny",
+      ask: "hookSpecificOutput.permissionDecision=deny",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    SubagentStop: {
+      context: "stderr",
+      block: "decision=block",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "stderr",
+      block: "decision=block",
+      exit_code: "exit"
+    },
+    SessionEnd: {},
+    SubagentStart: {
+      context: "hookSpecificOutput.additionalContext",
+      exit_code: "exit"
+    }
   },
-  runtime: [
-    "runtime/",
-    "hooks/dist/"
-  ],
-  never_projects: [
-    "src/domains/**/*.ts"
-  ],
-  rungs: "src/adapters/adapter.lock.json#/families/cursor"
+  surfaces: {
+    mcp: ".codex-plugin/plugin.json#mcpServers",
+    skills: "skills/",
+    agents: null,
+    commands: null,
+    instructions: "AGENTS.md"
+  }
 };
 
 // src/adapters/copilot/map.json
-var map_default7 = {
-  schema_version: "guild.adapter_map.v1",
+var map_default8 = {
+  schema_version: "guild.adapter_map.v2",
   family: "copilot",
   host_ids: [
     "github-copilot"
@@ -92185,12 +95119,506 @@ var map_default7 = {
   never_projects: [
     "src/domains/**/*.ts"
   ],
-  rungs: "src/adapters/adapter.lock.json#/families/copilot"
+  rungs: "src/adapters/adapter.lock.json#/families/copilot",
+  register: "plugin-manifest",
+  codec: {
+    id: "copilot",
+    revision: 1
+  },
+  hooks_config: "hooks/copilot-hooks.json (plugin)",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "SessionEnd",
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_result",
+    call_id: "tool_use_id",
+    agent_id: "agent_id"
+  },
+  encode: {
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext",
+      banner: "systemMessage",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny",
+      ask: "hookSpecificOutput.permissionDecision=ask",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block",
+      exit_code: "exit"
+    },
+    SessionEnd: {}
+  },
+  surfaces: {
+    mcp: ".mcp.json",
+    skills: "skills/",
+    agents: "agents/",
+    commands: "commands/",
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/cursor/map.json
+var map_default9 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "cursor",
+  host_ids: [
+    "cursor"
+  ],
+  package_trees: [
+    "cursor"
+  ],
+  projects: {
+    manifest: "cursor-manifest.json",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/cursor",
+  register: "json-hooks-file",
+  codec: {
+    id: "cursor",
+    revision: 1
+  },
+  hooks_config: "~/.cursor/hooks.json (Guild writes it when absent; otherwise prints the entries to merge)",
+  events: {
+    SessionStart: "sessionStart",
+    UserPromptSubmit: "beforeSubmitPrompt",
+    PreToolUse: "preToolUse",
+    PostToolUse: "postToolUse",
+    PreCompact: "preCompact",
+    SubagentStop: null,
+    Stop: "stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "sessionEnd",
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "conversation_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_output",
+    call_id: "tool_use_id",
+    agent_id: null
+  },
+  encode: {
+    SessionStart: {
+      context: "additional_context",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      block: "continue=false"
+    },
+    PreToolUse: {
+      deny: "permission=deny",
+      ask: "permission=deny",
+      input_patch: "updated_input"
+    },
+    PostToolUse: {
+      context: "additional_context",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "stderr",
+      block: "stderr",
+      exit_code: "exit"
+    },
+    SessionEnd: {}
+  },
+  surfaces: {
+    mcp: ".cursor/mcp.json",
+    skills: ".cursor/skills/",
+    agents: ".cursor/agents/",
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/devin/map.json
+var map_default10 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "devin",
+  host_ids: [
+    "devin-desktop"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/devin",
+  register: "none",
+  codec: null,
+  hooks_config: ".devin/hooks.v1.json; .devin/config.json#hooks; ~/.config/devin/config.json#hooks",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "SessionEnd",
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: null,
+    tool: "tool_name",
+    input: "tool_input",
+    result: null,
+    call_id: null,
+    agent_id: null
+  },
+  encode: {
+    PreToolUse: {
+      deny: "decision=block",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext"
+    },
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext"
+    }
+  },
+  surfaces: {
+    mcp: ".devin/mcp_config.json",
+    skills: ".devin/skills/",
+    agents: null,
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/factory/map.json
+var map_default11 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "factory",
+  host_ids: [
+    "factory-droid"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/factory",
+  register: "none",
+  codec: null,
+  hooks_config: ".factory/settings.json#hooks",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: "PreCompact",
+    SubagentStop: "SubagentStop",
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "SessionEnd",
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_response",
+    call_id: "tool_use_id",
+    agent_id: "agent_id"
+  },
+  encode: {
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny"
+    }
+  },
+  surfaces: {
+    mcp: ".factory/mcp.json",
+    skills: ".factory/skills/",
+    agents: null,
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/gemini/map.json
+var map_default12 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "gemini",
+  host_ids: [
+    "gemini-cli"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/gemini",
+  register: "none",
+  codec: null,
+  hooks_config: ".gemini/settings.json#hooks; ~/.gemini/settings.json#hooks",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "BeforeAgent",
+    PreToolUse: "BeforeTool",
+    PostToolUse: "AfterTool",
+    PreCompact: "PreCompress",
+    SubagentStop: null,
+    Stop: "AfterAgent",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "SessionEnd",
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_response",
+    call_id: null,
+    agent_id: null
+  },
+  encode: {
+    PreToolUse: {
+      deny: "decision=deny",
+      input_patch: "hookSpecificOutput.tool_input"
+    },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext"
+    },
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext"
+    }
+  },
+  surfaces: {
+    mcp: ".gemini/settings.json#mcpServers",
+    skills: ".gemini/skills/",
+    agents: null,
+    commands: null,
+    instructions: "GEMINI.md"
+  }
+};
+
+// src/adapters/goose/map.json
+var map_default13 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "goose",
+  host_ids: [
+    "goose"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/goose",
+  register: "none",
+  codec: null,
+  hooks_config: null,
+  events: {
+    SessionStart: null,
+    UserPromptSubmit: null,
+    PreToolUse: null,
+    PostToolUse: null,
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: null,
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: null,
+    cwd: null,
+    tool: null,
+    input: null,
+    result: null,
+    call_id: null,
+    agent_id: null
+  },
+  encode: {},
+  surfaces: {
+    mcp: null,
+    skills: ".agents/skills/",
+    agents: null,
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/kiro/map.json
+var map_default14 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "kiro",
+  host_ids: [
+    "kiro"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/kiro",
+  register: "none",
+  codec: null,
+  hooks_config: ".kiro/hooks/*.json ({version, hooks[{name, trigger, matcher, action}]}); ~/.kiro/hooks/; agent profile hooks[]",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: "PreCompact",
+    SubagentStop: "SubagentStop",
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "SessionEnd",
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: null,
+    call_id: null,
+    agent_id: "agent_id"
+  },
+  encode: {
+    SessionStart: {
+      context: "stdout"
+    },
+    UserPromptSubmit: {
+      block: "exit!=0",
+      context: "stdout"
+    },
+    PreToolUse: {
+      deny: "exit!=0",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    PostToolUse: {
+      context: "stdout"
+    },
+    PreCompact: {
+      context: "stdout"
+    },
+    SubagentStop: {
+      block: "decision=block"
+    }
+  },
+  surfaces: {
+    mcp: ".kiro/settings/mcp.json",
+    skills: ".kiro/skills/",
+    agents: ".kiro/agents/",
+    commands: null,
+    instructions: "AGENTS.md"
+  }
 };
 
 // src/adapters/opencode/map.json
-var map_default8 = {
-  schema_version: "guild.adapter_map.v1",
+var map_default15 = {
+  schema_version: "guild.adapter_map.v2",
   family: "opencode",
   host_ids: [
     "opencode"
@@ -92209,12 +95637,333 @@ var map_default8 = {
   never_projects: [
     "src/domains/**/*.ts"
   ],
-  rungs: "src/adapters/adapter.lock.json#/families/opencode"
+  rungs: "src/adapters/adapter.lock.json#/families/opencode",
+  register: "module-shim",
+  codec: {
+    id: "opencode",
+    revision: 1
+  },
+  hooks_config: "plugins/guild.js (Guild-owned, in the OpenCode config folder) loads hooks/dist/opencode-plugin.js",
+  events: {
+    SessionStart: "session.prompt",
+    UserPromptSubmit: "session.prompt",
+    PreToolUse: "tool.execute.before",
+    PostToolUse: "tool.execute.after",
+    PreCompact: "session.compaction",
+    SubagentStop: null,
+    Stop: null,
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "sessionID",
+    cwd: "directory",
+    tool: "tool",
+    input: "input",
+    result: "result",
+    call_id: "id",
+    agent_id: null
+  },
+  encode: {
+    SessionStart: {
+      context: "system",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "system",
+      block: "stderr"
+    },
+    PreToolUse: {
+      deny: "error",
+      ask: "error",
+      input_patch: "input"
+    },
+    PostToolUse: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    }
+  },
+  surfaces: {
+    mcp: "opencode.json#mcp",
+    skills: ".opencode/skills/",
+    agents: ".opencode/agents/",
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/pi/map.json
+var map_default16 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "pi",
+  host_ids: [
+    "pi-cli"
+  ],
+  package_trees: [
+    "pi"
+  ],
+  projects: {
+    manifest: "pi-manifest.json",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/pi",
+  register: "module-shim",
+  codec: {
+    id: "pi",
+    revision: 1
+  },
+  hooks_config: "extensions/guild.js (pi package) loads hooks/dist/pi-extension.js",
+  events: {
+    SessionStart: "session_start",
+    UserPromptSubmit: "before_agent_start",
+    PreToolUse: "tool_call",
+    PostToolUse: "tool_result",
+    PreCompact: "session_before_compact",
+    SubagentStop: null,
+    Stop: "agent_end",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "session_shutdown",
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "toolName",
+    input: "input",
+    result: "content",
+    call_id: "toolCallId",
+    agent_id: null
+  },
+  encode: {
+    SessionStart: {
+      context: "message.content",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "message.content",
+      block: "stderr"
+    },
+    PreToolUse: {
+      deny: "block=true",
+      ask: "block=true",
+      input_patch: "input"
+    },
+    PostToolUse: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "stderr",
+      block: "stderr",
+      exit_code: "exit"
+    },
+    SessionEnd: {}
+  },
+  surfaces: {
+    mcp: ".pi/mcp.json",
+    skills: ".pi/skills/",
+    agents: null,
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/qoder/map.json
+var map_default17 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "qoder",
+  host_ids: [
+    "qoder"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/qoder",
+  register: "none",
+  codec: {
+    id: "claude",
+    revision: 1
+  },
+  hooks_config: "hooks/hooks.json in a .qoder-plugin plugin; ~/.qoder/settings.json; .qoder/settings.json",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: "PreCompact",
+    SubagentStop: "SubagentStop",
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "SessionEnd",
+    SubagentStart: "SubagentStart"
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_response",
+    call_id: "tool_use_id",
+    agent_id: "agent_id"
+  },
+  encode: {
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext",
+      banner: "systemMessage",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny",
+      ask: "hookSpecificOutput.permissionDecision=ask",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    SubagentStop: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block",
+      exit_code: "exit"
+    },
+    SessionEnd: {},
+    SubagentStart: {
+      context: "hookSpecificOutput.additionalContext",
+      exit_code: "exit"
+    }
+  },
+  surfaces: {
+    mcp: ".mcp.json (plugin)",
+    skills: ".qoder/skills/",
+    agents: ".qoder/agents/",
+    commands: "commands/ (plugin)",
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/qwen/map.json
+var map_default18 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "qwen",
+  host_ids: [
+    "qwen-code"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/qwen",
+  register: "none",
+  codec: null,
+  hooks_config: ".qwen/settings.json#hooks",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: "PreCompact",
+    SubagentStop: "SubagentStop",
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: "SessionEnd",
+    SubagentStart: "SubagentStart"
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_response",
+    call_id: "tool_use_id",
+    agent_id: "agent_id"
+  },
+  encode: {
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny"
+    },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext"
+    }
+  },
+  surfaces: {
+    mcp: ".qwen/settings.json#mcpServers",
+    skills: ".qwen/skills/",
+    agents: null,
+    commands: null,
+    instructions: "QWEN.md"
+  }
 };
 
 // src/adapters/rovo/map.json
-var map_default9 = {
-  schema_version: "guild.adapter_map.v1",
+var map_default19 = {
+  schema_version: "guild.adapter_map.v2",
   family: "rovo",
   host_ids: [
     "rovo-dev"
@@ -92233,30 +95982,163 @@ var map_default9 = {
   never_projects: [
     "src/domains/**/*.ts"
   ],
-  rungs: "src/adapters/adapter.lock.json#/families/rovo"
+  rungs: "src/adapters/adapter.lock.json#/families/rovo",
+  register: "none",
+  codec: null,
+  hooks_config: "~/.rovodev/config.yml eventHooks (on_tool_permission only; notification commands with no documented payload or decision)",
+  events: {
+    SessionStart: null,
+    UserPromptSubmit: null,
+    PreToolUse: null,
+    PostToolUse: null,
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: null,
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: null,
+    cwd: null,
+    tool: null,
+    input: null,
+    result: null,
+    call_id: null,
+    agent_id: null
+  },
+  encode: {},
+  surfaces: {
+    mcp: "~/.rovodev/mcp.json",
+    skills: ".rovodev/skills/",
+    agents: ".rovodev/subagents/",
+    commands: null,
+    instructions: "AGENTS.md"
+  }
 };
 
-// src/adapters/rung-matrix.ts
-var MAPS = deepFreeze({
-  claude: map_default,
-  codex: map_default2,
-  agents: map_default3,
-  pi: map_default4,
-  antigravity: map_default5,
-  cursor: map_default6,
-  copilot: map_default7,
-  opencode: map_default8,
-  rovo: map_default9
+// src/adapters/trae/map.json
+var map_default20 = {
+  schema_version: "guild.adapter_map.v2",
+  family: "trae",
+  host_ids: [
+    "trae"
+  ],
+  package_trees: [
+    "agents"
+  ],
+  projects: {
+    manifest: "AGENTS.md",
+    instructions: ".agents/skills/guild/"
+  },
+  runtime: [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  never_projects: [
+    "src/domains/**/*.ts"
+  ],
+  rungs: "src/adapters/adapter.lock.json#/families/trae",
+  register: "none",
+  codec: null,
+  hooks_config: ".trae/hooks.json; ~/.trae-cn/hooks.json (TRAE CN); also merges .claude/settings.json hooks",
+  events: {
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
+    PreCompact: null,
+    SubagentStop: null,
+    Stop: "Stop",
+    TaskCreated: null,
+    TaskCompleted: null,
+    TeammateIdle: null,
+    SessionEnd: null,
+    SubagentStart: null
+  },
+  decode: {
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_response",
+    call_id: "tool_use_id",
+    agent_id: null
+  },
+  encode: {
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext"
+    },
+    UserPromptSubmit: {
+      block: "decision=block",
+      context: "hookSpecificOutput.additionalContext"
+    },
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny",
+      ask: "hookSpecificOutput.permissionDecision=ask",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
+    Stop: {
+      block: "decision=block"
+    }
+  },
+  surfaces: {
+    mcp: ".trae/mcp.json",
+    skills: ".trae/skills/",
+    agents: ".trae/agents/",
+    commands: null,
+    instructions: "AGENTS.md"
+  }
+};
+
+// src/adapters/maps.ts
+var REGISTER_KINDS = Object.freeze(["plugin-manifest", "json-hooks-file", "module-shim", "none"]);
+var DECODE_FIELDS = Object.freeze(["session_key", "cwd", "tool", "input", "result", "call_id", "agent_id"]);
+var PAIR_LEVELS = Object.freeze(["declared", "documented", "verified"]);
+var ADAPTER_LOCK = adapter_lock_default;
+var ADAPTER_MAPS = Object.freeze({
+  claude: map_default5,
+  codex: map_default7,
+  agents: map_default,
+  pi: map_default16,
+  antigravity: map_default4,
+  cursor: map_default9,
+  copilot: map_default8,
+  opencode: map_default15,
+  rovo: map_default19,
+  kiro: map_default14,
+  qoder: map_default17,
+  trae: map_default20,
+  gemini: map_default12,
+  devin: map_default10,
+  factory: map_default11,
+  qwen: map_default18,
+  cline: map_default6,
+  amp: map_default3,
+  goose: map_default13,
+  aider: map_default2
 });
+
+// src/adapters/rung-matrix.ts
+var LOCK = ADAPTER_LOCK;
 var ROWS = (() => {
   const out = /* @__PURE__ */ new Map();
-  const families = adapter_lock_default.families;
+  const families = LOCK.families;
   for (const [family, entry] of Object.entries(families)) {
     const row = validateAdapterRungRow({ family, rungs: entry.rungs });
     if (row) out.set(family, row);
   }
   return out;
 })();
+
+// src/adapters/host-evidence.ts
+var PAIR_DECISIONS = Object.freeze(["observe", "deny", "ask", "input_patch", "context", "banner", "block", "exit_code"]);
 
 // src/adapters/managed-node-process.ts
 var import_node_child_process9 = require("node:child_process");

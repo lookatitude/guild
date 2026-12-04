@@ -1,5 +1,5 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "codex",
   "host_ids": [
     "codex-cli",
@@ -21,5 +21,80 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/codex"
+  "rungs": "src/adapters/adapter.lock.json#/families/codex",
+  "register": "plugin-manifest",
+  "codec": {
+    "id": "codex",
+    "revision": 1
+  },
+  "hooks_config": "hooks/codex-hooks.json (plugin); $CODEX_HOME/hooks.json; .codex/hooks.json",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": "PreCompact",
+    "SubagentStop": "SubagentStop",
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": "SubagentStart"
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_response",
+    "call_id": "tool_use_id",
+    "agent_id": "agent_id"
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext",
+      "banner": "systemMessage",
+      "exit_code": "exit"
+    },
+    "UserPromptSubmit": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block"
+    },
+    "PreToolUse": {
+      "deny": "hookSpecificOutput.permissionDecision=deny",
+      "ask": "hookSpecificOutput.permissionDecision=deny",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext",
+      "exit_code": "exit"
+    },
+    "PreCompact": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "SubagentStop": {
+      "context": "stderr",
+      "block": "decision=block",
+      "exit_code": "exit"
+    },
+    "Stop": {
+      "context": "stderr",
+      "block": "decision=block",
+      "exit_code": "exit"
+    },
+    "SessionEnd": {},
+    "SubagentStart": {
+      "context": "hookSpecificOutput.additionalContext",
+      "exit_code": "exit"
+    }
+  },
+  "surfaces": {
+    "mcp": ".codex-plugin/plugin.json#mcpServers",
+    "skills": "skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
 }

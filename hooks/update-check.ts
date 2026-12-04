@@ -40,6 +40,7 @@ import {
 } from "../scripts/lib/update-check";
 import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout";
+import { HOOK_HOST_REGISTRY_ID, isHookHost } from "../src/runtime/hooks/hosts";
 
 function readUpdateConfig(cwd: string): { mode: UpdateMode; cadenceHours: number } {
   const defaults = { mode: "notify" as UpdateMode, cadenceHours: 24 };
@@ -180,6 +181,8 @@ function main(): void {
     // command on a host we cannot identify. Keep it a defined-but-unknown
     // string so the AC-7 row lookup fails and the command comes back null.
     hostId = raw === undefined || raw.startsWith("-") || raw === "" ? "unknown-host" : raw;
+    // Under the one hook entry the flag names a hook host (`--host codex`), not a registry id.
+    if (isHookHost(hostId)) hostId = HOOK_HOST_REGISTRY_ID[hostId];
   }
   const caps = updateCapsForHost(hostId);
   // AC-7 honesty: an unknown id yields caps === null, computeSignal then emits

@@ -1,0 +1,97 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "qoder",
+  "host_ids": [
+    "qoder"
+  ],
+  "package_trees": [
+    "agents"
+  ],
+  "projects": {
+    "manifest": "AGENTS.md",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/qoder",
+  "register": "none",
+  "codec": {
+    "id": "claude",
+    "revision": 1
+  },
+  "hooks_config": "hooks/hooks.json in a .qoder-plugin plugin; ~/.qoder/settings.json; .qoder/settings.json",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": "PreCompact",
+    "SubagentStop": "SubagentStop",
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": "SubagentStart"
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_response",
+    "call_id": "tool_use_id",
+    "agent_id": "agent_id"
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext",
+      "banner": "systemMessage",
+      "exit_code": "exit"
+    },
+    "UserPromptSubmit": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block"
+    },
+    "PreToolUse": {
+      "deny": "hookSpecificOutput.permissionDecision=deny",
+      "ask": "hookSpecificOutput.permissionDecision=ask",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext",
+      "exit_code": "exit"
+    },
+    "PreCompact": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "SubagentStop": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block",
+      "exit_code": "exit"
+    },
+    "Stop": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block",
+      "exit_code": "exit"
+    },
+    "SessionEnd": {},
+    "SubagentStart": {
+      "context": "hookSpecificOutput.additionalContext",
+      "exit_code": "exit"
+    }
+  },
+  "surfaces": {
+    "mcp": ".mcp.json (plugin)",
+    "skills": ".qoder/skills/",
+    "agents": ".qoder/agents/",
+    "commands": "commands/ (plugin)",
+    "instructions": "AGENTS.md"
+  }
+}

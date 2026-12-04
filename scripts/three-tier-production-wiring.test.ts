@@ -1709,7 +1709,9 @@ describe("R44 / KTD28 the closed adapter rung matrix", () => {
   it("R44 · a wrapped host's guild-run plan states its verify and compaction rungs; Claude states none", () => {
     const envOf = (host: string) =>
       (planWrapperInvocation({ host, prompt: "p", cwd: "/tmp" } as never) as { env: Record<string, string> }).env;
-    expect(envOf("codex")).toMatchObject({ GUILD_VERIFY_RUNG: "skip-recorded", GUILD_COMPACTION_RUNG: "skip-recorded" });
+    expect(envOf("cursor")).toMatchObject({ GUILD_VERIFY_RUNG: "skip-recorded", GUILD_COMPACTION_RUNG: "skip-recorded" });
+    // Codex runs Guild's hooks natively since the 0.172.0 live proof, so only compaction is stated.
+    expect(envOf("codex")).toEqual({ GUILD_COMPACTION_RUNG: "skip-recorded" });
     expect(envOf("claude").GUILD_VERIFY_RUNG).toBeUndefined();
     expect(envOf("claude").GUILD_COMPACTION_RUNG).toBeUndefined();
   });

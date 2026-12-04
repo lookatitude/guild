@@ -74,10 +74,11 @@ describe("apply_patch splitting", () => {
 });
 
 describe("hook entry host selection", () => {
-  test("Claude Code when no host is named; copilot when asked; anything else refused", () => {
+  test("Claude Code when no host is named; a known host when asked; anything else refused", () => {
     expect(hookHostFromArgs([])).toBe("claude");
     expect(hookHostFromArgs(["--host", "copilot"])).toBe("copilot");
-    expect(hookHostFromArgs(["--host", "codex"])).toBeNull();
+    expect(hookHostFromArgs(["--host", "codex"])).toBe("codex");
+    expect(hookHostFromArgs(["--host", "qoder"])).toBeNull();
     expect(hookHostFromArgs(["--host"])).toBeNull();
   });
 

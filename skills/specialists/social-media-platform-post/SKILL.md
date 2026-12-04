@@ -36,7 +36,7 @@ Best time: <window>
 Follow-up: <pinned reply / none>
 ```
 
-Store at `.guild/runs/<run-id>/social/post-<slug>.md` if tracked.
+Store at `.guild/runs/<run-id>/lanes/<lane-id>/social/post-<slug>.md` if tracked.
 
 ## Anti-patterns
 

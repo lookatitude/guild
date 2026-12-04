@@ -1,6 +1,6 @@
 ---
 name: architect-systems-design
-description: Multi-component system design. Produces a design doc at `.guild/runs/<run-id>/design/<slug>.md` with component diagram (text/mermaid), data-flow, failure modes, and non-functional requirements (latency, availability, cost envelope). Pulled by the `architect` specialist. TRIGGER: "design the system for X", "sketch the architecture of X", "what are the main components of X", "propose a high-level design", "draft a system diagram", "how should we structure the service for X". DO NOT TRIGGER for: single-option choice between two existing approaches (use `architect-tradeoff-matrix`), capturing a decision after it's already made (use `architect-adr-writer`), API endpoint shape (backend-api-contract), DB schema (backend-data-layer), CI/CD or infra provisioning (devops-infrastructure-as-code), deployment topology (devops group), threat modeling (security-threat-modeling).
+description: Multi-component system design. Produces a design doc at `.guild/runs/<run-id>/lanes/<lane-id>/design/<slug>.md` with component diagram (text/mermaid), data-flow, failure modes, and non-functional requirements (latency, availability, cost envelope). Pulled by the `architect` specialist. TRIGGER: "design the system for X", "sketch the architecture of X", "what are the main components of X", "propose a high-level design", "draft a system diagram", "how should we structure the service for X". DO NOT TRIGGER for: single-option choice between two existing approaches (use `architect-tradeoff-matrix`), capturing a decision after it's already made (use `architect-adr-writer`), API endpoint shape (backend-api-contract), DB schema (backend-data-layer), CI/CD or infra provisioning (devops-infrastructure-as-code), deployment topology (devops group), threat modeling (security-threat-modeling).
 when_to_use: The parent `architect` specialist pulls this skill when the task requires sketching a multi-component system from scratch or substantially reshaping an existing one. Also fires on explicit user request.
 type: specialist
 ---
@@ -21,7 +21,7 @@ Produce a concise design doc that names every component, the data that flows bet
 
 ## Output shape
 
-A markdown file at `.guild/runs/<run-id>/design/<slug>.md` with sections:
+A markdown file at `.guild/runs/<run-id>/lanes/<lane-id>/design/<slug>.md` with sections:
 
 1. **Context** — one paragraph on the problem and scope.
 2. **Components** — bulleted list, one line each, responsibility + tech hint.
