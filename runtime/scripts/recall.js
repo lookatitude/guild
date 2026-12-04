@@ -7138,6 +7138,9 @@ var init_stable_lock = __esm({
 });
 
 // src/domains/state/run-write-guard.ts
+function closeMayWrite(runDir, rel2) {
+  return (CLOSE_WRITES.get(path20.resolve(runDir)) ?? 0) > 0 && (rel2 === RUN_CLOSE_RECORD_FILE || WRITES_ALLOWED_AFTER_CLOSE.has(rel2));
+}
 function runOfTarget(target) {
   const m = RUN_TARGET.exec(path20.resolve(target));
   if (m === null) return null;
@@ -7147,7 +7150,7 @@ function guardRunWrite(target, change) {
   const run = runOfTarget(target);
   if (run === null || !fs17.existsSync(run.run_dir)) return change();
   const check = () => {
-    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs17.existsSync(path20.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (!closeMayWrite(run.run_dir, run.rel) && fs17.existsSync(path20.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();
@@ -7155,7 +7158,7 @@ function guardRunWrite(target, change) {
   if (holdsExclusionSync(exclusionSentinelPath(run.run_dir))) return check();
   return withStableLock(run.run_dir, check);
 }
-var fs17, path20, RUN_CLOSE_RECORD_FILE, WRITES_ALLOWED_AFTER_CLOSE, RunClosedError, RUN_TARGET;
+var fs17, path20, RUN_CLOSE_RECORD_FILE, WRITES_ALLOWED_AFTER_CLOSE, RunClosedError, RUN_TARGET, CLOSE_WRITES;
 var init_run_write_guard = __esm({
   "src/domains/state/run-write-guard.ts"() {
     fs17 = __toESM(require("node:fs"));
@@ -7182,6 +7185,7 @@ var init_run_write_guard = __esm({
       diagnostic = "run_closed";
     };
     RUN_TARGET = /^(.*[\\/]\.guild[\\/]runs[\\/](run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}))(?:[\\/](.*))?$/;
+    CLOSE_WRITES = /* @__PURE__ */ new Map();
   }
 });
 
@@ -11188,6 +11192,7 @@ function emitTraceEvent(event, runDir) {
     });
     return true;
   } catch (err) {
+    if (err instanceof RunClosedError) return false;
     process.stderr.write(
       `[guild-trace-emit] WARN: could not write trace event to ${runDir}/logs/v1.4-events.jsonl: ${err instanceof Error ? err.message : String(err)}
 `

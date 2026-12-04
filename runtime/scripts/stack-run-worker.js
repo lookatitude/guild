@@ -11681,12 +11681,12 @@ function safeArrayLength(value) {
 function isObjectLike(value) {
   return typeof value === "object" && value !== null && !safeIsArray(value);
 }
-function issue(path97, code, message) {
-  return { path: path97, code, message: `${DOCUMENTS_ERROR_NAMESPACE}: ${message}` };
+function issue(path101, code, message) {
+  return { path: path101, code, message: `${DOCUMENTS_ERROR_NAMESPACE}: ${message}` };
 }
-function pushIssue(issues, path97, code, message) {
+function pushIssue(issues, path101, code, message) {
   if (issues.length >= MAX_ISSUES) return;
-  issues.push(issue(path97, code, message));
+  issues.push(issue(path101, code, message));
 }
 function sortIssues(issues) {
   return [...issues].sort(
@@ -11697,15 +11697,15 @@ function canonicalDocumentJson(value) {
   const errors = [];
   const active = /* @__PURE__ */ new Set();
   let nodes = 0;
-  const walk = (node, path97, depth) => {
+  const walk = (node, path101, depth) => {
     if (errors.length >= MAX_ISSUES) return null;
     if (depth > MAX_CANONICAL_DEPTH) {
-      pushIssue(errors, path97, "depth_exceeded", `value nests deeper than ${MAX_CANONICAL_DEPTH}`);
+      pushIssue(errors, path101, "depth_exceeded", `value nests deeper than ${MAX_CANONICAL_DEPTH}`);
       return null;
     }
     nodes += 1;
     if (nodes > MAX_CANONICAL_NODES) {
-      pushIssue(errors, path97, "size_exceeded", `value exceeds ${MAX_CANONICAL_NODES} nodes`);
+      pushIssue(errors, path101, "size_exceeded", `value exceeds ${MAX_CANONICAL_NODES} nodes`);
       return null;
     }
     if (node === null) return "null";
@@ -11714,7 +11714,7 @@ function canonicalDocumentJson(value) {
     if (kind === "string") {
       const text = node;
       if (text.length > MAX_STRING_LENGTH) {
-        pushIssue(errors, path97, "string_too_long", `string exceeds ${MAX_STRING_LENGTH} characters`);
+        pushIssue(errors, path101, "string_too_long", `string exceeds ${MAX_STRING_LENGTH} characters`);
         return null;
       }
       return JSON.stringify(text);
@@ -11722,17 +11722,17 @@ function canonicalDocumentJson(value) {
     if (kind === "number") {
       const num = node;
       if (!Number.isFinite(num)) {
-        pushIssue(errors, path97, "non_finite_number", "numbers must be finite");
+        pushIssue(errors, path101, "non_finite_number", "numbers must be finite");
         return null;
       }
       return Object.is(num, -0) ? "0" : String(num);
     }
     if (kind !== "object") {
-      pushIssue(errors, path97, "unsupported_type", `${kind} has no canonical JSON form`);
+      pushIssue(errors, path101, "unsupported_type", `${kind} has no canonical JSON form`);
       return null;
     }
     if (active.has(node)) {
-      pushIssue(errors, path97, "cycle_detected", "value contains a cycle");
+      pushIssue(errors, path101, "cycle_detected", "value contains a cycle");
       return null;
     }
     active.add(node);
@@ -11740,26 +11740,26 @@ function canonicalDocumentJson(value) {
       if (safeIsArray(node)) {
         const length = safeArrayLength(node);
         if (length.ok === false) {
-          pushIssue(errors, path97, "array_length_unreadable", length.reason);
+          pushIssue(errors, path101, "array_length_unreadable", length.reason);
           return null;
         }
         if (length.length > MAX_ARRAY_ITEMS) {
-          pushIssue(errors, path97, "array_too_long", `array exceeds ${MAX_ARRAY_ITEMS} items`);
+          pushIssue(errors, path101, "array_too_long", `array exceeds ${MAX_ARRAY_ITEMS} items`);
           return null;
         }
         const parts2 = [];
         for (let index = 0; index < length.length; index += 1) {
           const key = String(index);
           if (!safeHasOwn(node, key)) {
-            pushIssue(errors, `${path97}[${index}]`, "sparse_array_hole", "array holes have no canonical JSON form");
+            pushIssue(errors, `${path101}[${index}]`, "sparse_array_hole", "array holes have no canonical JSON form");
             return null;
           }
           const read = safeGet(node, key);
           if (read.ok === false) {
-            pushIssue(errors, `${path97}[${index}]`, "property_read_threw", read.reason);
+            pushIssue(errors, `${path101}[${index}]`, "property_read_threw", read.reason);
             return null;
           }
-          const encoded = walk(read.value, `${path97}[${index}]`, depth + 1);
+          const encoded = walk(read.value, `${path101}[${index}]`, depth + 1);
           if (encoded === null) return null;
           parts2.push(encoded);
         }
@@ -11767,11 +11767,11 @@ function canonicalDocumentJson(value) {
       }
       const keys = safeOwnKeys(node);
       if (keys.ok === false) {
-        pushIssue(errors, path97, "own_keys_threw", keys.reason);
+        pushIssue(errors, path101, "own_keys_threw", keys.reason);
         return null;
       }
       if (keys.keys.length > MAX_OBJECT_KEYS) {
-        pushIssue(errors, path97, "object_too_wide", `object exceeds ${MAX_OBJECT_KEYS} keys`);
+        pushIssue(errors, path101, "object_too_wide", `object exceeds ${MAX_OBJECT_KEYS} keys`);
         return null;
       }
       const sorted = [...keys.keys].sort();
@@ -11779,14 +11779,14 @@ function canonicalDocumentJson(value) {
       for (const key of sorted) {
         const read = safeGet(node, key);
         if (read.ok === false) {
-          pushIssue(errors, `${path97}.${key}`, "property_read_threw", read.reason);
+          pushIssue(errors, `${path101}.${key}`, "property_read_threw", read.reason);
           return null;
         }
         if (read.value === void 0) {
-          pushIssue(errors, `${path97}.${key}`, "undefined_value", "undefined has no canonical JSON form");
+          pushIssue(errors, `${path101}.${key}`, "undefined_value", "undefined has no canonical JSON form");
           return null;
         }
-        const encoded = walk(read.value, `${path97}.${key}`, depth + 1);
+        const encoded = walk(read.value, `${path101}.${key}`, depth + 1);
         if (encoded === null) return null;
         parts.push(`${JSON.stringify(key)}:${encoded}`);
       }
@@ -11842,38 +11842,38 @@ var init_document_safe = __esm({
 });
 
 // src/domains/lifecycle/document-records.ts
-function readShape(issues, value, path97, allowed) {
+function readShape(issues, value, path101, allowed) {
   if (value === null || typeof value !== "object") {
-    pushIssue(issues, path97, "not_an_object", `${path97} must be an object`);
+    pushIssue(issues, path101, "not_an_object", `${path101} must be an object`);
     return false;
   }
   if (safeIsArray(value)) {
-    pushIssue(issues, path97, "not_an_object", `${path97} must be an object, not an array`);
+    pushIssue(issues, path101, "not_an_object", `${path101} must be an object, not an array`);
     return false;
   }
   const keys = safeOwnKeys(value);
   if (keys.ok === false) {
-    pushIssue(issues, path97, "own_keys_threw", `${path97}: ${keys.reason}`);
+    pushIssue(issues, path101, "own_keys_threw", `${path101}: ${keys.reason}`);
     return false;
   }
   const allowedSet = new Set(allowed);
   let ok = true;
   for (const key of [...keys.keys].sort()) {
     if (!allowedSet.has(key)) {
-      pushIssue(issues, `${path97}.${key}`, "unexpected_key", `${path97}.${key} is not part of the closed schema`);
+      pushIssue(issues, `${path101}.${key}`, "unexpected_key", `${path101}.${key} is not part of the closed schema`);
       ok = false;
     }
   }
   for (const key of allowed) {
     if (!safeHasOwn(value, key)) {
-      pushIssue(issues, `${path97}.${key}`, "missing_field", `${path97}.${key} is required`);
+      pushIssue(issues, `${path101}.${key}`, "missing_field", `${path101}.${key} is required`);
       ok = false;
     }
   }
   return ok;
 }
-function readString(issues, parent, path97, key, options = {}) {
-  const fieldPath = `${path97}.${key}`;
+function readString(issues, parent, path101, key, options = {}) {
+  const fieldPath = `${path101}.${key}`;
   const read = safeGet(parent, key);
   if (read.ok === false) {
     pushIssue(issues, fieldPath, "property_read_threw", `${fieldPath}: property read threw`);
@@ -11908,8 +11908,8 @@ function readString(issues, parent, path97, key, options = {}) {
   }
   return value;
 }
-function readArray(issues, parent, path97, key, options = {}) {
-  const fieldPath = `${path97}.${key}`;
+function readArray(issues, parent, path101, key, options = {}) {
+  const fieldPath = `${path101}.${key}`;
   const read = safeGet(parent, key);
   if (read.ok === false) {
     pushIssue(issues, fieldPath, "property_read_threw", `${fieldPath}: property read threw`);
@@ -11952,10 +11952,10 @@ function readArray(issues, parent, path97, key, options = {}) {
   }
   return ok ? items : null;
 }
-function readStringArray(issues, parent, path97, key, options = {}) {
-  const items = readArray(issues, parent, path97, key, options);
+function readStringArray(issues, parent, path101, key, options = {}) {
+  const items = readArray(issues, parent, path101, key, options);
   if (items === null) return null;
-  const fieldPath = `${path97}.${key}`;
+  const fieldPath = `${path101}.${key}`;
   const out = [];
   let ok = true;
   for (let index = 0; index < items.length; index += 1) {
@@ -11981,10 +11981,10 @@ function readStringArray(issues, parent, path97, key, options = {}) {
   }
   return ok ? out : null;
 }
-function readItemArray(issues, parent, path97, key, options, readItem) {
-  const items = readArray(issues, parent, path97, key, options);
+function readItemArray(issues, parent, path101, key, options, readItem) {
+  const items = readArray(issues, parent, path101, key, options);
   if (items === null) return null;
-  const fieldPath = `${path97}.${key}`;
+  const fieldPath = `${path101}.${key}`;
   const out = [];
   const firstIndexById = /* @__PURE__ */ new Map();
   let ok = true;
@@ -12011,13 +12011,13 @@ function readItemArray(issues, parent, path97, key, options, readItem) {
   }
   return ok ? out : null;
 }
-function readProvenance(issues, parent, path97) {
+function readProvenance(issues, parent, path101) {
   const read = safeGet(parent, "provenance");
   if (read.ok === false) {
-    pushIssue(issues, `${path97}.provenance`, "property_read_threw", `${path97}.provenance: property read threw`);
+    pushIssue(issues, `${path101}.provenance`, "property_read_threw", `${path101}.provenance: property read threw`);
     return null;
   }
-  const provenancePath2 = `${path97}.provenance`;
+  const provenancePath2 = `${path101}.provenance`;
   if (!readShape(issues, read.value, provenancePath2, PROVENANCE_KEYS)) return null;
   const source = read.value;
   const authorId = readString(issues, source, provenancePath2, "author_id", {
@@ -12058,10 +12058,10 @@ function readProvenance(issues, parent, path97) {
     source: provenanceSource
   };
 }
-function readPlanBody(issues, body, path97) {
-  if (!readShape(issues, body, path97, ["objectives", "steps"])) return null;
-  const objectives = readStringArray(issues, body, path97, "objectives", { min: 1, max: 64, itemMaxLength: 500 });
-  const steps = readItemArray(issues, body, path97, "steps", { min: 1, max: 256 }, (itemIssues, item, itemPath) => {
+function readPlanBody(issues, body, path101) {
+  if (!readShape(issues, body, path101, ["objectives", "steps"])) return null;
+  const objectives = readStringArray(issues, body, path101, "objectives", { min: 1, max: 64, itemMaxLength: 500 });
+  const steps = readItemArray(issues, body, path101, "steps", { min: 1, max: 256 }, (itemIssues, item, itemPath) => {
     if (!readShape(itemIssues, item, itemPath, ["id", "title", "status"])) return null;
     const id3 = readString(itemIssues, item, itemPath, "id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
     const title = readString(itemIssues, item, itemPath, "title", { maxLength: 500 });
@@ -12072,12 +12072,12 @@ function readPlanBody(issues, body, path97) {
   if (objectives === null || steps === null) return null;
   return { objectives, steps };
 }
-function readSpecBody(issues, body, path97) {
-  if (!readShape(issues, body, path97, ["requirements"])) return null;
+function readSpecBody(issues, body, path101) {
+  if (!readShape(issues, body, path101, ["requirements"])) return null;
   const requirements = readItemArray(
     issues,
     body,
-    path97,
+    path101,
     "requirements",
     { min: 1, max: 256 },
     (itemIssues, item, itemPath) => {
@@ -12094,22 +12094,22 @@ function readSpecBody(issues, body, path97) {
   if (requirements === null) return null;
   return { requirements };
 }
-function readHandoffBody(issues, body, path97) {
-  if (!readShape(issues, body, path97, ["task_id", "status", "artifacts", "issues"])) return null;
-  const taskId = readString(issues, body, path97, "task_id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
-  const status = readString(issues, body, path97, "status", { enumOf: HANDOFF_STATUSES });
-  const artifacts = readStringArray(issues, body, path97, "artifacts", { max: 256, itemMaxLength: 1e3 });
-  const handoffIssues = readStringArray(issues, body, path97, "issues", { max: 256, itemMaxLength: 1e3 });
+function readHandoffBody(issues, body, path101) {
+  if (!readShape(issues, body, path101, ["task_id", "status", "artifacts", "issues"])) return null;
+  const taskId = readString(issues, body, path101, "task_id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
+  const status = readString(issues, body, path101, "status", { enumOf: HANDOFF_STATUSES });
+  const artifacts = readStringArray(issues, body, path101, "artifacts", { max: 256, itemMaxLength: 1e3 });
+  const handoffIssues = readStringArray(issues, body, path101, "issues", { max: 256, itemMaxLength: 1e3 });
   if (taskId === null || status === null || artifacts === null || handoffIssues === null) return null;
   return { task_id: taskId, status, artifacts, issues: handoffIssues };
 }
-function readReviewBody(issues, body, path97) {
-  if (!readShape(issues, body, path97, ["verdict", "findings"])) return null;
-  const verdict = readString(issues, body, path97, "verdict", { enumOf: REVIEW_VERDICTS });
+function readReviewBody(issues, body, path101) {
+  if (!readShape(issues, body, path101, ["verdict", "findings"])) return null;
+  const verdict = readString(issues, body, path101, "verdict", { enumOf: REVIEW_VERDICTS });
   const findings = readItemArray(
     issues,
     body,
-    path97,
+    path101,
     "findings",
     { max: 256 },
     (itemIssues, item, itemPath) => {
@@ -12124,13 +12124,13 @@ function readReviewBody(issues, body, path97) {
   if (verdict === null || findings === null) return null;
   return { verdict, findings };
 }
-function readVerifyBody(issues, body, path97) {
-  if (!readShape(issues, body, path97, ["outcome", "checks"])) return null;
-  const outcome = readString(issues, body, path97, "outcome", { enumOf: VERIFY_OUTCOMES });
+function readVerifyBody(issues, body, path101) {
+  if (!readShape(issues, body, path101, ["outcome", "checks"])) return null;
+  const outcome = readString(issues, body, path101, "outcome", { enumOf: VERIFY_OUTCOMES });
   const checks = readItemArray(
     issues,
     body,
-    path97,
+    path101,
     "checks",
     { min: 1, max: 256 },
     (itemIssues, item, itemPath) => {
@@ -12641,10 +12641,10 @@ function requiredRecord(errors, parent, key) {
   }
   return value;
 }
-function requiredString(errors, parent, path97, key) {
+function requiredString(errors, parent, path101, key) {
   const value = parent[key];
   if (typeof value !== "string" || value.length === 0) {
-    pushIssue(errors, `${path97}.${key}`, "missing_field", `${key} must be a non-empty string`);
+    pushIssue(errors, `${path101}.${key}`, "missing_field", `${key} must be a non-empty string`);
     return null;
   }
   return value;
@@ -12657,23 +12657,23 @@ function requiredArray(errors, parent, key) {
   }
   return value;
 }
-function validateStringArray(errors, values, path97) {
+function validateStringArray(errors, values, path101) {
   if (values === null) return;
   values.forEach((value, index) => {
     if (typeof value !== "string" || value.length === 0) {
-      pushIssue(errors, `${path97}[${index}]`, "wrong_type", `${path97} entries must be non-empty strings`);
+      pushIssue(errors, `${path101}[${index}]`, "wrong_type", `${path101} entries must be non-empty strings`);
     }
   });
 }
-function canonicalReceiptInstant(errors, value, path97) {
+function canonicalReceiptInstant(errors, value, path101) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) {
-    pushIssue(errors, path97, "invalid_timestamp", `${path97} must be an ISO-8601 timestamp`);
+    pushIssue(errors, path101, "invalid_timestamp", `${path101} must be an ISO-8601 timestamp`);
     return null;
   }
   const parsed = Date.parse(value);
   const expectedCanonical = value.includes(".") ? value : value.replace(/Z$/, ".000Z");
   if (!Number.isFinite(parsed) || new Date(parsed).toISOString() !== expectedCanonical) {
-    pushIssue(errors, path97, "invalid_timestamp", `${path97} must name a real UTC calendar instant`);
+    pushIssue(errors, path101, "invalid_timestamp", `${path101} must name a real UTC calendar instant`);
     return null;
   }
   return expectedCanonical;
@@ -13379,7 +13379,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep24) => `${key}${sep24}${KV_REDACTED}`
+    (_match, key, sep25) => `${key}${sep25}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -16317,12 +16317,12 @@ function stackId(value) {
     throw new StackError("invalid_id", "Invalid source or entity identity");
   return value;
 }
-function stackContained(root, relative24, missing = false) {
-  if (!relative24 || path25.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((x) => !x || x === "." || x === ".."))
+function stackContained(root, relative25, missing = false) {
+  if (!relative25 || path25.isAbsolute(relative25) || /[\\%\x00-\x1f]/.test(relative25) || relative25.split("/").some((x) => !x || x === "." || x === ".."))
     throw new StackError("path_refused", "Invalid relative record path", 403);
-  const target = path25.join(root, ...relative24.split("/"));
+  const target = path25.join(root, ...relative25.split("/"));
   let current = root;
-  for (const part of relative24.split("/")) {
+  for (const part of relative25.split("/")) {
     current = path25.join(current, part);
     try {
       const st = fs21.lstatSync(current);
@@ -16341,9 +16341,9 @@ function stackContained(root, relative24, missing = false) {
     throw new StackError("path_refused", "Record escaped owning root", 403);
   return target;
 }
-function stackRead(root, relative24, optional = false) {
+function stackRead(root, relative25, optional = false) {
   try {
-    const p = stackContained(root, relative24);
+    const p = stackContained(root, relative25);
     const st = fs21.statSync(p);
     if (!st.isFile() || st.size > 1024 * 1024)
       throw new StackError(
@@ -16634,11 +16634,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir4) {
-  const path97 = stableLockPath(runDir4);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path97), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path97)) return;
+  const path101 = stableLockPath(runDir4);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path101), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path101)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path97, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path101, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -16676,10 +16676,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path97) {
+function readLockHolder(path101) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path97, "utf8");
+    text = (0, import_node_fs.readFileSync)(path101, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -16704,10 +16704,10 @@ function describeReason(reason, holder) {
       return `a break file was left by ${who}, which is not alive.`;
   }
 }
-function createWithIdentity(path97, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path97), { recursive: true });
+function createWithIdentity(path101, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path101), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path97}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path101}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -16715,7 +16715,7 @@ function createWithIdentity(path97, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path97);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path101);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -16729,7 +16729,7 @@ function createWithIdentity(path97, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path97, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path101, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -16741,11 +16741,11 @@ function createWithIdentity(path97, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path97, token) {
-  const read = readLockHolder(path97);
+function removeIfToken(path101, token) {
+  const read = readLockHolder(path101);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path97);
+    (0, import_node_fs.unlinkSync)(path101);
     return true;
   } catch {
     return false;
@@ -16778,8 +16778,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path97, dead, state) {
-  const breakPath = breakFilePath(path97);
+function breakDeadHolder(path101, dead, state) {
+  const breakPath = breakFilePath(path101);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -16789,10 +16789,10 @@ function breakDeadHolder(path97, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path97);
+    const again = readLockHolder(path101);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path97);
+        (0, import_node_fs.unlinkSync)(path101);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -16802,17 +16802,17 @@ function breakDeadHolder(path97, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path97, state) {
+function attemptOnce(path101, state) {
   const me = newHolder();
-  if (createWithIdentity(path97, me, state.faults)) return { kind: "held", handle: { path: path97, holder: me } };
-  const read = readLockHolder(path97);
+  if (createWithIdentity(path101, me, state.faults)) return { kind: "held", handle: { path: path101, holder: me } };
+  const read = readLockHolder(path101);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path97, read.holder, state);
+  return breakDeadHolder(path101, read.holder, state);
 }
 function plan(opts) {
   return {
@@ -16821,48 +16821,48 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path97, timeoutMs, last) {
+function timeoutError(path101, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path97, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path97) : null);
+  return new StableLockTimeoutError(path101, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path101) : null);
 }
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path97, opts = {}) {
+function acquireExclusion(path101, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path97, state);
+    const r = attemptOnce(path101, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path97, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path101, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
-function holdsExclusionSync(path97) {
-  return (HELD_SYNC.get(path97) ?? 0) > 0;
+function holdsExclusionSync(path101) {
+  return (HELD_SYNC.get(path101) ?? 0) > 0;
 }
-function withExclusion(path97, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path97) ?? 0;
+function withExclusion(path101, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path101) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path97, depth + 1);
+    HELD_SYNC.set(path101, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path97, depth);
+      HELD_SYNC.set(path101, depth);
     }
   }
-  const handle = acquireExclusion(path97, opts);
-  HELD_SYNC.set(path97, 1);
+  const handle = acquireExclusion(path101, opts);
+  HELD_SYNC.set(path101, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path97);
+    HELD_SYNC.delete(path101);
     releaseExclusion(handle);
   }
 }
@@ -16885,11 +16885,11 @@ var init_stable_lock = __esm({
       "stuck-breaker"
     ]);
     StableLockTimeoutError = class extends Error {
-      constructor(path97, timeoutMs, reason, holder, clearCommand) {
+      constructor(path101, timeoutMs, reason, holder, clearCommand) {
         super(
-          `v1.4-lock: timed out waiting for ${path97} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+          `v1.4-lock: timed out waiting for ${path101} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
         );
-        this.path = path97;
+        this.path = path101;
         this.timeoutMs = timeoutMs;
         this.reason = reason;
         this.holder = holder;
@@ -16914,6 +16914,20 @@ var init_stable_lock = __esm({
 });
 
 // src/domains/state/run-write-guard.ts
+function withCloseWrites(runDir4, fn) {
+  const key = path26.resolve(runDir4);
+  CLOSE_WRITES.set(key, (CLOSE_WRITES.get(key) ?? 0) + 1);
+  try {
+    return fn();
+  } finally {
+    const depth = (CLOSE_WRITES.get(key) ?? 1) - 1;
+    if (depth === 0) CLOSE_WRITES.delete(key);
+    else CLOSE_WRITES.set(key, depth);
+  }
+}
+function closeMayWrite(runDir4, rel2) {
+  return (CLOSE_WRITES.get(path26.resolve(runDir4)) ?? 0) > 0 && (rel2 === RUN_CLOSE_RECORD_FILE || WRITES_ALLOWED_AFTER_CLOSE.has(rel2));
+}
 function runOfTarget(target) {
   const m = RUN_TARGET.exec(path26.resolve(target));
   if (m === null) return null;
@@ -16923,7 +16937,7 @@ function guardRunWrite(target, change) {
   const run = runOfTarget(target);
   if (run === null || !fs23.existsSync(run.run_dir)) return change();
   const check = () => {
-    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs23.existsSync(path26.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (!closeMayWrite(run.run_dir, run.rel) && fs23.existsSync(path26.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();
@@ -16931,7 +16945,7 @@ function guardRunWrite(target, change) {
   if (holdsExclusionSync(exclusionSentinelPath(run.run_dir))) return check();
   return withStableLock(run.run_dir, check);
 }
-var fs23, path26, RUN_CLOSE_RECORD_FILE, WRITES_ALLOWED_AFTER_CLOSE, RunClosedError, RUN_TARGET;
+var fs23, path26, RUN_CLOSE_RECORD_FILE, WRITES_ALLOWED_AFTER_CLOSE, RunClosedError, RUN_TARGET, CLOSE_WRITES;
 var init_run_write_guard = __esm({
   "src/domains/state/run-write-guard.ts"() {
     fs23 = __toESM(require("node:fs"));
@@ -16958,6 +16972,7 @@ var init_run_write_guard = __esm({
       diagnostic = "run_closed";
     };
     RUN_TARGET = /^(.*[\\/]\.guild[\\/]runs[\\/](run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}))(?:[\\/](.*))?$/;
+    CLOSE_WRITES = /* @__PURE__ */ new Map();
   }
 });
 
@@ -17825,10 +17840,10 @@ function appendEvent(runDir4, event, opts = {}) {
   const line = JSON.stringify(withV2) + "\n";
   if (opts.forceFallback || process.platform === "win32") {
     const laneId2 = opts.laneId ?? "global";
-    const path97 = laneFallbackPath(runDir4, laneId2);
-    guardRunWrite(path97, () => {
-      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path97), { recursive: true });
-      const fd = (0, import_node_fs2.openSync)(path97, "a");
+    const path101 = laneFallbackPath(runDir4, laneId2);
+    guardRunWrite(path101, () => {
+      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path101), { recursive: true });
+      const fd = (0, import_node_fs2.openSync)(path101, "a");
       try {
         (0, import_node_fs2.writeSync)(fd, line);
       } finally {
@@ -18125,8 +18140,8 @@ function runBindingPath(root, runId) {
 function pendingSubstantiveOperationPath(root, runId) {
   return path34.join(durableGuildDir(root), "runs", runId, "capability", "pending-substantive-operation.json");
 }
-function readPendingSubstantiveOperation(root, runId, fs82 = realBindingFs()) {
-  const raw = fs82.readFile(pendingSubstantiveOperationPath(root, runId));
+function readPendingSubstantiveOperation(root, runId, fs85 = realBindingFs()) {
+  const raw = fs85.readFile(pendingSubstantiveOperationPath(root, runId));
   if (raw === null) return null;
   let value;
   try {
@@ -18164,9 +18179,9 @@ function initializeRunBindingExclusion(root, runId) {
 }
 function mintRunBinding(opts) {
   if (opts.reserved_binding_ref !== void 0 && !/^rb-[a-f0-9]{32}$/.test(opts.reserved_binding_ref)) throw new Error("run-binding: invalid private reserved binding");
-  const fs82 = opts.fs ?? realBindingFs();
+  const fs85 = opts.fs ?? realBindingFs();
   const p = runBindingPath(opts.root, opts.run_id);
-  if (fs82.exists(p)) {
+  if (fs85.exists(p)) {
     throw new Error(
       `run-binding: a binding for ${opts.run_id} is already minted \u2014 resume restores it (loadRunBinding); it is never re-minted`
     );
@@ -18177,11 +18192,11 @@ function mintRunBinding(opts) {
     binding_ref: opts.reserved_binding_ref ?? `rb-${crypto10.randomBytes(16).toString("hex")}`,
     state: "open"
   };
-  fs82.mkdirp(path34.dirname(p));
+  fs85.mkdirp(path34.dirname(p));
   if (opts.fs === void 0) claimRunKind(path34.dirname(p), "v1");
-  else assertRunKindAllows(path34.dirname(p), "v1", { readFile: (f) => fs82.readFile(f), exists: (f) => fs82.exists(f) });
+  else assertRunKindAllows(path34.dirname(p), "v1", { readFile: (f) => fs85.readFile(f), exists: (f) => fs85.exists(f) });
   const contents = JSON.stringify(record, null, 2) + "\n";
-  const created = fs82.writeFileExclusive ? fs82.writeFileExclusive(p, contents, PRIVATE_BINDING_MODE) : !fs82.exists(p) && (fs82.writeFile(p, contents), true);
+  const created = fs85.writeFileExclusive ? fs85.writeFileExclusive(p, contents, PRIVATE_BINDING_MODE) : !fs85.exists(p) && (fs85.writeFile(p, contents), true);
   if (!created) {
     throw new Error(
       `run-binding: a binding for ${opts.run_id} is already minted \u2014 resume restores it (loadRunBinding); it is never re-minted`
@@ -18206,10 +18221,10 @@ function validateRunBindingRecord(parsed, expectedRunId) {
   };
 }
 function readRunBindingRecord(opts) {
-  const fs82 = opts.fs ?? realBindingFs();
-  const raw = fs82.readFile(runBindingPath(opts.root, opts.run_id));
+  const fs85 = opts.fs ?? realBindingFs();
+  const raw = fs85.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
-  const kindRaw = fs82.readFile(path34.join(path34.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kindRaw = fs85.readFile(path34.join(path34.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
   const kind = parseRunKind(kindRaw);
   if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed;
@@ -18227,16 +18242,16 @@ function loadRunBinding(opts) {
   return read.status === "ok" ? read.record : null;
 }
 function closeRunBinding(opts) {
-  const fs82 = opts.fs ?? realBindingFs();
+  const fs85 = opts.fs ?? realBindingFs();
   const record = loadRunBinding(opts);
   if (record === null || record.state === "closed") return;
-  writeBindingRecord(fs82, opts, { ...record, state: "closed" });
+  writeBindingRecord(fs85, opts, { ...record, state: "closed" });
 }
-function writeBindingRecord(fs82, opts, record) {
+function writeBindingRecord(fs85, opts, record) {
   const p = runBindingPath(opts.root, opts.run_id);
   const contents = JSON.stringify(record, null, 2) + "\n";
-  if (fs82.writeFileAtomicContained) fs82.writeFileAtomicContained(opts.root, p, contents);
-  else fs82.writeFile(p, contents);
+  if (fs85.writeFileAtomicContained) fs85.writeFileAtomicContained(opts.root, p, contents);
+  else fs85.writeFile(p, contents);
 }
 function verifyRunBinding(input) {
   const reject2 = (reason) => ({
@@ -18540,12 +18555,411 @@ var init_cell_records = __esm({
   }
 });
 
+// src/domains/lifecycle/close-facts.ts
+function readRegularJson(filePath) {
+  let descriptor = null;
+  try {
+    const stats = fs32.lstatSync(filePath);
+    if (!stats.isFile() || stats.isSymbolicLink()) return null;
+    descriptor = fs32.openSync(filePath, fs32.constants.O_RDONLY | fs32.constants.O_NOFOLLOW);
+    if (!fs32.fstatSync(descriptor).isFile()) return null;
+    const parsed = JSON.parse(fs32.readFileSync(descriptor, "utf8"));
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  } finally {
+    if (descriptor !== null) fs32.closeSync(descriptor);
+  }
+}
+function pathIsPhysicallyContained(parent, candidate) {
+  try {
+    const realParent = fs32.realpathSync(parent);
+    const realCandidate = fs32.realpathSync(candidate);
+    return realCandidate.startsWith(`${realParent}${path38.sep}`);
+  } catch {
+    return false;
+  }
+}
+function directoryChainIsPhysical(parent, candidate) {
+  const relative25 = path38.relative(parent, candidate);
+  if (relative25.length === 0 || relative25.startsWith("..") || path38.isAbsolute(relative25)) return false;
+  let current = parent;
+  try {
+    for (const segment of relative25.split(path38.sep)) {
+      current = path38.join(current, segment);
+      const stats = fs32.lstatSync(current);
+      if (!stats.isDirectory() || stats.isSymbolicLink()) return false;
+    }
+    return pathIsPhysicallyContained(parent, candidate);
+  } catch {
+    return false;
+  }
+}
+function collectCorroboratedTouchedTasks(runDir4, runId) {
+  const state = readRegularJson(path38.join(runDir4, "run-state.json"));
+  const lanes = state?.["lanes"];
+  if (state?.["schema_version"] !== "guild.run_state.v1" || state?.["run_id"] !== runId || lanes === null || typeof lanes !== "object" || Array.isArray(lanes)) return [];
+  const entries = Object.entries(lanes);
+  if (entries.length === 0 || entries.length > MAX_PROVENANCE_LANES) return [];
+  const touched = [];
+  for (const [taskId, rawLane] of entries) {
+    if (!SAFE_TASK_ID.test(taskId) || rawLane === null || typeof rawLane !== "object" || Array.isArray(rawLane)) continue;
+    const lane = rawLane;
+    if (typeof lane["status"] !== "string" || !TERMINAL_LANE_STATUSES.has(lane["status"])) continue;
+    const attemptsDir = path38.join(runDir4, "task-cells", taskId, "attempts");
+    if (!directoryChainIsPhysical(runDir4, attemptsDir)) continue;
+    let attemptNames;
+    try {
+      attemptNames = fs32.readdirSync(attemptsDir).filter((name) => SAFE_TASK_ID.test(name)).sort();
+    } catch {
+      continue;
+    }
+    if (attemptNames.length === 0 || attemptNames.length > MAX_ATTEMPTS_PER_LANE) continue;
+    const corroborated = attemptNames.some((attemptName) => {
+      const attemptPath = path38.join(attemptsDir, attemptName, "attempt.json");
+      if (!directoryChainIsPhysical(runDir4, path38.dirname(attemptPath)) || !pathIsPhysicallyContained(runDir4, attemptPath)) return false;
+      const attempt = readRegularJson(attemptPath);
+      return attempt?.["schema_version"] === "guild.task_attempt.v1" && attempt["run_id"] === runId && attempt["logical_task_id"] === taskId && attempt["immutable"] === true && typeof attempt["terminal_state"] === "string" && attempt["terminal_state"].length > 0 && typeof attempt["terminated_at"] === "string" && Number.isFinite(Date.parse(attempt["terminated_at"]));
+    });
+    if (corroborated) touched.push(taskId);
+  }
+  return touched.sort();
+}
+function findActiveWork(runDir4) {
+  try {
+    const raw = fs32.readFileSync(path38.join(runDir4, "run-state.json"), "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed?.schema_version === "guild.run_state.v1" && parsed.lanes) {
+      for (const [laneId2, lane] of Object.entries(parsed.lanes)) {
+        if (lane?.status === "in_progress") {
+          return `run-state lane "${laneId2}" is in_progress`;
+        }
+      }
+    }
+  } catch {
+  }
+  const cellsRoot = path38.join(runDir4, "task-cells");
+  try {
+    for (const cell of fs32.readdirSync(cellsRoot, { withFileTypes: true })) {
+      if (!cell.isDirectory()) continue;
+      const attemptsDir = path38.join(cellsRoot, cell.name, "attempts");
+      let attempts;
+      try {
+        attempts = fs32.readdirSync(attemptsDir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const attempt of attempts) {
+        if (!attempt.isDirectory()) continue;
+        try {
+          const record = JSON.parse(
+            fs32.readFileSync(path38.join(attemptsDir, attempt.name, "attempt.json"), "utf8")
+          );
+          if (record?.schema_version === "guild.task_attempt.v1" && record.terminal_state === null) {
+            return `task-cell attempt "${record.attempt_id ?? `${cell.name}/${attempt.name}`}" is non-terminal`;
+          }
+        } catch {
+        }
+      }
+    }
+  } catch {
+  }
+  return null;
+}
+function findTerminalCheckpoint(runDir4, runId) {
+  const learningDir = path38.join(runDir4, "learning");
+  if (!fs32.existsSync(learningDir)) return null;
+  const reflectionFile = path38.join(learningDir, `reflection-${runId}.yaml`);
+  if (fs32.existsSync(reflectionFile)) return reflectionFile;
+  let yamlFiles;
+  try {
+    yamlFiles = fs32.readdirSync(learningDir).filter((f) => f.endsWith(".yaml"));
+  } catch {
+    return null;
+  }
+  if (yamlFiles.length === 0) return null;
+  const sorted = yamlFiles.map((f) => path38.join(learningDir, f)).sort((a, b) => {
+    try {
+      return fs32.statSync(b).mtimeMs - fs32.statSync(a).mtimeMs;
+    } catch {
+      return 0;
+    }
+  });
+  return sorted[0] ?? null;
+}
+var fs32, path38, ActiveWorkError, SAFE_TASK_ID, TERMINAL_LANE_STATUSES, MAX_PROVENANCE_LANES, MAX_ATTEMPTS_PER_LANE;
+var init_close_facts = __esm({
+  "src/domains/lifecycle/close-facts.ts"() {
+    fs32 = __toESM(require("node:fs"));
+    path38 = __toESM(require("node:path"));
+    ActiveWorkError = class extends Error {
+      constructor(run_id, detail) {
+        super(`active_work: ${run_id}: ${detail}`);
+        this.run_id = run_id;
+        this.detail = detail;
+        this.name = "ActiveWorkError";
+      }
+      run_id;
+      detail;
+      diagnostic = "active_work";
+    };
+    SAFE_TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/;
+    TERMINAL_LANE_STATUSES = /* @__PURE__ */ new Set(["done", "failed", "dead", "skipped"]);
+    MAX_PROVENANCE_LANES = 512;
+    MAX_ATTEMPTS_PER_LANE = 64;
+  }
+});
+
+// src/domains/lifecycle/memory-lifetime.ts
+function memoryDir(root) {
+  return path39.join(durableGuildDir(root), "memory");
+}
+function liveDir(root, kind) {
+  return path39.join(memoryDir(root), kind);
+}
+function archivedDir(root, kind) {
+  return path39.join(memoryDir(root), MEMORY_ARCHIVE_DIR, kind);
+}
+function tombstoneDir(root, kind) {
+  return path39.join(memoryDir(root), MEMORY_ARCHIVE_DIR, TOMBSTONES, kind);
+}
+function memorySummaryName(runId) {
+  return `${runId}.md`;
+}
+function writeMemorySummaryOnce(root, runId, body) {
+  const name = memorySummaryName(runId);
+  if (!NAME.test(name)) throw new Error(`memory summary: not a valid name: ${name}`);
+  if (fs33.existsSync(path39.join(tombstoneDir(root, "summaries"), name))) return { written: false, reason: "deleted" };
+  if (fs33.existsSync(path39.join(archivedDir(root, "summaries"), name))) return { written: false, reason: "archived" };
+  const file = path39.join(liveDir(root, "summaries"), name);
+  fs33.mkdirSync(path39.dirname(file), { recursive: true });
+  try {
+    fs33.writeFileSync(file, body, { encoding: "utf8", flag: "wx" });
+  } catch (err) {
+    if (err.code === "EEXIST") return { written: false, reason: "exists" };
+    throw err;
+  }
+  return { written: true, path: file };
+}
+var fs33, path39, MEMORY_KINDS, MEMORY_ARCHIVE_DIR, TOMBSTONES, NAME;
+var init_memory_lifetime = __esm({
+  "src/domains/lifecycle/memory-lifetime.ts"() {
+    fs33 = __toESM(require("node:fs"));
+    path39 = __toESM(require("node:path"));
+    init_state();
+    MEMORY_KINDS = Object.freeze(["summaries", "lessons"]);
+    MEMORY_ARCHIVE_DIR = "_archive";
+    TOMBSTONES = ".deleted";
+    NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}$/;
+  }
+});
+
+// src/domains/lifecycle/run-meta.ts
+function buildRunMeta(input) {
+  if (!RUN_ID.test(input.run_id)) throw new Error(`run-meta: not a run id: ${input.run_id}`);
+  const continues = input.continues ?? null;
+  if (continues !== null && !RUN_ID.test(continues)) throw new Error(`run-meta: not a run id: ${continues}`);
+  if (continues === input.run_id) throw new Error("run-meta: a run cannot continue itself");
+  return { schema_version: RUN_META_SCHEMA, protocol: RUN_PROTOCOL_VERSION, run_id: input.run_id, continues, created_at: input.created_at };
+}
+function runMetaBytes(meta) {
+  return `${JSON.stringify(meta, null, 2)}
+`;
+}
+function readRunMeta(runDir4) {
+  let value;
+  try {
+    value = JSON.parse(fs34.readFileSync(path40.join(runDir4, RUN_META_FILE), "utf8"));
+  } catch {
+    return null;
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value;
+  if (v["schema_version"] !== RUN_META_SCHEMA) return null;
+  if (typeof v["protocol"] !== "number" || !Number.isInteger(v["protocol"]) || v["protocol"] < 1) return null;
+  if (typeof v["run_id"] !== "string" || !RUN_ID.test(v["run_id"])) return null;
+  const continues = v["continues"];
+  if (continues !== null && (typeof continues !== "string" || !RUN_ID.test(continues))) return null;
+  if (typeof v["created_at"] !== "string") return null;
+  return {
+    schema_version: RUN_META_SCHEMA,
+    protocol: v["protocol"],
+    run_id: v["run_id"],
+    continues,
+    created_at: v["created_at"]
+  };
+}
+function isMarkedRun(runDir4) {
+  return readRunMeta(runDir4) !== null;
+}
+var fs34, path40, RUN_META_FILE, RUN_META_SCHEMA, RUN_PROTOCOL_VERSION, RUN_ID;
+var init_run_meta = __esm({
+  "src/domains/lifecycle/run-meta.ts"() {
+    fs34 = __toESM(require("node:fs"));
+    path40 = __toESM(require("node:path"));
+    init_state();
+    RUN_META_FILE = "run-meta.json";
+    RUN_META_SCHEMA = "guild.run_meta.v1";
+    RUN_PROTOCOL_VERSION = 1;
+    RUN_ID = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
+  }
+});
+
+// src/domains/lifecycle/run-activity.ts
+var init_run_activity = __esm({
+  "src/domains/lifecycle/run-activity.ts"() {
+    init_run_meta();
+  }
+});
+
+// src/domains/lifecycle/run-view.ts
+var RUN_EFFECTIVE_STATES;
+var init_run_view = __esm({
+  "src/domains/lifecycle/run-view.ts"() {
+    init_kernel();
+    init_run_activity();
+    init_run_meta();
+    RUN_EFFECTIVE_STATES = Object.freeze([
+      "active",
+      "stale",
+      "parked",
+      "abandoned",
+      "continued",
+      "reconciled",
+      "finished",
+      "archived"
+    ]);
+  }
+});
+
+// src/domains/lifecycle/close-sequence.ts
+function readCloseRecord(cfs, root, runId) {
+  const raw = cfs.readFile(RECORD(root, runId));
+  if (raw === null) return null;
+  try {
+    const rec = JSON.parse(raw);
+    const ev = rec["terminal_trace_event"];
+    const status = rec["status"];
+    if (typeof status !== "string" || !CLOSE_STATUSES.has(status)) return null;
+    if (ev === void 0 || ev === null || typeof ev["event_id"] !== "string") return null;
+    return {
+      run_id: runId,
+      status,
+      closed_at: typeof rec["closed_at"] === "string" ? rec["closed_at"] : "",
+      event_id: ev["event_id"],
+      event_at: typeof ev["at"] === "string" ? ev["at"] : typeof rec["closed_at"] === "string" ? rec["closed_at"] : "",
+      command: typeof rec["command"] === "string" ? rec["command"] : null,
+      initiative: typeof rec["initiative"] === "string" ? rec["initiative"] : null
+    };
+  } catch {
+    return null;
+  }
+}
+function replaceFile(cfs, target, contents) {
+  if (cfs.renameFile === void 0) {
+    cfs.writeFile(target, contents);
+    return;
+  }
+  const tmp = path41.join(path41.dirname(path41.dirname(target)), `.${path41.basename(target)}-${process.pid}-${Date.now()}.tmp`);
+  cfs.writeFile(tmp, contents);
+  cfs.renameFile(tmp, target);
+}
+function writeCloseRecordOnce(cfs, root, runId, contents, replace = false) {
+  const target = RECORD(root, runId);
+  if (!replace && cfs.exists(target)) return false;
+  replaceFile(cfs, target, contents);
+  return true;
+}
+function hasTerminalTraceLine(log, eventId) {
+  if (log === null) return false;
+  for (const line of log.split("\n")) {
+    if (!line.includes(eventId)) continue;
+    try {
+      const ev = JSON.parse(line);
+      if (ev["schema_version"] === "guild.trace_event.v1" && ev["event_name"] === "run_closed" && ev["event_id"] === eventId) return true;
+    } catch {
+    }
+  }
+  return false;
+}
+function renderSummary(facts) {
+  const q = (v) => v === null || v === void 0 ? "null" : JSON.stringify(v);
+  const lines = [
+    "---",
+    "schema_version: guild.run_summary.v1",
+    `run_id: ${q(facts.run_id)}`,
+    "status: closed",
+    `source: ${facts.source}`,
+    `closed_at: ${q(facts.closed_at)}`,
+    `command: ${q(facts.command)}`,
+    `initiative: ${q(facts.initiative)}`
+  ];
+  if (facts.operator !== void 0) lines.push(`operator: ${q(facts.operator)}`);
+  if (facts.reason !== void 0) lines.push(`reason: ${q(facts.reason)}`);
+  lines.push("---", "", `# Run ${facts.run_id}`, "", facts.source === "close" ? "Closed by its close sequence." : "Reconciled as closed by an operator.", "");
+  return lines.join("\n");
+}
+function writeSummaryOnce(cfs, root, runId, body) {
+  return cfs.writeMemorySummary?.(root, runId, body) ?? false;
+}
+function completeClose(cfs, bindingFs, root, rec, faults = {}) {
+  const done = [];
+  const runId = rec.run_id;
+  const manifestPath = START_MANIFEST(root, runId);
+  const manifest = cfs.readFile(manifestPath);
+  if (manifest !== null) {
+    const next = replaceTopLevelLine(manifest, "status", `status: ${rec.status}`).text;
+    if (next !== manifest) {
+      replaceFile(cfs, manifestPath, next);
+      done.push(2);
+    }
+  }
+  faults.afterStep?.(2);
+  const logPath = TRACE_LOG(root, runId);
+  const log = cfs.readFile(logPath);
+  if (!hasTerminalTraceLine(log, rec.event_id)) {
+    const line = JSON.stringify({ schema_version: "guild.trace_event.v1", event_id: rec.event_id, event_name: "run_closed", run_id: runId, at: rec.event_at }) + "\n";
+    const prefix = log !== null && log.length > 0 && !log.endsWith("\n") ? "\n" : "";
+    if (cfs.appendFile !== void 0) cfs.appendFile(logPath, prefix + line);
+    else cfs.writeFile(logPath, (log ?? "") + prefix + line);
+    done.push(3);
+  }
+  faults.afterStep?.(3);
+  if (rec.status === "closed" && writeSummaryOnce(cfs, root, runId, renderSummary({ run_id: runId, closed_at: rec.closed_at, source: "close", command: rec.command, initiative: rec.initiative }))) {
+    done.push(4);
+  }
+  faults.afterStep?.(4);
+  const binding = loadRunBinding({ root, run_id: runId, fs: bindingFs });
+  if (binding !== null && binding.state !== "closed") {
+    closeRunBinding({ root, run_id: runId, fs: bindingFs });
+    done.push(5);
+  }
+  faults.afterStep?.(5);
+  return done;
+}
+var path41, CLOSE_STATUSES, RUN_DIR, RECORD, START_MANIFEST, TRACE_LOG;
+var init_close_sequence = __esm({
+  "src/domains/lifecycle/close-sequence.ts"() {
+    path41 = __toESM(require("node:path"));
+    init_state();
+    init_run_binding();
+    init_memory_lifetime();
+    init_run_meta();
+    init_run_view();
+    CLOSE_STATUSES = /* @__PURE__ */ new Set(["closed", "failed", "resumable"]);
+    RUN_DIR = (root, runId) => path41.join(durableGuildDir(root), "runs", runId);
+    RECORD = (root, runId) => path41.join(RUN_DIR(root, runId), RUN_CLOSE_RECORD_FILE);
+    START_MANIFEST = (root, runId) => path41.join(RUN_DIR(root, runId), "run.yaml");
+    TRACE_LOG = (root, runId) => path41.join(RUN_DIR(root, runId), "logs", "v1.4-events.jsonl");
+  }
+});
+
 // src/domains/lifecycle/worker-claims.ts
 function readLedgerIds(file) {
   const ids = /* @__PURE__ */ new Set();
   let text = "";
   try {
-    text = fs32.readFileSync(file, "utf8");
+    text = fs35.readFileSync(file, "utf8");
   } catch {
     return ids;
   }
@@ -18563,26 +18977,26 @@ function appendNew(file, records) {
   const seen = readLedgerIds(file);
   const fresh = records.filter((r) => !seen.has(r.record_id) && (seen.add(r.record_id), true));
   if (fresh.length === 0) return 0;
-  fs32.mkdirSync(path38.dirname(file), { recursive: true, mode: 448 });
-  fs32.appendFileSync(file, fresh.map((r) => JSON.stringify(r) + "\n").join(""), { mode: 384 });
+  fs35.mkdirSync(path42.dirname(file), { recursive: true, mode: 448 });
+  fs35.appendFileSync(file, fresh.map((r) => JSON.stringify(r) + "\n").join(""), { mode: 384 });
   return fresh.length;
 }
 function finalizeRetrievalRecordsHeld(runDir4, records) {
-  return appendNew(path38.join(runDir4, RETRIEVAL_LEDGER_REL), records);
+  return appendNew(path42.join(runDir4, RETRIEVAL_LEDGER_REL), records);
 }
 function claimFiles(runDir4) {
   const out = [];
   let instances = [];
   try {
-    instances = fs32.readdirSync(path38.join(runDir4, "outbox")).sort();
+    instances = fs35.readdirSync(path42.join(runDir4, "outbox")).sort();
   } catch {
     return out;
   }
   for (const inst of instances) {
-    const dir = path38.join(runDir4, "outbox", inst);
-    if (fs32.existsSync(path38.join(dir, ACK_CLAIM_FILE))) out.push(path38.join(dir, ACK_CLAIM_FILE));
+    const dir = path42.join(runDir4, "outbox", inst);
+    if (fs35.existsSync(path42.join(dir, ACK_CLAIM_FILE))) out.push(path42.join(dir, ACK_CLAIM_FILE));
     try {
-      for (const n of fs32.readdirSync(path38.join(dir, "claims")).sort()) if (n.endsWith(".json")) out.push(path38.join(dir, "claims", n));
+      for (const n of fs35.readdirSync(path42.join(dir, "claims")).sort()) if (n.endsWith(".json")) out.push(path42.join(dir, "claims", n));
     } catch {
     }
   }
@@ -18597,7 +19011,7 @@ function recordOf(file, bytes, runId) {
   }
   if (c["run_id"] !== runId || typeof c["instance_id"] !== "string" || typeof c["claimed_at"] !== "string") return null;
   const record_id = sha2562(bytes);
-  if (path38.basename(file) === ACK_CLAIM_FILE) {
+  if (path42.basename(file) === ACK_CLAIM_FILE) {
     return {
       schema_version: CLAIM_RECORD_SCHEMA,
       record_id,
@@ -18629,10 +19043,10 @@ function publishClaimsHeld(root, runId) {
   const runDir4 = runDirFor(root, runId);
   const records = [];
   for (const file of claimFiles(runDir4)) {
-    const r = recordOf(file, fs32.readFileSync(file, "utf8"), runId);
+    const r = recordOf(file, fs35.readFileSync(file, "utf8"), runId);
     if (r !== null) records.push(r);
   }
-  const n = appendNew(path38.join(runDir4, CLAIM_LEDGER_REL), records);
+  const n = appendNew(path42.join(runDir4, CLAIM_LEDGER_REL), records);
   const retrieval = records.filter((r) => r.kind === "retrieval").map((r) => {
     const p = r.payload ?? {};
     return { schema_version: RETRIEVAL_RECORD_SCHEMA, record_id: r.record_id, run_id: runId, task_id: r.task_id, worker: r.worker, at: r.at, query: p.query ?? null, results: p.results ?? null };
@@ -18640,20 +19054,20 @@ function publishClaimsHeld(root, runId) {
   finalizeRetrievalRecordsHeld(runDir4, retrieval);
   return n;
 }
-var crypto11, fs32, path38, WORKER_CLAIM_SCHEMA, CLAIM_RECORD_SCHEMA, RETRIEVAL_RECORD_SCHEMA, ACK_CLAIM_FILE, CLAIM_LEDGER_REL, RETRIEVAL_LEDGER_REL, sha2562;
+var crypto11, fs35, path42, WORKER_CLAIM_SCHEMA, CLAIM_RECORD_SCHEMA, RETRIEVAL_RECORD_SCHEMA, ACK_CLAIM_FILE, CLAIM_LEDGER_REL, RETRIEVAL_LEDGER_REL, sha2562;
 var init_worker_claims = __esm({
   "src/domains/lifecycle/worker-claims.ts"() {
     crypto11 = __toESM(require("node:crypto"));
-    fs32 = __toESM(require("node:fs"));
-    path38 = __toESM(require("node:path"));
+    fs35 = __toESM(require("node:fs"));
+    path42 = __toESM(require("node:path"));
     init_run_write();
     init_state();
     WORKER_CLAIM_SCHEMA = "guild.worker_claim.v1";
     CLAIM_RECORD_SCHEMA = "guild.claim_record.v1";
     RETRIEVAL_RECORD_SCHEMA = "guild.retrieval_record.v1";
     ACK_CLAIM_FILE = "ack-claim.json";
-    CLAIM_LEDGER_REL = path38.join("ledger", "claims.jsonl");
-    RETRIEVAL_LEDGER_REL = path38.join("ledger", "retrieval.jsonl");
+    CLAIM_LEDGER_REL = path42.join("ledger", "claims.jsonl");
+    RETRIEVAL_LEDGER_REL = path42.join("ledger", "retrieval.jsonl");
     sha2562 = (b) => crypto11.createHash("sha256").update(b).digest("hex");
   }
 });
@@ -20810,9 +21224,9 @@ function defaultProbeEnv(cwd) {
       return true;
     }, false),
     readStoredCodexAuth: () => safe(() => {
-      const home = process.env["CODEX_HOME"] || path39.join(os4.homedir(), ".codex");
-      const authFile = path39.join(home, "auth.json");
-      const st = fs33.statSync(authFile);
+      const home = process.env["CODEX_HOME"] || path43.join(os4.homedir(), ".codex");
+      const authFile = path43.join(home, "auth.json");
+      const st = fs36.statSync(authFile);
       return st.isFile() && st.size > 0;
     }, false),
     readEnv: (name) => process.env[name],
@@ -20831,21 +21245,21 @@ function defaultProbeEnv(cwd) {
 }
 function readCapabilityManifests(cwd) {
   const hostsDir = hostCapabilityCacheDir(cwd);
-  if (!fs33.existsSync(hostsDir)) return [];
+  if (!fs36.existsSync(hostsDir)) return [];
   const out = /* @__PURE__ */ new Set();
   const walk = (dir) => {
     let entries;
     try {
-      entries = fs33.readdirSync(dir, { withFileTypes: true });
+      entries = fs36.readdirSync(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const e of entries) {
-      const full = path39.join(dir, e.name);
+      const full = path43.join(dir, e.name);
       if (e.isDirectory()) walk(full);
       else if (e.isFile() && e.name === "capability.json") {
         try {
-          const m = JSON.parse(fs33.readFileSync(full, "utf8"));
+          const m = JSON.parse(fs36.readFileSync(full, "utf8"));
           for (const key of ["provider", "id", "family"]) {
             if (typeof m[key] === "string") out.add(m[key]);
           }
@@ -20873,13 +21287,13 @@ function shellSafe(bin) {
   }
   return bin;
 }
-var import_child_process, fs33, os4, path39, PROVIDER_REGISTRY, KNOWN_FAMILIES;
+var import_child_process, fs36, os4, path43, PROVIDER_REGISTRY, KNOWN_FAMILIES;
 var init_provider_detect = __esm({
   "src/domains/config/provider-detect.ts"() {
     import_child_process = require("child_process");
-    fs33 = __toESM(require("fs"));
+    fs36 = __toESM(require("fs"));
     os4 = __toESM(require("os"));
-    path39 = __toESM(require("path"));
+    path43 = __toESM(require("path"));
     init_host_registry();
     init_state();
     PROVIDER_REGISTRY = [
@@ -20984,11 +21398,11 @@ function makeFingerprint(raw, salt) {
 ${raw}`, "utf8").digest("hex");
 }
 function loadOrCreateFingerprintSalt(root) {
-  const p = path40.join(knowledgeIndexesDir(root), "model-catalog", ".fp-salt");
+  const p = path44.join(knowledgeIndexesDir(root), "model-catalog", ".fp-salt");
   const existing = independentIndexReadPath(root, "model-catalog", ".fp-salt");
   if (fsReal2.existsSync(existing)) return fsReal2.readFileSync(existing, "utf8").trim();
   const salt = crypto12.randomBytes(32).toString("hex");
-  fsReal2.mkdirSync(path40.dirname(p), { recursive: true });
+  fsReal2.mkdirSync(path44.dirname(p), { recursive: true });
   fsReal2.writeFileSync(p, salt + "\n", { encoding: "utf8", mode: 384 });
   return salt;
 }
@@ -21001,10 +21415,10 @@ function realFs() {
   };
 }
 function sessionContextPath(root, runId) {
-  return path40.join(durableGuildDir(root), "runs", runId, "session-context.json");
+  return path44.join(durableGuildDir(root), "runs", runId, "session-context.json");
 }
-function writeSessionContext(root, ctx, fs82) {
-  const f = fs82 ?? realFs();
+function writeSessionContext(root, ctx, fs85) {
+  const f = fs85 ?? realFs();
   const p = sessionContextPath(root, ctx.run_id);
   const serialized = JSON.stringify(ctx, null, 2) + "\n";
   const existing = f.readFile(p);
@@ -21014,11 +21428,11 @@ function writeSessionContext(root, ctx, fs82) {
       `session-context: refusing to overwrite the frozen record for ${ctx.run_id} \u2014 session_context is written once at run start and never mutated`
     );
   }
-  f.mkdirp(path40.dirname(p));
+  f.mkdirp(path44.dirname(p));
   f.writeFile(p, serialized);
 }
-function loadSessionContext(root, runId, fs82) {
-  const f = fs82 ?? realFs();
+function loadSessionContext(root, runId, fs85) {
+  const f = fs85 ?? realFs();
   const raw = f.readFile(sessionContextPath(root, runId));
   if (raw === null) return null;
   try {
@@ -21030,8 +21444,8 @@ function loadSessionContext(root, runId, fs82) {
     return null;
   }
 }
-function restoreSessionContext(root, runId, fs82) {
-  const ctx = loadSessionContext(root, runId, fs82);
+function restoreSessionContext(root, runId, fs85) {
+  const ctx = loadSessionContext(root, runId, fs85);
   if (ctx === null) {
     throw new Error(
       `session-context: no frozen record for ${runId} \u2014 resume restores the run's own snapshot; it never re-detects into an existing run`
@@ -21039,12 +21453,12 @@ function restoreSessionContext(root, runId, fs82) {
   }
   return ctx;
 }
-var crypto12, fsReal2, path40, UNKNOWN_TARGET;
+var crypto12, fsReal2, path44, UNKNOWN_TARGET;
 var init_session_context = __esm({
   "src/domains/config/session-context.ts"() {
     crypto12 = __toESM(require("crypto"));
     fsReal2 = __toESM(require("fs"));
-    path40 = __toESM(require("path"));
+    path44 = __toESM(require("path"));
     init_provider_detect();
     init_state();
     UNKNOWN_TARGET = {
@@ -21381,12 +21795,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep24 = c.next();
-      if (sep24 === ",") {
+      const sep25 = c.next();
+      if (sep25 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep24 === "}") return table;
+      if (sep25 === "}") return table;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -21516,17 +21930,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join90 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join94 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join90(opts.homedir, ".claude"), join90(opts.homedir, ".config", "claude"));
+  roots.push(join94(opts.homedir, ".claude"), join94(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join90 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join94 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join90(opts.homedir, ".codex");
+  return override ? override : join94(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present2 = 0;
@@ -22285,15 +22699,15 @@ var init_policy_keys = __esm({
 
 // src/domains/config/policy-resolver.ts
 function hasDanglingLink(file) {
-  let p = path41.resolve(file);
+  let p = path45.resolve(file);
   for (; ; ) {
     let isLink = false;
     try {
-      isLink = fs34.lstatSync(p).isSymbolicLink();
+      isLink = fs37.lstatSync(p).isSymbolicLink();
     } catch {
     }
-    if (isLink && !fs34.existsSync(p)) return true;
-    const parent = path41.dirname(p);
+    if (isLink && !fs37.existsSync(p)) return true;
+    const parent = path45.dirname(p);
     if (parent === p) return false;
     p = parent;
   }
@@ -22301,7 +22715,7 @@ function hasDanglingLink(file) {
 function readJsonFile(file) {
   let raw;
   try {
-    raw = fs34.readFileSync(file, "utf8");
+    raw = fs37.readFileSync(file, "utf8");
   } catch (e) {
     if (e.code === "ENOENT" && !hasDanglingLink(file)) return null;
     throw new PolicyRejectedError("not-policy", file, `policy config: ${file} is unreadable (${e.message}).`);
@@ -22473,17 +22887,17 @@ function writePolicyOverlay(overlayFile, key, value, knownHostIds = []) {
   const parsed = readJsonFile(overlayFile);
   if (parsed !== null) existing = parsed;
   setByPath2(existing, canonical3, value);
-  fs34.mkdirSync(path41.dirname(overlayFile), { recursive: true });
+  fs37.mkdirSync(path45.dirname(overlayFile), { recursive: true });
   const tmp = `${overlayFile}.tmp`;
-  fs34.writeFileSync(tmp, `${JSON.stringify(existing, null, 2)}
+  fs37.writeFileSync(tmp, `${JSON.stringify(existing, null, 2)}
 `, "utf8");
-  fs34.renameSync(tmp, overlayFile);
+  fs37.renameSync(tmp, overlayFile);
 }
-var fs34, path41, POLICY_FILES, POLICY_OVERLAY_FILE, ALIASES_BY_CANONICAL;
+var fs37, path45, POLICY_FILES, POLICY_OVERLAY_FILE, ALIASES_BY_CANONICAL;
 var init_policy_resolver = __esm({
   "src/domains/config/policy-resolver.ts"() {
-    fs34 = __toESM(require("node:fs"));
-    path41 = __toESM(require("node:path"));
+    fs37 = __toESM(require("node:fs"));
+    path45 = __toESM(require("node:path"));
     init_policy_keys();
     init_state();
     POLICY_FILES = Object.freeze({
@@ -22540,11 +22954,11 @@ function isUnknownHost(d) {
   return d.host_family === UNKNOWN_HOST_FAMILY;
 }
 function sessionBindingPath(runDir4) {
-  return path42.join(runDir4, SESSION_BINDING_FILE);
+  return path46.join(runDir4, SESSION_BINDING_FILE);
 }
 function readSessionBinding(runDir4) {
   try {
-    const parsed = JSON.parse(fs35.readFileSync(sessionBindingPath(runDir4), "utf8"));
+    const parsed = JSON.parse(fs38.readFileSync(sessionBindingPath(runDir4), "utf8"));
     if (parsed?.schema_version !== "guild.session_binding.v1") return null;
     const kind = readRunKind(runDir4);
     if (kind !== null && kind !== "v1") return null;
@@ -22585,7 +22999,7 @@ function bindSession(opts) {
     prompt_compose: opts.promptCompose,
     evidence: opts.detected.evidence
   };
-  fs35.mkdirSync(opts.runDir, { recursive: true });
+  fs38.mkdirSync(opts.runDir, { recursive: true });
   claimRunKind(opts.runDir, "v1");
   const created = createExclusive(sessionBindingPath(opts.runDir), binding);
   if (created) return { ok: true, binding, created: true };
@@ -22605,7 +23019,7 @@ function bindSession(opts) {
 }
 function createExclusive(file, binding) {
   try {
-    fs35.writeFileSync(file, `${JSON.stringify(binding, null, 2)}
+    fs38.writeFileSync(file, `${JSON.stringify(binding, null, 2)}
 `, { encoding: "utf8", flag: "wx" });
     return true;
   } catch (e) {
@@ -22659,11 +23073,11 @@ function bindSessionForRun(opts) {
 `);
   return { ok: true, binding, created: true };
 }
-var fs35, path42, SESSION_BINDING_FILE, UNKNOWN_HOST_FAMILY, UNKNOWN_MODEL_FAMILY, HOST_TO_MODEL_FAMILY, ENV_SIGNALS, KNOWN_FAMILIES2, SESSION_BINDING_V1_FIELDS;
+var fs38, path46, SESSION_BINDING_FILE, UNKNOWN_HOST_FAMILY, UNKNOWN_MODEL_FAMILY, HOST_TO_MODEL_FAMILY, ENV_SIGNALS, KNOWN_FAMILIES2, SESSION_BINDING_V1_FIELDS;
 var init_session_binding = __esm({
   "src/domains/config/session-binding.ts"() {
-    fs35 = __toESM(require("node:fs"));
-    path42 = __toESM(require("node:path"));
+    fs38 = __toESM(require("node:fs"));
+    path46 = __toESM(require("node:path"));
     init_kernel();
     SESSION_BINDING_FILE = "session-binding.json";
     UNKNOWN_HOST_FAMILY = "unknown";
@@ -23519,8 +23933,8 @@ var init_model_policy = __esm({
 function parseWorkspaceManifest(manifestPath) {
   let raw;
   try {
-    if (!fs36.existsSync(manifestPath)) return { status: "absent" };
-    raw = fs36.readFileSync(manifestPath, "utf8");
+    if (!fs39.existsSync(manifestPath)) return { status: "absent" };
+    raw = fs39.readFileSync(manifestPath, "utf8");
   } catch (e) {
     return { status: "parse_error", error: e instanceof Error ? e.message : String(e) };
   }
@@ -23536,10 +23950,10 @@ function parseWorkspaceManifest(manifestPath) {
   return { status: "not_workspace" };
 }
 function discoverWorkspace(startDir) {
-  let current = path43.dirname(startDir);
-  const fsRoot = path43.parse(current).root;
+  let current = path47.dirname(startDir);
+  const fsRoot = path47.parse(current).root;
   while (current !== fsRoot) {
-    const manifestPath = path43.join(durableGuildDir(current), "workspace.json");
+    const manifestPath = path47.join(durableGuildDir(current), "workspace.json");
     const parsed = parseWorkspaceManifest(manifestPath);
     if (parsed.status === "workspace") {
       return { rootDir: current, manifest: parsed.manifest };
@@ -23547,17 +23961,17 @@ function discoverWorkspace(startDir) {
     if (parsed.status === "not_workspace") {
       return null;
     }
-    const parent = path43.dirname(current);
+    const parent = path47.dirname(current);
     if (parent === current) break;
     current = parent;
   }
   return null;
 }
-var fs36, path43;
+var fs39, path47;
 var init_workspace_manifest = __esm({
   "src/domains/config/workspace-manifest.ts"() {
-    fs36 = __toESM(require("fs"));
-    path43 = __toESM(require("path"));
+    fs39 = __toESM(require("fs"));
+    path47 = __toESM(require("path"));
     init_state();
   }
 });
@@ -23697,21 +24111,21 @@ function rigorProfile(rigor) {
   }
 }
 function parseSettingsFile(filePath) {
-  if (!fs37.existsSync(filePath)) return {};
+  if (!fs40.existsSync(filePath)) return {};
   let parsed;
   try {
-    parsed = JSON.parse(fs37.readFileSync(filePath, "utf8"));
+    parsed = JSON.parse(fs40.readFileSync(filePath, "utf8"));
   } catch {
     return {};
   }
   return parseSettingsFile_fromParsed(parsed);
 }
 function parseLocalFile(guildDir) {
-  const localPath = path44.join(guildDir, "settings.local.json");
-  if (!fs37.existsSync(localPath)) return {};
+  const localPath = path48.join(guildDir, "settings.local.json");
+  if (!fs40.existsSync(localPath)) return {};
   let localParsed;
   try {
-    localParsed = JSON.parse(fs37.readFileSync(localPath, "utf8"));
+    localParsed = JSON.parse(fs40.readFileSync(localPath, "utf8"));
   } catch {
     return {};
   }
@@ -23911,17 +24325,17 @@ function isValidInitiativeId(id3) {
   return true;
 }
 function isContainedIn(candidatePath, baseDir) {
-  const resolved = path44.resolve(candidatePath);
-  const resolvedBase = path44.resolve(baseDir);
-  return resolved.startsWith(resolvedBase + path44.sep);
+  const resolved = path48.resolve(candidatePath);
+  const resolvedBase = path48.resolve(baseDir);
+  return resolved.startsWith(resolvedBase + path48.sep);
 }
 function initiativeIsWorkspaceScoped(workspaceRoot2, id3) {
   try {
     if (!isValidInitiativeId(id3)) return false;
     const registryPath = independentIndexReadPath(workspaceRoot2, "initiatives-registry.yaml");
-    if (fs37.existsSync(registryPath)) {
+    if (fs40.existsSync(registryPath)) {
       try {
-        const raw = fs37.readFileSync(registryPath, "utf8");
+        const raw = fs40.readFileSync(registryPath, "utf8");
         const parsed = yaml.load(raw);
         if (isPlainObject7(parsed)) {
           const list = parsed["initiatives"];
@@ -23939,33 +24353,33 @@ function initiativeIsWorkspaceScoped(workspaceRoot2, id3) {
         return false;
       }
     }
-    const initiativesBase = path44.join(durableGuildDir(workspaceRoot2), "initiatives");
-    const activePath = path44.join(
+    const initiativesBase = path48.join(durableGuildDir(workspaceRoot2), "initiatives");
+    const activePath = path48.join(
       initiativesBase,
       "active",
       id3,
       "initiative.yaml"
     );
-    const archivedPath = path44.join(
+    const archivedPath = path48.join(
       initiativesBase,
       "archived",
       id3,
       "initiative.yaml"
     );
-    const activeBase = path44.join(initiativesBase, "active");
-    const archivedBase = path44.join(initiativesBase, "archived");
+    const activeBase = path48.join(initiativesBase, "active");
+    const archivedBase = path48.join(initiativesBase, "archived");
     if (!isContainedIn(activePath, activeBase) && !isContainedIn(archivedPath, archivedBase)) {
       return false;
     }
     let yamlPath = null;
-    if (isContainedIn(activePath, activeBase) && fs37.existsSync(activePath)) {
+    if (isContainedIn(activePath, activeBase) && fs40.existsSync(activePath)) {
       yamlPath = activePath;
-    } else if (isContainedIn(archivedPath, archivedBase) && fs37.existsSync(archivedPath)) {
+    } else if (isContainedIn(archivedPath, archivedBase) && fs40.existsSync(archivedPath)) {
       yamlPath = archivedPath;
     }
     if (yamlPath !== null) {
       try {
-        const raw = fs37.readFileSync(yamlPath, "utf8");
+        const raw = fs40.readFileSync(yamlPath, "utf8");
         const parsed = yaml.load(raw);
         if (isPlainObject7(parsed)) {
           const doc = parsed["initiative"];
@@ -23995,7 +24409,7 @@ function resolveSettings(opts) {
   let wsLocalSettings = {};
   if (ws !== null) {
     const wsGuildDir = durableGuildDir(ws.rootDir);
-    const rawWsSettings = parseSettingsFile(path44.join(wsGuildDir, "settings.json"));
+    const rawWsSettings = parseSettingsFile(path48.join(wsGuildDir, "settings.json"));
     const wsInheritable = {};
     for (const [k, v] of Object.entries(rawWsSettings)) {
       const key = k;
@@ -24030,7 +24444,7 @@ function resolveSettings(opts) {
     }
   }
   const projectGuildDir = durableGuildDir(cwd);
-  const projectSettings = parseSettingsFile(path44.join(projectGuildDir, "settings.json"));
+  const projectSettings = parseSettingsFile(path48.join(projectGuildDir, "settings.json"));
   stampLayer(sources, projectSettings, "project");
   let projectLocalSettings = {};
   try {
@@ -24142,11 +24556,11 @@ function resolveSettings(opts) {
   }
   return { config: assembled, sources };
 }
-var fs37, path44, yaml, HOST_MODES, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
+var fs40, path48, yaml, HOST_MODES, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
 var init_settings_reader = __esm({
   "src/domains/config/settings-reader.ts"() {
-    fs37 = __toESM(require("fs"));
-    path44 = __toESM(require("path"));
+    fs40 = __toESM(require("fs"));
+    path48 = __toESM(require("path"));
     init_host_registry_schema();
     init_host_id_namespace();
     init_host_profiles_validate();
@@ -24244,20 +24658,20 @@ var init_settings_reader = __esm({
 function telemetryApi() {
   if (_telemetryApi !== null) return _telemetryApi;
   if (__filename.endsWith(".ts")) {
-    const sourceBarrel = path45.join(__dirname, "..", "telemetry");
+    const sourceBarrel = path49.join(__dirname, "..", "telemetry");
     _telemetryApi = require(sourceBarrel);
     return _telemetryApi;
   }
-  const sibling = path45.join(__dirname, "telemetry-api.js");
-  if (fs38.existsSync(sibling)) {
+  const sibling = path49.join(__dirname, "telemetry-api.js");
+  if (fs41.existsSync(sibling)) {
     _telemetryApi = require(sibling);
     return _telemetryApi;
   }
-  for (let dir = path45.dirname(__dirname); ; ) {
-    const isPackageRoot = fs38.existsSync(path45.join(dir, "runtime")) || fs38.existsSync(path45.join(dir, ".claude-plugin")) || fs38.existsSync(path45.join(dir, ".codex-plugin")) || fs38.existsSync(path45.join(dir, "guild.inventory.json"));
+  for (let dir = path49.dirname(__dirname); ; ) {
+    const isPackageRoot = fs41.existsSync(path49.join(dir, "runtime")) || fs41.existsSync(path49.join(dir, ".claude-plugin")) || fs41.existsSync(path49.join(dir, ".codex-plugin")) || fs41.existsSync(path49.join(dir, "guild.inventory.json"));
     if (isPackageRoot) {
-      const chunk = path45.join(dir, "runtime", "scripts", "telemetry-api.js");
-      if (!fs38.existsSync(chunk)) {
+      const chunk = path49.join(dir, "runtime", "scripts", "telemetry-api.js");
+      if (!fs41.existsSync(chunk)) {
         throw new Error(
           `guild: runtime/scripts/telemetry-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
         );
@@ -24265,7 +24679,7 @@ function telemetryApi() {
       _telemetryApi = require(chunk);
       return _telemetryApi;
     }
-    const parent = path45.dirname(dir);
+    const parent = path49.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -24278,7 +24692,7 @@ function resolveSettings2(opts) {
   const result2 = resolveSettings(opts);
   const { cwd, flags = {} } = opts;
   const _traceRunId = process.env["GUILD_RUN_ID"] ?? "";
-  const _traceRunDir = _traceRunId && cwd ? path45.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
+  const _traceRunDir = _traceRunId && cwd ? path49.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
   const _telemetry = _traceRunDir ? telemetryApi() : null;
   try {
     const assembled = result2.config;
@@ -24310,11 +24724,11 @@ function resolveSettings2(opts) {
   }
   return result2;
 }
-var fs38, path45, crypto13, _telemetryApi;
+var fs41, path49, crypto13, _telemetryApi;
 var init_settings_resolver = __esm({
   "src/domains/config/settings-resolver.ts"() {
-    fs38 = __toESM(require("fs"));
-    path45 = __toESM(require("path"));
+    fs41 = __toESM(require("fs"));
+    path49 = __toESM(require("path"));
     crypto13 = __toESM(require("crypto"));
     init_settings_reader();
     init_settings_reader();
@@ -24380,10 +24794,10 @@ function modelCatalogCacheDir(workspaceRoot2) {
   return modelCatalogCacheHome(workspaceRoot2);
 }
 function legacyModelCatalogCacheDir(workspaceRoot2) {
-  return path46.join(workspaceRoot2, ...MODEL_CATALOG_CACHE_REL_SEGMENTS);
+  return path50.join(workspaceRoot2, ...MODEL_CATALOG_CACHE_REL_SEGMENTS);
 }
 function isModelCatalogCachePath(rel2) {
-  const norm = rel2.split(path46.sep).join("/");
+  const norm = rel2.split(path50.sep).join("/");
   return norm === MODEL_CATALOG_CACHE_REL || norm.startsWith(`${MODEL_CATALOG_CACHE_REL}/`);
 }
 function needsQuote(value) {
@@ -24604,12 +25018,12 @@ function purgeRunLocalEntries(store, runId) {
   }
   return purged;
 }
-var crypto14, fs39, path46, MODEL_CATALOG_SCHEMA_VERSION, DEFAULT_CATALOG_TTL_SECONDS, UNCACHED_DISCOVERY_BUDGET_MS, CACHED_INSPECTION_BUDGET_MS, MODEL_CATALOG_CACHE_DIRNAME, MODEL_CATALOG_CACHE_REL_SEGMENTS, MODEL_CATALOG_CACHE_REL, YAML_KEYWORD, YAML_NUMBER, YAML_SEXAGESIMAL, CACHE_KEY_COMPONENTS, UnknownOrgQuarantineViolation, CATALOG_CACHE_KEY_BRAND, MINTED_KEYS, NON_IDENTITY_KEYS, MemoryStore, tmpSequence, SAFE_KEY, FileStore, defaultSleep;
+var crypto14, fs42, path50, MODEL_CATALOG_SCHEMA_VERSION, DEFAULT_CATALOG_TTL_SECONDS, UNCACHED_DISCOVERY_BUDGET_MS, CACHED_INSPECTION_BUDGET_MS, MODEL_CATALOG_CACHE_DIRNAME, MODEL_CATALOG_CACHE_REL_SEGMENTS, MODEL_CATALOG_CACHE_REL, YAML_KEYWORD, YAML_NUMBER, YAML_SEXAGESIMAL, CACHE_KEY_COMPONENTS, UnknownOrgQuarantineViolation, CATALOG_CACHE_KEY_BRAND, MINTED_KEYS, NON_IDENTITY_KEYS, MemoryStore, tmpSequence, SAFE_KEY, FileStore, defaultSleep;
 var init_catalog_cache = __esm({
   "src/domains/config/catalog-cache.ts"() {
     crypto14 = __toESM(require("crypto"));
-    fs39 = __toESM(require("fs"));
-    path46 = __toESM(require("path"));
+    fs42 = __toESM(require("fs"));
+    path50 = __toESM(require("path"));
     init_state();
     MODEL_CATALOG_SCHEMA_VERSION = "guild.model_catalog.v1";
     DEFAULT_CATALOG_TTL_SECONDS = 600;
@@ -24686,7 +25100,7 @@ var init_catalog_cache = __esm({
         this.rootDir = rootDir;
         this.lockStealAgeMs = opts.lockStealAgeMs ?? 3e4;
         this.now = opts.now ?? Date.now;
-        fs39.mkdirSync(rootDir, { recursive: true });
+        fs42.mkdirSync(rootDir, { recursive: true });
       }
       rootDir;
       kind = "file";
@@ -24696,7 +25110,7 @@ var init_catalog_cache = __esm({
       held = /* @__PURE__ */ new Set();
       entryPath(key) {
         if (!SAFE_KEY.test(key)) throw new Error(`catalog-cache: unsafe cache key ${JSON.stringify(key)}`);
-        return path46.join(this.rootDir, `${key}.json`);
+        return path50.join(this.rootDir, `${key}.json`);
       }
       lockPath(key) {
         return `${this.entryPath(key)}.lock`;
@@ -24705,21 +25119,21 @@ var init_catalog_cache = __esm({
         if (this.held.has(key)) return false;
         const lock = this.lockPath(key);
         try {
-          fs39.mkdirSync(lock);
+          fs42.mkdirSync(lock);
           this.held.add(key);
           return true;
         } catch {
           try {
-            const age = this.now() - fs39.statSync(lock).mtimeMs;
+            const age = this.now() - fs42.statSync(lock).mtimeMs;
             if (age > this.lockStealAgeMs) {
-              fs39.rmdirSync(lock);
-              fs39.mkdirSync(lock);
+              fs42.rmdirSync(lock);
+              fs42.mkdirSync(lock);
               this.held.add(key);
               return true;
             }
           } catch {
             try {
-              fs39.mkdirSync(lock);
+              fs42.mkdirSync(lock);
               this.held.add(key);
               return true;
             } catch {
@@ -24733,13 +25147,13 @@ var init_catalog_cache = __esm({
         if (!this.held.has(key)) return;
         this.held.delete(key);
         try {
-          fs39.rmdirSync(this.lockPath(key));
+          fs42.rmdirSync(this.lockPath(key));
         } catch {
         }
       }
       read(key) {
         try {
-          const raw = fs39.readFileSync(this.entryPath(key), "utf8");
+          const raw = fs42.readFileSync(this.entryPath(key), "utf8");
           const parsed = JSON.parse(raw);
           if (typeof parsed?.generation !== "number") return null;
           return parsed;
@@ -24759,10 +25173,10 @@ var init_catalog_cache = __esm({
             return { published: false, reason: "stale_writer" };
           }
           tmpSequence += 1;
-          const tmp = path46.join(this.rootDir, `.tmp-${process.pid}-${tmpSequence}-${key}`);
-          fs39.writeFileSync(tmp, `${JSON.stringify(snapshot, null, 2)}
+          const tmp = path50.join(this.rootDir, `.tmp-${process.pid}-${tmpSequence}-${key}`);
+          fs42.writeFileSync(tmp, `${JSON.stringify(snapshot, null, 2)}
 `, "utf8");
-          fs39.renameSync(tmp, this.entryPath(key));
+          fs42.renameSync(tmp, this.entryPath(key));
           return { published: true };
         } finally {
           if (!alreadyHeld) this.unlock(key);
@@ -24770,13 +25184,13 @@ var init_catalog_cache = __esm({
       }
       remove(key) {
         try {
-          fs39.rmSync(this.entryPath(key), { force: true });
+          fs42.rmSync(this.entryPath(key), { force: true });
         } catch {
         }
       }
       listKeys() {
         try {
-          return fs39.readdirSync(this.rootDir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length));
+          return fs42.readdirSync(this.rootDir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length));
         } catch {
           return [];
         }
@@ -25684,9 +26098,9 @@ function readArray3(value) {
   return out;
 }
 function toCanonicalRelPath(absPath, root) {
-  const rel2 = path47.relative(root, absPath);
-  if (rel2.length === 0 || rel2.startsWith("..") || path47.isAbsolute(rel2)) return null;
-  const posix3 = rel2.split(path47.sep).join("/");
+  const rel2 = path51.relative(root, absPath);
+  if (rel2.length === 0 || rel2.startsWith("..") || path51.isAbsolute(rel2)) return null;
+  const posix3 = rel2.split(path51.sep).join("/");
   if (posix3.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix3)) return null;
   for (const seg of posix3.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
@@ -25738,7 +26152,7 @@ function buildCompatibilityCatalog(opts) {
     return emptyCatalog(`deprecation "${deprecation}" requires a deprecatedBy decision record`);
   }
   const deprecatedBy = deprecatedByRaw;
-  const root = path47.resolve(pluginRoot);
+  const root = path51.resolve(pluginRoot);
   const problems = [];
   const entries = [];
   const push = (kind, id3, abs) => {
@@ -25749,7 +26163,7 @@ function buildCompatibilityCatalog(opts) {
     }
     let bytes;
     try {
-      const st = fs40.lstatSync(abs);
+      const st = fs43.lstatSync(abs);
       if (st.isSymbolicLink()) {
         problems.push(`${kind} "${id3}": symlink, refusing to catalog`);
         return;
@@ -25758,7 +26172,7 @@ function buildCompatibilityCatalog(opts) {
         problems.push(`${kind} "${id3}": not a regular file`);
         return;
       }
-      bytes = fs40.readFileSync(abs);
+      bytes = fs43.readFileSync(abs);
     } catch (err) {
       problems.push(`${kind} "${id3}": unreadable (${err.message})`);
       return;
@@ -25774,9 +26188,9 @@ function buildCompatibilityCatalog(opts) {
       })
     );
   };
-  const templateDir = path47.join(root, COMPATIBILITY_ASSET_ROOTS.shipped_template);
+  const templateDir = path51.join(root, COMPATIBILITY_ASSET_ROOTS.shipped_template);
   try {
-    for (const e of fs40.readdirSync(templateDir, { withFileTypes: true }).sort(
+    for (const e of fs43.readdirSync(templateDir, { withFileTypes: true }).sort(
       (a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0
     )) {
       if (!e.isFile() || !e.name.endsWith(".md")) continue;
@@ -25785,14 +26199,14 @@ function buildCompatibilityCatalog(opts) {
         problems.push(`shipped_template "${e.name}": file stem is not a canonical id`);
         continue;
       }
-      push("shipped_template", id3, path47.join(templateDir, e.name));
+      push("shipped_template", id3, path51.join(templateDir, e.name));
     }
   } catch (err) {
     problems.push(`templates/specialists unreadable (${err.message})`);
   }
-  const skillDir = path47.join(root, COMPATIBILITY_ASSET_ROOTS.shipped_domain_skill);
+  const skillDir = path51.join(root, COMPATIBILITY_ASSET_ROOTS.shipped_domain_skill);
   try {
-    for (const e of fs40.readdirSync(skillDir, { withFileTypes: true }).sort(
+    for (const e of fs43.readdirSync(skillDir, { withFileTypes: true }).sort(
       (a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0
     )) {
       if (!e.isDirectory()) continue;
@@ -25800,7 +26214,7 @@ function buildCompatibilityCatalog(opts) {
         problems.push(`shipped_domain_skill "${e.name}": directory name is not a canonical id`);
         continue;
       }
-      push("shipped_domain_skill", e.name, path47.join(skillDir, e.name, "SKILL.md"));
+      push("shipped_domain_skill", e.name, path51.join(skillDir, e.name, "SKILL.md"));
     }
   } catch (err) {
     problems.push(`skills/specialists unreadable (${err.message})`);
@@ -26075,12 +26489,12 @@ function requiredAssetIdsForG5(catalog, opts) {
   ids.sort();
   return { status: "ok", ids: Object.freeze(ids) };
 }
-var crypto15, fs40, path47, import_util3, COMPATIBILITY_CATALOG_SCHEMA, SHIPPED_TEMPLATE_COUNT, SHIPPED_DOMAIN_SKILL_IDS, SHIPPED_DOMAIN_SKILL_COUNT, SHIPPED_COMPATIBILITY_ASSET_COUNT, COMPATIBILITY_ASSET_ROOTS, COMPATIBILITY_DEPRECATION_STATES, DEPRECATION_STATE_SET, MAX_SCALAR_LEN3, MAX_ID_LEN2, CONTROL_CHARS4, CANONICAL_ID2, SHA256_HEX2, BUILD_KEYS, ENTRY_KEYS, SUGGESTABLE_KEYS, EMISSION_KEYS;
+var crypto15, fs43, path51, import_util3, COMPATIBILITY_CATALOG_SCHEMA, SHIPPED_TEMPLATE_COUNT, SHIPPED_DOMAIN_SKILL_IDS, SHIPPED_DOMAIN_SKILL_COUNT, SHIPPED_COMPATIBILITY_ASSET_COUNT, COMPATIBILITY_ASSET_ROOTS, COMPATIBILITY_DEPRECATION_STATES, DEPRECATION_STATE_SET, MAX_SCALAR_LEN3, MAX_ID_LEN2, CONTROL_CHARS4, CANONICAL_ID2, SHA256_HEX2, BUILD_KEYS, ENTRY_KEYS, SUGGESTABLE_KEYS, EMISSION_KEYS;
 var init_compatibility_catalog = __esm({
   "src/domains/config/compatibility-catalog.ts"() {
     crypto15 = __toESM(require("crypto"));
-    fs40 = __toESM(require("fs"));
-    path47 = __toESM(require("path"));
+    fs43 = __toESM(require("fs"));
+    path51 = __toESM(require("path"));
     import_util3 = require("util");
     init_compatibility_usage();
     init_resolver_mode();
@@ -26340,22 +26754,22 @@ var init_independence_predicates = __esm({
 // src/domains/config/independence-record.ts
 function lifecycleApi() {
   if (__filename.endsWith(".ts")) {
-    return require(path48.join(__dirname, "..", "lifecycle"));
+    return require(path52.join(__dirname, "..", "lifecycle"));
   }
-  const sibling = path48.join(__dirname, "lifecycle-api.js");
-  if (fs41.existsSync(sibling)) return require(sibling);
-  for (let dir = path48.dirname(__dirname); ; ) {
-    const isPackageRoot = fs41.existsSync(path48.join(dir, "runtime")) || fs41.existsSync(path48.join(dir, ".claude-plugin")) || fs41.existsSync(path48.join(dir, ".codex-plugin")) || fs41.existsSync(path48.join(dir, "guild.inventory.json"));
+  const sibling = path52.join(__dirname, "lifecycle-api.js");
+  if (fs44.existsSync(sibling)) return require(sibling);
+  for (let dir = path52.dirname(__dirname); ; ) {
+    const isPackageRoot = fs44.existsSync(path52.join(dir, "runtime")) || fs44.existsSync(path52.join(dir, ".claude-plugin")) || fs44.existsSync(path52.join(dir, ".codex-plugin")) || fs44.existsSync(path52.join(dir, "guild.inventory.json"));
     if (isPackageRoot) {
-      const chunk = path48.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs41.existsSync(chunk)) {
+      const chunk = path52.join(dir, "runtime", "scripts", "lifecycle-api.js");
+      if (!fs44.existsSync(chunk)) {
         throw new Error(
           `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
         );
       }
       return require(chunk);
     }
-    const parent = path48.dirname(dir);
+    const parent = path52.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -26364,13 +26778,13 @@ function lifecycleApi() {
   );
 }
 function independenceDirForRunDir(runDir4) {
-  return path48.join(runDir4, INDEPENDENCE_DIR);
+  return path52.join(runDir4, INDEPENDENCE_DIR);
 }
 function loadWrittenAdjudications(runDir4) {
   const dir = independenceDirForRunDir(runDir4);
   let names;
   try {
-    names = fs41.readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
+    names = fs44.readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
   } catch {
     return [];
   }
@@ -26378,7 +26792,7 @@ function loadWrittenAdjudications(runDir4) {
   for (const name of names) {
     let parsed;
     try {
-      parsed = JSON.parse(fs41.readFileSync(path48.join(dir, name), "utf8"));
+      parsed = JSON.parse(fs44.readFileSync(path52.join(dir, name), "utf8"));
     } catch {
       continue;
     }
@@ -26459,25 +26873,25 @@ function persistIndependenceAdjudication(input) {
     run_id: binding.run_id,
     binding_ref: binding.binding_ref
   });
-  const dir = path48.join(durableGuildDir(root), "runs", verified2.run_id, INDEPENDENCE_DIR);
-  const target = path48.join(dir, `${label}.json`);
+  const dir = path52.join(durableGuildDir(root), "runs", verified2.run_id, INDEPENDENCE_DIR);
+  const target = path52.join(dir, `${label}.json`);
   const tmp = `${target}.tmp-${process.pid}`;
   guardRunWrite(target, () => {
-    fs41.mkdirSync(dir, { recursive: true });
-    fs41.writeFileSync(tmp, JSON.stringify(block, null, 2) + "\n", "utf8");
-    fs41.renameSync(tmp, target);
+    fs44.mkdirSync(dir, { recursive: true });
+    fs44.writeFileSync(tmp, JSON.stringify(block, null, 2) + "\n", "utf8");
+    fs44.renameSync(tmp, target);
   });
   return {
     absPath: target,
-    ref: path48.join(INDEPENDENCE_DIR, `${label}.json`),
+    ref: path52.join(INDEPENDENCE_DIR, `${label}.json`),
     independence: validated.independence
   };
 }
-var fs41, path48, INDEPENDENCE_DIR, SAFE_LABEL;
+var fs44, path52, INDEPENDENCE_DIR, SAFE_LABEL;
 var init_independence_record = __esm({
   "src/domains/config/independence-record.ts"() {
-    fs41 = __toESM(require("fs"));
-    path48 = __toESM(require("path"));
+    fs44 = __toESM(require("fs"));
+    path52 = __toESM(require("path"));
     init_independence_predicates();
     init_state();
     INDEPENDENCE_DIR = "independence";
@@ -27254,7 +27668,7 @@ function resolve26(inputs) {
   return receipt2;
 }
 function persistResolutionReceipt(runDir4, receipt2) {
-  const runId = path49.basename(runDir4);
+  const runId = path53.basename(runDir4);
   if (!receipt2.run_id || receipt2.run_id !== runId) {
     throw new Error(
       `run_binding_mismatch: receipt.run_id "${String(receipt2.run_id)}" does not match the bound run dir "${runId}" \u2014 refusing to write`
@@ -27263,21 +27677,21 @@ function persistResolutionReceipt(runDir4, receipt2) {
   if (!receipt2.dispatch_id || receipt2.dispatch_id === "unbound") {
     throw new Error("run_binding_mismatch: receipt has no dispatch_id \u2014 refusing to write");
   }
-  const dir = path49.join(runDir4, "resolution");
-  const target = path49.join(dir, `${receipt2.dispatch_id}.receipt.yaml`);
+  const dir = path53.join(runDir4, "resolution");
+  const target = path53.join(dir, `${receipt2.dispatch_id}.receipt.yaml`);
   const tmp = `${target}.tmp-${process.pid}`;
   guardRunWrite(target, () => {
-    fs42.mkdirSync(dir, { recursive: true });
-    fs42.writeFileSync(tmp, canonicalYaml(receipt2), "utf8");
-    fs42.renameSync(tmp, target);
+    fs45.mkdirSync(dir, { recursive: true });
+    fs45.writeFileSync(tmp, canonicalYaml(receipt2), "utf8");
+    fs45.renameSync(tmp, target);
   });
   return target;
 }
-var fs42, path49, FALLBACK_FAILURE_TAXONOMY, RESOLUTION_STATUSES, liveCatalog, SUBSTITUTION_CLASSES;
+var fs45, path53, FALLBACK_FAILURE_TAXONOMY, RESOLUTION_STATUSES, liveCatalog, SUBSTITUTION_CLASSES;
 var init_model_resolver = __esm({
   "src/domains/config/model-resolver.ts"() {
-    fs42 = __toESM(require("fs"));
-    path49 = __toESM(require("path"));
+    fs45 = __toESM(require("fs"));
+    path53 = __toESM(require("path"));
     init_state();
     init_kernel();
     init_model_catalog();
@@ -27552,22 +27966,22 @@ var init_model_inspect = __esm({
 // src/domains/config/inspection-persist.ts
 function lifecycleApi2() {
   if (__filename.endsWith(".ts")) {
-    return require(path50.join(__dirname, "..", "lifecycle"));
+    return require(path54.join(__dirname, "..", "lifecycle"));
   }
-  const sibling = path50.join(__dirname, "lifecycle-api.js");
-  if (fs43.existsSync(sibling)) return require(sibling);
-  for (let dir = path50.dirname(__dirname); ; ) {
-    const isPackageRoot = fs43.existsSync(path50.join(dir, "runtime")) || fs43.existsSync(path50.join(dir, ".claude-plugin")) || fs43.existsSync(path50.join(dir, ".codex-plugin")) || fs43.existsSync(path50.join(dir, "guild.inventory.json"));
+  const sibling = path54.join(__dirname, "lifecycle-api.js");
+  if (fs46.existsSync(sibling)) return require(sibling);
+  for (let dir = path54.dirname(__dirname); ; ) {
+    const isPackageRoot = fs46.existsSync(path54.join(dir, "runtime")) || fs46.existsSync(path54.join(dir, ".claude-plugin")) || fs46.existsSync(path54.join(dir, ".codex-plugin")) || fs46.existsSync(path54.join(dir, "guild.inventory.json"));
     if (isPackageRoot) {
-      const chunk = path50.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs43.existsSync(chunk)) {
+      const chunk = path54.join(dir, "runtime", "scripts", "lifecycle-api.js");
+      if (!fs46.existsSync(chunk)) {
         throw new Error(
           `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
         );
       }
       return require(chunk);
     }
-    const parent = path50.dirname(dir);
+    const parent = path54.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -27595,21 +28009,21 @@ function persistInspectionReport(input) {
     run_id: binding.run_id,
     binding_ref: binding.binding_ref
   });
-  const dir = path50.join(durableGuildDir(root), "runs", verified2.run_id, "inspection");
-  const target = path50.join(dir, `${label}.json`);
+  const dir = path54.join(durableGuildDir(root), "runs", verified2.run_id, "inspection");
+  const target = path54.join(dir, `${label}.json`);
   const tmp = `${target}.tmp-${process.pid}`;
   guardRunWrite(target, () => {
-    fs43.mkdirSync(dir, { recursive: true });
-    fs43.writeFileSync(tmp, JSON.stringify(report, null, 2) + "\n", "utf8");
-    fs43.renameSync(tmp, target);
+    fs46.mkdirSync(dir, { recursive: true });
+    fs46.writeFileSync(tmp, JSON.stringify(report, null, 2) + "\n", "utf8");
+    fs46.renameSync(tmp, target);
   });
-  return { absPath: target, ref: path50.join("inspection", `${label}.json`) };
+  return { absPath: target, ref: path54.join("inspection", `${label}.json`) };
 }
-var fs43, path50, SAFE_LABEL2;
+var fs46, path54, SAFE_LABEL2;
 var init_inspection_persist = __esm({
   "src/domains/config/inspection-persist.ts"() {
-    fs43 = __toESM(require("fs"));
-    path50 = __toESM(require("path"));
+    fs46 = __toESM(require("fs"));
+    path54 = __toESM(require("path"));
     init_model_inspect();
     init_state();
     SAFE_LABEL2 = /^[A-Za-z0-9_.-]+$/;
@@ -27619,22 +28033,22 @@ var init_inspection_persist = __esm({
 // src/domains/config/routing-rollout.ts
 function lifecycleApi3() {
   if (__filename.endsWith(".ts")) {
-    return require(path51.join(__dirname, "..", "lifecycle"));
+    return require(path55.join(__dirname, "..", "lifecycle"));
   }
-  const sibling = path51.join(__dirname, "lifecycle-api.js");
-  if (fs44.existsSync(sibling)) return require(sibling);
-  for (let dir = path51.dirname(__dirname); ; ) {
-    const isPackageRoot = fs44.existsSync(path51.join(dir, "runtime")) || fs44.existsSync(path51.join(dir, ".claude-plugin")) || fs44.existsSync(path51.join(dir, ".codex-plugin")) || fs44.existsSync(path51.join(dir, "guild.inventory.json"));
+  const sibling = path55.join(__dirname, "lifecycle-api.js");
+  if (fs47.existsSync(sibling)) return require(sibling);
+  for (let dir = path55.dirname(__dirname); ; ) {
+    const isPackageRoot = fs47.existsSync(path55.join(dir, "runtime")) || fs47.existsSync(path55.join(dir, ".claude-plugin")) || fs47.existsSync(path55.join(dir, ".codex-plugin")) || fs47.existsSync(path55.join(dir, "guild.inventory.json"));
     if (isPackageRoot) {
-      const chunk = path51.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs44.existsSync(chunk)) {
+      const chunk = path55.join(dir, "runtime", "scripts", "lifecycle-api.js");
+      if (!fs47.existsSync(chunk)) {
         throw new Error(
           `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
         );
       }
       return require(chunk);
     }
-    const parent = path51.dirname(dir);
+    const parent = path55.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -27678,12 +28092,12 @@ function readRoutingFlags(settings) {
   return { flags, rejects };
 }
 function resolveInRunDir(runDir4, ref) {
-  const abs = path51.resolve(runDir4, ref);
-  return abs === runDir4 || abs.startsWith(runDir4 + path51.sep) ? abs : null;
+  const abs = path55.resolve(runDir4, ref);
+  return abs === runDir4 || abs.startsWith(runDir4 + path55.sep) ? abs : null;
 }
 function loadJson(absPath) {
   try {
-    const parsed = JSON.parse(fs44.readFileSync(absPath, "utf8"));
+    const parsed = JSON.parse(fs47.readFileSync(absPath, "utf8"));
     return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
@@ -27695,7 +28109,7 @@ function loadVerifiedM0Reports(evidence3) {
   }
   const binding = lifecycleApi3().readRunBindingRecord({ root: evidence3.root, run_id: evidence3.run_id });
   if (binding.status !== "ok") return [];
-  const runDir4 = path51.resolve(durableGuildDir(evidence3.root), "runs", evidence3.run_id);
+  const runDir4 = path55.resolve(durableGuildDir(evidence3.root), "runs", evidence3.run_id);
   const refs = Array.isArray(evidence3.m0?.inspection_report_refs) ? evidence3.m0.inspection_report_refs : [];
   const out = [];
   for (const ref of refs) {
@@ -27728,7 +28142,7 @@ function gateM2(flags, evidence3) {
       reason: `run binding ${binding.status} for ${evidence3.run_id}: evidence in an unbound run tree proves nothing \u2014 v2 routing stays off`
     };
   }
-  const runDir4 = path51.resolve(durableGuildDir(evidence3.root), "runs", evidence3.run_id);
+  const runDir4 = path55.resolve(durableGuildDir(evidence3.root), "runs", evidence3.run_id);
   const m0Refs = Array.isArray(evidence3.m0?.inspection_report_refs) ? evidence3.m0.inspection_report_refs : [];
   const m0Valid = loadVerifiedM0Reports(evidence3).length;
   if (m0Valid === 0) {
@@ -27767,11 +28181,11 @@ function gateM2(flags, evidence3) {
 function rollbackV2Routing(flags) {
   return { ...flags, "model_routing.shadow": "off", "model_routing.enabled": "off" };
 }
-var fs44, path51, ROUTING_FLAG_KEYS, ROUTING_FLAG_DEFAULTS, FLAG_GROUPS;
+var fs47, path55, ROUTING_FLAG_KEYS, ROUTING_FLAG_DEFAULTS, FLAG_GROUPS;
 var init_routing_rollout = __esm({
   "src/domains/config/routing-rollout.ts"() {
-    fs44 = __toESM(require("fs"));
-    path51 = __toESM(require("path"));
+    fs47 = __toESM(require("fs"));
+    path55 = __toESM(require("path"));
     init_kernel();
     init_state();
     ROUTING_FLAG_KEYS = Object.freeze([
@@ -27829,8 +28243,8 @@ function parseModelsArgs(argv) {
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") json = true;
-    else if (a === "--cwd" && argv[i + 1] !== void 0) cwd = path52.resolve(argv[++i]);
-    else if (a.startsWith("--cwd=")) cwd = path52.resolve(a.slice("--cwd=".length));
+    else if (a === "--cwd" && argv[i + 1] !== void 0) cwd = path56.resolve(argv[++i]);
+    else if (a.startsWith("--cwd=")) cwd = path56.resolve(a.slice("--cwd=".length));
     else if (a === "--run-id" && argv[i + 1] !== void 0) runId = argv[++i];
     else if (a.startsWith("--run-id=")) runId = a.slice("--run-id=".length);
     else return { error: "unknown argument: " + a };
@@ -27842,19 +28256,19 @@ function parseModelsArgs(argv) {
 }
 function readJson2(p) {
   try {
-    if (!fs45.existsSync(p)) return null;
-    return JSON.parse(fs45.readFileSync(p, "utf8"));
+    if (!fs48.existsSync(p)) return null;
+    return JSON.parse(fs48.readFileSync(p, "utf8"));
   } catch {
     return null;
   }
 }
 function loadPersistedInspections(root, runId) {
-  const dir = path52.join(durableGuildDir(root), "runs", runId, "inspection");
-  if (!fs45.existsSync(dir)) return [];
+  const dir = path56.join(durableGuildDir(root), "runs", runId, "inspection");
+  if (!fs48.existsSync(dir)) return [];
   const out = [];
-  for (const name of fs45.readdirSync(dir).sort()) {
+  for (const name of fs48.readdirSync(dir).sort()) {
     if (!name.endsWith(".json")) continue;
-    const p = path52.join(dir, name);
+    const p = path56.join(dir, name);
     const parsed = readJson2(p);
     const label = name.replace(/\.json$/, "");
     if (parsed === null || typeof parsed !== "object") {
@@ -27928,7 +28342,7 @@ function loadVerifiedCatalogSnapshot(root, runId, sessionContext) {
       note: "catalog cache identity could not be constructed: " + err.message
     };
   }
-  const entry = readJson2(path52.join(modelCatalogCacheDir(root), key.hash + ".json"));
+  const entry = readJson2(path56.join(modelCatalogCacheDir(root), key.hash + ".json"));
   if (entry === null) {
     return { snapshot: null, note: "no catalog cache entry for this run's target identity" };
   }
@@ -27956,7 +28370,7 @@ function loadVerifiedSources(root, runId) {
   return { session_context, catalog_snapshot: snapshot, notes };
 }
 function loadRoutingFlags(root) {
-  const p = path52.join(durableGuildDir(root), "settings.json");
+  const p = path56.join(durableGuildDir(root), "settings.json");
   const settings = readJson2(p);
   if (settings === null) {
     const { flags: flags2, rejects: rejects2 } = readRoutingFlags(null);
@@ -28335,12 +28749,12 @@ function runModelsCommand(argv, deps = {}) {
   }
   return 0;
 }
-var crypto16, fs45, path52, MODELS_COMMAND_USAGE, DISPLAY_TOKEN_RE, REVERSIBLE_IDENTITY_RE, CONTROL_CHAR_RE, FREE_TEXT_MAX;
+var crypto16, fs48, path56, MODELS_COMMAND_USAGE, DISPLAY_TOKEN_RE, REVERSIBLE_IDENTITY_RE, CONTROL_CHAR_RE, FREE_TEXT_MAX;
 var init_models_command = __esm({
   "src/domains/config/models-command.ts"() {
     crypto16 = __toESM(require("crypto"));
-    fs45 = __toESM(require("fs"));
-    path52 = __toESM(require("path"));
+    fs48 = __toESM(require("fs"));
+    path56 = __toESM(require("path"));
     init_session_context();
     init_security();
     init_catalog_cache();
@@ -28508,11 +28922,11 @@ function resolveWithLegacy(input) {
   return { source: "baseline_default", route: baselineRoute, conflicts, guidance };
 }
 function migrationPreview(input) {
-  const settingsPath = path53.join(durableGuildDir(input.root), "settings.json");
+  const settingsPath = path57.join(durableGuildDir(input.root), "settings.json");
   let parsed = {};
-  if (fs46.existsSync(settingsPath)) {
+  if (fs49.existsSync(settingsPath)) {
     try {
-      const raw = JSON.parse(fs46.readFileSync(settingsPath, "utf8"));
+      const raw = JSON.parse(fs49.readFileSync(settingsPath, "utf8"));
       if (raw && typeof raw === "object" && !Array.isArray(raw)) {
         parsed = raw;
       }
@@ -28557,11 +28971,11 @@ function migrationPreview(input) {
     writes_performed: false
   };
 }
-var fs46, path53, LEGACY_FILLABLE_PURPOSES;
+var fs49, path57, LEGACY_FILLABLE_PURPOSES;
 var init_policy_migration = __esm({
   "src/domains/config/policy-migration.ts"() {
-    fs46 = __toESM(require("fs"));
-    path53 = __toESM(require("path"));
+    fs49 = __toESM(require("fs"));
+    path57 = __toESM(require("path"));
     init_model_policy();
     init_state();
     LEGACY_FILLABLE_PURPOSES = Object.freeze(["general", "implementation"]);
@@ -29281,17 +29695,17 @@ function composePrompt(base, extensions, host_family, model_family) {
   return { text, dialect_id, overlay_ids: parts.map((p) => p.id), hash: hash3, skipped };
 }
 function loadPromptExtensions(guildDir, model_family) {
-  const dir = path54.join(guildDir, PROMPTS_DIRNAME);
+  const dir = path58.join(guildDir, PROMPTS_DIRNAME);
   const overlays = [];
   let dialect = null;
-  const overlayFile = path54.join(dir, USING_GUILD_OVERLAY);
+  const overlayFile = path58.join(dir, USING_GUILD_OVERLAY);
   const overlayText = readIfFile2(overlayFile);
   if (overlayText !== null) {
     assertNoModelName(overlayFile, overlayText);
     overlays.push({ id: `overlay:${USING_GUILD_OVERLAY}`, text: overlayText });
   }
   if (MODEL_FAMILIES.includes(model_family)) {
-    const dialectFile = path54.join(dir, DIALECTS_DIRNAME, `${model_family}.md`);
+    const dialectFile = path58.join(dir, DIALECTS_DIRNAME, `${model_family}.md`);
     const dialectText = readIfFile2(dialectFile);
     if (dialectText !== null) {
       assertNoModelName(dialectFile, dialectText);
@@ -29302,7 +29716,7 @@ function loadPromptExtensions(guildDir, model_family) {
 }
 function readIfFile2(file) {
   try {
-    return fs47.statSync(file).isFile() ? fs47.readFileSync(file, "utf8") : null;
+    return fs50.statSync(file).isFile() ? fs50.readFileSync(file, "utf8") : null;
   } catch {
     return null;
   }
@@ -29321,7 +29735,7 @@ function composeSessionPrompt(input) {
   let base = "";
   if (input.pluginRoot) {
     for (const rel2 of USING_GUILD_BASE_RELS) {
-      const text = readIfFile2(path54.join(input.pluginRoot, rel2));
+      const text = readIfFile2(path58.join(input.pluginRoot, rel2));
       if (text !== null) {
         base = text;
         break;
@@ -29332,7 +29746,7 @@ function composeSessionPrompt(input) {
   let dialect = project?.dialect ?? null;
   if (dialect === null && input.pluginRoot && MODEL_FAMILIES.includes(input.model_family)) {
     const shipped = readIfFile2(
-      path54.join(input.pluginRoot, PLUGIN_DIALECTS_REL, `${input.model_family}.md`)
+      path58.join(input.pluginRoot, PLUGIN_DIALECTS_REL, `${input.model_family}.md`)
     );
     if (shipped !== null) dialect = { id: `dialect:${input.model_family}`, text: shipped };
   }
@@ -29343,12 +29757,12 @@ function composeSessionPrompt(input) {
     input.model_family
   );
 }
-var crypto17, fs47, path54, DIALECT_TOKEN_BUDGET, MODEL_NAME_RE, MODEL_FAMILIES, HOST_FAMILY_TOKENS_PROMPT, HOST_FAMILY_RE, YOU_ARE_HOST_RE, PromptRejectedError, PROMPTS_DIRNAME, USING_GUILD_OVERLAY, DIALECTS_DIRNAME, USING_GUILD_BASE_RELS, PLUGIN_DIALECTS_REL;
+var crypto17, fs50, path58, DIALECT_TOKEN_BUDGET, MODEL_NAME_RE, MODEL_FAMILIES, HOST_FAMILY_TOKENS_PROMPT, HOST_FAMILY_RE, YOU_ARE_HOST_RE, PromptRejectedError, PROMPTS_DIRNAME, USING_GUILD_OVERLAY, DIALECTS_DIRNAME, USING_GUILD_BASE_RELS, PLUGIN_DIALECTS_REL;
 var init_compose_prompt = __esm({
   "src/domains/config/compose-prompt.ts"() {
     crypto17 = __toESM(require("node:crypto"));
-    fs47 = __toESM(require("node:fs"));
-    path54 = __toESM(require("node:path"));
+    fs50 = __toESM(require("node:fs"));
+    path58 = __toESM(require("node:path"));
     DIALECT_TOKEN_BUDGET = 200;
     MODEL_NAME_RE = /\b(opus|sonnet|haiku|fable|gpt-?[0-9][^\s]*|o[1-9](?:-(?:mini|pro|preview))?|gemini-[0-9][^\s]*|claude-[a-z0-9][^\s]*|llama-?[0-9][^\s]*|mistral|grok-?[0-9][^\s]*|deepseek|qwen)\b/i;
     MODEL_FAMILIES = Object.freeze(["anthropic", "openai", "google"]);
@@ -29823,7 +30237,7 @@ function detectGuildState(cwd) {
   const guildDir = durableGuildDir(cwd);
   const guildDirPresent = safeIsDir(guildDir);
   evidence3.push({ kind: "guild_dir", path: guildDir, present: guildDirPresent });
-  const cwdManifestPath = path55.join(guildDir, "workspace.json");
+  const cwdManifestPath = path59.join(guildDir, "workspace.json");
   const cwdParsed = parseWorkspaceManifest(cwdManifestPath);
   if (cwdParsed.status === "parse_error") {
     evidence3.push({
@@ -29869,7 +30283,7 @@ function detectGuildState(cwd) {
   evidence3.push({ kind: "workspace_json", path: cwdManifestPath, present: false });
   const ancestor = discoverWorkspace(cwd);
   if (ancestor) {
-    const ancestorManifestPath = path55.join(durableGuildDir(ancestor.rootDir), "workspace.json");
+    const ancestorManifestPath = path59.join(durableGuildDir(ancestor.rootDir), "workspace.json");
     evidence3.push({
       kind: "ancestor_workspace",
       path: ancestorManifestPath,
@@ -29888,7 +30302,7 @@ function detectGuildState(cwd) {
 }
 function safeStat(p) {
   try {
-    return fs48.statSync(p);
+    return fs51.statSync(p);
   } catch {
     return null;
   }
@@ -29904,7 +30318,7 @@ function safeExistsForEntry(absPath, kind) {
 }
 function resolveEntryPath(root, entry) {
   const segments = entry.path.replace(/\/+$/, "").split("/");
-  return path55.join(root, ...segments);
+  return path59.join(root, ...segments);
 }
 function verifyFloor(cwd, mode, workspaceRoot2, evidence3) {
   const checkedRequired = requiredEntriesFor(mode);
@@ -29974,14 +30388,14 @@ function detectChildGitRepos(root) {
     if (depth > CHILD_SCAN_MAX_DEPTH) return;
     let entries;
     try {
-      entries = fs48.readdirSync(dir, { withFileTypes: true });
+      entries = fs51.readdirSync(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const ent of entries) {
       if (!ent.isDirectory() || CHILD_SCAN_SKIP_DIRS.has(ent.name)) continue;
-      const childDir = path55.join(dir, ent.name);
-      if (safeStat(path55.join(childDir, ".git")) !== null) {
+      const childDir = path59.join(dir, ent.name);
+      if (safeStat(path59.join(childDir, ".git")) !== null) {
         out.push(childDir);
       } else {
         walk(childDir, depth + 1);
@@ -29994,7 +30408,7 @@ function detectChildGitRepos(root) {
 function rootIsEmpty(root) {
   let entries;
   try {
-    entries = fs48.readdirSync(root);
+    entries = fs51.readdirSync(root);
   } catch {
     return false;
   }
@@ -30094,12 +30508,12 @@ function hostOpenPreflight(cwd, host) {
       };
   }
 }
-var fs48, path55, GUILD_STATE_SCHEMA_VERSION, CHILD_SCAN_SKIP_DIRS, CHILD_SCAN_MAX_DEPTH, EMPTY_ROOT_IGNORED, HOST_OPEN_PREFLIGHT_SCHEMA_VERSION, CLI_NATIVE_HOSTS;
+var fs51, path59, GUILD_STATE_SCHEMA_VERSION, CHILD_SCAN_SKIP_DIRS, CHILD_SCAN_MAX_DEPTH, EMPTY_ROOT_IGNORED, HOST_OPEN_PREFLIGHT_SCHEMA_VERSION, CLI_NATIVE_HOSTS;
 var init_host_open_preflight = __esm({
   "src/domains/config/host-open-preflight.ts"() {
-    fs48 = __toESM(require("fs"));
+    fs51 = __toESM(require("fs"));
     init_kernel();
-    path55 = __toESM(require("path"));
+    path59 = __toESM(require("path"));
     init_init_scaffold_manifest();
     init_workspace_manifest();
     init_init_config_copy();
@@ -30180,17 +30594,17 @@ function lifetimePolicyFrom(block) {
 }
 function readLifetimePolicy(root) {
   try {
-    const settings = JSON.parse(fs49.readFileSync(path56.join(durableGuildDir(root), "settings.json"), "utf8"));
+    const settings = JSON.parse(fs52.readFileSync(path60.join(durableGuildDir(root), "settings.json"), "utf8"));
     return lifetimePolicyFrom(settings["lifetime"]);
   } catch {
     return DEFAULT_LIFETIME_POLICY;
   }
 }
-var fs49, path56, DEFAULT_LIFETIME_POLICY, positive;
+var fs52, path60, DEFAULT_LIFETIME_POLICY, positive;
 var init_lifetime_policy = __esm({
   "src/domains/config/lifetime-policy.ts"() {
-    fs49 = __toESM(require("node:fs"));
-    path56 = __toESM(require("node:path"));
+    fs52 = __toESM(require("node:fs"));
+    path60 = __toESM(require("node:path"));
     init_state();
     init_config_defaults();
     DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
@@ -30742,16 +31156,16 @@ function writeAllSync(fd, text) {
   const buf = Buffer.from(text, "utf8");
   let written = 0;
   while (written < buf.length) {
-    written += fs50.writeSync(fd, buf, written, buf.length - written);
+    written += fs53.writeSync(fd, buf, written, buf.length - written);
   }
 }
 function readAllSync(fd) {
-  const size = fs50.fstatSync(fd).size;
+  const size = fs53.fstatSync(fd).size;
   if (size === 0) return "";
   const buf = Buffer.allocUnsafe(size);
   let read = 0;
   while (read < size) {
-    const n = fs50.readSync(fd, buf, read, size - read, read);
+    const n = fs53.readSync(fd, buf, read, size - read, read);
     if (n <= 0) break;
     read += n;
   }
@@ -30759,39 +31173,39 @@ function readAllSync(fd) {
 }
 function realpathOrNull(target) {
   try {
-    return (fs50.realpathSync.native ?? fs50.realpathSync)(target);
+    return (fs53.realpathSync.native ?? fs53.realpathSync)(target);
   } catch {
     return null;
   }
 }
 function readlinkOrNull(target) {
   try {
-    return fs50.readlinkSync(target);
+    return fs53.readlinkSync(target);
   } catch {
     return null;
   }
 }
 function canonicalJournalPath(journalPath2) {
-  let current = path57.resolve(journalPath2);
+  let current = path61.resolve(journalPath2);
   for (let hop = 0; hop < CANONICAL_PATH_MAX_LINK_HOPS; hop += 1) {
     const real = realpathOrNull(current);
     if (real !== null) return real;
     const link = readlinkOrNull(current);
     if (link !== null) {
-      const next = path57.resolve(path57.dirname(current), link);
+      const next = path61.resolve(path61.dirname(current), link);
       if (next === current) return current;
       current = next;
       continue;
     }
-    const parent = path57.dirname(current);
+    const parent = path61.dirname(current);
     if (parent === current) return current;
-    return path57.join(canonicalJournalPath(parent), path57.basename(current));
+    return path61.join(canonicalJournalPath(parent), path61.basename(current));
   }
   return current;
 }
 function lstatOrNull2(target) {
   try {
-    return fs50.lstatSync(target);
+    return fs53.lstatSync(target);
   } catch {
     return null;
   }
@@ -30941,21 +31355,21 @@ function releaseJournalLock(lockPath2, io = defaultJournalIo) {
 }
 function statOrNull(target) {
   try {
-    return fs50.statSync(target);
+    return fs53.statSync(target);
   } catch {
     return null;
   }
 }
 function fstatOrNull(fd) {
   try {
-    return fs50.fstatSync(fd);
+    return fs53.fstatSync(fd);
   } catch {
     return null;
   }
 }
 function closeQuietly(fd) {
   try {
-    fs50.closeSync(fd);
+    fs53.closeSync(fd);
   } catch {
   }
 }
@@ -30966,12 +31380,12 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
   const acquisition = acquireJournalLockHeld(identity.lock, io, lockOptions);
   if (acquisition.failure !== null) return { ok: false, authority: null, identity, failure: acquisition.failure };
   const grant = acquisition.grant;
-  const journalParent = path57.dirname(identity.path);
+  const journalParent = path61.dirname(identity.path);
   const parentStat = statOrNull(journalParent);
   const parentDevice = parentStat !== null ? parentStat.dev : null;
   const parentInode = parentStat !== null ? parentStat.ino : null;
-  const checkpointParentPath = checkpointPath === null ? null : canonicalJournalPath(path57.dirname(checkpointPath));
-  const checkpointCanonical = checkpointParentPath === null || checkpointPath === null ? null : path57.join(checkpointParentPath, path57.basename(checkpointPath));
+  const checkpointParentPath = checkpointPath === null ? null : canonicalJournalPath(path61.dirname(checkpointPath));
+  const checkpointCanonical = checkpointParentPath === null || checkpointPath === null ? null : path61.join(checkpointParentPath, path61.basename(checkpointPath));
   const checkpointParent = checkpointParentPath === null || checkpointParentPath === journalParent ? null : checkpointParentPath;
   let checkpointParentPin = null;
   let handle = null;
@@ -30987,14 +31401,14 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
     let fd = null;
     let writable = false;
     try {
-      fd = fs50.openSync(identity.path, JOURNAL_ACCESS_FLAGS[access]);
+      fd = fs53.openSync(identity.path, JOURNAL_ACCESS_FLAGS[access]);
       writable = access !== "read";
     } catch {
       fd = null;
     }
     if (fd === null) {
       try {
-        fd = fs50.openSync(identity.path, "r");
+        fd = fs53.openSync(identity.path, "r");
         writable = false;
       } catch (err) {
         return unstable(
@@ -31020,7 +31434,7 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
     if (checkpointParent === null || checkpointParentPin !== null) return;
     let fd = null;
     try {
-      fd = fs50.openSync(checkpointParent, "r");
+      fd = fs53.openSync(checkpointParent, "r");
     } catch {
       fd = null;
     }
@@ -31071,7 +31485,7 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
       }
     }
     if (parentInode !== null && parentDevice !== null) {
-      const parentNow = statOrNull(path57.dirname(identity.path));
+      const parentNow = statOrNull(path61.dirname(identity.path));
       if (parentNow === null || parentNow.dev !== parentDevice || parentNow.ino !== parentInode) {
         return unstable(
           `the directory holding "${identity.path}" and its lock was replaced ${stage} \u2014 this writer's exclusion moved with the old directory and no longer covers this path`
@@ -31115,7 +31529,7 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
           );
         }
       }
-      const parentNamedNow = canonicalJournalPath(path57.dirname(checkpointPath));
+      const parentNamedNow = canonicalJournalPath(path61.dirname(checkpointPath));
       if (parentNamedNow !== checkpointParentPath) {
         return unstable(
           `the checkpoint "${checkpointPath}" now resolves into "${parentNamedNow}" rather than "${checkpointParentPath}" ${stage} \u2014 this writer holds the directory it was granted, not that one`
@@ -31533,11 +31947,11 @@ function appendLocked(paths, input, io, authority2, options) {
     failure: null
   };
 }
-var fs50, path57, crypto18, RECEIPT_CONTRACT_VERSION, RECEIPT_DISPOSITIONS, OBSERVATION_STATES, RECEIPT_EVENT_NAMES, RECEIPT_OUTCOME_TYPES, UNPINNED_FD, JournalAuthorityDetachedError, ACTIVE_LOCK_PUBLICATION, defaultJournalIo, CANONICAL_PATH_MAX_LINK_HOPS, JournalIdentityError, JOURNAL_LOCK_MAX_ATTEMPTS, JOURNAL_LOCK_WAIT_MS, JOURNAL_ACCESS_FLAGS, REQUIRED_STRING_FIELDS;
+var fs53, path61, crypto18, RECEIPT_CONTRACT_VERSION, RECEIPT_DISPOSITIONS, OBSERVATION_STATES, RECEIPT_EVENT_NAMES, RECEIPT_OUTCOME_TYPES, UNPINNED_FD, JournalAuthorityDetachedError, ACTIVE_LOCK_PUBLICATION, defaultJournalIo, CANONICAL_PATH_MAX_LINK_HOPS, JournalIdentityError, JOURNAL_LOCK_MAX_ATTEMPTS, JOURNAL_LOCK_WAIT_MS, JOURNAL_ACCESS_FLAGS, REQUIRED_STRING_FIELDS;
 var init_receipt_journal = __esm({
   "src/domains/telemetry/receipt-journal.ts"() {
-    fs50 = __toESM(require("node:fs"));
-    path57 = __toESM(require("node:path"));
+    fs53 = __toESM(require("node:fs"));
+    path61 = __toESM(require("node:path"));
     crypto18 = __toESM(require("node:crypto"));
     init_state();
     RECEIPT_CONTRACT_VERSION = "guild.observability.v1";
@@ -31605,16 +32019,16 @@ var init_receipt_journal = __esm({
         bound?.guard?.("immediately before the append syscall");
         if (bound && bound.writable && bound.fd >= 0) {
           writeAllSync(bound.fd, text);
-          fs50.fsyncSync(bound.fd);
+          fs53.fsyncSync(bound.fd);
           return;
         }
-        fs50.mkdirSync(path57.dirname(journalPath2), { recursive: true });
-        const fd = fs50.openSync(journalPath2, "a");
+        fs53.mkdirSync(path61.dirname(journalPath2), { recursive: true });
+        const fd = fs53.openSync(journalPath2, "a");
         try {
-          fs50.writeSync(fd, text, null, "utf8");
-          fs50.fsyncSync(fd);
+          fs53.writeSync(fd, text, null, "utf8");
+          fs53.fsyncSync(fd);
         } finally {
-          fs50.closeSync(fd);
+          fs53.closeSync(fd);
         }
       },
       readAll(journalPath2, bound) {
@@ -31626,7 +32040,7 @@ var init_receipt_journal = __esm({
           }
         }
         try {
-          return fs50.readFileSync(journalPath2, "utf8");
+          return fs53.readFileSync(journalPath2, "utf8");
         } catch {
           return null;
         }
@@ -31638,26 +32052,26 @@ var init_receipt_journal = __esm({
       truncate(journalPath2, size, bound) {
         bound?.guard?.("immediately before the truncation syscall");
         if (bound && bound.writable && bound.fd >= 0) {
-          fs50.ftruncateSync(bound.fd, size);
+          fs53.ftruncateSync(bound.fd, size);
           return;
         }
-        fs50.truncateSync(journalPath2, size);
+        fs53.truncateSync(journalPath2, size);
       },
       // `mkdir` is the portable atomic test-and-set: it either creates the
       // directory or fails EEXIST, with no window in between. `open(O_CREAT|O_EXCL)`
       // has the same guarantee locally but is famously unreliable over NFS, and
       // Guild journals can live on a shared volume.
       acquireLock(lockPath2) {
-        fs50.mkdirSync(path57.dirname(lockPath2), { recursive: true });
+        fs53.mkdirSync(path61.dirname(lockPath2), { recursive: true });
         try {
-          fs50.mkdirSync(lockPath2);
+          fs53.mkdirSync(lockPath2);
         } catch (err) {
           if (err.code === "EEXIST") return false;
           throw err;
         }
         let fd = null;
         try {
-          fd = fs50.openSync(lockPath2, "r");
+          fd = fs53.openSync(lockPath2, "r");
         } catch {
           fd = null;
         }
@@ -31672,7 +32086,7 @@ var init_receipt_journal = __esm({
       },
       releaseLock(lockPath2) {
         try {
-          fs50.rmdirSync(lockPath2);
+          fs53.rmdirSync(lockPath2);
         } catch {
         }
       }
@@ -32189,9 +32603,9 @@ function defineScenario(stableId, title, eventName, preconditions, outcomeAssert
   };
 }
 function makeProbePaths(parent, name) {
-  const dir = path58.join(parent, name);
-  fs51.mkdirSync(dir, { recursive: true });
-  return { dir, journal: path58.join(dir, JOURNAL_LEAF), checkpoint: path58.join(dir, CHECKPOINT_LEAF) };
+  const dir = path62.join(parent, name);
+  fs54.mkdirSync(dir, { recursive: true });
+  return { dir, journal: path62.join(dir, JOURNAL_LEAF), checkpoint: path62.join(dir, CHECKPOINT_LEAF) };
 }
 function probeInput(identity, runId, over) {
   const base = makeReceiptInput({
@@ -32248,7 +32662,7 @@ function tornAppendIo(realIo, cutAfterBytes) {
   };
 }
 function layDownSealedJournal(port, paths, records, runId) {
-  fs51.writeFileSync(paths.journal, `${records.map((record) => JSON.stringify(record)).join("\n")}
+  fs54.writeFileSync(paths.journal, `${records.map((record) => JSON.stringify(record)).join("\n")}
 `, "utf8");
   const last = records[records.length - 1];
   const checkpoint = {};
@@ -32259,7 +32673,7 @@ function layDownSealedJournal(port, paths, records, runId) {
   checkpoint["record_count"] = records.length;
   checkpoint["updated_at"] = last.recorded_at;
   checkpoint["contract_version"] = RECEIPT_CONTRACT_VERSION;
-  fs51.writeFileSync(paths.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
+  fs54.writeFileSync(paths.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
 `, "utf8");
   const read = port.readCheckpointState(paths.checkpoint);
   if (read.state !== "present") {
@@ -32683,14 +33097,14 @@ function identityIsComplete3(identity) {
 }
 function isExistingDirectory(target) {
   try {
-    return fs51.statSync(target).isDirectory();
+    return fs54.statSync(target).isDirectory();
   } catch {
     return false;
   }
 }
 function removeQuietly(target) {
   try {
-    fs51.rmSync(target, { recursive: true, force: true });
+    fs54.rmSync(target, { recursive: true, force: true });
   } catch {
   }
 }
@@ -32734,7 +33148,7 @@ function evaluateReceiptJournalConformance(request) {
     }
   }
   const root = request.journal_root;
-  const usableRoot = typeof root === "string" && root.length > 0 && path58.isAbsolute(root) && isExistingDirectory(root);
+  const usableRoot = typeof root === "string" && root.length > 0 && path62.isAbsolute(root) && isExistingDirectory(root);
   if (!usableRoot) {
     return refuseEvaluation(MH06_REFUSAL_CONTROLS.journalRootUnusable, "scenario_evidence_incomplete", [
       "conformance evaluation writes journals, so it requires an absolute, existing, disposable root",
@@ -32743,7 +33157,7 @@ function evaluateReceiptJournalConformance(request) {
   }
   const port = request.journal === void 0 ? MH06_PRODUCTION_JOURNAL : request.journal;
   const identity = request.evidence_identity;
-  const workspace = fs51.mkdtempSync(path58.join(root, PROBE_WORKSPACE_PREFIX));
+  const workspace = fs54.mkdtempSync(path62.join(root, PROBE_WORKSPACE_PREFIX));
   const verdicts = {};
   try {
     for (const stableId of MH06_SCENARIO_IDS) {
@@ -32802,11 +33216,11 @@ function evaluateReceiptJournalConformance(request) {
     packet: freezeDeep(packet)
   };
 }
-var fs51, path58, OUTCOME_ENVELOPE_SCHEMA, OUTCOME_CONTRACT_VERSION, MH06_SUITE_ID, MH06_SUITE_VERSION, MH06_OWNER_KEY, MH06_PACKET_SCHEMA, MH06_SCENARIO_IDS, MH06_CATEGORY, MH06_EVIDENCE_PROFILE, MH06_EXPECTED_OUTCOMES, SCENARIO_RESULT_MISMATCH, EVIDENCE_FRESHNESS_VERDICTS, EVIDENCE_IDENTITY_FIELDS, MH06_WAVE_OWNER, MH06_SCENARIOS, MH06_PRODUCTION_JOURNAL, MH06_REFUSAL_CONTROLS, MH06_SOURCE_VERSION, PROBE_RECORDED_AT, PROBE_RECONCILED_AT, PROBE_WORKSPACE_PREFIX, TORN_APPEND_CUT_BYTES, PROBE_DIRS, JOURNAL_LEAF, CHECKPOINT_LEAF, CHECKPOINT_SCHEMA, PROBES;
+var fs54, path62, OUTCOME_ENVELOPE_SCHEMA, OUTCOME_CONTRACT_VERSION, MH06_SUITE_ID, MH06_SUITE_VERSION, MH06_OWNER_KEY, MH06_PACKET_SCHEMA, MH06_SCENARIO_IDS, MH06_CATEGORY, MH06_EVIDENCE_PROFILE, MH06_EXPECTED_OUTCOMES, SCENARIO_RESULT_MISMATCH, EVIDENCE_FRESHNESS_VERDICTS, EVIDENCE_IDENTITY_FIELDS, MH06_WAVE_OWNER, MH06_SCENARIOS, MH06_PRODUCTION_JOURNAL, MH06_REFUSAL_CONTROLS, MH06_SOURCE_VERSION, PROBE_RECORDED_AT, PROBE_RECONCILED_AT, PROBE_WORKSPACE_PREFIX, TORN_APPEND_CUT_BYTES, PROBE_DIRS, JOURNAL_LEAF, CHECKPOINT_LEAF, CHECKPOINT_SCHEMA, PROBES;
 var init_receipt_journal_conformance_evaluator = __esm({
   "src/domains/telemetry/receipt-journal-conformance-evaluator.ts"() {
-    fs51 = __toESM(require("node:fs"));
-    path58 = __toESM(require("node:path"));
+    fs54 = __toESM(require("node:fs"));
+    path62 = __toESM(require("node:path"));
     init_receipt_journal();
     init_receipt_reconcile();
     OUTCOME_ENVELOPE_SCHEMA = "guild.runtime.contracts.v1";
@@ -33479,7 +33893,7 @@ var init_guild_trace_events = __esm({
 
 // src/domains/telemetry/guild-trace-emit.ts
 function liveLogPath2(runDir4) {
-  return path59.join(runDir4, "logs", "v1.4-events.jsonl");
+  return path63.join(runDir4, "logs", "v1.4-events.jsonl");
 }
 function emitTraceEvent(event, runDir4) {
   if (!runDir4) return false;
@@ -33495,14 +33909,15 @@ function emitTraceEvent(event, runDir4) {
   }
   try {
     const live = liveLogPath2(runDir4);
-    const dir = path59.dirname(live);
+    const dir = path63.dirname(live);
     const line = JSON.stringify(event) + "\n";
     guardRunWrite(live, () => {
-      fs52.mkdirSync(dir, { recursive: true });
-      fs52.appendFileSync(live, line, "utf8");
+      fs55.mkdirSync(dir, { recursive: true });
+      fs55.appendFileSync(live, line, "utf8");
     });
     return true;
   } catch (err) {
+    if (err instanceof RunClosedError) return false;
     process.stderr.write(
       `[guild-trace-emit] WARN: could not write trace event to ${runDir4}/logs/v1.4-events.jsonl: ${err instanceof Error ? err.message : String(err)}
 `
@@ -33510,11 +33925,11 @@ function emitTraceEvent(event, runDir4) {
     return false;
   }
 }
-var fs52, path59;
+var fs55, path63;
 var init_guild_trace_emit = __esm({
   "src/domains/telemetry/guild-trace-emit.ts"() {
-    fs52 = __toESM(require("node:fs"));
-    path59 = __toESM(require("node:path"));
+    fs55 = __toESM(require("node:fs"));
+    path63 = __toESM(require("node:path"));
     init_guild_trace_events();
     init_state();
   }
@@ -33556,7 +33971,7 @@ function asRecord2(value) {
 function validEvidenceRef(value) {
   if (!value.startsWith(".guild/") || value.includes("\\") || /[\0\r\n]/.test(value)) return false;
   const filePart = value.split("#", 1)[0];
-  const normalized = path60.posix.normalize(filePart);
+  const normalized = path64.posix.normalize(filePart);
   return normalized === filePart && !normalized.split("/").includes("..");
 }
 function evidenceRunId(value) {
@@ -33572,10 +33987,10 @@ function integerAtLeast(value, minimum) {
 function hasOnlyKeys(value, allowed) {
   return Object.keys(value).every((key) => allowed.has(key));
 }
-var path60, SAFE_ID, REQUIRED_COVERAGE, COMPLETENESS_REQUIREMENTS, DETECTOR_IDS, USAGE_METRICS, EVENT_CLASS_CATEGORY, HASH_REF, SIDECAR_MAX_BYTES4, PROJECT_CAPABILITY_KINDS, PLUGIN_CAPABILITY_KINDS, SIDECAR_CARRIERS, SIDECAR_CARRIER_CLASSES, arrayOf, keysOf, hashRef, runEvidenceRef, SIDECAR_VALIDATORS;
+var path64, SAFE_ID, REQUIRED_COVERAGE, COMPLETENESS_REQUIREMENTS, DETECTOR_IDS, USAGE_METRICS, EVENT_CLASS_CATEGORY, HASH_REF, SIDECAR_MAX_BYTES4, PROJECT_CAPABILITY_KINDS, PLUGIN_CAPABILITY_KINDS, SIDECAR_CARRIERS, SIDECAR_CARRIER_CLASSES, arrayOf, keysOf, hashRef, runEvidenceRef, SIDECAR_VALIDATORS;
 var init_run_analysis = __esm({
   "src/domains/telemetry/run-analysis.ts"() {
-    path60 = __toESM(require("node:path"));
+    path64 = __toESM(require("node:path"));
     init_state();
     init_guild_trace_events();
     init_state();
@@ -34107,29 +34522,6 @@ var init_telemetry = __esm({
   }
 });
 
-// src/domains/lifecycle/run-meta.ts
-function buildRunMeta(input) {
-  if (!RUN_ID.test(input.run_id)) throw new Error(`run-meta: not a run id: ${input.run_id}`);
-  const continues = input.continues ?? null;
-  if (continues !== null && !RUN_ID.test(continues)) throw new Error(`run-meta: not a run id: ${continues}`);
-  if (continues === input.run_id) throw new Error("run-meta: a run cannot continue itself");
-  return { schema_version: RUN_META_SCHEMA, protocol: RUN_PROTOCOL_VERSION, run_id: input.run_id, continues, created_at: input.created_at };
-}
-function runMetaBytes(meta) {
-  return `${JSON.stringify(meta, null, 2)}
-`;
-}
-var RUN_META_FILE, RUN_META_SCHEMA, RUN_PROTOCOL_VERSION, RUN_ID;
-var init_run_meta = __esm({
-  "src/domains/lifecycle/run-meta.ts"() {
-    init_state();
-    RUN_META_FILE = "run-meta.json";
-    RUN_META_SCHEMA = "guild.run_meta.v1";
-    RUN_PROTOCOL_VERSION = 1;
-    RUN_ID = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
-  }
-});
-
 // src/domains/lifecycle/run-lifecycle.ts
 function canonicalRecord(value) {
   return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${JSON.stringify(value[key])}`).join(",")}}`;
@@ -34152,8 +34544,8 @@ function captureRunStart(env, opts, identity, createdAt, detached) {
   const writes = /* @__PURE__ */ new Map(), reads = /* @__PURE__ */ new Map(), dirs = /* @__PURE__ */ new Set();
   const own3 = runDir2(opts.root, identity.run_id);
   const contained2 = (abs) => {
-    const rel2 = path61.relative(opts.root, abs);
-    if (path61.isAbsolute(rel2) || rel2 === ".." || rel2.startsWith(".." + path61.sep)) throw new Error("staged start escaped source");
+    const rel2 = path65.relative(opts.root, abs);
+    if (path65.isAbsolute(rel2) || rel2 === ".." || rel2.startsWith(".." + path65.sep)) throw new Error("staged start escaped source");
     if (fsNode.existsSync(opts.root) && isRefused(checkContained(opts.root, abs, { policy: "physical" }))) throw new Error("staged start physical path refused");
     return rel2;
   };
@@ -34166,10 +34558,10 @@ function captureRunStart(env, opts, identity, createdAt, detached) {
   };
   const write = (abs, bytes) => {
     contained2(abs);
-    if (detached && abs !== own3 && !abs.startsWith(own3 + path61.sep)) return;
+    if (detached && abs !== own3 && !abs.startsWith(own3 + path65.sep)) return;
     writes.set(abs, bytes);
   };
-  const fs82 = {
+  const fs85 = {
     mkdirp: (abs) => {
       contained2(abs);
       dirs.add(abs);
@@ -34183,45 +34575,45 @@ function captureRunStart(env, opts, identity, createdAt, detached) {
     },
     exists: (abs) => writes.has(abs) || dirs.has(abs) || env.fs.exists(abs),
     removeTree: (abs) => {
-      for (const key of writes.keys()) if (key === abs || key.startsWith(abs + path61.sep)) writes.delete(key);
+      for (const key of writes.keys()) if (key === abs || key.startsWith(abs + path65.sep)) writes.delete(key);
     },
     scrubbedWriteDurable: (abs, bytes) => {
       write(abs, bytes);
       return { written: true, blocked: false };
     }
   };
-  const stagedEnv = { ...env, now: () => createdAt, fs: fs82, reservedStart: identity, initializeRunBindingExclusion: void 0, emitAnalysisEvent: void 0 };
+  const stagedEnv = { ...env, now: () => createdAt, fs: fs85, reservedStart: identity, initializeRunBindingExclusion: void 0, emitAnalysisEvent: void 0 };
   const runId = createRunLifecycle(stagedEnv).startRun(opts);
-  const plan2 = { schema_version: "guild.run_start_plan.v1", root: opts.root, run_id: runId, created_at: createdAt, detached, options: JSON.parse(JSON.stringify(opts)), private_binding_ref: identity.binding_ref, files: [...writes].map(([abs, bytes]) => ({ path: contained2(abs), bytes })), directories: [...dirs].filter((abs) => !detached || abs === own3 || abs.startsWith(own3 + path61.sep)).map(contained2), read_set: [...reads].map(([abs, bytes]) => ({ path: contained2(abs), bytes })), digest: "" };
+  const plan2 = { schema_version: "guild.run_start_plan.v1", root: opts.root, run_id: runId, created_at: createdAt, detached, options: JSON.parse(JSON.stringify(opts)), private_binding_ref: identity.binding_ref, files: [...writes].map(([abs, bytes]) => ({ path: contained2(abs), bytes })), directories: [...dirs].filter((abs) => !detached || abs === own3 || abs.startsWith(own3 + path65.sep)).map(contained2), read_set: [...reads].map(([abs, bytes]) => ({ path: contained2(abs), bytes })), digest: "" };
   plan2.digest = stagedStartDigest(plan2);
   return plan2;
 }
 function runDir2(root, runId) {
-  return path61.join(durableGuildDir(root), "runs", runId);
+  return path65.join(durableGuildDir(root), "runs", runId);
 }
 function runYamlPath(root, runId) {
-  return path61.join(runDir2(root, runId), "run.yaml");
+  return path65.join(runDir2(root, runId), "run.yaml");
 }
 function provenancePath(root, runId) {
-  return path61.join(runDir2(root, runId), "provenance.json");
+  return path65.join(runDir2(root, runId), "provenance.json");
 }
 function logsDir(root, runId) {
-  return path61.join(runDir2(root, runId), "logs");
+  return path65.join(runDir2(root, runId), "logs");
 }
 function resolvedSettingsPath(root, runId) {
-  return path61.join(runDir2(root, runId), "resolved-settings.json");
+  return path65.join(runDir2(root, runId), "resolved-settings.json");
 }
 function resolvedSettingsDigestPath(root, runId) {
-  return path61.join(runDir2(root, runId), RESOLVED_SETTINGS_DIGEST_FILE);
+  return path65.join(runDir2(root, runId), RESOLVED_SETTINGS_DIGEST_FILE);
 }
 function pluginConfigSnapshotPath(root, runId) {
-  return path61.join(runDir2(root, runId), "plugin-config-snapshot.json");
+  return path65.join(runDir2(root, runId), "plugin-config-snapshot.json");
 }
 function capabilityRunStartSnapshotPath(root, runId) {
-  return path61.join(runDir2(root, runId), "capability", "run-start-snapshot.json");
+  return path65.join(runDir2(root, runId), "capability", "run-start-snapshot.json");
 }
 function sentinelPath(root) {
-  return path61.join(durableGuildDir(root), "runs", "current-run-id");
+  return path65.join(durableGuildDir(root), "runs", "current-run-id");
 }
 function logRefFor(runId) {
   return `.guild/runs/${runId}/logs/v1.4-events.jsonl`;
@@ -34325,7 +34717,7 @@ function serializeRunYaml(rec) {
 }
 function bindRunSession(env, root, runId) {
   const dir = runDir2(root, runId);
-  const errorPath = path61.join(dir, "session-binding.error");
+  const errorPath = path65.join(dir, "session-binding.error");
   const fail3 = (message, cause) => {
     const detail = cause instanceof Error ? `
 ${cause.message}` : "";
@@ -34481,13 +34873,6 @@ function readStartFacts(env, root, runId) {
   const self_build = obj["self_build"] === true;
   return { command, initiative, run_class, started_at, self_build };
 }
-function flipRunStatus(env, root, runId, status) {
-  const p = runYamlPath(root, runId);
-  const raw = env.fs.readFile(p);
-  if (raw === null) return;
-  const next = replaceTopLevelLine(raw, "status", `status: ${status}`).text;
-  env.fs.writeFile(p, next);
-}
 function phaseVisitSpanId(runId, index, phase, at) {
   return crypto19.createHash("sha256").update(`${runId}|phase|${index}|${phase}|${at}`).digest("hex").slice(0, 16);
 }
@@ -34594,7 +34979,7 @@ function createRunLifecycle(env) {
         });
         env.fs.writeFile(runYamlPath(root, runId), serializeRunYaml(manifest));
         env.fs.writeFile(
-          path61.join(runDir2(root, runId), RUN_META_FILE),
+          path65.join(runDir2(root, runId), RUN_META_FILE),
           runMetaBytes(buildRunMeta({ run_id: runId, continues: opts.continues ?? null, created_at: nowIso }))
         );
         bindRunSession(env, root, runId);
@@ -34696,29 +35081,29 @@ function createRunLifecycle(env) {
     },
     materializeRunStart(plan2) {
       const rootHint = env.__rootHint;
-      if (!path61.isAbsolute(plan2.root) || rootHint !== void 0 && plan2.root !== rootHint) throw new Error("staged start belongs to another source");
-      const safeRelative = (relative24) => {
-        if (typeof relative24 !== "string" || !relative24 || path61.isAbsolute(relative24) || /[\\%\x00-\x1f]/.test(relative24) || relative24.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
-        const abs = path61.join(plan2.root, relative24);
+      if (!path65.isAbsolute(plan2.root) || rootHint !== void 0 && plan2.root !== rootHint) throw new Error("staged start belongs to another source");
+      const safeRelative = (relative25) => {
+        if (typeof relative25 !== "string" || !relative25 || path65.isAbsolute(relative25) || /[\\%\x00-\x1f]/.test(relative25) || relative25.split("/").some((v) => !v || v === "." || v === "..")) throw new Error("staged start path escaped source");
+        const abs = path65.join(plan2.root, relative25);
         if (fsNode.existsSync(plan2.root) && isRefused(checkContained(plan2.root, abs, { policy: "physical" }))) throw new Error("staged start physical path refused");
         return abs;
       };
       for (const file of [...plan2.files, ...plan2.read_set]) safeRelative(file.path);
       for (const dir of plan2.directories) safeRelative(dir);
-      const ownPrefix = path61.relative(plan2.root, runDir2(plan2.root, assertCanonicalRunId(plan2.run_id))) + "/";
+      const ownPrefix = path65.relative(plan2.root, runDir2(plan2.root, assertCanonicalRunId(plan2.run_id))) + "/";
       if (plan2.detached && plan2.files.some((file) => !file.path.startsWith(ownPrefix))) throw new Error("detached start writes outside owned run");
       if (plan2.schema_version !== "guild.run_start_plan.v1" || plan2.root !== plan2.options.root || plan2.digest !== stagedStartDigest(plan2)) throw new Error("staged start digest invalid");
-      for (const input of plan2.read_set) if (env.fs.readFile(path61.join(plan2.root, input.path)) !== input.bytes) throw new Error("staged start input changed");
+      for (const input of plan2.read_set) if (env.fs.readFile(path65.join(plan2.root, input.path)) !== input.bytes) throw new Error("staged start input changed");
       const replay = captureRunStart(env, plan2.options, { run_id: plan2.run_id, binding_ref: plan2.private_binding_ref }, plan2.created_at, plan2.detached);
       if (JSON.stringify(replay) !== JSON.stringify(plan2)) throw new Error("staged start differs from lifecycle replay");
       const own3 = runDir2(plan2.root, plan2.run_id);
       if (env.fs.exists(own3)) throw new Error("reserved run identity is occupied");
-      env.fs.mkdirp(path61.dirname(own3));
+      env.fs.mkdirp(path65.dirname(own3));
       if (env.fs.mkdirExclusive ? !env.fs.mkdirExclusive(own3) : env.fs.exists(own3)) throw new Error("reserved run identity is occupied");
       if (!env.fs.mkdirExclusive) env.fs.mkdirp(own3);
-      for (const dir of plan2.directories) env.fs.mkdirp(path61.join(plan2.root, dir));
+      for (const dir of plan2.directories) env.fs.mkdirp(path65.join(plan2.root, dir));
       for (const file of plan2.files) {
-        const abs = path61.join(plan2.root, file.path);
+        const abs = path65.join(plan2.root, file.path);
         if (env.fs.exists(abs)) throw new Error("staged target is occupied");
         if (env.fs.writeFileExclusive) {
           if (!env.fs.writeFileExclusive(abs, file.bytes, abs === runBindingPath(plan2.root, plan2.run_id) ? 384 : void 0)) throw new Error("staged target is occupied");
@@ -34729,92 +35114,111 @@ function createRunLifecycle(env) {
     },
     closeRun(runId, opts) {
       const root = resolveCloseRoot(env);
-      env.withRunBindingExclusion(root, runId, () => {
-        assertWritableBinding({ root, run_id: runId, binding_ref: opts.binding_ref, fs: env.fs });
-        assertNoPendingSubstantiveOperation({ root, run_id: runId, fs: env.fs });
-        const unsettledCells = admitCloseForCells(runDir2(root, runId), runId);
-        publishClaimsHeld(root, runId);
-        const facts = readStartFacts(env, root, runId);
-        const runClass = facts.run_class;
-        const now = env.now();
-        const finalCheckpoint = runClass === "lightweight" ? null : opts.final_learning_checkpoint ?? null;
-        const terminalTraceEvent = {
-          event_id: `evt-${crypto19.randomUUID()}`,
-          event_name: "run_closed",
-          at: now,
-          log_ref: logRefFor(runId)
-        };
-        const provenance = {
-          schema_version: "guild.provenance.v1",
-          run_id: runId,
-          command: facts.command,
-          initiative: facts.initiative,
-          retention_class: facts.initiative ? "until-archive" : "one-off-90d",
-          started_at: facts.started_at,
-          closed_at: now,
-          status: opts.status,
-          run_class: runClass,
-          terminal_trace_event: terminalTraceEvent,
-          final_learning_checkpoint: finalCheckpoint,
-          gates: opts.gates ?? {},
-          touched: mergeTouched(opts.touched),
-          artifacts: opts.artifacts ?? {},
-          benchmark_eligible: opts.status === "closed"
-        };
-        if (opts.coverage) provenance.coverage = opts.coverage;
-        if (unsettledCells.length > 0) provenance.unsettled_cells = unsettledCells;
-        const provPath = provenancePath(root, runId);
-        const provenanceContent = JSON.stringify(provenance, null, 2) + "\n";
-        if (env.fs.scrubbedWriteDurable) {
-          const runDir4 = path61.join(durableGuildDir(root), "runs", runId);
-          const result2 = env.fs.scrubbedWriteDurable(provPath, provenanceContent, "provenance", runDir4, runId);
-          if (result2.blocked) {
-            process.stderr.write(
-              `[run-lifecycle] WARN: provenance.json write BLOCKED by secret scrub (fail-CLOSED) for run ${runId}. Security event emitted.
-`
-            );
-          }
-        } else {
-          env.fs.writeFile(provPath, provenanceContent);
-        }
-        flipRunStatus(env, root, runId, opts.status);
-        closeRunBinding({ root, run_id: runId, fs: env.fs });
-        const sp = sentinelPath(root);
-        const currentSentinel = env.fs.readFile(sp);
-        if (currentSentinel !== null && currentSentinel.trim() === runId) {
-          env.fs.writeFile(sp, "");
-        }
-        if (env.emitAnalysisEvent) {
-          const visits = readPhaseVisits(env.fs.readFile(runYamlPath(root, runId)) ?? "");
-          const last = visits[visits.length - 1];
-          if (last) {
-            emitLifecycleEvent(env.emitAnalysisEvent, root, runId, env.fs.exists(pluginConfigSnapshotPath(root, runId)), {
-              ts: now,
-              event_class: "phase_concluded",
-              status: opts.status === "closed" ? "ok" : "incomplete",
-              phase: last.phase,
-              span_id: phaseVisitSpanId(runId, visits.length - 1, last.phase, last.at),
-              signature: `close:${opts.status}`
-            });
-          }
-          env.emitAnalysisEvent(
-            makeAnalysisTraceEvent({
-              ts: now,
-              run_id: runId,
-              lane_id: "",
-              event_class: "run_closed",
-              actor_type: "system",
-              actor_id: "run-lifecycle",
-              run_scope: facts.initiative ? "initiative" : "independent",
-              initiative_id: facts.initiative ?? void 0,
-              status: opts.status === "closed" ? "ok" : "incomplete"
-            }),
-            runDir2(root, runId)
-          );
-        }
-      });
+      return env.withRunBindingExclusion(root, runId, () => withCloseWrites(runDir2(root, runId), () => closeRunLocked(env, root, runId, opts)));
     }
   };
+}
+function closeRunLocked(env, root, runId, opts) {
+  const dir = runDir2(root, runId);
+  const marked = isMarkedRun(dir);
+  const existing = readCloseRecord(env.fs, root, runId);
+  if (existing !== null && marked) {
+    const steps = completeClose(env.fs, env.fs, root, existing, opts.faults);
+    return steps.length > 0 ? { outcome: "repaired", status: existing.status, event_id: existing.event_id, steps } : { outcome: "already_closed", status: existing.status, event_id: existing.event_id };
+  }
+  assertWritableBinding({ root, run_id: runId, binding_ref: opts.binding_ref, fs: env.fs });
+  const facts = readStartFacts(env, root, runId);
+  const activeWork = findActiveWork(dir);
+  if (activeWork !== null) throw new ActiveWorkError(runId, activeWork);
+  assertNoPendingSubstantiveOperation({ root, run_id: runId, fs: env.fs });
+  const unsettledCells = admitCloseForCells(dir, runId);
+  const blocked = opts.reconcileGates?.({ root, run_id: runId, run_dir: dir, status: opts.status }) ?? [];
+  if (opts.status === "closed" && blocked.length > 0) return { outcome: "blocked", gates: blocked };
+  publishClaimsHeld(root, runId);
+  const runClass = facts.run_class;
+  const now = env.now();
+  const finalCheckpoint = runClass === "lightweight" ? null : opts.final_learning_checkpoint !== void 0 ? opts.final_learning_checkpoint : findTerminalCheckpoint(dir, runId);
+  const touched = opts.touched ?? { tasks: collectCorroboratedTouchedTasks(dir, runId) };
+  const terminalTraceEvent = {
+    event_id: `evt-${crypto19.randomUUID()}`,
+    event_name: "run_closed",
+    at: now,
+    log_ref: logRefFor(runId)
+  };
+  const provenance = {
+    schema_version: "guild.provenance.v1",
+    run_id: runId,
+    command: facts.command,
+    initiative: facts.initiative,
+    retention_class: facts.initiative ? "until-archive" : "one-off-90d",
+    started_at: facts.started_at,
+    closed_at: now,
+    status: opts.status,
+    run_class: runClass,
+    terminal_trace_event: terminalTraceEvent,
+    final_learning_checkpoint: finalCheckpoint,
+    gates: opts.gates ?? {},
+    touched: mergeTouched(touched),
+    artifacts: opts.artifacts ?? {},
+    benchmark_eligible: opts.status === "closed"
+  };
+  if (opts.coverage) provenance.coverage = opts.coverage;
+  if (unsettledCells.length > 0) provenance.unsettled_cells = unsettledCells;
+  const provPath = provenancePath(root, runId);
+  const provenanceContent = JSON.stringify(provenance, null, 2) + "\n";
+  if (env.fs.scrubbedWriteDurable && env.fs.renameFile) {
+    const tmp = path65.join(path65.dirname(dir), `.provenance-${runId}-${process.pid}-${Date.now()}.tmp`);
+    const result2 = env.fs.scrubbedWriteDurable(tmp, provenanceContent, "provenance", dir, runId);
+    if (result2.blocked || !result2.written) {
+      throw new Error(`[run-lifecycle] close record for ${runId} blocked by the secret scrub (fail-CLOSED); the run is not closed`);
+    }
+    env.fs.renameFile(tmp, provPath);
+  } else if (env.fs.scrubbedWriteDurable) {
+    const result2 = env.fs.scrubbedWriteDurable(provPath, provenanceContent, "provenance", dir, runId);
+    if (result2.blocked) {
+      throw new Error(`[run-lifecycle] close record for ${runId} blocked by the secret scrub (fail-CLOSED); the run is not closed`);
+    }
+  } else {
+    writeCloseRecordOnce(env.fs, root, runId, provenanceContent, true);
+  }
+  opts.faults?.afterStep?.(1);
+  const record = readCloseRecord(env.fs, root, runId);
+  if (record === null) throw new Error(`[run-lifecycle] close record for ${runId} unreadable after write`);
+  completeClose(env.fs, env.fs, root, record, opts.faults);
+  const sp = sentinelPath(root);
+  const currentSentinel = env.fs.readFile(sp);
+  if (currentSentinel !== null && currentSentinel.trim() === runId) {
+    env.fs.writeFile(sp, "");
+  }
+  if (env.emitAnalysisEvent) {
+    const visits = readPhaseVisits(env.fs.readFile(runYamlPath(root, runId)) ?? "");
+    const last = visits[visits.length - 1];
+    if (last) {
+      emitLifecycleEvent(env.emitAnalysisEvent, root, runId, env.fs.exists(pluginConfigSnapshotPath(root, runId)), {
+        ts: now,
+        event_class: "phase_concluded",
+        status: opts.status === "closed" ? "ok" : "incomplete",
+        phase: last.phase,
+        span_id: phaseVisitSpanId(runId, visits.length - 1, last.phase, last.at),
+        signature: `close:${opts.status}`
+      });
+    }
+    env.emitAnalysisEvent(
+      makeAnalysisTraceEvent({
+        ts: now,
+        run_id: runId,
+        lane_id: "",
+        event_class: "run_closed",
+        actor_type: "system",
+        actor_id: "run-lifecycle",
+        run_scope: facts.initiative ? "initiative" : "independent",
+        initiative_id: facts.initiative ?? void 0,
+        status: opts.status === "closed" ? "ok" : "incomplete"
+      }),
+      dir
+    );
+  }
+  return { outcome: "closed", status: opts.status, event_id: record.event_id };
 }
 function resolveCloseRoot(env) {
   const hint = env.__rootHint;
@@ -34838,11 +35242,11 @@ function createRealEnv(root, resolveHost, captureCapabilityBaseline, recordCapab
         }
       },
       writeFile(absPath, contents) {
-        fsNode.mkdirSync(path61.dirname(absPath), { recursive: true });
+        fsNode.mkdirSync(path65.dirname(absPath), { recursive: true });
         fsNode.writeFileSync(absPath, contents, "utf8");
       },
       writeFileExclusive(absPath, contents, mode) {
-        fsNode.mkdirSync(path61.dirname(absPath), { recursive: true });
+        fsNode.mkdirSync(path65.dirname(absPath), { recursive: true });
         try {
           fsNode.writeFileSync(absPath, contents, { encoding: "utf8", flag: "wx", ...mode === void 0 ? {} : { mode } });
           if (mode !== void 0) fsNode.chmodSync(absPath, mode);
@@ -34854,7 +35258,7 @@ function createRealEnv(root, resolveHost, captureCapabilityBaseline, recordCapab
       },
       writeFileAtomicContained(root2, absPath, contents) {
         const result2 = writeContainedFile(root2, absPath, Buffer.from(contents, "utf8"), { policy: "physical" });
-        if (!result2.written) throw new Error(`run record write refused for ${path61.basename(absPath)} [${result2.code}]: ${result2.detail}`);
+        if (!result2.written) throw new Error(`run record write refused for ${path65.basename(absPath)} [${result2.code}]: ${result2.detail}`);
       },
       readFile(absPath) {
         try {
@@ -34865,6 +35269,21 @@ function createRealEnv(root, resolveHost, captureCapabilityBaseline, recordCapab
       },
       exists(absPath) {
         return fsNode.existsSync(absPath);
+      },
+      appendFile(absPath, contents) {
+        guardRunWrite(absPath, () => {
+          fsNode.mkdirSync(path65.dirname(absPath), { recursive: true });
+          fsNode.appendFileSync(absPath, contents, "utf8");
+        });
+      },
+      renameFile(from, to) {
+        guardRunWrite(to, () => {
+          fsNode.mkdirSync(path65.dirname(to), { recursive: true });
+          fsNode.renameSync(from, to);
+        });
+      },
+      writeMemorySummary(root2, runId, body) {
+        return writeMemorySummaryOnce(root2, runId, body).written;
       },
       removeTree(absPath) {
         fsNode.rmSync(absPath, { recursive: true, force: true });
@@ -34898,11 +35317,11 @@ function assertContained(target, cwd, label) {
   const r = checkContained(cwd, target, { policy: "physical" });
   if (isRefused(r)) {
     throw new Error(
-      `[run-lifecycle] ${label}: resolved path "${path61.resolve(target)}" escapes the project root "${path61.resolve(cwd)}" [${r.code}] \u2014 ${r.detail}`
+      `[run-lifecycle] ${label}: resolved path "${path65.resolve(target)}" escapes the project root "${path65.resolve(cwd)}" [${r.code}] \u2014 ${r.detail}`
     );
   }
-  const runsBase = path61.resolve(durableGuildDir(cwd), "runs");
-  const resolvedTarget = path61.resolve(target);
+  const runsBase = path65.resolve(durableGuildDir(cwd), "runs");
+  const resolvedTarget = path65.resolve(target);
   if (resolvedTarget === runsBase || !isWithin(resolvedTarget, runsBase)) {
     throw new Error(
       `[run-lifecycle] ${label}: resolved path "${resolvedTarget}" is not a strict subdirectory of the runs base "${runsBase}"`
@@ -34912,7 +35331,7 @@ function assertContained(target, cwd, label) {
 function realProvenanceFsSeam() {
   return {
     writeFile(absPath, contents) {
-      fsNode.mkdirSync(path61.dirname(absPath), { recursive: true });
+      fsNode.mkdirSync(path65.dirname(absPath), { recursive: true });
       fsNode.writeFileSync(absPath, contents, "utf8");
     },
     readFile(absPath) {
@@ -34935,18 +35354,18 @@ function writeResolvedSettingsSnapshot(runId, snapshot, opts) {
     );
   }
   const { cwd, fs: fsSeam, resolvedAtRef } = opts;
-  const fs82 = fsSeam ?? realProvenanceFsSeam();
+  const fs85 = fsSeam ?? realProvenanceFsSeam();
   const outPath = resolvedSettingsPath(cwd, runId);
-  const runsBase = path61.resolve(durableGuildDir(cwd), "runs");
+  const runsBase = path65.resolve(durableGuildDir(cwd), "runs");
   assertContained(outPath, cwd, "writeResolvedSettingsSnapshot");
   const onDisk = {
     ...snapshot,
     resolved_at_ref: resolvedAtRef ?? runId
   };
   const serialized = JSON.stringify(onDisk, null, 2) + "\n";
-  if (fs82.scrubbedWriteDurable) {
-    const runDir4 = path61.join(durableGuildDir(cwd), "runs", runId);
-    const result2 = fs82.scrubbedWriteDurable(outPath, serialized, "config", runDir4, runId);
+  if (fs85.scrubbedWriteDurable) {
+    const runDir4 = path65.join(durableGuildDir(cwd), "runs", runId);
+    const result2 = fs85.scrubbedWriteDurable(outPath, serialized, "config", runDir4, runId);
     if (result2.blocked) {
       process.stderr.write(
         `[run-lifecycle] WARN: resolved-settings.json write BLOCKED by secret scrub (fail-CLOSED) for run ${runId}. Security event emitted.
@@ -34954,11 +35373,11 @@ function writeResolvedSettingsSnapshot(runId, snapshot, opts) {
       );
     }
   } else {
-    fs82.writeFile(outPath, serialized);
+    fs85.writeFile(outPath, serialized);
   }
-  const landed = fs82.readFile(outPath);
+  const landed = fs85.readFile(outPath);
   if (landed !== null) {
-    fs82.writeFile(resolvedSettingsDigestPath(cwd, runId), resolvedSettingsDigestRecord(landed));
+    fs85.writeFile(resolvedSettingsDigestPath(cwd, runId), resolvedSettingsDigestRecord(landed));
   } else if (presentOnDisk(outPath)) {
     throw new ResolvedSettingsIntegrityError(runId);
   }
@@ -34969,7 +35388,7 @@ function hashOptionalFile(env, file) {
   return raw === null ? null : crypto19.createHash("sha256").update(raw).digest("hex");
 }
 function derivePluginIdentity(start, env) {
-  const pluginManifestPath = path61.join(start.root, ".claude-plugin", "plugin.json");
+  const pluginManifestPath = path65.join(start.root, ".claude-plugin", "plugin.json");
   const pluginManifest = env.fs.readFile(pluginManifestPath);
   let manifestVersion = null;
   if (pluginManifest !== null) {
@@ -34980,7 +35399,7 @@ function derivePluginIdentity(start, env) {
     }
   }
   const manifestHash = pluginManifest === null ? null : crypto19.createHash("sha256").update(pluginManifest).digest("hex");
-  const commandSurfaceHash = hashOptionalFile(env, path61.join(start.root, "command-src", "command-registry.json"));
+  const commandSurfaceHash = hashOptionalFile(env, path65.join(start.root, "command-src", "command-registry.json"));
   return {
     version: start.plugin_identity?.version ?? manifestVersion ?? "unknown",
     ref: start.plugin_identity?.ref ?? (manifestHash ? `sha256:${manifestHash}` : "unknown"),
@@ -35017,8 +35436,8 @@ function writePluginConfigSnapshot(runId, snapshot, start, env) {
       capabilities_ref: host.capabilities_ref ?? null
     },
     registry_hashes: {
-      skills: hashOptionalFile(env, path61.join(durableGuildDir(start.root), "skills", "registry.yaml")),
-      agents: hashOptionalFile(env, path61.join(durableGuildDir(start.root), "agents", "registry.yaml"))
+      skills: hashOptionalFile(env, path65.join(durableGuildDir(start.root), "skills", "registry.yaml")),
+      agents: hashOptionalFile(env, path65.join(durableGuildDir(start.root), "agents", "registry.yaml"))
     },
     command_surface_version: pluginIdentity.commandSurfaceVersion,
     redaction_policy: "scrubbed-config-v1",
@@ -35055,17 +35474,21 @@ function writePluginConfigSnapshot(runId, snapshot, start, env) {
   }
   return outPath;
 }
-var crypto19, fsNode, path61, CAPABILITY_RUN_START_SNAPSHOT_SCHEMA, CANONICAL_RUN_ID_RE, HOST_FAMILY_TO_KIND, CANONICAL_PHASES, ResolvedSettingsIntegrityError;
+var crypto19, fsNode, path65, CAPABILITY_RUN_START_SNAPSHOT_SCHEMA, CANONICAL_RUN_ID_RE, HOST_FAMILY_TO_KIND, CANONICAL_PHASES, ResolvedSettingsIntegrityError;
 var init_run_lifecycle = __esm({
   "src/domains/lifecycle/run-lifecycle.ts"() {
     init_cell_records();
+    init_close_facts();
+    init_close_sequence();
+    init_memory_lifetime();
+    init_run_meta();
     init_worker_claims();
     crypto19 = __toESM(require("crypto"));
     init_config2();
     init_config2();
     init_config2();
     fsNode = __toESM(require("fs"));
-    path61 = __toESM(require("path"));
+    path65 = __toESM(require("path"));
     init_kernel();
     init_config2();
     init_config2();
@@ -35114,10 +35537,10 @@ function sessionsDir(root) {
   return storageFor(root).runtime("sessions");
 }
 function tokenPointerPath(root, tokenHash) {
-  return path62.join(sessionsDir(root), "tokens", `${tokenHash}.json`);
+  return path66.join(sessionsDir(root), "tokens", `${tokenHash}.json`);
 }
 function runDirOf(root, runId) {
-  return path62.join(durableGuildDir(root), "runs", runId);
+  return path66.join(durableGuildDir(root), "runs", runId);
 }
 function parseSessionRecord(text) {
   let o;
@@ -35151,7 +35574,7 @@ function parseSessionRecord(text) {
 function readRecordAt(file, rootId) {
   let text;
   try {
-    text = fs53.readFileSync(file, "utf8");
+    text = fs56.readFileSync(file, "utf8");
   } catch {
     return null;
   }
@@ -35159,7 +35582,7 @@ function readRecordAt(file, rootId) {
   return record !== null && record.root_id === rootId ? record : null;
 }
 function writeRecord(p, record) {
-  fs53.mkdirSync(path62.dirname(p.file), { recursive: true, mode: 448 });
+  fs56.mkdirSync(path66.dirname(p.file), { recursive: true, mode: 448 });
   const result2 = writeContainedFile(p.dir, p.file, Buffer.from(JSON.stringify(record, null, 2) + "\n", "utf8"), { policy: "physical" });
   if (!result2.written) throw new Error(`session-run: session file write refused [${result2.code}]: ${result2.detail}`);
 }
@@ -35171,7 +35594,7 @@ function resolveSessionToken(root, token) {
   const hash3 = sessionTokenHash(token);
   let pointer;
   try {
-    pointer = JSON.parse(fs53.readFileSync(tokenPointerPath(root, hash3), "utf8"));
+    pointer = JSON.parse(fs56.readFileSync(tokenPointerPath(root, hash3), "utf8"));
   } catch {
     return null;
   }
@@ -35179,14 +35602,14 @@ function resolveSessionToken(root, token) {
   if (pointer["schema_version"] !== SESSION_TOKEN_POINTER_SCHEMA || typeof name !== "string" || !/^[a-z0-9][a-z0-9._-]{0,63}\/[a-f0-9]{64}\.json$/.test(name)) return null;
   const dir = sessionsDir(root);
   const rootId = storageFor(root).rootId;
-  const file = path62.join(dir, name);
+  const file = path66.join(dir, name);
   const record = readRecordAt(file, rootId);
   if (record === null || !record.token_sha256.includes(hash3)) return null;
   const paths = { dir, file, lock: file.replace(/\.json$/, ".lock"), name, root_id: rootId };
   return { loc_name: name, record, paths };
 }
 function closeIfNamesRunAt(root, p, runId, now, opts = {}) {
-  fs53.mkdirSync(path62.dirname(p.lock), { recursive: true, mode: 448 });
+  fs56.mkdirSync(path66.dirname(p.lock), { recursive: true, mode: 448 });
   return withExclusion(p.lock, () => {
     const prev = readRecordAt(p.file, p.root_id);
     if (prev === null || prev.run_id !== runId || prev.state === "closed") return false;
@@ -35197,7 +35620,7 @@ function closeIfNamesRunAt(root, p, runId, now, opts = {}) {
 function loadPrivateBinding(root, runId) {
   const file = runBindingPath(root, runId);
   try {
-    const st = fs53.statSync(file);
+    const st = fs56.statSync(file);
     if (process.platform !== "win32" && (st.mode & 63) !== 0) return "not-private";
   } catch {
     return "unreadable";
@@ -35210,7 +35633,7 @@ function authorityFromRecord(root, p, record, now) {
   const runId = record.run_id;
   const binding = loadPrivateBinding(root, runId);
   if (binding === "not-private") return { ok: false, reason: "binding-not-private", run_id: runId };
-  const closed = binding === "unreadable" || binding.state !== "open" || fs53.existsSync(path62.join(runDirOf(root, runId), RUN_CLOSE_RECORD_FILE));
+  const closed = binding === "unreadable" || binding.state !== "open" || fs56.existsSync(path66.join(runDirOf(root, runId), RUN_CLOSE_RECORD_FILE));
   if (closed) {
     try {
       closeIfNamesRunAt(root, p, runId, now, { timeoutMs: 1e3 });
@@ -35226,12 +35649,12 @@ function resolveTokenAuthority(root, token, opts = {}) {
   if (session === null) return { ok: false, reason: "unknown-token", run_id: null };
   return authorityFromRecord(root, session.paths, session.record, opts.now ?? (() => /* @__PURE__ */ new Date()));
 }
-var crypto20, fs53, path62, SESSION_RUN_SCHEMA, SESSION_TOKEN_POINTER_SCHEMA, SESSION_TOKEN_HASHES_KEPT, SESSION_FILE_RETENTION_MS, WORKER_ENV_VARS, SESSION_TOKEN_PATTERN;
+var crypto20, fs56, path66, SESSION_RUN_SCHEMA, SESSION_TOKEN_POINTER_SCHEMA, SESSION_TOKEN_HASHES_KEPT, SESSION_FILE_RETENTION_MS, WORKER_ENV_VARS, SESSION_TOKEN_PATTERN;
 var init_session_run = __esm({
   "src/domains/lifecycle/session-run.ts"() {
     crypto20 = __toESM(require("node:crypto"));
-    fs53 = __toESM(require("node:fs"));
-    path62 = __toESM(require("node:path"));
+    fs56 = __toESM(require("node:fs"));
+    path66 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     init_run_binding();
@@ -35319,7 +35742,7 @@ function parseMarkLaneDeadArgs(argv) {
   };
 }
 function repoRootFromRunDir(runDir4) {
-  return path63.resolve(runDir4, "..", "..", "..");
+  return path67.resolve(runDir4, "..", "..", "..");
 }
 function presentedBindingRef(args, runId, env) {
   if (args.session !== void 0) {
@@ -35331,7 +35754,7 @@ function presentedBindingRef(args, runId, env) {
 }
 function markLaneDeadFromArgs(args, env = process.env) {
   const cwd = args.cwd ?? repoRootFromRunDir(args.runDir);
-  const runId = args.runId ?? path63.basename(args.runDir);
+  const runId = args.runId ?? path67.basename(args.runDir);
   const init2 = {
     runId,
     planSlug: args.planSlug,
@@ -35368,10 +35791,10 @@ function runMarkLaneDeadCli() {
   }
   process.exit(code);
 }
-var path63;
+var path67;
 var init_mark_lane_dead = __esm({
   "src/domains/lifecycle/mark-lane-dead.ts"() {
-    path63 = __toESM(require("path"));
+    path67 = __toESM(require("path"));
     init_run_state();
     init_run_binding();
     init_session_run();
@@ -35386,7 +35809,7 @@ function readPlanOwnerTaskIds(guildRoot, slug) {
   const map = /* @__PURE__ */ new Map();
   let raw;
   try {
-    raw = fs54.readFileSync(path64.join(durableGuildDir(guildRoot), "plan", `${slug}.md`), "utf8");
+    raw = fs57.readFileSync(path68.join(durableGuildDir(guildRoot), "plan", `${slug}.md`), "utf8");
   } catch {
     return map;
   }
@@ -35436,11 +35859,11 @@ function readPlanTaskIdSet(guildRoot, slug) {
   }
   return ids;
 }
-var fs54, path64;
+var fs57, path68;
 var init_team_file = __esm({
   "src/domains/teams/team-file.ts"() {
-    fs54 = __toESM(require("fs"));
-    path64 = __toESM(require("path"));
+    fs57 = __toESM(require("fs"));
+    path68 = __toESM(require("path"));
     init_lifecycle();
     init_state();
     init_state();
@@ -36397,16 +36820,16 @@ var init_result_contracts = __esm({
 });
 
 // src/domains/distribution/build-inventory.ts
-var path65, PLUGIN_ROOT;
+var path69, PLUGIN_ROOT;
 var init_build_inventory = __esm({
   "src/domains/distribution/build-inventory.ts"() {
-    path65 = __toESM(require("node:path"));
+    path69 = __toESM(require("node:path"));
     init_inventory_schema();
     init_state();
     init_parity_contract();
     init_result_contracts();
     init_kernel();
-    PLUGIN_ROOT = findPluginRoot(__dirname) ?? path65.resolve(__dirname, "../../..");
+    PLUGIN_ROOT = findPluginRoot(__dirname) ?? path69.resolve(__dirname, "../../..");
   }
 });
 
@@ -37581,10 +38004,10 @@ function buildBatteryModuleWorkspace(base) {
     2
   )}
 `;
-  const coreDir = path66.resolve(__dirname, "../lifecycle");
+  const coreDir = path70.resolve(__dirname, "../lifecycle");
   const coreWorkflows = {};
   for (const member of NEUTRAL_CORE_MEMBERS) {
-    coreWorkflows[member] = fs55.readFileSync(path66.join(coreDir, member), "utf8");
+    coreWorkflows[member] = fs58.readFileSync(path70.join(coreDir, member), "utf8");
   }
   coreWorkflows["lifecycle-ports.ts"] = [
     'export const LIFECYCLE_PORT_VERSION = "guild.lifecycle.ports.v1" as const;',
@@ -37694,27 +38117,27 @@ function buildBatteryModuleWorkspace(base) {
     ""
   ].join("\n");
   for (const [rel2, content] of Object.entries(files)) {
-    const target = path66.join(base, rel2);
-    fs55.mkdirSync(path66.dirname(target), { recursive: true });
-    fs55.writeFileSync(target, content);
+    const target = path70.join(base, rel2);
+    fs58.mkdirSync(path70.dirname(target), { recursive: true });
+    fs58.writeFileSync(target, content);
   }
 }
 function batteryWorkspace() {
   if (batteryWorkspaceSingleton !== null) return batteryWorkspaceSingleton;
-  const base = fs55.mkdtempSync(path66.join(os5.tmpdir(), "a21x-integration-battery-"));
-  const journalRoot = path66.join(base, "journal-root");
-  const migrationJournalRoot = path66.join(base, "migration-journal-root");
-  fs55.mkdirSync(journalRoot, { recursive: true });
-  fs55.mkdirSync(migrationJournalRoot, { recursive: true });
-  const moduleBase = path66.join(base, "module-workspace");
+  const base = fs58.mkdtempSync(path70.join(os5.tmpdir(), "a21x-integration-battery-"));
+  const journalRoot = path70.join(base, "journal-root");
+  const migrationJournalRoot = path70.join(base, "migration-journal-root");
+  fs58.mkdirSync(journalRoot, { recursive: true });
+  fs58.mkdirSync(migrationJournalRoot, { recursive: true });
+  const moduleBase = path70.join(base, "module-workspace");
   buildBatteryModuleWorkspace(moduleBase);
   batteryWorkspaceSingleton = {
     journalRoot,
     migrationJournalRoot,
-    pluginRoot: path66.join(moduleBase, "plugin"),
+    pluginRoot: path70.join(moduleBase, "plugin"),
     consumerRoots: {
-      website: path66.join(moduleBase, "website"),
-      benchmark: path66.join(moduleBase, "benchmark")
+      website: path70.join(moduleBase, "website"),
+      benchmark: path70.join(moduleBase, "benchmark")
     }
   };
   return batteryWorkspaceSingleton;
@@ -37886,12 +38309,12 @@ function refusesWithControl(implementation, request, control) {
   if (!isRecord2(result2.outcome) || result2.outcome.disposition !== "refused") return false;
   return ownField(result2.outcome.facts, "refusal_control") === control;
 }
-var fs55, os5, path66, RELEASE_INTEGRATION_REQUEST_MEMBERS, RELEASE_INTEGRATION_OWNER_BOUNDARIES, CONTROL_NOT_TEXT, CONTROL_CALLER_PACKETS, CONTROL_CALLER_REQUIRED_SET2, CONTROL_CALLER_OUTCOMES, CONTROL_OWNER_FAILED, CONTROL_CLAIM_INCOMPLETE, CONTROL_ASSEMBLY_REFUSED, RELEASE_INTEGRATION_REFUSAL_CONTROLS, RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS, FORBIDDEN_OWNER_INPUT_KEYS, MH02_SNAPSHOT_HASH, MH02_SUPPORTED_CAPABILITY, MH02_ABSENT_CAPABILITY, MH02_DENIED_OPERATION, MH02_ALLOWED_OPERATION, MH02_CONDITION_GATE, MH02_OPEN_GATE, MH02_OBSERVATION, MH02_POLICY, MH02_GATES, MH02_HOST_PROBES, MH02_PROBES, hostAdapterConformanceOwner, batteryWorkspaceSingleton, BATTERY_MODULE_PUBLIC_API, BATTERY_IDENTITY, BATTERY_CLAIMANT, BATTERY_RUN_ID, BATTERY_CLAIM, batteryRecomputedPacketsSingleton, RELEASE_INTEGRATION_CONTROL_BATTERY, RELEASE_INTEGRATION_CONTROLS;
+var fs58, os5, path70, RELEASE_INTEGRATION_REQUEST_MEMBERS, RELEASE_INTEGRATION_OWNER_BOUNDARIES, CONTROL_NOT_TEXT, CONTROL_CALLER_PACKETS, CONTROL_CALLER_REQUIRED_SET2, CONTROL_CALLER_OUTCOMES, CONTROL_OWNER_FAILED, CONTROL_CLAIM_INCOMPLETE, CONTROL_ASSEMBLY_REFUSED, RELEASE_INTEGRATION_REFUSAL_CONTROLS, RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS, FORBIDDEN_OWNER_INPUT_KEYS, MH02_SNAPSHOT_HASH, MH02_SUPPORTED_CAPABILITY, MH02_ABSENT_CAPABILITY, MH02_DENIED_OPERATION, MH02_ALLOWED_OPERATION, MH02_CONDITION_GATE, MH02_OPEN_GATE, MH02_OBSERVATION, MH02_POLICY, MH02_GATES, MH02_HOST_PROBES, MH02_PROBES, hostAdapterConformanceOwner, batteryWorkspaceSingleton, BATTERY_MODULE_PUBLIC_API, BATTERY_IDENTITY, BATTERY_CLAIMANT, BATTERY_RUN_ID, BATTERY_CLAIM, batteryRecomputedPacketsSingleton, RELEASE_INTEGRATION_CONTROL_BATTERY, RELEASE_INTEGRATION_CONTROLS;
 var init_release_conformance_integration = __esm({
   "src/domains/distribution/release-conformance-integration.ts"() {
-    fs55 = __toESM(require("node:fs"));
+    fs58 = __toESM(require("node:fs"));
     os5 = __toESM(require("node:os"));
-    path66 = __toESM(require("node:path"));
+    path70 = __toESM(require("node:path"));
     init_lifecycle();
     init_config2();
     init_telemetry();
@@ -38481,7 +38904,7 @@ function evaluateCommandCoverage(commandTokens, knowledgeText) {
   return { covered, uncovered };
 }
 function collectCommandTokens(commandsDir) {
-  const entries = fs56.readdirSync(commandsDir, { withFileTypes: true });
+  const entries = fs59.readdirSync(commandsDir, { withFileTypes: true });
   return entries.filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => e.name.slice(0, -".md".length)).sort();
 }
 function decodeEntities(s) {
@@ -38604,8 +39027,8 @@ function skipTemplate(html, start) {
 function gatherKnowledgeText(knowledgeDir2) {
   const parts = [];
   const walk = (dir) => {
-    for (const e of fs56.readdirSync(dir, { withFileTypes: true })) {
-      const abs = path67.join(dir, e.name);
+    for (const e of fs59.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path71.join(dir, e.name);
       if (e.isDirectory()) {
         walk(abs);
         continue;
@@ -38613,7 +39036,7 @@ function gatherKnowledgeText(knowledgeDir2) {
       if (!e.isFile()) continue;
       const lower = e.name.toLowerCase();
       if (!KNOWLEDGE_EXTENSIONS.some((ext) => lower.endsWith(ext))) continue;
-      const raw = fs56.readFileSync(abs, "utf8");
+      const raw = fs59.readFileSync(abs, "utf8");
       parts.push(lower.endsWith(".md") ? raw : htmlToText(raw));
     }
   };
@@ -38642,12 +39065,12 @@ function main(argv) {
     );
     return 2;
   }
-  if (!fs56.existsSync(commandsDir) || !fs56.statSync(commandsDir).isDirectory()) {
+  if (!fs59.existsSync(commandsDir) || !fs59.statSync(commandsDir).isDirectory()) {
     process.stderr.write(`[command-coverage] ERROR: commands dir not found: ${commandsDir}
 `);
     return 2;
   }
-  if (!fs56.existsSync(knowledgeDir2) || !fs56.statSync(knowledgeDir2).isDirectory()) {
+  if (!fs59.existsSync(knowledgeDir2) || !fs59.statSync(knowledgeDir2).isDirectory()) {
     process.stderr.write(`[command-coverage] ERROR: knowledge dir not found: ${knowledgeDir2}
 `);
     return 2;
@@ -38674,11 +39097,11 @@ function main(argv) {
   );
   return warn ? 0 : 1;
 }
-var fs56, path67, TOKEN_START, TOKEN_END, KNOWLEDGE_EXTENSIONS, NAMED_ENTITIES, HTML_SPACE;
+var fs59, path71, TOKEN_START, TOKEN_END, KNOWLEDGE_EXTENSIONS, NAMED_ENTITIES, HTML_SPACE;
 var init_check_command_coverage = __esm({
   "src/domains/distribution/check-command-coverage.ts"() {
-    fs56 = __toESM(require("fs"));
-    path67 = __toESM(require("path"));
+    fs59 = __toESM(require("fs"));
+    path71 = __toESM(require("path"));
     TOKEN_START = "(?<![A-Za-z0-9-])";
     TOKEN_END = "(?![A-Za-z0-9-])";
     KNOWLEDGE_EXTENSIONS = [".md", ".html", ".htm"];
@@ -38827,10 +39250,10 @@ function resolveUserFacingSkillPaths(changedFiles, cwd) {
   const skillFiles = changedFiles.filter((f) => f.endsWith("SKILL.md"));
   const result2 = [];
   for (const rel2 of skillFiles) {
-    const abs = path68.resolve(cwd, rel2);
-    if (!fs57.existsSync(abs)) continue;
+    const abs = path72.resolve(cwd, rel2);
+    if (!fs60.existsSync(abs)) continue;
     try {
-      const contents = fs57.readFileSync(abs, "utf8");
+      const contents = fs60.readFileSync(abs, "utf8");
       if (isUserFacingSkill(rel2, contents)) {
         result2.push(rel2);
       }
@@ -38897,18 +39320,18 @@ function parseArgs5(argv) {
 function main2(argv = process.argv.slice(2)) {
   const args = parseArgs5(argv);
   const { strict, workspaceRoot: workspaceRoot2 } = args;
-  if (!fs57.existsSync(workspaceRoot2) || !fs57.statSync(workspaceRoot2).isDirectory()) {
+  if (!fs60.existsSync(workspaceRoot2) || !fs60.statSync(workspaceRoot2).isDirectory()) {
     process.stderr.write(
       `[check-doc-sync] ERROR: --workspace-root "${workspaceRoot2}" is not a directory
 `
     );
     process.exit(2);
   }
-  const pluginRepo = args.pluginRepo ?? path68.join(workspaceRoot2, "plugin");
+  const pluginRepo = args.pluginRepo ?? path72.join(workspaceRoot2, "plugin");
   const rootRepo = args.rootRepo ?? workspaceRoot2;
   const effectiveRootRange = args.rootRange ?? args.pluginRange;
-  const pluginRepoExists = fs57.existsSync(pluginRepo) && fs57.statSync(pluginRepo).isDirectory();
-  const rootRepoExists = fs57.existsSync(rootRepo) && fs57.statSync(rootRepo).isDirectory();
+  const pluginRepoExists = fs60.existsSync(pluginRepo) && fs60.statSync(pluginRepo).isDirectory();
+  const rootRepoExists = fs60.existsSync(rootRepo) && fs60.statSync(rootRepo).isDirectory();
   if (!rootRepoExists) {
     process.stderr.write(
       `[check-doc-sync] ERROR: root-repo "${rootRepo}" is not a directory
@@ -38949,11 +39372,11 @@ function main2(argv = process.argv.slice(2)) {
     );
   }
 }
-var fs57, path68, import_child_process2;
+var fs60, path72, import_child_process2;
 var init_check_doc_sync = __esm({
   "src/domains/distribution/check-doc-sync.ts"() {
-    fs57 = __toESM(require("fs"));
-    path68 = __toESM(require("path"));
+    fs60 = __toESM(require("fs"));
+    path72 = __toESM(require("path"));
     import_child_process2 = require("child_process");
     init_state();
     if (typeof module !== "undefined" && require.main === module && /^check-doc-sync\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
@@ -39127,7 +39550,7 @@ function ingestImportanceScore(category) {
   }
 }
 function wikiPageCategory(absPath, wikiBase) {
-  const segs = path69.relative(wikiBase, absPath).split(path69.sep);
+  const segs = path73.relative(wikiBase, absPath).split(path73.sep);
   return segs.length > 1 ? segs[0] : ROOT_CATALOG_CATEGORY[segs[0].toLowerCase()];
 }
 function parseRecallImportance(content) {
@@ -39141,10 +39564,10 @@ function parseRecallImportance(content) {
 function resolveRecallImportance(content, category) {
   return parseRecallImportance(content) ?? ingestImportanceScore(category);
 }
-var path69, RECALL_IMPORTANCE_KEY, ROOT_CATALOG_CATEGORY;
+var path73, RECALL_IMPORTANCE_KEY, ROOT_CATALOG_CATEGORY;
 var init_ingest_importance = __esm({
   "src/domains/knowledge/ingest-importance.ts"() {
-    path69 = __toESM(require("node:path"));
+    path73 = __toESM(require("node:path"));
     init_state();
     RECALL_IMPORTANCE_KEY = "recall_importance";
     ROOT_CATALOG_CATEGORY = { "index.md": "index", "log.md": "log" };
@@ -39235,8 +39658,8 @@ function readGlossaryAt(storage, scope) {
   if (!paths) return { ...EMPTY, terms: [] };
   const file = paths.knowledge("glossary.md");
   try {
-    if (!fs58.existsSync(file)) return { ...EMPTY, terms: [] };
-    const g = parseGlossary(fs58.readFileSync(file, "utf8"));
+    if (!fs61.existsSync(file)) return { ...EMPTY, terms: [] };
+    const g = parseGlossary(fs61.readFileSync(file, "utf8"));
     return { ...g, terms: g.terms.map((t) => ({ ...t, origin: scope })) };
   } catch {
     return { ...EMPTY, terms: [] };
@@ -39277,10 +39700,10 @@ function matchTerms(assignmentText, glossary, cap = GLOSSARY_TERM_TOKEN_CAP) {
   }
   return { terms: out, tokens, dropped };
 }
-var fs58, GLOSSARY_SCHEMA, GLOSSARY_TERM_TOKEN_CAP, EMPTY;
+var fs61, GLOSSARY_SCHEMA, GLOSSARY_TERM_TOKEN_CAP, EMPTY;
 var init_glossary = __esm({
   "src/domains/knowledge/glossary.ts"() {
-    fs58 = __toESM(require("node:fs"));
+    fs61 = __toESM(require("node:fs"));
     init_state();
     GLOSSARY_SCHEMA = "guild.glossary.v1";
     GLOSSARY_TERM_TOKEN_CAP = 200;
@@ -39326,8 +39749,8 @@ function classifyTrustTier(relPath3, content, opts = {}) {
 }
 function emitRecallQuarantineEvent(runDir4, runId, sourcePath, patterns, tool) {
   try {
-    const logsDir2 = path70.join(runDir4, "logs");
-    const target = path70.join(logsDir2, "security-events.jsonl");
+    const logsDir2 = path74.join(runDir4, "logs");
+    const target = path74.join(logsDir2, "security-events.jsonl");
     const host = (process.env["GUILD_HOST_ID"] ?? "").trim() || (process.env["GUILD_HOST"] ?? "").trim().toLowerCase() || "claude";
     const record = {
       schema_version: "guild.security_event.v1",
@@ -39336,12 +39759,12 @@ function emitRecallQuarantineEvent(runDir4, runId, sourcePath, patterns, tool) {
       event_type: "recall_quarantine",
       decision: "blocked",
       tool,
-      detail: `Recalled chunk from ${path70.basename(sourcePath)} quarantined \u2014 injection probe flagged (patterns: ${patterns.join(", ")})`,
+      detail: `Recalled chunk from ${path74.basename(sourcePath)} quarantined \u2014 injection probe flagged (patterns: ${patterns.join(", ")})`,
       host
     };
     guardRunWrite(target, () => {
-      fs59.mkdirSync(logsDir2, { recursive: true });
-      fs59.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+      fs62.mkdirSync(logsDir2, { recursive: true });
+      fs62.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
     });
   } catch {
   }
@@ -39402,7 +39825,7 @@ function protectChunks(rawHits, opts = {}) {
     const probe = pageProbe.result === "flagged" || hit.render === void 0 ? pageProbe : sanitizeForInjection(render);
     if (probe.result === "flagged") {
       const patterns = probe.matchedPatterns.join(", ");
-      const name = path70.basename(source_path);
+      const name = path74.basename(source_path);
       const shownName = sanitizeForInjection(name).result === "flagged" ? "[unsafe name]" : neutralizeRecallTags(name);
       const marker = `[QUARANTINED: recalled chunk from ${shownName} flagged for injection (patterns: ${patterns}) \u2014 excluded]`;
       chunks.push({
@@ -39454,11 +39877,11 @@ function protectChunks(rawHits, opts = {}) {
   const directive = wrappedCount > 0 ? RECALL_INTEGRITY_DIRECTIVE : null;
   return { chunks, directive };
 }
-var fs59, path70, RECALL_INTEGRITY_DIRECTIVE, OPERATOR_PATH_PATTERNS, TAG_CONFUSABLES, INVISIBLE_RE, NAMED_ENTITIES2, RECALL_TAG_RE;
+var fs62, path74, RECALL_INTEGRITY_DIRECTIVE, OPERATOR_PATH_PATTERNS, TAG_CONFUSABLES, INVISIBLE_RE, NAMED_ENTITIES2, RECALL_TAG_RE;
 var init_recall_protect = __esm({
   "src/domains/knowledge/recall-protect.ts"() {
-    fs59 = __toESM(require("node:fs"));
-    path70 = __toESM(require("node:path"));
+    fs62 = __toESM(require("node:fs"));
+    path74 = __toESM(require("node:path"));
     init_security();
     init_state();
     init_telemetry();
@@ -39546,7 +39969,7 @@ function listMarkdown(root) {
   const walk = (dir, prefix) => {
     let entries;
     try {
-      entries = fs60.readdirSync(dir, { withFileTypes: true });
+      entries = fs63.readdirSync(dir, { withFileTypes: true });
     } catch {
       return;
     }
@@ -39554,7 +39977,7 @@ function listMarkdown(root) {
       const rel2 = prefix === "" ? e.name : `${prefix}/${e.name}`;
       if (e.isDirectory()) {
         if (e.name === "_archive" || e.name === "node_modules") continue;
-        walk(path71.join(dir, e.name), rel2);
+        walk(path75.join(dir, e.name), rel2);
       } else if (e.name.endsWith(".md")) {
         out.push(rel2);
       }
@@ -39565,15 +39988,15 @@ function listMarkdown(root) {
 }
 function titleOf(rel2, body) {
   const h = /^#\s+(.+)$/m.exec(body);
-  return h ? h[1].trim() : path71.basename(rel2, ".md");
+  return h ? h[1].trim() : path75.basename(rel2, ".md");
 }
 function indexOne(root, rel2) {
-  const abs = path71.join(root, rel2);
+  const abs = path75.join(root, rel2);
   let body;
   let mtime = 0;
   try {
-    body = fs60.readFileSync(abs, "utf8");
-    mtime = Math.floor(fs60.statSync(abs).mtimeMs);
+    body = fs63.readFileSync(abs, "utf8");
+    mtime = Math.floor(fs63.statSync(abs).mtimeMs);
   } catch {
     return null;
   }
@@ -39589,8 +40012,8 @@ ${body}`),
 function readWikiIndex(storage) {
   const p = wikiIndexPath(storage);
   try {
-    if (!fs60.existsSync(p)) return null;
-    const parsed = JSON.parse(fs60.readFileSync(p, "utf8"));
+    if (!fs63.existsSync(p)) return null;
+    const parsed = JSON.parse(fs63.readFileSync(p, "utf8"));
     return parsed && parsed.schema_version === WIKI_INDEX_SCHEMA ? parsed : null;
   } catch {
     return null;
@@ -39598,15 +40021,15 @@ function readWikiIndex(storage) {
 }
 function writeWikiIndex(storage, index) {
   const p = wikiIndexPath(storage);
-  storage.ensureDir(path71.dirname(p));
-  fs60.writeFileSync(p, JSON.stringify(index), "utf8");
+  storage.ensureDir(path75.dirname(p));
+  fs63.writeFileSync(p, JSON.stringify(index), "utf8");
   return p;
 }
 function buildWikiIndex(opts = {}) {
   const storage = storageFor2(opts);
   const root = wikiRoot(storage);
   const docs = [];
-  if (root && fs60.existsSync(root)) {
+  if (root && fs63.existsSync(root)) {
     for (const rel2 of listMarkdown(root)) {
       const d = indexOne(root, rel2);
       if (d) docs.push(d);
@@ -39653,12 +40076,12 @@ function searchWiki(query, opts = {}) {
   if (kept.length === 0) return failOpen("reranker returned no known documents; served BM25");
   return { hits: kept, backend: "hybrid", built_index: built };
 }
-var crypto22, fs60, path71, WIKI_INDEX_SCHEMA, DEFAULT_MAX_HITS, DEFAULT_MIN_SCORE;
+var crypto22, fs63, path75, WIKI_INDEX_SCHEMA, DEFAULT_MAX_HITS, DEFAULT_MIN_SCORE;
 var init_wiki_index = __esm({
   "src/domains/knowledge/wiki-index.ts"() {
     crypto22 = __toESM(require("node:crypto"));
-    fs60 = __toESM(require("node:fs"));
-    path71 = __toESM(require("node:path"));
+    fs63 = __toESM(require("node:fs"));
+    path75 = __toESM(require("node:path"));
     init_bm25();
     init_state();
     WIKI_INDEX_SCHEMA = "guild.wiki_index.v1";
@@ -39678,27 +40101,27 @@ var init_decision_catalog = __esm({
 // src/domains/knowledge/source-basis.ts
 function readWorktreeHead(root) {
   try {
-    const dotGit = path72.join(root, ".git");
+    const dotGit = path76.join(root, ".git");
     let gitDir = dotGit;
-    if (fs61.statSync(dotGit).isFile()) {
-      const m = /^gitdir:\s*(.+)\s*$/m.exec(fs61.readFileSync(dotGit, "utf8"));
+    if (fs64.statSync(dotGit).isFile()) {
+      const m = /^gitdir:\s*(.+)\s*$/m.exec(fs64.readFileSync(dotGit, "utf8"));
       if (!m) return "";
-      gitDir = path72.resolve(root, m[1].trim());
+      gitDir = path76.resolve(root, m[1].trim());
     }
     let commonDir = gitDir;
-    const commonFile = path72.join(gitDir, "commondir");
-    if (fs61.existsSync(commonFile)) commonDir = path72.resolve(gitDir, fs61.readFileSync(commonFile, "utf8").trim());
-    let ref = fs61.readFileSync(path72.join(gitDir, "HEAD"), "utf8").trim();
+    const commonFile = path76.join(gitDir, "commondir");
+    if (fs64.existsSync(commonFile)) commonDir = path76.resolve(gitDir, fs64.readFileSync(commonFile, "utf8").trim());
+    let ref = fs64.readFileSync(path76.join(gitDir, "HEAD"), "utf8").trim();
     for (let hop = 0; hop < 5 && ref.startsWith("ref:"); hop++) {
       const name = ref.slice(4).trim();
-      const loose = [path72.join(gitDir, name), path72.join(commonDir, name)].find((p) => fs61.existsSync(p));
+      const loose = [path76.join(gitDir, name), path76.join(commonDir, name)].find((p) => fs64.existsSync(p));
       if (loose) {
-        ref = fs61.readFileSync(loose, "utf8").trim();
+        ref = fs64.readFileSync(loose, "utf8").trim();
         continue;
       }
-      const packed = path72.join(commonDir, "packed-refs");
-      if (!fs61.existsSync(packed)) return "";
-      const line = fs61.readFileSync(packed, "utf8").split("\n").find((l) => !l.startsWith("#") && !l.startsWith("^") && l.split(" ")[1] === name);
+      const packed = path76.join(commonDir, "packed-refs");
+      if (!fs64.existsSync(packed)) return "";
+      const line = fs64.readFileSync(packed, "utf8").split("\n").find((l) => !l.startsWith("#") && !l.startsWith("^") && l.split(" ")[1] === name);
       return line ? line.split(" ")[0] : "";
     }
     return /^[0-9a-f]{40,64}$/.test(ref) ? ref : "";
@@ -39706,20 +40129,20 @@ function readWorktreeHead(root) {
     return "";
   }
 }
-var fs61, path72;
+var fs64, path76;
 var init_source_basis = __esm({
   "src/domains/knowledge/source-basis.ts"() {
-    fs61 = __toESM(require("node:fs"));
-    path72 = __toESM(require("node:path"));
+    fs64 = __toESM(require("node:fs"));
+    path76 = __toESM(require("node:path"));
   }
 });
 
 // src/domains/knowledge/publication.ts
 function publicationDir(indexesDir) {
-  return path73.join(indexesDir, "publication");
+  return path77.join(indexesDir, "publication");
 }
 function generationsDir(indexesDir) {
-  return path73.join(publicationDir(indexesDir), "generations");
+  return path77.join(publicationDir(indexesDir), "generations");
 }
 function sha(bytes) {
   return `sha256:${crypto23.createHash("sha256").update(bytes).digest("hex")}`;
@@ -39731,12 +40154,12 @@ function isGenerationHash(v) {
   return typeof v === "string" && v.startsWith("sha256:") && GEN_DIR.test(v.slice(7));
 }
 function writeDurable(p, bytes, mode = 420) {
-  const fd = fs62.openSync(p, "wx", mode);
+  const fd = fs65.openSync(p, "wx", mode);
   try {
-    fs62.writeSync(fd, typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes);
-    fs62.fsyncSync(fd);
+    fs65.writeSync(fd, typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes);
+    fs65.fsyncSync(fd);
   } finally {
-    fs62.closeSync(fd);
+    fs65.closeSync(fd);
   }
 }
 function contained(indexesDir, target, leafFile = false) {
@@ -39746,24 +40169,24 @@ function contained(indexesDir, target, leafFile = false) {
 function parsePointer(file, indexesDir) {
   const bad = contained(indexesDir, file, true);
   if (bad) throw new PublicationError("containment", bad);
-  const ptr = JSON.parse(fs62.readFileSync(file, "utf8"));
+  const ptr = JSON.parse(fs65.readFileSync(file, "utf8"));
   if (!isGenerationHash(ptr?.generation) || !isGenerationHash(ptr.publication_sha256)) throw new PublicationError("corrupt", "pointer malformed");
   return ptr;
 }
 function successorFile(indexesDir, parent) {
-  return path73.join(publicationDir(indexesDir), "successors", parent ? hex2(parent) : "root");
+  return path77.join(publicationDir(indexesDir), "successors", parent ? hex2(parent) : "root");
 }
 function readPointer(indexesDir) {
-  const cur = path73.join(publicationDir(indexesDir), "CURRENT");
-  let ptr = fs62.existsSync(cur) ? parsePointer(cur, indexesDir) : null;
+  const cur = path77.join(publicationDir(indexesDir), "CURRENT");
+  let ptr = fs65.existsSync(cur) ? parsePointer(cur, indexesDir) : null;
   if (!ptr) {
     const root = successorFile(indexesDir, null);
-    if (!fs62.existsSync(root)) return null;
+    if (!fs65.existsSync(root)) return null;
     ptr = parsePointer(root, indexesDir);
   }
   for (let i = 0; i < 1e5; i++) {
     const next = successorFile(indexesDir, ptr.generation);
-    if (!fs62.existsSync(next)) return ptr;
+    if (!fs65.existsSync(next)) return ptr;
     ptr = parsePointer(next, indexesDir);
   }
   throw new PublicationError("corrupt", "successor chain does not terminate");
@@ -39771,20 +40194,20 @@ function readPointer(indexesDir) {
 function readVerified(indexesDir, file, expected) {
   const bad = contained(indexesDir, file, true);
   if (bad) throw new PublicationError("containment", bad);
-  const bytes = fs62.readFileSync(file);
-  if (sha(bytes) !== expected) throw new PublicationError("corrupt", `hash mismatch for ${path73.basename(file)}`);
+  const bytes = fs65.readFileSync(file);
+  if (sha(bytes) !== expected) throw new PublicationError("corrupt", `hash mismatch for ${path77.basename(file)}`);
   return bytes;
 }
 function pinFile(indexesDir, generation) {
   try {
-    const dir = path73.join(publicationDir(indexesDir), "pins");
+    const dir = path77.join(publicationDir(indexesDir), "pins");
     if (contained(indexesDir, dir)) return null;
-    fs62.mkdirSync(dir, { recursive: true });
+    fs65.mkdirSync(dir, { recursive: true });
     const id3 = `${process.pid}-${crypto23.randomUUID()}`;
-    const tmp = path73.join(dir, `.tmp-${id3}`);
+    const tmp = path77.join(dir, `.tmp-${id3}`);
     writeDurable(tmp, JSON.stringify({ pid: process.pid, host: HOST, generation }));
-    const f = path73.join(dir, `${id3}.json`);
-    fs62.renameSync(tmp, f);
+    const f = path77.join(dir, `${id3}.json`);
+    fs65.renameSync(tmp, f);
     return f;
   } catch {
     return null;
@@ -39796,28 +40219,28 @@ function readPublicationRecord(indexesDir, opts = {}) {
     if (!ptr) return null;
     const pin = pinFile(indexesDir, ptr.generation);
     try {
-      const dir = path73.join(generationsDir(indexesDir), hex2(ptr.generation));
-      const record = JSON.parse(readVerified(indexesDir, path73.join(dir, "publication.json"), ptr.publication_sha256).toString("utf8"));
+      const dir = path77.join(generationsDir(indexesDir), hex2(ptr.generation));
+      const record = JSON.parse(readVerified(indexesDir, path77.join(dir, "publication.json"), ptr.publication_sha256).toString("utf8"));
       if (record.generation !== ptr.generation) throw new PublicationError("corrupt", "record names another generation");
       if (opts.manifest === false) return { pointer: ptr, record, manifest: null };
-      const manifest = JSON.parse(readVerified(indexesDir, path73.join(dir, "manifest.json"), record.manifest.sha256).toString("utf8"));
+      const manifest = JSON.parse(readVerified(indexesDir, path77.join(dir, "manifest.json"), record.manifest.sha256).toString("utf8"));
       if (manifest.generation !== ptr.generation) throw new PublicationError("corrupt", "manifest names another generation");
       return { pointer: ptr, record, manifest };
     } catch (err) {
       if (err.code === "ENOENT" && attempt < 3) continue;
       throw err;
     } finally {
-      if (pin) fs62.rmSync(pin, { force: true });
+      if (pin) fs65.rmSync(pin, { force: true });
     }
   }
 }
-var crypto23, fs62, os6, path73, PUBLICATION_FAULT_STEPS, GEN_DIR, HOST, PublicationError, ORPHAN_GRACE_MS;
+var crypto23, fs65, os6, path77, PUBLICATION_FAULT_STEPS, GEN_DIR, HOST, PublicationError, ORPHAN_GRACE_MS;
 var init_publication = __esm({
   "src/domains/knowledge/publication.ts"() {
     crypto23 = __toESM(require("node:crypto"));
-    fs62 = __toESM(require("node:fs"));
+    fs65 = __toESM(require("node:fs"));
     os6 = __toESM(require("node:os"));
-    path73 = __toESM(require("node:path"));
+    path77 = __toESM(require("node:path"));
     init_kernel();
     init_source_basis();
     PUBLICATION_FAULT_STEPS = Object.freeze([
@@ -39849,18 +40272,18 @@ var init_publication = __esm({
 });
 
 // src/domains/knowledge/decision-propagation.ts
-var path74, KIND_HOME;
+var path78, KIND_HOME;
 var init_decision_propagation = __esm({
   "src/domains/knowledge/decision-propagation.ts"() {
-    path74 = __toESM(require("node:path"));
+    path78 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     init_publication();
     init_source_basis();
     KIND_HOME = {
       plan: { dir: "plan", entity: "knowledge" },
-      summary: { dir: path74.join("memory", "summaries"), entity: "memory" },
-      lesson: { dir: path74.join("memory", "lessons"), entity: "memory" }
+      summary: { dir: path78.join("memory", "summaries"), entity: "memory" },
+      lesson: { dir: path78.join("memory", "lessons"), entity: "memory" }
     };
   }
 });
@@ -39897,18 +40320,18 @@ function newestMtime(dir) {
   const walk = (d) => {
     let entries;
     try {
-      entries = fs63.readdirSync(d, { withFileTypes: true });
+      entries = fs66.readdirSync(d, { withFileTypes: true });
     } catch {
       return;
     }
     for (const e of entries) {
-      const p = path75.join(d, e.name);
+      const p = path79.join(d, e.name);
       if (e.isDirectory()) {
         walk(p);
         continue;
       }
       try {
-        const m = fs63.statSync(p).mtimeMs;
+        const m = fs66.statSync(p).mtimeMs;
         if (m > newest) newest = m;
       } catch {
       }
@@ -39932,7 +40355,7 @@ function computeFingerprint(opts = {}) {
   const storage = storageFor3(opts);
   const wiki = wikiDir(storage);
   return {
-    wiki_mtime: wiki && fs63.existsSync(wiki) ? newestMtime(wiki) : 0,
+    wiki_mtime: wiki && fs66.existsSync(wiki) ? newestMtime(wiki) : 0,
     git_head: readWorktreeHead(storage.activeRoot),
     open_questions_hash: hashOpenQuestions(opts.open_question_ids ?? [])
   };
@@ -39947,8 +40370,8 @@ function workingSetCardPath(storage, phase) {
 function readWorkingSet(storage, phase) {
   const p = workingSetCardPath(storage, phase);
   try {
-    if (!fs63.existsSync(p)) return null;
-    const parsed = JSON.parse(fs63.readFileSync(p, "utf8"));
+    if (!fs66.existsSync(p)) return null;
+    const parsed = JSON.parse(fs66.readFileSync(p, "utf8"));
     return parsed && parsed.schema_version === WORKING_SET_SCHEMA ? parsed : null;
   } catch {
     return null;
@@ -39956,8 +40379,8 @@ function readWorkingSet(storage, phase) {
 }
 function writeWorkingSet(storage, card) {
   const p = workingSetCardPath(storage, card.phase);
-  storage.ensureDir(path75.dirname(p));
-  fs63.writeFileSync(p, JSON.stringify(card, null, 2) + "\n", "utf8");
+  storage.ensureDir(path79.dirname(p));
+  fs66.writeFileSync(p, JSON.stringify(card, null, 2) + "\n", "utf8");
   return p;
 }
 function loadWorkingSet(input) {
@@ -39993,12 +40416,12 @@ function buildWorkingSetCard(input) {
   }
   return card;
 }
-var crypto24, fs63, path75, WORKING_SET_SCHEMA, WORKING_SET_TOKEN_CAP;
+var crypto24, fs66, path79, WORKING_SET_SCHEMA, WORKING_SET_TOKEN_CAP;
 var init_working_set = __esm({
   "src/domains/knowledge/working-set.ts"() {
     crypto24 = __toESM(require("node:crypto"));
-    fs63 = __toESM(require("node:fs"));
-    path75 = __toESM(require("node:path"));
+    fs66 = __toESM(require("node:fs"));
+    path79 = __toESM(require("node:path"));
     init_state();
     init_source_basis();
     WORKING_SET_SCHEMA = "guild.working_set.v1";
@@ -40119,12 +40542,12 @@ var init_research_packet = __esm({
 function walkMd(dir, out) {
   let entries;
   try {
-    entries = fs64.readdirSync(dir, { withFileTypes: true });
+    entries = fs67.readdirSync(dir, { withFileTypes: true });
   } catch {
     return;
   }
   for (const e of entries) {
-    const full = path76.join(dir, e.name);
+    const full = path80.join(dir, e.name);
     if (e.isDirectory()) walkMd(full, out);
     else if (e.isFile() && e.name.endsWith(".md")) out.push(full);
   }
@@ -40141,10 +40564,10 @@ function supersededWikiPages(wikiDir2) {
   const byRel = /* @__PURE__ */ new Map();
   const bySlug = /* @__PURE__ */ new Map();
   for (const abs of files) {
-    const rel2 = path76.relative(wikiDir2, abs).split(path76.sep).join("/");
+    const rel2 = path80.relative(wikiDir2, abs).split(path80.sep).join("/");
     byRel.set(rel2, abs);
     byRel.set(rel2.slice(0, -3), abs);
-    const slug = path76.basename(abs, ".md");
+    const slug = path80.basename(abs, ".md");
     bySlug.set(slug, [...bySlug.get(slug) ?? [], abs]);
   }
   const resolve46 = (ref) => {
@@ -40161,7 +40584,7 @@ function supersededWikiPages(wikiDir2) {
   for (const abs of files) {
     let content;
     try {
-      content = fs64.readFileSync(abs, "utf8");
+      content = fs67.readFileSync(abs, "utf8");
     } catch {
       continue;
     }
@@ -40177,11 +40600,11 @@ function supersededWikiPages(wikiDir2) {
   }
   return superseded;
 }
-var fs64, path76;
+var fs67, path80;
 var init_wiki_supersede = __esm({
   "src/domains/knowledge/wiki-supersede.ts"() {
-    fs64 = __toESM(require("node:fs"));
-    path76 = __toESM(require("node:path"));
+    fs67 = __toESM(require("node:fs"));
+    path80 = __toESM(require("node:path"));
     init_state();
   }
 });
@@ -40189,16 +40612,16 @@ var init_wiki_supersede = __esm({
 // src/domains/knowledge/fs-scanner.ts
 function safeReadDir(dir) {
   try {
-    return fs65.readdirSync(dir, { withFileTypes: true });
+    return fs68.readdirSync(dir, { withFileTypes: true });
   } catch {
     return [];
   }
 }
 function safeReadFile(p) {
   try {
-    const stat = fs65.statSync(p);
+    const stat = fs68.statSync(p);
     if (stat.size > MAX_FILE_BYTES) return null;
-    return fs65.readFileSync(p, "utf8");
+    return fs68.readFileSync(p, "utf8");
   } catch {
     return null;
   }
@@ -40206,11 +40629,11 @@ function safeReadFile(p) {
 function walkFiles(dir, extensions) {
   const out = [];
   for (const entry of safeReadDir(dir)) {
-    const full = path77.join(dir, entry.name);
+    const full = path81.join(dir, entry.name);
     if (entry.isDirectory()) {
       out.push(...walkFiles(full, extensions));
     } else if (entry.isFile()) {
-      const ext = path77.extname(entry.name).toLowerCase();
+      const ext = path81.extname(entry.name).toLowerCase();
       if (extensions.includes(ext)) out.push(full);
     }
   }
@@ -40222,7 +40645,7 @@ function extractTitle2(content, filePath) {
     const m = line.match(/^#\s+(.+?)\s*$/);
     if (m) return m[1].trim();
   }
-  return path77.basename(filePath, path77.extname(filePath));
+  return path81.basename(filePath, path81.extname(filePath));
 }
 function queryTerms(query) {
   return query.toLowerCase().split(/\s+/).map((t) => t.trim()).filter((t) => t.length > 0);
@@ -40255,9 +40678,9 @@ function fsScan(query, guildRoot, opts = {}) {
   const guildDir = durableGuildDir(guildRoot);
   const existingDirs = [];
   for (const rel2 of dirs) {
-    const abs = path77.join(guildDir, rel2);
+    const abs = path81.join(guildDir, rel2);
     try {
-      if (fs65.statSync(abs).isDirectory()) existingDirs.push(abs);
+      if (fs68.statSync(abs).isDirectory()) existingDirs.push(abs);
     } catch {
     }
   }
@@ -40265,7 +40688,7 @@ function fsScan(query, guildRoot, opts = {}) {
   if (terms.length === 0) {
     return { source: "fs-scanner", hits: [], scannedDirs: existingDirs };
   }
-  const superseded = supersededWikiPages(path77.join(guildDir, "wiki"));
+  const superseded = supersededWikiPages(path81.join(guildDir, "wiki"));
   const scored = [];
   for (const dir of existingDirs) {
     for (const file of walkFiles(dir, extensions)) {
@@ -40330,11 +40753,11 @@ function runFsScannerCli() {
   }
   process.stdout.write(JSON.stringify(result2, null, 2) + "\n");
 }
-var fs65, path77, DEFAULT_LIMIT, DEFAULT_DIRS, DEFAULT_EXTENSIONS, MAX_FILE_BYTES;
+var fs68, path81, DEFAULT_LIMIT, DEFAULT_DIRS, DEFAULT_EXTENSIONS, MAX_FILE_BYTES;
 var init_fs_scanner = __esm({
   "src/domains/knowledge/fs-scanner.ts"() {
-    fs65 = __toESM(require("fs"));
-    path77 = __toESM(require("path"));
+    fs68 = __toESM(require("fs"));
+    path81 = __toESM(require("path"));
     init_state();
     init_wiki_supersede();
     DEFAULT_LIMIT = 10;
@@ -40362,7 +40785,7 @@ function wikiRecall(query, cwd, config, opts = {}) {
   }
   const { dbPath } = ensureResult;
   const repoRoot = resolveMainRepoRoot(cwd);
-  const superseded = supersededWikiPages(path78.join(durableGuildDir(repoRoot), "wiki"));
+  const superseded = supersededWikiPages(path82.join(durableGuildDir(repoRoot), "wiki"));
   let db;
   try {
     db = openDatabase3(dbPath);
@@ -40377,7 +40800,7 @@ function wikiRecall(query, cwd, config, opts = {}) {
            WHERE  wiki_fts MATCH ?
            ORDER  BY rank   -- bm25() is negative; ASC = most relevant first
            LIMIT  ?`
-      ).all(safeQuery, limit + superseded.size).filter((r) => !superseded.has(path78.join(repoRoot, typeof r["path"] === "string" ? r["path"] : ""))).slice(0, limit);
+      ).all(safeQuery, limit + superseded.size).filter((r) => !superseded.has(path82.join(repoRoot, typeof r["path"] === "string" ? r["path"] : ""))).slice(0, limit);
     } catch {
       db.close();
       return null;
@@ -40386,10 +40809,10 @@ function wikiRecall(query, cwd, config, opts = {}) {
     const rawHits = [];
     for (const r of rows) {
       const relPath3 = typeof r["path"] === "string" ? r["path"] : "";
-      const absPath = path78.join(cwd, relPath3);
+      const absPath = path82.join(cwd, relPath3);
       let content;
       try {
-        content = fs66.readFileSync(absPath, "utf8");
+        content = fs69.readFileSync(absPath, "utf8");
       } catch {
         content = typeof r["snippet"] === "string" ? r["snippet"] : "";
       }
@@ -40461,7 +40884,7 @@ function runWikiRecallCli() {
     process.exit(1);
   }
   if (runId && !runDir4) {
-    runDir4 = path78.join(durableGuildDir(cwd), "runs", runId);
+    runDir4 = path82.join(durableGuildDir(cwd), "runs", runId);
   }
   const indexOff = (process.env["GUILD_INDEX"] ?? "auto") === "off";
   const thresholdOverride = parseInt(process.env["GUILD_WIKI_THRESHOLD"] ?? "", 10);
@@ -40484,11 +40907,11 @@ function runWikiRecallCli() {
   };
   process.stdout.write(JSON.stringify(safeResult, null, 2) + "\n");
 }
-var fs66, path78, DEFAULT_LIMIT2;
+var fs69, path82, DEFAULT_LIMIT2;
 var init_wiki_recall = __esm({
   "src/domains/knowledge/wiki-recall.ts"() {
-    fs66 = __toESM(require("node:fs"));
-    path78 = __toESM(require("node:path"));
+    fs69 = __toESM(require("node:fs"));
+    path82 = __toESM(require("node:path"));
     init_state();
     init_wiki_supersede();
     init_recall_protect();
@@ -40697,7 +41120,7 @@ function collectExports(node, out) {
 function manifestEntryPoints(repoRoot, read) {
   let pkg;
   try {
-    pkg = JSON.parse(read(path79.join(repoRoot, "package.json")));
+    pkg = JSON.parse(read(path83.join(repoRoot, "package.json")));
   } catch {
     return [];
   }
@@ -40715,7 +41138,7 @@ function manifestEntryPoints(repoRoot, read) {
 }
 function settingsEntryPoints(guildDir, read) {
   try {
-    const s = JSON.parse(read(path79.join(guildDir, "settings.json")));
+    const s = JSON.parse(read(path83.join(guildDir, "settings.json")));
     const ep = s.models?.entryPoints;
     return Array.isArray(ep) ? ep.filter((x) => typeof x === "string") : [];
   } catch {
@@ -40724,7 +41147,7 @@ function settingsEntryPoints(guildDir, read) {
 }
 function indexEntryPoints(indexesDir, read) {
   try {
-    const j = JSON.parse(read(path79.join(indexesDir, "entry_points.json")));
+    const j = JSON.parse(read(path83.join(indexesDir, "entry_points.json")));
     const arr = Array.isArray(j) ? j : j && typeof j === "object" && Array.isArray(j.entryPoints) ? j.entryPoints : [];
     return arr.filter((x) => typeof x === "string");
   } catch {
@@ -40733,8 +41156,8 @@ function indexEntryPoints(indexesDir, read) {
 }
 function resolveEntryPointConfig(src) {
   const guildDir = src.guildDir ?? durableGuildDir(src.repoRoot);
-  const indexesDir = src.indexesDir ?? (src.guildDir ? path79.join(guildDir, "indexes") : knowledgeIndexesReadDir(src.repoRoot));
-  const read = src.readFile ?? ((p) => fs67.readFileSync(p, "utf8"));
+  const indexesDir = src.indexesDir ?? (src.guildDir ? path83.join(guildDir, "indexes") : knowledgeIndexesReadDir(src.repoRoot));
+  const read = src.readFile ?? ((p) => fs70.readFileSync(p, "utf8"));
   const all = /* @__PURE__ */ new Set();
   for (const m of manifestEntryPoints(src.repoRoot, read)) all.add(normRel(m));
   for (const m of settingsEntryPoints(guildDir, read)) all.add(normRel(m));
@@ -40742,12 +41165,12 @@ function resolveEntryPointConfig(src) {
   for (const m of src.explicit ?? []) if (typeof m === "string" && m.length > 0) all.add(normRel(m));
   return [...all].sort();
 }
-var fs67, path79, EVIDENCE_TIER, LINE_REF_RE, ENTRY_POINT_NAMES;
+var fs70, path83, EVIDENCE_TIER, LINE_REF_RE, ENTRY_POINT_NAMES;
 var init_graph_query = __esm({
   "src/domains/knowledge/graph-query.ts"() {
-    fs67 = __toESM(require("fs"));
+    fs70 = __toESM(require("fs"));
     init_kernel();
-    path79 = __toESM(require("path"));
+    path83 = __toESM(require("path"));
     init_state();
     EVIDENCE_TIER = "trusted";
     LINE_REF_RE = /#L\d+-L\d+$/;
@@ -40768,13 +41191,13 @@ function privateFile(st) {
 function securePath(dir) {
   const uid = ownUid();
   const chain = [];
-  for (let d = dir; ; d = path80.dirname(d)) {
-    const st = fs68.lstatSync(d);
+  for (let d = dir; ; d = path84.dirname(d)) {
+    const st = fs71.lstatSync(d);
     if (!st.isDirectory()) return false;
     if (uid !== null && st.uid !== uid && st.uid !== 0) return false;
     if ((st.mode & 18) !== 0 && (st.mode & 512) === 0) return false;
     chain.push(d);
-    if (path80.dirname(d) === d) return noDarwinAcl(chain);
+    if (path84.dirname(d) === d) return noDarwinAcl(chain);
   }
 }
 function noDarwinAcl(paths) {
@@ -40785,19 +41208,19 @@ function noDarwinAcl(paths) {
 function readKey(file) {
   let fd;
   try {
-    fd = fs68.openSync(file, fs68.constants.O_RDONLY | (fs68.constants.O_NOFOLLOW ?? 0) | (fs68.constants.O_NONBLOCK ?? 0));
+    fd = fs71.openSync(file, fs71.constants.O_RDONLY | (fs71.constants.O_NOFOLLOW ?? 0) | (fs71.constants.O_NONBLOCK ?? 0));
   } catch {
     return null;
   }
   try {
-    const st = fs68.fstatSync(fd);
+    const st = fs71.fstatSync(fd);
     if (!privateFile(st)) return null;
-    const text = fs68.readFileSync(fd, "utf8").trim();
+    const text = fs71.readFileSync(fd, "utf8").trim();
     return KEY_HEX.test(text) ? { key: Buffer.from(text, "hex"), ino: st.ino, mtimeMs: st.mtimeMs } : null;
   } catch {
     return null;
   } finally {
-    fs68.closeSync(fd);
+    fs71.closeSync(fd);
   }
 }
 function createKey(dir, file) {
@@ -40809,11 +41232,11 @@ function keyDir(storage) {
   const base = storage.runtime();
   const realRepo = canonicalizeRealPath(storage.activeRoot);
   if (isWithin(canonicalizeRealPath(base), realRepo)) return null;
-  fs68.mkdirSync(base, { recursive: true, mode: 448 });
+  fs71.mkdirSync(base, { recursive: true, mode: 448 });
   const prepared = prepareContainedWrite(base, storage.runtime("telemetry", KEY_NAME), { policy: "physical" });
   if (isRefused(prepared)) return null;
   if (isWithin(prepared.realDir, realRepo) || !securePath(prepared.realDir)) return null;
-  fs68.chmodSync(prepared.realDir, 448);
+  fs71.chmodSync(prepared.realDir, 448);
   return prepared.realDir;
 }
 function recallQueryKey(where) {
@@ -40822,10 +41245,10 @@ function recallQueryKey(where) {
     const storage = typeof where === "string" ? createGuildStorage(where) : where;
     const dir = keyDir(storage);
     if (dir === null) return ephemeralQueryKey();
-    const file = path80.join(dir, KEY_NAME);
+    const file = path84.join(dir, KEY_NAME);
     const hit = recallKeyCache.get(file);
     if (hit) {
-      const st = fs68.lstatSync(file, { throwIfNoEntry: false });
+      const st = fs71.lstatSync(file, { throwIfNoEntry: false });
       if (st && privateFile(st) && st.ino === hit.ino && st.mtimeMs === hit.mtimeMs) return hit.key;
       recallKeyCache.delete(file);
     }
@@ -40841,13 +41264,13 @@ function recallQueryKey(where) {
 function keyedQueryDigest(key, text) {
   return crypto26.createHmac("sha256", key).update(text, "utf8").digest("hex");
 }
-var import_node_child_process5, crypto26, fs68, path80, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid, KEY_NAME;
+var import_node_child_process5, crypto26, fs71, path84, KEY_BYTES, KEY_HEX, POSIX, recallKeyCache, ephemeral, ownUid, KEY_NAME;
 var init_query_key = __esm({
   "src/domains/knowledge/query-key.ts"() {
     import_node_child_process5 = require("node:child_process");
     crypto26 = __toESM(require("node:crypto"));
-    fs68 = __toESM(require("node:fs"));
-    path80 = __toESM(require("node:path"));
+    fs71 = __toESM(require("node:fs"));
+    path84 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     KEY_BYTES = 32;
@@ -40865,56 +41288,56 @@ function safeId(v, literals = []) {
   return typeof v === "string" && ID_RE.test(v) && !traceStringIsUnsafe(v, literals);
 }
 function retrievalDir(runDir4) {
-  return path81.join(runDir4, "knowledge", "retrieval");
+  return path85.join(runDir4, "knowledge", "retrieval");
 }
 function usesDir(runDir4) {
-  return path81.join(runDir4, "knowledge", "uses");
+  return path85.join(runDir4, "knowledge", "uses");
 }
 function noLinkBelow(root, dir) {
-  const rel2 = path81.relative(root, dir);
-  if (rel2 === "" || rel2.startsWith("..") || path81.isAbsolute(rel2)) return false;
+  const rel2 = path85.relative(root, dir);
+  if (rel2 === "" || rel2.startsWith("..") || path85.isAbsolute(rel2)) return false;
   try {
-    if (!fs69.lstatSync(root).isDirectory()) return false;
+    if (!fs72.lstatSync(root).isDirectory()) return false;
   } catch {
     return false;
   }
   let cur = root;
-  for (const seg of rel2.split(path81.sep)) {
-    cur = path81.join(cur, seg);
+  for (const seg of rel2.split(path85.sep)) {
+    cur = path85.join(cur, seg);
     try {
-      if (!fs69.lstatSync(cur).isDirectory()) return false;
+      if (!fs72.lstatSync(cur).isDirectory()) return false;
     } catch (err) {
       if (err.code === "ENOENT") return true;
       return false;
     }
   }
   try {
-    return fs69.realpathSync(dir).startsWith(fs69.realpathSync(root) + path81.sep);
+    return fs72.realpathSync(dir).startsWith(fs72.realpathSync(root) + path85.sep);
   } catch {
     return false;
   }
 }
 function writeOnce(root, target, bytes) {
-  if (!noLinkBelow(root, path81.dirname(target))) return "containment";
+  if (!noLinkBelow(root, path85.dirname(target))) return "containment";
   const prep = prepareContainedWrite(root, target, { requireRegularFileLeaf: true, policy: "physical" });
   if (isRefused(prep)) return prep.code === "mkdir-failed" ? "failed" : "containment";
-  if (!noLinkBelow(root, path81.dirname(target))) return "containment";
+  if (!noLinkBelow(root, path85.dirname(target))) return "containment";
   const dest = prep.realPath;
   const tmp = `${dest}.${process.pid}.${crypto27.randomBytes(6).toString("hex")}.tmp`;
   let fd = null;
   try {
-    fd = fs69.openSync(tmp, fs69.constants.O_WRONLY | fs69.constants.O_CREAT | fs69.constants.O_EXCL | fs69.constants.O_NOFOLLOW, 384);
-    fs69.writeSync(fd, bytes);
-    fs69.fsyncSync(fd);
-    fs69.closeSync(fd);
+    fd = fs72.openSync(tmp, fs72.constants.O_WRONLY | fs72.constants.O_CREAT | fs72.constants.O_EXCL | fs72.constants.O_NOFOLLOW, 384);
+    fs72.writeSync(fd, bytes);
+    fs72.fsyncSync(fd);
+    fs72.closeSync(fd);
     fd = null;
     try {
-      fs69.linkSync(tmp, dest);
-      if (!noLinkBelow(root, path81.dirname(target)) || fs69.realpathSync(path81.dirname(target)) !== path81.dirname(dest)) {
+      fs72.linkSync(tmp, dest);
+      if (!noLinkBelow(root, path85.dirname(target)) || fs72.realpathSync(path85.dirname(target)) !== path85.dirname(dest)) {
         try {
-          const ours = fs69.lstatSync(tmp);
-          const there = fs69.lstatSync(dest);
-          if (there.isFile() && there.ino === ours.ino && there.dev === ours.dev) fs69.unlinkSync(dest);
+          const ours = fs72.lstatSync(tmp);
+          const there = fs72.lstatSync(dest);
+          if (there.isFile() && there.ino === ours.ino && there.dev === ours.dev) fs72.unlinkSync(dest);
         } catch {
         }
         return "containment";
@@ -40928,11 +41351,11 @@ function writeOnce(root, target, bytes) {
     return "failed";
   } finally {
     if (fd !== null) try {
-      fs69.closeSync(fd);
+      fs72.closeSync(fd);
     } catch {
     }
     try {
-      fs69.rmSync(tmp, { force: true });
+      fs72.rmSync(tmp, { force: true });
     } catch {
     }
   }
@@ -40944,12 +41367,12 @@ function existingOutcome(root, target, bytes) {
 }
 function readContained(root, file) {
   try {
-    const realRoot2 = fs69.realpathSync(root);
-    const st = fs69.lstatSync(file);
+    const realRoot2 = fs72.realpathSync(root);
+    const st = fs72.lstatSync(file);
     if (!st.isFile() || st.size > RETRIEVAL_LIMITS.max_record_bytes) return null;
-    const real = fs69.realpathSync(file);
-    if (!real.startsWith(realRoot2 + path81.sep)) return null;
-    return fs69.readFileSync(real);
+    const real = fs72.realpathSync(file);
+    if (!real.startsWith(realRoot2 + path85.sep)) return null;
+    return fs72.readFileSync(real);
   } catch {
     return null;
   }
@@ -41013,7 +41436,7 @@ function resultsDigest(results, resultCount, status, allResults) {
   return sha2(JSON.stringify({ status, result_count: resultCount, results, all_results_sha256: allResults }));
 }
 function validContext(ctx) {
-  return typeof ctx.runDir === "string" && path81.isAbsolute(ctx.runDir) && safeId(ctx.run_id, ctx.private_literals) && ENTRY_POINTS.includes(ctx.entry_point) && MODE_RE.test(ctx.mode ?? "") && (ctx.use_capture === "supported" || ctx.use_capture === "unsupported") && (ctx.query_id === void 0 || safeQid(ctx.query_id, ctx.private_literals)) && (ctx.identity === void 0 || (ctx.identity.kind === "retry" || ctx.identity.kind === "mirror") && safeQid(ctx.identity.of, ctx.private_literals) && ctx.identity.of !== ctx.query_id);
+  return typeof ctx.runDir === "string" && path85.isAbsolute(ctx.runDir) && safeId(ctx.run_id, ctx.private_literals) && ENTRY_POINTS.includes(ctx.entry_point) && MODE_RE.test(ctx.mode ?? "") && (ctx.use_capture === "supported" || ctx.use_capture === "unsupported") && (ctx.query_id === void 0 || safeQid(ctx.query_id, ctx.private_literals)) && (ctx.identity === void 0 || (ctx.identity.kind === "retry" || ctx.identity.kind === "mirror") && safeQid(ctx.identity.of, ctx.private_literals) && ctx.identity.of !== ctx.query_id);
 }
 function launchPathOf(ctx) {
   if (ctx.launch_path) return ctx.launch_path;
@@ -41039,15 +41462,15 @@ function beginRetrieval(query, ctx) {
     entry_point: ctx.entry_point,
     started_at: startedAt
   };
-  if (!fs69.existsSync(ctx.runDir)) {
-    const root = [path81.dirname(ctx.runDir), path81.dirname(path81.dirname(ctx.runDir))].find((d) => fs69.existsSync(d));
-    if (root) prepareContainedWrite(root, path81.join(ctx.runDir, "knowledge", "retrieval", "probe"));
+  if (!fs72.existsSync(ctx.runDir)) {
+    const root = [path85.dirname(ctx.runDir), path85.dirname(path85.dirname(ctx.runDir))].find((d) => fs72.existsSync(d));
+    if (root) prepareContainedWrite(root, path85.join(ctx.runDir, "knowledge", "retrieval", "probe"));
   }
-  const startOutcome = writeOnce(ctx.runDir, path81.join(dir, `${query_id}.started.json`), Buffer.from(JSON.stringify(marker)));
+  const startOutcome = writeOnce(ctx.runDir, path85.join(dir, `${query_id}.started.json`), Buffer.from(JSON.stringify(marker)));
   const startLoss = startOutcome === "written" ? null : startOutcome === "containment" ? "containment" : startOutcome === "conflict" || startOutcome === "identical" ? "record_conflict" : "start_not_written";
   const markLost = () => {
     const lostId = `q-${crypto27.randomBytes(16).toString("hex")}`;
-    writeOnce(ctx.runDir, path81.join(dir, `${lostId}.started.json`), Buffer.from(JSON.stringify({ ...marker, query_id: lostId })));
+    writeOnce(ctx.runDir, path85.join(dir, `${lostId}.started.json`), Buffer.from(JSON.stringify({ ...marker, query_id: lostId })));
   };
   if (startLoss === "record_conflict") markLost();
   let done = false;
@@ -41095,11 +41518,11 @@ function beginRetrieval(query, ctx) {
       use_capture: ctx.use_capture
     };
     const bytes = Buffer.from(JSON.stringify(record));
-    const out = writeOnce(ctx.runDir, path81.join(dir, `${query_id}.json`), bytes);
+    const out = writeOnce(ctx.runDir, path85.join(dir, `${query_id}.json`), bytes);
     if (out === "written" || out === "identical") {
       if (ctx.use_capture === "supported" && status !== "error") {
         const marker2 = { schema_version: USE_CAPTURE_SCHEMA, query_id, retrieval_sha256: sha2(bytes) };
-        writeOnce(ctx.runDir, path81.join(usesDir(ctx.runDir), `${query_id}.capture.json`), Buffer.from(JSON.stringify(marker2)));
+        writeOnce(ctx.runDir, path85.join(usesDir(ctx.runDir), `${query_id}.capture.json`), Buffer.from(JSON.stringify(marker2)));
       }
       return { record, loss: null };
     }
@@ -41142,17 +41565,17 @@ function useIdOf(queryId, ordinal, kind, id3) {
 }
 function recordKnowledgeUse(input) {
   const { runDir: runDir4, query_id, ordinal, consumer } = input;
-  if (typeof runDir4 !== "string" || !path81.isAbsolute(runDir4) || !safeQid(query_id, input.private_literals) || !Number.isInteger(ordinal) || ordinal < 0 || !consumer || !CONSUMER_KINDS.includes(consumer.kind) || !safeId(consumer.id, input.private_literals)) {
+  if (typeof runDir4 !== "string" || !path85.isAbsolute(runDir4) || !safeQid(query_id, input.private_literals) || !Number.isInteger(ordinal) || ordinal < 0 || !consumer || !CONSUMER_KINDS.includes(consumer.kind) || !safeId(consumer.id, input.private_literals)) {
     return { ok: false, code: "invalid", detail: "query id, ordinal or consumer is not a safe identifier" };
   }
   const loaded = loadRecord(runDir4, query_id);
   if (loaded === null) {
-    return fs69.existsSync(path81.join(retrievalDir(runDir4), `${query_id}.json`)) ? { ok: false, code: "record_invalid", detail: "the retrieval record fails validation" } : { ok: false, code: "dangling", detail: "no retrieval record for this query" };
+    return fs72.existsSync(path85.join(retrievalDir(runDir4), `${query_id}.json`)) ? { ok: false, code: "record_invalid", detail: "the retrieval record fails validation" } : { ok: false, code: "dangling", detail: "no retrieval record for this query" };
   }
   const { record, sha256: sha2569 } = loaded;
   if (record.use_capture !== "supported") return { ok: false, code: "use_unsupported", detail: "this retrieval path does not capture use" };
   try {
-    const m = JSON.parse(readContained(runDir4, path81.join(usesDir(runDir4), `${query_id}.capture.json`))?.toString("utf8") ?? "null");
+    const m = JSON.parse(readContained(runDir4, path85.join(usesDir(runDir4), `${query_id}.capture.json`))?.toString("utf8") ?? "null");
     if (!m || m["schema_version"] !== USE_CAPTURE_SCHEMA || m["query_id"] !== query_id || m["retrieval_sha256"] !== sha2569) {
       return { ok: false, code: "record_invalid", detail: "the record bytes are not the ones captured" };
     }
@@ -41162,7 +41585,7 @@ function recordKnowledgeUse(input) {
   const result2 = record.results[ordinal];
   if (record.outcome.status !== "hit" || !result2) return { ok: false, code: "not_in_results", detail: "the query did not return this result" };
   const use_id = useIdOf(query_id, ordinal, consumer.kind, consumer.id);
-  const target = path81.join(usesDir(runDir4), `${use_id}.json`);
+  const target = path85.join(usesDir(runDir4), `${use_id}.json`);
   const existing = readContained(runDir4, target);
   if (existing !== null) {
     const prior = parseUse(existing);
@@ -41247,7 +41670,7 @@ function validRecord(r, queryId) {
 }
 function loadRecord(runDir4, queryId) {
   if (!safeQid(queryId)) return null;
-  const bytes = readContained(runDir4, path81.join(retrievalDir(runDir4), `${queryId}.json`));
+  const bytes = readContained(runDir4, path85.join(retrievalDir(runDir4), `${queryId}.json`));
   if (bytes === null) return null;
   try {
     const r = JSON.parse(bytes.toString("utf8"));
@@ -41292,9 +41715,9 @@ function nearestRank(sorted, p) {
 }
 function listJson(dir, root) {
   try {
-    const real = fs69.realpathSync(dir);
-    if (!real.startsWith(fs69.realpathSync(root) + path81.sep)) return { names: [], capped: true, omitted: 1 };
-    const names = fs69.readdirSync(real).filter((n) => n.endsWith(".json")).sort();
+    const real = fs72.realpathSync(dir);
+    if (!real.startsWith(fs72.realpathSync(root) + path85.sep)) return { names: [], capped: true, omitted: 1 };
+    const names = fs72.readdirSync(real).filter((n) => n.endsWith(".json")).sort();
     return { names: names.slice(0, RETRIEVAL_LIMITS.max_files), capped: names.length > RETRIEVAL_LIMITS.max_files, omitted: Math.max(0, names.length - RETRIEVAL_LIMITS.max_files) };
   } catch (err) {
     return err.code === "ENOENT" ? null : { names: [], capped: true, omitted: 1 };
@@ -41374,7 +41797,7 @@ function readRetrievalLedger(runDir4) {
   }
   const unames = ulist?.names ?? [];
   for (const n of [...unames.filter((x) => x.endsWith(".capture.json")), ...unames.filter((x) => !x.endsWith(".capture.json"))]) {
-    const bytes = readContained(runDir4, path81.join(usesDir(runDir4), n));
+    const bytes = readContained(runDir4, path85.join(usesDir(runDir4), n));
     if (n.endsWith(".capture.json")) {
       const qid = n.slice(0, -".capture.json".length);
       try {
@@ -41460,13 +41883,13 @@ function readRetrievalLedger(runDir4) {
     groups
   };
 }
-var crypto27, fs69, os7, path81, RETRIEVAL_RECORD_SCHEMA2, RETRIEVAL_STARTED_SCHEMA, KNOWLEDGE_USE_SCHEMA, USE_CAPTURE_SCHEMA, RETRIEVAL_LIMITS, ENTRY_POINTS, CONSUMER_KINDS, ID_RE, QID_RE, MODE_RE, ERROR_CODE_RE, SHA_RE, ISO_RE, isIso, safeQid, isSha, isStr, SYSTEM_CLOCK, PROCESS_CLOCK_REF, sha2, isObj3, isStrOrNull, keysExactly, GENERATION_STATES, CHANNEL_STATES, RECORD_KEYS, count, ratio;
+var crypto27, fs72, os7, path85, RETRIEVAL_RECORD_SCHEMA2, RETRIEVAL_STARTED_SCHEMA, KNOWLEDGE_USE_SCHEMA, USE_CAPTURE_SCHEMA, RETRIEVAL_LIMITS, ENTRY_POINTS, CONSUMER_KINDS, ID_RE, QID_RE, MODE_RE, ERROR_CODE_RE, SHA_RE, ISO_RE, isIso, safeQid, isSha, isStr, SYSTEM_CLOCK, PROCESS_CLOCK_REF, sha2, isObj3, isStrOrNull, keysExactly, GENERATION_STATES, CHANNEL_STATES, RECORD_KEYS, count, ratio;
 var init_retrieval_ledger = __esm({
   "src/domains/knowledge/retrieval-ledger.ts"() {
     crypto27 = __toESM(require("node:crypto"));
-    fs69 = __toESM(require("node:fs"));
+    fs72 = __toESM(require("node:fs"));
     os7 = __toESM(require("node:os"));
-    path81 = __toESM(require("node:path"));
+    path85 = __toESM(require("node:path"));
     init_kernel();
     init_telemetry();
     init_publication();
@@ -41542,11 +41965,11 @@ function protectLine(line, probe, opts) {
 function pageText(storage, rel2) {
   const root = (storage.project ?? storage.workspace)?.knowledge();
   if (!root) return "";
-  const abs = path82.resolve(root, rel2);
-  const back = path82.relative(root, abs);
-  if (back.startsWith("..") || path82.isAbsolute(back)) return "";
+  const abs = path86.resolve(root, rel2);
+  const back = path86.relative(root, abs);
+  if (back.startsWith("..") || path86.isAbsolute(back)) return "";
   try {
-    return fs70.readFileSync(abs, "utf8");
+    return fs73.readFileSync(abs, "utf8");
   } catch {
     return "";
   }
@@ -41587,8 +42010,8 @@ function phaseStartRecall(query, opts) {
   });
   const recordDir = opts.runDir ?? (opts.runId ? (storage.project ?? storage.workspace)?.runRecord(opts.runId) : void 0);
   const search = recordDir ? instrumentRetrieval(query, {
-    runDir: path82.resolve(recordDir),
-    run_id: opts.runId ?? path82.basename(recordDir),
+    runDir: path86.resolve(recordDir),
+    run_id: opts.runId ?? path86.basename(recordDir),
     entry_point: "phase_start",
     mode: `phase_start_${policy.backend}`.replace(/[^a-z0-9_:-]/g, "_"),
     use_capture: "unsupported",
@@ -41620,11 +42043,11 @@ ${pageText(storage, h.rel)}` }, protect),
     lane_bundle
   };
 }
-var fs70, path82;
+var fs73, path86;
 var init_phase_start = __esm({
   "src/domains/knowledge/phase-start.ts"() {
-    fs70 = __toESM(require("node:fs"));
-    path82 = __toESM(require("node:path"));
+    fs73 = __toESM(require("node:fs"));
+    path86 = __toESM(require("node:path"));
     init_state();
     init_glossary();
     init_recall_protect();
@@ -41688,26 +42111,26 @@ function rankWikiDocs(docs, wikiBase, limit, composite) {
     const importance = resolveRecallImportance(d.content, wikiPageCategory(d.path, wikiBase));
     let ageMs = 0;
     try {
-      ageMs = now - fs71.statSync(d.path).mtimeMs;
+      ageMs = now - fs74.statSync(d.path).mtimeMs;
     } catch {
     }
     return { d, importance, comp: compositeScore(d.score, importance, ageMs, composite.halfLifeDays) };
   }).filter((x) => x.importance >= composite.importanceGate).sort((a, b) => b.comp - a.comp).slice(0, limit).map((x) => x.d);
 }
 function walkMdFiles(dir) {
-  if (!fs71.existsSync(dir)) return [];
+  if (!fs74.existsSync(dir)) return [];
   const result2 = [];
   const stack = [dir];
   while (stack.length > 0) {
     const cur = stack.pop();
     let entries;
     try {
-      entries = fs71.readdirSync(cur, { withFileTypes: true });
+      entries = fs74.readdirSync(cur, { withFileTypes: true });
     } catch {
       continue;
     }
     for (const ent of entries) {
-      const full = path83.join(cur, ent.name);
+      const full = path87.join(cur, ent.name);
       if (ent.isDirectory()) {
         stack.push(full);
       } else if (ent.isFile() && ent.name.endsWith(".md")) {
@@ -41730,8 +42153,8 @@ function sqliteBranch(query, cwd, indexConfig, limit, runDir4, runId) {
   return { source: "sqlite", chunks, directive: result2.directive };
 }
 function fileBm25Branch(query, cwd, category, limit, runDir4, runId, composite) {
-  const wikiBase = path83.join(durableGuildDir(cwd), "wiki");
-  const scanDir = category ? path83.join(wikiBase, category) : wikiBase;
+  const wikiBase = path87.join(durableGuildDir(cwd), "wiki");
+  const scanDir = category ? path87.join(wikiBase, category) : wikiBase;
   const superseded = supersededWikiPages(wikiBase);
   const files = walkMdFiles(scanDir).filter((f) => !superseded.has(f));
   if (files.length === 0) return null;
@@ -41740,7 +42163,7 @@ function fileBm25Branch(query, cwd, category, limit, runDir4, runId, composite) 
   const docs = files.map((f) => {
     let content = "";
     try {
-      content = fs71.readFileSync(f, "utf8");
+      content = fs74.readFileSync(f, "utf8");
     } catch {
     }
     return { path: f, content, tokens: tokenizeIdentifierAware(content) };
@@ -41755,7 +42178,7 @@ function fileBm25Branch(query, cwd, category, limit, runDir4, runId, composite) 
   );
   if (ranked.length === 0) return null;
   const rawHits = ranked.map((d) => ({
-    source_path: path83.relative(cwd, d.path),
+    source_path: path87.relative(cwd, d.path),
     content: d.content
   }));
   const { chunks, directive } = protectChunks(rawHits, {
@@ -41777,10 +42200,10 @@ function fsScanBranch(query, cwd, category, limit, runDir4, runId) {
   }
   const rawHits = scanResult.hits.map((hit) => {
     const absPath = hit.path;
-    const relPath3 = path83.relative(cwd, absPath);
+    const relPath3 = path87.relative(cwd, absPath);
     let content;
     try {
-      content = fs71.readFileSync(absPath, "utf8");
+      content = fs74.readFileSync(absPath, "utf8");
     } catch {
       content = hit.snippet;
     }
@@ -41795,10 +42218,10 @@ function fsScanBranch(query, cwd, category, limit, runDir4, runId) {
 }
 function kgQueryBranch(query, cwd, limit, runDir4, runId, category, onExportRead) {
   const projPath = knowledgeIndexReadPath(cwd, "knowledge-recall.json");
-  if (!fs71.existsSync(projPath)) return null;
+  if (!fs74.existsSync(projPath)) return null;
   let proj = null;
   try {
-    const bytes = fs71.readFileSync(projPath);
+    const bytes = fs74.readFileSync(projPath);
     try {
       onExportRead?.(`sha256:${crypto28.createHash("sha256").update(bytes).digest("hex")}`);
     } catch {
@@ -41889,10 +42312,10 @@ function structuralBranch(query, cwd, category, limit, runDir4, runId) {
   const intent = classifyStructuralIntent(query);
   if (!intent) return null;
   const graphPath = knowledgeIndexReadPath(cwd, "knowledge-graph.json");
-  if (!fs71.existsSync(graphPath)) return null;
+  if (!fs74.existsSync(graphPath)) return null;
   let doc = null;
   try {
-    doc = JSON.parse(fs71.readFileSync(graphPath, "utf8"));
+    doc = JSON.parse(fs74.readFileSync(graphPath, "utf8"));
   } catch {
     return null;
   }
@@ -41933,16 +42356,16 @@ function structuralBranch(query, cwd, category, limit, runDir4, runId) {
   return { source: "structural", chunks, directive };
 }
 function corpusForcesIdentifierBypass(query, cwd, category, wikiFileThreshold) {
-  const globalWikiBase = path83.join(durableGuildDir(resolveMainRepoRoot(cwd)), "wiki");
+  const globalWikiBase = path87.join(durableGuildDir(resolveMainRepoRoot(cwd)), "wiki");
   if (walkMdFiles(globalWikiBase).length <= wikiFileThreshold) return false;
   const querySet = new Set(tokenizeIdentifierAware(query));
   if (querySet.size === 0) return false;
-  const wikiBase = path83.join(durableGuildDir(cwd), "wiki");
-  const scanDir = category ? path83.join(wikiBase, category) : wikiBase;
+  const wikiBase = path87.join(durableGuildDir(cwd), "wiki");
+  const scanDir = category ? path87.join(wikiBase, category) : wikiBase;
   for (const f of walkMdFiles(scanDir)) {
     let content;
     try {
-      content = fs71.readFileSync(f, "utf8");
+      content = fs74.readFileSync(f, "utf8");
     } catch {
       continue;
     }
@@ -41959,13 +42382,13 @@ function corpusForcesIdentifierBypass(query, cwd, category, wikiFileThreshold) {
   return false;
 }
 function recallRetrievalContext(o) {
-  const runDir4 = o.runDir ?? (o.runId ? path83.join(durableGuildDir(o.cwd), "runs", o.runId) : void 0);
+  const runDir4 = o.runDir ?? (o.runId ? path87.join(durableGuildDir(o.cwd), "runs", o.runId) : void 0);
   if (!runDir4) return void 0;
   const r = o.retrieval ?? {};
   const taskId = process.env["GUILD_TASK_ID"] ?? process.env["GUILD_LANE_ID"];
   return {
-    runDir: path83.resolve(runDir4),
-    run_id: o.runId ?? path83.basename(runDir4),
+    runDir: path87.resolve(runDir4),
+    run_id: o.runId ?? path87.basename(runDir4),
     entry_point: r.entry_point ?? "recall_api",
     mode: o.mode,
     use_capture: r.use_capture ?? "supported",
@@ -42014,7 +42437,7 @@ function recall(query, opts) {
 }
 function retrievalLedgerReport(runDir4) {
   const { records, uses, ...rest } = readRetrievalLedger(runDir4);
-  return { run_id: path83.basename(runDir4), record_count: records.length, use_count: uses.length, ...rest };
+  return { run_id: path87.basename(runDir4), record_count: records.length, use_count: uses.length, ...rest };
 }
 function scrubbedQueryText(query, maxBytes, literals) {
   if (Buffer.byteLength(query, "utf8") > 64 * 1024) return "<withheld>";
@@ -42039,7 +42462,7 @@ function recallUninstrumented(query, opts) {
     laneOutcome = "unknown"
   } = opts;
   const _traceStart = Date.now();
-  const runDir4 = rawRunDir ?? (runId ? path83.join(durableGuildDir(cwd), "runs", runId) : void 0);
+  const runDir4 = rawRunDir ?? (runId ? path87.join(durableGuildDir(cwd), "runs", runId) : void 0);
   const indexConfig = { ...DEFAULT_INDEX_BLOCK, ..._indexConfig };
   const structuralResult = structuralBranch(
     query,
@@ -42227,9 +42650,9 @@ function runRecallCli() {
     }
   }
   if (recordUse) {
-    const useRunDir = runDir4 || (runId ? path83.join(durableGuildDir(cwd), "runs", runId) : "");
+    const useRunDir = runDir4 || (runId ? path87.join(durableGuildDir(cwd), "runs", runId) : "");
     const res = useRunDir ? recordKnowledgeUse({
-      runDir: path83.resolve(useRunDir),
+      runDir: path87.resolve(useRunDir),
       query_id: useQueryId,
       ordinal: useResult,
       consumer: { kind: consumerKind, id: consumerId }
@@ -42239,12 +42662,12 @@ function runRecallCli() {
     return;
   }
   if (ledger) {
-    const ledgerRunDir = runDir4 || (runId ? path83.join(durableGuildDir(cwd), "runs", runId) : "");
+    const ledgerRunDir = runDir4 || (runId ? path87.join(durableGuildDir(cwd), "runs", runId) : "");
     if (!ledgerRunDir) {
       process.stderr.write("[recall] ERROR: --ledger needs --run-id or --run-dir\n");
       process.exit(1);
     }
-    process.stdout.write(JSON.stringify(retrievalLedgerReport(path83.resolve(ledgerRunDir))) + "\n");
+    process.stdout.write(JSON.stringify(retrievalLedgerReport(path87.resolve(ledgerRunDir))) + "\n");
     return;
   }
   if (!query) {
@@ -42289,11 +42712,11 @@ function runRecallCli() {
   }
   process.stdout.write(JSON.stringify(result2) + "\n");
 }
-var fs71, path83, crypto28, DEFAULT_RECALL_HALF_LIFE_DAYS, DEFAULT_RECALL_SCORE_THRESHOLD, STRUCT_SYMBOL, CAMEL_OR_ACRONYM_BOUNDARY;
+var fs74, path87, crypto28, DEFAULT_RECALL_HALF_LIFE_DAYS, DEFAULT_RECALL_SCORE_THRESHOLD, STRUCT_SYMBOL, CAMEL_OR_ACRONYM_BOUNDARY;
 var init_recall = __esm({
   "src/domains/knowledge/recall.ts"() {
-    fs71 = __toESM(require("node:fs"));
-    path83 = __toESM(require("node:path"));
+    fs74 = __toESM(require("node:fs"));
+    path87 = __toESM(require("node:path"));
     crypto28 = __toESM(require("node:crypto"));
     init_state();
     init_wiki_recall();
@@ -42439,11 +42862,11 @@ function lintKnowledgeNodes(nodes) {
   }
   return findings;
 }
-var fs72, path84, KNOWLEDGE_NODE_TYPES, IMPORTANCE_LINTABLE_TYPES, VALID_IMPORTANCE;
+var fs75, path88, KNOWLEDGE_NODE_TYPES, IMPORTANCE_LINTABLE_TYPES, VALID_IMPORTANCE;
 var init_wiki_lint_knowledge = __esm({
   "src/domains/knowledge/wiki-lint-knowledge.ts"() {
-    fs72 = __toESM(require("fs"));
-    path84 = __toESM(require("path"));
+    fs75 = __toESM(require("fs"));
+    path88 = __toESM(require("path"));
     init_knowledge_graph_contract();
     KNOWLEDGE_NODE_TYPES = /* @__PURE__ */ new Set([
       "topic",
@@ -42467,7 +42890,7 @@ var init_wiki_lint_knowledge = __esm({
       const useJson = argv.includes("--json");
       let graph;
       try {
-        graph = JSON.parse(fs72.readFileSync(path84.resolve(graphPath), "utf8"));
+        graph = JSON.parse(fs75.readFileSync(path88.resolve(graphPath), "utf8"));
       } catch (err) {
         process.stderr.write(`[wiki-lint-knowledge] ERROR reading graph: ${err}
 `);
@@ -42525,11 +42948,11 @@ var init_knowledge = __esm({
 
 // src/domains/distribution/wiki-lint-checks.ts
 function readLabelTaxonomy(root) {
-  const p = path85.join(durableGuildDir(root), "project.yaml");
-  if (!fs73.existsSync(p)) return null;
+  const p = path89.join(durableGuildDir(root), "project.yaml");
+  if (!fs76.existsSync(p)) return null;
   let parsed;
   try {
-    parsed = yaml2.load(fs73.readFileSync(p, "utf8"));
+    parsed = yaml2.load(fs76.readFileSync(p, "utf8"));
   } catch {
     return null;
   }
@@ -42582,26 +43005,26 @@ function parseArgs6(argv) {
   let root = process.cwd();
   let json = false;
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--root" && argv[i + 1]) root = path85.resolve(argv[++i]);
+    if (argv[i] === "--root" && argv[i + 1]) root = path89.resolve(argv[++i]);
     else if (argv[i] === "--json") json = true;
   }
   return { root, json };
 }
 function lintWiki(root) {
-  const wiki = path85.join(durableGuildDir(root), "wiki");
+  const wiki = path89.join(durableGuildDir(root), "wiki");
   const findings = [];
   const taxonomy = readLabelTaxonomy(root);
-  if (fs73.existsSync(wiki)) {
-    const walk = (dir) => fs73.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-      const p = path85.join(dir, e.name);
+  if (fs76.existsSync(wiki)) {
+    const walk = (dir) => fs76.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path89.join(dir, e.name);
       return e.isDirectory() ? walk(p) : e.name.endsWith(".md") ? [p] : [];
     });
     for (const f of walk(wiki)) {
-      const rel2 = path85.relative(root, f);
-      const relInWiki = path85.relative(wiki, f);
-      const base = path85.basename(f).toLowerCase();
+      const rel2 = path89.relative(root, f);
+      const relInWiki = path89.relative(wiki, f);
+      const base = path89.basename(f).toLowerCase();
       if (base.startsWith("lint-")) continue;
-      const { fmLines } = splitFrontmatter2(fs73.readFileSync(f, "utf8"));
+      const { fmLines } = splitFrontmatter2(fs76.readFileSync(f, "utf8"));
       const frontmatterLines = fmLines ?? [];
       const importance = fmValue(frontmatterLines, "importance");
       const durable = !STRUCTURAL_BASENAMES.has(base) && !isProvenance(relInWiki, frontmatterLines);
@@ -42628,9 +43051,9 @@ function lintWiki(root) {
     }
   }
   const kgPath = knowledgeIndexReadPath(root, "knowledge-graph.json");
-  if (fs73.existsSync(kgPath)) {
+  if (fs76.existsSync(kgPath)) {
     try {
-      const kg = JSON.parse(fs73.readFileSync(kgPath, "utf8"));
+      const kg = JSON.parse(fs76.readFileSync(kgPath, "utf8"));
       const nodes = Array.isArray(kg.nodes) ? kg.nodes : [];
       for (const kf of lintKnowledgeNodes(nodes)) {
         findings.push({
@@ -42660,11 +43083,11 @@ function main3(argv = process.argv.slice(2)) {
   }
   process.exit(findings.length ? 2 : 0);
 }
-var fs73, path85, yaml2, DEFAULT_CONCERN_ENUM;
+var fs76, path89, yaml2, DEFAULT_CONCERN_ENUM;
 var init_wiki_lint_checks = __esm({
   "src/domains/distribution/wiki-lint-checks.ts"() {
-    fs73 = __toESM(require("fs"));
-    path85 = __toESM(require("path"));
+    fs76 = __toESM(require("fs"));
+    path89 = __toESM(require("path"));
     init_state();
     init_knowledge();
     init_kernel();
@@ -42850,10 +43273,10 @@ var init_assignment_binding = __esm({
 
 // src/domains/dispatch/comms-format-lint.ts
 function normalisePath(p) {
-  return path86.normalize(p).replace(/\\/g, "/");
+  return path90.normalize(p).replace(/\\/g, "/");
 }
 function loadInventoryAllowList() {
-  const inventoryPath = path86.resolve(
+  const inventoryPath = path90.resolve(
     __dirname,
     // __dirname = <repo>/src/domains/dispatch; three `..` reach the repo root:
     // dispatch → domains → src → <repo>. Overshooting lands on the umbrella
@@ -42863,8 +43286,8 @@ function loadInventoryAllowList() {
     ".guild/initiatives/active/communication-format-standardization/yaml-reader-inventory.json"
   );
   try {
-    if (!fs74.existsSync(inventoryPath)) return /* @__PURE__ */ new Set();
-    const raw = fs74.readFileSync(inventoryPath, "utf8");
+    if (!fs77.existsSync(inventoryPath)) return /* @__PURE__ */ new Set();
+    const raw = fs77.readFileSync(inventoryPath, "utf8");
     const data = JSON.parse(raw);
     const files = /* @__PURE__ */ new Set();
     for (const reader of data.readers ?? []) {
@@ -43050,7 +43473,7 @@ function checkAmbiguousReceipt(filePath, content) {
   return [];
 }
 function checkNewHandRolledYaml(filePath, content, allowList) {
-  const ext = path86.extname(filePath).toLowerCase();
+  const ext = path90.extname(filePath).toLowerCase();
   if (![".ts", ".js", ".tsx", ".jsx"].includes(ext)) return [];
   const normalised = normalisePath(filePath);
   if (SELF_EXEMPT_SUFFIXES.some((s) => normalised.endsWith(s))) return [];
@@ -43112,10 +43535,10 @@ function checkUndeclaredCategory(filePath, content) {
   ];
 }
 function readRunStartedAt(runDir4) {
-  const runYamlPath2 = path86.join(runDir4, "run.yaml");
+  const runYamlPath2 = path90.join(runDir4, "run.yaml");
   try {
-    if (!fs74.existsSync(runYamlPath2)) return null;
-    const raw = fs74.readFileSync(runYamlPath2, "utf8");
+    if (!fs77.existsSync(runYamlPath2)) return null;
+    const raw = fs77.readFileSync(runYamlPath2, "utf8");
     const m = raw.match(/^started_at:[ \t]*(.*)$/m);
     if (!m || !m[1] || m[1].trim() === "") return null;
     const d = new Date(m[1].trim());
@@ -43136,7 +43559,7 @@ function resolvePathsFromDiffRange(diffRange) {
       encoding: "utf8",
       timeout: 1e4
     });
-    return output.trim().split("\n").filter(Boolean).map((p) => path86.resolve(p));
+    return output.trim().split("\n").filter(Boolean).map((p) => path90.resolve(p));
   } catch {
     return [];
   }
@@ -43155,8 +43578,8 @@ function lintCommsFormat(opts = {}) {
     if (isBuildArtifactExempt(filePath)) continue;
     let content;
     try {
-      if (!fs74.existsSync(filePath)) continue;
-      content = fs74.readFileSync(filePath, "utf8");
+      if (!fs77.existsSync(filePath)) continue;
+      content = fs77.readFileSync(filePath, "utf8");
     } catch {
       continue;
     }
@@ -43168,19 +43591,19 @@ function lintCommsFormat(opts = {}) {
   }
   if (opts.runsDir) {
     try {
-      if (!fs74.existsSync(opts.runsDir)) return findings;
-      const runDirs = fs74.readdirSync(opts.runsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path86.join(opts.runsDir, d.name));
+      if (!fs77.existsSync(opts.runsDir)) return findings;
+      const runDirs = fs77.readdirSync(opts.runsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path90.join(opts.runsDir, d.name));
       for (const runDir4 of runDirs) {
         if (!isRunInScope(runDir4)) continue;
-        const handoffsDir = path86.join(runDir4, "handoffs");
-        if (!fs74.existsSync(handoffsDir)) continue;
-        const receiptFiles = fs74.readdirSync(handoffsDir, { withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith(".md")).map((f) => path86.join(handoffsDir, f.name));
+        const handoffsDir = path90.join(runDir4, "handoffs");
+        if (!fs77.existsSync(handoffsDir)) continue;
+        const receiptFiles = fs77.readdirSync(handoffsDir, { withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith(".md")).map((f) => path90.join(handoffsDir, f.name));
         for (const receiptPath of receiptFiles) {
           if (isLegacyExempt(receiptPath)) continue;
           if (inScopePaths.has(receiptPath)) continue;
           let content;
           try {
-            content = fs74.readFileSync(receiptPath, "utf8");
+            content = fs77.readFileSync(receiptPath, "utf8");
           } catch {
             continue;
           }
@@ -43214,22 +43637,22 @@ function parseArgs7(args) {
   const opts = {};
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--paths" && args[i + 1]) {
-      opts.paths = args[++i].split(",").map((p) => path86.resolve(p));
+      opts.paths = args[++i].split(",").map((p) => path90.resolve(p));
     } else if (args[i] === "--diff-range" && args[i + 1]) {
       opts.diffRange = args[++i];
     } else if (args[i] === "--runs-dir" && args[i + 1]) {
-      opts.runsDir = path86.resolve(args[++i]);
+      opts.runsDir = path90.resolve(args[++i]);
     } else if (args[i] === "--enforce") {
       opts.enforce = true;
     }
   }
   return opts;
 }
-var fs74, path86, yaml3, POLICY_EFFECTIVE_DATE, ALLOWED_ENVELOPE_KEYS, VALID_ENVELOPE_TIERS, VALID_ENVELOPE_STATUSES, ENVELOPE_SUMMARY_MAX, ENVELOPE_NOTES_MAX, HAND_ROLLED_PATTERN_SOURCES, HAND_ROLLED_PATTERNS, SELF_EXEMPT_SUFFIXES, COMM_ARTIFACT_TYPES;
+var fs77, path90, yaml3, POLICY_EFFECTIVE_DATE, ALLOWED_ENVELOPE_KEYS, VALID_ENVELOPE_TIERS, VALID_ENVELOPE_STATUSES, ENVELOPE_SUMMARY_MAX, ENVELOPE_NOTES_MAX, HAND_ROLLED_PATTERN_SOURCES, HAND_ROLLED_PATTERNS, SELF_EXEMPT_SUFFIXES, COMM_ARTIFACT_TYPES;
 var init_comms_format_lint = __esm({
   "src/domains/dispatch/comms-format-lint.ts"() {
-    fs74 = __toESM(require("fs"));
-    path86 = __toESM(require("path"));
+    fs77 = __toESM(require("fs"));
+    path90 = __toESM(require("path"));
     init_distribution();
     init_kernel();
     yaml3 = loadYamlApi();
@@ -43339,7 +43762,7 @@ var init_comms_format_lint = __esm({
 
 // src/domains/dispatch/no-accidental-write.ts
 function normPath(p) {
-  return path87.normalize(p).replace(/\\/g, "/");
+  return path91.normalize(p).replace(/\\/g, "/");
 }
 function isSettingsJson(filePath) {
   const n = normPath(filePath);
@@ -43575,7 +43998,7 @@ function resolvePathsFromDiffRange2(diffRange) {
       encoding: "utf8",
       timeout: 1e4
     });
-    return output.trim().split("\n").filter(Boolean).map((p) => path87.resolve(p));
+    return output.trim().split("\n").filter(Boolean).map((p) => path91.resolve(p));
   } catch {
     return [];
   }
@@ -43583,7 +44006,7 @@ function resolvePathsFromDiffRange2(diffRange) {
 function checkAccidentalWrite(opts = {}) {
   const violations = [];
   const pathSet = new Set(
-    (opts.paths ?? []).map((p) => path87.resolve(p))
+    (opts.paths ?? []).map((p) => path91.resolve(p))
   );
   if (opts.diffRange) {
     for (const p of resolvePathsFromDiffRange2(opts.diffRange)) {
@@ -43594,8 +44017,8 @@ function checkAccidentalWrite(opts = {}) {
     if (isExemptFixture(filePath)) continue;
     let content;
     try {
-      if (!fs75.existsSync(filePath)) continue;
-      content = fs75.readFileSync(filePath, "utf8");
+      if (!fs78.existsSync(filePath)) continue;
+      content = fs78.readFileSync(filePath, "utf8");
     } catch {
       continue;
     }
@@ -43616,11 +44039,11 @@ function checkAccidentalWrite(opts = {}) {
     hasViolations: violations.length > 0
   };
 }
-var fs75, path87, yaml4, SETTINGS_JSON_REQUIRED_KEYS, SETTINGS_JSON_KNOWN_KEYS, WORKSPACE_JSON_REQUIRED_KEYS, PROVENANCE_JSON_REQUIRED_KEYS, TRACE_JSONL_REQUIRED_KEYS, DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS, KNOWN_PROVENANCE_SCHEMA_VERSIONS;
+var fs78, path91, yaml4, SETTINGS_JSON_REQUIRED_KEYS, SETTINGS_JSON_KNOWN_KEYS, WORKSPACE_JSON_REQUIRED_KEYS, PROVENANCE_JSON_REQUIRED_KEYS, TRACE_JSONL_REQUIRED_KEYS, DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS, KNOWN_PROVENANCE_SCHEMA_VERSIONS;
 var init_no_accidental_write = __esm({
   "src/domains/dispatch/no-accidental-write.ts"() {
-    fs75 = __toESM(require("fs"));
-    path87 = __toESM(require("path"));
+    fs78 = __toESM(require("fs"));
+    path91 = __toESM(require("path"));
     init_kernel();
     yaml4 = loadYamlApi();
     SETTINGS_JSON_REQUIRED_KEYS = Object.freeze([
@@ -43710,7 +44133,7 @@ function parseArgs8(args) {
   const opts = { paths: [], enforce: false };
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--paths" && args[i + 1]) {
-      opts.paths = args[++i].split(",").map((p) => p.trim()).filter(Boolean).map((p) => path88.resolve(p));
+      opts.paths = args[++i].split(",").map((p) => p.trim()).filter(Boolean).map((p) => path92.resolve(p));
     } else if (args[i] === "--diff-range" && args[i + 1]) {
       opts.diffRange = args[++i];
     } else if (args[i] === "--enforce") {
@@ -43759,10 +44182,10 @@ function main5(args = process.argv.slice(2)) {
     process.exit(0);
   }
 }
-var path88;
+var path92;
 var init_no_accidental_write_cli = __esm({
   "src/domains/dispatch/no-accidental-write.cli.ts"() {
-    path88 = __toESM(require("path"));
+    path92 = __toESM(require("path"));
     init_no_accidental_write();
     if (typeof module !== "undefined" && require.main === module && /^no-accidental-write\.cli\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
       main5();
@@ -44401,17 +44824,17 @@ function parseResumeLanesArgs(argv) {
   return { runDir: runDir4, json, cwd, slug };
 }
 function repoRootFromRunDir2(runDir4) {
-  return path89.resolve(runDir4, "..", "..", "..");
+  return path93.resolve(runDir4, "..", "..", "..");
 }
 function scanResumableLanes(runDir4, cwd, slug) {
   const repoRoot = cwd ?? repoRootFromRunDir2(runDir4);
   if (!readResumeEnabled(repoRoot)) {
     return [];
   }
-  const lanesDir = path89.join(runDir4, "lanes");
+  const lanesDir = path93.join(runDir4, "lanes");
   let entries;
   try {
-    entries = fs76.readdirSync(lanesDir, { withFileTypes: true });
+    entries = fs79.readdirSync(lanesDir, { withFileTypes: true });
   } catch {
     return [];
   }
@@ -44475,11 +44898,11 @@ function runResumeLanesCli() {
   }
   process.exit(0);
 }
-var fs76, path89;
+var fs79, path93;
 var init_resume_lanes = __esm({
   "src/domains/lifecycle/resume-lanes.ts"() {
-    fs76 = __toESM(require("fs"));
-    path89 = __toESM(require("path"));
+    fs79 = __toESM(require("fs"));
+    path93 = __toESM(require("path"));
     init_run_state();
     init_teams();
     if (require.main === module && new RegExp("[\\\\/]resume-lanes\\.[cm]?[jt]s$").test(process.argv[1] ?? "")) {
@@ -44497,11 +44920,11 @@ var init_retry_lane = __esm({
 
 // src/domains/lifecycle/write-run-manifest.ts
 function manifestPathFor(cwd, slug) {
-  return path90.join(durableGuildDir(cwd), "programs", slug, "manifest.json");
+  return path94.join(durableGuildDir(cwd), "programs", slug, "manifest.json");
 }
 function readRunManifest(cwd, slug) {
   try {
-    const raw = fs77.readFileSync(manifestPathFor(cwd, slug), "utf8");
+    const raw = fs80.readFileSync(manifestPathFor(cwd, slug), "utf8");
     return JSON.parse(raw);
   } catch {
     return null;
@@ -44612,7 +45035,7 @@ function runWriteRunManifestCli(argv = process.argv.slice(2)) {
     process.stderr.write("[write-run-manifest] ERROR: --slug <slug> is required.\n");
     process.exit(1);
   }
-  if (!fs77.existsSync(args.cwd) || !fs77.statSync(args.cwd).isDirectory()) {
+  if (!fs80.existsSync(args.cwd) || !fs80.statSync(args.cwd).isDirectory()) {
     process.stderr.write(`[write-run-manifest] ERROR: --cwd "${args.cwd}" is not a directory
 `);
     process.exit(1);
@@ -44655,11 +45078,11 @@ function runWriteRunManifestCli(argv = process.argv.slice(2)) {
     process.exit(2);
   }
 }
-var fs77, path90, WAVE_STATUSES, PROGRAM_STATUSES;
+var fs80, path94, WAVE_STATUSES, PROGRAM_STATUSES;
 var init_write_run_manifest = __esm({
   "src/domains/lifecycle/write-run-manifest.ts"() {
-    fs77 = __toESM(require("fs"));
-    path90 = __toESM(require("path"));
+    fs80 = __toESM(require("fs"));
+    path94 = __toESM(require("path"));
     init_state();
     init_state();
     WAVE_STATUSES = /* @__PURE__ */ new Set(["pending", "active", "completed", "failed"]);
@@ -44874,7 +45297,7 @@ var init_runstart_preflight = __esm({
 
 // src/domains/lifecycle/write-task-run.ts
 function taskRunPath(cwd, runId, taskId) {
-  return path91.join(durableGuildDir(cwd), "runs", runId, "task-runs", `${taskId}.yaml`);
+  return path95.join(durableGuildDir(cwd), "runs", runId, "task-runs", `${taskId}.yaml`);
 }
 function writeTaskRun(cwd, runId, taskId, params) {
   const {
@@ -44948,7 +45371,7 @@ function writeTaskRun(cwd, runId, taskId, params) {
   });
   atomicWrite(outPath, yamlStr);
   try {
-    const _traceRunDir = path91.join(durableGuildDir(cwd), "runs", runId);
+    const _traceRunDir = path95.join(durableGuildDir(cwd), "runs", runId);
     const _traceTs = (/* @__PURE__ */ new Date()).toISOString();
     const _traceBackend = "unknown";
     emitTraceEvent(
@@ -45126,10 +45549,10 @@ function runWriteTaskRunCli(argv = process.argv.slice(2)) {
     process.exit(2);
   }
 }
-var path91;
+var path95;
 var init_write_task_run = __esm({
   "src/domains/lifecycle/write-task-run.ts"() {
-    path91 = __toESM(require("path"));
+    path95 = __toESM(require("path"));
     init_telemetry();
     init_kernel();
     init_state();
@@ -45309,15 +45732,15 @@ var init_learning_checkpoint_5 = __esm({
 });
 
 // src/domains/lifecycle/workflow-graph-load.ts
-var path92, PLUGIN_GRAPH_DIRS;
+var path96, PLUGIN_GRAPH_DIRS;
 var init_workflow_graph_load = __esm({
   "src/domains/lifecycle/workflow-graph-load.ts"() {
-    path92 = __toESM(require("node:path"));
+    path96 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     init_workflow_graph_overlay();
     PLUGIN_GRAPH_DIRS = Object.freeze([
-      path92.join("src", "surfaces", "graphs"),
+      path96.join("src", "surfaces", "graphs"),
       "graphs"
     ]);
   }
@@ -53669,82 +54092,82 @@ function assertValid(schema, value) {
 }
 function runDir3(root, runId) {
   if (!RUN_ID_RE2.test(runId)) throw new ExecutionIdentityRefusal("record_invalid", `run id ${JSON.stringify(runId)} is not a run directory name`);
-  return path93.join(durableGuildDir(root), "runs", runId);
+  return path97.join(durableGuildDir(root), "runs", runId);
 }
 function assignmentEvidencePath(runId, attemptId) {
   return ["runs", runId, LINEAGE_DIR, "assignments", `${attemptId}.json`].join("/");
 }
 function readContained2(root, abs) {
-  if (!fs78.existsSync(abs)) return null;
+  if (!fs81.existsSync(abs)) return null;
   return readNoFollow(root, abs);
 }
 function fsyncDir(dir) {
   let fd = null;
   try {
-    fd = fs78.openSync(dir, "r");
-    fs78.fsyncSync(fd);
+    fd = fs81.openSync(dir, "r");
+    fs81.fsyncSync(fd);
   } catch {
   } finally {
-    if (fd !== null) fs78.closeSync(fd);
+    if (fd !== null) fs81.closeSync(fd);
   }
 }
 function realDirIdentity(dir) {
-  const st = fs78.statSync(dir);
-  return `${fs78.realpathSync(dir)}\0${st.dev}:${st.ino}`;
+  const st = fs81.statSync(dir);
+  return `${fs81.realpathSync(dir)}\0${st.dev}:${st.ino}`;
 }
 function readNoFollow(root, abs) {
-  const rel2 = path93.relative(root, abs);
+  const rel2 = path97.relative(root, abs);
   const checked = checkContained(root, rel2, { policy: "physical", requireRegularFileLeaf: true });
   if (isRefused(checked)) throw new ExecutionIdentityRefusal("record_invalid", `lineage read refused (${checked.code}): ${rel2}`);
-  const fd = fs78.openSync(checked.realPath, fs78.constants.O_RDONLY | fs78.constants.O_NOFOLLOW);
+  const fd = fs81.openSync(checked.realPath, fs81.constants.O_RDONLY | fs81.constants.O_NOFOLLOW);
   try {
-    const opened = fs78.fstatSync(fd);
+    const opened = fs81.fstatSync(fd);
     const again = checkContained(root, rel2, { policy: "physical", requireRegularFileLeaf: true });
     if (isRefused(again) || again.realPath !== checked.realPath) throw new ExecutionIdentityRefusal("record_invalid", `lineage read refused: ${rel2} moved during read`);
-    const named = fs78.lstatSync(again.realPath);
+    const named = fs81.lstatSync(again.realPath);
     if (named.dev !== opened.dev || named.ino !== opened.ino) throw new ExecutionIdentityRefusal("record_invalid", `lineage read refused: ${rel2} moved during read`);
-    return fs78.readFileSync(fd, "utf8");
+    return fs81.readFileSync(fd, "utf8");
   } finally {
-    fs78.closeSync(fd);
+    fs81.closeSync(fd);
   }
 }
 function publishOnce(root, abs, value) {
   const bytes = Buffer.from(serialize(value), "utf8");
-  const rel2 = path93.relative(root, abs);
+  const rel2 = path97.relative(root, abs);
   const prepared = prepareContainedWrite(root, rel2, { policy: "physical", requireRegularFileLeaf: true });
   if (isRefused(prepared)) throw new ExecutionIdentityRefusal("record_invalid", `lineage write refused (${prepared.code}): ${rel2}`);
   const final = prepared.realPath;
-  const dir = path93.dirname(final);
+  const dir = path97.dirname(final);
   const dirIdentity = realDirIdentity(dir);
-  const tmp = path93.join(dir, `.${path93.basename(final)}.${process.pid}.${crypto30.randomBytes(6).toString("hex")}.tmp`);
+  const tmp = path97.join(dir, `.${path97.basename(final)}.${process.pid}.${crypto30.randomBytes(6).toString("hex")}.tmp`);
   let created = false;
   try {
-    const fd = fs78.openSync(tmp, fs78.constants.O_WRONLY | fs78.constants.O_CREAT | fs78.constants.O_EXCL | fs78.constants.O_NOFOLLOW, 420);
+    const fd = fs81.openSync(tmp, fs81.constants.O_WRONLY | fs81.constants.O_CREAT | fs81.constants.O_EXCL | fs81.constants.O_NOFOLLOW, 420);
     try {
       let off = 0;
       while (off < bytes.length) {
-        const n = fs78.writeSync(fd, bytes, off, bytes.length - off);
+        const n = fs81.writeSync(fd, bytes, off, bytes.length - off);
         if (n <= 0) throw new ExecutionIdentityRefusal("record_invalid", `${rel2}: short write`);
         off += n;
       }
-      fs78.fsyncSync(fd);
+      fs81.fsyncSync(fd);
     } finally {
-      fs78.closeSync(fd);
+      fs81.closeSync(fd);
     }
     if (realDirIdentity(dir) !== dirIdentity) throw new ExecutionIdentityRefusal("record_invalid", `${rel2}: parent directory changed during publication`);
     try {
-      fs78.linkSync(tmp, final);
+      fs81.linkSync(tmp, final);
       created = true;
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
     }
   } finally {
-    fs78.rmSync(tmp, { force: true });
+    fs81.rmSync(tmp, { force: true });
   }
   fsyncDir(dir);
   const after = checkContained(root, rel2, { policy: "physical", requireRegularFileLeaf: true });
   if (isRefused(after) || after.realPath !== final || realDirIdentity(dir) !== dirIdentity) {
-    if (created) fs78.rmSync(final, { force: true });
+    if (created) fs81.rmSync(final, { force: true });
     throw new ExecutionIdentityRefusal("record_invalid", `${rel2}: containment changed during publication`);
   }
   if (!created && readNoFollow(root, abs) !== bytes.toString("utf8")) {
@@ -53759,13 +54182,13 @@ function readJson3(root, abs, schema) {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new ExecutionIdentityRefusal("record_invalid", `${path93.relative(root, abs)} is not JSON`);
+    throw new ExecutionIdentityRefusal("record_invalid", `${path97.relative(root, abs)} is not JSON`);
   }
   if (schema !== null) assertValid(schema, parsed);
   return parsed;
 }
 function hasV1Files(root, runId) {
-  return fs78.existsSync(runBindingPath(root, runId)) || fs78.existsSync(path93.join(runDir3(root, runId), "session-binding.json")) || readRunKind(runDir3(root, runId)) === "v1";
+  return fs81.existsSync(runBindingPath(root, runId)) || fs81.existsSync(path97.join(runDir3(root, runId), "session-binding.json")) || readRunKind(runDir3(root, runId)) === "v1";
 }
 function assertV2Layout(root, runId) {
   if (hasV1Files(root, runId) || readRunKind(runDir3(root, runId)) !== "v2") {
@@ -53843,12 +54266,12 @@ function assertAssignmentOwned(root, a) {
   }
 }
 function listJson2(dir) {
-  if (!fs78.existsSync(dir)) return [];
-  return fs78.readdirSync(dir).filter((f) => f.endsWith(".json") && !f.startsWith(".")).sort();
+  if (!fs81.existsSync(dir)) return [];
+  return fs81.readdirSync(dir).filter((f) => f.endsWith(".json") && !f.startsWith(".")).sort();
 }
 function readLogicalRunView(root, runId) {
   const dir = runDir3(root, runId);
-  const hasManifest = fs78.existsSync(logicalRunPath(root, runId));
+  const hasManifest = fs81.existsSync(logicalRunPath(root, runId));
   const kind = readRunKind(dir);
   if (kind === "unreadable" || hasManifest && hasV1Files(root, runId) || kind === "v2" && hasV1Files(root, runId)) {
     throw new ExecutionIdentityRefusal("run_layout_mixed", `${runId} holds both v1 binding files and a v2 logical-run manifest`);
@@ -53858,21 +54281,21 @@ function readLogicalRunView(root, runId) {
   if (v1.status === "malformed") throw new ExecutionIdentityRefusal("record_invalid", `${runId} has a malformed v1 binding`);
   if (!hasManifest) return { kind: "absent", run_id: runId };
   const { manifest, revision: manifest_revision } = requireLogicalRun(root, runId);
-  const lineageDir = path93.join(dir, LINEAGE_DIR);
-  const executions = listJson2(path93.join(lineageDir, "executions")).map((f) => {
-    const abs = path93.join(lineageDir, "executions", f);
+  const lineageDir = path97.join(dir, LINEAGE_DIR);
+  const executions = listJson2(path97.join(lineageDir, "executions")).map((f) => {
+    const abs = path97.join(lineageDir, "executions", f);
     const segment = readJson3(root, abs, "execution-segment");
     assertSegmentAt(segment, manifest.source_id, runId, f.slice(0, -".json".length));
     return { segment, revision: recordRevision(readContained2(root, abs)) };
   });
-  const assignments = listJson2(path93.join(lineageDir, "assignments")).map((f) => {
-    const a = readJson3(root, path93.join(lineageDir, "assignments", f), "task-assignment");
+  const assignments = listJson2(path97.join(lineageDir, "assignments")).map((f) => {
+    const a = readJson3(root, path97.join(lineageDir, "assignments", f), "task-assignment");
     assertAttemptRecordAt(a.lineage, manifest.source_id, runId, f.slice(0, -".json".length), "assignment");
     assertAssignmentOwned(root, a);
     return a;
   });
-  const attempts = listJson2(path93.join(lineageDir, "attempts")).map((f) => {
-    const t = readJson3(root, path93.join(lineageDir, "attempts", f), "task-attempt");
+  const attempts = listJson2(path97.join(lineageDir, "attempts")).map((f) => {
+    const t = readJson3(root, path97.join(lineageDir, "attempts", f), "task-attempt");
     assertAttemptRecordAt(t.lineage, manifest.source_id, runId, f.slice(0, -".json".length), "attempt");
     assertAttemptOwned(root, t);
     return t;
@@ -53939,12 +54362,12 @@ function readExecutionSegmentSeal(root, runId, executionId) {
   if (seal.run_id !== runId || seal.execution_id !== executionId) throw new ExecutionIdentityRefusal("record_location_mismatch", `seal file ${runId}/${executionId} holds ${seal.run_id}/${seal.execution_id}`);
   return seal;
 }
-var crypto30, fs78, path93, LOGICAL_RUN_SCHEMA, EXECUTION_SEGMENT_SCHEMA, STACK_TASK_ASSIGNMENT_SCHEMA, STACK_TASK_ATTEMPT_SCHEMA, RUN_BINDING_V2_SCHEMA, EXECUTION_LINEAGE_SCHEMA, ExecutionIdentityRefusal, ID_RE2, HASH_RE2, TIME_RE2, REL_PATH_RE2, KINDS, own2, isObj4, fail2, cpLength2, id2, hash2, time2, str3, int02, int1, num02, bool2, konst2, oneOf2, nullable2, relPath2, array2, object3, entity, evidence2, lineage2, pins2, stateAxes, interval2, authority, admission, SHAPES, hasKeys, RUN_ID_RE2, LINEAGE_DIR, ATTEMPT_INDEX, logicalRunPath, executionPath, assignmentPath, attemptOwnerPath, serialize, recordRevision, EXECUTION_SEGMENT_SEAL_SCHEMA, sealPath, EXECUTION_SEGMENT_RESERVATION_SCHEMA, reservationPath, EXECUTION_IDENTITY_CAPABILITY;
+var crypto30, fs81, path97, LOGICAL_RUN_SCHEMA, EXECUTION_SEGMENT_SCHEMA, STACK_TASK_ASSIGNMENT_SCHEMA, STACK_TASK_ATTEMPT_SCHEMA, RUN_BINDING_V2_SCHEMA, EXECUTION_LINEAGE_SCHEMA, ExecutionIdentityRefusal, ID_RE2, HASH_RE2, TIME_RE2, REL_PATH_RE2, KINDS, own2, isObj4, fail2, cpLength2, id2, hash2, time2, str3, int02, int1, num02, bool2, konst2, oneOf2, nullable2, relPath2, array2, object3, entity, evidence2, lineage2, pins2, stateAxes, interval2, authority, admission, SHAPES, hasKeys, RUN_ID_RE2, LINEAGE_DIR, ATTEMPT_INDEX, logicalRunPath, executionPath, assignmentPath, attemptOwnerPath, serialize, recordRevision, EXECUTION_SEGMENT_SEAL_SCHEMA, sealPath, EXECUTION_SEGMENT_RESERVATION_SCHEMA, reservationPath, EXECUTION_IDENTITY_CAPABILITY;
 var init_execution_identity = __esm({
   "src/domains/lifecycle/execution-identity.ts"() {
     crypto30 = __toESM(require("node:crypto"));
-    fs78 = __toESM(require("node:fs"));
-    path93 = __toESM(require("node:path"));
+    fs81 = __toESM(require("node:fs"));
+    path97 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     init_config2();
@@ -54161,23 +54584,23 @@ var init_execution_identity = __esm({
     hasKeys = (o, keys) => keys.every((k) => own2(o, k));
     RUN_ID_RE2 = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
     LINEAGE_DIR = "lineage";
-    ATTEMPT_INDEX = path93.join("runs", "_lineage-index", "attempts");
-    logicalRunPath = (root, runId) => path93.join(runDir3(root, runId), LOGICAL_RUN_MANIFEST_RELPATH);
-    executionPath = (root, runId, executionId) => path93.join(runDir3(root, runId), LINEAGE_DIR, "executions", `${executionId}.json`);
-    assignmentPath = (root, runId, attemptId) => path93.join(runDir3(root, runId), LINEAGE_DIR, "assignments", `${attemptId}.json`);
-    attemptOwnerPath = (root, attemptId) => path93.join(durableGuildDir(root), ATTEMPT_INDEX, `${attemptId}.json`);
+    ATTEMPT_INDEX = path97.join("runs", "_lineage-index", "attempts");
+    logicalRunPath = (root, runId) => path97.join(runDir3(root, runId), LOGICAL_RUN_MANIFEST_RELPATH);
+    executionPath = (root, runId, executionId) => path97.join(runDir3(root, runId), LINEAGE_DIR, "executions", `${executionId}.json`);
+    assignmentPath = (root, runId, attemptId) => path97.join(runDir3(root, runId), LINEAGE_DIR, "assignments", `${attemptId}.json`);
+    attemptOwnerPath = (root, attemptId) => path97.join(durableGuildDir(root), ATTEMPT_INDEX, `${attemptId}.json`);
     serialize = (value) => `${JSON.stringify(value, null, 2)}
 `;
     recordRevision = (bytes) => `sha256:${crypto30.createHash("sha256").update(bytes).digest("hex")}`;
     EXECUTION_SEGMENT_SEAL_SCHEMA = "guild.stack.execution_segment_seal.v1";
     sealPath = (root, runId, executionId) => {
       if (!ID_RE2.test(executionId)) throw new ExecutionIdentityRefusal("record_invalid", "execution id is not an id");
-      return path93.join(runDir3(root, runId), LINEAGE_DIR, "seals", `${executionId}.json`);
+      return path97.join(runDir3(root, runId), LINEAGE_DIR, "seals", `${executionId}.json`);
     };
     EXECUTION_SEGMENT_RESERVATION_SCHEMA = "guild.stack.execution_segment_reservation.v1";
     reservationPath = (root, runId, executionId) => {
       if (!ID_RE2.test(executionId)) throw new ExecutionIdentityRefusal("record_invalid", "execution id is not an id");
-      return path93.join(runDir3(root, runId), LINEAGE_DIR, "reservations", `${executionId}.json`);
+      return path97.join(runDir3(root, runId), LINEAGE_DIR, "reservations", `${executionId}.json`);
     };
     EXECUTION_IDENTITY_CAPABILITY = Object.freeze({
       id: "guild.execution_identity",
@@ -54269,41 +54692,41 @@ function managedLaunchHash(spec) {
   return stackHash(canonical2(spec));
 }
 function runtimeRoot(root) {
-  if (!path94.isAbsolute(root)) throw new StackError("invalid_runtime", "Absolute managed runtime required");
-  fs79.mkdirSync(root, { recursive: true, mode: 448 });
-  if (fs79.lstatSync(root).isSymbolicLink()) throw new StackError("unsafe_runtime", "Linked managed runtime refused");
-  fs79.chmodSync(root, 448);
+  if (!path98.isAbsolute(root)) throw new StackError("invalid_runtime", "Absolute managed runtime required");
+  fs82.mkdirSync(root, { recursive: true, mode: 448 });
+  if (fs82.lstatSync(root).isSymbolicLink()) throw new StackError("unsafe_runtime", "Linked managed runtime refused");
+  fs82.chmodSync(root, 448);
   return canonicalizeRealPath(root);
 }
 function claimPath(root, id3) {
   return stackContained(runtimeRoot(root), stackId(id3) + ".json", true);
 }
 function syncDirectory(dir) {
-  const fd = fs79.openSync(dir, "r");
+  const fd = fs82.openSync(dir, "r");
   try {
-    fs79.fsyncSync(fd);
+    fs82.fsyncSync(fd);
   } finally {
-    fs79.closeSync(fd);
+    fs82.closeSync(fd);
   }
 }
 function publish2(file, value, exclusive = false) {
   const bytes = JSON.stringify(value, null, 2) + "\n";
   const temp = file + "." + (0, import_node_crypto4.randomBytes)(8).toString("hex") + ".tmp";
-  const fd = fs79.openSync(temp, "wx", 384);
+  const fd = fs82.openSync(temp, "wx", 384);
   try {
-    fs79.writeFileSync(fd, bytes);
-    fs79.fsyncSync(fd);
+    fs82.writeFileSync(fd, bytes);
+    fs82.fsyncSync(fd);
   } finally {
-    fs79.closeSync(fd);
+    fs82.closeSync(fd);
   }
   try {
     if (exclusive) {
-      fs79.linkSync(temp, file);
-      fs79.unlinkSync(temp);
-    } else fs79.renameSync(temp, file);
-    syncDirectory(path94.dirname(file));
+      fs82.linkSync(temp, file);
+      fs82.unlinkSync(temp);
+    } else fs82.renameSync(temp, file);
+    syncDirectory(path98.dirname(file));
   } finally {
-    fs79.rmSync(temp, { force: true });
+    fs82.rmSync(temp, { force: true });
   }
 }
 function exactKeys(value, keys) {
@@ -54317,8 +54740,8 @@ function assertManagedIdentity(value) {
 }
 function readManagedAttempt(root, attemptId) {
   const file = claimPath(root, attemptId);
-  if (fs79.statSync(file).size > 1048576) throw new StackError("invalid_state", "Managed record too large");
-  const value = JSON.parse(fs79.readFileSync(file, "utf8"));
+  if (fs82.statSync(file).size > 1048576) throw new StackError("invalid_state", "Managed record too large");
+  const value = JSON.parse(fs82.readFileSync(file, "utf8"));
   assertManagedIdentity(value.identity);
   if (!exactKeys(value, ["schema_version", "identity", "worker_nonce", "admitted_at", "deadline_at", "state", "worker", "host", "outcome"]) || !["claimed", "running", "recovery_needed", "exited", "cancelled", "timed_out"].includes(value.state) || !/^[a-f0-9]{64}$/.test(value.worker_nonce) || [value.admitted_at, value.deadline_at].some((date) => date !== null && (typeof date !== "string" || !Number.isFinite(Date.parse(date)))) || value.schema_version !== "guild.stack.managed_private_claim.v1" || value.identity?.attempt_id !== attemptId || typeof value.worker_nonce !== "string" || stackHash(value.worker_nonce) !== value.identity.nonce_hash) throw new StackError("invalid_state", "Managed claim identity invalid");
   if (value.outcome && (value.outcome.schema_version !== "guild.stack.managed_run_outcome.v1" || value.outcome.source_id !== value.identity.source_id || value.outcome.run_id !== value.identity.run_id || value.outcome.attempt_id !== value.identity.attempt_id || !["exited", "cancelled", "timed_out", "recovery_needed"].includes(value.outcome.state))) throw new StackError("invalid_state", "Managed outcome identity invalid");
@@ -54339,7 +54762,7 @@ function canonicalAttemptDir(sourceRoot, identity) {
   const base = createGuildStorage(sourceRoot).root.durable;
   const rel2 = "runs/" + identity.run_id + "/attempts/" + stackId(identity.attempt_id);
   const out = stackContained(base, rel2, true);
-  fs79.mkdirSync(out, { recursive: true, mode: 448 });
+  fs82.mkdirSync(out, { recursive: true, mode: 448 });
   return out;
 }
 async function runManagedWorker(input) {
@@ -54353,11 +54776,11 @@ async function runManagedWorker(input) {
   if (target.kind === "v2") reserveManagedSegment(sourceRoot, identity, target);
   const owner = claimPath(runtimeDir, identity.attempt_id) + ".worker";
   try {
-    const fd = fs79.openSync(owner, "wx", 384);
-    fs79.writeFileSync(fd, identity.nonce_hash);
-    fs79.fsyncSync(fd);
-    fs79.closeSync(fd);
-    syncDirectory(path94.dirname(owner));
+    const fd = fs82.openSync(owner, "wx", 384);
+    fs82.writeFileSync(fd, identity.nonce_hash);
+    fs82.fsyncSync(fd);
+    fs82.closeSync(fd);
+    syncDirectory(path98.dirname(owner));
   } catch (error) {
     if (error.code === "EEXIST") throw new StackError("already_admitted", "Managed worker claim consumed", 409);
     throw error;
@@ -54366,19 +54789,19 @@ async function runManagedWorker(input) {
   if (target.kind === "v1" && (!binding || binding.state !== "open")) throw new StackError("binding_refused", "Managed source run has no open lifecycle binding", 403);
   const dir = canonicalAttemptDir(sourceRoot, identity);
   let sequence = 0;
-  const runDir4 = path94.dirname(path94.dirname(dir));
-  const pointer = (state) => publish2(path94.join(runDir4, "attempt.json"), { schema_version: "guild.stack.managed_run_attempt.v1", source_id: identity.source_id, run_id: identity.run_id, attempt_id: identity.attempt_id, state, intent_ref: "attempts/" + identity.attempt_id + "/intent.json", events_ref: "attempts/" + identity.attempt_id + "/events.jsonl", outcome_ref: claim.outcome ? "attempts/" + identity.attempt_id + "/outcome.json" : null });
-  const hostProof = (state) => publish2(path94.join(runDir4, "host-dispatch.json"), { schema_version: "guild.stack.managed_host_dispatch.v1", source_id: identity.source_id, run_id: identity.run_id, attempt_id: identity.attempt_id, host_id: launch.host_id, model: claim.outcome?.usage.model ?? null, requested_model: launch.model, state, classification: launch.classification, admitted_at: claim.admitted_at, deadline_at: claim.deadline_at, launch_hash: identity.launch_hash, host: claim.host });
-  publish2(path94.join(dir, "intent.json"), { schema_version: "guild.stack.managed_run_intent.v1", ...identity, max_duration_ms: launch.max_duration_ms, deadline_derivation: "admitted_at + max_duration_ms", classification: launch.classification, host_id: launch.host_id, model: launch.model, native_session_id: launch.native_session_id ?? null, policy_sha256: launch.policy_sha256 ?? null, binary_sha256: launch.binary_sha256, budget: { mode: launch.classification === "local_process_test" ? "no_model_test" : launch.budget_mode ?? "strict", max_usd: launch.max_usd, cost_basis: launch.budget_mode === "native_estimated_spend_threshold" ? "api_equivalent_native_estimate" : "unknown", in_flight_overshoot_possible: launch.budget_mode === "native_estimated_spend_threshold", strict_actual_billing_ceiling: launch.budget_mode !== "native_estimated_spend_threshold" && launch.classification !== "local_process_test" } }, true);
+  const runDir4 = path98.dirname(path98.dirname(dir));
+  const pointer = (state) => publish2(path98.join(runDir4, "attempt.json"), { schema_version: "guild.stack.managed_run_attempt.v1", source_id: identity.source_id, run_id: identity.run_id, attempt_id: identity.attempt_id, state, intent_ref: "attempts/" + identity.attempt_id + "/intent.json", events_ref: "attempts/" + identity.attempt_id + "/events.jsonl", outcome_ref: claim.outcome ? "attempts/" + identity.attempt_id + "/outcome.json" : null });
+  const hostProof = (state) => publish2(path98.join(runDir4, "host-dispatch.json"), { schema_version: "guild.stack.managed_host_dispatch.v1", source_id: identity.source_id, run_id: identity.run_id, attempt_id: identity.attempt_id, host_id: launch.host_id, model: claim.outcome?.usage.model ?? null, requested_model: launch.model, state, classification: launch.classification, admitted_at: claim.admitted_at, deadline_at: claim.deadline_at, launch_hash: identity.launch_hash, host: claim.host });
+  publish2(path98.join(dir, "intent.json"), { schema_version: "guild.stack.managed_run_intent.v1", ...identity, max_duration_ms: launch.max_duration_ms, deadline_derivation: "admitted_at + max_duration_ms", classification: launch.classification, host_id: launch.host_id, model: launch.model, native_session_id: launch.native_session_id ?? null, policy_sha256: launch.policy_sha256 ?? null, binary_sha256: launch.binary_sha256, budget: { mode: launch.classification === "local_process_test" ? "no_model_test" : launch.budget_mode ?? "strict", max_usd: launch.max_usd, cost_basis: launch.budget_mode === "native_estimated_spend_threshold" ? "api_equivalent_native_estimate" : "unknown", in_flight_overshoot_possible: launch.budget_mode === "native_estimated_spend_threshold", strict_actual_billing_ceiling: launch.budget_mode !== "native_estimated_spend_threshold" && launch.classification !== "local_process_test" } }, true);
   const event = (name, data = {}) => {
     const record = { schema_version: "guild.stack.managed_run_event.v1", source_id: identity.source_id, run_id: identity.run_id, attempt_id: identity.attempt_id, sequence: ++sequence, event: name, at: (/* @__PURE__ */ new Date()).toISOString(), ...data };
-    const file = path94.join(dir, "events.jsonl");
-    const fd = fs79.openSync(file, "a", 384);
+    const file = path98.join(dir, "events.jsonl");
+    const fd = fs82.openSync(file, "a", 384);
     try {
-      fs79.writeSync(fd, JSON.stringify(record) + "\n");
-      fs79.fsyncSync(fd);
+      fs82.writeSync(fd, JSON.stringify(record) + "\n");
+      fs82.fsyncSync(fd);
     } finally {
-      fs79.closeSync(fd);
+      fs82.closeSync(fd);
     }
   };
   let requested = false, child;
@@ -54418,7 +54841,7 @@ async function runManagedWorker(input) {
     const gone = child.groupGone();
     const state = gone ? requested || "exited" : "recovery_needed";
     const outcome = { schema_version: "guild.stack.managed_run_outcome.v1", source_id: identity.source_id, run_id: identity.run_id, attempt_id: identity.attempt_id, state, exit_code: exit.exit_code, signal: exit.signal, admitted_at: claim.admitted_at, ended_at: (/* @__PURE__ */ new Date()).toISOString(), deadline_at: claim.deadline_at, classification: launch.classification, output: child.outputSummary?.() ?? { bytes: 0, hashed_bytes: 0, retained_bytes: 0, prefix_sha256: stackHash("") }, usage: child.observation?.() ?? { state: "unknown", cost_usd: null, basis: "no trusted provider billing observation" } };
-    publish2(path94.join(dir, "outcome.json"), outcome, true);
+    publish2(path98.join(dir, "outcome.json"), outcome, true);
     claim = { ...claim, state, outcome };
     updateClaim(runtimeDir, claim);
     event(state, { exit_code: exit.exit_code, signal: exit.signal });
@@ -54445,16 +54868,16 @@ async function runManagedWorker(input) {
 }
 function readManagedWorkerRequest(runtime, attemptId) {
   const target = claimPath(runtime, attemptId) + ".request";
-  if (fs79.lstatSync(target).isSymbolicLink() || fs79.statSync(target).size > 1048576) throw new StackError("invalid_worker", "Managed worker request refused");
-  const request = JSON.parse(fs79.readFileSync(target, "utf8"));
+  if (fs82.lstatSync(target).isSymbolicLink() || fs82.statSync(target).size > 1048576) throw new StackError("invalid_worker", "Managed worker request refused");
+  const request = JSON.parse(fs82.readFileSync(target, "utf8"));
   if (request.schema_version !== "guild.stack.managed_private_request.v1" || request.identity?.attempt_id !== attemptId || canonical2(readManagedAttempt(runtime, attemptId).identity) !== canonical2(request.identity) || managedLaunchHash(request.launch) !== request.identity.launch_hash) throw new StackError("invalid_worker", "Managed worker request identity changed");
   return request;
 }
-var fs79, path94, import_node_crypto4;
+var fs82, path98, import_node_crypto4;
 var init_managed_run = __esm({
   "src/domains/lifecycle/managed-run.ts"() {
-    fs79 = __toESM(require("node:fs"));
-    path94 = __toESM(require("node:path"));
+    fs82 = __toESM(require("node:fs"));
+    path98 = __toESM(require("node:path"));
     import_node_crypto4 = require("node:crypto");
     init_state();
     init_kernel();
@@ -55879,48 +56302,12 @@ var init_managed_run_schemas = __esm({
   }
 });
 
-// src/domains/lifecycle/run-activity.ts
-var init_run_activity = __esm({
-  "src/domains/lifecycle/run-activity.ts"() {
-    init_run_meta();
-  }
-});
-
-// src/domains/lifecycle/run-view.ts
-var RUN_EFFECTIVE_STATES;
-var init_run_view = __esm({
-  "src/domains/lifecycle/run-view.ts"() {
-    init_kernel();
-    init_run_activity();
-    init_run_meta();
-    RUN_EFFECTIVE_STATES = Object.freeze([
-      "active",
-      "stale",
-      "parked",
-      "abandoned",
-      "continued",
-      "reconciled",
-      "finished",
-      "archived"
-    ]);
-  }
-});
-
 // src/domains/lifecycle/run-index.ts
 var init_run_index = __esm({
   "src/domains/lifecycle/run-index.ts"() {
     init_state();
     init_run_meta();
     init_run_view();
-  }
-});
-
-// src/domains/lifecycle/memory-lifetime.ts
-var MEMORY_KINDS;
-var init_memory_lifetime = __esm({
-  "src/domains/lifecycle/memory-lifetime.ts"() {
-    init_state();
-    MEMORY_KINDS = Object.freeze(["summaries", "lessons"]);
   }
 });
 
@@ -55935,6 +56322,7 @@ var init_lifetime_sweep = __esm({
     init_run_index();
     init_run_lifecycle();
     init_run_view();
+    init_close_sequence();
     init_session_run();
   }
 });
@@ -55969,6 +56357,8 @@ var init_lifecycle = __esm({
     init_session_run();
     init_run_write();
     init_cell_records();
+    init_close_facts();
+    init_close_sequence();
     init_worker_claims();
     init_retrieval_spool();
     init_learning_checkpoint_5();
@@ -56023,8 +56413,8 @@ __export(stack_run_worker_exports, {
   main: () => main6
 });
 module.exports = __toCommonJS(stack_run_worker_exports);
-var fs81 = __toESM(require("node:fs"));
-var path96 = __toESM(require("node:path"));
+var fs84 = __toESM(require("node:fs"));
+var path100 = __toESM(require("node:path"));
 init_lifecycle();
 init_state();
 
@@ -58013,8 +58403,8 @@ var ROWS = (() => {
 
 // src/adapters/managed-node-process.ts
 var import_node_child_process6 = require("node:child_process");
-var fs80 = __toESM(require("node:fs"));
-var path95 = __toESM(require("node:path"));
+var fs83 = __toESM(require("node:fs"));
+var path99 = __toESM(require("node:path"));
 var net = __toESM(require("node:net"));
 var import_node_crypto7 = require("node:crypto");
 
@@ -58102,13 +58492,13 @@ function createManagedClaudeParser(expected) {
 // src/adapters/managed-node-process.ts
 init_lifecycle();
 function digest(file) {
-  return "sha256:" + (0, import_node_crypto7.createHash)("sha256").update(fs80.readFileSync(file)).digest("hex");
+  return "sha256:" + (0, import_node_crypto7.createHash)("sha256").update(fs83.readFileSync(file)).digest("hex");
 }
 function startToken(pid) {
   try {
     const proc = "/proc/" + pid + "/stat";
-    if (fs80.existsSync(proc)) {
-      const body = fs80.readFileSync(proc, "utf8");
+    if (fs83.existsSync(proc)) {
+      const body = fs83.readFileSync(proc, "utf8");
       return "linux:" + body.slice(body.lastIndexOf(")") + 2).split(" ")[19];
     }
     const started = (0, import_node_child_process6.execFileSync)("/bin/ps", ["-p", String(pid), "-o", "lstart="], { encoding: "utf8", timeout: 1e3, maxBuffer: 4096 }).trim();
@@ -58159,12 +58549,12 @@ var ManagedNodeProcessPort = class {
   nodeBinary;
   async start(spec, admission2) {
     if (process.platform === "win32") throw new Error("Managed process-group ownership unavailable on Windows");
-    if (!path95.isAbsolute(spec.binary) || !path95.isAbsolute(spec.cwd) || spec.args.some((arg) => typeof arg !== "string")) throw new Error("Managed fixed argv invalid");
-    const binary = fs80.realpathSync(spec.binary);
+    if (!path99.isAbsolute(spec.binary) || !path99.isAbsolute(spec.cwd) || spec.args.some((arg) => typeof arg !== "string")) throw new Error("Managed fixed argv invalid");
+    const binary = fs83.realpathSync(spec.binary);
     if (binary !== spec.binary || digest(binary) !== spec.binary_sha256) throw new Error("Managed executable pin changed");
     const allowed = /* @__PURE__ */ new Set(["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "GUILD_STATE_HOME", "XDG_STATE_HOME"]);
     if (Object.keys(spec.env).some((key) => !allowed.has(key))) throw new Error("Managed executable environment key refused");
-    const supervisor = fs80.realpathSync(this.nodeBinary), supervisorHash = digest(supervisor);
+    const supervisor = fs83.realpathSync(this.nodeBinary), supervisorHash = digest(supervisor);
     const child = (0, import_node_child_process6.spawn)(supervisor, ["-e", GROUP_SENTINEL], { cwd: spec.cwd, env: spec.env, shell: false, detached: true, stdio: ["pipe", "pipe", "pipe", "pipe"] });
     const spawned = new Promise((resolve46, reject2) => {
       child.once("spawn", resolve46);
@@ -58248,7 +58638,7 @@ var ManagedNodeProcessPort = class {
 };
 function controlFile(runtime, id3) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id3)) throw new Error("Managed control identity invalid");
-  return path95.join(runtime, id3 + ".control.json");
+  return path99.join(runtime, id3 + ".control.json");
 }
 var ManagedLocalControlPort = class {
   constructor(runtime) {
@@ -58282,7 +58672,7 @@ var ManagedLocalControlPort = class {
       server.listen(0, "127.0.0.1", resolve46);
     });
     const address = server.address();
-    fs80.writeFileSync(controlFile(this.runtime, input.identity.attempt_id), JSON.stringify({ schema_version: "guild.stack.managed_private_control.v1", source_id: input.identity.source_id, attempt_id: input.identity.attempt_id, port: address.port, worker_pid: process.pid, worker_start_identity: startToken(process.pid), nonce_hash: input.identity.nonce_hash }), { mode: 384, flag: "wx" });
+    fs83.writeFileSync(controlFile(this.runtime, input.identity.attempt_id), JSON.stringify({ schema_version: "guild.stack.managed_private_control.v1", source_id: input.identity.source_id, attempt_id: input.identity.attempt_id, port: address.port, worker_pid: process.pid, worker_start_identity: startToken(process.pid), nonce_hash: input.identity.nonce_hash }), { mode: 384, flag: "wx" });
     return async () => {
       await new Promise((resolve46) => server.close(() => resolve46()));
     };
@@ -58293,17 +58683,17 @@ var ManagedLocalControlPort = class {
 async function main6(argv = process.argv.slice(2)) {
   let stage = "arguments";
   try {
-    if (argv.length !== 4 || argv[0] !== "--runtime" || !path96.isAbsolute(argv[1]) || argv[2] !== "--attempt") throw new Error("worker arguments refused");
+    if (argv.length !== 4 || argv[0] !== "--runtime" || !path100.isAbsolute(argv[1]) || argv[2] !== "--attempt") throw new Error("worker arguments refused");
     stage = "request";
     const request = readManagedWorkerRequest(argv[1], argv[3]);
     stage = "pins";
-    if (fs81.realpathSync(__filename) !== request.worker.entry || stackHash(fs81.readFileSync(__filename)) !== request.worker.entry_sha256 || fs81.realpathSync(process.execPath) !== request.worker.node_binary || stackHash(fs81.readFileSync(process.execPath)) !== request.worker.node_sha256) throw new Error("worker package pin changed");
+    if (fs84.realpathSync(__filename) !== request.worker.entry || stackHash(fs84.readFileSync(__filename)) !== request.worker.entry_sha256 || fs84.realpathSync(process.execPath) !== request.worker.node_binary || stackHash(fs84.readFileSync(process.execPath)) !== request.worker.node_sha256) throw new Error("worker package pin changed");
     stage = "worker";
     await runManagedWorker({ runtimeDir: argv[1], sourceRoot: request.sourceRoot, identity: request.identity, launch: request.launch, process: new ManagedNodeProcessPort(), control: new ManagedLocalControlPort(argv[1]) });
     return 0;
   } catch {
-    if (argv.length === 4 && path96.isAbsolute(argv[1]) && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(argv[3])) try {
-      fs81.writeFileSync(path96.join(argv[1], argv[3] + ".failure.json"), JSON.stringify({ schema_version: "guild.stack.managed_worker_failure.v1", stage, recovery_needed: true }) + "\n", { flag: "wx", mode: 384 });
+    if (argv.length === 4 && path100.isAbsolute(argv[1]) && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(argv[3])) try {
+      fs84.writeFileSync(path100.join(argv[1], argv[3] + ".failure.json"), JSON.stringify({ schema_version: "guild.stack.managed_worker_failure.v1", stage, recovery_needed: true }) + "\n", { flag: "wx", mode: 384 });
     } catch {
     }
     return 1;

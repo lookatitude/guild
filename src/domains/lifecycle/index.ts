@@ -148,6 +148,9 @@ export {
 } from "./session-run";
 export { RUN_CLOSE_RECORD_FILE, hasCloseRecord as hasRunCloseRecord, withRunWrite, type RunWriteFaults } from "./run-write";
 export { CellsOpenError, recordCellOpen, recordCellSettled } from "./cell-records";
+// Close sequence: its commit point, repair, and reconcile.
+export { ActiveWorkError, collectCorroboratedTouchedTasks, findActiveWork, findTerminalCheckpoint } from "./close-facts";
+export { ReconcileRefusedError, reconcileParkedRun, repairRunClose } from "./close-sequence";
 export { finalizeRetrievalRecords, publishClaims, writeClaimFile, writeWorkerClaim, type ClaimContext } from "./worker-claims";
 export { moveSpooledRetrievals, retrievalSpoolDir } from "./retrieval-spool";
 
@@ -332,7 +335,7 @@ export {
 } from "./managed-run";
 
 export const stackManagedSchemas = deepFreezeStack(stackManagedSchemasJson);
-export { RUN_META_FILE, readRunMeta } from "./run-meta";
+export { RUN_META_FILE, isMarkedRun, readRunMeta } from "./run-meta";
 export { managedLaunchInFlight } from "./run-activity";
 
 export {

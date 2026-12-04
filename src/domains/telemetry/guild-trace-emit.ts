@@ -36,7 +36,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { GuildTraceEvent } from "./guild-trace-events";
 import { validateGuildTraceEvent } from "./guild-trace-events";
-import { guardRunWrite } from "../state";
+import { RunClosedError, guardRunWrite } from "../state";
 
 /**
  * Live log path — must match liveLogPath() in hooks/lib/v1.4/log-jsonl-writer.ts.
@@ -97,6 +97,8 @@ export function emitTraceEvent(
     });
     return true;
   } catch (err) {
+    // A closed run takes no more events; that refusal is expected, not a fault.
+    if (err instanceof RunClosedError) return false;
     // Trace failures must never surface to callers.
     process.stderr.write(
       `[guild-trace-emit] WARN: could not write trace event to ${runDir}/logs/v1.4-events.jsonl: ${

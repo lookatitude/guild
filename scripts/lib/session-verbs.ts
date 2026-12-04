@@ -4,6 +4,7 @@
  *   guild run ensure [--session <token>] [--cwd <root>]
  *   guild run close --session <token> [--cwd <root>]
  *   guild run sweep [--cwd <root>]
+ *   guild run reconcile <run> --status closed|failed --reason <text> [--operator <name>] [--cwd <root>]
  *
  * ensure with no token creates a session, its session run and its token, and
  * prints both: it is the bootstrap that issues a token, so it takes no
@@ -20,6 +21,11 @@
  * sweep runs the lifetime sweep once, for /guild:maintain gc, and prints its
  * report. It never parks the run of the token it is given.
  *
+ * reconcile settles a parked run with a final status and a reason: one
+ * disposition file in the run, and the memory summary for closed. It needs no
+ * token and no nonce, and is refused for a run that is not parked or is
+ * already reconciled.
+ *
  * Output is one JSON line. The token appears in it only when ensure issues it.
  */
 
@@ -28,10 +34,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import {
+  ReconcileRefusedError,
   closeSessionIfNamesRun,
   createRealEnv,
   createRunLifecycle,
   ensureSessionRun,
+  reconcileParkedRun,
   resolveSessionToken,
   resolveTokenAuthority,
   sweepRunLifetimes,
@@ -63,7 +71,7 @@ const json = (v: unknown): string => JSON.stringify(v) + "\n";
 const refuse = (reason: string, detail: string): VerbResult => ({ code: 1, stdout: "", stderr: `guild run: refused (${reason}): ${detail}\n` });
 
 export function isSessionVerb(argv: readonly string[]): boolean {
-  return argv[0] === "ensure" || argv[0] === "close" || argv[0] === "sweep";
+  return argv[0] === "ensure" || argv[0] === "close" || argv[0] === "sweep" || argv[0] === "reconcile";
 }
 
 export function runSessionVerb(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): VerbResult {
@@ -73,7 +81,8 @@ export function runSessionVerb(argv: readonly string[], env: NodeJS.ProcessEnv =
   if (verb === "ensure") return ensure(root, token, env);
   if (verb === "close") return token === undefined ? refuse("no-token", "guild run close needs --session <token>") : park(root, token, env);
   if (verb === "sweep") return sweep(root, token, env);
-  return { code: 2, stdout: "", stderr: "usage: guild run ensure [--session <token>] | guild run close --session <token> | guild run sweep\n" };
+  if (verb === "reconcile") return reconcile(root, argv);
+  return { code: 2, stdout: "", stderr: "usage: guild run ensure [--session <token>] | guild run close --session <token> | guild run sweep | guild run reconcile <run> --status closed|failed --reason <text>\n" };
 }
 
 function ensure(root: string, token: string | undefined, env: NodeJS.ProcessEnv): VerbResult {
@@ -151,4 +160,23 @@ function park(root: string, token: string, env: NodeJS.ProcessEnv): VerbResult {
   }
   closeSessionIfNamesRun(root, session.paths, auth.run_id);
   return { code: 0, stdout: json({ run_id: auth.run_id, status: "resumable" }), stderr: "" };
+}
+
+function reconcile(root: string, argv: readonly string[]): VerbResult {
+  const runId = argv[1];
+  if (runId === undefined || runId.startsWith("--") || !/^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(runId)) {
+    return refuse("no-run", "guild run reconcile needs a run id");
+  }
+  const operator = flag(argv, "operator");
+  try {
+    const d = reconcileParkedRun(root, runId, {
+      status: flag(argv, "status") ?? "",
+      reason: flag(argv, "reason") ?? "",
+      ...(operator !== undefined ? { operator } : {}),
+    });
+    return { code: 0, stdout: json({ run_id: d.run_id, status: d.status, reconciled: true }), stderr: "" };
+  } catch (err) {
+    if (err instanceof ReconcileRefusedError) return refuse(err.reason, err.message);
+    return refuse("reconcile-failed", err instanceof Error ? err.message : String(err));
+  }
 }

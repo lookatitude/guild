@@ -87,5 +87,5 @@ export {
   type WithStableLockOpts,
 } from "./stable-lock";
 export { currentHost, holderLiveness, type Liveness } from "./process-liveness";
-export { RUN_CLOSE_RECORD_FILE, RunClosedError, WRITES_ALLOWED_AFTER_CLOSE, guardRunWrite } from "./run-write-guard";
+export { RUN_CLOSE_RECORD_FILE, RunClosedError, WRITES_ALLOWED_AFTER_CLOSE, guardRunWrite, withCloseWrites } from "./run-write-guard";
 export { listRunDirs, locateRunDir, runArchiveDir, type LocatedRun, type RunLocation } from "./run-locator";

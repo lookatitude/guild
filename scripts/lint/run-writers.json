@@ -279,7 +279,7 @@
     },
     {
       "file": "src/domains/lifecycle/run-lifecycle.ts",
-      "function": "closeRun",
+      "function": "closeRunLocked",
       "kind": "close"
     },
     {

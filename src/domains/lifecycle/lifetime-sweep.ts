@@ -8,7 +8,9 @@
  * before it closes the run as resumable: an event that lands between the two
  * keeps the run open. A run with work in flight, a logical (v2) run, an
  * unmarked run and any run the caller names in `exclude` are never parked.
- * Nothing here repairs a run; a run whose files disagree is reported.
+ * A marked live run with a close record has its interrupted close completed,
+ * and a reconciled run its missing memory summary (close-sequence
+ * repairRunClose); an unmarked run whose files disagree is only reported.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -21,6 +23,7 @@ import { loadRunBinding } from "./run-binding";
 import { computeRunSummary, continuationsOf, syncRunIndex, type RunIndexSyncResult, type RunSummary } from "./run-index";
 import { createRealEnv, createRunLifecycle } from "./run-lifecycle";
 import { closedAtMs, isFinishedState, readRunFacts } from "./run-view";
+import { repairRunClose } from "./close-sequence";
 import { sweepSessionFiles } from "./session-run";
 
 export interface NotParked {
@@ -35,6 +38,8 @@ export interface LifetimeSweepReport {
   /** Runs whose files disagree. Unmarked runs are left exactly as they are. */
   readonly inconsistent: readonly { readonly run_id: string; readonly marked: boolean; readonly problems: readonly string[] }[];
   readonly archived: readonly string[];
+  /** Marked runs whose interrupted close or reconcile summary the sweep completed. */
+  readonly repaired: readonly string[];
   /** Parked runs a new session may continue. */
   readonly continuable: readonly string[];
   readonly memory: MemoryLifetimeResult;
@@ -152,7 +157,15 @@ export function sweepRunLifetimes(root: string, opts: LifetimeSweepOpts = {}): L
   const notParked: NotParked[] = [];
   const inconsistent: { run_id: string; marked: boolean; problems: string[] }[] = [];
   const archived: string[] = [];
+  const repaired: string[] = [];
   for (const run of listRunDirs(root)) {
+    if (run.location === "live") {
+      try {
+        if (repairRunClose(root, run.run_id, {}, opts.lockTimeoutMs ?? 2_000).outcome === "repaired") repaired.push(run.run_id);
+      } catch (err) {
+        if (!(err instanceof StableLockTimeoutError)) throw err;
+      }
+    }
     const s = computeRunSummary(root, run, policy, nowMs);
     if (s.problems.length > 0) inconsistent.push({ run_id: s.run_id, marked: s.marked, problems: [...s.problems] });
     if (s.effective_state === "stale") {
@@ -177,5 +190,5 @@ export function sweepRunLifetimes(root: string, opts: LifetimeSweepOpts = {}): L
     .map((r) => computeRunSummary(root, r, policy, nowMs))
     .filter((s) => s.effective_state === "parked" && s.marked)
     .map((s) => s.run_id);
-  return { index, parked, not_parked: notParked, inconsistent, archived, continuable, memory };
+  return { index, parked, not_parked: notParked, inconsistent, archived, repaired, continuable, memory };
 }

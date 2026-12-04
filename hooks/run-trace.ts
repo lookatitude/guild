@@ -231,7 +231,7 @@ async function main(): Promise<void> {
   if (sub === "close") {
     const runId = flag(argv, "run-id") ?? process.env["GUILD_RUN_ID"];
     if (!runId) {
-      process.stderr.write("[run-trace] usage: close --run-id <id> [--binding-ref <nonce>] [--cwd <root>]\n");
+      process.stderr.write("[run-trace] usage: close --run-id <id> [--status closed|failed|resumable] [--binding-ref <nonce>] [--cwd <root>]\n");
       process.exit(1);
     }
     if (!validateRunId(runId)) {
@@ -239,11 +239,17 @@ async function main(): Promise<void> {
       process.exit(1);
     }
     const bindingRef = flag(argv, "binding-ref");
+    const status = flag(argv, "status") ?? "closed";
+    if (status !== "closed" && status !== "failed" && status !== "resumable") {
+      process.stderr.write(`[run-trace] close: --status must be closed, failed or resumable, not ${JSON.stringify(status)}.\n`);
+      process.exit(1);
+    }
     const outcome = closeGuildRun(root, runId, {
       tag: "run-trace",
+      status,
       ...(bindingRef ? { bindingRef } : {}),
     });
-    if (outcome === "closed" || outcome === "reclosed") {
+    if (outcome === "closed" || outcome === "reclosed" || outcome === "repaired") {
       process.stdout.write(runId + "\n");
       process.exit(0);
     }

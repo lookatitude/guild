@@ -90,7 +90,7 @@ import {
 // Rework F1 mint-origin seam (see mintOriginBindingRef below) — NOT an
 // authorization-recovery import: authorizeHookWrite never touches it.
 import { loadRunBinding } from "../../scripts/lib/run-binding.js";
-import { withRunWrite, type RunWriteFaults } from "../../src/domains/lifecycle";
+import { ActiveWorkError, BindingRejectedError, isMarkedRun, withRunWrite, type CloseGateReconciler, type RunWriteFaults } from "../../src/domains/lifecycle";
 import type { HostKind } from "../../src/domains/config";
 import { baselineBinding, snapshotTreeHashes } from "../../scripts/lib/capability/profile-emit.js";
 import {
@@ -395,6 +395,15 @@ export function emitRunStarted(
  * POINTER + flips run.yaml.status), THEN append the run_closed line carrying the
  * SAME event_id the provenance pointer references (B1 ordering note). Best-effort.
  */
+export type EmitRunClosedOutcome =
+  | "closed" // the close sequence ran from its admission checks to the binding
+  | "repaired" // a marked run's interrupted close was completed
+  | "already_closed" // a marked run's close was already complete
+  | "blocked" // a gate is not passed; only the gate outcomes were recorded
+  | "deferred" // a worker is still active; nothing written
+  | "binding_rejected" // the caller did not present this run's nonce
+  | "failed";
+
 export function emitRunClosed(
   root: string,
   runId: string,
@@ -407,49 +416,55 @@ export function emitRunClosed(
     coverage?: { scanned_count: number; skipped_count: number; skipped_files_ref: string };
     final_learning_checkpoint?: string | null;
     artifacts?: Record<string, string>;
+    reconcileGates?: CloseGateReconciler;
   } = {},
-): "closed" | "binding_rejected" | "failed" {
+): EmitRunClosedOutcome {
   try {
-    // T3 §5 / T3b — resolve AND VERIFY the required binding; fail closed (no
-    // write) on absent/not-minted/malformed/closed/mismatched. Precedence
-    // (rework F1 — caller-presented only): explicit opt → hook env envelope
-    // (matching run only). Never recovered from binding.json; a sentinel
-    // value never participates.
-    const auth = authorizeHookWrite(root, { runId, bindingRef: opts.binding_ref });
-    if (auth.ok === false) {
-      process.stderr.write(formatBindingRejected("run-trace", auth));
-      return "binding_rejected";
+    // A marked run whose close record exists is repaired, which needs no
+    // nonce. Otherwise T3 §5 / T3b — resolve AND VERIFY the required binding;
+    // fail closed (no write) on absent/not-minted/malformed/closed/mismatched.
+    // Precedence (rework F1 — caller-presented only): explicit opt → hook env
+    // envelope (matching run only). Never recovered from binding.json.
+    const repair = isMarkedRun(runDir(root, runId)) && fs.existsSync(provenancePath(root, runId));
+    let bindingRef: string | undefined;
+    if (!repair) {
+      const auth = authorizeHookWrite(root, { runId, bindingRef: opts.binding_ref });
+      if (auth.ok === false) {
+        process.stderr.write(formatBindingRejected("run-trace", auth));
+        return "binding_rejected";
+      }
+      bindingRef = auth.binding_ref;
     }
     const lifecycle = createRunLifecycle(createRealEnv(root, resolveHost as ResolveHost, captureCapabilityBaseline, recordCapabilityBaselineCapture));
-    lifecycle.closeRun(runId, {
+    // The close sequence writes the close record, the start manifest's status,
+    // the terminal trace line carrying the record's event id, the memory
+    // summary and, last, the binding.
+    const r = lifecycle.closeRun(runId, {
       status: opts.status ?? "closed",
-      binding_ref: auth.binding_ref,
-      touched: opts.touched,
+      ...(bindingRef !== undefined ? { binding_ref: bindingRef } : {}),
+      ...(opts.touched !== undefined ? { touched: opts.touched } : {}),
       coverage: opts.coverage,
-      final_learning_checkpoint: opts.final_learning_checkpoint,
+      ...(opts.final_learning_checkpoint !== undefined ? { final_learning_checkpoint: opts.final_learning_checkpoint } : {}),
       artifacts: opts.artifacts,
+      ...(opts.reconcileGates !== undefined ? { reconcileGates: opts.reconcileGates } : {}),
     });
-
-    // Read back the pointer closeRun minted and append the matching line.
-    const prov = JSON.parse(fs.readFileSync(provenancePath(root, runId), "utf8")) as {
-      terminal_trace_event?: { event_id?: string; at?: string };
-    };
-    const pointer = prov.terminal_trace_event;
-    if (!pointer || typeof pointer.event_id !== "string") {
-      process.stderr.write(
-        `[run-trace] WARN: provenance.json missing terminal_trace_event pointer for ${runId}\n`,
-      );
-      return "failed";
+    if (r.outcome === "blocked") {
+      process.stderr.write(`[run-trace] close of ${runId} blocked: gate(s) not passed: ${r.gates.join(", ")}.\n`);
+      return "blocked";
     }
-    appendTraceLine(liveLogPath(root, runId), {
-      schema_version: "guild.trace_event.v1",
-      event_id: pointer.event_id,
-      event_name: "run_closed",
-      run_id: runId,
-      at: typeof pointer.at === "string" ? pointer.at : new Date().toISOString(),
-    });
-    return "closed";
+    return r.outcome;
   } catch (err) {
+    if (err instanceof ActiveWorkError) {
+      process.stderr.write(
+        `[run-trace] refusing to close ${runId}: ${err.detail} — workers are still ` +
+          `active; the close is deferred until they terminate.\n`,
+      );
+      return "deferred";
+    }
+    if (err instanceof BindingRejectedError) {
+      process.stderr.write(`[run-trace] WARN: ${err.message} — no write performed.\n`);
+      return "binding_rejected";
+    }
     process.stderr.write(
       `[run-trace] WARN: emitRunClosed failed: ${err instanceof Error ? err.message : String(err)}\n`,
     );

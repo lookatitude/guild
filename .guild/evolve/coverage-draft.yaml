@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3680
+  module_export: 3691
   eval: 228
-  total: 4037
+  total: 4048
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 915
+    exports: 925
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -69,7 +69,7 @@ domains:
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 219
+    exports: 220
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -14444,6 +14444,11 @@ entries:
     target: "domain:knowledge#wikiPageCategory"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/ingest-importance-shim.test.ts"
+  - id: "export:lifecycle#ActiveWorkError"
+    kind: module_export
+    target: "domain:lifecycle#ActiveWorkError"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-trace.ts"
   - id: "export:lifecycle#BuiltD8Input"
     kind: module_export
     target: "domain:lifecycle#BuiltD8Input"
@@ -14464,6 +14469,16 @@ entries:
     target: "domain:lifecycle#ClaimContext"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/worker-authority.ts"
+  - id: "export:lifecycle#CloseGateReconciler"
+    kind: module_export
+    target: "domain:lifecycle#CloseGateReconciler"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-close.ts"
+  - id: "export:lifecycle#CloseRunResult"
+    kind: module_export
+    target: "domain:lifecycle#CloseRunResult"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-close-sequence.test.ts"
   - id: "export:lifecycle#EVENT_LOG_SIDECAR_MAX_BYTES"
     kind: module_export
     target: "domain:lifecycle#EVENT_LOG_SIDECAR_MAX_BYTES"
@@ -14668,7 +14683,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#RUN_META_FILE"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+    note: "imported outside the domain by tests/e00/run-close-sequence.test.ts"
   - id: "export:lifecycle#RUN_RECORD_FINDING_CODES"
     kind: module_export
     target: "domain:lifecycle#RUN_RECORD_FINDING_CODES"
@@ -14684,6 +14699,11 @@ entries:
     target: "domain:lifecycle#RUN_STATE_SCHEMA_VERSION"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-state.ts"
+  - id: "export:lifecycle#ReconcileRefusedError"
+    kind: module_export
+    target: "domain:lifecycle#ReconcileRefusedError"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/session-verbs.ts"
   - id: "export:lifecycle#ResolveTraceOpts"
     kind: module_export
     target: "domain:lifecycle#ResolveTraceOpts"
@@ -14844,6 +14864,11 @@ entries:
     target: "domain:lifecycle#closeSessionIfNamesRun"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#collectCorroboratedTouchedTasks"
+    kind: module_export
+    target: "domain:lifecycle#collectCorroboratedTouchedTasks"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-close.ts"
   - id: "export:lifecycle#composePhase"
     kind: module_export
     target: "domain:lifecycle#composePhase"
@@ -14884,6 +14909,16 @@ entries:
     target: "domain:lifecycle#finalizeRetrievalRecords"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/worker-authority.ts"
+  - id: "export:lifecycle#findActiveWork"
+    kind: module_export
+    target: "domain:lifecycle#findActiveWork"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-close.ts"
+  - id: "export:lifecycle#findTerminalCheckpoint"
+    kind: module_export
+    target: "domain:lifecycle#findTerminalCheckpoint"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-close.ts"
   - id: "export:lifecycle#genSpanId"
     kind: module_export
     target: "domain:lifecycle#genSpanId"
@@ -14909,6 +14944,11 @@ entries:
     target: "domain:lifecycle#isLlmCallEvent"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/trace-v2.ts"
+  - id: "export:lifecycle#isMarkedRun"
+    kind: module_export
+    target: "domain:lifecycle#isMarkedRun"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-close.ts"
   - id: "export:lifecycle#isWorkerProcess"
     kind: module_export
     target: "domain:lifecycle#isWorkerProcess"
@@ -15084,6 +15124,11 @@ entries:
     target: "domain:lifecycle#reconcileManagedAttempt"
     disposition: domain-export
     note: "imported outside the domain by tests/e2e/stack-a08-process.test.ts"
+  - id: "export:lifecycle#reconcileParkedRun"
+    kind: module_export
+    target: "domain:lifecycle#reconcileParkedRun"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/session-verbs.ts"
   - id: "export:lifecycle#recordCellOpen"
     kind: module_export
     target: "domain:lifecycle#recordCellOpen"
@@ -15099,6 +15144,11 @@ entries:
     target: "domain:lifecycle#recordManagedWorkerAcceptance"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/managed-node-process.ts"
+  - id: "export:lifecycle#repairRunClose"
+    kind: module_export
+    target: "domain:lifecycle#repairRunClose"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-close-sequence.test.ts"
   - id: "export:lifecycle#replaceSessionToken"
     kind: module_export
     target: "domain:lifecycle#replaceSessionToken"
@@ -15593,7 +15643,7 @@ entries:
     kind: module_export
     target: "domain:state#RUN_CLOSE_RECORD_FILE"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/run-write.ts"
+    note: "imported outside the domain by src/domains/lifecycle/close-sequence.ts"
   - id: "export:state#RunClosedError"
     kind: module_export
     target: "domain:state#RunClosedError"
@@ -15814,6 +15864,11 @@ entries:
     target: "domain:state#verifyResolvedSettingsDigest"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/h2-snapshot-digest.test.ts"
+  - id: "export:state#withCloseWrites"
+    kind: module_export
+    target: "domain:state#withCloseWrites"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/close-sequence.ts"
   - id: "export:state#withExclusion"
     kind: module_export
     target: "domain:state#withExclusion"
@@ -15823,7 +15878,7 @@ entries:
     kind: module_export
     target: "domain:state#withStableLock"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/event-log-writer.ts"
+    note: "imported outside the domain by src/domains/lifecycle/close-sequence.ts"
   - id: "export:state#withStableLockAsync"
     kind: module_export
     target: "domain:state#withStableLockAsync"
