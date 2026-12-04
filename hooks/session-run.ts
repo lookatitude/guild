@@ -2,8 +2,9 @@
 /**
  * hooks/session-run.ts
  *
- * Events:  UserPromptSubmit, SessionStart
- * Purpose: Give every session in a Guild root its own run and a session token.
+ * Events:  UserPromptSubmit, SessionStart, SessionEnd
+ * Purpose: Give every session in a Guild root its own run and a session token,
+ *          and end the run's life with the session.
  *
  *   UserPromptSubmit  Make sure the session owns an open run (ensureSessionRun),
  *                     starting a lightweight session run under the session's
@@ -12,6 +13,12 @@
  *   SessionStart      On source=compact|resume, issue a replacement token under
  *                     the session's lock and inject it: the model may have
  *                     lost the earlier one with the context that carried it.
+ *                     Every SessionStart then runs the bounded lifetime sweep,
+ *                     which never parks this session's own run.
+ *   SessionEnd        Park the session's run as resumable and close the
+ *                     session. A run with work in flight, a managed launch
+ *                     whose host is running (its host exit closes it), and a
+ *                     run started by an earlier version are left as they are.
  *
  * A worker (GUILD_TASK_ID, GUILD_LANE_ID or GUILD_TASK_CELL_INSTANCE_ID) does
  * nothing here. When the session lock is busy past this hook's budget (another
@@ -23,12 +30,22 @@ import { defineHook, hookExit, currentHookSessionKey } from "./lib/hook-io.js";
 import { readHookStdin } from "./lib/guild-hook-event.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { defaultResolveHost, startReservedRun } from "./lib/run-trace.js";
-import { ensureSessionRun, isWorkerProcess, readSessionRecord, replaceSessionToken } from "../src/domains/lifecycle";
+import {
+  closeSessionIfNamesRun,
+  ensureSessionRun,
+  isWorkerProcess,
+  parkRun,
+  readSessionRecord,
+  replaceSessionToken,
+  sweepRunLifetimes,
+} from "../src/domains/lifecycle";
 import { durableGuildDir } from "../src/domains/state";
 import * as fs from "node:fs";
 
 /** How long a prompt waits for the session lock before going on without a run. */
 const LOCK_BUDGET_MS = 1_500;
+/** How long the session-start sweep waits for any one run's lock. */
+const SWEEP_LOCK_BUDGET_MS = 250;
 
 /** The block the model sees. The token is shown here and nowhere else. */
 export function sessionBlock(runId: string, token: string, replacement: boolean): string {
@@ -62,12 +79,30 @@ async function main(): Promise<void> {
   const loc = { root, host_id: key.host_id, session_key: key.session_key };
   const event = payload["hook_event_name"];
 
+  if (event === "SessionEnd") {
+    const runId = readSessionRecord(loc)?.run_id;
+    if (runId) {
+      const why = parkRun(root, runId, { lockTimeoutMs: LOCK_BUDGET_MS });
+      if (why === null || why === "already closed") closeSessionIfNamesRun(root, loc, runId);
+      else process.stderr.write(`[session-run] session end left ${runId} open: ${why}\n`);
+    }
+    hookExit(0);
+  }
+
   if (event === "SessionStart") {
     const source = payload["source"];
-    if (source !== "compact" && source !== "resume") hookExit(0);
-    const token = replaceSessionToken(loc, { lockTimeoutMs: LOCK_BUDGET_MS });
-    const record = token === null ? null : readSessionRecord(loc);
-    if (token !== null && record?.run_id) process.stdout.write(sessionBlock(record.run_id, token, true) + "\n");
+    let ownRun: string | null = readSessionRecord(loc)?.run_id ?? null;
+    if (source === "compact" || source === "resume") {
+      const token = replaceSessionToken(loc, { lockTimeoutMs: LOCK_BUDGET_MS });
+      const record = token === null ? null : readSessionRecord(loc);
+      if (record?.run_id) ownRun = record.run_id;
+      if (token !== null && record?.run_id) process.stdout.write(sessionBlock(record.run_id, token, true) + "\n");
+    }
+    try {
+      sweepRunLifetimes(root, { exclude: ownRun === null ? [] : [ownRun], lockTimeoutMs: SWEEP_LOCK_BUDGET_MS });
+    } catch (err) {
+      process.stderr.write(`[session-run] lifetime sweep skipped: ${err instanceof Error ? err.message : String(err)}\n`);
+    }
     hookExit(0);
   }
 

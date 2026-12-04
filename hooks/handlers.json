@@ -168,6 +168,13 @@
       "fail": "open"
     },
     {
+      "event": "SessionEnd",
+      "handler": "session-run",
+      "source": "hooks/session-run.ts",
+      "order": 10,
+      "fail": "open"
+    },
+    {
       "event": "TaskCreated",
       "handler": "task-created",
       "source": "hooks/agent-team/task-created.ts",

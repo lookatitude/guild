@@ -32,6 +32,7 @@ import {
 import { readScalarField } from "../../scripts/lib/frontmatter.js";
 import { authorizeHookWrite } from "./hook-binding.js";
 import { durableGuildDir } from "../../src/domains/state";
+import { managedLaunchInFlight } from "../../src/domains/lifecycle";
 
 /**
  * Tolerance window (ms) for the reopen-on-activity check (see header). Newer
@@ -346,6 +347,7 @@ export type RunCloseOutcome =
   | "reclosed" // a terminal run with later activity was closed again
   | "not_started" // no run.yaml — NN#7, never fabricate a close
   | "deferred" // Fix C — workers still active
+  | "managed" // a managed launch's host is running; its host exit closes the run
   | "already_closed" // terminal, no newer activity — idempotent no-op
   | "binding_rejected" // caller did not present this run's nonce
   | "failed"; // closeRun threw or left no terminal pointer
@@ -369,6 +371,10 @@ export function closeGuildRun(root: string, runId: string, opts: CloseGuildRunOp
   const runDir = path.join(durableGuildDir(root), "runs", runId);
   // NN#7 guard — only close a run B2's startRun actually opened.
   if (!fs.existsSync(path.join(runDir, "run.yaml"))) return "not_started";
+
+  // A managed launch's intermediate turn ends never close its run: the managed
+  // worker closes it when the host exits.
+  if (managedLaunchInFlight(runDir) !== null) return "managed";
 
   // Fix C — active-worker close guard: a close from ANY session bound to this
   // run (including a redundant launcher-created orchestrator) must not close
