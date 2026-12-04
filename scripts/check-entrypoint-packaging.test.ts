@@ -372,8 +372,9 @@ describe("CLI: check-entrypoint-packaging.ts", () => {
       try {
         // `runtime/` is the committed compile graph (KTD7). Every host renderer
         // now refuses to render without it, so a fixture that omits it fails for
-        // a reason that has nothing to do with entrypoint packaging.
-        for (const dir of ["commands", "skills", "agents", "hooks", "scripts", "src", ".claude-plugin", "runtime"]) {
+        // a reason that has nothing to do with entrypoint packaging. `bin/` holds the
+        // launcher the renderer copies into each package, read from the root it renders.
+        for (const dir of ["commands", "skills", "agents", "hooks", "scripts", "src", ".claude-plugin", "runtime", "bin"]) {
           fs.cpSync(path.join(PLUGIN_ROOT, dir), path.join(fixtureRoot, dir), {
             recursive: true,
             // Excluding only `/node_modules/` skips its CONTENTS but not the

@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3603
+  module_export: 3605
   eval: 228
-  total: 3960
+  total: 3962
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -34,7 +34,7 @@ domains:
   - id: "distribution"
     tree: "src/domains/distribution"
     modules: ["distribution", "docs-sync"]
-    exports: 241
+    exports: 243
     orphans: []
   - id: "evolve"
     tree: "src/domains/evolve"
@@ -13964,6 +13964,11 @@ entries:
     target: "domain:distribution#NewHostRenderSpec"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
+  - id: "export:distribution#PACKAGE_RUNNERS"
+    kind: module_export
+    target: "domain:distribution#PACKAGE_RUNNERS"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/verify-installer.ts"
   - id: "export:distribution#PackagingHookEntry"
     kind: module_export
     target: "domain:distribution#PackagingHookEntry"
@@ -14134,6 +14139,11 @@ entries:
     target: "domain:distribution#computeTrackedNativeClaudePayloadDigest"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+  - id: "export:distribution#dryRunHostView"
+    kind: module_export
+    target: "domain:distribution#dryRunHostView"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/verify-installer.ts"
   - id: "export:distribution#evaluateGatePass"
     kind: module_export
     target: "domain:distribution#evaluateGatePass"
@@ -14229,16 +14239,16 @@ entries:
     target: "domain:distribution#validateSurfaceManifest"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/surface-manifest-shim.test.ts"
+  - id: "export:distribution#verifyNoPackageRunnerCalls"
+    kind: module_export
+    target: "domain:distribution#verifyNoPackageRunnerCalls"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/verify-installer.ts"
   - id: "export:distribution#writeNativeClaudePackageIdentity"
     kind: module_export
     target: "domain:distribution#writeNativeClaudePackageIdentity"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#writeNpxShim"
-    kind: module_export
-    target: "domain:distribution#writeNpxShim"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/verify-installer.ts"
   - id: "export:distribution#writeReleasePackageIdentitySet"
     kind: module_export
     target: "domain:distribution#writeReleasePackageIdentitySet"
@@ -14273,7 +14283,7 @@ entries:
     kind: module_export
     target: "domain:kernel#RuntimeVersions"
     disposition: domain-export
-    note: "imported outside the domain by hooks/using-guild-bootstrap.ts"
+    note: "imported outside the domain by src/runtime/installer/platform.ts"
   - id: "export:kernel#assertRunKindAllows"
     kind: module_export
     target: "domain:kernel#assertRunKindAllows"
@@ -14343,7 +14353,7 @@ entries:
     kind: module_export
     target: "domain:kernel#runtimeFloorViolation"
     disposition: domain-export
-    note: "imported outside the domain by hooks/using-guild-bootstrap.ts"
+    note: "imported outside the domain by src/runtime/installer/platform.ts"
   - id: "export:kernel#selfReferentialHash"
     kind: module_export
     target: "domain:kernel#selfReferentialHash"
