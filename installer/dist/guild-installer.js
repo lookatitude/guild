@@ -59003,6 +59003,23 @@ function copyPackage(from, to) {
     if (hadOld) fs81.renameSync(aside, to);
   };
 }
+function removeEmptyCodexCacheFolder(env, log) {
+  const codexHome = env["CODEX_HOME"] || path96.join(homeDir(env), ".codex");
+  const dir = path96.join(codexHome, "plugins", "cache", MARKETPLACE_NAME);
+  let st;
+  try {
+    st = fs81.lstatSync(dir);
+  } catch {
+    return;
+  }
+  if (!st.isDirectory() || fs81.readdirSync(dir).length > 0) return;
+  try {
+    fs81.rmdirSync(dir);
+  } catch {
+    return;
+  }
+  log(`removed empty folder: ${dir}`);
+}
 function codexCachePluginDir(codexHome) {
   const root = path96.join(codexHome, "plugins", "cache", "guild");
   let best = null;
@@ -59194,6 +59211,7 @@ function uninstallReceipt(receipt2, ctx) {
         }
       }
       if (!ok) left.push(entry);
+      else if (receipt2.host === "codex-cli" && !ctx.dryRun) removeEmptyCodexCacheFolder(ctx.env, ctx.log);
       continue;
     }
     if (entry.kind === "package-dir") {

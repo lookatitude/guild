@@ -66,6 +66,11 @@ if (name === "codex" && args[0] === "plugin" && args[1] === "add") {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify({ name: "guild", version: "9.9.9" }));
 }
+// Like codex 0.172.0: remove deletes the plugin copy and keeps the empty marketplace cache folder.
+if (name === "codex" && args[0] === "plugin" && args[1] === "remove") {
+  const home = process.env.CODEX_HOME || path.join(process.env.HOME || process.env.USERPROFILE, ".codex");
+  fs.rmSync(path.join(home, "plugins", "cache", "guild", "guild"), { recursive: true, force: true });
+}
 process.exit(0);
 `;
 

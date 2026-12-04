@@ -415,6 +415,30 @@ function copyPackage(from: string, to: string): () => void {
   };
 }
 
+/**
+ * `codex plugin remove` deletes Guild's plugin copy but keeps the marketplace's
+ * cache folder, <CODEX_HOME>/plugins/cache/guild. Remove that one folder only
+ * when it is a real directory (not a link) and empty; anything else is left.
+ */
+export function removeEmptyCodexCacheFolder(env: Env, log: (l: string) => void): void {
+  const codexHome = env["CODEX_HOME"] || path.join(homeDir(env), ".codex");
+  const dir = path.join(codexHome, "plugins", "cache", MARKETPLACE_NAME);
+  let st: fs.Stats;
+  try {
+    st = fs.lstatSync(dir);
+  } catch {
+    return;
+  }
+  if (!st.isDirectory() || fs.readdirSync(dir).length > 0) return;
+  try {
+    // rmdir refuses a folder that gained an entry since the check.
+    fs.rmdirSync(dir);
+  } catch {
+    return;
+  }
+  log(`removed empty folder: ${dir}`);
+}
+
 /** The codex plugin cache folder `codex plugin add` just wrote: the newest version folder with a manifest. */
 export function codexCachePluginDir(codexHome: string): string | null {
   const root = path.join(codexHome, "plugins", "cache", "guild");
@@ -642,6 +666,7 @@ export function uninstallReceipt(
         }
       }
       if (!ok) left.push(entry);
+      else if (receipt.host === "codex-cli" && !ctx.dryRun) removeEmptyCodexCacheFolder(ctx.env, ctx.log);
       continue;
     }
     if (entry.kind === "package-dir") {

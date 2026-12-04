@@ -315,6 +315,20 @@ describe("uninstall", () => {
     for (const dir of ["pi", "antigravity"]) expect(fs.existsSync(path.join(DIST, dir, "guild-install-receipt.json"))).toBe(false);
   }, T);
 
+  it("Codex: the empty plugins/cache/guild folder codex keeps is removed; a non-empty one stays", () => {
+    const s = sandbox();
+    const cache = path.join(s.home, ".codex", "plugins", "cache");
+    expect(install(s, ["--yes", "--host", "codex-cli", ...DIST_ARGS()]).status).toBe(0);
+    expect(install(s, ["--uninstall", "--yes"]).status).toBe(0);
+    expect(fs.existsSync(path.join(cache, "guild"))).toBe(false);
+    expect(fs.existsSync(cache)).toBe(true);
+
+    expect(install(s, ["--yes", "--host", "codex-cli", ...DIST_ARGS()]).status).toBe(0);
+    fs.writeFileSync(path.join(cache, "guild", "mine.txt"), "keep\n");
+    expect(install(s, ["--uninstall", "--yes"]).status).toBe(0);
+    expect(fs.readdirSync(path.join(cache, "guild"))).toEqual(["mine.txt"]);
+  }, T);
+
   it("removes no user-edited entry: an edited key and an edited package folder stay, with a warning and exit 5", () => {
     const s = sandbox();
     expect(install(s, ["--yes", "--project", "--host", "trae", ...DIST_ARGS()]).status).toBe(0);

@@ -107,7 +107,9 @@ describe("live isolated uninstall leaves no Guild entry", () => {
     expect(host(s, "codex", ["plugin", "list"], env)).toContain("No marketplace plugins found.");
     const config = fs.readFileSync(path.join(codexHome, "config.toml"), "utf8");
     expect(config).not.toContain("guild");
-    expect(fs.existsSync(path.join(codexHome, "plugins", "cache", "guild", "guild"))).toBe(false);
+    // codex keeps an empty plugins/cache/guild; the installer removes it, and only it.
+    expect(fs.existsSync(path.join(codexHome, "plugins", "cache", "guild"))).toBe(false);
+    expect(fs.existsSync(path.join(codexHome, "plugins", "cache"))).toBe(true);
     expect(fs.readdirSync(path.join(s.home, ".guild", "receipts")).filter((n) => n.endsWith(".json"))).toEqual([]);
   }, T);
 });
