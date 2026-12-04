@@ -1,5 +1,5 @@
 /**
- * hooks/__tests__/injection-guard.test.ts
+ * src/domains/security/injection-guard.test.ts
  *
  * TDD: written BEFORE the HK-08 injection-guard implementation.
  *
@@ -25,7 +25,7 @@ import {
   classifyEnvelope,
   type InjectionClean,
   type SanitizeResult,
-} from "../lib/security/injection-guard";
+} from "./injection-guard";
 
 // ── sanitizeForInjection ────────────────────────────────────────────────────
 

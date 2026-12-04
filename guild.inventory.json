@@ -626,6 +626,11 @@
       "matcher": "*"
     },
     {
+      "id": "SessionEnd:session-run.js",
+      "source_path": "hooks/dist/session-run.js",
+      "event": "SessionEnd"
+    },
+    {
       "id": "SessionStart:detect-guild-version.js",
       "source_path": "hooks/dist/detect-guild-version.js",
       "event": "SessionStart"

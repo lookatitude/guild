@@ -73,8 +73,10 @@ import {
 import { HOST_REGISTRY_ROWS } from "../src/domains/config/index.js";
 import { authorizeProjectedToolCall } from "../src/domains/dispatch";
 import {
+  authorize,
   ingestPauseBlocking,
   readIngestPause,
+  resolveActor,
   toolApprovalWriteDenial,
   verifyToolApproval,
   type IngestPauseEntry,
@@ -862,26 +864,29 @@ function readMcpDescription(
  * Absent env ⇒ NO opinion (return false): a session that is not a TaskCell worker
  * is not projected and must not be gated by a cell's scope.
  */
-function runProjectionGate(payload: GuildHookEvent, cwd: string): boolean {
+type ProjectionVerdict = { ok: boolean; reason?: string; denial: DenialReason };
+
+/** The worker's projection verdict for one tool; null when this process is not a TaskCell worker. */
+function projectionVerdict(toolName: string, cwd: string): ProjectionVerdict | null {
   const runId = process.env["GUILD_RUN_ID"];
   const taskId = process.env["GUILD_TASK_ID"];
   const instanceId = process.env["GUILD_TASK_CELL_INSTANCE_ID"];
-  const toolName = payload.tool_name ?? "";
   if (
     typeof runId !== "string" || runId.length === 0 ||
     typeof taskId !== "string" || taskId.length === 0 ||
     toolName.length === 0
   ) {
-    return false;
+    return null;
   }
   // plr-wi-15-4: run + task with no instance id is a lane worker whose projection cannot be
   // verified, not a non-worker. Every isolated launch exports one, so its absence is denied.
-  let verdict: { ok: boolean; reason?: string } = { ok: false, reason: `lane ${taskId} in run ${runId} has no GUILD_TASK_CELL_INSTANCE_ID; its tool projection cannot be verified (KTD28)` };
   // An unverifiable projection is a missing observation, not a refused grant.
-  let denial: DenialReason = "unavailable_observation";
-  if (typeof instanceId === "string" && instanceId.length > 0) try {
+  if (typeof instanceId !== "string" || instanceId.length === 0) {
+    return { ok: false, reason: `lane ${taskId} in run ${runId} has no GUILD_TASK_CELL_INSTANCE_ID; its tool projection cannot be verified (KTD28)`, denial: "unavailable_observation" };
+  }
+  try {
     const attempt = Number.parseInt(process.env["GUILD_TASK_ATTEMPT"] ?? "1", 10);
-    verdict = authorizeProjectedToolCall({
+    const v = authorizeProjectedToolCall({
       cwd: resolveGuildRoot(cwd),
       run_id: runId,
       logical_task_id: taskId,
@@ -889,12 +894,20 @@ function runProjectionGate(payload: GuildHookEvent, cwd: string): boolean {
       instance_id: instanceId,
       tool: toolName,
     });
-    denial = "permission_denied";
+    return v.ok ? { ok: true, denial: "permission_denied" } : { ok: false, reason: v.reason, denial: "permission_denied" };
   } catch {
     // A malformed identity is not a licence to run: the worker declared itself a
     // projected cell instance and we could not verify its scope.
-    verdict = { ok: false, reason: `projection could not be resolved for ${taskId}` };
+    return { ok: false, reason: `projection could not be resolved for ${taskId}`, denial: "unavailable_observation" };
   }
+}
+
+function runProjectionGate(payload: GuildHookEvent, cwd: string): boolean {
+  const toolName = payload.tool_name ?? "";
+  const verdict = projectionVerdict(toolName, cwd);
+  if (verdict === null) return false;
+  const runId = process.env["GUILD_RUN_ID"] ?? "";
+  const denial = verdict.denial;
   if (verdict.ok) return false;
   // Audit twin, best-effort: the deny never depends on the log write.
   if (isSafeRunId(runId)) try {
@@ -928,36 +941,65 @@ function runProjectionGate(payload: GuildHookEvent, cwd: string): boolean {
 const PROJECT_TOOL_MCP_PREFIX = "tool_";
 
 /**
- * 3.4.0 project tools, two hard denies:
- *  - a model write to a tool's approval.json, or a shell `guild tool approve`
- *    (a lexical guard, not a sandbox: the approval digest is the real pin);
- *  - a call to a project tool served by Guild's MCP server whose approval pin
- *    does not match the digest of its execution manifest right now. These tools
- *    do not exist at compile time, so their pin is the approval digest, checked
- *    here at call time; the compile-time description pins do not cover them.
+ * 3.4.0 project tools, decided by the authorization table (security domain):
+ *  - approve: a model write to a tool's approval.json, or a shell
+ *    `guild tool approve`, is denied for every actor (a lexical guard, not a
+ *    sandbox: the approval digest is the real pin);
+ *  - call: a project tool served by Guild's MCP server runs only when its
+ *    approval pin matches the digest of its execution manifest right now; a lane
+ *    worker also needs the tool in its definition's projection; a machinery agent
+ *    runs none. These tools do not exist at compile time, so their pin is the
+ *    approval digest, checked here at call time.
  */
 export function projectToolGateReason(
   toolName: string,
   toolInput: unknown,
   cwd: string,
   activation: LayoutActivation = LAYOUT_3_ACTIVATION,
+  agentType: string | null = null,
 ): string | null {
-  const reason = toolApprovalWriteDenial(toolName, toolInput);
-  if (reason !== null || !isMcpTool(toolName)) return reason;
+  const actor = resolveActor({ env: process.env, agent_type: agentType });
+  const approval = toolApprovalWriteDenial(toolName, toolInput);
+  if (approval !== null) {
+    return authorize({ actor: actor.kind, resource: "project_tool", operation: "approve", detail: approval }).reason;
+  }
+  if (!isMcpTool(toolName)) return null;
   const lookup = shippedPinFor(toolName, null, "pins_missing", GUILD_MCP_SERVERS);
   const base = toolName.split("__").slice(2).join("__");
   if (!lookup.guildOwned || !base.startsWith(PROJECT_TOOL_MCP_PREFIX)) return null;
   const name = base.slice(PROJECT_TOOL_MCP_PREFIX.length).replace(/_/g, "-");
-  const root = resolveGuildRoot(cwd);
-  if (!layout3Active(root, activation)) return `project tool ${name} is served, but project tools are not active on this root`;
-  const entry = findCapability(root, "tool", name);
-  if (entry === null) return `project tool ${name} has no definition in this project or its workspace (missing pin)`;
-  const v = verifyToolApproval(toolDirOf(entry));
-  return v.ok ? null : v.reason;
+  const decision = authorize({
+    actor: actor.kind,
+    resource: "project_tool",
+    operation: "call",
+    predicates: {
+      approval_pin_matches: () => {
+        const root = resolveGuildRoot(cwd);
+        if (!layout3Active(root, activation)) return `project tool ${name} is served, but project tools are not active on this root`;
+        const entry = findCapability(root, "tool", name);
+        if (entry === null) return `project tool ${name} has no definition in this project or its workspace (missing pin)`;
+        const v = verifyToolApproval(toolDirOf(entry));
+        return v.ok ? null : v.reason;
+      },
+      definition_lists_tool: () => {
+        const v = projectionVerdict(toolName, cwd);
+        if (v === null) return `project tool ${name}: this lane's definition could not be read`;
+        return v.ok ? null : (v.reason ?? `project tool ${name} is outside this lane's definition`);
+      },
+    },
+  });
+  return decision.decision === "allow" ? null : decision.reason;
 }
 
 function runProjectToolGate(payload: GuildHookEvent, cwd: string): boolean {
-  const reason = projectToolGateReason(payload.tool_name ?? "", payload.tool_input, cwd);
+  const agentType = (payload as { agent_type?: unknown }).agent_type;
+  const reason = projectToolGateReason(
+    payload.tool_name ?? "",
+    payload.tool_input,
+    cwd,
+    LAYOUT_3_ACTIVATION,
+    typeof agentType === "string" ? agentType : null,
+  );
   if (reason === null) return false;
   process.stdout.write(
     JSON.stringify({

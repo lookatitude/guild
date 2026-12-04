@@ -70,6 +70,7 @@ import {
   verifyResolvedSettingsDigest,
 } from "../state";
 import { createGuildStorage } from "../state";
+import { RUN_META_FILE, buildRunMeta, runMetaBytes } from "./run-meta";
 
 // ── Injected seams (B1 §4) ───────────────────────────────────────────────────
 
@@ -188,6 +189,8 @@ export type RunStatus = "open" | "closed" | "resumable" | "failed";
 export type TerminalStatus = "closed" | "failed" | "resumable";
 
 export interface StartRunOpts {
+  /** The parked run this one continues; written into the run meta file. */
+  continues?: string;
   /** Entry command token, e.g. "/guild:learn". */
   command: string;
   /** Resolved invocation arguments (free-shape). */
@@ -1098,6 +1101,11 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
         capabilityBaselineHash,
       });
       env.fs.writeFile(runYamlPath(root, runId), serializeRunYaml(manifest));
+      // The run meta file marks the run as one the lifetime rules apply to.
+      env.fs.writeFile(
+        path.join(runDir(root, runId), RUN_META_FILE),
+        runMetaBytes(buildRunMeta({ run_id: runId, continues: opts.continues ?? null, created_at: nowIso })),
+      );
 
       // guild.session_binding.v1 (KTD22): host and model identity belong to the
       // RUN, never to durable config. Bound once here, at the only place a new

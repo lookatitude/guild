@@ -36,10 +36,8 @@ describe("tool.batch expansion", () => {
 describe("Claude Code events documented but not bound yet", () => {
   test("each has an image in the vocabulary and is not also in the bound table", () => {
     const bound = new Set(CLAUDE_NATIVE_EVENT_BINDINGS.map((b) => b.native_event));
-    expect(CLAUDE_DOCUMENTED_EVENT_BINDINGS.map((b) => [b.native_event, b.normalized_event])).toEqual([
-      ["SessionEnd", "session.end"],
-      ["SubagentStart", "subagent.start"],
-    ]);
+    expect(CLAUDE_DOCUMENTED_EVENT_BINDINGS.map((b) => [b.native_event, b.normalized_event])).toEqual([["SubagentStart", "subagent.start"]]);
+    expect(CLAUDE_NATIVE_EVENT_BINDINGS.find((b) => b.native_event === "SessionEnd")?.normalized_event).toBe("session.end");
     for (const b of CLAUDE_DOCUMENTED_EVENT_BINDINGS) {
       expect(isNeutralEventName(b.normalized_event)).toBe(true);
       expect(bound.has(b.native_event)).toBe(false);
@@ -48,8 +46,8 @@ describe("Claude Code events documented but not bound yet", () => {
 });
 
 describe("the three v3 names are accounted for everywhere they are listed", () => {
-  test("Claude Code documents two of them and has no batch event; receipts accept all three", () => {
-    const documented = CLAUDE_DOCUMENTED_EVENT_BINDINGS.map((b) => b.normalized_event as string);
+  test("Claude Code binds session.end, documents subagent.start and has no batch event; receipts accept all three", () => {
+    const documented = [...CLAUDE_DOCUMENTED_EVENT_BINDINGS.map((b) => b.normalized_event as string), "session.end"];
     expect([...documented, "tool.batch"].sort()).toEqual([...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3].sort());
     expect([...RECEIPT_EVENT_NAMES].filter((n) => !(NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3 as readonly string[]).includes(n))).toEqual([...NEUTRAL_EVENT_NAMES_V2]);
   });

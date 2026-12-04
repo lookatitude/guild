@@ -31,7 +31,7 @@ const sep = path.sep;
 // `payloadsAlwaysShared` exists ONLY for the anti-vacuity control (default false
 // = shipped behaviour: payloads gated behind hasFlag).
 const REF_SHARED_NAMES = new Set([
-  "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-state.json",
+  "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-meta.json", "run-state.json",
 ]);
 function refInShareSet(rel: string, hasFlag: boolean, payloadsAlwaysShared = false): boolean {
   if (REF_SHARED_NAMES.has(path.basename(rel))) return true;
@@ -50,6 +50,7 @@ const PATHS = [
   "provenance.json",
   "summary.md",
   "run.yaml",
+  "run-meta.json",
   "run-state.json",
   ["handoffs", "backend-T1.md"].join(sep),
   ["handoffs", "nested", "x.md"].join(sep),

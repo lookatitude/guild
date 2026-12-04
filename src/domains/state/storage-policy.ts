@@ -48,6 +48,38 @@ export const DURABLE_CLASSES: ReadonlySet<StorageClass> = sealSet<StorageClass>(
   "DURABLE_CLASSES",
 );
 
+/**
+ * The authorization table's resource classes. Every storage area names one, so
+ * the table (src/domains/security/authorization.ts) covers every area that
+ * exists: a new area cannot be registered without one.
+ *
+ *   wiki          .guild/wiki/**: written only through harvest's journaled write
+ *   knowledge     knowledge candidates and memory
+ *   definitions   project agents, skills and tools
+ *   run_record    a run's authoritative files: events, state, ledger,
+ *                 provenance, close and disposition records
+ *   run_artifact  evidence assembled for a run: context bundles and
+ *                 capability evidence (what context-manager writes)
+ *   config        root identity and durable policy config
+ *   work_record   initiatives and analysis outputs
+ *   machine_local caches, runtime state, scratch and worktrees, off the repo
+ *
+ * `project_tool` is the class of a project tool's execution and approval: it
+ * has no storage area of its own beyond its definition.
+ */
+export const RESOURCE_CLASSES = Object.freeze([
+  "wiki",
+  "knowledge",
+  "definitions",
+  "run_record",
+  "run_artifact",
+  "config",
+  "work_record",
+  "machine_local",
+  "project_tool",
+] as const);
+export type ResourceClass = (typeof RESOURCE_CLASSES)[number];
+
 /** How long the artifact lives, and what event ends it. */
 export type RetentionPolicy =
   /** Never reclaimed; only a user deletes it. */
@@ -64,6 +96,8 @@ export interface ArtifactPolicy {
   /** Stable id, unique in the registry. */
   readonly id: string;
   readonly storageClass: StorageClass;
+  /** The authorization table's resource class for this area. Required. */
+  readonly resourceClass: ResourceClass;
   readonly scope: GuildScope | "local";
   /** May it leave the machine (share-set, benchmark fixtures)? */
   readonly shareable: boolean;

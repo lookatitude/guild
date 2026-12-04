@@ -285,3 +285,4 @@ export {
   resolveSettings as resolveSettingsUntraced,
 } from "./settings-reader";
 export { toolHostGate } from "./tool-host-gate";
+export { DEFAULT_LIFETIME_POLICY, lifetimePolicyFrom, readLifetimePolicy, type LifetimePolicy } from "./lifetime-policy";
