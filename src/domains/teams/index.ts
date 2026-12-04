@@ -79,3 +79,16 @@ export {
 export {
   type TeamScheduleV1,
 } from "./team-schedule";
+// ── 3.4.0 Capabilities: resolution across the two Guild levels, host projection ──
+export {
+  CAPABILITY_KINDS,
+  definitionDefaults,
+  findCapability,
+  inheritanceRoot,
+  resolveCapabilities,
+  toolDirOf,
+  type CapabilityKind,
+} from "./capability-resolve";
+export {
+  reconcileProjection,
+} from "./capability-projection";

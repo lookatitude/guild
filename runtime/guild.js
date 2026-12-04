@@ -453,6 +453,14 @@ var commands_default = {
         "session"
       ]
     },
+    tool: {
+      script: "runtime/scripts/tool.js",
+      authority: [
+        "session",
+        "assignment",
+        "operator"
+      ]
+    },
     "trace-summarize": {
       script: "runtime/scripts/trace-summarize.js",
       authority: [
@@ -761,6 +769,7 @@ var RUNTIME_USAGE = deepFreeze({
   "wiki-promote": "<slug | candidate-path> [--run <run-id>] [--op <op-id>] [--cwd <dir>]",
   "rollback-walker": "--skill <slug> [--steps <n>] [--apply] [--cwd <path>]",
   "evolve-loop": "--skill <slug> --run-id <id> [--proposed-edit <path>] [--cwd <path>]\n       --apply <delta.json> [--run-id <id>] [--auto] [--cwd <path>]",
+  tool: "run <name> [--args <json>] [--cwd <dir>]\n       mcp <name> [--cwd <dir>]\n       dry-run <name> [--args <json>] [--cwd <dir>]\n       approve <name> --approver <who> [--cwd <dir>]   (a person at a terminal)\n       list [--cwd <dir>]\n       verify <name> [--cwd <dir>]",
   "work-loop": "<bind|route|redirect|research-packet> --run-id <id> [--cwd <dir>]",
   "capability-adopt": "<verb> [flags]   (`help` lists the verbs)",
   "capability-profile": "hash-tree --cwd <root> [--json] [--for-run <run-id>]\n       baseline --cwd <root> --run-id <id>\n       emit --cwd <root> --run-id <id> --project-id <id> [--facts <file.json>]\n       candidates --cwd <root> --run-id <id>",

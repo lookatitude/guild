@@ -3090,8 +3090,8 @@ __export(feedback_triage_exports, {
   runTriage: () => runTriage
 });
 module.exports = __toCommonJS(feedback_triage_exports);
-var fs13 = __toESM(require("fs"));
-var path19 = __toESM(require("path"));
+var fs14 = __toESM(require("fs"));
+var path20 = __toESM(require("path"));
 var import_child_process = require("child_process");
 
 // scripts/lib/replay-rundir.ts
@@ -3314,10 +3314,10 @@ var ARTIFACT_CATALOGUE = [
   }
 ];
 function assembleReplayManifest(runDir, opts) {
-  const fs14 = opts?.fs ?? createRealReplayFsSeam();
+  const fs15 = opts?.fs ?? createRealReplayFsSeam();
   const artifacts = ARTIFACT_CATALOGUE.map((def) => {
     const absPath = path3.join(runDir, def.relativePath);
-    const present = fs14.exists(absPath);
+    const present = fs15.exists(absPath);
     const entry = {
       role: def.role,
       relativePath: def.relativePath,
@@ -3326,7 +3326,7 @@ function assembleReplayManifest(runDir, opts) {
       status: def.status
     };
     if (def.isDir) {
-      entry.files = present ? fs14.listDir(absPath) : [];
+      entry.files = present ? fs15.listDir(absPath) : [];
     }
     return entry;
   });
@@ -3356,8 +3356,8 @@ if (require.main === module && /^replay-rundir\.[cm]?[jt]s$/.test((process.argv[
 }
 
 // scripts/docs-hygiene/scan.ts
-var fs12 = __toESM(require("fs"));
-var path18 = __toESM(require("path"));
+var fs13 = __toESM(require("fs"));
+var path19 = __toESM(require("path"));
 
 // src/domains/state/atomic-write.ts
 var fs4 = __toESM(require("fs"));
@@ -4426,6 +4426,9 @@ var POLICY_CONFIG_FILES = Object.freeze({
   project: "config/project.json",
   workspace: "config/workspace.json"
 });
+
+// src/domains/state/layout-activation.ts
+var LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: false });
 
 // src/domains/state/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK = `---
@@ -5768,22 +5771,110 @@ var RELEASE_LIKE_TOKENS = Object.freeze(["ship", "merge", "promote"]);
 var PRIVILEGED_ROOTS = Object.freeze(["permission", "credential", "secret", "privilege", "sudo"]);
 var PRIVILEGED_TOKENS = Object.freeze(["grant", "grants", "admin"]);
 
+// src/domains/security/tool-manifest.ts
+var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({}), required: Object.freeze([]) });
+
+// src/domains/security/tool-sandbox.ts
+var import_node_child_process2 = require("node:child_process");
+var fs12 = __toESM(require("node:fs"));
+var path18 = __toESM(require("node:path"));
+function realAbsolute(p) {
+  const abs = path18.resolve(p);
+  try {
+    return fs12.realpathSync(abs);
+  } catch {
+    const parent = path18.dirname(abs);
+    return parent === abs ? abs : path18.join(realAbsolute(parent), path18.basename(abs));
+  }
+}
+function interpreterPrefix(argv) {
+  const first = argv[0];
+  if (first === void 0 || !path18.isAbsolute(first)) return null;
+  return path18.dirname(path18.dirname(realAbsolute(first)));
+}
+var SEATBELT_BIN = "/usr/bin/sandbox-exec";
+var DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
+function sbString(p) {
+  return `"${p.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+function seatbeltProfile(spec) {
+  const prefix = interpreterPrefix(spec.argv);
+  const reads = [...DARWIN_RUNTIME_READ, ...prefix ? [prefix] : [], ...spec.readPaths, ...spec.writePaths].map(realAbsolute);
+  const writes = spec.writePaths.map(realAbsolute);
+  const rules = [
+    "(version 1)",
+    "(allow default)",
+    // Reads: nothing but the runtime and what was declared. Metadata (stat) stays
+    // open so path resolution works; file contents do not.
+    '(deny file-read* (subpath "/"))',
+    "(allow file-read-metadata)",
+    `(allow file-read* (literal "/") ${reads.map((p) => `(subpath ${sbString(p)})`).join(" ")})`,
+    '(deny file-write* (subpath "/"))',
+    `(allow file-write* (literal "/dev/null") (literal "/dev/tty") ${writes.map((p) => `(subpath ${sbString(p)})`).join(" ")})`
+  ];
+  if (spec.network === "none") rules.push("(deny network*)");
+  return rules.join("\n");
+}
+var seatbeltProvider = Object.freeze({
+  id: "seatbelt",
+  available: () => process.platform === "darwin" && fs12.existsSync(SEATBELT_BIN),
+  wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
+});
+var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
+function findOnPath(name) {
+  for (const dir of (process.env["PATH"] ?? "").split(path18.delimiter).filter(Boolean)) {
+    const p = path18.join(dir, name);
+    try {
+      if ((fs12.statSync(p).mode & 73) !== 0) return p;
+    } catch {
+    }
+  }
+  return null;
+}
+var bwrapUsable;
+function bubblewrapUsable() {
+  if (bwrapUsable !== void 0) return bwrapUsable;
+  const bin = process.platform === "linux" ? findOnPath("bwrap") : null;
+  bwrapUsable = bin !== null && (0, import_node_child_process2.spawnSync)(bin, ["--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"], { stdio: "ignore", timeout: 1e4 }).status === 0;
+  return bwrapUsable;
+}
+function bubblewrapArgs(spec) {
+  const args2 = ["--unshare-all", "--die-with-parent", "--new-session"];
+  if (spec.network === "allow") args2.push("--share-net");
+  for (const p of LINUX_RUNTIME_READ) args2.push("--ro-bind-try", p, p);
+  args2.push("--proc", "/proc", "--dev", "/dev");
+  const prefix = interpreterPrefix(spec.argv);
+  if (prefix) args2.push("--ro-bind-try", prefix, prefix);
+  for (const p of spec.readPaths.map(realAbsolute)) args2.push("--ro-bind-try", p, p);
+  for (const p of spec.writePaths.map(realAbsolute)) args2.push("--bind-try", p, p);
+  const cwd = realAbsolute(spec.cwd);
+  args2.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
+  return args2;
+}
+var bubblewrapProvider = Object.freeze({
+  id: "bubblewrap",
+  available: bubblewrapUsable,
+  wrap: (spec) => ({ argv: [findOnPath("bwrap") ?? "bwrap", ...bubblewrapArgs(spec), ...spec.argv] })
+});
+var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
+var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
+
 // scripts/docs-hygiene/scan.ts
 var args = process.argv.slice(2);
 var workspaceArg = args.find((a) => a.startsWith("--workspace="));
-var WORKSPACE = workspaceArg ? workspaceArg.split("=")[1] : path18.resolve(__dirname, "../../..");
-var DOCS_KNOWLEDGE = path18.join(WORKSPACE, "docs/knowledge");
-var UMBRELLA_WIKI = path18.join(WORKSPACE, ".guild/wiki");
-var PLUGIN_WIKI = path18.join(WORKSPACE, "plugin/.guild/wiki");
-var PLUGIN_DOCS = path18.join(WORKSPACE, "plugin/docs");
-var MIGRATION_MD = path18.join(WORKSPACE, "MIGRATION.md");
-var AGENTS_MD = path18.join(WORKSPACE, "AGENTS.md");
-var ROOT_README = path18.join(WORKSPACE, "README.md");
-var PLUGIN_README = path18.join(WORKSPACE, "plugin/README.md");
-var PLUGIN_CLAUDE = path18.join(WORKSPACE, "plugin/CLAUDE.md");
+var WORKSPACE = workspaceArg ? workspaceArg.split("=")[1] : path19.resolve(__dirname, "../../..");
+var DOCS_KNOWLEDGE = path19.join(WORKSPACE, "docs/knowledge");
+var UMBRELLA_WIKI = path19.join(WORKSPACE, ".guild/wiki");
+var PLUGIN_WIKI = path19.join(WORKSPACE, "plugin/.guild/wiki");
+var PLUGIN_DOCS = path19.join(WORKSPACE, "plugin/docs");
+var MIGRATION_MD = path19.join(WORKSPACE, "MIGRATION.md");
+var AGENTS_MD = path19.join(WORKSPACE, "AGENTS.md");
+var ROOT_README = path19.join(WORKSPACE, "README.md");
+var PLUGIN_README = path19.join(WORKSPACE, "plugin/README.md");
+var PLUGIN_CLAUDE = path19.join(WORKSPACE, "plugin/CLAUDE.md");
 var outputArg = args.find((a) => a.startsWith("--output="));
-var OUTPUT_PATH = outputArg ? path18.resolve(outputArg.split("=")[1]) : path18.resolve(__dirname, ".last-scan.md");
-var OUTPUT_DIR = path18.dirname(OUTPUT_PATH);
+var OUTPUT_PATH = outputArg ? path19.resolve(outputArg.split("=")[1]) : path19.resolve(__dirname, ".last-scan.md");
+var OUTPUT_DIR = path19.dirname(OUTPUT_PATH);
 var LANDING_FILE_NAMES = /* @__PURE__ */ new Set([
   "README.md",
   "index.md",
@@ -5795,10 +5886,10 @@ function relPath(p) {
   return p.startsWith(WORKSPACE) ? p.slice(WORKSPACE.length + 1) : p;
 }
 function walkFiles(dir, filter = /\.md$/) {
-  if (!fs12.existsSync(dir)) return [];
+  if (!fs13.existsSync(dir)) return [];
   const results = [];
-  for (const entry of fs12.readdirSync(dir, { withFileTypes: true })) {
-    const full = path18.join(dir, entry.name);
+  for (const entry of fs13.readdirSync(dir, { withFileTypes: true })) {
+    const full = path19.join(dir, entry.name);
     if (entry.isDirectory() && entry.name === "_archive") continue;
     if (entry.isDirectory()) {
       results.push(...walkFiles(full, filter));
@@ -5810,7 +5901,7 @@ function walkFiles(dir, filter = /\.md$/) {
 }
 function readFile(p) {
   try {
-    return fs12.readFileSync(p, "utf8");
+    return fs13.readFileSync(p, "utf8");
   } catch {
     return "";
   }
@@ -5961,7 +6052,7 @@ function scanProgressMsg(corpus) {
     const rel2 = relPath(fpath);
     if (rel2.includes("/research/") || rel2.includes("/ideation/")) continue;
     if (isProvenanceDoc(rel2)) continue;
-    const bname = path18.basename(fpath);
+    const bname = path19.basename(fpath);
     if (LANDING_FILE_NAMES.has(bname)) continue;
     const content = readFile(fpath);
     const contentLines = content.split("\n");
@@ -6010,7 +6101,7 @@ function buildSlugSet() {
     ...walkFiles(UMBRELLA_WIKI),
     ...walkFiles(PLUGIN_WIKI)
   ]) {
-    const slug = path18.basename(fpath, ".md");
+    const slug = path19.basename(fpath, ".md");
     slugs.add(slug);
   }
   return slugs;
@@ -6127,14 +6218,14 @@ function checkSourceRef(ref, sourceFile, lineLabel) {
   if (clean.startsWith("/")) {
     checkPath = clean;
   } else if (clean.startsWith("docs/") || clean.startsWith("plugin/") || clean.startsWith("benchmark/") || clean.startsWith("mcp-servers/") || clean.startsWith("website/") || clean.startsWith("scripts/") || clean.startsWith("hooks/")) {
-    checkPath = path18.join(WORKSPACE, clean);
+    checkPath = path19.join(WORKSPACE, clean);
   } else if (clean.startsWith("external-input/")) {
     return;
   } else {
-    checkPath = path18.join(WORKSPACE, path18.dirname(sourceFile), clean);
+    checkPath = path19.join(WORKSPACE, path19.dirname(sourceFile), clean);
   }
   const withoutSection = checkPath.split(" ")[0];
-  if (!fs12.existsSync(withoutSection)) {
+  if (!fs13.existsSync(withoutSection)) {
     addFlag({
       category: "dangling-source-refs",
       file: sourceFile,
@@ -6150,7 +6241,7 @@ function isCanonicalPage(fpath) {
   if (rel2.includes("/_archive/")) return false;
   if (rel2.includes("/research/")) return false;
   if (rel2.includes("/ideation/")) return false;
-  const bname = path18.basename(fpath);
+  const bname = path19.basename(fpath);
   if (LANDING_FILE_NAMES.has(bname)) return false;
   return true;
 }
@@ -6165,7 +6256,7 @@ function scanMissingImportance(corpus) {
         file: relPath(fpath),
         lines: "L1",
         pattern: "canonical page has no frontmatter",
-        match: path18.basename(fpath)
+        match: path19.basename(fpath)
       });
       continue;
     }
@@ -6259,7 +6350,7 @@ No findings.
   const pluginWikiFiles = walkFiles(PLUGIN_WIKI);
   const pluginDocsFiles = walkFiles(PLUGIN_DOCS);
   const rootFiles = [MIGRATION_MD, AGENTS_MD, ROOT_README, PLUGIN_README, PLUGIN_CLAUDE].filter(
-    fs12.existsSync
+    fs13.existsSync
   );
   const allCorpus = [
     ...docsKnowledgeFiles,
@@ -6350,8 +6441,8 @@ Lane C consumes this as its worklist. **Flags are candidates, not auto-deletes**
 
 _Run: \`npx tsx plugin/scripts/docs-hygiene/scan.ts\` from the workspace root._
 `;
-  fs12.mkdirSync(OUTPUT_DIR, { recursive: true });
-  fs12.writeFileSync(OUTPUT_PATH, output, "utf8");
+  fs13.mkdirSync(OUTPUT_DIR, { recursive: true });
+  fs13.writeFileSync(OUTPUT_PATH, output, "utf8");
   console.log(OUTPUT_PATH);
   console.error(`
 Scan complete \u2014 ${totalFlags} total flags written to ${OUTPUT_PATH}`);
@@ -6666,10 +6757,10 @@ function assertSafeId(kind, value) {
 }
 function feedbackDir(cwd, runId) {
   assertSafeId("run id", runId);
-  return path19.join(durableGuildDir(cwd), "feedback", runId);
+  return path20.join(durableGuildDir(cwd), "feedback", runId);
 }
 function runTriage(opts) {
-  const fsi = opts.fsi ?? fs13;
+  const fsi = opts.fsi ?? fs14;
   const log = opts.log ?? ((l) => process.stderr.write(`[feedback-triage] ${l}
 `));
   const dir = feedbackDir(opts.cwd, opts.runId);
@@ -6686,14 +6777,14 @@ function runTriage(opts) {
     })
   };
   fsi.writeFileSync(
-    path19.join(dir, "triage.json"),
+    path20.join(dir, "triage.json"),
     JSON.stringify(record, null, 2) + "\n",
     "utf8"
   );
   for (const f of record.findings) {
     if (!f.draft) continue;
     fsi.writeFileSync(
-      path19.join(dir, `${f.finding.id}.draft.md`),
+      path20.join(dir, `${f.finding.id}.draft.md`),
       `<!-- ${f.draft.schema_version} \xB7 sanitized \xB7 approval_required -->
 # ${f.draft.title}
 
@@ -6718,13 +6809,13 @@ ${f.draft.body}
   return record;
 }
 function runFile(opts) {
-  const fsi = opts.fsi ?? fs13;
+  const fsi = opts.fsi ?? fs14;
   const log = opts.log ?? ((l) => process.stderr.write(`[feedback-triage] ${l}
 `));
   const gh = opts.gh ?? ((args2) => (0, import_child_process.execFileSync)("gh", args2, { encoding: "utf8" }).trim());
   assertSafeId("finding id", opts.findingId);
   const dir = feedbackDir(opts.cwd, opts.runId);
-  const triagePath = path19.join(dir, "triage.json");
+  const triagePath = path20.join(dir, "triage.json");
   let record;
   try {
     record = JSON.parse(fsi.readFileSync(triagePath, "utf8"));
@@ -6743,7 +6834,7 @@ function runFile(opts) {
     approved_at: (opts.now ?? /* @__PURE__ */ new Date()).toISOString()
   } : opts.deny ? { approved: false, reason: opts.denyReason ?? "operator denied" } : void 0;
   const decision = decideGitHubIssueFiling(entry.draft, approval);
-  const filedPath = path19.join(dir, "filed.json");
+  const filedPath = path20.join(dir, "filed.json");
   const filed = (() => {
     try {
       return JSON.parse(fsi.readFileSync(filedPath, "utf8"));
@@ -6776,7 +6867,7 @@ function runFile(opts) {
     log(`dry-run: would file to ${repo}: "${draft.title}" (labels: ${draft.labels.join(", ")})`);
     return 0;
   }
-  const bodyFile = path19.join(dir, `${opts.findingId}.filed-body.md`);
+  const bodyFile = path20.join(dir, `${opts.findingId}.filed-body.md`);
   fsi.writeFileSync(bodyFile, draft.body, "utf8");
   const url = gh([
     "issue",
@@ -6821,7 +6912,7 @@ function main() {
     else if (a === "--deny") {
       deny = true;
       if (argv[i + 1] && !argv[i + 1].startsWith("--")) denyReason = argv[++i];
-    } else if (a === "--cwd" && argv[i + 1]) cwd = path19.resolve(argv[++i]);
+    } else if (a === "--cwd" && argv[i + 1]) cwd = path20.resolve(argv[++i]);
     else if (a === "--dry-run") dryRun = true;
     else {
       process.stderr.write(`[feedback-triage] unknown argument: ${a}
@@ -6838,7 +6929,7 @@ function main() {
       process.stderr.write("[feedback-triage] triage requires --findings <findings.json>\n");
       return 1;
     }
-    const findings = JSON.parse(fs13.readFileSync(findingsPath, "utf8"));
+    const findings = JSON.parse(fs14.readFileSync(findingsPath, "utf8"));
     if (!Array.isArray(findings)) {
       process.stderr.write("[feedback-triage] findings file must be a JSON array of RunLearningFinding\n");
       return 1;

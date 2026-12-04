@@ -69,6 +69,7 @@ import { projectSurfaces, rungKeyForSession } from "../src/adapters";
 import { createGuildStorage } from "../src/domains/state";
 import { runtimeFloorViolation, type RuntimeVersions } from "../src/domains/kernel";
 import { recordRungLosses, type RungPlan } from "../src/domains/dispatch";
+import { reconcileProjection } from "../src/domains/teams";
 
 /** Relative path (from the plugin root) of the L4 gateway skill source. */
 const USING_GUILD_SRC_REL = path.join(
@@ -261,6 +262,18 @@ function bootstrapGuildRoot(
     }
   }
   if (projection.summary) notes.push(projection.summary);
+
+  // 5. Host-native capability projection (opt-in, layout 3). Reconciled against
+  //    its ledger; a failure is reported and never blocks the session.
+  if (detected.host_family === "claude") {
+    try {
+      const r = reconcileProjection({ cwd: guildRoot, host: "claude", pluginRoot });
+      if (r.collisions.length > 0) notes.push(`Guild projection skipped files it does not own: ${r.collisions.join(", ")}`);
+      if (r.released.length > 0) notes.push(`Guild projection left edited files in place and stopped managing them: ${r.released.join(", ")}`);
+    } catch (err) {
+      notes.push(`Guild capability projection failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
 
   const context = gatewayContext([composed.text, ...notes].join("\n\n"));
   return { kind: "inject", context, exitCode: 0 };
