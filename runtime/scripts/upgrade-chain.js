@@ -6963,6 +6963,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "provenance.json",
   "summary.md",
   "run.yaml",
+  "run-meta.json",
   "run-state.json"
 ], "SHARED_SCRUBBED_NAMES");
 var CANONICAL_RUN_LOG = path20.join("logs", "v1.4-events.jsonl");
@@ -7263,6 +7264,14 @@ var DEFAULTS = deepFreeze({
   loops: null,
   loop_cap: 16,
   codex_cap: 5,
+  // Run and memory lifetimes (lifetime-policy.ts). memory_delete_days null never deletes.
+  lifetime: {
+    idle_minutes: 120,
+    abandon_days: 14,
+    archive_days: 30,
+    memory_archive_days: 90,
+    memory_delete_days: null
+  },
   // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
   // routing intent. null = not configured — v2 routing stays off and the legacy
   // tier maps drive generic preferences for the §6 migration window. When set, the
@@ -7854,8 +7863,10 @@ var RESOLVER_TIER1_KEYS = sealSet([
   "loop_cap",
   "codex_cap",
   "defaults",
-  "model_policy"
+  "model_policy",
   // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
+  "lifetime"
+  // run and memory lifetimes (lifetime-policy.ts)
 ], "RESOLVER_TIER1_KEYS");
 
 // src/domains/config/catalog-cache.ts
@@ -8671,6 +8682,9 @@ var CLI_NATIVE_HOSTS = sealSet([
   "qoder",
   "trae"
 ], "CLI_NATIVE_HOSTS");
+
+// src/domains/config/lifetime-policy.ts
+var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
 
 // scripts/dot-guild/convert/index.ts
 var path27 = __toESM(require("path"));

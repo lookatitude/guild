@@ -308,6 +308,11 @@
       "kind": "run_start"
     },
     {
+      "file": "src/domains/lifecycle/run-meta.ts",
+      "function": "writeRunMeta",
+      "kind": "run_start"
+    },
+    {
       "file": "src/domains/lifecycle/run-state.ts",
       "function": "markLaneDead",
       "kind": "binding_writer"

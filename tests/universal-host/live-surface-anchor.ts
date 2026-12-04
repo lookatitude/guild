@@ -654,7 +654,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Hardened the same day: the token sits in single quotes (nothing in a root is evaluated), the
   // non-substituting fallback reads ${CLAUDE_PLUGIN_ROOT-}, and the whole path is double-quoted.
   // Prose mentions of the root (not executed) keep the bare ${CLAUDE_PLUGIN_ROOT} token.
-  commands: "5aa9dc061a8476b488089d27c4458069dfcf84e4",
+  // Re-ratified 2026-12-04 (3.4.0 run lifetime core): maintain's `gc` row now names the lifetime
+  // sweep (`guild run sweep`). command-src maintain entry re-extracted (byte-identical round-trip).
+  // ANTI-VACUITY: SC-W2-5, SC-W3-6(A) and check-surface-pins were RED on PR #363.
+  commands: "b49645088d566ee85f09943f365e8f4790ce8709",
   // Re-ratified 2026-09-14 (T01 pattern lock): using-guild absorbed the principles
   // body, the glossary one-liner and "bare /guild is T0" (KTD25); no other skill changed.
   // Re-ratified 2026-09-14 (T03 skills fold): 17 indexed assemblers + references/ chapters,
@@ -759,13 +762,15 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-04 (3.4.0 Capabilities): create-skill gains the tool chapter
   // (references/tool.md) and its Tool mode / same-session loading sections. The indexed
   // list stays at 17. ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  // Re-ratified 2026-12-04 (3.4.0 run lifetime core): evolve's `gc` row names the lifetime sweep.
+  // ANTI-VACUITY: SC-W3-6(B) and check-surface-pins were RED on PR #363.
   // Re-ratified 2026-12-04 (3.4.0 Knowledge core): wiki-ingest and reflect name the one
   // journaled wiki write operation (scripts/wiki-write.ts) and the lessons it records.
   // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
   // Re-ratified 2026-12-04 (3.4.0 Knowledge core, indexes deleted): wiki-query,
   // query-modes and wiki-revert stop naming the deleted wiki-recall path and BM25 index.
   // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
-  skills: "f9fa9b7fface68d3c222addec0e7e3cbb8d98658",
+  skills: "1bcf58d3e8254fa5ce625981b6c6f559f47dfa11",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

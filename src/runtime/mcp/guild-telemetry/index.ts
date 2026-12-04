@@ -42,7 +42,7 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ensureStorageLayout } from "../../../../scripts/lib/state/ensure-storage-layout";
-import { durableGuildDir } from "../../../domains/state";
+import { durableGuildDir, listRunDirs, locateRunDir } from "../../../domains/state";
 import { protectFields, RECALL_INTEGRITY_DIRECTIVE } from "../../../domains/knowledge/index";
 
 // ─── Types ───────────────────────────────────────────────────────────────
@@ -274,6 +274,11 @@ function runsDir(cwd: string): string {
   return path.join(durableGuildDir(cwd), "runs");
 }
 
+/** A run's directory, live or archived: archiving moves a run unchanged. */
+function runDirOf(cwd: string, runId: string): string {
+  return locateRunDir(cwd, runId)?.dir ?? path.join(runsDir(cwd), runId);
+}
+
 /**
  * ADR-OBS-4 read order: prefer the recorded v1.4 live log; fall back to the
  * legacy events.ndjson for pre-split runs. Returns null when neither exists.
@@ -335,11 +340,11 @@ function listRunIds(cwd: string): string[] {
   const root = runsDir(cwd);
   if (!fs.existsSync(root)) return [];
   const entries = fs.readdirSync(root, { withFileTypes: true });
-  // runs/_archive/ and runs/_failed-start/ are containers, not runs.
-  return entries
-    .filter((e) => e.isDirectory() && !e.name.startsWith("_"))
-    .map((e) => e.name)
-    .sort();
+  // runs/_archive/ and runs/_failed-start/ are containers, not runs; the
+  // archived runs are listed through the locator.
+  const live = entries.filter((e) => e.isDirectory() && !e.name.startsWith("_")).map((e) => e.name);
+  const archived = listRunDirs(cwd).filter((r) => r.location === "archived").map((r) => r.run_id);
+  return [...new Set([...live, ...archived])].sort();
 }
 
 // ─── Summarization (mirrors scripts/trace-summarize.ts) ─────────────────
@@ -767,7 +772,7 @@ export function buildServer(): McpServer {
     },
     async ({ run_id, cwd }) => {
       const base = resolveCwd(cwd);
-      const runDir = path.join(runsDir(base), run_id);
+      const runDir = runDirOf(base, run_id);
       if (!fs.existsSync(runDir)) {
         return errorResult(`Run not found: ${run_id}`);
       }
@@ -843,7 +848,7 @@ export function buildServer(): McpServer {
 
       const all: (TelemetryEvent & { run_id: string })[] = [];
       for (const rid of runIds) {
-        const runDir = path.join(runsDir(base), rid);
+        const runDir = runDirOf(base, rid);
         if (!fs.existsSync(runDir)) {
           if (run_id) return errorResult(`Run not found: ${rid}`);
           continue;
@@ -901,7 +906,7 @@ export function buildServer(): McpServer {
 
       const runs = ids
         .map((rid) => {
-          const events = readEvents(path.join(runsDir(base), rid));
+          const events = readEvents(runDirOf(base, rid));
           const started = events[0]?.ts ?? "";
           const ended = events[events.length - 1]?.ts ?? "";
           return {
@@ -964,7 +969,7 @@ export function buildServer(): McpServer {
       let costMeasured = 0;
 
       for (const rid of runIds) {
-        const runDir = path.join(runsDir(base), rid);
+        const runDir = runDirOf(base, rid);
         if (!fs.existsSync(runDir)) {
           if (run_id) return errorResult(`Run not found: ${rid}`);
           continue;

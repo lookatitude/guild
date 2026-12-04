@@ -36,6 +36,7 @@ import { RECEIPT_FRONTMATTER_SCHEMA_VERSION, hasCanonicalReceiptWrapper, missing
 import type * as dispatchApi from "../dispatch";
 import { WRITES_ALLOWED_AFTER_CLOSE, durableGuildDir, parseYaml } from "../state";
 import { FAILED_START_DIR } from "./session-run";
+import { RUN_META_FILE, readRunMeta } from "./run-meta";
 
 // Lazy: dispatch sits above lifecycle in the import order, and a static import
 // initialises its whole graph in every hook process (KTD29 after-edit budget).
@@ -63,6 +64,7 @@ export const RUN_RECORD_FINDING_CODES = Object.freeze([
   "document_dump",
   "not_a_directory",
   "late_write",
+  "invalid_run_meta",
   "usage",
 ] as const);
 
@@ -441,6 +443,19 @@ export function validateRunRecordDir(runDir: string, opts: { readonly shared?: b
   }
   if (facts.sessionRun && facts.open && !isRegularFile(path.join(runDir, "binding.json"))) {
     findings.push({ code: "missing_run_yaml", path: path.join(runDir, "binding.json"), detail: "an open run needs its binding" });
+  }
+  // The run meta file is optional (runs started by earlier versions have
+  // none); when present it must parse and name this run.
+  const metaPath = path.join(runDir, RUN_META_FILE);
+  if (fs.existsSync(metaPath)) {
+    const meta = readRunMeta(runDir);
+    if (meta === null || meta.run_id !== name) {
+      findings.push({
+        code: "invalid_run_meta",
+        path: metaPath,
+        detail: meta === null ? "run-meta.json is not a valid guild.run_meta.v1 record" : `run-meta.json names ${meta.run_id}, not this run`,
+      });
+    }
   }
   if (!isRegularFile(path.join(runDir, "logs", "v1.4-events.jsonl"))) {
     findings.push({

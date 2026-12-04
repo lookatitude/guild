@@ -478,6 +478,8 @@ export interface StartAndCloseOpts {
    * store.
    */
   run_class?: "full" | "lightweight";
+  /** The parked run this one continues; recorded in the new run's meta file. */
+  continues?: string;
   /**
    * Optional initiative attachment slug (e.g. from `--initiative=<id>`). NN#5:
    * recording the scalar attachment MUST NOT create any .guild/initiatives/
@@ -718,6 +720,7 @@ function buildStartRunOpts(
     // when the caller passed none (back-compat: startRun skips the write).
     snapshot: opts.snapshot,
     session_identity: opts.session_identity,
+    ...(opts.continues !== undefined ? { continues: opts.continues } : {}),
   };
 }
 

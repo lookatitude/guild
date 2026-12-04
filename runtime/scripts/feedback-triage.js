@@ -5473,6 +5473,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "provenance.json",
   "summary.md",
   "run.yaml",
+  "run-meta.json",
   "run-state.json"
 ], "SHARED_SCRUBBED_NAMES");
 var CANONICAL_RUN_LOG = path16.join("logs", "v1.4-events.jsonl");

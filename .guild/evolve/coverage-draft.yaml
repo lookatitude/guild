@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3685
+  module_export: 3706
   eval: 228
-  total: 4042
+  total: 4063
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -24,7 +24,7 @@ domains:
   - id: "config"
     tree: "src/domains/config"
     modules: ["capability", "config", "prompting"]
-    exports: 606
+    exports: 610
     orphans: []
   - id: "dispatch"
     tree: "src/domains/dispatch"
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 901
+    exports: 913
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -69,7 +69,7 @@ domains:
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 201
+    exports: 206
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -12902,6 +12902,11 @@ entries:
     target: "domain:config#CommandsCaps"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+  - id: "export:config#DEFAULT_LIFETIME_POLICY"
+    kind: module_export
+    target: "domain:config#DEFAULT_LIFETIME_POLICY"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:config#DERIVED_HOST_CAPABILITY_ROWS"
     kind: module_export
     target: "domain:config#DERIVED_HOST_CAPABILITY_ROWS"
@@ -13027,6 +13032,11 @@ entries:
     target: "domain:config#LadderValidationResult"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/adapter-fallback-ladders.ts"
+  - id: "export:config#LifetimePolicy"
+    kind: module_export
+    target: "domain:config#LifetimePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
   - id: "export:config#McpCaps"
     kind: module_export
     target: "domain:config#McpCaps"
@@ -13237,6 +13247,11 @@ entries:
     target: "domain:config#lazyEntriesFor"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/state/storage-api.test.ts"
+  - id: "export:config#lifetimePolicyFrom"
+    kind: module_export
+    target: "domain:config#lifetimePolicyFrom"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:config#modelFamilyForHostFamily"
     kind: module_export
     target: "domain:config#modelFamilyForHostFamily"
@@ -13252,6 +13267,11 @@ entries:
     target: "domain:config#parseNativeToml"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/update-check.test.ts"
+  - id: "export:config#readLifetimePolicy"
+    kind: module_export
+    target: "domain:config#readLifetimePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
   - id: "export:config#registryIdToCanonicalHostKind"
     kind: module_export
     target: "domain:config#registryIdToCanonicalHostKind"
@@ -14812,6 +14832,11 @@ entries:
     target: "domain:lifecycle#RUN_CLOSE_RECORD_FILE"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/security/closed-run-guard.ts"
+  - id: "export:lifecycle#RUN_META_FILE"
+    kind: module_export
+    target: "domain:lifecycle#RUN_META_FILE"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#RUN_RECORD_FINDING_CODES"
     kind: module_export
     target: "domain:lifecycle#RUN_RECORD_FINDING_CODES"
@@ -14976,7 +15001,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#claimManagedAttempt"
     disposition: domain-export
-    note: "imported outside the domain by tests/e2e/stack-a08-process.test.ts"
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#clearReportedLock"
     kind: module_export
     target: "domain:lifecycle#clearReportedLock"
@@ -15067,6 +15092,11 @@ entries:
     target: "domain:lifecycle#laneResumeCheckpointPath"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-state.ts"
+  - id: "export:lifecycle#listLiveMemoryFiles"
+    kind: module_export
+    target: "domain:lifecycle#listLiveMemoryFiles"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#loadComponentRegistry"
     kind: module_export
     target: "domain:lifecycle#loadComponentRegistry"
@@ -15097,6 +15127,11 @@ entries:
     target: "domain:lifecycle#managedLaunchHash"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/managed-claude.ts"
+  - id: "export:lifecycle#managedLaunchInFlight"
+    kind: module_export
+    target: "domain:lifecycle#managedLaunchInFlight"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-close.ts"
   - id: "export:lifecycle#managedNonceMatches"
     kind: module_export
     target: "domain:lifecycle#managedNonceMatches"
@@ -15127,6 +15162,11 @@ entries:
     target: "domain:lifecycle#normalizeTokens"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/trace-v2.ts"
+  - id: "export:lifecycle#parkRun"
+    kind: module_export
+    target: "domain:lifecycle#parkRun"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/session-run.ts"
   - id: "export:lifecycle#parseT0Receipts"
     kind: module_export
     target: "domain:lifecycle#parseT0Receipts"
@@ -15182,6 +15222,21 @@ entries:
     target: "domain:lifecycle#readResumeEnabled"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-state.ts"
+  - id: "export:lifecycle#readRunIndex"
+    kind: module_export
+    target: "domain:lifecycle#readRunIndex"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+  - id: "export:lifecycle#readRunMeta"
+    kind: module_export
+    target: "domain:lifecycle#readRunMeta"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+  - id: "export:lifecycle#readRunSummary"
+    kind: module_export
+    target: "domain:lifecycle#readRunSummary"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#readSessionRecord"
     kind: module_export
     target: "domain:lifecycle#readSessionRecord"
@@ -15237,6 +15292,11 @@ entries:
     target: "domain:lifecycle#routeAtPersistedCursor"
     disposition: domain-export
     note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#runIndexDir"
+    kind: module_export
+    target: "domain:lifecycle#runIndexDir"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#runManagedWorker"
     kind: module_export
     target: "domain:lifecycle#runManagedWorker"
@@ -15247,6 +15307,11 @@ entries:
     target: "domain:lifecycle#runStatePath"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-state.ts"
+  - id: "export:lifecycle#runViewById"
+    kind: module_export
+    target: "domain:lifecycle#runViewById"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#scanRunsRoot"
     kind: module_export
     target: "domain:lifecycle#scanRunsRoot"
@@ -15282,6 +15347,11 @@ entries:
     target: "domain:lifecycle#stackPreviewHash"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/managed-claude.ts"
+  - id: "export:lifecycle#sweepMemoryLifetimes"
+    kind: module_export
+    target: "domain:lifecycle#sweepMemoryLifetimes"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#sweepOrphanedSidecar"
     kind: module_export
     target: "domain:lifecycle#sweepOrphanedSidecar"
@@ -15292,11 +15362,16 @@ entries:
     target: "domain:lifecycle#sweepOrphanedSidecarFull"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/v1.4/log-jsonl-sidecar.ts"
-  - id: "export:lifecycle#sweepSessionFiles"
+  - id: "export:lifecycle#sweepRunLifetimes"
     kind: module_export
-    target: "domain:lifecycle#sweepSessionFiles"
+    target: "domain:lifecycle#sweepRunLifetimes"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#syncRunIndex"
+    kind: module_export
+    target: "domain:lifecycle#syncRunIndex"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#updateRunAttachment"
     kind: module_export
     target: "domain:lifecycle#updateRunAttachment"
@@ -15327,6 +15402,11 @@ entries:
     target: "domain:lifecycle#writeClaimFile"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:lifecycle#writeMemorySummaryOnce"
+    kind: module_export
+    target: "domain:lifecycle#writeMemorySummaryOnce"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
   - id: "export:lifecycle#writePayloadSidecar"
     kind: module_export
     target: "domain:lifecycle#writePayloadSidecar"
@@ -15657,6 +15737,11 @@ entries:
     target: "domain:state#Liveness"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/cell-records.ts"
+  - id: "export:state#LocatedRun"
+    kind: module_export
+    target: "domain:state#LocatedRun"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/run-index.ts"
   - id: "export:state#RESOLVED_SETTINGS_DIGEST_FILE"
     kind: module_export
     target: "domain:state#RESOLVED_SETTINGS_DIGEST_FILE"
@@ -15672,6 +15757,11 @@ entries:
     target: "domain:state#RunClosedError"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-write.ts"
+  - id: "export:state#RunLocation"
+    kind: module_export
+    target: "domain:state#RunLocation"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/run-view.ts"
   - id: "export:state#SnapshotDigestVerdict"
     kind: module_export
     target: "domain:state#SnapshotDigestVerdict"
@@ -15812,6 +15902,16 @@ entries:
     target: "domain:state#legacyIndexesDir"
     disposition: domain-export
     note: "imported outside the domain by scripts/learn/lib/paths.ts"
+  - id: "export:state#listRunDirs"
+    kind: module_export
+    target: "domain:state#listRunDirs"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
+  - id: "export:state#locateRunDir"
+    kind: module_export
+    target: "domain:state#locateRunDir"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
   - id: "export:state#parseLockHolder"
     kind: module_export
     target: "domain:state#parseLockHolder"
@@ -15837,6 +15937,11 @@ entries:
     target: "domain:state#resolvedSettingsDigestRecord"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-lifecycle.ts"
+  - id: "export:state#runArchiveDir"
+    kind: module_export
+    target: "domain:state#runArchiveDir"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
   - id: "export:state#stableLockPath"
     kind: module_export
     target: "domain:state#stableLockPath"
