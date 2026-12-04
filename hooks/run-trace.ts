@@ -255,6 +255,8 @@ async function main(): Promise<void> {
       process.stderr.write(`[run-trace] close: no run "${runId}" under ${root} (no run.yaml); nothing closed.\n`);
     } else if (outcome === "failed") {
       process.stderr.write(`[run-trace] close: closing ${runId} failed; see the warning above.\n`);
+    } else if (outcome === "managed") {
+      process.stderr.write(`[run-trace] close: ${runId} is a managed launch whose host is running; its host exit closes it.\n`);
     }
     // deferred / binding_rejected: closeGuildRun already said why.
     process.exit(1);

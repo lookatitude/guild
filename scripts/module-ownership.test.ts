@@ -576,13 +576,6 @@ interface HostFacingEdge {
 
 const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
-    importer: "src/domains/knowledge/recall-protect.ts",
-    specifier: "../../../../hooks/lib/security/injection-guard",
-    imported: "hooks/lib/security/injection-guard.ts",
-    from_module: "context",
-    to_module: "hooks",
-  },
-  {
     importer: "src/domains/knowledge/recall.ts",
     specifier: "../../../../scripts/learn/lib/graph-query",
     imported: "scripts/learn/lib/graph-query.ts",
@@ -625,6 +618,13 @@ const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
  * the rail's true debt visible instead of letting it hide behind a short list.
  */
 const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
+  {
+    importer: "src/domains/knowledge/recall-protect.ts",
+    specifier: "../../../../hooks/lib/security/injection-guard",
+    imported: "hooks/lib/security/injection-guard.ts",
+    from_module: "context",
+    to_module: "hooks",
+  },
   {
     importer: "src/domains/dispatch/comms-format-lint.ts",
     specifier: "../../../../hooks/lib/handoff-v2",

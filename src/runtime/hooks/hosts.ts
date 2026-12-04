@@ -6,6 +6,7 @@
  */
 
 import { deliveryVerdict, type PairLevel } from "../../adapters";
+import { antigravityWorkingDir, decodeAntigravity, encodeAntigravity } from "./antigravity";
 import { decodeClaudeCode, encodeClaudeCode, type EncodedHookOutput } from "./claude-code";
 import { codexDelivered, decodeCodex, encodeCodex } from "./codex";
 import { decodeCopilot } from "./copilot";
@@ -13,7 +14,7 @@ import { cursorDelivered, decodeCursor, encodeCursor } from "./cursor";
 import type { HookEvent, MergedResult } from "./kernel";
 import { decodeShim, encodeShim, shimDelivered } from "./module-shims";
 
-export const HOOK_HOSTS = Object.freeze(["claude", "copilot", "codex", "cursor", "opencode", "pi"] as const);
+export const HOOK_HOSTS = Object.freeze(["claude", "copilot", "codex", "antigravity", "cursor", "opencode", "pi"] as const);
 export type HookHost = (typeof HOOK_HOSTS)[number];
 
 /** The registry host id each hook host's evidence is recorded under. */
@@ -21,6 +22,7 @@ export const HOOK_HOST_REGISTRY_ID: Readonly<Record<HookHost, string>> = Object.
   claude: "claude-code-cli",
   copilot: "github-copilot",
   codex: "codex-cli",
+  antigravity: "antigravity-cli",
   cursor: "cursor",
   opencode: "opencode",
   pi: "pi-cli",
@@ -40,6 +42,10 @@ export interface HostDecoded {
 
 export function decodeFor(host: HookHost, raw: string): HostDecoded {
   if (host === "codex") return decodeCodex(raw);
+  if (host === "antigravity") {
+    const d = decodeAntigravity(raw);
+    return { payload: d.payload, patchCalls: null, stringInput: d.rewritten };
+  }
   if (host === "pi" || host === "opencode") return decodeShim(host, raw);
   if (host === "cursor") return { payload: decodeCursor(raw), patchCalls: null, stringInput: false };
   if (host === "copilot") {
@@ -49,7 +55,13 @@ export function decodeFor(host: HookHost, raw: string): HostDecoded {
   return { payload: decodeClaudeCode(raw), patchCalls: null, stringInput: false };
 }
 
+/** The directory the hook process must run in, when the host starts it elsewhere; null to stay. */
+export function workingDirFor(host: HookHost, raw: string): string | null {
+  return host === "antigravity" ? antigravityWorkingDir(raw) : null;
+}
+
 export function encodeFor(host: HookHost, event: HookEvent, merged: MergedResult, toolInput: Readonly<Record<string, unknown>>): EncodedHookOutput {
+  if (host === "antigravity") return encodeAntigravity(event, merged);
   if (host === "codex") return encodeCodex(event, merged, toolInput);
   if (host === "pi" || host === "opencode") return encodeShim(host, event, merged);
   if (host === "cursor") return encodeCursor(event, merged);

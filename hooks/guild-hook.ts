@@ -12,7 +12,7 @@
 
 import { runStandalone } from "./lib/hook-io.js";
 import type { EncodedHookOutput } from "../src/runtime/hooks/claude-code";
-import { answerFor, decodeFor, isHookHost, type HookHost } from "../src/runtime/hooks/hosts";
+import { answerFor, decodeFor, isHookHost, workingDirFor, type HookHost } from "../src/runtime/hooks/hosts";
 import { buildHookContext, HANDLERS, HOOK_LOADERS } from "../src/runtime/hooks/handlers";
 import { dispatch } from "../src/runtime/hooks/kernel";
 
@@ -94,7 +94,7 @@ export async function runEvent(
   }
   // An input patch cannot be written back into a patch string: refuse rather than drop it.
   if (stringInput && merged.kind === "allow" && Object.keys(merged.patch).length > 0) {
-    merged = { kind: "deny", reason: "Guild cannot apply an input patch to this host's patch-string tool input" };
+    merged = { kind: "deny", reason: "Guild cannot write an input patch back into this host's tool input" };
   }
   return answerFor(host, outcome.event, merged, toolInput);
 }
@@ -134,7 +134,11 @@ export function runEventProcess(eventName: string, args: readonly string[] = [])
     return;
   }
   readPayload()
-    .then((raw) => runEvent(eventName, raw, process.env, process.cwd(), host))
+    .then((raw) => {
+      const dir = workingDirFor(host, raw);
+      if (dir !== null) process.chdir(dir);
+      return runEvent(eventName, raw, process.env, process.cwd(), host);
+    })
     .then((out) => {
       if (out.stderr.length > 0) process.stderr.write(out.stderr);
       if (out.stdout.length > 0) process.stdout.write(out.stdout);

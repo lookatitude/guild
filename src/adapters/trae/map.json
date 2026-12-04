@@ -21,15 +21,15 @@
   "rungs": "src/adapters/adapter.lock.json#/families/trae",
   "register": "none",
   "codec": null,
-  "hooks_config": ".trae/hooks.json; ~/.trae/hooks.json",
+  "hooks_config": ".trae/hooks.json; ~/.trae-cn/hooks.json (TRAE CN); also merges .claude/settings.json hooks",
   "events": {
     "SessionStart": "SessionStart",
     "UserPromptSubmit": "UserPromptSubmit",
     "PreToolUse": "PreToolUse",
-    "PostToolUse": null,
+    "PostToolUse": "PostToolUse",
     "PreCompact": null,
     "SubagentStop": null,
-    "Stop": null,
+    "Stop": "Stop",
     "TaskCreated": null,
     "TaskCompleted": null,
     "TeammateIdle": null,
@@ -43,17 +43,27 @@
     "input": "tool_input",
     "result": "tool_response",
     "call_id": "tool_use_id",
-    "agent_id": "agent_id"
+    "agent_id": null
   },
   "encode": {
-    "PreToolUse": {
-      "deny": "decision"
-    },
     "SessionStart": {
-      "context": "stdout"
+      "context": "hookSpecificOutput.additionalContext"
     },
     "UserPromptSubmit": {
-      "context": "stdout"
+      "block": "decision=block",
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "PreToolUse": {
+      "deny": "hookSpecificOutput.permissionDecision=deny",
+      "ask": "hookSpecificOutput.permissionDecision=ask",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block"
+    },
+    "Stop": {
+      "block": "decision=block"
     }
   },
   "surfaces": {

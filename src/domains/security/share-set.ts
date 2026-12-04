@@ -25,6 +25,7 @@ export const SHARED_SCRUBBED_NAMES = sealSet([
   "provenance.json",
   "summary.md",
   "run.yaml",
+  "run-meta.json",
   "run-state.json",
 ], "SHARED_SCRUBBED_NAMES");
 

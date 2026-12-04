@@ -284,8 +284,9 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
         files: [path.join(pkg, PACKAGE_RECEIPT_BASENAME), "(agy writes its own plugin registry)"],
         notes: [
           "Guild Stack package prepared for Antigravity CLI.",
-          "Package bootstrap: AGENTS.md plus .agents/skills/guild, plugin.json, and antigravity-manifest.json.",
-          "Unsupported hooks and MCP are surfaced as Guild Stack degradation receipts; memory falls back through .guild filesystem/BM25.",
+          "Package bootstrap: AGENTS.md plus .agents/skills/guild, plugin.json, hooks.json, and antigravity-manifest.json.",
+          "Hooks: SessionStart, PreToolUse, PostToolUse and Stop run the Guild hook entry with --host antigravity; only verified pairs are delivered.",
+          "MCP is not registered; memory falls back through .guild filesystem/BM25.",
           "Use the bundled guild-run wrapper for structured Guild runs:",
           '    guild-run --host antigravity --prompt "your task"',
         ],

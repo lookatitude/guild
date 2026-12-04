@@ -182,6 +182,9 @@ const TIER1_KEYS = new Set([
   // `validate --effective` would reject keys config init itself writes. CONTENT is
   // validated by validateCapability (config-cli.ts).
   "capability",
+  // Run and memory lifetimes: in DEFAULTS and written by `config init`; a missing
+  // or invalid value reads its default (src/domains/config/lifetime-policy.ts).
+  "lifetime",
 ]);
 
 // ---------------------------------------------------------------------------

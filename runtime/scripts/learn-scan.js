@@ -3741,6 +3741,17 @@ var DURABLE_CLASSES = sealSet(
   ["canonical", "durable-record"],
   "DURABLE_CLASSES"
 );
+var RESOURCE_CLASSES = Object.freeze([
+  "wiki",
+  "knowledge",
+  "definitions",
+  "run_record",
+  "run_artifact",
+  "config",
+  "work_record",
+  "machine_local",
+  "project_tool"
+]);
 var KTD16_FROZEN_PREFIXES = deepFreeze([
   "runs",
   "analysis",
@@ -4136,6 +4147,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "root-identity",
     storageClass: "canonical",
+    resourceClass: "config",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4146,6 +4158,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "project-config",
     storageClass: "canonical",
+    resourceClass: "config",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4156,6 +4169,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "wiki-page",
     storageClass: "canonical",
+    resourceClass: "wiki",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4166,6 +4180,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "definition-agent",
     storageClass: "canonical",
+    resourceClass: "definitions",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4176,6 +4191,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "definition-skill",
     storageClass: "canonical",
+    resourceClass: "definitions",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4186,6 +4202,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "definition-source",
     storageClass: "durable-record",
+    resourceClass: "knowledge",
     scope: "project",
     shareable: false,
     rebuildable: false,
@@ -4194,8 +4211,42 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
     description: 'definition("sources", <id>) \u2014 ingested blobs kept as durable sources (KTD47/R59). Replaces the retired raw sources tree.'
   },
   {
+    id: "definition-tool",
+    storageClass: "canonical",
+    resourceClass: "definitions",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/tools/<name>/** \u2014 project tools: execution manifest and the person-written approval.json."
+  },
+  {
+    id: "knowledge-candidate",
+    storageClass: "durable-record",
+    resourceClass: "knowledge",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/knowledge/candidates/** \u2014 staged wiki candidates a lane writes and the lead promotes (KTD35)."
+  },
+  {
+    id: "memory-record",
+    storageClass: "durable-record",
+    resourceClass: "knowledge",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/memory/{summaries,lessons}/** \u2014 run summaries and lessons; aged into memory/_archive/."
+  },
+  {
     id: "initiative-record",
     storageClass: "durable-record",
+    resourceClass: "work_record",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4206,16 +4257,29 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "run-record",
     storageClass: "durable-record",
+    resourceClass: "run_record",
     scope: "project",
     shareable: true,
     rebuildable: false,
     retention: { kind: "until-archive" },
     cleanupOwner: "initiative-archive",
-    description: ".guild/runs/<run-id>/** \u2014 the KTD16 frozen run record the benchmark reads (logs/v1.4-events.jsonl)."
+    description: ".guild/runs/<run-id>/** except capability/** \u2014 the KTD16 frozen run record the benchmark reads: events (logs/v1.4-events.jsonl), state, ledger, provenance, close and disposition records."
+  },
+  {
+    id: "run-artifact",
+    storageClass: "durable-record",
+    resourceClass: "run_artifact",
+    scope: "project",
+    shareable: true,
+    rebuildable: true,
+    retention: { kind: "until-archive" },
+    cleanupOwner: "initiative-archive",
+    description: ".guild/runs/<run-id>/capability/** and .guild/context/<run-id>/** \u2014 capability evidence and context bundles assembled for a run (context-manager's declared write paths)."
   },
   {
     id: "analysis-artifact",
     storageClass: "durable-record",
+    resourceClass: "work_record",
     scope: "project",
     shareable: true,
     rebuildable: true,
@@ -4227,6 +4291,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "layout-journal",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -4237,6 +4302,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "evolve-compact-history",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -4247,6 +4313,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "run-lease",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -4258,6 +4325,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "index-sqlite",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4268,6 +4336,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "codebase-map",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4278,6 +4347,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "knowledge-graph",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4288,6 +4358,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "model-catalog",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4299,6 +4370,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "lane-worktree",
     storageClass: "managed-resource",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4310,6 +4382,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "run-scratch",
     storageClass: "temporary",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4320,6 +4393,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "session-scratch",
     storageClass: "temporary",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,

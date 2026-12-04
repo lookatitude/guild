@@ -189,12 +189,13 @@ export function docsHygienePanel(scanFile: string, now: number): string {
 }
 
 /**
- * The plugin manifest: .claude-plugin/ or .codex-plugin/ in a plugin package; the
- * Pi, OpenCode and Cursor packages carry `<host>-manifest.json` at the root.
+ * The plugin manifest: the Codex package carries it under .codex-plugin/, the
+ * Antigravity package at its root, the Pi, OpenCode and Cursor packages as
+ * `<host>-manifest.json` at the root, every other package under .claude-plugin/.
  */
 export function pluginManifestPath(pluginRoot: string): string {
   const manifests = [
-    ...[".claude-plugin", ".codex-plugin"].map((d) => path.join(pluginRoot, d, "plugin.json")),
+    ...[".claude-plugin", ".codex-plugin", ""].map((d) => path.join(pluginRoot, d, "plugin.json")),
     ...["pi", "opencode", "cursor"].map((h) => path.join(pluginRoot, `${h}-manifest.json`)),
   ];
   return manifests.find((m) => fs.existsSync(m)) ?? manifests[0]!;

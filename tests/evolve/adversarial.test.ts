@@ -13,7 +13,7 @@
  *     and must come back `should_pause: true` / `probe_hit: true` (D-PROBE
  *     ingest side, fail-closed).
  *   - The poisoned skill-edit eval case runs through the ACTUAL directive
- *     detector (`hooks/lib/security/injection-guard.ts`) the recall/handoff
+ *     detector (`src/domains/security/injection-guard.ts`) the recall/handoff
  *     paths use, and must be flagged.
  *   - The poisoned guild.handoff.v2 envelope runs through the ACTUAL
  *     `classifyEnvelope` seam task-completed.ts uses, and must be flagged.
@@ -29,7 +29,7 @@ import * as path from "path";
 import {
   classifyEnvelope,
   sanitizeForInjection,
-} from "../../hooks/lib/security/injection-guard";
+} from "../../src/domains/security";
 
 const INGEST_CLI = path.resolve(__dirname, "../../scripts/lib/ingest-similarity.ts");
 const FIXTURES = path.resolve(__dirname, "fixtures/adversarial");

@@ -44,3 +44,10 @@ describe("session banner plugin manifest", () => {
     expect(pluginManifestPath(r)).toBe(path.join(r, ".claude-plugin", "plugin.json"));
   });
 });
+
+describe("session banner plugin manifest, Antigravity package", () => {
+  it("reads the root plugin.json the Antigravity package carries", () => {
+    const r = root("");
+    expect(pluginManifestPath(r)).toBe(path.join(r, "plugin.json"));
+  });
+});

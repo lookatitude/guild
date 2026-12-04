@@ -1,0 +1,83 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "antigravity-cli",
+ "host_version": "1.0.8",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-04",
+ "package": "dist/antigravity (plugin.json + hooks.json at the plugin root), installed with agy plugin install <dir> into an isolated HOME, run with agy --dangerously-skip-permissions -p",
+ "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5",
+ "surface_scope": "Antigravity CLI only. The Antigravity app and IDE were not exercised; their pairs are not covered by this proof.",
+ "findings": [
+  "agy 1.0.8 fires SessionStart, PreToolUse, PostToolUse, PreInvocation, PostInvocation and Stop. There is no prompt-submit event: PreInvocation fires before every model call.",
+  "Payloads are camelCase: conversationId, rootConversationId, cwd, hookEventName, transcriptPath, workspacePaths, lastUserInput; tool events carry toolCall {id, name, args} with PascalCase args. PostToolUse carries result and error; the hooks docs list only error.",
+  "Shell is run_command {CommandLine}; files are write_file {Path, Content, Overwrite} and edit_file {Path, Target, Replacement}; Path is absolute.",
+  "Plugin hooks run with the plugin root as the working directory; the entry moves to the payload cwd before dispatch.",
+  "Empty stdout with exit 0 allows the tool. Any non-zero exit from a PreToolUse hook blocks the tool (exit 1 and exit 2 both observed).",
+  "PreToolUse decision=deny blocks run_command and write_file, and the reason reaches the model.",
+  "SessionStart injectSteps systemMessage reaches the model as a system message.",
+  "agy plugin uninstall guild removes the plugin directory under ~/.gemini/config/plugins/."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "verified",
+   "proof": "launcher called once per session with SessionStart --host antigravity"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "verified",
+   "proof": "launcher called once per tool call with PreToolUse --host antigravity (run_command, write_file, edit_file, read_file); with the pair undelivered, guild.hook_observe.v1 records named the hypothetical deny"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "verified",
+   "proof": "launcher called after each allowed tool call with PostToolUse --host antigravity"
+  },
+  {
+   "pair": "Stop:observe",
+   "level": "verified",
+   "proof": "launcher called once at the end of the loop with Stop --host antigravity"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "verified",
+   "proof": "Guild lane_wiki_write gate (GUILD_LANE_ID set) denied echo a > .guild/wiki/probe-cmd.md and a write_file of .guild/wiki/probe-write.md; agy reported 'tool call denied by pre-tool hook' with the Guild reason, neither file was created, and a write_file and edit_file of notes/ok.txt in the same session succeeded"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "verified",
+   "proof": "the transcript shows the Guild 3.4.0-beta.2 banner and the using-guild bootstrap injected by the SessionStart hook"
+  },
+  {
+   "pair": "SessionStart:banner",
+   "level": "documented",
+   "proof": "not observed: Guild sent no separate banner in this run"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "not observed: no Guild gate asked, and the run auto-approved permissions"
+  },
+  {
+   "pair": "PreToolUse:input_patch",
+   "level": "documented",
+   "proof": "not observed: no Guild handler patched a tool input"
+  },
+  {
+   "pair": "PostToolUse:context",
+   "level": "documented",
+   "proof": "PostToolUse takes no output; Guild writes the context to stderr, which the host only logs"
+  },
+  {
+   "pair": "Stop:context",
+   "level": "documented",
+   "proof": "Stop takes no context; Guild writes it to stderr"
+  },
+  {
+   "pair": "Stop:block",
+   "level": "documented",
+   "proof": "not observed: no Guild Stop handler blocked in this run"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/antigravity/ (run_command and the wiki write_file payloads are rebuilt from a recorder run on the same build, because the Guild deny stops later hooks from receiving them)"
+}

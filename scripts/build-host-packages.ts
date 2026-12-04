@@ -285,6 +285,34 @@ function writeHookRuntime(root: string, dest: string, inv: GuildInventoryV1, res
 /** Pi loads every .js file in a package's extensions/ folder; this one loads Guild's shim. */
 export const PI_EXTENSION_FILE = 'module.exports = require("../hooks/dist/pi-extension.js");\n';
 
+/**
+ * The Guild events Antigravity fires (agy 1.0.8; src/adapters/antigravity/map.json).
+ * Antigravity runs plugin hooks with the plugin root as the working directory and
+ * gives them no root variable, so each command names the entry by a relative path.
+ * PreToolUse and PostToolUse take a matcher list; the other events take handlers directly.
+ */
+export const ANTIGRAVITY_HOOK_EVENTS = Object.freeze(["SessionStart", "PreToolUse", "PostToolUse", "Stop"] as const);
+
+export function antigravityEntryCommand(event: string): string {
+  return `node ./hooks/dist/guild-hook-entry.js ${event} --host antigravity`;
+}
+
+export function renderAntigravityHooks(): Record<string, Record<string, unknown[]>> {
+  const events: Record<string, unknown[]> = {};
+  for (const event of ANTIGRAVITY_HOOK_EVENTS) {
+    const handler = { type: "command", command: antigravityEntryCommand(event) };
+    events[event] = event === "PreToolUse" || event === "PostToolUse" ? [{ matcher: "*", hooks: [handler] }] : [handler];
+  }
+  return { guild: events };
+}
+
+function writeAntigravityHooks(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver): void {
+  writeFileEnsured(path.join(dest, "hooks.json"), stableJson(renderAntigravityHooks()));
+  for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
+  for (const file of ["guild-hook-entry.js", "guild-hook.js"]) {
+    copyFileRequired(path.join(root, "hooks", "dist", file), path.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
+}
 function copyFileEnsured(srcAbs: string, destAbs: string): boolean {
   if (!fs.existsSync(srcAbs)) return false;
   fs.mkdirSync(path.dirname(destAbs), { recursive: true });
@@ -943,6 +971,7 @@ export function writeAntigravityTree(
   writeFileEnsured(path.join(dest, "antigravity-manifest.json"), stableJson(manifest));
   writeFileEnsured(path.join(dest, "plugin.json"), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
+  writeAntigravityHooks(root, dest, inv, resources);
   writeLauncher(root, dest, "antigravity");
   return dest;
 }

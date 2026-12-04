@@ -75,7 +75,7 @@ import {
   LanePatch,
   RunStateInit,
 } from "../lib/run-state.js";
-import { classifyEnvelope, type InjectionClean } from "../lib/security/injection-guard.js";
+import { classifyEnvelope, type InjectionClean } from "../../src/domains/security";
 import {
   buildSecurityEvent,
   appendSecurityEvent,

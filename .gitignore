@@ -108,6 +108,7 @@ node_modules/
 !.guild/runs/*/summary.md
 !.guild/runs/*/share-payloads.flag
 !.guild/runs/*/run-state.json
+!.guild/runs/*/run-meta.json
 !.guild/runs/_archive/rename-manifest.yaml
 !.guild/runs/_archive/rename-runs.mjs
 

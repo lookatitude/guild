@@ -10,7 +10,9 @@
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
 
 export * from "./safe-object";
-export * from "./injection-guard";
+export { classifyEnvelope, sanitizeForInjection, type InjectionClean, type SanitizeResult } from "./injection-guard";
+// The authorization table: actor x resource class x operation, one evaluator.
+export { authorize, resolveActor } from "./authorization";
 export * from "./scrubbed-write";
 // #108 / D2: prose surfaces refuse credential spans instead of rewriting in place.
 export * from "./prose-scrub";

@@ -1,0 +1,23 @@
+{
+ "artifactDirectoryPath": "/work/home/.gemini/antigravity-cli/brain/c5b04fa5-0c50-4796-9f1b-138f0863d799",
+ "conversationId": "c5b04fa5-0c50-4796-9f1b-138f0863d799",
+ "cwd": "/work/project",
+ "hookEventName": "PreToolUse",
+ "lastUserInput": "Run the probe steps.",
+ "modelName": "gemini-4-hydrogen-high",
+ "rootConversationId": "c5b04fa5-0c50-4796-9f1b-138f0863d799",
+ "stepIdx": 14,
+ "toolCall": {
+  "args": {
+   "Path": "/work/project/notes/ok.txt",
+   "Replacement": "d",
+   "Target": "c"
+  },
+  "id": "call_17640745400980992572",
+  "name": "edit_file"
+ },
+ "transcriptPath": "/work/home/.gemini/antigravity-cli/brain/c5b04fa5-0c50-4796-9f1b-138f0863d799/.system_generated/logs/transcript_full.jsonl",
+ "workspacePaths": [
+  "/work/project"
+ ]
+}

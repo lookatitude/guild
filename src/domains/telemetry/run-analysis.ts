@@ -12,7 +12,7 @@ import * as path from "node:path";
 
 import { parseYaml } from "../state";
 import { collapseSpanTwins, toolActionSignature, validateGuildTraceEvent, type AnalysisEventClass } from "./guild-trace-events";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, listRunDirs, locateRunDir } from "../state";
 
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const RESERVED_RECOMMENDATION_SOURCE_IDS = new Set(["activity", "queue"]);
@@ -220,13 +220,14 @@ function assertRecommendationSourceId(value: string, label: string): void {
   }
 }
 
+/** A run's directory, live or archived, found through the run locator. */
 function runDir(root: string, runId: string): string {
   assertSafeId(runId, "run id");
   const resolvedRoot = path.resolve(root);
   const runs = path.join(durableGuildDir(resolvedRoot), "runs");
-  const candidate = path.join(runs, runId);
+  const candidate = locateRunDir(resolvedRoot, runId)?.dir ?? path.join(runs, runId);
   try {
-    if (fs.lstatSync(runs).isSymbolicLink() || fs.lstatSync(candidate).isSymbolicLink()) {
+    if (fs.lstatSync(runs).isSymbolicLink() || fs.lstatSync(path.dirname(candidate)).isSymbolicLink() || fs.lstatSync(candidate).isSymbolicLink()) {
       throw new Error(`run input path contains a symlink: ${candidate}`);
     }
     const realRoot = fs.realpathSync(resolvedRoot);
@@ -2547,8 +2548,9 @@ function inspectionRefusal(reason: string): never {
 
 /** Current core + additive hashes through the analyzer's own input collector; null when the run is gone. */
 function currentRunHashes(root: string, runId: string): { sourceHash: string; inputHash: string } | null {
+  const located = locateRunDir(path.resolve(root), runId);
   const runs = path.join(durableGuildDir(path.resolve(root)), "runs");
-  try { fs.lstatSync(path.join(runs, runId)); } catch (error) {
+  try { fs.lstatSync(located?.dir ?? path.join(runs, runId)); } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     inspectionRefusal("unsafe_source_inputs");
   }
@@ -2884,17 +2886,22 @@ export function writeRunComparison(root: string, comparison: RunComparison): {
   });
 }
 
+/** Every live and archived run with a start manifest. */
 function discoverRunIds(root: string): string[] {
   const runsDir = path.join(durableGuildDir(root), "runs");
+  let live: string[] = [];
   try {
-    return fs.readdirSync(runsDir, { withFileTypes: true })
+    live = fs.readdirSync(runsDir, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && SAFE_ID.test(entry.name))
       .map((entry) => entry.name)
-      .filter((id) => fs.existsSync(path.join(runsDir, id, "run.yaml")))
-      .sort();
+      .filter((id) => fs.existsSync(path.join(runsDir, id, "run.yaml")));
   } catch {
-    return [];
+    live = [];
   }
+  const archived = listRunDirs(root)
+    .filter((run) => run.location === "archived" && SAFE_ID.test(run.run_id) && fs.existsSync(path.join(run.dir, "run.yaml")))
+    .map((run) => run.run_id);
+  return [...new Set([...live, ...archived])].sort();
 }
 
 export function resolveComparisonTarget(root: string, target: ComparisonTarget): RunAnalysis[] {
