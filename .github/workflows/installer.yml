@@ -44,6 +44,14 @@ jobs:
         with:
           bun-version: latest
 
+      # The root bunfig preload imports js-yaml; suites import across these trees.
+      - name: Install test inputs
+        shell: bash
+        run: |
+          for dir in scripts hooks hooks/agent-team mcp-servers/guild-memory mcp-servers/guild-telemetry tests; do
+            (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
+          done
+
       - name: Installer suites (POSIX, through install.sh)
         if: runner.os != 'Windows'
         run: >-
@@ -61,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/guild-dist"
-          node installer/guild-installer.js --render-only --out "$out"
+          node installer/dist/guild-installer.js --render-only --out "$out"
           node -e '
             const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
             const dist = process.argv[1];

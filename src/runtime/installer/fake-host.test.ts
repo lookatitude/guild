@@ -16,7 +16,7 @@ import * as path from "node:path";
 import { makeSandbox, readCalls, removeSandbox, type HostCall, type Sandbox } from "./fixtures/fake-hosts";
 
 const REPO = path.resolve(__dirname, "..", "..", "..");
-const CORE = path.join(REPO, "installer", "guild-installer.js");
+const CORE = path.join(REPO, "installer", "dist", "guild-installer.js");
 const WIN = process.platform === "win32";
 const T = 120_000;
 

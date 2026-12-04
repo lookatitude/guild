@@ -2,7 +2,7 @@
  * src/domains/distribution/verify-installer.ts
  *
  * Verifies the installer contract exposed by install.sh, which runs the compiled
- * installer core (installer/guild-installer.js). Three rails: dry-run output per
+ * installer core (installer/dist/guild-installer.js). Three rails: dry-run output per
  * host, fixture execution against fake host CLIs, and live execution against the
  * host CLIs on PATH. Every rail uses a temporary HOME and config roots, so no
  * real host configuration is read or written. Snippets name the checkout as

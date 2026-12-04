@@ -1,9 +1,9 @@
 /**
  * src/runtime/installer/guild-installer.ts — process entry for the installer.
- * Compiled to installer/guild-installer.js; install.sh and install.ps1 run it
+ * Compiled to installer/dist/guild-installer.js; install.sh and install.ps1 run it
  * under Bun, or Node 22.13 or later.
  *
- * Usage: node installer/guild-installer.js [--dry-run] [--host H | --hosts A,B] [--yes]
+ * Usage: node installer/dist/guild-installer.js [--dry-run] [--host H | --hosts A,B] [--yes]
  *        [--project] [--channel stable|beta] [--update | --uninstall] [--dist DIR]
  */
 
@@ -34,7 +34,7 @@ process.exitCode = runInstaller({
   argv: process.argv.slice(2),
   env: process.env,
   cwd: process.cwd(),
-  sourceRoot: path.resolve(__dirname, ".."),
+  sourceRoot: path.resolve(__dirname, "..", ".."),
   io: {
     out: (s) => process.stdout.write(s),
     err: (s) => process.stderr.write(s),

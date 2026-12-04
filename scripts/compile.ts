@@ -328,7 +328,7 @@ export function targets(): Target[] {
   });
   // The installer core install.sh and install.ps1 run. Outside runtime/ so host
   // packages (which copy runtime/ whole) do not carry it.
-  t.push({ id: "installer/guild-installer", entry: "src/runtime/installer/guild-installer.ts", out: "installer/guild-installer.js", yamlFrom: "scripts", group: "installer" });
+  t.push({ id: "installer/guild-installer", entry: "src/runtime/installer/guild-installer.ts", out: "installer/dist/guild-installer.js", yamlFrom: "scripts", group: "installer" });
   // The one command-line entry: `guild <command>` runs the command's own compiled file.
   t.push({ id: "cli/guild", entry: "src/runtime/cli/guild.ts", out: "runtime/guild.js", yamlFrom: "scripts", group: "cli" });
   for (const s of RUNTIME_SCRIPT_IDS) {
@@ -700,7 +700,7 @@ function compileAll(outRoot: string, only?: string): string[] {
 }
 
 /** Every directory the compile OWNS: nothing else may live under them (KTD7/KTD9). */
-const OWNED_OUTPUT_ROOTS = ["hooks/dist", "hooks/agent-team/dist", "runtime", "scripts/dist"];
+const OWNED_OUTPUT_ROOTS = ["hooks/dist", "hooks/agent-team/dist", "runtime", "scripts/dist", "installer/dist"];
 
 /** Every committed file under the owned roots, repo-relative. */
 function committedOutputs(): string[] {

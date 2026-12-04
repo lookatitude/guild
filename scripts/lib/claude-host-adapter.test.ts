@@ -31,6 +31,7 @@ import {
   writeCodexMarketplaceTree,
   writePiTree,
 } from "../build-host-packages";
+import { dryRunEnv } from "../../src/runtime/installer/fixtures/fake-hosts";
 
 function copyPluginFixture(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "guild-host-package-fixture-"));
@@ -476,14 +477,14 @@ describe("install.sh Claude host dry-run", () => {
     const res = spawnSync("bash", [script, "--dry-run", "--host", "claude-code-cli"], {
       encoding: "utf8",
       cwd: PLUGIN_ROOT,
-      env: { ...process.env, PATH: "/usr/bin:/bin" },
+      env: { ...process.env, ...dryRunEnv() },
     });
     expect(res.status).toBe(0);
     expect(res.stdout).toContain(
-      "would run: npx tsx scripts/build-host-packages.ts --root . --out dist --generated-at <generated-at>"
+      `[guild] render: ${PLUGIN_ROOT} (channel stable, ref main) -> ${PLUGIN_ROOT}/dist`
     );
-    expect(res.stdout).toContain("would run: claude plugin validate dist/claude-code");
-    expect(res.stdout).toContain("would run: claude plugin marketplace add dist/claude-code");
+    expect(res.stdout).toContain(`would run: claude plugin validate ${PLUGIN_ROOT}/dist/claude-code`);
+    expect(res.stdout).toContain(`would run: claude plugin marketplace add ${PLUGIN_ROOT}/dist/claude-code`);
     expect(res.stdout).toContain("would run: claude plugin install guild@guild");
     expect(res.stdout).toContain("CLAUDE.md imports AGENTS.md");
     expect(res.stdout).toContain("@AGENTS.md");

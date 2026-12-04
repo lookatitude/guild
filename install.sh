@@ -13,7 +13,7 @@
 # This script holds no install logic. It finds a runtime (Bun on PATH, else
 # Node 22.13 or later) before anything is written, finds the Guild source (this
 # checkout, or a shallow clone of the channel's branch), and runs the compiled
-# installer core, installer/guild-installer.js, with every argument passed
+# installer core, installer/dist/guild-installer.js, with every argument passed
 # through. `--help` lists the options; the core owns detection, consent,
 # rendering, install, receipts, update and uninstall.
 #
@@ -56,8 +56,8 @@ case "${GUILD_INSTALLER_RUNTIME:-}" in
 esac
 
 # ── Source: this checkout, or a shallow clone of the channel's branch ────────
-if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/installer/guild-installer.js" ]; then
-  exec "$RUNTIME" "$SCRIPT_DIR/installer/guild-installer.js" "$@"
+if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/installer/dist/guild-installer.js" ]; then
+  exec "$RUNTIME" "$SCRIPT_DIR/installer/dist/guild-installer.js" "$@"
 fi
 
 CHANNEL="${GUILD_CHANNEL:-stable}"
@@ -81,10 +81,10 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 printf '[guild] fetching %s (%s) from %s\n' "$REF" "$CHANNEL" "$REPO"
 git clone --quiet --depth 1 --branch "$REF" "$REPO" "$TMP/guild"
-if [ ! -f "$TMP/guild/installer/guild-installer.js" ]; then
+if [ ! -f "$TMP/guild/installer/dist/guild-installer.js" ]; then
   # A ref released before the compiled installer: run that ref's own install.sh
   # exactly as `curl | bash` would, so older channels keep installing.
-  [ -f "$TMP/guild/install.sh" ] || fail "$REF has neither installer/guild-installer.js nor install.sh."
+  [ -f "$TMP/guild/install.sh" ] || fail "$REF has neither installer/dist/guild-installer.js nor install.sh."
   set +e
   GUILD_SOURCE_REF="$REF" bash -s -- "$@" < "$TMP/guild/install.sh"
   status=$?
@@ -92,7 +92,7 @@ if [ ! -f "$TMP/guild/installer/guild-installer.js" ]; then
   exit "$status"
 fi
 set +e
-"$RUNTIME" "$TMP/guild/installer/guild-installer.js" --source-clone --source-ref "$REF" "$@"
+"$RUNTIME" "$TMP/guild/installer/dist/guild-installer.js" --source-clone --source-ref "$REF" "$@"
 status=$?
 set -e
 exit "$status"

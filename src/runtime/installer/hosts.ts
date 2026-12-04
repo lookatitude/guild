@@ -11,6 +11,8 @@
  * request naming one is refused before anything is rendered or written.
  */
 
+import { deepFreeze } from "../../domains/kernel";
+
 export type EvidenceLevel = "verified" | "documented" | "declared";
 
 export type ConfigBase = "home" | "xdg-config" | "codex-home" | "appdata";
@@ -90,7 +92,7 @@ export const IN_PLACE_LIMIT =
   "An editor that replaces the file by rename between the backup link and Guild's rename loses its version; this is not recoverable. " +
   "Close the host before installing.";
 
-export const INSTALLER_HOSTS: readonly HostSpec[] = [
+export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
   {
     id: "claude-code-cli",
     label: "Claude Code",
@@ -337,15 +339,15 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = [
     evidence: { instructions: "documented", mcp: "documented" },
     distDir: "agents",
   },
-];
+]);
 
 /** Recognized and refused before anything is rendered or written. */
-export const REFUSED_SURFACES: readonly string[] = [
+export const REFUSED_SURFACES: readonly string[] = Object.freeze([
   "claude-code-app",
   "claude-code-web",
   "codex-app",
   "claude-ai-connector",
-];
+]);
 
 const REFUSED_ALIASES: Record<string, string> = {
   "claude-cloud": "claude-code-web",
@@ -353,7 +355,7 @@ const REFUSED_ALIASES: Record<string, string> = {
 };
 
 /** The installer's host ids, in table order. Read by the host membership test. */
-export const INSTALLER_HOST_IDS: readonly string[] = INSTALLER_HOSTS.map((h) => h.id);
+export const INSTALLER_HOST_IDS: readonly string[] = Object.freeze(INSTALLER_HOSTS.map((h) => h.id));
 
 export function hostSpec(id: string): HostSpec {
   const h = INSTALLER_HOSTS.find((x) => x.id === id);

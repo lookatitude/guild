@@ -18,7 +18,7 @@
  * dry-run output: exactly 1 for any installable set, 0 whenever the run is
  * refused or gated before render.
  *
- * install.sh is a thin bootstrap over the compiled core (installer/guild-installer.js).
+ * install.sh is a thin bootstrap over the compiled core (installer/dist/guild-installer.js).
  * Every run uses an isolated HOME, config and app roots, and a PATH of fake host CLIs,
  * so detection never reads the machine's real hosts.
  */

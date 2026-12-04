@@ -273,7 +273,7 @@ class Installer {
     if (source === root) {
       renderPackages(source, dist, generatedAt);
     } else {
-      const entry = path.join(source, "installer", "guild-installer.js");
+      const entry = path.join(source, "installer", "dist", "guild-installer.js");
       if (!fs.existsSync(entry)) {
         throw new Error(`the ${channel} channel (${ref}) predates the compiled installer; run install.sh with --channel ${channel} to install it`);
       }
@@ -458,7 +458,9 @@ class Installer {
   private refuse(refused: string[]): number {
     for (const h of refused) this.warn(`${h} is an app/connector surface, not a CLI package install target.`);
     this.warn("Guild Stack will NOT install a CLI package into an app, cloud or connector surface; nothing was rendered or written.");
-    this.warn("Cloud sessions take plugins only through claude.ai or organization settings. For local plugin execution install one of:");
+    this.warn("Use the connector/app bootstrap contract: AGENTS.md instructions, .guild file-bus artifacts,");
+    this.warn("and explicit app/connector approval or egress gates. Cloud sessions take plugins only through claude.ai");
+    this.warn("or organization settings. For local plugin execution install one of:");
     this.warn("  --host claude-code-cli");
     this.warn("  --host claude-code-desktop   (the desktop app's local Code tab)");
     this.warn("  --host codex-cli");

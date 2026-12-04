@@ -23,7 +23,7 @@ import { packageVersion } from "../../src/runtime/installer/render";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const INSTALL_SH = path.join(PLUGIN_ROOT, "install.sh");
-const CORE = path.join(PLUGIN_ROOT, "installer", "guild-installer.js");
+const CORE = path.join(PLUGIN_ROOT, "installer", "dist", "guild-installer.js");
 
 /** Write a manifest the way the real ones are written: multi-line, indented. */
 function writeManifest(dir: string, version: string): void {
@@ -102,7 +102,7 @@ describe("codexCachePluginDir picks the just-installed version", () => {
 
   it("the shipped core is compiled and is what install.sh runs", () => {
     expect(fs.existsSync(CORE)).toBe(true);
-    expect(fs.readFileSync(INSTALL_SH, "utf8")).toContain("installer/guild-installer.js");
+    expect(fs.readFileSync(INSTALL_SH, "utf8")).toContain("installer/dist/guild-installer.js");
   });
 });
 

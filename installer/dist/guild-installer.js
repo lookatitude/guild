@@ -54555,10 +54555,11 @@ var fs6 = __toESM(require("node:fs"));
 var path7 = __toESM(require("node:path"));
 
 // src/runtime/installer/hosts.ts
+init_kernel();
 var PLUGIN_SPEC = "guild@guild";
 var MARKETPLACE_NAME = "guild";
 var IN_PLACE_LIMIT = "An editor that writes the file in place during the write is preserved (its bytes land in the backup link and are re-merged). An editor that replaces the file by rename between the backup link and Guild's rename loses its version; this is not recoverable. Close the host before installing.";
-var INSTALLER_HOSTS = [
+var INSTALLER_HOSTS = deepFreeze([
   {
     id: "claude-code-cli",
     label: "Claude Code",
@@ -54805,18 +54806,18 @@ var INSTALLER_HOSTS = [
     evidence: { instructions: "documented", mcp: "documented" },
     distDir: "agents"
   }
-];
-var REFUSED_SURFACES = [
+]);
+var REFUSED_SURFACES = Object.freeze([
   "claude-code-app",
   "claude-code-web",
   "codex-app",
   "claude-ai-connector"
-];
+]);
 var REFUSED_ALIASES = {
   "claude-cloud": "claude-code-web",
   "claude-ai": "claude-ai-connector"
 };
-var INSTALLER_HOST_IDS = INSTALLER_HOSTS.map((h) => h.id);
+var INSTALLER_HOST_IDS = Object.freeze(INSTALLER_HOSTS.map((h) => h.id));
 function hostSpec(id3) {
   const h = INSTALLER_HOSTS.find((x) => x.id === id3);
   if (!h) throw new Error(`unknown installer host: ${id3}`);
@@ -59335,7 +59336,7 @@ var Installer = class {
     if (source === root) {
       renderPackages(source, dist, generatedAt);
     } else {
-      const entry = path97.join(source, "installer", "guild-installer.js");
+      const entry = path97.join(source, "installer", "dist", "guild-installer.js");
       if (!fs82.existsSync(entry)) {
         throw new Error(`the ${channel} channel (${ref}) predates the compiled installer; run install.sh with --channel ${channel} to install it`);
       }
@@ -59503,7 +59504,9 @@ var Installer = class {
   refuse(refused) {
     for (const h of refused) this.warn(`${h} is an app/connector surface, not a CLI package install target.`);
     this.warn("Guild Stack will NOT install a CLI package into an app, cloud or connector surface; nothing was rendered or written.");
-    this.warn("Cloud sessions take plugins only through claude.ai or organization settings. For local plugin execution install one of:");
+    this.warn("Use the connector/app bootstrap contract: AGENTS.md instructions, .guild file-bus artifacts,");
+    this.warn("and explicit app/connector approval or egress gates. Cloud sessions take plugins only through claude.ai");
+    this.warn("or organization settings. For local plugin execution install one of:");
     this.warn("  --host claude-code-cli");
     this.warn("  --host claude-code-desktop   (the desktop app's local Code tab)");
     this.warn("  --host codex-cli");
@@ -59694,7 +59697,7 @@ process.exitCode = runInstaller({
   argv: process.argv.slice(2),
   env: process.env,
   cwd: process.cwd(),
-  sourceRoot: path98.resolve(__dirname, ".."),
+  sourceRoot: path98.resolve(__dirname, "..", ".."),
   io: {
     out: (s) => process.stdout.write(s),
     err: (s) => process.stderr.write(s),

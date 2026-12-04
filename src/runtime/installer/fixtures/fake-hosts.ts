@@ -17,7 +17,7 @@ import * as path from "node:path";
 
 import { canonicalizeRealPath } from "../../../domains/kernel";
 
-export const FAKE_HOST_BINARIES = ["claude", "codex", "copilot", "pi", "agy", "agent", "opencode", "acli", "kiro-cli", "qoder"];
+export const FAKE_HOST_BINARIES: readonly string[] = Object.freeze(["claude", "codex", "copilot", "pi", "agy", "agent", "opencode", "acli", "kiro-cli", "qoder"]);
 
 const FAKE_HOST_JS = `
 const fs = require("fs"), path = require("path");
@@ -44,7 +44,7 @@ export function hostRuntime(): string {
   return process.execPath;
 }
 
-export function writeFakeHosts(binDir: string, names: string[] = FAKE_HOST_BINARIES): void {
+export function writeFakeHosts(binDir: string, names: readonly string[] = FAKE_HOST_BINARIES): void {
   fs.mkdirSync(binDir, { recursive: true });
   const js = path.join(binDir, "fake-host.js");
   fs.writeFileSync(js, FAKE_HOST_JS);
@@ -150,6 +150,26 @@ export function writeRuntimeShim(binDir: string): void {
   } else {
     fs.symlinkSync(process.execPath, path.join(binDir, name));
   }
+}
+
+/**
+ * Env overrides for a dry run that must not need any host CLI: PATH holds only
+ * the test runner's runtime plus the system folders, and HOME, config and app
+ * roots are an empty temp folder.
+ */
+export function dryRunEnv(): Record<string, string> {
+  const root = sandboxRoot();
+  const bin = path.join(root, "bin");
+  const home = path.join(root, "home");
+  for (const d of [bin, home, path.join(root, "Applications")]) fs.mkdirSync(d, { recursive: true });
+  writeRuntimeShim(bin);
+  return {
+    PATH: [bin, "/usr/bin", "/bin"].join(path.delimiter),
+    HOME: home,
+    USERPROFILE: home,
+    XDG_CONFIG_HOME: path.join(home, ".config"),
+    GUILD_INSTALLER_APP_ROOTS: path.join(root, "Applications"),
+  };
 }
 
 export function removeSandbox(s: Sandbox): void {

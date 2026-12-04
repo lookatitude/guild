@@ -9,7 +9,7 @@
 # This script holds no install logic. It finds a runtime (Bun on PATH, else
 # Node 22.13 or later) before anything is written, finds the Guild source (this
 # checkout, or a shallow clone of the channel's branch), and runs the compiled
-# installer core, installer\guild-installer.js, with every argument passed
+# installer core, installer\dist\guild-installer.js, with every argument passed
 # through. The core's exit code is this script's exit code:
 # 0 done, 1 usage/runtime/no host, 2 unknown host or scope, 3 consent,
 # 4 refused surface, 5 some hosts failed.
@@ -54,8 +54,8 @@ switch ($env:GUILD_INSTALLER_RUNTIME) {
 
 # Source: this checkout, or a shallow clone of the channel's branch.
 $ScriptDir = if ($PSCommandPath) { Split-Path -Parent $PSCommandPath } else { $null }
-if ($ScriptDir -and (Test-Path -LiteralPath (Join-Path $ScriptDir 'installer\guild-installer.js'))) {
-  & $Runtime (Join-Path $ScriptDir 'installer\guild-installer.js') @GuildArgs
+if ($ScriptDir -and (Test-Path -LiteralPath (Join-Path $ScriptDir 'installer\dist\guild-installer.js'))) {
+  & $Runtime (Join-Path $ScriptDir 'installer\dist\guild-installer.js') @GuildArgs
   exit $LASTEXITCODE
 }
 
@@ -80,9 +80,9 @@ try {
   Write-Output "[guild] fetching $Ref ($Channel) from $Repo"
   & $git.Source clone --quiet --depth 1 --branch $Ref $Repo (Join-Path $Tmp 'guild')
   if ($LASTEXITCODE -ne 0) { Fail "git clone of $Ref failed" }
-  $Entry = Join-Path $Tmp 'guild\installer\guild-installer.js'
+  $Entry = Join-Path $Tmp 'guild\installer\dist\guild-installer.js'
   if (-not (Test-Path -LiteralPath $Entry)) {
-    Fail "$Ref predates the Windows installer (no installer\guild-installer.js). Use --channel beta, or install from WSL with install.sh."
+    Fail "$Ref predates the Windows installer (no installer\dist\guild-installer.js). Use --channel beta, or install from WSL with install.sh."
   }
   & $Runtime $Entry --source-clone --source-ref $Ref @GuildArgs
   $code = $LASTEXITCODE
