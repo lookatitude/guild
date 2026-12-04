@@ -3,16 +3,22 @@
  *
  *   guild run ensure [--session <token>] [--cwd <root>]
  *   guild run close --session <token> [--cwd <root>]
+ *   guild run sweep [--cwd <root>]
  *
  * ensure with no token creates a session, its session run and its token, and
  * prints both: it is the bootstrap that issues a token, so it takes no
  * credential. With a valid token it returns that token's run after recording
  * an activity event in it under the session's lock and then the run's lock, so
  * the sweep that follows sees the run as active. An unknown or closed token is
- * refused. Either way it then runs the session-file sweep.
+ * refused. Either way it then runs the lifetime sweep, which never parks the
+ * run it returns, and reports the runs it parked and the parked runs that may
+ * be continued.
  *
  * close parks the token's run (close status resumable) without a prompt and
  * writes the session closed.
+ *
+ * sweep runs the lifetime sweep once, for /guild:maintain gc, and prints its
+ * report. It never parks the run of the token it is given.
  *
  * Output is one JSON line. The token appears in it only when ensure issues it.
  */
@@ -28,7 +34,7 @@ import {
   ensureSessionRun,
   resolveSessionToken,
   resolveTokenAuthority,
-  sweepSessionFiles,
+  sweepRunLifetimes,
   withRunWrite,
   withSessionLock,
 } from "../../src/domains/lifecycle";
@@ -57,7 +63,7 @@ const json = (v: unknown): string => JSON.stringify(v) + "\n";
 const refuse = (reason: string, detail: string): VerbResult => ({ code: 1, stdout: "", stderr: `guild run: refused (${reason}): ${detail}\n` });
 
 export function isSessionVerb(argv: readonly string[]): boolean {
-  return argv[0] === "ensure" || argv[0] === "close";
+  return argv[0] === "ensure" || argv[0] === "close" || argv[0] === "sweep";
 }
 
 export function runSessionVerb(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): VerbResult {
@@ -66,11 +72,13 @@ export function runSessionVerb(argv: readonly string[], env: NodeJS.ProcessEnv =
   const token = flag(argv, "session");
   if (verb === "ensure") return ensure(root, token, env);
   if (verb === "close") return token === undefined ? refuse("no-token", "guild run close needs --session <token>") : park(root, token, env);
-  return { code: 2, stdout: "", stderr: "usage: guild run ensure [--session <token>] | guild run close --session <token>\n" };
+  if (verb === "sweep") return sweep(root, token, env);
+  return { code: 2, stdout: "", stderr: "usage: guild run ensure [--session <token>] | guild run close --session <token> | guild run sweep\n" };
 }
 
 function ensure(root: string, token: string | undefined, env: NodeJS.ProcessEnv): VerbResult {
-  let result: VerbResult;
+  let runId: string;
+  let issued: string | undefined;
   if (token === undefined) {
     const r = ensureSessionRun({
       root,
@@ -82,7 +90,8 @@ function ensure(root: string, token: string | undefined, env: NodeJS.ProcessEnv)
     });
     if (r.status === "worker") return refuse("worker", "a dispatched worker has no session");
     if (r.status !== "ready" || r.token === null) return refuse(r.status, r.status === "failed" ? r.error : "the session run could not start");
-    result = { code: 0, stdout: json({ run_id: r.run_id, token: r.token }), stderr: "" };
+    runId = r.run_id;
+    issued = r.token;
   } else {
     const session = resolveSessionToken(root, token);
     const auth = resolveTokenAuthority(root, token, { env });
@@ -99,10 +108,32 @@ function ensure(root: string, token: string | undefined, env: NodeJS.ProcessEnv)
     } catch (err) {
       return refuse("run-closed", err instanceof Error ? err.message : String(err));
     }
-    result = { code: 0, stdout: json({ run_id: auth.run_id }), stderr: "" };
+    runId = auth.run_id;
   }
-  sweepSessionFiles(root);
-  return result;
+  // The locks are released: the bounded lifetime sweep runs on every host, so
+  // one with no hooks still parks idle runs. The run being returned is never
+  // parked, and the parked runs are offered for continuation.
+  let lifetime: { parked: readonly string[]; continuable: readonly string[] } = { parked: [], continuable: [] };
+  try {
+    lifetime = sweepRunLifetimes(root, { exclude: [runId] });
+  } catch {
+    // the sweep never blocks the session
+  }
+  return {
+    code: 0,
+    stdout: json({ run_id: runId, ...(issued !== undefined ? { token: issued } : {}), parked: lifetime.parked, continuable: lifetime.continuable.filter((id) => id !== runId) }),
+    stderr: "",
+  };
+}
+
+function sweep(root: string, token: string | undefined, env: NodeJS.ProcessEnv): VerbResult {
+  const auth = token === undefined ? null : resolveTokenAuthority(root, token, { env });
+  const own = auth !== null && auth.ok ? [auth.run_id] : [];
+  try {
+    return { code: 0, stdout: json(sweepRunLifetimes(root, { exclude: own })), stderr: "" };
+  } catch (err) {
+    return refuse("sweep-failed", err instanceof Error ? err.message : String(err));
+  }
 }
 
 function park(root: string, token: string, env: NodeJS.ProcessEnv): VerbResult {

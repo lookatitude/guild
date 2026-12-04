@@ -72,6 +72,16 @@
         ]
       }
     ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" SessionEnd"
+          }
+        ]
+      }
+    ],
     "TaskCreated": [
       {
         "hooks": [

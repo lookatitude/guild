@@ -126,7 +126,7 @@ as "load this file and run it in place"; never try to dispatch it as a skill.
 | `audit` | `references/audit.md` |
 | `fix [run-id\|symptom]` | `../diagnose/references/systematic-debug.md` |
 | `wiki revert <harvest_id>` | `references/wiki-revert.md` |
-| `gc` | the durable-state sweep + scratch janitor owned by the storage domain (U-STOR); no chapter to load yet — report that and stop |
+| `gc` | run `guild run sweep --session <token>` once and report its JSON: runs parked and not parked (with reasons), inconsistent runs, runs archived, runs that may be continued, and memory files archived or deleted. It never parks this session's run |
 | `analyze <run\|compare\|initiative\|independent\|inspect\|recommendation> ...` | `references/run-analysis.md` — the compiled run-analysis CLI: exact C-CLI argv, read-only inspect vs derived-artifact writes vs explicitly gated recommendation decisions |
 
 An unrecognized first token is not a route: print the table above as usage and invoke nothing. The promotion gate applies to `evolve` and `rollback` exactly as `## Non-destructive rule` states — routing through this section never bypasses it.

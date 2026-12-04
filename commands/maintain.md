@@ -25,7 +25,7 @@ node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};;
 | `fix [run-id\|symptom]` | `../diagnose/references/systematic-debug.md` |
 | `wiki revert` | `references/wiki-revert.md` — the harvest-journal inverse |
 | `analyze <run\|compare\|initiative\|independent\|inspect\|recommendation> ...` | `references/run-analysis.md` — compiled run-analysis CLI (C-CLI argv, read vs gated writes) |
-| `gc` | durable-state sweep + scratch janitor (storage domain, U-STOR) |
+| `gc` | the lifetime sweep: `guild run sweep` parks idle runs, archives finished ones, ages memory |
 
 ## Dispatch
 

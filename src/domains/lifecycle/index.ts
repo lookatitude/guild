@@ -144,7 +144,6 @@ export {
   resolveSessionAuthority,
   resolveSessionToken,
   resolveTokenAuthority,
-  sweepSessionFiles,
   withSessionLock,
 } from "./session-run";
 export { RUN_CLOSE_RECORD_FILE, hasCloseRecord as hasRunCloseRecord, withRunWrite, type RunWriteFaults } from "./run-write";
@@ -333,3 +332,19 @@ export {
 } from "./managed-run";
 
 export const stackManagedSchemas = deepFreezeStack(stackManagedSchemasJson);
+export { RUN_META_FILE, readRunMeta } from "./run-meta";
+export { managedLaunchInFlight } from "./run-activity";
+
+export {
+  readRunIndex,
+  readRunSummary,
+  runIndexDir,
+  runViewById,
+  syncRunIndex,
+} from "./run-index";
+export {
+  listLiveMemoryFiles,
+  sweepMemoryLifetimes,
+  writeMemorySummaryOnce,
+} from "./memory-lifetime";
+export { parkRun, sweepRunLifetimes } from "./lifetime-sweep";

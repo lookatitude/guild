@@ -380,7 +380,7 @@ describe("run-lifecycle — startRun (SC-B §1)", () => {
     }
   });
 
-  it("writes EXACTLY run.yaml + binding.json + session-context.json + session-binding.json at start", () => {
+  it("writes EXACTLY run.yaml + binding.json + session-context.json + session-binding.json + run-meta.json at start", () => {
     // T3 (guild.session_context.v1): startRun additionally mints the run
     // binding (§5) and freezes the session context (§1) — both run-scoped.
     // U-CFG (KTD22): plus guild.session_binding.v1 — host and model identity
@@ -395,6 +395,8 @@ describe("run-lifecycle — startRun (SC-B §1)", () => {
         path.join(ROOT, ".guild", "runs", runId, "binding.json"),
         path.join(ROOT, ".guild", "runs", runId, "session-context.json"),
         path.join(ROOT, ".guild", "runs", runId, "session-binding.json"),
+        // The run meta file marks a run started by this version.
+        path.join(ROOT, ".guild", "runs", runId, "run-meta.json"),
       ].sort()
     );
   });

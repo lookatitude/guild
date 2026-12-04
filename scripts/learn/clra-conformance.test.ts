@@ -1606,7 +1606,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
   // src/domains/security/share-set.ts). Locked here so a silent add or
   // drop in that module must be a DELIBERATE change that also updates this gate.
   const EXPECTED_CANON = new Set([
-    "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-state.json",
+    "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-meta.json", "run-state.json",
   ]);
 
   /**
