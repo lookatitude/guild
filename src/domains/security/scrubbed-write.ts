@@ -43,6 +43,7 @@ import { applySecretsPolicy } from "./secrets.js";
 import { readSecurityConfig } from "./config.js";
 import { buildSecurityEvent, appendSecurityEvent } from "./events.js";
 import { describeProseRefusal, evaluateProseContent, isProseScrubTarget } from "./prose-scrub.js";
+import { guardRunWrite } from "../state";
 
 // Re-export applySecretsPolicy for use in the approval_request inline scrub
 // (to avoid circular dependency — writeScrubApprovalRequest is called from
@@ -120,7 +121,7 @@ export function writeScrubApprovalRequest(
 ): void {
   try {
     const approvalDir = path.join(runDir, "agent-bus", "approvals");
-    fs.mkdirSync(approvalDir, { recursive: true });
+    guardRunWrite(approvalDir, () => fs.mkdirSync(approvalDir, { recursive: true }));
     const ts = new Date().toISOString();
     const safeTs = ts.replace(/[:.]/g, "-");
     const fileName = `${safeTs}-scrub-blocked.json`;
@@ -153,7 +154,8 @@ export function writeScrubApprovalRequest(
     } catch {
       // best-effort: if policy read fails, write raw (built-ins did not run)
     }
-    fs.writeFileSync(path.join(approvalDir, fileName), content, "utf8");
+    const target = path.join(approvalDir, fileName);
+    guardRunWrite(target, () => fs.writeFileSync(target, content, "utf8"));
   } catch {
     // best-effort — swallow silently to avoid disrupting the gate decision
   }
@@ -219,8 +221,10 @@ export function scrubbedWrite(
   if (scrubResult.ok) {
     // ── Happy path: scrub succeeded → write scrubbed content ─────────────
     try {
-      fs.mkdirSync(path.dirname(outPath), { recursive: true });
-      fs.writeFileSync(outPath, scrubResult.value, "utf8");
+      guardRunWrite(outPath, () => {
+        fs.mkdirSync(path.dirname(outPath), { recursive: true });
+        fs.writeFileSync(outPath, scrubResult.value, "utf8");
+      });
     } catch (err) {
       process.stderr.write(
         `[scrubbed-write] ERROR: write failed for surface "${opts.surface}" at ${outPath}: ` +
@@ -245,8 +249,10 @@ export function scrubbedWrite(
         `Failures: ${scrubResult.failures.join("; ")}\n`,
     );
     try {
-      fs.mkdirSync(path.dirname(outPath), { recursive: true });
-      fs.writeFileSync(outPath, scrubResult.value, "utf8");
+      guardRunWrite(outPath, () => {
+        fs.mkdirSync(path.dirname(outPath), { recursive: true });
+        fs.writeFileSync(outPath, scrubResult.value, "utf8");
+      });
     } catch (err) {
       process.stderr.write(
         `[scrubbed-write] ERROR: fail-open write failed: ${err instanceof Error ? err.message : String(err)}\n`,
@@ -321,8 +327,10 @@ function proseWrite(
   const verdict = evaluateProseContent(content, policy);
   if (verdict.ok) {
     try {
-      fs.mkdirSync(path.dirname(outPath), { recursive: true });
-      fs.writeFileSync(outPath, content, "utf8");
+      guardRunWrite(outPath, () => {
+        fs.mkdirSync(path.dirname(outPath), { recursive: true });
+        fs.writeFileSync(outPath, content, "utf8");
+      });
     } catch (err) {
       process.stderr.write(
         `[scrubbed-write] ERROR: write failed for surface "${opts.surface}" at ${outPath}: ` +

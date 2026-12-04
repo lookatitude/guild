@@ -36,6 +36,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { GuildTraceEvent } from "./guild-trace-events";
 import { validateGuildTraceEvent } from "./guild-trace-events";
+import { guardRunWrite } from "../state";
 
 /**
  * Live log path — must match liveLogPath() in hooks/lib/v1.4/log-jsonl-writer.ts.
@@ -88,17 +89,12 @@ export function emitTraceEvent(
     const live = liveLogPath(runDir);
     const dir = path.dirname(live);
 
-    // Ensure logs/ exists — mkdirSync with recursive is idempotent.
-    fs.mkdirSync(dir, { recursive: true });
-
-    // Append O_APPEND line. JSON.stringify is deterministic for plain objects.
+    // Append O_APPEND line under the run lock. JSON.stringify is deterministic for plain objects.
     const line = JSON.stringify(event) + "\n";
-
-    // O_APPEND write — atomic on POSIX for writes < PIPE_BUF (~4 KiB).
-    // Trace events are small (<1 KiB) so this is safe without an explicit lock.
-    // For writes above PIPE_BUF, appendFileSync uses multiple syscalls and can
-    // interleave — acceptable for advisory trace events (never run data).
-    fs.appendFileSync(live, line, "utf8");
+    guardRunWrite(live, () => {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.appendFileSync(live, line, "utf8");
+    });
     return true;
   } catch (err) {
     // Trace failures must never surface to callers.

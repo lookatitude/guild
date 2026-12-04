@@ -96,6 +96,7 @@ const HOOK_IDS = [
   "learning-backstop",
   "using-guild-bootstrap",
   "session-reanchor",
+  "session-run",
   "lean-lead-guard",
   "lifecycle-gate",
   "gate-outcome-writer",

@@ -1,5 +1,5 @@
 {
-  "$comment": "The guild command table: one row per command. script is the compiled file the command runs, relative to the plugin root. authority lists who may run it: session (a session token), assignment (a dispatched worker's live assignment), operator (a person at a terminal, outside any session), none (read-only), bootstrap (run ensure only). Declared here; enforced from the Authority channel package, which verifies each row with a test.",
+  "$comment": "The guild command table: one row per command. script is the compiled file the command runs, relative to the plugin root. authority lists who may run it: session (a session token), assignment (a dispatched worker's live assignment), operator (a person at a terminal, outside any session), none (read-only), bootstrap (run ensure only). verbs overrides authority for a first argument. The dispatcher refuses a command run with none of its accepted authorities.",
   "aliases": {
     "run": "guild-run"
   },
@@ -143,7 +143,15 @@
       "authority": [
         "operator",
         "session"
-      ]
+      ],
+      "verbs": {
+        "ensure": [
+          "bootstrap"
+        ],
+        "close": [
+          "session"
+        ]
+      }
     },
     "ideation-min-build-cli": {
       "script": "runtime/scripts/ideation-min-build-cli.js",
@@ -355,7 +363,8 @@
       "script": "runtime/scripts/stack-run-worker.js",
       "authority": [
         "assignment"
-      ]
+      ],
+      "assignment_kind": "stack"
     },
     "stamp-recall-importance": {
       "script": "runtime/scripts/stamp-recall-importance.js",
@@ -411,7 +420,8 @@
         "session",
         "assignment",
         "operator"
-      ]
+      ],
+      "tool_arg": 1
     },
     "trace-summarize": {
       "script": "runtime/scripts/trace-summarize.js",

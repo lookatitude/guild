@@ -36,6 +36,32 @@ export function hookExit(code = 0): never {
   process.exit(code);
 }
 
+let standalonePayload: string | null = null;
+
+/** Record the payload a standalone hook read from the real stdin. */
+export function rememberStandalonePayload(raw: string): void {
+  standalonePayload = raw;
+}
+
+/**
+ * The host's session key for the event being handled, from its payload, or
+ * null. Inside the kernel this is the kernel's payload; standalone, the one the
+ * hook read.
+ */
+export function currentHookSessionKey(): { session_key: string; host_id: string } | null {
+  const raw = frame !== null ? frame.stdin : standalonePayload;
+  if (raw === null) return null;
+  try {
+    const o = JSON.parse(raw) as Record<string, unknown>;
+    const key = o["session_id"];
+    if (typeof key !== "string" || key.trim().length === 0) return null;
+    const host = typeof o["host"] === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(o["host"] as string) ? (o["host"] as string) : "claude";
+    return { session_key: key, host_id: host };
+  } catch {
+    return null;
+  }
+}
+
 /** The kernel's payload for the running hook, or null when standalone. */
 export function kernelStdin(): string | null {
   return frame === null ? null : frame.stdin;

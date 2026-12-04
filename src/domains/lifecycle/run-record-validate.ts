@@ -34,7 +34,8 @@ import { isCanonicalRunId } from "./run-lifecycle";
 import { validateHandoffV2 } from "../distribution";
 import { RECEIPT_FRONTMATTER_SCHEMA_VERSION, hasCanonicalReceiptWrapper, missingReceiptSections, parseReceiptDocument, readReceiptMachineBlock, topLevelFencedBlocks, readReceiptFrontmatter } from "./document-receipts";
 import { validateTaskAssignmentV2 } from "../dispatch";
-import { durableGuildDir } from "../state";
+import { WRITES_ALLOWED_AFTER_CLOSE, durableGuildDir, parseYaml } from "../state";
+import { FAILED_START_DIR } from "./session-run";
 
 export const RUN_RECORD_VALIDATION_SCHEMA = "guild.run_record_validation.v1" as const;
 
@@ -47,6 +48,7 @@ export const RUN_RECORD_FINDING_CODES = Object.freeze([
   "no_valid_handoff",
   "document_dump",
   "not_a_directory",
+  "late_write",
   "usage",
 ] as const);
 
@@ -68,7 +70,79 @@ export interface RunRecordValidation {
 }
 
 /** Lifecycle-owned entries under `.guild/runs/` that are never document dumps. */
-const LIFECYCLE_OWNED_ENTRIES: ReadonlySet<string> = new Set(["_archive", "current-run-id"]);
+const LIFECYCLE_OWNED_ENTRIES: ReadonlySet<string> = new Set(["_archive", FAILED_START_DIR, "current-run-id"]);
+
+/**
+ * What a close (and its repair) and a reconcile may still write after the close
+ * record: the start manifest's status, the terminal trace line, the binding,
+ * the disposition file, and the run lock's own files. Anything else newer than
+ * the close record is a late write.
+ */
+export { WRITES_ALLOWED_AFTER_CLOSE };
+
+/** The command a session run is started with; it marks the run as a session run. */
+export const SESSION_RUN_COMMAND = "/guild:session" as const;
+
+interface RunFacts {
+  /** A session run: it dispatches no lane, so it needs no lane handoff. */
+  readonly sessionRun: boolean;
+  /** No close record and an open binding. */
+  readonly open: boolean;
+}
+
+function runFacts(runDir: string): RunFacts {
+  let sessionRun = false;
+  try {
+    const manifest = parseYaml(fs.readFileSync(path.join(runDir, "run.yaml"), "utf8")) as Record<string, unknown> | null;
+    sessionRun = manifest !== null && typeof manifest === "object" && manifest["command"] === SESSION_RUN_COMMAND && manifest["run_class"] === "lightweight";
+  } catch {
+    sessionRun = false;
+  }
+  let open = false;
+  if (!isRegularFile(path.join(runDir, "provenance.json"))) {
+    try {
+      open = (JSON.parse(fs.readFileSync(path.join(runDir, "binding.json"), "utf8")) as { state?: unknown }).state === "open";
+    } catch {
+      open = false;
+    }
+  }
+  return { sessionRun, open };
+}
+
+/** Files in a closed run that are newer than its close record and not allowed to be. */
+function lateWrites(runDir: string): string[] {
+  let closedAt: number;
+  try {
+    closedAt = fs.lstatSync(path.join(runDir, "provenance.json")).mtimeMs;
+  } catch {
+    return [];
+  }
+  const late: string[] = [];
+  const walk = (dir: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const abs = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        walk(abs);
+        continue;
+      }
+      const rel = path.relative(runDir, abs).split(path.sep).join("/");
+      if (rel === "provenance.json" || WRITES_ALLOWED_AFTER_CLOSE.has(rel)) continue;
+      try {
+        if (fs.lstatSync(abs).mtimeMs > closedAt) late.push(rel);
+      } catch {
+        // gone
+      }
+    }
+  };
+  walk(runDir);
+  return late.sort();
+}
 
 function isRegularFile(p: string): boolean {
   try {
@@ -279,7 +353,7 @@ function hasValidLaneHandoff(runDir: string): boolean {
  * legacy-named directory that HAS one) is a broken/legacy RUN and gets the
  * precise per-file findings instead — never misclassified as a dump.
  */
-export function validateRunRecordDir(runDir: string): RunRecordValidation {
+export function validateRunRecordDir(runDir: string, opts: { readonly shared?: boolean } = {}): RunRecordValidation {
   const findings: RunRecordFinding[] = [];
   const name = path.basename(runDir);
 
@@ -338,12 +412,21 @@ export function validateRunRecordDir(runDir: string): RunRecordValidation {
       detail: "run.yaml is required for a shareable run (run identity)",
     });
   }
-  if (!isRegularFile(path.join(runDir, "provenance.json"))) {
+  const facts = runFacts(runDir);
+  // An open session run is validated on its start identity: the close record
+  // is required once it is closed, or when it is shared.
+  const closeRecordRequired = !(facts.sessionRun && facts.open && opts.shared !== true);
+  if (closeRecordRequired && !isRegularFile(path.join(runDir, "provenance.json"))) {
     findings.push({
       code: "missing_provenance",
       path: path.join(runDir, "provenance.json"),
-      detail: "provenance.json is required for a shareable run (what produced it)",
+      detail: facts.open
+        ? "provenance.json, the close record, is required for a run that is shared"
+        : "provenance.json, the close record, is required for a closed run",
     });
+  }
+  if (facts.sessionRun && facts.open && !isRegularFile(path.join(runDir, "binding.json"))) {
+    findings.push({ code: "missing_run_yaml", path: path.join(runDir, "binding.json"), detail: "an open run needs its binding" });
   }
   if (!isRegularFile(path.join(runDir, "logs", "v1.4-events.jsonl"))) {
     findings.push({
@@ -352,7 +435,15 @@ export function validateRunRecordDir(runDir: string): RunRecordValidation {
       detail: "logs/v1.4-events.jsonl is required for a shareable run (trace events)",
     });
   }
-  if (!hasValidLaneHandoff(runDir)) {
+  for (const rel of lateWrites(runDir)) {
+    findings.push({
+      code: "late_write",
+      path: path.join(runDir, rel),
+      detail: "written after the close record; only a close, its repair and a reconcile may write then",
+    });
+  }
+  // A session run dispatches no lane and needs no lane handoff; a full run keeps the requirement.
+  if (!facts.sessionRun && !hasValidLaneHandoff(runDir)) {
     findings.push({
       code: "no_valid_handoff",
       path: path.join(runDir, "handoffs"),

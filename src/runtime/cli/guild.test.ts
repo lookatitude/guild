@@ -105,8 +105,6 @@ describe("guild · a command and its old path are the same program", () => {
       ["classify-intake", ["fix", "the", "typo", "in", "the", "readme"]],
       ["workspace-detect", ["--cwd", scratch]],
       ["score-tier", []],
-      ["trace-summarize", ["--cwd", scratch]],
-      ["run-trace", []],
     ];
     for (const [name, args] of cases) {
       const a = direct(name, args, scratch);
@@ -123,6 +121,60 @@ describe("guild · a command and its old path are the same program", () => {
   });
 });
 
+/** A session token for the root at `dir`, issued the way a host without hooks gets one. */
+function sessionToken(dir: string): string {
+  const r = viaGuild(["run", "ensure", "--cwd", dir], dir);
+  expect(r.status).toBe(0);
+  return (JSON.parse(r.stdout) as { token: string }).token;
+}
+
+describe("guild · authority", () => {
+  function sessionRoot(name: string): string {
+    const dir = path.join(scratch, name);
+    fs.mkdirSync(path.join(dir, ".guild"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".guild", "guild.yaml"), "kind: project\nid: cli-auth\n");
+    return dir;
+  }
+
+  it("a command that accepts only a session token is refused without one, and with an unknown one", () => {
+    const dir = sessionRoot("auth-a");
+    for (const args of [["trace-summarize", "--cwd", dir], ["run-trace", "skipped"], ["trace-summarize", "--cwd", dir, "--session", `gst_${"D".repeat(43)}`]]) {
+      const r = viaGuild(args, dir);
+      expect({ args, status: r.status }).toEqual({ args, status: 3 });
+      expect(r.stderr).toContain("refused");
+    }
+  });
+
+  it("with a valid token the command runs as its own file does", () => {
+    const dir = sessionRoot("auth-b");
+    const token = sessionToken(dir);
+    const a = direct("trace-summarize", ["--cwd", dir], dir);
+    const b = viaGuild(["trace-summarize", "--cwd", dir, "--session", token], dir);
+    expect({ status: b.status, stdout: b.stdout }).toEqual({ status: a.status, stdout: a.stdout });
+  });
+
+  it("an operator command runs at a terminal and is refused inside a session's shell unless a token is given", () => {
+    const dir = sessionRoot("auth-c");
+    expect(viaGuild(["run-lock", "inspect", dir], dir).status).toBe(0);
+    expect(viaGuild(["run-lock", "inspect", dir], dir, { CLAUDECODE: "1" }).status).toBe(3);
+    expect(viaGuild(["run-lock", "inspect", dir, "--session", sessionToken(dir)], dir, { CLAUDECODE: "1" }).status).toBe(0);
+  });
+
+  it("a read-only command needs nothing; an assignment command needs a worker", () => {
+    expect(viaGuild(["score-tier"], scratch, { CLAUDECODE: "1" }).status).not.toBe(3);
+    expect(viaGuild(["task-cell-ack", "--help"], scratch).status).not.toBe(3);
+    expect(viaGuild(["task-cell-ack"], scratch).status).toBe(3);
+    // A worker must present a live assignment; a path that is not one is refused.
+    expect(viaGuild(["task-cell-ack"], scratch, { GUILD_TASK_CELL_INSTANCE_ID: "i-1" }).status).toBe(3);
+    expect(viaGuild(["task-cell-ack", "--assignment", path.join(scratch, "nope.json")], scratch, { GUILD_TASK_CELL_INSTANCE_ID: "i-1" }).status).toBe(3);
+  });
+
+  it("every verb override names known authorities", () => {
+    for (const row of Object.values(COMMANDS)) for (const list of Object.values(row.verbs ?? {})) for (const a of list) expect(AUTHORITIES).toContain(a);
+    expect(COMMANDS["guild-run"]?.verbs?.["ensure"]).toEqual(["bootstrap"]);
+  });
+});
+
 describe("guild · library bundles are reached through their real callers", () => {
   function root(name: string, marked: boolean): string {
     const dir = path.join(scratch, name);
@@ -136,7 +188,7 @@ describe("guild · library bundles are reached through their real callers", () =
     const a = root("upgrade-a", false);
     const b = root("upgrade-b", false);
     const viaOld = direct("ensure-storage-layout", [`--cwd=${a}`, "--print"], a);
-    const viaNew = viaGuild(["ensure-storage-layout", `--cwd=${b}`, "--print"], b);
+    const viaNew = viaGuild(["ensure-storage-layout", `--cwd=${b}`, "--print", "--session", sessionToken(b)], b);
     expect(viaNew.status).toBe(viaOld.status);
     const state = (out: string) => (JSON.parse(out) as { state: string; upgrade?: { state: string } });
     expect(state(viaNew.stdout).state).toBe(state(viaOld.stdout).state);
@@ -149,7 +201,7 @@ describe("guild · library bundles are reached through their real callers", () =
   it("a config command loads its lazy domain chunk", () => {
     const dir = root("config", true);
     const a = direct("config-cmd", ["show", "--cwd", dir], dir);
-    const b = viaGuild(["config-cmd", "show", "--cwd", dir], dir);
+    const b = viaGuild(["config-cmd", "show", "--cwd", dir, "--session", sessionToken(dir)], dir);
     expect({ status: b.status, stdout: b.stdout }).toEqual({ status: a.status, stdout: a.stdout });
     expect(a.stdout.length).toBeGreaterThan(0);
   });
@@ -157,7 +209,7 @@ describe("guild · library bundles are reached through their real callers", () =
   it("a capability profile command loads the profile evidence library", () => {
     const dir = root("capability", true);
     const a = direct("capability-profile", ["hash-tree", "--cwd", dir, "--json"], dir);
-    const b = viaGuild(["capability-profile", "hash-tree", "--cwd", dir, "--json"], dir);
+    const b = viaGuild(["capability-profile", "hash-tree", "--cwd", dir, "--json", "--session", sessionToken(dir)], dir);
     expect({ status: b.status, stdout: b.stdout }).toEqual({ status: a.status, stdout: a.stdout });
   });
 });

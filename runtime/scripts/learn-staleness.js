@@ -5549,6 +5549,29 @@ if (typeof module !== "undefined" && require.main === module && /^promote-upstre
   runPromoteUpstreamCli();
 }
 
+// src/domains/state/process-liveness.ts
+var PROCESS_STARTED_AT = Math.round(Date.now() - process.uptime() * 1e3);
+
+// src/domains/state/stable-lock.ts
+var REPORTED_LOCK_REASONS = Object.freeze([
+  "unknown-holder",
+  "other-host",
+  "no-identity",
+  "stuck-breaker"
+]);
+var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
+
+// src/domains/state/run-write-guard.ts
+var WRITES_ALLOWED_AFTER_CLOSE = sealSet([
+  "run.yaml",
+  "logs/v1.4-events.jsonl",
+  "binding.json",
+  "disposition.json",
+  "logs/.lock",
+  "logs/.lock.exclusion",
+  "logs/.lock.exclusion.break"
+], "WRITES_ALLOWED_AFTER_CLOSE");
+
 // src/domains/knowledge/source-basis.ts
 var crypto4 = __toESM(require("node:crypto"));
 var import_node_child_process2 = require("node:child_process");

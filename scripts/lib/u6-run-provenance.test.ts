@@ -454,7 +454,7 @@ describe("u6 — startRun with snapshot (settings_ref in run.yaml)", () => {
 // ── back-compat: startRun WITHOUT snapshot ────────────────────────────────────
 
 describe("u6 — back-compat: startRun WITHOUT snapshot", () => {
-  it("writes run.yaml + current-run-id + T3 binding/session-context (no resolved-settings.json)", () => {
+  it("writes run.yaml + T3 binding/session-context (no resolved-settings.json, no run pointer)", () => {
     // T3 (guild.session_context.v1): every startRun additionally mints
     // binding.json and freezes session-context.json; the U6 point of this pin
     // stands — NO resolved-settings.json lands when no snapshot is provided.
@@ -464,7 +464,6 @@ describe("u6 — back-compat: startRun WITHOUT snapshot", () => {
     const written = [...mem.files.keys()].sort();
     expect(written).toEqual(
       [
-        path.join(ROOT, ".guild", "runs", "current-run-id"),
         path.join(ROOT, ".guild", "runs", runId, "run.yaml"),
         path.join(ROOT, ".guild", "runs", runId, "binding.json"),
         path.join(ROOT, ".guild", "runs", runId, "session-context.json"),

@@ -51,6 +51,7 @@
       "lint/import-order",
       "lint/layout-laws",
       "lint/packaged-install-smoke",
+      "lint/run-writers",
       "lint/skill-link-integrity",
       "registry-rollup",
       "release-changelog",

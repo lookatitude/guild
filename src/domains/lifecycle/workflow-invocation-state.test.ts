@@ -15,7 +15,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { LOCK_HOLDER_SCHEMA } from "./stable-lock";
+import { LOCK_HOLDER_SCHEMA } from "../state";
 import { compileWorkflow, createComponentRegistry, type CompileManifest, type WorkflowProjectionV2 } from "./workflow-component-compiler";
 import {
   INVOCATION_HEAD_FILE,

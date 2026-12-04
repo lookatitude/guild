@@ -164,8 +164,7 @@ export function collectCorroboratedTouchedTasks(runDir: string, runId: string): 
  * run-20260811-000117-run-identity-and-dispatch while its tooling-engineer
  * worker held a live non-terminal attempt. Closing is DEFERRED, not lost: the
  * next Stop after the workers terminate closes normally, and a genuinely
- * abandoned run is finalized by `closeStalePriorOpenRun` when the next run
- * starts. Fail direction: unreadable/malformed records cannot PROVE liveness,
+ * abandoned run is left to the sweep. Fail direction: unreadable/malformed records cannot PROVE liveness,
  * so they never block the close — only a readable in_progress lane or a
  * readable non-terminal attempt defers it.
  *

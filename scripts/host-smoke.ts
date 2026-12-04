@@ -61,7 +61,7 @@ import {
 } from "./lib/host-public-state";
 import { readGuildSourceVersion, serializeReceipt, writeCommittedReceipt } from "./lib/host-smoke-store";
 import { redact } from "./lib/shared/scrub-redact";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir, guardRunWrite } from "./lib/state/storage";
 import { isolatedEnv, runIsolatedInstall, type IsolatedInstallHost } from "./lib/isolated-host-install";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
@@ -586,8 +586,11 @@ function main(): void {
     // (a) ephemeral R5 write under a scratch consuming-project .guild/runs/<run-id>/.
     const ephPath = join(durableGuildDir(args.ephemeralRoot), "runs", runId, "host-smoke", host, `${outcome.receipt.identity.box_id}.json`);
     if (!args.dryRun) {
-      mkdirSync(dirname(ephPath), { recursive: true });
-      writeFileSync(ephPath, serializeReceipt(outcome.receipt));
+      const bytes = serializeReceipt(outcome.receipt);
+      guardRunWrite(ephPath, () => {
+        mkdirSync(dirname(ephPath), { recursive: true });
+        writeFileSync(ephPath, bytes);
+      });
     }
     // (b) committed, scrubbed, no-churn write to the evidence store.
     if (args.dryRun) {
@@ -599,12 +602,15 @@ function main(): void {
     }
   }
   console.log(`\nhost-smoke: ${targets.length} targets · ${wrote} committed · ${skipped} honest skips · captured_at=${args.capturedAt}`);
-  if (isolatedRoot) rmSync(isolatedRoot, { recursive: true, force: true });
+  if (isolatedRoot) {
+    const scratch = isolatedRoot;
+    guardRunWrite(scratch, () => rmSync(scratch, { recursive: true, force: true }));
+  }
   // Best-effort cleanup of the auto-minted tmpdir (never remove an operator-supplied
   // --ephemeral-root — that path is theirs to manage).
   if (args.ephemeralRootIsTemp) {
     try {
-      rmSync(args.ephemeralRoot, { recursive: true, force: true });
+      guardRunWrite(args.ephemeralRoot, () => rmSync(args.ephemeralRoot, { recursive: true, force: true }));
     } catch {
       // best-effort only — a leftover tmpdir under the OS tmp root is not a leak.
     }

@@ -36,7 +36,7 @@ import {
   sinkAuditReflectionHint,
   type RunSinkAudit,
 } from "./lib/run-sinks";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir, guardRunWrite } from "./lib/state/storage";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -800,8 +800,10 @@ export function summarizeRun(runId: string, cwdArg: string, outArg?: string): { 
   // Normalize canonical status/latency_ms onto ok/ms first (scripts/lib/run-events.ts
   // leaves shape interpretation to the caller; see normalizeEvent above).
   const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
-  fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  fs.writeFileSync(outFile, summary, "utf8");
+  guardRunWrite(outFile, () => {
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, summary, "utf8");
+  });
   return { outFile, parseErrors };
 }
 

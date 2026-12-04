@@ -14,6 +14,7 @@
 export {
   createGuildStorage,
   durableGuildDir,
+  guardRunWrite,
   guildRootId,
   resolveStorageRoots,
   artifactPolicy,

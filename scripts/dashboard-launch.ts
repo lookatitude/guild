@@ -72,7 +72,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir, guardRunWrite } from "./lib/state/storage";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -911,7 +911,7 @@ export async function launchDashboard(
     benchmark_dir: resolution.dir,
     started_at: new Date(env.now()).toISOString(),
   };
-  env.writeFileAtomic(recordPath, `${JSON.stringify(record, null, 2)}\n`);
+  guardRunWrite(recordPath, () => env.writeFileAtomic(recordPath, `${JSON.stringify(record, null, 2)}\n`));
   env.log(
     `[dashboard-launch] server starting (pid ${proc.pid}; log: ${logPath}; ` +
       `record: ${recordPath})`,

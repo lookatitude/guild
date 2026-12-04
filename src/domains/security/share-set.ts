@@ -57,3 +57,15 @@ export function inShareSet(rel: string, hasFlag: boolean): boolean {
   if (isPayloadFile(rel)) return hasFlag;
   return false;
 }
+
+/**
+ * Folders under `.guild/runs/` that hold no shareable run: `_failed-start/`
+ * keeps the partial directory of a session start that never finished, which
+ * the lifecycle domain moved aside. Nothing in it is shared or scrubbed.
+ */
+const UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start"], "UNSHARED_RUN_CONTAINERS");
+
+/** Is this entry of `.guild/runs/` a run directory the share set may cover? */
+export function isShareableRunDir(name: string): boolean {
+  return !UNSHARED_RUN_CONTAINERS.has(name);
+}

@@ -120,3 +120,11 @@ describe("WAVE-1 Unit 3 — scrub share-set single-source parity", () => {
     expect(mirrorOffenders).toEqual([]);
   });
 });
+
+describe("run containers outside the share set", () => {
+  test("the failed-start folder is never a shareable run directory; runs and _archive are", () => {
+    expect(shareSetModule.isShareableRunDir("_failed-start")).toBe(false);
+    expect(shareSetModule.isShareableRunDir("run-20261204-000000-session-ab12cd34")).toBe(true);
+    expect(shareSetModule.isShareableRunDir("_archive")).toBe(true);
+  });
+});

@@ -3963,7 +3963,7 @@ async function main(): Promise<void> {
                     }
                     for (const laneKey of laneKeys) {
                       try {
-                        markLaneDead(runDir, init, laneKey, signal, cwd);
+                        markLaneDead(runDir, init, laneKey, signal, cwd, resolveLaunchBindingRef(cwd, runId) ?? undefined);
                       } catch (e) {
                         process.stderr.write(
                           `[agent-team-launcher] WARN: could not mark lane "${laneKey}" dead — ${(e as Error).message}\n`,

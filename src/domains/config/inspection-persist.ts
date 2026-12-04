@@ -68,7 +68,7 @@ function lifecycleApi(): typeof import("../lifecycle") {
   );
 }
 import { MODEL_INSPECTION_SCHEMA, type ModelInspectionV1 } from "./model-inspect";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, guardRunWrite } from "../state";
 
 const SAFE_LABEL = /^[A-Za-z0-9_.-]+$/;
 
@@ -110,10 +110,12 @@ export function persistInspectionReport(input: {
     binding_ref: binding.binding_ref,
   });
   const dir = path.join(durableGuildDir(root), "runs", verified.run_id, "inspection");
-  fs.mkdirSync(dir, { recursive: true });
   const target = path.join(dir, `${label}.json`);
   const tmp = `${target}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, JSON.stringify(report, null, 2) + "\n", "utf8");
-  fs.renameSync(tmp, target);
+  guardRunWrite(target, () => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(tmp, JSON.stringify(report, null, 2) + "\n", "utf8");
+    fs.renameSync(tmp, target);
+  });
   return { absPath: target, ref: path.join("inspection", `${label}.json`) };
 }

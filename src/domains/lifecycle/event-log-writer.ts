@@ -36,10 +36,11 @@ import { createGunzip, gzipSync } from "node:zlib";
 
 import { redactEventFields } from "../security";
 import {
+  guardRunWrite,
   initStableLockfile as initStableLockfileShared,
   stableLockPath,
   withStableLock,
-} from "./stable-lock.js";
+} from "../state";
 import { pruneUndefined, type TraceV2Fields } from "./trace-v2.js";
 
 import {
@@ -160,22 +161,24 @@ export function appendEvent(
   if (opts.forceFallback || process.platform === "win32") {
     const laneId = opts.laneId ?? "global";
     const path = laneFallbackPath(runDir, laneId);
-    mkdirSync(dirname(path), { recursive: true });
-    // O_APPEND so concurrent writers within the same lane (rare) still
-    // see whole-line writes.
-    const fd = openSync(path, "a");
-    try {
-      writeSync(fd, line);
-    } finally {
-      closeSync(fd);
-    }
+    guardRunWrite(path, () => {
+      mkdirSync(dirname(path), { recursive: true });
+      // O_APPEND so concurrent writers within the same lane (rare) still
+      // see whole-line writes.
+      const fd = openSync(path, "a");
+      try {
+        writeSync(fd, line);
+      } finally {
+        closeSync(fd);
+      }
+    });
     return;
   }
 
   // POSIX path — shared lock + live log.
   const live = liveLogPath(runDir);
-  mkdirSync(dirname(live), { recursive: true });
-  withStableLock(runDir, () => {
+  guardRunWrite(live, () => {
+    mkdirSync(dirname(live), { recursive: true });
     const fd = openSync(live, "a");
     try {
       writeSync(fd, line);
@@ -240,49 +243,52 @@ function maybeRotateLocked(runDir: string, thresholdBytes: number): void {
  * crash leaving a partial live file the rotator now wants to recreate.
  */
 function rotateLocked(runDir: string): void {
-  const live = liveLogPath(runDir);
-  const archive = archiveDir(runDir);
-  mkdirSync(archive, { recursive: true });
+  // Called under the run lock; rotating the live log is part of writing it.
+  guardRunWrite(liveLogPath(runDir), () => {
+    const live = liveLogPath(runDir);
+    const archive = archiveDir(runDir);
+    mkdirSync(archive, { recursive: true });
 
-  // Step 1 — rename live to a staging path inside archive/. The staging
-  // name is the final archive name minus the .gz extension; we delete it
-  // after gzip succeeds.
-  const n = nextRotationIndex(runDir);
-  const stagingPath = join(archive, `v1.4-events.${n}.jsonl`);
-  const finalArchive = archivePath(runDir, n);
-  renameSync(live, stagingPath);
+    // Step 1 — rename live to a staging path inside archive/. The staging
+    // name is the final archive name minus the .gz extension; we delete it
+    // after gzip succeeds.
+    const n = nextRotationIndex(runDir);
+    const stagingPath = join(archive, `v1.4-events.${n}.jsonl`);
+    const finalArchive = archivePath(runDir, n);
+    renameSync(live, stagingPath);
 
-  // Step 2 — gzip staging → final archive (sync via Node's zlib gzipSync
-  // for determinism; the archive is small relative to memory budgets at
-  // 10 MiB threshold).
-  const raw = readFileSync(stagingPath);
-  const gzipped = gzipSync(raw);
-  writeFileSync(finalArchive, gzipped);
-  unlinkSync(stagingPath);
+    // Step 2 — gzip staging → final archive (sync via Node's zlib gzipSync
+    // for determinism; the archive is small relative to memory budgets at
+    // 10 MiB threshold).
+    const raw = readFileSync(stagingPath);
+    const gzipped = gzipSync(raw);
+    writeFileSync(finalArchive, gzipped);
+    unlinkSync(stagingPath);
 
-  // Step 3 — recreate live with O_CREAT|O_EXCL. On EEXIST (would be a
-  // crash-leftover; we already hold the lock so no concurrent rotator
-  // exists), retry by deleting the leftover and re-creating. This is the
-  // rotator-rotator EEXIST retry the architect names.
-  for (let attempt = 0; attempt < 5; attempt++) {
-    try {
-      const fd = openSync(live, "wx");
-      closeSync(fd);
-      return;
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException)?.code;
-      if (code !== "EEXIST") throw err;
-      // Leftover — drop and retry.
+    // Step 3 — recreate live with O_CREAT|O_EXCL. On EEXIST (would be a
+    // crash-leftover; we already hold the lock so no concurrent rotator
+    // exists), retry by deleting the leftover and re-creating. This is the
+    // rotator-rotator EEXIST retry the architect names.
+    for (let attempt = 0; attempt < 5; attempt++) {
       try {
-        unlinkSync(live);
-      } catch {
-        // Race with another cleanup is acceptable.
+        const fd = openSync(live, "wx");
+        closeSync(fd);
+        return;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (code !== "EEXIST") throw err;
+        // Leftover — drop and retry.
+        try {
+          unlinkSync(live);
+        } catch {
+          // Race with another cleanup is acceptable.
+        }
       }
     }
-  }
-  throw new Error(
-    `log-jsonl: failed to recreate live log at ${live} with O_EXCL after 5 retries`,
-  );
+    throw new Error(
+      `log-jsonl: failed to recreate live log at ${live} with O_EXCL after 5 retries`,
+    );
+  });
 }
 
 /**
