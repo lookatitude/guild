@@ -219,6 +219,8 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // `/guild:maintain analyze` (C-CLI): the run-analysis CLI ships as compiled
   // Node at runtime/scripts/run-analysis.js — never tsx on the user path.
   { id: "run-analysis", entry: "scripts/run-analysis.ts" },
+  // The operator command that shows and clears a reported run lock.
+  { id: "run-lock", entry: "scripts/run-lock.ts" },
   // NOT CLIs. The lazy domain-barrel chunks (C04/KTD29): the cheap bundles reach
   // lifecycle / telemetry / adapters only through non-analyzable requires that
   // resolve these compiled siblings at run time, so the heavy graphs stay OUT of

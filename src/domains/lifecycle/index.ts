@@ -131,6 +131,7 @@ export { PHASE_BINDING_PREFIX, composePhase, loadPhaseCompositionInputs, phaseBi
 // instance cap can make "count the run's slots" and "claim one" a single atomic
 // step rather than an observation followed by a hopeful write.
 export * from "./stable-lock";
+export { type HolderProcess, type Liveness, type ProcessProbe, type ProcessStartProvider, START_TIME_TOLERANCE_MS, holderLiveness, processExists, startProviderFor } from "./process-liveness";
 
 // ── T09 work loop (U-LOOP) ───────────────────────────────────────────────────
 // The RUNTIME half of the class graphs: load/merge the authored YAML, carry the

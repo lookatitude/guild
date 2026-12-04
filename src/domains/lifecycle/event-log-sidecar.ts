@@ -19,13 +19,16 @@
  *    (same run_id+lane_id+tool, pre_ts < post_ts, oldest unmatched)."
  */
 
+import * as crypto from "node:crypto";
 import {
+  closeSync,
   existsSync,
   mkdirSync,
   openSync,
-  closeSync,
   readFileSync,
-  writeFileSync,
+  renameSync,
+  unlinkSync,
+  writeSync,
 } from "node:fs";
 import { dirname } from "node:path";
 
@@ -80,6 +83,8 @@ export interface SidecarAppendOptions {
   maxBytes?: number;
   /** Override redactable field-size cap for tests. */
   fieldCap?: number;
+  /** Crash points (tests). */
+  faults?: SidecarWriteFaults;
 }
 
 /**
@@ -148,6 +153,72 @@ function sidecarKeyMatches(
   return true;
 }
 
+/** Crash points inside a sidecar mutation (tests). */
+export interface SidecarWriteFaults {
+  /** The replacement is complete in its temporary file and not yet renamed. */
+  beforeRename?: () => void;
+  /** The replacement is in place and the lock is still held. */
+  afterRename?: () => void;
+}
+
+const RENAME_RETRY_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
+const renameWait = new Int32Array(new SharedArrayBuffer(4));
+
+/** Replace `path` by rename; on Windows a reader holding it open can make rename fail briefly. */
+function renameIntoPlace(tmp: string, path: string): void {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      renameSync(tmp, path);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code ?? "";
+      if (attempt >= 20 || !RENAME_RETRY_CODES.has(code)) throw err;
+      Atomics.wait(renameWait, 0, 0, 10);
+    }
+  }
+}
+
+/**
+ * The one way the sidecar changes: under the run lock on every platform, read
+ * it, compute the replacement, write that to a temporary file and rename it
+ * into place. A process killed at any point leaves the old sidecar or the new
+ * one, never a partial one. `mutate` receives "" when the sidecar is absent;
+ * returning `next: null` leaves the file untouched.
+ */
+export function mutateSidecar<T>(
+  runDir: string,
+  mutate: (text: string) => { next: string | null; result: T },
+  faults: SidecarWriteFaults = {},
+): T {
+  const path = sidecarPath(runDir);
+  mkdirSync(dirname(path), { recursive: true });
+  return withStableLock(runDir, () => {
+    const text = existsSync(path) ? readFileSync(path, "utf8") : "";
+    const { next, result } = mutate(text);
+    if (next === null) return result;
+    const tmp = `${path}.${process.pid}.${crypto.randomBytes(6).toString("hex")}.tmp`;
+    const fd = openSync(tmp, "wx", 0o600);
+    try {
+      writeSync(fd, next);
+    } finally {
+      closeSync(fd);
+    }
+    try {
+      faults.beforeRename?.();
+      renameIntoPlace(tmp, path);
+    } catch (err) {
+      try {
+        unlinkSync(tmp);
+      } catch {
+        // already gone
+      }
+      throw err;
+    }
+    faults.afterRename?.();
+    return result;
+  });
+}
+
 // ──────────────────────────────────────────────────────────────────────────
 // Public API
 // ──────────────────────────────────────────────────────────────────────────
@@ -168,17 +239,7 @@ export function appendSidecarPre(
   const redacted = redactEventFields(entry as unknown as Record<string, unknown>, opts.fieldCap) as unknown as SidecarPreEntry;
   const line = JSON.stringify(redacted) + "\n";
   const maxBytes = opts.maxBytes ?? SIDECAR_MAX_BYTES;
-  const appendCapped = (): void => {
-    const existing = existsSync(path) ? readFileSync(path, "utf8") : "";
-    writeFileSync(path, capSidecarText(existing, line, maxBytes));
-  };
-  if (process.platform === "win32") {
-    appendCapped();
-    return;
-  }
-  withStableLock(runDir, () => {
-    appendCapped();
-  });
+  mutateSidecar(runDir, (existing) => ({ next: capSidecarText(existing, line, maxBytes), result: undefined }), opts.faults);
 }
 
 /**
@@ -197,6 +258,7 @@ export function appendSidecarPre(
 export function consumeSidecarPre(
   runDir: string,
   matchOrCallId: SidecarMatchKey | string,
+  faults: SidecarWriteFaults = {},
 ): SidecarPreEntry | null {
   const path = sidecarPath(runDir);
   if (!existsSync(path)) return null;
@@ -253,18 +315,10 @@ export function consumeSidecarPre(
     return { match, rest };
   };
 
-  if (process.platform === "win32") {
-    const text = readFileSync(path, "utf8");
+  return mutateSidecar(runDir, (text) => {
     const { match, rest } = apply(text);
-    writeFileSync(path, rest);
-    return match;
-  }
-  return withStableLock(runDir, () => {
-    const text = readFileSync(path, "utf8");
-    const { match, rest } = apply(text);
-    writeFileSync(path, rest);
-    return match;
-  });
+    return { next: match === null ? null : rest, result: match };
+  }, faults);
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -448,6 +502,7 @@ export function sweepOrphanedSidecarFull(
   runDir: string,
   nowMs: number = Date.now(),
   maxAgeMs: number = 5 * 60 * 1000,
+  faults: SidecarWriteFaults = {},
 ): OrphanSweepResult {
   const path = sidecarPath(runDir);
   if (!existsSync(path)) return { orphans: [], events: [] };
@@ -475,20 +530,10 @@ export function sweepOrphanedSidecarFull(
     return { orphans, rest };
   };
 
-  let orphans: SidecarPreEntry[];
-  if (process.platform === "win32") {
-    const text = readFileSync(path, "utf8");
+  const orphans = mutateSidecar(runDir, (text) => {
     const out = apply(text);
-    writeFileSync(path, out.rest);
-    orphans = out.orphans;
-  } else {
-    orphans = withStableLock(runDir, () => {
-      const text = readFileSync(path, "utf8");
-      const out = apply(text);
-      writeFileSync(path, out.rest);
-      return out.orphans;
-    });
-  }
+    return { next: out.rest === text ? null : out.rest, result: out.orphans };
+  }, faults);
   const events = orphans.map(buildOrphanedToolCall);
   return { orphans, events };
 }

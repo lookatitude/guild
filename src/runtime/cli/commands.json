@@ -320,6 +320,12 @@
         "session"
       ]
     },
+    "run-lock": {
+      "script": "runtime/scripts/run-lock.js",
+      "authority": [
+        "operator"
+      ]
+    },
     "run-trace": {
       "script": "hooks/dist/run-trace.js",
       "authority": [

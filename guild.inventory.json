@@ -2299,6 +2299,11 @@
       "kind": "cli"
     },
     {
+      "id": "run-lock",
+      "source_path": "scripts/run-lock.ts",
+      "kind": "cli"
+    },
+    {
       "id": "runtime-usage",
       "source_path": "scripts/runtime-usage.ts",
       "kind": "cli"

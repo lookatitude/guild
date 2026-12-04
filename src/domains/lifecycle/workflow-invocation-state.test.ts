@@ -10,11 +10,12 @@
  */
 
 import { describe, it, expect, beforeEach } from "bun:test";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { LOCK_HOLDER_SCHEMA } from "./stable-lock";
 import { compileWorkflow, createComponentRegistry, type CompileManifest, type WorkflowProjectionV2 } from "./workflow-component-compiler";
 import {
   INVOCATION_HEAD_FILE,
@@ -254,8 +255,10 @@ describe("crash points: resume exactly once, never double-run a round", () => {
     const lock = path.join(runDir, INVOCATION_LOCK_FILE);
     fs.writeFileSync(lock, `${process.pid}:live`);
     expect(refused(completeRound(ctx, basis, { invocation_id: inv, round: 3, outcome: "approve", unresolved_questions: [], evidence: [] }))).toBe("state-locked");
-    const dead = spawnSync(process.execPath, ["-e", ""]).pid;
-    fs.writeFileSync(lock, `${dead}:crashed`);
+    const dead = spawnSync(process.execPath, ["-e", ""]).pid as number;
+    // A crashed controller's lock file carries its full identity; a record
+    // without one (above) is unknown and never taken over.
+    fs.writeFileSync(lock, JSON.stringify({ schema_version: LOCK_HOLDER_SCHEMA, pid: dead, host: os.hostname(), started_at: Date.now() - 10, acquired_at: Date.now(), token: "c0".repeat(12) }));
     expect(must(completeRound(ctx, basis, { invocation_id: inv, round: 3, outcome: "approve", unresolved_questions: [], evidence: [] })).state).toBe("accepted");
     expect(fs.existsSync(lock)).toBe(false);
   });
@@ -660,4 +663,76 @@ describe("invocation stack, nesting and inputs", () => {
     expect(read(path.join(ctx.runDir, INVOCATION_STATE_FILE))).toBe(a);
     expect(JSON.parse(a).schema_version).toBe(WORKFLOW_INVOCATION_STATE_SCHEMA);
   });
+});
+
+describe("the invocation-state lock is the hardened run lock", () => {
+  const fixture = path.join(__dirname, "__fixtures__", "invocation-worker.ts");
+  const bun = Bun.which("bun") ?? "bun";
+  let nodeWorker = "";
+
+  function bundleNodeWorker(): string {
+    if (nodeWorker) return nodeWorker;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "w04-build-"));
+    nodeWorker = path.join(dir, "invocation-worker.cjs");
+    const r = spawnSync(bun, ["build", fixture, "--target=node", "--format=cjs", "--outfile", nodeWorker], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`bundling the node worker failed: ${r.stderr}`);
+    return nodeWorker;
+  }
+
+  for (const rt of ["bun", "node"] as const) {
+    it(`${rt}: two waiters on a dead owner, one suspended between seeing it dead and removing it, end with one owner and no lost update`, async () => {
+      const basis = compile();
+      const inv = runTwoRounds(basis);
+      const lock = path.join(runDir, INVOCATION_LOCK_FILE);
+      const dead = spawnSync(process.execPath, ["-e", ""]).pid as number;
+      fs.writeFileSync(lock, JSON.stringify({ schema_version: LOCK_HOLDER_SCHEMA, pid: dead, host: os.hostname(), started_at: Date.now() - 10, acquired_at: Date.now(), token: "de".repeat(12) }));
+      const complete = { invocation_id: inv, round: 3, outcome: "approve", unresolved_questions: [], evidence: [EV3] };
+      const args = path.join(root, "args.json");
+      fs.writeFileSync(args, JSON.stringify({ ctx, basis, input: complete }));
+
+      // Waiter B sees the dead owner and is suspended before it removes the lock.
+      const [cmd, file] = rt === "node" ? ["node", bundleNodeWorker()] : [bun, fixture];
+      const b = spawn(cmd, [file, "complete-paused", args], { stdio: ["ignore", "pipe", "pipe"] });
+      let out = "";
+      let err = "";
+      b.stderr!.on("data", (d) => (err += String(d)));
+      const exited = new Promise<number | null>((res) => b.on("close", (code) => res(code)));
+      await new Promise<void>((res, rej) => {
+        const t = setTimeout(() => rej(new Error(`worker never saw the dead owner: ${out} ${err}`)), 20_000);
+        b.stdout!.on("data", (d) => {
+          out += String(d);
+          if (out.includes("saw-dead")) {
+            clearTimeout(t);
+            res();
+          }
+        });
+      });
+
+      // Waiter A clears the dead owner and takes the lock; B resumes while A
+      // is mid-write and must neither remove A's lock nor write.
+      const wait = new Int32Array(new SharedArrayBuffer(4));
+      let tokenDuringWrite = "";
+      const begun = beginRound(ctx, basis, { invocation_id: inv, expected_round: 3 }, {
+        faults: {
+          afterHead: () => {
+            tokenDuringWrite = JSON.parse(read(lock)).token;
+            b.kill("SIGCONT");
+            Atomics.wait(wait, 0, 0, 1_500);
+            expect(JSON.parse(read(lock)).token).toBe(tokenDuringWrite);
+          },
+        },
+      });
+      expect(must(begun)).toEqual({ invocation_id: inv, round: 3 });
+      expect(await exited).toBe(0);
+      expect(out.trim().split("\n").pop()).toBe(JSON.stringify({ ok: false, rule: "state-locked" }));
+      expect(fs.existsSync(lock)).toBe(false);
+      expect(fs.existsSync(`${lock}.break`)).toBe(false);
+
+      // B's retry applies on top of A's update: nothing was lost.
+      expect(must(completeRound(ctx, basis, complete)).state).toBe("accepted");
+      const final = must(loadInvocationState(ctx, basis)).invocations[0];
+      expect(final.rounds.length).toBe(3);
+      expect(final.state).toBe("accepted");
+    }, 60_000);
+  }
 });

@@ -43,7 +43,7 @@ import * as fsNode from "fs";
 import * as path from "path";
 
 import type { HostKind } from "../config";
-import { checkContained, isRefused, isWithin } from "../kernel";
+import { checkContained, isRefused, isWithin, writeContainedFile } from "../kernel";
 import { buildSessionContext, writeSessionContext, type ExecutionTargetBlock, type HostHandshakeIdentity, type NativeAdapterIdentity } from "../config";
 import { resolveSettings } from "../config";
 import { parseYaml, replaceTopLevelLine, resolveGuildRoot } from "../state";
@@ -84,6 +84,8 @@ export interface RunLifecycleEnv {
     writeFile(absPath: string, contents: string): void;
     /** Atomic create used to establish unique run ownership. */
     writeFileExclusive?(absPath: string, contents: string, mode?: number): boolean;
+    /** Owner-only temporary file renamed into place; the binding's writer. */
+    writeFileAtomicContained?(root: string, absPath: string, contents: string): void;
     readFile(absPath: string): string | null;
     exists(absPath: string): boolean;
     /** Remove one run-start transaction tree after a pre-exposure failure. */
@@ -1451,6 +1453,10 @@ export function createRealEnv(
           if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
           throw error;
         }
+      },
+      writeFileAtomicContained(root: string, absPath: string, contents: string): void {
+        const result = writeContainedFile(root, absPath, Buffer.from(contents, "utf8"), { policy: "physical" });
+        if (!result.written) throw new Error(`run record write refused for ${path.basename(absPath)} [${result.code}]: ${result.detail}`);
       },
       readFile(absPath: string): string | null {
         try {
