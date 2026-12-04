@@ -1,11 +1,25 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { COPILOT_HOOK_EVENTS, renderCopilotHooks, writeCopilotFlatSkills } from "./build-host-packages";
+import { COPILOT_HOOK_EVENTS, renderCopilotHooks, writeCopilotFlatSkills, writeCopilotTree } from "./build-host-packages";
+import { readScalarField, splitFrontmatter } from "./lib/frontmatter";
+import type { GuildInventoryV1 } from "./lib/inventory-schema";
 
 const ROOT = path.resolve(__dirname, "..");
+
+// dist/ is not committed: render the Copilot package into a temp dir once.
+let pkg = "";
+let distRoot = "";
+beforeAll(() => {
+  distRoot = fs.mkdtempSync(path.join(os.tmpdir(), "guild-copilot-pkg-"));
+  const inv = JSON.parse(fs.readFileSync(path.join(ROOT, "guild.inventory.json"), "utf8")) as GuildInventoryV1;
+  pkg = writeCopilotTree(ROOT, inv, distRoot, "2026-01-01T00:00:00.000Z");
+});
+afterAll(() => {
+  if (distRoot) fs.rmSync(distRoot, { recursive: true, force: true });
+});
 
 describe("Copilot hooks file", () => {
   const hooks = renderCopilotHooks(JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")));
@@ -22,8 +36,7 @@ describe("Copilot hooks file", () => {
     }
   });
 
-  test("the committed package carries the rendered file and points its manifest at it", () => {
-    const pkg = path.join(ROOT, "dist", "github-copilot");
+  test("the rendered package carries the hooks file and points its manifest at it", () => {
     expect(JSON.parse(fs.readFileSync(path.join(pkg, "hooks", "copilot-hooks.json"), "utf8"))).toEqual(hooks);
     expect(JSON.parse(fs.readFileSync(path.join(pkg, "plugin.json"), "utf8")).hooks).toBe("hooks/copilot-hooks.json");
     expect(JSON.parse(fs.readFileSync(path.join(pkg, ".github", "plugin", "marketplace.json"), "utf8")).plugins[0].source).toBe("./");
@@ -92,13 +105,12 @@ describe("Copilot flat skills", () => {
     }
   });
 
-  test("the committed package has a flat folder for every nested indexed assembler", () => {
-    const pkg = path.join(ROOT, "dist", "github-copilot");
+  test("the rendered package has a flat folder for every nested indexed assembler", () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(pkg, "plugin.json"), "utf8")) as { skills: string[] };
     for (const rel of manifest.skills) {
       const file = path.join(pkg, rel, "SKILL.md");
       if (!fs.existsSync(file)) continue;
-      const name = /^name:\s*(\S+)/m.exec(fs.readFileSync(file, "utf8"))![1]!;
+      const name = readScalarField(splitFrontmatter(fs.readFileSync(file, "utf8")).frontmatter ?? "", "name")!.trim();
       const depth = rel.replace(/^\.\/skills\//, "").replace(/\/$/, "").split("/").length;
       expect(fs.existsSync(path.join(pkg, "skills", depth === 1 ? rel.replace(/^\.\/skills\//, "") : name, "SKILL.md"))).toBe(true);
     }

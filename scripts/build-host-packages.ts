@@ -81,6 +81,7 @@ import {
 import { checkSubset, type PackageReferences } from "./lib/parity-contract";
 import { adapterLockFamilies, checkPackageAgainstMap } from "../src/adapters";
 import { renderLauncherScript } from "./lib/guild-run-wrapper";
+import { readScalarField, splitFrontmatter } from "./lib/frontmatter";
 import {
   buildModuleResourcePlan,
   type ModuleResourcePlan,
@@ -1098,7 +1099,7 @@ export function writeCopilotFlatSkills(dest: string, skillDirs: readonly string[
     if (!fs.existsSync(skillFile)) continue; // composed at runtime (using-guild ships SKILL.src.md only)
     if (path.resolve(path.dirname(nested)) === path.resolve(dest, "skills")) continue; // already skills/<name>/
     const body = fs.readFileSync(skillFile, "utf8");
-    const name = /^name:\s*(\S+)\s*$/m.exec(body)?.[1];
+    const name = readScalarField(splitFrontmatter(body).frontmatter ?? "", "name")?.trim();
     if (!name) throw new Error(`${rel}SKILL.md has no frontmatter name`);
     const flat = path.join(dest, "skills", name);
     if (fs.existsSync(flat)) throw new Error(`Copilot flat skill ${name} collides with an existing skills/${name}`);
