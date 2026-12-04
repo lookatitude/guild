@@ -131,12 +131,12 @@ export const INSTALLER_HOST_EXPECTATIONS: readonly InstallerHostExpectation[] = 
     host: "github-copilot",
     snippets: [
       BUILD_ONCE_SNIPPET,
-      "github-copilot (new-CLI)",
-      "would prepare package tree: dist/github-copilot",
-      "would wire launcher: dist/github-copilot/bin/guild-run --host github-copilot",
-      "Guild Stack package prepared for github-copilot.",
-      "github-copilot-manifest.json (installability: target).",
-      "dist/github-copilot/bin/guild-run --host github-copilot --prompt",
+      "GitHub Copilot CLI — dry-run",
+      "would copy: dist/github-copilot -> ",
+      "/.guild/packages/stable/github-copilot",
+      "plugin marketplace remove guild || true",
+      "plugin install guild@guild",
+      "Guild Stack installed into GitHub Copilot CLI (plugin guild@guild",
     ],
   },
   {
@@ -225,7 +225,11 @@ const INSTALLER_EXECUTION_CALLS: Record<InstallerHost, string[]> = {
     "agy\tplugin install dist/antigravity",
   ],
   cursor: [],
-  "github-copilot": [],
+  "github-copilot": [
+    "copilot\tplugin marketplace remove guild",
+    "copilot\tplugin marketplace add <abs-guild-packages-copilot>",
+    "copilot\tplugin install guild@guild",
+  ],
   opencode: [],
   "rovo-dev": [],
   kiro: [],
@@ -243,7 +247,7 @@ const INSTALLER_EXECUTION_FILES: Record<InstallerHost, string[]> = {
   "pi-cli": ["dist/pi/pi-manifest.json"],
   "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json"],
   cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
-  "github-copilot": ["dist/github-copilot/github-copilot-manifest.json", "dist/github-copilot/bin/guild-run"],
+  "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
   opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],
   "rovo-dev": ["dist/rovo-dev/rovo-dev-manifest.json", "dist/rovo-dev/bin/guild-run"],
   kiro: ["dist/agents/AGENTS.md"],
@@ -282,6 +286,9 @@ export function verifyInstallerHostExecutionLog(host: InstallerHost, lines: stri
 function installerCallMatches(expected: string, actual: string): boolean {
   if (expected === "codex\tplugin marketplace add <abs-dist-codex-marketplace>") {
     return actual.startsWith("codex\tplugin marketplace add ") && actual.endsWith("/dist/codex-marketplace");
+  }
+  if (expected === "copilot\tplugin marketplace add <abs-guild-packages-copilot>") {
+    return actual.startsWith("copilot\tplugin marketplace add /") && actual.endsWith("/.guild/packages/stable/github-copilot");
   }
   return actual === expected;
 }
@@ -339,12 +346,13 @@ function hostBinaryFor(host: InstallerHost): string | null {
       return "pi";
     case "antigravity-cli":
       return "agy";
+    case "github-copilot":
+      return "copilot";
     // agents-file renders a file package; new-CLI hosts render a package tree and
     // call no binary; new-IDE hosts bind the universal agents-file package — none
     // of these require a host binary on PATH to complete the install path.
     case "agents-file":
     case "cursor":
-    case "github-copilot":
     case "opencode":
     case "rovo-dev":
     case "kiro":
@@ -436,7 +444,7 @@ export function verifyInstallerFixtureExecutions(options: VerifyOptions = {}): I
     // their native plugin managers (claude/codex/pi/agy); the new-CLI detection
     // binaries (cursor-agent/gh/opencode/acli) round out the isolated fixture set
     // even though the new-CLI install path renders a package tree and calls none.
-    for (const binary of ["claude", "codex", "pi", "agy", "cursor-agent", "gh", "opencode", "acli"]) {
+    for (const binary of ["claude", "codex", "pi", "agy", "cursor-agent", "copilot", "gh", "opencode", "acli"]) {
       writeFakeHostBinary(fakeBin, binary);
     }
     writeNpxShim(fakeBin);
@@ -555,6 +563,12 @@ export function verifyInstallerLiveIsolatedExecutions(options: VerifyOptions = {
         errors.push(`${expectation.host}: live isolated execution did not run host package generation`);
       }
       for (const call of INSTALLER_EXECUTION_CALLS[expectation.host]) {
+        if (call === "copilot\tplugin marketplace add <abs-guild-packages-copilot>") {
+          if (!res.stdout.includes("running: copilot plugin marketplace add ") || !res.stdout.includes("/.guild/packages/stable/github-copilot")) {
+            errors.push(`${expectation.host}: live isolated output missing host command: copilot plugin marketplace add <abs-guild-packages-copilot>`);
+          }
+          continue;
+        }
         if (call === "codex\tplugin marketplace add <abs-dist-codex-marketplace>") {
           if (
             !res.stdout.includes("running: codex plugin marketplace add ") ||

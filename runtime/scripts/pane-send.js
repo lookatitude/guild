@@ -41135,12 +41135,12 @@ var init_verify_installer = __esm({
         host: "github-copilot",
         snippets: [
           BUILD_ONCE_SNIPPET,
-          "github-copilot (new-CLI)",
-          "would prepare package tree: dist/github-copilot",
-          "would wire launcher: dist/github-copilot/bin/guild-run --host github-copilot",
-          "Guild Stack package prepared for github-copilot.",
-          "github-copilot-manifest.json (installability: target).",
-          "dist/github-copilot/bin/guild-run --host github-copilot --prompt"
+          "GitHub Copilot CLI \u2014 dry-run",
+          "would copy: dist/github-copilot -> ",
+          "/.guild/packages/stable/github-copilot",
+          "plugin marketplace remove guild || true",
+          "plugin install guild@guild",
+          "Guild Stack installed into GitHub Copilot CLI (plugin guild@guild"
         ]
       },
       {
