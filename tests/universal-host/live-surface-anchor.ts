@@ -756,7 +756,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // entry re-extracted (byte-identical round-trip). ANTI-VACUITY: check-surface-pins was RED.
   // Re-ratified 2026-11-27 (#289, plugin-root resolution): DELIBERATE mechanical rewrite of the (see commands above; skills tree: same change)
   // Re-ratified 2026-11-28 (merge of next into #322): W04 plan text + #289 rewrite combined; team-compose bind line moved to the canonical root form.
-  skills: "0d0c80b83005ce0669210a3b01b15c895b16d769",
+  // Re-ratified 2026-12-04 (3.4.0 Capabilities): create-skill gains the tool chapter
+  // (references/tool.md) and its Tool mode / same-session loading sections. The indexed
+  // list stays at 17. ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  skills: "1c709602f243176d0e1ed33e402f0ef348d82978",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

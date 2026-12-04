@@ -153,6 +153,8 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // workflow decision, route an operator redirect (harvest on the third), write
   // the research packet. Named by the `/guild` command body.
   { id: "work-loop", entry: "scripts/work-loop.ts" },
+  // 3.4.0 Capabilities: `guild tool run|mcp|dry-run|approve|list|verify`.
+  { id: "tool", entry: "src/runtime/cli/tool.ts" },
   // Every script a `commands/*.md` body spawns today with `npx tsx`. Compiling
   // them here is T02's half of the fix; T04 owns swapping the command bodies to
   // `node "$GUILD_PLUGIN_ROOT/runtime/scripts/<id>.js"` (command bodies are that

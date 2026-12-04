@@ -9,19 +9,37 @@
       ],
       "env": {},
       "mcp_capability": {
-        "description": "D-MCP declared capability (docs/v2/security.html §MCP trust surface). Definition-file field, not a guild.* contract. /guild:audit validates declaration vs observed egress; undeclared egress/write is a violation.",
+        "description": "D-MCP declared capability (docs/v2/security.html \u00a7MCP trust surface). Definition-file field, not a guild.* contract. /guild:audit validates declaration vs observed egress; undeclared egress/write is a violation.",
         "read_only": false,
         "read_paths": [
           ".guild/wiki/**",
           ".guild/runs/current-run-id",
           ".guild/runs/*/knowledge/**",
-          "<runtime-state>/telemetry/recall-query-hmac.key"
+          "<runtime-state>/telemetry/recall-query-hmac.key",
+          ".guild/storage-layout.json",
+          ".guild/agents/**",
+          ".guild/skills/**",
+          ".guild/tools/**",
+          "<workspace>/.guild/agents/**",
+          "<workspace>/.guild/skills/**",
+          "<workspace>/.guild/tools/**",
+          "${CLAUDE_PLUGIN_ROOT}/agents/**"
         ],
         "write_paths": [
           ".guild/runs/*/knowledge/**",
-          "<runtime-state>/telemetry/**"
+          "<runtime-state>/telemetry/**",
+          "<temporary>/tools/**"
         ],
-        "network": "none"
+        "network": "none",
+        "tool_execution": {
+          "description": "Layout 3 project command tools (tool_<name>) run only with a matching approval pin, inside the tool sandbox (host, bubblewrap or seatbelt). Each run reads only its tool folder and declared read_paths, writes only its scratch dir and declared write_paths, and reaches the network only when its tool.yaml says network: allow. With no sandbox it runs only when its approval carries the unconfined line.",
+          "pin": ".guild/tools/<name>/approval.json",
+          "sandbox": [
+            "host",
+            "bubblewrap",
+            "seatbelt"
+          ]
+        }
       }
     },
     "guild-telemetry": {
@@ -33,7 +51,7 @@
       ],
       "env": {},
       "mcp_capability": {
-        "description": "D-MCP declared capability (docs/v2/security.html §MCP trust surface). Definition-file field, not a guild.* contract. /guild:audit validates declaration vs observed egress; undeclared egress/write is a violation.",
+        "description": "D-MCP declared capability (docs/v2/security.html \u00a7MCP trust surface). Definition-file field, not a guild.* contract. /guild:audit validates declaration vs observed egress; undeclared egress/write is a violation.",
         "read_only": true,
         "read_paths": [
           ".guild/runs/**"

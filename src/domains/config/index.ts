@@ -284,3 +284,4 @@ export {
 export {
   resolveSettings as resolveSettingsUntraced,
 } from "./settings-reader";
+export { toolHostGate } from "./tool-host-gate";

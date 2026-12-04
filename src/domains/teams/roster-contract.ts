@@ -1,6 +1,6 @@
 /** Public, module-owned roster shapes consumed by team composition. */
 export type Tier = "cheap" | "mid" | "powerful";
-export type RosterSource = "shipped" | "project" | "template";
+export type RosterSource = "shipped" | "project" | "workspace" | "template";
 
 export interface RosterAgentEntry {
   name: string;

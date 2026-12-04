@@ -5586,6 +5586,15 @@ var init_storage_janitor = __esm({
   }
 });
 
+// src/domains/state/layout-activation.ts
+var LAYOUT_3_ACTIVATION;
+var init_layout_activation = __esm({
+  "src/domains/state/layout-activation.ts"() {
+    init_storage_indexes();
+    LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: false });
+  }
+});
+
 // src/domains/state/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK;
 var init_upgrade_glossary = __esm({
@@ -6878,6 +6887,7 @@ var init_state = __esm({
     init_storage_janitor();
     init_storage_indexes();
     init_storage_layout();
+    init_layout_activation();
     init_storage_policy();
     init_storage_roots();
     init_upgrade_glossary();
@@ -7225,6 +7235,119 @@ var init_privileged_actions = __esm({
   }
 });
 
+// src/domains/security/tool-manifest.ts
+var EMPTY_SCHEMA;
+var init_tool_manifest = __esm({
+  "src/domains/security/tool-manifest.ts"() {
+    init_state();
+    EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({}), required: Object.freeze([]) });
+  }
+});
+
+// src/domains/security/tool-approval.ts
+var init_tool_approval = __esm({
+  "src/domains/security/tool-approval.ts"() {
+    init_kernel();
+    init_tool_manifest();
+  }
+});
+
+// src/domains/security/tool-sandbox.ts
+function realAbsolute(p) {
+  const abs = path18.resolve(p);
+  try {
+    return fs12.realpathSync(abs);
+  } catch {
+    const parent = path18.dirname(abs);
+    return parent === abs ? abs : path18.join(realAbsolute(parent), path18.basename(abs));
+  }
+}
+function interpreterPrefix(argv) {
+  const first = argv[0];
+  if (first === void 0 || !path18.isAbsolute(first)) return null;
+  return path18.dirname(path18.dirname(realAbsolute(first)));
+}
+function sbString(p) {
+  return `"${p.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+function seatbeltProfile(spec) {
+  const prefix = interpreterPrefix(spec.argv);
+  const reads = [...DARWIN_RUNTIME_READ, ...prefix ? [prefix] : [], ...spec.readPaths, ...spec.writePaths].map(realAbsolute);
+  const writes = spec.writePaths.map(realAbsolute);
+  const rules = [
+    "(version 1)",
+    "(allow default)",
+    // Reads: nothing but the runtime and what was declared. Metadata (stat) stays
+    // open so path resolution works; file contents do not.
+    '(deny file-read* (subpath "/"))',
+    "(allow file-read-metadata)",
+    `(allow file-read* (literal "/") ${reads.map((p) => `(subpath ${sbString(p)})`).join(" ")})`,
+    '(deny file-write* (subpath "/"))',
+    `(allow file-write* (literal "/dev/null") (literal "/dev/tty") ${writes.map((p) => `(subpath ${sbString(p)})`).join(" ")})`
+  ];
+  if (spec.network === "none") rules.push("(deny network*)");
+  return rules.join("\n");
+}
+function findOnPath(name) {
+  for (const dir of (process.env["PATH"] ?? "").split(path18.delimiter).filter(Boolean)) {
+    const p = path18.join(dir, name);
+    try {
+      if ((fs12.statSync(p).mode & 73) !== 0) return p;
+    } catch {
+    }
+  }
+  return null;
+}
+function bubblewrapUsable() {
+  if (bwrapUsable !== void 0) return bwrapUsable;
+  const bin = process.platform === "linux" ? findOnPath("bwrap") : null;
+  bwrapUsable = bin !== null && (0, import_node_child_process2.spawnSync)(bin, ["--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"], { stdio: "ignore", timeout: 1e4 }).status === 0;
+  return bwrapUsable;
+}
+function bubblewrapArgs(spec) {
+  const args = ["--unshare-all", "--die-with-parent", "--new-session"];
+  if (spec.network === "allow") args.push("--share-net");
+  for (const p of LINUX_RUNTIME_READ) args.push("--ro-bind-try", p, p);
+  args.push("--proc", "/proc", "--dev", "/dev");
+  const prefix = interpreterPrefix(spec.argv);
+  if (prefix) args.push("--ro-bind-try", prefix, prefix);
+  for (const p of spec.readPaths.map(realAbsolute)) args.push("--ro-bind-try", p, p);
+  for (const p of spec.writePaths.map(realAbsolute)) args.push("--bind-try", p, p);
+  const cwd = realAbsolute(spec.cwd);
+  args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
+  return args;
+}
+var import_node_child_process2, fs12, path18, SEATBELT_BIN, DARWIN_RUNTIME_READ, seatbeltProvider, LINUX_RUNTIME_READ, bwrapUsable, bubblewrapProvider, HOST_SANDBOX_LAUNCHERS, SANDBOX_PROVIDERS;
+var init_tool_sandbox = __esm({
+  "src/domains/security/tool-sandbox.ts"() {
+    import_node_child_process2 = require("node:child_process");
+    fs12 = __toESM(require("node:fs"));
+    path18 = __toESM(require("node:path"));
+    init_tool_approval();
+    SEATBELT_BIN = "/usr/bin/sandbox-exec";
+    DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
+    seatbeltProvider = Object.freeze({
+      id: "seatbelt",
+      available: () => process.platform === "darwin" && fs12.existsSync(SEATBELT_BIN),
+      wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
+    });
+    LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
+    bubblewrapProvider = Object.freeze({
+      id: "bubblewrap",
+      available: bubblewrapUsable,
+      wrap: (spec) => ({ argv: [findOnPath("bwrap") ?? "bwrap", ...bubblewrapArgs(spec), ...spec.argv] })
+    });
+    HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
+    SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
+  }
+});
+
+// src/domains/security/tool-guard.ts
+var init_tool_guard = __esm({
+  "src/domains/security/tool-guard.ts"() {
+  }
+});
+
 // src/domains/security/index.ts
 var init_security = __esm({
   "src/domains/security/index.ts"() {
@@ -7242,6 +7365,10 @@ var init_security = __esm({
     init_privileged_actions();
     init_config();
     init_secrets();
+    init_tool_manifest();
+    init_tool_approval();
+    init_tool_sandbox();
+    init_tool_guard();
   }
 });
 
@@ -7608,6 +7735,12 @@ var init_policy_keys = __esm({
         type: "boolean",
         default: true,
         note: "harvest auto-promotes decisions on this cwd; false = candidates-only (KTD35)"
+      },
+      {
+        key: "capabilities.projection",
+        type: "boolean",
+        default: false,
+        note: "project this root's specialists, skills and mcp tools into the host's own folders at SessionStart (opt-in; layout 3)"
       },
       {
         key: "agent_mode",
@@ -8261,8 +8394,8 @@ var init_model_policy = __esm({
 function parseWorkspaceManifest(manifestPath) {
   let raw;
   try {
-    if (!fs12.existsSync(manifestPath)) return { status: "absent" };
-    raw = fs12.readFileSync(manifestPath, "utf8");
+    if (!fs13.existsSync(manifestPath)) return { status: "absent" };
+    raw = fs13.readFileSync(manifestPath, "utf8");
   } catch (e) {
     return { status: "parse_error", error: e instanceof Error ? e.message : String(e) };
   }
@@ -8278,10 +8411,10 @@ function parseWorkspaceManifest(manifestPath) {
   return { status: "not_workspace" };
 }
 function discoverWorkspace(startDir) {
-  let current = path18.dirname(startDir);
-  const fsRoot = path18.parse(current).root;
+  let current = path19.dirname(startDir);
+  const fsRoot = path19.parse(current).root;
   while (current !== fsRoot) {
-    const manifestPath = path18.join(durableGuildDir(current), "workspace.json");
+    const manifestPath = path19.join(durableGuildDir(current), "workspace.json");
     const parsed = parseWorkspaceManifest(manifestPath);
     if (parsed.status === "workspace") {
       return { rootDir: current, manifest: parsed.manifest };
@@ -8289,17 +8422,17 @@ function discoverWorkspace(startDir) {
     if (parsed.status === "not_workspace") {
       return null;
     }
-    const parent = path18.dirname(current);
+    const parent = path19.dirname(current);
     if (parent === current) break;
     current = parent;
   }
   return null;
 }
-var fs12, path18;
+var fs13, path19;
 var init_workspace_manifest = __esm({
   "src/domains/config/workspace-manifest.ts"() {
-    fs12 = __toESM(require("fs"));
-    path18 = __toESM(require("path"));
+    fs13 = __toESM(require("fs"));
+    path19 = __toESM(require("path"));
     init_state();
   }
 });
@@ -8439,21 +8572,21 @@ function rigorProfile(rigor) {
   }
 }
 function parseSettingsFile(filePath) {
-  if (!fs13.existsSync(filePath)) return {};
+  if (!fs14.existsSync(filePath)) return {};
   let parsed;
   try {
-    parsed = JSON.parse(fs13.readFileSync(filePath, "utf8"));
+    parsed = JSON.parse(fs14.readFileSync(filePath, "utf8"));
   } catch {
     return {};
   }
   return parseSettingsFile_fromParsed(parsed);
 }
 function parseLocalFile(guildDir) {
-  const localPath = path19.join(guildDir, "settings.local.json");
-  if (!fs13.existsSync(localPath)) return {};
+  const localPath = path20.join(guildDir, "settings.local.json");
+  if (!fs14.existsSync(localPath)) return {};
   let localParsed;
   try {
-    localParsed = JSON.parse(fs13.readFileSync(localPath, "utf8"));
+    localParsed = JSON.parse(fs14.readFileSync(localPath, "utf8"));
   } catch {
     return {};
   }
@@ -8653,17 +8786,17 @@ function isValidInitiativeId(id) {
   return true;
 }
 function isContainedIn(candidatePath, baseDir) {
-  const resolved = path19.resolve(candidatePath);
-  const resolvedBase = path19.resolve(baseDir);
-  return resolved.startsWith(resolvedBase + path19.sep);
+  const resolved = path20.resolve(candidatePath);
+  const resolvedBase = path20.resolve(baseDir);
+  return resolved.startsWith(resolvedBase + path20.sep);
 }
 function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
   try {
     if (!isValidInitiativeId(id)) return false;
     const registryPath = independentIndexReadPath(workspaceRoot2, "initiatives-registry.yaml");
-    if (fs13.existsSync(registryPath)) {
+    if (fs14.existsSync(registryPath)) {
       try {
-        const raw = fs13.readFileSync(registryPath, "utf8");
+        const raw = fs14.readFileSync(registryPath, "utf8");
         const parsed = yaml.load(raw);
         if (isPlainObject4(parsed)) {
           const list = parsed["initiatives"];
@@ -8681,33 +8814,33 @@ function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
         return false;
       }
     }
-    const initiativesBase = path19.join(durableGuildDir(workspaceRoot2), "initiatives");
-    const activePath = path19.join(
+    const initiativesBase = path20.join(durableGuildDir(workspaceRoot2), "initiatives");
+    const activePath = path20.join(
       initiativesBase,
       "active",
       id,
       "initiative.yaml"
     );
-    const archivedPath = path19.join(
+    const archivedPath = path20.join(
       initiativesBase,
       "archived",
       id,
       "initiative.yaml"
     );
-    const activeBase = path19.join(initiativesBase, "active");
-    const archivedBase = path19.join(initiativesBase, "archived");
+    const activeBase = path20.join(initiativesBase, "active");
+    const archivedBase = path20.join(initiativesBase, "archived");
     if (!isContainedIn(activePath, activeBase) && !isContainedIn(archivedPath, archivedBase)) {
       return false;
     }
     let yamlPath = null;
-    if (isContainedIn(activePath, activeBase) && fs13.existsSync(activePath)) {
+    if (isContainedIn(activePath, activeBase) && fs14.existsSync(activePath)) {
       yamlPath = activePath;
-    } else if (isContainedIn(archivedPath, archivedBase) && fs13.existsSync(archivedPath)) {
+    } else if (isContainedIn(archivedPath, archivedBase) && fs14.existsSync(archivedPath)) {
       yamlPath = archivedPath;
     }
     if (yamlPath !== null) {
       try {
-        const raw = fs13.readFileSync(yamlPath, "utf8");
+        const raw = fs14.readFileSync(yamlPath, "utf8");
         const parsed = yaml.load(raw);
         if (isPlainObject4(parsed)) {
           const doc = parsed["initiative"];
@@ -8737,7 +8870,7 @@ function resolveSettings(opts) {
   let wsLocalSettings = {};
   if (ws !== null) {
     const wsGuildDir = durableGuildDir(ws.rootDir);
-    const rawWsSettings = parseSettingsFile(path19.join(wsGuildDir, "settings.json"));
+    const rawWsSettings = parseSettingsFile(path20.join(wsGuildDir, "settings.json"));
     const wsInheritable = {};
     for (const [k, v] of Object.entries(rawWsSettings)) {
       const key = k;
@@ -8772,7 +8905,7 @@ function resolveSettings(opts) {
     }
   }
   const projectGuildDir = durableGuildDir(cwd);
-  const projectSettings = parseSettingsFile(path19.join(projectGuildDir, "settings.json"));
+  const projectSettings = parseSettingsFile(path20.join(projectGuildDir, "settings.json"));
   stampLayer(sources, projectSettings, "project");
   let projectLocalSettings = {};
   try {
@@ -8884,11 +9017,11 @@ function resolveSettings(opts) {
   }
   return { config: assembled, sources };
 }
-var fs13, path19, yaml, HOST_MODES, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
+var fs14, path20, yaml, HOST_MODES, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
 var init_settings_reader = __esm({
   "src/domains/config/settings-reader.ts"() {
-    fs13 = __toESM(require("fs"));
-    path19 = __toESM(require("path"));
+    fs14 = __toESM(require("fs"));
+    path20 = __toESM(require("path"));
     init_host_registry_schema();
     init_host_id_namespace();
     init_host_profiles_validate();
@@ -8984,20 +9117,20 @@ var init_settings_reader = __esm({
 function telemetryApi() {
   if (_telemetryApi !== null) return _telemetryApi;
   if (__filename.endsWith(".ts")) {
-    const sourceBarrel = path20.join(__dirname, "..", "telemetry");
+    const sourceBarrel = path21.join(__dirname, "..", "telemetry");
     _telemetryApi = require(sourceBarrel);
     return _telemetryApi;
   }
-  const sibling = path20.join(__dirname, "telemetry-api.js");
-  if (fs14.existsSync(sibling)) {
+  const sibling = path21.join(__dirname, "telemetry-api.js");
+  if (fs15.existsSync(sibling)) {
     _telemetryApi = require(sibling);
     return _telemetryApi;
   }
-  for (let dir = path20.dirname(__dirname); ; ) {
-    const isPackageRoot = fs14.existsSync(path20.join(dir, "runtime")) || fs14.existsSync(path20.join(dir, ".claude-plugin")) || fs14.existsSync(path20.join(dir, ".codex-plugin")) || fs14.existsSync(path20.join(dir, "guild.inventory.json"));
+  for (let dir = path21.dirname(__dirname); ; ) {
+    const isPackageRoot = fs15.existsSync(path21.join(dir, "runtime")) || fs15.existsSync(path21.join(dir, ".claude-plugin")) || fs15.existsSync(path21.join(dir, ".codex-plugin")) || fs15.existsSync(path21.join(dir, "guild.inventory.json"));
     if (isPackageRoot) {
-      const chunk = path20.join(dir, "runtime", "scripts", "telemetry-api.js");
-      if (!fs14.existsSync(chunk)) {
+      const chunk = path21.join(dir, "runtime", "scripts", "telemetry-api.js");
+      if (!fs15.existsSync(chunk)) {
         throw new Error(
           `guild: runtime/scripts/telemetry-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
         );
@@ -9005,7 +9138,7 @@ function telemetryApi() {
       _telemetryApi = require(chunk);
       return _telemetryApi;
     }
-    const parent = path20.dirname(dir);
+    const parent = path21.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -9018,7 +9151,7 @@ function resolveSettings2(opts) {
   const result = resolveSettings(opts);
   const { cwd, flags = {} } = opts;
   const _traceRunId = process.env["GUILD_RUN_ID"] ?? "";
-  const _traceRunDir = _traceRunId && cwd ? path20.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
+  const _traceRunDir = _traceRunId && cwd ? path21.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
   const _telemetry = _traceRunDir ? telemetryApi() : null;
   try {
     const assembled = result.config;
@@ -9050,11 +9183,11 @@ function resolveSettings2(opts) {
   }
   return result;
 }
-var fs14, path20, crypto4, _telemetryApi;
+var fs15, path21, crypto4, _telemetryApi;
 var init_settings_resolver = __esm({
   "src/domains/config/settings-resolver.ts"() {
-    fs14 = __toESM(require("fs"));
-    path20 = __toESM(require("path"));
+    fs15 = __toESM(require("fs"));
+    path21 = __toESM(require("path"));
     crypto4 = __toESM(require("crypto"));
     init_settings_reader();
     init_settings_reader();
@@ -10119,6 +10252,15 @@ var init_host_open_preflight = __esm({
   }
 });
 
+// src/domains/config/tool-host-gate.ts
+var init_tool_host_gate = __esm({
+  "src/domains/config/tool-host-gate.ts"() {
+    init_host_registry();
+    init_host_id_namespace();
+    init_session_binding();
+  }
+});
+
 // src/domains/config/index.ts
 var init_config2 = __esm({
   "src/domains/config/index.ts"() {
@@ -10175,6 +10317,7 @@ var init_config2 = __esm({
     init_init_scaffold_manifest();
     init_models_command();
     init_settings_reader();
+    init_tool_host_gate();
   }
 });
 
@@ -10236,17 +10379,17 @@ var init_guild_root2 = __esm({
 
 // scripts/lib/state/ensure-storage-layout.ts
 function markerPath(root) {
-  return path21.join(root, ".guild", "storage-layout.json");
+  return path22.join(root, ".guild", "storage-layout.json");
 }
 function detect2(cwd = process.cwd()) {
   const root = resolveGuildRoot(cwd);
   const marker = markerPath(root);
-  if (!fs15.existsSync(path21.join(root, ".guild"))) {
+  if (!fs16.existsSync(path22.join(root, ".guild"))) {
     return { state: "absent", version: null, root, marker };
   }
   let version = null;
   try {
-    const parsed = JSON.parse(fs15.readFileSync(marker, "utf8"));
+    const parsed = JSON.parse(fs16.readFileSync(marker, "utf8"));
     if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
   } catch {
     version = null;
@@ -10258,11 +10401,11 @@ function detect2(cwd = process.cwd()) {
 function upgradeChain() {
   if (upgradeChunk === null) {
     const candidates = [
-      path21.join(__dirname, "upgrade-chain.js"),
-      path21.join(__dirname, "lib", "state", "upgrade-chain"),
-      path21.join(__dirname, "upgrade-chain")
+      path22.join(__dirname, "upgrade-chain.js"),
+      path22.join(__dirname, "lib", "state", "upgrade-chain"),
+      path22.join(__dirname, "upgrade-chain")
     ];
-    const spec = candidates.find((c) => fs15.existsSync(c) || fs15.existsSync(`${c}.ts`)) ?? candidates[2];
+    const spec = candidates.find((c) => fs16.existsSync(c) || fs16.existsSync(`${c}.ts`)) ?? candidates[2];
     upgradeChunk = require(spec);
   }
   return upgradeChunk;
@@ -10292,11 +10435,11 @@ function isProcessEntry() {
   if (typeof entry !== "string" || entry === "") return false;
   return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
 }
-var fs15, path21, CURRENT_LAYOUT_VERSION, upgradeChunk;
+var fs16, path22, CURRENT_LAYOUT_VERSION, upgradeChunk;
 var init_ensure_storage_layout = __esm({
   "scripts/lib/state/ensure-storage-layout.ts"() {
-    fs15 = __toESM(require("node:fs"));
-    path21 = __toESM(require("node:path"));
+    fs16 = __toESM(require("node:fs"));
+    path22 = __toESM(require("node:path"));
     init_guild_root2();
     CURRENT_LAYOUT_VERSION = 2;
     upgradeChunk = null;
@@ -10442,11 +10585,11 @@ function deepMergeLocal(base, local) {
   return result;
 }
 function loadLocalOverride(cwd, fileConfig, selfBuild) {
-  const localPath = path22.join(durableGuildDir(cwd), "settings.local.json");
-  if (!fs16.existsSync(localPath)) return fileConfig;
+  const localPath = path23.join(durableGuildDir(cwd), "settings.local.json");
+  if (!fs17.existsSync(localPath)) return fileConfig;
   let localParsed;
   try {
-    localParsed = JSON.parse(fs16.readFileSync(localPath, "utf8"));
+    localParsed = JSON.parse(fs17.readFileSync(localPath, "utf8"));
   } catch (e) {
     process.stderr.write(
       `[read-guild-config] WARN: could not parse .guild/settings.local.json (${e.message}) \u2014 local overrides ignored.
@@ -10963,11 +11106,11 @@ function validateDefaults(d, selfBuild) {
   return rejects;
 }
 function loadFileConfig(cwd, selfBuild) {
-  const settingsPath = path22.join(durableGuildDir(cwd), "settings.json");
-  if (fs16.existsSync(settingsPath)) {
+  const settingsPath = path23.join(durableGuildDir(cwd), "settings.json");
+  if (fs17.existsSync(settingsPath)) {
     let parsed;
     try {
-      parsed = JSON.parse(fs16.readFileSync(settingsPath, "utf8"));
+      parsed = JSON.parse(fs17.readFileSync(settingsPath, "utf8"));
     } catch (e) {
       process.stderr.write(`[read-guild-config] WARN: could not parse .guild/settings.json (${e.message}) \u2014 using defaults
 `);
@@ -11307,11 +11450,11 @@ function main() {
     process.exit(1);
     return;
   }
-  const localPath = path22.join(durableGuildDir(cwd), "settings.local.json");
+  const localPath = path23.join(durableGuildDir(cwd), "settings.local.json");
   let localLoadedKeys = [];
-  if (fs16.existsSync(localPath)) {
+  if (fs17.existsSync(localPath)) {
     try {
-      const rawLocal = JSON.parse(fs16.readFileSync(localPath, "utf8"));
+      const rawLocal = JSON.parse(fs17.readFileSync(localPath, "utf8"));
       localLoadedKeys = Object.keys(rawLocal).filter((k) => !k.startsWith("_"));
       const schemaBase = DEFAULTS3;
       const basePaths = /* @__PURE__ */ new Set();
@@ -11362,11 +11505,11 @@ function main() {
   }
   process.stdout.write(JSON.stringify(output, null, 2) + "\n");
 }
-var fs16, path22, HOST_MODES2, DEFAULTS3, HELP, VALID_RIGOR2, VALID_REVIEW2, DISPATCH_HOST_IDS2, VALID_PHASES, VALID_AGENT_MODE2, VALID_MODEL_TIER, VALID_CACHE_TTL2, VALID_MODELS_KEYS, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3, VALID_ROLES_KEYS, VALID_SECURITY_KEYS, VALID_SECRETS_POLICY_KEYS, VALID_MCP_KEYS, VALID_INDEX_KEYS, VALID_CAPABILITY_KEYS2, DEFAULTS_ALLOWED_KEYS2;
+var fs17, path23, HOST_MODES2, DEFAULTS3, HELP, VALID_RIGOR2, VALID_REVIEW2, DISPATCH_HOST_IDS2, VALID_PHASES, VALID_AGENT_MODE2, VALID_MODEL_TIER, VALID_CACHE_TTL2, VALID_MODELS_KEYS, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3, VALID_ROLES_KEYS, VALID_SECURITY_KEYS, VALID_SECRETS_POLICY_KEYS, VALID_MCP_KEYS, VALID_INDEX_KEYS, VALID_CAPABILITY_KEYS2, DEFAULTS_ALLOWED_KEYS2;
 var init_config_cli = __esm({
   "scripts/lib/core/config-cli.ts"() {
-    fs16 = __toESM(require("fs"));
-    path22 = __toESM(require("path"));
+    fs17 = __toESM(require("fs"));
+    path23 = __toESM(require("path"));
     init_settings_resolver2();
     init_host_registry_schema2();
     init_host_id_namespace2();

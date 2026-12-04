@@ -4224,6 +4224,9 @@ var POLICY_CONFIG_FILES = Object.freeze({
   workspace: "config/workspace.json"
 });
 
+// src/domains/state/layout-activation.ts
+var LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: false });
+
 // src/domains/state/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK = `---
 schema_version: guild.glossary.v1
@@ -5522,11 +5525,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir2) {
-  const path21 = stableLockPath(runDir2);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path21), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path21)) return;
+  const path22 = stableLockPath(runDir2);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path22), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path22)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path21, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path22, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -5565,10 +5568,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path21) {
+function readLockHolder(path22) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path21, "utf8");
+    text = (0, import_node_fs.readFileSync)(path22, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -5583,11 +5586,11 @@ var REPORTED_LOCK_REASONS = Object.freeze([
   "stuck-breaker"
 ]);
 var StableLockTimeoutError = class extends Error {
-  constructor(path21, timeoutMs, reason, holder, clearCommand) {
+  constructor(path22, timeoutMs, reason, holder, clearCommand) {
     super(
-      `v1.4-lock: timed out waiting for ${path21} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+      `v1.4-lock: timed out waiting for ${path22} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
     );
-    this.path = path21;
+    this.path = path22;
     this.timeoutMs = timeoutMs;
     this.reason = reason;
     this.holder = holder;
@@ -5622,10 +5625,10 @@ var DEFAULT_BACKOFF_MS = [2, 5, 10, 25, 50, 100, 200];
 var DEFAULT_TIMEOUT_MS = 5e3;
 var ALIVE_CACHE_MS = 1e3;
 var LINK_UNSUPPORTED = /* @__PURE__ */ new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EXDEV", "EMLINK"]);
-function createWithIdentity(path21, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path21), { recursive: true });
+function createWithIdentity(path22, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path22), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path21}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path22}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -5633,7 +5636,7 @@ function createWithIdentity(path21, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path21);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path22);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -5647,7 +5650,7 @@ function createWithIdentity(path21, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path21, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path22, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -5659,11 +5662,11 @@ function createWithIdentity(path21, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path21, token) {
-  const read = readLockHolder(path21);
+function removeIfToken(path22, token) {
+  const read = readLockHolder(path22);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path21);
+    (0, import_node_fs.unlinkSync)(path22);
     return true;
   } catch {
     return false;
@@ -5696,8 +5699,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path21, dead, state) {
-  const breakPath = breakFilePath(path21);
+function breakDeadHolder(path22, dead, state) {
+  const breakPath = breakFilePath(path22);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -5707,10 +5710,10 @@ function breakDeadHolder(path21, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path21);
+    const again = readLockHolder(path22);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path21);
+        (0, import_node_fs.unlinkSync)(path22);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -5720,17 +5723,17 @@ function breakDeadHolder(path21, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path21, state) {
+function attemptOnce(path22, state) {
   const me = newHolder();
-  if (createWithIdentity(path21, me, state.faults)) return { kind: "held", handle: { path: path21, holder: me } };
-  const read = readLockHolder(path21);
+  if (createWithIdentity(path22, me, state.faults)) return { kind: "held", handle: { path: path22, holder: me } };
+  const read = readLockHolder(path22);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path21, read.holder, state);
+  return breakDeadHolder(path22, read.holder, state);
 }
 var MAX_IMMEDIATE_RETRIES = 64;
 function plan(opts) {
@@ -5740,50 +5743,50 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path21, timeoutMs, last) {
+function timeoutError(path22, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path21, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path21) : null);
+  return new StableLockTimeoutError(path22, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path22) : null);
 }
 var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path21, opts = {}) {
+function acquireExclusion(path22, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path21, state);
+    const r = attemptOnce(path22, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path21, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path22, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
 var HELD_SYNC = /* @__PURE__ */ new Map();
-function holdsExclusionSync(path21) {
-  return (HELD_SYNC.get(path21) ?? 0) > 0;
+function holdsExclusionSync(path22) {
+  return (HELD_SYNC.get(path22) ?? 0) > 0;
 }
-function withExclusion(path21, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path21) ?? 0;
+function withExclusion(path22, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path22) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path21, depth + 1);
+    HELD_SYNC.set(path22, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path21, depth);
+      HELD_SYNC.set(path22, depth);
     }
   }
-  const handle = acquireExclusion(path21, opts);
-  HELD_SYNC.set(path21, 1);
+  const handle = acquireExclusion(path22, opts);
+  HELD_SYNC.set(path22, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path21);
+    HELD_SYNC.delete(path22);
     releaseExclusion(handle);
   }
 }
@@ -12557,6 +12560,94 @@ var RELEASE_LIKE_ROOTS = Object.freeze(["release", "publish", "deploy", "rollout
 var RELEASE_LIKE_TOKENS = Object.freeze(["ship", "merge", "promote"]);
 var PRIVILEGED_ROOTS = Object.freeze(["permission", "credential", "secret", "privilege", "sudo"]);
 var PRIVILEGED_TOKENS = Object.freeze(["grant", "grants", "admin"]);
+
+// src/domains/security/tool-manifest.ts
+var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({}), required: Object.freeze([]) });
+
+// src/domains/security/tool-sandbox.ts
+var import_node_child_process3 = require("node:child_process");
+var fs18 = __toESM(require("node:fs"));
+var path21 = __toESM(require("node:path"));
+function realAbsolute(p) {
+  const abs = path21.resolve(p);
+  try {
+    return fs18.realpathSync(abs);
+  } catch {
+    const parent = path21.dirname(abs);
+    return parent === abs ? abs : path21.join(realAbsolute(parent), path21.basename(abs));
+  }
+}
+function interpreterPrefix(argv) {
+  const first = argv[0];
+  if (first === void 0 || !path21.isAbsolute(first)) return null;
+  return path21.dirname(path21.dirname(realAbsolute(first)));
+}
+var SEATBELT_BIN = "/usr/bin/sandbox-exec";
+var DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
+function sbString(p) {
+  return `"${p.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+function seatbeltProfile(spec) {
+  const prefix = interpreterPrefix(spec.argv);
+  const reads = [...DARWIN_RUNTIME_READ, ...prefix ? [prefix] : [], ...spec.readPaths, ...spec.writePaths].map(realAbsolute);
+  const writes = spec.writePaths.map(realAbsolute);
+  const rules = [
+    "(version 1)",
+    "(allow default)",
+    // Reads: nothing but the runtime and what was declared. Metadata (stat) stays
+    // open so path resolution works; file contents do not.
+    '(deny file-read* (subpath "/"))',
+    "(allow file-read-metadata)",
+    `(allow file-read* (literal "/") ${reads.map((p) => `(subpath ${sbString(p)})`).join(" ")})`,
+    '(deny file-write* (subpath "/"))',
+    `(allow file-write* (literal "/dev/null") (literal "/dev/tty") ${writes.map((p) => `(subpath ${sbString(p)})`).join(" ")})`
+  ];
+  if (spec.network === "none") rules.push("(deny network*)");
+  return rules.join("\n");
+}
+var seatbeltProvider = Object.freeze({
+  id: "seatbelt",
+  available: () => process.platform === "darwin" && fs18.existsSync(SEATBELT_BIN),
+  wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
+});
+var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
+function findOnPath(name) {
+  for (const dir of (process.env["PATH"] ?? "").split(path21.delimiter).filter(Boolean)) {
+    const p = path21.join(dir, name);
+    try {
+      if ((fs18.statSync(p).mode & 73) !== 0) return p;
+    } catch {
+    }
+  }
+  return null;
+}
+var bwrapUsable;
+function bubblewrapUsable() {
+  if (bwrapUsable !== void 0) return bwrapUsable;
+  const bin = process.platform === "linux" ? findOnPath("bwrap") : null;
+  bwrapUsable = bin !== null && (0, import_node_child_process3.spawnSync)(bin, ["--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"], { stdio: "ignore", timeout: 1e4 }).status === 0;
+  return bwrapUsable;
+}
+function bubblewrapArgs(spec) {
+  const args = ["--unshare-all", "--die-with-parent", "--new-session"];
+  if (spec.network === "allow") args.push("--share-net");
+  for (const p of LINUX_RUNTIME_READ) args.push("--ro-bind-try", p, p);
+  args.push("--proc", "/proc", "--dev", "/dev");
+  const prefix = interpreterPrefix(spec.argv);
+  if (prefix) args.push("--ro-bind-try", prefix, prefix);
+  for (const p of spec.readPaths.map(realAbsolute)) args.push("--ro-bind-try", p, p);
+  for (const p of spec.writePaths.map(realAbsolute)) args.push("--bind-try", p, p);
+  const cwd = realAbsolute(spec.cwd);
+  args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
+  return args;
+}
+var bubblewrapProvider = Object.freeze({
+  id: "bubblewrap",
+  available: bubblewrapUsable,
+  wrap: (spec) => ({ argv: [findOnPath("bwrap") ?? "bwrap", ...bubblewrapArgs(spec), ...spec.argv] })
+});
+var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
+var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 
 // src/domains/telemetry/trace-analysis-v3.ts
 var TRACE_ANALYSIS_V3_SCHEMA = "guild.trace.analysis.v3";

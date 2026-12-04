@@ -75,8 +75,12 @@ import { authorizeProjectedToolCall } from "../src/domains/dispatch";
 import {
   ingestPauseBlocking,
   readIngestPause,
+  toolApprovalWriteDenial,
+  verifyToolApproval,
   type IngestPauseEntry,
 } from "../src/domains/security";
+import { LAYOUT_3_ACTIVATION, layout3Active, type LayoutActivation } from "../src/domains/state";
+import { findCapability, toolDirOf } from "../src/domains/teams";
 import {
   effectiveBypassPolicy,
   readScopeContext,
@@ -920,6 +924,54 @@ function runProjectionGate(payload: GuildHookEvent, cwd: string): boolean {
   return true;
 }
 
+/** MCP tool-name prefix the Guild server gives a project tool (src/runtime/mcp/guild-memory/capabilities.ts). */
+const PROJECT_TOOL_MCP_PREFIX = "tool_";
+
+/**
+ * 3.4.0 project tools, two hard denies:
+ *  - a model write to a tool's approval.json, or a shell `guild tool approve`
+ *    (a lexical guard, not a sandbox: the approval digest is the real pin);
+ *  - a call to a project tool served by Guild's MCP server whose approval pin
+ *    does not match the digest of its execution manifest right now. These tools
+ *    do not exist at compile time, so their pin is the approval digest, checked
+ *    here at call time; the compile-time description pins do not cover them.
+ */
+export function projectToolGateReason(
+  toolName: string,
+  toolInput: unknown,
+  cwd: string,
+  activation: LayoutActivation = LAYOUT_3_ACTIVATION,
+): string | null {
+  const reason = toolApprovalWriteDenial(toolName, toolInput);
+  if (reason !== null || !isMcpTool(toolName)) return reason;
+  const lookup = shippedPinFor(toolName, null, "pins_missing", GUILD_MCP_SERVERS);
+  const base = toolName.split("__").slice(2).join("__");
+  if (!lookup.guildOwned || !base.startsWith(PROJECT_TOOL_MCP_PREFIX)) return null;
+  const name = base.slice(PROJECT_TOOL_MCP_PREFIX.length).replace(/_/g, "-");
+  const root = resolveGuildRoot(cwd);
+  if (!layout3Active(root, activation)) return `project tool ${name} is served, but project tools are not active on this root`;
+  const entry = findCapability(root, "tool", name);
+  if (entry === null) return `project tool ${name} has no definition in this project or its workspace (missing pin)`;
+  const v = verifyToolApproval(toolDirOf(entry));
+  return v.ok ? null : v.reason;
+}
+
+function runProjectToolGate(payload: GuildHookEvent, cwd: string): boolean {
+  const reason = projectToolGateReason(payload.tool_name ?? "", payload.tool_input, cwd);
+  if (reason === null) return false;
+  process.stdout.write(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `Guild project tools: ${reason}`,
+      },
+    }),
+  );
+  traceToolDenial(payload, cwd, "project_tool", "permission_denied");
+  return true;
+}
+
 /**
  * D-PROBE (ingest side): a paused wiki-ingest candidate cannot be written.
  *
@@ -1245,8 +1297,15 @@ function runSecurityEnforcement(payload: GuildHookEvent, cwd: string): boolean {
   const mcpPinned = isMcpTool(toolName) && mcpPins[toolName] !== undefined;
   // A Guild-owned tool with no usable pin is a fail-closed case, not an unpinned
   // one: enforcement must not switch off because a file went missing.
+  // A project tool's pin is its approval digest, already checked by
+  // runProjectToolGate; it is never in the compile-time pin file.
+  const projectTool =
+    shippedLookup.guildOwned &&
+    shippedLookup.failure === "tool_not_pinned" &&
+    toolName.split("__").slice(2).join("__").startsWith(PROJECT_TOOL_MCP_PREFIX);
   const guildPinUnavailable =
     shippedLookup.guildOwned &&
+    !projectTool &&
     shippedLookup.failure !== undefined &&
     sec.tool_description_hashes[toolName] === undefined;
 
@@ -2048,6 +2107,10 @@ export async function main(): Promise<void> {
   // D-PROBE ingest pause — a hard deny on a paused candidate, before any gate
   // that could answer an approvable `ask` for the same write.
   if (runIngestPauseGate(payload, cwd)) return;
+
+  // 3.4.0 — a forged approval pin, or a project tool whose pin no longer
+  // matches, is a hard deny before any gate that could answer `ask`.
+  if (runProjectToolGate(payload, cwd)) return;
 
   // KTD35 — a lane worker's wiki write is a hard deny, before any gate that
   // could answer an approvable `ask` for the same write.

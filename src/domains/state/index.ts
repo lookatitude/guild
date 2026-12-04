@@ -27,6 +27,7 @@ export {
   legacyIndexesDir,
 } from "./storage-indexes";
 export * from "./storage-layout";
+export { LAYOUT_3_ACTIVATION, layout3Active, layout3InactiveReason, type LayoutActivation } from "./layout-activation";
 export * from "./storage-policy";
 export * from "./storage-roots";
 export * from "./upgrade-glossary";

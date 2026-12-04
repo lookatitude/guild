@@ -262,7 +262,7 @@ describe("the generated Codex manifest ships the flag WITH cwd — they are one 
  * requires `cwd` on every tool.
  */
 describe.each([
-  ["guild-memory", MEMORY_BIN, ["wiki_get", "wiki_list", "wiki_search"]],
+  ["guild-memory", MEMORY_BIN, ["capability_get", "capability_list", "wiki_get", "wiki_list", "wiki_search"]],
   [
     "guild-telemetry",
     TELEMETRY_BIN,
