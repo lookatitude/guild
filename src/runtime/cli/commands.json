@@ -363,7 +363,8 @@
       "script": "runtime/scripts/stack-run-worker.js",
       "authority": [
         "assignment"
-      ]
+      ],
+      "assignment_kind": "stack"
     },
     "stamp-recall-importance": {
       "script": "runtime/scripts/stamp-recall-importance.js",

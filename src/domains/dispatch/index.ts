@@ -17,6 +17,7 @@ export * from "./task-cell-runtime";
 export * from "./task-cell-scale-audit";
 export * from "./task-cell-telemetry-reconcile";
 export * from "./task-cell-host-conformance";
+export { recordRetrievalForCaller, recordToolRunClaim, resolveAssignmentAuthority } from "./worker-authority";
 
 // MH-04 execution transports (`guild.execution.transports.v1`). Exported here
 // because this index is the module's stable public entrypoint and the

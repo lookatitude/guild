@@ -96,7 +96,7 @@ import {
 } from "../distribution";
 import { HOST_REGISTRY_ROWS, modelFamilyForHostFamily, validateSecretsPolicy } from "../config";
 import { checkContained, isRefused, prepareContainedWrite } from "../kernel";
-import { loadRunBinding, runBindingPath, verifyRunBinding } from "../lifecycle";
+import { loadRunBinding, publishClaims, recordCellOpen, recordCellSettled, runBindingPath, verifyRunBinding, withRunWrite, writeClaimFile } from "../lifecycle";
 import { applySecretsPolicy, parseSecurityConfig, securityDefaults, type SecretsPolicy } from "../security";
 import { durableGuildDir, guildRootId, parseYaml } from "../state";
 import { readTaskCellLifecycleEvents } from "../telemetry";
@@ -751,6 +751,12 @@ export function locateAssignment(assignmentPath: string): { root: string; assign
   return { root, assignment, bytes };
 }
 
+/** Whether the attempt an assignment names has ended (or cannot be read, which fails closed). */
+export function assignmentEnded(root: string, assignment: TaskAssignmentV2): boolean {
+  const attempt = readAttemptForInstance(root, idsOf(assignment));
+  return attempt === null || attempt.terminal_state !== null;
+}
+
 /**
  * The worker-side ack (CD10): write ONLY outbox/<instance_id>/ack-claim.json.
  * Never reads the run binding, publishes to the bus, edits instance.json or
@@ -769,13 +775,16 @@ export function writeAckClaim(input: { assignmentPath: string; now?: () => strin
     claimed_at: (input.now ?? (() => new Date().toISOString()))(),
   };
   const abs = path.join(root, outboxRel(assignment.run_id, assignment.instance_id, "ack-claim.json"));
-  let created: boolean;
+  // Authority channel: the claim helper takes the run's lock and refuses once
+  // the attempt has ended or the run has a close record.
+  let written: ReturnType<typeof writeClaimFile>;
   try {
-    created = writeExclusiveContained(root, outboxRel(assignment.run_id, assignment.instance_id, "ack-claim.json"), json(claim));
+    written = writeClaimFile(root, assignment.run_id, assignment.instance_id, "ack-claim.json", json(claim), () => assignmentEnded(root, assignment));
   } catch {
     return refuse("ack_claim_not_contained");
   }
-  if (created) return { ok: true, path: abs, claim };
+  if (written.ok === false) return refuse(written.reason === "claim_conflict" ? "ack_claim_conflict" : written.reason);
+  if (written.created) return { ok: true, path: abs, claim };
   const existing = readJsonFile(abs) as AssignmentAckClaimV1 | null;
   if (
     existing?.schema_version === ASSIGNMENT_ACK_CLAIM_SCHEMA && existing.run_id === claim.run_id &&
@@ -2405,6 +2414,8 @@ export class TaskCellController {
   private readonly instances: Array<{ handle: InstanceHandle; assignment: TaskAssignmentV2 }> = [];
   /** Every instance this controller actually allocated, assigned or not; the station guard re-reads each. */
   private readonly allocated = new Map<string, TaskCellInstanceIds>();
+  /** Cells this controller recorded open, settled as its last write (authority channel). */
+  private readonly openCells = new Set<string>();
 
   constructor(args: {
     cwd: string;
@@ -2446,10 +2457,10 @@ export class TaskCellController {
   /** The wrapper writes the spawn_pending handle BEFORE spawn and the spawned identity after (CD6). */
   private wrapWorker(inner: TaskCellWorkerPort & Partial<PaneIdentityPort>): TaskCellWorkerPort & Partial<PaneIdentityPort> {
     const handleAbs = (id: string) => path.resolve(this.cwd, handleRel(this.claim.run_id, id));
-    const write = (id: string, record: ControllerHandleV1) => {
+    const write = (id: string, record: ControllerHandleV1) => this.runWrite(() => {
       fs.mkdirSync(path.dirname(handleAbs(id)), { recursive: true, mode: 0o700 });
       publishHandle(handleAbs(id), record);
-    };
+    });
     return {
       mode: inner.mode,
       losses: inner.losses,
@@ -2486,25 +2497,64 @@ export class TaskCellController {
     };
   }
 
+  /**
+   * Authority channel: every controller write goes through the run-write
+   * helper, which takes the run's lock, verifies this controller's binding and
+   * refuses once the run has a close record.
+   */
+  private runWrite<T>(change: () => T): T {
+    return withRunWrite({ root: this.cwd, run_id: this.claim.run_id, binding_ref: this.binding.binding_ref }, () => change());
+  }
+
   private setHeartbeat(state: string): void {
-    fs.writeFileSync(
-      path.resolve(this.cwd, heartbeatRel(this.claim.run_id)),
-      json({ state, heartbeat_at: this.now() }),
-      { encoding: "utf8", mode: 0o600 },
+    this.runWrite(() =>
+      fs.writeFileSync(
+        path.resolve(this.cwd, heartbeatRel(this.claim.run_id)),
+        json({ state, heartbeat_at: this.now() }),
+        { encoding: "utf8", mode: 0o600 },
+      ),
     );
   }
 
   startHeartbeat(): void {
     this.setHeartbeat("supervising");
-    this.heartbeatTimer = setInterval(() => this.setHeartbeat("supervising"), CONTROLLER_HEARTBEAT_MS);
+    this.heartbeatTimer = setInterval(() => {
+      try {
+        this.setHeartbeat("supervising");
+      } catch {
+        /* a refused heartbeat (run closed) is not retried; the timer stops at close() */
+      }
+    }, CONTROLLER_HEARTBEAT_MS);
     this.heartbeatTimer.unref?.();
   }
 
+  /** Record a cell open before its first attempt (authority channel). */
+  private openCell(cellId: string): void {
+    if (this.openCells.has(cellId)) return;
+    recordCellOpen({ root: this.cwd, run_id: this.claim.run_id, binding_ref: this.binding.binding_ref }, cellId, this.now);
+    this.openCells.add(cellId);
+  }
+
+  /**
+   * Stop the heartbeat timer, write the final heartbeat, publish the workers'
+   * outstanding claims, and only then record every open cell settled: the
+   * settled record is this controller's last write. The caller writes the
+   * station result before calling close().
+   */
   close(state: "closed" | "failed_closed" = "closed"): void {
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
     this.heartbeatTimer = null;
     this.setHeartbeat(state);
+    publishClaims({ root: this.cwd, run_id: this.claim.run_id, binding_ref: this.binding.binding_ref });
+    this.beforeSettle?.();
+    for (const cellId of [...this.openCells]) {
+      recordCellSettled({ root: this.cwd, run_id: this.claim.run_id, binding_ref: this.binding.binding_ref }, cellId, this.now);
+      this.openCells.delete(cellId);
+    }
   }
+
+  /** Test seam: runs after the final heartbeat and before the cells are settled. */
+  beforeSettle: (() => void) | null = null;
 
   /**
    * Patch only runtime_state/awaiting. A missing or invalid handle is rebuilt as
@@ -2522,7 +2572,7 @@ export class TaskCellController {
     const next: ControllerHandleV1 = { ...current };
     if ("runtime_state" in patch) next.runtime_state = patch.runtime_state;
     if ("awaiting" in patch) next.awaiting = patch.awaiting;
-    publishHandle(abs, next);
+    this.runWrite(() => publishHandle(abs, next));
   }
 
   /**
@@ -2530,10 +2580,10 @@ export class TaskCellController {
    * returned absolute path is the only source of the per-instance plan path.
    */
   writeStationPlan(teamPlan: unknown): string {
-    const planAbs = writeTeamPlan(this.cwd, this.claim.run_id, teamPlan, {
+    const planAbs = this.runWrite(() => writeTeamPlan(this.cwd, this.claim.run_id, teamPlan, {
       publisher: { host_id: "task-cell-controller", role: "task-cell-controller" },
       now: this.now,
-    });
+    }));
     const rel = path.relative(this.cwd, planAbs);
     const canonical = runRel(this.claim.run_id, "team-plan", `${this.phaseStation()}.json`);
     if (rel !== canonical || rel.startsWith("..") || path.isAbsolute(rel)) throw new ControllerRefusal("team_plan_path_refused");
@@ -2608,6 +2658,8 @@ export class TaskCellController {
     // (1)-(2) cell + instance; the wrapper records spawn_pending then spawned.
     const contextBytes = regularBytes(path.resolve(this.cwd, spec.context_bundle_id));
     if (contextBytes === null) return outcome("refused", null, "context_bundle_absent");
+    // Authority channel: the cell is recorded open before its first attempt.
+    this.openCell(`cell-${spec.logical_task_id}`);
     const cell = await this.runtime.spawnCell({
       run_id: this.claim.run_id, cell_id: `cell-${spec.logical_task_id}`, goal_id: `goal-${station}`, phase_id: station,
       step_id: spec.logical_task_id, team_id: `team-${station}`, logical_task_id: spec.logical_task_id,
@@ -2694,7 +2746,9 @@ export class TaskCellController {
       this.instances.push({ handle: instance, assignment: withOracles });
       // (7) ack claim, then the controller-recorded ack.
       const claim = await this.poll(() => readValidAckClaim(this.cwd, withOracles), 1_000, spec.ack_timeout_ms ?? 120_000);
-      if (claim) acknowledgeAssignment(this.cwd, withOracles, this.now, this.binding);
+      // The acknowledgement takes the claim's own timestamp, so a retried
+      // publication meets identical bytes. Only this live controller consumes it.
+      if (claim) this.runWrite(() => acknowledgeAssignment(this.cwd, withOracles, () => claim.claim.claimed_at, this.binding));
       const running = await this.runtime.awaitAssignmentAck(instance);
       if (!running.ok) return this.settleLaneTermination(instance, "ack_timeout", { result: running, threw: null }, outcome);
       this.noteHandle(iid, { runtime_state: "running" });
@@ -3573,9 +3627,9 @@ export class TaskCellController {
         acceptance_ref: fs.existsSync(path.resolve(this.cwd, paths.acceptance_path)) ? paths.acceptance_path : null,
       };
     });
-    const abs = writeTeamResult(this.cwd, this.claim.run_id, {
+    const abs = this.runWrite(() => writeTeamResult(this.cwd, this.claim.run_id, {
       schema_version: "guild.team_result.v1", station: this.phaseStation(), team_plan_ref: this.planRel, lanes,
-    }, { publisher: { host_id: "task-cell-controller", role: "task-cell-controller" }, now: this.now });
+    }, { publisher: { host_id: "task-cell-controller", role: "task-cell-controller" }, now: this.now }));
     return path.relative(this.cwd, abs);
   }
 

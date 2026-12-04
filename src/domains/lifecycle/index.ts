@@ -147,7 +147,9 @@ export {
   sweepSessionFiles,
   withSessionLock,
 } from "./session-run";
-export { RUN_CLOSE_RECORD_FILE, withRunWrite, type RunWriteFaults } from "./run-write";
+export { RUN_CLOSE_RECORD_FILE, hasCloseRecord as hasRunCloseRecord, withRunWrite, type RunWriteFaults } from "./run-write";
+export { CellsOpenError, recordCellOpen, recordCellSettled } from "./cell-records";
+export { finalizeRetrievalRecords, publishClaims, writeClaimFile, writeWorkerClaim, type ClaimContext } from "./worker-claims";
 
 // ── T09 work loop (U-LOOP) ───────────────────────────────────────────────────
 // The RUNTIME half of the class graphs: load/merge the authored YAML, carry the

@@ -35,6 +35,8 @@
  * record_status_runs reader (B1 §3 schema delta), both default-safe-when-absent.
  */
 
+import { admitCloseForCells } from "./cell-records";
+import { publishClaimsHeld } from "./worker-claims";
 import * as crypto from "crypto";
 import { bindSessionForRun, detectSession, isUnknownHost } from "../config";
 import { composeSessionPrompt } from "../config";
@@ -385,6 +387,8 @@ interface ProvenanceRecord {
   coverage?: { scanned_count: number; skipped_count: number; skipped_files_ref: string };
   artifacts: Record<string, string>;
   benchmark_eligible: boolean;
+  /** Cells whose controller died before recording them settled. */
+  unsettled_cells?: string[];
 }
 
 /** The minimal start-manifest fields closeRun must read back off disk. */
@@ -1274,6 +1278,11 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
       // close: a legacy run is migrated (mint via run start tooling) or refused.
       assertWritableBinding({ root, run_id: runId, binding_ref: opts.binding_ref, fs: env.fs });
       assertNoPendingSubstantiveOperation({ root, run_id: runId, fs: env.fs });
+      // Authority channel: a cell open and not settled by a live controller
+      // refuses the close; one whose controller is dead is recorded unsettled.
+      const unsettledCells = admitCloseForCells(runDir(root, runId), runId);
+      // Claims left by workers whose controller did not publish them.
+      publishClaimsHeld(root, runId);
 
       const facts = readStartFacts(env, root, runId);
       const runClass = facts.run_class;
@@ -1309,6 +1318,7 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
         benchmark_eligible: opts.status === "closed",
       };
       if (opts.coverage) provenance.coverage = opts.coverage;
+      if (unsettledCells.length > 0) provenance.unsettled_cells = unsettledCells;
 
       // HK-06: route provenance.json through scrubbedWrite (fail-CLOSED).
       // When the seam is absent (legacy / test env without HK-06), fall through

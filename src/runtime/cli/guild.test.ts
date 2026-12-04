@@ -164,7 +164,9 @@ describe("guild · authority", () => {
     expect(viaGuild(["score-tier"], scratch, { CLAUDECODE: "1" }).status).not.toBe(3);
     expect(viaGuild(["task-cell-ack", "--help"], scratch).status).not.toBe(3);
     expect(viaGuild(["task-cell-ack"], scratch).status).toBe(3);
-    expect(viaGuild(["task-cell-ack"], scratch, { GUILD_TASK_CELL_INSTANCE_ID: "i-1" }).status).not.toBe(3);
+    // A worker must present a live assignment; a path that is not one is refused.
+    expect(viaGuild(["task-cell-ack"], scratch, { GUILD_TASK_CELL_INSTANCE_ID: "i-1" }).status).toBe(3);
+    expect(viaGuild(["task-cell-ack", "--assignment", path.join(scratch, "nope.json")], scratch, { GUILD_TASK_CELL_INSTANCE_ID: "i-1" }).status).toBe(3);
   });
 
   it("every verb override names known authorities", () => {

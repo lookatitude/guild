@@ -19,6 +19,7 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import commandTable from "./commands.json";
+import { resolveAssignmentAuthority } from "../../domains/dispatch";
 import { isWorkerProcess, resolveTokenAuthority } from "../../domains/lifecycle";
 import { resolveGuildRoot } from "../../domains/state";
 import { RUNTIME_USAGE } from "../../../scripts/runtime-usage";
@@ -34,6 +35,15 @@ export interface CommandRow {
   verbs?: Readonly<Record<string, readonly Authority[]>>;
   /** Argument synopsis. Absent for a runtime script, whose synopsis is in the usage table. */
   usage?: string;
+  /**
+   * What assignment authority means for this command. "taskcell" (the default):
+   * the worker presents --assignment <path> to a live TaskCell assignment in an
+   * open run. "stack": a Guild Stack supervisor, admitted by the worker
+   * predicate alone, as before.
+   */
+  assignment_kind?: "taskcell" | "stack";
+  /** For a tool-running verb: the argument index naming the tool, which the assignment's specialist must list. */
+  tool_arg?: number;
 }
 
 const TABLE = commandTable as unknown as { aliases: Record<string, string>; commands: Record<string, CommandRow> };
@@ -113,7 +123,7 @@ function takeFlag(args: readonly string[], name: string): { value: string | unde
  * Decide whether a command may run with what the caller presents. A session
  * token is verified here; for a command that does not read --session itself,
  * the token is removed from its arguments and the session run's binding is
- * handed to it as GUILD_RUN_ID / GUILD_RUN_BINDING_REF. The token itself is
+ * handed to it as GUILD_RUN_ID / GUILD_RUN_BINDING_REF / GUILD_RUN_ROOT. The token itself is
  * never passed on.
  */
 export function admitCommand(row: CommandRow, args: readonly string[], env: NodeJS.ProcessEnv, cwd: string): Admission {
@@ -129,10 +139,18 @@ export function admitCommand(row: CommandRow, args: readonly string[], env: Node
     if (!accepted.some((a) => a === "session" || a === "operator" || a === "none" || a === "bootstrap")) {
       return { ok: false, reason: `this command does not accept a session token (accepts: ${accepted.join(", ")})` };
     }
-    return { ok: true, args: passArgs, env: ownsToken ? {} : { GUILD_RUN_ID: auth.run_id, GUILD_RUN_BINDING_REF: auth.binding_ref } };
+    return { ok: true, args: passArgs, env: ownsToken ? {} : { GUILD_RUN_ID: auth.run_id, GUILD_RUN_BINDING_REF: auth.binding_ref, GUILD_RUN_ROOT: root } };
   }
   if (accepted.includes("none") || accepted.includes("bootstrap")) return { ok: true, args, env: {} };
-  if (accepted.includes("assignment") && isWorkerProcess(env)) return { ok: true, args, env: {} };
+  if (accepted.includes("assignment") && isWorkerProcess(env)) {
+    if (row.assignment_kind === "stack") return { ok: true, args, env: {} };
+    const assignment = takeFlag(args, "assignment").value;
+    if (assignment === undefined || assignment === "") return { ok: false, reason: "needs a live assignment; pass --assignment <path to assignment.json>" };
+    const tool = row.tool_arg !== undefined ? args[row.tool_arg] : undefined;
+    const auth = resolveAssignmentAuthority(assignment, tool !== undefined ? { tool } : {});
+    if (auth.ok === false) return { ok: false, reason: `assignment refused (${auth.reason})` };
+    return { ok: true, args, env: { GUILD_ASSIGNMENT_PATH: auth.assignment_path } };
+  }
   const inSessionShell = HOST_SESSION_SHELL_VARS.some((k) => (env[k] ?? "") !== "");
   if (accepted.includes("operator") && !inSessionShell && !isWorkerProcess(env)) return { ok: true, args, env: {} };
   return { ok: false, reason: `needs ${accepted.join(" or ")} authority; pass --session <token> from this session's intake block` };
