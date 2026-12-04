@@ -13,10 +13,18 @@ function startToken(pid:number):string|null{
     const started=execFileSync('/bin/ps',['-p',String(pid),'-o','lstart='],{encoding:'utf8',timeout:1000,maxBuffer:4096}).trim();return started?'ps:'+started:null;
   }catch{return null;}
 }
-function processGroupGone(group:number):boolean{
+const psGroupRows=():string=>execFileSync('/bin/ps',['-axo','pgid=,stat='],{encoding:'utf8',timeout:1000,maxBuffer:2*1024*1024});
+/**
+ * One ps scan is not atomic: a member that forks a child and exits mid-scan
+ * leaves neither row. Gone only on two consecutive empty scans; an unreadable
+ * process table is never gone.
+ */
+export function processGroupGone(group:number,scan:()=>string=psGroupRows,pauseMs=10):boolean{
+  const empty=():boolean=>!scan().split(/\r?\n/).some(row=>{const [pgid,state]=row.trim().split(/\s+/);return Number(pgid)===group&&!state?.startsWith('Z');});
   try{
-    const rows=execFileSync('/bin/ps',['-axo','pgid=,stat='],{encoding:'utf8',timeout:1000,maxBuffer:2*1024*1024});
-    return !rows.split(/\r?\n/).some(row=>{const [pgid,state]=row.trim().split(/\s+/);return Number(pgid)===group&&!state?.startsWith('Z');});
+    if(!empty())return false;
+    if(pauseMs>0)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,pauseMs);
+    return empty();
   }catch{return false;}
 }
 const GROUP_SENTINEL = `

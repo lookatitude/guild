@@ -96243,13 +96243,16 @@ function startToken(pid) {
     return null;
   }
 }
-function processGroupGone(group) {
+var psGroupRows = () => (0, import_node_child_process9.execFileSync)("/bin/ps", ["-axo", "pgid=,stat="], { encoding: "utf8", timeout: 1e3, maxBuffer: 2 * 1024 * 1024 });
+function processGroupGone(group, scan = psGroupRows, pauseMs = 10) {
+  const empty = () => !scan().split(/\r?\n/).some((row) => {
+    const [pgid, state] = row.trim().split(/\s+/);
+    return Number(pgid) === group && !state?.startsWith("Z");
+  });
   try {
-    const rows = (0, import_node_child_process9.execFileSync)("/bin/ps", ["-axo", "pgid=,stat="], { encoding: "utf8", timeout: 1e3, maxBuffer: 2 * 1024 * 1024 });
-    return !rows.split(/\r?\n/).some((row) => {
-      const [pgid, state] = row.trim().split(/\s+/);
-      return Number(pgid) === group && !state?.startsWith("Z");
-    });
+    if (!empty()) return false;
+    if (pauseMs > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pauseMs);
+    return empty();
   } catch {
     return false;
   }
