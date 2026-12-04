@@ -7,6 +7,7 @@ import { APP_HOSTS, appHostReviewPacket } from "./app-host";
 import { HOST_REGISTRY_ROWS } from "../host-registry-schema";
 import { PLUGIN_ROOT } from "../../build-inventory";
 import { REVIEW_PROGRESS_STATES, validateReviewProgressEvent } from "../review-progress";
+import { dryRunEnv } from "../../../src/runtime/installer/fixtures/fake-hosts";
 
 describe("R10 app-host concrete adapters", () => {
   it("factory returns explicit adapters for all app/connector host ids", () => {
@@ -154,7 +155,7 @@ describe("R10 install.sh app/connector refusal", () => {
     const res = spawnSync("bash", [script, "--dry-run", "--host", hostId], {
       encoding: "utf8",
       cwd: PLUGIN_ROOT,
-      env: { ...process.env, PATH: "/usr/bin:/bin" },
+      env: { ...process.env, ...dryRunEnv() },
     });
     expect(res.status).toBe(4);
     expect(res.stderr).toContain("not a CLI package install target");

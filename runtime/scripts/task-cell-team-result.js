@@ -37719,154 +37719,103 @@ var init_verify_host_packages = __esm({
 });
 
 // src/domains/distribution/verify-installer.ts
-var BUILD_ONCE_SNIPPET, INSTALLER_HOST_EXPECTATIONS;
+var RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, PACKAGE_RUNNERS;
 var init_verify_installer = __esm({
   "src/domains/distribution/verify-installer.ts"() {
     init_kernel();
     init_build_inventory();
-    BUILD_ONCE_SNIPPET = "would run: npx tsx scripts/build-host-packages.ts --root . --out dist --generated-at <generated-at>";
+    RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
+    CLAUDE_SNIPPETS = [
+      RENDER_SNIPPET,
+      "would run: claude plugin validate <root>/dist/claude-code",
+      "would run: claude plugin marketplace add <root>/dist/claude-code",
+      "would run: claude plugin marketplace update guild",
+      "would run: claude plugin install guild@guild",
+      "would run: claude plugin list",
+      "Guild Stack installed into Claude Code."
+    ];
     INSTALLER_HOST_EXPECTATIONS = deepFreeze([
-      // ── keep/CLI+file ───────────────────────────────────────────────────────────
-      {
-        host: "claude-code-cli",
-        snippets: [
-          BUILD_ONCE_SNIPPET,
-          "would run: claude plugin validate dist/claude-code",
-          "would run: claude plugin marketplace add dist/claude-code",
-          "would run: claude plugin marketplace update guild",
-          "would run: claude plugin install guild@guild",
-          "Guild Stack installed into Claude Code."
-        ]
-      },
+      { host: "claude-code-cli", snippets: [...CLAUDE_SNIPPETS, "result: claude-code-cli PASS dry-run"] },
+      { host: "claude-code-desktop", snippets: [...CLAUDE_SNIPPETS, "result: claude-code-desktop PASS dry-run"] },
       {
         host: "codex-cli",
         snippets: [
-          BUILD_ONCE_SNIPPET,
+          RENDER_SNIPPET,
           "would run: codex plugin marketplace remove guild || true",
-          "would run: codex plugin marketplace add ",
-          "/dist/codex-marketplace",
+          "would run: codex plugin marketplace add <root>/dist/codex-marketplace",
           "would run: codex plugin add guild@guild",
+          "would run: codex plugin list",
           "Package bootstrap: AGENTS.md plus .agents/skills/guild.",
           "Codex App local plugin link:",
-          "codex://plugins/guild?marketplacePath=",
-          "/dist/codex-marketplace/.agents/plugins/marketplace.json",
+          "codex://plugins/guild?marketplacePath=<root>/dist/codex-marketplace/.agents/plugins/marketplace.json",
           "After installing/enabling Guild in Codex App, try /guild:status.",
-          "If the app slash parser rejects /guild before hooks run"
+          "If the app slash parser rejects /guild before hooks run",
+          "result: codex-cli PASS dry-run"
         ]
       },
       {
         host: "pi-cli",
-        snippets: [
-          BUILD_ONCE_SNIPPET,
-          "would run: pi install dist/pi",
-          "pi-manifest.json",
-          "guild-run --host pi"
-        ]
+        snippets: [RENDER_SNIPPET, "would run: pi install <root>/dist/pi", "pi-manifest.json", "guild-run --host pi", "result: pi-cli PASS dry-run"]
       },
       {
         host: "antigravity-cli",
         snippets: [
-          BUILD_ONCE_SNIPPET,
-          "would run: agy plugin validate dist/antigravity",
-          "would run: agy plugin install dist/antigravity",
+          RENDER_SNIPPET,
+          "would run: agy plugin validate <root>/dist/antigravity",
+          "would run: agy plugin install <root>/dist/antigravity",
           "plugin.json",
           "antigravity-manifest.json",
-          "guild-run --host antigravity"
+          "guild-run --host antigravity",
+          "result: antigravity-cli PASS dry-run"
         ]
       },
       {
         host: "agents-file",
         snippets: [
-          BUILD_ONCE_SNIPPET,
+          RENDER_SNIPPET,
           "Universal AGENTS.md package rendered at:",
-          "dist/agents/AGENTS.md",
-          "dist/agents/.agents/skills/guild"
+          "<root>/dist/agents/AGENTS.md",
+          "<root>/dist/agents/.agents/skills/guild",
+          "result: agents-file PASS dry-run"
         ]
       },
-      // ── new-CLI (installability: target — package tree is the deliverable; ADR §4) ─
-      {
-        host: "cursor",
+      ...["cursor", "opencode", "rovo-dev"].map((host) => ({
+        host,
         snippets: [
-          BUILD_ONCE_SNIPPET,
-          "cursor (new-CLI)",
-          "would prepare package tree: dist/cursor",
-          "would wire launcher: dist/cursor/bin/guild-run --host cursor",
-          "Guild Stack package prepared for cursor.",
-          "cursor-manifest.json (installability: target).",
-          "dist/cursor/bin/guild-run --host cursor --prompt"
+          RENDER_SNIPPET,
+          `would prepare: <root>/dist/${host}`,
+          `Guild Stack package prepared for ${host}.`,
+          `${host}-manifest.json (installability: target).`,
+          `<root>/dist/${host}/bin/guild-run --host ${host} --prompt`,
+          `result: ${host} PASS dry-run`
         ]
-      },
+      })),
       {
         host: "github-copilot",
         snippets: [
-          BUILD_ONCE_SNIPPET,
-          "GitHub Copilot CLI \u2014 dry-run",
-          "would copy: dist/github-copilot -> ",
-          "/.guild/packages/stable/github-copilot",
-          "plugin marketplace remove guild || true",
-          "plugin install guild@guild",
-          "Guild Stack installed into GitHub Copilot CLI (plugin guild@guild"
+          RENDER_SNIPPET,
+          "GitHub Copilot CLI (github-copilot) \u2014 dry-run",
+          "would copy: <root>/dist/github-copilot -> <home>/.guild/packages/stable/github-copilot",
+          "would run: copilot plugin marketplace remove guild || true",
+          "would run: copilot plugin marketplace add <home>/.guild/packages/stable/github-copilot",
+          "would run: copilot plugin install guild@guild",
+          "Guild Stack installed into GitHub Copilot CLI (plugin guild@guild",
+          "result: github-copilot PASS dry-run"
         ]
       },
-      {
-        host: "opencode",
+      ...["kiro", "qoder", "trae"].map((host) => ({
+        host,
         snippets: [
-          BUILD_ONCE_SNIPPET,
-          "opencode (new-CLI)",
-          "would prepare package tree: dist/opencode",
-          "would wire launcher: dist/opencode/bin/guild-run --host opencode",
-          "Guild Stack package prepared for opencode.",
-          "opencode-manifest.json (installability: target).",
-          "dist/opencode/bin/guild-run --host opencode --prompt"
+          RENDER_SNIPPET,
+          `Guild Stack package for ${host} is the universal AGENTS.md package (adapter_binding: agents-file):`,
+          "<root>/dist/agents/AGENTS.md",
+          "<root>/dist/agents/.agents/skills/guild",
+          `Copy it into your ${host} project root (marker: .${host}/). ${host} reads root AGENTS.md.`,
+          `result: ${host} PASS dry-run`
         ]
-      },
-      {
-        host: "rovo-dev",
-        snippets: [
-          BUILD_ONCE_SNIPPET,
-          "rovo-dev (new-CLI)",
-          "would prepare package tree: dist/rovo-dev",
-          "would wire launcher: dist/rovo-dev/bin/guild-run --host rovo-dev",
-          "Guild Stack package prepared for rovo-dev.",
-          "rovo-dev-manifest.json (installability: target).",
-          "dist/rovo-dev/bin/guild-run --host rovo-dev --prompt"
-        ]
-      },
-      // ── new-IDE (adapter_binding: agents-file — REUSE dist/agents; ADR §3.1) ───────
-      {
-        host: "kiro",
-        snippets: [
-          BUILD_ONCE_SNIPPET,
-          "kiro (new-IDE, agents-file binding)",
-          "Guild Stack package for kiro is the universal AGENTS.md package (adapter_binding: agents-file):",
-          "dist/agents/AGENTS.md",
-          "dist/agents/.agents/skills/guild",
-          "Copy it into your kiro project root (marker: .kiro/). kiro reads root AGENTS.md."
-        ]
-      },
-      {
-        host: "qoder",
-        snippets: [
-          BUILD_ONCE_SNIPPET,
-          "qoder (new-IDE, agents-file binding)",
-          "Guild Stack package for qoder is the universal AGENTS.md package (adapter_binding: agents-file):",
-          "dist/agents/AGENTS.md",
-          "dist/agents/.agents/skills/guild",
-          "Copy it into your qoder project root (marker: .qoder/). qoder reads root AGENTS.md."
-        ]
-      },
-      {
-        host: "trae",
-        snippets: [
-          BUILD_ONCE_SNIPPET,
-          "trae (new-IDE, agents-file binding)",
-          "Guild Stack package for trae is the universal AGENTS.md package (adapter_binding: agents-file):",
-          "dist/agents/AGENTS.md",
-          "dist/agents/.agents/skills/guild",
-          "Copy it into your trae project root (marker: .trae/). trae reads root AGENTS.md."
-        ]
-      }
+      }))
     ]);
+    PACKAGE_RUNNERS = deepFreeze(["npx", "tsx", "npm"]);
   }
 });
 
