@@ -694,29 +694,29 @@ export function loadCloseState(runDir: string): LifecycleCloseState {
  * The wait is capped WELL below the lock's 5s default: this runs on
  * UserPromptSubmit and Stop, where a multi-second stall is user-visible, and
  * the lock is normally held only for the microseconds of a JSONL append.
- * Timeout (or any other lock failure) degrades to running unlocked rather than
- * throwing — a gate that cannot take the lock must still evaluate, and the
- * worst case without it is exactly the rare race the lock exists to close, not
- * a wedged prompt.
+ * When the lock cannot be taken the gate still evaluates (a gate that cannot
+ * lock must not wedge the prompt) but performs NO state write: `fn` receives
+ * `locked = false` and every write is skipped. Writing unlocked would reopen
+ * exactly the lost-update race the lock closes.
  */
 const GATE_LOCK_TIMEOUT_MS = 1_000;
 
-function withGateLock<T>(runDir: string, fn: () => T): T {
+function withGateLock<T>(runDir: string, fn: (locked: boolean) => T): T {
   let entered = false;
   try {
     return withStableLock(
       runDir,
       () => {
         entered = true;
-        return fn();
+        return fn(true);
       },
       { timeoutMs: GATE_LOCK_TIMEOUT_MS },
     );
   } catch (err) {
     // Distinguish "could not ACQUIRE the lock" from "fn threw". Retrying fn
-    // unlocked after fn itself failed would run its side effects a second time.
+    // after fn itself failed would run its side effects a second time.
     if (entered) throw err;
-    return fn();
+    return fn(false);
   }
 }
 
@@ -1133,7 +1133,7 @@ export async function evaluateLifecycleGate(
     );
 
   // Read → decide → write as ONE serialized transaction (see withGateLock).
-  return withGateLock(ctx.runDir, (): LifecycleGateResult => {
+  return withGateLock(ctx.runDir, (locked): LifecycleGateResult => {
     const priorState = loadGateState(ctx.runDir);
     const decision = decideCrossing(activity.total, threshold, activity.anchorSeq, priorState);
     // `decision.nextState.pending_correction` — NOT the prior state's flag.
@@ -1145,7 +1145,7 @@ export async function evaluateLifecycleGate(
     if (overridden) {
       // Consume the crossing and drop any pending correction, but say nothing.
       if (decision.shouldFire || pending) {
-        writeGateState(ctx.runDir, { ...decision.nextState, pending_correction: false });
+        if (locked) writeGateState(ctx.runDir, { ...decision.nextState, pending_correction: false });
       }
       return silent;
     }
@@ -1156,11 +1156,14 @@ export async function evaluateLifecycleGate(
     // decision required to resume. This still consumes the crossing and keeps
     // the fire-once contract. Non-exact approval prose is not exempt.
     if (gateDecisionReply && ((drifting && decision.shouldFire) || pending)) {
-      writeGateState(ctx.runDir, { ...decision.nextState, pending_correction: false });
+      if (locked) writeGateState(ctx.runDir, { ...decision.nextState, pending_correction: false });
       return { block: null, context: render() };
     }
 
     if (drifting && decision.shouldFire) {
+      // Without the lock the firing cannot be recorded, so a block would repeat
+      // on every prompt: deliver it as context instead (never a dead end).
+      if (!locked) return { block: null, context: render() };
       writeGateState(ctx.runDir, { ...decision.nextState, pending_correction: true });
       return { block: render(), context: null };
     }
@@ -1169,7 +1172,7 @@ export async function evaluateLifecycleGate(
     // correction, RE-RENDER it from current validated state (never from
     // persisted text) and hand it to the model now, then clear the flag.
     if (pending) {
-      writeGateState(ctx.runDir, { ...decision.nextState, pending_correction: false });
+      if (locked) writeGateState(ctx.runDir, { ...decision.nextState, pending_correction: false });
       return { block: null, context: render() };
     }
     return silent;
@@ -1395,7 +1398,7 @@ export async function evaluateCloseGate(
   // handoffs/) can never collide with the review.md artifact key.
   const problems = [...missing, ...malformed.map((m) => `envelope:${m}`)].sort();
 
-  return withGateLock(ctx.runDir, (): { advisory: string | null } => {
+  return withGateLock(ctx.runDir, (locked): { advisory: string | null } => {
     const prior = loadCloseState(ctx.runDir);
     const sameSet =
       prior.fired_for.length === problems.length &&
@@ -1413,7 +1416,7 @@ export async function evaluateCloseGate(
     // reachable in normal operation, so the reset is load-bearing, not cosmetic.
     if (problems.length === 0) {
       if (prior.fired_for.length > 0 || prior.fire_count > 0) {
-        writeCloseState(ctx.runDir, {
+        if (locked) writeCloseState(ctx.runDir, {
           schema_version: CLOSE_STATE_SCHEMA,
           fired_for: [],
           fire_count: 0,
@@ -1427,7 +1430,7 @@ export async function evaluateCloseGate(
     // information and re-arms exactly once — bounded overall by MAX_CLOSE_FIRES.
     if (sameSet || prior.fire_count >= MAX_CLOSE_FIRES) return silent;
 
-    writeCloseState(ctx.runDir, {
+    if (locked) writeCloseState(ctx.runDir, {
       schema_version: CLOSE_STATE_SCHEMA,
       fired_for: problems,
       fire_count: prior.fire_count + 1,

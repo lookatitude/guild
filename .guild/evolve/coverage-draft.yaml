@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3557
+  module_export: 3562
   eval: 228
-  total: 3914
+  total: 3919
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 872
+    exports: 877
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -14399,6 +14399,11 @@ entries:
     target: "domain:lifecycle#LANE_RESUME_SCHEMA_VERSION"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-state.ts"
+  - id: "export:lifecycle#LOCK_HOLDER_SCHEMA"
+    kind: module_export
+    target: "domain:lifecycle#LOCK_HOLDER_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/run-lock.test.ts"
   - id: "export:lifecycle#LaneAdjudicationRef"
     kind: module_export
     target: "domain:lifecycle#LaneAdjudicationRef"
@@ -14634,6 +14639,11 @@ entries:
     target: "domain:lifecycle#SidecarPreEntry"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/v1.4/log-jsonl-sidecar.ts"
+  - id: "export:lifecycle#StableLockTimeoutError"
+    kind: module_export
+    target: "domain:lifecycle#StableLockTimeoutError"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/__tests__/lifecycle-gate-lock.test.ts"
   - id: "export:lifecycle#StackFacade"
     kind: module_export
     target: "domain:lifecycle#StackFacade"
@@ -14689,6 +14699,11 @@ entries:
     target: "domain:lifecycle#assertManagedBudgetAdmission"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:lifecycle#breakFilePath"
+    kind: module_export
+    target: "domain:lifecycle#breakFilePath"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/run-lock.test.ts"
   - id: "export:lifecycle#buildD8Input"
     kind: module_export
     target: "domain:lifecycle#buildD8Input"
@@ -14719,6 +14734,11 @@ entries:
     target: "domain:lifecycle#claimManagedAttempt"
     disposition: domain-export
     note: "imported outside the domain by tests/e2e/stack-a08-process.test.ts"
+  - id: "export:lifecycle#clearReportedLock"
+    kind: module_export
+    target: "domain:lifecycle#clearReportedLock"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/run-lock.ts"
   - id: "export:lifecycle#composePhase"
     kind: module_export
     target: "domain:lifecycle#composePhase"
@@ -14749,6 +14769,11 @@ entries:
     target: "domain:lifecycle#genSpanId"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/trace-v2.ts"
+  - id: "export:lifecycle#inspectExclusion"
+    kind: module_export
+    target: "domain:lifecycle#inspectExclusion"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/run-lock.ts"
   - id: "export:lifecycle#isCanonicalLaneReceipt"
     kind: module_export
     target: "domain:lifecycle#isCanonicalLaneReceipt"

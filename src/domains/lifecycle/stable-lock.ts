@@ -1,311 +1,577 @@
-// v1.4.0 adversarial-loops — shared per-run lock primitive.
+// Per-run lock: a permanent lock file plus an exclusion file that exists exactly
+// while the lock is held.
 //
-// Single source of truth for the per-run "stable lockfile" coordination
-// primitive defined in ADR-009 §Decision §4 ("Stable-lockfile race
-// control architecture") and `v1.4-loop-skill-contracts.md` §"counters.json
-// concurrency contract" §2 ("Lock reuse — concurrent counter-updates
-// serialize on the SAME stable lockfile sidecar … per-run `.lock` is
-// the single coordination primitive for ALL per-run shared state").
+//   <dir>/logs/.lock                  permanent zero-byte inode, never removed
+//   <dir>/logs/.lock.exclusion        the exclusion file; held while it exists
+//   <dir>/logs/.lock.exclusion.break  the break file; held while a dead holder is cleared
 //
-// Owners:
-//   - counter-store.ts (T3a)  — counters.json updates
-//   - log-jsonl.ts     (T3c)  — JSONL log appends + rotations
+// The exclusion file is created complete: the holder writes its identity (pid,
+// host, process start time, acquisition time, a random token) to a private
+// temporary file and hard-links it to the exclusion name. The link succeeds for
+// exactly one process and the file is never seen empty. Release removes the
+// file only while it still carries the releaser's token.
 //
-// Both MUST use this module's `withStableLock()` so the two writer
-// classes mutually exclude each other (no race between a counter
-// atomic-rename and a JSONL append on the same run dir).
+// A waiter that finds the holder dead takes the break file (created the same
+// way), re-reads the exclusion file, removes it only if it still names the same
+// dead holder, removes the break file, and competes again. A live holder is
+// never displaced, however long it holds the lock. A holder whose liveness is
+// unknown (no identity, another host, or a provider that cannot tell) and a
+// break file left by a dead breaker are reported in the timeout error with the
+// operator command that clears them, and never cleared automatically.
 //
-// ──────────────────────────────────────────────────────────────────────
-// Design — two-file contract
-// ──────────────────────────────────────────────────────────────────────
+// On a filesystem without hard links the exclusion file is created exclusively
+// and then written; a waiter that reads it without an identity treats the
+// holder as unknown.
 //
-// The architect contract names two simultaneous requirements:
-//
-//   (a) "Stable lockfile is created at run-init (zero-byte; permanent
-//       inode; never deleted, renamed, or truncated)" — so external
-//       observers (CI tooling, debuggers) can inspect the inode without
-//       races against rotation.
-//
-//   (b) "flock(<runDir>/logs/.lock, LOCK_EX)" — POSIX advisory lock
-//       semantics for cross-process serialization.
-//
-// Node has no built-in flock(2) binding. Without one we cannot satisfy
-// (b) literally; we satisfy it via a SEPARATE sidecar O_EXCL sentinel
-// at `<runDir>/logs/.lock.exclusion`. The semantics are equivalent for
-// our access pattern (single-host writers, no NFS) — `O_EXCL` open is
-// atomic against concurrent `O_EXCL` opens of the same path on Linux,
-// macOS, and any reasonable local filesystem.
-//
-// The two files have distinct roles:
-//
-//   .lock           — permanent zero-byte inode. NEVER deleted / renamed
-//                     / truncated. This is the architect's "stable
-//                     lockfile" file.
-//   .lock.exclusion — O_EXCL sentinel. Created on acquire, deleted on
-//                     release. EEXIST = held by another process.
-//
-// External observers checking `.lock` see a stable inode regardless of
-// whether the process is in the critical section. Concurrent writers
-// race on `.lock.exclusion` and serialize cleanly.
-//
-// This is documented as a "fallback" path because the literal
-// `flock(LOCK_EX)` is not used. The fallback is the SHIPPING path for
-// v1.4 — adding a native flock binding is a follow-up (out of T3a/T3c
-// scope; deferred to a post-v1.4 dependency review).
-//
-// ──────────────────────────────────────────────────────────────────────
-// Cross-platform fallback
-// ──────────────────────────────────────────────────────────────────────
-//
-// On Windows (no reliable POSIX semantics for `O_EXCL` between processes
-// across all filesystems), specialists use per-lane log files instead
-// of a shared lock — the existing `log-jsonl.ts` Windows fallback path.
-// `withStableLock` is still callable on Windows (it uses the same
-// O_EXCL-on-`.lock.exclusion` idiom which works on NTFS for our case),
-// but the JSONL writer routes around it via `forceFallback` /
-// `process.platform === "win32"`. This module documents the contract;
-// individual writers decide whether to take the lock or use the
-// per-lane fallback.
+// The synchronous and asynchronous forms share one attempt function; only the
+// wait between attempts differs.
 
+import * as crypto from "node:crypto";
 import {
   closeSync,
   existsSync,
+  linkSync,
   mkdirSync,
   openSync,
+  readFileSync,
   unlinkSync,
   writeSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
 
+import {
+  type Liveness,
+  currentHost,
+  currentProcessStartedAt,
+  holderLiveness,
+} from "./process-liveness";
+
 // ──────────────────────────────────────────────────────────────────────
-// Path helpers
+// Paths
 // ──────────────────────────────────────────────────────────────────────
 
-/**
- * Stable lockfile path. Permanent zero-byte inode created by
- * `initStableLockfile()`. Never deleted, renamed, or truncated.
- *
- * Both T3a (counter-store) and T3c (log-jsonl) MUST resolve to this
- * exact path so external observers see one stable inode per run.
- */
+/** The permanent zero-byte lock file. Never deleted, renamed, or truncated. */
 export function stableLockPath(runDir: string): string {
   return join(runDir, "logs", ".lock");
 }
 
-/**
- * Cross-process exclusion sentinel. Created with `O_EXCL` on acquire;
- * deleted on release. EEXIST = held. Sidecar to `.lock` so the
- * permanent inode is preserved.
- *
- * The name is `.lock.exclusion` (not `.lock.busy`) to make the role
- * explicit in `ls`-output and grep-evidence: "exclusion" matches the
- * architect's "exclusive lock" terminology.
- */
+/** The exclusion file: exists exactly while the lock is held. */
 export function exclusionSentinelPath(runDir: string): string {
   return join(runDir, "logs", ".lock.exclusion");
 }
 
-// ──────────────────────────────────────────────────────────────────────
-// Init — zero-byte permanent inode
-// ──────────────────────────────────────────────────────────────────────
+/** The break file beside an exclusion file. */
+export function breakFilePath(exclusionPath: string): string {
+  return `${exclusionPath}.break`;
+}
 
-/**
- * Create the stable lockfile if it does not already exist. Idempotent:
- * existing inode is preserved. Writers MUST call this once at run-init
- * (orchestrator startup) before any acquire path runs.
- *
- * Implementation: open with `wx` (O_CREAT | O_EXCL); EEXIST is the
- * "already initialized" outcome and is silently swallowed. The file
- * stays zero-byte forever — never written to, never truncated.
- */
+/** The operator command that clears a reported lock. */
+export function clearLockCommand(exclusionPath: string): string {
+  return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
+}
+
+/** Create the permanent lock file if absent. Idempotent. */
 export function initStableLockfile(runDir: string): void {
   const path = stableLockPath(runDir);
   mkdirSync(dirname(path), { recursive: true });
   if (existsSync(path)) return;
   try {
-    const fd = openSync(path, "wx");
-    closeSync(fd);
+    closeSync(openSync(path, "wx"));
   } catch (err) {
-    // EEXIST means another process raced us to create it — fine, the
-    // inode is now stable. Any other error propagates.
     if ((err as NodeJS.ErrnoException)?.code !== "EEXIST") throw err;
   }
 }
 
 // ──────────────────────────────────────────────────────────────────────
-// Acquire / release — `.lock.exclusion` O_EXCL sidecar
+// Holder identity
 // ──────────────────────────────────────────────────────────────────────
 
-/**
- * Default backoff schedule between contended acquire attempts. Bounded
- * (no unbounded sleep); same shape both T3a and T3c independently
- * picked, now centralized.
- */
-const DEFAULT_BACKOFF_MS = [2, 5, 10, 25, 50, 100, 200] as const;
+export const LOCK_HOLDER_SCHEMA = "guild.lock_holder.v1" as const;
 
-/**
- * Default total wait ceiling for one acquire. 5s is generous for healthy
- * contention (counter writes p99 < 50ms; JSONL append < 5ms; rotation
- * up to ~200ms) and short enough to surface a stale lock as a clear
- * error rather than a hang.
- */
-const DEFAULT_TIMEOUT_MS = 5_000;
+export interface StableLockHolder {
+  readonly schema_version: typeof LOCK_HOLDER_SCHEMA;
+  readonly pid: number;
+  readonly host: string;
+  /** Holder process start time, epoch ms. */
+  readonly started_at: number;
+  /** When the lock was taken, epoch ms. */
+  readonly acquired_at: number;
+  /** Unique per acquisition; release and break compare it. */
+  readonly token: string;
+}
 
-/**
- * Synchronous busy-wait. Bounded ≤200ms per call (longest entry in
- * `DEFAULT_BACKOFF_MS`). Used between exclusion-sentinel retries.
- *
- * This is a tight spin rather than `setTimeout` because the entire
- * acquire path is synchronous (so writers can use the lock from
- * non-async code paths like `appendEvent`). Total wall-clock waste is
- * bounded by `DEFAULT_TIMEOUT_MS`.
- */
-function sleepSyncMs(ms: number): void {
-  const end = Date.now() + ms;
-  // eslint-disable-next-line no-empty
-  while (Date.now() < end) {}
+export type HolderRead =
+  | { readonly state: "absent" }
+  | { readonly state: "no-identity"; readonly text: string }
+  | { readonly state: "held"; readonly holder: StableLockHolder };
+
+function newHolder(): StableLockHolder {
+  return {
+    schema_version: LOCK_HOLDER_SCHEMA,
+    pid: process.pid,
+    host: currentHost(),
+    started_at: currentProcessStartedAt(),
+    acquired_at: Date.now(),
+    token: crypto.randomBytes(12).toString("hex"),
+  };
+}
+
+/** Parse a holder record; null when the text is not a complete identity. */
+export function parseLockHolder(text: string): StableLockHolder | null {
+  let v: unknown;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (o["schema_version"] !== LOCK_HOLDER_SCHEMA) return null;
+  if (!Number.isInteger(o["pid"]) || (o["pid"] as number) <= 0) return null;
+  if (typeof o["host"] !== "string" || o["host"] === "") return null;
+  if (!Number.isFinite(o["started_at"]) || !Number.isFinite(o["acquired_at"])) return null;
+  if (typeof o["token"] !== "string" || !/^[a-f0-9]{8,64}$/.test(o["token"])) return null;
+  return {
+    schema_version: LOCK_HOLDER_SCHEMA,
+    pid: o["pid"] as number,
+    host: o["host"],
+    started_at: o["started_at"] as number,
+    acquired_at: o["acquired_at"] as number,
+    token: o["token"],
+  };
+}
+
+/** Read the holder of an exclusion (or break) file. */
+export function readLockHolder(path: string): HolderRead {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { state: "absent" };
+    throw err;
+  }
+  const holder = parseLockHolder(text);
+  return holder ? { state: "held", holder } : { state: "no-identity", text };
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Options, errors, handles
+// ──────────────────────────────────────────────────────────────────────
+
+export interface StableLockFaults {
+  /** Called after a waiter judged the holder dead and before it takes the break file. */
+  afterDeadHolderSeen?: (holder: StableLockHolder) => void;
+  /** Called while the break file is held, before the exclusion file is re-read. */
+  whileBreakHeld?: () => void;
+  /** Replaces linkSync, to exercise the filesystem-without-hard-links path. */
+  link?: (existing: string, target: string) => void;
 }
 
 export interface WithStableLockOpts {
-  /** Total wait ceiling; defaults to 5s. */
+  /** Total wait ceiling; defaults to 5s. 0 makes exactly one attempt. */
   timeoutMs?: number;
   /** Per-attempt backoff schedule; clamped to last entry beyond length. */
   backoffMs?: readonly number[];
+  /** Liveness judge; defaults to the platform provider. */
+  liveness?: (holder: StableLockHolder) => Liveness;
+  faults?: StableLockFaults;
 }
 
-/**
- * Acquire the per-run lock, run `fn`, release. `fn` must be synchronous
- * to keep the critical section bounded; both writers (atomic-rename for
- * counters, single `writeSync` for JSONL append) are synchronous.
- *
- * Timeout: throws `Error` with the path + ms-elapsed text if the
- * sentinel cannot be created within `timeoutMs`. Caller is expected
- * to surface the error up to the orchestrator (T3a's
- * `CounterStoreContentionError` or T3c's append-error path).
- *
- * Idempotent: `fn` runs exactly once per call; the lock is released
- * even if `fn` throws (try/finally).
- */
-export function withStableLock<T>(
-  runDir: string,
-  fn: () => T,
-  opts: WithStableLockOpts = {},
-): T {
-  initStableLockfile(runDir);
-  const sentinel = exclusionSentinelPath(runDir);
-  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const backoff = opts.backoffMs ?? DEFAULT_BACKOFF_MS;
+/** Why a wait ended without the lock. */
+export type StableLockBlockReason =
+  | "live-holder"
+  | "unknown-holder"
+  | "other-host"
+  | "no-identity"
+  | "live-breaker"
+  | "stuck-breaker";
 
-  const start = Date.now();
-  let attempt = 0;
-  for (;;) {
+/** Reasons the operator must clear: automatic recovery never clears them. */
+export const REPORTED_LOCK_REASONS: readonly StableLockBlockReason[] = Object.freeze([
+  "unknown-holder",
+  "other-host",
+  "no-identity",
+  "stuck-breaker",
+]);
+
+export class StableLockTimeoutError extends Error {
+  readonly code = "stable-lock-timeout" as const;
+  constructor(
+    readonly path: string,
+    readonly timeoutMs: number,
+    readonly reason: StableLockBlockReason,
+    readonly holder: StableLockHolder | null,
+    readonly clearCommand: string | null,
+  ) {
+    super(
+      `v1.4-lock: timed out waiting for ${path} (${timeoutMs}ms): ${describeReason(reason, holder)}` +
+        (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : ""),
+    );
+    this.name = "StableLockTimeoutError";
+  }
+}
+
+function describeReason(reason: StableLockBlockReason, holder: StableLockHolder | null): string {
+  const who = holder ? `pid ${holder.pid} on ${holder.host}` : "an unidentified holder";
+  switch (reason) {
+    case "live-holder":
+      return `held by live ${who}.`;
+    case "unknown-holder":
+      return `held by ${who} whose liveness cannot be determined.`;
+    case "other-host":
+      return `held by ${who}, another host.`;
+    case "no-identity":
+      return "the exclusion file carries no holder identity.";
+    case "live-breaker":
+      return `a dead holder is being cleared by live ${who}.`;
+    case "stuck-breaker":
+      return `a break file was left by ${who}, which is not alive.`;
+  }
+}
+
+/** A held exclusion. */
+export interface ExclusionHandle {
+  readonly path: string;
+  readonly holder: StableLockHolder;
+}
+
+const DEFAULT_BACKOFF_MS = [2, 5, 10, 25, 50, 100, 200] as const;
+const DEFAULT_TIMEOUT_MS = 5_000;
+/** How long an "alive" verdict for one holder is reused before asking the provider again. */
+const ALIVE_CACHE_MS = 1_000;
+const LINK_UNSUPPORTED = new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EXDEV", "EMLINK"]);
+
+// ──────────────────────────────────────────────────────────────────────
+// Create / release
+// ──────────────────────────────────────────────────────────────────────
+
+/** Create `path` holding `holder`, complete. False when it already exists. */
+function createWithIdentity(path: string, holder: StableLockHolder, faults?: StableLockFaults): boolean {
+  mkdirSync(dirname(path), { recursive: true });
+  const body = JSON.stringify(holder) + "\n";
+  const tmp = `${path}.${holder.pid}.${holder.token}.tmp`;
+  const fd = openSync(tmp, "wx", 0o600);
+  try {
+    writeSync(fd, body);
+  } finally {
+    closeSync(fd);
+  }
+  try {
+    (faults?.link ?? linkSync)(tmp, path);
+    return true;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code ?? "";
+    if (code === "EEXIST") return false;
+    if (!LINK_UNSUPPORTED.has(code)) throw err;
+  } finally {
     try {
-      const fd = openSync(sentinel, "wx");
-      // Best-effort PID stamp for stale-lock provenance. Failure to
-      // write is non-fatal — the file's existence is the lock.
-      try {
-        writeSync(fd, `${process.pid}\n`);
-      } catch {
-        // Non-fatal — non-empty content is informational only.
-      }
-      closeSync(fd);
-      try {
-        return fn();
-      } finally {
-        try {
-          unlinkSync(sentinel);
-        } catch {
-          // Already gone (e.g. crash-cleanup raced). Acceptable —
-          // fn() ran; the lock had its effect.
-        }
-      }
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException)?.code;
-      if (code !== "EEXIST") throw err;
-      if (Date.now() - start > timeoutMs) {
-        throw new Error(
-          `v1.4-lock: timed out waiting for ${sentinel} (${timeoutMs}ms). ` +
-            `Stale lock? Remove the file if you are sure no other process holds it.`,
-        );
-      }
-      const idx = Math.min(attempt, backoff.length - 1);
-      sleepSyncMs(backoff[idx] as number);
-      attempt += 1;
+      unlinkSync(tmp);
+    } catch {
+      // already gone
     }
+  }
+  // No hard links here: create exclusively, then write. A reader may briefly
+  // see it without an identity and treats the holder as unknown.
+  let fd2: number;
+  try {
+    fd2 = openSync(path, "wx", 0o600);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw err;
+  }
+  try {
+    writeSync(fd2, body);
+  } finally {
+    closeSync(fd2);
+  }
+  return true;
+}
+
+/** Remove `path` only while it carries `token`. True when removed. */
+function removeIfToken(path: string, token: string): boolean {
+  const read = readLockHolder(path);
+  if (read.state !== "held" || read.holder.token !== token) return false;
+  try {
+    unlinkSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Release a held exclusion. Removes the file only while it still names this holder. */
+export function releaseExclusion(handle: ExclusionHandle): boolean {
+  try {
+    return removeIfToken(handle.path, handle.holder.token);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the exclusion file still names this handle's holder. */
+export function exclusionHeldBy(handle: ExclusionHandle): boolean {
+  try {
+    const read = readLockHolder(handle.path);
+    return read.state === "held" && read.holder.token === handle.holder.token;
+  } catch {
+    return false;
   }
 }
 
 // ──────────────────────────────────────────────────────────────────────
-// Async wrapper — for callers that want an async-friendly interface.
+// One attempt (shared by the sync and async forms)
+// ──────────────────────────────────────────────────────────────────────
+
+interface AttemptState {
+  readonly liveness: (holder: StableLockHolder) => Liveness;
+  readonly faults?: StableLockFaults;
+  readonly aliveSeen: Map<string, number>;
+}
+
+type Attempt =
+  | { kind: "held"; handle: ExclusionHandle }
+  | { kind: "retry" }
+  | { kind: "wait"; reason: StableLockBlockReason; holder: StableLockHolder | null };
+
+function judge(state: AttemptState, holder: StableLockHolder): Liveness {
+  if (holder.host !== currentHost()) return "unknown";
+  const seen = state.aliveSeen.get(holder.token);
+  if (seen !== undefined && Date.now() - seen < ALIVE_CACHE_MS && holderPidExists(holder.pid)) return "alive";
+  const verdict = state.liveness(holder);
+  if (verdict === "alive") state.aliveSeen.set(holder.token, Date.now());
+  else state.aliveSeen.delete(holder.token);
+  return verdict;
+}
+
+function holderPidExists(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+function unknownReason(holder: StableLockHolder): StableLockBlockReason {
+  return holder.host === currentHost() ? "unknown-holder" : "other-host";
+}
+
+/** Clear a dead holder under the break file. */
+function breakDeadHolder(path: string, dead: StableLockHolder, state: AttemptState): Attempt {
+  const breakPath = breakFilePath(path);
+  const me = newHolder();
+  if (!createWithIdentity(breakPath, me, state.faults)) {
+    const b = readLockHolder(breakPath);
+    if (b.state === "absent") return { kind: "retry" };
+    if (b.state === "no-identity") return { kind: "wait", reason: "stuck-breaker", holder: null };
+    return judge(state, b.holder) === "alive"
+      ? { kind: "wait", reason: "live-breaker", holder: b.holder }
+      : { kind: "wait", reason: "stuck-breaker", holder: b.holder };
+  }
+  try {
+    state.faults?.whileBreakHeld?.();
+    const again = readLockHolder(path);
+    if (again.state === "held" && again.holder.token === dead.token) {
+      try {
+        unlinkSync(path);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+      }
+    }
+  } finally {
+    removeIfToken(breakPath, me.token);
+  }
+  return { kind: "retry" };
+}
+
+function attemptOnce(path: string, state: AttemptState): Attempt {
+  const me = newHolder();
+  if (createWithIdentity(path, me, state.faults)) return { kind: "held", handle: { path, holder: me } };
+  const read = readLockHolder(path);
+  if (read.state === "absent") return { kind: "retry" };
+  if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
+  const verdict = judge(state, read.holder);
+  if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
+  if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
+  state.faults?.afterDeadHolderSeen?.(read.holder);
+  return breakDeadHolder(path, read.holder, state);
+}
+
+/** Bound on immediate retries (holder vanished or was just cleared) per acquire. */
+const MAX_IMMEDIATE_RETRIES = 64;
+
+function plan(opts: WithStableLockOpts): {
+  state: AttemptState;
+  timeoutMs: number;
+  backoff: readonly number[];
+} {
+  return {
+    state: { liveness: opts.liveness ?? ((h) => holderLiveness(h)), faults: opts.faults, aliveSeen: new Map() },
+    timeoutMs: opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS,
+  };
+}
+
+function timeoutError(path: string, timeoutMs: number, last: Extract<Attempt, { kind: "wait" }>): StableLockTimeoutError {
+  const reported = REPORTED_LOCK_REASONS.includes(last.reason);
+  return new StableLockTimeoutError(path, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path) : null);
+}
+
+const SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
+
+function sleepSyncMs(ms: number): void {
+  Atomics.wait(SLEEP_CELL, 0, 0, ms);
+}
+
+/** Acquire an exclusion file, waiting up to the timeout. */
+export function acquireExclusion(path: string, opts: WithStableLockOpts = {}): ExclusionHandle {
+  const { state, timeoutMs, backoff } = plan(opts);
+  const start = Date.now();
+  let attempt = 0;
+  let retries = 0;
+  for (;;) {
+    const r = attemptOnce(path, state);
+    if (r.kind === "held") return r.handle;
+    if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
+    const last = r.kind === "wait" ? r : { kind: "wait" as const, reason: "live-holder" as const, holder: null };
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path, timeoutMs, last);
+    sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)] as number);
+    attempt += 1;
+    retries = 0;
+  }
+}
+
+/** Acquire an exclusion file without blocking the event loop while waiting. */
+export async function acquireExclusionAsync(path: string, opts: WithStableLockOpts = {}): Promise<ExclusionHandle> {
+  const { state, timeoutMs, backoff } = plan(opts);
+  const start = Date.now();
+  let attempt = 0;
+  let retries = 0;
+  for (;;) {
+    const r = attemptOnce(path, state);
+    if (r.kind === "held") return r.handle;
+    if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
+    const last = r.kind === "wait" ? r : { kind: "wait" as const, reason: "live-holder" as const, holder: null };
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path, timeoutMs, last);
+    await new Promise((res) => setTimeout(res, backoff[Math.min(attempt, backoff.length - 1)] as number));
+    attempt += 1;
+    retries = 0;
+  }
+}
+
+/** Run `fn` holding the exclusion file at `path`. */
+export function withExclusion<T>(path: string, fn: () => T, opts: WithStableLockOpts = {}): T {
+  const handle = acquireExclusion(path, opts);
+  try {
+    return fn();
+  } finally {
+    releaseExclusion(handle);
+  }
+}
+
+/** Async form of `withExclusion`. */
+export async function withExclusionAsync<T>(path: string, fn: () => Promise<T>, opts: WithStableLockOpts = {}): Promise<T> {
+  const handle = await acquireExclusionAsync(path, opts);
+  try {
+    return await fn();
+  } finally {
+    releaseExclusion(handle);
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Per-run forms (the existing interface)
 // ──────────────────────────────────────────────────────────────────────
 
 /**
- * Async wrapper around `withStableLock`. Runs `fn` (which may be
- * async) under the lock. Holds the lock for the duration of the
- * promise; the synchronous spin-wait still happens at acquire time
- * because the sentinel must be created before any async work.
- *
- * Use this only when the critical section genuinely must `await`
- * something; prefer the synchronous `withStableLock` for ms-scale
- * file ops (the lock is held shorter on average).
+ * Acquire the per-run lock, run `fn`, release. The lock is released even if
+ * `fn` throws. Throws StableLockTimeoutError when it cannot be taken in time.
  */
+export function withStableLock<T>(runDir: string, fn: () => T, opts: WithStableLockOpts = {}): T {
+  initStableLockfile(runDir);
+  return withExclusion(exclusionSentinelPath(runDir), fn, opts);
+}
+
+/** Async form of `withStableLock`; waits without blocking the event loop. */
 export async function withStableLockAsync<T>(
   runDir: string,
   fn: () => Promise<T>,
   opts: WithStableLockOpts = {},
 ): Promise<T> {
   initStableLockfile(runDir);
-  const sentinel = exclusionSentinelPath(runDir);
-  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const backoff = opts.backoffMs ?? DEFAULT_BACKOFF_MS;
-
-  const start = Date.now();
-  let attempt = 0;
-  for (;;) {
-    try {
-      const fd = openSync(sentinel, "wx");
-      try {
-        writeSync(fd, `${process.pid}\n`);
-      } catch {
-        // non-fatal
-      }
-      closeSync(fd);
-      try {
-        return await fn();
-      } finally {
-        try {
-          unlinkSync(sentinel);
-        } catch {
-          // already gone
-        }
-      }
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException)?.code;
-      if (code !== "EEXIST") throw err;
-      if (Date.now() - start > timeoutMs) {
-        throw new Error(
-          `v1.4-lock: timed out waiting for ${sentinel} (${timeoutMs}ms). ` +
-            `Stale lock? Remove the file if you are sure no other process holds it.`,
-        );
-      }
-      const idx = Math.min(attempt, backoff.length - 1);
-      sleepSyncMs(backoff[idx] as number);
-      attempt += 1;
-    }
-  }
+  return withExclusionAsync(exclusionSentinelPath(runDir), fn, opts);
 }
 
 // ──────────────────────────────────────────────────────────────────────
-// Crash-recovery helpers
+// Operator inspection and clearing
 // ──────────────────────────────────────────────────────────────────────
 
+export interface LockFileReport {
+  readonly path: string;
+  readonly state: "absent" | "no-identity" | "held";
+  readonly holder: StableLockHolder | null;
+  /** Liveness of the holder; null when there is none. */
+  readonly liveness: Liveness | null;
+}
+
+export interface ExclusionReport {
+  readonly exclusion: LockFileReport;
+  readonly breaker: LockFileReport;
+  /** True when a file exists that automatic recovery will not clear. */
+  readonly needs_operator: boolean;
+}
+
+function reportOne(path: string, liveness: (h: StableLockHolder) => Liveness): LockFileReport {
+  const read = readLockHolder(path);
+  if (read.state === "absent") return { path, state: "absent", holder: null, liveness: null };
+  if (read.state === "no-identity") return { path, state: "no-identity", holder: null, liveness: "unknown" };
+  return { path, state: "held", holder: read.holder, liveness: liveness(read.holder) };
+}
+
+/** Inspect an exclusion file and its break file. */
+export function inspectExclusion(
+  exclusionPath: string,
+  opts: { liveness?: (holder: StableLockHolder) => Liveness } = {},
+): ExclusionReport {
+  const liveness = opts.liveness ?? ((h: StableLockHolder) => holderLiveness(h));
+  const exclusion = reportOne(exclusionPath, liveness);
+  const breaker = reportOne(breakFilePath(exclusionPath), liveness);
+  const stuck = (r: LockFileReport): boolean => r.state !== "absent" && r.liveness === "unknown";
+  return { exclusion, breaker, needs_operator: stuck(exclusion) || (breaker.state !== "absent" && breaker.liveness !== "alive") };
+}
+
+export type ClearLockResult =
+  | { readonly cleared: true; readonly removed: readonly string[] }
+  | { readonly cleared: false; readonly refused: "live-holder"; readonly report: ExclusionReport };
+
 /**
- * Delete the exclusion sentinel if it exists. ONLY safe to call at
- * orchestrator startup, before any writer has been spawned — the
- * intent is to clear a stale sentinel left by a previous crash.
- *
- * Calling this while another writer holds the lock would silently
- * break mutual exclusion; do not use it from inside writer code.
+ * Operator clear: remove the exclusion file and its break file. Refuses while
+ * either names a holder verified alive on this host.
+ */
+export function clearReportedLock(
+  exclusionPath: string,
+  opts: { liveness?: (holder: StableLockHolder) => Liveness } = {},
+): ClearLockResult {
+  const report = inspectExclusion(exclusionPath, opts);
+  if (report.exclusion.liveness === "alive" || report.breaker.liveness === "alive") {
+    return { cleared: false, refused: "live-holder", report };
+  }
+  const removed: string[] = [];
+  for (const p of [exclusionPath, breakFilePath(exclusionPath)]) {
+    try {
+      unlinkSync(p);
+      removed.push(p);
+    } catch {
+      // absent
+    }
+  }
+  return { cleared: true, removed };
+}
+
+/**
+ * Delete the per-run exclusion file unconditionally. For the operator command
+ * and for startup before any writer exists: calling it while another process
+ * holds the lock breaks mutual exclusion.
  */
 export function clearStaleExclusionSentinel(runDir: string): void {
   const sentinel = exclusionSentinelPath(runDir);

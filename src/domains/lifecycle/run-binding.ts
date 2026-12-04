@@ -90,9 +90,10 @@ function realBindingFs(): BindingFs {
       fsReal.chmodSync(p, PRIVATE_BINDING_MODE);
     },
     writeFileAtomicContained: (root, p, c) => {
+      // Owner-only temporary file (0600), fsync, rename.
       const result = writeContainedFile(root, p, Buffer.from(c, "utf8"), { policy: "physical" });
       if (!result.written) {
-        throw new Error(`pending substantive operation marker write refused [${result.code}]: ${result.detail}`);
+        throw new Error(`run record write refused for ${path.basename(p)} [${result.code}]: ${result.detail}`);
       }
     },
     writeFileExclusive: (p, c) => {
@@ -355,10 +356,19 @@ export function closeRunBinding(opts: RunBindingLocator): void {
   const fs = opts.fs ?? realBindingFs();
   const record = loadRunBinding(opts);
   if (record === null || record.state === "closed") return;
-  fs.writeFile(
-    runBindingPath(opts.root, opts.run_id),
-    JSON.stringify({ ...record, state: "closed" }, null, 2) + "\n"
-  );
+  writeBindingRecord(fs, opts, { ...record, state: "closed" });
+}
+
+/**
+ * Replace binding.json: an owner-only temporary file renamed into place, so a
+ * process killed mid-write leaves the old record or the new one. An injected
+ * fs without the atomic writer (in-memory tests) falls back to its writeFile.
+ */
+function writeBindingRecord(fs: BindingFs, opts: RunBindingLocator, record: RunBindingRecord): void {
+  const p = runBindingPath(opts.root, opts.run_id);
+  const contents = JSON.stringify(record, null, 2) + "\n";
+  if (fs.writeFileAtomicContained) fs.writeFileAtomicContained(opts.root, p, contents);
+  else fs.writeFile(p, contents);
 }
 
 /**
@@ -394,7 +404,7 @@ function reopenRunBindingUnderExclusion(
   }
   if (record.state === "open") return record;
   const reopened: RunBindingRecord = { ...record, state: "open" };
-  fs.writeFile(runBindingPath(opts.root, opts.run_id), JSON.stringify(reopened, null, 2) + "\n");
+  writeBindingRecord(fs, opts, reopened);
   return reopened;
 }
 
