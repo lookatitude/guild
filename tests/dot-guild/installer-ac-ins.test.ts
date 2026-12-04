@@ -14,28 +14,37 @@
  * Everything is driven through `install.sh --dry-run` — NEVER a real install. spawnSync
  * gives the child a non-TTY stdin (a pipe, no data), which is exactly the CI condition
  * the consent gate must fail closed on; interactive y/N is L4's pty concern, not this
- * suite's. "Build once" is asserted by counting how many times the render step
- * (`build-host-packages.ts`) is scheduled in the dry-run output — it must be exactly 1
- * for any installable set, and 0 whenever the run is refused/gated before render.
+ * suite's. "Build once" is asserted by counting the core's `render:` lines in the
+ * dry-run output: exactly 1 for any installable set, 0 whenever the run is
+ * refused or gated before render.
  *
- * Grounding: plugin/install.sh, the L4 handoff exit-code contract, and the existing
- * install-sh-equivalence.test.ts sibling-path pattern.
+ * install.sh is a thin bootstrap over the compiled core (installer/guild-installer.js).
+ * Every run uses an isolated HOME, config and app roots, and a PATH of fake host CLIs,
+ * so detection never reads the machine's real hosts.
  */
 
-import { describe, it, expect } from "bun:test";
+import { describe, it, expect, afterAll } from "bun:test";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
+import { makeSandbox, readCalls, removeSandbox } from "../../src/runtime/installer/fixtures/fake-hosts";
+
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const INSTALL_SH = path.join(PLUGIN_ROOT, "install.sh");
+const SANDBOX = makeSandbox();
+afterAll(() => removeSandbox(SANDBOX));
+
+function renders(stdout: string): number {
+  return (stdout.match(/^\[guild\] render: /gm) ?? []).length;
+}
 
 interface Run {
   status: number;
   stdout: string;
   stderr: string;
-  /** Times the build-once render step was scheduled (dry-run: `would run: … build-host-packages.ts`). */
+  /** Times the build-once render step ran (`[guild] render: …` lines). */
   renderCount: number;
 }
 
@@ -52,17 +61,18 @@ function runInstaller(args: string[], cwd: string = PLUGIN_ROOT): Run {
     // Explicit non-TTY stdin: a pipe with no data. `[ -t 0 ]` is false in the script.
     stdio: ["pipe", "pipe", "pipe"],
     input: "",
-    env: { ...process.env },
+    env: SANDBOX.env,
     maxBuffer: 20 * 1024 * 1024,
     timeout: 60_000,
   });
   const stdout = res.stdout ?? "";
-  const renderCount = (stdout.match(/build-host-packages\.ts/g) ?? []).length;
+  const renderCount = renders(stdout);
   return { status: res.status ?? -1, stdout, stderr: res.stderr ?? "", renderCount };
 }
 
 const INSTALLABLE_IDS = [
   "claude-code-cli",
+  "claude-code-desktop",
   "codex-cli",
   "pi-cli",
   "antigravity-cli",
@@ -78,6 +88,9 @@ const INSTALLABLE_IDS = [
 
 const REFUSE_IDS = ["claude-code-app", "claude-code-web", "codex-app", "claude-ai-connector"];
 
+// Trae's project MCP file is edited in place, so even a single-host Trae run asks.
+const SINGLE_HOST_ARGS = (id: string) => (id === "trae" ? ["--yes", "--host", id] : ["--host", id]);
+
 describe("install.sh AC-INS contract (dry-run only)", () => {
   it("the installer script exists at the plugin repo root", () => {
     expect(fs.existsSync(INSTALL_SH)).toBe(true);
@@ -87,9 +100,10 @@ describe("install.sh AC-INS contract (dry-run only)", () => {
   describe("AC-INS-1 — --host <id> exits 0 and renders once for every installable/file/IDE id", () => {
     for (const id of INSTALLABLE_IDS) {
       it(`--host ${id} → exit 0, render-count 1`, () => {
-        const run = runInstaller(["--host", id]);
+        const run = runInstaller(SINGLE_HOST_ARGS(id));
         expect(run.status).toBe(0);
         expect(run.renderCount).toBe(1); // build-once
+        expect(run.stdout).toContain(`result: ${id} PASS dry-run`);
       });
     }
 
@@ -114,9 +128,13 @@ describe("install.sh AC-INS contract (dry-run only)", () => {
       const run = runInstaller(["--yes", "--hosts", "cursor,pi-cli,trae"]);
       expect(run.status).toBe(0);
       expect(run.renderCount).toBe(1); // build-once across the whole set
-      expect(run.stdout).toContain("cursor (new-CLI)");
-      expect(run.stdout).toContain("Pi CLI");
-      expect(run.stdout).toContain("trae (new-IDE");
+      expect(run.stdout).toContain("Cursor (cursor)");
+      expect(run.stdout).toContain("Pi CLI (pi-cli)");
+      expect(run.stdout).toContain("Trae (trae)");
+      // A dry run calls no host command and writes no receipt.
+      const writes = readCalls(SANDBOX.log).filter((c) => !(c.bin === "acli" && c.args[0] === "rovodev"));
+      expect(writes).toEqual([]);
+      expect(fs.existsSync(path.join(SANDBOX.home, ".guild"))).toBe(false);
     });
 
     it("de-dupes a repeated id — --hosts cursor,cursor,pi-cli resolves to 2 hosts, one render", () => {
@@ -138,7 +156,7 @@ describe("install.sh AC-INS contract (dry-run only)", () => {
       expect(run.status).toBe(3);
       // Gated BEFORE render — build-once never even scheduled.
       expect(run.renderCount).toBe(0);
-      expect(run.stdout).not.toContain("would run: npx tsx");
+      expect(run.stdout).not.toContain("would run:");
       expect(run.stderr).toMatch(/Refusing to write Guild Stack payload to 2 hosts without consent/);
 
       // fs/dist untouched — the gate aborts before any package generation.
@@ -161,63 +179,37 @@ describe("install.sh AC-INS contract (dry-run only)", () => {
     });
 
     it("auto-detect of >1 host is gated too — isolated PATH with two fake host bins → exit 3", () => {
-      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guild-installer-detect-"));
+      const sb = makeSandbox({ fakes: ["claude", "codex"] });
       try {
-        const bin = path.join(tmp, "bin");
-        fs.mkdirSync(bin, { recursive: true });
-        for (const b of ["claude", "codex"]) {
-          const p = path.join(bin, b);
-          fs.writeFileSync(p, "#!/usr/bin/env bash\nexit 0\n");
-          fs.chmodSync(p, 0o755);
-        }
-        // Shadow real host CLIs that live in /usr/bin on CI runners (GitHub's
-        // runners ship `gh` WITH the copilot extension, which the registry
-        // subcommand probe legitimately detects) — the fixture must pin
-        // detection to exactly claude+codex.
-        // Only gh/acli need shadowing (present in /usr/bin on runners; their
-        // hosts require a SUBCOMMAND probe, so an exit-1 fake defeats it).
-        // Bare CLIs (pi/agy/cursor-agent/opencode) are presence-probed — a fake
-        // of any exit code would ADD hosts, and none exist in /usr/bin anyway.
-        for (const b of ["gh", "acli"]) {
-          const p = path.join(bin, b);
-          fs.writeFileSync(p, "#!/usr/bin/env bash\nexit 1\n");
-          fs.chmodSync(p, 0o755);
-        }
+        const run = (extra: string[]) =>
+          spawnSync("bash", [INSTALL_SH, "--dry-run", ...extra], {
+            cwd: sb.project,
+            encoding: "utf8",
+            stdio: ["pipe", "pipe", "pipe"],
+            input: "",
+            env: sb.env,
+            maxBuffer: 20 * 1024 * 1024,
+            timeout: 60_000,
+          });
         // Bare auto-detect (no --host/--hosts): PATH probe finds claude + codex → 2 hosts.
-        const gated = spawnSync("bash", [INSTALL_SH, "--dry-run"], {
-          cwd: tmp,
-          encoding: "utf8",
-          stdio: ["pipe", "pipe", "pipe"],
-          input: "",
-          env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
-          maxBuffer: 20 * 1024 * 1024,
-          timeout: 60_000,
-        });
+        const gated = run([]);
         expect(gated.status).toBe(3);
-        expect((gated.stdout ?? "").match(/build-host-packages\.ts/g)).toBeNull();
+        expect(renders(gated.stdout ?? "")).toBe(0);
         expect(gated.stdout ?? "").toMatch(/Auto-detected 2 supported hosts/);
 
         // DISCRIMINATING: the same detection with --yes proceeds to a single render.
-        const consented = spawnSync("bash", [INSTALL_SH, "--dry-run", "--yes"], {
-          cwd: tmp,
-          encoding: "utf8",
-          stdio: ["pipe", "pipe", "pipe"],
-          input: "",
-          env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
-          maxBuffer: 20 * 1024 * 1024,
-          timeout: 60_000,
-        });
+        const consented = run(["--yes"]);
         expect(consented.status).toBe(0);
-        expect((consented.stdout ?? "").match(/build-host-packages\.ts/g)).toHaveLength(1);
+        expect(renders(consented.stdout ?? "")).toBe(1);
       } finally {
-        fs.rmSync(tmp, { recursive: true, force: true });
+        removeSandbox(sb);
       }
     });
   });
 
   // ── AC-INS-5 — app/connector refusal (fail-closed, no partial write) ───────────
   describe("AC-INS-5 — app/connector surfaces are refused with exit 4 and no render", () => {
-    for (const id of [...REFUSE_IDS, "claude-code-desktop"]) {
+    for (const id of REFUSE_IDS) {
       it(`--host ${id} → exit 4, render-count 0, refusal on stderr`, () => {
         const run = runInstaller(["--host", id]);
         expect(run.status).toBe(4);

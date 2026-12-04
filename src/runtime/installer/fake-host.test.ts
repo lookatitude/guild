@@ -1,0 +1,450 @@
+/**
+ * The installer against fake hosts, end to end, through the shipped bootstrap
+ * (install.sh on macOS/Linux, the compiled core directly plus install.ps1 on
+ * Windows). Every run is sandboxed: HOME, config roots, app roots and PATH are
+ * temp folders; no real host CLI and no real home directory is touched.
+ *
+ * Runs on the ubuntu, macos and windows CI runners (.github/workflows/installer.yml).
+ */
+
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { spawnSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+
+import { makeSandbox, readCalls, removeSandbox, type HostCall, type Sandbox } from "./fixtures/fake-hosts";
+
+const REPO = path.resolve(__dirname, "..", "..", "..");
+const CORE = path.join(REPO, "installer", "guild-installer.js");
+const WIN = process.platform === "win32";
+const T = 120_000;
+
+let DIST = "";
+const sandboxes: Sandbox[] = [];
+
+beforeAll(() => {
+  DIST = fs.mkdtempSync(path.join(os.tmpdir(), "guild-installer-dist-"));
+  const r = spawnSync(process.execPath, [CORE, "--render-only", "--out", DIST], { encoding: "utf8", timeout: T });
+  if (r.status !== 0) throw new Error(`render failed: ${r.stderr}`);
+}, T);
+
+afterAll(() => {
+  fs.rmSync(DIST, { recursive: true, force: true });
+  for (const s of sandboxes) removeSandbox(s);
+});
+
+function sandbox(opts?: Parameters<typeof makeSandbox>[0]): Sandbox {
+  const s = makeSandbox(opts);
+  sandboxes.push(s);
+  return s;
+}
+
+interface Run {
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+
+function install(s: Sandbox, args: string[], extraEnv: Record<string, string> = {}, cwd = s.project): Run {
+  const env = { ...s.env, ...extraEnv };
+  const r = WIN
+    ? spawnSync(process.execPath, [CORE, ...args], { cwd, env, encoding: "utf8", input: "", timeout: T })
+    : spawnSync("/bin/bash", [path.join(REPO, "install.sh"), ...args], { cwd, env, encoding: "utf8", input: "", timeout: T });
+  return { status: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+}
+
+function calls(s: Sandbox): HostCall[] {
+  return readCalls(s.log).filter((c) => !(c.bin === "acli" && c.args[0] === "rovodev"));
+}
+
+function line(c: HostCall): string {
+  return `${c.bin} ${c.args.join(" ")}`;
+}
+
+function results(out: string): Record<string, string> {
+  const r: Record<string, string> = {};
+  for (const m of out.matchAll(/^\[guild\] result: (\S+) (PASS|FAIL) (\S+)/gm)) r[m[1]] = `${m[2]} ${m[3].replace(/:$/, "")}`;
+  return r;
+}
+
+function receipts(dir: string): Array<Record<string, unknown>> {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((n) => n.endsWith(".json"))
+    .map((n) => JSON.parse(fs.readFileSync(path.join(dir, n), "utf8")) as Record<string, unknown>);
+}
+
+/** Every file under a folder with its bytes. */
+function snapshot(dir: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const walk = (abs: string) => {
+    if (!fs.existsSync(abs)) return;
+    for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+      const p = path.join(abs, e.name);
+      if (e.isDirectory()) walk(p);
+      else out.set(p, fs.readFileSync(p).toString("base64"));
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+const DIST_ARGS = () => ["--dist", DIST];
+
+describe("installs into every detected host and reports pass or fail for each", () => {
+  it("auto-detects all fake hosts, installs each, verifies, writes a v2 receipt per host, and never calls npx/tsx/npm", () => {
+    const s = sandbox();
+    fs.mkdirSync(path.join(s.home, ".trae"), { recursive: true });
+    const r = install(s, ["--yes", ...DIST_ARGS()]);
+    expect(r.stderr).not.toContain("FAIL");
+    expect(r.status).toBe(0);
+    const res = results(r.stdout);
+    for (const h of ["claude-code-cli", "codex-cli", "github-copilot", "pi-cli", "antigravity-cli", "cursor", "opencode", "rovo-dev", "kiro", "qoder", "trae"]) {
+      expect(res[h]).toBe("PASS installed");
+      expect(r.stdout).toContain(`[guild] detected: ${h}:`);
+    }
+    // The plan table names every host before anything runs.
+    expect(r.stdout.indexOf("[guild] plan:")).toBeLessThan(r.stdout.indexOf("running:"));
+
+    const got = calls(s).map(line);
+    const pkg = path.join(s.home, ".guild", "packages", "stable", "github-copilot");
+    expect(got).toEqual([
+      `claude plugin validate ${path.join(DIST, "claude-code")}`,
+      `claude plugin marketplace add ${path.join(DIST, "claude-code")}`,
+      "claude plugin marketplace update guild",
+      "claude plugin install guild@guild",
+      "claude plugin list",
+      "codex plugin marketplace remove guild",
+      `codex plugin marketplace add ${path.join(DIST, "codex-marketplace")}`,
+      "codex plugin add guild@guild",
+      "codex plugin list",
+      "copilot plugin marketplace remove guild",
+      `copilot plugin marketplace add ${pkg}`,
+      "copilot plugin install guild@guild",
+      "copilot plugin list",
+      `pi install ${path.join(DIST, "pi")}`,
+      `agy plugin validate ${path.join(DIST, "antigravity")}`,
+      `agy plugin install ${path.join(DIST, "antigravity")}`,
+    ]);
+    expect(fs.existsSync(s.tripwire)).toBe(false);
+
+    const recs = receipts(path.join(s.home, ".guild", "receipts"));
+    expect(recs.map((x) => x["host"]).sort()).toEqual(
+      ["antigravity-cli", "claude-code-cli", "codex-cli", "cursor", "github-copilot", "kiro", "opencode", "pi-cli", "qoder", "rovo-dev", "trae"],
+    );
+    for (const rec of recs) {
+      expect(rec["schema_version"]).toBe("guild.install_receipt.v2");
+      expect(rec["status"]).toBe("installed");
+      expect(rec["scope"]).toBe("user");
+    }
+    const claude = recs.find((x) => x["host"] === "claude-code-cli")!;
+    expect(claude["registrations"]).toContain("hook:PreToolUse");
+    expect(claude["registrations"]).toContain("mcp:guild-memory");
+    // Codex's package-local receipt lands in the plugin cache folder codex just wrote.
+    const codex = recs.find((x) => x["host"] === "codex-cli")!;
+    expect(codex["package_dir"]).toBe(path.join(s.home, ".codex", "plugins", "cache", "guild", "guild", "9.9.9"));
+    const v1 = JSON.parse(fs.readFileSync(path.join(codex["package_dir"] as string, "guild-install-receipt.json"), "utf8"));
+    // The Codex version recorded is the cache copy codex installed, not the checkout's manifest.
+    expect(v1).toMatchObject({ schema_version: "guild.install_receipt.v1", host: "codex-cli", version: "9.9.9", channel: "stable", ref: "main" });
+    expect(codex["version"]).toBe("9.9.9");
+  }, T);
+
+  it("packaged smoke per host: the MCP binary in every installed package folder starts under the runtime", () => {
+    const s = sandbox();
+    const r = install(s, ["--yes", "--hosts", "github-copilot,pi-cli,cursor", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    for (const rec of receipts(path.join(s.home, ".guild", "receipts"))) {
+      const dir = rec["package_dir"] as string;
+      const bin = path.join(dir, "runtime", "guild-mcp.js");
+      expect(fs.existsSync(bin)).toBe(true);
+      const smoke = spawnSync(process.execPath, [bin, "wiki"], { cwd: dir, input: "", encoding: "utf8", timeout: 30_000 });
+      expect(smoke.stderr).toMatch(/\bready\b/);
+    }
+  }, T);
+
+  it("a failing host does not stop the others; exit 5 and each host's state is reported", () => {
+    const s = sandbox();
+    const r = install(s, ["--yes", "--hosts", "claude-code-cli,codex-cli,github-copilot", ...DIST_ARGS()], { GUILD_FAKE_HOST_FAIL: "codex" });
+    expect(r.status).toBe(5);
+    const res = results(r.stdout);
+    expect(res["claude-code-cli"]).toBe("PASS installed");
+    expect(res["codex-cli"]).toBe("FAIL failed_left_for_retry");
+    expect(res["github-copilot"]).toBe("PASS installed");
+    const codex = receipts(path.join(s.home, ".guild", "receipts")).find((x) => x["host"] === "codex-cli")!;
+    expect(codex["status"]).toBe("failed_left_for_retry");
+  }, T);
+
+  it("a copy that fails before any host command runs is rolled back", () => {
+    const s = sandbox();
+    // A file where the packages folder must go makes the copy fail.
+    fs.mkdirSync(path.join(s.home, ".guild"), { recursive: true });
+    fs.writeFileSync(path.join(s.home, ".guild", "packages"), "not a folder");
+    const r = install(s, ["--host", "github-copilot", ...DIST_ARGS()]);
+    expect(r.status).toBe(5);
+    expect(results(r.stdout)["github-copilot"]).toBe("FAIL failed_rolled_back");
+    expect(calls(s)).toEqual([]);
+  }, T);
+
+  it("a host found by its config folder with no CLI is reported as installed, CLI not on PATH, and fails", () => {
+    const s = sandbox({ fakes: [] });
+    fs.mkdirSync(path.join(s.home, ".codex"), { recursive: true });
+    const r = install(s, DIST_ARGS());
+    expect(r.stdout).toContain("codex-cli: installed, CLI not on PATH");
+    expect(r.status).toBe(5);
+    expect(results(r.stdout)["codex-cli"]).toBe("FAIL failed_left_for_retry");
+  }, T);
+});
+
+describe("no shared file is edited on a host that has an add command or a hook folder", () => {
+  it("plugin-command hosts leave every pre-existing host config file byte-identical", () => {
+    const s = sandbox();
+    const shared = {
+      ".claude/settings.json": '{"theme":"dark"}\n',
+      ".codex/config.toml": 'model = "x"\n',
+      ".copilot/config.json": '{"banner":"never"}\n',
+      ".copilot/mcp-config.json": '{"mcpServers":{}}\n',
+      ".cursor/mcp.json": '{"mcpServers":{}}\n',
+      ".pi/agent/mcp.json": "{}\n",
+    };
+    for (const [rel, body] of Object.entries(shared)) {
+      fs.mkdirSync(path.dirname(path.join(s.home, rel)), { recursive: true });
+      fs.writeFileSync(path.join(s.home, rel), body);
+    }
+    const before = snapshot(s.home);
+    const r = install(s, ["--yes", "--hosts", "claude-code-cli,codex-cli,github-copilot,pi-cli,cursor", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    const after = snapshot(s.home);
+    for (const [file, bytes] of before) expect(after.get(file)).toBe(bytes);
+    expect(r.stdout).not.toContain("editing in place");
+  }, T);
+});
+
+describe("in-place shared-config edit (Trae, project scope)", () => {
+  it("needs consent even for one host; refused without it in a non-interactive run, nothing written", () => {
+    const s = sandbox();
+    const r = install(s, ["--project", "--host", "trae", ...DIST_ARGS()]);
+    expect(r.status).toBe(3);
+    expect(r.stderr).toContain("in place without consent");
+    expect(fs.existsSync(path.join(s.project, ".trae"))).toBe(false);
+    expect(fs.existsSync(path.join(s.home, ".guild"))).toBe(false);
+  }, T);
+
+  it("with consent writes the MCP keys, keeps the user's keys, and keeps the receipt inside the project", () => {
+    const s = sandbox();
+    fs.mkdirSync(path.join(s.project, ".trae"));
+    fs.writeFileSync(path.join(s.project, ".trae", "mcp.json"), '{"mcpServers":{"mine":{"command":"x"}}}\n');
+    const r = install(s, ["--yes", "--project", "--host", "trae", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("in-place edit (trae):");
+    const cfg = JSON.parse(fs.readFileSync(path.join(s.project, ".trae", "mcp.json"), "utf8"));
+    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-memory", "guild-telemetry", "mine"]);
+    const recs = receipts(path.join(s.project, ".guild", "receipts"));
+    expect(recs).toHaveLength(1);
+    expect(recs[0]["scope"]).toBe("project");
+    expect((recs[0]["entries"] as Array<{ kind: string }>).filter((e) => e.kind === "json-key")).toHaveLength(2);
+    expect(receipts(path.join(s.home, ".guild", "receipts"))).toEqual([]);
+  }, T);
+});
+
+describe("uninstall", () => {
+  it("leaves no Guild entry: host plugin removed, package folder, shared keys, package receipt and receipts gone", () => {
+    const s = sandbox();
+    fs.mkdirSync(path.join(s.project, ".trae"));
+    fs.writeFileSync(path.join(s.project, ".trae", "mcp.json"), '{"mcpServers":{"mine":{"command":"x"}}}\n');
+    expect(install(s, ["--yes", "--host", "github-copilot", ...DIST_ARGS()]).status).toBe(0);
+    expect(install(s, ["--yes", "--project", "--host", "trae", ...DIST_ARGS()]).status).toBe(0);
+    fs.writeFileSync(s.log, "");
+
+    const u1 = install(s, ["--uninstall"]);
+    expect(u1.status).toBe(0);
+    expect(calls(s).map(line)).toEqual(["copilot plugin uninstall guild@guild", "copilot plugin marketplace remove guild"]);
+    expect(fs.existsSync(path.join(s.home, ".guild", "packages", "stable", "github-copilot"))).toBe(false);
+    expect(receipts(path.join(s.home, ".guild", "receipts"))).toEqual([]);
+
+    const u2 = install(s, ["--uninstall", "--project", "--yes"]);
+    expect(u2.status).toBe(0);
+    const cfg = JSON.parse(fs.readFileSync(path.join(s.project, ".trae", "mcp.json"), "utf8"));
+    expect(cfg).toEqual({ mcpServers: { mine: { command: "x" } } });
+    expect(fs.existsSync(path.join(s.home, ".guild", "packages", "stable", "trae"))).toBe(false);
+    expect(receipts(path.join(s.project, ".guild", "receipts"))).toEqual([]);
+  }, T);
+
+  it("removes no user-edited entry: an edited key and an edited package folder stay, with a warning and exit 5", () => {
+    const s = sandbox();
+    expect(install(s, ["--yes", "--project", "--host", "trae", ...DIST_ARGS()]).status).toBe(0);
+    const file = path.join(s.project, ".trae", "mcp.json");
+    const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    cfg.mcpServers["guild-telemetry"].args.push("--verbose");
+    fs.writeFileSync(file, JSON.stringify(cfg, null, 2));
+    fs.writeFileSync(path.join(s.home, ".guild", "packages", "stable", "trae", "AGENTS.md"), "my notes\n");
+
+    const u = install(s, ["--uninstall", "--project", "--yes"]);
+    expect(u.status).toBe(5);
+    expect(u.stderr).toContain("guild-telemetry was edited after Guild wrote it; left in place");
+    expect(u.stderr).toContain("was changed after Guild wrote it; left in place");
+    const now = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(now.mcpServers["guild-memory"]).toBeUndefined();
+    expect(now.mcpServers["guild-telemetry"].args).toContain("--verbose");
+    expect(fs.readFileSync(path.join(s.home, ".guild", "packages", "stable", "trae", "AGENTS.md"), "utf8")).toBe("my notes\n");
+    const left = receipts(path.join(s.project, ".guild", "receipts"));
+    expect(left).toHaveLength(1);
+    expect(left[0]["status"]).toBe("failed_left_for_retry");
+  }, T);
+});
+
+describe("update cannot widen consent", () => {
+  it("an unattended update that would add a registration stops before any host write", () => {
+    const s = sandbox();
+    expect(install(s, ["--host", "claude-code-cli", ...DIST_ARGS()]).status).toBe(0);
+    const dir = path.join(s.home, ".guild", "receipts");
+    const name = fs.readdirSync(dir)[0];
+    const rec = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+    rec.registrations = rec.registrations.filter((x: string) => x !== "hook:PreToolUse");
+    fs.writeFileSync(path.join(dir, name), JSON.stringify(rec));
+    const before = fs.readFileSync(path.join(dir, name), "utf8");
+    fs.writeFileSync(s.log, "");
+
+    const u = install(s, ["--update", ...DIST_ARGS()]);
+    expect(u.status).toBe(3);
+    expect(u.stderr).toContain("claude-code-cli: registration hook:PreToolUse");
+    expect(u.stderr).toContain("an update never widens what was consented to");
+    expect(calls(s)).toEqual([]);
+    expect(fs.readFileSync(path.join(dir, name), "utf8")).toBe(before);
+
+    const ok = install(s, ["--update", "--yes", ...DIST_ARGS()]);
+    expect(ok.status).toBe(0);
+    expect(JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")).registrations).toContain("hook:PreToolUse");
+  }, T);
+
+  it("an update inside the receipt runs unattended", () => {
+    const s = sandbox();
+    expect(install(s, ["--yes", "--hosts", "claude-code-cli,github-copilot", ...DIST_ARGS()]).status).toBe(0);
+    fs.writeFileSync(s.log, "");
+    const u = install(s, ["--update", ...DIST_ARGS()]);
+    expect(u.status).toBe(0);
+    expect(calls(s).map(line)).toContain("claude plugin install guild@guild");
+    expect(calls(s).map(line)).toContain("copilot plugin install guild@guild");
+  }, T);
+
+  it("a version 1 receipt is migrated, and its unknown registration set needs consent", () => {
+    const s = sandbox();
+    const dir = path.join(s.home, ".guild", "receipts");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "claude-code-cli.json"),
+      JSON.stringify({ schema_version: "guild.install_receipt.v1", host: "claude-code-cli", channel: "stable", ref: "main", commit: null, version: "3.3.0", installed_at: "x" }),
+    );
+    const u = install(s, ["--update", ...DIST_ARGS()]);
+    expect(u.status).toBe(3);
+    const migrated = receipts(dir);
+    expect(migrated).toHaveLength(1);
+    expect(migrated[0]).toMatchObject({ schema_version: "guild.install_receipt.v2", migrated_from: "guild.install_receipt.v1", method: "native plugin install, no direct writes", entries: [], registrations: null });
+    expect(fs.existsSync(path.join(dir, "claude-code-cli.json"))).toBe(false);
+  }, T);
+});
+
+describe("scope contract, refusal and the desktop Code tab", () => {
+  it("a project install on a host that cannot do one is refused as a whole; nothing written", () => {
+    const s = sandbox();
+    const r = install(s, ["--yes", "--project", "--hosts", "claude-code-cli,codex-cli", ...DIST_ARGS()]);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("codex-cli cannot install at project scope (supports: user)");
+    expect(calls(s)).toEqual([]);
+    expect(fs.existsSync(path.join(s.project, ".guild"))).toBe(false);
+  }, T);
+
+  it("a Claude project install passes --scope project and keeps its receipt in the project", () => {
+    const s = sandbox();
+    const r = install(s, ["--project", "--host", "claude-code-cli", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    expect(calls(s).map(line)).toContain("claude plugin install guild@guild --scope project");
+    expect(receipts(path.join(s.project, ".guild", "receipts"))[0]["scope"]).toBe("project");
+    expect(fs.existsSync(path.join(s.home, ".guild", "receipts"))).toBe(false);
+  }, T);
+
+  for (const id of ["claude-code-app", "claude-code-web", "codex-app", "claude-ai-connector"]) {
+    it(`--host ${id} is refused with exit 4 before anything is rendered`, () => {
+      const s = sandbox();
+      const r = install(s, ["--host", id]);
+      expect(r.status).toBe(4);
+      expect(r.stdout).not.toContain("render:");
+      expect(r.stderr).toMatch(/app\/connector surface/);
+    }, T);
+  }
+
+  it("the desktop Code tab is supported: alone it installs through the claude CLI", () => {
+    const s = sandbox();
+    const r = install(s, ["--host", "claude-code-desktop", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    expect(calls(s).map(line)).toContain("claude plugin install guild@guild");
+  }, T);
+
+  it("auto-detect: the desktop app beside the claude CLI is covered by one install and needs no consent", () => {
+    const s = sandbox({ fakes: ["claude"] });
+    fs.mkdirSync(path.join(s.env["GUILD_INSTALLER_APP_ROOTS"], WIN ? "AnthropicClaude" : "Claude.app"), { recursive: true });
+    const r = install(s, DIST_ARGS());
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("[guild] detected: claude-code-desktop:");
+    expect(results(r.stdout)["claude-code-desktop"]).toBe("PASS installed");
+    expect(calls(s).filter((c) => c.args[1] === "install")).toHaveLength(1);
+  }, T);
+});
+
+describe("render once per channel group", () => {
+  it("a real install renders once for a multi-host set; a consent refusal renders nothing", () => {
+    const s = sandbox();
+    const gated = install(s, ["--dry-run", "--hosts", "claude-code-cli,codex-cli"]);
+    expect(gated.status).toBe(3);
+    expect(gated.stdout).not.toContain("render:");
+    const r = install(s, ["--dry-run", "--yes", "--hosts", "claude-code-cli,codex-cli,pi-cli"]);
+    expect(r.status).toBe(0);
+    expect(r.stdout.match(/^\[guild\] render: /gm)).toHaveLength(1);
+  }, T);
+
+  it("an update renders the stable and the beta receipt groups separately", () => {
+    const s = sandbox();
+    expect(install(s, ["--host", "claude-code-cli", ...DIST_ARGS()]).status).toBe(0);
+    expect(install(s, ["--host", "github-copilot", "--channel", "beta", ...DIST_ARGS()]).status).toBe(0);
+    const u = install(s, ["--update", "--dry-run", ...DIST_ARGS()]);
+    expect(u.status).toBe(0);
+    expect(u.stdout.match(/^\[guild\] render: /gm)).toHaveLength(2);
+    expect(u.stdout).toContain("(channel stable)");
+    expect(u.stdout).toContain("(channel beta)");
+  }, T);
+});
+
+describe("runtime check before anything is written", () => {
+  it.skipIf(WIN)("install.sh refuses without Bun or Node 22.13+, and writes nothing", () => {
+    const s = sandbox();
+    for (const n of ["node", "bun"]) fs.rmSync(path.join(s.bin, n), { force: true });
+    const old = path.join(s.bin, "node");
+    fs.writeFileSync(old, '#!/bin/sh\n[ "$1" = "-e" ] && exit 1\necho v20.11.0\n');
+    fs.chmodSync(old, 0o755);
+    const r = install(s, ["--host", "claude-code-cli"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("Guild needs Bun, or Node 22.13 or later");
+    expect(calls(s)).toEqual([]);
+    expect(fs.existsSync(path.join(s.home, ".guild"))).toBe(false);
+  }, T);
+
+  it.if(WIN)("install.ps1 runs the core and passes its exit code through", () => {
+    const s = sandbox();
+    const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(REPO, "install.ps1"), "--host", "codex-app"], {
+      cwd: s.project,
+      env: s.env,
+      encoding: "utf8",
+      timeout: T,
+    });
+    expect(r.status).toBe(4);
+    const ok = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(REPO, "install.ps1"), "--host", "claude-code-cli", "--dist", DIST], {
+      cwd: s.project,
+      env: s.env,
+      encoding: "utf8",
+      timeout: T,
+    });
+    expect(ok.status).toBe(0);
+    expect(calls(s).map(line)).toContain("claude plugin install guild@guild");
+  }, T);
+});

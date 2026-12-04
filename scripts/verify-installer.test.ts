@@ -12,7 +12,7 @@ import {
   verifyInstallerDryRunOutput,
   verifyInstallerDryRuns,
   verifyInstallerHostExecutionLog,
-  writeNpxShim,
+  verifyNoPackageRunnerCalls,
 } from "./verify-installer";
 
 describe("verify installer dry-runs", () => {
@@ -33,8 +33,8 @@ describe("verify installer dry-runs", () => {
     expect(result.checks).toEqual(
       INSTALLER_HOST_EXPECTATIONS.map((entry) => `${entry.host}:install.sh fixture execution`)
     );
-    // Runs every host's install.sh for real (~40s); Jest never timed out sync tests, Bun does.
-  }, 180_000);
+    // Runs every host's install.sh for real; Bun times out sync tests, Jest never did.
+  }, 300_000);
 
   it("executes the live-isolated installer rail against PATH host binaries without dry-run", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guild-installer-live-test-"));
@@ -43,7 +43,8 @@ describe("verify installer dry-runs", () => {
       fs.mkdirSync(fakeBin, { recursive: true });
       for (const binary of ["claude", "codex", "pi", "agy", "copilot"]) {
         const abs = path.join(fakeBin, binary);
-        fs.writeFileSync(abs, "#!/usr/bin/env bash\nexit 0\n");
+        // The installer's verify step reads `plugin list` for the plugin id.
+        fs.writeFileSync(abs, '#!/usr/bin/env bash\n[ "$1 $2" = "plugin list" ] && echo "guild@guild"\nexit 0\n');
         fs.chmodSync(abs, 0o755);
       }
 
@@ -59,63 +60,52 @@ describe("verify installer dry-runs", () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
-  }, 300_000); // real npx per host (~150s locally); fixture rail uses the offline shim
+  }, 300_000);
 
-  it("npx shim passes a tsx path containing space, $ and \" without shell interpretation", () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guild-npx-shim-"));
-    try {
-      const weird = path.join(tmp, 'we ird $HOME "q" $(touch pwned)');
-      fs.mkdirSync(weird, { recursive: true });
-      const fakeTsx = path.join(weird, "tsx");
-      fs.writeFileSync(fakeTsx, '#!/usr/bin/env bash\necho "shim-ok $*"\n');
-      fs.chmodSync(fakeTsx, 0o755);
-      const bin = path.join(tmp, "bin");
-      fs.mkdirSync(bin);
-      writeNpxShim(bin);
-      const res = spawnSync(path.join(bin, "npx"), ["tsx", "a", "b"], {
-        encoding: "utf8",
-        env: { ...process.env, GUILD_NPX_SHIM_TSX: fakeTsx, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
-      });
-      expect(res.stdout.trim()).toBe("shim-ok a b");
-      expect(fs.existsSync(path.join(weird, "pwned"))).toBe(false);
-      expect(fs.existsSync(path.join(process.cwd(), "pwned"))).toBe(false);
-    } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
-    }
+  it("CONTROL: a call to npx, tsx or npm is an error — the installer runs compiled code only", () => {
+    expect(verifyNoPackageRunnerCalls("pi-cli", ["pi\tinstall /x/dist/pi"])).toEqual([]);
+    expect(verifyNoPackageRunnerCalls("pi-cli", ["npx\ttsx scripts/build-host-packages.ts"])).toEqual([
+      "pi-cli: installer called a package runner: npx tsx scripts/build-host-packages.ts",
+    ]);
   });
 
   it("CONTROL: fails when a required host command snippet is absent", () => {
     const errors = verifyInstallerDryRunOutput(
       "pi-cli",
-      "Pi CLI selected (dry-run; pi binary not required for planning)\n"
+      "[guild] Pi CLI (pi-cli) — dry-run\n",
+      { root: "/r", home: "/h" }
     );
-    expect(errors.join("\n")).toContain("pi-cli: missing dry-run output snippet: would run: pi install dist/pi");
+    expect(errors.join("\n")).toContain("pi-cli: missing dry-run output snippet: would run: pi install <root>/dist/pi");
   });
 
-  it("CONTROL: fails if dry-run emits a real generated timestamp", () => {
-    const goodEnoughOutput = INSTALLER_HOST_EXPECTATIONS.find((entry) => entry.host === "agents-file")!.snippets.join(
-      "\n"
+  it("CONTROL: fails if dry-run emits a real timestamp or performs a write", () => {
+    const tokens = { root: "/r", home: "/h" };
+    const good = INSTALLER_HOST_EXPECTATIONS.find((entry) => entry.host === "agents-file")!
+      .snippets.map((s) => s.split("<root>").join("/r"))
+      .join("\n");
+    expect(verifyInstallerDryRunOutput("agents-file", good, tokens)).toEqual([]);
+    expect(verifyInstallerDryRunOutput("agents-file", `${good}\ninstalled_at 2026-06-23T12:00:00Z\n`, tokens)).toContain(
+      "agents-file: dry-run emitted a real timestamp"
     );
-    const errors = verifyInstallerDryRunOutput(
-      "agents-file",
-      `${goodEnoughOutput}\nwould run: npx tsx scripts/build-host-packages.ts --generated-at 2026-06-23T12:00:00Z\n`
+    expect(verifyInstallerDryRunOutput("agents-file", `${good}\n[guild] running: pi install /r/dist/pi\n`, tokens)).toContain(
+      "agents-file: dry-run performed a write"
     );
-    expect(errors).toContain("agents-file: dry-run emitted a real timestamp instead of <generated-at>");
   });
 
   it("CONTROL: fails when fixture execution misses or adds a host command", () => {
+    const tokens = { root: "/r", home: "/h" };
     const missing = verifyInstallerHostExecutionLog("claude-code-cli", [
-      "claude\tplugin validate ./dist/claude-code",
-      "claude\tplugin marketplace add ./dist/claude-code",
-    ]);
+      "claude\tplugin validate /r/dist/claude-code",
+      "claude\tplugin marketplace add /r/dist/claude-code",
+    ], tokens);
     expect(missing.join("\n")).toContain(
       "claude-code-cli: missing executed host call: claude\tplugin marketplace update guild"
     );
 
     const unexpected = verifyInstallerHostExecutionLog("pi-cli", [
-      "pi\tinstall ./dist/pi",
+      "pi\tinstall /r/dist/pi",
       "pi\tdelete-everything",
-    ]);
+    ], tokens);
     expect(unexpected).toContain("pi-cli: unexpected executed host call: pi\tdelete-everything");
   });
 

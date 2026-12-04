@@ -1,0 +1,77 @@
+# Installer suites on every OS the installer supports. Hosts are fake CLIs on a
+# sandbox PATH; HOME and config roots are temp folders, so no runner config is read.
+name: installer
+
+on:
+  pull_request:
+    branches: [next]
+  push:
+    branches: [next]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fake-hosts:
+    name: fake-host install suite (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      # TRAP: the render checks a digest of the tracked files' bytes. A CRLF
+      # checkout on Windows changes those bytes and every render fails as stale.
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # 22 is the floor line (22.13+); the suites spawn the compiled core under it.
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Installer suites (POSIX, through install.sh)
+        if: runner.os != 'Windows'
+        run: >-
+          bun test --isolate
+          src/runtime/installer
+          tests/rails/install-receipt-and-discovery.test.ts
+          tests/dot-guild/installer-ac-ins.test.ts
+
+      - name: Installer suites (Windows, core plus install.ps1)
+        if: runner.os == 'Windows'
+        run: bun test --isolate src/runtime/installer
+
+      - name: Packaged smoke per host (MCP starts from each rendered package under node)
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/guild-dist"
+          node installer/guild-installer.js --render-only --out "$out"
+          node -e '
+            const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
+            const dist = process.argv[1];
+            let n = 0;
+            for (const host of fs.readdirSync(dist)) {
+              const bin = path.join(dist, host, "runtime", "guild-mcp.js");
+              if (!fs.existsSync(bin)) continue;
+              const r = spawnSync(process.execPath, [bin, "wiki"], { cwd: path.join(dist, host), input: "", encoding: "utf8", timeout: 30000 });
+              if (!/\bready\b/.test(r.stderr || "")) { console.error(host + ": guild-mcp did not start\n" + r.stderr); process.exit(1); }
+              console.log(host + ": guild-mcp ready"); n++;
+            }
+            if (n === 0) { console.error("no rendered package carries runtime/guild-mcp.js"); process.exit(1); }
+          ' "$out"

@@ -1,0 +1,157 @@
+/**
+ * Fake host CLIs for the installer suites. CI has no real host CLIs, so each
+ * fake is a tiny program on PATH that logs its argv as one JSON line and
+ * answers the few commands the installer reads (version, plugin list).
+ *
+ * POSIX fakes are sh scripts; Windows fakes are .cmd files. Both run
+ * fake-host.js with the test runner's own executable (Node or Bun), so PATH
+ * needs no node of its own.
+ *
+ * GUILD_FAKE_HOST_LOG   file the fakes append {bin,args} lines to
+ * GUILD_FAKE_HOST_FAIL  comma list of binaries whose install commands exit 1
+ */
+
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+
+import { canonicalizeRealPath } from "../../../domains/kernel";
+
+export const FAKE_HOST_BINARIES = ["claude", "codex", "copilot", "pi", "agy", "agent", "opencode", "acli", "kiro-cli", "qoder"];
+
+const FAKE_HOST_JS = `
+const fs = require("fs"), path = require("path");
+const [name, ...args] = process.argv.slice(2);
+const log = process.env.GUILD_FAKE_HOST_LOG;
+if (log) fs.appendFileSync(log, JSON.stringify({ bin: name, args }) + "\\n");
+if (args[0] === "--version") { console.log(name + " 9.9.9-fake"); process.exit(0); }
+if (name === "acli" && args[0] === "rovodev") process.exit(0);
+const failing = (process.env.GUILD_FAKE_HOST_FAIL || "").split(",").filter(Boolean);
+const isRemove = args[0] === "plugin" && args[1] === "marketplace" && args[2] === "remove";
+if (failing.includes(name) && !isRemove) { console.error(name + ": simulated failure"); process.exit(1); }
+if (args[0] === "plugin" && args[1] === "list") { console.log("guild@guild (enabled)"); process.exit(0); }
+if (name === "codex" && args[0] === "plugin" && args[1] === "add") {
+  const home = process.env.CODEX_HOME || path.join(process.env.HOME || process.env.USERPROFILE, ".codex");
+  const dir = path.join(home, "plugins", "cache", "guild", "guild", "9.9.9", ".codex-plugin");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify({ name: "guild", version: "9.9.9" }));
+}
+process.exit(0);
+`;
+
+/** The real `node` when the runner is Bun; Bun itself is also a valid fake-host runtime. */
+export function hostRuntime(): string {
+  return process.execPath;
+}
+
+export function writeFakeHosts(binDir: string, names: string[] = FAKE_HOST_BINARIES): void {
+  fs.mkdirSync(binDir, { recursive: true });
+  const js = path.join(binDir, "fake-host.js");
+  fs.writeFileSync(js, FAKE_HOST_JS);
+  for (const name of names) {
+    if (process.platform === "win32") {
+      fs.writeFileSync(path.join(binDir, `${name}.cmd`), `@"${hostRuntime()}" "%~dp0fake-host.js" ${name} %*\r\n`);
+    } else {
+      const f = path.join(binDir, name);
+      fs.writeFileSync(f, `#!/bin/sh\nexec "${hostRuntime()}" "${js}" ${name} "$@"\n`);
+      fs.chmodSync(f, 0o755);
+    }
+  }
+}
+
+/** A tripwire: a fake `npx`/`tsx` that records any call. The installer must never make one. */
+export function writeTripwires(binDir: string, log: string): void {
+  for (const name of ["npx", "tsx", "npm"]) {
+    if (process.platform === "win32") {
+      fs.writeFileSync(path.join(binDir, `${name}.cmd`), `@echo ${name} %*>>"${log}"\r\n@exit /b 1\r\n`);
+    } else {
+      const f = path.join(binDir, name);
+      fs.writeFileSync(f, `#!/bin/sh\necho "${name} $*" >> "${log}"\nexit 1\n`);
+      fs.chmodSync(f, 0o755);
+    }
+  }
+}
+
+export interface HostCall {
+  bin: string;
+  args: string[];
+}
+
+export function readCalls(log: string): HostCall[] {
+  if (!fs.existsSync(log)) return [];
+  return fs
+    .readFileSync(log, "utf8")
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as HostCall)
+    .filter((c) => c.args[0] !== "--version");
+}
+
+export interface Sandbox {
+  root: string;
+  home: string;
+  bin: string;
+  project: string;
+  log: string;
+  tripwire: string;
+  env: Record<string, string>;
+}
+
+/** A fresh temp folder, physical so paths match what child processes report as cwd. */
+function sandboxRoot(): string {
+  return canonicalizeRealPath(fs.mkdtempSync(path.join(os.tmpdir(), "guild-installer-sandbox-")));
+}
+
+/** An isolated machine: HOME, config roots, app roots and PATH all inside a temp folder. */
+export function makeSandbox(opts: { fakes?: string[]; extraPath?: string[] } = {}): Sandbox {
+  const root = sandboxRoot();
+  const home = path.join(root, "home");
+  const bin = path.join(root, "bin");
+  const project = path.join(root, "project");
+  const apps = path.join(root, "Applications");
+  for (const d of [home, bin, project, apps]) fs.mkdirSync(d, { recursive: true });
+  writeFakeHosts(bin, opts.fakes ?? FAKE_HOST_BINARIES);
+  const log = path.join(root, "host-calls.jsonl");
+  const tripwire = path.join(root, "tripwire.log");
+  writeTripwires(bin, tripwire);
+  writeRuntimeShim(bin);
+  const sysPath = process.platform === "win32" ? [process.env["SystemRoot"] ? path.join(process.env["SystemRoot"], "System32") : "C:\\Windows\\System32"] : ["/usr/bin", "/bin"];
+  const env: Record<string, string> = {
+    PATH: [bin, ...(opts.extraPath ?? []), ...sysPath].join(path.delimiter),
+    HOME: home,
+    USERPROFILE: home,
+    APPDATA: path.join(home, "AppData", "Roaming"),
+    LOCALAPPDATA: path.join(home, "AppData", "Local"),
+    XDG_CONFIG_HOME: path.join(home, ".config"),
+    XDG_CACHE_HOME: path.join(home, ".cache"),
+    TMPDIR: os.tmpdir(),
+    TEMP: os.tmpdir(),
+    TMP: os.tmpdir(),
+    GUILD_INSTALLER_APP_ROOTS: apps,
+    GUILD_FAKE_HOST_LOG: log,
+  };
+  if (process.platform === "win32") {
+    env["SystemRoot"] = process.env["SystemRoot"] ?? "C:\\Windows";
+    env["ComSpec"] = process.env["ComSpec"] ?? "C:\\Windows\\System32\\cmd.exe";
+    env["PATHEXT"] = process.env["PATHEXT"] ?? ".COM;.EXE;.BAT;.CMD";
+  }
+  return { root, home, bin, project, log, tripwire, env };
+}
+
+/**
+ * Put the test runner's own runtime on the sandbox PATH under its own name
+ * (`bun` or `node`), so the bootstraps find a runtime without the machine's
+ * real bin folders, which may hold real host CLIs.
+ */
+export function writeRuntimeShim(binDir: string): void {
+  const name = (process.versions as Record<string, string | undefined>)["bun"] ? "bun" : "node";
+  if (process.platform === "win32") {
+    fs.writeFileSync(path.join(binDir, `${name}.cmd`), `@"${process.execPath}" %*\r\n`);
+  } else {
+    fs.symlinkSync(process.execPath, path.join(binDir, name));
+  }
+}
+
+export function removeSandbox(s: Sandbox): void {
+  fs.rmSync(s.root, { recursive: true, force: true });
+}

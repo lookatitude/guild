@@ -19,6 +19,6 @@ export {
 
 import { main } from "../src/domains/distribution";
 
-if (require.main === module) {
+if (require.main === module && /^build-inventory\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
   process.exit(main());
 }
