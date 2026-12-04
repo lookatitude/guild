@@ -32,7 +32,8 @@
     "build:verify:refresh": "npx tsx build-verify.ts --refresh-receipts",
     "desktop-app-smoke": "npx tsx desktop-app-smoke.ts",
     "verify:desktop-app-smoke": "npx tsx verify-desktop-app-smoke.ts",
-    "lint:layout": "npx tsx lint/layout-laws.ts"
+    "lint:layout": "npx tsx lint/layout-laws.ts",
+    "lint:run-writers": "npx tsx lint/run-writers.ts"
   },
   "dependencies": {
     "js-yaml": "^4.3.2"

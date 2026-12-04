@@ -82,17 +82,15 @@ import {
 // guard and fails CLOSED on absent/not-minted/malformed/closed/mismatched
 // bindings. Rework F1: the nonce is CALLER-PRESENTED only (explicit
 // binding_ref opt or the GUILD_RUN_BINDING_REF env envelope naming the exact
-// run) — the guard never reads binding.json to recover it. Sentinels are
-// interactive intake only (locateCandidateRunId) — they never resolve a
-// write identity.
+// run) — the guard never reads binding.json to recover it.
 import {
   authorizeHookWrite,
   formatBindingRejected,
-  locateCandidateRunId,
 } from "./hook-binding.js";
 // Rework F1 mint-origin seam (see mintOriginBindingRef below) — NOT an
 // authorization-recovery import: authorizeHookWrite never touches it.
 import { loadRunBinding } from "../../scripts/lib/run-binding.js";
+import { withRunWrite, type RunWriteFaults } from "../../src/domains/lifecycle";
 import type { HostKind } from "../../src/domains/config";
 import { baselineBinding, snapshotTreeHashes } from "../../scripts/lib/capability/profile-emit.js";
 import {
@@ -106,7 +104,6 @@ import { reconcileReceiptJournal } from "../../src/domains/telemetry/index.js";
 
 import { writeCheckpoint } from "../emit-learning-checkpoint.js";
 import { PHASE_TOKEN_TO_CHECKPOINT } from "./learning-backstop.js";
-import { resolveHeartbeatTimeoutMs } from "./heartbeat.js";
 // Deterministic classification at phase close: build the ArtifactSet from the run's
 // already-written artifacts and run the pure 12-target classifier, so the checkpoint
 // carries a REAL verdict (not all-none) WITHOUT depending on the model running a CLI.
@@ -513,63 +510,19 @@ export interface StartAndCloseOpts {
 }
 
 /**
- * Start a run ONLY (write run.yaml status:open + the run-id sentinel) and return
- * the run-id, leaving the run OPEN. This is the correct path for a FULL lifecycle
- * command's `start`: the run must stay open for the session so the Stop hook
- * (run-trace-close.ts → emitRunClosed) closes it once work has actually happened.
- * Closing inline (startAndCloseRun) would flip run.yaml to `closed` + write
- * provenance.json BEFORE any work — the Stop hook would then skip the
- * already-closed run, and the recorded run would carry empty touched/artifact
- * data. (P1.)
- *
- * NN#5: an `initiative` slug is recorded as the scalar attachment ONLY — B2's
- * startRun never creates a .guild/initiatives/ dir.
- *
- * Best-effort; returns null on error (never throws).
+ * Rework F1: the nonce for a run THIS invocation just minted via
+ * lifecycle.startRun. The frozen core surface returns only the run id, so the
+ * MINT-ORIGIN caller (the process whose startRun call created the binding
+ * microseconds earlier, operating on the id that call returned) reads back
+ * its own nonce here to thread it explicitly into the close. This is origin
+ * authority — the caller IS the binding's creator — not the banned
+ * possession-of-a-run-id recovery path: authorizeHookWrite never reads a
+ * record, and no path feeds an externally-supplied run id into this helper.
+ * (Follow-up for the T3 core owner: have startRun RETURN the minted binding
+ * so this read-back seam disappears.)
  */
-/**
- * Self-heal multiplier (#13). The finalize grace window is the MOST-PERMISSIVE
- * lane-idle timeout (`resolveHeartbeatTimeoutMs(root, "powerful")` — 20 min by
- * default, or an explicit `defaults.heartbeat_timeout_ms` override) times this
- * factor. The window is deliberately MUCH larger than any single timeout so the
- * guard only ever finalizes a LONG-abandoned run, never an active-but-slow one
- * (a 19-min powerful-tier think, a long in-flight tool call, a brief operator
- * wait). Bias is intentional: leaving an orphan open a while longer is cheap;
- * closing a live run loses its real terminal context.
- */
-const STALE_RUN_GRACE_MULTIPLIER = 3;
-
-/**
- * Newest liveness signal (epoch ms) for a run: the freshest mtime across its
- * trace files AND the repo's OWN structured-heartbeat surface
- * (`<runDir>/in-progress/*` — written per active lane on every PostToolUse). An
- * active run with live lanes keeps these fresh even when the top-level event log
- * is momentarily quiet. Returns 0 when no signal exists.
- */
-function newestRunActivityMs(root: string, runId: string): number {
-  const dir = runDir(root, runId);
-  const candidates = [
-    liveLogPath(root, runId),
-    path.join(dir, "events.ndjson"),
-    path.join(dir, "run.yaml"),
-  ];
-  try {
-    const inProgress = path.join(dir, "in-progress");
-    for (const name of fs.readdirSync(inProgress)) {
-      candidates.push(path.join(inProgress, name)); // structured heartbeats + legacy .log
-    }
-  } catch {
-    /* no in-progress dir — fine */
-  }
-  let newest = 0;
-  for (const p of candidates) {
-    try {
-      newest = Math.max(newest, fs.statSync(p).mtimeMs);
-    } catch {
-      /* file absent — skip */
-    }
-  }
-  return newest;
+function mintOriginBindingRef(root: string, runId: string): string | undefined {
+  return loadRunBinding({ root, run_id: runId })?.binding_ref;
 }
 
 /**
@@ -584,9 +537,7 @@ function newestRunActivityMs(root: string, runId: string): number {
  * phase's tool activity would otherwise attach to an already-"closed" run
  * with stale provenance.
  *
- * run.yaml is deliberately excluded from the candidate set (unlike
- * newestRunActivityMs, which self-heals ABANDONED runs and wants every
- * signal): closeRun's own flipRunStatus() write bumps run.yaml's mtime as
+ * run.yaml is deliberately excluded from the candidate set: closeRun's own flipRunStatus() write bumps run.yaml's mtime as
  * part of the very close operation being evaluated, so including it would
  * make every close look like "activity after itself" and defeat the
  * idempotent no-op on the very next Stop.
@@ -614,88 +565,26 @@ export function newestPostCloseActivityMs(root: string, runId: string): number {
 }
 
 /**
- * Self-heal interrupted sessions (issue #13). Before a new run claims the
- * current-run-id sentinel, finalize the IMMEDIATELY-PRIOR sentinel run IF it is
- * (a) still `status: open` AND (b) abandoned — no liveness signal (trace mtimes
- * OR structured heartbeat) within the conservative grace window.
+ * Start a run ONLY (write run.yaml status:open) and return
+ * the run-id, leaving the run OPEN. This is the correct path for a FULL lifecycle
+ * command's `start`: the run must stay open for the session so the Stop hook
+ * (run-trace-close.ts → emitRunClosed) closes it once work has actually happened.
+ * Closing inline (startAndCloseRun) would flip run.yaml to `closed` + write
+ * provenance.json BEFORE any work — the Stop hook would then skip the
+ * already-closed run, and the recorded run would carry empty touched/artifact
+ * data. (P1.)
  *
- * The staleness guard is load-bearing and deliberately conservative: a genuinely
- * active run (an in-flight `/guild:build` with live lanes while the operator runs
- * `/guild:status`) keeps a fresh event log or heartbeat and is LEFT OPEN. Only a
- * run whose owning session died long ago is closed. Best-effort and never-throwing
- * (a failure here must never block the new run). O(1) — checks only the one
- * sentinel run, not every run dir (this runs on every command start).
+ * NN#5: an `initiative` slug is recorded as the scalar attachment ONLY — B2's
+ * startRun never creates a .guild/initiatives/ dir.
  *
- * Residual limitation (accepted): a SOLO main run with no lanes that sits idle —
- * e.g. waiting on the operator — longer than the grace window has no liveness
- * signal and would be finalized. The window is sized (3× the max lane timeout, 60
- * min default) so this is rare, and the cost is bounded: the run's artifacts
- * remain; only a synthetic terminal status is written.
+ * Best-effort; returns null on error (never throws).
  */
-/**
- * Rework F1: the nonce for a run THIS invocation just minted via
- * lifecycle.startRun. The frozen core surface returns only the run id, so the
- * MINT-ORIGIN caller (the process whose startRun call created the binding
- * microseconds earlier, operating on the id that call returned) reads back
- * its own nonce here to thread it explicitly into the close. This is origin
- * authority — the caller IS the binding's creator — not the banned
- * possession-of-a-run-id recovery path: authorizeHookWrite never reads a
- * record, and no path feeds an externally-supplied run id into this helper.
- * (Follow-up for the T3 core owner: have startRun RETURN the minted binding
- * so this read-back seam disappears.)
- */
-function mintOriginBindingRef(root: string, runId: string): string | undefined {
-  return loadRunBinding({ root, run_id: runId })?.binding_ref;
-}
-
-function closeStalePriorOpenRun(
-  root: string,
-  resolveHost: HookResolveHost,
-  now: () => number = Date.now,
-): void {
-  try {
-    // Locate the run the SENTINEL currently points to — INTAKE-ONLY semantics
-    // (session_context §5): this run-starting command may use the sentinel to
-    // find the CANDIDATE prior run, but the candidate never authorizes the
-    // close write. Authorization happens inside emitRunClosed, which (rework
-    // F1) accepts ONLY a caller-presented nonce — this janitor holds none for
-    // the prior run (its minting process is gone), so unless the current env
-    // envelope happens to name that exact run, the close is REFUSED and the
-    // orphan is honestly left open (binding_rejected diagnostic). Legacy /
-    // orphaned runs are migrated or refused, never grandfathered past
-    // verification (run-binding.ts §T3 rework F2).
-    const priorId = locateCandidateRunId(root)?.run_id ?? null;
-    if (!priorId) return;
-    // run.yaml must exist and be status:open (already-closed / missing → nothing to do).
-    let runYaml: string;
-    try {
-      runYaml = fs.readFileSync(path.join(runDir(root, priorId), "run.yaml"), "utf8");
-    } catch {
-      return; // no run.yaml (legacy/host-adapter dir) — not ours to finalize
-    }
-    if (!/^status:\s*open\b/m.test(runYaml)) return;
-
-    const lastActivityMs = newestRunActivityMs(root, priorId);
-    if (lastActivityMs === 0) return; // no activity signal at all — leave it alone
-
-    // Grace = the most-permissive lane timeout (powerful, or explicit config) × margin.
-    const graceMs = resolveHeartbeatTimeoutMs(root, "powerful") * STALE_RUN_GRACE_MULTIPLIER;
-    if (now() - lastActivityMs <= graceMs) return; // within grace — DO NOT close
-
-    // Abandoned + open → finalize through the normal close path (terminal record + provenance).
-    emitRunClosed(root, priorId, resolveHost, { status: "closed" });
-  } catch {
-    /* best-effort self-heal — never block a new run start */
-  }
-}
-
 export function startRunOnly(
   root: string,
   resolveHost: HookResolveHost,
   opts: StartAndCloseOpts = {},
 ): string | null {
   try {
-    closeStalePriorOpenRun(root, resolveHost);
     const lifecycle = createRunLifecycle(createRealEnv(root, resolveHost as ResolveHost, captureCapabilityBaseline, recordCapabilityBaselineCapture));
     return lifecycle.startRun(buildStartRunOpts(root, opts));
   } catch (err) {
@@ -704,6 +593,21 @@ export function startRunOnly(
     );
     return null;
   }
+}
+
+/**
+ * The thin start entry for a session's run: the reserved identity the session
+ * already wrote as starting, the lightweight class, errors thrown to the
+ * caller, and no attempt to close a previous run.
+ */
+export function startReservedRun(
+  root: string,
+  resolveHost: HookResolveHost,
+  reserved: { readonly run_id: string; readonly binding_ref: string },
+  opts: StartAndCloseOpts = {},
+): string {
+  const env = { ...createRealEnv(root, resolveHost as ResolveHost), reservedStart: { run_id: reserved.run_id, binding_ref: reserved.binding_ref } };
+  return createRunLifecycle(env).startRun(buildStartRunOpts(root, { command: "/guild:session", ...opts, run_class: "lightweight" }));
 }
 
 function hashFile(file: string): string | null {
@@ -1055,7 +959,6 @@ export function startAndCloseRun(
   opts: StartAndCloseOpts = {},
 ): string | null {
   try {
-    closeStalePriorOpenRun(root, resolveHost); // #13: self-heal a stale orphan before claiming the sentinel
     const lifecycle = createRunLifecycle(createRealEnv(root, resolveHost as ResolveHost, captureCapabilityBaseline, recordCapabilityBaselineCapture));
     const runId = lifecycle.startRun(buildStartRunOpts(root, opts));
     // Close via emitRunClosed so the run_closed JSONL line is appended with the
@@ -1128,6 +1031,8 @@ export function writeSkippedFiles(
   opts: {
     /** Rework F1: caller-held nonce (else the env envelope must name runId). */
     binding_ref?: string;
+    /** Test seam: pause the writer before it takes the run's lock. */
+    faults?: RunWriteFaults;
   } = {},
 ): string | null {
   const auth = authorizeHookWrite(root, { runId, bindingRef: opts.binding_ref });
@@ -1143,8 +1048,20 @@ export function writeSkippedFiles(
     skipped_count: entries.length,
     skipped: entries,
   };
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify(body, null, 2) + "\n", "utf8");
+  // The verification above only resolves the nonce; the write itself runs
+  // under the run's lock, verified again, and is refused once a close record
+  // exists.
+  try {
+    withRunWrite({ root, run_id: runId, binding_ref: auth.binding_ref }, () => {
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      const tmp = `${out}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(body, null, 2) + "\n", "utf8");
+      fs.renameSync(tmp, out);
+    }, opts.faults);
+  } catch (err) {
+    process.stderr.write(`[run-trace] skipped-files write refused for ${runId}: ${err instanceof Error ? err.message : String(err)}\n`);
+    return null;
+  }
   return out;
 }
 

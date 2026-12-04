@@ -124,7 +124,7 @@ import { validateEvent } from "../../scripts/v1.4-log-validator.js";
 // internal deps (config-defaults.ts's own contract) — safe to bundle into hooks/dist/.
 import { DEFAULTS as CONFIG_DEFAULTS } from "../../scripts/lib/shared/config-defaults.js";
 import { runDirOverride } from "./run-dir-override.js";
-import { durableGuildDir } from "../../src/domains/state";
+import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 
 /** Stable marker strings — pinned by tests and the dist-grep rail. */
 export const LIFECYCLE_GATE_MARKER = "[GUILD LIFECYCLE GATE]";
@@ -738,7 +738,7 @@ function writeJsonAtomic(finalPath: string, value: unknown): void {
 }
 
 export function writeGateState(runDir: string, state: LifecycleGateState): void {
-  writeJsonAtomic(gateStatePath(runDir), state);
+  guardRunWrite(gateStatePath(runDir), () => writeJsonAtomic(gateStatePath(runDir), state));
 }
 
 export function writeCloseState(runDir: string, state: LifecycleCloseState): void {

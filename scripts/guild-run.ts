@@ -77,6 +77,7 @@ import {
 } from "../src/domains/config";
 // W4 D1: registry-bridge predicate replaces `plan.host === "claude"` literal.
 import { isClaudeCli } from "./lib/capability/rank";
+import { isSessionVerb, runSessionVerb } from "./lib/session-verbs";
 import type { HostKind } from "./lib/host-types";
 import { ownPluginRoot } from "../src/domains/kernel";
 import {
@@ -911,5 +912,12 @@ function main(): number {
 }
 
 if (require.main === module) {
+  const argv = process.argv.slice(2);
+  if (isSessionVerb(argv)) {
+    const r = runSessionVerb(argv);
+    process.stdout.write(r.stdout);
+    process.stderr.write(r.stderr);
+    process.exit(r.code);
+  }
   process.exit(main());
 }

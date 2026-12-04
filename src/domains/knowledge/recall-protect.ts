@@ -27,7 +27,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 // HK-08: pure regex directive-language detector (no I/O).
 import { sanitizeForInjection } from "../security";
-import { parseFrontmatter as parseSharedFrontmatter } from "../state";
+import { guardRunWrite, parseFrontmatter as parseSharedFrontmatter } from "../state";
 // R-TRACE (Wave 6): additive security_decision trace — NEVER changes return value
 import { emitTraceEvent } from "../telemetry";
 import { makeSecurityDecisionEvent } from "../telemetry";
@@ -270,7 +270,7 @@ function emitRecallQuarantineEvent(
 ): void {
   try {
     const logsDir = path.join(runDir, "logs");
-    fs.mkdirSync(logsDir, { recursive: true });
+    const target = path.join(logsDir, "security-events.jsonl");
     const host =
       (process.env["GUILD_HOST_ID"] ?? "").trim() ||
       (process.env["GUILD_HOST"] ?? "").trim().toLowerCase() ||
@@ -287,11 +287,10 @@ function emitRecallQuarantineEvent(
         `injection probe flagged (patterns: ${patterns.join(", ")})`,
       host,
     };
-    fs.appendFileSync(
-      path.join(logsDir, "security-events.jsonl"),
-      JSON.stringify(record) + "\n",
-      "utf8",
-    );
+    guardRunWrite(target, () => {
+      fs.mkdirSync(logsDir, { recursive: true });
+      fs.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+    });
   } catch {
     // best-effort — never disrupt the recall pipeline
   }

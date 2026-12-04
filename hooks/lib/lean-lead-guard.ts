@@ -122,7 +122,7 @@ import { validateRunId } from "../../scripts/lib/run-lifecycle.js";
 // internal deps (config-defaults.ts's own contract) — safe to bundle into hooks/dist/.
 import { DEFAULTS as CONFIG_DEFAULTS } from "../../scripts/lib/shared/config-defaults.js";
 import { runDirOverride } from "./run-dir-override.js";
-import { durableGuildDir } from "../../src/domains/state";
+import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 
 /** Stable marker string — pinned by tests and the dist-grep rail. */
 export const LEAN_LEAD_MARKER = "[GUILD LEAN-LEAD]";
@@ -318,20 +318,22 @@ export function loadAdvisoryState(runDir: string): LeanLeadAdvisoryState | null 
 
 /** Atomic write-temp-then-rename, mirroring `run-state.ts writeRunStateAtomic`. */
 export function writeAdvisoryState(runDir: string, state: LeanLeadAdvisoryState): void {
-  fs.mkdirSync(runDir, { recursive: true });
-  const finalPath = advisoryStatePath(runDir);
-  const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
-  try {
-    fs.renameSync(tmpPath, finalPath);
-  } catch (err) {
+  guardRunWrite(advisoryStatePath(runDir), () => {
+    fs.mkdirSync(runDir, { recursive: true });
+    const finalPath = advisoryStatePath(runDir);
+    const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
     try {
-      fs.unlinkSync(tmpPath);
-    } catch {
-      /* best-effort */
+      fs.renameSync(tmpPath, finalPath);
+    } catch (err) {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {
+        /* best-effort */
+      }
+      throw err;
     }
-    throw err;
-  }
+  });
 }
 
 export interface CrossingDecision {

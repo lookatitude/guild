@@ -64,11 +64,6 @@ function fixture(): { root: string; run: string; cleanup: () => void } {
   ].join("\n"));
   const run = path.join(root, ".guild", "runs", RUN_ID);
   write(root, `.guild/runs/${RUN_ID}/run.yaml`, `schema_version: guild.run.v1\nrun_id: ${RUN_ID}\nstatus: closed\n`);
-  write(root, `.guild/runs/${RUN_ID}/provenance.json`, `${JSON.stringify({
-    schema_version: "guild.provenance.v1",
-    run_id: RUN_ID,
-    artifacts: { tree_sha256: SHA },
-  }, null, 2)}\n`);
   const log = [
     {
       schema_version: "guild.trace_event.v1",
@@ -91,6 +86,12 @@ function fixture(): { root: string; run: string; cleanup: () => void } {
   ].map((entry) => JSON.stringify(entry)).join("\n") + "\n";
   write(root, `.guild/runs/${RUN_ID}/logs/v1.4-events.jsonl`, log);
   write(root, `.guild/runs/${RUN_ID}/handoffs/tooling-engineer-FU11.md`, handoff());
+  // The close record is written last, as a close does: anything newer is a late write.
+  write(root, `.guild/runs/${RUN_ID}/provenance.json`, `${JSON.stringify({
+    schema_version: "guild.provenance.v1",
+    run_id: RUN_ID,
+    artifacts: { tree_sha256: SHA },
+  }, null, 2)}\n`);
   return { root, run, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
 }
 

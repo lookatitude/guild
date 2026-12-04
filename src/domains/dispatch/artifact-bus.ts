@@ -25,6 +25,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { createHash } from "crypto";
+import { guardRunWrite } from "../state";
 
 // KTD19: the bus is where the T0/T1/T2 edges actually pass, so the tier rule is
 // enforced HERE. It lives in the kernel (not `dispatch`) so this import does not
@@ -314,31 +315,34 @@ function sleepMs(ms: number): void {
  * lone `bus/.lock`, never a silent double-write.
  */
 function withLock<T>(runDir: string, fn: () => T): T {
-  const lock = path.join(busDir(runDir), ".lock");
-  fs.mkdirSync(busDir(runDir), { recursive: true });
-  const deadline = Date.now() + 5000;
-  let fd: number | null = null;
-  for (;;) {
-    try {
-      fd = fs.openSync(lock, "wx"); // atomic exclusive create — the ONLY acquire path
-      fs.writeSync(fd, String(process.pid));
-      break;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; // real error (perm/IO)
-      if (Date.now() > deadline) throw new BusLockTimeout(runDir);
-      sleepMs(2); // held by another publisher — wait and retry
+  // The run lock first, then the bus lock: a publish lands before a close or is refused after it.
+  return guardRunWrite(busLogPath(runDir), () => {
+    const lock = path.join(busDir(runDir), ".lock");
+    fs.mkdirSync(busDir(runDir), { recursive: true });
+    const deadline = Date.now() + 5000;
+    let fd: number | null = null;
+    for (;;) {
+      try {
+        fd = fs.openSync(lock, "wx"); // atomic exclusive create — the ONLY acquire path
+        fs.writeSync(fd, String(process.pid));
+        break;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; // real error (perm/IO)
+        if (Date.now() > deadline) throw new BusLockTimeout(runDir);
+        sleepMs(2); // held by another publisher — wait and retry
+      }
     }
-  }
-  try {
-    return fn();
-  } finally {
     try {
-      if (fd !== null) fs.closeSync(fd);
-      fs.unlinkSync(lock); // removes OUR lock (no reclaim ⇒ it is always ours)
-    } catch {
-      /* already released */
+      return fn();
+    } finally {
+      try {
+        if (fd !== null) fs.closeSync(fd);
+        fs.unlinkSync(lock); // removes OUR lock (no reclaim ⇒ it is always ours)
+      } catch {
+        /* already released */
+      }
     }
-  }
+  });
 }
 
 // ── CAS — content-addressed artifact headers (D-BUS-3) ──────────────────────
@@ -371,23 +375,25 @@ export function casPut(
   // target already exists — so concurrent identical publishes never overwrite each
   // other's CAS header (the existsSync+rename window is gone). Reference counting is
   // by the bus entries citing the sha (`refCount()`), not by mutating this file.
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  const tmp = `${out}.tmp-${process.pid}-${sha256(out + record.created_at).slice(0, 8)}`;
-  fs.writeFileSync(tmp, encodeYamlCompatible(record));
-  try {
-    fs.linkSync(tmp, out); // atomic; EEXIST ⇒ another publisher already indexed it
-  } catch (e) {
-    // Only EEXIST is the benign idempotent case (entry already present). Any other
-    // link error (EACCES, ENOSPC, …) is a real failure — rethrow so a failed CAS
-    // write is never silently reported as success. (`finally` cleans up the temp.)
-    if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-  } finally {
+  guardRunWrite(out, () => {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const tmp = `${out}.tmp-${process.pid}-${sha256(out + record.created_at).slice(0, 8)}`;
+    fs.writeFileSync(tmp, encodeYamlCompatible(record));
     try {
-      fs.unlinkSync(tmp);
-    } catch {
-      /* temp already gone */
+      fs.linkSync(tmp, out); // atomic; EEXIST ⇒ another publisher already indexed it
+    } catch (e) {
+      // Only EEXIST is the benign idempotent case (entry already present). Any other
+      // link error (EACCES, ENOSPC, …) is a real failure — rethrow so a failed CAS
+      // write is never silently reported as success. (`finally` cleans up the temp.)
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    } finally {
+      try {
+        fs.unlinkSync(tmp);
+      } catch {
+        /* temp already gone */
+      }
     }
-  }
+  });
   return hash;
 }
 

@@ -40,7 +40,7 @@
  *     are safe to adopt the seam in a later pass, just not in scope here.)
  */
 
-import { kernelStdin } from "./hook-io.js";
+import { kernelStdin, rememberStandalonePayload } from "./hook-io.js";
 
 /** The host emitter that produced a GuildHookEvent. */
 export type GuildHostKind = "claude" | "codex" | "pi" | "antigravity" | "claude-code-app" | "claude-code-web" | "codex-app" | "claude-ai-connector";
@@ -101,7 +101,11 @@ export async function readHookStdin(): Promise<string> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
-    process.stdin.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    process.stdin.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      rememberStandalonePayload(raw);
+      resolve(raw);
+    });
     process.stdin.on("error", () => resolve(""));
   });
 }

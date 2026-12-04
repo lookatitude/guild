@@ -44,6 +44,8 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+
+import { guardRunWrite } from "../../src/domains/state";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 
 import { KTD26_TOKEN_CAP, truncateWithPointer } from "./token-cap.js";
@@ -242,9 +244,11 @@ export interface RunVerifyAfterEditInput {
 function writeRungRecord(runDir: string, record: RungRecord): string | null {
   try {
     const dir = path.join(runDir, "rungs");
-    fs.mkdirSync(dir, { recursive: true });
     const p = path.join(dir, "verify-after-edit.json");
-    fs.writeFileSync(p, `${JSON.stringify(record, null, 2)}\n`, "utf8");
+    guardRunWrite(p, () => {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(p, `${JSON.stringify(record, null, 2)}\n`, "utf8");
+    });
     return p;
   } catch {
     return null;
@@ -273,8 +277,10 @@ function openLog(runDir: string | undefined): { fd: number; logPath: string } | 
       runDir === undefined
         ? path.join(fs.mkdtempSync(path.join(os.tmpdir(), "guild-verify-")), name)
         : path.join(runDir, "verify", name);
-    fs.mkdirSync(path.dirname(logPath), { recursive: true });
-    return { fd: fs.openSync(logPath, "wx"), logPath };
+    return guardRunWrite(logPath, () => {
+      fs.mkdirSync(path.dirname(logPath), { recursive: true });
+      return { fd: fs.openSync(logPath, "wx"), logPath };
+    });
   } catch {
     return null;
   }
@@ -461,7 +467,8 @@ export function runVerifyAfterEdit(input: RunVerifyAfterEditInput): VerifyOutcom
     // log of a passing check is noise in the run tree, so it goes.
     if (logPath !== null) {
       try {
-        fs.rmSync(logPath, { force: true });
+        const log = logPath;
+        guardRunWrite(log, () => fs.rmSync(log, { force: true }));
       } catch {
         /* a leftover empty log is harmless */
       }

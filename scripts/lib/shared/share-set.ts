@@ -10,6 +10,7 @@ export {
   isHandoffFile,
   isPayloadFile,
   inShareSet,
+  isShareableRunDir,
   SHARED_SCRUBBED_NAMES,
   CANONICAL_RUN_LOG,
 } from "../../../src/domains/security/index";

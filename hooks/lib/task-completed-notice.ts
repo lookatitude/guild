@@ -20,7 +20,7 @@ import { CURRENT_LAYOUT_VERSION, markerPath } from "./ensure-layout.js";
 import { applySecretsPolicy } from "./security/secrets.js";
 import { readSecurityConfig } from "./security/config.js";
 import { taskCellPaths, type readTaskAssignmentV2 } from "../../src/domains/dispatch/index.js";
-import { durableGuildDir } from "../../src/domains/state";
+import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 
 type Assignment = NonNullable<ReturnType<typeof readTaskAssignmentV2>>;
 
@@ -172,56 +172,64 @@ export function writeExclusiveNotice(
   assignment: Assignment,
   packageIdentity: PackageIdentity,
 ): { ok: true; created: boolean; path: string } | { ok: false; reason: NoticeRefusal } {
-  const levels = ["runs", assignment.run_id, "outbox", assignment.instance_id];
-  let dir = durableGuildDir(realRoot);
+  // Under the run lock, and refused once the run has a close record.
+  const outbox = path.join(durableGuildDir(realRoot), "runs", assignment.run_id, "outbox");
   try {
-    for (const seg of levels) {
-      dir = path.join(dir, seg);
-      let st = lstatOrNull(dir);
-      if (st === null) {
-        try {
-          fs.mkdirSync(dir, { mode: 0o700 });
-        } catch (err) {
-          if ((err as NodeJS.ErrnoException).code !== "EEXIST") return { ok: false, reason: "outbox_unsafe" };
+    return guardRunWrite(outbox, (): { ok: true; created: boolean; path: string } | { ok: false; reason: NoticeRefusal } => {
+      const levels = ["runs", assignment.run_id, "outbox", assignment.instance_id];
+      let dir = durableGuildDir(realRoot);
+      try {
+        for (const seg of levels) {
+          dir = path.join(dir, seg);
+          let st = lstatOrNull(dir);
+          if (st === null) {
+            try {
+              fs.mkdirSync(dir, { mode: 0o700 });
+            } catch (err) {
+              if ((err as NodeJS.ErrnoException).code !== "EEXIST") return { ok: false, reason: "outbox_unsafe" };
+            }
+            st = lstatOrNull(dir);
+          }
+          if (st === null || st.isSymbolicLink() || !st.isDirectory()) return { ok: false, reason: "outbox_unsafe" };
         }
-        st = lstatOrNull(dir);
+        if (fs.realpathSync(dir) !== path.join(durableGuildDir(realRoot), ...levels)) return { ok: false, reason: "outbox_unsafe" };
+      } catch {
+        return { ok: false, reason: "outbox_unsafe" };
       }
-      if (st === null || st.isSymbolicLink() || !st.isDirectory()) return { ok: false, reason: "outbox_unsafe" };
-    }
-    if (fs.realpathSync(dir) !== path.join(durableGuildDir(realRoot), ...levels)) return { ok: false, reason: "outbox_unsafe" };
-  } catch {
-    return { ok: false, reason: "outbox_unsafe" };
-  }
 
-  const noticePath = path.join(dir, "task-completed-notice.json");
-  const notice = {
-    schema_version: TASK_COMPLETED_NOTICE_SCHEMA,
-    run_id: assignment.run_id,
-    assignment_id: assignmentIdOf(assignment),
-    instance_id: assignment.instance_id,
-    package_identity: packageIdentity,
-    noticed_at: new Date().toISOString(),
-  };
-  let fd: number;
-  try {
-    fd = fs.openSync(noticePath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | O_NOFOLLOW, 0o600);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "EEXIST") return verifyExistingNotice(noticePath, notice);
-    return { ok: false, reason: "notice_write_failed" };
-  }
-  try {
-    fs.writeFileSync(fd, JSON.stringify(notice, null, 2) + "\n");
-    fs.fsyncSync(fd);
+      const noticePath = path.join(dir, "task-completed-notice.json");
+      const notice = {
+        schema_version: TASK_COMPLETED_NOTICE_SCHEMA,
+        run_id: assignment.run_id,
+        assignment_id: assignmentIdOf(assignment),
+        instance_id: assignment.instance_id,
+        package_identity: packageIdentity,
+        noticed_at: new Date().toISOString(),
+      };
+      let fd: number;
+      try {
+        fd = fs.openSync(noticePath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | O_NOFOLLOW, 0o600);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === "EEXIST") return verifyExistingNotice(noticePath, notice);
+        return { ok: false, reason: "notice_write_failed" };
+      }
+      try {
+        fs.writeFileSync(fd, JSON.stringify(notice, null, 2) + "\n");
+        fs.fsyncSync(fd);
+      } catch {
+        // Only the file this call just created is removed, so a retry is not blocked by a partial claim.
+        const created = fs.fstatSync(fd);
+        fs.closeSync(fd);
+        const now = lstatOrNull(noticePath);
+        if (now !== null && now.dev === created.dev && now.ino === created.ino) fs.unlinkSync(noticePath);
+        return { ok: false, reason: "notice_write_failed" };
+      }
+      fs.closeSync(fd);
+      return { ok: true, created: true, path: noticePath };
+    });
   } catch {
-    // Only the file this call just created is removed, so a retry is not blocked by a partial claim.
-    const created = fs.fstatSync(fd);
-    fs.closeSync(fd);
-    const now = lstatOrNull(noticePath);
-    if (now !== null && now.dev === created.dev && now.ino === created.ino) fs.unlinkSync(noticePath);
     return { ok: false, reason: "notice_write_failed" };
   }
-  fs.closeSync(fd);
-  return { ok: true, created: true, path: noticePath };
 }
 
 function verifyExistingNotice(

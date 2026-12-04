@@ -71,6 +71,12 @@ export const SECRET_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = Object.
   Object.freeze([Object.freeze(/\b(?:acct|cus|cust|usr)_[A-Za-z0-9][A-Za-z0-9_-]{4,}\b/i), "customer-identifier"] as const),
   Object.freeze([Object.freeze(/\b(?:customer|account|user)[_-]?id\s*[:=]\s*["']?[A-Za-z0-9][A-Za-z0-9._-]{3,}/i), "customer-identifier"] as const),
 
+  // Guild session tokens: matched on their fixed form alone, so neither the
+  // long-hex exemption nor an entropy heuristic decides them. The value after
+  // --session is matched too, whatever it looks like.
+  Object.freeze([Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/), "Guild session token"] as const),
+  Object.freeze([Object.freeze(/--session(?:=|\s+)(?!<REDACTED)["']?[^\s"'<]+/), "Guild session argument"] as const),
+
   // High-entropy string heuristic: 40+ hex chars (SHA-like)
   Object.freeze([Object.freeze(/\b[0-9a-f]{40,}\b/), "high-entropy hex string (potential secret)"] as const),
 ] as const);

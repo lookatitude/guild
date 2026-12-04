@@ -186,12 +186,15 @@ describe("guild-hook entry · one process per event", () => {
 
   it("Bun and Node give the same answer for the same event", () => {
     if (spawnSync("sh", ["-c", "command -v bun"], { encoding: "utf8" }).status !== 0) return;
-    const root = guildRoot("bun-parity");
+    // Each runtime gets its own root, so both see the session's first prompt;
+    // the run id, token and root are the only parts allowed to differ.
+    const roots = { node: guildRoot("bun-parity-node"), bun: guildRoot("bun-parity-bun") };
+    const norm = (out: string, root: string): string =>
+      out.split(root).join("<root>").replace(/gst_[A-Za-z0-9_-]{43}/g, "<token>").replace(/run-\d{8}-\d{6}-session-[0-9a-f]{8}/g, "<run>");
     for (const event of ["PreToolUse", "UserPromptSubmit", "Stop"]) {
-      const input = JSON.stringify(payload(event, root));
-      const node = run(event, root, input, "node", { GUILD_CWD: root });
-      const bun = run(event, root, input, "bun", { GUILD_CWD: root });
-      expect({ event, status: bun.status, stdout: bun.stdout }).toEqual({ event, status: node.status, stdout: node.stdout });
+      const node = run(event, roots.node, JSON.stringify(payload(event, roots.node)), "node", { GUILD_CWD: roots.node });
+      const bun = run(event, roots.bun, JSON.stringify(payload(event, roots.bun)), "bun", { GUILD_CWD: roots.bun });
+      expect({ event, status: bun.status, stdout: norm(bun.stdout, roots.bun) }).toEqual({ event, status: node.status, stdout: norm(node.stdout, roots.node) });
     }
   });
 });

@@ -233,3 +233,25 @@ describe("stable lock", () => {
     expect(fs.existsSync(exclusionSentinelPath(run))).toBe(false);
   });
 });
+
+describe("stable lock re-entry", () => {
+  test("a nested synchronous withStableLock on the same run runs at once and releases only at the outer exit", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guild-lock-reentry-"));
+    try {
+      const sentinel = exclusionSentinelPath(dir);
+      const order: string[] = [];
+      withStableLock(dir, () => {
+        order.push("outer");
+        withStableLock(dir, () => {
+          order.push("inner");
+          expect(fs.existsSync(sentinel)).toBe(true);
+        }, { timeoutMs: 0 });
+        expect(fs.existsSync(sentinel)).toBe(true);
+      });
+      expect(order).toEqual(["outer", "inner"]);
+      expect(fs.existsSync(sentinel)).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

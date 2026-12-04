@@ -44,7 +44,7 @@ import {
   validateTaskAttemptV1,
 } from "../../../src/domains/dispatch/index";
 import { redactShareableFile } from "../shared/scrub-redact";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir, guardRunWrite } from "../state/storage";
 
 export const MIGRATION_BOUNDARY_SCHEMA = "guild.capability_migration_boundary.v1" as const;
 export const MIGRATION_BOUNDARY_CHANNEL = "next" as const;
@@ -2189,7 +2189,7 @@ export function createMigrationObservation(options: { pluginRoot: string; runtim
       if (!existing.equals(bytes)) throw new Error(`migration evidence staging collision: ${stageRelativePath}`);
     } catch (error) {
       if (error instanceof Error && error.message.includes("staging collision")) throw error;
-      const written = writeContainedFile(options.projectRoot, destination, bytes, { policy: "physical" });
+      const written = guardRunWrite(destination, () => writeContainedFile(options.projectRoot, destination, bytes, { policy: "physical" }));
       if (!written.written) throw new Error(`migration evidence staging refused [${written.code}]: ${stageRelativePath}`);
     }
   }
@@ -2211,12 +2211,12 @@ export function createMigrationObservation(options: { pluginRoot: string; runtim
         throw new Error("migration evidence terminal seal became stale during recovery");
       }
       assertProfileMatchesCurrentCapabilityTrees(options.projectRoot, publicationProfile, "migration evidence recovery");
-      fs.rmSync(stageDirectory, { recursive: true, force: true });
+      guardRunWrite(stageDirectory, () => fs.rmSync(stageDirectory, { recursive: true, force: true }));
     } finally {
       authority.release();
     }
   } else {
-    fs.mkdirSync(path.dirname(finalDirectory), { recursive: true });
+    guardRunWrite(finalDirectory, () => fs.mkdirSync(path.dirname(finalDirectory), { recursive: true }));
     const checkedStage = checkContained(root, stageDirectory, { policy: "physical" });
     const checkedParent = checkContained(root, path.dirname(finalDirectory), { policy: "physical" });
     if (isRefused(checkedStage) || isRefused(checkedParent)) throw new Error("migration evidence atomic publish containment refused");
@@ -2247,7 +2247,7 @@ export function createMigrationObservation(options: { pluginRoot: string; runtim
       // is checked on both sides of the rename so the publication linearizes at
       // one verified live state rather than at an earlier snapshot.
       assertLiveCommitState("immediately before migration evidence publication");
-      fs.renameSync(checkedStage.realPath, publishedDestination);
+      guardRunWrite(publishedDestination, () => fs.renameSync(checkedStage.realPath, publishedDestination));
       published = true;
 
       // rename(2) is pathname-based. Re-prove both the parent directory identity
@@ -2267,7 +2267,7 @@ export function createMigrationObservation(options: { pluginRoot: string; runtim
         try {
           const landed = fs.lstatSync(publishedDestination);
           if (landed.dev === stagedIdentity.dev && landed.ino === stagedIdentity.ino) {
-            fs.rmSync(publishedDestination, { recursive: true, force: true });
+            guardRunWrite(publishedDestination, () => fs.rmSync(publishedDestination, { recursive: true, force: true }));
           }
         } catch { /* refusal remains authoritative */ }
       }

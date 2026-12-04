@@ -328,7 +328,7 @@ describe("run-trace lib (Lane B3)", () => {
         checkpointWrite.mockRestore();
       }
       expect(runId).not.toBeNull();
-      expect(fs.readFileSync(path.join(root, ".guild", "runs", "current-run-id"), "utf8")).toBe(runId);
+      expect(fs.existsSync(path.join(root, ".guild", "runs", "current-run-id"))).toBe(false);
       const receipts = path.join(root, ".guild", "runs", runId as string, "receipts");
       const scan = scanReceiptJournal(path.join(receipts, "journal.jsonl"));
       expect(scan.records).toHaveLength(1);
@@ -1003,88 +1003,32 @@ describe("run-trace lib (Lane B3)", () => {
     });
   });
 
-  // ── #13 — startRun self-heals a STALE prior open run ───────────────────────
-  describe("#13 — startRun finalizes a stale prior open run (interrupted-session self-heal)", () => {
-    // Grace = resolveHeartbeatTimeoutMs(root,"powerful") × 3 = 20min × 3 = 60min
-    // (no settings.json in temp root → powerful tier default). Age past it to abandon.
-    const ABANDONED_MS = 61 * 60 * 1000;
-    const runRel = (r: string, id: string, rel: string) =>
-      path.join(r, ".guild", "runs", id, rel);
+  // ── A start writes no run pointer and closes no previous run ───────────────
+  describe("a start writes no per-root run pointer and leaves a previous run alone (the sweep owns idle runs)", () => {
+    const runRel = (r: string, id: string, rel: string) => path.join(r, ".guild", "runs", id, rel);
     const statusOf = (r: string, id: string) =>
       (runYamlFields(fs.readFileSync(runRel(r, id, "run.yaml"), "utf8")) ?? {})["status"];
 
-    /** Backdate the run's TRACE files (not the heartbeat surface) to age it. */
-    function backdateTrace(r: string, id: string, ageMs: number): void {
-      const t = (Date.now() - ageMs) / 1000;
-      for (const rel of ["logs/v1.4-events.jsonl", "events.ndjson", "run.yaml"]) {
-        const p = runRel(r, id, rel);
-        if (fs.existsSync(p)) fs.utimesSync(p, t, t);
+    it("two starts give two open runs, and neither writes .guild/runs/current-run-id", () => {
+      const prior = startedRun(root, "full");
+      const t = (Date.now() - 24 * 60 * 60 * 1000) / 1000;
+      for (const rel of ["logs/v1.4-events.jsonl", "run.yaml"]) {
+        if (fs.existsSync(runRel(root, prior, rel))) fs.utimesSync(runRel(root, prior, rel), t, t);
       }
-    }
-
-    it("REWORK F1: an ABANDONED open prior run is REFUSED (left open) — the janitor holds no caller nonce; the new run still starts", () => {
-      // CORRECTED (rework F1): the self-heal janitor previously finalized the
-      // orphan by letting the guard recover the nonce from the orphan's own
-      // binding.json — the exact fail-open escape T3B-R1-F1 closed. The
-      // janitor's process holds NO caller-presented nonce for the prior run,
-      // so the close is now refused (binding_rejected) and the orphan is
-      // honestly left open. Orphan finalization needs an authorized channel
-      // (T3-core follow-up) — never nonce recovery.
-      const prior = startedRun(root, "full"); // status:open, sentinel -> prior
-      expect(statusOf(root, prior)).toBe("open");
-      backdateTrace(root, prior, ABANDONED_MS);
-
       const next = startRunOnly(root, resolveHost, { command: "/guild:evolve" }) as string;
       expect(next).toBeTruthy();
       expect(next).not.toBe(prior);
-
-      // prior is NOT closed (fail closed, no write) — no provenance minted.
       expect(statusOf(root, prior)).toBe("open");
       expect(fs.existsSync(runRel(root, prior, "provenance.json"))).toBe(false);
-      // and the new run is open and owns the sentinel — asserted through the
-      // INTAKE surface (locateCandidateRunId), since resolveRunIdForTrace is
-      // env-only under T3b §5 and never reads a sentinel.
       expect(statusOf(root, next)).toBe("open");
-      expect(locateCandidateRunId(root)?.run_id).toBe(next);
-      expect(resolveRunIdForTrace(root, {})).toBeNull();
+      expect(fs.existsSync(path.join(root, ".guild", "runs", "current-run-id"))).toBe(false);
+      expect(locateCandidateRunId(root)).toBeNull();
     });
 
-    it("ANTI-VACUITY: a FRESH open prior run is LEFT OPEN — an active run is never closed", () => {
-      const prior = startedRun(root, "full"); // just started → live (not backdated)
-      const next = startRunOnly(root, resolveHost, { command: "/guild:evolve" }) as string;
-      expect(next).not.toBe(prior);
-      expect(statusOf(root, prior)).toBe("open");
-    });
-
-    it("ANTI-VACUITY (the risky case): stale TRACE mtimes but a FRESH structured heartbeat → LEFT OPEN", () => {
+    it("the lightweight path records and closes its own run and leaves the previous one open", () => {
       const prior = startedRun(root, "full");
-      // age the top-level trace files well past the grace window…
-      backdateTrace(root, prior, ABANDONED_MS);
-      // …but the run has a LIVE lane: write a fresh in-progress/<specialist> heartbeat.
-      const hbDir = runRel(root, prior, "in-progress");
-      fs.mkdirSync(hbDir, { recursive: true });
-      fs.writeFileSync(
-        path.join(hbDir, "backend.json"),
-        JSON.stringify({ timestamp: new Date().toISOString() }),
-      );
-
-      const next = startRunOnly(root, resolveHost, { command: "/guild:evolve" }) as string;
-      expect(next).not.toBe(prior);
-      // the heartbeat surface proves liveness → the run must NOT be finalized
-      expect(statusOf(root, prior)).toBe("open");
-    });
-
-    it("REWORK F1: the lightweight path also REFUSES the orphan close (no caller nonce) but records its own run", () => {
-      const prior = startedRun(root, "full");
-      backdateTrace(root, prior, ABANDONED_MS);
-      const statusRun = startAndCloseRun(root, resolveHost, {
-        command: "/guild:status",
-        run_class: "lightweight",
-      }) as string;
+      const statusRun = startAndCloseRun(root, resolveHost, { command: "/guild:status", run_class: "lightweight" }) as string;
       expect(statusRun).toBeTruthy();
-      // The orphan stays open (fail closed) — but the lightweight run ITSELF
-      // closed fine via its mint-origin nonce (anti-vacuity: the refusal is
-      // specific to the foreign run, not a broken close path).
       expect(statusOf(root, prior)).toBe("open");
       expect(statusOf(root, statusRun)).toBe("closed");
     });

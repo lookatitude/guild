@@ -138,7 +138,7 @@ import {
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
 import { runDirOverride } from "./lib/run-dir-override.js";
-import { durableGuildDir } from "../src/domains/state";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -399,8 +399,10 @@ async function main(): Promise<void> {
 
   if (eventName !== "PostToolUse") {
     try {
-      fs.mkdirSync(logsDir, { recursive: true });
-      fs.appendFileSync(canonicalFile, eventLine, "utf8");
+      guardRunWrite(canonicalFile, () => {
+        fs.mkdirSync(logsDir, { recursive: true });
+        fs.appendFileSync(canonicalFile, eventLine, "utf8");
+      });
     } catch (err) {
       process.stderr.write(
         `[capture-telemetry] ERROR: failed to write to canonical log (${canonicalFile}): ${
@@ -455,8 +457,10 @@ async function main(): Promise<void> {
 
   // Legacy mirror — best-effort; a mirror failure is informational only.
   try {
-    fs.mkdirSync(runsDir, { recursive: true });
-    fs.appendFileSync(legacyFile, eventLine, "utf8");
+    guardRunWrite(legacyFile, () => {
+      fs.mkdirSync(runsDir, { recursive: true });
+      fs.appendFileSync(legacyFile, eventLine, "utf8");
+    });
   } catch (err) {
     process.stderr.write(
       `[capture-telemetry] WARN: mirror write to events.ndjson failed: ${

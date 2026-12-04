@@ -10,6 +10,7 @@ import {
   markLaneDead,
   type RunStateV1,
 } from "./run-state";
+import { mintRunBinding } from "./run-binding";
 import { scrubbedWrite } from "../security";
 
 function tempRoot(prefix: string): string {
@@ -138,6 +139,7 @@ describe("MH-07 module behavioral parity", () => {
         last_checkpoint_at: "2026-07-26T00:00:00.000Z",
       };
       fs.writeFileSync(path.join(runDir, "run-state.json"), JSON.stringify(existing));
+      const ref = mintRunBinding({ root, run_id: "run-parity" }).binding_ref;
 
       const state = markLaneDead(
         runDir,
@@ -145,6 +147,7 @@ describe("MH-07 module behavioral parity", () => {
         "lane-a",
         { attempts: 4, lastAttemptAt: "2026-07-27T00:00:00.000Z", lastError: "exhausted" },
         root,
+        ref,
       ) as RunStateV1;
 
       expect((state.lanes["lane-a"] as unknown as { host?: unknown })?.host)

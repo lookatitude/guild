@@ -64,6 +64,14 @@ describe("guild tool", () => {
     out = "";
     expect(toolMain(["run", "echo-args", "--args", '{"q":"a"}'], deps())).toBe(0);
     expect(out).toBe('got:{"q":"a"}');
+    // A worker's run passes --assignment through and is recorded as a claim; one
+    // whose assignment cannot be read keeps the tool's result and says so.
+    out = "";
+    err = "";
+    const missing = path.join(fx.project, "no-assignment.json");
+    expect(toolMain(["run", "echo-args", "--assignment", missing, "--args", '{"q":"b"}'], deps({ env: { ...CLAUDE_ENV, GUILD_ASSIGNMENT_PATH: missing } }))).toBe(0);
+    expect(out).toBe('got:{"q":"b"}');
+    expect(err).toContain("run not recorded");
   });
 
   it("list and verify report the pin state", () => {

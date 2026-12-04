@@ -335,8 +335,9 @@ function listRunIds(cwd: string): string[] {
   const root = runsDir(cwd);
   if (!fs.existsSync(root)) return [];
   const entries = fs.readdirSync(root, { withFileTypes: true });
+  // runs/_archive/ and runs/_failed-start/ are containers, not runs.
   return entries
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() && !e.name.startsWith("_"))
     .map((e) => e.name)
     .sort();
 }

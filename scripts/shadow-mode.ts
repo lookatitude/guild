@@ -48,7 +48,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { loadRunEvents, RunEvent } from "./lib/run-events";
 import { readCompactHistory } from "../src/domains/evolve";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir, guardRunWrite } from "./lib/state/storage";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -390,8 +390,10 @@ function main(): void {
     runId,
     "shadow-report.md"
   );
-  fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  fs.writeFileSync(outFile, report, "utf8");
+  guardRunWrite(outFile, () => {
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, report, "utf8");
+  });
 
   process.stderr.write(
     `[shadow-mode] evaluated ${outcomes.length} historical run(s) for ${skill} → ${outFile}\n`

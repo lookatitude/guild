@@ -34,7 +34,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { emitTraceEvent } from "./guild-trace-emit";
 import { makeDegradationEvent } from "./guild-trace-events";
-import { durableGuildDir } from "./state/storage";
+import { durableGuildDir, guardRunWrite } from "./state/storage";
 
 /** Schema version for the orphan event record. */
 export const REMOTE_ORPHAN_SCHEMA = "guild.degradation_event.v1" as const;
@@ -84,7 +84,6 @@ export function emitRemoteOrphan(
   const runDir = path.join(durableGuildDir(cwd), "runs", runId);
   try {
     const sink = path.join(runDir, REMOTE_ORPHAN_SINK_RELPATH);
-    fs.mkdirSync(path.dirname(sink), { recursive: true });
     const record: RemoteOrphanRecord = {
       schema_version: REMOTE_ORPHAN_SCHEMA,
       event_name: REMOTE_ORPHAN_EVENT,
@@ -92,7 +91,10 @@ export function emitRemoteOrphan(
       message,
       at,
     };
-    fs.appendFileSync(sink, JSON.stringify(record) + "\n", "utf8");
+    guardRunWrite(sink, () => {
+      fs.mkdirSync(path.dirname(sink), { recursive: true });
+      fs.appendFileSync(sink, JSON.stringify(record) + "\n", "utf8");
+    });
   } catch {
     /* never throw — the sink append is best-effort */
   }
