@@ -21,7 +21,7 @@ import * as path from "node:path";
 
 import { approveTool, dryRunProposedTool, launchMcpTool, runProjectTool } from ".";
 import { prepareToolLaunch } from "./tool-run";
-import { selectSandboxProvider, UNCONFINED_LINE, type SandboxProvider } from "../security";
+import { readToolManifest, selectSandboxProvider, UNCONFINED_LINE, type SandboxProvider } from "../security";
 import {
   buildLayout3Fixture,
   CLAUDE_ENV,
@@ -219,8 +219,9 @@ describe("MCP broker", () => {
     approveAs("srv");
     const f = path.join(dir, "tool.yaml");
     const before = fs.readFileSync(f, "utf8");
+    const described = readToolManifest(dir).description;
     fs.writeFileSync(f, before.replace("args: [--port, '1']", "args: [--port, '2']"));
-    expect(fs.readFileSync(f, "utf8").match(/^description:.*$/m)?.[0]).toBe(before.match(/^description:.*$/m)?.[0]);
+    expect(readToolManifest(dir)).toEqual(expect.objectContaining({ description: described, args: ["--port", "2"] }));
     const r = launchMcpTool({ cwd: fx.project, name: "srv", env: env(), activation: RELEASED, providers: PASS });
     expect(r.ok || r.stage).toBe("approval");
     approveAs("srv");
@@ -265,6 +266,7 @@ describe("MCP broker", () => {
         }),
       });
       expect(JSON.parse(r.stdout)).toEqual({ inside_read: true, outside_read: false, inside_write: true, outside_write: false, net: false });
+      expect(fs.existsSync(path.join(fx.project, "w.txt"))).toBe(false);
     });
   });
 });

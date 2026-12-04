@@ -135,7 +135,10 @@ export function bubblewrapArgs(spec: ConfinementSpec): string[] {
   for (const p of spec.readPaths.map(realAbsolute)) args.push("--ro-bind-try", p, p);
   for (const p of spec.writePaths.map(realAbsolute)) args.push("--bind-try", p, p);
   const cwd = realAbsolute(spec.cwd);
-  args.push("--dir", cwd, "--chdir", cwd, "--");
+  // The sandbox root is a tmpfs; --dir makes cwd in it. Remount that root read-only
+  // so a write outside the declared binds fails instead of landing in the tmpfs.
+  // Non-recursive: the --bind write paths, /proc and /dev keep their own flags.
+  args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
   return args;
 }
 

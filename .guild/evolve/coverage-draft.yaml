@@ -15258,7 +15258,7 @@ entries:
     kind: module_export
     target: "domain:security#readToolManifest"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
   - id: "export:security#recordProseSnapshot"
     kind: module_export
     target: "domain:security#recordProseSnapshot"

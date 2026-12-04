@@ -228,10 +228,10 @@ jobs:
       - name: bun test --isolate
         # Scales only spawn-included wall-clock asserts (t10 F1: 250ms -> 1000ms).
         # Hook-internal budgets stay unscaled. Unset locally = 1x.
-        # GUILD_REQUIRE_BWRAP turns an unusable bwrap into a failure, not a skip.
+        # TOOL_SANDBOX_REQUIRE_BWRAP turns an unusable bwrap into a failure, not a skip.
         env:
           WALLCLOCK_BUDGET_MULTIPLIER: "4"
-          GUILD_REQUIRE_BWRAP: "1"
+          TOOL_SANDBOX_REQUIRE_BWRAP: "1"
         run: bun test --isolate --shard=${{ matrix.shard }}/4
 
   node-only-runtime:

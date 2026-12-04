@@ -12,6 +12,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { reconcileProjection } from ".";
+import { parseFrontmatter } from "../state";
 import { PROJECTION_MARKER, projectedAgentText, readProjectionLedger } from "./capability-projection";
 import { buildLayout3Fixture, ECHO_SCRIPT, RELEASED, writeTool, type Layout3Fixture } from "../../../tests/fixtures/layout-3-capabilities";
 
@@ -45,7 +46,9 @@ describe("capability projection", () => {
     expect(fs.existsSync(p(".claude", "skills", "shared-skill", "SKILL.md"))).toBe(true);
     const builder = fs.readFileSync(p(".claude", "agents", "builder.md"), "utf8");
     expect(builder).toContain(PROJECTION_MARKER);
-    expect(builder).not.toMatch(/^tools:/m);
+    const fm = parseFrontmatter(builder);
+    expect(fm?.["tools"]).toBeUndefined();
+    expect(fm?.["name"]).toBe("builder");
     expect(Object.keys(readProjectionLedger(fx.project, "claude").files).length).toBe(r.written.length);
     expect(run().written).toEqual([]);
   });

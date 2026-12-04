@@ -6770,7 +6770,7 @@ function bubblewrapArgs(spec) {
   for (const p of spec.readPaths.map(realAbsolute)) args.push("--ro-bind-try", p, p);
   for (const p of spec.writePaths.map(realAbsolute)) args.push("--bind-try", p, p);
   const cwd = realAbsolute(spec.cwd);
-  args.push("--dir", cwd, "--chdir", cwd, "--");
+  args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
   return args;
 }
 var bubblewrapProvider = Object.freeze({

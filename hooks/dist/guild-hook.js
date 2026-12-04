@@ -13372,7 +13372,7 @@ function bubblewrapArgs(spec) {
   for (const p of spec.readPaths.map(realAbsolute)) args.push("--ro-bind-try", p, p);
   for (const p of spec.writePaths.map(realAbsolute)) args.push("--bind-try", p, p);
   const cwd = realAbsolute(spec.cwd);
-  args.push("--dir", cwd, "--chdir", cwd, "--");
+  args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
   return args;
 }
 var import_node_child_process4, fs34, path41, SEATBELT_BIN, DARWIN_RUNTIME_READ, seatbeltProvider, LINUX_RUNTIME_READ, bwrapUsable, bubblewrapProvider, HOST_SANDBOX_LAUNCHERS, SANDBOX_PROVIDERS;

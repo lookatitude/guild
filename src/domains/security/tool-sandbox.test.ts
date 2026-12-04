@@ -6,7 +6,7 @@
  * provider a tool runs only when its approval carries the unconfined line.
  *
  * seatbelt runs on darwin. bubblewrap runs on Linux where bwrap can create its
- * namespaces; CI installs it and sets GUILD_REQUIRE_BWRAP=1, which turns an
+ * namespaces; CI installs it and sets TOOL_SANDBOX_REQUIRE_BWRAP=1, which turns an
  * unusable bwrap into a failure instead of a skip. The host provider is proven
  * through a fixture launcher that enforces the policy it is handed.
  */
@@ -62,10 +62,14 @@ const probeArgs = () =>
   });
 
 function runProbe(provider: SandboxProvider, network: "none" | "allow"): Record<string, boolean> {
+  return runProbeWith(provider, network, JSON.parse(probeArgs()) as Record<string, string>);
+}
+
+function runProbeWith(provider: SandboxProvider, network: "none" | "allow", args: Record<string, string>): Record<string, boolean> {
   const [cmd, ...rest] = provider.wrap(spec(network)).argv;
   // Async listen needs the event loop free: run the child synchronously only after
   // the server is listening; the kernel completes the TCP handshake from the backlog.
-  const r = spawnSync(cmd as string, rest, { cwd: base, input: probeArgs(), encoding: "utf8", timeout: 20_000 });
+  const r = spawnSync(cmd as string, rest, { cwd: base, input: JSON.stringify(args), encoding: "utf8", timeout: 20_000 });
   expect(r.status).toBe(0);
   return JSON.parse(r.stdout) as Record<string, boolean>;
 }
@@ -74,6 +78,10 @@ function provesConfinement(provider: SandboxProvider): void {
   const denied = runProbe(provider, "none");
   expect(denied).toEqual({ inside_read: true, outside_read: false, inside_write: true, outside_write: false, net: false });
   expect(fs.existsSync(path.join(base, "outside", "w.txt"))).toBe(false);
+  // A write into the cwd itself (which bwrap creates inside the sandbox) fails too.
+  const cwdWrite = runProbeWith(provider, "none", { outside_write: path.join(base, "cwd-w.txt") });
+  expect(cwdWrite.outside_write).toBe(false);
+  expect(fs.existsSync(path.join(base, "cwd-w.txt"))).toBe(false);
   const allowed = runProbe(provider, "allow");
   expect(allowed.net).toBe(true);
   expect(allowed.outside_read).toBe(false);
@@ -95,7 +103,7 @@ describe("seatbelt (darwin)", () => {
 });
 
 describe("bubblewrap (linux)", () => {
-  const required = process.env["GUILD_REQUIRE_BWRAP"] === "1";
+  const required = process.env["TOOL_SANDBOX_REQUIRE_BWRAP"] === "1";
   const usable = process.platform === "linux" && bubblewrapProvider.available();
 
   it.skipIf(!required)("is usable where CI requires it", () => {
