@@ -88691,6 +88691,7 @@ var init_run_trace2 = __esm({
 // hooks/guild-hook.ts
 var guild_hook_exports = {};
 __export(guild_hook_exports, {
+  hookHostFromArgs: () => hookHostFromArgs,
   runEvent: () => runEvent,
   runEventProcess: () => runEventProcess,
   standalone: () => standalone
@@ -88744,6 +88745,38 @@ function encodeClaudeCode(event, merged, toolInput) {
   } catch {
     return event === "PreToolUse" ? { stdout: PREBUILT_DENY, stderr: "", exitCode: 2 } : { stdout: '{"decision":"block","reason":"Guild hook output could not be serialized"}', stderr: "", exitCode: 0 };
   }
+}
+
+// src/runtime/hooks/copilot.ts
+var PATCH_FILE = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/;
+function applyPatchFiles(patch2) {
+  const out = [];
+  for (const line of patch2.split(/\r?\n/)) {
+    const m = PATCH_FILE.exec(line);
+    if (m && m[1] && !out.includes(m[1])) out.push(m[1]);
+  }
+  return out;
+}
+function decodeCopilot(raw) {
+  const parsed = JSON.parse(raw.trim());
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("payload is not an object");
+  const payload = { ...parsed };
+  const result2 = payload["tool_result"];
+  if (result2 !== void 0 && payload["tool_response"] === void 0) {
+    const r = result2 !== null && typeof result2 === "object" ? result2 : {};
+    const type = typeof r["result_type"] === "string" ? r["result_type"] : "";
+    payload["tool_response"] = {
+      success: type === "success",
+      result_type: type,
+      output: typeof r["text_result_for_llm"] === "string" ? r["text_result_for_llm"] : ""
+    };
+  }
+  const input = payload["tool_input"];
+  if (typeof input !== "string") return { payload, patchCalls: null };
+  const files = applyPatchFiles(input);
+  const calls = files.map((file_path) => ({ file_path, patch: input }));
+  payload["tool_input"] = calls[0] ?? { patch: input };
+  return { payload, patchCalls: calls.length > 1 ? calls : null };
 }
 
 // src/runtime/hooks/handlers.ts
@@ -89213,27 +89246,59 @@ function standalone(name) {
     }
   );
 }
-async function runEvent(eventName2, raw, env = process.env, cwd = process.cwd()) {
+function hookHostFromArgs(args) {
+  const i = args.indexOf("--host");
+  if (i === -1) return "claude";
+  const v = args[i + 1];
+  return v === "claude" || v === "copilot" ? v : null;
+}
+async function runEvent(eventName2, raw, env = process.env, cwd = process.cwd(), host = "claude") {
   let toolInput = {};
-  const outcome = await dispatch({
-    eventName: eventName2,
-    raw,
+  let patchCalls = null;
+  let stringInput = false;
+  const base = {
     handlers: HANDLERS,
-    decode: (text) => {
-      const payload = decodeClaudeCode(text);
-      const input = payload["tool_input"];
-      if (input !== null && typeof input === "object" && !Array.isArray(input)) toolInput = input;
-      return payload;
-    },
     buildContext: (payload) => buildHookContext(payload, env, cwd),
     warn: (message2) => void process.stderr.write(`${message2}
 `)
+  };
+  const outcome = await dispatch({
+    ...base,
+    eventName: eventName2,
+    raw,
+    decode: (text) => {
+      let payload;
+      if (host === "copilot") {
+        const decoded = decodeCopilot(text);
+        payload = decoded.payload;
+        patchCalls = decoded.patchCalls;
+        stringInput = typeof JSON.parse(text.trim())["tool_input"] === "string";
+      } else {
+        payload = decodeClaudeCode(text);
+      }
+      const input = payload["tool_input"];
+      if (input !== null && typeof input === "object" && !Array.isArray(input)) toolInput = input;
+      return payload;
+    }
   });
   if (outcome.event === null) {
     return { stdout: "", stderr: `guild-hook: unknown event '${eventName2}'
 `, exitCode: 0 };
   }
-  return encodeClaudeCode(outcome.event, outcome.merged, toolInput);
+  let merged = outcome.merged;
+  const calls = patchCalls;
+  if (calls !== null && outcome.event === "PreToolUse" && !outcome.inactive) {
+    for (const call of calls.slice(1)) {
+      if (merged.kind === "deny") break;
+      const more = await dispatch({ ...base, eventName: eventName2, raw: "", decode: () => ({ ...JSON.parse(raw.trim()), tool_input: call }) });
+      if (more.merged.kind === "deny" || more.merged.kind === "ask" && merged.kind !== "ask") merged = more.merged;
+      else if (more.merged.kind === "allow" && Object.keys(more.merged.patch).length > 0) merged = more.merged;
+    }
+  }
+  if (stringInput && merged.kind === "allow" && Object.keys(merged.patch).length > 0) {
+    merged = { kind: "deny", reason: "Guild cannot apply an input patch to this host's patch-string tool input" };
+  }
+  return encodeClaudeCode(outcome.event, merged, toolInput);
 }
 function readPayload() {
   if (process.stdin.isTTY) return Promise.resolve("");
@@ -89255,8 +89320,15 @@ function readPayload() {
     process.stdin.on("error", finish);
   });
 }
-function runEventProcess(eventName2) {
-  readPayload().then((raw) => runEvent(eventName2, raw)).then((out) => {
+function runEventProcess(eventName2, args = []) {
+  const host = hookHostFromArgs(args);
+  if (host === null) {
+    process.stderr.write(`guild-hook: unknown --host '${args[args.indexOf("--host") + 1] ?? ""}'
+`);
+    process.exitCode = eventName2 === "PreToolUse" ? 2 : 0;
+    return;
+  }
+  readPayload().then((raw) => runEvent(eventName2, raw, process.env, process.cwd(), host)).then((out) => {
     if (out.stderr.length > 0) process.stderr.write(out.stderr);
     if (out.stdout.length > 0) process.stdout.write(out.stdout);
     process.exitCode = out.exitCode;
@@ -89267,10 +89339,11 @@ function runEventProcess(eventName2) {
   });
 }
 if (require.main === module && /^guild-hook\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  runEventProcess(process.argv[2] ?? "");
+  runEventProcess(process.argv[2] ?? "", process.argv.slice(3));
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  hookHostFromArgs,
   runEvent,
   runEventProcess,
   standalone

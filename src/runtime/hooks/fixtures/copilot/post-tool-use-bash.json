@@ -1,0 +1,16 @@
+{
+  "hook_event_name": "PostToolUse",
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "timestamp": "2026-12-04T05:49:43.966Z",
+  "cwd": "/work/project",
+  "tool_use_id": "call_vcj2UlxtDnnaEVBanWo6HNtg",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "echo hi",
+    "description": "Prints hi"
+  },
+  "tool_result": {
+    "result_type": "success",
+    "text_result_for_llm": "hi\n<shellId: 0 completed with exit code 0>"
+  }
+}

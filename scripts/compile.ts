@@ -285,7 +285,7 @@ export function hookShim(id: string, kernelRel: string): string {
 
 /** The text of the entry the launcher runs: every handler of one event, in one process. */
 export function hookEventEntry(kernelRel: string): string {
-  return `${HOOK_ENTRY_HEAD}// Runs every handler of the event named in argv[2].\nrequire(${JSON.stringify(kernelRel)}).runEventProcess(process.argv[2] || "");\n`;
+  return `${HOOK_ENTRY_HEAD}// Runs every handler of the event named in argv[2].\nrequire(${JSON.stringify(kernelRel)}).runEventProcess(process.argv[2] || "", process.argv.slice(3));\n`;
 }
 
 export function targets(): Target[] {

@@ -12,6 +12,7 @@
 
 import { runStandalone } from "./lib/hook-io.js";
 import { decodeClaudeCode, encodeClaudeCode, type EncodedHookOutput } from "../src/runtime/hooks/claude-code";
+import { decodeCopilot } from "../src/runtime/hooks/copilot";
 import { buildHookContext, HANDLERS, HOOK_LOADERS } from "../src/runtime/hooks/handlers";
 import { dispatch } from "../src/runtime/hooks/kernel";
 
@@ -33,26 +34,72 @@ export function standalone(name: string): void {
   );
 }
 
-/** Run every handler of one event and encode the merged answer for Claude Code. */
-export async function runEvent(eventName: string, raw: string, env: NodeJS.ProcessEnv = process.env, cwd: string = process.cwd()): Promise<EncodedHookOutput> {
+/** The hosts whose hook payloads this entry decodes. Each encodes its answer the Claude Code way. */
+export type HookHost = "claude" | "copilot";
+
+/** `--host <id>` after the event name; Claude Code when absent. An unknown host is refused. */
+export function hookHostFromArgs(args: readonly string[]): HookHost | null {
+  const i = args.indexOf("--host");
+  if (i === -1) return "claude";
+  const v = args[i + 1];
+  return v === "claude" || v === "copilot" ? v : null;
+}
+
+/** Run every handler of one event and encode the merged answer for the host. */
+export async function runEvent(
+  eventName: string,
+  raw: string,
+  env: NodeJS.ProcessEnv = process.env,
+  cwd: string = process.cwd(),
+  host: HookHost = "claude",
+): Promise<EncodedHookOutput> {
   let toolInput: Record<string, unknown> = {};
+  let patchCalls: Array<Record<string, unknown>> | null = null;
+  let stringInput = false;
+  const base = {
+    handlers: HANDLERS,
+    buildContext: (payload: Readonly<Record<string, unknown>>) => buildHookContext(payload, env, cwd),
+    warn: (message: string) => void process.stderr.write(`${message}\n`),
+  };
   const outcome = await dispatch({
+    ...base,
     eventName,
     raw,
-    handlers: HANDLERS,
     decode: (text) => {
-      const payload = decodeClaudeCode(text);
+      let payload: Record<string, unknown>;
+      if (host === "copilot") {
+        const decoded = decodeCopilot(text);
+        payload = decoded.payload;
+        patchCalls = decoded.patchCalls;
+        stringInput = typeof (JSON.parse(text.trim()) as Record<string, unknown>)["tool_input"] === "string";
+      } else {
+        payload = decodeClaudeCode(text);
+      }
       const input = payload["tool_input"];
       if (input !== null && typeof input === "object" && !Array.isArray(input)) toolInput = input as Record<string, unknown>;
       return payload;
     },
-    buildContext: (payload) => buildHookContext(payload, env, cwd),
-    warn: (message) => void process.stderr.write(`${message}\n`),
   });
   if (outcome.event === null) {
     return { stdout: "", stderr: `guild-hook: unknown event '${eventName}'\n`, exitCode: 0 };
   }
-  return encodeClaudeCode(outcome.event, outcome.merged, toolInput);
+  let merged = outcome.merged;
+  // A patch touching several files: the first file ran above; each other file runs
+  // through the same gates. The tool call proceeds only if every file is allowed.
+  const calls = patchCalls as Array<Record<string, unknown>> | null;
+  if (calls !== null && outcome.event === "PreToolUse" && !outcome.inactive) {
+    for (const call of calls.slice(1)) {
+      if (merged.kind === "deny") break;
+      const more = await dispatch({ ...base, eventName, raw: "", decode: () => ({ ...JSON.parse(raw.trim()), tool_input: call }) });
+      if (more.merged.kind === "deny" || (more.merged.kind === "ask" && merged.kind !== "ask")) merged = more.merged;
+      else if (more.merged.kind === "allow" && Object.keys(more.merged.patch).length > 0) merged = more.merged;
+    }
+  }
+  // An input patch cannot be written back into a patch string: refuse rather than drop it.
+  if (stringInput && merged.kind === "allow" && Object.keys(merged.patch).length > 0) {
+    merged = { kind: "deny", reason: "Guild cannot apply an input patch to this host's patch-string tool input" };
+  }
+  return encodeClaudeCode(outcome.event, merged, toolInput);
 }
 
 /**
@@ -82,9 +129,15 @@ function readPayload(): Promise<string> {
 }
 
 /** The whole process for one event: read stdin, run, answer, set the exit code. */
-export function runEventProcess(eventName: string): void {
+export function runEventProcess(eventName: string, args: readonly string[] = []): void {
+  const host = hookHostFromArgs(args);
+  if (host === null) {
+    process.stderr.write(`guild-hook: unknown --host '${args[args.indexOf("--host") + 1] ?? ""}'\n`);
+    process.exitCode = eventName === "PreToolUse" ? 2 : 0;
+    return;
+  }
   readPayload()
-    .then((raw) => runEvent(eventName, raw))
+    .then((raw) => runEvent(eventName, raw, process.env, process.cwd(), host))
     .then((out) => {
       if (out.stderr.length > 0) process.stderr.write(out.stderr);
       if (out.stdout.length > 0) process.stdout.write(out.stdout);
@@ -98,5 +151,5 @@ export function runEventProcess(eventName: string): void {
 }
 
 if (require.main === module && /^guild-hook\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  runEventProcess(process.argv[2] ?? "");
+  runEventProcess(process.argv[2] ?? "", process.argv.slice(3));
 }
