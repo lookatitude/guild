@@ -1,7 +1,8 @@
 /**
  * Fake host CLIs for the installer suites. CI has no real host CLIs, so each
  * fake is a tiny program on PATH that logs its argv as one JSON line and
- * answers the few commands the installer reads (version, plugin list).
+ * answers the few commands the installer reads (version, plugin list). The pi
+ * and agy fakes also keep a registry under HOME, like the real CLIs.
  *
  * POSIX fakes are sh scripts; Windows fakes are .cmd files. Both run
  * fake-host.js with the test runner's own executable (Node or Bun), so PATH
@@ -29,12 +30,46 @@ if (name === "acli" && args[0] === "rovodev") process.exit(0);
 const failing = (process.env.GUILD_FAKE_HOST_FAIL || "").split(",").filter(Boolean);
 const isRemove = args[0] === "plugin" && args[1] === "marketplace" && args[2] === "remove";
 if (failing.includes(name) && !isRemove) { console.error(name + ": simulated failure"); process.exit(1); }
+const home = process.env.HOME || process.env.USERPROFILE;
+// pi and agy keep a registry, as the real CLIs do, so a test can see what is left after uninstall.
+const registry = (file, key) => {
+  const read = () => { try { return JSON.parse(fs.readFileSync(file, "utf8"))[key]; } catch { return []; } };
+  const write = (v) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify({ [key]: v }, null, 2)); };
+  return { read, write };
+};
+if (name === "pi" && ["install", "remove", "list"].includes(args[0])) {
+  const reg = registry(path.join(home, ".pi", "agent", "settings.json"), "packages");
+  const have = reg.read();
+  if (args[0] === "install") reg.write([...have.filter((p) => p !== args[1]), args[1]]);
+  if (args[0] === "remove") {
+    if (!have.includes(args[1])) { console.error("No matching package found for " + args[1]); process.exit(1); }
+    reg.write(have.filter((p) => p !== args[1]));
+  }
+  if (args[0] === "list") console.log(have.length ? have.join("\\n") : "No packages installed.");
+  process.exit(0);
+}
+if (name === "agy" && args[0] === "plugin" && ["install", "uninstall", "list"].includes(args[1])) {
+  const reg = registry(path.join(home, ".gemini", "config", "import_manifest.json"), "imports");
+  const have = reg.read();
+  if (args[1] === "install") {
+    const plugin = JSON.parse(fs.readFileSync(path.join(args[2], "plugin.json"), "utf8")).name;
+    reg.write([...have.filter((p) => p.name !== plugin), { name: plugin, source: "antigravity" }]);
+  }
+  if (args[1] === "uninstall") reg.write(have.filter((p) => p.name !== args[2]));
+  if (args[1] === "list") console.log(have.length ? JSON.stringify({ imports: have }) : "No imported plugins.");
+  process.exit(0);
+}
 if (args[0] === "plugin" && args[1] === "list") { console.log("guild@guild (enabled)"); process.exit(0); }
 if (name === "codex" && args[0] === "plugin" && args[1] === "add") {
   const home = process.env.CODEX_HOME || path.join(process.env.HOME || process.env.USERPROFILE, ".codex");
   const dir = path.join(home, "plugins", "cache", "guild", "guild", "9.9.9", ".codex-plugin");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "plugin.json"), JSON.stringify({ name: "guild", version: "9.9.9" }));
+}
+// Like codex 0.172.0: remove deletes the plugin copy and keeps the empty marketplace cache folder.
+if (name === "codex" && args[0] === "plugin" && args[1] === "remove") {
+  const home = process.env.CODEX_HOME || path.join(process.env.HOME || process.env.USERPROFILE, ".codex");
+  fs.rmSync(path.join(home, "plugins", "cache", "guild", "guild"), { recursive: true, force: true });
 }
 process.exit(0);
 `;
