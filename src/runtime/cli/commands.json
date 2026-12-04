@@ -150,6 +150,9 @@
         ],
         "close": [
           "session"
+        ],
+        "continue": [
+          "session"
         ]
       }
     },

@@ -627,6 +627,32 @@ export function startReservedRun(
   return createRunLifecycle(env).startRun(buildStartRunOpts(root, { command: "/guild:session", ...opts, run_class: "lightweight" }));
 }
 
+/**
+ * The start entry for `guild run continue`: the reserved identity the session
+ * wrote as starting, the parked run's kind, `continues` naming it (written into
+ * the run meta file by the start), and the initiative carried by value. A full
+ * run captures its own capability baseline. Errors are thrown to the caller.
+ */
+export function startReservedContinuation(
+  root: string,
+  resolveHost: HookResolveHost,
+  reserved: { readonly run_id: string; readonly binding_ref: string },
+  opts: { readonly run_class: "full" | "lightweight"; readonly continues: string; readonly initiative: string | null },
+): string {
+  const full = opts.run_class === "full";
+  const base = full
+    ? createRealEnv(root, resolveHost as ResolveHost, captureCapabilityBaseline, recordCapabilityBaselineCapture)
+    : createRealEnv(root, resolveHost as ResolveHost);
+  const env = { ...base, reservedStart: { run_id: reserved.run_id, binding_ref: reserved.binding_ref } };
+  return createRunLifecycle(env).startRun(buildStartRunOpts(root, {
+    command: full ? "/guild:guild" : "/guild:session",
+    run_class: opts.run_class,
+    continues: opts.continues,
+    initiative: opts.initiative,
+    cwd: root,
+  }));
+}
+
 function hashFile(file: string): string | null {
   try {
     return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");

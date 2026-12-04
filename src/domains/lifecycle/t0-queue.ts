@@ -25,12 +25,13 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { createGuildStorage, discoverGuild, resolveGuildRoot, type GuildStorage } from "../state";
+import { createGuildStorage, discoverGuild, locateRunDir, resolveGuildRoot, type GuildStorage } from "../state";
 import { loadAllClassGraphs, loadClassGraph } from "./workflow-graph-load";
 import { readWorkflowCursor, routeWorkflowDecisionAtRun, writeWorkflowCursor, bindWorkflowCursor, type CursorBindSource, type RouteResult, type WorkflowCursor } from "./workflow-router";
 import type { WorkflowClass } from "./workflow-graph-overlay";
 import { isMarkedRun, readRunMeta } from "./run-meta";
 import { bindJournaled, routeJournaled, type JournalFaults, type ReplayResult } from "./transition-journal";
+import { gateRecordHolds } from "./gate-evidence";
 import type { CloseGateReconciler } from "./run-lifecycle";
 
 const T0_REQUEST_SCHEMA = "guild.t0_request.v1" as const;
@@ -230,7 +231,10 @@ export function bindCursorAtRun(runDir: string, cwd: string, runId: string, klas
       class: loaded.class,
       bound_from: source,
       loadGraph: (k) => loadClassGraph(k, { cwd }).graph,
-      parkedRunDir: continues === null ? null : path.join(path.dirname(runDir), continues),
+      // Found live or archived; read in place, never locked or written.
+      parkedRunDir: continues === null ? null : (locateRunDir(cwd, continues)?.dir ?? path.join(path.dirname(runDir), continues)),
+      // A parked gate holds only while it passed and every file it read is unchanged.
+      gateHolds: (record) => gateRecordHolds(cwd, record),
       ...(faults ? { faults } : {}),
     });
     return { bound: r.bound, cursor: r.cursor, overlay, ...(r.replay ? { replay: r.replay } : {}) };

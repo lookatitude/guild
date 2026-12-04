@@ -1,7 +1,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
-import { StackError, stackHash, stackId, stackRead, stackContained, parseYaml, type StackSource } from "../state";
+import { StackError, locateRunDir, stackHash, stackId, stackRead, stackContained, parseYaml, type StackSource } from "../state";
+import { readLifetimePolicy } from "../config";
+import { runViewById } from "./run-index";
+import { resolveGateReport } from "./gate-evidence";
 import { redactTokenShapes, redactKeyValueSecrets } from "../security";
 import { sealSet } from "../kernel";
 import { validateInitiativeManifest, validateDefinitionItem, ledgerReady, deriveInitiativeStatus, d8CloseGate, DEFINITION_STATUS, EXECUTION_STATUS, RELEASE_STATUS, DOCUMENTATION_STATUS } from "./initiative";
@@ -142,13 +145,15 @@ export class StackP05 {
         if (out.length > 2000)
             throw new StackError("collection_limit", "Run attachment snapshot exceeds limit", 413);
     } return out; }
-    run(id: string): any { stackId(id); const rel = '.guild/runs/' + id; const files = ['run.yaml', 'provenance.json', 'workflow-cursor.json', 'attempt.json', 'resolved-settings.json', 'resolved-settings.sha256', 'plugin-config-snapshot.json', 'session-context.json', 'launch.json', 'host-dispatch.json'].map(p => rel + '/' + p); const issues: any[] = []; const get = (n: string) => { try {
+    run(id: string): any { stackId(id); const rel = '.guild/runs/' + id; const files = ['run.yaml', 'provenance.json', 'workflow-cursor.json', 'attempt.json', 'resolved-settings.json', 'resolved-settings.sha256', 'plugin-config-snapshot.json', 'session-context.json', 'launch.json', 'host-dispatch.json', 'run-meta.json', 'disposition.json'].map(p => rel + '/' + p); const issues: any[] = []; const get = (n: string) => { try {
         const value=this.parse(rel + '/' + n);if(this.read(rel+'/'+n)!==null&&(!value||typeof value!=='object'||Array.isArray(value)))throw new Error('Malformed object');return value;
     }
     catch {
         return issues.push(issue('malformed_record', n + ' is malformed')), null;
     } }; const manifest = get('run.yaml'), provenance = get('provenance.json'); if (this.read(rel+'/run.yaml')===null&&this.read(rel+'/provenance.json')===null)
-        throw new StackError('not_found', 'Run not found', 404); const proof = get('host-dispatch.json'); const data = { schema_version: 'guild.stack.run_view.v1', path: rel.slice(7), manifest, provenance, workflow_cursor: get('workflow-cursor.json'), attempt: get('attempt.json'), configuration: { effective: get('resolved-settings.json'), config_hash: get('launch.json')?.config_hash ?? null, evidence: files.filter(p => this.read(p) !== null && /settings|snapshot/.test(p)).map(p => this.evidence(p)) }, host: { host_id: typeof proof?.host_id === 'string' ? proof.host_id : typeof manifest?.host?.resolved === 'string' ? manifest.host.resolved : typeof manifest?.host_resolved === 'string' ? manifest.host_resolved : null, model: proof?.model ?? null, dispatch_state: proof?.state ?? 'unknown', proof: proof ? [this.evidence(rel + '/host-dispatch.json')] : [] }, controls: ['run.start', 'run.resume', 'run.cancel', 'run.rerun'].map(operation => ({ operation, available: false, reason: 'Installed host execution and monetary budget enforcement are not qualified', qualification: 'unavailable' })), evidence: files.filter(p => this.read(p) !== null).map(p => this.evidence(p)), issues }; return { ref: this.entity('run', id, this.digest(files)), data: p05Redact(data) }; }
+        throw new StackError('not_found', 'Run not found', 404); const proof = get('host-dispatch.json'); const data = { schema_version: 'guild.stack.run_view.v1', path: rel.slice(7), manifest, provenance, workflow_cursor: get('workflow-cursor.json'), attempt: get('attempt.json'), configuration: { effective: get('resolved-settings.json'), config_hash: get('launch.json')?.config_hash ?? null, evidence: files.filter(p => this.read(p) !== null && /settings|snapshot/.test(p)).map(p => this.evidence(p)) }, host: { host_id: typeof proof?.host_id === 'string' ? proof.host_id : typeof manifest?.host?.resolved === 'string' ? manifest.host.resolved : typeof manifest?.host_resolved === 'string' ? manifest.host_resolved : null, model: proof?.model ?? null, dispatch_state: proof?.state ?? 'unknown', proof: proof ? [this.evidence(rel + '/host-dispatch.json')] : [] }, controls: ['run.start', 'run.resume', 'run.cancel', 'run.rerun'].map(operation => ({ operation, available: false, reason: 'Installed host execution and monetary budget enforcement are not qualified', qualification: 'unavailable' })), evidence: files.filter(p => this.read(p) !== null).map(p => this.evidence(p)), issues }; return { ref: this.entity('run', id, stackHash(this.canonical([this.digest(files), this.lifetime(id)]))), data: p05Redact(data) }; }
+    /** A run's derived lifetime: its effective state and each continuation's id and state, which change with no file of the run. */
+    lifetime(id: string): any { try { const v = runViewById(this.source.realpath, id, readLifetimePolicy(this.source.realpath), this.now().getTime()); return v === null ? null : { state: v.effective_state, continuations: v.continuations.map(c => [c.run_id, c.state]) }; } catch { return null; } }
     locate(id: string): string { stackId(id); const found = ['active', 'archived'].map(b => '.guild/initiatives/' + b + '/' + id).filter(p => this.read(p + '/initiative.yaml') !== null); if (found.length !== 1)
         throw new StackError(found.length ? 'ambiguous_entity' : 'not_found', 'Initiative ownership is missing or ambiguous', 409); return found[0]; }
     attachmentFiles(): string[] { return this.runs().flatMap(r => ['run.yaml', 'provenance.json'].map(n => '.guild/' + r.data.path + '/' + n)); }
@@ -235,15 +240,18 @@ export class StackP05 {
                 closeErrors.push(issue('invalid_evidence', 'Work item evidence is missing or unsafe'));
             }
         } let execVerified = linked.length > 0; for (const r of linked) {
-        const p = '.guild/' + r.data.path + '/verify.md';
+        // A continuation that inherited verification reads the report in the run that decided it, under that run's id.
+        const own = '.guild/' + r.data.path + '/verify.md'; const inherited = this.read(own) === null && !this.snapshotOnly ? this.inheritedReport(r.ref.id, 'verify.md', 'verify-done') : null;
+        const p = inherited?.rel ?? own;
         const bytes = this.read(p);
-        if (bytes === null || !this.verifyRunPass(r.ref.id, bytes))
+        if (bytes === null || !this.verifyRunPass(inherited?.run_id ?? r.ref.id, bytes))
             execVerified = false;
         if (bytes !== null)
             evidencePaths.add(p);
     } if (!ledgerReady(defs) || dependencies.some(d => d.state !== 'satisfied') || works.some(w => !['done', 'cancelled', 'deferred'].includes(w.status)))
         closeErrors.push(issue('unresolved_dependencies', 'Blocking definition or work remains')); if (issues.length)
         closeErrors.push(...issues); const inputs = buildD8Input(m ?? {}, execVerified).input; const result = d8CloseGate(inputs); const revision = this.digest([...files, ...this.attachmentFiles(), ...evidencePaths]); const ref = this.entity('initiative', id, revision); const close = { schema_version: 'guild.stack.initiative_close_check.v1', initiative: ref, inputs, result, evidence: [...evidencePaths].map(p => this.evidence(p)), evidence_errors: closeErrors, pass: compatibility === 'canonical' && result.canClose && closeErrors.length === 0, required_work_items: populateReleaseDocsWorkItems(id, result, inputs.documentation_status) }; const page = (total: number) => ({ next_cursor: null, total, partial: false }); return { ref, data: p05Redact({ schema_version: 'guild.stack.initiative_view.v1', path: rel.slice(7), title: typeof m?.title==='string'?m.title:id, manifest: m&&typeof m==='object'&&!Array.isArray(m)?m:null, close_gate: validCloseGate ? closeGate : null, bucket: rel.split('/')[2], compatibility, axes, derived_status: compatibility === 'canonical' ? deriveInitiativeStatus(m, { paused: life?.paused ?? false, archived: rel.includes('/archived/') }) : null, definition_items: defs, work_items: works, dependencies, linked_runs: linked.map(r => r.ref), decisions: decisions.map(d => d.ref), lifecycle: life, close_check: close, evidence: files.map(p => this.evidence(p)), issues, sections: { definition: page(defs.length), work_items: page(works.length), runs: page(linked.length), decisions: page(decisions.length) } }) }; }
+    inheritedReport(id: string, rel: string, gate: string): { rel: string; run_id: string } | null { const located = locateRunDir(this.source.realpath, id); const found = located === null ? null : resolveGateReport(located.dir, rel, gate, this.source.realpath); return found === null || !found.inherited ? null : { rel: path.relative(this.source.realpath, found.file).split(path.sep).join('/'), run_id: found.run_id }; }
     verifyRunPass(id: string, bytes: string): boolean { const lines = bytes.split(/\r?\n/).filter(l => l.trim() !== ''); if (lines[0] !== '# Verify — ' + id || lines[1] !== 'Overall status: pass' || bytes.includes('✗') || /^Overall status: (?!pass$)/m.test(bytes))
         return false; return [1, 2, 3, 4, 5, 6].every(n => lines.some(l => l.startsWith(n + '. ') && (/\bpass\b/.test(l) || l.includes('✓')))); }
     dependencies(works: any[]): any[] { const ids = new Set(works.map(w => w.id)); if (ids.size !== works.length)

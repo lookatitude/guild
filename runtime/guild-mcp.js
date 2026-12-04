@@ -44746,6 +44746,8 @@ function upsertLaneHeld(runDir2, init2, laneId2, patch2) {
     if (tier !== void 0) merged.tier = tier;
     const host = patch2.host ?? prev?.host;
     if (host !== void 0) merged.host = host;
+    const inherited = patch2.inherited_from ?? (patch2.status === void 0 && patch2.receipt_ref === void 0 ? prev?.inherited_from : void 0);
+    if (inherited !== void 0) merged.inherited_from = inherited;
     state.lanes[laneId2] = merged;
     state.last_checkpoint_at = now;
     writeRunStateAtomic(runDir2, state);
@@ -45231,48 +45233,10 @@ var init_mark_lane_dead = __esm({
 // src/domains/teams/team-file.ts
 function readPlanOwnerTaskIds(guildRoot, slug) {
   const map2 = /* @__PURE__ */ new Map();
-  let raw;
-  try {
-    raw = fs69.readFileSync(path81.join(durableGuildDir(guildRoot), "plan", `${slug}.md`), "utf8");
-  } catch {
-    return map2;
-  }
-  const lines = raw.split("\n");
-  const blocks = [];
-  let current = null;
-  for (const line of lines) {
-    if (/^\s*##\s+Lane:/.test(line)) {
-      current = [];
-      blocks.push(current);
-      continue;
-    }
-    if (current) current.push(line);
-  }
-  for (const block of blocks) {
-    let taskId = null;
-    let owner = null;
-    for (const line of block) {
-      if (taskId === null) {
-        const m = line.match(/^\s*-\s*task-id:\s*(\S+)/);
-        if (m) {
-          taskId = m[1];
-          continue;
-        }
-      }
-      if (owner === null) {
-        const m = line.match(/^\s*-\s*owner:\s*(\S+)/);
-        if (m) {
-          owner = m[1];
-          continue;
-        }
-      }
-      if (taskId !== null && owner !== null) break;
-    }
-    if (taskId && owner) {
-      const arr = map2.get(owner) ?? [];
-      arr.push(taskId);
-      map2.set(owner, arr);
-    }
+  for (const [taskId, lane] of readPlanLaneEntries(guildRoot, slug)) {
+    const arr = map2.get(lane.owner) ?? [];
+    arr.push(taskId);
+    map2.set(lane.owner, arr);
   }
   return map2;
 }
@@ -45283,11 +45247,8 @@ function readPlanTaskIdSet(guildRoot, slug) {
   }
   return ids;
 }
-var fs69, path81;
 var init_team_file = __esm({
   "src/domains/teams/team-file.ts"() {
-    fs69 = __toESM(require("fs"));
-    path81 = __toESM(require("path"));
     init_lifecycle();
     init_state();
     init_state();
@@ -46035,14 +45996,14 @@ function definitionDirs(root) {
 }
 function listDir(dir) {
   try {
-    return fs70.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    return fs69.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   } catch {
     return [];
   }
 }
 function readFm(file2) {
   try {
-    return parseFrontmatter(fs70.readFileSync(file2, "utf8"));
+    return parseFrontmatter(fs69.readFileSync(file2, "utf8"));
   } catch {
     return null;
   }
@@ -46051,7 +46012,7 @@ function readAgents(root, home, dir, warnings) {
   const out = [];
   for (const e of listDir(dir)) {
     if (!e.isFile() || !e.name.endsWith(".md")) continue;
-    const file2 = path82.join(dir, e.name);
+    const file2 = path81.join(dir, e.name);
     const fm = readFm(file2);
     if (fm === null) {
       warnings.push(`agent definition without frontmatter skipped: ${file2}`);
@@ -46060,7 +46021,7 @@ function readAgents(root, home, dir, warnings) {
     const d = definitionDefaults(fm);
     out.push({
       kind: "agent",
-      name: asString2(fm["name"]) ?? path82.basename(e.name, ".md"),
+      name: asString2(fm["name"]) ?? path81.basename(e.name, ".md"),
       home,
       root,
       file: file2,
@@ -46076,8 +46037,8 @@ function readSkills(root, home, dir) {
   const out = [];
   for (const e of listDir(dir)) {
     if (!e.isDirectory() || e.name.startsWith("proposed")) continue;
-    const file2 = path82.join(dir, e.name, "SKILL.md");
-    if (!fs70.existsSync(file2)) continue;
+    const file2 = path81.join(dir, e.name, "SKILL.md");
+    if (!fs69.existsSync(file2)) continue;
     const fm = readFm(file2);
     out.push({
       kind: "skill",
@@ -46097,9 +46058,9 @@ function readTools(root, home, dir, warnings) {
   const out = [];
   for (const e of listDir(dir)) {
     if (!e.isDirectory() || e.name.startsWith(PROPOSED_TOOL_PREFIX)) continue;
-    const toolDir = path82.join(dir, e.name);
-    const file2 = path82.join(toolDir, TOOL_MANIFEST_FILE);
-    if (!fs70.existsSync(file2)) continue;
+    const toolDir = path81.join(dir, e.name);
+    const file2 = path81.join(toolDir, TOOL_MANIFEST_FILE);
+    if (!fs69.existsSync(file2)) continue;
     let manifest;
     try {
       manifest = readToolManifest(toolDir);
@@ -46126,9 +46087,9 @@ function readTools(root, home, dir, warnings) {
 function inheritanceRoot(projectRoot) {
   const d = discoverGuild(projectRoot);
   if (d.level === "workspace" || d.workspaceRoot === null) return null;
-  const ws = path82.resolve(d.workspaceRoot);
-  if (ws === path82.resolve(projectRoot)) return null;
-  return fs70.existsSync(createGuildStorage(ws, { activeRoot: ws, profile: "standalone" }).root.durable) ? ws : null;
+  const ws = path81.resolve(d.workspaceRoot);
+  if (ws === path81.resolve(projectRoot)) return null;
+  return fs69.existsSync(createGuildStorage(ws, { activeRoot: ws, profile: "standalone" }).root.durable) ? ws : null;
 }
 function merge2(project, workspace, plugin) {
   const byName = /* @__PURE__ */ new Map();
@@ -46143,7 +46104,7 @@ function resolveCapabilities(cwd, opts = {}) {
   const warnings = [];
   const p = definitionDirs(projectRoot);
   const w = wsRoot !== null ? definitionDirs(wsRoot) : null;
-  const machinery = opts.pluginRoot !== void 0 ? readAgents(opts.pluginRoot, "plugin", path82.join(opts.pluginRoot, "agents"), warnings) : [];
+  const machinery = opts.pluginRoot !== void 0 ? readAgents(opts.pluginRoot, "plugin", path81.join(opts.pluginRoot, "agents"), warnings) : [];
   return {
     project_root: projectRoot,
     workspace_root: wsRoot,
@@ -46167,13 +46128,13 @@ function findCapability(cwd, kind, name, opts = {}) {
   return list.find((e) => e.name === name) ?? null;
 }
 function toolDirOf(entry) {
-  return path82.dirname(entry.file);
+  return path81.dirname(entry.file);
 }
-var fs70, path82, CAPABILITY_KINDS;
+var fs69, path81, CAPABILITY_KINDS;
 var init_capability_resolve = __esm({
   "src/domains/teams/capability-resolve.ts"() {
-    fs70 = __toESM(require("node:fs"));
-    path82 = __toESM(require("node:path"));
+    fs69 = __toESM(require("node:fs"));
+    path81 = __toESM(require("node:path"));
     init_security();
     init_state();
     CAPABILITY_KINDS = Object.freeze(["agent", "skill", "tool"]);
@@ -46233,17 +46194,17 @@ function parseResumeLanesArgs(argv) {
   return { runDir: runDir2, json: json2, cwd, slug };
 }
 function repoRootFromRunDir2(runDir2) {
-  return path83.resolve(runDir2, "..", "..", "..");
+  return path82.resolve(runDir2, "..", "..", "..");
 }
 function scanResumableLanes(runDir2, cwd, slug) {
   const repoRoot = cwd ?? repoRootFromRunDir2(runDir2);
   if (!readResumeEnabled(repoRoot)) {
     return [];
   }
-  const lanesDir = path83.join(runDir2, "lanes");
+  const lanesDir = path82.join(runDir2, "lanes");
   let entries;
   try {
-    entries = fs71.readdirSync(lanesDir, { withFileTypes: true });
+    entries = fs70.readdirSync(lanesDir, { withFileTypes: true });
   } catch {
     return [];
   }
@@ -46307,11 +46268,11 @@ function runResumeLanesCli() {
   }
   process.exit(0);
 }
-var fs71, path83;
+var fs70, path82;
 var init_resume_lanes = __esm({
   "src/domains/lifecycle/resume-lanes.ts"() {
-    fs71 = __toESM(require("fs"));
-    path83 = __toESM(require("path"));
+    fs70 = __toESM(require("fs"));
+    path82 = __toESM(require("path"));
     init_run_state();
     init_teams();
     if (require.main === module && new RegExp("[\\\\/]resume-lanes\\.[cm]?[jt]s$").test(process.argv[1] ?? "")) {
@@ -46329,11 +46290,11 @@ var init_retry_lane = __esm({
 
 // src/domains/lifecycle/write-run-manifest.ts
 function manifestPathFor(cwd, slug) {
-  return path84.join(durableGuildDir(cwd), "programs", slug, "manifest.json");
+  return path83.join(durableGuildDir(cwd), "programs", slug, "manifest.json");
 }
 function readRunManifest(cwd, slug) {
   try {
-    const raw = fs72.readFileSync(manifestPathFor(cwd, slug), "utf8");
+    const raw = fs71.readFileSync(manifestPathFor(cwd, slug), "utf8");
     return JSON.parse(raw);
   } catch {
     return null;
@@ -46444,7 +46405,7 @@ function runWriteRunManifestCli(argv = process.argv.slice(2)) {
     process.stderr.write("[write-run-manifest] ERROR: --slug <slug> is required.\n");
     process.exit(1);
   }
-  if (!fs72.existsSync(args.cwd) || !fs72.statSync(args.cwd).isDirectory()) {
+  if (!fs71.existsSync(args.cwd) || !fs71.statSync(args.cwd).isDirectory()) {
     process.stderr.write(`[write-run-manifest] ERROR: --cwd "${args.cwd}" is not a directory
 `);
     process.exit(1);
@@ -46487,11 +46448,11 @@ function runWriteRunManifestCli(argv = process.argv.slice(2)) {
     process.exit(2);
   }
 }
-var fs72, path84, WAVE_STATUSES, PROGRAM_STATUSES;
+var fs71, path83, WAVE_STATUSES, PROGRAM_STATUSES;
 var init_write_run_manifest = __esm({
   "src/domains/lifecycle/write-run-manifest.ts"() {
-    fs72 = __toESM(require("fs"));
-    path84 = __toESM(require("path"));
+    fs71 = __toESM(require("fs"));
+    path83 = __toESM(require("path"));
     init_state();
     init_state();
     WAVE_STATUSES = /* @__PURE__ */ new Set(["pending", "active", "completed", "failed"]);
@@ -46706,7 +46667,7 @@ var init_runstart_preflight = __esm({
 
 // src/domains/lifecycle/write-task-run.ts
 function taskRunPath(cwd, runId, taskId) {
-  return path85.join(durableGuildDir(cwd), "runs", runId, "task-runs", `${taskId}.yaml`);
+  return path84.join(durableGuildDir(cwd), "runs", runId, "task-runs", `${taskId}.yaml`);
 }
 function writeTaskRun(cwd, runId, taskId, params) {
   const {
@@ -46780,7 +46741,7 @@ function writeTaskRun(cwd, runId, taskId, params) {
   });
   atomicWrite(outPath, yamlStr);
   try {
-    const _traceRunDir = path85.join(durableGuildDir(cwd), "runs", runId);
+    const _traceRunDir = path84.join(durableGuildDir(cwd), "runs", runId);
     const _traceTs = (/* @__PURE__ */ new Date()).toISOString();
     const _traceBackend = "unknown";
     emitTraceEvent(
@@ -46958,10 +46919,10 @@ function runWriteTaskRunCli(argv = process.argv.slice(2)) {
     process.exit(2);
   }
 }
-var path85;
+var path84;
 var init_write_task_run = __esm({
   "src/domains/lifecycle/write-task-run.ts"() {
-    path85 = __toESM(require("path"));
+    path84 = __toESM(require("path"));
     init_telemetry();
     init_kernel();
     init_state();
@@ -47142,15 +47103,15 @@ var init_learning_checkpoint_5 = __esm({
 });
 
 // src/domains/lifecycle/workflow-graph-load.ts
-var path86, PLUGIN_GRAPH_DIRS;
+var path85, PLUGIN_GRAPH_DIRS;
 var init_workflow_graph_load = __esm({
   "src/domains/lifecycle/workflow-graph-load.ts"() {
-    path86 = __toESM(require("node:path"));
+    path85 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     init_workflow_graph_overlay();
     PLUGIN_GRAPH_DIRS = Object.freeze([
-      path86.join("src", "surfaces", "graphs"),
+      path85.join("src", "surfaces", "graphs"),
       "graphs"
     ]);
   }
@@ -47173,6 +47134,71 @@ var init_transition_journal = __esm({
   }
 });
 
+// src/domains/lifecycle/plan-lanes.ts
+function readPlanLaneEntries(guildRoot, slug) {
+  const map2 = /* @__PURE__ */ new Map();
+  let raw;
+  try {
+    raw = fs72.readFileSync(path86.join(durableGuildDir(guildRoot), "plan", `${slug}.md`), "utf8");
+  } catch {
+    return map2;
+  }
+  const lines = raw.split("\n");
+  const blocks = [];
+  let current = null;
+  for (const line of lines) {
+    if (/^\s*##\s+Lane:/.test(line)) {
+      current = [line];
+      blocks.push(current);
+      continue;
+    }
+    if (current) current.push(line);
+  }
+  for (const block of blocks) {
+    let taskId = null;
+    let owner = null;
+    for (const line of block) {
+      if (taskId === null) {
+        const m = line.match(/^\s*-\s*task-id:\s*(\S+)/);
+        if (m) {
+          taskId = m[1];
+          continue;
+        }
+      }
+      if (owner === null) {
+        const m = line.match(/^\s*-\s*owner:\s*(\S+)/);
+        if (m) {
+          owner = m[1];
+          continue;
+        }
+      }
+      if (taskId !== null && owner !== null) break;
+    }
+    const end = block.findIndex((line, i) => i > 0 && /^\s*#{1,2}\s/.test(line));
+    const text2 = (end < 0 ? block : block.slice(0, end)).join("\n").trimEnd();
+    if (taskId && owner && !map2.has(taskId)) map2.set(taskId, { owner, text: text2 });
+  }
+  return map2;
+}
+var fs72, path86;
+var init_plan_lanes = __esm({
+  "src/domains/lifecycle/plan-lanes.ts"() {
+    fs72 = __toESM(require("node:fs"));
+    path86 = __toESM(require("node:path"));
+    init_state();
+  }
+});
+
+// src/domains/lifecycle/gate-evidence.ts
+var init_gate_evidence = __esm({
+  "src/domains/lifecycle/gate-evidence.ts"() {
+    init_state();
+    init_plan_lanes();
+    init_run_state();
+    init_transition_journal();
+  }
+});
+
 // src/domains/lifecycle/t0-queue.ts
 var init_t0_queue = __esm({
   "src/domains/lifecycle/t0-queue.ts"() {
@@ -47181,6 +47207,7 @@ var init_t0_queue = __esm({
     init_workflow_router();
     init_run_meta();
     init_transition_journal();
+    init_gate_evidence();
   }
 });
 
@@ -50763,6 +50790,7 @@ var init_run_record_validate = __esm({
     init_state();
     init_session_run();
     init_run_meta();
+    init_gate_evidence();
     RUN_RECORD_FINDING_CODES = Object.freeze([
       "non_canonical_name",
       "missing_run_yaml",
@@ -58383,6 +58411,15 @@ var init_stack_contracts_generated = __esm({
   }
 });
 
+// src/domains/lifecycle/run-index.ts
+var init_run_index = __esm({
+  "src/domains/lifecycle/run-index.ts"() {
+    init_state();
+    init_run_meta();
+    init_run_view();
+  }
+});
+
 // src/domains/lifecycle/initiative-evidence.ts
 var init_initiative_evidence = __esm({
   "src/domains/lifecycle/initiative-evidence.ts"() {
@@ -58397,6 +58434,9 @@ var P05_READS, P05_WRITES;
 var init_stack_p05 = __esm({
   "src/domains/lifecycle/stack-p05.ts"() {
     init_state();
+    init_config2();
+    init_run_index();
+    init_gate_evidence();
     init_security();
     init_kernel();
     init_initiative();
@@ -60082,15 +60122,6 @@ var init_managed_run_schemas = __esm({
   }
 });
 
-// src/domains/lifecycle/run-index.ts
-var init_run_index = __esm({
-  "src/domains/lifecycle/run-index.ts"() {
-    init_state();
-    init_run_meta();
-    init_run_view();
-  }
-});
-
 // src/domains/lifecycle/lifetime-sweep.ts
 var init_lifetime_sweep = __esm({
   "src/domains/lifecycle/lifetime-sweep.ts"() {
@@ -60105,6 +60136,25 @@ var init_lifetime_sweep = __esm({
     init_run_view();
     init_close_sequence();
     init_session_run();
+  }
+});
+
+// src/domains/lifecycle/run-continuation.ts
+var init_run_continuation = __esm({
+  "src/domains/lifecycle/run-continuation.ts"() {
+    init_config2();
+    init_state();
+    init_gate_evidence();
+    init_lifetime_sweep();
+    init_resume_lanes();
+    init_run_index();
+    init_run_meta();
+    init_run_state();
+    init_session_run();
+    init_t0_queue();
+    init_transition_journal();
+    init_workflow_router();
+    init_workflow_graph_overlay();
   }
 });
 
@@ -60182,6 +60232,9 @@ var init_lifecycle = __esm({
     init_run_index();
     init_memory_lifetime();
     init_lifetime_sweep();
+    init_gate_evidence();
+    init_run_continuation();
+    init_plan_lanes();
     init_transition_journal();
     stackContractBundle = deepFreeze(stack_contracts_generated_default);
     stackP05Schemas = deepFreeze(stack_p05_schemas_default);

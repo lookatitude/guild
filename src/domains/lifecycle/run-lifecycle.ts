@@ -1077,6 +1077,13 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
       // logs/ dir (mkdirp also ensures runs/<id>/ exists). NN#5: we touch ONLY
       // .guild/runs/<id>/ — never .guild/initiatives/.
       env.fs.mkdirp(logsDir(root, runId));
+      // The run meta file marks the run as one the lifetime rules apply to.
+      // Written first, so a run that continues another names it from the
+      // moment it has any record beside its binding.
+      env.fs.writeFile(
+        path.join(runDir(root, runId), RUN_META_FILE),
+        runMetaBytes(buildRunMeta({ run_id: runId, continues: opts.continues ?? null, created_at: nowIso })),
+      );
 
       let capabilityBaselineHash: string | null = null;
       if (capabilityBaseline) {
@@ -1114,11 +1121,6 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
         capabilityBaselineHash,
       });
       env.fs.writeFile(runYamlPath(root, runId), serializeRunYaml(manifest));
-      // The run meta file marks the run as one the lifetime rules apply to.
-      env.fs.writeFile(
-        path.join(runDir(root, runId), RUN_META_FILE),
-        runMetaBytes(buildRunMeta({ run_id: runId, continues: opts.continues ?? null, created_at: nowIso })),
-      );
 
       // guild.session_binding.v1 (KTD22): host and model identity belong to the
       // RUN, never to durable config. Bound once here, at the only place a new

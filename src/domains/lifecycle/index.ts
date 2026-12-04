@@ -339,6 +339,7 @@ export { RUN_META_FILE, isMarkedRun, readRunMeta } from "./run-meta";
 export { managedLaunchInFlight } from "./run-activity";
 
 export {
+  createContinuationMarker,
   readRunIndex,
   readRunSummary,
   runIndexDir,
@@ -351,6 +352,17 @@ export {
   writeMemorySummaryOnce,
 } from "./memory-lifetime";
 export { finishOrParkRun, parkRun, sweepRunLifetimes } from "./lifetime-sweep";
+export {
+  digestEvidence,
+  gatesNotHolding,
+  resolveGateReport,
+  resolveRunReceipts,
+  type GateInputLister,
+} from "./gate-evidence";
+export {
+  continueParkedRun,
+} from "./run-continuation";
+export { readPlanLaneEntries } from "./plan-lanes";
 export {
   appendGateRecord,
   currentRoutingSeq,

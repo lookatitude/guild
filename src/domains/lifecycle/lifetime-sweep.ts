@@ -25,7 +25,7 @@ import { createRealEnv, createRunLifecycle, type CloseGateReconciler } from "./r
 import { journalEndsAtEnd } from "./transition-journal";
 import { closedAtMs, isFinishedState, readRunFacts } from "./run-view";
 import { repairRunClose } from "./close-sequence";
-import { sweepSessionFiles } from "./session-run";
+import { sweepFailedStarts, sweepSessionFiles } from "./session-run";
 
 export interface NotParked {
   readonly run_id: string;
@@ -44,6 +44,8 @@ export interface LifetimeSweepReport {
   /** Parked runs a new session may continue. */
   readonly continuable: readonly string[];
   readonly memory: MemoryLifetimeResult;
+  /** Partial runs of starts whose process died, moved to runs/_failed-start/. */
+  readonly failed_starts: readonly string[];
 }
 
 export interface LifetimeSweepOpts {
@@ -173,6 +175,8 @@ export function sweepRunLifetimes(root: string, opts: LifetimeSweepOpts = {}): L
   const policy = opts.policy ?? readLifetimePolicy(root);
   const nowMs = (opts.now ?? (() => new Date()))().getTime();
   const park = opts.park ?? defaultPark(root);
+  // A start whose process died is moved aside first, so no reader counts its run.
+  const failedStarts = sweepFailedStarts(root, { ...(opts.now ? { now: opts.now } : {}) });
   syncRunIndex(root, policy, nowMs);
 
   const parked: string[] = [];
@@ -212,5 +216,5 @@ export function sweepRunLifetimes(root: string, opts: LifetimeSweepOpts = {}): L
     .map((r) => computeRunSummary(root, r, policy, nowMs))
     .filter((s) => s.effective_state === "parked" && s.marked)
     .map((s) => s.run_id);
-  return { index, parked, not_parked: notParked, inconsistent, archived, repaired, continuable, memory };
+  return { index, parked, not_parked: notParked, inconsistent, archived, repaired, continuable, memory, failed_starts: failedStarts };
 }

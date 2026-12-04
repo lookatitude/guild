@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3701
+  module_export: 3709
   eval: 228
-  total: 4058
+  total: 4066
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 935
+    exports: 943
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -14494,6 +14494,11 @@ entries:
     target: "domain:lifecycle#FAILED_START_DIR"
     disposition: domain-export
     note: "imported outside the domain by hooks/run-trace.ts"
+  - id: "export:lifecycle#GateInputLister"
+    kind: module_export
+    target: "domain:lifecycle#GateInputLister"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#InitiativeEvidenceCheck"
     kind: module_export
     target: "domain:lifecycle#InitiativeEvidenceCheck"
@@ -14818,7 +14823,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#appendGateRecord"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#appendSidecarPre"
     kind: module_export
     target: "domain:lifecycle#appendSidecarPre"
@@ -14894,6 +14899,11 @@ entries:
     target: "domain:lifecycle#consumeSidecarPre"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/v1.4/log-jsonl-sidecar.ts"
+  - id: "export:lifecycle#continueParkedRun"
+    kind: module_export
+    target: "domain:lifecycle#continueParkedRun"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/session-verbs.ts"
   - id: "export:lifecycle#countFailedStarts"
     kind: module_export
     target: "domain:lifecycle#countFailedStarts"
@@ -14904,11 +14914,21 @@ entries:
     target: "domain:lifecycle#createComponentRegistry"
     disposition: domain-export
     note: "imported outside the domain by scripts/team-decide-bind.test.ts"
+  - id: "export:lifecycle#createContinuationMarker"
+    kind: module_export
+    target: "domain:lifecycle#createContinuationMarker"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#currentRoutingSeq"
     kind: module_export
     target: "domain:lifecycle#currentRoutingSeq"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
+  - id: "export:lifecycle#digestEvidence"
+    kind: module_export
+    target: "domain:lifecycle#digestEvidence"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#drainT0Request"
     kind: module_export
     target: "domain:lifecycle#drainT0Request"
@@ -14944,6 +14964,11 @@ entries:
     target: "domain:lifecycle#finishOrParkRun"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#gatesNotHolding"
+    kind: module_export
+    target: "domain:lifecycle#gatesNotHolding"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#genSpanId"
     kind: module_export
     target: "domain:lifecycle#genSpanId"
@@ -15139,6 +15164,11 @@ entries:
     target: "domain:lifecycle#readManagedWorkerRequest"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/managed-claude.ts"
+  - id: "export:lifecycle#readPlanLaneEntries"
+    kind: module_export
+    target: "domain:lifecycle#readPlanLaneEntries"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/teams/team-file.ts"
   - id: "export:lifecycle#readResumeEnabled"
     kind: module_export
     target: "domain:lifecycle#readResumeEnabled"
@@ -15153,7 +15183,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#readRunMeta"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#readRunSummary"
     kind: module_export
     target: "domain:lifecycle#readRunSummary"
@@ -15168,7 +15198,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#readTransitionJournal"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#reconcileManagedAttempt"
     kind: module_export
     target: "domain:lifecycle#reconcileManagedAttempt"
@@ -15204,6 +15234,16 @@ entries:
     target: "domain:lifecycle#replaceSessionToken"
     disposition: domain-export
     note: "imported outside the domain by hooks/session-run.ts"
+  - id: "export:lifecycle#resolveGateReport"
+    kind: module_export
+    target: "domain:lifecycle#resolveGateReport"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
+  - id: "export:lifecycle#resolveRunReceipts"
+    kind: module_export
+    target: "domain:lifecycle#resolveRunReceipts"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/check-handoff-receipts.ts"
   - id: "export:lifecycle#resolveSessionAuthority"
     kind: module_export
     target: "domain:lifecycle#resolveSessionAuthority"
@@ -15253,7 +15293,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#runViewById"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#scanRunsRoot"
     kind: module_export
     target: "domain:lifecycle#scanRunsRoot"
@@ -15853,7 +15893,7 @@ entries:
     kind: module_export
     target: "domain:state#locateRunDir"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
+    note: "imported outside the domain by src/domains/lifecycle/gate-evidence.ts"
   - id: "export:state#parseLockHolder"
     kind: module_export
     target: "domain:state#parseLockHolder"

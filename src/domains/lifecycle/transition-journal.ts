@@ -31,7 +31,7 @@ import * as path from "node:path";
 
 import { guardRunWrite, withStableLock } from "../state";
 import { isMarkedRun } from "./run-meta";
-import { END_NODE_ID, type WorkflowClass, type WorkflowGraph } from "./workflow-graph-overlay";
+import { END_NODE_ID, WORKFLOW_CLASSES, type WorkflowClass, type WorkflowGraph } from "./workflow-graph-overlay";
 import {
   bindWorkflowCursor,
   normalizeWorkflowDecision,
@@ -82,6 +82,8 @@ export interface GateRecord {
   checkpoint: number;
   digests?: Record<string, string>;
   reason?: string;
+  /** Set on a gate a continuation passed by replay: the record that decided it, in its originating run. */
+  inherited_from?: { run_id: string; seq: number };
   recorded_at: string;
 }
 
@@ -323,6 +325,19 @@ export function invalidGateCheckpoint(
   return { checkpoint, gates };
 }
 
+/** Every class graph the loader can load, for a change of class during replay. */
+function classGraphsOf(loadGraph: GraphLoader): Partial<Record<WorkflowClass, WorkflowGraph>> {
+  const out: Partial<Record<WorkflowClass, WorkflowGraph>> = {};
+  for (const k of WORKFLOW_CLASSES) {
+    try {
+      out[k] = loadGraph(k);
+    } catch {
+      // a class that fails to load cannot be the target of a replayed change
+    }
+  }
+  return out;
+}
+
 function replayParked(
   runDir: string,
   runId: string,
@@ -337,6 +352,7 @@ function replayParked(
   let cursor = start;
   const replayed: number[] = [];
   let stopped: ReplayResult["stopped"] = "journal-end";
+  const classGraphs = classGraphsOf(loadGraph);
   for (const rec of routingOf(parked).slice(1)) {
     if (checkpoint !== null && rec.seq > checkpoint) {
       stopped = "checkpoint";
@@ -347,13 +363,19 @@ function replayParked(
       stopped = "end";
       break;
     }
-    const graph = loadGraph(rec.class);
+    let graph: WorkflowGraph;
+    try {
+      graph = loadGraph(rec.class);
+    } catch {
+      stopped = "graph-changed";
+      break;
+    }
     if (workflowGraphHash(graph) !== rec.graph_hash || rec.cursor_before?.node_id !== cursor.node_id || rec.class !== cursor.class) {
       stopped = "graph-changed";
       break;
     }
     const decision = { ...rec.decision, run_id: runId };
-    const result = routeWorkflowDecision({ cursor, graph, decision });
+    const result = routeWorkflowDecision({ cursor, graph, decision, classGraphs });
     if (result.escalated || result.cursor.node_id !== rec.cursor_after.node_id || result.cursor.class !== rec.cursor_after.class) {
       stopped = "router-refused";
       break;
@@ -477,6 +499,7 @@ export interface GateRecordInput {
   checkpoint?: number;
   digests?: Record<string, string>;
   reason?: string;
+  inherited_from?: { run_id: string; seq: number };
 }
 
 /** Append one gate record under the run's lock; allowed after the end, refused after the close. */
@@ -495,6 +518,7 @@ export function appendGateRecord(runDir: string, input: GateRecordInput, faults?
       checkpoint,
       ...(input.digests ? { digests: input.digests } : {}),
       ...(input.reason ? { reason: input.reason } : {}),
+      ...(input.inherited_from ? { inherited_from: input.inherited_from } : {}),
       recorded_at: now(),
     };
     append(runDir, record);
