@@ -1,5 +1,5 @@
 {
   "schema_version": "guild.native_claude_package_identity.v1",
-  "release_version": "3.4.0-beta.2",
-  "payload_digest": "sha256:dfa0034bac24e0b9ea44078cec3adbc56cbf20064162c6869d94520448f87286"
+  "release_version": "3.4.0-beta.3",
+  "payload_digest": "sha256:5dcfbe052a0c4a55c7d1cc1377311eeb2c975dad72ebb9e7cd6d73f081008bab"
 }
