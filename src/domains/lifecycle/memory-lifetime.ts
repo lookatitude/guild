@@ -15,7 +15,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { LifetimePolicy } from "../config";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, readScalarField, splitFrontmatter } from "../state";
 
 export const MEMORY_KINDS = Object.freeze(["summaries", "lessons"] as const);
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
@@ -126,8 +126,8 @@ function activeWikiText(root: string): string[] {
     } catch {
       continue;
     }
-    const fm = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "";
-    if (/^status:\s*["']?(archived|superseded)["']?\s*$/m.test(fm)) continue;
+    const status = readScalarField(splitFrontmatter(text).frontmatter ?? "", "status");
+    if (status === "archived" || status === "superseded") continue;
     texts.push(text);
   }
   return texts;

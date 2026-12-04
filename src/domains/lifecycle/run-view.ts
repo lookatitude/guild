@@ -18,7 +18,7 @@ import * as path from "node:path";
 
 import { readRunKind } from "../kernel";
 import type { LifetimePolicy } from "../config";
-import type { LocatedRun, RunLocation } from "../state";
+import { readScalarField, type LocatedRun, type RunLocation } from "../state";
 import { measureRunActivityMs } from "./run-activity";
 import { RUN_META_FILE, readRunMeta } from "./run-meta";
 
@@ -89,8 +89,7 @@ function readJson(p: string): Record<string, unknown> | null {
 
 function manifestStatus(p: string): string | null {
   try {
-    const m = /^status:\s*["']?([A-Za-z_-]+)["']?\s*$/m.exec(fs.readFileSync(p, "utf8"));
-    return m?.[1] ?? null;
+    return readScalarField(fs.readFileSync(p, "utf8"), "status") ?? null;
   } catch {
     return null;
   }
