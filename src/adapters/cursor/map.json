@@ -19,36 +19,63 @@
     "src/domains/**/*.ts"
   ],
   "rungs": "src/adapters/adapter.lock.json#/families/cursor",
-  "register": "none",
-  "codec": null,
-  "hooks_config": ".cursor/hooks.json",
+  "register": "json-hooks-file",
+  "codec": {
+    "id": "cursor",
+    "revision": 1
+  },
+  "hooks_config": "~/.cursor/hooks.json (Guild writes it when absent; otherwise prints the entries to merge)",
   "events": {
     "SessionStart": "sessionStart",
-    "UserPromptSubmit": null,
+    "UserPromptSubmit": "beforeSubmitPrompt",
     "PreToolUse": "preToolUse",
     "PostToolUse": "postToolUse",
-    "PreCompact": null,
+    "PreCompact": "preCompact",
     "SubagentStop": null,
-    "Stop": null,
+    "Stop": "stop",
     "TaskCreated": null,
     "TaskCompleted": null,
     "TeammateIdle": null,
-    "SessionEnd": null,
+    "SessionEnd": "sessionEnd",
     "SubagentStart": null
   },
   "decode": {
     "session_key": "conversation_id",
-    "cwd": null,
-    "tool": null,
-    "input": null,
-    "result": null,
-    "call_id": null,
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_output",
+    "call_id": "tool_use_id",
     "agent_id": null
   },
   "encode": {
+    "SessionStart": {
+      "context": "additional_context",
+      "banner": "stderr",
+      "exit_code": "exit"
+    },
+    "UserPromptSubmit": {
+      "block": "continue=false"
+    },
     "PreToolUse": {
-      "deny": "permission=deny"
-    }
+      "deny": "permission=deny",
+      "ask": "permission=deny",
+      "input_patch": "updated_input"
+    },
+    "PostToolUse": {
+      "context": "additional_context",
+      "exit_code": "exit"
+    },
+    "PreCompact": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "Stop": {
+      "context": "stderr",
+      "block": "stderr",
+      "exit_code": "exit"
+    },
+    "SessionEnd": {}
   },
   "surfaces": {
     "mcp": ".cursor/mcp.json",

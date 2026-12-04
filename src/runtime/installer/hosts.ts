@@ -179,8 +179,9 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     // `pi remove <source>` takes the same source `pi install` was given.
     uninstall: [["remove", PACKAGE_DIR_ARG]],
     uninstallEvidence: "verified",
-    registrations: [],
-    evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
+    // The package's extensions/guild.js loads the hook shim; `pi install` registers the package.
+    registrations: [{ id: "hook:pi-extension", kind: "hook", scope: "user", addCommand: ["install", PACKAGE_DIR_ARG] }],
+    evidence: { hooks: "verified", mcp: "documented", skills: "documented" },
     distDir: "pi",
   },
   {
@@ -242,7 +243,8 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     verifyArgs: null,
     uninstall: null,
     uninstallEvidence: null,
-    registrations: [],
+    // Guild writes ~/.cursor/hooks.json whole when it is absent or Guild's; otherwise it prints the entries.
+    registrations: [{ id: "hook:hooks.json", kind: "hook", scope: "user", hookFolder: ".cursor" }],
     evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
     distDir: "cursor",
   },
@@ -257,8 +259,9 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     verifyArgs: null,
     uninstall: null,
     uninstallEvidence: null,
-    registrations: [],
-    evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
+    // Guild owns plugins/guild.js in OpenCode's config folder; it loads the hook shim from the package.
+    registrations: [{ id: "hook:guild-plugin", kind: "hook", scope: "user", hookFolder: "opencode/plugins" }],
+    evidence: { hooks: "verified", mcp: "documented", skills: "documented" },
     distDir: "opencode",
   },
   {

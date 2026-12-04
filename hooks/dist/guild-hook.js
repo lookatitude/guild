@@ -704,7 +704,7 @@ var require_common = __commonJS({
     function isNothing(subject) {
       return typeof subject === "undefined" || subject === null;
     }
-    function isObject2(subject) {
+    function isObject4(subject) {
       return typeof subject === "object" && subject !== null;
     }
     function toArray(sequence) {
@@ -733,7 +733,7 @@ var require_common = __commonJS({
       return number === 0 && Number.NEGATIVE_INFINITY === 1 / number;
     }
     module2.exports.isNothing = isNothing;
-    module2.exports.isObject = isObject2;
+    module2.exports.isObject = isObject4;
     module2.exports.toArray = toArray;
     module2.exports.repeat = repeat;
     module2.exports.isNegativeZero = isNegativeZero;
@@ -45416,7 +45416,29 @@ var init_verify_installer = __esm({
           "result: agents-file PASS dry-run"
         ]
       },
-      ...["cursor", "opencode", "rovo-dev"].map((host) => ({
+      {
+        host: "opencode",
+        snippets: [
+          RENDER_SNIPPET,
+          "OpenCode (opencode) \u2014 dry-run",
+          "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+          "opencode/plugins/guild.js",
+          "Guild Stack installed into OpenCode (plugin ",
+          "result: opencode PASS dry-run"
+        ]
+      },
+      {
+        host: "cursor",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cursor (cursor) \u2014 dry-run",
+          "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+          "would write: <home>/.cursor/hooks.json",
+          "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
+          "result: cursor PASS dry-run"
+        ]
+      },
+      ...["rovo-dev"].map((host) => ({
         host,
         snippets: [
           RENDER_SNIPPET,
@@ -78911,9 +78933,9 @@ var init_adapter_lock = __esm({
               verified_by: null
             },
             hooks: {
-              rung: "missing",
-              evidence: "inferred",
-              verified_by: null
+              rung: "wrapped",
+              evidence: "verified",
+              verified_by: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json (Pi 0.80.10, darwin-arm64)"
             },
             skills: {
               rung: "emulated",
@@ -78944,9 +78966,129 @@ var init_adapter_lock = __esm({
           evidence: [
             {
               host_id: "pi-cli",
+              pair: "SessionStart:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+              host_version_range: "0.80.10",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+            },
+            {
+              host_id: "pi-cli",
+              pair: "UserPromptSubmit:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+              host_version_range: "0.80.10",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+            },
+            {
+              host_id: "pi-cli",
+              pair: "PreToolUse:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+              host_version_range: "0.80.10",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+            },
+            {
+              host_id: "pi-cli",
+              pair: "PostToolUse:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+              host_version_range: "0.80.10",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+            },
+            {
+              host_id: "pi-cli",
+              pair: "Stop:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+              host_version_range: "0.80.10",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+            },
+            {
+              host_id: "pi-cli",
+              pair: "SessionEnd:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+              host_version_range: "0.80.10",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+            },
+            {
+              host_id: "pi-cli",
               pair: "PreToolUse:deny",
-              level: "declared",
-              proof: "design table read 2026-11-29",
+              level: "verified",
+              proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+              host_version_range: "0.80.10",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+            },
+            {
+              host_id: "pi-cli",
+              pair: "SessionStart:context",
+              level: "verified",
+              proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+              host_version_range: "0.80.10",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+            },
+            {
+              host_id: "pi-cli",
+              pair: "PreToolUse:ask",
+              level: "documented",
+              proof: "pi docs/extensions.md tool_call (read 2026-12-04): no ask; Guild sends ask as block",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "pi-cli",
+              pair: "PreToolUse:input_patch",
+              level: "documented",
+              proof: "pi docs/extensions.md tool_call (read 2026-12-04): event.input is mutable",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "pi-cli",
+              pair: "UserPromptSubmit:context",
+              level: "documented",
+              proof: "pi docs/extensions.md before_agent_start (read 2026-12-04): returned message is sent to the model",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "pi-cli",
+              pair: "SessionStart:banner",
+              level: "documented",
+              proof: "Guild shim: banner text goes to the Pi UI notify, or stderr without a UI",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "pi-cli",
+              pair: "PreCompact:observe",
+              level: "documented",
+              proof: "pi docs/extensions.md session_before_compact (read 2026-12-04)",
               host_version_range: null,
               surface: "cli",
               platform: null,
@@ -79164,9 +79306,129 @@ var init_adapter_lock = __esm({
           evidence: [
             {
               host_id: "cursor",
+              pair: "SessionStart:observe",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "UserPromptSubmit:observe",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "PreToolUse:observe",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "PostToolUse:observe",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "PreCompact:observe",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "Stop:observe",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "SessionEnd:observe",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
               pair: "PreToolUse:deny",
-              level: "declared",
-              proof: "design table read 2026-11-29",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "PreToolUse:ask",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "PreToolUse:input_patch",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "SessionStart:context",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "PostToolUse:context",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "cursor",
+              pair: "UserPromptSubmit:block",
+              level: "documented",
+              proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
               host_version_range: null,
               surface: "cli",
               platform: null,
@@ -79186,9 +79448,9 @@ var init_adapter_lock = __esm({
               verified_by: null
             },
             hooks: {
-              rung: "missing",
-              evidence: "inferred",
-              verified_by: null
+              rung: "wrapped",
+              evidence: "verified",
+              verified_by: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json (OpenCode 2.4.1, darwin-arm64)"
             },
             skills: {
               rung: "emulated",
@@ -79219,9 +79481,99 @@ var init_adapter_lock = __esm({
           evidence: [
             {
               host_id: "opencode",
+              pair: "SessionStart:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+              host_version_range: "2.4.1",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+            },
+            {
+              host_id: "opencode",
+              pair: "UserPromptSubmit:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+              host_version_range: "2.4.1",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+            },
+            {
+              host_id: "opencode",
+              pair: "PreToolUse:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+              host_version_range: "2.4.1",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+            },
+            {
+              host_id: "opencode",
+              pair: "PostToolUse:observe",
+              level: "verified",
+              proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+              host_version_range: "2.4.1",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+            },
+            {
+              host_id: "opencode",
               pair: "PreToolUse:deny",
-              level: "declared",
-              proof: "design table read 2026-11-29",
+              level: "verified",
+              proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+              host_version_range: "2.4.1",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+            },
+            {
+              host_id: "opencode",
+              pair: "SessionStart:context",
+              level: "verified",
+              proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+              host_version_range: "2.4.1",
+              surface: "cli",
+              platform: "darwin-arm64",
+              adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+            },
+            {
+              host_id: "opencode",
+              pair: "PreToolUse:ask",
+              level: "documented",
+              proof: "Guild shim: OpenCode has no ask; Guild throws, as for deny",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "opencode",
+              pair: "PreToolUse:input_patch",
+              level: "documented",
+              proof: "OpenCode 2.4.1 tool execute.before: e.input mutated in place reached the tool (Guild shim probe, 2026-12-04); no Guild handler patches input yet",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "opencode",
+              pair: "UserPromptSubmit:context",
+              level: "documented",
+              proof: "OpenCode 2.4.1 session.context: e.system entries reach the model (probe 2026-12-04)",
+              host_version_range: null,
+              surface: "cli",
+              platform: null,
+              adapter_digest: null
+            },
+            {
+              host_id: "opencode",
+              pair: "PreCompact:observe",
+              level: "documented",
+              proof: "OpenCode 2.4.1 session.hook('compaction') registers (probe 2026-12-04); not fired in the proof",
               host_version_range: null,
               surface: "cli",
               platform: null,
@@ -79964,36 +80316,63 @@ var init_map9 = __esm({
         "src/domains/**/*.ts"
       ],
       rungs: "src/adapters/adapter.lock.json#/families/cursor",
-      register: "none",
-      codec: null,
-      hooks_config: ".cursor/hooks.json",
+      register: "json-hooks-file",
+      codec: {
+        id: "cursor",
+        revision: 1
+      },
+      hooks_config: "~/.cursor/hooks.json (Guild writes it when absent; otherwise prints the entries to merge)",
       events: {
         SessionStart: "sessionStart",
-        UserPromptSubmit: null,
+        UserPromptSubmit: "beforeSubmitPrompt",
         PreToolUse: "preToolUse",
         PostToolUse: "postToolUse",
-        PreCompact: null,
+        PreCompact: "preCompact",
         SubagentStop: null,
-        Stop: null,
+        Stop: "stop",
         TaskCreated: null,
         TaskCompleted: null,
         TeammateIdle: null,
-        SessionEnd: null,
+        SessionEnd: "sessionEnd",
         SubagentStart: null
       },
       decode: {
         session_key: "conversation_id",
-        cwd: null,
-        tool: null,
-        input: null,
-        result: null,
-        call_id: null,
+        cwd: "cwd",
+        tool: "tool_name",
+        input: "tool_input",
+        result: "tool_output",
+        call_id: "tool_use_id",
         agent_id: null
       },
       encode: {
+        SessionStart: {
+          context: "additional_context",
+          banner: "stderr",
+          exit_code: "exit"
+        },
+        UserPromptSubmit: {
+          block: "continue=false"
+        },
         PreToolUse: {
-          deny: "permission=deny"
-        }
+          deny: "permission=deny",
+          ask: "permission=deny",
+          input_patch: "updated_input"
+        },
+        PostToolUse: {
+          context: "additional_context",
+          exit_code: "exit"
+        },
+        PreCompact: {
+          context: "stderr",
+          exit_code: "exit"
+        },
+        Stop: {
+          context: "stderr",
+          block: "stderr",
+          exit_code: "exit"
+        },
+        SessionEnd: {}
       },
       surfaces: {
         mcp: ".cursor/mcp.json",
@@ -80399,15 +80778,18 @@ var init_map15 = __esm({
         "src/domains/**/*.ts"
       ],
       rungs: "src/adapters/adapter.lock.json#/families/opencode",
-      register: "none",
-      codec: null,
-      hooks_config: "plugin module",
+      register: "module-shim",
+      codec: {
+        id: "opencode",
+        revision: 1
+      },
+      hooks_config: "plugins/guild.js (Guild-owned, in the OpenCode config folder) loads hooks/dist/opencode-plugin.js",
       events: {
-        SessionStart: null,
-        UserPromptSubmit: null,
-        PreToolUse: "permission.evaluate",
-        PostToolUse: null,
-        PreCompact: null,
+        SessionStart: "session.prompt",
+        UserPromptSubmit: "session.prompt",
+        PreToolUse: "tool.execute.before",
+        PostToolUse: "tool.execute.after",
+        PreCompact: "session.compaction",
         SubagentStop: null,
         Stop: null,
         TaskCreated: null,
@@ -80417,17 +80799,36 @@ var init_map15 = __esm({
         SubagentStart: null
       },
       decode: {
-        session_key: null,
-        cwd: null,
-        tool: null,
-        input: null,
-        result: null,
-        call_id: null,
+        session_key: "sessionID",
+        cwd: "directory",
+        tool: "tool",
+        input: "input",
+        result: "result",
+        call_id: "id",
         agent_id: null
       },
       encode: {
+        SessionStart: {
+          context: "system",
+          banner: "stderr",
+          exit_code: "exit"
+        },
+        UserPromptSubmit: {
+          context: "system",
+          block: "stderr"
+        },
         PreToolUse: {
-          deny: "permission.evaluate"
+          deny: "error",
+          ask: "error",
+          input_patch: "input"
+        },
+        PostToolUse: {
+          context: "stderr",
+          exit_code: "exit"
+        },
+        PreCompact: {
+          context: "stderr",
+          exit_code: "exit"
         }
       },
       surfaces: {
@@ -80466,36 +80867,64 @@ var init_map16 = __esm({
         "src/domains/**/*.ts"
       ],
       rungs: "src/adapters/adapter.lock.json#/families/pi",
-      register: "none",
-      codec: null,
-      hooks_config: "TypeScript extension API",
+      register: "module-shim",
+      codec: {
+        id: "pi",
+        revision: 1
+      },
+      hooks_config: "extensions/guild.js (pi package) loads hooks/dist/pi-extension.js",
       events: {
-        SessionStart: "before_agent_start",
-        UserPromptSubmit: null,
+        SessionStart: "session_start",
+        UserPromptSubmit: "before_agent_start",
         PreToolUse: "tool_call",
-        PostToolUse: null,
-        PreCompact: null,
+        PostToolUse: "tool_result",
+        PreCompact: "session_before_compact",
         SubagentStop: null,
-        Stop: null,
+        Stop: "agent_end",
         TaskCreated: null,
         TaskCompleted: null,
         TeammateIdle: null,
-        SessionEnd: null,
+        SessionEnd: "session_shutdown",
         SubagentStart: null
       },
       decode: {
-        session_key: null,
-        cwd: null,
-        tool: null,
-        input: null,
-        result: null,
-        call_id: null,
+        session_key: "session_id",
+        cwd: "cwd",
+        tool: "toolName",
+        input: "input",
+        result: "content",
+        call_id: "toolCallId",
         agent_id: null
       },
       encode: {
+        SessionStart: {
+          context: "message.content",
+          banner: "stderr",
+          exit_code: "exit"
+        },
+        UserPromptSubmit: {
+          context: "message.content",
+          block: "stderr"
+        },
         PreToolUse: {
-          deny: "block"
-        }
+          deny: "block=true",
+          ask: "block=true",
+          input_patch: "input"
+        },
+        PostToolUse: {
+          context: "stderr",
+          exit_code: "exit"
+        },
+        PreCompact: {
+          context: "stderr",
+          exit_code: "exit"
+        },
+        Stop: {
+          context: "stderr",
+          block: "stderr",
+          exit_code: "exit"
+        },
+        SessionEnd: {}
       },
       surfaces: {
         mcp: ".pi/mcp.json",
@@ -81280,6 +81709,187 @@ var init_codex = __esm({
   }
 });
 
+// src/runtime/hooks/cursor.ts
+function isObject2(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+function decodeCursor(raw) {
+  const parsed = JSON.parse(raw.trim());
+  if (!isObject2(parsed)) throw new Error("payload is not an object");
+  const payload = { ...parsed };
+  if (typeof parsed["conversation_id"] === "string") payload["session_id"] = parsed["conversation_id"];
+  if (typeof parsed["cwd"] !== "string") {
+    const roots = parsed["workspace_roots"];
+    if (Array.isArray(roots) && typeof roots[0] === "string") payload["cwd"] = roots[0];
+  }
+  const tool = parsed["tool_name"];
+  if (typeof tool === "string") payload["tool_name"] = CURSOR_TOOL_NAMES[tool] ?? tool;
+  const input = parsed["tool_input"];
+  if (isObject2(input)) {
+    const claudeInput = { ...input };
+    if (typeof input["path"] === "string" && claudeInput["file_path"] === void 0) {
+      claudeInput["file_path"] = input["path"];
+      delete claudeInput["path"];
+    }
+    payload["tool_input"] = claudeInput;
+  }
+  return payload;
+}
+function cursorDelivered(merged) {
+  return merged.kind === "ask" ? { kind: "deny", reason: `${merged.reason} (Cursor does not enforce ask; denied)` } : merged;
+}
+function encodeCursor(event, merged) {
+  const m = cursorDelivered(merged);
+  const out = (o, exitCode = 0) => ({ stdout: JSON.stringify(o), stderr: "", exitCode });
+  switch (m.kind) {
+    case "none":
+      return { stdout: "", stderr: "", exitCode: m.exitCode };
+    case "deny":
+    case "ask":
+      return out({ permission: "deny", user_message: m.reason, agent_message: m.reason });
+    case "allow": {
+      if (Object.keys(m.patch).length === 0) return { stdout: "", stderr: "", exitCode: 0 };
+      const patch2 = { ...m.patch };
+      if (patch2["file_path"] !== void 0) {
+        patch2["path"] = patch2["file_path"];
+        delete patch2["file_path"];
+      }
+      return out({ permission: "allow", updated_input: patch2 });
+    }
+    case "block":
+      return event === "UserPromptSubmit" ? out({ continue: false, user_message: m.reason }) : { stdout: "", stderr: `${m.reason}
+`, exitCode: 0 };
+    case "text": {
+      if (CONTEXT_EVENTS2.has(event) && m.context.length > 0) {
+        return { stdout: JSON.stringify({ additional_context: m.context }), stderr: m.banner.length > 0 ? `${m.banner}
+` : "", exitCode: m.exitCode };
+      }
+      const text = [m.context, m.banner].filter((t) => t.length > 0).join("\n");
+      return { stdout: "", stderr: text.length > 0 ? `${text}
+` : "", exitCode: m.exitCode };
+    }
+  }
+}
+var CURSOR_TOOL_NAMES, CONTEXT_EVENTS2;
+var init_cursor = __esm({
+  "src/runtime/hooks/cursor.ts"() {
+    CURSOR_TOOL_NAMES = Object.freeze({
+      Shell: "Bash",
+      Read: "Read",
+      Write: "Write",
+      Edit: "Edit",
+      Delete: "Write",
+      Grep: "Grep",
+      Glob: "Glob",
+      LS: "LS",
+      Task: "Task"
+    });
+    CONTEXT_EVENTS2 = /* @__PURE__ */ new Set(["SessionStart", "PostToolUse"]);
+  }
+});
+
+// src/runtime/hooks/module-shims.ts
+function isObject3(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+function decodeShim(host, raw) {
+  const parsed = JSON.parse(raw.trim());
+  if (!isObject3(parsed)) throw new Error("payload is not an object");
+  const k = KEYS2[host];
+  const payload = { ...parsed };
+  if (typeof parsed[k.session] === "string") payload["session_id"] = parsed[k.session];
+  if (typeof parsed[k.cwd] === "string") payload["cwd"] = parsed[k.cwd];
+  if (typeof parsed[k.callId] === "string") payload["tool_use_id"] = parsed[k.callId];
+  if (parsed[k.result] !== void 0) payload["tool_response"] = parsed[k.result];
+  const hostTool = parsed[k.tool];
+  if (typeof hostTool !== "string") return { payload, patchCalls: null, stringInput: false };
+  payload["tool_name"] = SHIM_TOOL_NAMES[host][hostTool] ?? hostTool;
+  const input = parsed[k.input];
+  if (!isObject3(input)) {
+    payload["tool_input"] = {};
+    return { payload, patchCalls: null, stringInput: false };
+  }
+  const patch2 = PATCH_KEYS.map((key) => input[key]).find((v) => typeof v === "string" && v.includes("*** Begin Patch"));
+  if (patch2 !== void 0) {
+    const calls = applyPatchFiles(patch2).map((file_path) => ({ file_path, patch: patch2 }));
+    payload["tool_input"] = calls[0] ?? { patch: patch2 };
+    return { payload, patchCalls: calls.length > 1 ? calls : null, stringInput: true };
+  }
+  const claudeInput = { ...input };
+  if (typeof input["path"] === "string" && claudeInput["file_path"] === void 0) {
+    claudeInput["file_path"] = input["path"];
+    delete claudeInput["path"];
+  }
+  payload["tool_input"] = claudeInput;
+  return { payload, patchCalls: null, stringInput: false };
+}
+function hostInputPatch(patch2) {
+  const out = { ...patch2 };
+  if (out["file_path"] !== void 0) {
+    out["path"] = out["file_path"];
+    delete out["file_path"];
+  }
+  return out;
+}
+function shimDelivered(host, merged) {
+  return merged.kind === "ask" ? { kind: "deny", reason: `${merged.reason} (${host === "pi" ? "Pi" : "OpenCode"} has no ask; denied)` } : merged;
+}
+function encodeShim(host, event, merged) {
+  const m = shimDelivered(host, merged);
+  const out = (o, exitCode = 0) => ({ stdout: JSON.stringify(o), stderr: "", exitCode });
+  switch (m.kind) {
+    case "none":
+      return { stdout: "", stderr: "", exitCode: m.exitCode };
+    case "deny":
+    case "ask":
+      return host === "pi" ? out({ block: true, reason: m.reason }) : out({ error: m.reason });
+    case "allow":
+      return Object.keys(m.patch).length === 0 ? { stdout: "", stderr: "", exitCode: 0 } : out({ input: hostInputPatch(m.patch) });
+    case "block":
+      return { stdout: "", stderr: `${m.reason}
+`, exitCode: 0 };
+    case "text": {
+      const text = [m.context, m.banner].filter((t) => t.length > 0).join("\n");
+      if (CONTEXT_EVENTS3.has(event) && m.context.length > 0) {
+        const banner = m.banner.length > 0 ? `${m.banner}
+` : "";
+        return host === "pi" ? { stdout: JSON.stringify({ message: { customType: "guild", content: m.context, display: false } }), stderr: banner, exitCode: m.exitCode } : { stdout: JSON.stringify({ system: m.context }), stderr: banner, exitCode: m.exitCode };
+      }
+      return { stdout: "", stderr: text.length > 0 ? `${text}
+` : "", exitCode: m.exitCode };
+    }
+  }
+}
+var SHIM_TOOL_NAMES, KEYS2, PATCH_KEYS, CONTEXT_EVENTS3;
+var init_module_shims = __esm({
+  "src/runtime/hooks/module-shims.ts"() {
+    init_copilot();
+    SHIM_TOOL_NAMES = Object.freeze({
+      pi: Object.freeze({ bash: "Bash", read: "Read", write: "Write", edit: "Edit", grep: "Grep", find: "Glob", ls: "LS" }),
+      opencode: Object.freeze({
+        shell: "Bash",
+        bash: "Bash",
+        read: "Read",
+        write: "Write",
+        edit: "Edit",
+        glob: "Glob",
+        grep: "Grep",
+        list: "LS",
+        patch: "Edit",
+        apply_patch: "Edit",
+        webfetch: "WebFetch",
+        task: "Task"
+      })
+    });
+    KEYS2 = Object.freeze({
+      pi: { session: "session_id", cwd: "cwd", tool: "toolName", input: "input", result: "content", callId: "toolCallId" },
+      opencode: { session: "sessionID", cwd: "directory", tool: "tool", input: "input", result: "result", callId: "id" }
+    });
+    PATCH_KEYS = ["patchText", "patch", "command"];
+    CONTEXT_EVENTS3 = /* @__PURE__ */ new Set(["SessionStart", "UserPromptSubmit"]);
+  }
+});
+
 // src/runtime/hooks/hosts.ts
 function isHookHost(v) {
   return typeof v === "string" && HOOK_HOSTS.includes(v);
@@ -81290,6 +81900,8 @@ function decodeFor(host, raw) {
     const d = decodeAntigravity(raw);
     return { payload: d.payload, patchCalls: null, stringInput: d.rewritten };
   }
+  if (host === "pi" || host === "opencode") return decodeShim(host, raw);
+  if (host === "cursor") return { payload: decodeCursor(raw), patchCalls: null, stringInput: false };
   if (host === "copilot") {
     const d = decodeCopilot(raw);
     return { ...d, stringInput: typeof JSON.parse(raw.trim())["tool_input"] === "string" };
@@ -81301,10 +81913,19 @@ function workingDirFor(host, raw) {
 }
 function encodeFor(host, event, merged, toolInput) {
   if (host === "antigravity") return encodeAntigravity(event, merged);
-  return host === "codex" ? encodeCodex(event, merged, toolInput) : encodeClaudeCode(event, merged, toolInput);
+  if (host === "codex") return encodeCodex(event, merged, toolInput);
+  if (host === "pi" || host === "opencode") return encodeShim(host, event, merged);
+  if (host === "cursor") return encodeCursor(event, merged);
+  return encodeClaudeCode(event, merged, toolInput);
+}
+function hostDelivered(host, merged) {
+  if (host === "codex") return codexDelivered(merged);
+  if (host === "pi" || host === "opencode") return shimDelivered(host, merged);
+  if (host === "cursor") return cursorDelivered(merged);
+  return merged;
 }
 function deliveredPairs(host, event, merged) {
-  const m = host === "codex" ? codexDelivered(merged) : merged;
+  const m = hostDelivered(host, merged);
   switch (m.kind) {
     case "none":
       return m.exitCode !== 0 ? [`${event}:exit_code`] : [];
@@ -81348,12 +81969,17 @@ var init_hosts = __esm({
     init_claude_code();
     init_codex();
     init_copilot();
-    HOOK_HOSTS = Object.freeze(["claude", "copilot", "codex", "antigravity"]);
+    init_cursor();
+    init_module_shims();
+    HOOK_HOSTS = Object.freeze(["claude", "copilot", "codex", "antigravity", "cursor", "opencode", "pi"]);
     HOOK_HOST_REGISTRY_ID = Object.freeze({
       claude: "claude-code-cli",
       copilot: "github-copilot",
       codex: "codex-cli",
-      antigravity: "antigravity-cli"
+      antigravity: "antigravity-cli",
+      cursor: "cursor",
+      opencode: "opencode",
+      pi: "pi-cli"
     });
     OBSERVE_SCHEMA = "guild.hook_observe.v1";
   }
@@ -92856,7 +93482,10 @@ function docsHygienePanel(scanFile, now) {
   ].join("\n");
 }
 function pluginManifestPath(pluginRoot) {
-  const manifests = [".claude-plugin", ".codex-plugin", ""].map((d) => path192.join(pluginRoot, d, "plugin.json"));
+  const manifests = [
+    ...[".claude-plugin", ".codex-plugin", ""].map((d) => path192.join(pluginRoot, d, "plugin.json")),
+    ...["pi", "opencode", "cursor"].map((h) => path192.join(pluginRoot, `${h}-manifest.json`))
+  ];
   return manifests.find((m) => fs174.existsSync(m)) ?? manifests[0];
 }
 function main23() {

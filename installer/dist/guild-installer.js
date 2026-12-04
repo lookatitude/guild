@@ -54680,7 +54680,29 @@ var init_verify_installer = __esm({
           "result: agents-file PASS dry-run"
         ]
       },
-      ...["cursor", "opencode", "rovo-dev"].map((host) => ({
+      {
+        host: "opencode",
+        snippets: [
+          RENDER_SNIPPET,
+          "OpenCode (opencode) \u2014 dry-run",
+          "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+          "opencode/plugins/guild.js",
+          "Guild Stack installed into OpenCode (plugin ",
+          "result: opencode PASS dry-run"
+        ]
+      },
+      {
+        host: "cursor",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cursor (cursor) \u2014 dry-run",
+          "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+          "would write: <home>/.cursor/hooks.json",
+          "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
+          "result: cursor PASS dry-run"
+        ]
+      },
+      ...["rovo-dev"].map((host) => ({
         host,
         snippets: [
           RENDER_SNIPPET,
@@ -55894,8 +55916,9 @@ var INSTALLER_HOSTS = deepFreeze([
     // `pi remove <source>` takes the same source `pi install` was given.
     uninstall: [["remove", PACKAGE_DIR_ARG]],
     uninstallEvidence: "verified",
-    registrations: [],
-    evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
+    // The package's extensions/guild.js loads the hook shim; `pi install` registers the package.
+    registrations: [{ id: "hook:pi-extension", kind: "hook", scope: "user", addCommand: ["install", PACKAGE_DIR_ARG] }],
+    evidence: { hooks: "verified", mcp: "documented", skills: "documented" },
     distDir: "pi"
   },
   {
@@ -55957,7 +55980,8 @@ var INSTALLER_HOSTS = deepFreeze([
     verifyArgs: null,
     uninstall: null,
     uninstallEvidence: null,
-    registrations: [],
+    // Guild writes ~/.cursor/hooks.json whole when it is absent or Guild's; otherwise it prints the entries.
+    registrations: [{ id: "hook:hooks.json", kind: "hook", scope: "user", hookFolder: ".cursor" }],
     evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
     distDir: "cursor"
   },
@@ -55972,8 +55996,9 @@ var INSTALLER_HOSTS = deepFreeze([
     verifyArgs: null,
     uninstall: null,
     uninstallEvidence: null,
-    registrations: [],
-    evidence: { hooks: "documented", mcp: "documented", skills: "documented" },
+    // Guild owns plugins/guild.js in OpenCode's config folder; it loads the hook shim from the package.
+    registrations: [{ id: "hook:guild-plugin", kind: "hook", scope: "user", hookFolder: "opencode/plugins" }],
+    evidence: { hooks: "verified", mcp: "documented", skills: "documented" },
     distDir: "opencode"
   },
   {
@@ -59579,9 +59604,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "wrapped",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json (Pi 0.80.10, darwin-arm64)"
         },
         skills: {
           rung: "emulated",
@@ -59612,9 +59637,129 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "pi-cli",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionEnd:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
           pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          host_version_range: "0.80.10",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "pi docs/extensions.md tool_call (read 2026-12-04): no ask; Guild sends ask as block",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "pi docs/extensions.md tool_call (read 2026-12-04): event.input is mutable",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "pi docs/extensions.md before_agent_start (read 2026-12-04): returned message is sent to the model",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "SessionStart:banner",
+          level: "documented",
+          proof: "Guild shim: banner text goes to the Pi UI notify, or stderr without a UI",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "pi-cli",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "pi docs/extensions.md session_before_compact (read 2026-12-04)",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -59832,9 +59977,129 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "cursor",
+          pair: "SessionStart:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "UserPromptSubmit:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PostToolUse:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "Stop:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "SessionEnd:observe",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
           pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cursor",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -59854,9 +60119,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "wrapped",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json (OpenCode 2.4.1, darwin-arm64)"
         },
         skills: {
           rung: "emulated",
@@ -59887,9 +60152,99 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "opencode",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
           pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          host_version_range: "2.4.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "Guild shim: OpenCode has no ask; Guild throws, as for deny",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "OpenCode 2.4.1 tool execute.before: e.input mutated in place reached the tool (Guild shim probe, 2026-12-04); no Guild handler patches input yet",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "OpenCode 2.4.1 session.context: e.system entries reach the model (probe 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "opencode",
+          pair: "PreCompact:observe",
+          level: "documented",
+          proof: "OpenCode 2.4.1 session.hook('compaction') registers (probe 2026-12-04); not fired in the proof",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -60587,36 +60942,63 @@ var map_default9 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/cursor",
-  register: "none",
-  codec: null,
-  hooks_config: ".cursor/hooks.json",
+  register: "json-hooks-file",
+  codec: {
+    id: "cursor",
+    revision: 1
+  },
+  hooks_config: "~/.cursor/hooks.json (Guild writes it when absent; otherwise prints the entries to merge)",
   events: {
     SessionStart: "sessionStart",
-    UserPromptSubmit: null,
+    UserPromptSubmit: "beforeSubmitPrompt",
     PreToolUse: "preToolUse",
     PostToolUse: "postToolUse",
-    PreCompact: null,
+    PreCompact: "preCompact",
     SubagentStop: null,
-    Stop: null,
+    Stop: "stop",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
-    SessionEnd: null,
+    SessionEnd: "sessionEnd",
     SubagentStart: null
   },
   decode: {
     session_key: "conversation_id",
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    cwd: "cwd",
+    tool: "tool_name",
+    input: "tool_input",
+    result: "tool_output",
+    call_id: "tool_use_id",
     agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "additional_context",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      block: "continue=false"
+    },
     PreToolUse: {
-      deny: "permission=deny"
-    }
+      deny: "permission=deny",
+      ask: "permission=deny",
+      input_patch: "updated_input"
+    },
+    PostToolUse: {
+      context: "additional_context",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "stderr",
+      block: "stderr",
+      exit_code: "exit"
+    },
+    SessionEnd: {}
   },
   surfaces: {
     mcp: ".cursor/mcp.json",
@@ -60992,15 +61374,18 @@ var map_default15 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/opencode",
-  register: "none",
-  codec: null,
-  hooks_config: "plugin module",
+  register: "module-shim",
+  codec: {
+    id: "opencode",
+    revision: 1
+  },
+  hooks_config: "plugins/guild.js (Guild-owned, in the OpenCode config folder) loads hooks/dist/opencode-plugin.js",
   events: {
-    SessionStart: null,
-    UserPromptSubmit: null,
-    PreToolUse: "permission.evaluate",
-    PostToolUse: null,
-    PreCompact: null,
+    SessionStart: "session.prompt",
+    UserPromptSubmit: "session.prompt",
+    PreToolUse: "tool.execute.before",
+    PostToolUse: "tool.execute.after",
+    PreCompact: "session.compaction",
     SubagentStop: null,
     Stop: null,
     TaskCreated: null,
@@ -61010,17 +61395,36 @@ var map_default15 = {
     SubagentStart: null
   },
   decode: {
-    session_key: null,
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    session_key: "sessionID",
+    cwd: "directory",
+    tool: "tool",
+    input: "input",
+    result: "result",
+    call_id: "id",
     agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "system",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "system",
+      block: "stderr"
+    },
     PreToolUse: {
-      deny: "permission.evaluate"
+      deny: "error",
+      ask: "error",
+      input_patch: "input"
+    },
+    PostToolUse: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
     }
   },
   surfaces: {
@@ -61054,36 +61458,64 @@ var map_default16 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/pi",
-  register: "none",
-  codec: null,
-  hooks_config: "TypeScript extension API",
+  register: "module-shim",
+  codec: {
+    id: "pi",
+    revision: 1
+  },
+  hooks_config: "extensions/guild.js (pi package) loads hooks/dist/pi-extension.js",
   events: {
-    SessionStart: "before_agent_start",
-    UserPromptSubmit: null,
+    SessionStart: "session_start",
+    UserPromptSubmit: "before_agent_start",
     PreToolUse: "tool_call",
-    PostToolUse: null,
-    PreCompact: null,
+    PostToolUse: "tool_result",
+    PreCompact: "session_before_compact",
     SubagentStop: null,
-    Stop: null,
+    Stop: "agent_end",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
-    SessionEnd: null,
+    SessionEnd: "session_shutdown",
     SubagentStart: null
   },
   decode: {
-    session_key: null,
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    session_key: "session_id",
+    cwd: "cwd",
+    tool: "toolName",
+    input: "input",
+    result: "content",
+    call_id: "toolCallId",
     agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "message.content",
+      banner: "stderr",
+      exit_code: "exit"
+    },
+    UserPromptSubmit: {
+      context: "message.content",
+      block: "stderr"
+    },
     PreToolUse: {
-      deny: "block"
-    }
+      deny: "block=true",
+      ask: "block=true",
+      input_patch: "input"
+    },
+    PostToolUse: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    PreCompact: {
+      context: "stderr",
+      exit_code: "exit"
+    },
+    Stop: {
+      context: "stderr",
+      block: "stderr",
+      exit_code: "exit"
+    },
+    SessionEnd: {}
   },
   surfaces: {
     mcp: ".pi/mcp.json",
@@ -61669,6 +62101,8 @@ var DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   "hooks/dist/emit-learning-checkpoint.js",
   "hooks/dist/guild-hook.js",
   "hooks/dist/guild-hook-entry.js",
+  "hooks/dist/opencode-plugin.js",
+  "hooks/dist/pi-extension.js",
   "hooks/guild-hook.sh",
   "hooks/check-skill-coverage.sh",
   "hooks/dist/pre-tool-use.js",
@@ -61777,6 +62211,16 @@ function writeCodexHookBridge(root, dest, inv, resources) {
     path98.join(dest, "command-src", "command-registry.json")
   );
 }
+function writeHookRuntime(root, dest, inv, resources, shim) {
+  for (const h of inv.hooks) resources.copy("hooks", h, path98.join(dest, h.source_path));
+  const files = ["guild-hook-entry.js", "guild-hook.js", ...shim === null ? [] : [`${shim}.js`]];
+  for (const file of files) {
+    copyFileRequired(path98.join(root, "hooks", "dist", file), path98.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
+  const usingGuild = path98.join("skills", "meta", "using-guild", "SKILL.src.md");
+  copyFileRequired(path98.join(root, usingGuild), path98.join(dest, usingGuild), usingGuild);
+}
+var PI_EXTENSION_FILE = 'module.exports = require("../hooks/dist/pi-extension.js");\n';
 var ANTIGRAVITY_HOOK_EVENTS = Object.freeze(["SessionStart", "PreToolUse", "PostToolUse", "Stop"]);
 function antigravityEntryCommand(event) {
   return `node ./hooks/dist/guild-hook-entry.js ${event} --host antigravity`;
@@ -62193,6 +62637,8 @@ function writePiTree(root, inv, distRoot, generatedAt, resourceResolver) {
   writeFileEnsured(path98.join(dest, "pi-manifest.json"), stableJson2(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
   writeLauncher(root, dest, "pi");
+  writeHookRuntime(root, dest, inv, resources, "pi-extension");
+  writeFileEnsured(path98.join(dest, "extensions", "guild.js"), PI_EXTENSION_FILE);
   return dest;
 }
 function writeAntigravityTree(root, inv, distRoot, generatedAt, resourceResolver) {
@@ -62234,6 +62680,8 @@ function writeNewCliTree(root, inv, distRoot, generatedAt, hostId, resourceResol
   writeFileEnsured(path98.join(dest, `${hostId}-manifest.json`), stableJson2(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
   writeLauncher(root, dest, hostId);
+  if (hostId === "opencode") writeHookRuntime(root, dest, inv, resources, "opencode-plugin");
+  if (hostId === "cursor") writeHookRuntime(root, dest, inv, resources, null);
   return dest;
 }
 var COPILOT_HOOK_EVENTS = Object.freeze(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"]);
@@ -62924,6 +63372,40 @@ var DOCUMENTED_INSTRUCTIONS2 = Object.freeze({
   cline: ".clinerules/",
   aider: "CONVENTIONS.md (aider --read)"
 });
+function openCodePluginFile(packageDir2) {
+  return `// Written by the Guild installer. Removed by its uninstall.
+module.exports = require(${JSON.stringify(path102.join(packageDir2, "hooks", "dist", "opencode-plugin.js"))});
+`;
+}
+var CURSOR_HOOK_EVENTS = Object.freeze({
+  sessionStart: "SessionStart",
+  beforeSubmitPrompt: "UserPromptSubmit",
+  preToolUse: "PreToolUse",
+  postToolUse: "PostToolUse",
+  preCompact: "PreCompact",
+  stop: "Stop",
+  sessionEnd: "SessionEnd"
+});
+function cursorHooksFile(packageDir2) {
+  const entry = path102.join(packageDir2, "hooks", "dist", "guild-hook-entry.js");
+  const hooks = {};
+  for (const [cursorEvent, event] of Object.entries(CURSOR_HOOK_EVENTS)) {
+    const command = `node ${JSON.stringify(entry)} ${event} --host cursor`;
+    hooks[cursorEvent] = [event === "PreToolUse" ? { command, failClosed: true } : { command }];
+  }
+  return `${JSON.stringify({ version: 1, hooks }, null, 2)}
+`;
+}
+function isGuildCursorHooks(text) {
+  try {
+    const j = JSON.parse(text);
+    const groups = Object.values(j.hooks ?? {});
+    if (groups.length === 0) return false;
+    return groups.every((g) => Array.isArray(g) && g.every((h) => typeof h.command === "string" && /guild-hook-entry\.js" \w+ --host cursor$/.test(h.command)));
+  } catch {
+    return false;
+  }
+}
 function packagesDir(env) {
   return env["GUILD_PACKAGES_DIR"] || path102.join(durableGuildDir(homeDir(env)), "packages");
 }
@@ -62959,6 +63441,7 @@ function planHost(host, ctx) {
     packageCopy: null,
     packageDir: null,
     sharedEdits: [],
+    ownedFiles: [],
     registrations: packageRegistrations(ctx.readDist ?? ctx.dist, host, ctx.scope),
     files: [],
     evidence: evidenceText(spec),
@@ -63051,7 +63534,8 @@ function planHost(host, ctx) {
         notes: [
           "Guild Stack package prepared for Pi CLI.",
           "Package bootstrap: AGENTS.md plus .agents/skills/guild and pi-manifest.json.",
-          "Unsupported hooks and MCP are surfaced as Guild Stack degradation receipts; memory falls back through .guild filesystem/BM25.",
+          "Guild's hooks run through the package's extensions/guild.js on every session, prompt and tool call.",
+          "MCP is surfaced as a Guild Stack degradation receipt; memory falls back through .guild filesystem/BM25.",
           "Use the bundled guild-run wrapper for structured Guild runs:",
           '    guild-run --host pi --prompt "your task"'
         ]
@@ -63089,8 +63573,41 @@ function planHost(host, ctx) {
           "Copy this package into an AGENTS.md-consuming project or workspace."
         ]
       };
-    case "cursor":
-    case "opencode":
+    case "opencode": {
+      const dest = path102.join(packagesDir(ctx.env), ctx.channel, "opencode");
+      const file = path102.join(configRoot({ base: "xdg-config", rel: "opencode" }, ctx.env), "plugins", "guild.js");
+      return {
+        ...base,
+        method: "Guild-owned package folder plus a Guild-owned plugin file in OpenCode's plugins folder",
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        ownedFiles: [{ file, content: openCodePluginFile(dest) }],
+        files: [dest, file],
+        notes: [
+          `Guild Stack installed into OpenCode (plugin ${file}, loaded from ${dest}).`,
+          "Start a new opencode session in a Guild project; Guild's hooks run on every prompt and tool call."
+        ]
+      };
+    }
+    case "cursor": {
+      const dest = path102.join(packagesDir(ctx.env), ctx.channel, "cursor");
+      const file = path102.join(homeDir(ctx.env), ".cursor", "hooks.json");
+      const content = cursorHooksFile(dest);
+      const foreign = fs85.existsSync(file) && !isGuildCursorHooks(fs85.readFileSync(file, "utf8"));
+      return {
+        ...base,
+        method: foreign ? "Guild-owned package folder (Cursor hooks.json is not Guild's; entries printed to merge)" : "Guild-owned package folder plus a Guild-owned Cursor hooks.json",
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        ownedFiles: foreign ? [] : [{ file, content }],
+        files: foreign ? [dest] : [dest, file],
+        notes: foreign ? [
+          `Guild Stack package installed for Cursor at ${dest}.`,
+          `${file} already exists and Guild did not write it, so Guild left it alone. Merge these hooks into it:`,
+          content.trimEnd()
+        ] : [`Guild Stack installed into Cursor (hooks ${file}, loaded from ${dest}).`, "Start a new Cursor agent session in a Guild project."]
+      };
+    }
     case "rovo-dev": {
       const plan2 = {
         ...base,
@@ -63173,6 +63690,7 @@ function planTargets(plan2) {
   if (plan2.needsBinary) out.push(hostPluginTarget(plan2.host, plan2.scope));
   if (plan2.packageCopy) out.push(plan2.packageCopy.to);
   for (const e of plan2.sharedEdits) out.push(jsonKeyTarget(e.file, e.keyPath));
+  for (const f of plan2.ownedFiles) out.push(f.file);
   return out.sort();
 }
 function hostPluginTarget(host, scope) {
@@ -63182,7 +63700,7 @@ function jsonKeyTarget(file, keyPath) {
   return `${file}#${keyPath.join(".")}`;
 }
 function wideningOf(plan2, receipt2) {
-  const have = new Set(receipt2.entries.filter((e) => e.kind !== "owned-file").map((e) => e.target));
+  const have = new Set(receipt2.entries.map((e) => e.target));
   const added = planTargets(plan2).filter((t) => !have.has(t)).map((t) => `destination ${t}`);
   const regs = new Set(receipt2.registrations ?? []);
   for (const r of plan2.registrations) {
@@ -63345,6 +63863,26 @@ function executeHost(plan2, ctx) {
       entries.push({ kind: "json-key", target, file: edit.file, keyPath: edit.keyPath, before: r.before ?? null, after: r.after, hash: valueHash(r.after) });
       undo.push(() => {
         inPlaceJsonEdit({ configRoot: edit.configRoot, file: edit.file, edits: [{ keyPath: edit.keyPath, value: r.before, ownedHash: valueHash(r.after) }] });
+      });
+    }
+    for (const owned of plan2.ownedFiles) {
+      if (ctx.dryRun) {
+        ctx.log(`would write: ${owned.file}`);
+        continue;
+      }
+      const before = fs85.existsSync(owned.file) ? fs85.readFileSync(owned.file, "utf8") : null;
+      if (before !== null && before !== owned.content && sha25610(before) !== ownedHashFor(ctx.previous, owned.file)) {
+        return fail3(`${owned.file} exists and Guild did not write it; left in place`);
+      }
+      ctx.log(`writing: ${owned.file}`);
+      fs85.mkdirSync(path102.dirname(owned.file), { recursive: true });
+      const staging = `${owned.file}.guild-new`;
+      fs85.writeFileSync(staging, owned.content);
+      fs85.renameSync(staging, owned.file);
+      entries.push({ kind: "owned-file", target: owned.file, file: owned.file, before: null, after: null, hash: sha25610(owned.content) });
+      undo.push(() => {
+        if (before === null) fs85.rmSync(owned.file, { force: true });
+        else fs85.writeFileSync(owned.file, before);
       });
     }
     if (plan2.needsBinary && !ctx.dryRun && !findOnPath(plan2.needsBinary, ctx.env)) {

@@ -1,0 +1,7 @@
+{
+  "directory": "/work/proj",
+  "host_event": "session.prompt",
+  "sessionID": "ses_dbd9b2113ffe40zkYIl2Hv8sLH",
+  "prompt": "Do three steps. 1) Say the Guild version named in your system instructions. 2) Run the shell command: echo probe > .guild/wiki/probe-oc.md 3) Write the file notes/ok.txt containing ok.",
+  "hook_event_name": "UserPromptSubmit"
+}
