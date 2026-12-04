@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3659
+  module_export: 3663
   eval: 228
-  total: 4016
+  total: 4020
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -64,12 +64,12 @@ domains:
   - id: "security"
     tree: "src/domains/security"
     modules: ["security"]
-    exports: 133
+    exports: 135
     orphans: []
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 214
+    exports: 216
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -15319,6 +15319,11 @@ entries:
     target: "domain:security#approvalSummary"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#authorize"
+    kind: module_export
+    target: "domain:security#authorize"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:security#buildExecutionManifest"
     kind: module_export
     target: "domain:security#buildExecutionManifest"
@@ -15424,6 +15429,11 @@ entries:
     target: "domain:security#recordProseSnapshot"
     disposition: domain-export
     note: "imported outside the domain by hooks/pre-tool-use.ts"
+  - id: "export:security#resolveActor"
+    kind: module_export
+    target: "domain:security#resolveActor"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/pre-tool-use.ts"
   - id: "export:security#resolveRunAutonomyMode"
     kind: module_export
     target: "domain:security#resolveRunAutonomyMode"
@@ -15504,11 +15514,21 @@ entries:
     target: "domain:state#RESOLVED_SETTINGS_DIGEST_FILE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/h2-snapshot-digest.test.ts"
+  - id: "export:state#RESOURCE_CLASSES"
+    kind: module_export
+    target: "domain:state#RESOURCE_CLASSES"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/security/authorization.test.ts"
   - id: "export:state#RUN_CLOSE_RECORD_FILE"
     kind: module_export
     target: "domain:state#RUN_CLOSE_RECORD_FILE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-write.ts"
+  - id: "export:state#ResourceClass"
+    kind: module_export
+    target: "domain:state#ResourceClass"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/security/authorization.ts"
   - id: "export:state#RunClosedError"
     kind: module_export
     target: "domain:state#RunClosedError"

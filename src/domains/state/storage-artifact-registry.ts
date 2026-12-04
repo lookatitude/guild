@@ -14,7 +14,7 @@
 
 import { deepFreeze } from "../kernel";
 import type { ArtifactPolicy } from "./storage-policy";
-import { DURABLE_CLASSES } from "./storage-policy";
+import { DURABLE_CLASSES, RESOURCE_CLASSES, type ResourceClass } from "./storage-policy";
 
 export const STORAGE_ARTIFACT_REGISTRY_SCHEMA = "guild.storage_artifact_registry.v1" as const;
 
@@ -30,6 +30,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "root-identity",
     storageClass: "canonical",
+    resourceClass: "config",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -40,6 +41,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "project-config",
     storageClass: "canonical",
+    resourceClass: "config",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -50,6 +52,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "wiki-page",
     storageClass: "canonical",
+    resourceClass: "wiki",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -60,6 +63,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "definition-agent",
     storageClass: "canonical",
+    resourceClass: "definitions",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -70,6 +74,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "definition-skill",
     storageClass: "canonical",
+    resourceClass: "definitions",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -80,6 +85,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "definition-source",
     storageClass: "durable-record",
+    resourceClass: "knowledge",
     scope: "project",
     shareable: false,
     rebuildable: false,
@@ -89,8 +95,42 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
       "definition(\"sources\", <id>) — ingested blobs kept as durable sources (KTD47/R59). Replaces the retired raw sources tree.",
   },
   {
+    id: "definition-tool",
+    storageClass: "canonical",
+    resourceClass: "definitions",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/tools/<name>/** — project tools: execution manifest and the person-written approval.json.",
+  },
+  {
+    id: "knowledge-candidate",
+    storageClass: "durable-record",
+    resourceClass: "knowledge",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/knowledge/candidates/** — staged wiki candidates a lane writes and the lead promotes (KTD35).",
+  },
+  {
+    id: "memory-record",
+    storageClass: "durable-record",
+    resourceClass: "knowledge",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/memory/{summaries,lessons}/** — run summaries and lessons; aged into memory/_archive/.",
+  },
+  {
     id: "initiative-record",
     storageClass: "durable-record",
+    resourceClass: "work_record",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -101,6 +141,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "run-record",
     storageClass: "durable-record",
+    resourceClass: "run_record",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -112,6 +153,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "analysis-artifact",
     storageClass: "durable-record",
+    resourceClass: "work_record",
     scope: "project",
     shareable: true,
     rebuildable: true,
@@ -124,6 +166,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "layout-journal",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -135,6 +178,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "evolve-compact-history",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -146,6 +190,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "run-lease",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -158,6 +203,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "index-sqlite",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -168,6 +214,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "codebase-map",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -178,6 +225,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "knowledge-graph",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -188,6 +236,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "model-catalog",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -200,6 +249,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "lane-worktree",
     storageClass: "managed-resource",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -212,6 +262,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "run-scratch",
     storageClass: "temporary",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -223,6 +274,7 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
   {
     id: "session-scratch",
     storageClass: "temporary",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -267,6 +319,9 @@ export function validateRegistry(
     }
     if (!DURABLE_CLASSES.has(row.storageClass) && row.cleanupOwner === "never") {
       problems.push(`${row.id}: a non-durable artifact needs a cleanup owner`);
+    }
+    if (!(RESOURCE_CLASSES as readonly string[]).includes((row as { resourceClass?: unknown }).resourceClass as string)) {
+      problems.push(`${row.id}: every storage area needs a resource class (one of ${RESOURCE_CLASSES.join(", ")})`);
     }
     if (row.retention.kind === "ttl" && !(row.retention.ttl_hours > 0)) {
       problems.push(`${row.id}: ttl retention needs a positive ttl_hours`);
