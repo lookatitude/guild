@@ -107,6 +107,11 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "`canonicalAbs`/`isUnderOrEqual` were byte-identical to skill-source-transform.ts; both now alias the primitive.",
   }),
   Object.freeze({
+    path: "scripts/build-host-packages.ts",
+    status: "adopted",
+    note: "writeCopilotFlatSkills re-points a skill link only when its target is a shipped file inside the package, judged by the primitive's canonicalizeRealPath + isWithin.",
+  }),
+  Object.freeze({
     path: "scripts/lib/skill-source-transform.ts",
     status: "adopted",
     note: "The byte-identical twin of command-registry.ts. Two files, one shape, one fix that had to be applied twice.",

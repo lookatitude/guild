@@ -14638,7 +14638,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#StableLockTimeoutError"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/v1.4/v1.4-lock.ts"
+    note: "imported outside the domain by hooks/lib/__tests__/lifecycle-gate-lock.test.ts"
   - id: "export:lifecycle#StackFacade"
     kind: module_export
     target: "domain:lifecycle#StackFacade"

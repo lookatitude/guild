@@ -41,7 +41,7 @@ describe("verify installer dry-runs", () => {
     try {
       const fakeBin = path.join(tmp, "bin");
       fs.mkdirSync(fakeBin, { recursive: true });
-      for (const binary of ["claude", "codex", "pi", "agy"]) {
+      for (const binary of ["claude", "codex", "pi", "agy", "copilot"]) {
         const abs = path.join(fakeBin, binary);
         fs.writeFileSync(abs, "#!/usr/bin/env bash\nexit 0\n");
         fs.chmodSync(abs, 0o755);
