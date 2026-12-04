@@ -52789,6 +52789,7 @@ var RUN_EFFECTIVE_STATES;
 var init_run_view = __esm({
   "src/domains/lifecycle/run-view.ts"() {
     init_kernel();
+    init_state();
     init_run_activity();
     init_run_meta();
     RUN_EFFECTIVE_STATES = Object.freeze([

@@ -64723,8 +64723,7 @@ function readJson4(p) {
 }
 function manifestStatus(p) {
   try {
-    const m = /^status:\s*["']?([A-Za-z_-]+)["']?\s*$/m.exec(fs91.readFileSync(p, "utf8"));
-    return m?.[1] ?? null;
+    return readScalarField(fs91.readFileSync(p, "utf8"), "status") ?? null;
   } catch {
     return null;
   }
@@ -64799,6 +64798,7 @@ var init_run_view = __esm({
     fs91 = __toESM(require("node:fs"));
     path105 = __toESM(require("node:path"));
     init_kernel();
+    init_state();
     init_run_activity();
     init_run_meta();
     RUN_EFFECTIVE_STATES = Object.freeze([
@@ -65055,8 +65055,8 @@ function activeWikiText(root) {
     } catch {
       continue;
     }
-    const fm = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "";
-    if (/^status:\s*["']?(archived|superseded)["']?\s*$/m.test(fm)) continue;
+    const status = readScalarField(splitFrontmatter(text).frontmatter ?? "", "status");
+    if (status === "archived" || status === "superseded") continue;
     texts.push(text);
   }
   return texts;
