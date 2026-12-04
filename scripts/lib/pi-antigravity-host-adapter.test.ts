@@ -11,6 +11,7 @@ import {
 import { planReviewPairing, progressScenariosForPair } from "./review-pairing";
 import { piRequestsCodexReviewProgress, piReviewSkipProgress } from "./host-adapters/pi-cli";
 import { antigravityRequestsCodexReviewProgress, antigravityReviewSkipProgress } from "./host-adapters/antigravity-cli";
+import { dryRunEnv } from "../../src/runtime/installer/fixtures/fake-hosts";
 
 describe("R9 Pi and Antigravity concrete host adapters", () => {
   it("factory returns concrete Pi and Antigravity adapters for canonical ids and aliases", () => {
@@ -257,11 +258,11 @@ describe("R9 install.sh Pi/Antigravity dry-runs", () => {
     const res = spawnSync("bash", [script, "--dry-run", "--host", "pi-cli"], {
       encoding: "utf8",
       cwd: PLUGIN_ROOT,
-      env: { ...process.env, PATH: "/usr/bin:/bin" },
+      env: { ...process.env, ...dryRunEnv() },
     });
     expect(res.status).toBe(0);
-    expect(res.stdout).toContain("would run: npx tsx scripts/build-host-packages.ts --root . --out dist --generated-at <generated-at>");
-    expect(res.stdout).toContain("would run: pi install dist/pi");
+    expect(res.stdout).toContain(`[guild] render: ${PLUGIN_ROOT} (channel stable, ref main) -> ${PLUGIN_ROOT}/dist`);
+    expect(res.stdout).toContain(`would run: pi install ${PLUGIN_ROOT}/dist/pi`);
     expect(res.stdout).toContain("pi-manifest.json");
     expect(res.stdout).toContain("guild-run --host pi");
   });
@@ -271,12 +272,12 @@ describe("R9 install.sh Pi/Antigravity dry-runs", () => {
     const res = spawnSync("bash", [script, "--dry-run", "--host", "antigravity-cli"], {
       encoding: "utf8",
       cwd: PLUGIN_ROOT,
-      env: { ...process.env, PATH: "/usr/bin:/bin" },
+      env: { ...process.env, ...dryRunEnv() },
     });
     expect(res.status).toBe(0);
-    expect(res.stdout).toContain("would run: npx tsx scripts/build-host-packages.ts --root . --out dist --generated-at <generated-at>");
-    expect(res.stdout).toContain("would run: agy plugin validate dist/antigravity");
-    expect(res.stdout).toContain("would run: agy plugin install dist/antigravity");
+    expect(res.stdout).toContain(`[guild] render: ${PLUGIN_ROOT} (channel stable, ref main) -> ${PLUGIN_ROOT}/dist`);
+    expect(res.stdout).toContain(`would run: agy plugin validate ${PLUGIN_ROOT}/dist/antigravity`);
+    expect(res.stdout).toContain(`would run: agy plugin install ${PLUGIN_ROOT}/dist/antigravity`);
     expect(res.stdout).toContain("plugin.json");
     expect(res.stdout).toContain("antigravity-manifest.json");
     expect(res.stdout).toContain("guild-run --host antigravity");

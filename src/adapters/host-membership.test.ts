@@ -1,41 +1,28 @@
 /**
  * One host list. The host registry schema, the adapter lock and the installer
- * (install.sh host dispatch and the verify-installer expectations) must name
- * the same hosts: a host added to one and not the others fails here.
+ * (the installer core's host table and the verify-installer expectations) must
+ * name the same hosts: a host added to one and not the others fails here.
  */
 
 import { describe, expect, it } from "bun:test";
-import * as fs from "node:fs";
-import * as path from "node:path";
 
 import { HOST_IDS, HOST_REGISTRY_ROWS } from "../domains/config";
-import { DOCUMENTED_HOSTS, INSTALLER_FAKE_HOST_BINARIES, INSTALLER_HOST_EXPECTATIONS } from "../domains/distribution";
+import { DOCUMENTED_HOSTS, INSTALLER_HOST_EXPECTATIONS } from "../domains/distribution";
+import { INSTALLER_HOSTS, INSTALLER_HOST_IDS, REFUSED_SURFACES } from "../runtime/installer/hosts";
 import { ADAPTER_LOCK, ADAPTER_MAPS } from "./maps";
-
-const INSTALL_SH = fs.readFileSync(path.join(__dirname, "..", "..", "install.sh"), "utf8");
-
-/** The body of one shell function in install.sh. */
-function shellFunction(name: string): string {
-  const start = INSTALL_SH.indexOf(`\n${name}() {`);
-  if (start < 0) throw new Error(`install.sh has no ${name}()`);
-  const end = INSTALL_SH.indexOf("\n}\n", start);
-  return INSTALL_SH.slice(start, end);
-}
-
-/** Host ids a `case` arm names, before its `)`. */
-function caseArmIds(body: string): string[] {
-  const ids: string[] = [];
-  for (const line of body.split("\n")) {
-    const m = /^\s*([a-z][a-z0-9|-]*)\)/.exec(line);
-    if (m) ids.push(...m[1]!.split("|"));
-  }
-  return ids;
-}
 
 const sorted = (xs: Iterable<string>): string[] => [...new Set(xs)].sort();
 const ROWS = Object.values(HOST_REGISTRY_ROWS);
 const REGISTRY = sorted(HOST_IDS);
-const REFUSED = sorted(caseArmIds(shellFunction("is_refuse_host")));
+const REFUSED = sorted(REFUSED_SURFACES);
+
+/**
+ * Installer identities that install into another registry host's surface. The
+ * desktop app's Code tab reads the Claude Code CLI plugin registry, so it runs
+ * on the claude-code-cli adapter and is not a registry host of its own.
+ */
+const SHARED_SURFACE: Readonly<Record<string, string>> = { "claude-code-desktop": "claude-code-cli" };
+const adapterHost = (id: string): string => SHARED_SURFACE[id] ?? id;
 
 /**
  * Every installer host list, each as installable and refused ids. Each one must
@@ -49,14 +36,8 @@ interface InstallerHostList {
 }
 
 const INSTALLER_HOST_LISTS: readonly InstallerHostList[] = [
-  {
-    // normalize_host resolves user tokens; refused surfaces pass through by name.
-    name: "install.sh normalize_host",
-    installable: [...shellFunction("normalize_host").matchAll(/printf '([a-z0-9-]+)'/g)].map((m) => m[1]!).filter((h) => !REFUSED.includes(h)),
-    refused: caseArmIds(shellFunction("normalize_host")).filter((id) => REFUSED.includes(id)),
-  },
-  { name: "install.sh dispatch_host", installable: caseArmIds(shellFunction("dispatch_host")), refused: REFUSED },
-  { name: "verify-installer expectations", installable: INSTALLER_HOST_EXPECTATIONS.map((e) => e.host), refused: REFUSED },
+  { name: "installer core INSTALLER_HOST_IDS", installable: INSTALLER_HOST_IDS.map(adapterHost), refused: REFUSED },
+  { name: "verify-installer expectations", installable: INSTALLER_HOST_EXPECTATIONS.map((e) => adapterHost(e.host)), refused: REFUSED },
 ];
 
 describe("host membership: registry, adapter lock and installer name the same hosts", () => {
@@ -100,12 +81,18 @@ describe("host membership: registry, adapter lock and installer name the same ho
     }
   });
 
-  it("every registry detection bin is probed by install.sh and faked by the installer fixture rail", () => {
-    for (const row of ROWS) {
-      const bin = row.detection.bin;
+  it("the shared-surface installer identities install from the host they share", () => {
+    for (const [id, host] of Object.entries(SHARED_SURFACE)) {
+      expect(INSTALLER_HOST_IDS).toContain(id);
+      expect(INSTALLER_HOSTS.find((h) => h.id === id)!.distDir).toBe(INSTALLER_HOSTS.find((h) => h.id === host)!.distDir);
+    }
+  });
+
+  it("every documented CLI host is detected by its registry binary", () => {
+    for (const host of DOCUMENTED_HOSTS) {
+      const bin = ROWS.find((r) => r.host_id === host)!.detection.bin;
       if (bin === null) continue;
-      expect(INSTALL_SH).toContain(`command -v ${bin} `);
-      expect(INSTALLER_FAKE_HOST_BINARIES as readonly string[]).toContain(bin);
+      expect(INSTALLER_HOSTS.find((h) => h.id === host)!.detect.binaries).toContain(bin);
     }
   });
 });

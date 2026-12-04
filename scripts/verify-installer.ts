@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
 /**
- * Stable CLI shim. The implementation lives in src/modules/distribution.
+ * Stable CLI shim. The implementation lives in src/domains/distribution.
  */
 
 import { runVerifyInstallerCli } from "../src/domains/distribution";
@@ -11,7 +11,9 @@ export {
   verifyInstallerDryRuns,
   verifyInstallerFixtureExecutions,
   verifyInstallerLiveIsolatedExecutions,
-  writeNpxShim,
+  verifyNoPackageRunnerCalls,
+  dryRunHostView,
+  PACKAGE_RUNNERS,
   parseVerifyInstallerArgs,
   runVerifyInstallerCli,
   type InstallerHost,

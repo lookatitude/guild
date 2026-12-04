@@ -107,6 +107,16 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "`canonicalAbs`/`isUnderOrEqual` were byte-identical to skill-source-transform.ts; both now alias the primitive.",
   }),
   Object.freeze({
+    path: "src/domains/distribution/verify-installer.ts",
+    status: "adopted",
+    note: "Its temporary HOME folders are created by mkdtemp and never checked for containment; the one physical path it needs (the checkout root, which install.sh prints via `pwd -P`) comes from the primitive's canonicalizeRealPath.",
+  }),
+  Object.freeze({
+    path: "src/runtime/installer/fixtures/fake-hosts.ts",
+    status: "adopted",
+    note: "Test sandbox: the temp root is canonicalized by the primitive so paths match the physical cwd child processes report. It makes no containment decision; the installer's own writes go through shared-config.ts, which uses checkContained.",
+  }),
+  Object.freeze({
     path: "scripts/build-host-packages.ts",
     status: "adopted",
     note: "writeCopilotFlatSkills re-points a skill link only when its target is a shipped file inside the package, judged by the primitive's canonicalizeRealPath + isWithin.",

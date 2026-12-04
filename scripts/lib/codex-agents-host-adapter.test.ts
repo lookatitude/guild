@@ -4,6 +4,7 @@ import * as path from "node:path";
 
 import { createHostAdapter } from "./host-adapter-factory";
 import { PLUGIN_ROOT } from "../build-inventory";
+import { dryRunEnv } from "../../src/runtime/installer/fixtures/fake-hosts";
 
 function resolveCodexBinary(): string | null {
   const candidates = [
@@ -141,11 +142,11 @@ describe("R4 install.sh host dry-runs", () => {
     const res = spawnSync("bash", [script, "--dry-run", "--host", "codex-cli"], {
       encoding: "utf8",
       cwd: PLUGIN_ROOT,
-      env: { ...process.env, PATH: "/usr/bin:/bin" },
+      env: { ...process.env, ...dryRunEnv() },
     });
     expect(res.status).toBe(0);
     expect(res.stdout).toContain(
-      "would run: npx tsx scripts/build-host-packages.ts --root . --out dist --generated-at <generated-at>"
+      `[guild] render: ${PLUGIN_ROOT} (channel stable, ref main) -> ${PLUGIN_ROOT}/dist`
     );
     expect(res.stdout).toContain("would run: codex plugin marketplace remove guild || true");
     expect(res.stdout).toContain(`would run: codex plugin marketplace add ${PLUGIN_ROOT}/dist/codex-marketplace`);
@@ -163,7 +164,7 @@ describe("R4 install.sh host dry-runs", () => {
     const res = spawnSync("bash", [script, "--dry-run", "--host", "codex-plugin"], {
       encoding: "utf8",
       cwd: PLUGIN_ROOT,
-      env: { ...process.env, PATH: "/usr/bin:/bin" },
+      env: { ...process.env, ...dryRunEnv() },
     });
     expect(res.status).toBe(0);
     expect(res.stdout).toContain(`would run: codex plugin marketplace add ${PLUGIN_ROOT}/dist/codex-marketplace`);
@@ -178,13 +179,13 @@ describe("R4 install.sh host dry-runs", () => {
     const res = spawnSync("bash", [script, "--dry-run", "--host", "agents-file"], {
       encoding: "utf8",
       cwd: PLUGIN_ROOT,
-      env: { ...process.env, PATH: "/usr/bin:/bin" },
+      env: { ...process.env, ...dryRunEnv() },
     });
     expect(res.status).toBe(0);
     expect(res.stdout).toContain(
-      "would run: npx tsx scripts/build-host-packages.ts --root . --out dist --generated-at <generated-at>"
+      `[guild] render: ${PLUGIN_ROOT} (channel stable, ref main) -> ${PLUGIN_ROOT}/dist`
     );
-    expect(res.stdout).toContain("Universal AGENTS.md package — dry-run");
+    expect(res.stdout).toContain("Universal AGENTS.md package (agents-file) — dry-run");
     expect(res.stdout).toContain("Universal AGENTS.md package rendered at:");
     expect(res.stdout).toContain("dist/agents/AGENTS.md");
     expect(res.stdout).toContain("dist/agents/.agents/skills/guild");

@@ -204,14 +204,14 @@ function writeFileEnsured(abs: string, content: string): void {
   fs.writeFileSync(abs, content);
 }
 /** Emit the per-host `guild-run` launcher (SC-5 wrapper path) into <dest>/bin/. */
-function writeLauncher(dest: string, host: string): void {
+function writeLauncher(root: string, dest: string, host: string): void {
   const abs = path.join(dest, "bin", "guild-run");
   writeFileEnsured(abs, renderLauncherScript(host));
   fs.chmodSync(abs, 0o755);
   // The one command line ships beside the host launcher in every package; it
   // runs runtime/guild.js, which every package already carries with runtime/.
   const guild = path.join(dest, "bin", "guild");
-  writeFileEnsured(guild, fs.readFileSync(path.resolve(__dirname, "..", "bin", "guild"), "utf8"));
+  writeFileEnsured(guild, fs.readFileSync(path.join(root, "bin", "guild"), "utf8"));
   fs.chmodSync(guild, 0o755);
 }
 
@@ -695,7 +695,7 @@ export function writeClaudeTree(
   copyCompiledRuntime(root, dest);
   copyTemplates(root, dest);
   copyModuleRuntime(root, dest);
-  writeLauncher(dest, "claude");
+  writeLauncher(root, dest, "claude");
   return dest;
 }
 
@@ -793,7 +793,7 @@ export function writeCodexTree(
   copyStandaloneHookEntrypoints(root, dest);
   writeCodexHookBridge(root, dest, inv, resources);
   copyModuleRuntime(root, dest);
-  writeLauncher(dest, "codex");
+  writeLauncher(root, dest, "codex");
   return dest;
 }
 
@@ -875,7 +875,7 @@ export function writeAgentsTree(
     path.join(dest, "hooks", "dist", "guild-hook.js"),
     "hooks/dist/guild-hook.js"
   );
-  writeLauncher(dest, "agents");
+  writeLauncher(root, dest, "agents");
   return dest;
 }
 
@@ -896,7 +896,7 @@ export function writePiTree(
   });
   writeFileEnsured(path.join(dest, "pi-manifest.json"), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
-  writeLauncher(dest, "pi");
+  writeLauncher(root, dest, "pi");
   return dest;
 }
 
@@ -918,7 +918,7 @@ export function writeAntigravityTree(
   writeFileEnsured(path.join(dest, "antigravity-manifest.json"), stableJson(manifest));
   writeFileEnsured(path.join(dest, "plugin.json"), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
-  writeLauncher(dest, "antigravity");
+  writeLauncher(root, dest, "antigravity");
   return dest;
 }
 
@@ -988,7 +988,7 @@ export function writeNewCliTree(
   );
   writeFileEnsured(path.join(dest, `${hostId}-manifest.json`), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
-  writeLauncher(dest, hostId);
+  writeLauncher(root, dest, hostId);
   return dest;
 }
 
@@ -1106,7 +1106,7 @@ export function writeCopilotTree(
   copyCompiledRuntime(root, dest);
   copyTemplates(root, dest);
   copyModuleRuntime(root, dest);
-  writeLauncher(dest, "github-copilot");
+  writeLauncher(root, dest, "github-copilot");
   return dest;
 }
 
@@ -1460,6 +1460,6 @@ function main(): number {
   return 0;
 }
 
-if (require.main === module) {
+if (require.main === module && /^build-host-packages\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
   process.exit(main());
 }

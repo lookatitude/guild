@@ -6,6 +6,7 @@
  "captured_at": "2026-12-04",
  "package": "dist/codex (.codex-plugin/plugin.json + hooks/codex-hooks.json), installed with codex plugin marketplace add <dir> into an isolated CODEX_HOME, run with codex exec",
  "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104",
+ "enforcement_requires": "The user must trust Guild's hooks in Codex (per-hook hash in CODEX_HOME/config.toml). Until trusted, Codex fails open: PreToolUse:deny does not block and the tool runs. The verified pairs hold only for trusted hooks; the bypass flag stood in for that trust in this proof.",
  "findings": [
   "Codex 0.172.0 fires PreModelRequest, PostModelRequest, PreToolUse, PermissionRequest, PostToolUse, PreCompact, PostCompact, SessionStart, SessionEnd, UserPromptSubmit, SubagentStart, SubagentStop, Stop and Interrupt.",
   "Payloads are Claude-shaped (session_id, turn_id, cwd, hook_event_name, tool_name, tool_input, tool_use_id); tool_response is a string.",
