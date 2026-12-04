@@ -24,7 +24,7 @@ Produce a proposal the buyer can forward to procurement and a skeptical exec wit
 
 ## Output shape
 
-A markdown file at `.guild/runs/<run-id>/sales/proposal-<slug>.md` with sections:
+A markdown file at `.guild/runs/<run-id>/lanes/<lane-id>/sales/proposal-<slug>.md` with sections:
 
 1. **Executive summary** — buyer outcome, proposed approach, price, term — one page.
 2. **Context** — what we heard in discovery (buyer's own framing).

@@ -47,7 +47,8 @@ export const STORAGE_ARTIFACT_REGISTRY: readonly ArtifactPolicy[] = deepFreeze([
     rebuildable: false,
     retention: { kind: "permanent" },
     cleanupOwner: "never",
-    description: ".guild/config/{project,workspace}.json — policy-only durable config; host/model identity is refused here (KTD22).",
+    description:
+      ".guild/config/{project,workspace}.json, .guild/settings.json, .guild/workspace.json and .guild/workspace/** — policy-only durable config; host/model identity is refused here (KTD22).",
   },
   {
     id: "wiki-page",
@@ -306,6 +307,48 @@ export function artifactPolicy(id: string): ArtifactPolicy | null {
  * Phase 0's test hook: a writer that names an unregistered artifact fails here
  * rather than silently inventing a home.
  */
+/** The paths under .guild/ each durable storage area owns; a later, longer prefix is more specific. */
+const AREA_PREFIXES: readonly (readonly [string, string])[] = [
+  ["guild.yaml", "root-identity"],
+  ["config/", "project-config"],
+  ["settings.json", "project-config"],
+  ["workspace.json", "project-config"],
+  ["workspace/", "project-config"],
+  ["wiki/", "wiki-page"],
+  ["agents/", "definition-agent"],
+  ["skills/", "definition-skill"],
+  ["tools/", "definition-tool"],
+  ["knowledge/sources/", "definition-source"],
+  ["knowledge/candidates/", "knowledge-candidate"],
+  ["memory/", "memory-record"],
+  ["initiatives/", "initiative-record"],
+  ["runs/", "run-record"],
+  ["context/", "run-artifact"],
+  ["analysis/", "analysis-artifact"],
+  ["recommendations/", "analysis-artifact"],
+];
+
+const RUN_ARTIFACT_IN_RUN = /^runs\/[^/]+\/capability\//;
+
+/**
+ * The resource class of a path under .guild/, given relative to it with forward
+ * slashes. A path no durable storage area claims (specs, plans, reports, team
+ * files) is a work record.
+ */
+export function resourceClassForGuildPath(relToGuild: string): ResourceClass {
+  if (RUN_ARTIFACT_IN_RUN.test(relToGuild)) return assertRegistered("run-artifact").resourceClass;
+  let best: string | null = null;
+  let bestLen = -1;
+  for (const [prefix, id] of AREA_PREFIXES) {
+    const hit = prefix.endsWith("/") ? relToGuild.startsWith(prefix) : relToGuild === prefix;
+    if (hit && prefix.length > bestLen) {
+      best = id;
+      bestLen = prefix.length;
+    }
+  }
+  return best === null ? "work_record" : assertRegistered(best).resourceClass;
+}
+
 export function assertRegistered(id: string): ArtifactPolicy {
   const policy = BY_ID.get(id);
   if (!policy) {

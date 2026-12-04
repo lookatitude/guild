@@ -32,7 +32,7 @@ Markdown with:
 6. **Content-depth notes** — sections to add/expand, competing-page word counts cited.
 7. **Checklist** — ticked list for QA after ship.
 
-Store at `.guild/runs/<run-id>/seo/onpage-<slug>.md` if tracked.
+Store at `.guild/runs/<run-id>/lanes/<lane-id>/seo/onpage-<slug>.md` if tracked.
 
 ## Anti-patterns
 
