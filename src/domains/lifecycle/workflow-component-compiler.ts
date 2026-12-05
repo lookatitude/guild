@@ -24,7 +24,18 @@ import * as path from "node:path";
 
 import { loadYamlApi } from "../kernel";
 import { createGuildStorage, type GuildStorage } from "../state";
-import { END_NODE_ID, WORKFLOW_CLASSES, type WorkflowClass } from "./workflow-graph-overlay";
+import { inheritanceRoot } from "../teams";
+import { workflowGraphHash } from "./transition-journal";
+import {
+  END_NODE_ID,
+  PROTECTED_NODE_IDS,
+  WORKFLOW_CLASSES,
+  WORKFLOW_EDGE_OUTCOMES,
+  isReleaseShaped,
+  type WorkflowClass,
+  type WorkflowGraph,
+  type WorkflowGraphNode,
+} from "./workflow-graph-overlay";
 import { PROTECTED_PATHS_VERSION, verifyProtectedPaths, type ProtectedPathRule } from "./workflow-protected-paths";
 
 export const WORKFLOW_COMPONENT_SCHEMA_VERSION = "guild.workflow_component.v1" as const;
@@ -105,6 +116,16 @@ export interface ComponentDocument {
   inputs: ComponentPort[];
   outputs: ComponentPort[];
   body: ComponentStep;
+  /**
+   * The outcome the component exits with when it is attached to a class-graph
+   * node; routing follows the node's edge on it. Absent means `next`.
+   */
+  exit?: string;
+}
+
+/** The outcome a node-attached component exits with. */
+export function componentExitOutcome(doc: Pick<ComponentDocument, "exit">): string {
+  return doc.exit ?? "next";
 }
 
 export type CompileRule =
@@ -132,6 +153,11 @@ export type CompileRule =
   | "invalid-gate-scope"
   // `end` completes a run and belongs to the class graph alone.
   | "reserved-id"
+  // Node-attached mode: the attachment itself is malformed, the component
+  // declares a protected gate of its own, or its exit is not on the node's edges.
+  | "invalid-attachment"
+  | "attached-gate-declared"
+  | "exit-outcome-unknown"
   | ProtectedPathRule;
 
 export interface CompileViolation { rule: CompileRule; detail: string }
@@ -423,7 +449,7 @@ function checkComponent(raw: unknown): { doc?: ComponentDocument; violations: Co
   try {
     const doc = detach(raw, "invalid-component", "component");
     if (!isPlain(doc)) fail("invalid-component", "component is not a mapping");
-    const k = exactKeys(doc, ["schema_version", "id", "version", "effects", "inputs", "outputs", "body"]);
+    const k = exactKeys(doc, ["schema_version", "id", "version", "effects", "inputs", "outputs", "body"], ["exit"]);
     if (k) fail("invalid-component", `component: ${k}`);
     if (doc.schema_version !== WORKFLOW_COMPONENT_SCHEMA_VERSION) fail("invalid-component", `schema_version '${show(doc.schema_version)}' is not ${WORKFLOW_COMPONENT_SCHEMA_VERSION}`);
     if (typeof doc.id !== "string" || !ID.test(doc.id)) fail("invalid-component", `component id '${show(doc.id)}' is not an id`);
@@ -436,6 +462,10 @@ function checkComponent(raw: unknown): { doc?: ComponentDocument; violations: Co
     checkPorts(doc.inputs, `${where} inputs`);
     checkPorts(doc.outputs, `${where} outputs`);
     checkStep(doc.body, 0, new Set(), where);
+    if (doc.exit !== undefined && !(WORKFLOW_EDGE_OUTCOMES as readonly unknown[]).includes(doc.exit)) {
+      fail("invalid-component", `${where}: exit '${show(doc.exit)}' is not one of ${WORKFLOW_EDGE_OUTCOMES.join(", ")}`);
+    }
+    if (doc.exit === "complete") fail("reserved-id", `${where}: exit 'complete' completes the run, which only the class graph's end edge may`);
     return { doc: doc as unknown as ComponentDocument, violations: [] };
   } catch (err) {
     if (err instanceof Abort) return { violations: [err.violation] };
@@ -475,8 +505,26 @@ export class WorkflowComponentRegistry {
   }
 }
 
+/** A component id both levels define: the project's versions hide the workspace's. */
+export interface ShadowedComponent {
+  id: string;
+  project_versions: string[];
+  workspace_versions: string[];
+}
+
+export type ComponentLevel = "workspace" | "project";
+
 export type RegistryResult =
-  | { ok: true; registry: WorkflowComponentRegistry }
+  | {
+      ok: true;
+      registry: WorkflowComponentRegistry;
+      /** Ids a project component shadows (two-level load only). */
+      shadowed?: ShadowedComponent[];
+      /** `id@version` → the level it was read from (two-level load only). */
+      levels?: Record<string, ComponentLevel>;
+      /** The workspace root read, or null (two-level load only). */
+      workspace_root?: string | null;
+    }
   | { ok: false; violations: CompileViolation[] };
 
 function deepFreeze<T>(v: T): T {
@@ -513,26 +561,87 @@ export function createComponentRegistry(docs: readonly unknown[], labels: readon
 export interface LoadComponentsOptions {
   cwd?: string;
   storage?: Pick<GuildStorage, "definition">;
+  /**
+   * The workspace root whose components the project inherits. Undefined: found
+   * through the same two-level resolution capabilities use; null: none.
+   */
+  workspaceRoot?: string | null;
 }
 
-/** Load project components from the durable definition tree. Absent directory is an empty registry; any bad file fails the load. */
-export function loadComponentRegistry(opts: LoadComponentsOptions = {}): RegistryResult {
-  const storage = opts.storage ?? createGuildStorage(opts.cwd ?? process.cwd());
-  const dir = storage.definition(COMPONENT_DEFINITION_SEGMENT);
-  if (!fs.existsSync(dir)) return createComponentRegistry([]);
-  const files = fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort();
-  const docs: unknown[] = [];
-  const violations: CompileViolation[] = [];
-  for (const f of files) {
+function readComponentDir(dir: string, docs: unknown[], labels: string[], violations: CompileViolation[]): void {
+  if (!fs.existsSync(dir)) return;
+  for (const f of fs.readdirSync(dir).filter((x) => /\.ya?ml$/.test(x)).sort()) {
     const file = path.join(dir, f);
     try {
       docs.push(loadYamlApi().load(fs.readFileSync(file, "utf8")));
+      labels.push(file);
     } catch (err) {
       violations.push({ rule: "invalid-component", detail: `${file}: ${(err as Error).message}` });
     }
   }
+}
+
+/**
+ * Load components from the workspace root, then the project root. A component is
+ * identified by its id: when both levels define an id, every project version
+ * is used and the workspace's are hidden, and the shadowing is reported. Absent
+ * directories are an empty registry; any bad file fails the load.
+ */
+export function loadComponentRegistry(opts: LoadComponentsOptions = {}): RegistryResult {
+  const cwd = opts.cwd ?? process.cwd();
+  const storage = opts.storage ?? createGuildStorage(cwd);
+  let wsRoot: string | null = null;
+  if (opts.workspaceRoot !== undefined) wsRoot = opts.workspaceRoot;
+  else if (!opts.storage) {
+    try {
+      wsRoot = inheritanceRoot(cwd);
+    } catch {
+      wsRoot = null;
+    }
+  }
+  const violations: CompileViolation[] = [];
+  const pDocs: unknown[] = [], pLabels: string[] = [];
+  readComponentDir(storage.definition(COMPONENT_DEFINITION_SEGMENT), pDocs, pLabels, violations);
+  const wDocs: unknown[] = [], wLabels: string[] = [];
+  if (wsRoot !== null) {
+    readComponentDir(createGuildStorage(wsRoot, { activeRoot: wsRoot, profile: "standalone" }).definition(COMPONENT_DEFINITION_SEGMENT), wDocs, wLabels, violations);
+  }
   if (violations.length) return { ok: false, violations };
-  return createComponentRegistry(docs, files.map((f) => path.join(dir, f)));
+  const idOf = (d: unknown): string | null => (isPlain(d) && typeof d.id === "string" ? d.id : null);
+  const verOf = (d: unknown): string => (isPlain(d) && typeof d.version === "string" ? d.version : "?");
+  const projectIds = new Set(pDocs.map(idOf).filter((x): x is string => x !== null));
+  const shadowedIds = new Map<string, ShadowedComponent>();
+  const docs: unknown[] = [], labels: string[] = [];
+  const levelOf: Array<ComponentLevel> = [];
+  wDocs.forEach((d, i) => {
+    const id = idOf(d);
+    if (id !== null && projectIds.has(id)) {
+      const s = shadowedIds.get(id) ?? { id, project_versions: [], workspace_versions: [] };
+      s.workspace_versions.push(verOf(d));
+      shadowedIds.set(id, s);
+      return;
+    }
+    docs.push(d);
+    labels.push(wLabels[i]!);
+    levelOf.push("workspace");
+  });
+  pDocs.forEach((d, i) => {
+    const id = idOf(d);
+    if (id !== null && shadowedIds.has(id)) shadowedIds.get(id)!.project_versions.push(verOf(d));
+    docs.push(d);
+    labels.push(pLabels[i]!);
+    levelOf.push("project");
+  });
+  const r = createComponentRegistry(docs, labels);
+  if (!r.ok) return r;
+  const levels: Record<string, ComponentLevel> = {};
+  docs.forEach((d, i) => {
+    if (isPlain(d) && typeof d.id === "string" && typeof d.version === "string") levels[`${d.id}@${d.version}`] = levelOf[i]!;
+  });
+  const shadowed = [...shadowedIds.values()]
+    .map((s) => ({ id: s.id, project_versions: [...s.project_versions].sort(), workspace_versions: [...s.workspace_versions].sort() }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { ok: true, registry: r.registry, shadowed, levels, workspace_root: wsRoot };
 }
 
 // ---------------------------------------------------------------- compile
@@ -648,7 +757,7 @@ interface Expansion {
   loops: LoopEntry[];
 }
 
-function expand(closure: Closure, rootKey: string, roles: ReadonlyMap<string, string[]>): Expansion & { entry: string } {
+function expand(closure: Closure, rootKey: string, roles: ReadonlyMap<string, string[]>): Expansion & { entry: string; exitNode: string } {
   const out: Expansion = { nodes: [], edges: [], namespace: [], loops: [] };
   const ns = (callPath: string[], id: string): string => {
     const full = [...callPath, id].join(".");
@@ -746,11 +855,11 @@ function expand(closure: Closure, rootKey: string, roles: ReadonlyMap<string, st
     seenIds.add(n.id);
   }
   if (out.edges.length > COMPILER_LIMITS.maxEdges) fail("unbounded-expansion", `expansion has ${out.edges.length} edges; the cap is ${COMPILER_LIMITS.maxEdges}`);
-  return { ...out, entry: f.entry };
+  return { ...out, entry: f.entry, exitNode: f.exit };
 }
 
 /** The frozen C8 v2 gate rules (verify_contracts.py), applied to the expanded graph. */
-function checkGates(cls: WorkflowClass, x: Expansion & { entry: string }): string[] {
+function checkGates(cls: WorkflowClass, x: Expansion & { entry: string; exitNode: string }): string[] {
   const roleOwner = new Map<ComponentGateRole, string>();
   for (const n of x.nodes) {
     if (n.effect === "gate" && n.gate_role === null) fail("gate-not-protected", `gate node ${n.id} has no gate_role`);
@@ -863,6 +972,178 @@ export function compileWorkflow(registry: WorkflowComponentRegistry, rawRequest:
       loops: x.loops,
     };
     return { ok: true, projection, manifest };
+  } catch (err) {
+    if (err instanceof Abort) return { ok: false, violations: [err.violation] };
+    throw err;
+  }
+}
+
+// ---------------------------------------------------------------- node-attached mode
+
+/** The gate role a protected class-graph node holds in the expanded class graph. */
+const CLASS_GATE_ROLES: Readonly<Record<string, ComponentGateRole>> = Object.freeze({ d5: "d5", "product.qa": "qa", "ops.first-run": "ops", d8: "d8" });
+
+export interface AttachRequest {
+  class: WorkflowClass;
+  workflow: { source_id: string; id: string };
+  /** The merged class graph the component is attached into. */
+  graph: WorkflowGraph;
+  node_id: string;
+  policy: CompilePolicy;
+}
+
+/** Where a component is attached: carried through binding, currency and admission. */
+export interface ComponentAttachment {
+  class: WorkflowClass;
+  node_id: string;
+  /** The merged class graph's content hash. */
+  graph_hash: string;
+  component: ComponentRef;
+  /** The outcome on the node's edges the component exits with. */
+  exit: string;
+}
+
+export type AttachResult =
+  | {
+      ok: true;
+      /** The component alone: what the phase's team runs. */
+      execution: WorkflowProjectionV2;
+      /** The expanded class graph: used only for gate rules and the protected-path check. */
+      verification: WorkflowProjectionV2;
+      manifest: CompileManifest;
+      attachment: ComponentAttachment;
+    }
+  | { ok: false; violations: CompileViolation[] };
+
+function isComponentRef(v: unknown): v is ComponentRef {
+  return isPlain(v) && exactKeys(v, ["id", "version"]) === null && typeof v.id === "string" && ID.test(v.id) && typeof v.version === "string" && VERSION.test(v.version);
+}
+
+/** The component a class-graph node names, or null. Throws nothing; a malformed ref is null. */
+export function nodeComponentRef(node: WorkflowGraphNode | undefined): ComponentRef | null {
+  const c = (node as { component?: unknown } | undefined)?.component;
+  return isComponentRef(c) ? { id: c.id, version: c.version } : null;
+}
+
+/**
+ * Compile the component a class-graph node names, expanded into that class
+ * graph at its node. The class's gate rules and the protected-path check run on
+ * the expanded graph, where the class's own gates are; the component may not
+ * declare a protected gate and leaves the node only through its exit, which
+ * must be an outcome on the node's own edges and never the end.
+ */
+export function compileAttachedComponent(registry: WorkflowComponentRegistry, rawRequest: AttachRequest): AttachResult {
+  try {
+    const entries = registryEntries(registry);
+    if (!isPlain(rawRequest)) fail("invalid-request", "request is not a mapping");
+    const graph = detach(rawRequest.graph, "invalid-attachment", "graph") as WorkflowGraph;
+    const request = detach({ ...rawRequest, graph: null }, "invalid-request", "request") as AttachRequest;
+    if (!(WORKFLOW_CLASSES as readonly unknown[]).includes(request.class)) fail("unknown-class", `'${show(request.class)}' is not one of the five classes`);
+    const wf = request.workflow;
+    if (!isPlain(wf) || typeof wf.source_id !== "string" || !ID.test(wf.source_id) || typeof wf.id !== "string" || !ID.test(wf.id)) fail("invalid-request", "workflow must be {source_id, id} ids");
+    if (!isPlain(graph) || graph.class !== request.class || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) fail("invalid-attachment", `graph is not the ${show(request.class)} class graph`);
+    const nodeId = request.node_id;
+    if (typeof nodeId !== "string" || nodeId === END_NODE_ID) fail("reserved-id", `a component cannot be attached to '${END_NODE_ID}'`);
+    const node = graph.nodes.find((n) => n && n.id === nodeId);
+    if (!node) fail("invalid-attachment", `node '${show(nodeId)}' is not in the ${request.class} class graph`);
+    if ((PROTECTED_NODE_IDS as readonly string[]).includes(nodeId)) fail("attached-gate-declared", `node '${nodeId}' is a protected gate; a component cannot replace it`);
+    const root = nodeComponentRef(node);
+    if (!root) fail("invalid-attachment", `node '${nodeId}' names no component {id, version}`);
+    const roles = normalisePolicy(request.policy);
+    const closure = resolveClosure(entries, root);
+    checkEffects(closure);
+    const rootKey = refKey(root);
+    const rootDoc = closure.entries.get(rootKey)!.doc;
+    const x = expand(closure, rootKey, roles);
+    for (const n of x.nodes) if (n.id === END_NODE_ID) fail("reserved-id", `node '${END_NODE_ID}' is reserved for the class graph`);
+    for (const n of x.nodes) {
+      if (n.gate_role !== null || n.effect === "gate") fail("attached-gate-declared", `step ${n.id} of ${rootKey} declares a protected gate; a node-attached component uses the class graph's gates`);
+    }
+    const exit = componentExitOutcome(rootDoc);
+    const exitEdges = graph.edges.filter((e) => e && e.from === nodeId && e.on === exit);
+    if (!exitEdges.length) {
+      const outs = [...new Set(graph.edges.filter((e) => e && e.from === nodeId).map((e) => e.on))].sort();
+      fail("exit-outcome-unknown", `${rootKey} exits on '${exit}', which is not an outcome of node ${nodeId}'s edges (${outs.join(", ") || "none"})`);
+    }
+    for (const e of exitEdges) {
+      const to = typeof e.to === "string" ? e.to : e.to?.entry;
+      if (to === END_NODE_ID) fail("reserved-id", `${rootKey} exits on '${exit}', whose edge from ${nodeId} targets '${END_NODE_ID}'; only the class graph completes a run`);
+    }
+
+    const graphHash = workflowGraphHash(graph);
+    const components = closure.order.map((k) => {
+      const e = closure.entries.get(k)!;
+      return { id: e.doc.id, version: e.doc.version, sha256: e.sha256 };
+    });
+    const definition_hash = sha256Of({ class: request.class, root: { id: root.id, version: root.version }, components });
+    const policy_hash = sha256Of({ roles: Object.fromEntries(roles) });
+    const expanded_hash = sha256Of({ nodes: x.nodes, edges: x.edges, entry: x.entry, protected_gates: [] });
+    const execution: WorkflowProjectionV2 = {
+      schema_version: WORKFLOW_PROJECTION_V2_SCHEMA_VERSION,
+      workflow: { source_id: wf.source_id, kind: "workflow", id: wf.id, revision: definition_hash },
+      class: request.class,
+      definition_hash,
+      compiler_hash: COMPILER_HASH,
+      policy_hash,
+      expanded_hash,
+      components,
+      nodes: x.nodes,
+      edges: x.edges,
+      entry: x.entry,
+      protected_gates: [],
+      obligations: [],
+      invocations: [],
+    };
+
+    // The verification projection: the class graph with the node replaced by the component.
+    const pre = (id: string) => `${nodeId}:${id}`;
+    const vNodes: ProjectionNode[] = [];
+    for (const n of graph.nodes) {
+      if (!n || typeof n.id !== "string" || n.id === END_NODE_ID || n.id === nodeId) continue;
+      const gateRole = n.required === true ? CLASS_GATE_ROLES[n.id] ?? null : null;
+      const effect: ComponentEffect = gateRole !== null ? "gate" : request.class === "product" && isReleaseShaped(n) ? "release" : "write";
+      vNodes.push({ id: n.id, component_id: "class-graph", component_hash: graphHash, effect, gate_role: gateRole, within_gate: null, role: "class-node", capabilities: [], inputs: [], outputs: [], required: gateRole !== null || n.required === true });
+    }
+    for (const n of x.nodes) vNodes.push({ ...n, id: pre(n.id), inputs: n.inputs.map((p) => ({ ...p })), outputs: n.outputs.map((p) => ({ ...p })), capabilities: [...n.capabilities] });
+    const vEdges: ProjectionEdge[] = [];
+    for (const e of graph.edges) {
+      if (!e || typeof e.to !== "string" || e.to === END_NODE_ID || e.from === END_NODE_ID) continue;
+      const from = e.from === nodeId ? pre(x.exitNode) : e.from;
+      const to = e.to === nodeId ? pre(x.entry) : e.to;
+      vEdges.push({ from, to, on: e.on });
+    }
+    for (const e of x.edges) vEdges.push({ from: pre(e.from), to: pre(e.to), on: e.on });
+    const vEntry = graph.entry === nodeId ? pre(x.entry) : String(graph.entry);
+    const vGates = vNodes.filter((n) => n.gate_role !== null).map((n) => n.id);
+    const vDefinition = sha256Of({ definition_hash, attachment: { class: request.class, node_id: nodeId, graph_hash: graphHash } });
+    const verification: WorkflowProjectionV2 = {
+      ...execution,
+      workflow: { ...execution.workflow, revision: vDefinition },
+      definition_hash: vDefinition,
+      expanded_hash: sha256Of({ nodes: vNodes, edges: vEdges, entry: vEntry, protected_gates: vGates }),
+      nodes: vNodes,
+      edges: vEdges,
+      entry: vEntry,
+      protected_gates: vGates,
+    };
+    const verified = verifyProtectedPaths(verification);
+    if (!verified.ok) return { ok: false, violations: verified.violations };
+
+    const manifest: CompileManifest = {
+      schema_version: WORKFLOW_COMPILE_MANIFEST_SCHEMA_VERSION,
+      compiler: { id: WORKFLOW_COMPILER_ID, version: WORKFLOW_COMPILER_VERSION, hash: COMPILER_HASH },
+      class: request.class,
+      workflow: { source_id: wf.source_id, id: wf.id },
+      root: { id: root.id, version: root.version },
+      definition_hash,
+      policy_hash,
+      expanded_hash,
+      components: components.map((c) => ({ ...c })),
+      namespace_map: x.namespace,
+      loops: x.loops,
+    };
+    const attachment: ComponentAttachment = { class: request.class, node_id: nodeId, graph_hash: graphHash, component: { id: root.id, version: root.version }, exit };
+    return { ok: true, execution, verification, manifest, attachment };
   } catch (err) {
     if (err instanceof Abort) return { ok: false, violations: [err.violation] };
     throw err;

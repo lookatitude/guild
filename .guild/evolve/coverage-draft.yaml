@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3792
+  module_export: 3811
   eval: 228
-  total: 4149
+  total: 4168
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 962
+    exports: 981
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -14739,6 +14739,26 @@ entries:
     target: "domain:lifecycle#CloseRunResult"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-close-sequence.test.ts"
+  - id: "export:lifecycle#ComponentDispatchError"
+    kind: module_export
+    target: "domain:lifecycle#ComponentDispatchError"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#ComponentPhaseInputs"
+    kind: module_export
+    target: "domain:lifecycle#ComponentPhaseInputs"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#ComponentRunContext"
+    kind: module_export
+    target: "domain:lifecycle#ComponentRunContext"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#ComponentStatus"
+    kind: module_export
+    target: "domain:lifecycle#ComponentStatus"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/support/component-harness.ts"
   - id: "export:lifecycle#END_NODE_ID"
     kind: module_export
     target: "domain:lifecycle#END_NODE_ID"
@@ -14954,6 +14974,11 @@ entries:
     target: "domain:lifecycle#PayloadSidecarInput"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/trace-v2.ts"
+  - id: "export:lifecycle#QA_POLICY_SCHEMA_VERSION"
+    kind: module_export
+    target: "domain:lifecycle#QA_POLICY_SCHEMA_VERSION"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/support/component-harness.ts"
   - id: "export:lifecycle#RUN_CLOSE_RECORD_FILE"
     kind: module_export
     target: "domain:lifecycle#RUN_CLOSE_RECORD_FILE"
@@ -15089,6 +15114,16 @@ entries:
     target: "domain:lifecycle#TraceV2Fields"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/trace-v2.ts"
+  - id: "export:lifecycle#acceptAssurance"
+    kind: module_export
+    target: "domain:lifecycle#acceptAssurance"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#admitComponent"
+    kind: module_export
+    target: "domain:lifecycle#admitComponent"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/workflow-dispatch.test.ts"
   - id: "export:lifecycle#appendGateRecord"
     kind: module_export
     target: "domain:lifecycle#appendGateRecord"
@@ -15104,6 +15139,16 @@ entries:
     target: "domain:lifecycle#assertManagedBudgetAdmission"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:lifecycle#beginComponentStep"
+    kind: module_export
+    target: "domain:lifecycle#beginComponentStep"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#bindAttachedPhase"
+    kind: module_export
+    target: "domain:lifecycle#bindAttachedPhase"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/support/component-harness.ts"
   - id: "export:lifecycle#bindCursorAtRun"
     kind: module_export
     target: "domain:lifecycle#bindCursorAtRun"
@@ -15169,11 +15214,36 @@ entries:
     target: "domain:lifecycle#collectCorroboratedTouchedTasks"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-close.ts"
+  - id: "export:lifecycle#compileAttachedComponent"
+    kind: module_export
+    target: "domain:lifecycle#compileAttachedComponent"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/workflow-dispatch.test.ts"
+  - id: "export:lifecycle#completeComponentRound"
+    kind: module_export
+    target: "domain:lifecycle#completeComponentRound"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#completeComponentStep"
+    kind: module_export
+    target: "domain:lifecycle#completeComponentStep"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
   - id: "export:lifecycle#completionBlockedGates"
     kind: module_export
     target: "domain:lifecycle#completionBlockedGates"
     disposition: domain-export
     note: "imported outside the domain by hooks/run-trace.ts"
+  - id: "export:lifecycle#componentRouteGuard"
+    kind: module_export
+    target: "domain:lifecycle#componentRouteGuard"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#composeAttachedPhase"
+    kind: module_export
+    target: "domain:lifecycle#composeAttachedPhase"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/support/component-harness.ts"
   - id: "export:lifecycle#composePhase"
     kind: module_export
     target: "domain:lifecycle#composePhase"
@@ -15229,11 +15299,21 @@ entries:
     target: "domain:lifecycle#ensureSessionRun"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#enterComponent"
+    kind: module_export
+    target: "domain:lifecycle#enterComponent"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
   - id: "export:lifecycle#evaluateInitiativeClose"
     kind: module_export
     target: "domain:lifecycle#evaluateInitiativeClose"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-gates.test.ts"
+  - id: "export:lifecycle#exitComponent"
+    kind: module_export
+    target: "domain:lifecycle#exitComponent"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/work-loop.ts"
   - id: "export:lifecycle#exportRunShare"
     kind: module_export
     target: "domain:lifecycle#exportRunShare"
@@ -15329,6 +15409,11 @@ entries:
     target: "domain:lifecycle#lastRoutingRecord"
     disposition: domain-export
     note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#latestActivationReceipts"
+    kind: module_export
+    target: "domain:lifecycle#latestActivationReceipts"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/workflow-dispatch.test.ts"
   - id: "export:lifecycle#lintGateEvaluatorTable"
     kind: module_export
     target: "domain:lifecycle#lintGateEvaluatorTable"
@@ -15709,6 +15794,11 @@ entries:
     target: "domain:lifecycle#syncRunIndex"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+  - id: "export:lifecycle#takeLaneDelivery"
+    kind: module_export
+    target: "domain:lifecycle#takeLaneDelivery"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/subagent-context.ts"
   - id: "export:lifecycle#updateRunAttachment"
     kind: module_export
     target: "domain:lifecycle#updateRunAttachment"
@@ -15739,6 +15829,11 @@ entries:
     target: "domain:lifecycle#withSessionLock"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#workflowStatusLines"
+    kind: module_export
+    target: "domain:lifecycle#workflowStatusLines"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/run-trace.ts"
   - id: "export:lifecycle#writeClaimFile"
     kind: module_export
     target: "domain:lifecycle#writeClaimFile"
@@ -16493,7 +16588,7 @@ entries:
     kind: module_export
     target: "domain:teams#inheritanceRoot"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/roster.ts"
+    note: "imported outside the domain by src/domains/lifecycle/workflow-component-compiler.ts"
   - id: "export:teams#kindCoverage"
     kind: module_export
     target: "domain:teams#kindCoverage"

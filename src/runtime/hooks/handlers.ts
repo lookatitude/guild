@@ -43,6 +43,7 @@ export const HOOK_LOADERS: Readonly<Record<string, () => Promise<StandaloneHook>
   "session-banner": () => import("../../../hooks/session-banner").then((m) => m.hook),
   "session-reanchor": () => import("../../../hooks/session-reanchor").then((m) => m.hook),
   "session-run": () => import("../../../hooks/session-run").then((m) => m.hook),
+  "subagent-context": () => import("../../../hooks/subagent-context").then((m) => m.hook),
   "update-check": () => import("../../../hooks/update-check").then((m) => m.hook),
   "using-guild-bootstrap": () => import("../../../hooks/using-guild-bootstrap").then((m) => m.hook),
   "task-completed": () => import("../../../hooks/agent-team/task-completed").then((m) => m.hook),

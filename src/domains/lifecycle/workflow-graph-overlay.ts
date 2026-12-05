@@ -174,6 +174,12 @@ export interface WorkflowGraphNode {
   inner_loop?: boolean;
   required?: boolean;
   skip_when?: "recall_hit" | "operator" | "never";
+  /**
+   * The workflow component this node runs, by id and version, set in an
+   * overlay. A node without it behaves as before; a protected node or the end
+   * may not carry it.
+   */
+  component?: { id: string; version: string };
 }
 
 export interface WorkflowGraphEdge {
@@ -223,7 +229,9 @@ export interface OverlayViolation {
     | "end-node-not-terminal"
     | "end-edge-missing"
     | "end-edge-foreign"
-    | "end-ungated";
+    | "end-ungated"
+    // A node's component reference is malformed, or sits on the end node.
+    | "invalid-component-ref";
   detail: string;
 }
 
@@ -851,19 +859,7 @@ export function applyWorkflowGraphOverlay(
   pluginDefault: WorkflowGraph,
   overlay?: WorkflowGraph,
 ): WorkflowGraph {
-  // Nodes merge FIELD-WISE onto their default counterpart, not wholesale: an
-  // overlay entry of `{id: "product.qa"}` keeps the shipped station, assembler and
-  // `required: true`. Replacing the object stripped the gate while every id check
-  // still passed (codex G-lane r2). Graph-level fields and the edge list stay
-  // whole-value — an overlay that declares `edges` is redefining the routing.
-  const merged: WorkflowGraph = overlay
-    ? {
-        ...pluginDefault,
-        ...overlay,
-        nodes: overlay.nodes ? mergeNodeList(pluginDefault.nodes ?? [], overlay.nodes) : pluginDefault.nodes,
-        edges: overlay.edges ?? pluginDefault.edges,
-      }
-    : { ...pluginDefault };
+  const merged = mergeWorkflowGraphOverlay(pluginDefault, overlay);
   const result = validateWorkflowGraphOverlay(pluginDefault, merged);
   if (!result.ok) {
     throw new Error(
@@ -871,6 +867,21 @@ export function applyWorkflowGraphOverlay(
     );
   }
   return merged;
+}
+
+/**
+ * Merge an overlay onto a base graph without validating: nodes field by field
+ * onto their base, edges replaced when the overlay states them.
+ */
+function mergeWorkflowGraphOverlay(base: WorkflowGraph, overlay?: WorkflowGraph): WorkflowGraph {
+  return overlay
+    ? {
+        ...base,
+        ...overlay,
+        nodes: overlay.nodes ? mergeNodeList(base.nodes ?? [], overlay.nodes) : base.nodes,
+        edges: overlay.edges ?? base.edges,
+      }
+    : { ...base };
 }
 
 /**
@@ -896,6 +907,17 @@ export function validateWorkflowGraphDocument(doc: unknown): OverlayValidationRe
   }
   if (typeof g.entry !== "string" || !ids.has(g.entry)) {
     violations.push({ rule: "unknown-edge-endpoint", detail: `entry '${String(g.entry)}' is not a declared node` });
+  }
+  for (const n of nodes) {
+    const c = (n as { component?: unknown } | undefined)?.component;
+    if (c === undefined) continue;
+    const ok =
+      !!c && typeof c === "object" && !Array.isArray(c) &&
+      Object.keys(c).sort().join(",") === "id,version" &&
+      typeof (c as { id: unknown }).id === "string" && (c as { id: string }).id !== "" &&
+      typeof (c as { version: unknown }).version === "string" && (c as { version: string }).version !== "";
+    if (!ok) violations.push({ rule: "invalid-component-ref", detail: `node '${String(n?.id)}' component must be {id, version}` });
+    if (n?.id === END_NODE_ID) violations.push({ rule: "invalid-component-ref", detail: `node '${END_NODE_ID}' cannot run a component` });
   }
   for (const e of g.edges ?? []) {
     if (e && e.from === END_NODE_ID) {
