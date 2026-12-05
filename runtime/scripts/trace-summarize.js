@@ -5808,6 +5808,10 @@ var RunClosedError = class extends Error {
   diagnostic = "run_closed";
 };
 var RUN_TARGET = /^(.*[\\/]\.guild[\\/]runs[\\/](run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}))(?:[\\/](.*))?$/;
+var CLOSE_WRITES = /* @__PURE__ */ new Map();
+function closeMayWrite(runDir, rel2) {
+  return (CLOSE_WRITES.get(path17.resolve(runDir)) ?? 0) > 0 && (rel2 === RUN_CLOSE_RECORD_FILE || WRITES_ALLOWED_AFTER_CLOSE.has(rel2));
+}
 function runOfTarget(target) {
   const m = RUN_TARGET.exec(path17.resolve(target));
   if (m === null) return null;
@@ -5817,7 +5821,7 @@ function guardRunWrite(target, change) {
   const run = runOfTarget(target);
   if (run === null || !fs14.existsSync(run.run_dir)) return change();
   const check = () => {
-    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs14.existsSync(path17.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (!closeMayWrite(run.run_dir, run.rel) && fs14.existsSync(path17.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();

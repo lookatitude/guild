@@ -9775,7 +9775,14 @@ function collectRunInputs(root, runId) {
   const configPath = configRef ? resolveRunInputFile(dir, configRef) : null;
   const provenancePath = resolveRunInputFile(dir, "provenance.json");
   const provenanceRaw = provenancePath ? readText(provenancePath) ?? "" : "";
-  const sourceHash = sha2563(runRaw + "\n" + provenanceRaw + "\n" + (configPath ? readText(configPath) ?? "" : "") + "\n" + eventsRaw);
+  const lifetimeRaw = ["run-meta.json", "disposition.json"].map((name) => {
+    const file = resolveRunInputFile(dir, name);
+    const raw = file ? readText(file) : null;
+    return raw === null ? "" : `
+${name}
+${raw}`;
+  }).join("");
+  const sourceHash = sha2563(runRaw + "\n" + provenanceRaw + "\n" + (configPath ? readText(configPath) ?? "" : "") + "\n" + eventsRaw + lifetimeRaw);
   const store = /* @__PURE__ */ new Map();
   const sidecars = readSidecars(store, dir, runId, events);
   const declarations = sidecars.filter((item) => item.schema === "guild.analysis_declaration.v1");
@@ -9960,7 +9967,11 @@ function cachedCoreWellFormed(cached) {
     return typeof item["state"] === "string" && ["complete", "partial", "unobserved"].includes(item["state"]) && strings2(item["evidence_refs"]);
   });
 }
-function loadOrAnalyzeRun(root, runId) {
+function loadOrAnalyzeRun(root, runId, opts = {}) {
+  const out = loadOrAnalyzeRunCore(root, runId);
+  return opts.runState === void 0 ? out : { ...out, run_state: opts.runState(root, runId) };
+}
+function loadOrAnalyzeRunCore(root, runId) {
   assertSafeId(runId, "run id");
   const inputs = collectRunInputs(root, runId);
   const currentInputHash = inputManifestHash(manifestEntries(inputs.store));
@@ -10875,10 +10886,14 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "summary.md",
   "run.yaml",
   "run-meta.json",
-  "run-state.json"
+  "run-state.json",
+  // 3.4.0 lifetime and gate records: what a shared run concluded, and from what.
+  "disposition.json",
+  "transitions.jsonl",
+  "assumptions.md"
 ], "SHARED_SCRUBBED_NAMES");
 var CANONICAL_RUN_LOG = path17.join("logs", "v1.4-events.jsonl");
-var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start"], "UNSHARED_RUN_CONTAINERS");
+var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
 
 // src/domains/security/prose-scrub.ts
 var PROSE_SECRET_LABELS = /* @__PURE__ */ new Set([

@@ -24,6 +24,8 @@ import * as path from "node:path";
 
 import { laneReceiptContractDefects } from "./lib/run-record-validate";
 import { durableGuildDir } from "./lib/state/storage";
+import { resolveRunReceipts } from "../src/domains/lifecycle";
+import { locateRunDir } from "../src/domains/state";
 
 export const HANDOFF_RECEIPT_CHECK_SCHEMA = "guild.handoff_receipt_check.v1" as const;
 
@@ -67,6 +69,34 @@ export function checkHandoffReceipts(handoffsDir: string): HandoffReceiptCheck {
   return { ...base, ok: receipts.every((r) => r.ok), receipts };
 }
 
+/**
+ * Gate a run's receipts through the receipt resolver: its own handoffs, then
+ * each lane it inherited from the run it continues, read in place. An
+ * inherited receipt that changed, or whose plan entry changed, is refused.
+ */
+export function checkRunReceipts(root: string, runId: string): HandoffReceiptCheck {
+  const located = locateRunDir(root, runId);
+  const runDir = located?.dir ?? path.join(durableGuildDir(root), "runs", runId);
+  const base = { schema_version: HANDOFF_RECEIPT_CHECK_SCHEMA, target: path.join(runDir, "handoffs") };
+  const { receipts: found, refused } = resolveRunReceipts(runDir, root);
+  if (found.length === 0 && refused.length === 0) {
+    return { ...base, ok: false, receipts: [], error: "no lane receipts in the handoffs directory or inherited from a continued run" };
+  }
+  const receipts: ReceiptCheck[] = found.map((r) => {
+    let defects: string[];
+    try {
+      defects = laneReceiptContractDefects(fs.readFileSync(r.file, "utf8"));
+    } catch {
+      defects = ["unreadable"];
+    }
+    const file = r.inherited ? `${r.run_id}/handoffs/${r.name}` : r.name;
+    return { file, ok: defects.length === 0, defects };
+  });
+  for (const r of refused) receipts.push({ file: `lane ${r.lane_id}`, ok: false, defects: [`inherited receipt refused: ${r.reason}`] });
+  receipts.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+  return { ...base, ok: receipts.every((r) => r.ok), receipts };
+}
+
 /** Gate one lane's receipt (execute-plan's per-lane step) without judging sibling lanes. */
 export function checkHandoffReceipt(file: string): HandoffReceiptCheck {
   const base = { schema_version: HANDOFF_RECEIPT_CHECK_SCHEMA, target: file };
@@ -106,9 +136,9 @@ function main(argv: string[]): number {
   }
   const result = receipt !== null
     ? checkHandoffReceipt(path.resolve(cwd, receipt))
-    : checkHandoffReceipts(dir !== null
-      ? path.resolve(cwd, dir)
-      : path.join(durableGuildDir(path.resolve(cwd)), "runs", runId as string, "handoffs"));
+    : dir !== null
+      ? checkHandoffReceipts(path.resolve(cwd, dir))
+      : checkRunReceipts(path.resolve(cwd), runId as string);
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
   return result.ok ? 0 : 1;
 }

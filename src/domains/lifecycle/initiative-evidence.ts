@@ -1,7 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parseYaml } from "../state";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, locateRunDir, parseYaml } from "../state";
 import { EXECUTION_STATUS, RELEASE_STATUS, DOCUMENTATION_STATUS, type ExecutionStatus, type ReleaseStatus, type DocumentationStatus, type D8Input } from "./initiative";
 // ── Manifest lookup ──────────────────────────────────────────────────────────
 
@@ -164,6 +163,19 @@ function evidencePathToken(rawRef: string): string | null {
   return legacy?.[1] ?? null;
 }
 
+const RUN_ID = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
+
+/**
+ * A reference under `.guild/runs/<run>/` is kept as written, a logical
+ * reference to a file of that run; the run part resolves through the run
+ * locator, so the reference keeps working after the run is archived.
+ */
+function resolveRunRelative(rootAbs: string, segments: readonly string[]): string | null {
+  if (segments.length < 4 || segments[0] !== ".guild" || segments[1] !== "runs" || !RUN_ID.test(segments[2]!)) return null;
+  const located = locateRunDir(rootAbs, segments[2]!);
+  return located === null ? null : path.join(located.dir, ...segments.slice(3));
+}
+
 function classifyEvidenceRef(root: string, source: string, rawRef: unknown):
   | { kind: "valid"; record: EvidenceRefRecord }
   | { kind: "invalid"; record: InvalidEvidenceRef } {
@@ -186,7 +198,7 @@ function classifyEvidenceRef(root: string, source: string, rawRef: unknown):
     return { kind: "invalid", record: { ref: rawRef, source, reason: "evidence ref must be a canonical contained path" } };
   }
   const rootAbs = path.resolve(root);
-  const resolved = path.resolve(rootAbs, fileRef);
+  const resolved = resolveRunRelative(rootAbs, segments) ?? path.resolve(rootAbs, fileRef);
   if (!isPathContained(rootAbs, resolved)) {
     return { kind: "invalid", record: { ref: rawRef, source, reason: "evidence ref escapes repository root" } };
   }

@@ -751,21 +751,28 @@ A dead lane is **not** a clean receipt — see `## Stop condition`.
 
 ## Resuming dead lanes (R-016)
 
-The READ/re-enter half of dead-lettering (the WRITE half is `## Lane retry + dead-lettering`). When `/guild:resume` continues a run, **before** it locates the next pending gate it re-enters any checkpointed dead lane so a transient failure doesn't strand the run. (`/guild:resume`'s command `## Dispatch` invokes this section before gate location.)
+The READ/re-enter half of dead-lettering (the WRITE half is `## Lane retry + dead-lettering`). A run is never re-opened: resuming a parked run goes through `guild run continue <parked-run> --session <token>`, which starts a **new** run that names the parked one and never writes into it. `/guild:resume` runs it, then invokes this section **before** it locates the next pending gate, so a transient failure doesn't strand the work. (`/guild:resume`'s command `## Dispatch` invokes this section before gate location.)
 
-1. **List resumable dead lanes** via the read-side bridge CLI (the mirror of `mark-lane-dead.ts`) — the `--json` flag is **required** for parseable output (without it the CLI prints a human table):
+0. **Continue the parked run** and read its JSON result. `status: refused` names why (`not-parked`, `no-token`, …): surface it, do not fall back to writing into the parked run. On `status: ready`, `run_id` is the new run, and the session token now resolves to it. `init` says where it stands:
+   - `cursor` is where the new run resumes. Replay stopped at the earliest checkpoint of a gate that no longer holds (`init.replay.invalid_gates`), so that gate runs again; a gate that still holds is listed in `inherited_gates` and is not rerun.
+   - `inherited_lanes` are done: their receipts stay in the parked run and the receipt gate reads them there. Do not re-dispatch them or copy their receipts.
+   - `rerun_lanes` lost their inheritance (a receipt or plan entry changed): dispatch them as first attempts.
+   - `resumable_lanes` were dead in the parked run: steps 1–2 re-enter them.
+   - `approval.required` is always true: ask for approval again before any dispatch, naming the spec, plan and team files in `approval.changed`.
+   - `kind: session` (a plain-question session) has no cursor and no lanes: there is nothing for this section to do.
+1. **List the resumable dead lanes' checkpoints** via the read-side bridge CLI (the mirror of `mark-lane-dead.ts`), against the **parked** run's directory, where the checkpoints were written — the `--json` flag is **required** for parseable output (without it the CLI prints a human table):
    ```
-   node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/resume-lanes.js" <runDir> --json
+   node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/resume-lanes.js" <parkedRunDir> --json
    ```
-   It scans `<runDir>/lanes/*/resume.json`, applies the **`guild.lane_resume.v1`** schema-version guard (skips foreign/older versions), honors `defaults.resume.enabled`, joins each lane's `tier` from run-state, sorts by `lane_id`, and writes a **bare JSON array** (one object per resumable dead lane) to stdout:
+   It scans `<parkedRunDir>/lanes/*/resume.json`, applies the **`guild.lane_resume.v1`** schema-version guard (skips foreign/older versions), honors `defaults.resume.enabled`, joins each lane's `tier` from run-state, sorts by `lane_id`, and writes a **bare JSON array** (one object per resumable dead lane) to stdout:
    ```json
    [{ "lane_id": "...", "run_id": "...", "attempts": N, "last_attempt_at": "...", "last_error": "...", "resumable_at": "...", "tier": "mid" }, …]
    ```
-   **Consume the array directly — it is NOT wrapped in an object.** It is already version-guarded + `resume.enabled`-filtered + `lane_id`-sorted CLI-side. `tier` is present when run-state carried it (absent otherwise — default skill-side); `bundle_path` is **not** in the output — recover it skill-side (step 2). **An empty array `[]` ⇒ no resumable lanes ⇒ exactly today's resume behavior** (proceed straight to the next gate). `<runDir>` = `.guild/runs/<run-id>/`; an optional `--cwd <repo-root>` overrides the repo root for the `resume.enabled` read; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root.
-2. **Re-enter each resumable dead lane** through the normal dispatch path: spawn a **fresh** ephemeral `Agent()` against the lane's bundle, folding `last_error` in as backoff guidance. Use the entry's `tier` when present (else recover from run-state `lanes[<lane_id>].tier`, `hooks/lib/run-state.ts`); **recover/rebuild `bundle_path`** skill-side (the lane's `.guild/context/<run-id>/<specialist>-<task-id>.md`, or rebuild via `guild:context-assemble` if the bundle file is gone). This **resets the lane from `dead` back into `## Lane retry + dead-lettering`** — operator-initiated resume grants a **fresh retry budget** (`defaults.retry.max_attempts` again); the prior `attempts` count is preserved in the checkpoint for audit but does **not** subtract from the resumed budget (otherwise a lane already at `max_attempts` would re-dead immediately). Re-entry follows the same `## Per-lane flow` (bundle → tier → dispatch → receipt) as a first dispatch; a lane that re-fails past `max_attempts` on the resumed run is re-marked dead via the same `mark-lane-dead.ts` funnel.
-3. **Then continue** to the next pending gate as today.
+   **Consume the array directly — it is NOT wrapped in an object.** It is already version-guarded + `resume.enabled`-filtered + `lane_id`-sorted CLI-side, and its lane ids match `init.resumable_lanes`. `tier` is present when run-state carried it (absent otherwise — default skill-side); `bundle_path` is **not** in the output — recover it skill-side (step 2). **An empty array `[]` ⇒ no resumable lanes** (proceed straight to the next gate). `<parkedRunDir>` = `.guild/runs/<parked-run-id>/`; an optional `--cwd <repo-root>` overrides the repo root for the `resume.enabled` read; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root.
+2. **Re-enter each resumable dead lane in the new run** through the normal dispatch path: spawn a **fresh** ephemeral `Agent()` against the lane's bundle, folding `last_error` in as backoff guidance. Use the entry's `tier` when present (else recover from the parked run-state `lanes[<lane_id>].tier`, `hooks/lib/run-state.ts`); **rebuild the bundle** for the new run via `guild:context-assemble` (the parked run's `.guild/context/<parked-run-id>/<specialist>-<task-id>.md` is feedstock, not the new run's bundle). The continuation already set the lane `pending` in the new run, so it enters `## Lane retry + dead-lettering` with a **fresh retry budget** (`defaults.retry.max_attempts` again); the prior `attempts` count stays in the parked checkpoint for audit and does **not** subtract from the new budget. Re-entry follows the same `## Per-lane flow` (bundle → tier → dispatch → receipt) as a first dispatch, and its receipt lands in the new run; a lane that re-fails past `max_attempts` is marked dead in the new run via the same `mark-lane-dead.ts` funnel.
+3. **Then continue** from the new run's cursor to the next pending gate.
 
-Gated + graceful: the whole step is a no-op when `resume-lanes.ts` emits an empty list (no checkpoints written, or `defaults.resume.enabled: false`). This closes the R-016 write↔read symmetry — `## Lane retry + dead-lettering` WRITES dead-lane checkpoints; this section READS + re-enters them.
+Gated + graceful: steps 1–2 are a no-op when `resume-lanes.ts` emits an empty list (no checkpoints written, or `defaults.resume.enabled: false`). This closes the R-016 write↔read symmetry — `## Lane retry + dead-lettering` WRITES dead-lane checkpoints; this section READS + re-enters them in a continuing run.
 
 ### Close requires review + verify-done (issue #59 — resuming is not a shortcut past the gates)
 
@@ -780,14 +787,16 @@ and no verify gate.
 
 So: **a build run MUST pass `guild:review` and then `guild:verify-done`
 before it may close** — whether it ran straight through or was picked back
-up here. Resuming re-enters dead lanes (steps 1–3 above) and then continues
+up here. Resuming continues the parked run (step 0), re-enters dead lanes (steps 1–3 above) and then continues
 to *the next pending gate*, which for a `build`-phase run is `review`, then
 `verify-done`; it does not skip whatever the interrupted run had not yet
 passed. **Receipts are not close.** `## Stop condition` below is the handoff
 INTO `guild:review`, never a substitute for it, and `guild:verify-done` is
 the only thing that writes `.guild/runs/<run-id>/verify.md`. A run whose
 records show build activity (dispatched lanes, collected receipts) but no
-`review.md` / `verify.md` has not closed — it has been abandoned.
+`review.md` / `verify.md` has not closed — it has been abandoned. The one
+exception is a continuation that inherited the gate: its report stays in the
+run that decided it, and the gate record in the new run names that run.
 
 **Enforcement lives in code, not prose.** Two surfaces, both in
 `hooks/lib/lifecycle-gate.ts`, reading the real v1.4 trace + run state

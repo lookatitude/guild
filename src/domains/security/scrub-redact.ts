@@ -95,6 +95,9 @@ const HASH_BEARING_SCHEMAS = new Set([
   "guild.handoff_validation.v1",
   "guild.handoff_acceptance.v1",
   "guild.session_context.v1",
+  "guild.transition_record.v1",
+  "guild.run_state.v1",
+  "guild.gate_inputs.v1",
 ]);
 
 const SUBMITTED_HANDOFF_SCHEMA = "guild.submitted_handoff.pointer.v1";
@@ -150,6 +153,14 @@ function approvedHashPath(schema: string, pathParts: readonly string[]): boolean
     return pathKey === "input_hash" || pathKey === "output_hash" || pathKey === "record_hash" || pathKey === "versions/source_version";
   }
   if (schema === "guild.compatibility_usage.v1") return pathKey === "content_hash";
+  // A transition record's gate digests and graph hash are evidence identity, never secrets.
+  if (schema === "guild.transition_record.v1") return pathKey === "graph_hash" || (pathParts.length === 2 && pathParts[0] === "digests");
+  // An inherited lane's receipt and plan-entry digests are how a continuation proves the receipt unchanged.
+  // A gate input manifest names each input by its digest.
+  if (schema === "guild.gate_inputs.v1") return pathParts.length === 3 && pathParts[0] === "inputs" && pathParts[2] === "digest";
+  if (schema === "guild.run_state.v1") {
+    return pathParts.length === 4 && pathParts[0] === "lanes" && pathParts[2] === "inherited_from" && (pathParts[3] === "receipt_digest" || pathParts[3] === "plan_lane_digest");
+  }
   if (schema === "guild.capability_substantive_operation.v1") {
     return new Set([
       "compatibility_payload_sha256",

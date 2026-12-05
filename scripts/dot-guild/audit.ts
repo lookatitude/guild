@@ -38,6 +38,10 @@ import { spawnSync } from "child_process";
 // Canonical single-source share-set membership (re-arch WAVE 1) — the former
 // "keep in sync" mirror of scrub.ts (SCRUB_SHARED_NAMES + inScrubShareSet) is gone.
 import { inShareSet } from "../lib/shared/share-set";
+import { listRunDirs } from "../../src/domains/state";
+
+/** The archive container under .guild/runs/: never itself a run. */
+const RUN_ARCHIVE_CONTAINER = "_archive";
 // Canonical single-source redaction applier (verified-multi-host-support L0 §6.4).
 // The package/receipt leak scan (§7.2) runs the SAME `redact` the write path runs,
 // in-memory, so the scan and the scrub can never drift.
@@ -76,7 +80,7 @@ const repoList: string[] = (reposArg
 ).map(p => path.resolve(WORKSPACE, p));
 const outputPath = outArg ? outArg.split("=")[1] : undefined;
 
-export interface FileFlag { runId: string; file: string; kind: "operator-path" | "secret" | "payload-excluded" | "nested-guild" | "scrub-uncovered" | "receipt-operator-path" | "receipt-secret" | "catalog-cache-tracked" | "scrub-unavailable" | "audit-unavailable"; detail: string; }
+export interface FileFlag { runId: string; file: string; kind: "operator-path" | "secret" | "payload-excluded" | "nested-guild" | "scrub-uncovered" | "receipt-operator-path" | "receipt-secret" | "catalog-cache-tracked" | "scrub-unavailable" | "audit-unavailable" | "withheld"; detail: string; }
 
 // ── T7-H3 — the git probes fail CLOSED (audit-fail-open-on-subprocess-failure) ─
 //
@@ -249,9 +253,14 @@ function findScrubCoverageGaps(repoPath: string, trackedOnlyMode = false): FileF
   // there; for a local dev tree it skips untracked scratch/build cruft entirely.
   const tracked = trackedOnlyMode ? trackedFileSetOrFlag(repoPath, flags) : null;
 
-  for (const runEnt of runEntries) {
-    if (!runEnt.isDirectory()) continue;
-    const runDir = path.join(runsDir, runEnt.name);
+  // Each live and archived run is a run of its own (the locator); runs/_archive/
+  // is a container, and consent (share-payloads.flag) is read per run.
+  const runTargets: { name: string; dir: string }[] = [
+    ...runEntries.filter((e) => e.isDirectory() && e.name !== RUN_ARCHIVE_CONTAINER).map((e) => ({ name: e.name, dir: path.join(runsDir, e.name) })),
+    ...listRunDirs(repoPath).filter((r) => r.location === "archived").map((r) => ({ name: r.run_id, dir: r.dir })),
+  ];
+  for (const runEnt of runTargets) {
+    const runDir = runEnt.dir;
     const hasFlag = fs.existsSync(path.join(runDir, "share-payloads.flag"));
 
     // Collect every file under this run dir.
@@ -648,6 +657,9 @@ function auditRepo(repoPath: string): { flags: FileFlag[]; } {
       if (parseInt(pStr) > 0) flags.push({ runId, file, kind: "operator-path", detail: `${pStr} operator path(s) would be redacted` });
       if (parseInt(sStr) > 0) flags.push({ runId, file, kind: "secret", detail: `${sStr} secret pattern(s) found` });
     }
+    // "  [withheld] <runId>/<file>: ..." — a closed run's file the current patterns match: never rewritten, kept out of sharing.
+    const w = line.match(/\[withheld\]\s+([^/\s]+)\/(.+?):\s.*?(?:\(([^)]*)\))?;/);
+    if (w) flags.push({ runId: w[1], file: w[2], kind: "withheld", detail: `closed-run file matches the current scrub patterns${w[3] ? ` (${w[3]})` : ""}; withheld from the share set, left untouched` });
     // summary excluded count
     const ex = line.match(/(\d+) payload\(s\) excluded/);
     if (ex && parseInt(ex[1]) > 0)
@@ -692,6 +704,7 @@ function renderReport(repoResults: Array<{ repo: string; flags: FileFlag[] }>, n
         : f.kind === "receipt-operator-path" ? "Scrub the receipt at write time via the shared redact() (L5), OR remove it from the committed evidence receipt allow-list so it is not shared"
         : f.kind === "receipt-secret" ? "Rotate the credential; the receipt MUST be redacted (shared redact()) before it is staged — evidence receipts are shared-scrubbed"
         : f.kind === "nested-guild" ? "DELETE the nested .guild/ — it's a leftover; resolver enforces one-.guild-per-repo. If legitimate fixture, add its path to FIXTURE_EXEMPT_PATTERNS"
+        : f.kind === "withheld" ? "Do not stage it: a closed run is never rewritten. Leave the file out of the shared tree; gates that read it are reported elsewhere as incomplete evidence"
         : f.kind === "scrub-uncovered" ? "Add the file's basename to scrub.ts SHARED_SCRUBBED_NAMES (so it gets a redaction pass), OR exempt it in SCRUB_COVERAGE_EXEMPT_NAMES if it carries no operator content, OR remove it from the .gitignore allow-list so it is not shared"
         : f.kind === "catalog-cache-tracked" ? "git rm --cached the file and restore the .guild/indexes/model-catalog/ deny line in .gitignore — the discovery cache is runtime-local and never shared"
         : f.kind === "scrub-unavailable" ? "FAIL-CLOSED: restore the repository-local TypeScript runtime (`npm ci` in plugin/scripts, or set GUILD_TSX_RUNTIME to a working runtime) and re-run — the audit cannot certify a tree it never scrubbed"

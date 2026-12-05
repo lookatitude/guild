@@ -37,6 +37,7 @@ import type * as dispatchApi from "../dispatch";
 import { WRITES_ALLOWED_AFTER_CLOSE, durableGuildDir, parseYaml } from "../state";
 import { FAILED_START_DIR } from "./session-run";
 import { RUN_META_FILE, readRunMeta } from "./run-meta";
+import { resolveRunReceipts } from "./gate-evidence";
 
 // Lazy: dispatch sits above lifecycle in the import order, and a static import
 // initialises its whole graph in every hook process (KTD29 after-edit budget).
@@ -334,18 +335,17 @@ function taskCellBindings(runDir: string): ReadonlySet<string> | null {
   return bindings;
 }
 
+/**
+ * A valid lane receipt in the run's own handoffs, or one it inherited from the
+ * run it continues, found through the receipt resolver. An inherited receipt
+ * is bound by the TaskCell assignments of the run that wrote it.
+ */
 function hasValidLaneHandoff(runDir: string): boolean {
-  const handoffsDir = path.join(runDir, "handoffs");
-  let entries: fs.Dirent[];
-  try {
-    entries = fs.readdirSync(handoffsDir, { withFileTypes: true });
-  } catch {
-    return false;
-  }
-  const bindings = taskCellBindings(runDir);
-  return entries.some((entry) => {
-    if (!entry.isFile() || !HANDOFF_NAME_RE.test(entry.name)) return false;
-    const abs = path.join(handoffsDir, entry.name);
+  const ownBindings = taskCellBindings(runDir);
+  return resolveRunReceipts(runDir).receipts.some((r) => {
+    if (!HANDOFF_NAME_RE.test(r.name)) return false;
+    const abs = r.file;
+    const bindings = r.inherited ? taskCellBindings(path.dirname(path.dirname(abs))) : ownBindings;
     if (!isNonEmptyFile(abs)) return false;
     let content: string;
     try {
@@ -353,7 +353,7 @@ function hasValidLaneHandoff(runDir: string): boolean {
     } catch {
       return false;
     }
-    const identity = canonicalLaneReceiptIdentity(content, entry.name);
+    const identity = canonicalLaneReceiptIdentity(content, r.name);
     if (identity === null) return false;
     return bindings === null || bindings.has(`${identity.specialist}\0${identity.taskId}`);
   });

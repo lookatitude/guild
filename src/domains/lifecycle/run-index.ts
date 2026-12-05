@@ -15,7 +15,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { LifetimePolicy } from "../config";
+import { readLifetimePolicy, type LifetimePolicy } from "../config";
 import { createGuildStorage, listRunDirs, locateRunDir, type LocatedRun } from "../state";
 import { readRunMeta } from "./run-meta";
 import { effectiveRunState, readRunFacts, type ContinuationRef, type RunEffectiveState, type RunFacts, type RunView } from "./run-view";
@@ -140,6 +140,16 @@ export function computeRunSummary(root: string, run: LocatedRun, policy: Lifetim
 export function runViewById(root: string, runId: string, policy: LifetimePolicy, nowMs: number): RunSummary | null {
   const located = locateRunDir(root, runId);
   return located === null ? null : computeRunSummary(root, located, policy, nowMs);
+}
+
+/**
+ * A run's effective state and outcome, now, under the root's lifetime policy:
+ * what the status command, the trace server and run analysis report, so the
+ * three always agree. Null when there is no such run, live or archived.
+ */
+export function runStateOf(root: string, runId: string, nowMs: number = Date.now()): { state: RunEffectiveState; outcome: RunView["outcome"] } | null {
+  const v = runViewById(root, runId, readLifetimePolicy(root), nowMs);
+  return v === null ? null : { state: v.effective_state, outcome: v.outcome };
 }
 
 const SAME_KEYS: readonly (keyof RunSummary)[] = [

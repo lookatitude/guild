@@ -116,7 +116,20 @@ export * from "./run-binding";
 export * from "./run-lifecycle";
 export * from "./run-manifest-wiring";
 export * from "./runstart-preflight";
-export * from "./write-run-manifest";
+export {
+  initRunManifest,
+  manifestPathFor,
+  readRunManifest,
+  runWriteRunManifestCli,
+  setProgramStatus,
+  upsertWave,
+  writeRunManifest,
+  type ProgramStatus,
+  type RunManifest,
+  type Wave,
+  type WavePatch,
+  type WaveStatus,
+} from "./write-run-manifest";
 export * from "./write-task-run";
 
 // KTD40/KTD42 — the class-graph overlay merge + validator. User-facing class
@@ -148,6 +161,9 @@ export {
 } from "./session-run";
 export { RUN_CLOSE_RECORD_FILE, hasCloseRecord as hasRunCloseRecord, withRunWrite, type RunWriteFaults } from "./run-write";
 export { CellsOpenError, recordCellOpen, recordCellSettled } from "./cell-records";
+// Close sequence: its commit point, repair, and reconcile.
+export { ActiveWorkError, collectCorroboratedTouchedTasks, findActiveWork, findTerminalCheckpoint } from "./close-facts";
+export { ReconcileRefusedError, reconcileParkedRun, repairRunClose } from "./close-sequence";
 export { finalizeRetrievalRecords, publishClaims, writeClaimFile, writeWorkerClaim, type ClaimContext } from "./worker-claims";
 
 // ── T09 work loop (U-LOOP) ───────────────────────────────────────────────────
@@ -331,13 +347,15 @@ export {
 } from "./managed-run";
 
 export const stackManagedSchemas = deepFreezeStack(stackManagedSchemasJson);
-export { RUN_META_FILE, readRunMeta } from "./run-meta";
+export { RUN_META_FILE, isMarkedRun, readRunMeta } from "./run-meta";
 export { managedLaunchInFlight } from "./run-activity";
 
 export {
+  createContinuationMarker,
   readRunIndex,
   readRunSummary,
   runIndexDir,
+  runStateOf,
   runViewById,
   syncRunIndex,
 } from "./run-index";
@@ -346,4 +364,28 @@ export {
   sweepMemoryLifetimes,
   writeMemorySummaryOnce,
 } from "./memory-lifetime";
-export { parkRun, sweepRunLifetimes } from "./lifetime-sweep";
+export { finishOrParkRun, parkRun, sweepRunLifetimes } from "./lifetime-sweep";
+export {
+  digestEvidence,
+  gatesNotHolding,
+  resolveGateReport,
+  resolveRunReceipts,
+} from "./gate-evidence";
+export {
+  continueParkedRun,
+} from "./run-continuation";
+export { readPlanLaneEntries } from "./plan-lanes";
+export { exportRunShare, planRunShare, readSharedRun } from "./run-share";
+export {
+  appendGateRecord,
+  currentRoutingSeq,
+  invalidGateCheckpoint,
+  journalEndsAtEnd,
+  lastRoutingRecord,
+  nodeActivation,
+  readTransitionJournal,
+} from "./transition-journal";
+export { verificationReportVerdict } from "./gate-verdict";
+export { reportVerdict } from "./gate-verdict";
+export { GATE_INPUT_ROWS, buildGateManifest, writeGateManifest } from "./gate-inputs";
+export { GATE_EVALUATORS, completionBlockedGates, evaluateInitiativeClose, lintGateEvaluatorTable, reconcileRunGates, recordReportGate, recordTeamApproval, reportGateOf } from "./gate-evaluators";

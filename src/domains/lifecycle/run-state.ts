@@ -131,8 +131,25 @@ export interface LaneState {
   depends_on: string[];
   /** Pointer to the handoff receipt; null until the lane is done. */
   receipt_ref: string | null;
+  /** Set on a lane a continuation took over complete from the run it continues. */
+  inherited_from?: LaneInheritance;
   /** ISO-8601 last-update stamp for this lane. */
   updated_at: string;
+}
+
+/**
+ * Where an inherited lane's receipt lives and what it was when inherited. The
+ * receipt is read in place; it is accepted only while its digest and the lane's
+ * plan entry still match these.
+ */
+export interface LaneInheritance {
+  /** The run whose handoffs folder holds the receipt (the lane's originating run). */
+  run_id: string;
+  /** The receipt's file name in that run's handoffs folder. */
+  receipt: string;
+  receipt_digest: string;
+  /** Digest of the lane's `## Lane:` entry in the plan, or null with no plan entry. */
+  plan_lane_digest: string | null;
 }
 
 /** `guild.run_state.v1` — in-flight DAG execution checkpoint. */
@@ -190,6 +207,8 @@ export interface LanePatch {
   depends_on?: string[];
   /** Pass `null` to clear; omit to preserve the prior value. */
   receipt_ref?: string | null;
+  /** Mark the lane inherited from the run it continues. */
+  inherited_from?: LaneInheritance;
 }
 
 // ── Path helpers ──────────────────────────────────────────────────────────────
@@ -365,6 +384,9 @@ function upsertLaneHeld(
     // EDIT-1 / TE-03: host block — patch wins; absent patch preserves prior.
     const host = patch.host ?? prev?.host;
     if (host !== undefined) merged.host = host;
+    // A lane worked again in this run is no longer inherited.
+    const inherited = patch.inherited_from ?? (patch.status === undefined && patch.receipt_ref === undefined ? prev?.inherited_from : undefined);
+    if (inherited !== undefined) merged.inherited_from = inherited;
 
     state.lanes[laneId] = merged;
     state.last_checkpoint_at = now;

@@ -4,6 +4,8 @@
  *   guild run ensure [--session <token>] [--cwd <root>]
  *   guild run close --session <token> [--cwd <root>]
  *   guild run sweep [--cwd <root>]
+ *   guild run reconcile <run> --status closed|failed --reason <text> [--operator <name>] [--cwd <root>]
+ *   guild run continue <run> --session <token> [--cwd <root>]
  *
  * ensure with no token creates a session, its session run and its token, and
  * prints both: it is the bootstrap that issues a token, so it takes no
@@ -20,6 +22,17 @@
  * sweep runs the lifetime sweep once, for /guild:maintain gc, and prints its
  * report. It never parks the run of the token it is given.
  *
+ * reconcile settles a parked run with a final status and a reason: one
+ * disposition file in the run, and the memory summary for closed. It needs no
+ * token and no nonce, and is refused for a run that is not parked or is
+ * already reconciled.
+ *
+ * continue starts, for the token's session, a new run that names a parked run
+ * in its run meta file, replays the parked run's workflow up to its first gate
+ * that no longer holds, inherits its completed lanes in place and re-enters its
+ * resumable ones. The parked run is not written. The session moves to the new
+ * run (its token still works) and its previous run is ended as at session end.
+ *
  * Output is one JSON line. The token appears in it only when ensure issues it.
  */
 
@@ -28,10 +41,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import {
+  ReconcileRefusedError,
   closeSessionIfNamesRun,
-  createRealEnv,
-  createRunLifecycle,
+  continueParkedRun,
   ensureSessionRun,
+  finishOrParkRun,
+  reconcileParkedRun,
   resolveSessionToken,
   resolveTokenAuthority,
   sweepRunLifetimes,
@@ -39,7 +54,7 @@ import {
   withSessionLock,
 } from "../../src/domains/lifecycle";
 import { resolveGuildRoot } from "../../src/domains/state";
-import { defaultResolveHost, startReservedRun } from "../../hooks/lib/run-trace";
+import { defaultResolveHost, startReservedContinuation, startReservedRun } from "../../hooks/lib/run-trace";
 
 export interface VerbResult {
   readonly code: number;
@@ -63,7 +78,7 @@ const json = (v: unknown): string => JSON.stringify(v) + "\n";
 const refuse = (reason: string, detail: string): VerbResult => ({ code: 1, stdout: "", stderr: `guild run: refused (${reason}): ${detail}\n` });
 
 export function isSessionVerb(argv: readonly string[]): boolean {
-  return argv[0] === "ensure" || argv[0] === "close" || argv[0] === "sweep";
+  return argv[0] === "ensure" || argv[0] === "close" || argv[0] === "sweep" || argv[0] === "reconcile" || argv[0] === "continue";
 }
 
 export function runSessionVerb(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): VerbResult {
@@ -73,7 +88,9 @@ export function runSessionVerb(argv: readonly string[], env: NodeJS.ProcessEnv =
   if (verb === "ensure") return ensure(root, token, env);
   if (verb === "close") return token === undefined ? refuse("no-token", "guild run close needs --session <token>") : park(root, token, env);
   if (verb === "sweep") return sweep(root, token, env);
-  return { code: 2, stdout: "", stderr: "usage: guild run ensure [--session <token>] | guild run close --session <token> | guild run sweep\n" };
+  if (verb === "reconcile") return reconcile(root, argv);
+  if (verb === "continue") return token === undefined ? refuse("no-token", "guild run continue needs --session <token>") : continueRun(root, argv, token, env);
+  return { code: 2, stdout: "", stderr: "usage: guild run ensure [--session <token>] | guild run close --session <token> | guild run sweep | guild run reconcile <run> --status closed|failed --reason <text> | guild run continue <run> --session <token>\n" };
 }
 
 function ensure(root: string, token: string | undefined, env: NodeJS.ProcessEnv): VerbResult {
@@ -141,14 +158,60 @@ function park(root: string, token: string, env: NodeJS.ProcessEnv): VerbResult {
   const auth = resolveTokenAuthority(root, token, { env });
   if (session === null || auth.ok === false) return refuse(auth.ok === false ? auth.reason : "unknown-token", "the token names no open session run");
   const cwd = process.cwd();
+  let status: "closed" | "resumable";
   try {
     process.chdir(root);
-    createRunLifecycle(createRealEnv(root, defaultResolveHost as never)).closeRun(auth.run_id, { status: "resumable", binding_ref: auth.binding_ref });
+    // A run whose journal ends at the end node is finished, not parked.
+    status = finishOrParkRun(root, auth.run_id, auth.binding_ref);
   } catch (err) {
     return refuse("close-failed", err instanceof Error ? err.message : String(err));
   } finally {
     process.chdir(cwd);
   }
   closeSessionIfNamesRun(root, session.paths, auth.run_id);
-  return { code: 0, stdout: json({ run_id: auth.run_id, status: "resumable" }), stderr: "" };
+  return { code: 0, stdout: json({ run_id: auth.run_id, status }), stderr: "" };
+}
+
+function reconcile(root: string, argv: readonly string[]): VerbResult {
+  const runId = argv[1];
+  if (runId === undefined || runId.startsWith("--") || !/^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(runId)) {
+    return refuse("no-run", "guild run reconcile needs a run id");
+  }
+  const operator = flag(argv, "operator");
+  try {
+    const d = reconcileParkedRun(root, runId, {
+      status: flag(argv, "status") ?? "",
+      reason: flag(argv, "reason") ?? "",
+      ...(operator !== undefined ? { operator } : {}),
+    });
+    return { code: 0, stdout: json({ run_id: d.run_id, status: d.status, reconciled: true }), stderr: "" };
+  } catch (err) {
+    if (err instanceof ReconcileRefusedError) return refuse(err.reason, err.message);
+    return refuse("reconcile-failed", err instanceof Error ? err.message : String(err));
+  }
+}
+
+function continueRun(root: string, argv: readonly string[], token: string, env: NodeJS.ProcessEnv): VerbResult {
+  const runId = argv[1];
+  if (runId === undefined || runId.startsWith("--") || !/^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(runId)) {
+    return refuse("no-run", "guild run continue needs a run id");
+  }
+  const cwd = process.cwd();
+  try {
+    process.chdir(root);
+    const r = continueParkedRun({
+      root,
+      token,
+      parked_run_id: runId,
+      env,
+      lockTimeoutMs: 5_000,
+      start: (reserved, opts) => void startReservedContinuation(root, defaultResolveHost, reserved, opts),
+    });
+    if (r.status === "refused") return refuse(r.reason, r.detail);
+    return { code: 0, stdout: json(r), stderr: "" };
+  } catch (err) {
+    return refuse("continue-failed", err instanceof Error ? err.message : String(err));
+  } finally {
+    process.chdir(cwd);
+  }
 }

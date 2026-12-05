@@ -157,7 +157,9 @@ export type RouteRejection =
   | "change-class-missing-target"
   | "change-class-not-authored"
   | "change-class-entry-bypass"
-  | "explicit-escalate";
+  | "explicit-escalate"
+  /** A complete decision refused because a protected gate has not passed. */
+  | "completion-gates-blocked";
 
 export interface RouteResult {
   /** The cursor after routing. On an escalation the node does NOT move. */

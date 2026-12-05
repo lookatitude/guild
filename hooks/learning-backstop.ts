@@ -2,9 +2,9 @@
 /**
  * hooks/learning-backstop.ts
  *
- * Event:   Stop (wired AFTER maybe-reflect.js and run-trace-close.js in
- *          hooks/hooks.json — the backstop is the last word on the run's
- *          learning trail for this turn).
+ * Event:   Stop (ordered after maybe-reflect and before the lifecycle gate
+ *          and run-trace-close in hooks/handlers.json, so the close, which
+ *          runs last, collects the final checkpoint written here).
  * Purpose: G-7 (SC-3) — guarantee a `guild.learning_checkpoint.v1` record
  *          exists for EVERY phase recorded in run.yaml's `phases_log`, even
  *          when the model forgot to emit one at the phase boundary. The

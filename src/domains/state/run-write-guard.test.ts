@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { RunClosedError, guardRunWrite, runOfTarget } from "./run-write-guard";
+import { RunClosedError, guardRunWrite, runOfTarget, withCloseWrites } from "./run-write-guard";
 import { holdsExclusionSync, exclusionSentinelPath, withStableLock } from "./stable-lock";
 
 let root = "";
@@ -43,16 +43,24 @@ describe("guardRunWrite", () => {
     const target = path.join(run, "late.md");
     expect(() => guardRunWrite(target, () => fs.writeFileSync(target, "x"))).toThrow(RunClosedError);
     expect(fs.existsSync(target)).toBe(false);
+    // An ordinary event write is refused too: only the close appends its line.
     const log = path.join(run, "logs", "v1.4-events.jsonl");
-    guardRunWrite(log, () => {
-      fs.mkdirSync(path.dirname(log), { recursive: true });
-      fs.appendFileSync(log, "{}\n");
-    });
+    expect(() => guardRunWrite(log, () => fs.appendFileSync(log, "{}\n"))).toThrow(RunClosedError);
+    expect(fs.existsSync(log)).toBe(false);
+    withCloseWrites(run, () =>
+      guardRunWrite(log, () => {
+        fs.mkdirSync(path.dirname(log), { recursive: true });
+        fs.appendFileSync(log, "{}\n");
+      }),
+    );
     expect(fs.existsSync(log)).toBe(true);
-    // The close and its repair rewrite the close record itself.
+    // The close of an unmarked run rewrites the close record itself.
     const record = path.join(run, "provenance.json");
-    guardRunWrite(record, () => fs.writeFileSync(record, '{"status":"closed"}'));
+    expect(() => guardRunWrite(record, () => fs.writeFileSync(record, "x"))).toThrow(RunClosedError);
+    withCloseWrites(run, () => guardRunWrite(record, () => fs.writeFileSync(record, '{"status":"closed"}')));
     expect(fs.readFileSync(record, "utf8")).toBe('{"status":"closed"}');
+    // Inside the close scope, a file the close does not write is still refused.
+    expect(() => withCloseWrites(run, () => guardRunWrite(target, () => fs.writeFileSync(target, "x")))).toThrow(RunClosedError);
   });
 
   test("a holder of the run lock passes through without taking it again", () => {

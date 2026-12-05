@@ -412,6 +412,72 @@ export function moveSessionToRun(loc: SessionLocator, runId: string, opts: { now
   });
 }
 
+export type ReplaceSessionRunResult =
+  | { readonly status: "ready"; readonly run_id: string; readonly previous_run_id: string }
+  | { readonly status: "moved"; readonly detail: string }
+  | { readonly status: "busy" }
+  | { readonly status: "failed"; readonly error: string; readonly recovered: readonly string[] };
+
+export interface ReplaceSessionRunOpts {
+  readonly root: string;
+  /** The run the caller's token resolved to; refused when the session has moved on. */
+  readonly expect_run_id: string;
+  /** Slug part of the new run id. */
+  readonly label: string;
+  /** Starts the reserved run and completes it; must throw on failure. */
+  readonly start: ReservedRunStarter;
+  readonly now?: () => Date;
+  readonly lockTimeoutMs?: number;
+  /** Test seams: called with the lock held. */
+  readonly faults?: { readonly afterStarting?: (runId: string) => void; readonly beforeReady?: (runId: string) => void };
+}
+
+/**
+ * Point a session at a run it starts now, in place of the run it owns: used by
+ * `guild run continue`. Under the session's lock the new id is written as
+ * starting, the run is started, then ready is written; the session's tokens
+ * carry over. A process that dies before ready leaves a starting file, and the
+ * sweep (or the session's next ensure) moves the partial run aside. A start
+ * that throws is moved aside at once and the session keeps its previous run.
+ */
+export function replaceSessionRun(session: TokenSession, opts: ReplaceSessionRunOpts): ReplaceSessionRunResult {
+  const now = opts.now ?? (() => new Date());
+  try {
+    return withSessionLock(session.paths, (p) => {
+      const prev = readRecordAt(p.file, p.root_id);
+      if (prev === null || prev.state !== "ready" || prev.run_id !== opts.expect_run_id) {
+        return { status: "moved", detail: "the session no longer owns the run its token named" } as const;
+      }
+      const runId = makeCanonicalRunId(now().toISOString(), `${opts.label}-${crypto.randomBytes(4).toString("hex")}`);
+      const bindingRef = `rb-${crypto.randomBytes(16).toString("hex")}`;
+      writeRecord(p, { ...prev, state: "starting", run_id: runId, updated_at: now().toISOString() });
+      opts.faults?.afterStarting?.(runId);
+      try {
+        opts.start({ run_id: runId, binding_ref: bindingRef });
+        const minted = loadRunBinding({ root: opts.root, run_id: runId });
+        if (minted === null || minted.binding_ref !== bindingRef || minted.state !== "open") {
+          throw new Error(`run ${runId} did not mint the reserved binding`);
+        }
+      } catch (err) {
+        const recovered: string[] = [];
+        try {
+          const moved = quarantineFailedStart(opts.root, runId);
+          if (moved !== null) recovered.push(moved);
+        } finally {
+          writeRecord(p, { ...prev, updated_at: now().toISOString() });
+        }
+        return { status: "failed", error: err instanceof Error ? err.message : String(err), recovered } as const;
+      }
+      opts.faults?.beforeReady?.(runId);
+      writeRecord(p, { ...prev, state: "ready", run_id: runId, updated_at: now().toISOString() });
+      return { status: "ready", run_id: runId, previous_run_id: prev.run_id } as const;
+    }, { timeoutMs: opts.lockTimeoutMs ?? 2_000 });
+  } catch (err) {
+    if (err instanceof StableLockTimeoutError) return { status: "busy" };
+    throw err;
+  }
+}
+
 /** Under the session's lock, write closed only when the file still names `runId`. */
 function closeIfNamesRunAt(root: string, p: SessionPaths, runId: string, now: () => Date, opts: WithStableLockOpts = {}): boolean {
   fs.mkdirSync(path.dirname(p.lock), { recursive: true, mode: 0o700 });
@@ -491,6 +557,61 @@ export function resolveTokenAuthority(root: string, token: string, opts: { env?:
   const session = resolveSessionToken(root, token);
   if (session === null) return { ok: false, reason: "unknown-token", run_id: null };
   return authorityFromRecord(root, session.paths, session.record, opts.now ?? (() => new Date()));
+}
+
+// ──────────────────────────────────────────────────────────────────────
+// Sweep: move aside the run of a start whose process died
+// ──────────────────────────────────────────────────────────────────────
+
+function sessionFiles(root: string): { file: string; lock: string; name: string }[] {
+  const dir = sessionsDir(root);
+  const out: { file: string; lock: string; name: string }[] = [];
+  let hosts: string[] = [];
+  try {
+    hosts = fs.readdirSync(dir).filter((h) => h !== "tokens");
+  } catch {
+    return out;
+  }
+  for (const host of hosts) {
+    let files: string[] = [];
+    try {
+      files = fs.readdirSync(path.join(dir, host)).filter((f) => /^[a-f0-9]{64}\.json$/.test(f));
+    } catch {
+      continue;
+    }
+    for (const f of files) out.push({ file: path.join(dir, host, f), lock: path.join(dir, host, f.replace(/\.json$/, ".lock")), name: `${host}/${f}` });
+  }
+  return out;
+}
+
+/**
+ * A session file left starting with its lock free was written by a process
+ * that died mid-start (the lock is held for the whole start). Its partial run
+ * moves to runs/_failed-start/ and the session is written closed. A busy lock
+ * is a start in progress and is skipped.
+ */
+export function sweepFailedStarts(root: string, opts: { now?: () => Date } = {}): string[] {
+  const now = opts.now ?? (() => new Date());
+  const rootId = storageFor(root).rootId;
+  const moved: string[] = [];
+  for (const s of sessionFiles(root)) {
+    if (readRecordAt(s.file, rootId)?.state !== "starting") continue;
+    try {
+      withExclusion(s.lock, () => {
+        const record = readRecordAt(s.file, rootId);
+        if (record === null || record.state !== "starting") return;
+        if (record.run_id !== null) {
+          const to = quarantineFailedStart(root, record.run_id);
+          if (to !== null) moved.push(to);
+        }
+        const p: SessionPaths = { dir: sessionsDir(root), file: s.file, lock: s.lock, name: s.name, root_id: rootId };
+        writeRecord(p, { ...record, state: "closed", updated_at: now().toISOString() });
+      }, { timeoutMs: 0 });
+    } catch (err) {
+      if (!(err instanceof StableLockTimeoutError)) throw err;
+    }
+  }
+  return moved;
 }
 
 // ──────────────────────────────────────────────────────────────────────

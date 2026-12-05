@@ -43,6 +43,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ensureStorageLayout } from "../../../../scripts/lib/state/ensure-storage-layout";
 import { durableGuildDir, listRunDirs, locateRunDir } from "../../../domains/state";
+import { runStateOf } from "../../../domains/lifecycle";
 import { protectFields, RECALL_INTEGRITY_DIRECTIVE } from "../../../domains/knowledge/index";
 
 // ─── Types ───────────────────────────────────────────────────────────────
@@ -886,7 +887,8 @@ export function buildServer(): McpServer {
     {
       title: "List Guild runs",
       description:
-        "List known runs under .guild/runs/ with event count + date range. " +
+        "List known runs under .guild/runs/ (live and archived) with event count, date range " +
+        "and effective state (active, stale, parked, abandoned, continued, reconciled, finished, archived). " +
         "Filter by `since` (ISO date) to narrow to recent runs.",
       inputSchema: {
         since: z
@@ -909,11 +911,15 @@ export function buildServer(): McpServer {
           const events = readEvents(runDirOf(base, rid));
           const started = events[0]?.ts ?? "";
           const ended = events[events.length - 1]?.ts ?? "";
+          // The one effective-state function: the same state the status command and run analysis report.
+          const view = runStateOf(base, rid);
           return {
             run_id: rid,
             event_count: events.length,
             started_at: started,
             ended_at: ended,
+            effective_state: view?.state ?? null,
+            outcome: view?.outcome ?? null,
           };
         })
         .filter((r) => {

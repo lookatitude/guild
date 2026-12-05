@@ -24,7 +24,9 @@
  */
 
 import * as path from "path";
-import { isRunSinkDirty, loadRunSinks, renderSinkAuditSection } from "./lib/run-sinks";
+import { isRunSinkDirty, loadRunSinksThroughChain, renderSinkAuditSection, type InheritedSinkOrigin } from "./lib/run-sinks";
+import { loadRunState } from "../src/domains/lifecycle";
+import { locateRunDir } from "../src/domains/state";
 import { durableGuildDir } from "./lib/state/storage";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
@@ -38,6 +40,22 @@ function parseArgs(argv: string[]): { runId: string | null; cwd: string } {
   return { runId, cwd };
 }
 
+/** The originating run of each lane this run inherited, with the lanes it inherited from it. */
+function inheritedOrigins(root: string, runDir: string): InheritedSinkOrigin[] {
+  const byRun = new Map<string, string[]>();
+  for (const [laneId, lane] of Object.entries(loadRunState(runDir)?.lanes ?? {})) {
+    const from = lane.inherited_from?.run_id;
+    if (from === undefined) continue;
+    byRun.set(from, [...(byRun.get(from) ?? []), laneId]);
+  }
+  const out: InheritedSinkOrigin[] = [];
+  for (const [id, laneIds] of [...byRun].sort(([a], [b]) => a.localeCompare(b))) {
+    const dir = locateRunDir(root, id)?.dir;
+    if (dir !== undefined) out.push({ runDir: dir, laneIds });
+  }
+  return out;
+}
+
 function main(): void {
   ensureStorageLayout(process.cwd(), { detectOnly: true });
   const { runId, cwd } = parseArgs(process.argv.slice(2));
@@ -45,8 +63,9 @@ function main(): void {
     process.stderr.write("[audit-run-sinks] ERROR: --run-id <id> is required\n");
     process.exit(2);
   }
-  const runDir = path.join(durableGuildDir(path.resolve(cwd)), "runs", runId);
-  const audit = loadRunSinks(runDir);
+  const root = path.resolve(cwd);
+  const runDir = locateRunDir(root, runId)?.dir ?? path.join(durableGuildDir(root), "runs", runId);
+  const audit = loadRunSinksThroughChain(runDir, inheritedOrigins(root, runDir));
   process.stdout.write(renderSinkAuditSection(audit) + "\n");
   if (isRunSinkDirty(audit)) {
     process.stderr.write(

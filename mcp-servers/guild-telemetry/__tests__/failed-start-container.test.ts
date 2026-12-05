@@ -64,7 +64,11 @@ describe("an archived run reads the same as it did live", () => {
       const before = await read();
       expect(before.query).toContain("Edit");
       fs.renameSync(path.join(runs, id), path.join(runs, "_archive", id));
-      expect(await read()).toEqual(before);
+      // Only the effective state follows the move; every recorded fact reads the same.
+      const after = await read();
+      expect((after.listed as { effective_state?: string } | undefined)?.effective_state).toBe("archived");
+      const withoutState = (r: typeof before) => ({ ...r, listed: { ...r.listed, effective_state: undefined } });
+      expect(withoutState(after)).toEqual(withoutState(before));
     } finally {
       await client.close();
     }
