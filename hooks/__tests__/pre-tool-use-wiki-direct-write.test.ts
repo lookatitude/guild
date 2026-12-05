@@ -17,7 +17,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { wikiDirectWriteDenial } from "../pre-tool-use";
-import { buildLayout3Fixture, RELEASED, type Layout3Fixture } from "../../tests/fixtures/layout-3-capabilities";
+import { buildLayout3Fixture, RELEASED, UNRELEASED, type Layout3Fixture } from "../../tests/fixtures/layout-3-capabilities";
 
 let fx: Layout3Fixture;
 const LANE_KEYS = ["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"];
@@ -66,7 +66,7 @@ describe("a direct wiki write is denied on a layout 3 root", () => {
 
   it("leaves an unreleased build and a layout 2 root as before", () => {
     const page = path.join(fx.project, ".guild", "wiki", "a.md");
-    expect(wikiDirectWriteDenial("Write", { file_path: page }, fx.project)).toBeNull();
+    expect(wikiDirectWriteDenial("Write", { file_path: page }, fx.project, UNRELEASED)).toBeNull();
     fs.writeFileSync(path.join(fx.project, ".guild", "storage-layout.json"), JSON.stringify({ storage_layout_version: 2 }));
     expect(wikiDirectWriteDenial("Write", { file_path: page }, fx.project, RELEASED)).toBeNull();
   });
@@ -139,6 +139,6 @@ describe("a Bash command that writes into the wiki is denied on a layout 3 root"
   });
 
   it("leaves an unreleased build and a layout 2 root as before", () => {
-    expect(wikiDirectWriteDenial("Bash", { command: "echo hi > .guild/wiki/a.md" }, fx.project)).toBeNull();
+    expect(wikiDirectWriteDenial("Bash", { command: "echo hi > .guild/wiki/a.md" }, fx.project, UNRELEASED)).toBeNull();
   });
 });

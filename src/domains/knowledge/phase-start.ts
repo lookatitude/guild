@@ -144,6 +144,9 @@ export function phaseStartRecall(query: string, opts: PhaseStartOptions): PhaseS
   // the loss recorded — never an error, never a silent pretend-hybrid.
   const fromStore = storeRecallActive(opts.cwd, opts.activation);
   const storeTexts = new Map<string, string>();
+  // Quarantined store hits never reach the bundle; each still goes through the
+  // D-RECALL choke point below so its security event is recorded.
+  const storeQuarantined: { source_path: string; content: string }[] = [];
   const runSearch = (): SearchResult => fromStore ? storeSearch() : searchWiki(query, {
     storage,
     backend: policy.backend,
@@ -154,6 +157,9 @@ export function phaseStartRecall(query: string, opts: PhaseStartOptions): PhaseS
   // with the protected text the store returned for it.
   function storeSearch(): SearchResult {
     const res = storeRecall(query, { cwd: opts.cwd, ...(opts.activation ? { activation: opts.activation } : {}), limit: policy.max_hits ?? 10 });
+    for (const h of res.hits) {
+      if (h.quarantined && !h.unapproved) storeQuarantined.push({ source_path: storeHitPath(h), content: pageText(storage, storeHitPath(h)) });
+    }
     const hits = res.hits.filter((h) => !h.unapproved && !h.quarantined).map((h) => {
       const rel = storeHitPath(h);
       storeTexts.set(rel, h.text);
@@ -182,6 +188,7 @@ export function phaseStartRecall(query: string, opts: PhaseStartOptions): PhaseS
       ? { runId: opts.runId, runDir: opts.runDir ?? (storage.project ?? storage.workspace)?.runRecord(opts.runId) }
       : {}),
   };
+  if (storeQuarantined.length > 0) protectChunks(storeQuarantined, protect);
   const lane_bundle = buildLaneBundle({
     cell_id: opts.cell_id,
     working_set: ws.card,

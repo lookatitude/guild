@@ -30,6 +30,8 @@ export interface RunSummary extends RunFacts {
   readonly marked: boolean;
   readonly problems: readonly string[];
   readonly continuations: readonly ContinuationRef[];
+  /** No start manifest, run meta, close record or disposition: a record-less directory from an older version. */
+  readonly legacy: boolean;
 }
 
 export interface RunIndexSyncResult {
@@ -133,6 +135,7 @@ export function computeRunSummary(root: string, run: LocatedRun, policy: Lifetim
     marked: view.marked,
     problems: view.problems,
     continuations: view.continuations,
+    legacy: !facts.start_manifest.present && !facts.run_meta.present && !facts.close_record.present && !facts.disposition.present,
   };
 }
 
@@ -156,6 +159,7 @@ const SAME_KEYS: readonly (keyof RunSummary)[] = [
   "outcome",
   "continuations",
   "problems",
+  "legacy",
 ];
 
 function differs(stored: RunSummary | null, fresh: RunSummary): boolean {
@@ -190,6 +194,16 @@ function reconcileMarkers(root: string, runs: readonly LocatedRun[]): { created:
     }
   }
   return { created, removed };
+}
+
+/**
+ * Runs with no stored summary. Writes nothing. An out-of-date summary is the
+ * sweep's job, not an upgrade's, so it is not counted here.
+ */
+export function runIndexPending(root: string): string[] {
+  return listRunDirs(root)
+    .filter((run) => readRunSummary(root, run.run_id) === null)
+    .map((run) => run.run_id);
 }
 
 /** Bring the index in line with the run directories on disk. */

@@ -125,7 +125,7 @@ export class StackScope {
         );
       }
       version = parsed.storage_layout_version;
-      if (!Number.isInteger(version) || version < 1 || version > 2)
+      if (!Number.isInteger(version) || version < 1 || version > 3)
         throw new StackError(
           "unsupported_layout",
           "Unsupported storage layout version",

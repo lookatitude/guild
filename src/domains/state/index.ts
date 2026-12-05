@@ -33,7 +33,26 @@ export * from "./storage-roots";
 export * from "./upgrade-glossary";
 export * from "./upgrade-journal";
 export * from "./upgrade-runner";
-export * from "./upgrade-steps";
+export {
+  classifyPath,
+  commentsIn,
+  NO_CLASSIFIER,
+  splitInlineValue,
+  stripHostIdentityFromYaml,
+  UPGRADE_STEP_IDS,
+  UPGRADE_STEPS,
+  upgradeStep,
+  type PathClass,
+  type PolicyClassifier,
+  type StepClass,
+  type UpgradeStep,
+  type UpgradeStepContext,
+  type UpgradeStepResult,
+  type V1ContentConverter,
+  type YamlStripResult,
+} from "./upgrade-steps";
+export { LEGACY_LEFTOVERS_STEP } from "./upgrade-steps-v3";
+export { readWikiTypeMap, STANDARD_WIKI_DIRS } from "./layout-v3";
 
 // ── from src/modules/migrations ──────────────────────────────────────────
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;

@@ -63,7 +63,7 @@ function resolveGuildRoot(startDir) {
 }
 
 // scripts/lib/state/ensure-storage-layout.ts
-var CURRENT_LAYOUT_VERSION = 2;
+var CURRENT_LAYOUT_VERSION = 3;
 function durableGuildDir(root) {
   return path2.join(root, ".guild");
 }
@@ -105,7 +105,7 @@ function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
   if (status.state === "current" && opts.recheck !== true) return status;
   if (status.state === "future") {
     throw new Error(
-      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}).`
+      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
     );
   }
   if (status.state === "absent" || opts.detectOnly === true) return status;
@@ -115,7 +115,8 @@ function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
     fromVersion: status.version,
     toVersion: CURRENT_LAYOUT_VERSION,
     dryRun: opts.dryRun === true,
-    fresh: opts.recheck === true
+    fresh: opts.recheck === true,
+    confirmed: opts.confirm ?? []
   });
   const after = detect(cwd);
   return { ...after, upgrade: result };

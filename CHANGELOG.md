@@ -10,6 +10,11 @@ from v1.0.0 onward.
 
 _Entries are generated at the release cut by `scripts/release-changelog.ts`._
 
+### Upgrade notes
+
+- **Upgrade the plugin everywhere before anyone commits a layout 3 `.guild/`.** 3.4.0 moves `.guild/` to layout 3. A plugin older than 3.4.0 refuses a layout 3 root (it never down-migrates), so a teammate still on 3.3 is locked out of a repo as soon as the upgraded marker is committed.
+- **Preview first.** Run `guild config migrate` (dry run by default) in each root, then `--mode=migrate`. Derived copies of `indexes/`, `index.sqlite` and `hosts/` left under `.guild/` are removed only after `--confirm=v3-legacy-index-leftovers`. `--mode=verify` then reports no pending step. Unknown folders are listed, never moved.
+
 ## [3.3.0] — 2026-12-01
 
 Composable workflows land, execution traces gain a full lifecycle, and project knowledge tracks its own freshness. This release also fixes every issue open against v3.2.0, including marketplace installs that could not run intake.

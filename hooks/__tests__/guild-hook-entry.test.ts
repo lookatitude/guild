@@ -81,7 +81,7 @@ function guildRoot(name: string): string {
   const root = path.join(scratch, name);
   fs.mkdirSync(path.join(root, ".guild", "runs"), { recursive: true });
   // A current layout marker, so session start takes the budgeted path.
-  fs.writeFileSync(path.join(root, ".guild", "storage-layout.json"), JSON.stringify({ storage_layout_version: 2 }) + "\n");
+  fs.writeFileSync(path.join(root, ".guild", "storage-layout.json"), JSON.stringify({ storage_layout_version: 3 }) + "\n");
   return root;
 }
 

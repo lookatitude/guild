@@ -11,7 +11,7 @@
  *    6. an existing specialist profile is never replaced by feedstock
  *    7. a child repo is untouched when only the root is activated
  *    8. the journal survives a crash and the resume completes
- *    9. a layout-3 marker refuses writes against CURRENT = 2
+ *    9. a layout-4 marker refuses writes against CURRENT = 3
  *   10. the glossary is created when missing and kept when present
  *
  * Every fixture injects the dirty probe rather than shelling out to git: what is
@@ -97,7 +97,7 @@ function stepStatus(result: ReturnType<typeof run>, id: string): string | undefi
 // ── the catalog itself (spec gap G-b) ────────────────────────────────────────
 
 describe("U-UPG step catalog", () => {
-  it("pins the nine step ids, in run order", () => {
+  it("pins the nine layout 2 step ids and the eight layout 3 ids, in run order", () => {
     expect(UPGRADE_STEP_IDS).toEqual([
       "v1-content",
       "settings-policy-split",
@@ -108,6 +108,14 @@ describe("U-UPG step catalog", () => {
       "skill-versions-delete",
       "registry-yaml-retire",
       "glossary-create",
+      "v3-unknown-report",
+      "v3-legacy-index-leftovers",
+      "v3-scaffold-prune",
+      "v3-run-index",
+      "v3-tools-dir",
+      "v3-wiki-types",
+      "v3-policy-blocks",
+      "v3-validate",
     ]);
   });
 });
@@ -372,17 +380,17 @@ describe("8. the journal survives a crash and the resume completes", () => {
 
 // ── 9 ────────────────────────────────────────────────────────────────────────
 
-describe("9. a layout-3 marker refuses writes against CURRENT = 2", () => {
+describe("9. a layout-4 marker refuses writes against CURRENT = 3", () => {
   it("fails closed and never down-migrates", () => {
     const f = mkFixture("future");
     write(path.join(f.guildDir, "wiki", "index.md"), "# index\n");
-    write(path.join(f.guildDir, "storage-layout.json"), JSON.stringify({ storage_layout_version: 3 }) + "\n");
+    write(path.join(f.guildDir, "storage-layout.json"), JSON.stringify({ storage_layout_version: 4 }) + "\n");
 
     expect(detect(f.root).state).toBe("future");
-    expect(() => ensureStorageLayout(f.root)).toThrow(/layout 3, this build understands 2/);
+    expect(() => ensureStorageLayout(f.root)).toThrow(/layout 4, this build understands 3/);
     // The marker is untouched: refusing is not rewriting.
     expect(JSON.parse(fs.readFileSync(path.join(f.guildDir, "storage-layout.json"), "utf8"))).toEqual({
-      storage_layout_version: 3,
+      storage_layout_version: 4,
     });
   });
 });
@@ -1128,7 +1136,9 @@ describe("#275 migrate-guild re-verifies a layout already stamped current (shipp
     const base = fs.mkdtempSync(path.join(os.tmpdir(), `guild-275-${name}-`));
     const root = path.join(base, "repo");
     write(path.join(root, ".guild", "wiki", "index.md"), "# index\n");
-    write(path.join(root, ".guild", "storage-layout.json"), '{"storage_layout_version":2}\n');
+    write(path.join(root, ".guild", "storage-layout.json"), '{"storage_layout_version":3}\n');
+    write(path.join(root, ".guild", "settings.json"), '{"lifetime":{}}\n');
+    fs.mkdirSync(path.join(root, ".guild", "tools"), { recursive: true });
     return root;
   }
 
@@ -1148,12 +1158,12 @@ describe("#275 migrate-guild re-verifies a layout already stamped current (shipp
 
     const r = verify(root);
     expect(r.status).toBe(1);
-    expect(r.out).toContain("caches-out");
+    expect(r.out).toContain("v3-legacy-index-leftovers");
     expect(r.out).toContain("--mode=migrate --recheck");
     expect(fs.existsSync(path.join(root, ".guild", "indexes", "codebase-map.json"))).toBe(true);
   });
 
-  it("passes a stamped root that matches layout 2", () => {
+  it("passes a stamped root that matches layout 3", () => {
     const root = stampedRoot("clean");
     write(path.join(root, ".guild", "wiki", "glossary.md"), "# glossary\n");
     const r = verify(root);

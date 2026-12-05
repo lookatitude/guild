@@ -338,6 +338,7 @@ export {
   readRunIndex,
   readRunSummary,
   runIndexDir,
+  runIndexPending,
   runViewById,
   syncRunIndex,
 } from "./run-index";

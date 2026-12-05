@@ -12,7 +12,7 @@ import * as path from "node:path";
 
 import { parseFrontmatter } from "../state";
 import { recordReflectionLessons } from "./memory-lessons";
-import { buildLayout3Fixture, markLayout, RELEASED, type Layout3Fixture } from "../../../tests/fixtures/layout-3-capabilities";
+import { buildLayout3Fixture, markLayout, RELEASED, UNRELEASED, type Layout3Fixture } from "../../../tests/fixtures/layout-3-capabilities";
 
 let fx: Layout3Fixture;
 beforeEach(() => {
@@ -52,7 +52,7 @@ describe("reflection lessons", () => {
   });
 
   it("writes nothing on an unreleased build or a layout 2 root", () => {
-    expect(recordReflectionLessons(fx.project).written).toEqual([]);
+    expect(recordReflectionLessons(fx.project, { activation: UNRELEASED }).written).toEqual([]);
     markLayout(fx.project, 2);
     expect(recordReflectionLessons(fx.project, { activation: RELEASED }).written).toEqual([]);
     expect(fs.existsSync(lessonsDir())).toBe(false);
