@@ -14,6 +14,13 @@ import { createCursorAdapter } from "./host-adapters/cursor";
 import { createGithubCopilotAdapter } from "./host-adapters/github-copilot";
 import { createOpencodeAdapter } from "./host-adapters/opencode";
 import { createRovoDevAdapter } from "./host-adapters/rovo-dev";
+import { createGeminiCliAdapter } from "./host-adapters/gemini-cli";
+import { createQwenCodeAdapter } from "./host-adapters/qwen-code";
+import { createGooseAdapter } from "./host-adapters/goose";
+import { createClineAdapter } from "./host-adapters/cline";
+import { createFactoryDroidAdapter } from "./host-adapters/factory-droid";
+import { createAmpAdapter } from "./host-adapters/amp";
+import { createAiderAdapter } from "./host-adapters/aider";
 
 export function createHostAdapter(host: HostId | string): HostAdapter {
   const hostId = normalizeHostId(host);
@@ -30,6 +37,14 @@ export function createHostAdapter(host: HostId | string): HostAdapter {
   if (hostId === "github-copilot") return createGithubCopilotAdapter();
   if (hostId === "opencode") return createOpencodeAdapter();
   if (hostId === "rovo-dev") return createRovoDevAdapter();
+  // 3.4.0 CLI hosts: thin instances of the same wrapped-CLI base.
+  if (hostId === "gemini-cli") return createGeminiCliAdapter();
+  if (hostId === "qwen-code") return createQwenCodeAdapter();
+  if (hostId === "goose") return createGooseAdapter();
+  if (hostId === "cline") return createClineAdapter();
+  if (hostId === "factory-droid") return createFactoryDroidAdapter();
+  if (hostId === "amp") return createAmpAdapter();
+  if (hostId === "aider") return createAiderAdapter();
   if (hostId !== null && (APP_HOSTS as readonly string[]).includes(hostId)) return createAppHostAdapter(hostId as AppHostId);
   // adapter_binding dereference (L0 ADR §3.1 / codex C-B2): an IDE file-surface row
   // (kiro/qoder/trae) DEREFERENCES the universal agents-file adapter. This branch MUST

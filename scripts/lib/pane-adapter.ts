@@ -40,6 +40,7 @@
  * — cannot be read off the filesystem.
  */
 
+import { headlessPromptArgs } from "./host-headless-argv";
 import {
   paneCommand,
   shellQuote,
@@ -1393,10 +1394,9 @@ export class WrappedCliPaneAdapter implements PaneAdapter {
       ? `export GUILD_CAPABILITY_SCOPE=${shellQuote(JSON.stringify(spec.capability_scope))}; ` : "";
     // No verified model flag for a generic wrapped CLI → GUILD_MODEL only; the
     // host resolves its own model. Never invent a flag onto an unprobed binary.
-    // opencode: `-p` is silently ignored and the TUI opens (VERIFIED 2026-07-30,
-    // opencode 1.18.5 — issue #104); its non-interactive form is `run '<prompt>'`.
-    const promptArgs =
-      this.hostKind === "opencode" ? ["run", shellQuote(spec.prompt)] : ["-p", shellQuote(spec.prompt)];
+    // Each host's own headless form (opencode `run`, goose `run -t`, droid `exec`,
+    // amp `-x`, aider `--message`, cline positional; `-p` otherwise).
+    const promptArgs = headlessPromptArgs(this.hostKind, spec.prompt, shellQuote);
     const argv = [this.bin, ...this.argvPrefix(), ...promptArgs].join(" ");
     return (
       `export GUILD_RUN_ID=${shellQuote(spec.runId)}; ` +

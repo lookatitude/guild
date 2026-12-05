@@ -8156,20 +8156,20 @@ function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectab
     models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
   };
 }
-function documentedHost(host_id, family, surface_kind, bin, marker) {
-  const capabilities = inferredCaps(host_id, family, surface_kind, false);
+function hostRow3_4(host_id, family, surface_kind, bin, marker) {
+  const dispatch_selectable = surface_kind === "cli";
+  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
   capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
   return {
     schema_version: "guild.host_registry.v1",
     host_id,
     family,
-    // A file surface takes the universal AGENTS.md package, like Kiro, Qoder and Trae.
-    adapter_binding: surface_kind === "file" ? "agents-file" : "self",
+    adapter_binding: "self",
     surface_kind,
     detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
     installability: "target",
     result_adapter: false,
-    dispatch_selectable: false,
+    dispatch_selectable,
     capabilities,
     provenance: "inferred"
   };
@@ -8715,14 +8715,14 @@ var init_host_registry_schema = __esm({
       capabilities: inferredCaps("trae", "trae", "file"),
       provenance: "inferred"
     };
-    GEMINI_CLI_ENTRY = documentedHost("gemini-cli", "gemini", "cli", "gemini", null);
-    DEVIN_DESKTOP_ENTRY = documentedHost("devin-desktop", "devin", "file", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
-    FACTORY_DROID_ENTRY = documentedHost("factory-droid", "factory", "cli", "droid", null);
-    QWEN_CODE_ENTRY = documentedHost("qwen-code", "qwen", "cli", "qwen", null);
-    CLINE_ENTRY = documentedHost("cline", "cline", "file", null, { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
-    AMP_ENTRY = documentedHost("amp", "amp", "cli", "amp", null);
-    GOOSE_ENTRY = documentedHost("goose", "goose", "cli", "goose", null);
-    AIDER_ENTRY = documentedHost("aider", "aider", "cli", "aider", null);
+    GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
+    DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+    FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
+    QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
+    CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+    AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
+    GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
+    AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
     HOST_REGISTRY_ROWS = deepFreeze({
       "claude-code-cli": CLAUDE_ENTRY,
       "codex-cli": CODEX_ENTRY,
@@ -8805,6 +8805,15 @@ function registryIdToCanonicalHostKind(id3) {
       return "opencode";
     case "rovo-dev":
       return "rovo-dev";
+    // 3.4.0 CLI hosts: identity mapping.
+    case "gemini-cli":
+    case "qwen-code":
+    case "goose":
+    case "cline":
+    case "factory-droid":
+    case "amp":
+    case "aider":
+      return id3;
     case "agents-file":
     case "kiro":
     case "qoder":
@@ -8838,7 +8847,15 @@ var init_host_id_namespace = __esm({
       cursor: "cursor",
       "github-copilot": "github-copilot",
       opencode: "opencode",
-      "rovo-dev": "rovo-dev"
+      "rovo-dev": "rovo-dev",
+      // 3.4.0 CLI hosts: identity mapping, as above.
+      "gemini-cli": "gemini-cli",
+      "qwen-code": "qwen-code",
+      goose: "goose",
+      cline: "cline",
+      "factory-droid": "factory-droid",
+      amp: "amp",
+      aider: "aider"
     };
     HOST_ID_SET2 = new Set(HOST_IDS);
     LEGACY_HOST_ALIASES = {
@@ -8967,15 +8984,15 @@ var init_adapter_fallback_ladders = __esm({
         kiro: "bridged",
         qoder: "bridged",
         trae: "bridged",
-        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
-        "gemini-cli": "bridged",
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+        "gemini-cli": "wrapped",
         "devin-desktop": "bridged",
-        "factory-droid": "bridged",
-        "qwen-code": "bridged",
-        "cline": "bridged",
-        "amp": "bridged",
-        "goose": "bridged",
-        "aider": "bridged"
+        "factory-droid": "wrapped",
+        "qwen-code": "wrapped",
+        "cline": "wrapped",
+        "amp": "wrapped",
+        "goose": "wrapped",
+        "aider": "wrapped"
       },
       session: {
         "claude-code-cli": "native",
@@ -9001,7 +9018,7 @@ var init_adapter_fallback_ladders = __esm({
         kiro: "emulated",
         qoder: "emulated",
         trae: "emulated",
-        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
         "gemini-cli": "emulated",
         "devin-desktop": "emulated",
         "factory-droid": "emulated",
@@ -9034,7 +9051,7 @@ var init_adapter_fallback_ladders = __esm({
         kiro: "bridged",
         qoder: "bridged",
         trae: "bridged",
-        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
         "gemini-cli": "bridged",
         "devin-desktop": "bridged",
         "factory-droid": "bridged",
@@ -9068,7 +9085,7 @@ var init_adapter_fallback_ladders = __esm({
         kiro: "degraded",
         qoder: "degraded",
         trae: "degraded",
-        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
         "gemini-cli": "degraded",
         "devin-desktop": "degraded",
         "factory-droid": "degraded",
@@ -69656,6 +69673,23 @@ var HOST_MODE_SET = new Set(HOST_MODES2);
 var GUILD_GATE_SET = new Set(GUILD_GATES);
 var BYPASS_SET = new Set(BYPASS_POLICIES);
 
+// scripts/lib/host-headless-argv.ts
+var HEADLESS_ARGV = Object.freeze({
+  opencode: ["run", "prompt"],
+  "gemini-cli": ["-p", "prompt"],
+  "qwen-code": ["-p", "prompt"],
+  goose: ["run", "-t", "prompt"],
+  cline: ["prompt"],
+  "factory-droid": ["exec", "prompt"],
+  amp: ["-x", "prompt"],
+  aider: ["--message", "prompt"]
+});
+var DEFAULT_ARGV = ["-p", "prompt"];
+function headlessPromptArgs(host, prompt, quote = (s) => s) {
+  const shape2 = HEADLESS_ARGV[host] ?? DEFAULT_ARGV;
+  return shape2.map((part) => part === "prompt" ? quote(prompt) : part);
+}
+
 // scripts/lib/capability/rank.ts
 init_config2();
 
@@ -75212,7 +75246,7 @@ var WrappedCliPaneAdapter = class {
     const taskFragment = spec.taskId ? `export GUILD_TASK_ID=${shellQuote(spec.taskId)}; ` : "";
     const specialistFragment = spec.specialist ? `export GUILD_SPECIALIST=${shellQuote(spec.specialist)}; ` : "";
     const scopeFragment = spec.capability_scope !== void 0 ? `export GUILD_CAPABILITY_SCOPE=${shellQuote(JSON.stringify(spec.capability_scope))}; ` : "";
-    const promptArgs = this.hostKind === "opencode" ? ["run", shellQuote(spec.prompt)] : ["-p", shellQuote(spec.prompt)];
+    const promptArgs = headlessPromptArgs(this.hostKind, spec.prompt, shellQuote);
     const argv = [this.bin, ...this.argvPrefix(), ...promptArgs].join(" ");
     return `export GUILD_RUN_ID=${shellQuote(spec.runId)}; ` + producerMarkerExport() + taskFragment + specialistFragment + taskAssignmentExport(spec) + taskCellInstanceExport(spec) + scopeFragment + modelExport(spec) + `${argv}; exec $SHELL`;
   }

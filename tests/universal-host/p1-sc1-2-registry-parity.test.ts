@@ -145,15 +145,15 @@ describe("P1 SC-2 — independent capability columns (replace hasAdapter)", () =
       kiro: { installability: "target", result_adapter: false, dispatch_selectable: false },
       qoder: { installability: "target", result_adapter: false, dispatch_selectable: false },
       trae: { installability: "target", result_adapter: false, dispatch_selectable: false },
-      // 3.4.0 documented hosts: AGENTS.md package target, no dispatch path yet.
-      "gemini-cli": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      // 3.4.0 hosts: the CLIs dispatch through guild-run; Devin Desktop is an app.
+      "gemini-cli": { installability: "target", result_adapter: false, dispatch_selectable: true },
       "devin-desktop": { installability: "target", result_adapter: false, dispatch_selectable: false },
-      "factory-droid": { installability: "target", result_adapter: false, dispatch_selectable: false },
-      "qwen-code": { installability: "target", result_adapter: false, dispatch_selectable: false },
-      "cline": { installability: "target", result_adapter: false, dispatch_selectable: false },
-      "amp": { installability: "target", result_adapter: false, dispatch_selectable: false },
-      "goose": { installability: "target", result_adapter: false, dispatch_selectable: false },
-      "aider": { installability: "target", result_adapter: false, dispatch_selectable: false },
+      "factory-droid": { installability: "target", result_adapter: false, dispatch_selectable: true },
+      "qwen-code": { installability: "target", result_adapter: false, dispatch_selectable: true },
+      "cline": { installability: "target", result_adapter: false, dispatch_selectable: true },
+      "amp": { installability: "target", result_adapter: false, dispatch_selectable: true },
+      "goose": { installability: "target", result_adapter: false, dispatch_selectable: true },
+      "aider": { installability: "target", result_adapter: false, dispatch_selectable: true },
     };
     for (const id of HOST_IDS) {
       const row = HOST_REGISTRY_ROWS[id];

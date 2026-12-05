@@ -20,6 +20,7 @@
  * Owned by tooling-engineer (L2). Consumes L0 (ADR) + L1 (registry rows + factory
  * adapter_binding deref). Dual-mirrored under src/modules/host-runtime/resources/.
  */
+import { hasHeadlessArgv, headlessPromptArgs } from "../host-headless-argv";
 import type {
   BootstrapRequest,
   CollectRequest,
@@ -263,13 +264,12 @@ export function createWrappedCliAdapter(config: WrappedCliAdapterConfig): HostAd
       const wrapperArgs = Array.isArray(taskRun["args"]) ? (taskRun["args"] as unknown[]).map(String) : null;
       const wrapperEnv =
         taskRun["env"] && typeof taskRun["env"] === "object" ? (taskRun["env"] as Record<string, string>) : {};
-      // opencode: a bare positional is a PROJECT PATH — `opencode "<prompt>"`
-      // opens the interactive TUI (VERIFIED 2026-07-30, opencode 1.18.5,
-      // issue #104); its non-interactive form is the `run` subcommand.
-      const plainArgs =
-        HOST_ID === "opencode"
-          ? ["run", prompt]
-          : [...(subcommand ? [subcommand] : []), prompt];
+      // A host with its own headless argv (host-headless-argv.ts) uses it: e.g.
+      // opencode's bare positional is a PROJECT PATH that opens the TUI
+      // (VERIFIED 2026-07-30, issue #104), so it needs `run`.
+      const plainArgs = hasHeadlessArgv(HOST_ID)
+        ? [...(subcommand ? [subcommand] : []), ...headlessPromptArgs(HOST_ID, prompt)]
+        : [...(subcommand ? [subcommand] : []), prompt];
       return makeResult(
         HOST_ID,
         "dispatch",

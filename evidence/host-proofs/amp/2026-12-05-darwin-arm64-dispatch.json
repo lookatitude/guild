@@ -1,0 +1,22 @@
+{
+  "schema_version": "guild.host_dispatch_proof.v1",
+  "host_id": "amp",
+  "host_version": "0.0.1796428855",
+  "platform": "darwin-arm64",
+  "captured_at": "2026-12-05",
+  "level": "argv",
+  "invocation": "npx tsx scripts/guild-run.ts --host amp --cwd <tmp project> --prompt 'Reply with the dispatch token.'",
+  "spawned": {
+    "command": "amp",
+    "args": [
+      "-x",
+      "Reply with the dispatch token."
+    ]
+  },
+  "results": {
+    "host_reached": true,
+    "host_output": "No API key found. Starting login flow... (stopped; no login attempted)",
+    "turn_completed": false
+  },
+  "needs_login": "a model turn needs the user's own account; not logged in here"
+}

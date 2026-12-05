@@ -30,6 +30,7 @@
  * Owned by tooling-engineer (L3); consumes L0; feeds L6.
  */
 
+import { headlessPromptArgs } from "./host-headless-argv";
 import type { GuildHostCapabilitiesV1, PermissionMode } from "./host-capabilities-schema";
 // G4b: the registry-derived map (host-reachability fix) — covers every
 // dispatch_selectable host, not just the pre-registry claude/codex/pi/antigravity
@@ -274,6 +275,15 @@ export const INSTRUCTION_FILENAMES: Record<string, string> = {
   "github-copilot": "AGENTS.md",
   opencode: "AGENTS.md",
   "rovo-dev": "AGENTS.md",
+  // 3.4.0 CLI hosts. Gemini and Qwen read only their own context file by default
+  // (GEMINI.md / QWEN.md, settings `context.fileName`); the rest read AGENTS.md.
+  "gemini-cli": "GEMINI.md",
+  "qwen-code": "QWEN.md",
+  goose: "AGENTS.md",
+  cline: "AGENTS.md",
+  "factory-droid": "AGENTS.md",
+  amp: "AGENTS.md",
+  aider: "AGENTS.md",
 };
 
 /**
@@ -307,7 +317,8 @@ export function planBootstrapInjection(
     return {
       method,
       via: "instruction_file",
-      args: [],
+      // Aider reads no instruction file by itself; `--read` adds it read-only.
+      args: caps.host_kind === "aider" ? ["--read", fname] : [],
       files: [{ path: fname, content: request.bootstrap }],
     };
   }
@@ -350,6 +361,14 @@ export const HOST_BINARY: Record<string, string> = {
   "github-copilot": "gh",
   opencode: "opencode",
   "rovo-dev": "acli",
+  // 3.4.0 CLI hosts, matching their registry detection.bin.
+  "gemini-cli": "gemini",
+  "qwen-code": "qwen",
+  goose: "goose",
+  cline: "cline",
+  "factory-droid": "droid",
+  amp: "amp",
+  aider: "aider",
 };
 
 /**
@@ -363,7 +382,10 @@ function hostSubcommand(host: string): string | null {
 }
 
 /** The 4 generic wrapped-CLI hosts (G4b) — same identity set as HOST_BINARY's new rows. */
-const WRAPPED_CLI_HOSTS = new Set<string>(["cursor", "github-copilot", "opencode", "rovo-dev"]);
+const WRAPPED_CLI_HOSTS = new Set<string>([
+  "cursor", "github-copilot", "opencode", "rovo-dev",
+  "gemini-cli", "qwen-code", "goose", "cline", "factory-droid", "amp", "aider",
+]);
 
 export function planModelParamArgs(host: string, params?: WrapperModelParams): WrapperPlan["model_params"] {
   if (!params || Object.keys(params).length === 0) {
@@ -447,25 +469,16 @@ export function planWrapperInvocation(
   }
   if (isClaudeCli(request.host as HostKind)) {
     args.push("--output-format", "json", "-p", prompt);
-  } else if (request.host === "opencode") {
-    // VERIFIED 2026-07-30 on opencode 1.18.5 (issue #104 host verification):
-    // `-p` is silently IGNORED and the interactive TUI opens — the G4b `-p`
-    // convention does not hold here. The non-interactive form is the `run`
-    // subcommand with a positional message (`opencode run "<prompt>"`),
-    // confirmed live end to end.
-    args.push("run", prompt);
   } else if (
     isPiCli(request.host as HostKind) ||
     isAntigravityCli(request.host as HostKind) ||
     WRAPPED_CLI_HOSTS.has(request.host)
   ) {
-    // G4b — same non-interactive print-mode convention as pi/antigravity
-    // (WrappedCliPaneAdapter's `-p '<prompt>'`), not a fresh per-host guess.
-    // Live-verified 2026-07-30 for cursor (`cursor-agent -p`, flag accepted)
-    // and github-copilot (`gh copilot -p`, real completion). rovo-dev remains
-    // INFERRED — `acli rovodev` is auth-walled before help; its own error text
-    // names `acli rovodev run`, so treat this shape as suspect until verified.
-    args.push("-p", prompt);
+    // Each wrapped host's own headless argv (host-headless-argv.ts): opencode
+    // `run`, goose `run -t`, droid `exec`, amp `-x`, aider `--message`, cline
+    // positional, `-p` for the rest (pi/antigravity/cursor/copilot/gemini/qwen).
+    // opencode `run` VERIFIED 2026-07-30 (issue #104: `-p` opens the TUI).
+    args.push(...headlessPromptArgs(request.host, prompt));
   } else {
     args.push(prompt);
   }

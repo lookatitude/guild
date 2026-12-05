@@ -32,14 +32,7 @@ const NO_DISPATCH: readonly HostId[] = [
   "kiro",
   "qoder",
   "trae",
-  "gemini-cli",
   "devin-desktop",
-  "factory-droid",
-  "qwen-code",
-  "cline",
-  "amp",
-  "goose",
-  "aider",
 ];
 
 describe("A6.1 — the injection group is required on every registered host", () => {
@@ -159,7 +152,7 @@ describe("A6.2 — two-field honesty: no true capability without a verified supp
 // ── A6.3 / A6.4 — the structural rule ───────────────────────────────────────
 
 describe("A6.3/A6.4 — no dispatch surface ⇒ absent, not target", () => {
-  it("exactly 16 hosts have no dispatch surface", () => {
+  it("exactly 9 hosts have no dispatch surface", () => {
     const actual = ALL.filter((id) => !HOST_REGISTRY_ROWS[id].dispatch_selectable);
     expect([...actual].sort()).toEqual([...NO_DISPATCH].sort());
   });
