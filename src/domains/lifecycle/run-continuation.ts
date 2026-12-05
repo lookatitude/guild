@@ -133,12 +133,14 @@ export function initializeContinuation(root: string, runDir: string, runId: stri
     replay = bound.replay ?? null;
   }
 
-  // Gates the replay passed are inherited, each at the new run's matching checkpoint.
+  // Gates the replay passed are inherited, each at the new run's matching checkpoint. A team
+  // approval is not: it is bound to the run it was made in and is asked again in the new run.
   const inheritedGates: string[] = [];
   if (klass !== null) {
     const newSeqOf = new Map<number, number>([[0, 0]]);
     for (const r of readTransitionJournal(runDir)) if (r.kind === "routing" && r.replayed_from) newSeqOf.set(r.replayed_from.seq, r.seq);
     for (const [gate, rec] of [...decidingGateRecords(parked.dir)].sort(([a], [b]) => a.localeCompare(b))) {
+      if (gate.split("@")[0] === "d5") continue;
       const at = newSeqOf.get(rec.checkpoint);
       if (at === undefined || !gateRecordHolds(root, rec)) continue;
       appendGateRecord(runDir, {
