@@ -57,9 +57,10 @@ import {
   validateDefaults,
 } from "../config";
 import { execSync } from "child_process";
-import { existsSync, readFileSync } from "fs";
+import { existsSync } from "fs";
 import { join } from "path";
 import { durableGuildDir } from "../state";
+import { resolveCurrentRun } from "./current-run";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -88,7 +89,8 @@ export interface PreflightProbe {
   providerProbe: ProbeEnv;
   /**
    * Incomplete-run detection (06-initiatives session intake, step zero).
-   * Returns the run id from .guild/runs/current-run-id when that run's dir
+   * Returns the current run (GUILD_RUN_ID, else the newest active open run in
+   * the run view; no pointer file is read) when that run's dir
    * exists and carries no verify.md (i.e. the previous run never reached
    * verify-done); null otherwise. Best-effort + non-throwing.
    */
@@ -351,8 +353,8 @@ export interface PreflightResult {
     persistCommand: string[];
   } | null;
   /**
-   * Incomplete-run intake (06-initiatives): present when .guild/runs/current-run-id
-   * names a run directory without a verify.md — the previous run never completed.
+   * Incomplete-run intake (06-initiatives): present when the current run
+   * has a run directory without a verify.md — the previous run never completed.
    * Detection only; the consuming entrypoint surfaces the question BEFORE
    * initiative classification. null when the prior run is closed or absent.
    */
@@ -707,9 +709,8 @@ export function defaultPreflightProbe(cwd: string): PreflightProbe {
     providerProbe: defaultProbeEnv(cwd),
     incompleteRun: () =>
       safeProbe(() => {
-        const idFile = join(durableGuildDir(cwd), "runs", "current-run-id");
-        if (!existsSync(idFile)) return null;
-        const runId = readFileSync(idFile, "utf8").trim();
+        // GUILD_RUN_ID, else the newest active open run; no pointer file is read.
+        const runId = resolveCurrentRun(cwd, { runView: true })?.run_id;
         if (!runId) return null;
         const runDir = join(durableGuildDir(cwd), "runs", runId);
         if (!existsSync(runDir)) return null;

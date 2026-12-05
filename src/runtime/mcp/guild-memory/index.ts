@@ -300,16 +300,10 @@ function absentOrRealDirectory(p: string): boolean {
   }
 }
 
-function sentinelRunId(runsDir: string): string {
+/** The newest active open run in the run view, or "". No pointer file is read. */
+function runViewRunId(projectRoot: string): string {
   try {
-    const fd = fs.openSync(path.join(runsDir, "current-run-id"), fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0));
-    try {
-      if (!fs.fstatSync(fd).isFile()) return "";
-      const buf = Buffer.alloc(256);
-      return buf.subarray(0, fs.readSync(fd, buf, 0, buf.length, 0)).toString("utf8").trim();
-    } finally {
-      fs.closeSync(fd);
-    }
+    return resolveCurrentRun(projectRoot, { env: {}, runView: true })?.run_id ?? "";
   } catch {
     return "";
   }
@@ -318,7 +312,8 @@ function sentinelRunId(runsDir: string): string {
 /**
  * The run a wiki_search records under: the explicit `run_id`, else the
  * process binding (GUILD_RUN_ID, only for the project this server was launched
- * in), else the project's `runs/current-run-id`. An implicit binding must name
+ * in), else the newest active open run in the project's run view (no pointer
+ * file is read). An implicit binding must name
  * an existing run, so a stale one never creates a run directory. Neither
  * `runs/` nor the run dir may be a symlink. Null: the search runs unrecorded.
  */
@@ -328,7 +323,7 @@ function retrievalRun(projectRoot: string, runIdArg?: string): { runId: string; 
   const explicit = typeof runIdArg === "string" && runIdArg !== "";
   const launchProject = realpathOrSelf(projectRoot) === realpathOrSelf(process.cwd());
   const envRun = launchProject ? (process.env.GUILD_RUN_ID ?? "").trim() : "";
-  const runId = explicit ? runIdArg : envRun || sentinelRunId(runsDir);
+  const runId = explicit ? runIdArg : envRun || runViewRunId(projectRoot);
   if (!runId || !RUN_ID_RE.test(runId)) return null;
   const runDir = path.join(runsDir, runId);
   if (explicit ? !absentOrRealDirectory(runDir) : !isRealDirectory(runDir)) return null;
@@ -481,6 +476,7 @@ import { registerCapabilityTools, type CapabilityRegistration } from "./capabili
 import { findPluginRoot } from "../../../domains/kernel";
 import { LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../../domains/state";
 import { durableGuildDir } from "../../../domains/state";
+import { resolveCurrentRun } from "../../../domains/lifecycle";
 import { knowledgeGet, knowledgeQuery, knowledgeToolsActive, registerKnowledgeTools } from "./knowledge-tools";
 
 interface Scored {

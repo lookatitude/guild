@@ -8,8 +8,12 @@
  *
  *   UserPromptSubmit  Make sure the session owns an open run (ensureSessionRun),
  *                     starting a lightweight session run under the session's
- *                     lock when it has none. When a run is started, the run id
- *                     and the session token are injected once, as context.
+ *                     lock when it has none. When a run is started, the prompt
+ *                     is classified and the class recorded in the run as a
+ *                     suggestion (no cursor: that belongs to a full run), and
+ *                     the intake block is injected once: run id, token,
+ *                     suggestion, initiatives and unfinished runs from the
+ *                     run index. Later prompts append to the same run.
  *                     On a layout 3 root the prompt's knowledge block follows:
  *                     approved store items that match the prompt, cited.
  *   SessionStart      On source=compact|resume, issue a replacement token under
@@ -17,10 +21,12 @@
  *                     lost the earlier one with the context that carried it.
  *                     Every SessionStart then runs the bounded lifetime sweep,
  *                     which never parks this session's own run.
- *   SessionEnd        Park the session's run as resumable and close the
- *                     session. A run with work in flight, a managed launch
- *                     whose host is running (its host exit closes it), and a
- *                     run started by an earlier version are left as they are.
+ *   SessionEnd        Park the session's run as resumable, writing no memory,
+ *                     or finish it with status closed when its transition
+ *                     journal ends at the end node; then close the session. A
+ *                     run with work in flight, a managed launch whose host is
+ *                     running (its host exit closes it), and a run started by
+ *                     an earlier version are left as they are.
  *
  * A worker (GUILD_TASK_ID, GUILD_LANE_ID or GUILD_TASK_CELL_INSTANCE_ID) does
  * nothing here. When the session lock is busy past this hook's budget (another
@@ -33,12 +39,15 @@ import { readHookStdin } from "./lib/guild-hook-event.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { defaultResolveHost, startReservedRun } from "./lib/run-trace.js";
 import {
+  buildIntakeBlock,
   closeSessionIfNamesRun,
   ensureSessionRun,
   isWorkerProcess,
   parkRun,
   readSessionRecord,
+  recordClassSuggestion,
   replaceSessionToken,
+  resolveSessionAuthority,
   sweepRunLifetimes,
 } from "../src/domains/lifecycle";
 import { intakeKnowledgeBlock } from "../src/domains/knowledge";
@@ -132,7 +141,15 @@ export async function sessionRunMain(opts: { activation?: LayoutActivation } = {
   if (result.status === "failed") {
     process.stderr.write(`[session-run] session run could not start: ${result.error}\n`);
   } else if (result.status === "ready" && result.token !== null) {
-    process.stdout.write(sessionBlock(result.run_id, result.token, false) + "\n");
+    const prompt = typeof payload["prompt"] === "string" ? (payload["prompt"] as string) : "";
+    let suggestion: ReturnType<typeof recordClassSuggestion>["class"] = "other";
+    const auth = resolveSessionAuthority(loc);
+    try {
+      if (auth.ok) suggestion = recordClassSuggestion({ root, run_id: auth.run_id, binding_ref: auth.binding_ref }, prompt).class;
+    } catch (err) {
+      process.stderr.write(`[session-run] class suggestion not recorded: ${err instanceof Error ? err.message : String(err)}\n`);
+    }
+    process.stdout.write(buildIntakeBlock({ root, run_id: result.run_id, token: result.token, suggestion }) + "\n");
   }
   const knowledge = promptKnowledgeBlock(root, payload["prompt"], opts.activation ?? LAYOUT_3_ACTIVATION);
   if (knowledge !== "") process.stdout.write(knowledge + "\n");

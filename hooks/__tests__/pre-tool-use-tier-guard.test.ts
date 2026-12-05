@@ -33,9 +33,11 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { bindLeadSession, leadStateHome, LEAD_SESSION } from "../../tests/fixtures/lead-session";
 
 const SCRIPT = path.resolve(__dirname, "../pre-tool-use.ts");
-const RUN = "test-run";
+// A session names only a run- id, so the run carries one.
+const RUN = "run-test";
 
 let tmp: string;
 
@@ -44,10 +46,11 @@ function runHook(
   env: Record<string, string> = {},
 ): { exitCode: number; stdout: string; stderr: string } {
   const result = spawnSync("npx", ["tsx", SCRIPT], {
-    input: JSON.stringify(payload),
+    input: JSON.stringify({ session_id: LEAD_SESSION, ...payload }),
     encoding: "utf8",
     env: {
       ...process.env,
+      GUILD_STATE_HOME: leadStateHome(tmp),
       GUILD_CWD: tmp,
       GUILD_RUN_ID: RUN,
       // The #56 backend guard shares this hook; blank the team-substrate signal
@@ -86,9 +89,9 @@ function writeSnapshot(agentMode = "subagent"): void {
   );
 }
 
-/** The `current-run-id` sentinel — the path `resolveRunId` falls back to. */
+/** Name RUN as the lead session's run: the path `resolveRunId` takes with no GUILD_RUN_ID. */
 function writeSentinel(): void {
-  fs.writeFileSync(path.join(tmp, ".guild", "runs", "current-run-id"), RUN, "utf8");
+  bindLeadSession(tmp, RUN);
 }
 
 /** Backdate every run-dir signal so the run reads as stale/abandoned. */
@@ -128,7 +131,7 @@ function securityEvents(): Array<Record<string, unknown>> {
 
 const ADOPTION_PROMPT =
   "GUILD_AGENT_DEFINITION=.guild/agents/devops.md\n" +
-  "You are the `devops` teammate for run-id `test-run`. Your role definition is at " +
+  "You are the `devops` teammate for run-id `run-test`. Your role definition is at " +
   "`.guild/agents/devops.md` — read it FIRST and adopt it fully (persona, boundaries).";
 
 const LANE_ENV: Record<string, string> = {
@@ -193,7 +196,7 @@ const handRolledLane = () => ({
       "Implement the gate scripts for wi-30.\n\n---\n" +
       "HANDOFF PROTOCOL (mandatory — single channel, strict fenced-JSON)\n\n" +
       "Your final action is writing your handoff receipt to the receipt file.\n" +
-      "Receipt path (absolute): /repo/.guild/runs/test-run/handoffs/devops-wi-30.md\n---",
+      "Receipt path (absolute): /repo/.guild/runs/run-test/handoffs/devops-wi-30.md\n---",
   },
 });
 
@@ -488,15 +491,15 @@ describe("pre-tool-use.ts — #60 tier-scoring guard", () => {
     expect(receipts()).toHaveLength(0);
   });
 
-  it("anti-vacuity: the current-run-id sentinel path DOES gate a fresh run", () => {
+  it("anti-vacuity: the session-run path DOES gate a fresh run", () => {
     writeSentinel();
     const { stdout } = runHook(composedLaneNoRunEnv(), { ...AS_LEAD, GUILD_RUN_ID: "" });
     expect(decisionOf(stdout)).toBe("deny");
     expect(receipts()[0]).toMatchObject({ decision: "deny", reason: "missing_model" });
   });
 
-  it("PASSES when the current-run-id sentinel names a STALE (long-closed) run", () => {
-    // closeRun does NOT clear the sentinel, so a dead run keeps naming itself.
+  it("PASSES when the session names a STALE (long-closed) run", () => {
+    // A session can keep naming a run long after its work finished.
     writeSentinel();
     makeRunStale();
     const { stdout } = runHook(composedLaneNoRunEnv(), { ...AS_LEAD, GUILD_RUN_ID: "" });

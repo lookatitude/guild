@@ -30,7 +30,7 @@ import { defineHook, hookExit, kernelStdin, rememberStandalonePayload } from "./
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveGuildRoot } from "./lib/guild-root.js";
-import { authorizeHookWrite } from "./lib/hook-binding.js";
+import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
 import { appendGateOutcome, isMarkedRun, recordReportGate, reportGateOf, withRunWrite } from "../src/domains/lifecycle";
 import { evaluateProseContent, readSecurityConfig } from "../src/domains/security";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
@@ -41,18 +41,6 @@ interface GateWriterPayload {
   tool_name?: string;
   tool_input?: { file_path?: string };
   cwd?: string;
-}
-
-/** A legacy run's id from GUILD_RUN_ID or the old per-root pointer; used only for an unmarked run. */
-function legacyRunId(root: string): string | undefined {
-  const envRunId = process.env["GUILD_RUN_ID"];
-  if (typeof envRunId === "string" && envRunId.length > 0) return envRunId;
-  try {
-    const value = fs.readFileSync(path.join(durableGuildDir(root), "runs", "current-run-id"), "utf8").trim();
-    return value.length > 0 ? value : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** The two gate-report artifacts the legacy (unmarked-run) path watches. */
@@ -171,7 +159,7 @@ export async function main(): Promise<void> {
   }
 
   // A run started before 3.4.0 keeps the legacy parser until it ends.
-  const runId = auth.ok !== false ? auth.run_id : legacyRunId(root);
+  const runId = auth.ok !== false ? auth.run_id : resolveHookRunId(root);
   if (typeof runId !== "string" || runId.length === 0) return;
   const expectedDir = path.join(durableGuildDir(root), "runs", runId);
   if (isMarkedRun(expectedDir)) return;

@@ -765,7 +765,6 @@ describe("lean-lead-guard.js — end-to-end (real bundle)", () => {
     root = tmpRoot();
     runDir = runDirFor(root);
     writeSettings(root, { defaults: { lean_lead: { hands_on_edit_threshold: 2 } } });
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), RUN_ID);
   });
   afterEach(() => cleanup(root));
 
@@ -773,7 +772,8 @@ describe("lean-lead-guard.js — end-to-end (real bundle)", () => {
     return execFileSync("node", [bundle], {
       input: JSON.stringify(payload),
       encoding: "utf8",
-      env: { ...process.env, ...extraEnv },
+      // The lead is bound through GUILD_RUN_ID; no pointer file is read.
+      env: { ...process.env, GUILD_RUN_ID: RUN_ID, ...extraEnv },
     });
   }
 
@@ -801,8 +801,8 @@ describe("lean-lead-guard.js — end-to-end (real bundle)", () => {
   });
 
   it("is silent end-to-end when there is no active run", () => {
-    fs.rmSync(path.join(root, ".guild", "runs", "current-run-id"));
-    const out = run({ cwd: root });
+    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), RUN_ID);
+    const out = run({ cwd: root }, { GUILD_RUN_ID: "" });
     expect(out.trim()).toBe("");
   });
 

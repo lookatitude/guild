@@ -174,7 +174,7 @@ import {
   loadRunBinding,
   readHookBindingEnvelope,
 } from "../src/domains/lifecycle/index";
-import { assertCanonicalRunId } from "../src/domains/lifecycle/index";
+import { assertCanonicalRunId, resolveCurrentRun } from "../src/domains/lifecycle/index";
 // MH-04: the substrate DECISION lives behind the versioned execution port
 // (`guild.execution.transports.v1`), never in this launcher. The launcher reads
 // host FACTS through the capability probe below and reports what the port decided.
@@ -1860,22 +1860,20 @@ function reportOrphanParkFailure(where: string, ids: TaskCellInstanceIds, error:
 /**
  * W1/W2: consume the lifecycle-owned identity. The launcher is a dispatch
  * consumer, never a run-starting actor: an explicit caller id wins, otherwise
- * the lifecycle sentinel is inherited. Both paths are strict and binding-
- * backed before any dispatch state can be created.
+ * GUILD_RUN_ID, else the newest active open run in the run view (no pointer
+ * file is read). Both paths are strict and binding-backed before any dispatch
+ * state can be created.
  */
 function resolveLifecycleRunId(cwd: string, callerRunId: string | null): string {
   let source = "--run-id";
   let candidate = callerRunId;
   if (!candidate) {
-    source = ".guild/runs/current-run-id";
-    const sentinel = path.join(durableGuildDir(cwd), "runs", "current-run-id");
-    try {
-      candidate = fs.readFileSync(sentinel, "utf8").trim();
-    } catch {
-      throw new Error(
-        "lifecycle run id required: pass --run-id or start the Guild lifecycle so .guild/runs/current-run-id exists",
-      );
+    const current = resolveCurrentRun(cwd, { runView: true });
+    if (current === null) {
+      throw new Error("lifecycle run id required: pass --run-id or start the Guild lifecycle (no active run found)");
     }
+    source = current.source === "env" ? "GUILD_RUN_ID" : "the run view";
+    candidate = current.run_id;
   }
   assertCanonicalRunId(candidate);
   if (!loadRunBinding({ root: cwd, run_id: candidate })) {

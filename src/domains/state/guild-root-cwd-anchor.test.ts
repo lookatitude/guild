@@ -114,14 +114,7 @@ describe("emit-loop-event sub-dir cwd regression", () => {
     subDir = path.join(repoRoot, "scripts");
     fs.mkdirSync(subDir, { recursive: true });
 
-    // Write the current-run-id sentinel to <repo-root>/.guild/runs/ so
-    // emit-loop-event can resolve the run-id via the sentinel path.
-    const runId = "run-guild-root-regression";
-    fs.writeFileSync(
-      path.join(repoRoot, ".guild", "runs", "current-run-id"),
-      runId,
-      "utf8",
-    );
+    // The run is bound through GUILD_RUN_ID in the spawn env; no pointer file is read.
   });
 
   afterEach(() => {
@@ -150,7 +143,7 @@ describe("emit-loop-event sub-dir cwd regression", () => {
         "--cap",
         "5",
       ],
-      { encoding: "utf8", timeout: 20000, env: SPAWN_ENV },
+      { encoding: "utf8", timeout: 20000, env: { ...SPAWN_ENV, GUILD_RUN_ID: "run-guild-root-regression" } },
     );
 
     // Script must exit 0 (telemetry failures don't block execution).
@@ -205,7 +198,7 @@ describe("emit-loop-event sub-dir cwd regression", () => {
         "--cap",
         "10",
       ],
-      { encoding: "utf8", timeout: 20000, env: SPAWN_ENV },
+      { encoding: "utf8", timeout: 20000, env: { ...SPAWN_ENV, GUILD_RUN_ID: "run-guild-root-regression" } },
     );
 
     expect(result.status).toBe(0);

@@ -17,18 +17,14 @@ import { guildPaths, parseCwd, parseFlag, hasFlag } from "./lib/paths";
 import { runGraphStage } from "./lib/publish";
 import { deriveDomain, appendKnowledgeLinks } from "./lib/domain";
 import type { KnowledgeGraph } from "./lib/schema";
-import { durableGuildDir } from "../lib/state/storage";
 import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { resolveCurrentRun } from "../../src/domains/lifecycle";
 
 function resolveRunId(cwd: string, argv: string[]): string {
   const flag = parseFlag(argv, "run-id");
   if (flag) return flag;
-  const sentinel = path.join(durableGuildDir(cwd), "runs", "current-run-id");
-  try {
-    return require("fs").readFileSync(sentinel, "utf8").trim() || "run-unknown";
-  } catch {
-    return "run-unknown";
-  }
+  // GUILD_RUN_ID, else the newest active open run; no pointer file is read.
+  return resolveCurrentRun(cwd, { runView: true })?.run_id ?? "run-unknown";
 }
 
 function main(): void {

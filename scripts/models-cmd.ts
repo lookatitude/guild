@@ -15,12 +15,12 @@
  */
 
 import { runModelsCommand } from "../src/domains/config/index";
-import { locateCandidateRunId } from "./lib/run-binding";
+import { resolveCurrentRun } from "../src/domains/lifecycle";
 
 export function main(argv: string[] = process.argv.slice(2)): number {
   return runModelsCommand(argv, {
     candidateRunId: (root: string) => {
-      const candidate = locateCandidateRunId(root);
+      const candidate = resolveCurrentRun(root, { runView: true });
       return candidate === null ? null : { run_id: candidate.run_id, source: candidate.source };
     },
   });
