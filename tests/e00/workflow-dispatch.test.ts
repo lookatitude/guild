@@ -28,6 +28,7 @@ import {
   nodeActivation,
   readTransitionJournal,
   readWorkflowCursor,
+  routeAtPersistedCursor,
   workflowStatusLines,
   type ComponentPhaseInputs,
   type WorkflowClass,
@@ -189,7 +190,13 @@ describe("a project component inside a class phase", () => {
     exitComponent(ctx);
     for (const [n, o] of [["product.qa", "next"], ["d8", "skip"]] as const) expect(route(run, n, o).code).toBe(0);
     expect(journalEndsAtEnd(run.runDir)).toBe(false);
-    expect(route(run, "harvest", "complete").out.completed).toBe(true);
+    // With the real evaluator the run's own gate evidence decides (none was written here);
+    // with its gates passed, complete on harvest's end edge finishes the run.
+    expect(route(run, "harvest", "complete").out).toMatchObject({ escalated: true, rejection: "completion-gates-blocked" });
+    expect(journalEndsAtEnd(run.runDir)).toBe(false);
+    const done = routeAtPersistedCursor(run.runDir, root, "product", { run_id: run.runId, node_id: "harvest", outcome: "complete" }, { evaluateGates: () => [] });
+    expect(done.escalated).toBe(false);
+    expect(done.cursor.node_id).toBe("end");
     const last = readTransitionJournal(run.runDir).filter((r) => r.kind === "routing").at(-1) as { decision: { node_id: string; outcome: string } };
     expect(last.decision).toMatchObject({ node_id: "harvest", outcome: "complete" });
     expect(journalEndsAtEnd(run.runDir)).toBe(true);
