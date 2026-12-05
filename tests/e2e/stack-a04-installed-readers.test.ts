@@ -83,7 +83,13 @@ function v1Reads(): { docs: any[]; normalized: string } {
   const list = call({ action: "list", ...base, collection: "run", limit: 50 });
   const inspect = call({ action: "inspect", ...base, collection: "run", entity_id: runId });
   const docs = [session, list, inspect];
-  const normalized = JSON.stringify([list, inspect]).split(session.session_id).join("<session>").replace(/"observed_at":"[^"]*"/g, '"observed_at":"<clock>"');
+  // The revision is an opaque change token: since 3.4.0 it also covers the run's derived
+  // lifetime, so old and new readers mint different tokens for the same bytes. It is checked
+  // here as a sha256 that list and inspect agree on, and normalized for the old/new comparison.
+  const revisions = [list.items[0].ref.revision, inspect.items[0].ref.revision];
+  expect(revisions[0]).toMatch(/^sha256:[0-9a-f]{64}$/);
+  expect(revisions[1]).toBe(revisions[0]);
+  const normalized = JSON.stringify([list, inspect]).split(session.session_id).join("<session>").replace(/"observed_at":"[^"]*"/g, '"observed_at":"<clock>"').split(revisions[0]).join("<revision>");
   return { docs, normalized };
 }
 const consumed: Record<string, { docs: any[]; normalized: string }> = {};
