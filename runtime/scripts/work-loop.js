@@ -16533,7 +16533,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep31) => `${key}${sep31}${KV_REDACTED}`
+    (_match, key, sep32) => `${key}${sep32}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -21651,12 +21651,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table2, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep31 = c.next();
-      if (sep31 === ",") {
+      const sep32 = c.next();
+      if (sep32 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep31 === "}") return table2;
+      if (sep32 === "}") return table2;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -51436,53 +51436,6 @@ var init_plan_lanes = __esm({
   }
 });
 
-// src/domains/lifecycle/gate-evidence.ts
-function digestBytes(bytes) {
-  return `sha256:${crypto34.createHash("sha256").update(bytes).digest("hex")}`;
-}
-function bare(d) {
-  return d.startsWith("sha256:") ? d.slice("sha256:".length) : d;
-}
-function sameDigest(a, b) {
-  return bare(a) === bare(b);
-}
-function resolveEvidencePath(root, key) {
-  if (path110.isAbsolute(key)) return key;
-  const parts = key.split("/");
-  if (parts[0] === ".guild" && parts[1] === "runs" && parts[2] !== void 0 && RUN_ID3.test(parts[2])) {
-    const located = locateRunDir(root, parts[2]);
-    if (located !== null) return path110.join(located.dir, ...parts.slice(3));
-  }
-  return path110.join(root, ...parts);
-}
-function evidenceDigest(root, key) {
-  try {
-    return digestBytes(fs95.readFileSync(resolveEvidencePath(root, key)));
-  } catch {
-    return EVIDENCE_ABSENT;
-  }
-}
-function changedEvidence(root, digests) {
-  return Object.entries(digests ?? {}).filter(([k, v]) => !sameDigest(evidenceDigest(root, k), v)).map(([k]) => k).sort();
-}
-function gateRecordHolds(root, record) {
-  return record.outcome === "passed" && changedEvidence(root, record.digests).length === 0;
-}
-var crypto34, fs95, path110, EVIDENCE_ABSENT, RUN_ID3;
-var init_gate_evidence = __esm({
-  "src/domains/lifecycle/gate-evidence.ts"() {
-    crypto34 = __toESM(require("node:crypto"));
-    fs95 = __toESM(require("node:fs"));
-    path110 = __toESM(require("node:path"));
-    init_state();
-    init_plan_lanes();
-    init_run_state();
-    init_transition_journal();
-    EVIDENCE_ABSENT = "absent";
-    RUN_ID3 = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
-  }
-});
-
 // src/domains/lifecycle/gate-verdict.ts
 function reportLines(content) {
   const out = [];
@@ -51649,7 +51602,7 @@ function gateInstanceId(gate, phase) {
 }
 function readText(abs) {
   try {
-    return fs96.readFileSync(abs, "utf8");
+    return fs95.readFileSync(abs, "utf8");
   } catch {
     return null;
   }
@@ -51663,7 +51616,7 @@ function plannedLanes(root, slug) {
 function runUsedTaskCells(runDir2) {
   for (const d of ["task-cells", "bus"]) {
     try {
-      if (fs96.readdirSync(path111.join(runDir2, d)).length > 0) return true;
+      if (fs95.readdirSync(path110.join(runDir2, d)).length > 0) return true;
     } catch {
     }
   }
@@ -51680,7 +51633,7 @@ function worktreeIdentity(root) {
   const top = git(root, ["rev-parse", "--show-toplevel"])?.trim() || root;
   let real = top;
   try {
-    real = fs96.realpathSync(top);
+    real = fs95.realpathSync(top);
   } catch {
   }
   const head = git(real, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
@@ -51696,7 +51649,7 @@ function worktreeIdentity(root) {
     if (rel2 === ".guild" || rel2.startsWith(".guild/") || rel2.includes("/.guild/")) continue;
     let digest = "absent";
     try {
-      digest = sha5(fs96.readFileSync(path111.join(real, rel2)));
+      digest = sha5(fs95.readFileSync(path110.join(real, rel2)));
     } catch {
     }
     changed.push([rel2, digest]);
@@ -51709,12 +51662,12 @@ function treeDigest(dir) {
   const walk = (d) => {
     let entries;
     try {
-      entries = fs96.readdirSync(d, { withFileTypes: true });
+      entries = fs95.readdirSync(d, { withFileTypes: true });
     } catch {
       return;
     }
     for (const e of entries) {
-      const p = path111.join(d, e.name);
+      const p = path110.join(d, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.isFile()) files.push(p);
     }
@@ -51722,19 +51675,19 @@ function treeDigest(dir) {
   walk(dir);
   if (files.length === 0) return null;
   files.sort();
-  return sha5(JSON.stringify(files.map((f) => [posix5(path111.relative(dir, f)), sha5(fs96.readFileSync(f))])));
+  return sha5(JSON.stringify(files.map((f) => [posix5(path110.relative(dir, f)), sha5(fs95.readFileSync(f))])));
 }
 function specRel(root, slug) {
-  const plan2 = readText(path111.join(durableGuildDir(root), "plan", `${slug}.md`));
+  const plan2 = readText(path110.join(durableGuildDir(root), "plan", `${slug}.md`));
   const named = plan2 === null ? void 0 : readFrontmatterString(plan2, "spec");
-  const guild = posix5(path111.relative(root, durableGuildDir(root)));
+  const guild = posix5(path110.relative(root, durableGuildDir(root)));
   return typeof named === "string" && named.length > 0 ? posix5(named) : `${guild}/spec/${slug}.md`;
 }
 function currentGateInputs(root, runId, gate, slug) {
   const kinds = GATE_INPUT_ROWS[gate.split("@")[0]];
   if (kinds === void 0) throw new Error(`gate ${gate} declares no inputs`);
   const runDir2 = runDirOf2(root, runId);
-  const rel2 = (abs) => posix5(path111.relative(root, abs));
+  const rel2 = (abs) => posix5(path110.relative(root, abs));
   const out = [];
   const file = (kind, abs) => {
     const text = readText(abs);
@@ -51745,39 +51698,39 @@ function currentGateInputs(root, runId, gate, slug) {
   for (const kind of kinds) {
     switch (kind) {
       case "spec":
-        if (slug !== null) file(kind, path111.join(root, specRel(root, slug)));
+        if (slug !== null) file(kind, path110.join(root, specRel(root, slug)));
         break;
       case "plan":
-        if (slug !== null) file(kind, path111.join(durableGuildDir(root), "plan", `${slug}.md`));
+        if (slug !== null) file(kind, path110.join(durableGuildDir(root), "plan", `${slug}.md`));
         break;
       case "receipts": {
-        const dir = path111.join(runDir2, "handoffs");
+        const dir = path110.join(runDir2, "handoffs");
         let names = [];
         try {
-          names = fs96.readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
+          names = fs95.readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
         } catch {
         }
-        for (const n of names) file(kind, path111.join(dir, n));
+        for (const n of names) file(kind, path110.join(dir, n));
         break;
       }
       case "review-report":
-        file(kind, path111.join(runDir2, "review.md"));
+        file(kind, path110.join(runDir2, "review.md"));
         break;
       case "verify-report":
-        file(kind, path111.join(runDir2, "verify.md"));
+        file(kind, path110.join(runDir2, "verify.md"));
         break;
       case "assumptions":
-        file(kind, path111.join(runDir2, "assumptions.md"));
+        file(kind, path110.join(runDir2, "assumptions.md"));
         break;
       case "impact":
-        file(kind, path111.join(runDir2, "diff-learn.json"));
+        file(kind, path110.join(runDir2, "diff-learn.json"));
         break;
       case "dispatch-audit":
-        file(kind, path111.join(runDir2, "logs", "backend-degradation.jsonl"));
-        file(kind, path111.join(runDir2, "logs", "tier-dispatch.jsonl"));
+        file(kind, path110.join(runDir2, "logs", "backend-degradation.jsonl"));
+        file(kind, path110.join(runDir2, "logs", "tier-dispatch.jsonl"));
         break;
       case "taskcell-records":
-        out.push({ kind, ref: rel2(path111.join(runDir2, "task-cells")), digest: treeDigest(path111.join(runDir2, "task-cells")) });
+        out.push({ kind, ref: rel2(path110.join(runDir2, "task-cells")), digest: treeDigest(path110.join(runDir2, "task-cells")) });
         break;
       case "worktree":
         out.push({ kind, ref: "worktree", digest: worktreeIdentity(root) });
@@ -51788,7 +51741,7 @@ function currentGateInputs(root, runId, gate, slug) {
 }
 function gateManifestPath(runDir2, gate, digest) {
   const hex3 = digest.startsWith("sha256:") ? digest.slice("sha256:".length) : digest;
-  return path111.join(runDir2, "gates", "inputs", gate, `${hex3}.json`);
+  return path110.join(runDir2, "gates", "inputs", gate, `${hex3}.json`);
 }
 function readGateManifest(runDir2, gate, digest) {
   const bytes = readText(gateManifestPath(runDir2, gate, digest));
@@ -51808,13 +51761,13 @@ function changedGateInputs(root, m) {
   for (const [ref, d] of now2) if (!then.has(ref) && d !== null) changed.add(ref);
   return [...changed].sort();
 }
-var crypto35, import_node_child_process4, fs96, path111, GATE_INPUT_ROWS, sha5, posix5, runDirOf2;
+var crypto34, import_node_child_process4, fs95, path110, GATE_INPUT_ROWS, sha5, posix5, runDirOf2;
 var init_gate_inputs = __esm({
   "src/domains/lifecycle/gate-inputs.ts"() {
-    crypto35 = __toESM(require("node:crypto"));
+    crypto34 = __toESM(require("node:crypto"));
     import_node_child_process4 = require("node:child_process");
-    fs96 = __toESM(require("node:fs"));
-    path111 = __toESM(require("node:path"));
+    fs95 = __toESM(require("node:fs"));
+    path110 = __toESM(require("node:path"));
     init_state();
     init_security();
     init_teams();
@@ -51824,9 +51777,9 @@ var init_gate_inputs = __esm({
       "verify-done": Object.freeze(["spec", "plan", "receipts", "review-report", "assumptions", "impact", "dispatch-audit", "taskcell-records", "worktree"]),
       "product.qa": Object.freeze(["spec", "plan", "receipts", "verify-report", "worktree"])
     });
-    sha5 = (bytes) => `sha256:${crypto35.createHash("sha256").update(bytes).digest("hex")}`;
-    posix5 = (p) => p.split(path111.sep).join("/");
-    runDirOf2 = (root, runId) => path111.join(durableGuildDir(root), "runs", runId);
+    sha5 = (bytes) => `sha256:${crypto34.createHash("sha256").update(bytes).digest("hex")}`;
+    posix5 = (p) => p.split(path110.sep).join("/");
+    runDirOf2 = (root, runId) => path110.join(durableGuildDir(root), "runs", runId);
   }
 });
 
@@ -51879,11 +51832,11 @@ var init_initiative = __esm({
 // src/domains/lifecycle/initiative-evidence.ts
 function loadInitiativeManifest(root, id3) {
   for (const bucket of ["active", "archived"]) {
-    const p = path112.join(durableGuildDir(root), "initiatives", bucket, id3, "initiative.yaml");
-    if (!fs97.existsSync(p)) continue;
+    const p = path111.join(durableGuildDir(root), "initiatives", bucket, id3, "initiative.yaml");
+    if (!fs96.existsSync(p)) continue;
     let text;
     try {
-      text = fs97.readFileSync(p, "utf8");
+      text = fs96.readFileSync(p, "utf8");
     } catch {
       return null;
     }
@@ -51932,11 +51885,11 @@ function buildD8Input(raw, execVerified) {
   };
   return { input, warnings };
 }
-var fs97, path112, EXECUTION_STATUS_ALIASES, DOCUMENTATION_STATUS_ALIASES, RELEASE_STATUS_ALIASES;
+var fs96, path111, EXECUTION_STATUS_ALIASES, DOCUMENTATION_STATUS_ALIASES, RELEASE_STATUS_ALIASES;
 var init_initiative_evidence = __esm({
   "src/domains/lifecycle/initiative-evidence.ts"() {
-    fs97 = __toESM(require("node:fs"));
-    path112 = __toESM(require("node:path"));
+    fs96 = __toESM(require("node:fs"));
+    path111 = __toESM(require("node:path"));
     init_state();
     init_initiative();
     EXECUTION_STATUS_ALIASES = {
@@ -51963,20 +51916,42 @@ var init_initiative_evidence = __esm({
 
 // src/domains/lifecycle/gate-evaluators.ts
 function reportRelPath(gate, runId) {
-  return gate === "review" ? "review.md" : gate === "verify-done" ? "verify.md" : path113.join("quality", `${runId}.md`);
+  return gate === "review" ? "review.md" : gate === "verify-done" ? "verify.md" : path112.join("quality", `${runId}.md`);
 }
 function readText2(p) {
   try {
-    return fs98.readFileSync(p, "utf8");
+    return fs97.readFileSync(p, "utf8");
   } catch {
     return null;
   }
 }
+function decidingGateRecords(runDir2) {
+  const out = /* @__PURE__ */ new Map();
+  for (const r of readTransitionJournal(runDir2)) if (r.kind === "gate") out.set(r.gate, r);
+  return out;
+}
+function inheritedFrom(runDir2, gate) {
+  return decidingGateRecords(runDir2).get(gate)?.inherited_from?.run_id ?? null;
+}
+function ownGateEvidence(root, runId, gate) {
+  const prefix = `${path112.relative(root, runDirOf2(root, runId)).split(path112.sep).join("/")}/`;
+  return currentGateInputs(root, runId, gate, runPlanSlug(root, runId)).filter((i) => i.digest !== null && i.ref.startsWith(prefix)).map((i) => i.ref);
+}
+function inheritedEvaluation(origin, e) {
+  return { ...e, reason: `inherited from ${origin}: ${e.reason}` };
+}
 function evaluateReportGate(root, runId, gate) {
   const runDir2 = runDirOf2(root, runId);
   const type = REPORT_GATES[gate];
-  const text = readText2(path113.join(runDir2, reportRelPath(gate, runId)));
-  if (text === null) return evaluation(gate, "missing", "no report");
+  const text = readText2(path112.join(runDir2, reportRelPath(gate, runId)));
+  if (text === null) {
+    const origin = inheritedFrom(runDir2, gate);
+    if (origin === null) return evaluation(gate, "missing", "no report");
+    const e = inheritedEvaluation(origin, evaluateReportGate(root, origin, gate));
+    if (e.outcome !== "passed") return e;
+    const own3 = ownGateEvidence(root, runId, gate);
+    return own3.length === 0 ? e : { ...e, outcome: "invalidated", reason: `inherited from ${origin}, and this run has evidence it never read: ${own3.join(", ")}` };
+  }
   if (text.trim().length === 0) return evaluation(gate, "invalidated", "the report is empty");
   const first = reportVerdict(type, text, { runId });
   const digest = first.inputs;
@@ -51990,10 +51965,26 @@ function evaluateReportGate(root, runId, gate) {
   if (changed.length > 0) return evaluation(gate, "invalidated", `inputs changed since the gate was decided: ${changed.join(", ")}`, manifest, digest);
   return evaluation(gate, verdict.decision === "pass" ? "passed" : "failed", `${REPORT_FORMATS[type].label}: ${verdict.verdict} (${verdict.detail})`, manifest, digest);
 }
+function evaluatorRecordHolds(root, record) {
+  const manifest = record.digests?.["manifest"];
+  const unannotated = record.digests === void 0 || Object.keys(record.digests).length === 0;
+  const [base, phase] = record.gate.split("@");
+  const runDir2 = runDirOf2(root, record.run_id);
+  let e;
+  if (manifest !== void 0 && Object.prototype.hasOwnProperty.call(REPORT_GATES, record.gate)) {
+    e = evaluateReportGate(root, record.run_id, record.gate);
+    if (e.outcome === "passed" && e.manifest_digest !== null && e.manifest_digest !== manifest && !e.reason.startsWith("inherited from ")) return false;
+  } else if (!unannotated) return null;
+  else if (base === "d5" && phase !== void 0) e = evaluateTeamApproval(runDir2, record.run_id, phase);
+  else if (base === "d8") e = evaluateInitiativeClose(root, record.run_id);
+  else if (base === "ops.first-run") e = evaluateOpsConsent(runDir2, record.run_id);
+  else return null;
+  return record.outcome === "passed" && e.outcome === "passed";
+}
 function dispatchingPhases(runDir2) {
   let names = [];
   try {
-    names = fs98.readdirSync(path113.join(runDir2, "team-plan"));
+    names = fs97.readdirSync(path112.join(runDir2, "team-plan"));
   } catch {
     return [];
   }
@@ -52016,19 +52007,23 @@ function readYamlObject(p) {
 }
 function evaluateTeamApproval(runDir2, runId, phase) {
   const gate = gateInstanceId("d5", phase);
-  const dir = path113.join(runDir2, "team-plan");
+  const dir = path112.join(runDir2, "team-plan");
   let names = [];
   try {
-    names = fs98.readdirSync(dir);
+    names = fs97.readdirSync(dir);
   } catch {
-    return evaluation(gate, "missing", "no team plan");
+    const origin = inheritedFrom(runDir2, gate);
+    return origin === null ? evaluation(gate, "missing", "no team plan") : inheritedEvaluation(origin, evaluateTeamApproval(path112.join(path112.dirname(runDir2), origin), origin, phase));
   }
-  const of = (kind) => names.filter((n) => n.startsWith(`${phase}.${kind}.`)).map((n) => readYamlObject(path113.join(dir, n))).filter((o) => o !== null);
+  const of = (kind) => names.filter((n) => n.startsWith(`${phase}.${kind}.`)).map((n) => readYamlObject(path112.join(dir, n))).filter((o) => o !== null);
   const proposals = of("proposal").sort((a, b) => Number(a["proposal_version"] ?? 0) - Number(b["proposal_version"] ?? 0));
   const decisions = of("decision").sort((a, b) => String(a["decided_at"] ?? "").localeCompare(String(b["decided_at"] ?? "")));
   const proposal = proposals.at(-1);
   const decision = decisions.at(-1);
-  if (proposal === void 0) return evaluation(gate, "missing", `no team proposal for phase ${phase}`);
+  if (proposal === void 0) {
+    const origin = inheritedFrom(runDir2, gate);
+    return origin === null ? evaluation(gate, "missing", `no team proposal for phase ${phase}`) : inheritedEvaluation(origin, evaluateTeamApproval(path112.join(path112.dirname(runDir2), origin), origin, phase));
+  }
   if (decision === void 0) return evaluation(gate, "missing", `no team decision for phase ${phase}`);
   if (decision["run_id"] !== runId) return evaluation(gate, "invalidated", `the team decision names run ${String(decision["run_id"])}`);
   if (decision["decision"] === "restructure") return evaluation(gate, "failed", "the latest team decision is restructure");
@@ -52036,7 +52031,7 @@ function evaluateTeamApproval(runDir2, runId, phase) {
   return v.allowed ? evaluation(gate, "passed", v.reason) : evaluation(gate, "invalidated", v.reason);
 }
 function evaluateInitiativeClose(root, runId) {
-  const manifest = readText2(path113.join(runDirOf2(root, runId), "run.yaml")) ?? "";
+  const manifest = readText2(path112.join(runDirOf2(root, runId), "run.yaml")) ?? "";
   const initiative = readScalarField(manifest, "initiative_attachment");
   if (initiative === void 0 || initiative === "null" || initiative === "") return evaluation("d8", "missing", "the run is not attached to an initiative");
   const loaded = loadInitiativeManifest(root, initiative);
@@ -52046,8 +52041,11 @@ function evaluateInitiativeClose(root, runId) {
   return result2.canClose ? evaluation("d8", "passed", `initiative ${initiative} can close`) : evaluation("d8", "failed", `initiative ${initiative} close check: ${result2.blockers.join("; ")}`);
 }
 function evaluateOpsConsent(runDir2, runId) {
-  const raw = readText2(path113.join(runDir2, "ops", "first-run-consent.json"));
-  if (raw === null) return evaluation("ops.first-run", "missing", "no first-run consent record");
+  const raw = readText2(path112.join(runDir2, "ops", "first-run-consent.json"));
+  if (raw === null) {
+    const origin = inheritedFrom(runDir2, "ops.first-run");
+    return origin === null ? evaluation("ops.first-run", "missing", "no first-run consent record") : inheritedEvaluation(origin, evaluateOpsConsent(path112.join(path112.dirname(runDir2), origin), origin));
+  }
   try {
     const c = JSON.parse(raw);
     if (c["schema_version"] !== "guild.ops_first_run_consent.v1") return evaluation("ops.first-run", "invalidated", "the consent record has an unknown schema");
@@ -52060,7 +52058,7 @@ function evaluateOpsConsent(runDir2, runId) {
 }
 function hasReceipts(runDir2) {
   try {
-    return fs98.readdirSync(path113.join(runDir2, "handoffs")).some((n) => n.endsWith(".md"));
+    return fs97.readdirSync(path112.join(runDir2, "handoffs")).some((n) => n.endsWith(".md"));
   } catch {
     return false;
   }
@@ -52079,7 +52077,8 @@ function evaluateApplicableGates(root, runId) {
   const graph = runClassGraph(root, runDir2);
   const has = (id3) => (graph?.nodes ?? []).some((n) => n.id === id3);
   const out = [];
-  const phases = dispatchingPhases(runDir2);
+  const inheritedPhases = [...decidingGateRecords(runDir2).values()].filter((r) => r.inherited_from !== void 0 && r.gate.startsWith("d5@")).map((r) => r.gate.slice("d5@".length));
+  const phases = [.../* @__PURE__ */ new Set([...dispatchingPhases(runDir2), ...inheritedPhases])].sort();
   for (const phase of phases) out.push(evaluateTeamApproval(runDir2, runId, phase));
   if (has("d5") && phases.length === 0) out.push(evaluation("d5", "missing", "no phase recorded a team approval"));
   const dispatched = hasReceipts(runDir2);
@@ -52095,11 +52094,11 @@ function evaluateApplicableGates(root, runId) {
   if (has("ops.first-run")) out.push(evaluateOpsConsent(runDir2, runId));
   return out;
 }
-var fs98, path113, GATE_EVALUATORS, REPORT_GATES, evaluation, completionBlockers;
+var fs97, path112, GATE_EVALUATORS, REPORT_GATES, evaluation, completionBlockers;
 var init_gate_evaluators = __esm({
   "src/domains/lifecycle/gate-evaluators.ts"() {
-    fs98 = __toESM(require("node:fs"));
-    path113 = __toESM(require("node:path"));
+    fs97 = __toESM(require("node:fs"));
+    path112 = __toESM(require("node:path"));
     init_state();
     init_teams();
     init_gate_verdict();
@@ -52180,6 +52179,55 @@ var init_gate_evaluators = __esm({
       manifest_digest: manifestDigest
     });
     completionBlockers = ({ root, run_id }) => evaluateApplicableGates(root, run_id).filter((e) => e.outcome !== "passed").map((e) => `${e.gate} (${e.outcome}: ${e.reason})`);
+  }
+});
+
+// src/domains/lifecycle/gate-evidence.ts
+function digestBytes(bytes) {
+  return `sha256:${crypto35.createHash("sha256").update(bytes).digest("hex")}`;
+}
+function bare(d) {
+  return d.startsWith("sha256:") ? d.slice("sha256:".length) : d;
+}
+function sameDigest(a, b) {
+  return bare(a) === bare(b);
+}
+function resolveEvidencePath(root, key) {
+  if (path113.isAbsolute(key)) return key;
+  const parts = key.split("/");
+  if (parts[0] === ".guild" && parts[1] === "runs" && parts[2] !== void 0 && RUN_ID3.test(parts[2])) {
+    const located = locateRunDir(root, parts[2]);
+    if (located !== null) return path113.join(located.dir, ...parts.slice(3));
+  }
+  return path113.join(root, ...parts);
+}
+function evidenceDigest(root, key) {
+  try {
+    return digestBytes(fs98.readFileSync(resolveEvidencePath(root, key)));
+  } catch {
+    return EVIDENCE_ABSENT;
+  }
+}
+function changedEvidence(root, digests) {
+  return Object.entries(digests ?? {}).filter(([k, v]) => !sameDigest(evidenceDigest(root, k), v)).map(([k]) => k).sort();
+}
+function gateRecordHolds(root, record) {
+  if (record.outcome !== "passed") return false;
+  return evaluatorRecordHolds(root, record) ?? changedEvidence(root, record.digests).length === 0;
+}
+var crypto35, fs98, path113, EVIDENCE_ABSENT, RUN_ID3;
+var init_gate_evidence = __esm({
+  "src/domains/lifecycle/gate-evidence.ts"() {
+    crypto35 = __toESM(require("node:crypto"));
+    fs98 = __toESM(require("node:fs"));
+    path113 = __toESM(require("node:path"));
+    init_state();
+    init_plan_lanes();
+    init_run_state();
+    init_gate_evaluators();
+    init_transition_journal();
+    EVIDENCE_ABSENT = "absent";
+    RUN_ID3 = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
   }
 });
 
@@ -62238,18 +62286,6 @@ var init_run_share = __esm({
   }
 });
 
-// src/domains/lifecycle/gate-records.ts
-var NON_FILE_KINDS;
-var init_gate_records = __esm({
-  "src/domains/lifecycle/gate-records.ts"() {
-    init_kernel();
-    init_gate_evidence();
-    init_gate_inputs();
-    init_transition_journal();
-    NON_FILE_KINDS = sealSet(/* @__PURE__ */ new Set(["worktree", "taskcell-records"]));
-  }
-});
-
 // src/domains/lifecycle/index.ts
 var stackContractBundle, stackP05Schemas, stackManagedSchemas;
 var init_lifecycle = __esm({
@@ -62329,7 +62365,6 @@ var init_lifecycle = __esm({
     init_run_share();
     init_transition_journal();
     init_gate_verdict();
-    init_gate_records();
     init_gate_verdict();
     init_gate_inputs();
     init_gate_evaluators();

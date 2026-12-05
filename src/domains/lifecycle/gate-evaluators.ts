@@ -28,6 +28,7 @@ import { dispatchGate, type TeamDecisionV1 } from "../teams";
 import { REPORT_FORMATS, reportVerdict, type ReportType } from "./gate-verdict";
 import {
   changedGateInputs,
+  currentGateInputs,
   gateInstanceId,
   plannedLanes,
   readGateManifest,
@@ -184,12 +185,44 @@ export function decidingGateRecords(runDir: string): Map<string, GateRecord> {
   return out;
 }
 
+// ── Inherited gates ─────────────────────────────────────────────────────────
+//
+// A continuation that inherited a gate has no evidence of its own for it: the
+// gate is evaluated in the run that decided it, from that run's current
+// evidence, as that run would evaluate it. A manifest-backed gate also fails
+// to hold once the continuation has evidence of its own the gate would read (a
+// receipt, a dispatch audit record, a report): the inherited verdict never saw it.
+
+/** The run a gate instance was inherited from, when this run's deciding record says so. */
+function inheritedFrom(runDir: string, gate: string): string | null {
+  return decidingGateRecords(runDir).get(gate)?.inherited_from?.run_id ?? null;
+}
+
+/** The continuation's own evidence for a manifest-backed gate: present inputs inside its run directory. */
+function ownGateEvidence(root: string, runId: string, gate: string): string[] {
+  const prefix = `${path.relative(root, runDirOf(root, runId)).split(path.sep).join("/")}/`;
+  return currentGateInputs(root, runId, gate, runPlanSlug(root, runId))
+    .filter((i) => i.digest !== null && i.ref.startsWith(prefix))
+    .map((i) => i.ref);
+}
+
+function inheritedEvaluation(origin: string, e: GateEvaluation): GateEvaluation {
+  return { ...e, reason: `inherited from ${origin}: ${e.reason}` };
+}
+
 /** Evaluate a report gate from its report's current bytes. */
 export function evaluateReportGate(root: string, runId: string, gate: string): GateEvaluation {
   const runDir = runDirOf(root, runId);
   const type = REPORT_GATES[gate] as ReportType;
   const text = readText(path.join(runDir, reportRelPath(gate, runId)));
-  if (text === null) return evaluation(gate, "missing", "no report");
+  if (text === null) {
+    const origin = inheritedFrom(runDir, gate);
+    if (origin === null) return evaluation(gate, "missing", "no report");
+    const e = inheritedEvaluation(origin, evaluateReportGate(root, origin, gate));
+    if (e.outcome !== "passed") return e;
+    const own = ownGateEvidence(root, runId, gate);
+    return own.length === 0 ? e : { ...e, outcome: "invalidated", reason: `inherited from ${origin}, and this run has evidence it never read: ${own.join(", ")}` };
+  }
   if (text.trim().length === 0) return evaluation(gate, "invalidated", "the report is empty");
   const first = reportVerdict(type, text, { runId });
   const digest = first.inputs;
@@ -202,6 +235,30 @@ export function evaluateReportGate(root: string, runId: string, gate: string): G
   const changed = changedGateInputs(root, manifest);
   if (changed.length > 0) return evaluation(gate, "invalidated", `inputs changed since the gate was decided: ${changed.join(", ")}`, manifest, digest);
   return evaluation(gate, verdict.decision === "pass" ? "passed" : "failed", `${REPORT_FORMATS[type].label}: ${verdict.verdict} (${verdict.detail})`, manifest, digest);
+}
+
+/**
+ * Whether a gate record the evaluator wrote still holds, judged by the
+ * evaluator from current evidence in the run the record belongs to: it passed,
+ * and the same evidence (the same input manifest, for a report gate) passes
+ * now. Null for a record the evaluator did not write (one that names the files
+ * it read), which is judged by those files' digests.
+ */
+export function evaluatorRecordHolds(root: string, record: GateRecord): boolean | null {
+  const manifest = record.digests?.["manifest"];
+  const unannotated = record.digests === undefined || Object.keys(record.digests).length === 0;
+  const [base, phase] = record.gate.split("@");
+  const runDir = runDirOf(root, record.run_id);
+  let e: GateEvaluation;
+  if (manifest !== undefined && Object.prototype.hasOwnProperty.call(REPORT_GATES, record.gate)) {
+    e = evaluateReportGate(root, record.run_id, record.gate);
+    if (e.outcome === "passed" && e.manifest_digest !== null && e.manifest_digest !== manifest && !e.reason.startsWith("inherited from ")) return false;
+  } else if (!unannotated) return null;
+  else if (base === "d5" && phase !== undefined) e = evaluateTeamApproval(runDir, record.run_id, phase);
+  else if (base === "d8") e = evaluateInitiativeClose(root, record.run_id);
+  else if (base === "ops.first-run") e = evaluateOpsConsent(runDir, record.run_id);
+  else return null;
+  return record.outcome === "passed" && e.outcome === "passed";
 }
 
 /** The phases that composed a team for dispatch: they have a proposal under team-plan/. */
@@ -239,7 +296,8 @@ export function evaluateTeamApproval(runDir: string, runId: string, phase: strin
   try {
     names = fs.readdirSync(dir);
   } catch {
-    return evaluation(gate, "missing", "no team plan");
+    const origin = inheritedFrom(runDir, gate);
+    return origin === null ? evaluation(gate, "missing", "no team plan") : inheritedEvaluation(origin, evaluateTeamApproval(path.join(path.dirname(runDir), origin), origin, phase));
   }
   const of = (kind: string): Record<string, unknown>[] =>
     names.filter((n) => n.startsWith(`${phase}.${kind}.`)).map((n) => readYamlObject(path.join(dir, n))).filter((o): o is Record<string, unknown> => o !== null);
@@ -247,7 +305,10 @@ export function evaluateTeamApproval(runDir: string, runId: string, phase: strin
   const decisions = of("decision").sort((a, b) => String(a["decided_at"] ?? "").localeCompare(String(b["decided_at"] ?? "")));
   const proposal = proposals.at(-1);
   const decision = decisions.at(-1);
-  if (proposal === undefined) return evaluation(gate, "missing", `no team proposal for phase ${phase}`);
+  if (proposal === undefined) {
+    const origin = inheritedFrom(runDir, gate);
+    return origin === null ? evaluation(gate, "missing", `no team proposal for phase ${phase}`) : inheritedEvaluation(origin, evaluateTeamApproval(path.join(path.dirname(runDir), origin), origin, phase));
+  }
   if (decision === undefined) return evaluation(gate, "missing", `no team decision for phase ${phase}`);
   if (decision["run_id"] !== runId) return evaluation(gate, "invalidated", `the team decision names run ${String(decision["run_id"])}`);
   if (decision["decision"] === "restructure") return evaluation(gate, "failed", "the latest team decision is restructure");
@@ -270,7 +331,10 @@ export function evaluateInitiativeClose(root: string, runId: string): GateEvalua
 /** Evaluate the operations first-run consent. */
 export function evaluateOpsConsent(runDir: string, runId: string): GateEvaluation {
   const raw = readText(path.join(runDir, "ops", "first-run-consent.json"));
-  if (raw === null) return evaluation("ops.first-run", "missing", "no first-run consent record");
+  if (raw === null) {
+    const origin = inheritedFrom(runDir, "ops.first-run");
+    return origin === null ? evaluation("ops.first-run", "missing", "no first-run consent record") : inheritedEvaluation(origin, evaluateOpsConsent(path.join(path.dirname(runDir), origin), origin));
+  }
   try {
     const c = JSON.parse(raw) as Record<string, unknown>;
     if (c["schema_version"] !== "guild.ops_first_run_consent.v1") return evaluation("ops.first-run", "invalidated", "the consent record has an unknown schema");
@@ -306,7 +370,11 @@ export function evaluateApplicableGates(root: string, runId: string): GateEvalua
   const graph = runClassGraph(root, runDir);
   const has = (id: string): boolean => (graph?.nodes ?? []).some((n) => n.id === id);
   const out: GateEvaluation[] = [];
-  const phases = dispatchingPhases(runDir);
+  // The phases that dispatched here, and the ones whose approval this run inherited.
+  const inheritedPhases = [...decidingGateRecords(runDir).values()]
+    .filter((r) => r.inherited_from !== undefined && r.gate.startsWith("d5@"))
+    .map((r) => r.gate.slice("d5@".length));
+  const phases = [...new Set([...dispatchingPhases(runDir), ...inheritedPhases])].sort();
   for (const phase of phases) out.push(evaluateTeamApproval(runDir, runId, phase));
   if (has("d5") && phases.length === 0) out.push(evaluation("d5", "missing", "no phase recorded a team approval"));
   const dispatched = hasReceipts(runDir);

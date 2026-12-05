@@ -36634,16 +36634,6 @@ var init_plan_lanes = __esm({
   }
 });
 
-// src/domains/lifecycle/gate-evidence.ts
-var init_gate_evidence = __esm({
-  "src/domains/lifecycle/gate-evidence.ts"() {
-    init_state();
-    init_plan_lanes();
-    init_run_state();
-    init_transition_journal();
-  }
-});
-
 // src/domains/lifecycle/gate-verdict.ts
 var REPORT_FORMATS, VERIFICATION_CHECKS;
 var init_gate_verdict = __esm({
@@ -36801,6 +36791,17 @@ var init_gate_evaluators = __esm({
       "verify-done": "verify-done",
       "product.qa": "quality"
     });
+  }
+});
+
+// src/domains/lifecycle/gate-evidence.ts
+var init_gate_evidence = __esm({
+  "src/domains/lifecycle/gate-evidence.ts"() {
+    init_state();
+    init_plan_lanes();
+    init_run_state();
+    init_gate_evaluators();
+    init_transition_journal();
   }
 });
 
@@ -46755,18 +46756,6 @@ var init_run_share = __esm({
   }
 });
 
-// src/domains/lifecycle/gate-records.ts
-var NON_FILE_KINDS;
-var init_gate_records = __esm({
-  "src/domains/lifecycle/gate-records.ts"() {
-    init_kernel();
-    init_gate_evidence();
-    init_gate_inputs();
-    init_transition_journal();
-    NON_FILE_KINDS = sealSet(/* @__PURE__ */ new Set(["worktree", "taskcell-records"]));
-  }
-});
-
 // src/domains/lifecycle/index.ts
 var stackContractBundle, stackP05Schemas, stackManagedSchemas;
 var init_lifecycle = __esm({
@@ -46846,7 +46835,6 @@ var init_lifecycle = __esm({
     init_run_share();
     init_transition_journal();
     init_gate_verdict();
-    init_gate_records();
     init_gate_verdict();
     init_gate_inputs();
     init_gate_evaluators();

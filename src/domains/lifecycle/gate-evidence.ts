@@ -24,6 +24,7 @@ import * as path from "node:path";
 import { locateRunDir } from "../state";
 import { readPlanLaneEntries } from "./plan-lanes";
 import { loadRunState, type LaneInheritance } from "./run-state";
+import { evaluatorRecordHolds } from "./gate-evaluators";
 import { readTransitionJournal, type GateRecord } from "./transition-journal";
 
 /** The digest recorded for a file the gate found missing. */
@@ -86,24 +87,14 @@ export function changedEvidence(root: string, digests: Readonly<Record<string, s
     .sort();
 }
 
-/** A gate record holds when it passed and every file it read is unchanged. */
-export function gateRecordHolds(root: string, record: GateRecord): boolean {
-  return record.outcome === "passed" && changedEvidence(root, record.digests).length === 0;
-}
-
 /**
- * The inputs a gate would read now, as evidence keys and digests, or null when
- * the caller cannot say. The lifecycle's gateInputLister (gate-records.ts)
- * reads the gate input rows: for an inherited gate it covers the continuing
- * run's own evidence as well as the chain's, so evidence the inherited verdict
- * never saw makes the two differ.
+ * A gate record holds when it passed and still would: a record the gate
+ * evaluator wrote is judged by the evaluator from current evidence; any other
+ * holds while every file it read is unchanged.
  */
-export type GateInputLister = (ctx: { root: string; run_dir: string; run_id: string; gate: string }) => Record<string, string> | null;
-
-function sameInputs(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean {
-  const ka = Object.keys(a).sort();
-  const kb = Object.keys(b).sort();
-  return ka.length === kb.length && ka.every((k, i) => k === kb[i] && sameDigest(a[k]!, b[k]!));
+export function gateRecordHolds(root: string, record: GateRecord): boolean {
+  if (record.outcome !== "passed") return false;
+  return evaluatorRecordHolds(root, record) ?? changedEvidence(root, record.digests).length === 0;
 }
 
 /** Each gate instance's deciding record: its last record in the journal. */
@@ -115,21 +106,13 @@ export function decidingGateRecords(runDir: string): Map<string, GateRecord> {
 
 /**
  * The gate instances of this run whose deciding record no longer holds: not
- * passed, a file it read changed, or (with a lister) its inputs now differ
- * from the ones it recorded.
+ * passed, or no longer passing on current evidence (see gateRecordHolds).
  */
-export function gatesNotHolding(root: string, runDir: string, opts: { inputs?: GateInputLister } = {}): string[] {
-  const out: string[] = [];
-  const runId = path.basename(runDir);
-  for (const [gate, r] of [...decidingGateRecords(runDir)].sort(([a], [b]) => a.localeCompare(b))) {
-    if (!gateRecordHolds(root, r)) {
-      out.push(gate);
-      continue;
-    }
-    const now = opts.inputs?.({ root, run_dir: runDir, run_id: runId, gate }) ?? null;
-    if (now !== null && !sameInputs(now, r.digests ?? {})) out.push(gate);
-  }
-  return out;
+export function gatesNotHolding(root: string, runDir: string): string[] {
+  return [...decidingGateRecords(runDir)]
+    .filter(([, r]) => !gateRecordHolds(root, r))
+    .map(([gate]) => gate)
+    .sort();
 }
 
 // ── Receipts ────────────────────────────────────────────────────────────────

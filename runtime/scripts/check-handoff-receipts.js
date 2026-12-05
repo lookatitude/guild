@@ -53759,80 +53759,6 @@ var init_plan_lanes = __esm({
   }
 });
 
-// src/domains/lifecycle/gate-evidence.ts
-function digestBytes(bytes) {
-  return `sha256:${crypto34.createHash("sha256").update(bytes).digest("hex")}`;
-}
-function bare(d) {
-  return d.startsWith("sha256:") ? d.slice("sha256:".length) : d;
-}
-function sameDigest(a, b) {
-  return bare(a) === bare(b);
-}
-function rootOfRunDir(runDir2) {
-  const runs = path112.dirname(runDir2);
-  const base = path112.basename(runs) === "_archive" ? path112.dirname(runs) : runs;
-  return path112.dirname(path112.dirname(base));
-}
-function planLaneDigest(root, slug, laneId2) {
-  if (!slug) return null;
-  const entry = readPlanLaneEntries(root, slug).get(laneId2);
-  return entry === void 0 ? null : digestBytes(entry.text);
-}
-function inheritedReceiptProblem(root, inh, laneId2, planSlug) {
-  const origin = locateRunDir(root, inh.run_id);
-  if (origin === null) return `originating run ${inh.run_id} is gone`;
-  const file = path112.join(origin.dir, "handoffs", inh.receipt);
-  let bytes;
-  try {
-    bytes = fs96.readFileSync(file);
-  } catch {
-    return `receipt ${inh.receipt} is missing from ${inh.run_id}`;
-  }
-  if (!sameDigest(digestBytes(bytes), inh.receipt_digest)) return `receipt ${inh.receipt} changed since it was inherited`;
-  const plan2 = planLaneDigest(root, planSlug, laneId2);
-  if ((plan2 ?? null) !== (inh.plan_lane_digest ?? null)) return `the plan entry for lane ${laneId2} changed`;
-  return null;
-}
-function ownReceipts(runDir2) {
-  try {
-    return fs96.readdirSync(path112.join(runDir2, "handoffs"), { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => e.name).sort();
-  } catch {
-    return [];
-  }
-}
-function resolveRunReceipts(runDir2, root = rootOfRunDir(runDir2)) {
-  const runId = path112.basename(runDir2);
-  const own3 = ownReceipts(runDir2);
-  const receipts = own3.map((name) => ({ name, file: path112.join(runDir2, "handoffs", name), run_id: runId, inherited: false, lane_id: null }));
-  const refused = [];
-  const state = loadRunState(runDir2);
-  for (const [laneId2, lane] of Object.entries(state?.lanes ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
-    const inh = lane.inherited_from;
-    if (inh === void 0 || own3.includes(inh.receipt)) continue;
-    const problem = inheritedReceiptProblem(root, inh, laneId2, state?.plan_slug);
-    if (problem !== null) {
-      refused.push({ lane_id: laneId2, reason: problem });
-      continue;
-    }
-    const origin = locateRunDir(root, inh.run_id);
-    receipts.push({ name: inh.receipt, file: path112.join(origin.dir, "handoffs", inh.receipt), run_id: inh.run_id, inherited: true, lane_id: laneId2 });
-  }
-  return { receipts, refused };
-}
-var crypto34, fs96, path112;
-var init_gate_evidence = __esm({
-  "src/domains/lifecycle/gate-evidence.ts"() {
-    crypto34 = __toESM(require("node:crypto"));
-    fs96 = __toESM(require("node:fs"));
-    path112 = __toESM(require("node:path"));
-    init_state();
-    init_plan_lanes();
-    init_run_state();
-    init_transition_journal();
-  }
-});
-
 // src/domains/lifecycle/gate-verdict.ts
 var REPORT_FORMATS, VERIFICATION_CHECKS;
 var init_gate_verdict = __esm({
@@ -53990,6 +53916,81 @@ var init_gate_evaluators = __esm({
       "verify-done": "verify-done",
       "product.qa": "quality"
     });
+  }
+});
+
+// src/domains/lifecycle/gate-evidence.ts
+function digestBytes(bytes) {
+  return `sha256:${crypto34.createHash("sha256").update(bytes).digest("hex")}`;
+}
+function bare(d) {
+  return d.startsWith("sha256:") ? d.slice("sha256:".length) : d;
+}
+function sameDigest(a, b) {
+  return bare(a) === bare(b);
+}
+function rootOfRunDir(runDir2) {
+  const runs = path112.dirname(runDir2);
+  const base = path112.basename(runs) === "_archive" ? path112.dirname(runs) : runs;
+  return path112.dirname(path112.dirname(base));
+}
+function planLaneDigest(root, slug, laneId2) {
+  if (!slug) return null;
+  const entry = readPlanLaneEntries(root, slug).get(laneId2);
+  return entry === void 0 ? null : digestBytes(entry.text);
+}
+function inheritedReceiptProblem(root, inh, laneId2, planSlug) {
+  const origin = locateRunDir(root, inh.run_id);
+  if (origin === null) return `originating run ${inh.run_id} is gone`;
+  const file = path112.join(origin.dir, "handoffs", inh.receipt);
+  let bytes;
+  try {
+    bytes = fs96.readFileSync(file);
+  } catch {
+    return `receipt ${inh.receipt} is missing from ${inh.run_id}`;
+  }
+  if (!sameDigest(digestBytes(bytes), inh.receipt_digest)) return `receipt ${inh.receipt} changed since it was inherited`;
+  const plan2 = planLaneDigest(root, planSlug, laneId2);
+  if ((plan2 ?? null) !== (inh.plan_lane_digest ?? null)) return `the plan entry for lane ${laneId2} changed`;
+  return null;
+}
+function ownReceipts(runDir2) {
+  try {
+    return fs96.readdirSync(path112.join(runDir2, "handoffs"), { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => e.name).sort();
+  } catch {
+    return [];
+  }
+}
+function resolveRunReceipts(runDir2, root = rootOfRunDir(runDir2)) {
+  const runId = path112.basename(runDir2);
+  const own3 = ownReceipts(runDir2);
+  const receipts = own3.map((name) => ({ name, file: path112.join(runDir2, "handoffs", name), run_id: runId, inherited: false, lane_id: null }));
+  const refused = [];
+  const state = loadRunState(runDir2);
+  for (const [laneId2, lane] of Object.entries(state?.lanes ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+    const inh = lane.inherited_from;
+    if (inh === void 0 || own3.includes(inh.receipt)) continue;
+    const problem = inheritedReceiptProblem(root, inh, laneId2, state?.plan_slug);
+    if (problem !== null) {
+      refused.push({ lane_id: laneId2, reason: problem });
+      continue;
+    }
+    const origin = locateRunDir(root, inh.run_id);
+    receipts.push({ name: inh.receipt, file: path112.join(origin.dir, "handoffs", inh.receipt), run_id: inh.run_id, inherited: true, lane_id: laneId2 });
+  }
+  return { receipts, refused };
+}
+var crypto34, fs96, path112;
+var init_gate_evidence = __esm({
+  "src/domains/lifecycle/gate-evidence.ts"() {
+    crypto34 = __toESM(require("node:crypto"));
+    fs96 = __toESM(require("node:fs"));
+    path112 = __toESM(require("node:path"));
+    init_state();
+    init_plan_lanes();
+    init_run_state();
+    init_gate_evaluators();
+    init_transition_journal();
   }
 });
 
@@ -63974,18 +63975,6 @@ var init_run_share = __esm({
   }
 });
 
-// src/domains/lifecycle/gate-records.ts
-var NON_FILE_KINDS;
-var init_gate_records = __esm({
-  "src/domains/lifecycle/gate-records.ts"() {
-    init_kernel();
-    init_gate_evidence();
-    init_gate_inputs();
-    init_transition_journal();
-    NON_FILE_KINDS = sealSet(/* @__PURE__ */ new Set(["worktree", "taskcell-records"]));
-  }
-});
-
 // src/domains/lifecycle/index.ts
 var stackContractBundle, stackP05Schemas, stackManagedSchemas;
 var init_lifecycle = __esm({
@@ -64065,7 +64054,6 @@ var init_lifecycle = __esm({
     init_run_share();
     init_transition_journal();
     init_gate_verdict();
-    init_gate_records();
     init_gate_verdict();
     init_gate_inputs();
     init_gate_evaluators();
