@@ -5,6 +5,7 @@ import { StackError, locateRunDir, stackHash, stackId, stackRead, stackContained
 import { readLifetimePolicy } from "../config";
 import { runViewById } from "./run-index";
 import { resolveGateReport } from "./gate-evidence";
+import { judgeInitiativeLineage, type LineageRun } from "./initiative-lineage";
 import { redactTokenShapes, redactKeyValueSecrets } from "../security";
 import { sealSet } from "../kernel";
 import { validateInitiativeManifest, validateDefinitionItem, ledgerReady, deriveInitiativeStatus, d8CloseGate, DEFINITION_STATUS, EXECUTION_STATUS, RELEASE_STATUS, DOCUMENTATION_STATUS } from "./initiative";
@@ -133,11 +134,15 @@ export class StackP05 {
     digest(files: string[]): string { return stackHash(this.canonical([...new Set(files)].sort().map(p => [p, this.read(p) === null ? null : stackHash(this.read(p)!)]))); }
     evidence(rel: string): any { return { source_id: this.source.source_id, path: rel.startsWith('.guild/')?rel.slice(7):rel, sha256: stackHash(this.read(rel, false)!), schema_version: "guild.stack.raw-evidence.v1", observed_at: this.now().toISOString(), freshness: "current" }; }
     entity(kind: string, id: string, revision: string) { return { source_id: this.source.source_id, kind, id, revision }; }
-    runs(): any[] { const out: any[] = []; for (const id of this.names('.guild/runs')) {
+    /** The run's folder, live or archived (the run locator's order: live first). */
+    runRel(id: string): string { stackId(id); const live = '.guild/runs/' + id; if (this.directory(live)) return live; const archived = '.guild/runs/_archive/' + id; return this.directory(archived) ? archived : live; }
+    /** A stored run-relative reference, resolved through the locator: `.guild/runs/<id>/x` names x in that run wherever it lives now. */
+    resolveRunRef(p: string): string { const m = /^\.guild\/runs\/(run-[A-Za-z0-9][A-Za-z0-9._-]{0,191})\/(.+)$/.exec(p); return m === null ? p : this.runRel(m[1]!) + '/' + m[2]; }
+    runs(): any[] { const out: any[] = []; const ids = [...new Set([...this.names('.guild/runs'), ...(this.directory('.guild/runs/_archive') ? this.names('.guild/runs/_archive') : [])])].sort(); for (const id of ids) {
         if (id.startsWith('.') || id.startsWith('_'))
             continue;
         stackId(id);
-        const rel = '.guild/runs/' + id;
+        const rel = this.runRel(id);
         if(!this.directory(rel))continue;
         if (this.read(rel + '/run.yaml') === null && this.read(rel + '/provenance.json') === null)
             continue;
@@ -145,7 +150,7 @@ export class StackP05 {
         if (out.length > 2000)
             throw new StackError("collection_limit", "Run attachment snapshot exceeds limit", 413);
     } return out; }
-    run(id: string): any { stackId(id); const rel = '.guild/runs/' + id; const files = ['run.yaml', 'provenance.json', 'workflow-cursor.json', 'attempt.json', 'resolved-settings.json', 'resolved-settings.sha256', 'plugin-config-snapshot.json', 'session-context.json', 'launch.json', 'host-dispatch.json', 'run-meta.json', 'disposition.json'].map(p => rel + '/' + p); const issues: any[] = []; const get = (n: string) => { try {
+    run(id: string): any { stackId(id); const rel = this.runRel(id); const files = ['run.yaml', 'provenance.json', 'workflow-cursor.json', 'attempt.json', 'resolved-settings.json', 'resolved-settings.sha256', 'plugin-config-snapshot.json', 'session-context.json', 'launch.json', 'host-dispatch.json', 'run-meta.json', 'disposition.json'].map(p => rel + '/' + p); const issues: any[] = []; const get = (n: string) => { try {
         const value=this.parse(rel + '/' + n);if(this.read(rel+'/'+n)!==null&&(!value||typeof value!=='object'||Array.isArray(value)))throw new Error('Malformed object');return value;
     }
     catch {
@@ -230,7 +235,7 @@ export class StackP05 {
             try {
                 if (typeof ref !== 'string' || path.isAbsolute(ref))
                     throw Error();
-                const p = ref.split('#')[0];
+                const p = this.resolveRunRef(ref.split('#')[0]);
                 stackContained(this.source.realpath, p);
                 if (this.read(p) === null)
                     throw Error();
@@ -239,18 +244,17 @@ export class StackP05 {
             catch {
                 closeErrors.push(issue('invalid_evidence', 'Work item evidence is missing or unsafe'));
             }
-        } let execVerified = linked.length > 0; for (const r of linked) {
-        // A continuation that inherited verification reads the report in the run that decided it, under that run's id.
-        const own = '.guild/' + r.data.path + '/verify.md'; const inherited = this.read(own) === null && !this.snapshotOnly ? this.inheritedReport(r.ref.id, 'verify.md', 'verify-done') : null;
-        const p = inherited?.rel ?? own;
-        const bytes = this.read(p);
-        if (bytes === null || !this.verifyRunPass(inherited?.run_id ?? r.ref.id, bytes))
-            execVerified = false;
-        if (bytes !== null)
-            evidencePaths.add(p);
-    } if (!ledgerReady(defs) || dependencies.some(d => d.state !== 'satisfied') || works.some(w => !['done', 'cancelled', 'deferred'].includes(w.status)))
+        } // The close check judges continuation lineages: a continued run is represented by its continuations, and every branch by its verification report (own or inherited), not by whether it finished.
+        const byId = new Map<string, any>(runs.map(r => [r.ref.id, r])); const lineageRuns = new Map<string, LineageRun>(runs.map(r => [r.ref.id, this.lineageRun(r)]));
+        const lineage = judgeInitiativeLineage(linked.map(r => r.ref.id), lineageRuns, (bid) => { const r = byId.get(bid); const own = '.guild/' + r.data.path + '/verify.md'; const inherited = this.read(own) === null && !this.snapshotOnly ? this.inheritedReport(bid, 'verify.md', 'verify-done') : null;
+            const p = inherited?.rel ?? own; const bytes = this.read(p); if (bytes !== null) evidencePaths.add(p); return bytes !== null && this.verifyRunPass(inherited?.run_id ?? bid, bytes); });
+        const execVerified = lineage.pass; for (const id of [...lineage.continued, ...lineage.excluded]) for (const n of ['run-meta.json', 'disposition.json']) { const p = '.guild/' + byId.get(id).data.path + '/' + n; if (this.read(p) !== null) evidencePaths.add(p); }
+        if (!ledgerReady(defs) || dependencies.some(d => d.state !== 'satisfied') || works.some(w => !['done', 'cancelled', 'deferred'].includes(w.status)))
         closeErrors.push(issue('unresolved_dependencies', 'Blocking definition or work remains')); if (issues.length)
         closeErrors.push(...issues); const inputs = buildD8Input(m ?? {}, execVerified).input; const result = d8CloseGate(inputs); const revision = this.digest([...files, ...this.attachmentFiles(), ...evidencePaths]); const ref = this.entity('initiative', id, revision); const close = { schema_version: 'guild.stack.initiative_close_check.v1', initiative: ref, inputs, result, evidence: [...evidencePaths].map(p => this.evidence(p)), evidence_errors: closeErrors, pass: compatibility === 'canonical' && result.canClose && closeErrors.length === 0, required_work_items: populateReleaseDocsWorkItems(id, result, inputs.documentation_status) }; const page = (total: number) => ({ next_cursor: null, total, partial: false }); return { ref, data: p05Redact({ schema_version: 'guild.stack.initiative_view.v1', path: rel.slice(7), title: typeof m?.title==='string'?m.title:id, manifest: m&&typeof m==='object'&&!Array.isArray(m)?m:null, close_gate: validCloseGate ? closeGate : null, bucket: rel.split('/')[2], compatibility, axes, derived_status: compatibility === 'canonical' ? deriveInitiativeStatus(m, { paused: life?.paused ?? false, archived: rel.includes('/archived/') }) : null, definition_items: defs, work_items: works, dependencies, linked_runs: linked.map(r => r.ref), decisions: decisions.map(d => d.ref), lifecycle: life, close_check: close, evidence: files.map(p => this.evidence(p)), issues, sections: { definition: page(defs.length), work_items: page(works.length), runs: page(linked.length), decisions: page(decisions.length) } }) }; }
+    /** One run's place in a continuation lineage: the run it continues and its disposition. */
+    lineageRun(r: any): LineageRun { const rel = '.guild/' + r.data.path; let meta: any = null, disp: any = null; try { meta = this.parse(rel + '/run-meta.json'); } catch { meta = null; } try { disp = this.parse(rel + '/disposition.json'); } catch { disp = null; }
+        const cont = typeof meta?.continues === 'string' && /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(meta.continues) ? meta.continues : null; return { run_id: r.ref.id, continues: cont, disposition: typeof disp?.status === 'string' ? disp.status : null }; }
     inheritedReport(id: string, rel: string, gate: string): { rel: string; run_id: string } | null { const located = locateRunDir(this.source.realpath, id); const found = located === null ? null : resolveGateReport(located.dir, rel, gate, this.source.realpath); return found === null || !found.inherited ? null : { rel: path.relative(this.source.realpath, found.file).split(path.sep).join('/'), run_id: found.run_id }; }
     verifyRunPass(id: string, bytes: string): boolean { const lines = bytes.split(/\r?\n/).filter(l => l.trim() !== ''); if (lines[0] !== '# Verify — ' + id || lines[1] !== 'Overall status: pass' || bytes.includes('✗') || /^Overall status: (?!pass$)/m.test(bytes))
         return false; return [1, 2, 3, 4, 5, 6].every(n => lines.some(l => l.startsWith(n + '. ') && (/\bpass\b/.test(l) || l.includes('✓')))); }

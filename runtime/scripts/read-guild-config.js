@@ -7146,12 +7146,21 @@ var init_secret_patterns = __esm({
   }
 });
 
+// src/domains/security/scrub-redact.ts
+var init_scrub_redact = __esm({
+  "src/domains/security/scrub-redact.ts"() {
+    init_secret_patterns();
+    init_state();
+  }
+});
+
 // src/domains/security/share-set.ts
 var path17, SHARED_SCRUBBED_NAMES, CANONICAL_RUN_LOG, UNSHARED_RUN_CONTAINERS;
 var init_share_set = __esm({
   "src/domains/security/share-set.ts"() {
     path17 = __toESM(require("path"));
     init_kernel();
+    init_scrub_redact();
     SHARED_SCRUBBED_NAMES = sealSet([
       "verify.md",
       "review.md",
@@ -7159,10 +7168,14 @@ var init_share_set = __esm({
       "summary.md",
       "run.yaml",
       "run-meta.json",
-      "run-state.json"
+      "run-state.json",
+      // 3.4.0 lifetime and gate records: what a shared run concluded, and from what.
+      "disposition.json",
+      "transitions.jsonl",
+      "assumptions.md"
     ], "SHARED_SCRUBBED_NAMES");
     CANONICAL_RUN_LOG = path17.join("logs", "v1.4-events.jsonl");
-    UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start"], "UNSHARED_RUN_CONTAINERS");
+    UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
   }
 });
 
@@ -7219,14 +7232,6 @@ var init_scrubbed_write = __esm({
     init_config();
     init_events();
     init_prose_scrub();
-    init_state();
-  }
-});
-
-// src/domains/security/scrub-redact.ts
-var init_scrub_redact = __esm({
-  "src/domains/security/scrub-redact.ts"() {
-    init_secret_patterns();
     init_state();
   }
 });

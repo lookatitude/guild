@@ -107,6 +107,42 @@ node_modules/
 !.guild/runs/*/share-payloads.flag
 !.guild/runs/*/run-state.json
 !.guild/runs/*/run-meta.json
+# 3.4.0: lifetime and gate records, and the durable records a gate reads.
+!.guild/runs/*/disposition.json
+!.guild/runs/*/transitions.jsonl
+!.guild/runs/*/assumptions.md
+!.guild/runs/*/quality/
+!.guild/runs/*/quality/*.md
+!.guild/runs/*/logs/backend-degradation.jsonl
+!.guild/runs/*/logs/tier-dispatch.jsonl
+!.guild/runs/*/task-cells/
+!.guild/runs/*/task-cells/**/
+!.guild/runs/*/task-cells/**/*.json
+# Archived runs (runs/_archive/<id>/) are runs of their own: the same named files.
+!.guild/runs/_archive/*/
+.guild/runs/_archive/*/**
+!.guild/runs/_archive/*/handoffs/
+!.guild/runs/_archive/*/handoffs/**
+!.guild/runs/_archive/*/verify.md
+!.guild/runs/_archive/*/review.md
+!.guild/runs/_archive/*/provenance.json
+!.guild/runs/_archive/*/logs/
+!.guild/runs/_archive/*/logs/v1.4-events.jsonl
+!.guild/runs/_archive/*/run.yaml
+!.guild/runs/_archive/*/summary.md
+!.guild/runs/_archive/*/share-payloads.flag
+!.guild/runs/_archive/*/run-state.json
+!.guild/runs/_archive/*/run-meta.json
+!.guild/runs/_archive/*/disposition.json
+!.guild/runs/_archive/*/transitions.jsonl
+!.guild/runs/_archive/*/assumptions.md
+!.guild/runs/_archive/*/quality/
+!.guild/runs/_archive/*/quality/*.md
+!.guild/runs/_archive/*/logs/backend-degradation.jsonl
+!.guild/runs/_archive/*/logs/tier-dispatch.jsonl
+!.guild/runs/_archive/*/task-cells/
+!.guild/runs/_archive/*/task-cells/**/
+!.guild/runs/_archive/*/task-cells/**/*.json
 !.guild/runs/_archive/rename-manifest.yaml
 !.guild/runs/_archive/rename-runs.mjs
 

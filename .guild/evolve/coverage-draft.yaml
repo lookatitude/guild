@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3709
+  module_export: 3714
   eval: 228
-  total: 4066
+  total: 4071
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 943
+    exports: 947
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -64,7 +64,7 @@ domains:
   - id: "security"
     tree: "src/domains/security"
     modules: ["security"]
-    exports: 133
+    exports: 134
     orphans: []
   - id: "state"
     tree: "src/domains/state"
@@ -14944,6 +14944,11 @@ entries:
     target: "domain:lifecycle#ensureSessionRun"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#exportRunShare"
+    kind: module_export
+    target: "domain:lifecycle#exportRunShare"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lineage.test.ts"
   - id: "export:lifecycle#finalizeRetrievalRecords"
     kind: module_export
     target: "domain:lifecycle#finalizeRetrievalRecords"
@@ -15058,7 +15063,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#loadRunState"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lane-receipt-wait.test.ts"
+    note: "imported outside the domain by scripts/audit-run-sinks.ts"
   - id: "export:lifecycle#managedLaunchHash"
     kind: module_export
     target: "domain:lifecycle#managedLaunchHash"
@@ -15134,6 +15139,11 @@ entries:
     target: "domain:lifecycle#phaseBinding"
     disposition: domain-export
     note: "imported outside the domain by scripts/team-decide.ts"
+  - id: "export:lifecycle#planRunShare"
+    kind: module_export
+    target: "domain:lifecycle#planRunShare"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lineage.test.ts"
   - id: "export:lifecycle#prepareManagedWorker"
     kind: module_export
     target: "domain:lifecycle#prepareManagedWorker"
@@ -15194,6 +15204,11 @@ entries:
     target: "domain:lifecycle#readSessionRecord"
     disposition: domain-export
     note: "imported outside the domain by hooks/session-run.ts"
+  - id: "export:lifecycle#readSharedRun"
+    kind: module_export
+    target: "domain:lifecycle#readSharedRun"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lineage.test.ts"
   - id: "export:lifecycle#readTransitionJournal"
     kind: module_export
     target: "domain:lifecycle#readTransitionJournal"
@@ -15284,6 +15299,11 @@ entries:
     target: "domain:lifecycle#runManagedWorker"
     disposition: domain-export
     note: "imported outside the domain by scripts/stack-run-worker.ts"
+  - id: "export:lifecycle#runStateOf"
+    kind: module_export
+    target: "domain:lifecycle#runStateOf"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/mcp/guild-telemetry/index.ts"
   - id: "export:lifecycle#runStatePath"
     kind: module_export
     target: "domain:lifecycle#runStatePath"
@@ -15689,6 +15709,11 @@ entries:
     target: "domain:security#verifyToolApproval"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#wouldScrubChange"
+    kind: module_export
+    target: "domain:security#wouldScrubChange"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/run-share.ts"
   - id: "export:security#writeToolApproval"
     kind: module_export
     target: "domain:security#writeToolApproval"
@@ -15743,7 +15768,7 @@ entries:
     kind: module_export
     target: "domain:state#RunLocation"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/run-view.ts"
+    note: "imported outside the domain by src/domains/lifecycle/run-share.ts"
   - id: "export:state#SnapshotDigestVerdict"
     kind: module_export
     target: "domain:state#SnapshotDigestVerdict"

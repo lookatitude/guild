@@ -116,7 +116,20 @@ export * from "./run-binding";
 export * from "./run-lifecycle";
 export * from "./run-manifest-wiring";
 export * from "./runstart-preflight";
-export * from "./write-run-manifest";
+export {
+  initRunManifest,
+  manifestPathFor,
+  readRunManifest,
+  runWriteRunManifestCli,
+  setProgramStatus,
+  upsertWave,
+  writeRunManifest,
+  type ProgramStatus,
+  type RunManifest,
+  type Wave,
+  type WavePatch,
+  type WaveStatus,
+} from "./write-run-manifest";
 export * from "./write-task-run";
 
 // KTD40/KTD42 — the class-graph overlay merge + validator. User-facing class
@@ -343,6 +356,7 @@ export {
   readRunIndex,
   readRunSummary,
   runIndexDir,
+  runStateOf,
   runViewById,
   syncRunIndex,
 } from "./run-index";
@@ -363,6 +377,7 @@ export {
   continueParkedRun,
 } from "./run-continuation";
 export { readPlanLaneEntries } from "./plan-lanes";
+export { exportRunShare, planRunShare, readSharedRun } from "./run-share";
 export {
   appendGateRecord,
   currentRoutingSeq,

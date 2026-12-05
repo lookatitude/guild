@@ -17322,12 +17322,60 @@ var init_secret_patterns = __esm({
   }
 });
 
+// src/domains/security/scrub-redact.ts
+function redact(content) {
+  let opPaths = 0;
+  let out = content.replace(OPERATOR_PATH_RE, () => {
+    opPaths++;
+    return WORKSPACE_ROOT_MARKER;
+  });
+  out = out.replace(TILDE_CLAUDE_PROJECT_RE, () => {
+    opPaths++;
+    return OPERATOR_MEMORY_ROOT_MARKER;
+  });
+  out = out.replace(PRIVATE_HOME_PATH_RE, () => {
+    opPaths++;
+    return PRIVATE_HOME_MARKER;
+  });
+  const secrets = [];
+  const lines = out.split("\n");
+  out = lines.map((line, i) => {
+    let l = line;
+    for (const [re, label] of SECRET_PATTERNS) {
+      const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+      if (g.test(l)) {
+        secrets.push({ category: label, line: i + 1 });
+        l = l.replace(
+          new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"),
+          `<SECRET-REDACTED:${label}>`
+        );
+      }
+    }
+    return l;
+  }).join("\n");
+  return { out, opPaths, secrets };
+}
+var OPERATOR_PATH_RE, WORKSPACE_ROOT_MARKER, TILDE_CLAUDE_PROJECT_RE, OPERATOR_MEMORY_ROOT_MARKER, PRIVATE_HOME_PATH_RE, PRIVATE_HOME_MARKER;
+var init_scrub_redact = __esm({
+  "src/domains/security/scrub-redact.ts"() {
+    init_secret_patterns();
+    init_state();
+    OPERATOR_PATH_RE = /\/Users\/[^/\s]+\/Projects\/[^/\s]+/g;
+    WORKSPACE_ROOT_MARKER = "<workspace-root>";
+    TILDE_CLAUDE_PROJECT_RE = /~\/\.claude\/projects\/-Users-[^/\s]+-Projects-[^/\s]+/g;
+    OPERATOR_MEMORY_ROOT_MARKER = "<operator-memory-root>";
+    PRIVATE_HOME_PATH_RE = /\/(?:Users|home)\/[A-Za-z0-9._-]+(?=[/\s"',:;)\]}]|$)/g;
+    PRIVATE_HOME_MARKER = "<private-home>";
+  }
+});
+
 // src/domains/security/share-set.ts
 var path30, SHARED_SCRUBBED_NAMES, CANONICAL_RUN_LOG, UNSHARED_RUN_CONTAINERS;
 var init_share_set = __esm({
   "src/domains/security/share-set.ts"() {
     path30 = __toESM(require("path"));
     init_kernel();
+    init_scrub_redact();
     SHARED_SCRUBBED_NAMES = sealSet([
       "verify.md",
       "review.md",
@@ -17335,10 +17383,14 @@ var init_share_set = __esm({
       "summary.md",
       "run.yaml",
       "run-meta.json",
-      "run-state.json"
+      "run-state.json",
+      // 3.4.0 lifetime and gate records: what a shared run concluded, and from what.
+      "disposition.json",
+      "transitions.jsonl",
+      "assumptions.md"
     ], "SHARED_SCRUBBED_NAMES");
     CANONICAL_RUN_LOG = path30.join("logs", "v1.4-events.jsonl");
-    UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start"], "UNSHARED_RUN_CONTAINERS");
+    UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
   }
 });
 
@@ -17619,53 +17671,6 @@ var init_scrubbed_write = __esm({
     init_events();
     init_prose_scrub();
     init_state();
-  }
-});
-
-// src/domains/security/scrub-redact.ts
-function redact(content) {
-  let opPaths = 0;
-  let out = content.replace(OPERATOR_PATH_RE, () => {
-    opPaths++;
-    return WORKSPACE_ROOT_MARKER;
-  });
-  out = out.replace(TILDE_CLAUDE_PROJECT_RE, () => {
-    opPaths++;
-    return OPERATOR_MEMORY_ROOT_MARKER;
-  });
-  out = out.replace(PRIVATE_HOME_PATH_RE, () => {
-    opPaths++;
-    return PRIVATE_HOME_MARKER;
-  });
-  const secrets = [];
-  const lines = out.split("\n");
-  out = lines.map((line, i) => {
-    let l = line;
-    for (const [re, label] of SECRET_PATTERNS) {
-      const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
-      if (g.test(l)) {
-        secrets.push({ category: label, line: i + 1 });
-        l = l.replace(
-          new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"),
-          `<SECRET-REDACTED:${label}>`
-        );
-      }
-    }
-    return l;
-  }).join("\n");
-  return { out, opPaths, secrets };
-}
-var OPERATOR_PATH_RE, WORKSPACE_ROOT_MARKER, TILDE_CLAUDE_PROJECT_RE, OPERATOR_MEMORY_ROOT_MARKER, PRIVATE_HOME_PATH_RE, PRIVATE_HOME_MARKER;
-var init_scrub_redact = __esm({
-  "src/domains/security/scrub-redact.ts"() {
-    init_secret_patterns();
-    init_state();
-    OPERATOR_PATH_RE = /\/Users\/[^/\s]+\/Projects\/[^/\s]+/g;
-    WORKSPACE_ROOT_MARKER = "<workspace-root>";
-    TILDE_CLAUDE_PROJECT_RE = /~\/\.claude\/projects\/-Users-[^/\s]+-Projects-[^/\s]+/g;
-    OPERATOR_MEMORY_ROOT_MARKER = "<operator-memory-root>";
-    PRIVATE_HOME_PATH_RE = /\/(?:Users|home)\/[A-Za-z0-9._-]+(?=[/\s"',:;)\]}]|$)/g;
-    PRIVATE_HOME_MARKER = "<private-home>";
   }
 });
 
@@ -45075,26 +45080,26 @@ function writeRunManifest(cwd, manifest) {
   atomicWrite(out, JSON.stringify(manifest, null, 2) + "\n");
   return out;
 }
+function programManifestLockPath(cwd, slug) {
+  return path96.join(path96.dirname(manifestPathFor(cwd, slug)), ".manifest.lock");
+}
+function mutateProgramManifest(cwd, slug, change) {
+  fs82.mkdirSync(path96.dirname(manifestPathFor(cwd, slug)), { recursive: true });
+  return withExclusion(programManifestLockPath(cwd, slug), () => {
+    const next = change(readRunManifest(cwd, slug));
+    writeRunManifest(cwd, next);
+    return next;
+  }, { timeoutMs: 3e4 });
+}
+function newProgramManifest(slug, title, now) {
+  return { schema_version: "guild.run_manifest.v1", slug, title, status: "active", created_at: now, updated_at: now, current_wave: null, waves: [] };
+}
 function initRunManifest(cwd, slug, opts = {}) {
   const existing = readRunManifest(cwd, slug);
   if (existing) return existing;
-  const now = (/* @__PURE__ */ new Date()).toISOString();
-  const manifest = {
-    schema_version: "guild.run_manifest.v1",
-    slug,
-    title: opts.title ?? null,
-    status: "active",
-    created_at: now,
-    updated_at: now,
-    current_wave: null,
-    waves: []
-  };
-  writeRunManifest(cwd, manifest);
-  return manifest;
+  return mutateProgramManifest(cwd, slug, (current) => current ?? newProgramManifest(slug, opts.title ?? null, opts.now ?? (/* @__PURE__ */ new Date()).toISOString()));
 }
-function upsertWave(cwd, slug, patch2) {
-  const manifest = readRunManifest(cwd, slug) ?? initRunManifest(cwd, slug);
-  const now = (/* @__PURE__ */ new Date()).toISOString();
+function applyWavePatch(manifest, patch2, now) {
   let wave = manifest.waves.find((w) => w.wave_index === patch2.wave_index);
   if (!wave) {
     wave = {
@@ -45122,15 +45127,20 @@ function upsertWave(cwd, slug, patch2) {
     wave.completed_at = now;
   }
   manifest.updated_at = now;
-  writeRunManifest(cwd, manifest);
   return manifest;
 }
-function setProgramStatus(cwd, slug, status) {
-  const manifest = readRunManifest(cwd, slug) ?? initRunManifest(cwd, slug);
-  manifest.status = status;
-  manifest.updated_at = (/* @__PURE__ */ new Date()).toISOString();
-  writeRunManifest(cwd, manifest);
-  return manifest;
+function upsertWave(cwd, slug, patch2, opts = {}) {
+  const now = opts.now ?? (/* @__PURE__ */ new Date()).toISOString();
+  return mutateProgramManifest(cwd, slug, (current) => applyWavePatch(current ?? newProgramManifest(slug, null, now), patch2, now));
+}
+function setProgramStatus(cwd, slug, status, opts = {}) {
+  const now = opts.now ?? (/* @__PURE__ */ new Date()).toISOString();
+  return mutateProgramManifest(cwd, slug, (current) => {
+    const manifest = current ?? newProgramManifest(slug, null, now);
+    manifest.status = status;
+    manifest.updated_at = now;
+    return manifest;
+  });
 }
 function parseArgs9(argv) {
   const out = {
@@ -45216,7 +45226,6 @@ var init_write_run_manifest = __esm({
     fs82 = __toESM(require("fs"));
     path96 = __toESM(require("path"));
     init_state();
-    init_state();
     WAVE_STATUSES = /* @__PURE__ */ new Set(["pending", "active", "completed", "failed"]);
     PROGRAM_STATUSES = /* @__PURE__ */ new Set(["active", "completed", "paused", "aborted"]);
     if (require.main === module && new RegExp("[\\\\/]write-run-manifest\\.[cm]?[jt]s$").test(process.argv[1] ?? "")) {
@@ -45297,17 +45306,13 @@ function validateRunManifest(raw) {
 }
 function wireRunManifest(opts) {
   const { cwd, slug, now, title, wave, programStatus } = opts;
-  let manifest = readRunManifest(cwd, slug);
-  if (!manifest) {
-    manifest = _buildInitialManifest(slug, title ?? null, now);
-    writeRunManifest(cwd, manifest);
-  }
-  if (wave !== void 0) {
-    manifest = _upsertWaveWithNow(cwd, slug, wave, now);
-  }
-  if (programStatus !== void 0) {
-    manifest = _setProgramStatusWithNow(cwd, slug, programStatus, now);
-  }
+  mutateProgramManifest(cwd, slug, (current) => {
+    const manifest = current ?? newProgramManifest(slug, title ?? null, now);
+    if (wave !== void 0) applyWavePatch(manifest, wave, now);
+    if (programStatus !== void 0) manifest.status = programStatus;
+    if (wave !== void 0 || programStatus !== void 0) manifest.updated_at = now;
+    return manifest;
+  });
   const onDisk = readRunManifest(cwd, slug);
   if (!onDisk) {
     throw new Error(
@@ -45317,30 +45322,6 @@ function wireRunManifest(opts) {
   const manifestPath = manifestPathFor(cwd, slug);
   const validation = validateRunManifest(onDisk);
   return { manifest: onDisk, manifestPath, validation };
-}
-function _buildInitialManifest(slug, title, now) {
-  return {
-    schema_version: "guild.run_manifest.v1",
-    slug,
-    title,
-    status: "active",
-    created_at: now,
-    updated_at: now,
-    current_wave: null,
-    waves: []
-  };
-}
-function _upsertWaveWithNow(cwd, slug, wave, now) {
-  const manifest = upsertWave(cwd, slug, wave);
-  manifest.updated_at = now;
-  writeRunManifest(cwd, manifest);
-  return manifest;
-}
-function _setProgramStatusWithNow(cwd, slug, status, now) {
-  const manifest = setProgramStatus(cwd, slug, status);
-  manifest.updated_at = now;
-  writeRunManifest(cwd, manifest);
-  return manifest;
 }
 function runRunManifestWiringCli(args = process.argv.slice(2)) {
   function getArg(flag) {
@@ -54832,11 +54813,50 @@ var init_run_index = __esm({
   "src/domains/lifecycle/run-index.ts"() {
     fs86 = __toESM(require("node:fs"));
     path102 = __toESM(require("node:path"));
+    init_config2();
     init_state();
     init_run_meta();
     init_run_view();
     RUN_INDEX_SCHEMA = "guild.run_index_summary.v1";
     RUN_ID3 = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
+  }
+});
+
+// src/domains/lifecycle/initiative-lineage.ts
+function judgeInitiativeLineage(attached, runs, branchPasses) {
+  const children = /* @__PURE__ */ new Map();
+  for (const r of runs.values()) {
+    if (r.continues === null || !runs.has(r.continues)) continue;
+    const list = children.get(r.continues) ?? [];
+    list.push(r.run_id);
+    children.set(r.continues, list);
+  }
+  const lineage3 = /* @__PURE__ */ new Set();
+  const pending = attached.filter((id3) => runs.has(id3));
+  while (pending.length > 0) {
+    const id3 = pending.pop();
+    if (lineage3.has(id3)) continue;
+    lineage3.add(id3);
+    pending.push(...children.get(id3) ?? []);
+  }
+  const continued = [];
+  const excluded = [];
+  const branches = [];
+  for (const id3 of [...lineage3].sort()) {
+    if ((children.get(id3) ?? []).length > 0) {
+      continued.push(id3);
+      continue;
+    }
+    if (runs.get(id3).disposition === "failed") {
+      excluded.push(id3);
+      continue;
+    }
+    branches.push({ run_id: id3, passed: branchPasses(id3) });
+  }
+  return { branches, continued, excluded, pass: branches.length > 0 && branches.every((b) => b.passed) };
+}
+var init_initiative_lineage = __esm({
+  "src/domains/lifecycle/initiative-lineage.ts"() {
   }
 });
 
@@ -54886,6 +54906,11 @@ function evidencePathToken(rawRef) {
   const legacy = /^(?:receipt|deliverable):\s+(\S+)(?:\s+\(branch [A-Za-z0-9._/-]+\))?$/i.exec(rawRef);
   return legacy?.[1] ?? null;
 }
+function resolveRunRelative(rootAbs, segments) {
+  if (segments.length < 4 || segments[0] !== ".guild" || segments[1] !== "runs" || !RUN_ID4.test(segments[2])) return null;
+  const located = locateRunDir(rootAbs, segments[2]);
+  return located === null ? null : path103.join(located.dir, ...segments.slice(3));
+}
 function classifyEvidenceRef(root, source, rawRef) {
   if (typeof rawRef !== "string" || rawRef.length === 0) {
     return { kind: "invalid", record: { ref: rawRef, source, reason: "evidence ref must be a non-empty string" } };
@@ -54903,7 +54928,7 @@ function classifyEvidenceRef(root, source, rawRef) {
     return { kind: "invalid", record: { ref: rawRef, source, reason: "evidence ref must be a canonical contained path" } };
   }
   const rootAbs = path103.resolve(root);
-  const resolved = path103.resolve(rootAbs, fileRef);
+  const resolved = resolveRunRelative(rootAbs, segments) ?? path103.resolve(rootAbs, fileRef);
   if (!isPathContained(rootAbs, resolved)) {
     return { kind: "invalid", record: { ref: rawRef, source, reason: "evidence ref escapes repository root" } };
   }
@@ -55017,12 +55042,11 @@ function checkInitiativeEvidenceRefs(root, initiativeDir, manifest) {
   }
   return { valid: missing.length === 0 && invalid.length === 0, checked, missing, invalid };
 }
-var fs87, path103, EXECUTION_STATUS_ALIASES, DOCUMENTATION_STATUS_ALIASES, RELEASE_STATUS_ALIASES;
+var fs87, path103, EXECUTION_STATUS_ALIASES, DOCUMENTATION_STATUS_ALIASES, RELEASE_STATUS_ALIASES, RUN_ID4;
 var init_initiative_evidence = __esm({
   "src/domains/lifecycle/initiative-evidence.ts"() {
     fs87 = __toESM(require("node:fs"));
     path103 = __toESM(require("node:path"));
-    init_state();
     init_state();
     init_initiative();
     EXECUTION_STATUS_ALIASES = {
@@ -55044,6 +55068,7 @@ var init_initiative_evidence = __esm({
       released_to_canon: "released",
       "released-to-canon": "released"
     };
+    RUN_ID4 = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
   }
 });
 
@@ -55114,6 +55139,7 @@ var init_stack_p05 = __esm({
     init_config2();
     init_run_index();
     init_gate_evidence();
+    init_initiative_lineage();
     init_security();
     init_kernel();
     init_initiative();
@@ -55226,13 +55252,27 @@ var init_stack_p05 = __esm({
       entity(kind, id3, revision) {
         return { source_id: this.source.source_id, kind, id: id3, revision };
       }
+      /** The run's folder, live or archived (the run locator's order: live first). */
+      runRel(id3) {
+        stackId(id3);
+        const live = ".guild/runs/" + id3;
+        if (this.directory(live)) return live;
+        const archived = ".guild/runs/_archive/" + id3;
+        return this.directory(archived) ? archived : live;
+      }
+      /** A stored run-relative reference, resolved through the locator: `.guild/runs/<id>/x` names x in that run wherever it lives now. */
+      resolveRunRef(p) {
+        const m = /^\.guild\/runs\/(run-[A-Za-z0-9][A-Za-z0-9._-]{0,191})\/(.+)$/.exec(p);
+        return m === null ? p : this.runRel(m[1]) + "/" + m[2];
+      }
       runs() {
         const out = [];
-        for (const id3 of this.names(".guild/runs")) {
+        const ids = [.../* @__PURE__ */ new Set([...this.names(".guild/runs"), ...this.directory(".guild/runs/_archive") ? this.names(".guild/runs/_archive") : []])].sort();
+        for (const id3 of ids) {
           if (id3.startsWith(".") || id3.startsWith("_"))
             continue;
           stackId(id3);
-          const rel2 = ".guild/runs/" + id3;
+          const rel2 = this.runRel(id3);
           if (!this.directory(rel2)) continue;
           if (this.read(rel2 + "/run.yaml") === null && this.read(rel2 + "/provenance.json") === null)
             continue;
@@ -55244,7 +55284,7 @@ var init_stack_p05 = __esm({
       }
       run(id3) {
         stackId(id3);
-        const rel2 = ".guild/runs/" + id3;
+        const rel2 = this.runRel(id3);
         const files = ["run.yaml", "provenance.json", "workflow-cursor.json", "attempt.json", "resolved-settings.json", "resolved-settings.sha256", "plugin-config-snapshot.json", "session-context.json", "launch.json", "host-dispatch.json", "run-meta.json", "disposition.json"].map((p) => rel2 + "/" + p);
         const issues = [];
         const get = (n) => {
@@ -55388,7 +55428,7 @@ var init_stack_p05 = __esm({
             try {
               if (typeof ref2 !== "string" || path104.isAbsolute(ref2))
                 throw Error();
-              const p = ref2.split("#")[0];
+              const p = this.resolveRunRef(ref2.split("#")[0]);
               stackContained(this.source.realpath, p);
               if (this.read(p) === null)
                 throw Error();
@@ -55397,16 +55437,21 @@ var init_stack_p05 = __esm({
               closeErrors.push(issue2("invalid_evidence", "Work item evidence is missing or unsafe"));
             }
           }
-        let execVerified = linked.length > 0;
-        for (const r of linked) {
+        const byId = new Map(runs.map((r) => [r.ref.id, r]));
+        const lineageRuns = new Map(runs.map((r) => [r.ref.id, this.lineageRun(r)]));
+        const lineage3 = judgeInitiativeLineage(linked.map((r) => r.ref.id), lineageRuns, (bid) => {
+          const r = byId.get(bid);
           const own3 = ".guild/" + r.data.path + "/verify.md";
-          const inherited = this.read(own3) === null && !this.snapshotOnly ? this.inheritedReport(r.ref.id, "verify.md", "verify-done") : null;
+          const inherited = this.read(own3) === null && !this.snapshotOnly ? this.inheritedReport(bid, "verify.md", "verify-done") : null;
           const p = inherited?.rel ?? own3;
           const bytes = this.read(p);
-          if (bytes === null || !this.verifyRunPass(inherited?.run_id ?? r.ref.id, bytes))
-            execVerified = false;
-          if (bytes !== null)
-            evidencePaths.add(p);
+          if (bytes !== null) evidencePaths.add(p);
+          return bytes !== null && this.verifyRunPass(inherited?.run_id ?? bid, bytes);
+        });
+        const execVerified = lineage3.pass;
+        for (const id4 of [...lineage3.continued, ...lineage3.excluded]) for (const n of ["run-meta.json", "disposition.json"]) {
+          const p = ".guild/" + byId.get(id4).data.path + "/" + n;
+          if (this.read(p) !== null) evidencePaths.add(p);
         }
         if (!ledgerReady(defs) || dependencies.some((d) => d.state !== "satisfied") || works.some((w) => !["done", "cancelled", "deferred"].includes(w.status)))
           closeErrors.push(issue2("unresolved_dependencies", "Blocking definition or work remains"));
@@ -55419,6 +55464,23 @@ var init_stack_p05 = __esm({
         const close = { schema_version: "guild.stack.initiative_close_check.v1", initiative: ref, inputs, result: result2, evidence: [...evidencePaths].map((p) => this.evidence(p)), evidence_errors: closeErrors, pass: compatibility === "canonical" && result2.canClose && closeErrors.length === 0, required_work_items: populateReleaseDocsWorkItems(id3, result2, inputs.documentation_status) };
         const page = (total) => ({ next_cursor: null, total, partial: false });
         return { ref, data: p05Redact({ schema_version: "guild.stack.initiative_view.v1", path: rel2.slice(7), title: typeof m?.title === "string" ? m.title : id3, manifest: m && typeof m === "object" && !Array.isArray(m) ? m : null, close_gate: validCloseGate ? closeGate : null, bucket: rel2.split("/")[2], compatibility, axes, derived_status: compatibility === "canonical" ? deriveInitiativeStatus(m, { paused: life?.paused ?? false, archived: rel2.includes("/archived/") }) : null, definition_items: defs, work_items: works, dependencies, linked_runs: linked.map((r) => r.ref), decisions: decisions.map((d) => d.ref), lifecycle: life, close_check: close, evidence: files.map((p) => this.evidence(p)), issues, sections: { definition: page(defs.length), work_items: page(works.length), runs: page(linked.length), decisions: page(decisions.length) } }) };
+      }
+      /** One run's place in a continuation lineage: the run it continues and its disposition. */
+      lineageRun(r) {
+        const rel2 = ".guild/" + r.data.path;
+        let meta = null, disp = null;
+        try {
+          meta = this.parse(rel2 + "/run-meta.json");
+        } catch {
+          meta = null;
+        }
+        try {
+          disp = this.parse(rel2 + "/disposition.json");
+        } catch {
+          disp = null;
+        }
+        const cont = typeof meta?.continues === "string" && /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(meta.continues) ? meta.continues : null;
+        return { run_id: r.ref.id, continues: cont, disposition: typeof disp?.status === "string" ? disp.status : null };
       }
       inheritedReport(id3, rel2, gate) {
         const located = locateRunDir(this.source.realpath, id3);
@@ -59807,6 +59869,17 @@ var init_run_continuation = __esm({
   }
 });
 
+// src/domains/lifecycle/run-share.ts
+var init_run_share = __esm({
+  "src/domains/lifecycle/run-share.ts"() {
+    init_security();
+    init_state();
+    init_gate_evidence();
+    init_run_meta();
+    init_run_record_validate();
+  }
+});
+
 // src/domains/lifecycle/index.ts
 var stackContractBundle, stackP05Schemas, stackManagedSchemas;
 var init_lifecycle = __esm({
@@ -59884,6 +59957,7 @@ var init_lifecycle = __esm({
     init_gate_evidence();
     init_run_continuation();
     init_plan_lanes();
+    init_run_share();
     init_transition_journal();
     stackContractBundle = deepFreeze(stack_contracts_generated_default);
     stackP05Schemas = deepFreeze(stack_p05_schemas_default);

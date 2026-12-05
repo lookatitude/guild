@@ -17,6 +17,7 @@
 
 import * as path from "path";
 import { sealSet } from "../kernel";
+import { redactShareableFile } from "./scrub-redact";
 
 /** Per-run summary artifacts that are always shared-scrubbed (matched by basename). */
 export const SHARED_SCRUBBED_NAMES = sealSet([
@@ -27,7 +28,23 @@ export const SHARED_SCRUBBED_NAMES = sealSet([
   "run.yaml",
   "run-meta.json",
   "run-state.json",
+  // 3.4.0 lifetime and gate records: what a shared run concluded, and from what.
+  "disposition.json",
+  "transitions.jsonl",
+  "assumptions.md",
 ], "SHARED_SCRUBBED_NAMES");
+
+/**
+ * Durable scrubbed records a gate reads, shared with the run so each gate's
+ * inputs can be checked for closure elsewhere: the quality reports, the two
+ * dispatch audit sinks, and the TaskCell join records.
+ */
+function isGateEvidenceRecord(rel: string): boolean {
+  const parts = rel.split(path.sep);
+  if (parts[0] === "quality" && parts.length === 2 && rel.endsWith(".md")) return true;
+  if (rel === path.join("logs", "backend-degradation.jsonl") || rel === path.join("logs", "tier-dispatch.jsonl")) return true;
+  return parts[0] === "task-cells" && parts.length > 1 && rel.endsWith(".json");
+}
 
 /** The canonical mixed lifecycle/telemetry log required by the run-record contract. */
 export const CANONICAL_RUN_LOG = path.join("logs", "v1.4-events.jsonl");
@@ -54,19 +71,38 @@ export function isPayloadFile(rel: string): boolean {
  *   - everything else → false
  */
 export function inShareSet(rel: string, hasFlag: boolean): boolean {
-  if (SHARED_SCRUBBED_NAMES.has(path.basename(rel)) || isHandoffFile(rel) || isCanonicalRunLog(rel)) return true;
+  if (SHARED_SCRUBBED_NAMES.has(path.basename(rel)) || isHandoffFile(rel) || isCanonicalRunLog(rel) || isGateEvidenceRecord(rel)) return true;
   if (isPayloadFile(rel)) return hasFlag;
   return false;
 }
 
 /**
- * Folders under `.guild/runs/` that hold no shareable run: `_failed-start/`
- * keeps the partial directory of a session start that never finished, which
- * the lifecycle domain moved aside. Nothing in it is shared or scrubbed.
+ * Folders under `.guild/runs/` that are not runs: `_failed-start/` keeps the
+ * partial directory of a session start that never finished (never shared or
+ * scrubbed), and `_archive/` holds archived runs, each enumerated as a run of
+ * its own through the run locator, with its own consent flag.
  */
-const UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start"], "UNSHARED_RUN_CONTAINERS");
+const UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
 
 /** Is this entry of `.guild/runs/` a run directory the share set may cover? */
 export function isShareableRunDir(name: string): boolean {
   return !UNSHARED_RUN_CONTAINERS.has(name);
+}
+
+/**
+ * The scrubber in check mode: would the current patterns (the built-in ones and
+ * the project's `secrets_policy.redaction_patterns`) change this file? Nothing
+ * is rewritten; a file that would change is withheld from sharing. An invalid
+ * custom pattern fails closed (the file is withheld).
+ */
+export function wouldScrubChange(content: string, rel: string, redactionPatterns: readonly string[] = []): boolean {
+  if (redactShareableFile(content, rel).out !== content) return true;
+  for (const pat of redactionPatterns) {
+    try {
+      if (new RegExp(pat).test(content)) return true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
 }

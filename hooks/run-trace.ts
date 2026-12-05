@@ -79,7 +79,8 @@ import {
   type SkippedFileEntry,
 } from "./lib/run-trace.js";
 import { closeGuildRun } from "./lib/run-close.js";
-import { FAILED_START_DIR, countFailedStarts } from "../src/domains/lifecycle";
+import { FAILED_START_DIR, countFailedStarts, runStateOf } from "../src/domains/lifecycle";
+import { listRunDirs } from "../src/domains/state";
 import { validateRunId } from "../scripts/lib/run-lifecycle.js";
 
 /**
@@ -217,6 +218,8 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
+  /** States the status command lists: an open run gone idle, and every parked run's derived state. */
+  const STATUS_LISTED_STATES: ReadonlySet<string> = new Set(["stale", "parked", "abandoned", "continued", "reconciled"]);
   // ── status — convenience alias with OQ6 gate ────────────────────────────────
   if (sub === "status") {
     const runId = recordStatusLightweight(root, defaultResolveHost, { cwd });
@@ -224,6 +227,12 @@ async function main(): Promise<void> {
     // A failed session start is quarantined under runs/_failed-start/, never listed as a run.
     const failed = countFailedStarts(root);
     if (failed > 0) process.stdout.write(`failed session starts: ${failed} (runs/${FAILED_START_DIR}/)\n`);
+    // Runs whose state is derived rather than written: the one effective-state
+    // function, the same state the trace server and run analysis report.
+    for (const run of listRunDirs(root)) {
+      const view = runStateOf(root, run.run_id);
+      if (view !== null && STATUS_LISTED_STATES.has(view.state)) process.stdout.write(`run ${run.run_id}: ${view.state} (${view.outcome ?? "open"})\n`);
+    }
     process.exit(0);
   }
 

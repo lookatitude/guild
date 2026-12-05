@@ -30,11 +30,21 @@ const sep = path.sep;
 // ── Frozen reference: the verbatim pre-collapse membership rule. ──────────────
 // `payloadsAlwaysShared` exists ONLY for the anti-vacuity control (default false
 // = shipped behaviour: payloads gated behind hasFlag).
+// 3.4.0 (run lineage, security review): the lifetime and gate records and the
+// durable gate-evidence records a gate reads join the share set.
 const REF_SHARED_NAMES = new Set([
   "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-meta.json", "run-state.json",
+  "disposition.json", "transitions.jsonl", "assumptions.md",
 ]);
+function refGateEvidence(rel: string): boolean {
+  const parts = rel.split(sep);
+  if (parts[0] === "quality" && parts.length === 2 && rel.endsWith(".md")) return true;
+  if (rel === ["logs", "backend-degradation.jsonl"].join(sep) || rel === ["logs", "tier-dispatch.jsonl"].join(sep)) return true;
+  return parts[0] === "task-cells" && parts.length > 1 && rel.endsWith(".json");
+}
 function refInShareSet(rel: string, hasFlag: boolean, payloadsAlwaysShared = false): boolean {
   if (REF_SHARED_NAMES.has(path.basename(rel))) return true;
+  if (refGateEvidence(rel)) return true;
   if (rel === ["logs", "v1.4-events.jsonl"].join(sep)) return true;
   if (rel.startsWith("handoffs" + sep) && rel.endsWith(".md")) return true;
   const isPayload = path.basename(rel) === "events.ndjson"
@@ -60,6 +70,16 @@ const PATHS = [
   ["logs", "v1.4-events.jsonl"].join(sep), // canonical minimum-set log → always shared
   "random.txt",
   ["context", "bundle.md"].join(sep),
+  "disposition.json",
+  "transitions.jsonl",
+  "assumptions.md",
+  ["quality", "run-x.md"].join(sep),
+  ["quality", "nested", "x.md"].join(sep), // not a quality report → not shared
+  ["logs", "backend-degradation.jsonl"].join(sep),
+  ["logs", "tier-dispatch.jsonl"].join(sep),
+  ["logs", "other.jsonl"].join(sep),
+  ["task-cells", "t1", "1", "i1", "assignment.json"].join(sep),
+  ["task-cells", "notes.md"].join(sep),
 ];
 
 describe("WAVE-1 Unit 3 — scrub share-set single-source parity", () => {
@@ -123,9 +143,10 @@ describe("WAVE-1 Unit 3 — scrub share-set single-source parity", () => {
 });
 
 describe("run containers outside the share set", () => {
-  test("the failed-start folder is never a shareable run directory; runs and _archive are", () => {
+  test("the failed-start and archive folders are containers, never shareable run directories; runs are", () => {
     expect(shareSetModule.isShareableRunDir("_failed-start")).toBe(false);
     expect(shareSetModule.isShareableRunDir("run-20261204-000000-session-ab12cd34")).toBe(true);
-    expect(shareSetModule.isShareableRunDir("_archive")).toBe(true);
+    // Archived runs are enumerated one by one through the run locator.
+    expect(shareSetModule.isShareableRunDir("_archive")).toBe(false);
   });
 });
