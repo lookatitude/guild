@@ -49,7 +49,7 @@ export interface UpgradeJournalEntry {
   step_id: string;
   status: StepStatus;
   /** Safe-local steps run even on a dirty tree; durable steps do not. */
-  cls: "safe-local" | "durable";
+  cls: "safe-local" | "durable" | "report" | "gate";
   /** One line, human-readable. Printed by `config migrate`. */
   detail: string;
   /** Repo-relative durable paths the step read, wrote or was blocked on. */

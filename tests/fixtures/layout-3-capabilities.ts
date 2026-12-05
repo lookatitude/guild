@@ -24,6 +24,9 @@ import type { LayoutActivation } from "../../src/domains/state";
 /** The released build, as the Layout 3 release will set it. */
 export const RELEASED: LayoutActivation = Object.freeze({ layout: 3, released: true });
 
+/** A build before the Layout 3 release, for tests of the inactive path. */
+export const UNRELEASED: LayoutActivation = Object.freeze({ layout: 3, released: false });
+
 /** A session on a host whose PreToolUse deny pair is verified. */
 export const CLAUDE_ENV: NodeJS.ProcessEnv = Object.freeze({ CLAUDECODE: "1", PATH: process.env["PATH"] ?? "/usr/bin:/bin" });
 

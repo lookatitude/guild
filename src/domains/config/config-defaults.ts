@@ -335,6 +335,18 @@ export const DEFAULTS = deepFreeze({
     memory_archive_days: 90,
     memory_delete_days: null,
   },
+  // Knowledge store query sizes (knowledge-policy.ts): hits a query returns when
+  // its caller names no limit, and hits the intake block cites.
+  knowledge: {
+    query_limit: 10,
+    intake_limit: 5,
+  },
+  // Which runtime the hook launcher uses (hooks/guild-hook.sh): auto runs Bun
+  // when it is on PATH, else Node; always needs Bun; never always runs Node.
+  // GUILD_HOOK_RUNTIME=node|bun overrides it.
+  runtime: {
+    bun: "auto",
+  },
   // Embeddings for recall.backend: hybrid (embeddings-policy.ts). provider none
   // embeds nothing; a call leaves only for a destination in consented_destinations.
   embeddings: {

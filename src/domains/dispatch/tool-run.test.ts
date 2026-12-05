@@ -28,6 +28,7 @@ import {
   ECHO_SCRIPT,
   PROBE_SCRIPT,
   RELEASED,
+  UNRELEASED,
   writeTool,
   type Layout3Fixture,
 } from "../../../tests/fixtures/layout-3-capabilities";
@@ -142,7 +143,7 @@ describe("approval and run", () => {
 
   it("refuses on a root that is not active (unreleased build, or layout 2)", () => {
     writeTool({ root: fx.project, name: "echo-args", script: ECHO_SCRIPT, yaml: ECHO_YAML });
-    const unreleased = runProjectTool({ cwd: fx.project, name: "echo-args", env: env(), args: { q: "x" } });
+    const unreleased = runProjectTool({ cwd: fx.project, name: "echo-args", env: env(), activation: UNRELEASED, args: { q: "x" } });
     expect(unreleased.ok || unreleased.stage).toBe("inactive");
     const old = buildLayout3Fixture({ layout: 2 });
     try {

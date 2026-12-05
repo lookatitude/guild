@@ -240,7 +240,7 @@ describe("R77 — recall.backend is read on the production recall path", () => {
     setBackend("hybrid");
     const hybrid = phaseStart("queue consumer idempotent").out;
     expect(hybrid.recall_backend).toBe("bm25");
-    expect(hybrid.degraded_reason).toMatch(/no embedding model/);
+    expect(hybrid.degraded_reason).toMatch(/no embedding model|cannot embed the query/);
     expect(hybrid.lane_bundle.hits).toEqual(bm25.lane_bundle.hits);
   });
 

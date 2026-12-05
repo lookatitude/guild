@@ -852,7 +852,8 @@ function recallUninstrumented(query: string, opts: RecallOpts): RecallResult {
       cwd: opts.cwd,
       ...(opts.activation ? { activation: opts.activation } : {}),
       ...(opts.category ? { category: opts.category } : {}),
-      limit: opts.limit ?? 10,
+      // Absent: the store reads the root's knowledge.query_limit.
+      ...(opts.limit !== undefined ? { limit: opts.limit } : {}),
       ...(opts.composite ? { composite: opts.composite } : {}),
     });
     const chunks: ProtectedChunk[] = res.hits.map((h) => ({ source_path: storeHitPath(h), trust_tier: h.trust_tier, quarantined: h.quarantined, rendered: h.text }));

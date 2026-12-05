@@ -102,9 +102,8 @@ export interface ScaffoldEntry {
  * a workspace and a project both know where shared agents, skills, workflows,
  * loops, knowledge, memory, initiatives, teams, artifacts, and run records live.
  *
- * `.guild/indexes/` remains as a compatibility location for existing Guild
- * readers/writers while `.guild/knowledge/indexes/` becomes the structured
- * knowledge-layer home for new consumers.
+ * Layout 3: derived indexes, registries and host records live in the cache
+ * root, not here; `tools/` and `programs/` are the two folders layout 3 adds.
  */
 /**
  * DEEP-FROZEN, and the freeze here is what protects the three EXPORTED arrays.
@@ -123,46 +122,6 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     repair_required: true,
     version: "guild.root.v1",
     description: "Guild root identity and kind (workspace or project).",
-  },
-  {
-    path: ".guild/agents/registry.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.agents_registry.v1",
-    lazy: true,
-    description: "Project/workspace-shared specialist agent registry.",
-  },
-  {
-    path: ".guild/skills/registry.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.skills_registry.v1",
-    lazy: true,
-    description: "Project/workspace-shared skill registry.",
-  },
-  {
-    path: ".guild/workflows/registry.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.workflows_registry.v1",
-    lazy: true,
-    description: "Repeatable project/workspace workflow registry.",
-  },
-  {
-    path: ".guild/loops/registry.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.loops_registry.v1",
-    lazy: true,
-    description: "Custom loop registry.",
   },
   {
     path: ".guild/init/",
@@ -214,24 +173,6 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale).",
   },
   {
-    path: ".guild/knowledge/graph/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Structured knowledge graph artifacts.",
-  },
-  {
-    path: ".guild/knowledge/indexes/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Structured knowledge indexes.",
-  },
-  {
     path: ".guild/knowledge/candidates/",
     kind: "dir",
     source: "empty-dir",
@@ -257,16 +198,6 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     repair_required: false,
     lazy: true,
     description: "Reusable lessons promoted from reflections and run analysis.",
-  },
-  {
-    path: ".guild/memory/recall-index.json",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.recall_index.v1",
-    lazy: true,
-    description: "Project/workspace recall index placeholder.",
   },
   {
     path: ".guild/initiatives/active/",
@@ -361,42 +292,22 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Workspace relationship files; inert for standalone projects.",
   },
   {
-    path: ".guild/hosts/",
+    path: ".guild/tools/",
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
     repair_required: false,
     lazy: true,
-    description: "Host-local capability state. Usually ignored unless explicitly shared.",
+    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval.",
   },
   {
-    path: ".guild/indexes/",
+    path: ".guild/programs/",
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
     repair_required: false,
     lazy: true,
-    description: "Compatibility home for existing Guild index artifacts.",
-  },
-  {
-    path: ".guild/indexes/codebase-map.json",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.codebase_map.v1",
-    lazy: true,
-    description: "Cheap-scan CodebaseMap produced by init/learn-map.",
-  },
-  {
-    path: ".guild/indexes/architecture-map.md",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.architecture_map.v1",
-    lazy: true,
-    description: "Brownfield-only architecture-map stub. Seeded for brownfield init; absence is not a broken install.",
+    description: "Multi-wave program manifests (programs/<slug>/manifest.json).",
   },
 ] as const);
 
@@ -463,16 +374,6 @@ const WORKSPACE_EXTRAS: readonly ScaffoldEntry[] = deepFreeze([
     repair_required: false,
     lazy: true,
     description: "Cross-project coordination knowledge (workspace-only).",
-  },
-  {
-    path: ".guild/indexes/initiatives-registry.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.initiatives_registry.v1",
-    lazy: true,
-    description: "Workspace initiative registry (scope resolution for initiative_default inheritance).",
   },
 ] as const);
 

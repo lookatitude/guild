@@ -23,7 +23,8 @@
 import { formatUpgradeReport, runUpgrade } from "../../../src/domains/state";
 // The closed policy set, imported NARROWLY (not through the config barrel) so the
 // compiled chunk carries `policy-keys` + kernel and not all of config's fan-out.
-import { canonicalPolicyKey, findHostIdentity, isPolicyKey } from "../../../src/domains/config/index";
+import { canonicalPolicyKey, DEFAULT_KNOWLEDGE_POLICY, DEFAULT_LIFETIME_POLICY, DEFAULT_RUNTIME_POLICY, findHostIdentity, isPolicyKey, readLifetimePolicy } from "../../../src/domains/config/index";
+import { readRunIndex, runIndexPending, syncRunIndex } from "../../../src/domains/lifecycle/index";
 import { planMigration, runMigration } from "../../dot-guild/convert";
 
 /** What `ensureStorageLayout` reports back to its caller. */
@@ -42,7 +43,32 @@ export interface RunLayoutUpgradeOptions {
   dryRun?: boolean;
   /** Evaluate every step; ignore any saved journal (`--recheck` / `--mode=verify`). */
   fresh?: boolean;
+  /** Step ids the operator confirmed. */
+  confirmed?: readonly string[];
 }
+
+/**
+ * The run index step's provider. Lifecycle owns the index; the state domain may
+ * not import it, so this seam passes it down.
+ */
+const runIndexProvider = {
+  pending: (root: string): string[] => runIndexPending(root),
+  rebuild: (root: string): { written: readonly string[]; legacy: readonly string[] } => {
+    const r = syncRunIndex(root, readLifetimePolicy(root), Date.now());
+    return { written: r.written, legacy: readRunIndex(root).filter((s) => s.legacy).map((s) => s.run_id) };
+  },
+};
+
+/**
+ * Policy blocks layout 3 writes with defaults. `embeddings` and `remote_store`
+ * are not among them: both send data off the machine and stay unset until the
+ * operator configures them.
+ */
+const POLICY_BLOCKS: Readonly<Record<string, unknown>> = Object.freeze({
+  lifetime: { ...DEFAULT_LIFETIME_POLICY },
+  knowledge: { ...DEFAULT_KNOWLEDGE_POLICY },
+  runtime: { ...DEFAULT_RUNTIME_POLICY },
+});
 
 /**
  * The v1 content converter as step `v1-content` sees it. `workspace: false` is
@@ -84,6 +110,9 @@ export function runLayoutUpgrade(opts: RunLayoutUpgradeOptions): UpgradeChainRep
     fresh: opts.fresh === true,
     v1: v1Converter,
     policy: { canonicalPolicyKey, isPolicyKey, findHostIdentity },
+    confirmed: opts.confirmed ?? [],
+    runIndex: runIndexProvider,
+    policyBlocks: POLICY_BLOCKS,
   });
   return {
     state: result.state,

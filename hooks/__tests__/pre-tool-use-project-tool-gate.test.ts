@@ -20,7 +20,7 @@ import * as path from "path";
 
 import { projectToolGateReason } from "../pre-tool-use";
 import { approveTool } from "../../src/domains/dispatch";
-import { buildLayout3Fixture, CLAUDE_ENV, ECHO_SCRIPT, RELEASED, writeTool, type Layout3Fixture } from "../../tests/fixtures/layout-3-capabilities";
+import { buildLayout3Fixture, CLAUDE_ENV, ECHO_SCRIPT, RELEASED, UNRELEASED, writeTool, type Layout3Fixture } from "../../tests/fixtures/layout-3-capabilities";
 
 const SCRIPT = path.resolve(__dirname, "../pre-tool-use.ts");
 const MCP = (tool: string) => `mcp__plugin_guild_guild-knowledge__${tool}`;
@@ -93,7 +93,7 @@ describe("project tool pin guard", () => {
   it("fails closed on an unreleased build and on a layout 2 root", () => {
     writeTool({ root: fx.project, name: "echo-args", script: ECHO_SCRIPT });
     approveTool({ cwd: fx.project, name: "echo-args", approver: "P", confirm: () => true, env: { ...CLAUDE_ENV }, activation: RELEASED });
-    expect(projectToolGateReason(MCP("tool_echo_args"), {}, fx.project)).toContain("not active");
+    expect(projectToolGateReason(MCP("tool_echo_args"), {}, fx.project, UNRELEASED)).toContain("not active");
     fs.writeFileSync(path.join(fx.project, ".guild", "storage-layout.json"), JSON.stringify({ storage_layout_version: 2 }));
     expect(reason("tool_echo_args")).toContain("not active");
   });

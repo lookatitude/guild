@@ -27,9 +27,9 @@ afterEach(() => fx.cleanup());
 const store = (extra: Partial<Parameters<typeof createLocalStore>[0]> = {}) => createLocalStore({ root: fx.project, activation: RELEASED, composite: null, ...extra });
 
 describe("activation and runtime floor", () => {
-  it("ships switched off: a layout 3 root opens no store until the release flips the switch", () => {
-    expect(LAYOUT_3_ACTIVATION.released).toBe(false);
-    expect(() => createLocalStore({ root: fx.project })).toThrow(KnowledgeStoreInactiveError);
+  it("is switched on by the Layout 3 release; an unreleased build opens no store", () => {
+    expect(LAYOUT_3_ACTIVATION.released).toBe(true);
+    expect(() => createLocalStore({ root: fx.project, activation: { layout: 3, released: false } })).toThrow(KnowledgeStoreInactiveError);
   });
 
   it("with no SQLite driver the store refuses with the runtime-floor message and never parses files", () => {
