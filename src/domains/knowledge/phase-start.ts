@@ -140,8 +140,9 @@ export function phaseStartRecall(query: string, opts: PhaseStartOptions): PhaseS
   });
 
   const policy = resolveRecallPolicy(opts.cwd);
-  // No embedding reranker ships in this cut, so `hybrid` is served as BM25 with
-  // the loss recorded — never an error, never a silent pretend-hybrid.
+  // The phase start answers synchronously and never embeds, so `hybrid` is
+  // served as keyword and graph results with the loss recorded — never an error,
+  // never a silent pretend-hybrid. Async callers (MCP, CLI) fuse vectors.
   const fromStore = storeRecallActive(opts.cwd, opts.activation);
   const storeTexts = new Map<string, string>();
   // Quarantined store hits never reach the bundle; each still goes through the
@@ -165,7 +166,7 @@ export function phaseStartRecall(query: string, opts: PhaseStartOptions): PhaseS
       storeTexts.set(rel, h.text);
       return { rel, title: h.title, score: h.score };
     });
-    return { hits, backend: "bm25", ...(policy.backend === "hybrid" ? { degraded_reason: "no embedding reranker; the store served keyword order" } : {}), built_index: false };
+    return { hits, backend: "bm25", ...(policy.backend === "hybrid" ? { degraded_reason: res.degraded_reason ?? "a synchronous caller cannot embed the query; keyword and graph results only" } : {}), built_index: false };
   }
   // K05: a run-scoped phase start is one recorded retrieval. Its hits feed a lane
   // bundle with no use-reporting path, so use capture is unsupported here.

@@ -90,7 +90,9 @@ describe("S5 — the four capability keys exist in the generated schema", () => 
     // guard's strict rung, promoted from the GUILD_BLOCK_UNMARKED_LANES env flag.
     // +24 (3.4.0): models.tiers.{cheap,mid,powerful} slots for the 8 new hosts.
     // +5 (3.4.0 run lifetime core): the lifetime.* policy keys.
-    expect(CONFIG_SCHEMA.length).toBe(172);
+    // +6 (3.4.0 Local vectors): embeddings.{provider,endpoint,model,api_key_env,max_sensitivity,consented_destinations}.
+    // +10 (3.4.0 Remote stores): remote_store.{provider,url,namespace,repo_id,user,credential_env,query_deadline_ms,retention_seconds,max_sensitivity,consented_destinations}.
+    expect(CONFIG_SCHEMA.length).toBe(188);
     expect(new Set(CONFIG_SCHEMA.map((s) => s.key)).size).toBe(CONFIG_SCHEMA.length);
   });
 });

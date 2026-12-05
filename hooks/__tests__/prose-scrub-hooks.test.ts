@@ -4,7 +4,9 @@
  * #108 / D2 on the real compiled hooks: PreToolUse refuses a prose Write/Edit that
  * carries a credential shape (naming the span); PostToolUse never rewrites prose,
  * and restores the prior bytes when a credential reached disk past PreToolUse.
- * Each refusal sits beside a planted clean control.
+ * Each refusal sits beside a planted clean control. The lead's direct wiki write
+ * is denied by its own row, so cases that need PreToolUse to allow a write use
+ * the run's review prose; PostToolUse-only cases keep the wiki page.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
@@ -106,9 +108,16 @@ function wikiPage(name: string): string {
   return p;
 }
 
+/** Review prose in the session's own run: a surface the lead still writes directly. */
+function reviewPage(name: string): string {
+  const p = path.join(runDir, "review", name);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  return p;
+}
+
 describe("#108 prose surfaces through the real hooks", () => {
   it("the issue's 7-line probe survives an Edit byte-identical", () => {
-    const page = wikiPage("probe.md");
+    const page = reviewPage("probe.md");
     fs.writeFileSync(page, PROBE, "utf8");
     const input = { file_path: page, old_string: "7 hash: 816654c\n", new_string: "7 hash: 816654c\n8 added: line\n" };
 
@@ -121,8 +130,8 @@ describe("#108 prose surfaces through the real hooks", () => {
     expect(fs.existsSync(page + ".quarantined")).toBe(false);
   });
 
-  it("PreToolUse refuses a wiki Write carrying a credential and names the span; the clean control is allowed", () => {
-    const page = wikiPage("leak.md");
+  it("PreToolUse refuses a prose Write carrying a credential and names the span; the clean control is allowed", () => {
+    const page = reviewPage("leak.md");
     const denied = pre("Write", { file_path: page, content: `# Page\n\nUse ${GHP} here.\n` });
     expect(denied.decision).toBe("deny");
     expect(denied.reason).toContain("line 3, column 5");
@@ -134,7 +143,7 @@ describe("#108 prose surfaces through the real hooks", () => {
   });
 
   it("PreToolUse refuses an Edit whose result would carry a credential", () => {
-    const page = wikiPage("edit.md");
+    const page = reviewPage("edit.md");
     fs.writeFileSync(page, PROBE, "utf8");
     const denied = pre("Edit", { file_path: page, old_string: "6 safe", new_string: `6 ${GHP}` });
     expect(denied.decision).toBe("deny");
@@ -142,7 +151,7 @@ describe("#108 prose surfaces through the real hooks", () => {
   });
 
   it("PostToolUse restores the prior bytes when a credential reached disk past PreToolUse", () => {
-    const page = wikiPage("restore.md");
+    const page = reviewPage("restore.md");
     fs.writeFileSync(page, PROBE, "utf8");
     // PreToolUse cannot predict this Edit (old_string absent at Pre time), so it
     // snapshots and allows; the file then changes underneath before the tool runs.
@@ -161,7 +170,7 @@ describe("#108 prose surfaces through the real hooks", () => {
   });
 
   it("PostToolUse removes a new prose file whose prior state was absent", () => {
-    const page = wikiPage("fresh.md");
+    const page = reviewPage("fresh.md");
     const input = { file_path: page, old_string: "x", new_string: "y" };
     pre("Edit", input); // Edit on a missing file: content unknowable, prior = absent
     fs.writeFileSync(page, `leak ${GHP}\n`, "utf8");
@@ -182,7 +191,7 @@ describe("#108 prose surfaces through the real hooks", () => {
   });
 
   it("MultiEdit is gated: a credential in any edit is denied; one past PreToolUse is undone", () => {
-    const page = wikiPage("multi.md");
+    const page = reviewPage("multi.md");
     fs.writeFileSync(page, PROBE, "utf8");
     const leaky = { file_path: page, edits: [{ old_string: "6 safe", new_string: "6 fine" }, { old_string: "7 hash", new_string: `7 ${GHP}` }] };
     const denied = pre("MultiEdit", leaky);
@@ -233,7 +242,7 @@ describe("#108 prose surfaces through the real hooks", () => {
   });
 
   it("overlapping writes keep separate snapshots, and a prior that carries a credential is never restored", () => {
-    const page = wikiPage("overlap.md");
+    const page = reviewPage("overlap.md");
     fs.writeFileSync(page, PROBE, "utf8");
     const first = { file_path: page, old_string: "absent-1", new_string: GHP };
     const second = { file_path: page, old_string: "absent-2", new_string: "y" };
@@ -251,14 +260,14 @@ describe("#108 prose surfaces through the real hooks", () => {
   });
 
   it("a relative path is resolved against the tool's cwd, not the Guild root", () => {
-    const page = wikiPage("rel.md");
+    const page = reviewPage("rel.md");
     fs.writeFileSync(page, PROBE, "utf8");
     const sub = path.join(tmp, "sub");
     fs.mkdirSync(sub);
-    const denied = pre("Write", { file_path: "../.guild/wiki/rel.md", content: `x ${GHP}\n` }, { cwd: sub });
+    const denied = pre("Write", { file_path: `../.guild/runs/${RUN}/review/rel.md`, content: `x ${GHP}\n` }, { cwd: sub });
     expect(denied.decision).toBe("deny");
     // CONTROL: the clean write through the same relative path is allowed.
-    expect(pre("Write", { file_path: "../.guild/wiki/rel.md", content: PROBE }, { cwd: sub }).decision).not.toBe("deny");
+    expect(pre("Write", { file_path: `../.guild/runs/${RUN}/review/rel.md`, content: PROBE }, { cwd: sub }).decision).not.toBe("deny");
   });
 
   it("run-root share-set Markdown (summary.md, verify.md, review.md) is gated; run.yaml is not prose", () => {

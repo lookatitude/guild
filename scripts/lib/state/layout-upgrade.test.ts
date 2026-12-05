@@ -542,6 +542,8 @@ function snapshotTree(dir: string): Record<string, string> {
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       const next = path.join(abs, e.name);
       const key = rel ? `${rel}/${e.name}` : e.name;
+      // git's background maintenance can drop a transient lock under .git/ mid-test.
+      if (/^\.git\/.*\.lock$/.test(key)) continue;
       if (e.isDirectory()) walk(next, key);
       else if (e.isFile()) out[key] = fs.readFileSync(next, "base64");
     }

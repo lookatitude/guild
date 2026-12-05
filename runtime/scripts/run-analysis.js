@@ -11196,11 +11196,8 @@ var PREDICATES = Object.freeze([
   "definition_lists_tool"
 ]);
 var AUTHORIZATION_SWITCHES = Object.freeze({
-  /**
-   * The lead writes the wiki only through harvest's journaled write. Off until
-   * Knowledge core's journaled wiki writer lands; the gate migration turns it on.
-   */
-  lead_wiki_direct_write_deny: false
+  /** The lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage). */
+  lead_wiki_direct_write_deny: true
 });
 var allow = (reason) => Object.freeze({ effect: "allow", reason });
 var ask = (reason) => Object.freeze({ effect: "ask", reason });
@@ -11208,7 +11205,7 @@ var deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { swi
 var allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
 var WRITES = {
   lead: {
-    wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
+    wiki: deny("the lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage)", "lead_wiki_direct_write_deny"),
     knowledge: allow("the lead writes candidates and memory"),
     definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
     run_record: allowIf("the lead writes its own run", "own_run"),
@@ -11543,6 +11540,9 @@ var bubblewrapProvider = Object.freeze({
 });
 var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
 var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
+
+// src/domains/security/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
 // src/domains/telemetry/trace-analysis-v3.ts
 var TRACE_ANALYSIS_V3_SCHEMA = "guild.trace.analysis.v3";

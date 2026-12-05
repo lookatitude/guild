@@ -7189,11 +7189,8 @@ var PREDICATES = Object.freeze([
   "definition_lists_tool"
 ]);
 var AUTHORIZATION_SWITCHES = Object.freeze({
-  /**
-   * The lead writes the wiki only through harvest's journaled write. Off until
-   * Knowledge core's journaled wiki writer lands; the gate migration turns it on.
-   */
-  lead_wiki_direct_write_deny: false
+  /** The lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage). */
+  lead_wiki_direct_write_deny: true
 });
 var allow = (reason) => Object.freeze({ effect: "allow", reason });
 var ask = (reason) => Object.freeze({ effect: "ask", reason });
@@ -7201,7 +7198,7 @@ var deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { swi
 var allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
 var WRITES = {
   lead: {
-    wiki: deny("the lead writes the wiki only through harvest's journaled write", "lead_wiki_direct_write_deny"),
+    wiki: deny("the lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage)", "lead_wiki_direct_write_deny"),
     knowledge: allow("the lead writes candidates and memory"),
     definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
     run_record: allowIf("the lead writes its own run", "own_run"),
@@ -7537,6 +7534,9 @@ var bubblewrapProvider = Object.freeze({
 var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
 var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 
+// src/domains/security/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
+
 // src/domains/config/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
   "I'm not sure",
@@ -7719,6 +7719,31 @@ var DEFAULTS = deepFreeze({
     archive_days: 30,
     memory_archive_days: 90,
     memory_delete_days: null
+  },
+  // Embeddings for recall.backend: hybrid (embeddings-policy.ts). provider none
+  // embeds nothing; a call leaves only for a destination in consented_destinations.
+  embeddings: {
+    provider: "none",
+    endpoint: "",
+    model: "",
+    api_key_env: "GUILD_EMBEDDINGS_API_KEY",
+    max_sensitivity: "internal",
+    consented_destinations: []
+  },
+  // Team store (remote-store-policy.ts). provider none queries local data only;
+  // nothing is uploaded or searched remotely unless url is in consented_destinations.
+  // retention_seconds must be at least ten times query_deadline_ms.
+  remote_store: {
+    provider: "none",
+    url: "",
+    namespace: "",
+    repo_id: "",
+    user: "",
+    credential_env: "GUILD_REMOTE_STORE_TOKEN",
+    query_deadline_ms: 3e4,
+    retention_seconds: 3600,
+    max_sensitivity: "internal",
+    consented_destinations: []
   },
   // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
   // routing intent. null = not configured — v2 routing stays off and the legacy
@@ -8668,8 +8693,12 @@ var RESOLVER_TIER1_KEYS = sealSet([
   "defaults",
   "model_policy",
   // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
-  "lifetime"
+  "lifetime",
   // run and memory lifetimes (lifetime-policy.ts)
+  "embeddings",
+  // hybrid-recall embedder and egress consent (embeddings-policy.ts)
+  "remote_store"
+  // team store and its egress consent (remote-store-policy.ts)
 ], "RESOLVER_TIER1_KEYS");
 var VALID_CAPABILITY_KEYS = /* @__PURE__ */ new Set([
   "resolver_mode",
@@ -10032,6 +10061,18 @@ var CLI_NATIVE_HOSTS = sealSet([
 
 // src/domains/config/lifetime-policy.ts
 var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
+
+// src/domains/config/embeddings-policy.ts
+var DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
+  ...DEFAULTS.embeddings,
+  consented_destinations: Object.freeze([...DEFAULTS.embeddings.consented_destinations])
+});
+
+// src/domains/config/remote-store-policy.ts
+var DEFAULT_REMOTE_STORE_POLICY = Object.freeze({
+  ...DEFAULTS.remote_store,
+  consented_destinations: Object.freeze([...DEFAULTS.remote_store.consented_destinations])
+});
 
 // scripts/learn/lib/schema.ts
 var NODE_TYPES = sealSet([

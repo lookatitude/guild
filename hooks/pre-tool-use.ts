@@ -1169,20 +1169,22 @@ function laneWikiWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
 }
 
 /**
- * Layout 3 authorization row: every wiki write goes through the journaled wiki
- * write operation (`wiki-write`, harvest, wiki-promote), which runs in process.
- * A direct file write under this root's wiki, by any caller, is denied.
- * Returns the denial reason, or null.
+ * Every wiki write goes through the journaled wiki write operation (`wiki-write`,
+ * harvest, wiki-promote), which commits in process through commitWikiPage. A
+ * direct file or Bash write under this root's wiki is denied: for every caller on
+ * a layout 3 root, and otherwise for each actor whose `wiki` write row denies (the
+ * lead's row included). Returns the denial reason, or null.
  */
 export function wikiDirectWriteDenial(
   toolName: string,
   toolInput: unknown,
   cwd: string,
   activation: LayoutActivation = LAYOUT_3_ACTIVATION,
+  actor: Parameters<typeof authorize>[0]["actor"] = "lead",
 ): string | null {
   const ti = toolInput !== null && typeof toolInput === "object" ? (toolInput as Record<string, unknown>) : {};
   const root = resolveGuildRoot(cwd);
-  if (!layout3Active(root, activation)) return null;
+  if (!layout3Active(root, activation) && authorize({ actor, resource: "wiki", operation: "write" }).decision !== "deny") return null;
   const storage = createGuildStorage(root);
   const wikiRoots = [storage.project?.knowledge(), storage.workspace?.knowledge()].filter(
     (r): r is string => typeof r === "string",
@@ -1190,13 +1192,14 @@ export function wikiDirectWriteDenial(
   const target = wikiDirectWriteTarget(toolName, ti, wikiRoots, cwd);
   if (target === null) return null;
   return (
-    `a direct write to the wiki is denied (${target}); write the page with ` +
-    `\`wiki-write <draft.md> --category <c> --path <rel> ...\` so it is journaled and revertible`
+    `a direct write to the wiki is denied (${target}); write the page with the journaled wiki write ` +
+    `\`wiki-write <draft.md> --category <c> --path <rel> ...\` (it commits through commitWikiPage), so it is journaled and revertible`
   );
 }
 
 function wikiDirectWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
-  const reason = wikiDirectWriteDenial(payload.tool_name ?? "", payload.tool_input, cwd);
+  const actor = resolveActor({ env: process.env, agent_type: agentTypeOf(payload), session: null }).kind;
+  const reason = wikiDirectWriteDenial(payload.tool_name ?? "", payload.tool_input, cwd, LAYOUT_3_ACTIVATION, actor);
   if (reason === null) return null;
   return {
     decision: "deny",

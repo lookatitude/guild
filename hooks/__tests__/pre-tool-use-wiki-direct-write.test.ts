@@ -9,7 +9,7 @@
  *   [x] a Bash command that writes into the wiki (redirect, tee, cp/mv, sed -i, ...)  → DENY
  *   [x] a Bash command that only reads the wiki, or writes elsewhere                  → no opinion
  *   [x] a write outside the wiki, or a read of it                                     → no opinion
- *   [x] an unreleased build or a layout 2 root                                        → no opinion (old behaviour)
+ *   [x] an unreleased build or a layout 2 root: the lead's row still denies          → DENY
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
@@ -64,11 +64,12 @@ describe("a direct wiki write is denied on a layout 3 root", () => {
     expect(wikiDirectWriteDenial("Read", { file_path: page }, fx.project, RELEASED)).toBeNull();
   });
 
-  it("leaves an unreleased build and a layout 2 root as before", () => {
+  it("denies the lead on an unreleased build and a layout 2 root through its table row", () => {
     const page = path.join(fx.project, ".guild", "wiki", "a.md");
-    expect(wikiDirectWriteDenial("Write", { file_path: page }, fx.project, UNRELEASED)).toBeNull();
+    expect(wikiDirectWriteDenial("Write", { file_path: page }, fx.project, UNRELEASED)).toContain("commitWikiPage");
     fs.writeFileSync(path.join(fx.project, ".guild", "storage-layout.json"), JSON.stringify({ storage_layout_version: 2 }));
-    expect(wikiDirectWriteDenial("Write", { file_path: page }, fx.project, RELEASED)).toBeNull();
+    expect(wikiDirectWriteDenial("Write", { file_path: page }, fx.project, RELEASED)).toContain("commitWikiPage");
+    expect(wikiDirectWriteDenial("Write", { file_path: path.join(fx.project, "src", "a.ts") }, fx.project)).toBeNull();
   });
 });
 
@@ -138,7 +139,8 @@ describe("a Bash command that writes into the wiki is denied on a layout 3 root"
     }
   });
 
-  it("leaves an unreleased build and a layout 2 root as before", () => {
-    expect(wikiDirectWriteDenial("Bash", { command: "echo hi > .guild/wiki/a.md" }, fx.project, UNRELEASED)).toBeNull();
+  it("denies the lead's Bash write on an unreleased build through its table row", () => {
+    expect(wikiDirectWriteDenial("Bash", { command: "echo hi > .guild/wiki/a.md" }, fx.project, UNRELEASED)).toContain("wiki-write");
+    expect(wikiDirectWriteDenial("Bash", { command: "cat .guild/wiki/a.md" }, fx.project, UNRELEASED)).toBeNull();
   });
 });

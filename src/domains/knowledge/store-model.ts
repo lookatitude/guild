@@ -8,7 +8,7 @@
 import type { ChannelState } from "./source-basis";
 
 /** Where a row came from. Protection and freshness are decided per channel. */
-export type KnowledgeChannel = "wiki" | "graph" | "memory" | "candidate" | "edges";
+export type KnowledgeChannel = "wiki" | "graph" | "memory" | "candidate" | "edges" | "remote";
 
 export type KnowledgeItemKind =
   | "rule"
@@ -114,13 +114,42 @@ export interface KnowledgeHit {
   freshness: ChannelState;
   /** Set when the hit came in by graph expansion. */
   via?: string;
+  /** The candidate lists the hit was found in: keyword (full text), vector, graph. */
+  retrieved_by?: Array<"keyword" | "vector" | "graph">;
   /** The root the hit came from (workspace composite results). */
   root?: string;
   root_label?: string;
+  /** Set on a team-store hit: the repo and the commit it was published from. Never current for the local worktree. */
+  remote?: RemoteHitOrigin;
+}
+
+export interface RemoteHitOrigin {
+  store_id: string;
+  repo_id: string;
+  commit: string;
+  published_at: string;
+  generation: number;
 }
 
 /** One entry of the retrieval sources sidecar (`guild.retrieval_sources.v1`). */
-export interface KnowledgeSourceRecord {
+export type KnowledgeSourceRecord = LocalSourceRecord | RemoteSourceRecord;
+
+/** The team store's part of an answer: one record per repo read, or one saying it was unavailable. */
+export interface RemoteSourceRecord {
+  kind: "remote";
+  store_id: string;
+  repo_id: string | null;
+  published_commit: string | null;
+  remote_generation: number | null;
+  available: boolean;
+  /** Why the store was not used, or how this repo's rows were limited. */
+  reason?: string | null;
+  /** A generation vanished mid-query and the query restarted once from the heads. */
+  restarted?: boolean;
+  root?: string;
+}
+
+export interface LocalSourceRecord {
   kind: "local_snapshot";
   snapshot_key: string;
   k03_generation: string | null;
@@ -129,7 +158,9 @@ export interface KnowledgeSourceRecord {
   memory_digest: string | null;
   basis_state: ChannelState;
   cache_age_s: number;
-  embed_model: null;
+  /** The embedding model whose vectors were searched; null when none were. */
+  embed_model: string | null;
+  /** Fraction of the snapshot's chunks with a vector for that model. */
   vector_coverage: number;
   root?: string;
 }
@@ -144,6 +175,10 @@ export interface KnowledgeResult {
   /** Integrity directive to place once before wrapped text; null when none is wrapped. */
   directive: string | null;
   sources: KnowledgeSourceRecord[];
+  /** The backend that answered: hybrid only when vectors were searched and fused. */
+  backend?: "bm25" | "hybrid";
+  /** Set when hybrid was configured and keyword and graph results were served instead. */
+  degraded_reason?: string | null;
 }
 
 export interface KnowledgeItemWithText extends ScopeItem {

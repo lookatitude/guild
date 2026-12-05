@@ -3,8 +3,9 @@
  *
  * "Specialists never Write the wiki" runs on the real PreToolUse hook: a lane
  * worker (GUILD_TASK_ID or GUILD_LANE_ID) is denied every write that realpaths
- * under <root>/.guild/wiki, with a guild.security_event.v1. The lead / T0 session
- * and the in-process harvest writer are unaffected. Each deny case has a planted
+ * under <root>/.guild/wiki, with a guild.security_event.v1. The lead's direct
+ * write is denied by its own row (wiki_direct_write), never by this lane guard;
+ * the in-process journaled writer is unaffected. Each deny case has a planted
  * control beside it: the same write from the lead, or a non-wiki target.
  */
 
@@ -95,6 +96,10 @@ function refusalEvents(): Array<Record<string, unknown>> {
 const refused = (d: { permissionDecision?: string; reason?: string }): boolean =>
   d.permissionDecision === "deny" && /lane_wiki_write_refused/.test(d.reason ?? "");
 
+/** The lead's direct wiki write: denied by the lead row, never reported as a lane refusal. */
+const leadRow = (d: { permissionDecision?: string; reason?: string }): boolean =>
+  d.permissionDecision === "deny" && /wiki_direct_write_refused/.test(d.reason ?? "") && !/lane_wiki_write_refused/.test(d.reason ?? "");
+
 const page = (): string => path.join(repo, ".guild", "wiki", "decisions", "x.md");
 
 describe("plr-wi-15-3 · a lane worker never writes the wiki (KTD35)", () => {
@@ -113,9 +118,9 @@ describe("plr-wi-15-3 · a lane worker never writes the wiki (KTD35)", () => {
     expect(refusalEvents()[0]["lane_id"]).toBe("lane-a");
   });
 
-  it("CONTROL: the lead / T0 session writes the same page untouched", () => {
+  it("CONTROL: the lead / T0 session's same write is its own row's deny, with no lane refusal", () => {
     const d = runHook("lead", "Write", { file_path: page(), content: "# x\n" });
-    expect(d.permissionDecision).toBeUndefined();
+    expect(leadRow(d)).toBe(true);
     expect(refusalEvents()).toEqual([]);
   });
 
@@ -136,7 +141,7 @@ describe("plr-wi-15-3 · a lane worker never writes the wiki (KTD35)", () => {
     expect(refused(runHook("task", "Bash", { command: "echo hi > .guild/wiki/log.md" }))).toBe(true);
     expect(refused(runHook("task", "Bash", { command: `printf x | tee -a "${page()}"` }))).toBe(true);
     expect(refused(runHook("task", "Bash", { command: "echo ok > out.txt 2>&1" }))).toBe(false);
-    expect(refused(runHook("lead", "Bash", { command: "echo hi >> .guild/wiki/log.md" }))).toBe(false);
+    expect(leadRow(runHook("lead", "Bash", { command: "echo hi >> .guild/wiki/log.md" }))).toBe(true);
   });
 
   it("bashWords strips quotes and escapes and re-lexes substitutions, double-quoted ones included", () => {
@@ -168,8 +173,8 @@ describe("plr-wi-15-3 · a lane worker never writes the wiki (KTD35)", () => {
     expect(
       refused(runHook("task", "Bash", { command: `node -e "require('fs').writeFileSync('.guild/wiki/n.md','x')"` })),
     ).toBe(true);
-    // CONTROL: the lead may still write it.
-    expect(refused(runHook("lead", "Bash", { command: "cp /dev/null .guild/wiki/copy.md" }))).toBe(false);
+    // CONTROL: the lead's same write is its own row's deny, not a lane refusal.
+    expect(leadRow(runHook("lead", "Bash", { command: "cp /dev/null .guild/wiki/copy.md" }))).toBe(true);
   });
 
   it("G-lane r2: a double-quoted substitution and a git output option into the wiki are refused", () => {
@@ -181,11 +186,9 @@ describe("plr-wi-15-3 · a lane worker never writes the wiki (KTD35)", () => {
     ).toBe(true);
     expect(fs.existsSync(sub) || fs.existsSync(diff)).toBe(false);
     expect(refusalEvents().length).toBe(2);
-    // CONTROL: a lane Bash that names no wiki path passes; the lead runs the same command untouched.
+    // CONTROL: a lane Bash that names no wiki path passes; the lead's same command is its own row's deny.
     expect(runHook("task", "Bash", { command: "git diff --stat && echo ok > out.txt" }).permissionDecision).toBeUndefined();
-    expect(
-      runHook("lead", "Bash", { command: 'echo "$(printf x > .guild/wiki/substitution.md)"' }).permissionDecision,
-    ).toBeUndefined();
+    expect(leadRow(runHook("lead", "Bash", { command: 'echo "$(printf x > .guild/wiki/substitution.md)"' }))).toBe(true);
   });
 
   it("bashWikiPath: any command naming a wiki path is refused, whatever the verb (no reader allowlist)", () => {
@@ -220,10 +223,10 @@ describe("plr-wi-15-3 · a lane worker never writes the wiki (KTD35)", () => {
     const abs = `python3 -c 'open("${repo}/wiki alias/abs.md","w")'`;
     expect(refused(runHook("task", "Bash", { command: abs }))).toBe(true);
     expect(refusalEvents().length).toBe(2);
-    // CONTROL: a spaced literal outside the wiki passes; the lead runs the repro untouched.
+    // CONTROL: a spaced literal outside the wiki passes; the lead's repro is its own row's deny.
     const other = `node -e "require('fs').writeFileSync('out dir/x.md','x')"`;
     expect(runHook("task", "Bash", { command: other }).permissionDecision).toBeUndefined();
-    expect(runHook("lead", "Bash", { command: repro }).permissionDecision).toBeUndefined();
+    expect(leadRow(runHook("lead", "Bash", { command: repro }))).toBe(true);
   });
 
   it("G-lane r3: bashWikiPath keeps spaces in literals and absolute runs under a spaced repo", () => {

@@ -93,3 +93,15 @@ export {
   type SandboxProvider,
 } from "./tool-sandbox";
 export { toolApprovalWriteDenial } from "./tool-guard";
+// 3.4.0 Local vectors: the destination-bound knowledge egress gate.
+export {
+  canonicalDestination,
+  createKnowledgeEgressGate,
+  EgressConsentError,
+  sensitivityRank,
+  type EgressFetch,
+  type EgressHttpResponse,
+  type EgressPurpose,
+  type EgressText,
+  type KnowledgeEgressGate,
+} from "./knowledge-egress";

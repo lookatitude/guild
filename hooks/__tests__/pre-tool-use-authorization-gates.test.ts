@@ -8,7 +8,9 @@
  *   [x] context-manager writes run artifacts under its declared paths     → PASS
  *   [x] a machinery agent writes the run record                           → DENY
  *   [x] a machinery agent with no write contract writes a run artifact    → DENY
- *   [x] the lead writes the wiki directly (row switched off)              → PASS
+ *   [x] the lead writes the wiki directly (Write / Edit / Bash)            → DENY, once
+ *   [x] a lane writes the wiki directly                                    → DENY by lane_wiki_write only
+ *   [x] the lead runs the journaled wiki write, and it writes the page     → PASS
  *   [x] an ask and a deny on one call                                     → DENY
  *   [x] two denies on one call: only the winner's security event is written
  *   [x] a lane writes its own handoff and a shared run file                → PASS
@@ -22,7 +24,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
+import { writeWikiPage } from "../../src/domains/knowledge";
 import { recordIngestPause } from "../../src/domains/security";
+import { createGuildStorage } from "../../src/domains/state";
 import { admitLane } from "../../scripts/lib/host/__tests__/admit-lane";
 
 const PLUGIN = path.resolve(__dirname, "..", "..");
@@ -112,8 +116,55 @@ describe("authorization table write rows", () => {
     expect(r.reason).toContain("no write contract");
   }, 60_000);
 
-  it("leaves the lead's direct wiki write open while its deny row is switched off", () => {
-    expect(runHook(write("wiki/decisions/x.md")).decision).toBeUndefined();
+  it("denies the lead's direct Write, Edit and Bash write into the wiki, naming the journaled write once", () => {
+    const page = path.join(repo, ".guild", "wiki", "decisions", "x.md");
+    for (const call of [
+      write("wiki/decisions/x.md"),
+      { tool_name: "Edit", tool_input: { file_path: page, old_string: "a", new_string: "b" } },
+      { tool_name: "Bash", tool_input: { command: "echo hi > .guild/wiki/decisions/x.md" } },
+    ]) {
+      const r = runHook(call);
+      expect(r.decision, call.tool_name).toBe("deny");
+      expect(r.reason).toContain("wiki_direct_write_refused");
+      expect(r.reason).toContain("wiki-write");
+      expect(r.reason).toContain("commitWikiPage");
+      // One winner: the resource_write row would deny the same Write, but the wiki gate outranks it.
+      expect(r.reason).not.toContain("Guild authorization (");
+    }
+  }, 180_000);
+
+  it("lets the lead run the journaled wiki write, and that write lands the page", () => {
+    const command =
+      "node runtime/scripts/wiki-write.js /tmp/draft.md --category decisions --path decisions/x.md --approved-by me --reason r --new";
+    expect(runHook({ tool_name: "Bash", tool_input: { command } }).decision).toBeUndefined();
+    fs.mkdirSync(path.join(repo, ".guild"), { recursive: true });
+    fs.writeFileSync(path.join(repo, ".guild", "guild.yaml"), "schema_version: guild.root.v1\nlevel: project\n");
+    const external = path.join(tmp, "external");
+    const storage = createGuildStorage(repo, {
+      activeRoot: repo,
+      profile: "standalone",
+      env: {
+        GUILD_STATE_HOME: path.join(external, "state"),
+        GUILD_CACHE_HOME: path.join(external, "cache"),
+        GUILD_WORKTREE_HOME: path.join(external, "worktrees"),
+        GUILD_TEMP_HOME: path.join(external, "temp"),
+      } as NodeJS.ProcessEnv,
+    });
+    const recordDir = storage.project!.runRecord(RUN_ID);
+    fs.mkdirSync(recordDir, { recursive: true });
+    const result = writeWikiPage({
+      storage,
+      run_id: RUN_ID,
+      runDir: recordDir,
+      category: "decisions",
+      rel: "decisions/x.md",
+      frontmatter: { type: "decisions", title: "x" },
+      body: "The journaled write lands the page.\n",
+      expected_sha256: null,
+      approval: { by: "operator", reason: "test" },
+    });
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    expect(fs.readFileSync(path.join(storage.project!.knowledge(), "decisions", "x.md"), "utf8")).toContain("The journaled write lands the page.");
   }, 60_000);
 });
 
@@ -149,6 +200,14 @@ describe("per-lane ownership of run files", () => {
   beforeEach(() => {
     admitLane(repo, RUN_ID, "T1", INSTANCE, ["Read", "Grep", "Glob", "Bash", "Write", "Edit", "MultiEdit"]);
   });
+
+  it("leaves a lane's direct wiki write to lane_wiki_write alone", () => {
+    const r = runHook(write("wiki/decisions/x.md"), LANE_T1);
+    expect(r.decision).toBe("deny");
+    expect(r.reason).toContain("lane_wiki_write_refused");
+    expect(r.reason).not.toContain("wiki_direct_write_refused");
+    expect(securityEvents().map((e) => e.event_type)).toEqual(["lane_wiki_write_refused"]);
+  }, 60_000);
 
   it("lets a lane write its own handoff and a shared run file", () => {
     expect(runHook(write(`runs/${RUN_ID}/handoffs/backend-T1.md`), LANE_T1).decision).toBeUndefined();

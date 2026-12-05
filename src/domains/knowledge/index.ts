@@ -60,3 +60,13 @@ export { queryWithWorkspaceScope, queryWorkspaceSync } from "./store-workspace";
 export { mutateEdgeDocument } from "./edge-document";
 export { recallQueryKey } from "./query-key";
 export { intakeKnowledgeBlock, storeHitPath } from "./store-recall";
+
+// ── Local vectors (3.4.0) ────────────────────────────────────────────────────
+export { configuredEmbeddingModelId } from "./embedder";
+export { readManifest } from "./embedding-store";
+export { mergeIfNeeded, runEmbeddingJob, runMergeJob } from "./embedding-job";
+
+// ── Remote stores (3.4.0) ────────────────────────────────────────────────────
+export { createKnowledgeStore } from "./store-composite";
+export { createRemoteStore } from "./remote-factory";
+export { publishRepo } from "./remote-publisher";
