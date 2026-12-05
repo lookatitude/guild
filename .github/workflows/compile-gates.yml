@@ -235,8 +235,10 @@ jobs:
         run: bun test --isolate --shard=${{ matrix.shard }}/4
 
   # The team-store tests against real Postgres with pgvector and Qdrant service
-  # containers. TRAP: GUILD_REQUIRE_TEAM_STORES turns a missing instance into a
-  # failure; without it (the shards above) the suite skips.
+  # containers, plus a TLS pgvector the suite starts itself with a certificate it
+  # generates (a service container cannot be handed one). TRAP:
+  # GUILD_REQUIRE_TEAM_STORES turns a missing instance into a failure; without it
+  # (the shards above) the suites skip.
   team-store:
     name: bun test (team stores · pgvector + qdrant)
     runs-on: ubuntu-latest
@@ -277,6 +279,8 @@ jobs:
         run: |
           for i in $(seq 1 30); do curl -sf -H "api-key: admin-key" http://127.0.0.1:6333/collections && exit 0; sleep 2; done
           exit 1
+      - name: Pull the TLS pgvector image
+        run: docker pull -q pgvector/pgvector:pg17
       - name: bun test --isolate (team stores)
         env:
           GUILD_REQUIRE_TEAM_STORES: "1"
@@ -286,7 +290,8 @@ jobs:
           GUILD_TEST_QDRANT_URL: http://127.0.0.1:6333
           GUILD_TEST_QDRANT_API_KEY: admin-key
           GUILD_TEST_QDRANT_READ_KEY: read-key
-        run: bun test --isolate src/domains/knowledge/remote-stores.test.ts src/domains/knowledge/remote-templates.test.ts
+          GUILD_TEST_PGVECTOR_TLS: docker
+        run: bun test --isolate src/domains/knowledge/remote-stores.test.ts src/domains/knowledge/remote-pg-tls.test.ts src/domains/knowledge/remote-templates.test.ts
 
   node-only-runtime:
     name: user path runs on node with bun absent

@@ -44681,16 +44681,17 @@ var init_remote_pg_wire = __esm({
           socket.write(Buffer.concat([int32(8), int32(80877103)]));
           const answer = await new Promise((resolve79, reject2) => {
             socket.once("data", (d) => resolve79(d.toString("latin1", 0, 1)));
-            socket.once("error", reject2);
+            socket.once("error", (e) => reject2(new PgConnectionError(`TLS request to ${opts.host}:${opts.port} failed: ${e.message}`)));
+            socket.once("close", () => reject2(new PgConnectionError(`connection to ${opts.host}:${opts.port} closed before answering the TLS request`)));
           });
           if (answer !== "S") {
             socket.destroy();
             throw new PgConnectionError("the server refused TLS");
           }
-          socket = tls.connect({ socket, servername: opts.host });
+          socket = tls.connect({ socket, ...net.isIP(opts.host) ? {} : { servername: opts.host }, host: opts.host, rejectUnauthorized: opts.ssl === "verify", ...opts.ca ? { ca: opts.ca } : {} });
           await new Promise((resolve79, reject2) => {
             socket.once("secureConnect", () => resolve79());
-            socket.once("error", reject2);
+            socket.once("error", (e) => reject2(new PgConnectionError(`TLS handshake with ${opts.host}:${opts.port} failed: ${e.message}`)));
           });
         }
         const conn = new _PgConnection(socket);
@@ -44956,7 +44957,7 @@ function pgTsQuery(text) {
 function pgTarget(url) {
   const u = new URL(url);
   const mode = u.searchParams.get("sslmode");
-  return { host: u.hostname, port: Number(u.port || 5432), database: decodeURIComponent(u.pathname.replace(/^\//, "")) || "postgres", ssl: mode === "require" || mode === "verify-full" || mode === "verify-ca" };
+  return { host: u.hostname, port: Number(u.port || 5432), database: decodeURIComponent(u.pathname.replace(/^\//, "")) || "postgres", ssl: mode === "require" ? "require" : mode === "verify-full" || mode === "verify-ca" ? "verify" : false };
 }
 function headOf(r) {
   return {

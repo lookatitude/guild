@@ -31,6 +31,10 @@ describe("team store definitions", () => {
     expect(job["services"]["qdrant"]["image"]).toBe(compose["services"]["qdrant"]["image"]);
     const run = job["steps"].find((s: Record<string, unknown>) => String(s["run"] ?? "").includes("remote-stores.test.ts"));
     expect(run["env"]["GUILD_REQUIRE_TEAM_STORES"]).toBe("1");
+    // The TLS pgvector instance: started by the suite with a generated certificate.
+    expect(run["env"]["GUILD_TEST_PGVECTOR_TLS"]).toBe("docker");
+    expect(String(run["run"])).toContain("remote-pg-tls.test.ts");
+    expect(job["steps"].some((s: Record<string, unknown>) => String(s["run"] ?? "").includes(`docker pull -q ${compose["services"]["pgvector"]["image"]}`))).toBe(true);
     expect(String(run["env"]["GUILD_TEST_PGVECTOR_URL"]).startsWith("postgres://")).toBe(true);
     expect(String(run["env"]["GUILD_TEST_QDRANT_URL"]).startsWith("http://")).toBe(true);
   });

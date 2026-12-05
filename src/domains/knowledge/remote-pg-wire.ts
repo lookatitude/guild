@@ -22,8 +22,14 @@ export interface PgConnectOptions {
   database: string;
   user: string;
   password?: string;
-  /** Upgrade to TLS before the startup message. */
-  ssl?: boolean;
+  /**
+   * Upgrade to TLS before the startup message; a server that declines is
+   * refused, never used in clear. "require" encrypts without checking the
+   * certificate (libpq's sslmode=require); "verify" also checks it and the host name.
+   */
+  ssl?: false | "require" | "verify";
+  /** Extra trusted CA certificates (PEM) for "verify". */
+  ca?: string;
   signal?: AbortSignal;
   /** Connect timeout (ms). */
   connectTimeoutMs?: number;
@@ -100,16 +106,18 @@ export class PgConnection {
       socket.write(Buffer.concat([int32(8), int32(80877103)]));
       const answer = await new Promise<string>((resolve, reject) => {
         socket.once("data", (d) => resolve(d.toString("latin1", 0, 1)));
-        socket.once("error", reject);
+        socket.once("error", (e) => reject(new PgConnectionError(`TLS request to ${opts.host}:${opts.port} failed: ${e.message}`)));
+        socket.once("close", () => reject(new PgConnectionError(`connection to ${opts.host}:${opts.port} closed before answering the TLS request`)));
       });
       if (answer !== "S") {
         socket.destroy();
         throw new PgConnectionError("the server refused TLS");
       }
-      socket = tls.connect({ socket, servername: opts.host });
+      // SNI carries a host name only; an IP address is checked against the certificate without it.
+      socket = tls.connect({ socket, ...(net.isIP(opts.host) ? {} : { servername: opts.host }), host: opts.host, rejectUnauthorized: opts.ssl === "verify", ...(opts.ca ? { ca: opts.ca } : {}) });
       await new Promise<void>((resolve, reject) => {
         socket.once("secureConnect", () => resolve());
-        socket.once("error", reject);
+        socket.once("error", (e) => reject(new PgConnectionError(`TLS handshake with ${opts.host}:${opts.port} failed: ${e.message}`)));
       });
     }
     const conn = new PgConnection(socket);

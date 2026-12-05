@@ -13126,7 +13126,7 @@ entries:
     kind: module_export
     target: "domain:config#RemoteStorePolicy"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/knowledge/remote-publisher.ts"
+    note: "imported outside the domain by src/domains/knowledge/remote-pg-tls.test.ts"
   - id: "export:config#RootKind"
     kind: module_export
     target: "domain:config#RootKind"

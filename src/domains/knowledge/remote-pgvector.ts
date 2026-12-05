@@ -89,13 +89,13 @@ interface PgTarget {
   host: string;
   port: number;
   database: string;
-  ssl: boolean;
+  ssl: false | "require" | "verify";
 }
 
 function pgTarget(url: string): PgTarget {
   const u = new URL(url);
   const mode = u.searchParams.get("sslmode");
-  return { host: u.hostname, port: Number(u.port || 5432), database: decodeURIComponent(u.pathname.replace(/^\//, "")) || "postgres", ssl: mode === "require" || mode === "verify-full" || mode === "verify-ca" };
+  return { host: u.hostname, port: Number(u.port || 5432), database: decodeURIComponent(u.pathname.replace(/^\//, "")) || "postgres", ssl: mode === "require" ? "require" : mode === "verify-full" || mode === "verify-ca" ? "verify" : false };
 }
 
 function headOf(r: PgRow): RemoteHead {
