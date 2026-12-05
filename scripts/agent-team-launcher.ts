@@ -1860,19 +1860,20 @@ function reportOrphanParkFailure(where: string, ids: TaskCellInstanceIds, error:
 /**
  * W1/W2: consume the lifecycle-owned identity. The launcher is a dispatch
  * consumer, never a run-starting actor: an explicit caller id wins, otherwise
- * GUILD_RUN_ID, else the newest active open run in the run view (no pointer
- * file is read). Both paths are strict and binding-backed before any dispatch
- * state can be created.
+ * GUILD_RUN_ID; with neither it refuses (no pointer file or run-view guess).
+ * Both paths are strict and binding-backed before any dispatch state can be
+ * created.
  */
 function resolveLifecycleRunId(cwd: string, callerRunId: string | null): string {
   let source = "--run-id";
   let candidate = callerRunId;
   if (!candidate) {
-    const current = resolveCurrentRun(cwd, { runView: true });
+    // Never a guess from the run view: panes are spawned only for a run the caller names.
+    const current = resolveCurrentRun(cwd);
     if (current === null) {
-      throw new Error("lifecycle run id required: pass --run-id or start the Guild lifecycle (no active run found)");
+      throw new Error("lifecycle run id required: pass --run-id <run-id> (or run under GUILD_RUN_ID)");
     }
-    source = current.source === "env" ? "GUILD_RUN_ID" : "the run view";
+    source = "GUILD_RUN_ID";
     candidate = current.run_id;
   }
   assertCanonicalRunId(candidate);

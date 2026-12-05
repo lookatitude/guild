@@ -792,7 +792,9 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
   // Re-ratified 2026-12-05 (3.4.0 run lineage): team-compose lists the plan as an input of
   // the team approval, which `team-decide record` records with the plan's and team plan's digests.
-  skills: "7e86ed2d665063f2198b609178777bf96e208d65",
+  // Re-ratified 2026-12-05 (3.4.0 post-intake): execute-plan's agent-team launcher line passes
+  // --run-id, which the launcher now requires (no per-root pointer names the run).
+  skills: "7269bc9d79a4843cd13967abbca992c35b82a5a4",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

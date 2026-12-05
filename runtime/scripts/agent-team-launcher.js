@@ -81986,11 +81986,11 @@ function resolveLifecycleRunId(cwd, callerRunId) {
   let source = "--run-id";
   let candidate = callerRunId;
   if (!candidate) {
-    const current = resolveCurrentRun(cwd, { runView: true });
+    const current = resolveCurrentRun(cwd);
     if (current === null) {
-      throw new Error("lifecycle run id required: pass --run-id or start the Guild lifecycle (no active run found)");
+      throw new Error("lifecycle run id required: pass --run-id <run-id> (or run under GUILD_RUN_ID)");
     }
-    source = current.source === "env" ? "GUILD_RUN_ID" : "the run view";
+    source = "GUILD_RUN_ID";
     candidate = current.run_id;
   }
   assertCanonicalRunId(candidate);
