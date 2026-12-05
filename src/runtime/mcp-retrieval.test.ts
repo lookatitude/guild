@@ -11,6 +11,7 @@ import * as path from "node:path";
 
 import { callInProcess } from "./mcp";
 import { readRetrievalLedger } from "../domains/knowledge";
+import { startFixtureRun } from "../../tests/fixtures/started-run";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 // The shipped reader: the compiled recall CLI under plain node.
@@ -98,25 +99,26 @@ describe("K05 MCP wiki_search retrieval ledger", () => {
     expect(bytes).not.toContain(bare.slice(0, 16));
   });
 
-  it("binds to runs/current-run-id only when that run exists", async () => {
+  it("with no run_id, binds to the newest active open run, never to a pointer file", async () => {
     const root = project();
-    fs.mkdirSync(path.join(root, ".guild", "runs", "run-bound"));
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-bound\n");
+    // A pointer file left by an earlier version, naming another existing run.
+    fs.mkdirSync(path.join(root, ".guild", "runs", "run-other"));
+    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-other\n");
+    const none = await search({ query: SECRET_QUERY, cwd: root });
+    expect(none["retrieval"]).toBeUndefined();
+    expect(fs.existsSync(path.join(root, ".guild", "runs", "run-other", "retrieval"))).toBe(false);
+
+    const active = startFixtureRun(root, { label: "bound" });
     const bound = await search({ query: SECRET_QUERY, cwd: root });
     expect((bound["retrieval"] as { query_id: string }).query_id).toMatch(/^q-/);
-    expect(readRetrievalLedger(path.join(root, ".guild", "runs", "run-bound")).records.length).toBe(1);
-
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-stale\n");
-    const stale = await search({ query: SECRET_QUERY, cwd: root });
-    expect(stale["retrieval"]).toBeUndefined();
-    expect(fs.existsSync(path.join(root, ".guild", "runs", "run-stale"))).toBe(false);
+    expect(readRetrievalLedger(active.runDir).records.length).toBe(1);
+    expect(readRetrievalLedger(path.join(root, ".guild", "runs", "run-other")).records.length).toBe(0);
   });
 
-  it("refuses a symlinked run dir for explicit, env and sentinel bindings", async () => {
+  it("refuses a symlinked run dir for explicit and env bindings", async () => {
     const root = project();
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), "guild-mcp-k05-outside-"));
     fs.symlinkSync(outside, path.join(root, ".guild", "runs", "run-link"));
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-link\n");
     expect((await search({ query: SECRET_QUERY, cwd: root, run_id: "run-link" }))["retrieval"]).toBeUndefined();
     expect((await search({ query: SECRET_QUERY, cwd: root }))["retrieval"]).toBeUndefined();
     const prevCwd = process.cwd();

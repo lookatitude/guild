@@ -85,7 +85,7 @@ export const MODELS_COMMAND_USAGE = [
 export interface ModelsCommandDeps {
   /**
    * Intake-only candidate run id. The canonical implementation lives in the
-   * lifecycle module (`locateCandidateRunId`), which capability must not import
+   * lifecycle module (`resolveCurrentRun`), which capability must not import
    * (lifecycle depends on capability - the reverse edge would be a cycle), so
    * `scripts/models-cmd.ts` threads the REAL one in. The default returns null:
    * absent a candidate the command says so and asks for `--run-id`; it never

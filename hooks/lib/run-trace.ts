@@ -270,22 +270,15 @@ function skippedFilesPath(root: string, runId: string): string {
 /**
  * Resolve the active run-id for trace emission from the EXPLICIT binding env
  * (GUILD_RUN_ID — tests / orchestrator / agent-team launcher) and nothing
- * else. The workspace-global sentinels (.guild/runs/current-run-id legacy AND
- * .guild/current-run-id B2) are demoted to interactive command intake
- * convenience (locateCandidateRunId in scripts/lib/run-binding.ts): a sentinel
- * value never resolves a WRITER's run identity, so moving the sentinel mid-run
- * cannot redirect an in-flight write (SC-1). Absent an explicit binding this
- * returns null and the hook leg fails closed (no write).
+ * else. No pointer file is read. Absent an explicit binding this returns null
+ * and the hook leg fails closed (no write).
  */
 export function resolveRunIdForTrace(
   _root: string,
   env: { GUILD_RUN_ID?: string | undefined; [key: string]: string | undefined },
 ): string | null {
-  // T3b §5: the WRITER-identity resolver is env-only — a moved current-run-id
-  // sentinel can never resolve a writer's run identity (SC-1). OBSERVATIONAL
-  // consumers that legitimately need the active run from the sentinel (the
-  // lifecycle gate) use the intake surface `locateCandidateRunId` instead; a
-  // sentinel is intake, never a writer identity.
+  // T3b §5: the WRITER-identity resolver is env-only. Observational consumers
+  // (the lifecycle gate) use resolveHookRunId, which adds the session's run.
   const fromEnv = env.GUILD_RUN_ID;
   if (typeof fromEnv === "string" && fromEnv.trim().length > 0) return fromEnv.trim();
   return null;
@@ -1036,8 +1029,8 @@ function emitPhaseCheckpoint(root: string, runId: string, phase: string): void {
  *
  * @param root   The .guild/ owning repo root (resolveGuildRoot(cwd)).
  * @param phase  Canonical phase token ({init,ideate,plan,build,qa,ops}).
- * @param opts   runId override (else resolved from the current-run-id sentinel via
- *               resolveRunIdForTrace) + an env seam for GUILD_RUN_ID (tests).
+ * @param opts   runId override (else GUILD_RUN_ID via resolveRunIdForTrace)
+ *               + an env seam for GUILD_RUN_ID (tests).
  * @returns the runId whose phase was recorded, or null if nothing was recorded.
  */
 export function recordPhase(

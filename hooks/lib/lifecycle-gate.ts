@@ -979,8 +979,7 @@ async function resolveGateContext(
   // before any state read at all.
   if (isWorkerInvocation(env)) return null;
 
-  // The run-id is workspace-controlled (env var or the current-run-id
-  // sentinel). validateRunId guards path traversal; safeIdent additionally
+  // The run-id is workspace-controlled (env var or the session file). validateRunId guards path traversal; safeIdent additionally
   // guards RENDER safety, since the id is interpolated into model-visible text
   // — mirroring reanchor.ts / lean-lead-guard.ts.
   if (!validateRunId(runId)) return null;

@@ -561,25 +561,14 @@ describe("run-lifecycle — closeRun (SC-B §2)", () => {
   describe("a legacy run pointer at close", () => {
     const sentinelPath = path.join(ROOT, ".guild", "runs", "current-run-id");
 
-    it("is cleared when it names the run being closed", () => {
+    it("is neither written nor touched by a start or a close: no reader reads it", () => {
       const mem = memFs();
       const lc = createRunLifecycle(makeEnv(mem));
       const runId = lc.startRun(baseStartOpts({ initiative: null }));
       expect(mem.files.get(sentinelPath)).toBeUndefined();
       mem.files.set(sentinelPath, runId);
       lc.closeRun(runId, { status: "closed", binding_ref: refOf(mem, runId) });
-      const cleared = mem.files.get(sentinelPath);
-      expect(cleared === undefined || cleared.trim() === "").toBe(true);
-    });
-
-    it("is left alone when it names another run", () => {
-      const mem = memFs();
-      const lc = createRunLifecycle(makeEnv(mem));
-      const olderRunId = lc.startRun(baseStartOpts({ initiative: "alpha" }));
-      const newerRunId = lc.startRun(baseStartOpts({ initiative: "beta" }));
-      mem.files.set(sentinelPath, newerRunId);
-      lc.closeRun(olderRunId, { status: "closed", binding_ref: refOf(mem, olderRunId) });
-      expect(mem.files.get(sentinelPath)).toBe(newerRunId);
+      expect(mem.files.get(sentinelPath)).toBe(runId);
     });
   });
 });

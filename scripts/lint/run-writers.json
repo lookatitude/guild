@@ -284,11 +284,6 @@
     },
     {
       "file": "src/domains/lifecycle/run-lifecycle.ts",
-      "function": "closeRunLocked",
-      "kind": "close"
-    },
-    {
-      "file": "src/domains/lifecycle/run-lifecycle.ts",
       "function": "materializeRunStart",
       "kind": "run_start"
     },

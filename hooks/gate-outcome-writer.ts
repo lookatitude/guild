@@ -44,6 +44,7 @@ import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveHookRunId } from "./lib/hook-binding.js";
 import { appendGateOutcome } from "../src/domains/lifecycle";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
@@ -55,20 +56,9 @@ interface GateWriterPayload {
   cwd?: string;
 }
 
-function readCurrentRunId(cwd: string): string | undefined {
-  const sentinelPath = path.join(durableGuildDir(resolveGuildRoot(cwd)), "runs", "current-run-id");
-  try {
-    const value = fs.readFileSync(sentinelPath, "utf8").trim();
-    return value.length > 0 ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
+/** GUILD_RUN_ID, else the run of the event's session. No pointer file is read. */
 function resolveRunId(cwd: string): string | undefined {
-  const envRunId = process.env["GUILD_RUN_ID"];
-  if (typeof envRunId === "string" && envRunId.length > 0) return envRunId;
-  return readCurrentRunId(cwd);
+  return resolveHookRunId(resolveGuildRoot(cwd));
 }
 
 /** The two gate-report artifacts this hook watches, and the gate token each records. */

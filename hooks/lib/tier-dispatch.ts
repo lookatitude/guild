@@ -459,8 +459,8 @@ export interface TierDispatchResult {
  *
  * Preconditions for ANY outcome other than an untouched pass:
  *   - the dispatch is a Guild specialist LANE (`classifyLaneEvidence !== "none"`);
- *   - the run identity is trustworthy (a stale `current-run-id` sentinel from a
- *     long-finished run never gates — `isRunFresh`).
+ *   - the run identity is trustworthy (a long-finished run never gates —
+ *     `isRunFresh`).
  *
  * Then:
  *

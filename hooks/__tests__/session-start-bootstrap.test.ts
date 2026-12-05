@@ -22,9 +22,22 @@ function guildRoot(tag: string, runId?: string): string {
   fs.mkdirSync(path.join(root, ".guild", "runs"), { recursive: true });
   if (runId) {
     fs.mkdirSync(path.join(root, ".guild", "runs", runId), { recursive: true });
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), `${runId}\n`);
   }
   return root;
+}
+
+/** Run `fn` bound to `runId` the way a launched process is (GUILD_RUN_ID); no pointer file is read. */
+function withRunEnv<T>(runId: string, fn: () => T): T {
+  const saved = { id: process.env["GUILD_RUN_ID"], dir: process.env["GUILD_RUN_DIR"] };
+  process.env["GUILD_RUN_ID"] = runId;
+  delete process.env["GUILD_RUN_DIR"];
+  try {
+    return fn();
+  } finally {
+    if (saved.id !== undefined) process.env["GUILD_RUN_ID"] = saved.id;
+    else delete process.env["GUILD_RUN_ID"];
+    if (saved.dir !== undefined) process.env["GUILD_RUN_DIR"] = saved.dir;
+  }
 }
 
 /** A plugin root with the using-guild source and the compile outputs, minus `drop`. */
@@ -57,7 +70,7 @@ describe("R48 SessionStart on a Guild root always projects Guild", () => {
   it("R48 · SessionStart on a Guild root bootstraps layout, projects the surface, composes, and binds the run", () => {
     const runId = "run-r48-bind";
     const root = guildRoot("bind", runId);
-    const out = bootstrapSession({ cwd: root, env: { CODEX_HOME: "/x" }, pluginRoot: PLUGIN_ROOT });
+    const out = withRunEnv(runId, () => bootstrapSession({ cwd: root, env: { CODEX_HOME: "/x" }, pluginRoot: PLUGIN_ROOT }));
     expect(out.kind).toBe("inject");
     if (out.kind !== "inject") return;
     expect(out.context).toContain("# using-guild");
@@ -129,15 +142,13 @@ describe("R48 a throwing bootstrap step on a Guild root fails closed", () => {
   /** A Guild root whose active run path is a regular file: bindSession's mkdir throws EEXIST. */
   function runPathIsAFile(): string {
     const root = guildRoot("runfile");
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-file\n");
     fs.writeFileSync(path.join(root, ".guild", "runs", "run-file"), "not a directory\n");
     return root;
   }
 
-  /** The lane env carries GUILD_RUN_ID / GUILD_RUN_DIR; strip them so the sentinel decides. */
+  /** The hook process is bound to the run whose path is a file. */
   function hookEnv(): NodeJS.ProcessEnv {
-    const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, GUILD_PLUGIN_ROOT: PLUGIN_ROOT };
-    delete env["GUILD_RUN_ID"];
+    const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, GUILD_PLUGIN_ROOT: PLUGIN_ROOT, GUILD_RUN_ID: "run-file" };
     delete env["GUILD_RUN_DIR"];
     return env;
   }
@@ -147,15 +158,9 @@ describe("R48 a throwing bootstrap step on a Guild root fails closed", () => {
   }
 
   it("R48 · the run path being a regular file fails closed with the cause, not an empty stdout", () => {
-    const saved = process.env["GUILD_RUN_ID"];
-    delete process.env["GUILD_RUN_ID"];
-    try {
-      const out = bootstrapSession({ cwd: runPathIsAFile(), env: { CLAUDECODE: "1" }, pluginRoot: PLUGIN_ROOT });
-      expect(out).toMatchObject({ kind: "fail_closed", exitCode: 2 });
-      if (out.kind === "fail_closed") expect(out.reason).toContain("EEXIST");
-    } finally {
-      if (saved !== undefined) process.env["GUILD_RUN_ID"] = saved;
-    }
+    const out = withRunEnv("run-file", () => bootstrapSession({ cwd: runPathIsAFile(), env: { CLAUDECODE: "1" }, pluginRoot: PLUGIN_ROOT }));
+    expect(out).toMatchObject({ kind: "fail_closed", exitCode: 2 });
+    if (out.kind === "fail_closed") expect(out.reason).toContain("EEXIST");
 
     const res = spawnHook(DIST_JS, runPathIsAFile());
     expect(res.status).toBe(2);
@@ -196,31 +201,19 @@ describe("KTD28 every rung loss the Codex bootstrap reports lands on the run", (
       .filter((e) => e.schema_version === "guild.trace.degradation.v1" && e.surface === "host-capability");
   }
 
-  function withoutRunEnv<T>(fn: () => T): T {
-    const saved = { id: process.env["GUILD_RUN_ID"], dir: process.env["GUILD_RUN_DIR"] };
-    delete process.env["GUILD_RUN_ID"];
-    delete process.env["GUILD_RUN_DIR"];
-    try {
-      return fn();
-    } finally {
-      if (saved.id !== undefined) process.env["GUILD_RUN_ID"] = saved.id;
-      if (saved.dir !== undefined) process.env["GUILD_RUN_DIR"] = saved.dir;
-    }
-  }
-
   /** A Codex session: no Claude signal, only CODEX_HOME. */
-  function spawnCodex(bundle: string, cwd: string) {
+  function spawnCodex(bundle: string, cwd: string, runId: string) {
     return spawnSync("node", [bundle], {
       input: JSON.stringify({ cwd }),
       encoding: "utf8",
-      env: { PATH: process.env["PATH"], HOME: process.env["HOME"], CODEX_HOME: "/x", GUILD_PLUGIN_ROOT: PLUGIN_ROOT },
+      env: { PATH: process.env["PATH"], HOME: process.env["HOME"], CODEX_HOME: "/x", GUILD_PLUGIN_ROOT: PLUGIN_ROOT, GUILD_RUN_ID: runId },
     });
   }
 
   it("KTD28 · a Codex bootstrap on a run writes six loss records, one per unverified rung", () => {
     const runId = "run-codex-losses";
     const root = guildRoot("losses", runId);
-    const out = withoutRunEnv(() => bootstrapSession({ cwd: root, env: { CODEX_HOME: "/x" }, pluginRoot: PLUGIN_ROOT }));
+    const out = withRunEnv(runId, () => bootstrapSession({ cwd: root, env: { CODEX_HOME: "/x" }, pluginRoot: PLUGIN_ROOT }));
     expect(out.kind).toBe("inject");
     const lines = lossLines(root, runId);
     expect(lines).toHaveLength(6);
@@ -232,7 +225,7 @@ describe("KTD28 every rung loss the Codex bootstrap reports lands on the run", (
     const runId = "run-codex-unwritable";
     const root = guildRoot("unwritable", runId);
     fs.writeFileSync(path.join(root, ".guild", "runs", runId, "logs"), "not a directory\n");
-    const out = withoutRunEnv(() => bootstrapSession({ cwd: root, env: { CODEX_HOME: "/x" }, pluginRoot: PLUGIN_ROOT }));
+    const out = withRunEnv(runId, () => bootstrapSession({ cwd: root, env: { CODEX_HOME: "/x" }, pluginRoot: PLUGIN_ROOT }));
     expect(out.kind).toBe("inject");
     if (out.kind === "inject") {
       expect(out.context).toContain(`Guild could NOT record 6 of 6 rung losses on run ${runId}`);
@@ -243,7 +236,7 @@ describe("KTD28 every rung loss the Codex bootstrap reports lands on the run", (
   it("KTD28 · the compiled hook records the six losses; CONTROL: the recording removed from a copied bundle leaves none (red)", () => {
     const runId = "run-codex-bundle";
     const real = guildRoot("bundle", runId);
-    expect(spawnCodex(DIST_JS, real).status).toBe(0);
+    expect(spawnCodex(DIST_JS, real, runId).status).toBe(0);
     expect(lossLines(real, runId)).toHaveLength(6);
 
     const src = fs.readFileSync(HOOK_BUNDLE, "utf8");
@@ -251,7 +244,7 @@ describe("KTD28 every rung loss the Codex bootstrap reports lands on the run", (
     expect(src).toMatch(call);
     const planted = plantedEntry("guild-ktd28-planted-", src.replace(call, ""));
     const bare = guildRoot("bundle-ctl", runId);
-    expect(spawnCodex(planted, bare).status).toBe(0);
+    expect(spawnCodex(planted, bare, runId).status).toBe(0);
     expect(lossLines(bare, runId)).toHaveLength(0);
   });
 });
@@ -265,7 +258,7 @@ describe("R47 the model-family dialect is composed at session bind", () => {
     ] as const) {
       const runId = `run-r47-${family}`;
       const root = guildRoot(`r47-${family}`, runId);
-      const out = bootstrapSession({ cwd: root, env, pluginRoot: PLUGIN_ROOT });
+      const out = withRunEnv(runId, () => bootstrapSession({ cwd: root, env, pluginRoot: PLUGIN_ROOT }));
       expect(out.kind).toBe("inject");
       const binding = readSessionBinding(path.join(root, ".guild", "runs", runId))!;
       expect(binding.model_family).toBe(family);

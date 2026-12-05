@@ -12,11 +12,10 @@
  * unattributed and counts for no acceptance.
  */
 
-import * as fs from "node:fs";
-import * as path from "node:path";
 
 import type * as knowledge from "../../domains/knowledge";
-import { createGuildStorage, durableGuildDir, LAYOUT_3_ACTIVATION, layout3Active, type LayoutActivation } from "../../domains/state";
+import { isWorkerProcess, resolveCurrentRun } from "../../domains/lifecycle";
+import { createGuildStorage, LAYOUT_3_ACTIVATION, layout3Active, type LayoutActivation } from "../../domains/state";
 import type { Handler, HandlerResult, HookInput } from "./kernel";
 
 /** Every spelling a host gives the knowledge server: the .mcp.json key and the Claude plugin form. */
@@ -107,15 +106,17 @@ export function decodeKnowledgeToolEvent(payload: Readonly<Record<string, unknow
   };
 }
 
-/** The session's current run: the orchestrator's env first, then the root's sentinel. */
-export function currentRunFor(root: string, env: NodeJS.ProcessEnv = process.env): string | null {
+/**
+ * The session's current run: the orchestrator's env first, then the run of the
+ * session the payload names (never for a worker). No pointer file is read.
+ */
+export function currentRunFor(root: string, env: NodeJS.ProcessEnv = process.env, payload: Record<string, unknown> = {}): string | null {
   const fromEnv = str(env["GUILD_RUN_ID"]);
   if (fromEnv) return fromEnv;
-  try {
-    return str(fs.readFileSync(path.join(durableGuildDir(root), "runs", "current-run-id"), "utf8").trim());
-  } catch {
-    return null;
-  }
+  const sessionKey = str(payload["session_id"]);
+  if (sessionKey === null || isWorkerProcess(env)) return null;
+  const host = str(payload["host"]) ?? "claude";
+  return resolveCurrentRun(root, { env: {}, session: { host_id: host, session_key: sessionKey } })?.run_id ?? null;
 }
 
 function knowledgeApi(): Promise<typeof knowledge> {
@@ -142,7 +143,7 @@ export function knowledgeBindingHandler<Ctx extends { root: string }>(opts: Know
       const env = opts.env ?? process.env;
       const ev = decodeKnowledgeToolEvent(input.payload, opts.host);
       if (ev.retrieval_id.value !== null && ev.retrieval_id.source.endsWith("tool_input.retrieval_id")) return { kind: "none" };
-      const runId = currentRunFor(ctx.root, env);
+      const runId = currentRunFor(ctx.root, env, input.payload);
       if (runId === null) return { kind: "none" };
       const knowledge = await knowledgeApi();
       const storage = createGuildStorage(ctx.root);

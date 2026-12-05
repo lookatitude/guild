@@ -367,6 +367,7 @@ export {
 } from "./memory-lifetime";
 export { finishOrParkRun, parkRun, sweepRunLifetimes } from "./lifetime-sweep";
 export { buildIntakeBlock, isSessionRunDir, recordClassSuggestion } from "./session-intake";
+export { resolveCurrentRun } from "./current-run";
 export {
   digestEvidence,
   gatesNotHolding,
