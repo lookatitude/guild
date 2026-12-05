@@ -317,13 +317,14 @@ function findScrubCoverageGaps(repoPath: string, trackedOnlyMode = false): FileF
 // verified-multi-host-support L0 §7.2 — the REAL AC-SEC-1 package/receipt-tree leak
 // scan. SEPARATE, PATH-ANCHORED from scrub.ts's `.guild/runs`-scoped share-set: this
 // scan is anchored to the committed evidence stores (`evidence/host-smoke`, ADR §6.1,
-// plus desktop app command-smoke receipts under `evidence/desktop-app-smoke`)
+// plus desktop app command-smoke receipts under `evidence/desktop-app-smoke` and
+// per-pair host proofs under `evidence/host-proofs`)
 // — it does NOT widen share-set.ts's SHARED_SCRUBBED_NAMES (that basename set is one
 // function on two call sites; widening it would leak these basenames into the runs
 // share-set — security round-3 F2). The narrow-allowlisted paths here are DISJOINT
 // from /dist/ (fully .gitignore-ignored, regenerated) so the runs scan and this scan
 // neither overlap nor gap.
-const PACKAGE_RECEIPT_SCAN_ROOTS = ["evidence/host-smoke", "evidence/desktop-app-smoke"];
+const PACKAGE_RECEIPT_SCAN_ROOTS = ["evidence/host-smoke", "evidence/desktop-app-smoke", "evidence/host-proofs"];
 
 // §7.2 exact file selection — mirrors the existing `.guild/runs` coverage guard
 // (findScrubCoverageGaps): walk the anchored root on disk (local build:verify sees
