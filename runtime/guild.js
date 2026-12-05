@@ -55153,6 +55153,17 @@ var init_lifetime_sweep = __esm({
   }
 });
 
+// src/domains/lifecycle/session-intake.ts
+var init_session_intake = __esm({
+  "src/domains/lifecycle/session-intake.ts"() {
+    init_state();
+    init_run_index();
+    init_run_record_validate();
+    init_run_write();
+    init_work_class();
+  }
+});
+
 // src/domains/lifecycle/run-continuation.ts
 var init_run_continuation = __esm({
   "src/domains/lifecycle/run-continuation.ts"() {
@@ -55256,6 +55267,7 @@ var init_lifecycle = __esm({
     init_run_index();
     init_memory_lifetime();
     init_lifetime_sweep();
+    init_session_intake();
     init_gate_evidence();
     init_run_continuation();
     init_plan_lanes();
@@ -60900,7 +60912,10 @@ var commands_default = {
       authority: [
         "session"
       ],
-      usage: "<start|status|phase|close|skipped> [--cwd <root>] [--run-id <id>]"
+      usage: "<start|status|phase|close|skipped> [--cwd <root>] [--run-id <id>] [--session <token>]",
+      token_verbs: [
+        "start"
+      ]
     },
     "score-tier": {
       script: "runtime/scripts/score-tier.js",
@@ -61233,7 +61248,7 @@ function takeFlag(args, name) {
 function admitCommand(row, args, env, cwd) {
   if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) return { ok: true, args, env: {} };
   const accepted = (args[0] !== void 0 ? row.verbs?.[args[0]] : void 0) ?? row.authority;
-  const ownsToken = row.verbs !== void 0;
+  const ownsToken = row.verbs !== void 0 || args[0] !== void 0 && (row.token_verbs ?? []).includes(args[0]);
   const { value: token, rest } = takeFlag(args, "session");
   const passArgs = ownsToken ? args : rest;
   if (token !== void 0) {

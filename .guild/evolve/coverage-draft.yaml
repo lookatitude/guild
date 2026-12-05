@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3776
+  module_export: 3780
   eval: 228
-  total: 4133
+  total: 4137
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 946
+    exports: 950
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -14751,7 +14751,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#END_NODE_ID"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
+    note: "imported outside the domain by hooks/__tests__/intake-gate.test.ts"
   - id: "export:lifecycle#EVENT_LOG_SIDECAR_MAX_BYTES"
     kind: module_export
     target: "domain:lifecycle#EVENT_LOG_SIDECAR_MAX_BYTES"
@@ -15117,6 +15117,11 @@ entries:
     target: "domain:lifecycle#buildD8Input"
     disposition: domain-export
     note: "imported outside the domain by scripts/initiative-gate.ts"
+  - id: "export:lifecycle#buildIntakeBlock"
+    kind: module_export
+    target: "domain:lifecycle#buildIntakeBlock"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/session-run.ts"
   - id: "export:lifecycle#buildOrphanedToolCall"
     kind: module_export
     target: "domain:lifecycle#buildOrphanedToolCall"
@@ -15186,7 +15191,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#createContinuationMarker"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
+    note: "imported outside the domain by hooks/lib/run-trace.ts"
   - id: "export:lifecycle#currentRoutingSeq"
     kind: module_export
     target: "domain:lifecycle#currentRoutingSeq"
@@ -15277,6 +15282,11 @@ entries:
     target: "domain:lifecycle#isMarkedRun"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-close.ts"
+  - id: "export:lifecycle#isSessionRunDir"
+    kind: module_export
+    target: "domain:lifecycle#isSessionRunDir"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/lifecycle-gate.ts"
   - id: "export:lifecycle#isWorkerProcess"
     kind: module_export
     target: "domain:lifecycle#isWorkerProcess"
@@ -15466,7 +15476,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#readSessionRecord"
     disposition: domain-export
-    note: "imported outside the domain by hooks/session-run.ts"
+    note: "imported outside the domain by hooks/lifecycle-gate.ts"
   - id: "export:lifecycle#readSharedRun"
     kind: module_export
     target: "domain:lifecycle#readSharedRun"
@@ -15497,6 +15507,11 @@ entries:
     target: "domain:lifecycle#recordCellSettled"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:lifecycle#recordClassSuggestion"
+    kind: module_export
+    target: "domain:lifecycle#recordClassSuggestion"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/session-run.ts"
   - id: "export:lifecycle#recordManagedWorkerAcceptance"
     kind: module_export
     target: "domain:lifecycle#recordManagedWorkerAcceptance"
@@ -15507,6 +15522,11 @@ entries:
     target: "domain:lifecycle#repairRunClose"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-close-sequence.test.ts"
+  - id: "export:lifecycle#replaceSessionRun"
+    kind: module_export
+    target: "domain:lifecycle#replaceSessionRun"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-trace.ts"
   - id: "export:lifecycle#replaceSessionToken"
     kind: module_export
     target: "domain:lifecycle#replaceSessionToken"

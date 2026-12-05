@@ -658,7 +658,9 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // lifetime sweep (`guild run sweep`), from the run-view core commit ec62fd13, which left
   // this pin stale. Same tree as origin/next. ANTI-VACUITY: SC-W2-5, SC-W3-6(A) and
   // check-surface-pins were RED.
-  commands: "b49645088d566ee85f09943f365e8f4790ce8709",
+  // Re-ratified 2026-12-05 (3.4.0 Intake gate): the seven phase commands' run-start
+  // comment now says to append --session <token> from the guild-session block.
+  commands: "184cd3f2b128f03630c11939629fe7d08dc0589b",
   // Re-ratified 2026-09-14 (T01 pattern lock): using-guild absorbed the principles
   // body, the glossary one-liner and "bare /guild is T0" (KTD25); no other skill changed.
   // Re-ratified 2026-09-14 (T03 skills fold): 17 indexed assemblers + references/ chapters,

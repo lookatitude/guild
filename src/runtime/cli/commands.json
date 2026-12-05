@@ -349,7 +349,10 @@
       "authority": [
         "session"
       ],
-      "usage": "<start|status|phase|close|skipped> [--cwd <root>] [--run-id <id>]"
+      "usage": "<start|status|phase|close|skipped> [--cwd <root>] [--run-id <id>] [--session <token>]",
+      "token_verbs": [
+        "start"
+      ]
     },
     "score-tier": {
       "script": "runtime/scripts/score-tier.js",

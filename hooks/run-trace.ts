@@ -19,6 +19,9 @@
  *         query) that legitimately starts AND closes at once. Writes run.yaml +
  *         provenance.json under .guild/runs/ ONLY — never wiki/decisions/indexes
  *         — AND appends the matching run_closed line to logs/v1.4-events.jsonl.
+ *     --session <token> (a phase command in a session): the full run names the
+ *     session's session run in its continues field, the session moves to it,
+ *     and the session run is closed; an unknown or closed token is refused.
  *     --initiative=<id> records the scalar initiative attachment (NN#5: recorded
  *     only, never creates a .guild/initiatives/ dir).
  *     The OQ6 record_status_runs gate is NOT applied here — A2 applies it
@@ -74,6 +77,7 @@ import {
   recordPhase,
   resolveRunStartPreflight,
   startAndCloseRun,
+  startPhaseRunForSession,
   startRunOnly,
   writeSkippedFiles,
   type SkippedFileEntry,
@@ -111,7 +115,7 @@ async function readStdin(): Promise<string> {
 
 const USAGE =
   "usage: run-trace.ts <start|status|phase|close|skipped> [--cwd <root>] [--run-id <id>]\n" +
-  "  start   --command=/guild:plan [--phase=<p>] [--run-class=full|lightweight] [--cwd <root>]\n" +
+  "  start   --command=/guild:plan [--phase=<p>] [--run-class=full|lightweight] [--session <token>] [--cwd <root>]\n" +
   "  status  [--cwd <root>]   (alias: start --run-class=lightweight + OQ6 gate)\n" +
   "  phase   --phase=<init|ideate|plan|build|qa|ops> [--run-id <id>] [--binding-ref <nonce>] [--cwd <root>]\n" +
   "  close   --run-id <id>    [--binding-ref <nonce>] [--cwd <root>]\n" +
@@ -173,6 +177,20 @@ async function main(): Promise<void> {
     //     touched/artifact data (P1).
     //   lightweight — a point-in-time snapshot run (status/stats/wiki-query)
     //     that legitimately starts AND closes at once.
+    // A phase command in a session passes the session's token: the full run
+    // continues the session's run and the session moves to it.
+    const sessionToken = flag(argv, "session");
+    if (sessionToken !== undefined && runClass === "full") {
+      const r = startPhaseRunForSession(root, defaultResolveHost, sessionToken, { command, cwd, run_class: "full", initiative, phase, snapshot, session_identity });
+      if (r.status === "refused") {
+        process.stderr.write(`[run-trace] start refused (${r.reason}): ${r.detail}\n`);
+        process.exit(1);
+      }
+      if (r.continues !== null) process.stderr.write(`[run-trace] ${r.run_id} continues session run ${r.continues} (${r.session_run})\n`);
+      if (command === "/guild:init") ensureRunsGitignored(root);
+      process.stdout.write(r.run_id + "\n");
+      process.exit(0);
+    }
     const runId =
       runClass === "lightweight"
         ? startAndCloseRun(root, defaultResolveHost, {

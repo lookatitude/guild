@@ -323,6 +323,11 @@
       "kind": "binding_writer"
     },
     {
+      "file": "src/domains/lifecycle/session-intake.ts",
+      "function": "recordClassSuggestion",
+      "kind": "binding_writer"
+    },
+    {
       "file": "src/domains/lifecycle/session-run.ts",
       "function": "quarantineFailedStart",
       "kind": "run_start"

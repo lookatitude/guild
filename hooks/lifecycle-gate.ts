@@ -49,7 +49,8 @@
  * Runner:  bundled to dist/lifecycle-gate.js via esbuild (hooks/package.json).
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { currentHookSessionKey, defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { isWorkerProcess, readSessionRecord } from "../src/domains/lifecycle";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 // The lifecycle gate is OBSERVATIONAL (it emits a block envelope; it does not
@@ -81,6 +82,19 @@ async function readStdin(): Promise<string> {
   });
 }
 
+/** The run the event's session owns, when its session is ready. Never for a worker. */
+function sessionRunId(guildRoot: string): string | null {
+  if (isWorkerProcess(process.env)) return null;
+  const key = currentHookSessionKey();
+  if (key === null) return null;
+  try {
+    const record = readSessionRecord({ root: guildRoot, host_id: key.host_id, session_key: key.session_key });
+    return record?.state === "ready" ? record.run_id : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The UserPromptSubmit block envelope. */
 export function buildBlockEnvelope(reason: string): string {
   return JSON.stringify({ decision: "block", reason });
@@ -108,8 +122,11 @@ export async function main(rawPayload?: string): Promise<void> {
   const cwd = process.env["GUILD_CWD"] ?? payloadCwd ?? process.cwd();
   const guildRoot = resolveGuildRoot(cwd);
 
+  // A launched run first, then the run the event's session owns (a session run
+  // counts its writing tool calls), then the interactive sentinel.
   const runId =
     resolveRunIdForTrace(guildRoot, { GUILD_RUN_ID: process.env["GUILD_RUN_ID"] }) ??
+    sessionRunId(guildRoot) ??
     locateCandidateRunId(guildRoot)?.run_id ??
     null;
   if (!runId) return; // no active run to gate — zero noise.

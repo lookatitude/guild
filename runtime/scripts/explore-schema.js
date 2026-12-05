@@ -51356,6 +51356,17 @@ var init_lifetime_sweep = __esm({
   }
 });
 
+// src/domains/lifecycle/session-intake.ts
+var init_session_intake = __esm({
+  "src/domains/lifecycle/session-intake.ts"() {
+    init_state();
+    init_run_index();
+    init_run_record_validate();
+    init_run_write();
+    init_work_class();
+  }
+});
+
 // src/domains/lifecycle/run-continuation.ts
 var init_run_continuation = __esm({
   "src/domains/lifecycle/run-continuation.ts"() {
@@ -51459,6 +51470,7 @@ var init_lifecycle = __esm({
     init_run_index();
     init_memory_lifetime();
     init_lifetime_sweep();
+    init_session_intake();
     init_gate_evidence();
     init_run_continuation();
     init_plan_lanes();

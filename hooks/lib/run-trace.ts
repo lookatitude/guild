@@ -90,7 +90,19 @@ import {
 // Rework F1 mint-origin seam (see mintOriginBindingRef below) — NOT an
 // authorization-recovery import: authorizeHookWrite never touches it.
 import { loadRunBinding } from "../../scripts/lib/run-binding.js";
-import { ActiveWorkError, BindingRejectedError, isMarkedRun, withRunWrite, type CloseGateReconciler, type RunWriteFaults } from "../../src/domains/lifecycle";
+import {
+  ActiveWorkError,
+  BindingRejectedError,
+  createContinuationMarker,
+  isMarkedRun,
+  isSessionRunDir,
+  replaceSessionRun,
+  resolveSessionToken,
+  resolveTokenAuthority,
+  withRunWrite,
+  type CloseGateReconciler,
+  type RunWriteFaults,
+} from "../../src/domains/lifecycle";
 import type { HostKind } from "../../src/domains/config";
 import { baselineBinding, snapshotTreeHashes } from "../../scripts/lib/capability/profile-emit.js";
 import {
@@ -651,6 +663,91 @@ export function startReservedContinuation(
     initiative: opts.initiative,
     cwd: root,
   }));
+}
+
+/**
+ * The start entry for a Guild phase command in a session: a full run under the
+ * reserved identity the session wrote as starting, capturing its own
+ * capability baseline. Errors are thrown to the caller.
+ */
+export function startReservedFullRun(
+  root: string,
+  resolveHost: HookResolveHost,
+  reserved: { readonly run_id: string; readonly binding_ref: string },
+  opts: StartAndCloseOpts,
+): string {
+  const env = {
+    ...createRealEnv(root, resolveHost as ResolveHost, captureCapabilityBaseline, recordCapabilityBaselineCapture),
+    reservedStart: { run_id: reserved.run_id, binding_ref: reserved.binding_ref },
+  };
+  return createRunLifecycle(env).startRun(buildStartRunOpts(root, { ...opts, run_class: "full" }));
+}
+
+export type SessionPhaseStartResult =
+  | {
+      readonly status: "ready";
+      readonly run_id: string;
+      /** The session run the full run continues, or null when the session's run was not one. */
+      readonly continues: string | null;
+      /** How the session run ended, or why it was left for the sweep. Null when there was none. */
+      readonly session_run: string | null;
+    }
+  | { readonly status: "refused"; readonly reason: string; readonly detail: string };
+
+/** Test seam: replaces the close of the session run. */
+export interface SessionPhaseStartFaults {
+  readonly closeSessionRun?: (runId: string, bindingRef: string) => void;
+}
+
+/**
+ * A Guild phase command started with the session's token. The full run starts
+ * exactly as without one; when the session owns a session run, the full run
+ * names it in its continues field (written into the run meta file by the
+ * start). Under the session's lock the session moves to the full run, and the
+ * session run is then closed with status closed. Closing a run changes a
+ * session file only when it still names that run, so the session keeps the
+ * full run whatever the close does; a refused close leaves the session run for
+ * the sweep to park. The token keeps working for the full run.
+ */
+export function startPhaseRunForSession(
+  root: string,
+  resolveHost: HookResolveHost,
+  token: string,
+  opts: StartAndCloseOpts,
+  faults: SessionPhaseStartFaults = {},
+): SessionPhaseStartResult {
+  const refuse = (reason: string, detail: string): SessionPhaseStartResult => ({ status: "refused", reason, detail });
+  const session = resolveSessionToken(root, token);
+  const auth = resolveTokenAuthority(root, token);
+  if (session === null || auth.ok === false) return refuse(auth.ok === false ? auth.reason : "unknown-token", "the token names no open session run");
+  const previous = auth.run_id;
+  const fromSessionRun = isSessionRunDir(runDir(root, previous));
+  const label = (opts.command ?? "/guild:guild").replace(/^\/guild:/, "").replace(/[^A-Za-z0-9-]/g, "") || "guild";
+  const r = replaceSessionRun(session, {
+    root,
+    expect_run_id: previous,
+    label,
+    start: (reserved) => {
+      startReservedFullRun(root, resolveHost, reserved, { ...opts, ...(fromSessionRun ? { continues: previous } : {}) });
+      if (fromSessionRun) createContinuationMarker(root, previous, reserved.run_id);
+    },
+  });
+  if (r.status === "busy") return refuse("busy", "the session is busy; try again");
+  if (r.status === "moved") return refuse("moved", r.detail);
+  if (r.status === "failed") return refuse("start-failed", r.error);
+  if (!fromSessionRun) return { status: "ready", run_id: r.run_id, continues: null, session_run: null };
+  let ended: string;
+  try {
+    if (faults.closeSessionRun) faults.closeSessionRun(previous, auth.binding_ref);
+    else {
+      const closed = createRunLifecycle({ ...createRealEnv(root, resolveHost as ResolveHost), __rootHint: root } as RunLifecycleEnv).closeRun(previous, { status: "closed", binding_ref: auth.binding_ref });
+      if (closed.outcome === "blocked") throw new Error(`close blocked by ${closed.gates.join(", ")}`);
+    }
+    ended = "closed";
+  } catch (err) {
+    ended = `left open for the sweep: ${err instanceof Error ? err.message : String(err)}`;
+  }
+  return { status: "ready", run_id: r.run_id, continues: previous, session_run: ended };
 }
 
 function hashFile(file: string): string | null {
