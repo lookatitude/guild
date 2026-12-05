@@ -871,10 +871,9 @@ export function applyWorkflowGraphOverlay(
 
 /**
  * Merge an overlay onto a base graph without validating: nodes field by field
- * onto their base, edges replaced when the overlay states them. The workspace
- * and project overlays are merged in turn and the result validated once.
+ * onto their base, edges replaced when the overlay states them.
  */
-export function mergeWorkflowGraphOverlay(base: WorkflowGraph, overlay?: WorkflowGraph): WorkflowGraph {
+function mergeWorkflowGraphOverlay(base: WorkflowGraph, overlay?: WorkflowGraph): WorkflowGraph {
   return overlay
     ? {
         ...base,

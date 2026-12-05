@@ -52,7 +52,8 @@
       "PostToolUse:gate-outcome-writer.js",
       "SessionStart:session-run.js",
       "UserPromptSubmit:session-run.js",
-      "SessionEnd:session-run.js"
+      "SessionEnd:session-run.js",
+      "SubagentStart:subagent-context.js"
     ],
     "scripts": [
       "check-lane-liveness",

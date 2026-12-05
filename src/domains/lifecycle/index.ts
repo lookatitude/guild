@@ -138,8 +138,8 @@ export * from "./write-task-run";
 export * from "./workflow-graph-overlay";
 // W01/W02: component compiler and post-expansion protected-path verifier (C8 v2).
 // W01-W03: the compiler and phase-composition names consumed outside the domain.
-export { COMPONENT_DEFINITION_SEGMENT, createComponentRegistry, loadComponentRegistry } from "./workflow-component-compiler";
-export { PHASE_BINDING_PREFIX, composePhase, loadPhaseCompositionInputs, phaseBinding } from "./phase-composition";
+export { COMPONENT_DEFINITION_SEGMENT, compileAttachedComponent, createComponentRegistry, loadComponentRegistry } from "./workflow-component-compiler";
+export { PHASE_BINDING_PREFIX, QA_POLICY_SCHEMA_VERSION, composePhase, loadPhaseCompositionInputs, phaseBinding } from "./phase-composition";
 // U-TIER (T08 rework-r2): the per-run stable lock. Exported so the dispatch
 // instance cap can make "count the run's slots" and "claim one" a single atomic
 // step rather than an observation followed by a hopeful write.
@@ -173,6 +173,26 @@ export { finalizeRetrievalRecords, publishClaims, writeClaimFile, writeWorkerCla
 // existing phase boundary and is not a skill (KTD57).
 export * from "./learning-checkpoint-5";
 export * from "./workflow-graph-load";
+// Workflow dispatch: a class-graph node runs the component it names.
+export {
+  ComponentDispatchError,
+  acceptAssurance,
+  admitComponent,
+  beginComponentStep,
+  bindAttachedPhase,
+  completeComponentRound,
+  completeComponentStep,
+  componentRouteGuard,
+  composeAttachedPhase,
+  enterComponent,
+  exitComponent,
+  latestActivationReceipts,
+  takeLaneDelivery,
+  workflowStatusLines,
+  type ComponentPhaseInputs,
+  type ComponentRunContext,
+  type ComponentStatus,
+} from "./workflow-dispatch";
 export * from "./workflow-router";
 // T16I (KTD33/KTD43): T0-owned writes (redirect harvest, evolve apply) are enqueued
 // by their CLIs and drained only by the lead session's hook.

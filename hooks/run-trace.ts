@@ -79,7 +79,7 @@ import {
   type SkippedFileEntry,
 } from "./lib/run-trace.js";
 import { closeGuildRun } from "./lib/run-close.js";
-import { FAILED_START_DIR, countFailedStarts, runStateOf } from "../src/domains/lifecycle";
+import { FAILED_START_DIR, countFailedStarts, runStateOf, workflowStatusLines } from "../src/domains/lifecycle";
 import { listRunDirs } from "../src/domains/state";
 import { validateRunId } from "../scripts/lib/run-lifecycle.js";
 
@@ -233,6 +233,8 @@ async function main(): Promise<void> {
       const view = runStateOf(root, run.run_id);
       if (view !== null && STATUS_LISTED_STATES.has(view.state)) process.stdout.write(`run ${run.run_id}: ${view.state} (${view.outcome ?? "open"})\n`);
     }
+    // Workflow components: shadowing, open positions, assurance not applicable.
+    for (const line of workflowStatusLines(root)) process.stdout.write(line + "\n");
     process.exit(0);
   }
 

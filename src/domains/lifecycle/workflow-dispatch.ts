@@ -73,6 +73,7 @@ import {
   openInvocation,
   positionDirName,
   readPositionState,
+  replanInvocationState,
   type InvocationBasis,
   type InvocationStateV1,
   type StatePosition,
@@ -554,6 +555,12 @@ export function enterComponent(ctx: ComponentRunContext): ComponentStatus {
   if (!existing.ok) refuse("state-refused", `${existing.rule}: ${existing.detail}`);
   if (existing.value === null) {
     carry = initPosition(ctx, adm);
+    writeAttachmentRecord(ctx, adm, carry);
+  } else if (existing.value.basis.definition_hash !== adm.execution.definition_hash || existing.value.basis.expanded_hash !== adm.execution.expanded_hash) {
+    // The phase was recomposed and approved again over a changed component: the
+    // approval is the explicit replan, and the changed component starts over.
+    must(replanInvocationState(sctx, adm.basis, { reason: `approved composition ${adm.composition.composition_hash} changed the component (${existing.value.basis.expanded_hash} -> ${adm.execution.expanded_hash})` }));
+    carry = { carried: false, from: null, reason: "the component changed under a new approval; it starts from its first step" };
     writeAttachmentRecord(ctx, adm, carry);
   }
   for (let i = 0; i < 64; i++) {

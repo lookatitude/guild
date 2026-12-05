@@ -686,6 +686,11 @@
       "event": "Stop"
     },
     {
+      "id": "SubagentStart:subagent-context.js",
+      "source_path": "hooks/dist/subagent-context.js",
+      "event": "SubagentStart"
+    },
+    {
       "id": "SubagentStop:capture-telemetry.js",
       "source_path": "hooks/dist/capture-telemetry.js",
       "event": "SubagentStop"

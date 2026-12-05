@@ -108,6 +108,11 @@ export const CLAUDE_NATIVE_EVENT_BINDINGS: readonly HostNativeEventBinding[] = O
       "Guild's state model is run-centric, so the host's session stop is the run stop the core names",
   }),
   Object.freeze({
+    native_event: "SubagentStart",
+    normalized_event: "subagent.start" as NeutralEventName,
+    rationale: "fires when a worker the host spawned is starting, before it does any work; it delivers the lane's context",
+  }),
+  Object.freeze({
     native_event: "SubagentStop",
     normalized_event: null,
     rationale:
@@ -152,13 +157,7 @@ export const CLAUDE_NATIVE_EVENT_BINDINGS: readonly HostNativeEventBinding[] = O
  * entry to `hooks/hooks.json`. Until then the adapter refuses the native name as
  * unbound, exactly as it refuses any other event it has no row for.
  */
-export const CLAUDE_DOCUMENTED_EVENT_BINDINGS: readonly HostNativeEventBinding[] = Object.freeze([
-  Object.freeze({
-    native_event: "SubagentStart",
-    normalized_event: "subagent.start" as NeutralEventName,
-    rationale: "fires when a worker the host spawned is starting, before it does any work",
-  }),
-]);
+export const CLAUDE_DOCUMENTED_EVENT_BINDINGS: readonly HostNativeEventBinding[] = Object.freeze([]);
 
 /** One tool call inside a host's batch event. */
 export interface BatchedToolCall {

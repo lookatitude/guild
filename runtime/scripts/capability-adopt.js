@@ -35661,6 +35661,40 @@ var init_workflow_graph_overlay = __esm({
   }
 });
 
+// src/domains/lifecycle/workflow-router.ts
+function workflowCursorPath(runDir2) {
+  return path66.join(runDir2, "workflow-cursor.json");
+}
+function readWorkflowCursor(runDir2) {
+  const p = workflowCursorPath(runDir2);
+  try {
+    if (!fs54.existsSync(p)) return null;
+    const parsed = JSON.parse(fs54.readFileSync(p, "utf8"));
+    return parsed && parsed.schema_version === WORKFLOW_CURSOR_SCHEMA ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+var fs54, path66, WORKFLOW_CURSOR_SCHEMA;
+var init_workflow_router = __esm({
+  "src/domains/lifecycle/workflow-router.ts"() {
+    fs54 = __toESM(require("node:fs"));
+    path66 = __toESM(require("node:path"));
+    init_workflow_graph_overlay();
+    WORKFLOW_CURSOR_SCHEMA = "guild.workflow_cursor.v1";
+  }
+});
+
+// src/domains/lifecycle/transition-journal.ts
+var init_transition_journal = __esm({
+  "src/domains/lifecycle/transition-journal.ts"() {
+    init_state();
+    init_run_meta();
+    init_workflow_graph_overlay();
+    init_workflow_router();
+  }
+});
+
 // src/domains/lifecycle/workflow-protected-paths.ts
 var PROTECTED_PATHS_VERSION, GATE_ORDER, CLASS_REQUIRED_GATE_ROLES, RELEASE_CLASS_GATE_ROLES, QA_ASSURANCE_KINDS;
 var init_workflow_protected_paths = __esm({
@@ -35698,12 +35732,14 @@ function isPlain(v) {
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
 }
-var crypto19, WORKFLOW_COMPILER_ID, WORKFLOW_COMPILER_VERSION, COMPILER_LIMITS, COMPONENT_EFFECTS, COMPONENT_GATE_ROLES, COMPONENT_CONDITION_KINDS, COMPONENT_STEP_KINDS, CLASS_REQUIRED_GATE_ROLES2, RELEASE_CLASS_GATE_ROLES2, COMPILER_HASH;
+var crypto19, WORKFLOW_COMPILER_ID, WORKFLOW_COMPILER_VERSION, COMPILER_LIMITS, COMPONENT_EFFECTS, COMPONENT_GATE_ROLES, COMPONENT_CONDITION_KINDS, COMPONENT_STEP_KINDS, CLASS_REQUIRED_GATE_ROLES2, RELEASE_CLASS_GATE_ROLES2, COMPILER_HASH, CLASS_GATE_ROLES;
 var init_workflow_component_compiler = __esm({
   "src/domains/lifecycle/workflow-component-compiler.ts"() {
     crypto19 = __toESM(require("node:crypto"));
     init_kernel();
     init_state();
+    init_teams();
+    init_transition_journal();
     init_workflow_graph_overlay();
     init_workflow_protected_paths();
     WORKFLOW_COMPILER_ID = "guild.workflow_compiler";
@@ -35738,6 +35774,7 @@ var init_workflow_component_compiler = __esm({
       edge_outcomes: ["next", "repeat"],
       protected_paths: PROTECTED_PATHS_VERSION
     });
+    CLASS_GATE_ROLES = Object.freeze({ d5: "d5", "product.qa": "qa", "ops.first-run": "ops", d8: "d8" });
   }
 });
 
@@ -35775,51 +35812,45 @@ var init_learning_checkpoint_5 = __esm({
 });
 
 // src/domains/lifecycle/workflow-graph-load.ts
-var path66, PLUGIN_GRAPH_DIRS;
+var path67, PLUGIN_GRAPH_DIRS;
 var init_workflow_graph_load = __esm({
   "src/domains/lifecycle/workflow-graph-load.ts"() {
-    path66 = __toESM(require("node:path"));
+    path67 = __toESM(require("node:path"));
     init_kernel();
     init_state();
+    init_teams();
+    init_workflow_component_compiler();
     init_workflow_graph_overlay();
     PLUGIN_GRAPH_DIRS = Object.freeze([
-      path66.join("src", "surfaces", "graphs"),
+      path67.join("src", "surfaces", "graphs"),
       "graphs"
     ]);
   }
 });
 
-// src/domains/lifecycle/workflow-router.ts
-function workflowCursorPath(runDir2) {
-  return path67.join(runDir2, "workflow-cursor.json");
-}
-function readWorkflowCursor(runDir2) {
-  const p = workflowCursorPath(runDir2);
-  try {
-    if (!fs54.existsSync(p)) return null;
-    const parsed = JSON.parse(fs54.readFileSync(p, "utf8"));
-    return parsed && parsed.schema_version === WORKFLOW_CURSOR_SCHEMA ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-var fs54, path67, WORKFLOW_CURSOR_SCHEMA;
-var init_workflow_router = __esm({
-  "src/domains/lifecycle/workflow-router.ts"() {
-    fs54 = __toESM(require("node:fs"));
-    path67 = __toESM(require("node:path"));
-    init_workflow_graph_overlay();
-    WORKFLOW_CURSOR_SCHEMA = "guild.workflow_cursor.v1";
+// src/domains/lifecycle/workflow-invocation-state.ts
+var LIMITS;
+var init_workflow_invocation_state = __esm({
+  "src/domains/lifecycle/workflow-invocation-state.ts"() {
+    init_kernel();
+    init_state();
+    LIMITS = Object.freeze({ inputNodes: 4096, fileNodes: 4 << 20, fileBytes: 4 << 20, headBytes: 4096, lockBytes: 4096, invocations: 1e3, questions: 64, evidence: 64, artifacts: 64, reason: 500, depth: 16 });
   }
 });
 
-// src/domains/lifecycle/transition-journal.ts
-var init_transition_journal = __esm({
-  "src/domains/lifecycle/transition-journal.ts"() {
+// src/domains/lifecycle/workflow-dispatch.ts
+var LANE_DELIVERY_MAX_BYTES;
+var init_workflow_dispatch = __esm({
+  "src/domains/lifecycle/workflow-dispatch.ts"() {
     init_state();
+    init_phase_composition();
     init_run_meta();
+    init_transition_journal();
+    init_workflow_component_compiler();
     init_workflow_graph_overlay();
+    init_workflow_invocation_state();
     init_workflow_router();
+    LANE_DELIVERY_MAX_BYTES = 6 * 1024;
   }
 });
 
@@ -58129,6 +58160,7 @@ var init_lifecycle = __esm({
     init_worker_claims();
     init_learning_checkpoint_5();
     init_workflow_graph_load();
+    init_workflow_dispatch();
     init_workflow_router();
     init_t0_queue();
     init_event_log_schema();

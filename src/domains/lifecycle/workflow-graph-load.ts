@@ -35,7 +35,7 @@ import { inheritanceRoot } from "../teams";
 import { loadComponentRegistry, nodeComponentRef } from "./workflow-component-compiler";
 import {
   WORKFLOW_CLASSES,
-  mergeWorkflowGraphOverlay,
+  applyWorkflowGraphOverlay,
   validateWorkflowGraphDocument,
   validateWorkflowGraphOverlay,
   type WorkflowClass,
@@ -129,7 +129,7 @@ export interface LoadedClassGraph {
 }
 
 /** The workspace root a project's overlays and components inherit from, or null. */
-export function graphWorkspaceRoot(opts: LoadGraphOptions = {}): string | null {
+function graphWorkspaceRoot(opts: LoadGraphOptions = {}): string | null {
   if (opts.workspaceRoot !== undefined) return opts.workspaceRoot;
   if (opts.storage && opts.cwd === undefined) return null;
   try {
@@ -170,9 +170,19 @@ export function loadClassGraph(klass: WorkflowClass, opts: LoadGraphOptions = {}
   // The workspace overlay first, the project's on top; the KTD42 gate floor is
   // checked once, on the merged graph, against the plugin default — so a
   // workspace overlay that drops or hollows a gate is refused in the project.
+  // Each level is merged and checked in turn (a project overlay that restates
+  // every node and edge must not hide a weakened workspace graph), then the
+  // result is checked once more against the plugin default.
+  const layer = (base: WorkflowGraph, file: string): WorkflowGraph => {
+    try {
+      return applyWorkflowGraphOverlay(base, readYamlGraph(file));
+    } catch (err) {
+      throw new WorkflowGraphLoadError((err as Error).message.replace(/^guild\.workflow_graph\.v1 overlay rejected/, `guild.workflow_graph.v1 overlay rejected (${file})`));
+    }
+  };
   let merged = pluginDefault;
-  if (workspaceOverlayPath) merged = mergeWorkflowGraphOverlay(merged, readYamlGraph(workspaceOverlayPath));
-  if (overlayPath) merged = mergeWorkflowGraphOverlay(merged, readYamlGraph(overlayPath));
+  if (workspaceOverlayPath) merged = layer(merged, workspaceOverlayPath);
+  if (overlayPath) merged = layer(merged, overlayPath);
   const floor = validateWorkflowGraphOverlay(pluginDefault, merged);
   if (!floor.ok) {
     const from = [workspaceOverlayPath, overlayPath].filter(Boolean).join(" + ");

@@ -102,6 +102,7 @@ const HOOK_IDS = [
   "gate-outcome-writer",
   "prompt-gate",
   "session-banner",
+  "subagent-context",
   // Two command-line tools that live under hooks/ and ship in the same bundle.
   "run-trace",
   "emit-learning-checkpoint",
