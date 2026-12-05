@@ -77,7 +77,8 @@
       "lib/stack-contract-validator",
       "lib/stack-contract-reader-validator",
       "stack-run-worker",
-      "stack-qualify-host"
+      "stack-qualify-host",
+      "guild-gate"
     ]
   }
 }

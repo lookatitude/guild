@@ -45,13 +45,13 @@ export const REPORT_FORMATS: Readonly<Record<ReportType, ReportFormat>> = Object
 
 /** The verification checks, by stable name, and when each applies. */
 export const VERIFICATION_CHECKS = Object.freeze([
-  { name: "tests", applies: "always" },
-  { name: "scope", applies: "always" },
-  { name: "success-criteria", applies: "always" },
-  { name: "followups", applies: "always" },
-  { name: "assumptions", applies: "always" },
-  { name: "taskcell-join", applies: "taskcells" },
-  { name: "dispatch-integrity", applies: "always" },
+  Object.freeze({ name: "tests", applies: "always" } as const),
+  Object.freeze({ name: "scope", applies: "always" } as const),
+  Object.freeze({ name: "success-criteria", applies: "always" } as const),
+  Object.freeze({ name: "followups", applies: "always" } as const),
+  Object.freeze({ name: "assumptions", applies: "always" } as const),
+  Object.freeze({ name: "taskcell-join", applies: "taskcells" } as const),
+  Object.freeze({ name: "dispatch-integrity", applies: "always" } as const),
 ] as const);
 export type VerificationCheckName = (typeof VERIFICATION_CHECKS)[number]["name"];
 

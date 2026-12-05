@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3701
+  module_export: 3712
   eval: 228
-  total: 4058
+  total: 4069
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 935
+    exports: 946
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -14494,6 +14494,16 @@ entries:
     target: "domain:lifecycle#FAILED_START_DIR"
     disposition: domain-export
     note: "imported outside the domain by hooks/run-trace.ts"
+  - id: "export:lifecycle#GATE_EVALUATORS"
+    kind: module_export
+    target: "domain:lifecycle#GATE_EVALUATORS"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-gates.test.ts"
+  - id: "export:lifecycle#GATE_INPUT_ROWS"
+    kind: module_export
+    target: "domain:lifecycle#GATE_INPUT_ROWS"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/guild-gate.ts"
   - id: "export:lifecycle#InitiativeEvidenceCheck"
     kind: module_export
     target: "domain:lifecycle#InitiativeEvidenceCheck"
@@ -14844,6 +14854,11 @@ entries:
     target: "domain:lifecycle#buildD8Input"
     disposition: domain-export
     note: "imported outside the domain by scripts/initiative-gate.ts"
+  - id: "export:lifecycle#buildGateManifest"
+    kind: module_export
+    target: "domain:lifecycle#buildGateManifest"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/guild-gate.ts"
   - id: "export:lifecycle#buildOrphanedToolCall"
     kind: module_export
     target: "domain:lifecycle#buildOrphanedToolCall"
@@ -14884,6 +14899,11 @@ entries:
     target: "domain:lifecycle#collectCorroboratedTouchedTasks"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/run-close.ts"
+  - id: "export:lifecycle#completionBlockedGates"
+    kind: module_export
+    target: "domain:lifecycle#completionBlockedGates"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/run-trace.ts"
   - id: "export:lifecycle#composePhase"
     kind: module_export
     target: "domain:lifecycle#composePhase"
@@ -14908,7 +14928,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#currentRoutingSeq"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
+    note: "imported outside the domain by scripts/guild-gate.ts"
   - id: "export:lifecycle#drainT0Request"
     kind: module_export
     target: "domain:lifecycle#drainT0Request"
@@ -14924,6 +14944,11 @@ entries:
     target: "domain:lifecycle#ensureSessionRun"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#evaluateInitiativeClose"
+    kind: module_export
+    target: "domain:lifecycle#evaluateInitiativeClose"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-gates.test.ts"
   - id: "export:lifecycle#finalizeRetrievalRecords"
     kind: module_export
     target: "domain:lifecycle#finalizeRetrievalRecords"
@@ -14978,7 +15003,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#isMarkedRun"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/run-close.ts"
+    note: "imported outside the domain by hooks/gate-outcome-writer.ts"
   - id: "export:lifecycle#isWorkerProcess"
     kind: module_export
     target: "domain:lifecycle#isWorkerProcess"
@@ -15004,6 +15029,11 @@ entries:
     target: "domain:lifecycle#lastRoutingRecord"
     disposition: domain-export
     note: "imported outside the domain by scripts/work-loop.ts"
+  - id: "export:lifecycle#lintGateEvaluatorTable"
+    kind: module_export
+    target: "domain:lifecycle#lintGateEvaluatorTable"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-gates.test.ts"
   - id: "export:lifecycle#listLiveMemoryFiles"
     kind: module_export
     target: "domain:lifecycle#listLiveMemoryFiles"
@@ -15168,7 +15198,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#readTransitionJournal"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
+    note: "imported outside the domain by tests/e00/run-gates.test.ts"
   - id: "export:lifecycle#reconcileManagedAttempt"
     kind: module_export
     target: "domain:lifecycle#reconcileManagedAttempt"
@@ -15179,6 +15209,11 @@ entries:
     target: "domain:lifecycle#reconcileParkedRun"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#reconcileRunGates"
+    kind: module_export
+    target: "domain:lifecycle#reconcileRunGates"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/lib/run-close.ts"
   - id: "export:lifecycle#recordCellOpen"
     kind: module_export
     target: "domain:lifecycle#recordCellOpen"
@@ -15194,6 +15229,11 @@ entries:
     target: "domain:lifecycle#recordManagedWorkerAcceptance"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/managed-node-process.ts"
+  - id: "export:lifecycle#recordReportGate"
+    kind: module_export
+    target: "domain:lifecycle#recordReportGate"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/gate-outcome-writer.ts"
   - id: "export:lifecycle#repairRunClose"
     kind: module_export
     target: "domain:lifecycle#repairRunClose"
@@ -15204,6 +15244,16 @@ entries:
     target: "domain:lifecycle#replaceSessionToken"
     disposition: domain-export
     note: "imported outside the domain by hooks/session-run.ts"
+  - id: "export:lifecycle#reportGateOf"
+    kind: module_export
+    target: "domain:lifecycle#reportGateOf"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/gate-outcome-writer.ts"
+  - id: "export:lifecycle#reportVerdict"
+    kind: module_export
+    target: "domain:lifecycle#reportVerdict"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-gates.test.ts"
   - id: "export:lifecycle#resolveSessionAuthority"
     kind: module_export
     target: "domain:lifecycle#resolveSessionAuthority"
@@ -15344,6 +15394,11 @@ entries:
     target: "domain:lifecycle#writeClaimFile"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:lifecycle#writeGateManifest"
+    kind: module_export
+    target: "domain:lifecycle#writeGateManifest"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/guild-gate.ts"
   - id: "export:lifecycle#writeMemorySummaryOnce"
     kind: module_export
     target: "domain:lifecycle#writeMemorySummaryOnce"
@@ -15523,7 +15578,7 @@ entries:
     kind: module_export
     target: "domain:security#evaluateProseContent"
     disposition: domain-export
-    note: "imported outside the domain by hooks/post-tool-use.ts"
+    note: "imported outside the domain by hooks/gate-outcome-writer.ts"
   - id: "export:security#hookToolUseId"
     kind: module_export
     target: "domain:security#hookToolUseId"

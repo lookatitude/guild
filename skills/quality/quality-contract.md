@@ -68,6 +68,15 @@ The COMPUTED release recommendation + gate outcome.
   `RELEASE-READY` per the [ReleaseGate predicate](#releasegate-predicate).
 - Gate choice `[release] [block] [abort]`; a `[release]` over a `BLOCK` records
   the **human** force-pass name + rationale.
+- The report's release lines, read by the gate's strict parser: exactly one
+  `Recommendation: RELEASE-READY` or `Recommendation: BLOCK`; for a
+  `[release]` over a `BLOCK`, one `Override: <name> — <rationale>`; one
+  `Gate inputs: sha256:<hex>` citation from `guild gate inputs product.qa`;
+  and, as the report's last line, `Verdict: release`, `Verdict: block` or
+  `Verdict: abort`. The gate passes only on `release` over `RELEASE-READY`, or
+  over `BLOCK` with the named override; `block` and `abort` fail it whatever
+  the recommendation says. No other line starts with `Verdict` or
+  `Recommendation`.
 
 ## ReleaseGate predicate
 

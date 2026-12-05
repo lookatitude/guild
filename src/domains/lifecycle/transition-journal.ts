@@ -433,15 +433,20 @@ export function routeJournaled(runDir: string, input: RouteJournaledInput): Jour
     const recovered = recoverCursor(runDir, last);
     const before = last.cursor_after;
     const graph = input.loadGraph(before.class);
-    let result: RouteResult = routeWorkflowDecision({ cursor: before, graph, decision: input.decision, ...(input.classGraphs ? { classGraphs: input.classGraphs } : {}) });
+    const result: RouteResult = routeWorkflowDecision({ cursor: before, graph, decision: input.decision, ...(input.classGraphs ? { classGraphs: input.classGraphs } : {}) });
     if (!result.escalated && result.cursor.node_id === END_NODE_ID && input.evaluateGates) {
       const blocked = input.evaluateGates({ root: input.root, run_id: before.run_id, run_dir: runDir, status: "closed" });
+      // Refused before anything is written: no routing record, no cursor change.
       if (blocked.length > 0) {
-        result = {
-          cursor: { ...before, ...(result.cursor.last_decision ? { last_decision: result.cursor.last_decision } : {}) },
+        return {
+          cursor: before,
           escalated: true,
           rejection: "completion-gates-blocked",
           detail: `complete refused: protected gate(s) not passed: ${blocked.join(", ")}`,
+          seq: last.seq,
+          completed: false,
+          absorbed: false,
+          recovered,
         };
       }
     }

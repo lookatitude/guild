@@ -79,7 +79,8 @@ import {
   type SkippedFileEntry,
 } from "./lib/run-trace.js";
 import { closeGuildRun } from "./lib/run-close.js";
-import { FAILED_START_DIR, countFailedStarts } from "../src/domains/lifecycle";
+import { FAILED_START_DIR, completionBlockedGates, countFailedStarts } from "../src/domains/lifecycle";
+import { listRunDirs } from "../src/domains/state";
 import { validateRunId } from "../scripts/lib/run-lifecycle.js";
 
 /**
@@ -224,6 +225,12 @@ async function main(): Promise<void> {
     // A failed session start is quarantined under runs/_failed-start/, never listed as a run.
     const failed = countFailedStarts(root);
     if (failed > 0) process.stdout.write(`failed session starts: ${failed} (runs/${FAILED_START_DIR}/)\n`);
+    // A run that reached the end with a gate that no longer holds stays open.
+    for (const run of listRunDirs(root)) {
+      if (run.location !== "live") continue;
+      const blocked = completionBlockedGates(run.dir);
+      if (blocked !== null) process.stdout.write(`completion blocked: ${run.run_id} (${blocked.join(", ")})\n`);
+    }
     process.exit(0);
   }
 

@@ -23,6 +23,7 @@ import { loadRunBinding } from "./run-binding";
 import { computeRunSummary, continuationsOf, syncRunIndex, type RunIndexSyncResult, type RunSummary } from "./run-index";
 import { createRealEnv, createRunLifecycle, type CloseGateReconciler } from "./run-lifecycle";
 import { journalEndsAtEnd } from "./transition-journal";
+import { reconcileRunGates } from "./gate-evaluators";
 import { closedAtMs, isFinishedState, readRunFacts } from "./run-view";
 import { repairRunClose } from "./close-sequence";
 import { sweepSessionFiles } from "./session-run";
@@ -87,7 +88,7 @@ export function finishOrParkRun(
   );
   const dir = locateRunDir(root, runId)?.dir;
   if (dir !== undefined && journalEndsAtEnd(dir)) {
-    const r = lifecycle.closeRun(runId, { status: "closed", binding_ref: bindingRef, ...(opts.reconcileGates ? { reconcileGates: opts.reconcileGates } : {}) });
+    const r = lifecycle.closeRun(runId, { status: "closed", binding_ref: bindingRef, reconcileGates: opts.reconcileGates ?? reconcileRunGates });
     if (r.outcome !== "blocked") return "closed";
   }
   lifecycle.closeRun(runId, { status: "resumable", binding_ref: bindingRef });

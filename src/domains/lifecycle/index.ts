@@ -360,3 +360,6 @@ export {
   nodeActivation,
   readTransitionJournal,
 } from "./transition-journal";
+export { reportVerdict } from "./gate-verdict";
+export { GATE_INPUT_ROWS, buildGateManifest, writeGateManifest } from "./gate-inputs";
+export { GATE_EVALUATORS, completionBlockedGates, evaluateInitiativeClose, lintGateEvaluatorTable, reconcileRunGates, recordReportGate, reportGateOf } from "./gate-evaluators";

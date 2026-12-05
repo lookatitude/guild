@@ -764,7 +764,11 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // list stays at 17. ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
   // Re-ratified 2026-12-04 (3.4.0 run lifetime core): evolve's `gc` row names the lifetime sweep.
   // ANTI-VACUITY: SC-W3-6(B) and check-surface-pins were RED on PR #363.
-  skills: "6aee2d7ff529de38d966b6d92a5f63cc8621e031",
+  // Re-ratified 2026-12-05 (3.4.0 run gates): review, quality and verify-done take a
+  // `guild gate inputs` manifest and end in strict verdict lines; verify-done names its
+  // checks. skill-src review entry re-extracted (byte-identical round-trip).
+  // ANTI-VACUITY: check-surface-pins was RED (registry_stale review, tree_pin_stale skills).
+  skills: "d0ec33be200cc21830675f6b96fced08dfd6e56b",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */
