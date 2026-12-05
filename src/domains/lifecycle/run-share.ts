@@ -124,12 +124,23 @@ function planOne(root: string, runId: string, sharedRuns: ReadonlySet<string>, p
   const gates: SharedGate[] = [];
   for (const [gate, rec] of [...decidingGateRecords(located.dir)].sort(([a], [b]) => a.localeCompare(b))) {
     const notIncluded: string[] = [];
-    for (const key of Object.keys(rec.digests ?? {}).sort()) {
+    const digests = { ...(rec.digests ?? {}) };
+    // An evaluator record cites its input manifest: the manifest file is an input too.
+    const manifest = digests["manifest"];
+    delete digests["manifest"];
+    if (manifest !== undefined) {
+      const origin = rec.inherited_from?.run_id ?? runId;
+      digests[`.guild/runs/${origin}/gates/inputs/${gate}/${manifest.startsWith("sha256:") ? manifest.slice("sha256:".length) : manifest}.json`] = manifest;
+    }
+    for (const key of Object.keys(digests).sort()) {
+      // An input that was absent when the gate read it, or the worktree identity, is carried by the manifest.
+      if (digests[key] === "absent" || key === "worktree") continue;
       const parts = key.split("/");
       if (parts[0] === ".guild" && parts[1] === "runs" && parts[2] !== undefined && RUN_ID.test(parts[2])) {
         const rel = parts.slice(3).join("/");
         const shared = sharedRuns.has(parts[2]) ? filesOf(parts[2]) : null;
-        if (shared === null || !shared.files.includes(rel)) notIncluded.push(key);
+        // A directory input (the TaskCell records) is carried when its files are.
+        if (shared === null || !(shared.files.includes(rel) || shared.files.some((f) => f.startsWith(`${rel}/`)))) notIncluded.push(key);
       } else if (parts[0] === ".guild") {
         if (SHARED_GUILD_DIRS.has(parts[1] ?? "") && fs.existsSync(path.join(root, ...parts))) repositoryInputs.add(key);
         else notIncluded.push(key);

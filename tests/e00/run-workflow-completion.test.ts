@@ -9,8 +9,10 @@
  * The kill-point legs run the step in a child process that SIGKILLs itself
  * right after its journal record is appended.
  *
- * The gate reconciler here is a stand-in for the gate evaluator table: a gate
- * is blocked when its last journal gate record is not `passed`.
+ * Complete runs the production gate check, so each run first gets real
+ * passing evidence for its class's protected gates. Where a leg appends gate
+ * records by hand, the close is given a stand-in reconciler that reads only
+ * those records: a gate is blocked when its last record is not `passed`.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
@@ -42,6 +44,7 @@ import {
 } from "../../src/domains/lifecycle";
 import { closeAtTurnEnd } from "../../hooks/lib/run-close";
 import { runWorkLoop } from "../../scripts/work-loop";
+import { satisfyClassGates } from "./support/gate-evidence";
 
 const FIXTURE = path.join(__dirname, "support", "workflow-proc.ts");
 const BUN = Bun.which("bun") ?? "bun";
@@ -133,6 +136,7 @@ function routeToHarvest(run: Run, klass: WorkflowClass, onNode?: (node: string) 
     expect(route(run, s.node, s.outcome).code).toBe(0);
   }
   expect(readWorkflowCursor(run.runDir)?.node_id).toBe("harvest");
+  satisfyClassGates({ root, ...run }, klass);
 }
 
 /** The final learning checkpoint the earlier Stop handlers write. */
@@ -442,6 +446,7 @@ describe("gate records after the end, and continuation", () => {
       appendGateRecord(cont.runDir, { run_id: cont.runId, gate, outcome: "passed" });
       const rest = pathToHarvest(klass);
       for (const s of rest.slice(rest.findIndex((s) => s.node === node))) expect(route(cont, s.node, s.outcome).code).toBe(0);
+      satisfyClassGates({ root, ...cont }, klass);
       expect(route(cont, "harvest", "complete").out.completed).toBe(true);
       expect(turnEnd(cont, journalGates)).toBe("closed");
       expect(closeRecord(cont).status).toBe("closed");

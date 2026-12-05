@@ -273,6 +273,11 @@
       "kind": "binding_writer"
     },
     {
+      "file": "src/domains/lifecycle/gate-inputs.ts",
+      "function": "writeGateManifest",
+      "kind": "binding_writer"
+    },
+    {
       "file": "src/domains/lifecycle/managed-run.ts",
       "function": "runManagedWorker",
       "kind": "controller"
@@ -330,6 +335,16 @@
     {
       "file": "src/domains/lifecycle/trace-v2.ts",
       "function": "writePayloadSidecar",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/transition-journal.ts",
+      "function": "append",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/transition-journal.ts",
+      "function": "replaceCursor",
       "kind": "binding_writer"
     },
     {

@@ -17,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { durableGuildDir, readFrontmatterString } from "../state";
+import { durableGuildDir, guardRunWrite, locateRunDir, readFrontmatterString } from "../state";
 import { redactShareableFile } from "../security";
 import { readPlanTaskIdSet } from "../teams";
 import { loadRunState } from "./run-state";
@@ -33,6 +33,7 @@ export type GateInputKind =
   | "impact"
   | "dispatch-audit"
   | "taskcell-records"
+  | "team-decision"
   | "worktree";
 
 /**
@@ -43,6 +44,8 @@ export const GATE_INPUT_ROWS: Readonly<Record<string, readonly GateInputKind[]>>
   review: Object.freeze(["spec", "plan", "receipts"] as const),
   "verify-done": Object.freeze(["spec", "plan", "receipts", "review-report", "assumptions", "impact", "dispatch-audit", "taskcell-records", "worktree"] as const),
   "product.qa": Object.freeze(["spec", "plan", "receipts", "verify-report", "worktree"] as const),
+  // A team approval, per phase: the plan it approved, and the phase's proposal and decision.
+  d5: Object.freeze(["plan", "team-decision"] as const),
 });
 
 /** The gate instance id: a protected node or report by name, team approval per phase. */
@@ -73,7 +76,41 @@ export interface GateInputManifest {
 const sha = (bytes: string | Buffer): string => `sha256:${crypto.createHash("sha256").update(bytes).digest("hex")}`;
 const posix = (p: string): string => p.split(path.sep).join("/");
 
-export const runDirOf = (root: string, runId: string): string => path.join(durableGuildDir(root), "runs", runId);
+/** The run's directory where it lives now: the live runs folder, else the archive. */
+export const runDirOf = (root: string, runId: string): string => locateRunDir(root, runId)?.dir ?? liveRunDir(root, runId);
+
+/** The run's directory in the live runs folder, the form evidence refs name it by. */
+const liveRunDir = (root: string, runId: string): string => path.join(durableGuildDir(root), "runs", runId);
+
+/**
+ * The root-relative ref of a file: a file in an archived run is named by its
+ * live path, so a run's refs are the same before and after it is archived.
+ */
+function refOf(root: string, abs: string): string {
+  const runs = posix(path.relative(root, path.join(durableGuildDir(root), "runs")));
+  const r = posix(path.relative(root, abs));
+  return r.startsWith(`${runs}/_archive/`) ? `${runs}/${r.slice(runs.length + "/_archive/".length)}` : r;
+}
+
+/** The file a root-relative ref names now: a run's file is found in the archive once the run moved there. */
+function fileOfRef(root: string, ref: string): string {
+  const runs = posix(path.relative(root, path.join(durableGuildDir(root), "runs")));
+  if (ref.startsWith(`${runs}/`)) {
+    const [id, ...rest] = ref.slice(runs.length + 1).split("/");
+    const located = id === undefined ? null : locateRunDir(root, id);
+    if (located !== null) return path.join(located.dir, ...rest);
+  }
+  return path.join(root, ...ref.split("/"));
+}
+
+/** The receipts the run's inherited lanes resolve to in the runs they were completed in. */
+function inheritedReceiptRefs(runDir: string): string[] {
+  const lanes = loadRunState(runDir)?.lanes ?? {};
+  return Object.values(lanes)
+    .filter((l) => l.status === "done" && l.inherited_from !== undefined && typeof l.receipt_ref === "string")
+    .map((l) => l.receipt_ref as string)
+    .sort();
+}
 
 function readText(abs: string): string | null {
   try {
@@ -185,7 +222,8 @@ export function currentGateInputs(root: string, runId: string, gate: string, slu
   const kinds = GATE_INPUT_ROWS[gate.split("@")[0] as string];
   if (kinds === undefined) throw new Error(`gate ${gate} declares no inputs`);
   const runDir = runDirOf(root, runId);
-  const rel = (abs: string): string => posix(path.relative(root, abs));
+  const phase = gate.split("@")[1];
+  const rel = (abs: string): string => refOf(root, abs);
   const out: GateInput[] = [];
   const file = (kind: GateInputKind, abs: string): void => {
     const text = readText(abs);
@@ -210,6 +248,19 @@ export function currentGateInputs(root: string, runId: string, gate: string, slu
           // no receipts yet
         }
         for (const n of names) file(kind, path.join(dir, n));
+        // A continuation's inherited lanes: the receipts its gates resolve in the runs that completed them.
+        for (const r of inheritedReceiptRefs(runDir)) file(kind, fileOfRef(root, r));
+        break;
+      }
+      case "team-decision": {
+        let names: string[] = [];
+        try {
+          // The proposals and decisions only: the companion team plan is written after the approval.
+          names = fs.readdirSync(path.join(runDir, "team-plan")).filter((n) => phase !== undefined && (n.startsWith(`${phase}.proposal.`) || n.startsWith(`${phase}.decision.`))).sort();
+        } catch {
+          // no team plan
+        }
+        for (const n of names) file(kind, path.join(runDir, "team-plan", n));
         break;
       }
       case "review-report":
@@ -247,7 +298,8 @@ export function renderGateManifest(m: GateInputManifest): { bytes: string; diges
 
 /** Where a manifest with this digest lives in the run. */
 export function gateManifestPath(runDir: string, gate: string, digest: string): string {
-  return path.join(runDir, "gates", "inputs", gate, `${digest.replace(/^sha256:/, "")}.json`);
+  const hex = digest.startsWith("sha256:") ? digest.slice("sha256:".length) : digest;
+  return path.join(runDir, "gates", "inputs", gate, `${hex}.json`);
 }
 
 /** Build the manifest for a gate instance from the current evidence. */
@@ -272,10 +324,12 @@ export function writeGateManifest(runDir: string, m: GateInputManifest): { path:
   const { bytes, digest } = renderGateManifest(m);
   const target = gateManifestPath(runDir, m.gate, digest);
   if (!fs.existsSync(target)) {
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    const tmp = `${target}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, bytes, "utf8");
-    fs.renameSync(tmp, target);
+    guardRunWrite(target, () => {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      const tmp = `${target}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, bytes, "utf8");
+      fs.renameSync(tmp, target);
+    });
   }
   return { path: target, digest };
 }

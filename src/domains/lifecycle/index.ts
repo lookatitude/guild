@@ -373,7 +373,6 @@ export {
   gatesNotHolding,
   resolveGateReport,
   resolveRunReceipts,
-  type GateInputLister,
 } from "./gate-evidence";
 export {
   continueParkedRun,
@@ -390,3 +389,6 @@ export {
   readTransitionJournal,
 } from "./transition-journal";
 export { verificationReportVerdict } from "./gate-verdict";
+export { reportVerdict } from "./gate-verdict";
+export { GATE_INPUT_ROWS, buildGateManifest, writeGateManifest } from "./gate-inputs";
+export { GATE_EVALUATORS, completionBlockedGates, evaluateInitiativeClose, lintGateEvaluatorTable, reconcileRunGates, recordReportGate, recordTeamApproval, reportGateOf } from "./gate-evaluators";

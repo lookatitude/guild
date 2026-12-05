@@ -43,6 +43,7 @@ import { finishOrParkRun } from "./lifetime-sweep";
 import { scanResumableLanes } from "./resume-lanes";
 import { createContinuationMarker, runViewById } from "./run-index";
 import { readRunMeta } from "./run-meta";
+import { RUN_DISPOSITION_FILE } from "./run-view";
 import { loadRunState, upsertLane, type LaneInheritance } from "./run-state";
 import { replaceSessionRun, resolveSessionToken, resolveTokenAuthority } from "./session-run";
 import { bindCursorAtRun } from "./t0-queue";
@@ -132,12 +133,14 @@ export function initializeContinuation(root: string, runDir: string, runId: stri
     replay = bound.replay ?? null;
   }
 
-  // Gates the replay passed are inherited, each at the new run's matching checkpoint.
+  // Gates the replay passed are inherited, each at the new run's matching checkpoint. A team
+  // approval is not: it is bound to the run it was made in and is asked again in the new run.
   const inheritedGates: string[] = [];
   if (klass !== null) {
     const newSeqOf = new Map<number, number>([[0, 0]]);
     for (const r of readTransitionJournal(runDir)) if (r.kind === "routing" && r.replayed_from) newSeqOf.set(r.replayed_from.seq, r.seq);
     for (const [gate, rec] of [...decidingGateRecords(parked.dir)].sort(([a], [b]) => a.localeCompare(b))) {
+      if (gate.split("@")[0] === "d5") continue;
       const at = newSeqOf.get(rec.checkpoint);
       if (at === undefined || !gateRecordHolds(root, rec)) continue;
       appendGateRecord(runDir, {
@@ -265,11 +268,14 @@ export function continueParkedRun(opts: ContinueParkedRunOpts): ContinueParkedRu
   if (session === null || auth.ok === false) return refuse(auth.ok === false ? auth.reason : "unknown-token", "the token names no open session run");
   if (parkedId === auth.run_id) return refuse("own-run", "a session cannot continue the run it owns");
   const parked = locateRunDir(root, parkedId);
-  if (parked === null || parked.location !== "live") return refuse("no-run", `no live run ${parkedId}`);
+  // A parked run is continued in place, live or archived: the continuation only reads it.
+  if (parked === null) return refuse("no-run", `no run ${parkedId}`);
   if (readRunMeta(parked.dir) === null) return refuse("unmarked", `${parkedId} was started by an earlier version and cannot be continued`);
   const nowMs = (opts.now ?? (() => new Date()))().getTime();
   const view = runViewById(root, parkedId, readLifetimePolicy(root), nowMs);
-  if (view === null || !CONTINUABLE.has(view.effective_state)) {
+  // An archived run is continuable when it was parked and never reconciled: it was archived as continued.
+  const archivedParked = view?.effective_state === "archived" && view.outcome === "resumable" && !fs.existsSync(path.join(parked.dir, RUN_DISPOSITION_FILE));
+  if (view === null || !(CONTINUABLE.has(view.effective_state) || archivedParked)) {
     return refuse("not-parked", `${parkedId} is ${view?.effective_state ?? "unknown"}; only a parked run can be continued`);
   }
   const kind = runClassOf(parked.dir);

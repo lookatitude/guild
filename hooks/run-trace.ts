@@ -83,7 +83,7 @@ import {
   type SkippedFileEntry,
 } from "./lib/run-trace.js";
 import { closeGuildRun } from "./lib/run-close.js";
-import { FAILED_START_DIR, countFailedStarts, runStateOf } from "../src/domains/lifecycle";
+import { FAILED_START_DIR, completionBlockedGates, countFailedStarts, runStateOf } from "../src/domains/lifecycle";
 import { listRunDirs } from "../src/domains/state";
 import { validateRunId } from "../scripts/lib/run-lifecycle.js";
 
@@ -250,6 +250,12 @@ async function main(): Promise<void> {
     for (const run of listRunDirs(root)) {
       const view = runStateOf(root, run.run_id);
       if (view !== null && STATUS_LISTED_STATES.has(view.state)) process.stdout.write(`run ${run.run_id}: ${view.state} (${view.outcome ?? "open"})\n`);
+    }
+    // A run that reached the end with a gate that no longer holds stays open.
+    for (const run of listRunDirs(root)) {
+      if (run.location !== "live") continue;
+      const blocked = completionBlockedGates(run.dir);
+      if (blocked !== null) process.stdout.write(`completion blocked: ${run.run_id} (${blocked.join(", ")})\n`);
     }
     process.exit(0);
   }
