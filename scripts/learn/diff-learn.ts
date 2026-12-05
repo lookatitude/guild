@@ -12,22 +12,18 @@
  *   npx tsx diff-learn.ts [--cwd <path>] --base <sha> [--head <sha>] [--run-id <id>] [--print]
  */
 
-import * as fs from "fs";
 import * as path from "path";
 import { guildPaths, parseCwd, parseFlag, hasFlag, writeJson, readJson, SCHEMA } from "./lib/paths";
 import { changedFiles, headSha } from "./lib/git";
 import type { KnowledgeGraph } from "./lib/schema";
-import { durableGuildDir } from "../lib/state/storage";
 import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { resolveCurrentRun } from "../../src/domains/lifecycle";
 
 function resolveRunId(cwd: string, argv: string[]): string {
   const flag = parseFlag(argv, "run-id");
   if (flag) return flag;
-  try {
-    return fs.readFileSync(path.join(durableGuildDir(cwd), "runs", "current-run-id"), "utf8").trim() || "run-adhoc";
-  } catch {
-    return "run-adhoc";
-  }
+  // GUILD_RUN_ID, else the newest active open run; no pointer file is read.
+  return resolveCurrentRun(cwd, { runView: true })?.run_id ?? "run-adhoc";
 }
 
 function relOfNode(srcRefs: string[] | undefined): string | null {

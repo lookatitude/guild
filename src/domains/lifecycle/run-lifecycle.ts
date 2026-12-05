@@ -459,14 +459,6 @@ function pluginConfigSnapshotPath(root: string, runId: string): string {
 function capabilityRunStartSnapshotPath(root: string, runId: string): string {
   return path.join(runDir(root, runId), "capability", "run-start-snapshot.json");
 }
-function sentinelPath(root: string): string {
-  // Canonical sentinel location: .guild/runs/current-run-id.
-  // startRun is the SOLE writer (new-run-id.ts deleted in SC-8 W2B-4).
-  // Consumed by: capture-telemetry.ts, post-tool-use.ts, pre-compact.ts,
-  // pre-tool-use.ts, and the hook run-trace chain
-  // (GUILD_RUN_ID → runs/current-run-id → current-run-id).
-  return path.join(durableGuildDir(root), "runs", "current-run-id");
-}
 /** Trace log_ref recorded into provenance — a POSIX-style .guild-relative pointer. */
 function logRefFor(runId: string): string {
   return `.guild/runs/${runId}/logs/v1.4-events.jsonl`;
@@ -1405,13 +1397,6 @@ function closeRunLocked(env: RunLifecycleEnv, root: string, runId: string, opts:
   if (record === null) throw new Error(`[run-lifecycle] close record for ${runId} unreadable after write`);
   completeClose(env.fs, env.fs, root, record, opts.faults);
 
-  // A start no longer writes the per-root pointer; one left by an earlier
-  // version that still names this run is cleared so no reader finds it.
-  const sp = sentinelPath(root);
-  const currentSentinel = env.fs.readFile(sp);
-  if (currentSentinel !== null && currentSentinel.trim() === runId) {
-    env.fs.writeFile(sp, "");
-  }
   if (env.emitAnalysisEvent) {
     // The close concludes the last recorded phase visit (same span as its entry).
     const visits = readPhaseVisits(env.fs.readFile(runYamlPath(root, runId)) ?? "");

@@ -448,9 +448,8 @@ export function readSnapshotAgentMode(guildRoot: string, runId: string): string 
 
 // ── Run freshness ────────────────────────────────────────────────────────────
 //
-// `resolveRunId` falls back to the `.guild/runs/current-run-id` sentinel, and
-// `closeRun` does NOT clear that sentinel — so months after a team run finished,
-// the sentinel still names it. Without a freshness test, an unrelated `Agent`
+// `resolveRunId` falls back to the session's run, which a session may hold
+// long after its team work finished. Without a freshness test, an unrelated `Agent`
 // call in a brand-new session would be evaluated against that dead run's
 // snapshot and could be denied (adversarial review round 1, finding 4).
 //
@@ -493,7 +492,7 @@ export type RunIdSource = "env" | "sentinel";
 /**
  * Does the DISPATCH ITSELF assert this run id (`tool_input.env.GUILD_RUN_ID`)?
  *
- * `/guild:build` runs the lead through the `current-run-id` sentinel without
+ * `/guild:build` runs the lead through the session's run without
  * exporting `GUILD_RUN_ID` into the lead process, so provenance read from the
  * lead's own env under-reports how live the run is. But a lane dispatch the lead
  * is composing RIGHT NOW carries `GUILD_RUN_ID` in its descriptor env — the lead
@@ -570,9 +569,8 @@ export function newestRunSignalMs(guildRoot: string, runId: string): number {
  * Is this run identity trustworthy enough to gate on?
  *
  * An `env`-sourced id always is. A `sentinel`-sourced id must additionally show
- * recent orchestrator activity, so a long-finished run whose `current-run-id`
- * sentinel was never cleared (`closeRun` does not clear it) can never gate a
- * later, unrelated session.
+ * recent orchestrator activity, so a long-finished run a session still names
+ * can never gate later, unrelated work.
  */
 export function isRunFresh(
   guildRoot: string,
@@ -919,8 +917,7 @@ export interface BackendDegradationResult {
  * Preconditions common to every non-pass outcome — all must hold:
  *   - the dispatch is a Guild specialist LANE (`isGuildLaneDispatch`);
  *   - the dispatching process is the run LEAD (a pane-local helper is exempt);
- *   - the run identity is trustworthy (a stale `current-run-id` sentinel never
- *     gates).
+ *   - the run identity is trustworthy (a stale session run never gates).
  *
  * Then the outcome is driven by (agent_mode × substrate) — see
  * `BackendDegradationReason` for the per-row rationale:

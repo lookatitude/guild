@@ -136,36 +136,24 @@ export function writeCurrentPhasePointer(guildRoot: string, slug: string, phase:
 
 // ── Active-phase read (run-state authority — OQ1) ─────────────────────────────
 
-/** `.guild/runs/current-run-id` sentinel content, or null. */
-function readSentinelRunId(guildRoot: string): string | null {
-  try {
-    const v = fs.readFileSync(
-      path.join(durableGuildDir(guildRoot), "runs", "current-run-id"),
-      "utf8",
-    ).trim();
-    return v.length > 0 ? v : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Read the active phase for a run from run-state (the OQ1 authority).
  *
  * Source: `.guild/runs/<runId>/run.yaml`. Value: the LAST `phases_log[].phase`
  * entry, else the top-level `phase:` field, else null. The token is validated
  * against CANONICAL_PHASES — a corrupt/non-canonical value degrades to null
- * (never a poisoned token). `runId` defaults to the `current-run-id` sentinel.
+ * (never a poisoned token). With no `runId` there is no active phase: no
+ * pointer file is read.
  *
  * NEVER throws (missing/corrupt run.yaml → null), mirroring loadRunState.
  *
  * @param cwd    A path inside the guild project (guild root resolved from it).
- * @param runId  Optional explicit run id; else read from the sentinel.
+ * @param runId  The run to read; null when absent.
  */
 export function readActivePhase(cwd: string, runId?: string): string | null {
   try {
     const guildRoot = resolveGuildRoot(cwd);
-    const id = runId ?? readSentinelRunId(guildRoot);
+    const id = runId;
     if (!id) return null;
     const runYaml = path.join(durableGuildDir(guildRoot), "runs", id, "run.yaml");
     let raw: string;

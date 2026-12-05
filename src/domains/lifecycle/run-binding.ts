@@ -11,14 +11,10 @@
  * write, a structured `binding_rejected` diagnostic, non-zero result to the
  * caller.
  *
- * Sentinel demotion (§5, SC-1): the workspace-global sentinels — BOTH
- * `.guild/runs/current-run-id` (legacy) and `.guild/current-run-id` (B2) — are
- * interactive command intake convenience ONLY. `locateCandidateRunId()` may
- * surface a CANDIDATE run for a user-typed command; a sentinel value never
- * authorizes a runtime write and never serves as a fallback binding in
- * concurrent execution paths. Moving the sentinel mid-run cannot redirect an
- * in-flight write, because writes resolve through the binding, never the
- * sentinel.
+ * No pointer file is read: the per-root `current-run-id` files are gone
+ * (layout 3 deletes them). The run a process acts for comes from GUILD_RUN_ID,
+ * the session's binding or the run view (resolveCurrentRun), and a write
+ * resolves through the binding.
  */
 
 import * as crypto from "crypto";
@@ -462,39 +458,6 @@ export function assertWritableBinding(input: VerifyRunBindingInput): RunBindingR
 // freshly minted open run. Legacy runs are migrated or refused, never
 // grandfathered past verification.
 
-// ── Sentinel: interactive intake ONLY (§5) ───────────────────────────────────
-
-export interface IntakeCandidate {
-  run_id: string;
-  source: "sentinel-legacy" | "sentinel-b2";
-  /**
-   * Type-level demotion marker: this value may seed a user-facing question
-   * ("resume run-x?") and NOTHING else. It is never a write authorization and
-   * never a fallback binding.
-   */
-  intake_only: true;
-}
-
-/**
- * Locate a CANDIDATE run id for interactive command intake from the two
- * historical sentinel locations (legacy first, then B2). Read-only; the
- * result must be confirmed by the operator and then bound via the run's
- * minted binding — it never flows into verifyRunBinding as a substitute.
- */
-export function locateCandidateRunId(root: string, fs?: BindingFs): IntakeCandidate | null {
-  const f = fs ?? realBindingFs();
-  const candidates: Array<[string, IntakeCandidate["source"]]> = [
-    [path.join(durableGuildDir(root), "runs", "current-run-id"), "sentinel-legacy"],
-    [path.join(durableGuildDir(root), "current-run-id"), "sentinel-b2"],
-  ];
-  for (const [p, source] of candidates) {
-    const raw = f.readFile(p);
-    const runId = raw?.trim();
-    if (runId) return { run_id: runId, source, intake_only: true };
-  }
-  return null;
-}
-
 // ── Hook-facing contract (published for T3b — do not fork this shape) ────────
 
 /**
@@ -508,9 +471,7 @@ export function locateCandidateRunId(root: string, fs?: BindingFs): IntakeCandid
  * Hook-side writers MUST resolve their run identity from this envelope and
  * verify it via verifyRunBinding (or the compiled equivalent) BEFORE any
  * write; on a non-ok verdict they emit the `binding_rejected` diagnostic and
- * exit non-zero without writing. The sentinel files may still be read for
- * interactive command intake (locateCandidateRunId semantics) but never as a
- * fallback run identity for a write.
+ * exit non-zero without writing.
  */
 export const HOOK_BINDING_ENV_RUN_ID = "GUILD_RUN_ID" as const;
 export const HOOK_BINDING_ENV_BINDING_REF = "GUILD_RUN_BINDING_REF" as const;

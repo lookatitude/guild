@@ -123,7 +123,6 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
     function seedDriftingRun(): void {
       runDir = path.join(workRoot, ".guild", "runs", RUN_ID);
       fs.mkdirSync(path.join(runDir, "logs"), { recursive: true });
-      fs.writeFileSync(path.join(workRoot, ".guild", "runs", "current-run-id"), RUN_ID);
       fs.writeFileSync(
         path.join(workRoot, ".guild", "settings.json"),
         JSON.stringify({ defaults: { lifecycle_gate: { adhoc_activity_threshold: 3 } } }),
@@ -179,6 +178,7 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
       // outright, because mixing plain text into the JSON would corrupt it.
       const { exitCode, stdout } = runScript("keep editing the pytorch training pipeline", {
         GUILD_CWD: workRoot,
+        GUILD_RUN_ID: RUN_ID,
       });
       expect(exitCode).toBe(0);
       const parsed = JSON.parse(stdout) as { decision: string; reason: string };
@@ -200,6 +200,7 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
       seedDriftingRun();
       const { exitCode, stdout } = runScript("keep going [guild:gate-override]", {
         GUILD_CWD: workRoot,
+        GUILD_RUN_ID: RUN_ID,
       });
       expect(exitCode).toBe(0);
       expect(stdout.trim()).toBe("");
@@ -217,7 +218,7 @@ This block is automatically supplied ambient UI state, not part of the user's re
 ## My request:
 approve
 `;
-      const { exitCode, stdout, stderr } = runScript(prompt, { GUILD_CWD: workRoot });
+      const { exitCode, stdout, stderr } = runScript(prompt, { GUILD_CWD: workRoot, GUILD_RUN_ID: RUN_ID });
       expect(exitCode).toBe(0);
       const parsed = JSON.parse(stdout) as {
         decision?: string;
@@ -234,6 +235,7 @@ approve
       seedDriftingRun();
       const { exitCode, stdout } = runScript("keep going", {
         GUILD_CWD: workRoot,
+        GUILD_RUN_ID: RUN_ID,
         GUILD_LIFECYCLE_GATE_OVERRIDE: "1",
       });
       expect(exitCode).toBe(0);
@@ -242,13 +244,13 @@ approve
 
     it("fires once per crossing, then hands the correction to the MODEL", () => {
       seedDriftingRun();
-      const first = runScript("keep going", { GUILD_CWD: workRoot });
+      const first = runScript("keep going", { GUILD_CWD: workRoot, GUILD_RUN_ID: RUN_ID });
       expect(JSON.parse(first.stdout).decision).toBe("block");
 
       // The block reached the USER only. The next prompt is ACCEPTED (never
       // dead-ends) and carries the same body to the model as additionalContext
       // — the delivery a bare block cannot do.
-      const second = runScript("keep going", { GUILD_CWD: workRoot });
+      const second = runScript("keep going", { GUILD_CWD: workRoot, GUILD_RUN_ID: RUN_ID });
       expect(second.exitCode).toBe(0);
       const parsed = JSON.parse(second.stdout) as {
         hookSpecificOutput: { hookEventName: string; additionalContext: string };
@@ -257,7 +259,7 @@ approve
       expect(parsed.hookSpecificOutput.additionalContext).toContain("[GUILD LIFECYCLE GATE]");
 
       // Delivered exactly once — the third prompt is fully silent.
-      const third = runScript("keep going", { GUILD_CWD: workRoot });
+      const third = runScript("keep going", { GUILD_CWD: workRoot, GUILD_RUN_ID: RUN_ID });
       expect(third.exitCode).toBe(0);
       expect(third.stdout.trim()).toBe("");
     });

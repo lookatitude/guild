@@ -289,11 +289,6 @@
     },
     {
       "file": "src/domains/lifecycle/run-lifecycle.ts",
-      "function": "closeRunLocked",
-      "kind": "close"
-    },
-    {
-      "file": "src/domains/lifecycle/run-lifecycle.ts",
       "function": "materializeRunStart",
       "kind": "run_start"
     },
@@ -318,6 +313,11 @@
       "kind": "run_start"
     },
     {
+      "file": "src/domains/lifecycle/run-share.ts",
+      "function": "exportRunShare",
+      "kind": "reconcile"
+    },
+    {
       "file": "src/domains/lifecycle/run-state.ts",
       "function": "markLaneDead",
       "kind": "binding_writer"
@@ -325,6 +325,11 @@
     {
       "file": "src/domains/lifecycle/run-state.ts",
       "function": "writeRunStateAtomic",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/session-intake.ts",
+      "function": "recordClassSuggestion",
       "kind": "binding_writer"
     },
     {

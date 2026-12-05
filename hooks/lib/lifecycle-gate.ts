@@ -125,6 +125,7 @@ import { validateEvent } from "../../scripts/v1.4-log-validator.js";
 import { DEFAULTS as CONFIG_DEFAULTS } from "../../scripts/lib/shared/config-defaults.js";
 import { runDirOverride } from "./run-dir-override.js";
 import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
+import { isSessionRunDir } from "../../src/domains/lifecycle";
 
 /** Stable marker strings — pinned by tests and the dist-grep rail. */
 export const LIFECYCLE_GATE_MARKER = "[GUILD LIFECYCLE GATE]";
@@ -831,6 +832,21 @@ export function renderLifecycleGate(
   ].join("\n");
 }
 
+/**
+ * The gate body for a session run (pure). A session run is never silently
+ * turned into a full run: the model is told to start one with a phase command.
+ */
+export function renderSessionRunGate(runId: string, writes: number, threshold: number): string {
+  return [
+    `${LIFECYCLE_GATE_MARKER} session run ${runId} has made ${writes} writing tool calls ` +
+      `(threshold ${threshold}) with no Guild phase command.`,
+    "- Start the work through a Guild phase command (/guild:guild, /guild:ideate, /guild:plan, /guild:build), " +
+      "passing --session <token> to its run start; the full run continues this session run.",
+    `- Intentional? Re-send this prompt (the gate fires once per crossing), add ` +
+      `${PROMPT_OVERRIDE_TOKEN} to it, or export ${ENV_OVERRIDE_VAR}=1 for the session.`,
+  ].join("\n");
+}
+
 /** Render the close-time gate body (pure — pinned by tests). `missing` is the
  * absent/blank review.md/verify.md set; `malformed` is the receipt basenames
  * whose embedded guild.handoff.v2 envelope failed shape-validation (G6c). At
@@ -937,6 +953,12 @@ export function readValidatedRunState(runDir: string, runId: string): ValidatedR
 }
 
 interface GateContext {
+  /**
+   * A session run: the run a session opens with no Guild command. It has no
+   * phase and dispatches no lane, so the gate counts its writing tool calls
+   * from the start and tells the model to start a Guild phase command.
+   */
+  sessionRun: boolean;
   runDir: string;
   safeRunId: string;
   phase: string | null;
@@ -957,8 +979,7 @@ async function resolveGateContext(
   // before any state read at all.
   if (isWorkerInvocation(env)) return null;
 
-  // The run-id is workspace-controlled (env var or the current-run-id
-  // sentinel). validateRunId guards path traversal; safeIdent additionally
+  // The run-id is workspace-controlled (env var or the session file). validateRunId guards path traversal; safeIdent additionally
   // guards RENDER safety, since the id is interpolated into model-visible text
   // — mirroring reanchor.ts / lean-lead-guard.ts.
   if (!validateRunId(runId)) return null;
@@ -974,9 +995,10 @@ async function resolveGateContext(
   const runDir = runDirOverride(env) ?? path.join(durableGuildDir(guildRoot), "runs", safeRunId);
   const runState = readValidatedRunState(runDir, safeRunId);
   const events = await readTraceEvents(runDir);
-  if (!isPastBuildStart(phase, events, runState?.laneStatuses.length ?? 0)) return null;
+  const sessionRun = isSessionRunDir(runDir);
+  if (!sessionRun && !isPastBuildStart(phase, events, runState?.laneStatuses.length ?? 0)) return null;
 
-  return { runDir, safeRunId, phase, passedGates: facts.passedGates, events, runState };
+  return { sessionRun, runDir, safeRunId, phase, passedGates: facts.passedGates, events, runState };
 }
 
 /**
@@ -1119,23 +1141,28 @@ export async function evaluateLifecycleGate(
   if (ctx === null) return silent;
 
   const activity = countAdHocActivityIn(ctx.events, ctx.safeRunId);
-  const threshold = effectiveThreshold(activity, config.threshold);
-  const drifting = activity.total >= threshold && isDriftCurrent(activity.latestTs, env);
+  // A session run counts its writing tool calls against the configured
+  // threshold; a full run counts all ad-hoc calls past build start.
+  const counted = ctx.sessionRun ? activity.mutations : activity.total;
+  const threshold = ctx.sessionRun ? config.threshold : effectiveThreshold(activity, config.threshold);
+  const drifting = counted >= threshold && isDriftCurrent(activity.latestTs, env);
   const overridden = isOverridden(env, promptText);
   const gateDecisionReply = isGateDecisionReply(promptText);
   const render = (): string =>
-    renderLifecycleGate(
-      ctx.safeRunId,
-      activity,
-      config.threshold,
-      ctx.phase,
-      deriveNextGate(ctx.phase, ctx.passedGates),
-    );
+    ctx.sessionRun
+      ? renderSessionRunGate(ctx.safeRunId, activity.mutations, config.threshold)
+      : renderLifecycleGate(
+          ctx.safeRunId,
+          activity,
+          config.threshold,
+          ctx.phase,
+          deriveNextGate(ctx.phase, ctx.passedGates),
+        );
 
   // Read → decide → write as ONE serialized transaction (see withGateLock).
   return withGateLock(ctx.runDir, (locked): LifecycleGateResult => {
     const priorState = loadGateState(ctx.runDir);
-    const decision = decideCrossing(activity.total, threshold, activity.anchorSeq, priorState);
+    const decision = decideCrossing(counted, threshold, activity.anchorSeq, priorState);
     // `decision.nextState.pending_correction` — NOT the prior state's flag.
     // decideCrossing drops a pending correction whose cycle has ended, and a
     // correction from a cycle the run has already left would otherwise be
@@ -1344,7 +1371,7 @@ export async function evaluateCloseGate(
   if (!config.enabled || isOverridden(env)) return silent;
 
   const ctx = await resolveGateContext(guildRoot, runId, env);
-  if (ctx === null || ctx.runState === null) return silent;
+  if (ctx === null || ctx.sessionRun || ctx.runState === null) return silent;
 
   const lanes = ctx.runState.laneStatuses;
   if (lanes.length === 0) return silent;

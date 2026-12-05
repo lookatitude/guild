@@ -4,8 +4,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { OWNER_ARCHITECT_LAYER } from "../src/domains/lifecycle";
+import { startFixtureRun } from "../tests/fixtures/started-run";
 
-// new-run-id.ts deleted in SC-8 W2B-4; run-lifecycle.ts:startRun is the sole sentinel writer.
 const EMIT_LOOP_EVENT = path.resolve(__dirname, "emit-loop-event.ts");
 
 // Suppress Node-internal/tsx-loader warnings (e.g. DEP0205
@@ -13,10 +13,10 @@ const EMIT_LOOP_EVENT = path.resolve(__dirname, "emit-loop-event.ts");
 // assertions reflect ONLY the spawned script's own output. The scripts
 // under test write to stderr exclusively on error; they are silent on
 // success.
-// emit-loop-event resolves runId as `--run-id ?? GUILD_RUN_ID ?? sentinel`. This test
-// exercises the SENTINEL path, so it must NOT inherit an ambient GUILD_RUN_ID/GUILD_CWD
-// (set whenever the suite runs inside a live Guild run) — those would override the
-// sentinel and route the write to the real run's dir, ENOENT-ing the expected path.
+// emit-loop-event resolves runId as `--run-id ?? GUILD_RUN_ID ?? run view`. This test
+// exercises the RUN VIEW path, so it must NOT inherit an ambient GUILD_RUN_ID/GUILD_CWD
+// (set whenever the suite runs inside a live Guild run) — those would override it
+// and route the write to the real run's dir, ENOENT-ing the expected path.
 const SPAWN_ENV = { ...process.env, NODE_NO_WARNINGS: "1" };
 delete (SPAWN_ENV as Record<string, string | undefined>)["GUILD_RUN_ID"];
 delete (SPAWN_ENV as Record<string, string | undefined>)["GUILD_CWD"];
@@ -32,11 +32,12 @@ describe("run scoping and loop event helpers", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("emit-loop-event writes v1.4 loop_round_start/end rows using the sentinel run id", () => {
-    const runId = "run-loop-helper";
+  it("emit-loop-event writes v1.4 loop_round_start/end rows to the newest active run, never a pointer file's", () => {
     const runsRoot = path.join(tmpDir, ".guild", "runs");
     fs.mkdirSync(runsRoot, { recursive: true });
-    fs.writeFileSync(path.join(runsRoot, "current-run-id"), runId, "utf8");
+    const runId = startFixtureRun(tmpDir, { label: "loop" }).runId;
+    // A pointer file left by an earlier version names another run: never read.
+    fs.writeFileSync(path.join(runsRoot, "current-run-id"), "run-loop-stale", "utf8");
 
     const start = spawnSync(
       "npx",
@@ -91,7 +92,8 @@ describe("run scoping and loop event helpers", () => {
       .readFileSync(logPath, "utf8")
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line));
+      .map((line) => JSON.parse(line))
+      .filter((e) => typeof e.event === "string" && e.event.startsWith("loop_round_"));
 
     expect(events).toEqual([
       expect.objectContaining({
