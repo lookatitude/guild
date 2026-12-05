@@ -13968,7 +13968,9 @@ var TIER1_KEYS = /* @__PURE__ */ new Set([
   "capability",
   // Run and memory lifetimes: in DEFAULTS and written by `config init`; a missing
   // or invalid value reads its default (src/domains/config/lifetime-policy.ts).
-  "lifetime"
+  "lifetime",
+  // Hybrid-recall embedder and egress consent (src/domains/config/embeddings-policy.ts).
+  "embeddings"
 ]);
 var ROLE_ALIASES = /* @__PURE__ */ new Set(["host", "advisory", "adversarial"]);
 var KNOWN_HOST_IDS4 = new Set(HOST_IDS);

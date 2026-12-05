@@ -185,6 +185,8 @@ const TIER1_KEYS = new Set([
   // Run and memory lifetimes: in DEFAULTS and written by `config init`; a missing
   // or invalid value reads its default (src/domains/config/lifetime-policy.ts).
   "lifetime",
+  // Hybrid-recall embedder and egress consent (src/domains/config/embeddings-policy.ts).
+  "embeddings",
 ]);
 
 // ---------------------------------------------------------------------------
