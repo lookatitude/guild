@@ -313,6 +313,11 @@
       "kind": "run_start"
     },
     {
+      "file": "src/domains/lifecycle/run-share.ts",
+      "function": "exportRunShare",
+      "kind": "reconcile"
+    },
+    {
       "file": "src/domains/lifecycle/run-state.ts",
       "function": "markLaneDead",
       "kind": "binding_writer"
