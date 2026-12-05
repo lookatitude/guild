@@ -19,14 +19,17 @@
 //                        a missing or different outcome is recorded; the ones
 //                        that failed or were invalidated block a closed close
 //   recordReportGate     the post-write handler's recording of one report gate
+//   recordTeamApproval   the team decision's recording of one phase's approval,
+//                        with the input manifest of what it approved
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { guardRunWrite, parseYaml, readScalarField } from "../state";
+import { durableGuildDir, guardRunWrite, parseYaml, readScalarField } from "../state";
 import { dispatchGate, type TeamDecisionV1 } from "../teams";
 import { REPORT_FORMATS, reportVerdict, type ReportType } from "./gate-verdict";
 import {
+  buildGateManifest,
   changedGateInputs,
   currentGateInputs,
   gateInstanceId,
@@ -35,6 +38,7 @@ import {
   runDirOf,
   runPlanSlug,
   runUsedTaskCells,
+  writeGateManifest,
   type GateInputManifest,
 } from "./gate-inputs";
 import { appendGateRecord, currentRoutingSeq, lastRoutingRecord, readTransitionJournal, journalEndsAtEnd, type GateRecord } from "./transition-journal";
@@ -200,10 +204,17 @@ function inheritedFrom(runDir: string, gate: string): string | null {
 
 /** The continuation's own evidence for a manifest-backed gate: present inputs inside its run directory. */
 function ownGateEvidence(root: string, runId: string, gate: string): string[] {
-  const prefix = `${path.relative(root, runDirOf(root, runId)).split(path.sep).join("/")}/`;
+  const prefix = `${path.relative(root, path.join(durableGuildDir(root), "runs", runId)).split(path.sep).join("/")}/`;
   return currentGateInputs(root, runId, gate, runPlanSlug(root, runId))
     .filter((i) => i.digest !== null && i.ref.startsWith(prefix))
     .map((i) => i.ref);
+}
+
+/** Another run's directory, live or archived, beside this one. */
+function originDir(runDir: string, origin: string): string {
+  const runs = path.dirname(runDir);
+  const base = path.basename(runs) === "_archive" ? path.dirname(runs) : runs;
+  return runDirOf(path.dirname(path.dirname(base)), origin);
 }
 
 function inheritedEvaluation(origin: string, e: GateEvaluation): GateEvaluation {
@@ -253,8 +264,8 @@ export function evaluatorRecordHolds(root: string, record: GateRecord): boolean 
   if (manifest !== undefined && Object.prototype.hasOwnProperty.call(REPORT_GATES, record.gate)) {
     e = evaluateReportGate(root, record.run_id, record.gate);
     if (e.outcome === "passed" && e.manifest_digest !== null && e.manifest_digest !== manifest && !e.reason.startsWith("inherited from ")) return false;
-  } else if (!unannotated) return null;
-  else if (base === "d5" && phase !== undefined) e = evaluateTeamApproval(runDir, record.run_id, phase);
+  } else if (base === "d5" && phase !== undefined && (manifest !== undefined || unannotated)) e = teamApprovalGate(root, record.run_id, phase, record);
+  else if (!unannotated) return null;
   else if (base === "d8") e = evaluateInitiativeClose(root, record.run_id);
   else if (base === "ops.first-run") e = evaluateOpsConsent(runDir, record.run_id);
   else return null;
@@ -297,7 +308,7 @@ export function evaluateTeamApproval(runDir: string, runId: string, phase: strin
     names = fs.readdirSync(dir);
   } catch {
     const origin = inheritedFrom(runDir, gate);
-    return origin === null ? evaluation(gate, "missing", "no team plan") : inheritedEvaluation(origin, evaluateTeamApproval(path.join(path.dirname(runDir), origin), origin, phase));
+    return origin === null ? evaluation(gate, "missing", "no team plan") : inheritedEvaluation(origin, evaluateTeamApproval(originDir(runDir, origin), origin, phase));
   }
   const of = (kind: string): Record<string, unknown>[] =>
     names.filter((n) => n.startsWith(`${phase}.${kind}.`)).map((n) => readYamlObject(path.join(dir, n))).filter((o): o is Record<string, unknown> => o !== null);
@@ -307,13 +318,33 @@ export function evaluateTeamApproval(runDir: string, runId: string, phase: strin
   const decision = decisions.at(-1);
   if (proposal === undefined) {
     const origin = inheritedFrom(runDir, gate);
-    return origin === null ? evaluation(gate, "missing", `no team proposal for phase ${phase}`) : inheritedEvaluation(origin, evaluateTeamApproval(path.join(path.dirname(runDir), origin), origin, phase));
+    return origin === null ? evaluation(gate, "missing", `no team proposal for phase ${phase}`) : inheritedEvaluation(origin, evaluateTeamApproval(originDir(runDir, origin), origin, phase));
   }
   if (decision === undefined) return evaluation(gate, "missing", `no team decision for phase ${phase}`);
   if (decision["run_id"] !== runId) return evaluation(gate, "invalidated", `the team decision names run ${String(decision["run_id"])}`);
   if (decision["decision"] === "restructure") return evaluation(gate, "failed", "the latest team decision is restructure");
   const v = dispatchGate(proposal, decision as unknown as TeamDecisionV1);
   return v.allowed ? evaluation(gate, "passed", v.reason) : evaluation(gate, "invalidated", v.reason);
+}
+
+/**
+ * A phase's team approval as the run recorded it: evaluated from its team
+ * plan, and, when its record carries the input manifest of what it approved
+ * (the plan, the proposal and decision), held only while every
+ * one of those inputs is unchanged.
+ */
+function teamApprovalGate(root: string, runId: string, phase: string, record?: GateRecord): GateEvaluation {
+  const runDir = runDirOf(root, runId);
+  const gate = gateInstanceId("d5", phase);
+  const e = evaluateTeamApproval(runDir, runId, phase);
+  const rec = record ?? decidingGateRecords(runDir).get(gate);
+  const digest = rec?.digests?.["manifest"];
+  if (rec === undefined || digest === undefined || e.outcome !== "passed") return e;
+  const m = readGateManifest(runDirOf(root, rec.inherited_from?.run_id ?? rec.run_id), gate, digest);
+  if (m === null) return evaluation(gate, "invalidated", `the approval's input manifest ${digest} does not exist`);
+  const changed = changedGateInputs(root, m);
+  if (changed.length > 0) return evaluation(gate, "invalidated", `inputs changed since the team was approved: ${changed.join(", ")}`, m, digest);
+  return { ...e, manifest: m, manifest_digest: digest };
 }
 
 /** Evaluate the initiative close for a run attached to an initiative. */
@@ -333,7 +364,7 @@ export function evaluateOpsConsent(runDir: string, runId: string): GateEvaluatio
   const raw = readText(path.join(runDir, "ops", "first-run-consent.json"));
   if (raw === null) {
     const origin = inheritedFrom(runDir, "ops.first-run");
-    return origin === null ? evaluation("ops.first-run", "missing", "no first-run consent record") : inheritedEvaluation(origin, evaluateOpsConsent(path.join(path.dirname(runDir), origin), origin));
+    return origin === null ? evaluation("ops.first-run", "missing", "no first-run consent record") : inheritedEvaluation(origin, evaluateOpsConsent(originDir(runDir, origin), origin));
   }
   try {
     const c = JSON.parse(raw) as Record<string, unknown>;
@@ -375,7 +406,7 @@ export function evaluateApplicableGates(root: string, runId: string): GateEvalua
     .filter((r) => r.inherited_from !== undefined && r.gate.startsWith("d5@"))
     .map((r) => r.gate.slice("d5@".length));
   const phases = [...new Set([...dispatchingPhases(runDir), ...inheritedPhases])].sort();
-  for (const phase of phases) out.push(evaluateTeamApproval(runDir, runId, phase));
+  for (const phase of phases) out.push(teamApprovalGate(root, runId, phase));
   if (has("d5") && phases.length === 0) out.push(evaluation("d5", "missing", "no phase recorded a team approval"));
   const dispatched = hasReceipts(runDir);
   for (const gate of ["review", "verify-done"]) {
@@ -450,7 +481,7 @@ function evaluateRecordedOrEvident(root: string, runId: string): GateEvaluation[
   for (const gate of recorded.keys()) {
     if (byGate.has(gate)) continue;
     const [base, phase] = gate.split("@");
-    if (base === "d5" && phase !== undefined) byGate.set(gate, evaluateTeamApproval(runDir, runId, phase));
+    if (base === "d5" && phase !== undefined) byGate.set(gate, teamApprovalGate(root, runId, phase));
     else if (base === "d8") byGate.set(gate, evaluateInitiativeClose(root, runId));
     else if (base === "ops.first-run") byGate.set(gate, evaluateOpsConsent(runDir, runId));
   }
@@ -510,4 +541,46 @@ export function completionBlockedGates(runDir: string): string[] | null {
   if (!isMarkedRun(runDir) || !journalEndsAtEnd(runDir) || fs.existsSync(path.join(runDir, "provenance.json"))) return null;
   const failing = [...decidingGateRecords(runDir).values()].filter((r) => r.outcome !== "passed").map((r) => r.gate);
   return failing.length > 0 ? failing.sort() : null;
+}
+
+/** The plan slug a phase's latest proposal names through its plan_ref, before the run has lane state. */
+function proposalPlanSlug(runDir: string, phase: string): string | null {
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(path.join(runDir, "team-plan")).filter((n) => n.startsWith(`${phase}.proposal.`));
+  } catch {
+    return null;
+  }
+  const proposal = names
+    .map((n) => readYamlObject(path.join(runDir, "team-plan", n)))
+    .filter((o): o is Record<string, unknown> => o !== null)
+    .sort((a, b) => Number(a["proposal_version"] ?? 0) - Number(b["proposal_version"] ?? 0))
+    .at(-1);
+  const ref = proposal?.["plan_ref"] as { path?: unknown } | undefined;
+  if (typeof ref?.path !== "string") return null;
+  const base = path.posix.basename(ref.path);
+  return base.endsWith(".md") ? base.slice(0, -".md".length) : null;
+}
+
+/**
+ * The team decision's recording of one phase's approval: the input manifest of
+ * what was approved (the plan, the phase's proposal and decision) is written
+ * into the run, and the approval's outcome recorded with
+ * it at the current routing record. Editing any of those inputs afterwards
+ * leaves the approval invalidated until the team is approved again. The caller
+ * holds the run's write authority. Returns the recorded outcome, or null when
+ * the run is unmarked or the phase has no decision.
+ */
+export function recordTeamApproval(root: string, runId: string, phase: string): GateOutcomeValue | null {
+  const runDir = runDirOf(root, runId);
+  if (!isMarkedRun(runDir)) return null;
+  const gate = gateInstanceId("d5", phase);
+  const e = evaluateTeamApproval(runDir, runId, phase);
+  if (e.outcome === "missing") return null;
+  const m = buildGateManifest(root, runId, gate, { slug: runPlanSlug(root, runId) ?? proposalPlanSlug(runDir, phase), checkpoint: currentRoutingSeq(runDir) });
+  const { digest } = writeGateManifest(runDir, m);
+  const recorded = decidingGateRecords(runDir).get(gate);
+  const settled = { ...e, manifest: m, manifest_digest: digest } as GateEvaluation & { outcome: GateOutcomeValue };
+  if (differs(settled, recorded)) recordGateOutcome(root, runId, settled, recorded);
+  return settled.outcome;
 }

@@ -38,7 +38,9 @@ export const SHARED_SCRUBBED_NAMES = sealSet([
  * Durable scrubbed records a gate reads, shared with the run so each gate's
  * inputs can be checked for closure elsewhere: the quality reports, the two
  * dispatch audit sinks, the TaskCell join records, each gate's input manifest
- * (gates/inputs/<gate>/<digest>.json) and the ops first-run consent.
+ * (gates/inputs/<gate>/<digest>.json), the ops first-run consent, and each
+ * phase's team proposals and decisions under team-plan/, which a team
+ * approval's manifest names.
  */
 function isGateEvidenceRecord(rel: string): boolean {
   const parts = rel.split(path.sep);
@@ -46,6 +48,7 @@ function isGateEvidenceRecord(rel: string): boolean {
   if (rel === path.join("logs", "backend-degradation.jsonl") || rel === path.join("logs", "tier-dispatch.jsonl")) return true;
   if (parts[0] === "gates" && parts[1] === "inputs" && parts.length === 4 && /^[0-9a-f]{64}\.json$/.test(parts[3]!)) return true;
   if (rel === path.join("ops", "first-run-consent.json")) return true;
+  if (parts[0] === "team-plan" && parts.length === 2 && /^[a-z0-9][a-z0-9_-]*\.(?:proposal|decision)\.[^/]+\.ya?ml$/i.test(parts[1]!)) return true;
   return parts[0] === "task-cells" && parts.length > 1 && rel.endsWith(".json");
 }
 

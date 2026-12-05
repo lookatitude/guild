@@ -43,6 +43,7 @@ import { finishOrParkRun } from "./lifetime-sweep";
 import { scanResumableLanes } from "./resume-lanes";
 import { createContinuationMarker, runViewById } from "./run-index";
 import { readRunMeta } from "./run-meta";
+import { RUN_DISPOSITION_FILE } from "./run-view";
 import { loadRunState, upsertLane, type LaneInheritance } from "./run-state";
 import { replaceSessionRun, resolveSessionToken, resolveTokenAuthority } from "./session-run";
 import { bindCursorAtRun } from "./t0-queue";
@@ -265,11 +266,14 @@ export function continueParkedRun(opts: ContinueParkedRunOpts): ContinueParkedRu
   if (session === null || auth.ok === false) return refuse(auth.ok === false ? auth.reason : "unknown-token", "the token names no open session run");
   if (parkedId === auth.run_id) return refuse("own-run", "a session cannot continue the run it owns");
   const parked = locateRunDir(root, parkedId);
-  if (parked === null || parked.location !== "live") return refuse("no-run", `no live run ${parkedId}`);
+  // A parked run is continued in place, live or archived: the continuation only reads it.
+  if (parked === null) return refuse("no-run", `no run ${parkedId}`);
   if (readRunMeta(parked.dir) === null) return refuse("unmarked", `${parkedId} was started by an earlier version and cannot be continued`);
   const nowMs = (opts.now ?? (() => new Date()))().getTime();
   const view = runViewById(root, parkedId, readLifetimePolicy(root), nowMs);
-  if (view === null || !CONTINUABLE.has(view.effective_state)) {
+  // An archived run is continuable when it was parked and never reconciled: it was archived as continued.
+  const archivedParked = view?.effective_state === "archived" && view.outcome === "resumable" && !fs.existsSync(path.join(parked.dir, RUN_DISPOSITION_FILE));
+  if (view === null || !(CONTINUABLE.has(view.effective_state) || archivedParked)) {
     return refuse("not-parked", `${parkedId} is ${view?.effective_state ?? "unknown"}; only a parked run can be continued`);
   }
   const kind = runClassOf(parked.dir);

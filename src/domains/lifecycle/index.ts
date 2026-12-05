@@ -388,4 +388,4 @@ export {
 export { verificationReportVerdict } from "./gate-verdict";
 export { reportVerdict } from "./gate-verdict";
 export { GATE_INPUT_ROWS, buildGateManifest, writeGateManifest } from "./gate-inputs";
-export { GATE_EVALUATORS, completionBlockedGates, evaluateInitiativeClose, lintGateEvaluatorTable, reconcileRunGates, recordReportGate, reportGateOf } from "./gate-evaluators";
+export { GATE_EVALUATORS, completionBlockedGates, evaluateInitiativeClose, lintGateEvaluatorTable, reconcileRunGates, recordReportGate, recordTeamApproval, reportGateOf } from "./gate-evaluators";
