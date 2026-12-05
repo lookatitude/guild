@@ -21,7 +21,7 @@ import * as path from "path";
 import {
   authorizeHookWrite,
   formatBindingRejected,
-  locateCandidateRunId,
+  resolveHookRunId,
 } from "../lib/hook-binding";
 import { mintTestBinding } from "../test-support/mint-binding";
 
@@ -202,10 +202,12 @@ describe("sentinel demotion (SC-1) — the guard never reads a sentinel", () => 
     expect(second).toEqual(first);
   });
 
-  it("locateCandidateRunId surfaces the sentinel as intake-only (typed marker)", () => {
+  it("run resolution never reads a sentinel: with no envelope and no session, a bound run named by both pointers is not the hook's run", () => {
+    mintTestBinding(root, RUN);
+    writeSentinel("legacy", RUN);
     writeSentinel("b2", RUN);
-    const candidate = locateCandidateRunId(root);
-    expect(candidate).toEqual({ run_id: RUN, source: "sentinel-b2", intake_only: true });
+    expect(resolveHookRunId(root, {})).toBeUndefined();
+    expect(resolveHookRunId(root, { GUILD_RUN_ID: "run-hb-other" })).toBe("run-hb-other");
   });
 });
 
