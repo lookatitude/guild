@@ -66119,13 +66119,16 @@ function startToken(pid) {
     return null;
   }
 }
-function processGroupGone(group) {
+var psGroupRows = () => (0, import_node_child_process5.execFileSync)("/bin/ps", ["-axo", "pgid=,stat="], { encoding: "utf8", timeout: 1e3, maxBuffer: 2 * 1024 * 1024 });
+function processGroupGone(group, scan = psGroupRows, pauseMs = 10) {
+  const empty = () => !scan().split(/\r?\n/).some((row) => {
+    const [pgid, state] = row.trim().split(/\s+/);
+    return Number(pgid) === group && !state?.startsWith("Z");
+  });
   try {
-    const rows = (0, import_node_child_process5.execFileSync)("/bin/ps", ["-axo", "pgid=,stat="], { encoding: "utf8", timeout: 1e3, maxBuffer: 2 * 1024 * 1024 });
-    return !rows.split(/\r?\n/).some((row) => {
-      const [pgid, state] = row.trim().split(/\s+/);
-      return Number(pgid) === group && !state?.startsWith("Z");
-    });
+    if (!empty()) return false;
+    if (pauseMs > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pauseMs);
+    return empty();
   } catch {
     return false;
   }
@@ -66144,11 +66147,14 @@ process.stdin.on('end',()=>{
   child.once('spawn',()=>{require('node:fs').writeSync(3,JSON.stringify({host_pid:child.pid})+'\\n');require('node:fs').closeSync(3);});
   child.once('error',()=>process.exit(125));
   child.once('exit',(code,signal)=>{ended={code,signal};});
+  let empty=0;
   setInterval(()=>{
    if(!ended)return;
    try{const rows=execFileSync('/bin/ps',['-axo','pid=,pgid=,stat='],{encoding:'utf8',timeout:1000,maxBuffer:2097152,detached:true});
     const live=rows.split(/\\r?\\n/).some(row=>{const [pid,group,state]=row.trim().split(/\\s+/);return Number(group)===process.pid&&Number(pid)!==process.pid&&!state?.startsWith('Z');});
-    if(!live)process.exit(ended.code===null?128:ended.code);
+    // One ps scan is not atomic: a member that forks a child and exits mid-scan
+    // leaves neither row. Only two consecutive empty scans mean the group is gone.
+    if(live)empty=0;else if(++empty>=2)process.exit(ended.code===null?128:ended.code);
    }catch{}
   },10);
  }catch{process.exit(125);}
