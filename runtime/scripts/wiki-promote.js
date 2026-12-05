@@ -9034,6 +9034,7 @@ function approvedHashPath(schema, pathParts) {
   }
   if (schema === "guild.compatibility_usage.v1") return pathKey === "content_hash";
   if (schema === "guild.transition_record.v1") return pathKey === "graph_hash" || pathParts.length === 2 && pathParts[0] === "digests";
+  if (schema === "guild.gate_inputs.v1") return pathParts.length === 3 && pathParts[0] === "inputs" && pathParts[2] === "digest";
   if (schema === "guild.run_state.v1") {
     return pathParts.length === 4 && pathParts[0] === "lanes" && pathParts[2] === "inherited_from" && (pathParts[3] === "receipt_digest" || pathParts[3] === "plan_lane_digest");
   }
@@ -9275,7 +9276,8 @@ var init_scrub_redact = __esm({
       "guild.handoff_acceptance.v1",
       "guild.session_context.v1",
       "guild.transition_record.v1",
-      "guild.run_state.v1"
+      "guild.run_state.v1",
+      "guild.gate_inputs.v1"
     ]);
     SUBMITTED_HANDOFF_SCHEMA = "guild.submitted_handoff.pointer.v1";
   }
@@ -9286,6 +9288,8 @@ function isGateEvidenceRecord(rel3) {
   const parts = rel3.split(path29.sep);
   if (parts[0] === "quality" && parts.length === 2 && rel3.endsWith(".md")) return true;
   if (rel3 === path29.join("logs", "backend-degradation.jsonl") || rel3 === path29.join("logs", "tier-dispatch.jsonl")) return true;
+  if (parts[0] === "gates" && parts[1] === "inputs" && parts.length === 4 && /^[0-9a-f]{64}\.json$/.test(parts[3])) return true;
+  if (rel3 === path29.join("ops", "first-run-consent.json")) return true;
   return parts[0] === "task-cells" && parts.length > 1 && rel3.endsWith(".json");
 }
 function isCanonicalRunLog(rel3) {

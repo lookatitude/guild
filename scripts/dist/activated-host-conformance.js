@@ -17105,6 +17105,7 @@ function approvedHashPath(schema, pathParts) {
   }
   if (schema === "guild.compatibility_usage.v1") return pathKey === "content_hash";
   if (schema === "guild.transition_record.v1") return pathKey === "graph_hash" || pathParts.length === 2 && pathParts[0] === "digests";
+  if (schema === "guild.gate_inputs.v1") return pathParts.length === 3 && pathParts[0] === "inputs" && pathParts[2] === "digest";
   if (schema === "guild.run_state.v1") {
     return pathParts.length === 4 && pathParts[0] === "lanes" && pathParts[2] === "inherited_from" && (pathParts[3] === "receipt_digest" || pathParts[3] === "plan_lane_digest");
   }
@@ -17346,7 +17347,8 @@ var init_scrub_redact = __esm({
       "guild.handoff_acceptance.v1",
       "guild.session_context.v1",
       "guild.transition_record.v1",
-      "guild.run_state.v1"
+      "guild.run_state.v1",
+      "guild.gate_inputs.v1"
     ]);
     SUBMITTED_HANDOFF_SCHEMA = "guild.submitted_handoff.pointer.v1";
   }

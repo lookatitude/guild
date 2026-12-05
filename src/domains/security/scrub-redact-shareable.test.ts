@@ -233,4 +233,19 @@ describe("shareable-file schema-bound SHA-256 redaction", () => {
       expect.objectContaining({ category: "high-entropy hex string (potential secret)" }),
     ]));
   });
+
+  it("preserves the evidence digests of transition records, inherited lanes and gate input manifests", () => {
+    const a = createHash("sha256").update("a").digest("hex");
+    const b = createHash("sha256").update("b").digest("hex");
+    const c = createHash("sha256").update("c").digest("hex");
+    const journal = `${JSON.stringify({ schema_version: "guild.transition_record.v1", kind: "gate", seq: 1, run_id: "run-x", gate: "review", outcome: "passed", checkpoint: 0, digests: { ".guild/plan/p.md": `sha256:${a}` }, recorded_at: "2026-12-05T00:00:00.000Z" })}\n`;
+    expect(redactShareableFile(journal, "transitions.jsonl").out).toBe(journal);
+    const state = `${JSON.stringify({ schema_version: "guild.run_state.v1", lanes: { A: { inherited_from: { run_id: "run-p", receipt: "dev-A.md", receipt_digest: `sha256:${b}`, plan_lane_digest: `sha256:${c}` } } } }, null, 2)}\n`;
+    expect(redactShareableFile(state, "run-state.json").out).toBe(state);
+    const manifest = `${JSON.stringify({ schema_version: "guild.gate_inputs.v1", run_id: "run-x", gate: "review", inputs: [{ kind: "plan", ref: ".guild/plan/p.md", digest: `sha256:${a}` }] }, null, 2)}\n`;
+    expect(redactShareableFile(manifest, `gates/inputs/review/${a}.json`).out).toBe(manifest);
+    // The same hex anywhere else in the record is still treated as a possible secret.
+    const stray = `${JSON.stringify({ schema_version: "guild.gate_inputs.v1", run_id: "run-x", note: c, inputs: [] }, null, 2)}\n`;
+    expect(redactShareableFile(stray, `gates/inputs/review/${a}.json`).out).not.toBe(stray);
+  });
 });

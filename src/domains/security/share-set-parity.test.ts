@@ -40,6 +40,8 @@ function refGateEvidence(rel: string): boolean {
   const parts = rel.split(sep);
   if (parts[0] === "quality" && parts.length === 2 && rel.endsWith(".md")) return true;
   if (rel === ["logs", "backend-degradation.jsonl"].join(sep) || rel === ["logs", "tier-dispatch.jsonl"].join(sep)) return true;
+  if (parts[0] === "gates" && parts[1] === "inputs" && parts.length === 4 && /^[0-9a-f]{64}\.json$/.test(parts[3]!)) return true;
+  if (rel === ["ops", "first-run-consent.json"].join(sep)) return true;
   return parts[0] === "task-cells" && parts.length > 1 && rel.endsWith(".json");
 }
 function refInShareSet(rel: string, hasFlag: boolean, payloadsAlwaysShared = false): boolean {
@@ -80,6 +82,10 @@ const PATHS = [
   ["logs", "other.jsonl"].join(sep),
   ["task-cells", "t1", "1", "i1", "assignment.json"].join(sep),
   ["task-cells", "notes.md"].join(sep),
+  ["gates", "inputs", "review", `${"a".repeat(64)}.json`].join(sep),
+  ["gates", "inputs", "review", "draft.json"].join(sep), // not a manifest name → not shared
+  ["ops", "first-run-consent.json"].join(sep),
+  ["ops", "run-x.md"].join(sep),
 ];
 
 describe("WAVE-1 Unit 3 — scrub share-set single-source parity", () => {

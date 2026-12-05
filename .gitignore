@@ -118,6 +118,12 @@ node_modules/
 !.guild/runs/*/task-cells/
 !.guild/runs/*/task-cells/**/
 !.guild/runs/*/task-cells/**/*.json
+!.guild/runs/*/gates/
+!.guild/runs/*/gates/inputs/
+!.guild/runs/*/gates/inputs/*/
+!.guild/runs/*/gates/inputs/*/*.json
+!.guild/runs/*/ops/
+!.guild/runs/*/ops/first-run-consent.json
 # Archived runs (runs/_archive/<id>/) are runs of their own: the same named files.
 !.guild/runs/_archive/*/
 .guild/runs/_archive/*/**
@@ -143,6 +149,12 @@ node_modules/
 !.guild/runs/_archive/*/task-cells/
 !.guild/runs/_archive/*/task-cells/**/
 !.guild/runs/_archive/*/task-cells/**/*.json
+!.guild/runs/_archive/*/gates/
+!.guild/runs/_archive/*/gates/inputs/
+!.guild/runs/_archive/*/gates/inputs/*/
+!.guild/runs/_archive/*/gates/inputs/*/*.json
+!.guild/runs/_archive/*/ops/
+!.guild/runs/_archive/*/ops/first-run-consent.json
 !.guild/runs/_archive/rename-manifest.yaml
 !.guild/runs/_archive/rename-runs.mjs
 
