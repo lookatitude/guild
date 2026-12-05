@@ -31,10 +31,13 @@ import * as path from "node:path";
 // than whatever a consumer repo happens to have installed.
 import { loadYamlApi, resolvePluginRoot } from "../kernel";
 import { createGuildStorage, type GuildStorage } from "../state";
+import { inheritanceRoot } from "../teams";
+import { loadComponentRegistry, nodeComponentRef } from "./workflow-component-compiler";
 import {
   WORKFLOW_CLASSES,
-  applyWorkflowGraphOverlay,
+  mergeWorkflowGraphOverlay,
   validateWorkflowGraphDocument,
+  validateWorkflowGraphOverlay,
   type WorkflowClass,
   type WorkflowGraph,
 } from "./workflow-graph-overlay";
@@ -57,6 +60,11 @@ export interface LoadGraphOptions {
   storage?: GuildStorage;
   /** Skip the project overlay entirely (plugin self-checks, fixtures). */
   ignoreOverlay?: boolean;
+  /**
+   * The workspace root whose overlay is applied under the project's. Undefined:
+   * found through the two-level resolution capabilities use; null: none.
+   */
+  workspaceRoot?: string | null;
 }
 
 export class WorkflowGraphLoadError extends Error {}
@@ -116,6 +124,19 @@ export interface LoadedClassGraph {
   graph: WorkflowGraph;
   defaultPath: string;
   overlayPath: string | null;
+  /** The workspace overlay applied under the project's, or null. */
+  workspaceOverlayPath: string | null;
+}
+
+/** The workspace root a project's overlays and components inherit from, or null. */
+export function graphWorkspaceRoot(opts: LoadGraphOptions = {}): string | null {
+  if (opts.workspaceRoot !== undefined) return opts.workspaceRoot;
+  if (opts.storage && opts.cwd === undefined) return null;
+  try {
+    return inheritanceRoot(opts.cwd ?? process.cwd());
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -139,21 +160,53 @@ export function loadClassGraph(klass: WorkflowClass, opts: LoadGraphOptions = {}
   }
 
   const overlayPath = opts.ignoreOverlay ? null : overlayGraphPath(klass, opts);
-  if (!overlayPath) {
-    return { class: klass, graph: pluginDefault, defaultPath, overlayPath: null };
+  const wsRoot = opts.ignoreOverlay ? null : graphWorkspaceRoot(opts);
+  const workspaceOverlayPath =
+    wsRoot === null ? null : overlayGraphPath(klass, { storage: createGuildStorage(wsRoot, { activeRoot: wsRoot, profile: "standalone" }) });
+  if (!overlayPath && !workspaceOverlayPath) {
+    return { class: klass, graph: pluginDefault, defaultPath, overlayPath: null, workspaceOverlayPath: null };
   }
 
-  const overlay = readYamlGraph(overlayPath);
-  // `applyWorkflowGraphOverlay` throws on any KTD42 violation — a dropped gate, a
-  // hollowed station, an impersonated role, an ungated release node.
-  const merged = applyWorkflowGraphOverlay(pluginDefault, overlay);
+  // The workspace overlay first, the project's on top; the KTD42 gate floor is
+  // checked once, on the merged graph, against the plugin default — so a
+  // workspace overlay that drops or hollows a gate is refused in the project.
+  let merged = pluginDefault;
+  if (workspaceOverlayPath) merged = mergeWorkflowGraphOverlay(merged, readYamlGraph(workspaceOverlayPath));
+  if (overlayPath) merged = mergeWorkflowGraphOverlay(merged, readYamlGraph(overlayPath));
+  const floor = validateWorkflowGraphOverlay(pluginDefault, merged);
+  if (!floor.ok) {
+    const from = [workspaceOverlayPath, overlayPath].filter(Boolean).join(" + ");
+    throw new WorkflowGraphLoadError(
+      `guild.workflow_graph.v1 overlay rejected (${from}): ${floor.violations.map((v) => v.detail).join("; ")}`,
+    );
+  }
   const mergedDoc = validateWorkflowGraphDocument(merged);
   if (!mergedDoc.ok) {
     throw new WorkflowGraphLoadError(
       `merged graph for '${klass}' is invalid: ${mergedDoc.violations.map((v) => v.detail).join("; ")}`,
     );
   }
-  return { class: klass, graph: merged, defaultPath, overlayPath };
+  checkComponentRefs(klass, merged, opts, wsRoot);
+  return { class: klass, graph: merged, defaultPath, overlayPath, workspaceOverlayPath };
+}
+
+/** Every component a node names must exist, at both levels, when the overlay is loaded. */
+function checkComponentRefs(klass: WorkflowClass, graph: WorkflowGraph, opts: LoadGraphOptions, wsRoot: string | null): void {
+  const refs = (graph.nodes ?? []).map((n) => ({ node: n?.id, ref: nodeComponentRef(n) })).filter((r) => r.ref !== null);
+  if (!refs.length) return;
+  const loaded = loadComponentRegistry({ ...(opts.cwd !== undefined ? { cwd: opts.cwd } : {}), ...(opts.storage ? { storage: opts.storage } : {}), workspaceRoot: wsRoot });
+  if (!loaded.ok) {
+    throw new WorkflowGraphLoadError(`components for '${klass}' cannot be loaded: ${loaded.violations.map((v) => v.detail).join("; ")}`);
+  }
+  for (const { node, ref } of refs) {
+    if (!loaded.registry.get(ref!)) {
+      const known = loaded.registry.keys().filter((k) => k.startsWith(`${ref!.id}@`));
+      throw new WorkflowGraphLoadError(
+        `node '${String(node)}' of '${klass}' names component ${ref!.id}@${ref!.version}, which does not exist` +
+          (known.length ? ` (available: ${known.join(", ")})` : ""),
+      );
+    }
+  }
 }
 
 /** Load all five merged class graphs. Used to resolve `change_class` targets. */

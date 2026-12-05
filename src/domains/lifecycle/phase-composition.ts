@@ -33,7 +33,9 @@ import { isProtoPoisonKey } from "../security";
 import { type DispatchGateVerdict, type TeamDecisionV1, type TeamProposalV2 } from "../teams";
 import type * as teamsApi from "../teams";
 import {
+  compileAttachedComponent,
   compileWorkflow,
+  type ComponentAttachment,
   type CompileManifest,
   type CompileRule,
   type ComponentEffect,
@@ -42,7 +44,23 @@ import {
   type WorkflowComponentRegistry,
   type WorkflowProjectionV2,
 } from "./workflow-component-compiler";
-import type { WorkflowClass } from "./workflow-graph-overlay";
+import type { WorkflowClass, WorkflowGraph } from "./workflow-graph-overlay";
+
+/** The class-graph node a component is attached to, and the merged class graph around it. */
+export interface PhaseAttachmentInput {
+  graph: WorkflowGraph;
+  node_id: string;
+}
+
+/**
+ * Where a node-attached composition's assurance obligation is carried: by
+ * review steps in the component, by the class's quality gate, or nowhere
+ * because the class has no quality gate.
+ */
+export type QaObligationStatus = "component" | "class-gate" | "not_applicable";
+
+/** The class graph node that is the quality gate, where a class has one. */
+export const CLASS_QUALITY_GATE = "product.qa" as const;
 
 // Lazy: teams sits above lifecycle in the import order, and a static import
 // initialises its whole graph in every hook process (KTD29 after-edit budget).
@@ -98,6 +116,8 @@ export interface PhaseCompositionInput {
   plan: PlanRef;
   /** Untrusted `guild.qa_policy.v1`. */
   qa_policy: unknown;
+  /** Present for a node-attached component; absent for a whole workflow. */
+  attachment?: PhaseAttachmentInput;
 }
 
 export interface RoleNodeObligation {
@@ -150,7 +170,9 @@ export interface PhaseCompositionV1 {
   plan: PlanRef;
   binding: string;
   qa_policy_hash: string;
-  qa_obligations: Array<{ kind: QaPolicyKind; node_ids: string[] }>;
+  qa_obligations: Array<{ kind: QaPolicyKind; node_ids: string[]; status?: QaObligationStatus; gate?: string }>;
+  /** Node-attached compositions only: class, node, merged class graph hash, component and exit. */
+  attachment?: ComponentAttachment;
   role_obligations: RoleObligation[];
   unbound_participants: string[];
   review_independence: ReviewIndependence[];
@@ -159,7 +181,15 @@ export interface PhaseCompositionV1 {
 }
 
 export type PhaseCompositionResult =
-  | { ok: true; composition: PhaseCompositionV1; projection: WorkflowProjectionV2; manifest: CompileManifest }
+  | {
+      ok: true;
+      composition: PhaseCompositionV1;
+      /** The projection the team runs: the whole workflow, or the component alone when attached. */
+      projection: WorkflowProjectionV2;
+      manifest: CompileManifest;
+      /** Node-attached only: the expanded class graph the gate rules ran on. */
+      verification?: WorkflowProjectionV2;
+    }
   | { ok: false; violations: PhaseCompositionViolation[] };
 
 // ---------------------------------------------------------------- helpers
@@ -306,8 +336,10 @@ function composeInner(registry: WorkflowComponentRegistry, rawInput: PhaseCompos
   if (!isPlain(rawInput)) fail("invalid-request", "input is not a mapping");
   const proposal = detach((rawInput as { proposal?: unknown }).proposal, "proposal", "invalid-team");
   const qaRaw = detach((rawInput as { qa_policy?: unknown }).qa_policy, "qa_policy", "invalid-qa-policy");
-  const rest = detach({ ...rawInput, proposal: null, qa_policy: null }, "input", "invalid-request") as Record<string, unknown>;
-  const keyErr = exactKeys(rest, ["phase", "class", "workflow", "root", "proposal", "plan", "qa_policy"]);
+  const attachRaw = (rawInput as { attachment?: unknown }).attachment;
+  const rest = detach({ ...rawInput, proposal: null, qa_policy: null, attachment: null }, "input", "invalid-request") as Record<string, unknown>;
+  if (attachRaw === undefined) delete rest.attachment;
+  const keyErr = exactKeys(rest, attachRaw === undefined ? ["phase", "class", "workflow", "root", "proposal", "plan", "qa_policy"] : ["phase", "class", "workflow", "root", "proposal", "plan", "qa_policy", "attachment"]);
   if (keyErr) fail("invalid-request", `input: ${keyErr}`);
   const phase = rest.phase;
   if (typeof phase !== "string" || !PHASE.test(phase)) fail("invalid-request", "phase must be a lowercase phase id");
@@ -329,14 +361,39 @@ function composeInner(registry: WorkflowComponentRegistry, rawInput: PhaseCompos
   const roles: Record<string, string[]> = {};
   for (const r of sortStr(roleCaps.keys())) Object.defineProperty(roles, r, { value: sortStr(roleCaps.get(r)!), enumerable: true, writable: true, configurable: true });
 
-  const compiled = compileWorkflow(registry, {
-    class: rest.class as WorkflowClass,
-    workflow: rest.workflow as { source_id: string; id: string },
-    root: rest.root as ComponentRef,
-    policy: { roles },
-  });
-  if (!compiled.ok) return { ok: false, violations: compiled.violations };
-  const { projection, manifest } = compiled;
+  let projection: WorkflowProjectionV2;
+  let manifest: CompileManifest;
+  let attachment: ComponentAttachment | undefined;
+  let verification: WorkflowProjectionV2 | undefined;
+  if (attachRaw !== undefined) {
+    if (!isPlain(attachRaw) || exactKeys(attachRaw, ["graph", "node_id"]) !== null) fail("invalid-request", "attachment must be exactly {graph, node_id}");
+    const att = compileAttachedComponent(registry, {
+      class: rest.class as WorkflowClass,
+      workflow: rest.workflow as { source_id: string; id: string },
+      graph: attachRaw.graph as WorkflowGraph,
+      node_id: attachRaw.node_id as string,
+      policy: { roles },
+    });
+    if (!att.ok) return { ok: false, violations: att.violations };
+    const root = rest.root as ComponentRef;
+    if (!isPlain(root) || root.id !== att.attachment.component.id || root.version !== att.attachment.component.version) {
+      fail("invalid-request", `root ${show(isPlain(root) ? `${String(root.id)}@${String(root.version)}` : root)} is not the component node ${att.attachment.node_id} names (${att.attachment.component.id}@${att.attachment.component.version})`);
+    }
+    projection = att.execution;
+    manifest = att.manifest;
+    attachment = att.attachment;
+    verification = att.verification;
+  } else {
+    const compiled = compileWorkflow(registry, {
+      class: rest.class as WorkflowClass,
+      workflow: rest.workflow as { source_id: string; id: string },
+      root: rest.root as ComponentRef,
+      policy: { roles },
+    });
+    if (!compiled.ok) return { ok: false, violations: compiled.violations };
+    projection = compiled.projection;
+    manifest = compiled.manifest;
+  }
 
   const pinOf = new Map(projection.components.map((c) => [`${c.id}\u0000${c.sha256}`, `${c.id}@${c.version}`]));
   const members = (role: string): string[] => sortStr(roleMembers.get(role) ?? []);
@@ -379,7 +436,17 @@ function composeInner(registry: WorkflowComponentRegistry, rawInput: PhaseCompos
   // Only required review nodes inside the QA gate serve assurance: a write node with
   // the label does not, and an optional review can be skipped on the path to QA.
   const qaNodes = projection.nodes.filter((n) => n.within_gate === "qa" && n.effect === "review" && n.required);
-  const qaObligations = qaPolicy.required.map((kind) => {
+  // A node-attached component cannot own the quality gate: its obligations are
+  // evaluated on the expanded class graph. A class with a quality gate carries
+  // them there; a class without one has none, recorded as not applicable. The
+  // component itself is credited only with the review steps it contains.
+  const classHasQualityGate = attachment !== undefined && verification!.nodes.some((n) => n.id === CLASS_QUALITY_GATE && n.gate_role === "qa");
+  const qaObligations: PhaseCompositionV1["qa_obligations"] = qaPolicy.required.map((kind) => {
+    if (attachment !== undefined) {
+      const inComponent = sortStr(projection.nodes.filter((n) => n.effect === "review" && n.capabilities.includes(`assurance:${kind}`)).map((n) => n.id));
+      if (classHasQualityGate) return { kind, node_ids: inComponent, status: inComponent.length ? "component" : "class-gate", gate: CLASS_QUALITY_GATE };
+      return { kind, node_ids: inComponent, status: inComponent.length ? "component" : "not_applicable" };
+    }
     const ids = sortStr(qaNodes.filter((n) => n.capabilities.includes(`assurance:${kind}`)).map((n) => n.id));
     if (!ids.length) fail("qa-obligation-unserved", `QA policy requires '${kind}' assurance, but no required review node inside the QA gate carries capability assurance:${kind}`);
     return { kind, node_ids: ids };
@@ -414,6 +481,7 @@ function composeInner(registry: WorkflowComponentRegistry, rawInput: PhaseCompos
     expanded_hash: projection.expanded_hash,
     qa_policy_hash: qaPolicyHash,
     plan,
+    ...(attachment !== undefined ? { attachment } : {}),
   }).slice("sha256:".length);
   if (bindingOnly) return { ok: "binding", binding, plan };
   const planRef = team.plan_ref;
@@ -452,9 +520,10 @@ function composeInner(registry: WorkflowComponentRegistry, rawInput: PhaseCompos
     unbound_participants: unbound,
     review_independence: independence,
     approval: { required: true, via: "guild.team_decision.v1", proposal_hash: proposalHash, participants },
+    ...(attachment !== undefined ? { attachment } : {}),
   };
   const composition: PhaseCompositionV1 = { ...body, composition_hash: sha256Of(body) };
-  return { ok: true, composition, projection, manifest };
+  return { ok: true, composition, projection, manifest, ...(verification !== undefined ? { verification } : {}) };
 }
 
 /** Compose one phase: workflow and team resolved together. Pure and deterministic. */
@@ -491,7 +560,7 @@ export function phaseBinding(registry: WorkflowComponentRegistry, input: PhaseCo
 // ---------------------------------------------------------------- recompose / dispatch
 
 const SECTIONS: ReadonlyArray<readonly [string, readonly (keyof PhaseCompositionV1)[]]> = [
-  ["workflow", ["schema_version", "phase", "class", "workflow", "role_obligations", "review_independence"]],
+  ["workflow", ["schema_version", "phase", "class", "workflow", "role_obligations", "review_independence", "attachment"]],
   ["team", ["team", "approval", "unbound_participants"]],
   ["plan", ["plan"]],
   ["binding", ["binding"]],
@@ -524,7 +593,7 @@ export function verifyPhaseComposition(registry: WorkflowComponentRegistry, inpu
   const now = fresh.composition as unknown as Record<string, unknown>;
   const known = new Set<string>(SECTIONS.flatMap(([, ks]) => ks as readonly string[]).concat("composition_hash"));
   if (Object.keys(prior).some((k) => !known.has(k))) return { current: false, changed: ["composition"] };
-  const changed = SECTIONS.filter(([, ks]) => ks.some((k) => canonicalJson(prior[k] ?? null) !== canonicalJson(now[k]))).map(([s]) => s);
+  const changed = SECTIONS.filter(([, ks]) => ks.some((k) => canonicalJson(prior[k] ?? null) !== canonicalJson(now[k] ?? null))).map(([s]) => s);
   if (!changed.length && prior.composition_hash !== now.composition_hash) changed.push("composition");
   return { current: changed.length === 0, changed };
 }

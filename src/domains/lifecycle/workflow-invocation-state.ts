@@ -44,6 +44,13 @@ export const WORKFLOW_INVOCATION_HEAD_SCHEMA = "guild.workflow_invocation_head.v
 export const INVOCATION_STATE_FILE = "workflow-invocations.json" as const;
 export const INVOCATION_HEAD_FILE = "workflow-invocations.head.json" as const;
 export const INVOCATION_LOCK_FILE = "workflow-invocations.lock" as const;
+/** Node-attached component state, one folder per node activation, under the run. */
+export const INVOCATION_COMPONENTS_DIR = "components" as const;
+
+/** The folder name of one node activation's state: `<node>@<activation>`, `:` spelled `_`. */
+export function positionDirName(pos: StatePosition): string {
+  return `${pos.node_id.replace(/:/g, "_")}@${pos.activation}`;
+}
 
 const LIMITS = Object.freeze({ inputNodes: 4096, fileNodes: 4 << 20, fileBytes: 4 << 20, headBytes: 4096, lockBytes: 4096, invocations: 1000, questions: 64, evidence: 64, artifacts: 64, reason: 500, depth: 16 });
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -106,6 +113,29 @@ export interface ReplanRecord {
   cancelled_invocations: string[];
 }
 
+/**
+ * Where a node-attached component's state lives: one class-graph node and one
+ * activation of it, the sequence of the routing record that entered the node.
+ */
+export interface StatePosition { node_id: string; activation: number }
+
+export interface StepReceipt { path: string; sha256: string }
+
+/**
+ * One step of a node-attached component. `iteration` names the loop round the
+ * step runs in (`<invocation>#<round>`, nested rounds joined by `/`), empty
+ * outside loops. A step is recorded `started` before its work is dispatched.
+ */
+export interface StepRecord {
+  node_id: string;
+  iteration: string;
+  status: "started" | "completed";
+  outcome: string | null;
+  receipt: StepReceipt | null;
+  /** Set on a step a continuation carried from its parked run. */
+  carried_from: { run_id: string; activation: number } | null;
+}
+
 export interface InvocationStateV1 {
   schema_version: typeof WORKFLOW_INVOCATION_STATE_SCHEMA;
   run_id: string;
@@ -117,6 +147,11 @@ export interface InvocationStateV1 {
   invocations: InvocationRecord[];
   previous: ReplanRecord | null;
   state_hash: string;
+  /** Node-attached state only. */
+  position?: StatePosition;
+  steps?: StepRecord[];
+  /** Set when a continuation created this state from a parked run's. */
+  carried_from?: { run_id: string; activation: number } | null;
 }
 
 interface HeadV1 { schema_version: typeof WORKFLOW_INVOCATION_HEAD_SCHEMA; run_id: string; seq: number; state_hash: string; prev_state_hash: string | null; phase: "pending" | "committed" }
@@ -144,7 +179,11 @@ export type StoreRule =
   | "no-round-in-flight"
   | "round-mismatch"
   | "round-already-completed"
-  | "budget-exhausted";
+  | "budget-exhausted"
+  | "unknown-step"
+  | "step-in-flight"
+  | "step-completed"
+  | "no-step-in-flight";
 
 export type StoreResult<T> = { ok: true; value: T } | { ok: false; rule: StoreRule; detail: string };
 
@@ -154,6 +193,12 @@ export interface StoreContext {
   /** Absolute run record dir, e.g. `GuildStorage.project.runRecord(runId)`. */
   runDir: string;
   run_id: string;
+  /**
+   * The node and activation a node-attached component's state is keyed by. Each
+   * activation has its own files under `components/<node>@<activation>/`; a
+   * restart finds the same activation, a revisit starts a new one.
+   */
+  position?: StatePosition;
 }
 
 /** Crash injection for tests; the production path passes nothing. */
@@ -390,6 +435,9 @@ export function invocationIdFor(loopId: string, parent: { invocation_id: string;
 // ---------------------------------------------------------------- validation
 
 const STATE_KEYS = ["schema_version", "run_id", "seq", "prev_state_hash", "basis", "basis_hash", "stack", "invocations", "previous", "state_hash"] as const;
+const POSITION_KEYS = ["position", "steps", "carried_from"] as const;
+const STEP_KEYS = ["node_id", "iteration", "status", "outcome", "receipt", "carried_from"] as const;
+const ITERATION = /^[A-Za-z0-9:#/._-]{0,1024}$/;
 const INV_KEYS = ["id", "loop_id", "node_id", "parent", "max_rounds", "definition_hash", "subject_hash", "state", "escalation", "cancel_reason", "rounds"] as const;
 const ROUND_KEYS = ["round", "status", "outcome", "unresolved_questions", "evidence", "obligations_accepted", "artifacts"] as const;
 const C = "state-corrupt" as const;
@@ -414,14 +462,48 @@ function checkRound(r: unknown, n: number, last: boolean, where: string): RoundR
 }
 
 /** Structural + semantic check of a parsed snapshot against its own basis. */
-function checkState(raw: unknown, runId: string): InvocationStateV1 {
+function checkSteps(s: InvocationStateV1, position: StatePosition | undefined): void {
+  const has = POSITION_KEYS.filter((k) => k in (s as unknown as Record<string, unknown>));
+  if (position === undefined) {
+    if (has.length) refuse(C, "a run-level snapshot carries node-attached fields");
+    return;
+  }
+  if (has.length !== POSITION_KEYS.length) refuse(C, "a node-attached snapshot lacks its position, steps or carried_from");
+  if (!isPlain(s.position) || s.position.node_id !== position.node_id || s.position.activation !== position.activation) {
+    refuse(C, `snapshot is not for node ${position.node_id} activation ${position.activation}`);
+  }
+  if (s.carried_from !== null && (!isPlain(s.carried_from) || !isId(s.carried_from.run_id) || !isInt(s.carried_from.activation, 0))) refuse(C, "carried_from malformed");
+  if (!Array.isArray(s.steps) || s.steps.length > LIMITS.invocations) refuse(C, "steps malformed");
+  const seen = new Set<string>();
+  let inFlight = 0;
+  s.steps!.forEach((st, i) => {
+    const where = `steps[${i}]`;
+    if (!isPlain(st)) refuse(C, `${where} is not an object`);
+    exactKeys(st, STEP_KEYS, C, where);
+    if (!isId(st.node_id) || typeof st.iteration !== "string" || !ITERATION.test(st.iteration)) refuse(C, `${where} key malformed`);
+    const key = `${st.node_id}|${st.iteration}`;
+    if (seen.has(key)) refuse(C, `${where} repeats step ${key}`);
+    seen.add(key);
+    if (st.status === "started") {
+      inFlight++;
+      if (st.outcome !== null || st.receipt !== null) refuse(C, `${where} is started but carries results`);
+    } else if (st.status !== "completed" || !isId(st.outcome)) refuse(C, `${where} status or outcome malformed`);
+    if (st.receipt !== null && (!isPlain(st.receipt) || typeof st.receipt.path !== "string" || !isHash(st.receipt.sha256))) refuse(C, `${where} receipt malformed`);
+    if (st.carried_from !== null && (!isPlain(st.carried_from) || !isId(st.carried_from.run_id) || !isInt(st.carried_from.activation, 0))) refuse(C, `${where} carried_from malformed`);
+  });
+  if (inFlight > 1) refuse(C, "more than one step is in flight");
+}
+
+function checkState(raw: unknown, runId: string, position?: StatePosition): InvocationStateV1 {
   if (!isPlain(raw)) refuse(C, "snapshot is not an object");
-  exactKeys(raw, STATE_KEYS, C, "snapshot");
+  const optional = position === undefined ? [] : POSITION_KEYS;
+  exactKeys(Object.fromEntries(Object.entries(raw).filter(([k]) => !(optional as readonly string[]).includes(k))), STATE_KEYS, C, "snapshot");
   const s = raw as unknown as InvocationStateV1;
   if (s.schema_version !== WORKFLOW_INVOCATION_STATE_SCHEMA) refuse(C, `schema ${String(s.schema_version)}`);
   if (s.run_id !== runId) refuse(C, `snapshot belongs to run ${String(s.run_id)}`);
   if (!isInt(s.seq, 1)) refuse(C, "seq must be a positive integer");
   if (s.prev_state_hash !== null && !isHash(s.prev_state_hash)) refuse(C, "prev_state_hash malformed");
+  checkSteps(s, position);
   if ((s.seq === 1) !== (s.prev_state_hash === null)) refuse(C, "only the first snapshot has no predecessor");
   if (!isHash(s.state_hash) || s.state_hash !== invocationStateHash(s)) refuse(C, "self-hash does not match the snapshot");
   if (!isPlain(s.basis) || s.basis_hash !== sha256Of(s.basis)) refuse(C, "basis_hash does not match the basis");
@@ -488,10 +570,16 @@ function checkState(raw: unknown, runId: string): InvocationStateV1 {
 function paths(ctx: StoreContext): { snap: string; head: string; lock: string } {
   if (!isPlain(ctx) || typeof ctx.root !== "string" || typeof ctx.runDir !== "string" || !isId(ctx.run_id)) refuse("invalid-input", "context needs root, runDir and an id run_id");
   if (!path.isAbsolute(ctx.root) || !path.isAbsolute(ctx.runDir)) refuse("invalid-input", "root and runDir must be absolute");
-  const rel = path.relative(ctx.root, ctx.runDir);
-  if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) refuse("path-not-contained", `run dir ${ctx.runDir} is not inside ${ctx.root}`);
-  const c = checkContained(ctx.root, rel);
+  const runRel = path.relative(ctx.root, ctx.runDir);
+  if (runRel === "" || runRel.startsWith("..") || path.isAbsolute(runRel)) refuse("path-not-contained", `run dir ${ctx.runDir} is not inside ${ctx.root}`);
+  const c = checkContained(ctx.root, runRel);
   if (isRefused(c)) refuse("path-not-contained", `run dir ${ctx.runDir} [${c.code}]`);
+  let rel = runRel;
+  if (ctx.position !== undefined) {
+    const pos = ctx.position;
+    if (!isPlain(pos) || !isId(pos.node_id) || !isInt(pos.activation, 0)) refuse("invalid-input", "position needs an id node_id and a non-negative activation");
+    rel = path.join(runRel, INVOCATION_COMPONENTS_DIR, positionDirName(pos));
+  }
   return { snap: path.join(rel, INVOCATION_STATE_FILE), head: path.join(rel, INVOCATION_HEAD_FILE), lock: path.join(rel, INVOCATION_LOCK_FILE) };
 }
 
@@ -558,7 +646,7 @@ function readState(ctx: StoreContext, settle = false): InvocationStateV1 | null 
     if (h.seq === 1 && h.phase === "pending") return null;
     refuse("state-missing", "the head names a snapshot that is gone; refusing to restart the loop budget");
   }
-  const state = checkState(parseJson(snapText, "snapshot"), ctx.run_id);
+  const state = checkState(parseJson(snapText, "snapshot"), ctx.run_id, ctx.position);
   const exact = h.seq === state.seq && h.state_hash === state.state_hash && h.prev_state_hash === state.prev_state_hash;
   // Only a PENDING head (the write never returned success) may fall back to its predecessor.
   const predecessor = h.phase === "pending" && h.seq === state.seq + 1 && h.prev_state_hash === state.state_hash;
@@ -582,7 +670,7 @@ function persist(ctx: StoreContext, prev: InvocationStateV1 | null, next: Omit<I
   const p = paths(ctx);
   const full = { ...next, seq: (prev?.seq ?? 0) + 1, prev_state_hash: prev?.state_hash ?? null, state_hash: "" } as InvocationStateV1;
   full.state_hash = invocationStateHash(full);
-  checkState(JSON.parse(JSON.stringify(full)), ctx.run_id);
+  checkState(JSON.parse(JSON.stringify(full)), ctx.run_id, ctx.position);
   const bytes = Buffer.from(JSON.stringify(full, null, 2) + "\n", "utf8");
   const cap = Math.min(LIMITS.fileBytes, isInt(opts.maxStateBytes, 1) ? opts.maxStateBytes : LIMITS.fileBytes);
   if (bytes.length > cap) refuse("capacity-exceeded", `the next snapshot is ${bytes.length} bytes; the cap is ${cap}. Nothing was written — escalate or replan`);
@@ -662,7 +750,11 @@ function loadBound(ctx: StoreContext, raw: InvocationBasis, settle = false): { s
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 function body(s: InvocationStateV1): Omit<InvocationStateV1, "seq" | "prev_state_hash" | "state_hash"> {
-  return clone({ schema_version: s.schema_version, run_id: s.run_id, basis: s.basis, basis_hash: s.basis_hash, stack: s.stack, invocations: s.invocations, previous: s.previous });
+  const pos = s.position !== undefined ? { position: s.position, steps: s.steps ?? [], carried_from: s.carried_from ?? null } : {};
+  return clone({ schema_version: s.schema_version, run_id: s.run_id, basis: s.basis, basis_hash: s.basis_hash, stack: s.stack, invocations: s.invocations, previous: s.previous, ...pos });
+}
+function positionFields(ctx: StoreContext): Partial<InvocationStateV1> {
+  return ctx.position !== undefined ? { position: { node_id: ctx.position.node_id, activation: ctx.position.activation }, steps: [], carried_from: null } : {};
 }
 function findInv(s: { invocations: InvocationRecord[] }, id: unknown): InvocationRecord {
   if (!isId(id)) refuse("invalid-input", "invocation_id must be an id");
@@ -698,7 +790,7 @@ export function initInvocationState(ctx: StoreContext, raw: InvocationBasis, opt
       if (existing.basis_hash !== sha256Of(basis)) refuse("replan-required", "the run already holds state for another definition");
       refuse("state-exists", "the run already holds invocation state; resume it");
     }
-    return persist(ctx, null, { schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA, run_id: ctx.run_id, basis, basis_hash: sha256Of(basis), stack: [], invocations: [], previous: null }, opts);
+    return persist(ctx, null, { schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA, run_id: ctx.run_id, basis, basis_hash: sha256Of(basis), stack: [], invocations: [], previous: null, ...positionFields(ctx) }, opts);
   }, opts));
 }
 
@@ -906,7 +998,7 @@ export function replanInvocationState(ctx: StoreContext, raw: InvocationBasis, r
       open_questions: [...questions].sort(),
       cancelled_invocations: openInv.map((i) => i.id).sort(),
     };
-    return persist(ctx, old, { schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA, run_id: ctx.run_id, basis, basis_hash: basisHash, stack: [], invocations: [], previous }, opts);
+    return persist(ctx, old, { schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA, run_id: ctx.run_id, basis, basis_hash: basisHash, stack: [], invocations: [], previous, ...positionFields(ctx) }, opts);
   }, opts));
 }
 
@@ -931,4 +1023,122 @@ export function overlayInvocations(projection: WorkflowProjectionV2, state: Invo
     subject_hash: i.subject_hash,
   }));
   return { ...clone(projection), invocations: invocations as never[] };
+}
+
+// ---------------------------------------------------------------- node-attached steps
+
+function stepKeyOf(raw: unknown): { node_id: string; iteration: string } {
+  const inp = input(raw, ["node_id", "iteration"]);
+  if (!isId(inp.node_id) || typeof inp.iteration !== "string" || !ITERATION.test(inp.iteration)) refuse("invalid-input", "step needs an id node_id and an iteration key");
+  return { node_id: inp.node_id, iteration: inp.iteration };
+}
+
+function requirePosition(ctx: StoreContext): void {
+  if (ctx.position === undefined) refuse("invalid-input", "step records belong to a node-attached component; the context names no position");
+}
+
+/**
+ * Record a component step as started BEFORE its work is dispatched. A step
+ * already started is refused (a restart resumes it rather than running two);
+ * a completed one is refused too.
+ */
+export function beginStep(ctx: StoreContext, raw: InvocationBasis, rawIn: { node_id: string; iteration: string }, opts: StoreOptions = {}): StoreResult<StepRecord> {
+  return guard(() => withLock(ctx, () => {
+    requirePosition(ctx);
+    const { state, basis } = loadBound(ctx, raw, true);
+    const key = stepKeyOf(rawIn);
+    const nodeIds = new Set((raw.projection.nodes ?? []).map((n) => n.id));
+    if (!nodeIds.has(key.node_id)) refuse("unknown-step", `the component has no step ${key.node_id}`);
+    void basis;
+    const steps = state.steps ?? [];
+    const prior = steps.find((s) => s.node_id === key.node_id && s.iteration === key.iteration);
+    if (prior?.status === "completed") refuse("step-completed", `step ${key.node_id} (${key.iteration || "top"}) is already complete`);
+    if (prior?.status === "started") refuse("step-in-flight", `step ${key.node_id} is already in flight; resume it`);
+    const other = steps.find((s) => s.status === "started");
+    if (other) refuse("step-in-flight", `step ${other.node_id} is in flight; complete it first`);
+    const rec: StepRecord = { node_id: key.node_id, iteration: key.iteration, status: "started", outcome: null, receipt: null, carried_from: null };
+    const next = body(state);
+    next.steps = [...(next.steps ?? []), rec];
+    persist(ctx, state, next, opts);
+    return rec;
+  }, opts));
+}
+
+/** Record the in-flight step complete, with the receipt that hands its work to the next step. */
+export function completeStep(
+  ctx: StoreContext,
+  raw: InvocationBasis,
+  rawIn: { node_id: string; iteration: string; outcome: string; receipt: StepReceipt | null },
+  opts: StoreOptions = {},
+): StoreResult<StepRecord> {
+  return guard(() => withLock(ctx, () => {
+    requirePosition(ctx);
+    const { state } = loadBound(ctx, raw, true);
+    const inp = input(rawIn, ["node_id", "iteration", "outcome", "receipt"]);
+    const key = stepKeyOf({ node_id: inp.node_id, iteration: inp.iteration });
+    if (!isId(inp.outcome)) refuse("invalid-input", "outcome must be an id");
+    const receipt = inp.receipt as StepReceipt | null;
+    if (receipt !== null && (!isPlain(receipt) || typeof receipt.path !== "string" || receipt.path === "" || !isHash(receipt.sha256))) refuse("invalid-input", "receipt must be {path, sha256}");
+    const steps = state.steps ?? [];
+    const idx = steps.findIndex((s) => s.node_id === key.node_id && s.iteration === key.iteration);
+    const prior = idx < 0 ? undefined : steps[idx];
+    const rec: StepRecord = { node_id: key.node_id, iteration: key.iteration, status: "completed", outcome: inp.outcome as string, receipt: receipt === null ? null : { path: receipt.path, sha256: receipt.sha256 }, carried_from: null };
+    if (prior?.status === "completed") {
+      if (canonicalJson({ ...prior, carried_from: null }) === canonicalJson(rec)) return prior;
+      refuse("step-completed", `step ${key.node_id} already completed with a different result`);
+    }
+    if (prior?.status !== "started") refuse("no-step-in-flight", `step ${key.node_id} (${key.iteration || "top"}) was never begun`);
+    const next = body(state);
+    next.steps![idx] = rec;
+    persist(ctx, state, next, opts);
+    return rec;
+  }, opts));
+}
+
+export interface ContinuedSeed {
+  from: { run_id: string; activation: number };
+  /** The parked state's steps; only completed ones are carried. */
+  steps: readonly StepRecord[];
+  /** The parked state's loop invocations, carried with their spent rounds. */
+  invocations: readonly InvocationRecord[];
+  stack: readonly string[];
+}
+
+/**
+ * Create a continuation's node-attached state from a parked run's, bound to the
+ * same basis: completed steps carried by receipt, the in-flight step dropped so
+ * it starts again from its beginning, loop invocations and their spent rounds
+ * carried so no loop bound is reset.
+ */
+export function initContinuedInvocationState(ctx: StoreContext, raw: InvocationBasis, seed: ContinuedSeed, opts: StoreOptions = {}): StoreResult<InvocationStateV1> {
+  return guard(() => withLock(ctx, () => {
+    requirePosition(ctx);
+    const basis = basisOf(raw);
+    if (readState(ctx, true)) refuse("state-exists", "the activation already holds state; resume it");
+    const from = { run_id: seed.from.run_id, activation: seed.from.activation };
+    const steps = seed.steps.filter((s) => s.status === "completed").map((s) => ({ ...clone(s), carried_from: s.carried_from ?? from }));
+    return persist(ctx, null, {
+      schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA,
+      run_id: ctx.run_id,
+      basis,
+      basis_hash: sha256Of(basis),
+      stack: [...seed.stack],
+      invocations: clone([...seed.invocations]),
+      previous: null,
+      position: { node_id: ctx.position!.node_id, activation: ctx.position!.activation },
+      steps,
+      carried_from: from,
+    }, opts);
+  }, opts));
+}
+
+/**
+ * Read a node activation's verified state without a basis to bind to: for
+ * status and for a continuation reading its parked run. Null when none.
+ */
+export function readPositionState(ctx: StoreContext): StoreResult<InvocationStateV1 | null> {
+  return guard(() => {
+    requirePosition(ctx);
+    return readState(ctx);
+  });
 }
