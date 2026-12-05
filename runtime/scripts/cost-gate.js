@@ -7131,6 +7131,9 @@ var bubblewrapProvider = Object.freeze({
 var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
 var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 
+// src/domains/security/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
+
 // src/domains/config/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
   "I'm not sure",

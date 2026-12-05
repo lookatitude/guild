@@ -11011,6 +11011,9 @@ var bubblewrapProvider = Object.freeze({
 var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
 var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 
+// src/domains/security/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
+
 // src/domains/telemetry/trace-analysis-v3.ts
 var TRACE_ANALYSIS_V3_SCHEMA = "guild.trace.analysis.v3";
 var TRACE_EVENT_CLASSES = Object.freeze([

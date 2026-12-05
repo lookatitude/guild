@@ -10,9 +10,8 @@
 
 import * as fs from "node:fs";
 
-import { createLocalStore } from "../store-local";
-import { runEmbeddingJob, runMergeJob } from "../embedding-job";
-import { fakeEmbedFetch } from "../../../../tests/fixtures/fake-embed";
+import { createLocalStore, runEmbeddingJob, runMergeJob } from "../../src/domains/knowledge";
+import { fakeEmbedFetch } from "./fake-embed";
 
 const [mode, root, signal, go] = process.argv.slice(2);
 const RELEASED = { layout: 3, released: true };

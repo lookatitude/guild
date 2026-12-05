@@ -18,7 +18,7 @@ import { redact } from "./scrub-redact";
 export type EgressPurpose = "embed_document" | "embed_query";
 
 /** Sensitivity labels in ascending order; an unknown label reads as internal. */
-export const EGRESS_SENSITIVITY_ORDER = ["public", "internal", "confidential", "restricted"] as const;
+export const EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"] as const);
 export type EgressSensitivity = (typeof EGRESS_SENSITIVITY_ORDER)[number];
 
 export function sensitivityRank(label: string | null | undefined): number {

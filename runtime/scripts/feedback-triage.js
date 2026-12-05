@@ -5777,6 +5777,9 @@ var bubblewrapProvider = Object.freeze({
 var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
 var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 
+// src/domains/security/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
+
 // scripts/docs-hygiene/scan.ts
 var args = process.argv.slice(2);
 var workspaceArg = args.find((a) => a.startsWith("--workspace="));

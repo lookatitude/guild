@@ -11445,7 +11445,7 @@ var EGRESS_SENSITIVITY_ORDER, EgressConsentError, EgressSensitivityError;
 var init_knowledge_egress = __esm({
   "src/domains/security/knowledge-egress.ts"() {
     init_scrub_redact();
-    EGRESS_SENSITIVITY_ORDER = ["public", "internal", "confidential", "restricted"];
+    EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
     EgressConsentError = class extends Error {
       destination;
       constructor(destination) {

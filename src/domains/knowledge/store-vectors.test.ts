@@ -18,7 +18,7 @@ import { createLocalStore } from "./store-local";
 import { readCurrent, reclaimSnapshots } from "./store-snapshot";
 import { FAKE_ENDPOINT, fakeEmbedFetch, writeEmbeddingsSettings, type FakeCall } from "../../../tests/fixtures/fake-embed";
 
-const WORKER = path.join(import.meta.dir, "__fixtures__", "embed-worker.ts");
+const WORKER = path.join(import.meta.dir, "..", "..", "..", "tests", "fixtures", "embed-worker.ts");
 const BUN = Bun.which("bun") ?? "bun";
 const DAY = 24 * 60 * 60 * 1000;
 

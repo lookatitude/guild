@@ -7323,9 +7323,11 @@ var init_tool_guard = __esm({
 });
 
 // src/domains/security/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER;
 var init_knowledge_egress = __esm({
   "src/domains/security/knowledge-egress.ts"() {
     init_scrub_redact();
+    EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
   }
 });
 

@@ -9153,7 +9153,7 @@ var EGRESS_SENSITIVITY_ORDER, EgressConsentError, EgressSensitivityError;
 var init_knowledge_egress = __esm({
   "src/domains/security/knowledge-egress.ts"() {
     init_scrub_redact();
-    EGRESS_SENSITIVITY_ORDER = ["public", "internal", "confidential", "restricted"];
+    EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
     EgressConsentError = class extends Error {
       destination;
       constructor(destination) {
@@ -30253,6 +30253,7 @@ function queryWorkspaceSync(workspaceRoot2, q, opts = {}) {
   let verified2 = true;
   let age = 0;
   let directive = null;
+  let degraded = null;
   for (const m of workspaceMembers(workspaceRoot2, opts.scope)) {
     if (!layout3Active(m.root, activation)) continue;
     const store = createLocalStore({ ...opts, root: m.root, activation });
@@ -30261,11 +30262,12 @@ function queryWorkspaceSync(workspaceRoot2, q, opts = {}) {
     verified2 &&= r.verified;
     age = Math.max(age, r.cache_age_s);
     directive ??= r.directive;
+    degraded ??= r.degraded_reason ?? null;
     for (const s of r.sources) sources.push({ ...s, root: m.root });
     for (const h of r.hits) hits.push({ ...h, root: m.root, root_label: m.label });
   }
   hits.sort((a, b) => Number(a.unapproved) - Number(b.unapproved) || b.score - a.score || (a.id < b.id ? -1 : 1));
-  return { hits: hits.slice(0, Math.max(1, Math.min(q.limit ?? 10, 200))), snapshot_key: null, verified: verified2, cache_age_s: age, directive, sources };
+  return { hits: hits.slice(0, Math.max(1, Math.min(q.limit ?? 10, 200))), snapshot_key: null, verified: verified2, cache_age_s: age, directive, sources, backend: "bm25", degraded_reason: degraded };
 }
 function queryWithWorkspaceScope(projectRoot, q, opts = {}) {
   const ws = findWorkspaceRoot(projectRoot);
