@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3795
+  module_export: 3797
   eval: 228
-  total: 4152
+  total: 4154
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 965
+    exports: 967
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -14782,11 +14782,6 @@ entries:
     target: "domain:lifecycle#FAILED_START_DIR"
     disposition: domain-export
     note: "imported outside the domain by hooks/run-trace.ts"
-  - id: "export:lifecycle#GateInputLister"
-    kind: module_export
-    target: "domain:lifecycle#GateInputLister"
-    disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#InitiativeEvidenceCheck"
     kind: module_export
     target: "domain:lifecycle#InitiativeEvidenceCheck"
@@ -15317,6 +15312,11 @@ entries:
     target: "domain:lifecycle#finishOrParkRun"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/session-verbs.ts"
+  - id: "export:lifecycle#gateInputLister"
+    kind: module_export
+    target: "domain:lifecycle#gateInputLister"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#gatesNotHolding"
     kind: module_export
     target: "domain:lifecycle#gatesNotHolding"
@@ -15587,6 +15587,11 @@ entries:
     target: "domain:lifecycle#recordManagedWorkerAcceptance"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/managed-node-process.ts"
+  - id: "export:lifecycle#recordManifestGate"
+    kind: module_export
+    target: "domain:lifecycle#recordManifestGate"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#repairRunClose"
     kind: module_export
     target: "domain:lifecycle#repairRunClose"
@@ -15597,6 +15602,11 @@ entries:
     target: "domain:lifecycle#replaceSessionToken"
     disposition: domain-export
     note: "imported outside the domain by hooks/session-run.ts"
+  - id: "export:lifecycle#requiredGatesBlocked"
+    kind: module_export
+    target: "domain:lifecycle#requiredGatesBlocked"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
   - id: "export:lifecycle#resolveGateReport"
     kind: module_export
     target: "domain:lifecycle#resolveGateReport"

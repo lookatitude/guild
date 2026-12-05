@@ -93,9 +93,10 @@ export function gateRecordHolds(root: string, record: GateRecord): boolean {
 
 /**
  * The inputs a gate would read now, as evidence keys and digests, or null when
- * the caller cannot say. Supplied by the gate evaluator: for an inherited gate
- * it covers the continuing run's own evidence as well as the chain's, so
- * evidence the inherited verdict never saw makes the two differ.
+ * the caller cannot say. The lifecycle's gateInputLister (gate-records.ts)
+ * reads the gate input rows: for an inherited gate it covers the continuing
+ * run's own evidence as well as the chain's, so evidence the inherited verdict
+ * never saw makes the two differ.
  */
 export type GateInputLister = (ctx: { root: string; run_dir: string; run_id: string; gate: string }) => Record<string, string> | null;
 
