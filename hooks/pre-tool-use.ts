@@ -73,13 +73,15 @@ import {
 import { HOST_REGISTRY_ROWS } from "../src/domains/config/index.js";
 import { authorizeProjectedToolCall } from "../src/domains/dispatch";
 import {
+  authorize,
   ingestPauseBlocking,
   readIngestPause,
+  resolveActor,
   toolApprovalWriteDenial,
   verifyToolApproval,
   type IngestPauseEntry,
 } from "../src/domains/security";
-import { LAYOUT_3_ACTIVATION, layout3Active, type LayoutActivation } from "../src/domains/state";
+import { LAYOUT_3_ACTIVATION, laneRunPathOwner, layout3Active, resourceClassForGuildPath, type LayoutActivation } from "../src/domains/state";
 import { findCapability, toolDirOf } from "../src/domains/teams";
 import {
   effectiveBypassPolicy,
@@ -157,7 +159,7 @@ import {
 } from "./lib/guild-hook-event.js";
 import { evaluateCompatibilitySkillUse } from "./lib/compatibility-skill-guard.js";
 import { runDirOverride } from "./lib/run-dir-override.js";
-import { laneWikiWriteTarget } from "./lib/security/lane-wiki-guard.js";
+import { laneWikiWriteTarget, wikiDirectWriteTarget } from "./lib/security/lane-wiki-guard.js";
 import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "./lib/security/binding-path-guard.js";
 import { createGuildStorage } from "../src/domains/state";
 import {
@@ -174,6 +176,7 @@ import {
 } from "../src/domains/security";
 import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
+import { classifyContextManagerWrite } from "../scripts/lib/capability/context-manager-contract.js";
 import {
   emitTraceEvent,
   makeAnalysisTraceEvent,
@@ -565,6 +568,29 @@ function writeApprovalRequest(
   }
 }
 
+// ── Gates ──────────────────────────────────────────────────────────────────
+//
+// Every PreToolUse check is a gate: it reads the call and returns a verdict or
+// nothing. The handler (main) merges verdicts: deny beats ask, ask beats allow,
+// and within one decision the lowest rank wins. A gate's effects (audit records,
+// approval requests) and the denial trace run only for the verdict that wins.
+
+/** What one gate decided about this call. */
+interface GateVerdict {
+  readonly decision: "deny" | "ask";
+  /** The permissionDecisionReason the host shows. */
+  readonly reason: string;
+  /** The tool_call_denied trace of this decision. */
+  readonly trace?: { readonly cause: string; readonly kind: DenialReason };
+  /** Audit records and approval requests that belong to this decision. */
+  readonly effects?: () => void;
+}
+
+interface GateContext {
+  readonly payload: GuildHookEvent;
+  readonly cwd: string;
+}
+
 // ── Guild-owned-file boundary guard (P5-boundary-001) ──────────────────────
 //
 // Behavioral contract: docs/knowledge/implementation/phases/
@@ -635,42 +661,20 @@ interface GuardToolInput {
 }
 
 /**
- * HK-07 degrade context threaded into the boundary guard so BOTH ask-emitting
- * paths (gate-routed + boundary-guard) go through the same degrade check.
- * All fields are optional: absent = no degrade context available (safe fallback).
+ * The guard. When the host lacks PreToolUse ask (HK-07) its always-ask degrades
+ * to the file-bus approval_request path exactly as the security gate does: the
+ * decision is a deny, and its effects write guild.approval_request.v1 and a
+ * `capability_scope_degrade` security event when a run is resolvable.
  */
-interface BoundaryDegradeCtx {
-  hostSupportsAsk: boolean;
-  runId: string | undefined;
-  runDir: string | undefined;
-  laneId: string | undefined;
-  dispatchRung: string | undefined;
-}
-
-/**
- * The guard. Returns true iff it handled the event (caller then returns without
- * writing telemetry, keeping stdout = exactly the decision JSON).
- *
- * When `ctx.hostSupportsAsk` is false the guard degrades its always-ask to the
- * file-bus approval_request path (HK-07) exactly as the gate-routed path does:
- *   1. Writes guild.approval_request.v1 (when runId is resolvable)
- *   2. Logs a `capability_scope_degrade` security event (when runId is resolvable)
- *   3. Emits `permissionDecision: "deny"` — NEVER bare `ask` on a host that
- *      cannot honor it.
- */
-function runBoundaryGuard(
-  payload: GuildHookEvent,
-  cwd: string,
-  ctx?: BoundaryDegradeCtx,
-): boolean {
+function boundaryGuardGate({ payload, cwd }: GateContext): GateVerdict | null {
   const tool = payload.tool_name;
   if (tool !== "Write" && tool !== "Edit" && tool !== "MultiEdit") {
-    return false;
+    return null;
   }
   const ti = payload.tool_input as GuardToolInput | undefined;
-  if (ti === undefined || ti === null || typeof ti !== "object") return false;
+  if (ti === undefined || ti === null || typeof ti !== "object") return null;
   const filePath = typeof ti.file_path === "string" ? ti.file_path : undefined;
-  if (filePath === undefined || filePath.length === 0) return false;
+  if (filePath === undefined || filePath.length === 0) return null;
 
   // Gather the candidate written content across Write/Edit/MultiEdit shapes.
   let content = "";
@@ -689,14 +693,14 @@ function runBoundaryGuard(
   }
 
   // No-false-positive rule: no Guild signature ⇒ pass untouched, no prompt.
-  if (!hasGuildSignature(content)) return false;
+  if (!hasGuildSignature(content)) return null;
 
   const abs = path.isAbsolute(filePath)
     ? filePath
     : path.resolve(cwd, filePath);
 
   // In-bounds (incl. the enumerated proposed/ staging carve-out) ⇒ no prompt.
-  if (isInsideGuildDir(abs)) return false;
+  if (isInsideGuildDir(abs)) return null;
 
   // Signature ∧ resolves-outside(.guild/) → gate.
   const guardReason =
@@ -707,58 +711,42 @@ function runBoundaryGuard(
     `intentional.`;
   const toolName = payload.tool_name ?? "";
 
-  // HK-07: degrade ask→deny when host lacks PreToolUse ask primitive.
-  // Covers BOTH ask-emitting paths so every degradation is observable on disk.
-  if (ctx !== undefined && !ctx.hostSupportsAsk) {
-    if (ctx.runId !== undefined && ctx.runDir !== undefined) {
-      writeApprovalRequest(ctx.runDir, {
-        runId: ctx.runId,
-        laneId: ctx.laneId,
-        tool: toolName,
-        detail: guardReason,
-        dispatchRung: ctx.dispatchRung,
-      });
-      appendSecurityEvent(
-        ctx.runDir,
-        buildSecurityEvent({
-          run_id: ctx.runId,
-          lane_id: ctx.laneId,
-          dispatch_rung: ctx.dispatchRung,
-          event_type: "capability_scope_degrade",
-          decision: "deny",
-          tool: toolName,
-          detail: `Host lacks PreToolUse ask — boundary-guard degraded to file-bus approval_request. ${guardReason}`,
-          permission_mode: "degraded",
-        }),
-      );
-    }
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason:
-            `Guild security (capability_scope_degrade): host lacks PreToolUse ask. ` +
-            `Approval request written to agent-bus/approvals/ (permission_mode: degraded). ` +
-            `Original: ${guardReason}`,
-        },
-      }),
-    );
-    traceToolDenial(payload, cwd, "boundary_guard", "unavailable_observation");
-    return true;
-  }
-
-  // Normal path — host supports ask natively; surface the existing prompt.
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "ask",
-        permissionDecisionReason: guardReason,
+  if (!hostSupportsPreToolUseAsk(cwd)) {
+    const runId = resolveRunId(cwd);
+    const runDir =
+      runId !== undefined
+        ? (runDirOverride() ?? path.join(durableGuildDir(resolveGuildRoot(cwd)), "runs", runId))
+        : undefined;
+    const laneEnv = process.env["GUILD_LANE_ID"];
+    const laneId = typeof laneEnv === "string" && laneEnv.length > 0 ? laneEnv : undefined;
+    const dispatchRung = (process.env["GUILD_DISPATCH_RUNG"] ?? "").trim() || undefined;
+    return {
+      decision: "deny",
+      reason:
+        `Guild security (capability_scope_degrade): host lacks PreToolUse ask. ` +
+        `Approval request written to agent-bus/approvals/ (permission_mode: degraded). ` +
+        `Original: ${guardReason}`,
+      trace: { cause: "boundary_guard", kind: "unavailable_observation" },
+      effects: () => {
+        if (runId === undefined || runDir === undefined) return;
+        writeApprovalRequest(runDir, { runId, laneId, tool: toolName, detail: guardReason, dispatchRung });
+        appendSecurityEvent(
+          runDir,
+          buildSecurityEvent({
+            run_id: runId,
+            lane_id: laneId,
+            dispatch_rung: dispatchRung,
+            event_type: "capability_scope_degrade",
+            decision: "deny",
+            tool: toolName,
+            detail: `Host lacks PreToolUse ask — boundary-guard degraded to file-bus approval_request. ${guardReason}`,
+            permission_mode: "degraded",
+          }),
+        );
       },
-    }),
-  );
-  return true;
+    };
+  }
+  return { decision: "ask", reason: guardReason };
 }
 
 // ── v2 security enforcement (PreToolUse) ────────────────────────────────────
@@ -862,26 +850,29 @@ function readMcpDescription(
  * Absent env ⇒ NO opinion (return false): a session that is not a TaskCell worker
  * is not projected and must not be gated by a cell's scope.
  */
-function runProjectionGate(payload: GuildHookEvent, cwd: string): boolean {
+type ProjectionVerdict = { ok: boolean; reason?: string; denial: DenialReason };
+
+/** The worker's projection verdict for one tool; null when this process is not a TaskCell worker. */
+function projectionVerdict(toolName: string, cwd: string): ProjectionVerdict | null {
   const runId = process.env["GUILD_RUN_ID"];
   const taskId = process.env["GUILD_TASK_ID"];
   const instanceId = process.env["GUILD_TASK_CELL_INSTANCE_ID"];
-  const toolName = payload.tool_name ?? "";
   if (
     typeof runId !== "string" || runId.length === 0 ||
     typeof taskId !== "string" || taskId.length === 0 ||
     toolName.length === 0
   ) {
-    return false;
+    return null;
   }
   // plr-wi-15-4: run + task with no instance id is a lane worker whose projection cannot be
   // verified, not a non-worker. Every isolated launch exports one, so its absence is denied.
-  let verdict: { ok: boolean; reason?: string } = { ok: false, reason: `lane ${taskId} in run ${runId} has no GUILD_TASK_CELL_INSTANCE_ID; its tool projection cannot be verified (KTD28)` };
   // An unverifiable projection is a missing observation, not a refused grant.
-  let denial: DenialReason = "unavailable_observation";
-  if (typeof instanceId === "string" && instanceId.length > 0) try {
+  if (typeof instanceId !== "string" || instanceId.length === 0) {
+    return { ok: false, reason: `lane ${taskId} in run ${runId} has no GUILD_TASK_CELL_INSTANCE_ID; its tool projection cannot be verified (KTD28)`, denial: "unavailable_observation" };
+  }
+  try {
     const attempt = Number.parseInt(process.env["GUILD_TASK_ATTEMPT"] ?? "1", 10);
-    verdict = authorizeProjectedToolCall({
+    const v = authorizeProjectedToolCall({
       cwd: resolveGuildRoot(cwd),
       run_id: runId,
       logical_task_id: taskId,
@@ -889,87 +880,108 @@ function runProjectionGate(payload: GuildHookEvent, cwd: string): boolean {
       instance_id: instanceId,
       tool: toolName,
     });
-    denial = "permission_denied";
+    return v.ok ? { ok: true, denial: "permission_denied" } : { ok: false, reason: v.reason, denial: "permission_denied" };
   } catch {
     // A malformed identity is not a licence to run: the worker declared itself a
     // projected cell instance and we could not verify its scope.
-    verdict = { ok: false, reason: `projection could not be resolved for ${taskId}` };
+    return { ok: false, reason: `projection could not be resolved for ${taskId}`, denial: "unavailable_observation" };
   }
-  if (verdict.ok) return false;
-  // Audit twin, best-effort: the deny never depends on the log write.
-  if (isSafeRunId(runId)) try {
-    appendSecurityEvent(
-      runDirOverride() ?? resolveRunDir(cwd, runId),
-      buildSecurityEvent({
-        run_id: runId,
-        event_type: "capability_scope_violation",
-        decision: "deny",
-        tool: toolName,
-        detail: verdict.reason ?? "tool is outside this assignment's projection",
-      }),
-    );
-  } catch {
-    /* observability only */
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: verdict.reason ?? "tool is outside this assignment's projection",
-      },
-    }),
-  );
-  traceToolDenial(payload, cwd, "projection", denial);
-  return true;
+}
+
+function projectionGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const toolName = payload.tool_name ?? "";
+  const verdict = projectionVerdict(toolName, cwd);
+  if (verdict === null || verdict.ok) return null;
+  const runId = process.env["GUILD_RUN_ID"] ?? "";
+  const reason = verdict.reason ?? "tool is outside this assignment's projection";
+  return {
+    decision: "deny",
+    reason,
+    trace: { cause: "projection", kind: verdict.denial },
+    effects: () => {
+      // Audit twin, best-effort: the deny never depends on the log write.
+      if (isSafeRunId(runId)) try {
+        appendSecurityEvent(
+          runDirOverride() ?? resolveRunDir(cwd, runId),
+          buildSecurityEvent({ run_id: runId, event_type: "capability_scope_violation", decision: "deny", tool: toolName, detail: reason }),
+        );
+      } catch {
+        /* observability only */
+      }
+    },
+  };
 }
 
 /** MCP tool-name prefix the Guild server gives a project tool (src/runtime/mcp/guild-memory/capabilities.ts). */
 const PROJECT_TOOL_MCP_PREFIX = "tool_";
 
 /**
- * 3.4.0 project tools, two hard denies:
- *  - a model write to a tool's approval.json, or a shell `guild tool approve`
- *    (a lexical guard, not a sandbox: the approval digest is the real pin);
- *  - a call to a project tool served by Guild's MCP server whose approval pin
- *    does not match the digest of its execution manifest right now. These tools
- *    do not exist at compile time, so their pin is the approval digest, checked
- *    here at call time; the compile-time description pins do not cover them.
+ * 3.4.0 project tools, decided by the authorization table (security domain):
+ *  - approve: a model write to a tool's approval.json, or a shell
+ *    `guild tool approve`, is denied for every actor (a lexical guard, not a
+ *    sandbox: the approval digest is the real pin);
+ *  - call: a project tool served by Guild's MCP server runs only when its
+ *    approval pin matches the digest of its execution manifest right now; a lane
+ *    worker also needs the tool in its definition's projection; a machinery agent
+ *    runs none. These tools do not exist at compile time, so their pin is the
+ *    approval digest, checked here at call time.
  */
 export function projectToolGateReason(
   toolName: string,
   toolInput: unknown,
   cwd: string,
   activation: LayoutActivation = LAYOUT_3_ACTIVATION,
+  agentType: string | null = null,
 ): string | null {
-  const reason = toolApprovalWriteDenial(toolName, toolInput);
-  if (reason !== null || !isMcpTool(toolName)) return reason;
+  const actor = resolveActor({ env: process.env, agent_type: agentType });
+  const approval = toolApprovalWriteDenial(toolName, toolInput);
+  if (approval !== null) {
+    return authorize({ actor: actor.kind, resource: "project_tool", operation: "approve", detail: approval }).reason;
+  }
+  if (!isMcpTool(toolName)) return null;
   const lookup = shippedPinFor(toolName, null, "pins_missing", GUILD_MCP_SERVERS);
   const base = toolName.split("__").slice(2).join("__");
   if (!lookup.guildOwned || !base.startsWith(PROJECT_TOOL_MCP_PREFIX)) return null;
   const name = base.slice(PROJECT_TOOL_MCP_PREFIX.length).replace(/_/g, "-");
-  const root = resolveGuildRoot(cwd);
-  if (!layout3Active(root, activation)) return `project tool ${name} is served, but project tools are not active on this root`;
-  const entry = findCapability(root, "tool", name);
-  if (entry === null) return `project tool ${name} has no definition in this project or its workspace (missing pin)`;
-  const v = verifyToolApproval(toolDirOf(entry));
-  return v.ok ? null : v.reason;
+  const decision = authorize({
+    actor: actor.kind,
+    resource: "project_tool",
+    operation: "call",
+    predicates: {
+      approval_pin_matches: () => {
+        const root = resolveGuildRoot(cwd);
+        if (!layout3Active(root, activation)) return `project tool ${name} is served, but project tools are not active on this root`;
+        const entry = findCapability(root, "tool", name);
+        if (entry === null) return `project tool ${name} has no definition in this project or its workspace (missing pin)`;
+        const v = verifyToolApproval(toolDirOf(entry));
+        return v.ok ? null : v.reason;
+      },
+      definition_lists_tool: () => {
+        const v = projectionVerdict(toolName, cwd);
+        if (v === null) return `project tool ${name}: this lane's definition could not be read`;
+        return v.ok ? null : (v.reason ?? `project tool ${name} is outside this lane's definition`);
+      },
+    },
+  });
+  return decision.decision === "allow" ? null : decision.reason;
 }
 
-function runProjectToolGate(payload: GuildHookEvent, cwd: string): boolean {
-  const reason = projectToolGateReason(payload.tool_name ?? "", payload.tool_input, cwd);
-  if (reason === null) return false;
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `Guild project tools: ${reason}`,
-      },
-    }),
-  );
-  traceToolDenial(payload, cwd, "project_tool", "permission_denied");
-  return true;
+function projectToolGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const reason = projectToolGateReason(payload.tool_name ?? "", payload.tool_input, cwd, LAYOUT_3_ACTIVATION, agentTypeOf(payload));
+  if (reason === null) return null;
+  return { decision: "deny", reason: `Guild project tools: ${reason}`, trace: { cause: "project_tool", kind: "permission_denied" } };
+}
+
+/** A worker identity variable, when the dispatch set one. */
+function envId(name: string): string | null {
+  const v = process.env[name];
+  return typeof v === "string" && v.trim().length > 0 ? v : null;
+}
+
+/** The host's name for the agent making the call, when the payload carries one. */
+function agentTypeOf(payload: GuildHookEvent): string | null {
+  const agentType = (payload as { agent_type?: unknown }).agent_type;
+  return typeof agentType === "string" ? agentType : null;
 }
 
 /**
@@ -981,7 +993,7 @@ function runProjectToolGate(payload: GuildHookEvent, cwd: string): boolean {
  * pause with `ingest-similarity --clear-pause`, which this gate routes to `ask`
  * (deny on a host with no ask: the operator runs it from their own shell).
  */
-function runIngestPauseGate(payload: GuildHookEvent, cwd: string): boolean {
+function ingestPauseGate({ payload, cwd }: GateContext): GateVerdict | null {
   const tool = payload.tool_name ?? "";
   const ti = (payload.tool_input ?? {}) as Record<string, unknown>;
   const root = resolveGuildRoot(cwd);
@@ -991,16 +1003,16 @@ function runIngestPauseGate(payload: GuildHookEvent, cwd: string): boolean {
   try {
     if (tool === "Write" || tool === "Edit" || tool === "MultiEdit" || tool === "NotebookEdit") {
       const target = typeof ti["file_path"] === "string" ? ti["file_path"] : ti["notebook_path"];
-      if (typeof target !== "string" || target.length === 0) return false;
+      if (typeof target !== "string" || target.length === 0) return null;
       blocking = ingestPauseBlocking(root, target);
-      if (blocking === null) return false;
+      if (blocking === null) return null;
       reason =
         `wiki-ingest is paused (${blocking.pause_reason}) on ${blocking.candidate_path}; ` +
         `the operator must choose supersede / skip / proceed and clear the pause first`;
     } else if (tool === "Bash") {
       const command = typeof ti["command"] === "string" ? ti["command"] : "";
       const entries = readIngestPause(root);
-      if (entries.length === 0) return false;
+      if (entries.length === 0) return null;
       if (/ingest-similarity/.test(command) && /--clear-pause/.test(command)) {
         blocking = entries[0];
         decision = hostSupportsPreToolUseAsk(cwd) ? "ask" : "deny";
@@ -1012,45 +1024,35 @@ function runIngestPauseGate(payload: GuildHookEvent, cwd: string): boolean {
         blocking =
           entries.find((e) => command.includes(e.candidate_path)) ??
           (/\.guild\/wiki\b/.test(command) ? entries[0] : null);
-        if (blocking === null) return false;
+        if (blocking === null) return null;
         reason = `wiki-ingest is paused on ${blocking.candidate_path}; a shell write to the wiki is refused`;
       }
     } else {
-      return false;
+      return null;
     }
   } catch {
-    return false;
+    return null;
   }
   const runId = resolveRunId(cwd);
-  if (runId !== undefined && isSafeRunId(runId)) try {
-    appendSecurityEvent(
-      runDirOverride() ?? resolveRunDir(cwd, runId),
-      buildSecurityEvent({
-        run_id: runId,
-        event_type: "injection_attempt_detected",
-        decision,
-        tool,
-        detail: reason,
-      }),
-    );
-  } catch {
-    /* observability only */
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: decision,
-        permissionDecisionReason: reason,
-      },
-    }),
-  );
-  if (decision === "deny") {
-    // The clear-pause command is refused only because this host cannot ask.
-    const clearPause = tool === "Bash" && /--clear-pause/.test(String(ti["command"] ?? ""));
-    traceToolDenial(payload, cwd, "ingest_pause", clearPause ? "unavailable_observation" : "permission_denied");
-  }
-  return true;
+  // The clear-pause command is refused only because this host cannot ask.
+  const clearPause = tool === "Bash" && /--clear-pause/.test(String(ti["command"] ?? ""));
+  return {
+    decision,
+    reason,
+    ...(decision === "deny"
+      ? { trace: { cause: "ingest_pause", kind: clearPause ? ("unavailable_observation" as const) : ("permission_denied" as const) } }
+      : {}),
+    effects: () => {
+      if (runId !== undefined && isSafeRunId(runId)) try {
+        appendSecurityEvent(
+          runDirOverride() ?? resolveRunDir(cwd, runId),
+          buildSecurityEvent({ run_id: runId, event_type: "injection_attempt_detected", decision, tool, detail: reason }),
+        );
+      } catch {
+        /* observability only */
+      }
+    },
+  };
 }
 
 /**
@@ -1058,7 +1060,7 @@ function runIngestPauseGate(payload: GuildHookEvent, cwd: string): boolean {
  * binding.json is denied (binding_path_refused). Accident prevention only; the
  * lead / T0 session is untouched.
  */
-function runLaneBindingPathGate(payload: GuildHookEvent, cwd: string): boolean {
+function laneBindingPathGate({ payload, cwd }: GateContext): GateVerdict | null {
   const tool = payload.tool_name ?? "";
   const ti = (payload.tool_input ?? {}) as Record<string, unknown>;
   let target: string | null;
@@ -1067,40 +1069,35 @@ function runLaneBindingPathGate(payload: GuildHookEvent, cwd: string): boolean {
   } catch {
     target = "<binding guard could not evaluate the input>"; // fail closed: an unevaluable input is denied
   }
-  if (target === null) return false;
+  if (target === null) return null;
   const reason =
     `a lane worker may not access a run binding (${tool} input names or can resolve to .guild/runs/<run>/binding.json); ` +
     `the controller holds the binding (CD21, accident prevention; ${BINDING_GUARD_LIMITS})`;
   const runId = resolveRunId(cwd);
-  if (runId !== undefined && isSafeRunId(runId)) {
-    try {
-      const laneEnv = process.env["GUILD_LANE_ID"];
-      appendSecurityEvent(
-        runDirOverride() ?? resolveRunDir(cwd, runId),
-        buildSecurityEvent({
-          run_id: runId,
-          lane_id: typeof laneEnv === "string" && isSafeLaneId(laneEnv) ? laneEnv : undefined,
-          event_type: "capability_scope_violation",
-          decision: "deny",
-          tool,
-          detail: `binding_path_refused: ${reason}`,
-        }),
-      );
-    } catch {
-      /* observability only */
-    }
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `Guild security (binding_path_refused): ${reason}`,
-      },
-    }),
-  );
-  traceToolDenial(payload, cwd, "binding_path", "permission_denied");
-  return true;
+  return {
+    decision: "deny",
+    reason: `Guild security (binding_path_refused): ${reason}`,
+    trace: { cause: "binding_path", kind: "permission_denied" },
+    effects: () => {
+      if (runId === undefined || !isSafeRunId(runId)) return;
+      try {
+        const laneEnv = process.env["GUILD_LANE_ID"];
+        appendSecurityEvent(
+          runDirOverride() ?? resolveRunDir(cwd, runId),
+          buildSecurityEvent({
+            run_id: runId,
+            lane_id: typeof laneEnv === "string" && isSafeLaneId(laneEnv) ? laneEnv : undefined,
+            event_type: "capability_scope_violation",
+            decision: "deny",
+            tool,
+            detail: `binding_path_refused: ${reason}`,
+          }),
+        );
+      } catch {
+        /* observability only */
+      }
+    },
+  };
 }
 
 /**
@@ -1108,28 +1105,18 @@ function runLaneBindingPathGate(payload: GuildHookEvent, cwd: string): boolean {
  * run directory that has its close record is denied, for every session. The
  * close, its repair and reconcile are Guild writers and never pass through here.
  */
-function runClosedRunWriteGate(payload: GuildHookEvent, cwd: string): boolean {
+function closedRunWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
   const tool = payload.tool_name ?? "";
   const ti = (payload.tool_input ?? {}) as Record<string, unknown>;
   let hit: ClosedRunWrite | null;
   try {
     hit = closedRunWriteTarget(tool, ti, path.join(durableGuildDir(resolveGuildRoot(cwd)), "runs"), cwd);
   } catch {
-    return false;
+    return null;
   }
-  if (hit === null) return false;
+  if (hit === null) return null;
   const reason = `${hit.target} is inside run ${hit.run_id}, which is closed (its close record exists); a closed run takes no further writes`;
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `Guild (run_closed): ${reason}`,
-      },
-    }),
-  );
-  traceToolDenial(payload, cwd, "closed_run_write", "permission_denied");
-  return true;
+  return { decision: "deny", reason: `Guild (run_closed): ${reason}`, trace: { cause: "closed_run_write", kind: "permission_denied" } };
 }
 
 /**
@@ -1139,7 +1126,7 @@ function runClosedRunWriteGate(payload: GuildHookEvent, cwd: string): boolean {
  * candidate under .guild/knowledge/candidates/ and the lead promotes it. The
  * lead / T0 session sets neither GUILD_TASK_ID nor GUILD_LANE_ID and is untouched.
  */
-function runLaneWikiWriteGate(payload: GuildHookEvent, cwd: string): boolean {
+function laneWikiWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
   const tool = payload.tool_name ?? "";
   const ti = (payload.tool_input ?? {}) as Record<string, unknown>;
   const storage = createGuildStorage(resolveGuildRoot(cwd));
@@ -1147,42 +1134,78 @@ function runLaneWikiWriteGate(payload: GuildHookEvent, cwd: string): boolean {
     (r): r is string => typeof r === "string",
   );
   const target = laneWikiWriteTarget(process.env, tool, ti, wikiRoots, cwd);
-  if (target === null) return false;
+  if (target === null) return null;
   const reason =
     `a lane worker may not write the wiki (${target} resolves under ${wikiRoots.join(" | ")}); ` +
     `stage a candidate under .guild/knowledge/candidates/ for the lead to promote (KTD35)`;
   const runId = resolveRunId(cwd);
-  if (runId !== undefined && isSafeRunId(runId)) {
-    try {
-      const laneEnv = process.env["GUILD_LANE_ID"];
-      appendSecurityEvent(
-        runDirOverride() ?? resolveRunDir(cwd, runId),
-        buildSecurityEvent({
-          run_id: runId,
-          lane_id: typeof laneEnv === "string" && isSafeLaneId(laneEnv) ? laneEnv : undefined,
-          event_type: "lane_wiki_write_refused",
-          decision: "deny",
-          tool,
-          detail: reason,
-        }),
-      );
-    } catch {
-      /* observability only */
-    }
-  } else {
-    process.stderr.write("warn: [pre-tool-use] lane_wiki_write_refused not logged (no run id resolvable).\n");
-  }
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `Guild security (lane_wiki_write_refused): ${reason}`,
-      },
-    }),
+  return {
+    decision: "deny",
+    reason: `Guild security (lane_wiki_write_refused): ${reason}`,
+    trace: { cause: "lane_wiki_write", kind: "permission_denied" },
+    effects: () => {
+      if (runId === undefined || !isSafeRunId(runId)) {
+        process.stderr.write("warn: [pre-tool-use] lane_wiki_write_refused not logged (no run id resolvable).\n");
+        return;
+      }
+      try {
+        const laneEnv = process.env["GUILD_LANE_ID"];
+        appendSecurityEvent(
+          runDirOverride() ?? resolveRunDir(cwd, runId),
+          buildSecurityEvent({
+            run_id: runId,
+            lane_id: typeof laneEnv === "string" && isSafeLaneId(laneEnv) ? laneEnv : undefined,
+            event_type: "lane_wiki_write_refused",
+            decision: "deny",
+            tool,
+            detail: reason,
+          }),
+        );
+      } catch {
+        /* observability only */
+      }
+    },
+  };
+}
+
+/**
+ * Every wiki write goes through the journaled wiki write operation (`wiki-write`,
+ * harvest, wiki-promote), which commits in process through commitWikiPage. A
+ * direct file or Bash write under this root's wiki is denied: for every caller on
+ * a layout 3 root, and otherwise for each actor whose `wiki` write row denies (the
+ * lead's row included). Returns the denial reason, or null.
+ */
+export function wikiDirectWriteDenial(
+  toolName: string,
+  toolInput: unknown,
+  cwd: string,
+  activation: LayoutActivation = LAYOUT_3_ACTIVATION,
+  actor: Parameters<typeof authorize>[0]["actor"] = "lead",
+): string | null {
+  const ti = toolInput !== null && typeof toolInput === "object" ? (toolInput as Record<string, unknown>) : {};
+  const root = resolveGuildRoot(cwd);
+  if (!layout3Active(root, activation) && authorize({ actor, resource: "wiki", operation: "write" }).decision !== "deny") return null;
+  const storage = createGuildStorage(root);
+  const wikiRoots = [storage.project?.knowledge(), storage.workspace?.knowledge()].filter(
+    (r): r is string => typeof r === "string",
   );
-  traceToolDenial(payload, cwd, "lane_wiki_write", "permission_denied");
-  return true;
+  const target = wikiDirectWriteTarget(toolName, ti, wikiRoots, cwd);
+  if (target === null) return null;
+  return (
+    `a direct write to the wiki is denied (${target}); write the page with the journaled wiki write ` +
+    `\`wiki-write <draft.md> --category <c> --path <rel> ...\` (it commits through commitWikiPage), so it is journaled and revertible`
+  );
+}
+
+function wikiDirectWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const actor = resolveActor({ env: process.env, agent_type: agentTypeOf(payload), session: null }).kind;
+  const reason = wikiDirectWriteDenial(payload.tool_name ?? "", payload.tool_input, cwd, LAYOUT_3_ACTIVATION, actor);
+  if (reason === null) return null;
+  return {
+    decision: "deny",
+    reason: `Guild security (wiki_direct_write_refused): ${reason}`,
+    trace: { cause: "wiki_direct_write", kind: "permission_denied" },
+  };
 }
 
 /**
@@ -1191,16 +1214,16 @@ function runLaneWikiWriteGate(payload: GuildHookEvent, cwd: string): boolean {
  * the span. Otherwise the prior bytes are snapshotted to session scratch so
  * PostToolUse can restore them if a credential still reaches disk. Never throws.
  */
-function runProseCredentialGate(payload: GuildHookEvent, cwd: string): boolean {
+function proseCredentialGate({ payload, cwd }: GateContext): GateVerdict | null {
   const tool = payload.tool_name ?? "";
-  if (!PROSE_WRITE_TOOLS.has(tool)) return false;
+  if (!PROSE_WRITE_TOOLS.has(tool)) return null;
   const ti = payload.tool_input as Record<string, unknown> | null | undefined;
   const rawFilePath = ti && typeof ti === "object" ? ti["file_path"] : undefined;
-  if (typeof rawFilePath !== "string" || rawFilePath.length === 0) return false;
+  if (typeof rawFilePath !== "string" || rawFilePath.length === 0) return null;
   const guildRoot = resolveGuildRoot(cwd);
   // A relative path is relative to the tool's cwd, not the Guild root.
   const absPath = path.resolve(typeof payload.cwd === "string" && payload.cwd.length > 0 ? payload.cwd : cwd, rawFilePath);
-  if (proseTargetSurface(absPath, guildRoot) === null) return false;
+  if (proseTargetSurface(absPath, guildRoot) === null) return null;
 
   let current: string | null = null;
   try {
@@ -1214,33 +1237,22 @@ function runProseCredentialGate(payload: GuildHookEvent, cwd: string): boolean {
     if (!verdict.ok) {
       const reason = describeProseRefusal(verdict, proseFileLabel(absPath, guildRoot));
       const runId = resolveRunId(cwd);
-      if (runId !== undefined && isSafeRunId(runId)) {
-        try {
-          appendSecurityEvent(
-            runDirOverride() ?? resolveRunDir(cwd, runId),
-            buildSecurityEvent({
-              run_id: runId,
-              event_type: "secret_scrub_blocked",
-              decision: "deny",
-              tool,
-              detail: reason,
-            }),
-          );
-        } catch {
-          /* observability only */
-        }
-      }
-      process.stdout.write(
-        JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: "PreToolUse",
-            permissionDecision: "deny",
-            permissionDecisionReason: `Guild security (secret_scrub_blocked): ${reason}`,
-          },
-        }),
-      );
-      traceToolDenial(payload, cwd, "prose_credential", "permission_denied");
-      return true;
+      return {
+        decision: "deny",
+        reason: `Guild security (secret_scrub_blocked): ${reason}`,
+        trace: { cause: "prose_credential", kind: "permission_denied" },
+        effects: () => {
+          if (runId === undefined || !isSafeRunId(runId)) return;
+          try {
+            appendSecurityEvent(
+              runDirOverride() ?? resolveRunDir(cwd, runId),
+              buildSecurityEvent({ run_id: runId, event_type: "secret_scrub_blocked", decision: "deny", tool, detail: reason }),
+            );
+          } catch {
+            /* observability only */
+          }
+        },
+      };
     }
   }
   recordProseSnapshot(
@@ -1248,15 +1260,15 @@ function runProseCredentialGate(payload: GuildHookEvent, cwd: string): boolean {
     proseSnapshotKey(payload.session_id ?? "", hookToolUseId(payload as Record<string, unknown>), absPath),
     current,
   );
-  return false;
+  return null;
 }
 
 /**
- * Run capability-scope enforcement + MCP description hash-pin. Returns true iff
- * it emitted a PreToolUse permission decision (the caller then owns nothing
- * further and must return). Returns false to let the rest of the hook proceed.
+ * Capability-scope enforcement + MCP description hash-pin. Its policy records are
+ * written as it evaluates; the approval request of a degraded ask is an effect of
+ * its verdict.
  */
-function runSecurityEnforcement(payload: GuildHookEvent, cwd: string): boolean {
+function securityGate({ payload, cwd }: GateContext): GateVerdict | null {
   // Read settings first — sec.allowed_tools feeds the scope baseline (R-020)
   // and sec.tool_description_hashes feeds the MCP pin check. Both are needed
   // before the early-exit below, so the read is unconditional (the file is
@@ -1298,7 +1310,7 @@ function runSecurityEnforcement(payload: GuildHookEvent, cwd: string): boolean {
   // A Guild-owned tool with no usable pin is a fail-closed case, not an unpinned
   // one: enforcement must not switch off because a file went missing.
   // A project tool's pin is its approval digest, already checked by
-  // runProjectToolGate; it is never in the compile-time pin file.
+  // the project-tool gate; it is never in the compile-time pin file.
   const projectTool =
     shippedLookup.guildOwned &&
     shippedLookup.failure === "tool_not_pinned" &&
@@ -1311,7 +1323,7 @@ function runSecurityEnforcement(payload: GuildHookEvent, cwd: string): boolean {
 
   // Clean fall-through: not a scoped lane AND no pin for this tool ⇒ nothing
   // to enforce (lead/orchestrator + non-Guild sessions unaffected).
-  if (scope === null && !mcpPinned && !guildPinUnavailable) return false;
+  if (scope === null && !mcpPinned && !guildPinUnavailable) return null;
 
   const runId = resolveRunId(cwd);
   const runDir =
@@ -1351,58 +1363,39 @@ function runSecurityEnforcement(payload: GuildHookEvent, cwd: string): boolean {
    * approval_request path, per HK-07 (docs/v2/security.html §enforcement).
    *
    * When `permissionDecision === "ask"` AND the host lacks `pre_tool_use_ask`,
-   * the gate degrades:
-   *   1. Writes guild.approval_request.v1 to agent-bus/approvals/
-   *   2. Logs a `capability_scope_degrade` security event with
-   *      `permission_mode: degraded` + `dispatch_rung` (if set)
-   *   3. Emits `permissionDecision: "deny"` (the tool must not run until the
-   *      lead approves via the file bus — the deny IS the observable pause)
-   * Otherwise emits the decision unchanged (native host behavior).
+   * the verdict degrades to `deny` (the tool must not run until the lead
+   * approves via the file bus — the deny IS the observable pause), and its
+   * effects write guild.approval_request.v1 to agent-bus/approvals/ and a
+   * `capability_scope_degrade` security event with `permission_mode: degraded`
+   * + `dispatch_rung` (if set). Otherwise the decision is unchanged.
    */
-  const gate = (permissionDecision: "ask" | "deny", eventType: string, reason: string): boolean => {
+  const gate = (permissionDecision: "ask" | "deny", eventType: string, reason: string): GateVerdict => {
     if (permissionDecision === "ask" && !hostSupportsAsk && runId !== undefined && runDir !== undefined) {
       // Degraded path — host lacks PreToolUse ask primitive.
-      writeApprovalRequest(runDir, {
-        runId,
-        laneId,
-        tool: toolName,
-        detail: reason,
-        dispatchRung,
-      });
-      emit({
-        event_type: "capability_scope_degrade",
+      return {
         decision: "deny",
-        tool: toolName,
-        detail: `Host lacks PreToolUse ask — degraded to file-bus approval_request. Original: ${reason}`,
-        permission_mode: "degraded",
-      });
-      // Emit deny so the tool call is blocked pending file-bus approval.
-      process.stdout.write(
-        JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: "PreToolUse",
-            permissionDecision: "deny",
-            permissionDecisionReason:
-              `Guild security (capability_scope_degrade): host lacks PreToolUse ask. ` +
-              `Approval request written to agent-bus/approvals/ (permission_mode: degraded). ` +
-              `Original: ${reason}`,
-          },
-        }),
-      );
-      traceToolDenial(payload, cwd, eventType, "unavailable_observation");
-      return true;
-    }
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision,
-          permissionDecisionReason: `Guild security (${eventType}): ${reason}`,
+        reason:
+          `Guild security (capability_scope_degrade): host lacks PreToolUse ask. ` +
+          `Approval request written to agent-bus/approvals/ (permission_mode: degraded). ` +
+          `Original: ${reason}`,
+        trace: { cause: eventType, kind: "unavailable_observation" },
+        effects: () => {
+          writeApprovalRequest(runDir, { runId, laneId, tool: toolName, detail: reason, dispatchRung });
+          emit({
+            event_type: "capability_scope_degrade",
+            decision: "deny",
+            tool: toolName,
+            detail: `Host lacks PreToolUse ask — degraded to file-bus approval_request. Original: ${reason}`,
+            permission_mode: "degraded",
+          });
         },
-      }),
-    );
-    if (permissionDecision === "deny") traceToolDenial(payload, cwd, eventType, "permission_denied");
-    return true;
+      };
+    }
+    return {
+      decision: permissionDecision,
+      reason: `Guild security (${eventType}): ${reason}`,
+      ...(permissionDecision === "deny" ? { trace: { cause: eventType, kind: "permission_denied" as const } } : {}),
+    };
   };
 
   // HK-10: if the execution host is unrecognized, emit an observable degradation
@@ -1484,7 +1477,7 @@ function runSecurityEnforcement(payload: GuildHookEvent, cwd: string): boolean {
           detail: `MCP tool "${toolName}" has no live description; the verified Guild MCP binary stands in for it.`,
           permission_mode: permissionMode,
         });
-        return false;
+        return null;
       }
       // Guild's own tools otherwise fail CLOSED: we control both ends, so "cannot
       // verify" is a defect, not a fact of life. Third-party tools keep the shipped
@@ -1517,7 +1510,7 @@ function runSecurityEnforcement(payload: GuildHookEvent, cwd: string): boolean {
     return gate("ask", "mcp_description_unpinned", `${reason} Re-install Guild or run \`bun run compile\`.`);
   }
 
-  return false;
+  return null;
 }
 
 // ── Dispatch-integrity guard (#58) ──────────────────────────────────────────
@@ -1541,22 +1534,20 @@ function runSecurityEnforcement(payload: GuildHookEvent, cwd: string): boolean {
 // signature), and any non-Guild Agent call all fall through untouched.
 
 /**
- * Returns true iff it handled the event (emitted a deny decision on stdout; the
- * caller must then return without writing telemetry, keeping stdout = exactly
- * the decision JSON). A best-effort guild.security_event.v1 is recorded, but the
+ * A best-effort guild.security_event.v1 is recorded when this deny wins, but the
  * deny NEVER depends on the log write succeeding.
  */
-function runDispatchIntegrityGuard(payload: GuildHookEvent, cwd: string): boolean {
-  if (payload.tool_name !== "Agent") return false;
+function dispatchIntegrityGate({ payload, cwd }: GateContext): GateVerdict | null {
+  if (payload.tool_name !== "Agent") return null;
 
   // Only inside an active Guild run — non-Guild sessions are never gated.
   const runId = resolveRunId(cwd);
-  if (typeof runId !== "string" || runId.length === 0) return false;
+  if (typeof runId !== "string" || runId.length === 0) return null;
 
   const attr = resolveDispatchAttribution(payload.tool_input);
-  if (attr === null) return false;
+  if (attr === null) return null;
   const violations = dispatchViolations(attr);
-  if (violations.length === 0) return false;
+  if (violations.length === 0) return null;
 
   const role = attr.specialist ?? "<unknown>";
   // The message names the invariant(s) that ACTUALLY failed — telling an
@@ -1573,40 +1564,35 @@ function runDispatchIntegrityGuard(payload: GuildHookEvent, cwd: string): boolea
     `buildPrompt) sets every required carrier; re-dispatch through it. ` +
     `Blocking this dispatch. [violations: ${violations.join(",")}]`;
 
-  // Best-effort audit record — never gate on the write.
-  try {
-    const runDir = runDirOverride() ?? resolveRunDir(cwd, runId);
-    const laneEnv = process.env["GUILD_LANE_ID"];
-    const laneId =
-      typeof laneEnv === "string" && laneEnv.length > 0 && isSafeLaneId(laneEnv)
-        ? laneEnv
-        : undefined;
-    appendSecurityEvent(
-      runDir,
-      buildSecurityEvent({
-        run_id: runId,
-        lane_id: laneId,
-        event_type: "dispatch_attribution_missing",
-        decision: "deny",
-        tool: "Agent",
-        detail: reason,
-      }),
-    );
-  } catch {
-    /* telemetry must never block the gate */
-  }
-
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: reason,
-      },
-    }),
-  );
-  traceToolDenial(payload, cwd, "dispatch_integrity", "permission_denied");
-  return true;
+  return {
+    decision: "deny",
+    reason,
+    trace: { cause: "dispatch_integrity", kind: "permission_denied" },
+    effects: () => {
+      // Best-effort audit record — never gate on the write.
+      try {
+        const runDir = runDirOverride() ?? resolveRunDir(cwd, runId);
+        const laneEnv = process.env["GUILD_LANE_ID"];
+        const laneId =
+          typeof laneEnv === "string" && laneEnv.length > 0 && isSafeLaneId(laneEnv)
+            ? laneEnv
+            : undefined;
+        appendSecurityEvent(
+          runDir,
+          buildSecurityEvent({
+            run_id: runId,
+            lane_id: laneId,
+            event_type: "dispatch_attribution_missing",
+            decision: "deny",
+            tool: "Agent",
+            detail: reason,
+          }),
+        );
+      } catch {
+        /* telemetry must never block the gate */
+      }
+    },
+  };
 }
 
 // ── Backend-degradation detector (#56) ──────────────────────────────────────
@@ -1651,10 +1637,10 @@ interface BackendGuardOutcome {
  * Evaluate the detector AND emit its receipts. Returns null when the dispatch is
  * clean (or unprovable) and undecided otherwise.
  *
- * Receipt emission is deliberately SEPARATE from the deny emission: the #58
- * dispatch-integrity guard may own stdout for the same event, and a dispatch
- * that is both persona-stripped AND backend-degraded must still leave a
- * `backend_degradation` receipt (adversarial review round 1, finding 6).
+ * Receipt emission is deliberately SEPARATE from the deny: a dispatch that is
+ * both persona-stripped AND backend-degraded must still leave a
+ * `backend_degradation` receipt whichever deny wins (adversarial review round 1,
+ * finding 6).
  */
 function evaluateBackendDegradation(
   payload: GuildHookEvent,
@@ -1793,17 +1779,11 @@ function evaluateBackendDegradation(
   return { deny: result.decision === "deny", message };
 }
 
-/** Emit the #56 deny decision. The caller must then own stdout for this event. */
-function emitBackendDegradationDeny(message: string): void {
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: message,
-      },
-    }),
-  );
+/** #56 as a gate: the receipts are written as it evaluates, for every dispatch. */
+function backendDegradationGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const outcome = evaluateBackendDegradation(payload, cwd);
+  if (outcome === null || !outcome.deny) return null;
+  return { decision: "deny", reason: outcome.message, trace: { cause: "backend_degradation", kind: "permission_denied" } };
 }
 
 // ── Tier-scoring guard (#60) ────────────────────────────────────────────────
@@ -1845,10 +1825,10 @@ interface TierGuardOutcome {
  * Evaluate the tier guard AND emit its receipts. Returns null when the dispatch
  * is not a gateable Guild lane.
  *
- * Receipt emission is deliberately SEPARATE from the deny emission, for the same
- * reason #56's is: the #58 or #56 guard may own stdout for the same event, and a
- * dispatch that is both persona-stripped/backend-degraded AND untiered must
- * still leave its tier receipt — they are independent audit dimensions.
+ * Receipt emission is deliberately SEPARATE from the deny, for the same reason
+ * #56's is: a dispatch that is both persona-stripped/backend-degraded AND
+ * untiered must still leave its tier receipt whichever deny wins — they are
+ * independent audit dimensions.
  */
 function evaluateTierDispatch(
   payload: GuildHookEvent,
@@ -1964,20 +1944,215 @@ function evaluateTierDispatch(
   return { deny: result.decision === "deny", message };
 }
 
-/** Emit the #60 deny decision. The caller must then own stdout for this event. */
-function emitTierDispatchDeny(message: string): void {
+/** #60 as a gate: its run-record dispatch line is written as it evaluates, for every dispatch. */
+function tierDispatchGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const outcome = evaluateTierDispatch(payload, cwd);
+  if (outcome === null || !outcome.deny) return null;
+  return { decision: "deny", reason: outcome.message, trace: { cause: "tier_dispatch", kind: "permission_denied" } };
+}
+
+// ── Main ───────────────────────────────────────────────────────────────────
+
+/**
+ * KTD23: a future layout is not ours to read or write, so the call is denied
+ * and nothing else reads or writes this root. No tool_call_denied either: the
+ * trace would be a write into that .guild.
+ */
+function storageLayoutGate({ cwd }: GateContext): GateVerdict | null {
+  try {
+    ensureStorageLayout(resolveGuildRoot(cwd), { detectOnly: true });
+    return null;
+  } catch (e) {
+    return { decision: "deny", reason: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** PCL-09: a compatibility skill needs its receipt; the refusal is never approvable. */
+function compatibilitySkillGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const runId = resolveRunId(cwd);
+  const validRunId = typeof runId === "string" && runId.length > 0 && isSafeRunId(runId) ? runId : null;
+  const verdict = evaluateCompatibilitySkillUse({ payload, projectRoot: resolveGuildRoot(cwd), runId: validRunId, env: process.env });
+  if (verdict.status !== "denied") return null;
+  // Only a catalog miss means the capability is absent; a resolver mode is a
+  // policy; every other PCL-09 refusal is a missing receipt observation.
+  const kind: DenialReason = /absent from the valid compatibility catalog/.test(verdict.reason)
+    ? "unsupported_tool"
+    : /unavailable in resolver mode/.test(verdict.reason)
+      ? "permission_denied"
+      : "unavailable_observation";
+  return { decision: "deny", reason: verdict.reason, trace: { cause: "compatibility_skill", kind } };
+}
+
+const HOST_WRITE_TOOLS: ReadonlySet<string> = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
+
+/**
+ * The authorization table's write rows for a host write into this root's .guild/.
+ * The actor comes from the payload's agent type, the worker variables and the
+ * session's run; the resource class from the storage module. A machinery agent's
+ * writes are held to context-manager's declared write roots.
+ */
+function resourceWriteGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const tool = payload.tool_name ?? "";
+  if (!HOST_WRITE_TOOLS.has(tool)) return null;
+  const ti = (payload.tool_input ?? {}) as Record<string, unknown>;
+  const raw = typeof ti["file_path"] === "string" ? ti["file_path"] : ti["notebook_path"];
+  if (typeof raw !== "string" || raw.length === 0) return null;
+  const guildDir = durableGuildDir(resolveGuildRoot(cwd));
+  const base = typeof payload.cwd === "string" && payload.cwd.length > 0 ? payload.cwd : cwd;
+  const rel = path.relative(guildDir, path.resolve(base, raw));
+  if (rel.length === 0 || rel.startsWith("..") || path.isAbsolute(rel)) return null;
+  const target = rel.split(path.sep).join("/");
+  const runId = resolveRunId(cwd);
+  const agentType = agentTypeOf(payload);
+  const actor = resolveActor({
+    env: process.env,
+    agent_type: agentType,
+    session: runId !== undefined && isSafeRunId(runId) ? { ok: true, run_id: runId } : null,
+  });
+  const runMatch = /^(runs|context)\/([^/]+)\/(.+)$/.exec(target);
+  const targetRun = runMatch?.[2] ?? null;
+  const inRun = (who: string): string | null =>
+    targetRun !== null && targetRun === actor.run_id ? null : `.guild/${target} is not in ${who} run (${actor.run_id ?? "no run is bound"})`;
+  const contextManagerPath = (): string | null => {
+    const raw = agentType ?? "";
+    const agent = raw.startsWith("guild:") ? raw.slice("guild:".length) : raw;
+    if (agent !== "context-manager") return `${agent} has no write contract; only context-manager declares write paths`;
+    const v = classifyContextManagerWrite(`.guild/${target}`);
+    return v.allowed ? null : `context-manager may not write .guild/${target} (${v.reason})`;
+  };
+  const d = authorize({
+    actor: actor.kind,
+    resource: resourceClassForGuildPath(target),
+    operation: "write",
+    predicates: {
+      own_run: () => inRun("this session's"),
+      own_lane_files: () => {
+        const outside = inRun("this lane's");
+        if (outside !== null) return outside;
+        const lane = { task_id: envId("GUILD_TASK_ID"), lane_id: envId("GUILD_LANE_ID") };
+        const owner = runMatch?.[1] === "runs" ? laneRunPathOwner(runMatch[3], lane) : "other";
+        if (owner !== "other") return null;
+        return lane.task_id === null && lane.lane_id === null
+          ? `.guild/${target} is not a shared run file, and this lane has no bound task or lane id`
+          : `.guild/${target} belongs to another writer; lane ${lane.lane_id ?? lane.task_id} writes its own handoff, its lanes/<id>/ folder and the shared run files`;
+      },
+      not_tool_approval: () =>
+        /^tools\/[^/]+\/approval\.json$/.test(target) ? "a tool's approval.json is written only by `guild tool approve`" : null,
+      machinery_contract: contextManagerPath,
+      context_manager_path: contextManagerPath,
+    },
+  });
+  if (d.decision === "allow") return null;
+  const reason = `Guild authorization (${d.row}): ${d.reason}`;
+  if (d.decision === "ask" && hostSupportsPreToolUseAsk(cwd)) return { decision: "ask", reason };
+  return {
+    decision: "deny",
+    reason: d.decision === "ask" ? `${reason}; this host cannot ask, so make the change from your own shell` : reason,
+    trace: { cause: "resource_write", kind: d.decision === "ask" ? "unavailable_observation" : "permission_denied" },
+  };
+}
+
+/** G5(d): a soft checkpoint when one agentic turn has made too many tool calls. Never a deny. */
+function toolTurnBoundGate({ payload, cwd }: GateContext): GateVerdict | null {
+  const runId = resolveRunId(cwd);
+  const toolName = payload.tool_name ?? "";
+  if (typeof runId !== "string" || runId.length === 0 || !isSafeRunId(runId) || !isKnownTool(toolName)) return null;
+  try {
+    const bound = evaluateToolTurnBound(runDirOverride() ?? path.join(durableGuildDir(resolveGuildRoot(cwd)), "runs", runId));
+    return bound.ask ? { decision: "ask", reason: buildToolTurnAskReason(bound, toolName) } : null;
+  } catch (err) {
+    process.stderr.write(
+      `warn: [pre-tool-use] tool-turn-bound eval failed: ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    return null;
+  }
+}
+
+type GateId =
+  | "storage_layout"
+  | "dispatch_integrity"
+  | "backend_degradation"
+  | "tier_dispatch"
+  | "compatibility_skill"
+  | "projection"
+  | "binding_path"
+  | "ingest_pause"
+  | "project_tool"
+  | "lane_wiki_write"
+  | "closed_run_write"
+  | "wiki_direct_write"
+  | "prose_credential"
+  | "resource_write"
+  | "security"
+  | "boundary_guard"
+  | "tool_turn_bound";
+
+interface Gate {
+  readonly id: GateId;
+  /** Within one decision the lowest rank wins: it names the more specific defect. */
+  readonly rank: number;
+  readonly evaluate: (ctx: GateContext) => GateVerdict | null;
+  /** Its receipts are the audit record of every dispatch, so it is evaluated even when a deny has already won. */
+  readonly always?: true;
+  /** Its deny means this root may not be read or written at all: nothing else is evaluated. */
+  readonly sealing?: true;
+  /** A checkpoint, not a policy: the call is still recorded in the sidecar when it is the only decision. */
+  readonly advisory?: true;
+}
+
+/** The closed set of PreToolUse gates. */
+const GATES: readonly Gate[] = Object.freeze(
+  [
+    { id: "storage_layout", rank: 0, evaluate: storageLayoutGate, sealing: true },
+    { id: "dispatch_integrity", rank: 1, evaluate: dispatchIntegrityGate },
+    { id: "backend_degradation", rank: 2, evaluate: backendDegradationGate, always: true },
+    { id: "tier_dispatch", rank: 3, evaluate: tierDispatchGate, always: true },
+    { id: "compatibility_skill", rank: 4, evaluate: compatibilitySkillGate },
+    { id: "projection", rank: 5, evaluate: projectionGate },
+    { id: "binding_path", rank: 6, evaluate: laneBindingPathGate },
+    { id: "ingest_pause", rank: 7, evaluate: ingestPauseGate },
+    { id: "project_tool", rank: 8, evaluate: projectToolGate },
+    { id: "lane_wiki_write", rank: 9, evaluate: laneWikiWriteGate },
+    { id: "closed_run_write", rank: 10, evaluate: closedRunWriteGate },
+    { id: "wiki_direct_write", rank: 11, evaluate: wikiDirectWriteGate },
+    { id: "prose_credential", rank: 12, evaluate: proseCredentialGate },
+    { id: "resource_write", rank: 13, evaluate: resourceWriteGate },
+    { id: "security", rank: 14, evaluate: securityGate },
+    { id: "boundary_guard", rank: 15, evaluate: boundaryGuardGate },
+    { id: "tool_turn_bound", rank: 16, evaluate: toolTurnBoundGate, advisory: true },
+  ].sort((x, y) => x.rank - y.rank) as Gate[],
+);
+
+/**
+ * Evaluate the gates and merge their verdicts: deny beats ask, ask beats allow,
+ * and within one decision the lowest rank wins. Once a deny is held, a gate that
+ * cannot outrank it is not evaluated, except an `always` gate.
+ */
+function decide(ctx: GateContext): { gate: Gate; verdict: GateVerdict } | null {
+  let winner: { gate: Gate; verdict: GateVerdict } | null = null;
+  for (const gate of GATES) {
+    if (winner !== null && winner.verdict.decision === "deny" && gate.always !== true) continue;
+    const verdict = gate.evaluate(ctx);
+    if (verdict === null) continue;
+    if (gate.sealing === true && verdict.decision === "deny") return { gate, verdict };
+    if (winner === null || (verdict.decision === "deny" && winner.verdict.decision === "ask")) winner = { gate, verdict };
+  }
+  return winner;
+}
+
+function emitVerdict(ctx: GateContext, verdict: GateVerdict): void {
+  verdict.effects?.();
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: message,
+        permissionDecision: verdict.decision,
+        permissionDecisionReason: verdict.reason,
       },
     }),
   );
+  if (verdict.trace !== undefined) traceToolDenial(ctx.payload, ctx.cwd, verdict.trace.cause, verdict.trace.kind);
 }
-
-// ── Main ───────────────────────────────────────────────────────────────────
 
 export async function main(): Promise<void> {
   const raw = await readHookStdin();
@@ -1990,175 +2165,14 @@ export async function main(): Promise<void> {
   }
 
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
-
-  // KTD23: a future layout is not ours to read or write. This is a security gate,
-  // so skipping it would let every tool through: DENY the call (fail closed), and
-  // do it before any guard below writes a receipt into that .guild/.
-  try {
-    ensureStorageLayout(resolveGuildRoot(cwd), { detectOnly: true });
-  } catch (e) {
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason: e instanceof Error ? e.message : String(e),
-        },
-      }),
-    );
-    // No tool_call_denied here: a future layout is not ours to write, so this
-    // denial stays unobservable in the trace by design.
-    return;
-  }
-
-  // Both dispatch guards run BEFORE capability enforcement so an `Agent`
-  // dispatch defect is DENIED outright and can never be downgraded to an `ask`
-  // (and then approved) by a capability-scope gate. Each is scoped tightly to
-  // the `Agent` tool inside an active run and falls through untouched otherwise.
-  // Whichever denies owns stdout for this event, so the rest is skipped.
-  //
-  // #56 backend-degradation detector. EVALUATED FIRST (before #58 can own
-  // stdout) so its receipt is written even when the same dispatch is ALSO
-  // persona-stripped — the two defects are independent audit dimensions and a
-  // #58 deny must not swallow the #56 record. It does not emit its decision
-  // here, only its receipts.
-  const backend = evaluateBackendDegradation(payload, cwd);
-
-  // #60 tier-scoring guard. Evaluated alongside #56 and for the same reason: its
-  // receipt is the run-record dispatch line and must exist even when another
-  // guard owns stdout for this event. It emits its decision LAST of the three —
-  // a stripped persona (#58) and a wrong backend (#56) are the more specific
-  // defects, and under the team backend the lane never takes a `model` param at
-  // all (panes carry the tier on the teammate definition).
-  const tier = evaluateTierDispatch(payload, cwd);
-
-  // #58 dispatch-integrity guard — fail closed on a persona-stripped Guild
-  // specialist dispatch. It emits first when both fire: a stripped persona is
-  // the more specific defect, and the #56 receipt is already on disk.
-  if (runDispatchIntegrityGuard(payload, cwd)) return;
-
-  // #56 deny — runs before capability enforcement for the same reason the #58
-  // guard does: a backend downgrade must not be reachable through an `ask` a
-  // capability gate could approve. A recorded/overridden allow falls through so
-  // the rest of the hook (telemetry sidecar) still runs.
-  if (backend !== null && backend.deny) {
-    emitBackendDegradationDeny(backend.message);
-    traceToolDenial(payload, cwd, "backend_degradation", "permission_denied");
-    return;
-  }
-
-  // #60 deny — before capability enforcement for the same reason as the two
-  // above: an untiered dispatch must not be reachable through an `ask` a
-  // capability gate could approve. A recorded/overridden allow falls through so
-  // the rest of the hook (telemetry sidecar) still runs.
-  if (tier !== null && tier.deny) {
-    emitTierDispatchDeny(tier.message);
-    traceToolDenial(payload, cwd, "tier_dispatch", "permission_denied");
+  const ctx: GateContext = { payload, cwd };
+  const winner = decide(ctx);
+  if (winner !== null && winner.gate.advisory !== true) {
+    emitVerdict(ctx, winner.verdict);
     return;
   }
 
   const runId = resolveRunId(cwd);
-  const validRunId =
-    typeof runId === "string" && runId.length > 0 && isSafeRunId(runId) ? runId : null;
-
-  // PCL-09 must run before any approvable security gate and before the legacy
-  // no/invalid-run early returns below. Otherwise capability enforcement could
-  // turn a hard missing-receipt refusal into an `ask` which a user may approve.
-  const compatibilitySkill = evaluateCompatibilitySkillUse({
-    payload,
-    projectRoot: resolveGuildRoot(cwd),
-    runId: validRunId,
-    env: process.env,
-  });
-  if (compatibilitySkill.status === "denied") {
-    process.stdout.write(
-      JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason: compatibilitySkill.reason,
-        },
-      }),
-    );
-    // Only a catalog miss means the capability is absent; a resolver mode is a
-    // policy; every other PCL-09 refusal is a missing receipt observation.
-    traceToolDenial(
-      payload,
-      cwd,
-      "compatibility_skill",
-      /absent from the valid compatibility catalog/.test(compatibilitySkill.reason)
-        ? "unsupported_tool"
-        : /unavailable in resolver mode/.test(compatibilitySkill.reason)
-          ? "permission_denied"
-          : "unavailable_observation",
-    );
-    return;
-  }
-
-  // KTD28 — the assignment's tool projection. A hard DENY, so it runs BEFORE the
-  // security enforcement below: that gate can answer `ask`, and an operator
-  // approving the ask must never run a tool the worker was not granted (the same
-  // reason PCL-09 runs first).
-  if (runProjectionGate(payload, cwd)) return;
-
-  // CD21 — a lane worker naming a run binding.json is a hard deny.
-  if (runLaneBindingPathGate(payload, cwd)) return;
-
-  // D-PROBE ingest pause — a hard deny on a paused candidate, before any gate
-  // that could answer an approvable `ask` for the same write.
-  if (runIngestPauseGate(payload, cwd)) return;
-
-  // 3.4.0 — a forged approval pin, or a project tool whose pin no longer
-  // matches, is a hard deny before any gate that could answer `ask`.
-  if (runProjectToolGate(payload, cwd)) return;
-
-  // KTD35 — a lane worker's wiki write is a hard deny, before any gate that
-  // could answer an approvable `ask` for the same write.
-  if (runLaneWikiWriteGate(payload, cwd)) return;
-
-  // A host-tool write into a run that has its close record is a hard deny.
-  if (runClosedRunWriteGate(payload, cwd)) return;
-
-  // #108 / D2 — a prose write carrying a credential shape is a hard deny naming
-  // the span; prose is never rewritten in place downstream.
-  if (runProseCredentialGate(payload, cwd)) return;
-
-  // v2 security ADR — capability-scope enforcement + MCP description hash-pin.
-  // Runs BEFORE the boundary guard so a security gate owns stdout for this
-  // event. If it emits a permission decision, skip everything else and return.
-  if (runSecurityEnforcement(payload, cwd)) return;
-
-  // P5-boundary-001 — additive Guild-owned-file boundary guard. Runs for
-  // EVERY Write/Edit regardless of the telemetry run-id gating below. If it
-  // surfaces the always-ask/deny channel it owns stdout for this event; skip
-  // the sidecar write and return.
-  //
-  // HK-07: thread degrade context so the boundary-guard ask is also covered
-  // (both ask-emitting paths must degrade when the host lacks PreToolUse ask).
-  {
-    const bgHostSupportsAsk = hostSupportsPreToolUseAsk(cwd);
-    const bgRunId = resolveRunId(cwd);
-    const bgRunDir =
-      bgRunId !== undefined
-        ? (runDirOverride() ??
-            path.join(durableGuildDir(resolveGuildRoot(cwd)), "runs", bgRunId))
-        : undefined;
-    const bgLaneEnv = process.env["GUILD_LANE_ID"];
-    const bgLaneId =
-      typeof bgLaneEnv === "string" && bgLaneEnv.length > 0 ? bgLaneEnv : undefined;
-    const bgDispatchRung = (process.env["GUILD_DISPATCH_RUNG"] ?? "").trim() || undefined;
-    if (
-      runBoundaryGuard(payload, cwd, {
-        hostSupportsAsk: bgHostSupportsAsk,
-        runId: bgRunId,
-        runDir: bgRunDir,
-        laneId: bgLaneId,
-        dispatchRung: bgDispatchRung,
-      })
-    )
-      return;
-  }
-
   if (typeof runId !== "string" || runId.length === 0) {
     process.stderr.write(
       "warn: [pre-tool-use] GUILD_RUN_ID unset and current-run-id missing — falling through (no sidecar write).\n",
@@ -2212,39 +2226,12 @@ export async function main(): Promise<void> {
     );
   }
 
-  // G5(d): per-tool lifecycle bound — a soft advisory checkpoint when a SINGLE
-  // agentic turn has made an unbounded number of tool calls with no
-  // checkpoint back to the user. Runs LAST (lowest priority) — every guard
-  // above it may already have claimed stdout and returned before this point;
-  // this is advisory-only (`ask`, never `deny`) and must never override a
-  // security decision. Fail-open: evaluateToolTurnBound never throws, but the
-  // whole block is wrapped anyway so a future change to it can never turn an
-  // advisory checkpoint into a blocked tool call.
-  let askedTurnBound = false;
-  try {
-    const bound = evaluateToolTurnBound(runDir);
-    if (bound.ask) {
-      askedTurnBound = true;
-      process.stdout.write(
-        JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: "PreToolUse",
-            permissionDecision: "ask",
-            permissionDecisionReason: buildToolTurnAskReason(bound, toolName),
-          },
-        }),
-      );
-    }
-  } catch (err) {
-    process.stderr.write(
-      `warn: [pre-tool-use] tool-turn-bound eval failed: ${
-        err instanceof Error ? err.message : String(err)
-      }\n`,
-    );
+  if (winner !== null) {
+    emitVerdict(ctx, winner.verdict);
+    return;
   }
-
-  // G04 R2: only a dispatch every gate above let through (no deny, no ask).
-  if (toolName === "Agent" && !askedTurnBound) traceAgentPromptSent(payload, cwd);
+  // G04 R2: only a dispatch no gate denied or asked about.
+  if (toolName === "Agent") traceAgentPromptSent(payload, cwd);
 }
 
 /** Where a failed run of this hook reports and exits; injectable so the wrapper is testable. */

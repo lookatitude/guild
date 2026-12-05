@@ -41,7 +41,7 @@ Implements the MCP degradation contract (FDC-13; resolved key `mcp.stdio_availab
 - Signature: `fsScan(query: string, guildRoot: string, opts?: { limit?, dirs?, extensions? }): FsScanResult | null`. `guildRoot` is the repo root (`.guild/` is resolved from it); default `dirs` are `["wiki","runs"]`.
 - Returns `FsScanResult = { source: "fs-scanner", hits: FsScanHit[], scannedDirs: string[] }`, where `FsScanHit = { path, title, snippet }` — **no rank field**.
 - `hits` is **PRE-SORTED** most-relevant-first. **Take hits in array order; never re-sort** (the internal score is deliberately not surfaced).
-- Returns **`null` when no `.guild` target dirs exist** — handle exactly like a wiki-recall null (empty result set; note the absence), never as an error.
+- Returns **`null` when no `.guild` target dirs exist** — handle it as an empty result set (note the absence), never as an error.
 
 This config-gated fallback is distinct from the "MCP reachable but errored" runtime degradation. Record which path ran (MCP / fsScan / ripgrep) in the handoff `assumptions:`.
 

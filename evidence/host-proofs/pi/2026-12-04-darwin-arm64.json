@@ -1,0 +1,85 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "pi-cli",
+ "host_version": "0.80.10",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-04",
+ "package": "dist/pi (extensions/guild.js -> hooks/dist/pi-extension.js), installed with the Guild installer (pi install <dir>) into an isolated PI_CODING_AGENT_DIR and HOME, run with pi --no-session -p against a local scripted OpenAI-compatible model (no credentials)",
+ "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e",
+ "findings": [
+  "pi 0.80.10 loads a package's extensions/*.js after pi install <dir> registers the folder in settings.json packages.",
+  "The extension factory gets session_start, before_agent_start, tool_call, tool_result, agent_end and session_shutdown in that order; a tool call the extension blocks gets no tool_result.",
+  "tool_call {toolName, toolCallId, input}: returning {block: true, reason} blocks the tool, and the reason is the tool result the model sees.",
+  "before_agent_start returning {message} adds a message the model receives in the same request.",
+  "Tools are bash {command}, read/write/edit {path, ...}, grep, find, ls; Guild renames them to Bash, Read, Write, Edit, Grep, Glob, LS and path to file_path.",
+  "Pi has no ask decision; Guild sends ask as a block."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry once per session with SessionStart --host pi (session_start)"
+  },
+  {
+   "pair": "UserPromptSubmit:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry once per prompt with UserPromptSubmit --host pi (before_agent_start)"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry once per tool call with PreToolUse --host pi (bash and write)"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry after the allowed write with PostToolUse --host pi (tool_result)"
+  },
+  {
+   "pair": "Stop:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry once at agent_end with Stop --host pi"
+  },
+  {
+   "pair": "SessionEnd:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry once at session_shutdown with SessionEnd --host pi"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "verified",
+   "proof": "Guild lane_wiki_write gate (GUILD_LANE_ID set) blocked bash `echo probe > .guild/wiki/probe-pi.md`; the file was not created, the model received the Guild reason as the tool result, and a write of notes/ok.txt in the same turn succeeded"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "verified",
+   "proof": "the model request after the first prompt carried the Guild 3.4.0-beta.2 bootstrap as a custom message"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "pi docs/extensions.md tool_call (read 2026-12-04): no ask; Guild sends ask as block"
+  },
+  {
+   "pair": "PreToolUse:input_patch",
+   "level": "documented",
+   "proof": "pi docs/extensions.md tool_call (read 2026-12-04): event.input is mutable"
+  },
+  {
+   "pair": "UserPromptSubmit:context",
+   "level": "documented",
+   "proof": "pi docs/extensions.md before_agent_start (read 2026-12-04): returned message is sent to the model"
+  },
+  {
+   "pair": "SessionStart:banner",
+   "level": "documented",
+   "proof": "Guild shim: banner text goes to the Pi UI notify, or stderr without a UI"
+  },
+  {
+   "pair": "PreCompact:observe",
+   "level": "documented",
+   "proof": "pi docs/extensions.md session_before_compact (read 2026-12-04)"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/pi/"
+}

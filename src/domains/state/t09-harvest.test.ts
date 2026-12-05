@@ -801,8 +801,9 @@ describe("CAS compare-and-write holds the page lock (codex G-lane r1 P1)", () =>
     let heldDuringWrite = false;
     const probeWriter: WikiWriter = Object.assign(
       (absPath: string, content: string, opts: { runDir: string; runId: string }) => {
-        // The page write only: index.md / log.md are written after it (#220).
-        if (absPath === wikiAbs) {
+        // The page write only (staged beside the wiki, then renamed onto the page):
+        // index.md / log.md are written after it (#220).
+        if (path.basename(path.dirname(absPath)) === ".wiki-write-staging") {
           heldDuringWrite = fs.existsSync(path.join(lockDir, "logs", ".lock.exclusion"));
         }
         return scrubbedWikiWriter(absPath, content, opts);

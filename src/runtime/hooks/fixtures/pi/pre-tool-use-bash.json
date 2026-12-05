@@ -1,0 +1,11 @@
+{
+  "session_id": "01a24262-3f64-7ce0-9f91-71ba7e2d576c",
+  "cwd": "/work/proj",
+  "host_event": "tool_call",
+  "toolName": "bash",
+  "toolCallId": "call_13",
+  "input": {
+    "command": "echo probe > .guild/wiki/probe-pi.md"
+  },
+  "hook_event_name": "PreToolUse"
+}

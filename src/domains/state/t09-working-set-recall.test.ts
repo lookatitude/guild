@@ -23,7 +23,7 @@ import { GLOSSARY_TERM_TOKEN_CAP, matchTerms, parseGlossary, resolveGlossary } f
 import { LANE_BUNDLE_TOKEN_CAP, SPECIALIST_BUNDLE_TOKEN_CAP, assertNoSpecialistBundle, buildLaneBundle, renderSpecialistBundle, validateLaneBundle } from "../knowledge";
 import { refreshTouched, knowledgeLinksPath } from "../knowledge";
 import { WORKING_SET_TOKEN_CAP, loadWorkingSet } from "../knowledge";
-import { refreshWikiIndexPaths, searchWiki, wikiIndexPath } from "../knowledge";
+import { searchWiki } from "../knowledge";
 import { GLOSSARY_FEEDSTOCK } from ".";
 
 // The graph and the recall projection, matched by pattern so this file stays
@@ -140,13 +140,12 @@ describe("refreshTouched scope (KTD50 / R62)", () => {
   });
 });
 
-describe("BM25 is lazy and includes the glossary (R29 / R80)", () => {
-  it("builds the index on the first miss, not before", () => {
+describe("BM25 ranks in memory and includes the glossary (R29 / R80)", () => {
+  it("persists no index and finds the glossary", () => {
     writeWiki("glossary.md", "# Glossary\n\n- **widget** — the unit we bill for.\n");
-    expect(fs.existsSync(wikiIndexPath(storage))).toBe(false);
     const r = searchWiki("widget", { storage });
-    expect(r.built_index).toBe(true);
-    expect(fs.existsSync(wikiIndexPath(storage))).toBe(true);
+    expect(r.built_index).toBe(false);
+    expect(fs.existsSync(storage.cache("wiki-index"))).toBe(false);
     expect(r.hits.map((h) => h.rel)).toContain("glossary.md");
   });
 
@@ -182,32 +181,13 @@ describe("BM25 is lazy and includes the glossary (R29 / R80)", () => {
   });
 });
 
-describe("an incremental refresh never leaves a PARTIAL index (codex G-lane r2 P2)", () => {
-  it("a refresh on a cold index builds the whole index first, so an untouched page still hits", () => {
-    writeWiki("decisions/untouched.md", "# Untouched\n\nexponential backoff for the queue\n");
-    const touched = writeWiki("decisions/touched.md", "# Touched\n\nidempotent consumers\n");
-    expect(fs.existsSync(wikiIndexPath(storage))).toBe(false);
-
-    // Harvest indexes the page it just wrote. On a cold index that used to WRITE
-    // a one-document index, which every later search then read as complete.
-    refreshWikiIndexPaths([path.relative(storage.project!.knowledge(), touched)], { storage });
-
-    const r = searchWiki("backoff queue", { storage });
-    expect(r.built_index).toBe(false);
-    expect(r.hits.map((h) => h.rel)).toContain("decisions/untouched.md");
-    expect(searchWiki("idempotent consumers", { storage }).hits.map((h) => h.rel)).toContain(
-      "decisions/touched.md",
-    );
-  });
-
-  it("a refresh on a WARM index still only re-reads the touched page", () => {
+describe("search reads the pages it ranks", () => {
+  it("a page written after an earlier search is found by the next one", () => {
     writeWiki("decisions/a.md", "# A\n\nexponential backoff for the queue\n");
     searchWiki("anything", { storage });
-    const b = writeWiki("decisions/b.md", "# B\n\nidempotent consumers\n");
-    refreshWikiIndexPaths([path.relative(storage.project!.knowledge(), b)], { storage });
-    const hits = searchWiki("backoff queue", { storage });
-    expect(hits.built_index).toBe(false);
-    expect(hits.hits.map((h) => h.rel)).toContain("decisions/a.md");
+    writeWiki("decisions/b.md", "# B\n\nidempotent consumers\n");
+    expect(searchWiki("idempotent consumers", { storage }).hits.map((h) => h.rel)).toContain("decisions/b.md");
+    expect(searchWiki("backoff queue", { storage }).hits.map((h) => h.rel)).toContain("decisions/a.md");
   });
 });
 

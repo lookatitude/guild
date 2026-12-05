@@ -1,0 +1,72 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "codex-cli",
+ "host_version": "0.172.0",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-04",
+ "package": "dist/codex (.codex-plugin/plugin.json + hooks/codex-hooks.json), installed with codex plugin marketplace add <dir> into an isolated CODEX_HOME, run with codex exec",
+ "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104",
+ "enforcement_requires": "The user must trust Guild's hooks in Codex (per-hook hash in CODEX_HOME/config.toml). Until trusted, Codex fails open: PreToolUse:deny does not block and the tool runs. The verified pairs hold only for trusted hooks; the bypass flag stood in for that trust in this proof.",
+ "findings": [
+  "Codex 0.172.0 fires PreModelRequest, PostModelRequest, PreToolUse, PermissionRequest, PostToolUse, PreCompact, PostCompact, SessionStart, SessionEnd, UserPromptSubmit, SubagentStart, SubagentStop, Stop and Interrupt.",
+  "Payloads are Claude-shaped (session_id, turn_id, cwd, hook_event_name, tool_name, tool_input, tool_use_id); tool_response is a string.",
+  "The shell tool reports as Bash {command}; the file tool reports as apply_patch with the patch string in tool_input.command.",
+  "Plugin hooks run only when trusted: trust is a per-hook hash in CODEX_HOME/config.toml. An untrusted or modified hook does not block; Codex reports it Failed and the tool runs. This proof ran with --dangerously-bypass-hook-trust.",
+  "PreToolUse permissionDecision=deny blocks both Bash and apply_patch, and the reason reaches the model.",
+  "SessionStart additionalContext reaches the model.",
+  "Codex has no ask decision; Guild encodes ask as deny."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "verified",
+   "proof": "launcher called once per session with SessionStart --host codex"
+  },
+  {
+   "pair": "UserPromptSubmit:observe",
+   "level": "verified",
+   "proof": "launcher called once per prompt with UserPromptSubmit --host codex"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "verified",
+   "proof": "launcher called once per tool call with PreToolUse --host codex (Bash and apply_patch)"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "verified",
+   "proof": "launcher called after the allowed apply_patch with PostToolUse --host codex"
+  },
+  {
+   "pair": "Stop:observe",
+   "level": "verified",
+   "proof": "launcher called once at turn end with Stop --host codex"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "verified",
+   "proof": "Guild lane_wiki_write gate (GUILD_LANE_ID set) denied echo > .guild/wiki/probe-bash-3.md and an apply_patch adding .guild/wiki/probe-patch-3.md; Codex logged 'Command blocked by PreToolUse hook', neither file was created, and an apply_patch of notes/ok-3.txt in the same turn succeeded"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "verified",
+   "proof": "the model quoted the Guild 3.4.0-beta.2 bootstrap line from additionalContext"
+  },
+  {
+   "pair": "SessionStart:banner",
+   "level": "documented",
+   "proof": "not observed: Guild sent no systemMessage in this run"
+  },
+  {
+   "pair": "UserPromptSubmit:context",
+   "level": "documented",
+   "proof": "not observed: Guild returned no prompt context in this run"
+  },
+  {
+   "pair": "PostToolUse:context",
+   "level": "documented",
+   "proof": "not observed: Guild returned no tool context in this run"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/codex/"
+}

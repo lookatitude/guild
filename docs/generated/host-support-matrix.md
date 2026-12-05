@@ -1,6 +1,6 @@
 # Generated Host Support Matrix
 
-Generated: 2026-12-01T09:03:06.939Z
+Generated: 2026-12-04T17:18:30.382Z
 
 This file is generated from host-adapter outputs and review-progress schema validation. Do not hand-edit support cells.
 
@@ -26,6 +26,14 @@ This file is generated from host-adapter outputs and review-progress schema vali
 | kiro | Supported (beta) | file | target | unsupported | verified_bridged | target | — | degraded |
 | qoder | Supported (beta) | file | target | unsupported | verified_bridged | target | — | degraded |
 | trae | Supported (beta) | file | target | unsupported | verified_bridged | target | — | degraded |
+| gemini-cli | Supported (beta) | cli | target | unsupported | verified_bridged | target | — | degraded |
+| devin-desktop | Supported (beta) | file | target | unsupported | verified_bridged | target | — | degraded |
+| factory-droid | Supported (beta) | cli | target | unsupported | verified_bridged | target | — | degraded |
+| qwen-code | Supported (beta) | cli | target | unsupported | verified_bridged | target | — | degraded |
+| cline | Supported (beta) | file | target | unsupported | verified_bridged | target | — | degraded |
+| amp | Supported (beta) | cli | target | unsupported | verified_bridged | target | — | degraded |
+| goose | Supported (beta) | cli | target | unsupported | verified_bridged | target | — | degraded |
+| aider | Supported (beta) | cli | target | unsupported | verified_bridged | target | — | degraded |
 
 ## Coverage Operations
 
@@ -236,4 +244,108 @@ This file is generated from host-adapter outputs and review-progress schema vali
 - hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
 - review_progress: verified - all 10 canonical review_progress.v1 states validate
 - install_or_app_refusal: degraded - agents-file renders AGENTS.md plus .agents/skills/guild for any AGENTS-consuming host
+
+### gemini-cli
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - host lacks native command surface; use instructions/file-bus
+- permission_decision: verified - host advertises a permission decision primitive
+- preflight: degraded - no native hook advertised; preflight must use fallback ladder and record degradation
+- model_params: degraded - model params resolved, but gemini-cli default adapter cannot enforce unsupported key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - memory access must route through MCP, bridge, filesystem, or file-bus fallback in later memory adapter run
+- dispatch: unavailable - host is known but not dispatch-selectable
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - package renderer/target exists but install is not verified
+
+### devin-desktop
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - agents-file exposes instructions and skills, not native command descriptors
+- permission_decision: unavailable - agents-file has no permission API; consuming host policy owns approval
+- preflight: degraded - agents-file has no host runtime hooks; the consuming host performs execution
+- model_params: degraded - agents-file records desired model params but cannot enforce host-native model flags
+- memory: degraded - agents-file uses shared .guild memory through the consuming host
+- dispatch: degraded - agents-file is an instruction package target, not a process launcher
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - agents-file renders AGENTS.md plus .agents/skills/guild for any AGENTS-consuming host
+
+### factory-droid
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - host lacks native command surface; use instructions/file-bus
+- permission_decision: verified - host advertises a permission decision primitive
+- preflight: degraded - no native hook advertised; preflight must use fallback ladder and record degradation
+- model_params: degraded - model params resolved, but factory-droid default adapter cannot enforce unsupported key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - memory access must route through MCP, bridge, filesystem, or file-bus fallback in later memory adapter run
+- dispatch: unavailable - host is known but not dispatch-selectable
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - package renderer/target exists but install is not verified
+
+### qwen-code
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - host lacks native command surface; use instructions/file-bus
+- permission_decision: verified - host advertises a permission decision primitive
+- preflight: degraded - no native hook advertised; preflight must use fallback ladder and record degradation
+- model_params: degraded - model params resolved, but qwen-code default adapter cannot enforce unsupported key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - memory access must route through MCP, bridge, filesystem, or file-bus fallback in later memory adapter run
+- dispatch: unavailable - host is known but not dispatch-selectable
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - package renderer/target exists but install is not verified
+
+### cline
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - agents-file exposes instructions and skills, not native command descriptors
+- permission_decision: unavailable - agents-file has no permission API; consuming host policy owns approval
+- preflight: degraded - agents-file has no host runtime hooks; the consuming host performs execution
+- model_params: degraded - agents-file records desired model params but cannot enforce host-native model flags
+- memory: degraded - agents-file uses shared .guild memory through the consuming host
+- dispatch: degraded - agents-file is an instruction package target, not a process launcher
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - agents-file renders AGENTS.md plus .agents/skills/guild for any AGENTS-consuming host
+
+### amp
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - host lacks native command surface; use instructions/file-bus
+- permission_decision: verified - host advertises a permission decision primitive
+- preflight: degraded - no native hook advertised; preflight must use fallback ladder and record degradation
+- model_params: degraded - model params resolved, but amp default adapter cannot enforce unsupported key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - memory access must route through MCP, bridge, filesystem, or file-bus fallback in later memory adapter run
+- dispatch: unavailable - host is known but not dispatch-selectable
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - package renderer/target exists but install is not verified
+
+### goose
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - host lacks native command surface; use instructions/file-bus
+- permission_decision: verified - host advertises a permission decision primitive
+- preflight: degraded - no native hook advertised; preflight must use fallback ladder and record degradation
+- model_params: degraded - model params resolved, but goose default adapter cannot enforce unsupported key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - memory access must route through MCP, bridge, filesystem, or file-bus fallback in later memory adapter run
+- dispatch: unavailable - host is known but not dispatch-selectable
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - package renderer/target exists but install is not verified
+
+### aider
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - host lacks native command surface; use instructions/file-bus
+- permission_decision: verified - host advertises a permission decision primitive
+- preflight: degraded - no native hook advertised; preflight must use fallback ladder and record degradation
+- model_params: degraded - model params resolved, but aider default adapter cannot enforce unsupported key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - memory access must route through MCP, bridge, filesystem, or file-bus fallback in later memory adapter run
+- dispatch: unavailable - host is known but not dispatch-selectable
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - package renderer/target exists but install is not verified
 

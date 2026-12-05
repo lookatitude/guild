@@ -769,7 +769,20 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // resumable lanes, renewed approval, and dead-lane checkpoints read from the parked run.
   // skill-src execute-plan entry re-extracted (byte-identical round-trip). ANTI-VACUITY:
   // SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
-  skills: "3bcf0e52c5eb94e6af53e2174ebf803d51279395",
+  // Re-ratified 2026-12-04 (3.4.0 run lifetime core): evolve's `gc` row names the lifetime sweep.
+  // ANTI-VACUITY: SC-W3-6(B) and check-surface-pins were RED on PR #363.
+  // Re-ratified 2026-12-04 (3.4.0 Knowledge core): wiki-ingest and reflect name the one
+  // journaled wiki write operation (scripts/wiki-write.ts) and the lessons it records.
+  // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  // Re-ratified 2026-12-04 (3.4.0 Knowledge core, indexes deleted): wiki-query,
+  // query-modes and wiki-revert stop naming the deleted wiki-recall path and BM25 index.
+  // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  // Re-ratified 2026-12-04 (3.4.0 authorization gates, merged with next): specialist recipes
+  // write deliverables under lanes/<lane-id>/<kind>/; execute-plan dispatch.md gains R6 and
+  // names the dispatch integrity gate. ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED.
+  // Re-ratified 2026-12-05 (3.4.0 run lineage merged with next): the union of both trees above.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
+  skills: "3000448e430e91d1a83249005c99868ac817e488",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

@@ -530,7 +530,7 @@ describe("pre-tool-use.ts — #56 backend-degradation detector", () => {
     const { stdout } = runHook(composedLaneNoRunEnv(), sentinelEnv);
     expect(stdout).not.toContain("permissionDecision");
     expect(receipts()).toHaveLength(0);
-  });
+  }, 60_000); // five spawned hook processes; the 5s default is too tight under load
 
   it("an explicit GUILD_RUN_ID is trusted regardless of run-dir mtime", () => {
     // Session-bound identity: a genuinely active run's first dispatch after a

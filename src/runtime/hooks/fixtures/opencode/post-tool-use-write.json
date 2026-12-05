@@ -1,0 +1,13 @@
+{
+  "directory": "/work/proj",
+  "host_event": "tool.execute.after",
+  "sessionID": "ses_dbd9b2113ffe40zkYIl2Hv8sLH",
+  "tool": "write",
+  "id": "call-4deba4d6-ac47-40d7-8c83-f6524cb7f771",
+  "input": {
+    "path": "notes/ok.txt",
+    "content": "ok\n"
+  },
+  "result": "Created file successfully: notes/ok.txt",
+  "hook_event_name": "PostToolUse"
+}

@@ -3634,6 +3634,17 @@ var DURABLE_CLASSES = sealSet(
   ["canonical", "durable-record"],
   "DURABLE_CLASSES"
 );
+var RESOURCE_CLASSES = Object.freeze([
+  "wiki",
+  "knowledge",
+  "definitions",
+  "run_record",
+  "run_artifact",
+  "config",
+  "work_record",
+  "machine_local",
+  "project_tool"
+]);
 var KTD16_FROZEN_PREFIXES = deepFreeze([
   "runs",
   "analysis",
@@ -3752,279 +3763,8 @@ function independentIndexReadPath(root, ...segments) {
   return fs5.existsSync(legacy) ? legacy : primary;
 }
 
-// src/domains/state/index-migrate.ts
-var import_node_child_process = require("node:child_process");
-var fs6 = __toESM(require("node:fs"));
-var path11 = __toESM(require("node:path"));
-function openDatabase(dbPath) {
-  const { DatabaseSync } = require("node:sqlite");
-  const db = new DatabaseSync(dbPath);
-  db.exec("PRAGMA busy_timeout = 5000");
-  return db;
-}
-var CURRENT_SCHEMA_VERSION = 3;
-function resolveGuildRoot2(cwd) {
-  try {
-    const raw = (0, import_node_child_process.execFileSync)("git", ["rev-parse", "--git-common-dir"], {
-      cwd,
-      encoding: "utf-8",
-      stdio: ["ignore", "pipe", "ignore"]
-    }).trim();
-    const abs = path11.isAbsolute(raw) ? raw : path11.resolve(cwd, raw);
-    const root = path11.dirname(abs);
-    if (fs6.existsSync(root)) return root;
-  } catch {
-  }
-  return path11.resolve(cwd);
-}
-var MIGRATIONS = [
-  // ── v1: core tables ───────────────────────────────────────────────────────
-  {
-    version: 1,
-    tables: ["kg_nodes", "kg_edges", "kl_edges", "run_provenance", "wiki_fts", "_fingerprints"],
-    up(db) {
-      db.exec(`
-        DROP TABLE IF EXISTS kg_nodes;
-        DROP TABLE IF EXISTS kg_edges;
-        DROP TABLE IF EXISTS kl_edges;
-        DROP TABLE IF EXISTS run_provenance;
-        DROP TABLE IF EXISTS wiki_fts;
-        DROP TABLE IF EXISTS _fingerprints;
-      `);
-      db.exec(`
-        CREATE TABLE kg_nodes (
-          id         TEXT NOT NULL PRIMARY KEY,
-          type       TEXT,
-          name       TEXT,
-          source_refs TEXT,
-          confidence TEXT,
-          layer      TEXT,
-          data       TEXT
-        );
-
-        CREATE TABLE kg_edges (
-          id        INTEGER PRIMARY KEY,
-          source    TEXT NOT NULL,
-          target    TEXT NOT NULL,
-          type      TEXT,
-          direction TEXT,
-          weight    REAL,
-          data      TEXT
-        );
-
-        CREATE TABLE kl_edges (
-          id        INTEGER PRIMARY KEY,
-          from_node TEXT NOT NULL,
-          to_node   TEXT NOT NULL,
-          type      TEXT,
-          run_id    TEXT,
-          data      TEXT
-        );
-
-        CREATE TABLE run_provenance (
-          run_id TEXT NOT NULL PRIMARY KEY,
-          ts     TEXT,
-          data   TEXT
-        );
-
-        CREATE TABLE _fingerprints (
-          table_name   TEXT NOT NULL PRIMARY KEY,
-          source_path  TEXT NOT NULL,
-          sha256       TEXT NOT NULL,
-          populated_at TEXT NOT NULL
-        );
-      `);
-      try {
-        db.exec(`
-          CREATE VIRTUAL TABLE wiki_fts USING fts5(
-            path      UNINDEXED,
-            title,
-            content,
-            tokenize='porter ascii'
-          );
-        `);
-      } catch {
-        db.exec(`
-          CREATE TABLE wiki_fts (
-            path    TEXT,
-            title   TEXT,
-            content TEXT
-          );
-        `);
-      }
-    }
-  },
-  // ── v2: federation_wiki_cache (TE-14) ────────────────────────────────────
-  //
-  // Stores a flat BM25-ready snapshot of each federated sub-guild's wiki.
-  // Primary key is (sub_guild_root, path) — one row per page per sub-guild.
-  // Fingerprint key in _fingerprints: "federation_wiki_cache:<sub_guild_root>".
-  //
-  // BOUNDARY: this table ONLY lives in the workspace-root index.sqlite; no
-  // production code writes to sub_guild_root/.guild/. NOTE: the populate/
-  // invalidate function (ensureFederationWikiCache) was removed in
-  // plugin-audit-remediation G5a (2026-07) as zero-consumer dead code — this
-  // schema migration is retained (harmless empty table) since altering the
-  // migration ladder is a separate, out-of-scope decision.
-  {
-    version: 2,
-    tables: ["federation_wiki_cache"],
-    up(db) {
-      db.exec(`DROP TABLE IF EXISTS federation_wiki_cache;`);
-      db.exec(`
-        CREATE TABLE federation_wiki_cache (
-          sub_guild_root TEXT NOT NULL,
-          path           TEXT NOT NULL,
-          title          TEXT,
-          snippet        TEXT,
-          PRIMARY KEY (sub_guild_root, path)
-        );
-      `);
-    }
-  },
-  // ── v3: optional structural projection (T5.1 / G5) ───────────────────────
-  //
-  // Two OPTIONAL acceleration tables projected from the canonical, file-first
-  // knowledge-graph.json (goals.md §G5). Both are pure, threshold-gated,
-  // fingerprinted, fully-rebuildable caches: deleting index.sqlite loses
-  // nothing, and `index: off` (in-process JSON BFS via lib/graph-query.ts)
-  // remains the source of truth that returns IDENTICAL answers.
-  //
-  //   kg_calls       — denormalized `calls` edges (source, target, confidence),
-  //                    indexed on source AND target so the call-graph BFS
-  //                    (kgTrace / kgDeadCode) is fetched without parsing the
-  //                    whole JSON graph.
-  //   kg_symbols_fts — FTS5 over the camel/snake-split tokens of each named
-  //                    node, so identifier search (`process_order` →
-  //                    `processOrder`) is an index lookup, not a full node scan.
-  //                    Tokens are PRE-SPLIT with the shared identifier-aware
-  //                    tokenizer (bm25.ts:tokenizeIdentifierAware) on BOTH the
-  //                    document and query side, so the FTS built-in tokenizer
-  //                    only has to whitespace-split — the camel/snake behaviour
-  //                    lives in the (deterministic, model-free) projection feed.
-  {
-    version: 3,
-    tables: ["kg_calls", "kg_symbols_fts"],
-    up(db) {
-      db.exec(`
-        DROP TABLE IF EXISTS kg_calls;
-        DROP TABLE IF EXISTS kg_symbols_fts;
-      `);
-      db.exec(`
-        CREATE TABLE kg_calls (
-          id         INTEGER PRIMARY KEY,
-          source     TEXT NOT NULL,
-          target     TEXT NOT NULL,
-          confidence TEXT
-        );
-        CREATE INDEX kg_calls_source ON kg_calls (source);
-        CREATE INDEX kg_calls_target ON kg_calls (target);
-      `);
-      try {
-        db.exec(`
-          CREATE VIRTUAL TABLE kg_symbols_fts USING fts5(
-            node_id UNINDEXED,
-            name_tokens,
-            tokenize='ascii'
-          );
-        `);
-      } catch {
-        db.exec(`
-          CREATE TABLE kg_symbols_fts (
-            node_id     TEXT,
-            name_tokens TEXT
-          );
-        `);
-      }
-    }
-  }
-];
-function runMigrations(dbPath) {
-  let db;
-  let fromVersion = 0;
-  try {
-    fs6.mkdirSync(path11.dirname(dbPath), { recursive: true });
-    db = openDatabase(dbPath);
-    db.exec("PRAGMA journal_mode = WAL");
-    db.exec("PRAGMA synchronous = NORMAL");
-    fromVersion = db.prepare("PRAGMA user_version").get().user_version;
-    for (const mig of MIGRATIONS) {
-      if (mig.version <= fromVersion) continue;
-      try {
-        db.exec("BEGIN IMMEDIATE");
-        mig.up(db);
-        db.exec(`PRAGMA user_version = ${mig.version}`);
-        db.exec("COMMIT");
-        fromVersion = mig.version;
-      } catch (err) {
-        try {
-          db.exec("ROLLBACK");
-        } catch {
-        }
-        for (const tbl of mig.tables) {
-          try {
-            db.exec(`DROP TABLE IF EXISTS ${tbl}`);
-          } catch {
-          }
-        }
-        db.close();
-        return {
-          ok: false,
-          fromVersion,
-          toVersion: fromVersion,
-          dbPath,
-          message: `migration to v${mig.version} failed: ${err.message}`
-        };
-      }
-    }
-    db.close();
-    return {
-      ok: true,
-      fromVersion,
-      toVersion: CURRENT_SCHEMA_VERSION,
-      dbPath
-    };
-  } catch (err) {
-    try {
-      db?.close();
-    } catch {
-    }
-    return {
-      ok: false,
-      fromVersion,
-      toVersion: fromVersion,
-      dbPath,
-      message: `migration runner error: ${err.message}`
-    };
-  }
-}
-function runIndexMigrateCli() {
-  const argv = process.argv.slice(2);
-  let cwd = process.env["GUILD_CWD"] ?? process.cwd();
-  let dbPath;
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--cwd" && argv[i + 1]) cwd = argv[++i];
-    if (argv[i] === "--db-path" && argv[i + 1]) dbPath = argv[++i];
-  }
-  if (!dbPath) {
-    const guildRoot = resolveGuildRoot2(cwd);
-    dbPath = path11.join(guildRoot, ".guild", "index.sqlite");
-  }
-  const result = runMigrations(dbPath);
-  if (result.ok) {
-    process.stdout.write(
-      `[index-migrate] OK: schema v${result.fromVersion}\u2192v${result.toVersion} at ${result.dbPath}
-`
-    );
-  } else {
-    process.stderr.write(`[index-migrate] WARN: ${result.message}
-`);
-    process.exit(1);
-  }
-}
-if (typeof module !== "undefined" && require.main === module && /^index-migrate\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  runIndexMigrateCli();
-}
+// src/domains/state/lane-run-paths.ts
+var LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
 
 // src/domains/state/storage-artifact-registry.ts
 var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
@@ -4032,6 +3772,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "root-identity",
     storageClass: "canonical",
+    resourceClass: "config",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4042,16 +3783,18 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "project-config",
     storageClass: "canonical",
+    resourceClass: "config",
     scope: "project",
     shareable: true,
     rebuildable: false,
     retention: { kind: "permanent" },
     cleanupOwner: "never",
-    description: ".guild/config/{project,workspace}.json \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
+    description: ".guild/config/{project,workspace}.json, .guild/settings.json, .guild/workspace.json and .guild/workspace/** \u2014 policy-only durable config; host/model identity is refused here (KTD22)."
   },
   {
     id: "wiki-page",
     storageClass: "canonical",
+    resourceClass: "wiki",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4062,6 +3805,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "definition-agent",
     storageClass: "canonical",
+    resourceClass: "definitions",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4072,6 +3816,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "definition-skill",
     storageClass: "canonical",
+    resourceClass: "definitions",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4082,6 +3827,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "definition-source",
     storageClass: "durable-record",
+    resourceClass: "knowledge",
     scope: "project",
     shareable: false,
     rebuildable: false,
@@ -4090,8 +3836,42 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
     description: 'definition("sources", <id>) \u2014 ingested blobs kept as durable sources (KTD47/R59). Replaces the retired raw sources tree.'
   },
   {
+    id: "definition-tool",
+    storageClass: "canonical",
+    resourceClass: "definitions",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/tools/<name>/** \u2014 project tools: execution manifest and the person-written approval.json."
+  },
+  {
+    id: "knowledge-candidate",
+    storageClass: "durable-record",
+    resourceClass: "knowledge",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/knowledge/candidates/** \u2014 staged wiki candidates a lane writes and the lead promotes (KTD35)."
+  },
+  {
+    id: "memory-record",
+    storageClass: "durable-record",
+    resourceClass: "knowledge",
+    scope: "project",
+    shareable: true,
+    rebuildable: false,
+    retention: { kind: "permanent" },
+    cleanupOwner: "never",
+    description: ".guild/memory/{summaries,lessons}/** \u2014 run summaries and lessons; aged into memory/_archive/."
+  },
+  {
     id: "initiative-record",
     storageClass: "durable-record",
+    resourceClass: "work_record",
     scope: "project",
     shareable: true,
     rebuildable: false,
@@ -4102,16 +3882,29 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "run-record",
     storageClass: "durable-record",
+    resourceClass: "run_record",
     scope: "project",
     shareable: true,
     rebuildable: false,
     retention: { kind: "until-archive" },
     cleanupOwner: "initiative-archive",
-    description: ".guild/runs/<run-id>/** \u2014 the KTD16 frozen run record the benchmark reads (logs/v1.4-events.jsonl)."
+    description: ".guild/runs/<run-id>/** except capability/** \u2014 the KTD16 frozen run record the benchmark reads: events (logs/v1.4-events.jsonl), state, ledger, provenance, close and disposition records."
+  },
+  {
+    id: "run-artifact",
+    storageClass: "durable-record",
+    resourceClass: "run_artifact",
+    scope: "project",
+    shareable: true,
+    rebuildable: true,
+    retention: { kind: "until-archive" },
+    cleanupOwner: "initiative-archive",
+    description: ".guild/runs/<run-id>/capability/** and .guild/context/<run-id>/** \u2014 capability evidence and context bundles assembled for a run (context-manager's declared write paths)."
   },
   {
     id: "analysis-artifact",
     storageClass: "durable-record",
+    resourceClass: "work_record",
     scope: "project",
     shareable: true,
     rebuildable: true,
@@ -4123,6 +3916,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "layout-journal",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -4133,6 +3927,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "evolve-compact-history",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -4143,6 +3938,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "run-lease",
     storageClass: "runtime",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: false,
@@ -4152,18 +3948,9 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   },
   // ── cache: derived, rebuildable, off the repo ─────────────────────────────
   {
-    id: "index-sqlite",
-    storageClass: "cache",
-    scope: "local",
-    shareable: false,
-    rebuildable: true,
-    retention: { kind: "ttl", ttl_hours: 24 * 30 },
-    cleanupOwner: "cache-gc",
-    description: "BM25/recall SQLite index \u2014 rebuildable from the wiki (was .guild/index.sqlite)."
-  },
-  {
     id: "codebase-map",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4174,6 +3961,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "knowledge-graph",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4184,6 +3972,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "model-catalog",
     storageClass: "cache",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4195,6 +3984,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "lane-worktree",
     storageClass: "managed-resource",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4206,6 +3996,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "run-scratch",
     storageClass: "temporary",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4216,6 +4007,7 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   {
     id: "session-scratch",
     storageClass: "temporary",
+    resourceClass: "machine_local",
     scope: "local",
     shareable: false,
     rebuildable: true,
@@ -4227,18 +4019,18 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
 var BY_ID = new Map(STORAGE_ARTIFACT_REGISTRY.map((p) => [p.id, p]));
 
 // src/domains/state/storage-fs.ts
-var fs7 = __toESM(require("node:fs"));
-var path12 = __toESM(require("node:path"));
+var fs6 = __toESM(require("node:fs"));
+var path11 = __toESM(require("node:path"));
 function lstatSafe(p) {
   try {
-    return fs7.lstatSync(p);
+    return fs6.lstatSync(p);
   } catch {
     return null;
   }
 }
 function readdirSafe(dir) {
   try {
-    return fs7.readdirSync(dir);
+    return fs6.readdirSync(dir);
   } catch {
     return [];
   }
@@ -4249,13 +4041,13 @@ function resolveContainedRealDir(abs, root) {
   let real;
   let realRoot2;
   try {
-    real = fs7.realpathSync(abs);
-    realRoot2 = fs7.realpathSync(root);
+    real = fs6.realpathSync(abs);
+    realRoot2 = fs6.realpathSync(root);
   } catch {
     return null;
   }
-  const rel2 = path12.relative(realRoot2, real);
-  if (rel2 === "" || rel2.startsWith("..") || path12.isAbsolute(rel2)) return null;
+  const rel2 = path11.relative(realRoot2, real);
+  if (rel2 === "" || rel2.startsWith("..") || path11.isAbsolute(rel2)) return null;
   return real;
 }
 function isContainedRealDir(abs, root) {
@@ -4264,7 +4056,7 @@ function isContainedRealDir(abs, root) {
 function removeContainedTree(abs, root) {
   const real = resolveContainedRealDir(abs, root);
   if (!real) return null;
-  fs7.rmSync(real, { recursive: true, force: true });
+  fs6.rmSync(real, { recursive: true, force: true });
   return real;
 }
 
@@ -4331,8 +4123,8 @@ var LOCK_STALE_MS = 15 * 60 * 1e3;
 
 // src/domains/state/upgrade-steps.ts
 var crypto3 = __toESM(require("node:crypto"));
-var fs8 = __toESM(require("node:fs"));
-var path13 = __toESM(require("node:path"));
+var fs7 = __toESM(require("node:fs"));
+var path12 = __toESM(require("node:path"));
 var KNOWLEDGE_PREFIX = `.guild/${DURABLE_SUBTREES.knowledge}`;
 var DERIVED_PATTERNS = Object.freeze([
   /^indexes(\/|$)/,
@@ -4345,11 +4137,11 @@ var DERIVED_PATTERNS = Object.freeze([
   /(^|\/)\.tmp-[^/]+$/
 ]);
 function classifyPath(relToGuild) {
-  const rel2 = relToGuild.split(path13.sep).join("/");
+  const rel2 = relToGuild.split(path12.sep).join("/");
   return DERIVED_PATTERNS.some((re) => re.test(rel2)) ? "derived" : "durable";
 }
 function rel(ctx, abs) {
-  return path13.relative(ctx.root, abs).split(path13.sep).join("/");
+  return path12.relative(ctx.root, abs).split(path12.sep).join("/");
 }
 function knowledgeDir(ctx, ...segments) {
   const scope = ctx.storage.project ?? ctx.storage.workspace;
@@ -4360,22 +4152,22 @@ function readIfFile(abs) {
   const st = lstatSafe(abs);
   if (!st || !st.isFile()) return null;
   try {
-    return fs8.readFileSync(abs, "utf8");
+    return fs7.readFileSync(abs, "utf8");
   } catch {
     return null;
   }
 }
 function writeFile(ctx, abs, text) {
   if (ctx.dryRun) return;
-  fs8.mkdirSync(path13.dirname(abs), { recursive: true });
-  fs8.writeFileSync(abs, text, "utf8");
+  fs7.mkdirSync(path12.dirname(abs), { recursive: true });
+  fs7.writeFileSync(abs, text, "utf8");
 }
 function sha256(text) {
   return crypto3.createHash("sha256").update(text).digest("hex");
 }
 function filesUnder(dir, out = []) {
   for (const name of readdirSafe(dir)) {
-    const abs = path13.join(dir, name);
+    const abs = path12.join(dir, name);
     const st = lstatSafe(abs);
     if (!st) continue;
     if (st.isDirectory()) filesUnder(abs, out);
@@ -4449,7 +4241,7 @@ var settingsPolicySplit = {
   source: "proposal \xA721.6",
   affects: [".guild/settings.json", ".guild/config"],
   apply(ctx) {
-    const legacy = readIfFile(path13.join(ctx.guildDir, "settings.json"));
+    const legacy = readIfFile(path12.join(ctx.guildDir, "settings.json"));
     if (legacy === null) return { status: "skipped", detail: "no .guild/settings.json to split", paths: [] };
     let parsed;
     try {
@@ -4818,7 +4610,7 @@ var ktd22Strip = {
       return { status: "failed", detail: "no policy classifier injected; host/model pins left in place", paths: [] };
     }
     const cfg = ctx.policy;
-    const roots = ["initiatives", "team", "teams"].map((d) => path13.join(ctx.guildDir, d));
+    const roots = ["initiatives", "team", "teams"].map((d) => path12.join(ctx.guildDir, d));
     const touched = [];
     let removedTotal = 0;
     for (const dir of roots) {
@@ -4878,7 +4670,7 @@ var cachesOut = {
   apply(ctx) {
     const removed = [];
     for (const name of CACHE_TARGETS) {
-      const abs = path13.join(ctx.guildDir, name);
+      const abs = path12.join(ctx.guildDir, name);
       const st = lstatSafe(abs);
       if (!st) continue;
       if (classifyPath(name) !== "derived") {
@@ -4896,7 +4688,7 @@ var cachesOut = {
       if (st.isDirectory()) {
         if (removeContainedTree(abs, ctx.guildDir) !== null) removed.push(rel(ctx, abs));
       } else {
-        fs8.rmSync(abs, { force: true });
+        fs7.rmSync(abs, { force: true });
         removed.push(rel(ctx, abs));
       }
     }
@@ -4937,7 +4729,7 @@ var closedRunReceipts = {
   source: "proposal \xA721.10",
   affects: [".guild/runs"],
   apply(ctx) {
-    const runsDir = path13.join(ctx.guildDir, "runs");
+    const runsDir = path12.join(ctx.guildDir, "runs");
     if (!isContainedRealDir(runsDir, ctx.guildDir)) {
       return { status: "skipped", detail: "no .guild/runs tree", paths: [] };
     }
@@ -4945,11 +4737,11 @@ var closedRunReceipts = {
     let open = 0;
     for (const name of readdirSafe(runsDir)) {
       if (name.startsWith("_")) continue;
-      const runDir = path13.join(runsDir, name);
+      const runDir = path12.join(runsDir, name);
       if (!isContainedRealDir(runDir, ctx.guildDir)) continue;
-      const receipt = path13.join(runDir, "receipt.json");
+      const receipt = path12.join(runDir, "receipt.json");
       if (lstatSafe(receipt)) continue;
-      const runYaml = readIfFile(path13.join(runDir, "run.yaml"));
+      const runYaml = readIfFile(path12.join(runDir, "run.yaml"));
       if (runYaml === null) continue;
       const status = terminalRunStatus(runYaml);
       if (status === null) {
@@ -4994,7 +4786,7 @@ var currentRunIdRetire = {
   source: "proposal \xA721.10",
   affects: [],
   apply(ctx) {
-    const abs = path13.join(ctx.guildDir, "current-run-id");
+    const abs = path12.join(ctx.guildDir, "current-run-id");
     const text = readIfFile(abs);
     if (text === null) return { status: "skipped", detail: "no current-run-id sentinel", paths: [] };
     const captured = text.trim();
@@ -5006,7 +4798,7 @@ var currentRunIdRetire = {
         question: "current-run-id-retire wants to delete .guild/current-run-id. Delete it?"
       };
     }
-    if (!ctx.dryRun) fs8.rmSync(abs, { force: true });
+    if (!ctx.dryRun) fs7.rmSync(abs, { force: true });
     return {
       status: "completed",
       detail: `captured run binding "${captured}" and retired the singleton sentinel; V2 writers never recreate it`,
@@ -5021,7 +4813,7 @@ var skillVersionsDelete = {
   source: "proposal \xA721.12 / R60",
   affects: [],
   apply(ctx) {
-    const dir = path13.join(ctx.guildDir, LEGACY_VERSION_TREE);
+    const dir = path12.join(ctx.guildDir, LEGACY_VERSION_TREE);
     if (!isContainedRealDir(dir, ctx.guildDir)) {
       return { status: "skipped", detail: `no leftover ${LEGACY_VERSION_TREE} tree`, paths: [] };
     }
@@ -5031,7 +4823,7 @@ var skillVersionsDelete = {
       return { status: "completed", detail: `removed the empty ${LEGACY_VERSION_TREE} tree`, paths: [rel(ctx, dir)] };
     }
     const live = /* @__PURE__ */ new Set();
-    const skillsDir = path13.join(ctx.guildDir, "skills");
+    const skillsDir = path12.join(ctx.guildDir, "skills");
     if (isContainedRealDir(skillsDir, ctx.guildDir)) {
       for (const abs of filesUnder(skillsDir)) {
         const text = readIfFile(abs);
@@ -5068,17 +4860,17 @@ var registryYamlRetire = {
   apply(ctx) {
     const changed = [];
     for (const relPath of DERIVED_REGISTRIES) {
-      const abs = path13.join(ctx.guildDir, relPath);
+      const abs = path12.join(ctx.guildDir, relPath);
       if (!lstatSafe(abs)) continue;
       if (classifyPath(relPath) !== "derived") continue;
-      if (!ctx.dryRun) fs8.rmSync(abs, { force: true });
+      if (!ctx.dryRun) fs7.rmSync(abs, { force: true });
       changed.push(rel(ctx, abs));
     }
     for (const relPath of AUTHORED_REGISTRIES) {
-      const abs = path13.join(ctx.guildDir, relPath);
+      const abs = path12.join(ctx.guildDir, relPath);
       const text = readIfFile(abs);
       if (text === null) continue;
-      const target = path13.join(ctx.guildDir, "artifacts", "legacy", relPath.replace("/", "-"));
+      const target = path12.join(ctx.guildDir, "artifacts", "legacy", relPath.replace("/", "-"));
       if (lstatSafe(target)) {
         if (readIfFile(target) !== text) {
           return {
@@ -5088,12 +4880,12 @@ var registryYamlRetire = {
             question: `registry-yaml-retire found .guild/${relPath} and a different preserved copy at ${rel(ctx, target)}. Keep which one?`
           };
         }
-        if (!ctx.dryRun) fs8.rmSync(abs, { force: true });
+        if (!ctx.dryRun) fs7.rmSync(abs, { force: true });
         changed.push(`${rel(ctx, abs)} (already preserved at ${rel(ctx, target)})`);
         continue;
       }
       writeFile(ctx, target, text);
-      if (!ctx.dryRun) fs8.rmSync(abs, { force: true });
+      if (!ctx.dryRun) fs7.rmSync(abs, { force: true });
       changed.push(`${rel(ctx, abs)} \u2192 ${rel(ctx, target)}`);
     }
     if (changed.length === 0) {
@@ -5149,14 +4941,14 @@ var STRUCTURAL_BASENAMES = sealSet([
 ], "STRUCTURAL_BASENAMES");
 
 // src/domains/state/detect.ts
-var fs9 = __toESM(require("fs"));
-var path14 = __toESM(require("path"));
+var fs8 = __toESM(require("fs"));
+var path13 = __toESM(require("path"));
 var import_child_process = require("child_process");
 function readRemote(childPath) {
-  const gitConfig = path14.join(childPath, ".git", "config");
-  if (!fs9.existsSync(gitConfig)) return null;
+  const gitConfig = path13.join(childPath, ".git", "config");
+  if (!fs8.existsSync(gitConfig)) return null;
   try {
-    const content = fs9.readFileSync(gitConfig, "utf8");
+    const content = fs8.readFileSync(gitConfig, "utf8");
     const match = content.match(/url\s*=\s*(.+)/);
     if (!match) return null;
     const url = match[1].trim();
@@ -5179,20 +4971,20 @@ function readHead(childPath) {
   }
 }
 function classifyChild(root, name) {
-  const childPath = path14.join(root, name);
+  const childPath = path13.join(root, name);
   let stat;
   try {
-    stat = fs9.statSync(childPath);
+    stat = fs8.statSync(childPath);
   } catch {
     return null;
   }
   if (!stat.isDirectory()) return null;
-  const hasGit = fs9.existsSync(path14.join(childPath, ".git"));
-  const hasGuild = fs9.existsSync(durableGuildDir(childPath));
+  const hasGit = fs8.existsSync(path13.join(childPath, ".git"));
+  const hasGuild = fs8.existsSync(durableGuildDir(childPath));
   if (!hasGit && !hasGuild) return null;
   const kind = hasGuild ? "sub-guild" : "sub-project";
-  const has_wiki = fs9.existsSync(path14.join(durableGuildDir(childPath), "wiki"));
-  const has_indexes = fs9.existsSync(knowledgeIndexesReadDir(childPath, ""));
+  const has_wiki = fs8.existsSync(path13.join(durableGuildDir(childPath), "wiki"));
+  const has_indexes = fs8.existsSync(knowledgeIndexesReadDir(childPath, ""));
   const remote = hasGit ? readRemote(childPath) : null;
   const last_seen_commit = hasGit ? readHead(childPath) : null;
   return {
@@ -5211,7 +5003,7 @@ function detect(root, modeOverride, readMode2) {
   const RULE = "immediate child has .git/ OR .guild/";
   let subGuilds = [];
   try {
-    const entries = fs9.readdirSync(root);
+    const entries = fs8.readdirSync(root);
     for (const name of entries) {
       const sg = classifyChild(root, name);
       if (sg !== null) subGuilds.push(sg);
@@ -5235,14 +5027,14 @@ function detect(root, modeOverride, readMode2) {
 }
 
 // src/domains/state/federated-query.ts
-var fs10 = __toESM(require("fs"));
-var path15 = __toESM(require("path"));
+var fs9 = __toESM(require("fs"));
+var path14 = __toESM(require("path"));
 function federatedQuery(root, query, scope) {
-  const manifestPath = path15.join(durableGuildDir(root), "workspace.json");
-  if (!fs10.existsSync(manifestPath)) {
+  const manifestPath = path14.join(durableGuildDir(root), "workspace.json");
+  if (!fs9.existsSync(manifestPath)) {
     throw new Error(`workspace.json not found at ${manifestPath}`);
   }
-  const manifest = JSON.parse(fs10.readFileSync(manifestPath, "utf8"));
+  const manifest = JSON.parse(fs9.readFileSync(manifestPath, "utf8"));
   let candidates = manifest.sub_guilds.filter((sg) => sg.has_wiki);
   if (scope !== void 0) {
     const named = candidates.find((sg) => sg.name === scope);
@@ -5264,7 +5056,7 @@ function federatedQuery(root, query, scope) {
   }
   const steps = [];
   for (const sg of candidates) {
-    const subAbsPath = path15.resolve(root, sg.path);
+    const subAbsPath = path14.resolve(root, sg.path);
     steps.push({
       type: "query",
       sub_guild: sg.name,
@@ -5299,9 +5091,9 @@ function runFederatedQueryCli(argv = process.argv.slice(2)) {
 `);
     process.exit(1);
   }
-  if (!fs10.existsSync(path15.join(durableGuildDir(cwd), "workspace.json"))) {
+  if (!fs9.existsSync(path14.join(durableGuildDir(cwd), "workspace.json"))) {
     process.stderr.write(
-      `[workspace/federated-query] ERROR: no workspace.json at ${path15.join(durableGuildDir(cwd), "workspace.json")}
+      `[workspace/federated-query] ERROR: no workspace.json at ${path14.join(durableGuildDir(cwd), "workspace.json")}
 `
     );
     process.exit(1);
@@ -5320,8 +5112,8 @@ if (typeof module !== "undefined" && require.main === module && /^federated-quer
 }
 
 // src/domains/state/promote-upstream.ts
-var fs11 = __toESM(require("fs"));
-var path16 = __toESM(require("path"));
+var fs10 = __toESM(require("fs"));
+var path15 = __toESM(require("path"));
 function validateRunId(runId) {
   if (!runId || !runId.trim()) return false;
   if (runId.includes("\0")) return false;
@@ -5338,10 +5130,10 @@ function isCrossCutting(candidate) {
   return false;
 }
 function readSubGuilds(workspaceRoot2) {
-  const manifestPath = path16.join(durableGuildDir(workspaceRoot2), "workspace.json");
-  if (!fs11.existsSync(manifestPath)) return [];
+  const manifestPath = path15.join(durableGuildDir(workspaceRoot2), "workspace.json");
+  if (!fs10.existsSync(manifestPath)) return [];
   try {
-    const raw = JSON.parse(fs11.readFileSync(manifestPath, "utf8"));
+    const raw = JSON.parse(fs10.readFileSync(manifestPath, "utf8"));
     const sgs = raw["sub_guilds"];
     if (!Array.isArray(sgs)) return [];
     return sgs.map((sg) => ({
@@ -5353,14 +5145,14 @@ function readSubGuilds(workspaceRoot2) {
   }
 }
 function findHarvestFiles(childDir) {
-  const runsDir = path16.join(durableGuildDir(childDir), "runs");
-  if (!fs11.existsSync(runsDir)) return [];
+  const runsDir = path15.join(durableGuildDir(childDir), "runs");
+  if (!fs10.existsSync(runsDir)) return [];
   const results = [];
   try {
-    const runIds = fs11.readdirSync(runsDir);
+    const runIds = fs10.readdirSync(runsDir);
     for (const runId of runIds) {
-      const candidate = path16.join(runsDir, runId, "learn", "harvest-candidates.json");
-      if (fs11.existsSync(candidate)) {
+      const candidate = path15.join(runsDir, runId, "learn", "harvest-candidates.json");
+      if (fs10.existsSync(candidate)) {
         results.push(candidate);
       }
     }
@@ -5371,11 +5163,11 @@ function findHarvestFiles(childDir) {
 function extractFromHarvestFile(harvestPath, childName, workspaceRoot2) {
   let raw;
   try {
-    raw = JSON.parse(fs11.readFileSync(harvestPath, "utf8"));
+    raw = JSON.parse(fs10.readFileSync(harvestPath, "utf8"));
   } catch {
     return [];
   }
-  const sourcePath = path16.relative(workspaceRoot2, harvestPath);
+  const sourcePath = path15.relative(workspaceRoot2, harvestPath);
   const staged = [];
   const wikiCandidates = Array.isArray(raw.wiki_candidates) ? raw.wiki_candidates : [];
   const decisionCandidates = Array.isArray(raw.decision_candidates) ? raw.decision_candidates : [];
@@ -5421,7 +5213,7 @@ function collectUpstreamCandidates(opts) {
   }
   const all = [];
   for (const child of children) {
-    const childDir = path16.join(workspaceRoot2, child.path);
+    const childDir = path15.join(workspaceRoot2, child.path);
     const harvestFiles = findHarvestFiles(childDir);
     for (const hf of harvestFiles) {
       const from = extractFromHarvestFile(hf, child.name, workspaceRoot2);
@@ -5455,7 +5247,7 @@ function parseArgs2(argv) {
 function runPromoteUpstreamCli(argv = process.argv.slice(2)) {
   const { workspaceRoot: rootArg, child, runId: runIdArg } = parseArgs2(argv);
   const workspaceRoot2 = rootArg ?? process.env["GUILD_CWD"] ?? process.cwd();
-  if (!fs11.existsSync(workspaceRoot2) || !fs11.statSync(workspaceRoot2).isDirectory()) {
+  if (!fs10.existsSync(workspaceRoot2) || !fs10.statSync(workspaceRoot2).isDirectory()) {
     process.stderr.write(
       `[promote-upstream] ERROR: --workspace-root "${workspaceRoot2}" is not a directory
 `
@@ -5472,10 +5264,10 @@ function runPromoteUpstreamCli(argv = process.argv.slice(2)) {
   }
   try {
     const candidates = collectUpstreamCandidates({ workspaceRoot: workspaceRoot2, child });
-    const runsBase = path16.resolve(durableGuildDir(workspaceRoot2), "runs");
-    const runsDir = path16.join(runsBase, runId);
-    const manifestPath = path16.join(runsDir, "upstream-candidates.json");
-    const resolvedRunsDir = path16.resolve(runsDir);
+    const runsBase = path15.resolve(durableGuildDir(workspaceRoot2), "runs");
+    const runsDir = path15.join(runsBase, runId);
+    const manifestPath = path15.join(runsDir, "upstream-candidates.json");
+    const resolvedRunsDir = path15.resolve(runsDir);
     if (!isWithin(resolvedRunsDir, runsBase) || resolvedRunsDir === runsBase) {
       process.stderr.write(
         `[promote-upstream] ERROR: resolved run dir "${resolvedRunsDir}" is not a strict subdirectory of the runs base
@@ -5532,8 +5324,8 @@ if (typeof module !== "undefined" && require.main === module && /^promote-upstre
 }
 
 // src/domains/state/write-manifest.ts
-var fs12 = __toESM(require("fs"));
-var path17 = __toESM(require("path"));
+var fs11 = __toESM(require("fs"));
+var path16 = __toESM(require("path"));
 var CODE_EXTENSIONS = /* @__PURE__ */ new Set([
   ".ts",
   ".tsx",
@@ -5556,12 +5348,12 @@ var CODE_EXTENSIONS = /* @__PURE__ */ new Set([
 ]);
 function hasTopLevelCode(root) {
   try {
-    const entries = fs12.readdirSync(root);
+    const entries = fs11.readdirSync(root);
     for (const name of entries) {
-      const ext = path17.extname(name).toLowerCase();
+      const ext = path16.extname(name).toLowerCase();
       if (CODE_EXTENSIONS.has(ext)) {
         try {
-          const stat = fs12.statSync(path17.join(root, name));
+          const stat = fs11.statSync(path16.join(root, name));
           if (stat.isFile()) return true;
         } catch {
         }
@@ -5573,7 +5365,7 @@ function hasTopLevelCode(root) {
 }
 function priorRootWikiTrue(manifestPath) {
   try {
-    const prior = JSON.parse(fs12.readFileSync(manifestPath, "utf8"));
+    const prior = JSON.parse(fs11.readFileSync(manifestPath, "utf8"));
     return prior?.root_wiki === true;
   } catch {
     return false;
@@ -5581,7 +5373,7 @@ function priorRootWikiTrue(manifestPath) {
 }
 function hasRootWikiDir(guildDir) {
   try {
-    return fs12.statSync(path17.join(guildDir, "wiki")).isDirectory();
+    return fs11.statSync(path16.join(guildDir, "wiki")).isDirectory();
   } catch {
     return false;
   }
@@ -5589,7 +5381,7 @@ function hasRootWikiDir(guildDir) {
 function writeManifest(root, modeOverride, readMode2) {
   const detection = detect(root, modeOverride, readMode2);
   const guildDir = durableGuildDir(root);
-  const manifestPath = path17.join(guildDir, "workspace.json");
+  const manifestPath = path16.join(guildDir, "workspace.json");
   const rootWiki = priorRootWikiTrue(manifestPath) || hasRootWikiDir(guildDir) || hasTopLevelCode(root);
   const manifest = {
     schema_version: "guild.workspace.v1",
@@ -5604,7 +5396,7 @@ function writeManifest(root, modeOverride, readMode2) {
       example: "wiki_search({ query: '<q>', cwd: 'plugin' })"
     }
   };
-  fs12.mkdirSync(guildDir, { recursive: true });
+  fs11.mkdirSync(guildDir, { recursive: true });
   atomicWrite(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
   return manifestPath;
 }
@@ -5625,7 +5417,7 @@ function parseArgs3(argv) {
 function runWriteWorkspaceManifestCli(readMode2, argv = process.argv.slice(2)) {
   const { cwd: cwdArg, mode } = parseArgs3(argv);
   const cwd = cwdArg ?? process.env["GUILD_CWD"] ?? process.cwd();
-  if (!fs12.existsSync(cwd) || !fs12.statSync(cwd).isDirectory()) {
+  if (!fs11.existsSync(cwd) || !fs11.statSync(cwd).isDirectory()) {
     process.stderr.write(`[workspace/write-manifest] ERROR: --cwd "${cwd}" is not a directory
 `);
     process.exit(1);
@@ -6098,11 +5890,20 @@ var HOST_IDS = Object.freeze([
   "github-copilot",
   "opencode",
   "rovo-dev",
-  // new IDE-embedded (3) — bind the universal agents-file adapter (adapter_binding: "agents-file").
-  // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9). host id set = 16.
+  // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
+  // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
   "kiro",
   "qoder",
-  "trae"
+  "trae",
+  // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
 ]);
 var HOST_FAMILIES = Object.freeze([
   "claude",
@@ -6113,7 +5914,18 @@ var HOST_FAMILIES = Object.freeze([
   "cursor",
   "copilot",
   "opencode",
-  "rovo"
+  "rovo",
+  "kiro",
+  "qoder",
+  "trae",
+  "gemini",
+  "devin",
+  "factory",
+  "qwen",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
 ]);
 var AUTH_PROBES = Object.freeze([
   "codex_stored_or_env",
@@ -6496,7 +6308,9 @@ var ROVO_DEV_ENTRY = {
 var KIRO_ENTRY = {
   schema_version: "guild.host_registry.v1",
   host_id: "kiro",
-  family: "agents",
+  family: "kiro",
+  // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
   adapter_binding: "agents-file",
   surface_kind: "file",
   detection: {
@@ -6516,13 +6330,15 @@ var KIRO_ENTRY = {
   // a row per registry id, but a capability row is not a dispatch surface). The
   // honest column for a pane-less file surface is false.
   dispatch_selectable: false,
-  capabilities: inferredCaps("kiro", "agents", "file"),
+  capabilities: inferredCaps("kiro", "kiro", "file"),
   provenance: "inferred"
 };
 var QODER_ENTRY = {
   schema_version: "guild.host_registry.v1",
   host_id: "qoder",
-  family: "agents",
+  family: "qoder",
+  // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
   adapter_binding: "agents-file",
   surface_kind: "file",
   detection: {
@@ -6537,13 +6353,15 @@ var QODER_ENTRY = {
   // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
   // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
   dispatch_selectable: false,
-  capabilities: inferredCaps("qoder", "agents", "file"),
+  capabilities: inferredCaps("qoder", "qoder", "file"),
   provenance: "inferred"
 };
 var TRAE_ENTRY = {
   schema_version: "guild.host_registry.v1",
   host_id: "trae",
-  family: "agents",
+  family: "trae",
+  // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
   adapter_binding: "agents-file",
   surface_kind: "file",
   detection: {
@@ -6558,9 +6376,35 @@ var TRAE_ENTRY = {
   // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
   // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
   dispatch_selectable: false,
-  capabilities: inferredCaps("trae", "agents", "file"),
+  capabilities: inferredCaps("trae", "trae", "file"),
   provenance: "inferred"
 };
+function documentedHost(host_id, family, surface_kind, bin, marker) {
+  const capabilities = inferredCaps(host_id, family, surface_kind, false);
+  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
+  return {
+    schema_version: "guild.host_registry.v1",
+    host_id,
+    family,
+    // A file surface takes the universal AGENTS.md package, like Kiro, Qoder and Trae.
+    adapter_binding: surface_kind === "file" ? "agents-file" : "self",
+    surface_kind,
+    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
+    installability: "target",
+    result_adapter: false,
+    dispatch_selectable: false,
+    capabilities,
+    provenance: "inferred"
+  };
+}
+var GEMINI_CLI_ENTRY = documentedHost("gemini-cli", "gemini", "cli", "gemini", null);
+var DEVIN_DESKTOP_ENTRY = documentedHost("devin-desktop", "devin", "file", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+var FACTORY_DROID_ENTRY = documentedHost("factory-droid", "factory", "cli", "droid", null);
+var QWEN_CODE_ENTRY = documentedHost("qwen-code", "qwen", "cli", "qwen", null);
+var CLINE_ENTRY = documentedHost("cline", "cline", "file", null, { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+var AMP_ENTRY = documentedHost("amp", "amp", "cli", "amp", null);
+var GOOSE_ENTRY = documentedHost("goose", "goose", "cli", "goose", null);
+var AIDER_ENTRY = documentedHost("aider", "aider", "cli", "aider", null);
 var HOST_REGISTRY_ROWS = deepFreeze({
   "claude-code-cli": CLAUDE_ENTRY,
   "codex-cli": CODEX_ENTRY,
@@ -6577,7 +6421,15 @@ var HOST_REGISTRY_ROWS = deepFreeze({
   "rovo-dev": ROVO_DEV_ENTRY,
   kiro: KIRO_ENTRY,
   qoder: QODER_ENTRY,
-  trae: TRAE_ENTRY
+  trae: TRAE_ENTRY,
+  "gemini-cli": GEMINI_CLI_ENTRY,
+  "devin-desktop": DEVIN_DESKTOP_ENTRY,
+  "factory-droid": FACTORY_DROID_ENTRY,
+  "qwen-code": QWEN_CODE_ENTRY,
+  cline: CLINE_ENTRY,
+  amp: AMP_ENTRY,
+  goose: GOOSE_ENTRY,
+  aider: AIDER_ENTRY
 });
 var HOST_ID_SET = new Set(HOST_IDS);
 var FAMILY_SET = new Set(HOST_FAMILIES);
@@ -6620,7 +6472,16 @@ var INFERRED_HOSTS = sealSet([
   "rovo-dev",
   "kiro",
   "qoder",
-  "trae"
+  "trae",
+  // added in 3.4.0 at the documented level.
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
 ], "INFERRED_HOSTS");
 var RUNG_SET = new Set(RUNGS);
 var SURFACE_SET = new Set(ADAPTER_SURFACES);
@@ -6762,6 +6623,97 @@ var FAILURE_REASONS = Object.freeze([
 // src/domains/security/safe-object.ts
 var PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
 
+// src/domains/security/authorization.ts
+var ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
+var OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
+var PREDICATES = Object.freeze([
+  "own_run",
+  "own_lane_files",
+  "machinery_contract",
+  "context_manager_path",
+  "not_tool_approval",
+  "approval_pin_matches",
+  "definition_lists_tool"
+]);
+var AUTHORIZATION_SWITCHES = Object.freeze({
+  /** The lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage). */
+  lead_wiki_direct_write_deny: true
+});
+var allow = (reason) => Object.freeze({ effect: "allow", reason });
+var ask = (reason) => Object.freeze({ effect: "ask", reason });
+var deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
+var allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
+var WRITES = {
+  lead: {
+    wiki: deny("the lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage)", "lead_wiki_direct_write_deny"),
+    knowledge: allow("the lead writes candidates and memory"),
+    definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
+    run_record: allowIf("the lead writes its own run", "own_run"),
+    run_artifact: allowIf("the lead writes its own run's evidence", "own_run"),
+    config: ask("durable config changes are confirmed by the operator"),
+    work_record: allow("the lead writes initiatives and analysis"),
+    machine_local: allow("machine-local state is Guild's own"),
+    project_tool: deny("a project tool is changed through its definition, not written directly")
+  },
+  lane: {
+    wiki: deny("a lane worker may not write the wiki; it stages a candidate for the lead to promote (KTD35)"),
+    knowledge: allow("a lane worker stages candidates and memory"),
+    definitions: deny("a lane worker does not write agents, skills or tools"),
+    run_record: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+    run_artifact: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+    config: deny("a lane worker does not change durable config"),
+    work_record: allow("a lane worker may record its work"),
+    machine_local: allow("machine-local state is Guild's own"),
+    project_tool: deny("a project tool is changed through its definition, not written directly")
+  },
+  machinery: {
+    wiki: deny("machinery agents never write the wiki"),
+    knowledge: allowIf("machinery agents write knowledge only as their contract allows", "machinery_contract"),
+    definitions: deny("machinery agents never write agents, skills or tools"),
+    run_record: deny("machinery agents read the run record, never write it"),
+    run_artifact: allowIf("machinery agents write run evidence only under context-manager's declared paths", "context_manager_path"),
+    config: deny("machinery agents never change config"),
+    work_record: allowIf("machinery agents write work records only as their contract allows", "machinery_contract"),
+    machine_local: allow("machine-local state is Guild's own"),
+    project_tool: deny("a project tool is changed through its definition, not written directly")
+  }
+};
+var CALLS = {
+  lead: allowIf("the lead runs a project tool whose approval pin matches its definition", "approval_pin_matches"),
+  lane: allowIf("a lane worker runs only pinned project tools its definition lists", "approval_pin_matches", "definition_lists_tool"),
+  machinery: deny("machinery agents run no project tools")
+};
+var APPROVE = deny("a tool's approval.json is written only by `guild tool approve`, run by a person at a terminal");
+function buildTable() {
+  const rows = [];
+  for (const actor of ACTOR_KINDS) {
+    for (const resource of RESOURCE_CLASSES) {
+      rows.push({ id: `${actor}.${resource}.read`, actor, resource, operation: "read", cell: allow("reads are not governed by the table") });
+      rows.push({ id: `${actor}.${resource}.write`, actor, resource, operation: "write", cell: WRITES[actor][resource] });
+      const isTool = resource === "project_tool";
+      rows.push({
+        id: `${actor}.${resource}.call`,
+        actor,
+        resource,
+        operation: "call",
+        cell: isTool ? CALLS[actor] : deny("only project tools are called")
+      });
+      rows.push({
+        id: `${actor}.${resource}.approve`,
+        actor,
+        resource,
+        operation: "approve",
+        cell: isTool ? APPROVE : deny("only project tools are approved")
+      });
+    }
+  }
+  return Object.freeze(rows.map((r) => Object.freeze(r)));
+}
+var AUTHORIZATION_TABLE = Object.freeze(buildTable());
+var BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
+var MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
+var LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);
+
 // src/domains/security/redact-log.ts
 var FIELD_SIZE_CAP_BYTES = 4 * 1024;
 var TOKEN_SHAPE_PATTERNS = Object.freeze([
@@ -6885,7 +6837,7 @@ var SECRET_PATTERNS = Object.freeze([
 ]);
 
 // src/domains/security/share-set.ts
-var path18 = __toESM(require("path"));
+var path17 = __toESM(require("path"));
 var SHARED_SCRUBBED_NAMES = sealSet([
   "verify.md",
   "review.md",
@@ -6899,7 +6851,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "transitions.jsonl",
   "assumptions.md"
 ], "SHARED_SCRUBBED_NAMES");
-var CANONICAL_RUN_LOG = path18.join("logs", "v1.4-events.jsonl");
+var CANONICAL_RUN_LOG = path17.join("logs", "v1.4-events.jsonl");
 var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
 
 // src/domains/security/prose-scrub.ts
@@ -6949,22 +6901,22 @@ var PRIVILEGED_TOKENS = Object.freeze(["grant", "grants", "admin"]);
 var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({}), required: Object.freeze([]) });
 
 // src/domains/security/tool-sandbox.ts
-var import_node_child_process2 = require("node:child_process");
-var fs13 = __toESM(require("node:fs"));
-var path19 = __toESM(require("node:path"));
+var import_node_child_process = require("node:child_process");
+var fs12 = __toESM(require("node:fs"));
+var path18 = __toESM(require("node:path"));
 function realAbsolute(p) {
-  const abs = path19.resolve(p);
+  const abs = path18.resolve(p);
   try {
-    return fs13.realpathSync(abs);
+    return fs12.realpathSync(abs);
   } catch {
-    const parent = path19.dirname(abs);
-    return parent === abs ? abs : path19.join(realAbsolute(parent), path19.basename(abs));
+    const parent = path18.dirname(abs);
+    return parent === abs ? abs : path18.join(realAbsolute(parent), path18.basename(abs));
   }
 }
 function interpreterPrefix(argv) {
   const first = argv[0];
-  if (first === void 0 || !path19.isAbsolute(first)) return null;
-  return path19.dirname(path19.dirname(realAbsolute(first)));
+  if (first === void 0 || !path18.isAbsolute(first)) return null;
+  return path18.dirname(path18.dirname(realAbsolute(first)));
 }
 var SEATBELT_BIN = "/usr/bin/sandbox-exec";
 var DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
@@ -6991,15 +6943,15 @@ function seatbeltProfile(spec) {
 }
 var seatbeltProvider = Object.freeze({
   id: "seatbelt",
-  available: () => process.platform === "darwin" && fs13.existsSync(SEATBELT_BIN),
+  available: () => process.platform === "darwin" && fs12.existsSync(SEATBELT_BIN),
   wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
 });
 var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
 function findOnPath(name) {
-  for (const dir of (process.env["PATH"] ?? "").split(path19.delimiter).filter(Boolean)) {
-    const p = path19.join(dir, name);
+  for (const dir of (process.env["PATH"] ?? "").split(path18.delimiter).filter(Boolean)) {
+    const p = path18.join(dir, name);
     try {
-      if ((fs13.statSync(p).mode & 73) !== 0) return p;
+      if ((fs12.statSync(p).mode & 73) !== 0) return p;
     } catch {
     }
   }
@@ -7009,7 +6961,7 @@ var bwrapUsable;
 function bubblewrapUsable() {
   if (bwrapUsable !== void 0) return bwrapUsable;
   const bin = process.platform === "linux" ? findOnPath("bwrap") : null;
-  bwrapUsable = bin !== null && (0, import_node_child_process2.spawnSync)(bin, ["--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"], { stdio: "ignore", timeout: 1e4 }).status === 0;
+  bwrapUsable = bin !== null && (0, import_node_child_process.spawnSync)(bin, ["--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"], { stdio: "ignore", timeout: 1e4 }).status === 0;
   return bwrapUsable;
 }
 function bubblewrapArgs(spec) {
@@ -7032,6 +6984,9 @@ var bubblewrapProvider = Object.freeze({
 });
 var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
 var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
+
+// src/domains/security/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
 // src/domains/config/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
@@ -7111,9 +7066,9 @@ var DEFAULTS = deepFreeze({
     // gap (see tier-defaults.ts's `tierDefaults()` for the runtime-computed
     // equivalent this static scaffold mirrors).
     tiers: {
-      cheap: { "claude-code-cli": "haiku", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null },
-      mid: { "claude-code-cli": "sonnet", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null },
-      powerful: { "claude-code-cli": "opus", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null }
+      cheap: { "claude-code-cli": "haiku", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null },
+      mid: { "claude-code-cli": "sonnet", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null },
+      powerful: { "claude-code-cli": "opus", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null }
     },
     scoreWeights: {
       workType: 0,
@@ -7215,6 +7170,31 @@ var DEFAULTS = deepFreeze({
     archive_days: 30,
     memory_archive_days: 90,
     memory_delete_days: null
+  },
+  // Embeddings for recall.backend: hybrid (embeddings-policy.ts). provider none
+  // embeds nothing; a call leaves only for a destination in consented_destinations.
+  embeddings: {
+    provider: "none",
+    endpoint: "",
+    model: "",
+    api_key_env: "GUILD_EMBEDDINGS_API_KEY",
+    max_sensitivity: "internal",
+    consented_destinations: []
+  },
+  // Team store (remote-store-policy.ts). provider none queries local data only;
+  // nothing is uploaded or searched remotely unless url is in consented_destinations.
+  // retention_seconds must be at least ten times query_deadline_ms.
+  remote_store: {
+    provider: "none",
+    url: "",
+    namespace: "",
+    repo_id: "",
+    user: "",
+    credential_env: "GUILD_REMOTE_STORE_TOKEN",
+    query_deadline_ms: 3e4,
+    retention_seconds: 3600,
+    max_sensitivity: "internal",
+    consented_destinations: []
   },
   // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
   // routing intent. null = not configured — v2 routing stays off and the legacy
@@ -7410,7 +7390,7 @@ var POLICY_KEYS = deepFreeze([
     note: "live worker instances one run may hold at once; CONCURRENCY, not a roster cap (R46/KTD30)"
   }
 ]);
-var BY_KEY = new Map(POLICY_KEYS.map((s) => [s.key, s]));
+var BY_KEY2 = new Map(POLICY_KEYS.map((s) => [s.key, s]));
 var POLICY_KEY_ALIASES = Object.freeze({
   "defaults.wiki.autopromote": "wiki.autopromote",
   "defaults.agent_mode": "agent_mode",
@@ -7511,13 +7491,13 @@ var SESSION_BINDING_V1_FIELDS = Object.freeze([
 ]);
 
 // src/domains/config/settings-resolver.ts
-var fs16 = __toESM(require("fs"));
-var path22 = __toESM(require("path"));
+var fs15 = __toESM(require("fs"));
+var path21 = __toESM(require("path"));
 var crypto4 = __toESM(require("crypto"));
 
 // src/domains/config/settings-reader.ts
-var fs15 = __toESM(require("fs"));
-var path21 = __toESM(require("path"));
+var fs14 = __toESM(require("fs"));
+var path20 = __toESM(require("path"));
 
 // src/domains/config/model-policy.ts
 var POLICY_PURPOSES = Object.freeze([
@@ -8024,13 +8004,13 @@ var OPERATOR_BASELINE_POLICY = deepFreeze({
 });
 
 // src/domains/config/workspace-manifest.ts
-var fs14 = __toESM(require("fs"));
-var path20 = __toESM(require("path"));
+var fs13 = __toESM(require("fs"));
+var path19 = __toESM(require("path"));
 function parseWorkspaceManifest(manifestPath) {
   let raw;
   try {
-    if (!fs14.existsSync(manifestPath)) return { status: "absent" };
-    raw = fs14.readFileSync(manifestPath, "utf8");
+    if (!fs13.existsSync(manifestPath)) return { status: "absent" };
+    raw = fs13.readFileSync(manifestPath, "utf8");
   } catch (e) {
     return { status: "parse_error", error: e instanceof Error ? e.message : String(e) };
   }
@@ -8046,10 +8026,10 @@ function parseWorkspaceManifest(manifestPath) {
   return { status: "not_workspace" };
 }
 function discoverWorkspace(startDir) {
-  let current = path20.dirname(startDir);
-  const fsRoot = path20.parse(current).root;
+  let current = path19.dirname(startDir);
+  const fsRoot = path19.parse(current).root;
   while (current !== fsRoot) {
-    const manifestPath = path20.join(durableGuildDir(current), "workspace.json");
+    const manifestPath = path19.join(durableGuildDir(current), "workspace.json");
     const parsed = parseWorkspaceManifest(manifestPath);
     if (parsed.status === "workspace") {
       return { rootDir: current, manifest: parsed.manifest };
@@ -8057,7 +8037,7 @@ function discoverWorkspace(startDir) {
     if (parsed.status === "not_workspace") {
       return null;
     }
-    const parent = path20.dirname(current);
+    const parent = path19.dirname(current);
     if (parent === current) break;
     current = parent;
   }
@@ -8164,8 +8144,12 @@ var RESOLVER_TIER1_KEYS = sealSet([
   "defaults",
   "model_policy",
   // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
-  "lifetime"
+  "lifetime",
   // run and memory lifetimes (lifetime-policy.ts)
+  "embeddings",
+  // hybrid-recall embedder and egress consent (embeddings-policy.ts)
+  "remote_store"
+  // team store and its egress consent (remote-store-policy.ts)
 ], "RESOLVER_TIER1_KEYS");
 var VALID_CAPABILITY_KEYS = /* @__PURE__ */ new Set([
   "resolver_mode",
@@ -8280,21 +8264,21 @@ function rigorProfile(rigor) {
   }
 }
 function parseSettingsFile(filePath) {
-  if (!fs15.existsSync(filePath)) return {};
+  if (!fs14.existsSync(filePath)) return {};
   let parsed;
   try {
-    parsed = JSON.parse(fs15.readFileSync(filePath, "utf8"));
+    parsed = JSON.parse(fs14.readFileSync(filePath, "utf8"));
   } catch {
     return {};
   }
   return parseSettingsFile_fromParsed(parsed);
 }
 function parseLocalFile(guildDir) {
-  const localPath = path21.join(guildDir, "settings.local.json");
-  if (!fs15.existsSync(localPath)) return {};
+  const localPath = path20.join(guildDir, "settings.local.json");
+  if (!fs14.existsSync(localPath)) return {};
   let localParsed;
   try {
-    localParsed = JSON.parse(fs15.readFileSync(localPath, "utf8"));
+    localParsed = JSON.parse(fs14.readFileSync(localPath, "utf8"));
   } catch {
     return {};
   }
@@ -8494,17 +8478,17 @@ function isValidInitiativeId(id) {
   return true;
 }
 function isContainedIn(candidatePath, baseDir) {
-  const resolved = path21.resolve(candidatePath);
-  const resolvedBase = path21.resolve(baseDir);
-  return resolved.startsWith(resolvedBase + path21.sep);
+  const resolved = path20.resolve(candidatePath);
+  const resolvedBase = path20.resolve(baseDir);
+  return resolved.startsWith(resolvedBase + path20.sep);
 }
 function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
   try {
     if (!isValidInitiativeId(id)) return false;
     const registryPath = independentIndexReadPath(workspaceRoot2, "initiatives-registry.yaml");
-    if (fs15.existsSync(registryPath)) {
+    if (fs14.existsSync(registryPath)) {
       try {
-        const raw = fs15.readFileSync(registryPath, "utf8");
+        const raw = fs14.readFileSync(registryPath, "utf8");
         const parsed = yaml.load(raw);
         if (isPlainObject4(parsed)) {
           const list = parsed["initiatives"];
@@ -8522,33 +8506,33 @@ function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
         return false;
       }
     }
-    const initiativesBase = path21.join(durableGuildDir(workspaceRoot2), "initiatives");
-    const activePath = path21.join(
+    const initiativesBase = path20.join(durableGuildDir(workspaceRoot2), "initiatives");
+    const activePath = path20.join(
       initiativesBase,
       "active",
       id,
       "initiative.yaml"
     );
-    const archivedPath = path21.join(
+    const archivedPath = path20.join(
       initiativesBase,
       "archived",
       id,
       "initiative.yaml"
     );
-    const activeBase = path21.join(initiativesBase, "active");
-    const archivedBase = path21.join(initiativesBase, "archived");
+    const activeBase = path20.join(initiativesBase, "active");
+    const archivedBase = path20.join(initiativesBase, "archived");
     if (!isContainedIn(activePath, activeBase) && !isContainedIn(archivedPath, archivedBase)) {
       return false;
     }
     let yamlPath = null;
-    if (isContainedIn(activePath, activeBase) && fs15.existsSync(activePath)) {
+    if (isContainedIn(activePath, activeBase) && fs14.existsSync(activePath)) {
       yamlPath = activePath;
-    } else if (isContainedIn(archivedPath, archivedBase) && fs15.existsSync(archivedPath)) {
+    } else if (isContainedIn(archivedPath, archivedBase) && fs14.existsSync(archivedPath)) {
       yamlPath = archivedPath;
     }
     if (yamlPath !== null) {
       try {
-        const raw = fs15.readFileSync(yamlPath, "utf8");
+        const raw = fs14.readFileSync(yamlPath, "utf8");
         const parsed = yaml.load(raw);
         if (isPlainObject4(parsed)) {
           const doc = parsed["initiative"];
@@ -8578,7 +8562,7 @@ function resolveSettings(opts) {
   let wsLocalSettings = {};
   if (ws !== null) {
     const wsGuildDir = durableGuildDir(ws.rootDir);
-    const rawWsSettings = parseSettingsFile(path21.join(wsGuildDir, "settings.json"));
+    const rawWsSettings = parseSettingsFile(path20.join(wsGuildDir, "settings.json"));
     const wsInheritable = {};
     for (const [k, v] of Object.entries(rawWsSettings)) {
       const key = k;
@@ -8613,7 +8597,7 @@ function resolveSettings(opts) {
     }
   }
   const projectGuildDir = durableGuildDir(cwd);
-  const projectSettings = parseSettingsFile(path21.join(projectGuildDir, "settings.json"));
+  const projectSettings = parseSettingsFile(path20.join(projectGuildDir, "settings.json"));
   stampLayer(sources, projectSettings, "project");
   let projectLocalSettings = {};
   try {
@@ -8731,20 +8715,20 @@ var _telemetryApi = null;
 function telemetryApi() {
   if (_telemetryApi !== null) return _telemetryApi;
   if (__filename.endsWith(".ts")) {
-    const sourceBarrel = path22.join(__dirname, "..", "telemetry");
+    const sourceBarrel = path21.join(__dirname, "..", "telemetry");
     _telemetryApi = require(sourceBarrel);
     return _telemetryApi;
   }
-  const sibling = path22.join(__dirname, "telemetry-api.js");
-  if (fs16.existsSync(sibling)) {
+  const sibling = path21.join(__dirname, "telemetry-api.js");
+  if (fs15.existsSync(sibling)) {
     _telemetryApi = require(sibling);
     return _telemetryApi;
   }
-  for (let dir = path22.dirname(__dirname); ; ) {
-    const isPackageRoot = fs16.existsSync(path22.join(dir, "runtime")) || fs16.existsSync(path22.join(dir, ".claude-plugin")) || fs16.existsSync(path22.join(dir, ".codex-plugin")) || fs16.existsSync(path22.join(dir, "guild.inventory.json"));
+  for (let dir = path21.dirname(__dirname); ; ) {
+    const isPackageRoot = fs15.existsSync(path21.join(dir, "runtime")) || fs15.existsSync(path21.join(dir, ".claude-plugin")) || fs15.existsSync(path21.join(dir, ".codex-plugin")) || fs15.existsSync(path21.join(dir, "guild.inventory.json"));
     if (isPackageRoot) {
-      const chunk = path22.join(dir, "runtime", "scripts", "telemetry-api.js");
-      if (!fs16.existsSync(chunk)) {
+      const chunk = path21.join(dir, "runtime", "scripts", "telemetry-api.js");
+      if (!fs15.existsSync(chunk)) {
         throw new Error(
           `guild: runtime/scripts/telemetry-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
         );
@@ -8752,7 +8736,7 @@ function telemetryApi() {
       _telemetryApi = require(chunk);
       return _telemetryApi;
     }
-    const parent = path22.dirname(dir);
+    const parent = path21.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -8765,7 +8749,7 @@ function resolveSettings2(opts) {
   const result = resolveSettings(opts);
   const { cwd, flags = {} } = opts;
   const _traceRunId = process.env["GUILD_RUN_ID"] ?? "";
-  const _traceRunDir = _traceRunId && cwd ? path22.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
+  const _traceRunDir = _traceRunId && cwd ? path21.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
   const _telemetry = _traceRunDir ? telemetryApi() : null;
   try {
     const assembled = result.config;
@@ -9243,7 +9227,10 @@ var YOU_ARE_HOST_RE = new RegExp(
 );
 var USING_GUILD_BASE_RELS = Object.freeze([
   "skills/meta/using-guild/SKILL.md",
-  "skills/meta/using-guild/SKILL.src.md"
+  "skills/meta/using-guild/SKILL.src.md",
+  // AGENTS.md-layout packages (Antigravity, Pi, ...) ship the skill tree here.
+  ".agents/skills/guild/meta/using-guild/SKILL.md",
+  ".agents/skills/guild/meta/using-guild/SKILL.src.md"
 ]);
 
 // src/domains/config/init-scaffold-manifest.ts
@@ -9618,11 +9605,32 @@ var CLI_NATIVE_HOSTS = sealSet([
   // verified-multi-host new-IDE hosts (file surface, agents-file bound)
   "kiro",
   "qoder",
-  "trae"
+  "trae",
+  // 3.4.0 documented hosts (AGENTS.md package)
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
 ], "CLI_NATIVE_HOSTS");
 
 // src/domains/config/lifetime-policy.ts
 var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
+
+// src/domains/config/embeddings-policy.ts
+var DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
+  ...DEFAULTS.embeddings,
+  consented_destinations: Object.freeze([...DEFAULTS.embeddings.consented_destinations])
+});
+
+// src/domains/config/remote-store-policy.ts
+var DEFAULT_REMOTE_STORE_POLICY = Object.freeze({
+  ...DEFAULTS.remote_store,
+  consented_destinations: Object.freeze([...DEFAULTS.remote_store.consented_destinations])
+});
 
 // scripts/workspace/write-manifest.ts
 var readMode = resolveWorkspaceMode;

@@ -1,0 +1,32 @@
+# Copy to .github/workflows/guild-knowledge-publish.yml in each repo that
+# publishes to the team store. Publishing runs only here, from a clean checkout
+# of the default branch, never from a developer machine.
+#
+# TRAP: keep the concurrency group per repository with cancel-in-progress false.
+# Qdrant has no conditional update: this setting is what serializes publish
+# jobs for a repo. A cancelled job is fine; two at once are not.
+name: guild knowledge publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: guild-knowledge-publish-${{ github.repository }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the descendant check reads the published commit's history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Publish knowledge
+        env:
+          GUILD_REMOTE_STORE_TOKEN: ${{ secrets.GUILD_REMOTE_STORE_TOKEN }}
+          GUILD_EMBEDDINGS_API_KEY: ${{ secrets.GUILD_EMBEDDINGS_API_KEY }}
+        run: guild knowledge publish --default-branch "${{ github.event.repository.default_branch }}"

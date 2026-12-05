@@ -2,7 +2,7 @@
   "schema_version": "guild.mcp_description_pins.v2",
   "generated_by": "scripts/compile.ts",
   "binary": "runtime/guild-mcp.js",
-  "binary_sha256": "dc203fe344498486ecb13c0547a341415b2093dc1200b0fed9414cd6cddbb595",
+  "binary_sha256": "861dca94b90d8bfd3d331093a938dccb27eb425a12c74e01cb4d6a64be3070d3",
   "servers": {
     "guild-telemetry": {
       "mcp_id": "trace",
@@ -13,9 +13,14 @@
         "trace_summary": "bd0eacbda7d0e49df1790a7c9a3082a3aafca3f51c7293f52daacbbd58fe0daa"
       }
     },
-    "guild-memory": {
+    "guild-knowledge": {
       "mcp_id": "wiki",
       "tools": {
+        "knowledge_get": "8a5f22899ea6996ab092aa5e3045655414985e9df3fbb47e77d6a755afcd5685",
+        "knowledge_neighbors": "4f93c5e1562a1844bad0d569519c2218dbb5969efc574387673553e33dc7d8bb",
+        "knowledge_propose": "79e58dec2c5375df862cafd2b334dac357c2b4579545d0adbfc62a859714eef6",
+        "knowledge_query": "c7077684e63ed55487e39da81146afa34e672fb1a1b62ed9087bdc101c5d5126",
+        "knowledge_status": "b40623774258b1677e3383eb34c5ec3be5b88209ac884bd2d6bf952d0780896f",
         "wiki_get": "8fe86dd1fbfe5e6ff5b3a877c0d9bd8db443e5f63291a31b1027d4a275fedce4",
         "wiki_list": "1131bfd599fb489a26336ebe479c09b0cafb3ee81c79b6d2f440192468369969",
         "wiki_search": "8cfad5fb953e0affc119ba64f4d568be42b9dab9356dfed9d38c29534d5aca33"

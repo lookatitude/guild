@@ -73,7 +73,10 @@ export function isSecuritySensitiveKey(key: string): boolean {
     // event into a work stoppage. Without a `most_restrictive` target the F4 path
     // takes the `security-hold` branch instead — the malformed value is left
     // untouched and SURFACED to the operator, never silently resolved to `false`.
-    key === "defaults.dispatch.block_unmarked_lanes"
+    key === "defaults.dispatch.block_unmarked_lanes" ||
+    // Knowledge egress: which destinations may receive document and query text.
+    key === "embeddings.consented_destinations" ||
+    key === "remote_store.consented_destinations"
   );
 }
 
@@ -226,6 +229,10 @@ interface PlainEnumOverride {
 const PLAIN_ENUM_OVERRIDES: Record<string, PlainEnumOverride> = {
   "capability.resolver_mode": { enum_values: CAPABILITY_RESOLVER_MODES },
   "capability.auto_create_policy": { enum_values: CAPABILITY_AUTO_CREATE_POLICIES },
+  "embeddings.provider": { enum_values: ["none", "local", "hosted"] },
+  "embeddings.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+  "remote_store.provider": { enum_values: ["none", "pgvector", "qdrant"] },
+  "remote_store.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
 };
 
 /**

@@ -88,6 +88,20 @@ function tmpRun(): string {
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * A worker prints its line and then SIGSTOPs itself. A SIGCONT sent between the
+ * two is lost and the worker stops for good, so wait for the stopped state.
+ */
+async function waitStopped(child: ChildProcess, timeoutMs = 20_000): Promise<void> {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const stat = spawnSync("ps", ["-o", "stat=", "-p", String(child.pid)], { encoding: "utf8" }).stdout.trim();
+    if (stat.startsWith("T")) return;
+    if (Date.now() > end) throw new Error(`worker ${child.pid} never stopped (stat ${JSON.stringify(stat)})`);
+    await sleep(10);
+  }
+}
+
 async function tenWorkers(runtimes: Runtime[]): Promise<void> {
   const run = tmpRun();
   const iterations = 15;
@@ -133,7 +147,7 @@ describe("stable lock across processes", () => {
       const holder = launch(rt, ["hold", excl, "0", "stop"]);
       const done = collect(holder);
       await waitForLine(holder, "held");
-      await sleep(100);
+      await waitStopped(holder);
       const before = readLockHolder(excl);
       expect(before).toMatchObject({ state: "held", holder: { pid: holder.pid } });
       // Longer than the waiter's timeout: the waiter gives up, the holder keeps the lock.
@@ -177,6 +191,7 @@ describe("stable lock across processes", () => {
       const b = launch(rt, ["pause-after-dead", excl, counter]);
       const bDone = collect(b);
       await waitForLine(b, "saw-dead");
+      await waitStopped(b);
       // Waiter A clears the dead holder and takes the lock while B is suspended.
       const a = acquireExclusion(excl, { timeoutMs: 2_000 });
       const write = (n: number): void => fs.writeFileSync(counter, JSON.stringify({ n }));
