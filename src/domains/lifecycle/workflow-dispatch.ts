@@ -731,6 +731,28 @@ export function latestActivationReceipts(root: string, runDir: string, runId: st
     .map((s) => ({ node: nodeId, activation: last, step: s.node_id, iteration: s.iteration, receipt: s.receipt!, carried_from: s.carried_from }));
 }
 
+/**
+ * The receipts a run's component nodes hold, split by activation: those of
+ * each node's latest activation (carried ones included, which may live in the
+ * parked run), and those only an earlier activation recorded. A gate after
+ * the node judges the first set; the second is history.
+ */
+export function activationReceiptRefs(root: string, runDir: string, runId: string): { latest: string[]; superseded: Set<string> } {
+  const nodes = [...new Set(readAttachmentRecords(runDir).map((r) => r.position.node_id))].sort();
+  const latest = new Set<string>();
+  const older = new Set<string>();
+  for (const node of nodes) {
+    for (const r of latestActivationReceipts(root, runDir, runId, node)) latest.add(r.receipt.path);
+    const acts = nodeActivations(runDir, node);
+    for (const a of acts.slice(0, -1)) {
+      const st = readPositionState({ root, runDir, run_id: runId, position: { node_id: node, activation: a } });
+      if (!st.ok || st.value === null) continue;
+      for (const s of st.value.steps ?? []) if (s.status === "completed" && s.receipt !== null) older.add(s.receipt.path);
+    }
+  }
+  return { latest: [...latest].sort(), superseded: new Set([...older].filter((p) => !latest.has(p))) };
+}
+
 // ---------------------------------------------------------------- authorship and independence
 
 export interface AuthorshipRecord {

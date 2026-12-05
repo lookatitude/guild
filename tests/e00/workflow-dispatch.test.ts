@@ -28,6 +28,7 @@ import {
   nodeActivation,
   readTransitionJournal,
   readWorkflowCursor,
+  recordReportGate,
   routeAtPersistedCursor,
   workflowStatusLines,
   type ComponentPhaseInputs,
@@ -35,6 +36,7 @@ import {
   type WorkflowGraph,
 } from "../../src/domains/lifecycle";
 import { runWorkLoop } from "../../scripts/work-loop";
+import { approveTeam, gateInputs, writeQualityReport, type EvidenceRun } from "./support/gate-evidence";
 import { buildLayout3Fixture, type Layout3Fixture } from "../fixtures/layout-3-capabilities";
 import {
   BUILD_TEAM,
@@ -123,6 +125,29 @@ function park(run: Run): void {
   }
 }
 
+const evidence = (run: Run): EvidenceRun => ({ root: run.at, runId: run.runId, bindingRef: run.bindingRef, runDir: run.runDir });
+
+/** The review the review skill writes: its input manifest cited, one passing row per lane. */
+function writeReview(run: Run, lanes: readonly string[]): void {
+  const cite = gateInputs(evidence(run), "review");
+  fs.writeFileSync(path.join(run.runDir, "review.md"), ["# Review", "", "| specialist | task-id | Stage 1 | Stage 2 | failing check |", "|---|---|---|---|---|", ...lanes.map((l) => `| dev | ${l} | pass | pass | |`), "", "## Blockers", "- none", "", cite, "", "Verdict: pass", ""].join("\n"));
+}
+
+/** The verification report, citing its input manifest. */
+function writeVerify(run: Run): void {
+  const cite = gateInputs(evidence(run), "verify-done");
+  const checks = ["tests", "scope", "success-criteria", "followups", "assumptions", "dispatch-integrity"];
+  fs.writeFileSync(path.join(run.runDir, "verify.md"), [`# Verify — ${run.runId}`, "Overall status: pass", "", ...checks.map((c) => `- ${c}: pass — evidence`), "", cite, ""].join("\n"));
+}
+
+/** Real evidence for every gate a product run with component receipts must pass. */
+function writeProductEvidence(run: Run): void {
+  approveTeam(evidence(run), "build");
+  writeReview(run, ["check", "code", "scaffold"]);
+  writeVerify(run);
+  writeQualityReport(evidence(run));
+}
+
 /** A product project whose build node runs impl-build@1, approved for `run`. */
 function buildProject(run: Run, opts: { qa?: string[]; team?: Member[] } = {}) {
   return contextFor(run.at, run.runId, approvePhase(run.at, run.runId, "product", "build", opts));
@@ -190,13 +215,13 @@ describe("a project component inside a class phase", () => {
     exitComponent(ctx);
     for (const [n, o] of [["product.qa", "next"], ["d8", "skip"]] as const) expect(route(run, n, o).code).toBe(0);
     expect(journalEndsAtEnd(run.runDir)).toBe(false);
-    // With the real evaluator the run's own gate evidence decides (none was written here);
-    // with its gates passed, complete on harvest's end edge finishes the run.
+    // The real evaluator decides: without the run's gate evidence complete is refused.
     expect(route(run, "harvest", "complete").out).toMatchObject({ escalated: true, rejection: "completion-gates-blocked" });
     expect(journalEndsAtEnd(run.runDir)).toBe(false);
-    const done = routeAtPersistedCursor(run.runDir, root, "product", { run_id: run.runId, node_id: "harvest", outcome: "complete" }, { evaluateGates: () => [] });
-    expect(done.escalated).toBe(false);
-    expect(done.cursor.node_id).toBe("end");
+    writeProductEvidence(run);
+    const done = route(run, "harvest", "complete");
+    expect(done).toMatchObject({ code: 0, out: { completed: true } });
+    expect(cursorAt(run)).toBe("end");
     const last = readTransitionJournal(run.runDir).filter((r) => r.kind === "routing").at(-1) as { decision: { node_id: string; outcome: string } };
     expect(last.decision).toMatchObject({ node_id: "harvest", outcome: "complete" });
     expect(journalEndsAtEnd(run.runDir)).toBe(true);
@@ -350,6 +375,23 @@ describe("position: run, node and activation", () => {
     expect(second.map((r) => r.receipt.path).some((p) => first.some((f) => f.receipt.path === p))).toBe(false);
   });
 
+  test("review and verification read the newest activation's receipts: an older activation's receipt changing leaves the gate standing, the newest one's invalidates it", () => {
+    const { run, ctx } = setupBuild();
+    runBuildToExit(ctx);
+    exitComponent(ctx);
+    const older = latestActivationReceipts(root, run.runDir, run.runId, "build");
+    expect(route(run, "product.qa", "replan").code).toBe(0);
+    runBuildToExit(ctx);
+    exitComponent(ctx);
+    const newest = latestActivationReceipts(root, run.runDir, run.runId, "build");
+    writeReview(run, ["check", "code", "scaffold"]);
+    expect(recordReportGate(root, run.runId, "review")).toBe("passed");
+    fs.appendFileSync(path.join(root, older[0]!.receipt.path), "edited after the gate\n");
+    expect(recordReportGate(root, run.runId, "review")).toBe("passed");
+    fs.appendFileSync(path.join(root, newest[0]!.receipt.path), "edited after the gate\n");
+    expect(recordReportGate(root, run.runId, "review")).toBe("invalidated");
+  });
+
   test("DW7: a run parked mid-component and continued as a new run starts at the in-flight step, earlier steps complete and loop counts carried; a changed component starts at the first step", () => {
     const { run, ctx } = setupBuild();
     runNextStep(ctx); // scaffold
@@ -407,6 +449,23 @@ describe("assurance on the expanded class graph", () => {
     acceptAssurance(root, run.runDir, run.runId, { kind: "security", reviewer: "sec1", subjects: [] });
     expect(route(run, "product.qa", "next").code).toBe(0);
     expect(cursorAt(run)).toBe("d8");
+  });
+
+  test("completion is refused without the required assurance records, by the gate evaluator and not only the route guard", () => {
+    const { run, ctx } = setupBuild({ qa: ["security"] });
+    runBuildToExit(ctx);
+    exitComponent(ctx);
+    // Past the route guard directly, so only the evaluator stands between the run and the end.
+    const loop = { run_id: run.runId };
+    for (const [node, outcome] of [["product.qa", "next"], ["d8", "skip"]] as const) {
+      expect(routeAtPersistedCursor(run.runDir, root, "product", { ...loop, node_id: node, outcome }).escalated).toBe(false);
+    }
+    writeProductEvidence(run);
+    const refused = route(run, "harvest", "complete");
+    expect(refused.out).toMatchObject({ escalated: true, rejection: "completion-gates-blocked" });
+    expect(refused.out.detail).toContain("product.qa (failed: no accepted security assurance review");
+    acceptAssurance(root, run.runDir, run.runId, { kind: "security", reviewer: "sec1", subjects: [] });
+    expect(route(run, "harvest", "complete")).toMatchObject({ code: 0, out: { completed: true } });
   });
 
   test("DW16: a research-class component runs where security assurance is required, recorded not applicable and shown by status; the product run still needs the review at its quality gate", () => {
