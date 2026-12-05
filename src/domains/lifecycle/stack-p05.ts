@@ -6,6 +6,8 @@ import { readLifetimePolicy } from "../config";
 import { runViewById } from "./run-index";
 import { resolveGateReport } from "./gate-evidence";
 import { judgeInitiativeLineage, type LineageRun } from "./initiative-lineage";
+import { verificationReportVerdict } from "./gate-verdict";
+import { runUsedTaskCells } from "./gate-inputs";
 import { redactTokenShapes, redactKeyValueSecrets } from "../security";
 import { sealSet } from "../kernel";
 import { validateInitiativeManifest, validateDefinitionItem, ledgerReady, deriveInitiativeStatus, d8CloseGate, DEFINITION_STATUS, EXECUTION_STATUS, RELEASE_STATUS, DOCUMENTATION_STATUS } from "./initiative";
@@ -256,7 +258,10 @@ export class StackP05 {
     lineageRun(r: any): LineageRun { const rel = '.guild/' + r.data.path; let meta: any = null, disp: any = null; try { meta = this.parse(rel + '/run-meta.json'); } catch { meta = null; } try { disp = this.parse(rel + '/disposition.json'); } catch { disp = null; }
         const cont = typeof meta?.continues === 'string' && /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(meta.continues) ? meta.continues : null; return { run_id: r.ref.id, continues: cont, disposition: typeof disp?.status === 'string' ? disp.status : null }; }
     inheritedReport(id: string, rel: string, gate: string): { rel: string; run_id: string } | null { const located = locateRunDir(this.source.realpath, id); const found = located === null ? null : resolveGateReport(located.dir, rel, gate, this.source.realpath); return found === null || !found.inherited ? null : { rel: path.relative(this.source.realpath, found.file).split(path.sep).join('/'), run_id: found.run_id }; }
-    verifyRunPass(id: string, bytes: string): boolean { const lines = bytes.split(/\r?\n/).filter(l => l.trim() !== ''); if (lines[0] !== '# Verify — ' + id || lines[1] !== 'Overall status: pass' || bytes.includes('✗') || /^Overall status: (?!pass$)/m.test(bytes))
+    /** A verification report passes for the close: a marked run's by the strict parser every reader shares, an unmarked run's by the earlier format. */
+    verifyRunPass(id: string, bytes: string): boolean { const rel = this.runRel(id); if (this.read(rel + '/run-meta.json') !== null) {
+        const r = verificationReportVerdict(bytes, { runId: id, usedTaskCells: runUsedTaskCells(path.join(this.source.realpath, ...rel.split('/'))) }); return r.status === 'valid' && r.decision === 'pass'; }
+        const lines = bytes.split(/\r?\n/).filter(l => l.trim() !== ''); if (lines[0] !== '# Verify — ' + id || lines[1] !== 'Overall status: pass' || bytes.includes('✗') || /^Overall status: (?!pass$)/m.test(bytes))
         return false; return [1, 2, 3, 4, 5, 6].every(n => lines.some(l => l.startsWith(n + '. ') && (/\bpass\b/.test(l) || l.includes('✓')))); }
     dependencies(works: any[]): any[] { const ids = new Set(works.map(w => w.id)); if (ids.size !== works.length)
         throw new StackError('invalid_dependencies', 'Duplicate work item IDs', 422); const out: any[] = []; const visit = (id: string, stack: string[]): boolean => { if (stack.includes(id))

@@ -387,3 +387,4 @@ export {
   nodeActivation,
   readTransitionJournal,
 } from "./transition-journal";
+export { verificationReportVerdict } from "./gate-verdict";

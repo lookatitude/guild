@@ -37,6 +37,7 @@ import {
   sweepRunLifetimes,
   upsertLane,
   validateRunRecordDir,
+  verificationReportVerdict,
   type WorkflowClass,
 } from "../../src/domains/lifecycle";
 import { loadOrAnalyzeRun } from "../../src/domains/telemetry";
@@ -202,9 +203,11 @@ function gate(id: string, name: string, keys: readonly string[], outcome = "pass
   appendGateRecord(runDir(id), { run_id: id, gate: name, outcome, digests: digestEvidence(root, keys) });
 }
 
-/** A verification report in the format the initiative close reader requires today. */
-const verifyReport = (id: string, overall: "pass" | "fail" = "pass"): string =>
-  `# Verify — ${id}\n\nOverall status: ${overall}\n\n${[1, 2, 3, 4, 5, 6].map((n) => `${n}. ${overall}`).join("\n")}\n`;
+const CHECKS = ["tests", "scope", "success-criteria", "followups", "assumptions", "dispatch-integrity"] as const;
+
+/** A verification report in the strict format every reader shares. */
+const verifyReport = (id: string, overall: "pass" | "fail" = "pass", checks: readonly string[] = CHECKS): string =>
+  `# Verify — ${id}\nOverall status: ${overall}\n\n${checks.map((c, i) => `- ${c}: ${overall === "fail" && i === 0 ? "fail" : "pass"}`).join("\n")}\n`;
 
 /** A product run planned and built with lane A, at harvest, its review passed. */
 function builtRun(note?: string): string {
@@ -385,6 +388,53 @@ describe("initiative close check by lineage", () => {
     put(`.guild/runs/${fixed}/verify.md`, verifyReport(fixed));
     expect(lineagePasses(s, three)).toBe(true);
   }, 60_000);
+
+  test("#48: a verification report the strict parser accepts is accepted by the initiative close reader and the reverse, for pass and for fail", () => {
+    const s = facade();
+    const variants: Record<string, (id: string) => string> = {
+      "valid pass": (id) => verifyReport(id),
+      "valid fail": (id) => verifyReport(id, "fail"),
+      "pass citing its input manifest": (id) => `${verifyReport(id)}Gate inputs: sha256:${"a".repeat(64)}\n`,
+      "pass missing an applicable check": (id) => verifyReport(id, "pass", CHECKS.slice(1)),
+      "pass with a failed check": (id) => verifyReport(id).replace("- scope: pass", "- scope: fail"),
+      "fail naming no failed check": (id) => verifyReport(id, "pass").replace("Overall status: pass", "Overall status: fail"),
+      "title naming another run": () => verifyReport("run-20261204-000000-other"),
+      "check marks with no verdict line": (id) => `# Verify — ${id}\n\n${CHECKS.map((c) => `- ${c}: ✓`).join("\n")}\n`,
+      "two verdict lines": (id) => `${verifyReport(id)}Overall status: pass\n`,
+      "verdict word that is not allowed": (id) => verifyReport(id).replace("Overall status: pass", "Overall status: passed"),
+      "unknown check": (id) => `${verifyReport(id)}- vibes: pass\n`,
+      "the earlier numbered format": (id) => `# Verify — ${id}\n\nOverall status: pass\n\n${[1, 2, 3, 4, 5, 6].map((n) => `${n}. pass`).join("\n")}\n`,
+    };
+    const seen = { accepted_pass: 0, accepted_fail: 0, rejected: 0 };
+    for (const [name, body] of Object.entries(variants)) {
+      const init = s.createInitiative();
+      const id = start();
+      attach(id, init);
+      expect(fs.existsSync(path.join(runDir(id), "run-meta.json"))).toBe(true);
+      const report = body(id);
+      put(`.guild/runs/${id}/verify.md`, report);
+      const strict = verificationReportVerdict(report, { runId: id, usedTaskCells: false });
+      const strictPass = strict.status === "valid" && strict.decision === "pass";
+      if (strict.status === "valid") seen[strict.decision === "pass" ? "accepted_pass" : "accepted_fail"]++;
+      else seen.rejected++;
+      expect({ name, close: lineagePasses(s, init) }).toEqual({ name, close: strictPass });
+    }
+    // The variants cover an accepted pass, an accepted fail and rejected reports.
+    expect(seen.accepted_pass).toBeGreaterThan(0);
+    expect(seen.accepted_fail).toBeGreaterThan(0);
+    expect(seen.rejected).toBeGreaterThan(0);
+
+    // With TaskCells the join check applies to both readers alike.
+    const init = s.createInitiative();
+    const id = start();
+    attach(id, init);
+    put(`.guild/runs/${id}/task-cells/A/1/inst-1/assignment.json`, "{}\n");
+    put(`.guild/runs/${id}/verify.md`, verifyReport(id));
+    expect(verificationReportVerdict(verifyReport(id), { runId: id, usedTaskCells: true }).status).toBe("ambiguous");
+    expect(lineagePasses(s, init)).toBe(false);
+    put(`.guild/runs/${id}/verify.md`, verifyReport(id, "pass", [...CHECKS, "taskcell-join"]));
+    expect(lineagePasses(s, init)).toBe(true);
+  }, 90_000);
 
   test("#57: a continuation performing the initiative close before its own close record exists passes on its verification evidence, while another unfinished branch of the same lineage still blocks", () => {
     const s = facade();

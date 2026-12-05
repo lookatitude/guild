@@ -720,7 +720,8 @@ describe("Stack", () => {
     const s = facade();
     const parked = start();
     const child = start({ continues: parked });
-    put(`.guild/runs/${parked}/verify.md`, `# Verify — ${parked}\n\nOverall status: pass\n\n${[1, 2, 3, 4, 5, 6].map((n) => `${n}. pass`).join("\n")}\n`);
+    // The strict verification format the close reader shares with the gate (run lineage #48).
+    put(`.guild/runs/${parked}/verify.md`, `# Verify — ${parked}\nOverall status: pass\n\n${["tests", "scope", "success-criteria", "followups", "assumptions", "dispatch-integrity"].map((c) => `- ${c}: pass`).join("\n")}\n`);
     bind(child, "product");
     const init = s.createInitiative();
     put(`.guild/runs/${child}/run.yaml`, JSON.stringify({ schema_version: "guild.run_manifest.v1", run_id: child, run_scope: "initiative", initiative_attachment: init.ref.id, attachment_resolution: { resolved: "initiative", initiative_id: init.ref.id, source: "explicit", confidence: "high" } }, null, 2));

@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3714
+  module_export: 3715
   eval: 228
-  total: 4071
+  total: 4072
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 947
+    exports: 948
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -15389,6 +15389,11 @@ entries:
     target: "domain:lifecycle#validateRunRecordDir"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/run-record-validate.ts"
+  - id: "export:lifecycle#verificationReportVerdict"
+    kind: module_export
+    target: "domain:lifecycle#verificationReportVerdict"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/run-lineage.test.ts"
   - id: "export:lifecycle#withRunWrite"
     kind: module_export
     target: "domain:lifecycle#withRunWrite"
