@@ -464,6 +464,7 @@ export const RESOLVER_TIER1_KEYS: ReadonlySet<string> = sealSet([
   "model_policy",                // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
   "lifetime",                    // run and memory lifetimes (lifetime-policy.ts)
   "embeddings",                  // hybrid-recall embedder and egress consent (embeddings-policy.ts)
+  "remote_store",                // team store and its egress consent (remote-store-policy.ts)
 ], "RESOLVER_TIER1_KEYS");
 
 /** S5 — closed sub-key set for `capability.*`, mirroring the CLI loader's. */

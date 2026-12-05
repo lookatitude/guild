@@ -10,6 +10,10 @@
  *   guild knowledge sweep
  *   guild knowledge embed            embed chunks with no vector for the configured model
  *   guild knowledge merge            merge the model's segments and reclaim replaced ones
+ *   guild knowledge publish [--default-branch <b>]
+ *                                    CI only: publish this clean default-branch checkout to the team store
+ *   guild knowledge remote-init [--user <role>]
+ *                                    create the team store's service schema and roles (administrator)
  *
  * Output is JSON on stdout. Exit codes: 0 ok, 1 not found, 2 usage, 3 refused.
  *
@@ -26,7 +30,10 @@ import * as fs from "node:fs";
 import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
 import {
   configuredEmbeddingModelId,
+  createKnowledgeStore,
   createLocalStore,
+  createRemoteStore,
+  publishRepo,
   mergeIfNeeded,
   queryWithWorkspaceScope,
   runEmbeddingJob,
@@ -39,6 +46,7 @@ import {
 } from "../../domains/knowledge";
 import { recordRetrievalForCaller } from "../../domains/dispatch";
 import { createGuildStorage, discoverGuild, layout3Active, layout3InactiveReason, LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../domains/state";
+import { readRemoteStorePolicy } from "../../domains/config";
 
 export interface KnowledgeCliDeps {
   cwd?: string;
@@ -51,10 +59,12 @@ export interface KnowledgeCliDeps {
   ensureLayout?: (cwd: string, opts: { detectOnly: boolean }) => void;
   /** The egress gate's transport for embedding calls (tests). */
   egressFetch?: import("../../domains/security").EgressFetch;
+  /** The team store gate's transport (tests). */
+  remoteFetch?: import("../../domains/security").EgressFetch;
 }
 
 const USAGE =
-  "usage: guild knowledge query <text> [--limit <n>] [--candidates] [--workspace] [--child <name>] | get <id> | neighbors <id> | propose --title <t> (--body <text> | --body-file <path>) [--kind <k>] | status | sweep | embed | merge   [--cwd <dir>]\n";
+  "usage: guild knowledge query <text> [--limit <n>] [--candidates] [--workspace] [--child <name>] | get <id> | neighbors <id> | propose --title <t> (--body <text> | --body-file <path>) [--kind <k>] | status | sweep | embed | merge | publish [--default-branch <b>] | remote-init [--user <role>]   [--cwd <dir>]\n";
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -164,15 +174,17 @@ export function knowledgeMain(argv: readonly string[], deps: KnowledgeCliDeps = 
  */
 export async function knowledgeMainAsync(argv: readonly string[], deps: KnowledgeCliDeps = {}): Promise<number> {
   const args = [...argv];
-  const verb = args.find((a, i) => !a.startsWith("--") && !(i > 0 && ["--cwd", "--limit", "--child", "--title", "--body", "--body-file", "--kind", "--assignment"].includes(args[i - 1]!)));
+  const verb = args.find((a, i) => !a.startsWith("--") && !(i > 0 && ["--cwd", "--limit", "--child", "--title", "--body", "--body-file", "--kind", "--assignment", "--default-branch", "--user"].includes(args[i - 1]!)));
   const asyncQuery = verb === "query" && !args.includes("--workspace") && !args.includes("--child");
-  if (verb !== "embed" && verb !== "merge" && !asyncQuery) return knowledgeMain(argv, deps);
+  if (verb !== "embed" && verb !== "merge" && verb !== "publish" && verb !== "remote-init" && !asyncQuery) return knowledgeMain(argv, deps);
   const out = deps.stdout ?? ((s: string) => void process.stdout.write(s));
   const err = deps.stderr ?? ((s: string) => void process.stderr.write(s));
   const cwdArg = flag(args, "--cwd") ?? deps.cwd ?? process.cwd();
   const limit = flag(args, "--limit");
   flag(args, "--assignment");
   const candidates = bool(args, "--candidates");
+  const defaultBranch = flag(args, "--default-branch");
+  const user = flag(args, "--user");
   const activation = deps.activation ?? LAYOUT_3_ACTIVATION;
   try {
     (deps.ensureLayout ?? ((dir, o) => void ensureStorageLayout(dir, o)))(cwdArg, { detectOnly: true });
@@ -186,18 +198,35 @@ export async function knowledgeMainAsync(argv: readonly string[], deps: Knowledg
     return 3;
   }
   const json = (v: unknown): number => (out(JSON.stringify(v, null, 2) + "\n"), 0);
-  const storeOpts = { root, activation, ...(deps.egressFetch ? { egressFetch: deps.egressFetch } : {}) };
+  const storeOpts = { root, activation, ...(deps.egressFetch ? { egressFetch: deps.egressFetch } : {}), ...(deps.remoteFetch ? { remoteFetch: deps.remoteFetch } : {}), ...(deps.env ? { env: deps.env } : {}) };
   try {
     if (verb === "query") {
       const text = args.slice(args.indexOf("query") + 1).join(" ").trim();
       if (text === "") return (err(USAGE), 2);
       const n = limit !== undefined ? Number(limit) : 10;
       if (!Number.isInteger(n) || n < 1) return (err("guild knowledge: --limit must be a positive integer\n"), 2);
-      const res = await createLocalStore(storeOpts).query({ text, limit: n, include_candidates: candidates });
+      const res = await createKnowledgeStore(storeOpts).query({ text, limit: n, include_candidates: candidates });
       const hits = res.hits.map((h) => ({ ...h, path: storeHitPath(h) }));
       const r = recordRetrievalForCaller(deps.env ?? process.env, { query: text, results: hits.map((h) => h.path) });
       if (r.ok === false && r.reason !== "no_authority") return (err(`guild knowledge: retrieval not recorded (${r.reason})\n`), 3);
       return json({ ...res, hits });
+    }
+    if (verb === "publish") {
+      return json(
+        await publishRepo({
+          root,
+          ...(defaultBranch ? { defaultBranch } : {}),
+          ...(deps.env ? { env: deps.env } : {}),
+          ...(deps.remoteFetch ? { storeFetch: deps.remoteFetch } : {}),
+          ...(deps.egressFetch ? { embedFetch: deps.egressFetch } : {}),
+        }),
+      );
+    }
+    if (verb === "remote-init") {
+      const store = createRemoteStore({ policy: readRemoteStorePolicy(root), ...(user ? { user } : {}), ...(deps.env ? { env: deps.env } : {}), ...(deps.remoteFetch ? { fetch: deps.remoteFetch } : {}) });
+      if (!store) return (err("guild knowledge: no team store configured (remote_store.provider is none)\n"), 3);
+      await store.ensureSchema();
+      return json({ store_id: store.store_id, schema: "ready" });
     }
     if (verb === "merge") {
       const model = configuredEmbeddingModelId(root);

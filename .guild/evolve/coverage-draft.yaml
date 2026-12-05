@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3729
+  module_export: 3741
   eval: 228
-  total: 4086
+  total: 4098
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -24,7 +24,7 @@ domains:
   - id: "config"
     tree: "src/domains/config"
     modules: ["capability", "config", "prompting"]
-    exports: 612
+    exports: 619
     orphans: []
   - id: "dispatch"
     tree: "src/domains/dispatch"
@@ -49,7 +49,7 @@ domains:
   - id: "knowledge"
     tree: "src/domains/knowledge"
     modules: ["context", "knowledge", "learning"]
-    exports: 284
+    exports: 287
     orphans: []
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
@@ -64,7 +64,7 @@ domains:
   - id: "security"
     tree: "src/domains/security"
     modules: ["security"]
-    exports: 142
+    exports: 144
     orphans: []
   - id: "state"
     tree: "src/domains/state"
@@ -12917,6 +12917,11 @@ entries:
     target: "domain:config#DEFAULT_LIFETIME_POLICY"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+  - id: "export:config#DEFAULT_REMOTE_STORE_POLICY"
+    kind: module_export
+    target: "domain:config#DEFAULT_REMOTE_STORE_POLICY"
+    disposition: domain-export
+    note: "imported outside the domain by tests/fixtures/team-stores.ts"
   - id: "export:config#DERIVED_HOST_CAPABILITY_ROWS"
     kind: module_export
     target: "domain:config#DERIVED_HOST_CAPABILITY_ROWS"
@@ -13112,6 +13117,16 @@ entries:
     target: "domain:config#RUNGS"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
+  - id: "export:config#RemoteStoreConfigError"
+    kind: module_export
+    target: "domain:config#RemoteStoreConfigError"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/remote-stores.test.ts"
+  - id: "export:config#RemoteStorePolicy"
+    kind: module_export
+    target: "domain:config#RemoteStorePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/remote-publisher.ts"
   - id: "export:config#RootKind"
     kind: module_export
     target: "domain:config#RootKind"
@@ -13292,11 +13307,26 @@ entries:
     target: "domain:config#readLifetimePolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
+  - id: "export:config#readRemoteStorePolicy"
+    kind: module_export
+    target: "domain:config#readRemoteStorePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/remote-publisher.ts"
   - id: "export:config#registryIdToCanonicalHostKind"
     kind: module_export
     target: "domain:config#registryIdToCanonicalHostKind"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/host-id-namespace-shim.test.ts"
+  - id: "export:config#remoteStorePolicyFrom"
+    kind: module_export
+    target: "domain:config#remoteStorePolicyFrom"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/config-cmd.ts"
+  - id: "export:config#remoteStorePolicyProblems"
+    kind: module_export
+    target: "domain:config#remoteStorePolicyProblems"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/config-cmd.ts"
   - id: "export:config#requiredEntriesFor"
     kind: module_export
     target: "domain:config#requiredEntriesFor"
@@ -13362,6 +13392,11 @@ entries:
     target: "domain:config#toolHostGate"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:config#validRemoteStorePolicy"
+    kind: module_export
+    target: "domain:config#validRemoteStorePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/remote-factory.ts"
   - id: "export:config#validateDegradationReceipt"
     kind: module_export
     target: "domain:config#validateDegradationReceipt"
@@ -14517,9 +14552,19 @@ entries:
     target: "domain:knowledge#contentDigest"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/hooks/knowledge-evidence.test.ts"
+  - id: "export:knowledge#createKnowledgeStore"
+    kind: module_export
+    target: "domain:knowledge#createKnowledgeStore"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
   - id: "export:knowledge#createLocalStore"
     kind: module_export
     target: "domain:knowledge#createLocalStore"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
+  - id: "export:knowledge#createRemoteStore"
+    kind: module_export
+    target: "domain:knowledge#createRemoteStore"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/knowledge.ts"
   - id: "export:knowledge#finalizeRetrievalLocked"
@@ -14567,6 +14612,11 @@ entries:
     target: "domain:knowledge#protectFields"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/mcp/guild-memory/index.ts"
+  - id: "export:knowledge#publishRepo"
+    kind: module_export
+    target: "domain:knowledge#publishRepo"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/knowledge.ts"
   - id: "export:knowledge#queryWithWorkspaceScope"
     kind: module_export
     target: "domain:knowledge#queryWithWorkspaceScope"
@@ -15497,6 +15547,11 @@ entries:
     target: "domain:security#EgressFetch"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/embedder.ts"
+  - id: "export:security#EgressHttpResponse"
+    kind: module_export
+    target: "domain:security#EgressHttpResponse"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/remote-qdrant.ts"
   - id: "export:security#EgressPurpose"
     kind: module_export
     target: "domain:security#EgressPurpose"
@@ -15642,6 +15697,11 @@ entries:
     target: "domain:security#buildExecutionManifest"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:security#canonicalDestination"
+    kind: module_export
+    target: "domain:security#canonicalDestination"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/remote-pgvector.ts"
   - id: "export:security#classifyActionTokens"
     kind: module_export
     target: "domain:security#classifyActionTokens"

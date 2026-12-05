@@ -8,7 +8,7 @@
 import type { ChannelState } from "./source-basis";
 
 /** Where a row came from. Protection and freshness are decided per channel. */
-export type KnowledgeChannel = "wiki" | "graph" | "memory" | "candidate" | "edges";
+export type KnowledgeChannel = "wiki" | "graph" | "memory" | "candidate" | "edges" | "remote";
 
 export type KnowledgeItemKind =
   | "rule"
@@ -119,10 +119,37 @@ export interface KnowledgeHit {
   /** The root the hit came from (workspace composite results). */
   root?: string;
   root_label?: string;
+  /** Set on a team-store hit: the repo and the commit it was published from. Never current for the local worktree. */
+  remote?: RemoteHitOrigin;
+}
+
+export interface RemoteHitOrigin {
+  store_id: string;
+  repo_id: string;
+  commit: string;
+  published_at: string;
+  generation: number;
 }
 
 /** One entry of the retrieval sources sidecar (`guild.retrieval_sources.v1`). */
-export interface KnowledgeSourceRecord {
+export type KnowledgeSourceRecord = LocalSourceRecord | RemoteSourceRecord;
+
+/** The team store's part of an answer: one record per repo read, or one saying it was unavailable. */
+export interface RemoteSourceRecord {
+  kind: "remote";
+  store_id: string;
+  repo_id: string | null;
+  published_commit: string | null;
+  remote_generation: number | null;
+  available: boolean;
+  /** Why the store was not used, or how this repo's rows were limited. */
+  reason?: string | null;
+  /** A generation vanished mid-query and the query restarted once from the heads. */
+  restarted?: boolean;
+  root?: string;
+}
+
+export interface LocalSourceRecord {
   kind: "local_snapshot";
   snapshot_key: string;
   k03_generation: string | null;

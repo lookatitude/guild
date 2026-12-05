@@ -65,3 +65,8 @@ export { intakeKnowledgeBlock, storeHitPath } from "./store-recall";
 export { configuredEmbeddingModelId } from "./embedder";
 export { readManifest } from "./embedding-store";
 export { mergeIfNeeded, runEmbeddingJob, runMergeJob } from "./embedding-job";
+
+// ── Remote stores (3.4.0) ────────────────────────────────────────────────────
+export { createKnowledgeStore } from "./store-composite";
+export { createRemoteStore } from "./remote-factory";
+export { publishRepo } from "./remote-publisher";

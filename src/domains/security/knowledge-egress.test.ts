@@ -51,3 +51,25 @@ describe("knowledge egress gate", () => {
     expect(prepareEgressText({ text: "public words", sensitivity: "public" }, "public").text).toBe("public words");
   });
 });
+
+describe("knowledge egress gate: team stores", () => {
+  it("a postgres destination is host, port and database; credentials are refused", () => {
+    expect(canonicalDestination("postgresql://DB.example.com/guild?sslmode=require")).toBe("postgres://db.example.com:5432/guild");
+    expect(canonicalDestination("postgres://db.example.com:6543/guild")).toBe("postgres://db.example.com:6543/guild");
+    expect(() => canonicalDestination("postgres://u:p@db.example.com/guild")).toThrow(/credentials/);
+  });
+
+  it("a store's API paths are allowed under its consented base URL and nowhere else", async () => {
+    const f = recorder();
+    const gate = createKnowledgeEgressGate({ consented: ["http://127.0.0.1:6333"], fetch: f, setting: "remote_store.consented_destinations" });
+    expect(gate.allowsUnder("http://127.0.0.1:6333", "http://127.0.0.1:6333/collections/x")).toBe(true);
+    expect(gate.allowsUnder("http://localhost:6333", "http://localhost:6333/collections/x")).toBe(false);
+    await expect(gate.request({ url: "http://127.0.0.1:7333/aliases", destination: "http://127.0.0.1:6333", purpose: "remote_search", method: "GET" })).rejects.toThrow(/not under/);
+    await expect(gate.request({ url: "http://localhost:6333/aliases", destination: "http://localhost:6333", purpose: "remote_search", method: "GET" })).rejects.toThrow(/remote_store\.consented_destinations/);
+    expect(f.bodies).toHaveLength(0);
+    const res = await gate.request({ url: "http://127.0.0.1:6333/points", destination: "http://127.0.0.1:6333", purpose: "upload_document", method: "PUT", texts: [{ text: "key ghp_abcdefghijklmnopqrstuvwxyz0123456789" }], body: (t) => ({ t }) });
+    expect(res.ok).toBe(true);
+    expect(f.bodies[0]).toContain("SECRET-REDACTED");
+    expect(() => gate.release("http://127.0.0.1:6333", "upload_document", [{ text: "x", sensitivity: "confidential" }])).toThrow(/confidential/);
+  });
+});

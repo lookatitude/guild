@@ -75,7 +75,8 @@ export function isSecuritySensitiveKey(key: string): boolean {
     // untouched and SURFACED to the operator, never silently resolved to `false`.
     key === "defaults.dispatch.block_unmarked_lanes" ||
     // Knowledge egress: which destinations may receive document and query text.
-    key === "embeddings.consented_destinations"
+    key === "embeddings.consented_destinations" ||
+    key === "remote_store.consented_destinations"
   );
 }
 
@@ -230,6 +231,8 @@ const PLAIN_ENUM_OVERRIDES: Record<string, PlainEnumOverride> = {
   "capability.auto_create_policy": { enum_values: CAPABILITY_AUTO_CREATE_POLICIES },
   "embeddings.provider": { enum_values: ["none", "local", "hosted"] },
   "embeddings.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+  "remote_store.provider": { enum_values: ["none", "pgvector", "qdrant"] },
+  "remote_store.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
 };
 
 /**
