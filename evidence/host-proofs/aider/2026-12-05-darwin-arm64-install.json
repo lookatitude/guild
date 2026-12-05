@@ -1,0 +1,14 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "aider",
+ "host_version": "0.86.2",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-05",
+ "package": "dist/agents rendered by the Guild installer (`--host aider`), which prints `aider --read <package>/AGENTS.md`; aider run with that flag against a local scripted model server (no account) (`--model openai/stub --openai-api-base <local URL> --openai-api-key stub-not-a-key --message hi`)",
+ "adapter_digest": "sha256:171fc62fa9b5d52b4d450874db2eb0a776e37430a8c601ea35d151b076f36c5e",
+ "findings": [
+  "Aider 0.86.2 has no hooks, MCP or plugins; Guild registers no hook pairs.",
+  "With --read, the first chat request to the local model contained the Guild AGENTS.md package text, so the instructions surface reaches the model (installer evidence: instructions verified)."
+ ],
+ "pairs": []
+}

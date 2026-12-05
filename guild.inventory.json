@@ -1654,6 +1654,16 @@
       "kind": "lib"
     },
     {
+      "id": "lib/host-adapters/aider",
+      "source_path": "scripts/lib/host-adapters/aider.ts",
+      "kind": "lib"
+    },
+    {
+      "id": "lib/host-adapters/amp",
+      "source_path": "scripts/lib/host-adapters/amp.ts",
+      "kind": "lib"
+    },
+    {
       "id": "lib/host-adapters/antigravity-cli",
       "source_path": "scripts/lib/host-adapters/antigravity-cli.ts",
       "kind": "lib"
@@ -1669,6 +1679,11 @@
       "kind": "lib"
     },
     {
+      "id": "lib/host-adapters/cline",
+      "source_path": "scripts/lib/host-adapters/cline.ts",
+      "kind": "lib"
+    },
+    {
       "id": "lib/host-adapters/codex-cli",
       "source_path": "scripts/lib/host-adapters/codex-cli.ts",
       "kind": "lib"
@@ -1679,8 +1694,23 @@
       "kind": "lib"
     },
     {
+      "id": "lib/host-adapters/factory-droid",
+      "source_path": "scripts/lib/host-adapters/factory-droid.ts",
+      "kind": "lib"
+    },
+    {
+      "id": "lib/host-adapters/gemini-cli",
+      "source_path": "scripts/lib/host-adapters/gemini-cli.ts",
+      "kind": "lib"
+    },
+    {
       "id": "lib/host-adapters/github-copilot",
       "source_path": "scripts/lib/host-adapters/github-copilot.ts",
+      "kind": "lib"
+    },
+    {
+      "id": "lib/host-adapters/goose",
+      "source_path": "scripts/lib/host-adapters/goose.ts",
       "kind": "lib"
     },
     {
@@ -1691,6 +1721,11 @@
     {
       "id": "lib/host-adapters/pi-cli",
       "source_path": "scripts/lib/host-adapters/pi-cli.ts",
+      "kind": "lib"
+    },
+    {
+      "id": "lib/host-adapters/qwen-code",
+      "source_path": "scripts/lib/host-adapters/qwen-code.ts",
       "kind": "lib"
     },
     {
@@ -1706,6 +1741,11 @@
     {
       "id": "lib/host-capabilities-schema",
       "source_path": "scripts/lib/host-capabilities-schema.ts",
+      "kind": "lib"
+    },
+    {
+      "id": "lib/host-headless-argv",
+      "source_path": "scripts/lib/host-headless-argv.ts",
       "kind": "lib"
     },
     {

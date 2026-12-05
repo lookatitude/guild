@@ -61,6 +61,14 @@ export const HOSTKIND_TO_REGISTRY_ID: Record<HostKind, HostId | null> = {
   "github-copilot": "github-copilot",
   opencode: "opencode",
   "rovo-dev": "rovo-dev",
+  // 3.4.0 CLI hosts: identity mapping, as above.
+  "gemini-cli": "gemini-cli",
+  "qwen-code": "qwen-code",
+  goose: "goose",
+  cline: "cline",
+  "factory-droid": "factory-droid",
+  amp: "amp",
+  aider: "aider",
 };
 
 /**
@@ -177,6 +185,15 @@ export function registryIdToCanonicalHostKind(id: HostId | string): HostKind | n
       return "opencode";
     case "rovo-dev":
       return "rovo-dev";
+    // 3.4.0 CLI hosts: identity mapping.
+    case "gemini-cli":
+    case "qwen-code":
+    case "goose":
+    case "cline":
+    case "factory-droid":
+    case "amp":
+    case "aider":
+      return id;
     case "agents-file":
     case "kiro":
     case "qoder":

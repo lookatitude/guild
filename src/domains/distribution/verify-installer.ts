@@ -60,10 +60,10 @@ interface VerifyOptions {
 }
 
 /** Hosts on their own adapter at the documented level; the installer hands them the universal AGENTS.md package. */
-export const DOCUMENTED_HOSTS = Object.freeze([
-  "kiro",
-  "qoder",
-  "trae",
+export const DOCUMENTED_HOSTS = Object.freeze(["kiro", "qoder", "trae"] as const satisfies readonly InstallerHost[]);
+
+/** The eight hosts added in 3.4.0 (slice 3), each installed through its own surface. */
+export const SLICE3_HOSTS = Object.freeze([
   "gemini-cli",
   "devin-desktop",
   "factory-droid",
@@ -73,17 +73,6 @@ export const DOCUMENTED_HOSTS = Object.freeze([
   "goose",
   "aider",
 ] as const satisfies readonly InstallerHost[]);
-
-/** The 3.4.0 documented hosts: no project marker line, and their own instruction file. */
-const NEW_DOCUMENTED_HOSTS = ["gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"] as const;
-
-/** Where a documented host reads its instructions, when it is not AGENTS.md. */
-const DOCUMENTED_INSTRUCTIONS: Readonly<Partial<Record<InstallerHost, string>>> = Object.freeze({
-  "gemini-cli": "GEMINI.md",
-  "qwen-code": "QWEN.md",
-  cline: ".clinerules/",
-  aider: "CONVENTIONS.md (aider --read)",
-});
 
 // The one render a dry run performs from a checkout (build once per channel group).
 const RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
@@ -200,17 +189,98 @@ export const INSTALLER_HOST_EXPECTATIONS: readonly InstallerHostExpectation[] = 
       `result: ${host} PASS dry-run`,
     ],
   })),
-  ...NEW_DOCUMENTED_HOSTS.map((host) => ({
-    host,
+  {
+    host: "gemini-cli",
     snippets: [
       RENDER_SNIPPET,
-      `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
-      "<root>/dist/agents/AGENTS.md",
-      "<root>/dist/agents/.agents/skills/guild",
-      `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
-      `result: ${host} PASS dry-run`,
+      "Gemini CLI (gemini-cli) — dry-run",
+      "would copy: <root>/dist/gemini -> <home>/.guild/packages/stable/gemini",
+      "would run: gemini extensions uninstall guild || true",
+      "would run: gemini extensions install <home>/.guild/packages/stable/gemini --consent",
+      "would run: gemini extensions list",
+      "Guild Stack installed into Gemini CLI as the extension guild.",
+      "result: gemini-cli PASS dry-run",
     ],
-  })),
+  },
+  {
+    host: "qwen-code",
+    snippets: [
+      RENDER_SNIPPET,
+      "Qwen Code (qwen-code) — dry-run",
+      "would copy: <root>/dist/qwen -> <home>/.guild/packages/stable/qwen",
+      "would run: qwen extensions uninstall guild || true",
+      "would run: qwen extensions install <home>/.guild/packages/stable/qwen --consent",
+      "would run: qwen extensions list",
+      "Guild Stack installed into Qwen Code as the extension guild.",
+      "result: qwen-code PASS dry-run",
+    ],
+  },
+  {
+    host: "devin-desktop",
+    snippets: [
+      RENDER_SNIPPET,
+      "Devin Desktop (devin-desktop) — dry-run",
+      "would copy: <root>/dist/devin -> <home>/.guild/packages/stable/devin",
+      "would edit in place: <home>/.config/devin/config.json#hooks",
+      "Guild Stack installed into Devin Desktop (hooks in <home>/.config/devin/config.json",
+      "result: devin-desktop PASS dry-run",
+    ],
+  },
+  {
+    host: "factory-droid",
+    snippets: [
+      RENDER_SNIPPET,
+      "Factory Droid (factory-droid) — dry-run",
+      "would copy: <root>/dist/factory-droid -> <home>/.guild/packages/stable/factory-droid/guild",
+      "would run: droid plugin marketplace remove guild || true",
+      "would run: droid plugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
+      "would run: droid plugin install guild@guild --scope user",
+      "Guild Stack installed into Factory Droid (plugin guild@guild",
+      "result: factory-droid PASS dry-run",
+    ],
+  },
+  {
+    host: "cline",
+    snippets: [
+      RENDER_SNIPPET,
+      "Cline (cline) — dry-run",
+      "would copy: <root>/dist/cline -> <home>/.guild/packages/stable/cline",
+      "would write: <home>/.cline/plugins/guild.js",
+      "Guild Stack installed into Cline (plugin <home>/.cline/plugins/guild.js",
+      "result: cline PASS dry-run",
+    ],
+  },
+  {
+    host: "amp",
+    snippets: [
+      RENDER_SNIPPET,
+      "Amp (amp) — dry-run",
+      "would copy: <root>/dist/amp -> <home>/.guild/packages/stable/amp",
+      "amp/plugins/guild.js",
+      "Guild Stack installed into Amp (plugin ",
+      "result: amp PASS dry-run",
+    ],
+  },
+  {
+    host: "goose",
+    snippets: [
+      RENDER_SNIPPET,
+      "Goose (goose) — dry-run",
+      "would copy: <root>/dist/goose -> <home>/.agents/plugins/guild",
+      "Guild Stack installed into Goose (plugin <home>/.agents/plugins/guild).",
+      "result: goose PASS dry-run",
+    ],
+  },
+  {
+    host: "aider",
+    snippets: [
+      RENDER_SNIPPET,
+      "would prepare: <root>/dist/agents",
+      "Guild Stack package for Aider is the universal AGENTS.md package.",
+      "aider --read <root>/dist/agents/AGENTS.md",
+      "result: aider PASS dry-run",
+    ],
+  },
 ]);
 
 const REAL_TIMESTAMP = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/;
@@ -248,7 +318,27 @@ const INSTALLER_EXECUTION_CALLS: Record<InstallerHost, string[]> = {
   kiro: [],
   qoder: [],
   trae: [],
-  ...(Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, [] as string[]])) as Record<(typeof NEW_DOCUMENTED_HOSTS)[number], string[]>),
+  "gemini-cli": [
+    "gemini\textensions uninstall guild",
+    "gemini\textensions install <home>/.guild/packages/stable/gemini --consent",
+    "gemini\textensions list",
+  ],
+  "qwen-code": [
+    "qwen\textensions uninstall guild",
+    "qwen\textensions install <home>/.guild/packages/stable/qwen --consent",
+    "qwen\textensions list",
+  ],
+  "factory-droid": [
+    "droid\tplugin marketplace remove guild",
+    "droid\tplugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
+    "droid\tplugin install guild@guild --scope user",
+    "droid\tplugin list --scope user",
+  ],
+  "devin-desktop": [],
+  cline: [],
+  amp: [],
+  goose: [],
+  aider: [],
 };
 
 // A repo-relative artifact each host's render must have produced.
@@ -266,7 +356,14 @@ const INSTALLER_EXECUTION_FILES: Record<InstallerHost, string[]> = {
   kiro: ["dist/agents/AGENTS.md"],
   qoder: ["dist/agents/AGENTS.md"],
   trae: ["dist/agents/AGENTS.md"],
-  ...(Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, ["dist/agents/AGENTS.md"]])) as Record<(typeof NEW_DOCUMENTED_HOSTS)[number], string[]>),
+  "gemini-cli": ["dist/gemini/gemini-extension.json", "dist/gemini/hooks/hooks.json", "dist/gemini/hooks/dist/guild-hook-entry.js"],
+  "qwen-code": ["dist/qwen/qwen-extension.json", "dist/qwen/hooks/hooks.json", "dist/qwen/hooks/dist/guild-hook-entry.js"],
+  "factory-droid": ["dist/factory-droid/.factory-plugin/plugin.json", "dist/factory-droid/.factory-plugin/marketplace.json", "dist/factory-droid/hooks/hooks.json"],
+  "devin-desktop": ["dist/devin/devin-manifest.json", "dist/devin/hooks/dist/guild-hook-entry.js"],
+  cline: ["dist/cline/cline-manifest.json", "dist/cline/hooks/dist/cline-plugin.js"],
+  amp: ["dist/amp/amp-manifest.json", "dist/amp/hooks/dist/amp-plugin.js"],
+  goose: ["dist/goose/plugin.json", "dist/goose/hooks/hooks.json"],
+  aider: ["dist/agents/AGENTS.md"],
 };
 
 /** Package runners the installer must never call: it ships compiled. */
@@ -339,6 +436,7 @@ function writeFakeHostBinary(binDir: string, name: string, logVar: string): void
       'if [ "$(basename "$0")" = "acli" ] && [ "$1" = "rovodev" ]; then exit 0; fi',
       `printf "%s\\t%s\\n" "$(basename "$0")" "$*" >> "$${logVar}"`,
       'if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then echo "guild@guild (enabled)"; fi',
+      'if [ "$1" = "extensions" ] && [ "$2" = "list" ]; then echo "guild (3.4.0)" >&2; fi',
       "exit 0",
       "",
     ].join("\n")
@@ -390,6 +488,12 @@ function hostBinaryFor(host: InstallerHost): string | null {
       return "agy";
     case "github-copilot":
       return "copilot";
+    case "gemini-cli":
+      return "gemini";
+    case "qwen-code":
+      return "qwen";
+    case "factory-droid":
+      return "droid";
     // These hosts get a rendered package tree or the universal AGENTS.md
     // package; none needs a host binary on PATH to complete the install path.
     case "agents-file":
@@ -399,10 +503,7 @@ function hostBinaryFor(host: InstallerHost): string | null {
     case "kiro":
     case "qoder":
     case "trae":
-    case "gemini-cli":
     case "devin-desktop":
-    case "factory-droid":
-    case "qwen-code":
     case "cline":
     case "amp":
     case "goose":
@@ -534,7 +635,7 @@ export function verifyInstallerFixtureExecutions(options: VerifyOptions = {}): I
   try {
     const fakeBin = path.join(tmp, "bin");
     fs.mkdirSync(fakeBin, { recursive: true });
-    for (const binary of ["claude", "codex", "pi", "agy", "agent", "cursor-agent", "copilot", "opencode", "acli", ...PACKAGE_RUNNERS]) {
+    for (const binary of ["claude", "codex", "pi", "agy", "agent", "cursor-agent", "copilot", "opencode", "acli", "gemini", "qwen", "droid", ...PACKAGE_RUNNERS]) {
       writeFakeHostBinary(fakeBin, binary, "GUILD_INSTALL_FAKE_HOST_LOG");
     }
     writeRuntimeLink(fakeBin);

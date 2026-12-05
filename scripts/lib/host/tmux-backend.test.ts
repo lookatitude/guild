@@ -152,7 +152,10 @@ function writeSyntheticReleaseIdentity(
     }
     const manifestPath =
       packageName === "codex" ? path.join(".codex-plugin", "plugin.json")
-      : packageName === "antigravity" ? "plugin.json"
+      : packageName === "claude-code-cloud" ? path.join(".claude-plugin", "plugin.json")
+      : packageName === "factory-droid" ? path.join(".factory-plugin", "plugin.json")
+      : packageName === "antigravity" || packageName === "goose" ? "plugin.json"
+      : packageName === "gemini" || packageName === "qwen" ? `${packageName}-extension.json`
       : packageName === "pi" ? "pi-manifest.json"
       : `${packageName}-manifest.json`;
     fs.mkdirSync(path.dirname(path.join(root, manifestPath)), { recursive: true });

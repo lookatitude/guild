@@ -1,0 +1,25 @@
+{
+  "schema_version": "guild.host_dispatch_proof.v1",
+  "host_id": "goose",
+  "host_version": "1.62.0",
+  "platform": "darwin-arm64",
+  "captured_at": "2026-12-05",
+  "level": "live",
+  "invocation": "npx tsx scripts/guild-run.ts --host goose --cwd <tmp project> --bootstrap-file <marker file> --prompt 'Reply with the dispatch token.' --record <file>",
+  "spawned": {
+    "command": "goose",
+    "args": [
+      "run",
+      "-t",
+      "Reply with the dispatch token."
+    ]
+  },
+  "model": "local scripted OpenAI/Gemini-compatible server, no account: GOOSE_PROVIDER=openai, OPENAI_HOST, GOOSE_MODEL=stub, OPENAI_API_KEY=stub-not-a-key, GOOSE_MODE=auto",
+  "results": {
+    "guild_run_exit": 0,
+    "token_in_host_stdout": true,
+    "bootstrap_method": "instruction_file",
+    "instruction_file": "AGENTS.md",
+    "bootstrap_marker_reached_model": true
+  }
+}

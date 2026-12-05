@@ -1,0 +1,23 @@
+{
+  "schema_version": "guild.host_dispatch_proof.v1",
+  "host_id": "cline",
+  "host_version": "3.0.76",
+  "platform": "darwin-arm64",
+  "captured_at": "2026-12-05",
+  "level": "live",
+  "invocation": "npx tsx scripts/guild-run.ts --host cline --cwd <tmp project> --bootstrap-file <marker file> --prompt 'Reply with the dispatch token.' --record <file>",
+  "spawned": {
+    "command": "cline",
+    "args": [
+      "Reply with the dispatch token."
+    ]
+  },
+  "model": "local scripted OpenAI/Gemini-compatible server, no account: `cline auth -p openai -k stub-not-a-key -m stub -b <stub>/v1`; the scripted model answers with the submit_and_exit tool carrying the token",
+  "results": {
+    "guild_run_exit": 0,
+    "token_in_host_stdout": true,
+    "bootstrap_method": "instruction_file",
+    "instruction_file": "AGENTS.md",
+    "bootstrap_marker_reached_model": true
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "session_id": "devin-session-1",
+  "cwd": "/work/proj",
+  "hook_event_name": "UserPromptSubmit",
+  "prompt": "run the probe"
+}

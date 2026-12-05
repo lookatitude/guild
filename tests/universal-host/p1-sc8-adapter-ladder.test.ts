@@ -83,7 +83,7 @@ describe("P1 SC-8 — ladder table is complete (4 surfaces × 24 hosts)", () => 
         "codex-app": "degraded", "claude-ai-connector": "degraded",
         cursor: "wrapped", "github-copilot": "wrapped", opencode: "wrapped", "rovo-dev": "wrapped",
         kiro: "bridged", qoder: "bridged", trae: "bridged",
-        "gemini-cli": "bridged", "devin-desktop": "bridged", "factory-droid": "bridged", "qwen-code": "bridged", "cline": "bridged", "amp": "bridged", "goose": "bridged", "aider": "bridged",
+        "gemini-cli": "wrapped", "devin-desktop": "bridged", "factory-droid": "wrapped", "qwen-code": "wrapped", "cline": "wrapped", "amp": "wrapped", "goose": "wrapped", "aider": "wrapped",
       },
       session: {
         "claude-code-cli": "native", "codex-cli": "wrapped", "agents-file": "emulated",

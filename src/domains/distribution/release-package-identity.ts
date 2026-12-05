@@ -24,13 +24,21 @@ export const NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA = "guild.native_claude_packag
 
 export const RELEASE_PACKAGE_NAMES = Object.freeze([
   "agents",
+  "amp",
   "antigravity",
   "claude-code",
+  "claude-code-cloud",
+  "cline",
   "codex",
   "cursor",
+  "devin",
+  "factory-droid",
+  "gemini",
   "github-copilot",
+  "goose",
   "opencode",
   "pi",
+  "qwen",
   "rovo-dev",
 ] as const);
 
@@ -574,6 +582,14 @@ function manifestVersion(root: string, packageName: ReleasePackageName): string 
     "github-copilot": "github-copilot-manifest.json",
     opencode: "opencode-manifest.json",
     "rovo-dev": "rovo-dev-manifest.json",
+    "claude-code-cloud": path.join(".claude-plugin", "plugin.json"),
+    gemini: "gemini-extension.json",
+    qwen: "qwen-extension.json",
+    "factory-droid": path.join(".factory-plugin", "plugin.json"),
+    goose: "plugin.json",
+    cline: "cline-manifest.json",
+    amp: "amp-manifest.json",
+    devin: "devin-manifest.json",
   };
   const manifestPath = jsonManifestByPackage[packageName];
   if (manifestPath !== undefined) {

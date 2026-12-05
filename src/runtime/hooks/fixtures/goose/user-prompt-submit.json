@@ -1,0 +1,7 @@
+{
+  "event": "UserPromptSubmit",
+  "session_id": "20261205_1",
+  "matcher_context": "do the task",
+  "message": "do the task",
+  "working_dir": "/work/proj"
+}

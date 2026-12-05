@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3792
+  module_export: 3793
   eval: 228
-  total: 4149
+  total: 4150
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -34,7 +34,7 @@ domains:
   - id: "distribution"
     tree: "src/domains/distribution"
     modules: ["distribution", "docs-sync"]
-    exports: 244
+    exports: 245
     orphans: []
   - id: "evolve"
     tree: "src/domains/evolve"
@@ -14169,6 +14169,11 @@ entries:
     target: "domain:distribution#ReviewResultV1"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:distribution#SLICE3_HOSTS"
+    kind: module_export
+    target: "domain:distribution#SLICE3_HOSTS"
+    disposition: domain-export
+    note: "imported outside the domain by src/adapters/host-membership.test.ts"
   - id: "export:distribution#SURFACE_KINDS"
     kind: module_export
     target: "domain:distribution#SURFACE_KINDS"

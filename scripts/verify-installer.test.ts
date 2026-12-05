@@ -44,8 +44,8 @@ describe("verify installer dry-runs", () => {
       fs.mkdirSync(fakeBin, { recursive: true });
       for (const binary of ["claude", "codex", "pi", "agy", "copilot", "gemini", "droid", "qwen", "amp", "goose", "aider"]) {
         const abs = path.join(fakeBin, binary);
-        // The installer's verify step reads `plugin list` for the plugin id.
-        fs.writeFileSync(abs, '#!/usr/bin/env bash\n[ "$1 $2" = "plugin list" ] && echo "guild@guild"\nexit 0\n');
+        // The installer's verify step reads `plugin list` (or `extensions list`, on stderr) for the plugin id.
+        fs.writeFileSync(abs, '#!/usr/bin/env bash\n[ "$1 $2" = "plugin list" ] && echo "guild@guild"\n[ "$1 $2" = "extensions list" ] && echo "guild (fake)" >&2\nexit 0\n');
         fs.chmodSync(abs, 0o755);
       }
 

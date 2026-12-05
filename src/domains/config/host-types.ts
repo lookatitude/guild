@@ -57,4 +57,12 @@ export type HostKind =
   | "cursor"               // Cursor CLI (cursor-agent)
   | "github-copilot"       // GitHub Copilot CLI (`gh copilot`)
   | "opencode"              // opencode CLI
-  | "rovo-dev";             // Atlassian Rovo Dev CLI (`acli rovodev`)
+  | "rovo-dev"              // Atlassian Rovo Dev CLI (`acli rovodev`)
+  // 3.4.0 CLI hosts: same shape as the four above (HostKind literal == host_id).
+  | "gemini-cli"           // Google Gemini CLI (`gemini -p`)
+  | "qwen-code"            // Qwen Code (`qwen -p`)
+  | "goose"                // Goose (`goose run -t`)
+  | "cline"                // Cline CLI (`cline <prompt>`)
+  | "factory-droid"        // Factory Droid (`droid exec`)
+  | "amp"                  // Amp (`amp -x`)
+  | "aider";               // Aider (`aider --message`)

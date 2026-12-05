@@ -740,48 +740,49 @@ const TRAE_ENTRY: HostRegistryEntry = {
 };
 
 // ---------------------------------------------------------------------------
-// Hosts added in 3.4.0 — registered at the level their documentation supports.
-// Each has its own adapter map and lock entry (src/adapters/<family>/), every
-// rung inferred and every hook pair documented or declared, so nothing is
-// enforced and nothing dispatches here until a live proof says otherwise (KTD5).
-// No dispatch path exists for them yet: dispatch_selectable is false.
+// Hosts added in 3.4.0. Each has its own adapter map and lock entry
+// (src/adapters/<family>/). The CLIs are dispatch hosts like cursor/opencode: a
+// HostKind, the generic WrappedCliPaneAdapter, and the host's own headless argv
+// (scripts/lib/host-headless-argv.ts). Devin Desktop is an app with no headless
+// mode, so no lane can be dispatched there: it takes the AGENTS.md package only.
 // ---------------------------------------------------------------------------
 
-function documentedHost(
+function hostRow3_4(
   host_id: HostId,
   family: HostFamilyId,
-  surface_kind: "cli" | "file",
+  surface_kind: "cli" | "app",
   bin: string | null,
   marker: HostMarker | null,
 ): HostRegistryEntry {
-  const capabilities = inferredCaps(host_id, family, surface_kind, false);
-  // Every documented host installs the AGENTS.md package, never a guild-run wrapper,
-  // so an update is a reinstall whatever the surface.
+  const dispatch_selectable = surface_kind === "cli";
+  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
+  // Every 3.4.0 host installs the host package, never a guild-run wrapper, so an
+  // update is a reinstall whatever the surface.
   capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
   return {
     schema_version: "guild.host_registry.v1",
     host_id,
     family,
-    // A file surface takes the universal AGENTS.md package, like Kiro, Qoder and Trae.
-    adapter_binding: surface_kind === "file" ? "agents-file" : "self",
+    adapter_binding: "self",
     surface_kind,
     detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
     installability: "target",
     result_adapter: false,
-    dispatch_selectable: false,
+    dispatch_selectable,
     capabilities,
     provenance: "inferred",
   };
 }
 
-const GEMINI_CLI_ENTRY = documentedHost("gemini-cli", "gemini", "cli", "gemini", null);
-const DEVIN_DESKTOP_ENTRY = documentedHost("devin-desktop", "devin", "file", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
-const FACTORY_DROID_ENTRY = documentedHost("factory-droid", "factory", "cli", "droid", null);
-const QWEN_CODE_ENTRY = documentedHost("qwen-code", "qwen", "cli", "qwen", null);
-const CLINE_ENTRY = documentedHost("cline", "cline", "file", null, { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
-const AMP_ENTRY = documentedHost("amp", "amp", "cli", "amp", null);
-const GOOSE_ENTRY = documentedHost("goose", "goose", "cli", "goose", null);
-const AIDER_ENTRY = documentedHost("aider", "aider", "cli", "aider", null);
+const GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
+// An app: no headless mode, so no pane and no dispatch (G4b: app surface).
+const DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+const FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
+const QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
+const CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+const AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
+const GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
+const AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
 
 /** The registry rows, keyed by host_id. The single design-time SoT for L7 (24 hosts). */
 export const HOST_REGISTRY_ROWS: Record<HostId, HostRegistryEntry> = deepFreeze({

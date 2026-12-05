@@ -5,11 +5,13 @@
     "qwen-code"
   ],
   "package_trees": [
-    "agents"
+    "qwen"
   ],
   "projects": {
-    "manifest": "AGENTS.md",
-    "instructions": ".agents/skills/guild/"
+    "manifest": "qwen-extension.json",
+    "hooks": "hooks/hooks.json",
+    "instructions": "QWEN.md",
+    "skills": "skills/"
   },
   "runtime": [
     "runtime/",
@@ -19,9 +21,12 @@
     "src/domains/**/*.ts"
   ],
   "rungs": "src/adapters/adapter.lock.json#/families/qwen",
-  "register": "none",
-  "codec": null,
-  "hooks_config": ".qwen/settings.json#hooks",
+  "register": "plugin-manifest",
+  "codec": {
+    "id": "qwen",
+    "revision": 1
+  },
+  "hooks_config": "hooks/hooks.json in the extension (qwen extensions install <dir>), commands on ${CLAUDE_PLUGIN_ROOT} (the only variable Qwen substitutes in hooks); also .qwen/settings.json#hooks",
   "events": {
     "SessionStart": "SessionStart",
     "UserPromptSubmit": "UserPromptSubmit",
@@ -46,23 +51,31 @@
     "agent_id": "agent_id"
   },
   "encode": {
-    "PreToolUse": {
-      "deny": "hookSpecificOutput.permissionDecision=deny"
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext",
+      "banner": "systemMessage"
     },
     "UserPromptSubmit": {
       "context": "hookSpecificOutput.additionalContext",
       "block": "decision=block"
     },
-    "SessionStart": {
-      "context": "hookSpecificOutput.additionalContext"
+    "PreToolUse": {
+      "deny": "hookSpecificOutput.permissionDecision=deny",
+      "ask": "hookSpecificOutput.permissionDecision=ask",
+      "input_patch": "hookSpecificOutput.updatedInput"
     },
     "PostToolUse": {
       "context": "hookSpecificOutput.additionalContext"
-    }
+    },
+    "Stop": {
+      "block": "decision=block"
+    },
+    "PreCompact": {},
+    "SessionEnd": {}
   },
   "surfaces": {
-    "mcp": ".qwen/settings.json#mcpServers",
-    "skills": ".qwen/skills/",
+    "mcp": "qwen-extension.json#mcpServers",
+    "skills": "skills/",
     "agents": null,
     "commands": null,
     "instructions": "QWEN.md"

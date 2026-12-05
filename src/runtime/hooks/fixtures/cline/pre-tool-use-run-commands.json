@@ -1,0 +1,13 @@
+{
+  "cwd": "/work/proj",
+  "host_event": "beforeTool",
+  "conversationId": "conv_1796442230587_7eenb5v",
+  "tool": "run_commands",
+  "toolCallId": "call_1",
+  "input": {
+    "commands": [
+      "echo probe > .guild/wiki/probe-cl.md"
+    ]
+  },
+  "hook_event_name": "PreToolUse"
+}

@@ -1,0 +1,64 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "cline",
+ "host_version": "3.0.76",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-05",
+ "package": "dist/cline, installed with the Guild installer into an isolated HOME: package copied to <packages>/stable/cline and ~/.cline/plugins/guild.js written (it requires hooks/dist/cline-plugin.js); provider set with `cline auth -p openai -k stub-not-a-key -b <local URL>` for a local scripted model server (no account); run with `cline --json -c <project> <prompt>`; uninstalled with the installer, which removed guild.js and the package folder",
+ "adapter_digest": "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e",
+ "findings": [
+  "Cline CLI 3.0.76 loads every module in ~/.cline/plugins/ as an AgentPlugin {name, manifest: {capabilities: ['hooks']}, hooks} in its plugin sandbox; environment variables reach it.",
+  "beforeRun gets the run snapshot (conversationId, messages); its {appendContext} answer reaches the model.",
+  "beforeTool gets {tool, toolCall {toolCallId, toolName, input}, input}; {skip: true, reason} stops the call and the reason is the tool result the model sees.",
+  "Tools are run_commands {commands[]}, editor {path, old_text, new_text, insert_line}, read_files {files[]}; Guild decodes each command or file to its own Bash, Write/Edit or Read call.",
+  "The fixtures are the payloads the Guild plugin handed the hook entry in this run."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "verified",
+   "proof": "the plugin ran the hook entry with SessionStart --host cline on the conversation's first run (fixtures/cline/session-start.json)"
+  },
+  {
+   "pair": "UserPromptSubmit:observe",
+   "level": "verified",
+   "proof": "beforeRun ran the hook entry with UserPromptSubmit --host cline"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "verified",
+   "proof": "beforeTool ran the hook entry with PreToolUse --host cline before run_commands, editor and submit_and_exit"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "verified",
+   "proof": "afterTool ran the hook entry with PostToolUse --host cline after each tool"
+  },
+  {
+   "pair": "Stop:observe",
+   "level": "verified",
+   "proof": "afterRun ran the hook entry with Stop --host cline"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "verified",
+   "proof": "Guild lane_wiki_write gate (GUILD_LANE_ID set) skipped run_commands `echo probe > .guild/wiki/probe-cl.md`; the file was not created, the model received the Guild reason as the tool result, and the following editor write of notes/ok.txt succeeded"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "verified",
+   "proof": "the first model request carried the Guild bootstrap (using-guild) from the plugin's appendContext"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "Guild shim: Cline has no ask; Guild skips the tool, as for deny"
+  },
+  {
+   "pair": "UserPromptSubmit:context",
+   "level": "documented",
+   "proof": "Cline 3.0.76 AgentPlugin beforeRun: appendContext (plugin API, probe 2026-12-05)"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/cline/"
+}

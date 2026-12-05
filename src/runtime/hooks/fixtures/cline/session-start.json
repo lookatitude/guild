@@ -1,0 +1,7 @@
+{
+  "cwd": "/work/proj",
+  "host_event": "beforeRun",
+  "conversationId": "conv_1796442230587_7eenb5v",
+  "source": "startup",
+  "hook_event_name": "SessionStart"
+}

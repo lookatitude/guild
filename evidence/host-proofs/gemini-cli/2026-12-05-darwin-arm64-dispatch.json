@@ -1,0 +1,24 @@
+{
+  "schema_version": "guild.host_dispatch_proof.v1",
+  "host_id": "gemini-cli",
+  "host_version": "0.71.1",
+  "platform": "darwin-arm64",
+  "captured_at": "2026-12-05",
+  "level": "live",
+  "invocation": "npx tsx scripts/guild-run.ts --host gemini-cli --cwd <tmp project> --bootstrap-file <marker file> --prompt 'Reply with the dispatch token.' --record <file>",
+  "spawned": {
+    "command": "gemini",
+    "args": [
+      "-p",
+      "Reply with the dispatch token."
+    ]
+  },
+  "model": "local scripted OpenAI/Gemini-compatible server, no account: GOOGLE_GEMINI_BASE_URL + GEMINI_API_KEY=stub-not-a-key; GEMINI_CLI_TRUST_WORKSPACE=true (headless Gemini refuses an untrusted folder without it)",
+  "results": {
+    "guild_run_exit": 0,
+    "token_in_host_stdout": true,
+    "bootstrap_method": "instruction_file",
+    "instruction_file": "GEMINI.md",
+    "bootstrap_marker_reached_model": true
+  }
+}

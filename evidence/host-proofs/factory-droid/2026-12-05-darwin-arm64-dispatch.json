@@ -1,0 +1,22 @@
+{
+  "schema_version": "guild.host_dispatch_proof.v1",
+  "host_id": "factory-droid",
+  "host_version": "1.28.0",
+  "platform": "darwin-arm64",
+  "captured_at": "2026-12-05",
+  "level": "argv",
+  "invocation": "npx tsx scripts/guild-run.ts --host factory-droid --cwd <tmp project> --prompt 'Reply with the dispatch token.'",
+  "spawned": {
+    "command": "droid",
+    "args": [
+      "exec",
+      "Reply with the dispatch token."
+    ]
+  },
+  "results": {
+    "host_reached": true,
+    "host_output": "Error during droid execution: Authentication failed. Please log in using /login or set a valid FACTORY_API_KEY environment variable.",
+    "turn_completed": false
+  },
+  "needs_login": "a model turn needs the user's own account; not logged in here"
+}

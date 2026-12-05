@@ -21,7 +21,7 @@
   "rungs": "src/adapters/adapter.lock.json#/families/aider",
   "register": "none",
   "codec": null,
-  "hooks_config": null,
+  "hooks_config": "none: Aider has no hook, MCP or skill mechanism; it reads conventions files given with --read",
   "events": {
     "SessionStart": null,
     "UserPromptSubmit": null,

@@ -32,6 +32,8 @@ export interface Step {
   bin: string;
   args: string[];
   allowFail?: boolean;
+  /** Text the command reads on stdin (a host's own yes/no question about the package folder). */
+  input?: string;
 }
 
 export interface SharedEdit {
@@ -85,16 +87,28 @@ export interface PlanContext {
 }
 
 /** Where a documented host reads its instructions, when it is not AGENTS.md. */
-const DOCUMENTED_INSTRUCTIONS: Readonly<Record<string, string>> = Object.freeze({
-  "gemini-cli": "GEMINI.md",
-  "qwen-code": "QWEN.md",
-  cline: ".clinerules/",
-  aider: "CONVENTIONS.md (aider --read)",
-});
-
 /** OpenCode loads every .js file in its plugins folder; Guild's requires the shim in the package. */
 export function openCodePluginFile(packageDir: string): string {
   return `// Written by the Guild installer. Removed by its uninstall.\nmodule.exports = require(${JSON.stringify(path.join(packageDir, "hooks", "dist", "opencode-plugin.js"))});\n`;
+}
+
+/** A host plugin file Guild owns: it loads the package's compiled shim by absolute path. */
+export function shimPluginFile(packageDir: string, shim: string): string {
+  return `// Written by the Guild installer. Removed by its uninstall.\nmodule.exports = require(${JSON.stringify(path.join(packageDir, "hooks", "dist", shim))});\n`;
+}
+
+/** Devin event -> the Guild event its command runs (src/adapters/devin/map.json). */
+export const DEVIN_HOOK_EVENTS: readonly string[] = Object.freeze(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "SessionEnd"]);
+
+/** The hooks object Guild registers with Devin: every event runs the hook entry with `--host devin`. */
+export function devinHooks(packageDir: string): Record<string, unknown> {
+  const entry = path.join(packageDir, "hooks", "dist", "guild-hook-entry.js");
+  const hooks: Record<string, unknown> = {};
+  for (const event of DEVIN_HOOK_EVENTS) {
+    const command = { type: "command", command: `node ${JSON.stringify(entry)} ${event} --host devin` };
+    hooks[event] = [event === "PreToolUse" || event === "PostToolUse" ? { matcher: "", hooks: [command] } : { hooks: [command] }];
+  }
+  return hooks;
 }
 
 /** Cursor hook event -> the Guild event its command runs (src/adapters/cursor/map.json). */
@@ -394,23 +408,129 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
       return plan;
     }
     case "gemini-cli":
-    case "devin-desktop":
-    case "factory-droid":
-    case "qwen-code":
+    case "qwen-code": {
+      const bin = host === "gemini-cli" ? "gemini" : "qwen";
+      // TRAP: with folder trust on, `extensions install` asks on stdin whether to trust the
+      // source folder and aborts on no answer. The source is a Guild-owned copy, so the
+      // install answers yes for that one folder; the user consented to the plan above.
+      const dest = path.join(packagesDir(ctx.env), ctx.channel, spec.distDir);
+      return {
+        ...base,
+        method: `${bin} extensions install from a Guild-owned package folder (host plugin command)`,
+        needsBinary: bin,
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        steps: [
+          { bin, args: ["extensions", "uninstall", "guild"], allowFail: true },
+          { bin, args: ["extensions", "install", dest, "--consent"], input: "y\n" },
+        ],
+        files: [dest, `(${bin} trusts ${dest} and copies the extension to ~/.${bin}/extensions/guild)`],
+        notes: [
+          `Guild Stack installed into ${spec.label} as the extension guild.`,
+          `Hooks: SessionStart, prompt, tool and stop events run the Guild hook entry with --host ${bin}; only verified pairs are delivered.`,
+          `MCP: guild-knowledge and guild-telemetry start from the extension; skills load from its skills/ folder.`,
+        ],
+      };
+    }
+    case "factory-droid": {
+      // droid names a local marketplace after its folder, not marketplace.json: the folder must be "guild".
+      const dest = path.join(packagesDir(ctx.env), ctx.channel, "factory-droid", "guild");
+      return {
+        ...base,
+        method: "droid plugin install from a Guild-owned package folder",
+        needsBinary: "droid",
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        steps: [
+          { bin: "droid", args: ["plugin", "marketplace", "remove", MARKETPLACE_NAME], allowFail: true },
+          { bin: "droid", args: ["plugin", "marketplace", "add", dest] },
+          { bin: "droid", args: ["plugin", "install", PLUGIN_SPEC, "--scope", "user"] },
+        ],
+        files: [dest, "(droid writes its own plugin registry and cache)"],
+        notes: [
+          `Guild Stack installed into Factory Droid (plugin ${PLUGIN_SPEC}, marketplace ${dest}).`,
+          "Hooks run the Guild hook entry with --host factory; no pair is verified yet, so every answer is observed, not delivered.",
+        ],
+      };
+    }
+    case "goose": {
+      const dest = path.join(homeDir(ctx.env), ".agents", "plugins", "guild");
+      return {
+        ...base,
+        method: "Guild-owned plugin folder in ~/.agents/plugins (Open Plugins hooks)",
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        files: [dest],
+        notes: [
+          `Guild Stack installed into Goose (plugin ${dest}).`,
+          "Goose runs its hooks/hooks.json on every session, prompt and tool call. MCP is not registered: add the Guild servers with goose configure if you want them.",
+        ],
+      };
+    }
     case "cline":
-    case "amp":
-    case "goose":
+    case "amp": {
+      const dest = path.join(packagesDir(ctx.env), ctx.channel, host);
+      const file =
+        host === "cline"
+          ? path.join(homeDir(ctx.env), ".cline", "plugins", "guild.js")
+          : path.join(configRoot({ base: "xdg-config", rel: "amp" }, ctx.env), "plugins", "guild.js");
+      return {
+        ...base,
+        method: `Guild-owned package folder plus a Guild-owned plugin file in ${spec.label}'s plugins folder`,
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        ownedFiles: [{ file, content: shimPluginFile(dest, `${host}-plugin.js`) }],
+        files: [dest, file],
+        notes: [
+          `Guild Stack installed into ${spec.label} (plugin ${file}, loaded from ${dest}).`,
+          host === "cline"
+            ? "Cline loads it in the CLI, SDK and Kanban; the VS Code and JetBrains extensions do not load plugins."
+            : "Amp loads it in interactive sessions and amp --execute runs.",
+        ],
+      };
+    }
+    case "devin-desktop": {
+      const dest = path.join(packagesDir(ctx.env), ctx.channel, "devin");
+      const hooks = devinHooks(dest);
+      if (ctx.scope === "project") {
+        const file = path.join(ctx.cwd, ".devin", "hooks.v1.json");
+        return {
+          ...base,
+          method: "Guild-owned package folder plus a Guild-owned .devin/hooks.v1.json",
+          packageCopy: { from: pkg, to: dest },
+          packageDir: dest,
+          ownedFiles: [{ file, content: `${JSON.stringify(hooks, null, 2)}\n` }],
+          files: [dest, file],
+          notes: [`Guild Stack installed into Devin Desktop for ${ctx.cwd} (hooks ${file}, loaded from ${dest}).`],
+        };
+      }
+      const root = homeDir(ctx.env);
+      const file = path.join(root, ".config", "devin", "config.json");
+      const edits: SharedEdit[] = [{ regId: "hook:config.json", configRoot: root, file, keyPath: ["hooks"], value: hooks }];
+      return {
+        ...base,
+        method: "Guild-owned package folder plus the hooks key of ~/.config/devin/config.json (in-place edit)",
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        sharedEdits: edits,
+        inPlace: true,
+        files: [dest, `${file} (in-place: hooks)`],
+        notes: [
+          `Guild Stack installed into Devin Desktop (hooks in ${file}, loaded from ${dest}).`,
+          "If you keep your own hooks in that file, Guild refuses to replace them: install with --project instead.",
+        ],
+      };
+    }
     case "aider":
       return {
         ...base,
-        method: "universal AGENTS.md package (own adapter, documented level)",
+        method: "universal AGENTS.md package (Aider has no hooks, MCP or plugins)",
         packageDir: pkg,
         files: [path.join(pkg, PACKAGE_RECEIPT_BASENAME)],
         notes: [
-          `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
-          `  ${path.join(pkg, "AGENTS.md")}`,
-          `  ${path.join(pkg, ".agents", "skills", "guild")}`,
-          `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
+          "Guild Stack package for Aider is the universal AGENTS.md package. Aider reads it as a read-only conventions file:",
+          `    aider --read ${path.join(pkg, "AGENTS.md")}`,
+          "or add it to the read: list in .aider.conf.yml. No hook runs in Aider, so Guild's gates do not apply there.",
         ],
       };
     default:
@@ -502,8 +622,9 @@ function runStep(step: Step, ctx: ExecContext): { ok: boolean; detail: string; s
   ctx.log(`running: ${shown}`);
   const file = findOnPath(step.bin, ctx.env);
   if (!file) return { ok: !!step.allowFail, detail: `${step.bin} not found on PATH`, stdout: "" };
-  const r = runFile(file, step.args, { env: ctx.env });
-  if (r.status === 0) return { ok: true, detail: "", stdout: r.stdout };
+  const r = runFile(file, step.args, { env: ctx.env, ...(step.input !== undefined ? { input: step.input } : {}) });
+  // Gemini and Qwen print `extensions list` on stderr, so the listing is both streams.
+  if (r.status === 0) return { ok: true, detail: "", stdout: `${r.stdout}\n${r.stderr}` };
   const why = `${shown} exited ${r.status ?? "abnormally"}${r.error ? ` (${r.error})` : ""}: ${(r.stderr || r.stdout).trim().split(/\r?\n/)[0] ?? ""}`;
   if (step.allowFail) {
     ctx.warn(`continuing after non-fatal command failure: ${shown}`);
@@ -818,6 +939,15 @@ export function uninstallReceipt(
       else {
         ctx.log(`removing: ${entry.target}`);
         fs.rmSync(entry.target, { recursive: true, force: true });
+        // The Factory Droid package sits one level down (<packages>/<channel>/factory-droid/guild).
+        const parent = path.dirname(entry.target);
+        if (receipt.host === "factory-droid" && path.basename(parent) === "factory-droid") {
+          try {
+            fs.rmdirSync(parent);
+          } catch {
+            // not empty: something else lives there
+          }
+        }
       }
       continue;
     }

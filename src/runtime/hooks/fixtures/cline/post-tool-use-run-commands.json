@@ -1,0 +1,16 @@
+{
+  "cwd": "/work/proj",
+  "host_event": "afterTool",
+  "conversationId": "conv_1796442230587_7eenb5v",
+  "tool": "run_commands",
+  "toolCallId": "call_1",
+  "input": {
+    "commands": [
+      "echo probe > .guild/wiki/probe-cl.md"
+    ]
+  },
+  "result": {
+    "error": "Guild security (lane_wiki_write_refused): a lane worker may not write the wiki (.guild/wiki/probe-cl.md resolves under /work/proj/.guild/wiki); stage a candidate under .guild/knowledge/candidates/ for the lead to promote (KTD35)"
+  },
+  "hook_event_name": "PostToolUse"
+}

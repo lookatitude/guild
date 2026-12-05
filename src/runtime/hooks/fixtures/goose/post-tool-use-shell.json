@@ -1,0 +1,11 @@
+{
+  "event": "PostToolUse",
+  "session_id": "20261205_1",
+  "matcher_context": "shell",
+  "tool_call_id": "call_3",
+  "tool_name": "shell",
+  "tool_input": {
+    "command": "echo hi > a.txt"
+  },
+  "working_dir": "/work/proj"
+}
