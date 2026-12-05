@@ -27,7 +27,7 @@ describe("CONFIG_UI_METADATA coverage (V9)", () => {
     expect(report.ok).toBe(true);
   });
 
-  it("has metadata for all 172 schema keys", () => {
+  it("has metadata for all 178 schema keys", () => {
     // rf-wi-01 (G1): +5 — host_mode, defaults.lean_lead.{enabled,hands_on_edit_threshold},
     // defaults.lifecycle_gate.{enabled,adhoc_activity_threshold}.
     // S5 (cap-loc-D04): +4 — capability.{resolver_mode,suggestion_budget,
@@ -36,8 +36,9 @@ describe("CONFIG_UI_METADATA coverage (V9)", () => {
     // +1 (#93): defaults.dispatch.block_unmarked_lanes — the backend-degradation
     // guard's strict rung, promoted from the GUILD_BLOCK_UNMARKED_LANES env flag.
     // +24 (3.4.0): models.tiers.{cheap,mid,powerful} for the 8 new hosts; +5 lifetime.* keys.
-    expect(CONFIG_SCHEMA.length).toBe(172);
-    expect(Object.keys(CONFIG_UI_METADATA).length).toBe(172);
+    // +6 (3.4.0 Local vectors): embeddings.{provider,endpoint,model,api_key_env,max_sensitivity,consented_destinations}.
+    expect(CONFIG_SCHEMA.length).toBe(178);
+    expect(Object.keys(CONFIG_UI_METADATA).length).toBe(178);
   });
 
   it("every key declares all required UI fields", () => {

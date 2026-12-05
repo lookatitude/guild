@@ -6903,6 +6903,9 @@ var bubblewrapProvider = Object.freeze({
 var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
 var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 
+// src/domains/security/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
+
 // src/domains/config/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
   "I'm not sure",
@@ -7085,6 +7088,16 @@ var DEFAULTS = deepFreeze({
     archive_days: 30,
     memory_archive_days: 90,
     memory_delete_days: null
+  },
+  // Embeddings for recall.backend: hybrid (embeddings-policy.ts). provider none
+  // embeds nothing; a call leaves only for a destination in consented_destinations.
+  embeddings: {
+    provider: "none",
+    endpoint: "",
+    model: "",
+    api_key_env: "GUILD_EMBEDDINGS_API_KEY",
+    max_sensitivity: "internal",
+    consented_destinations: []
   },
   // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
   // routing intent. null = not configured — v2 routing stays off and the legacy
@@ -8034,8 +8047,10 @@ var RESOLVER_TIER1_KEYS = sealSet([
   "defaults",
   "model_policy",
   // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
-  "lifetime"
+  "lifetime",
   // run and memory lifetimes (lifetime-policy.ts)
+  "embeddings"
+  // hybrid-recall embedder and egress consent (embeddings-policy.ts)
 ], "RESOLVER_TIER1_KEYS");
 var VALID_CAPABILITY_KEYS = /* @__PURE__ */ new Set([
   "resolver_mode",
@@ -9505,6 +9520,12 @@ var CLI_NATIVE_HOSTS = sealSet([
 
 // src/domains/config/lifetime-policy.ts
 var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
+
+// src/domains/config/embeddings-policy.ts
+var DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
+  ...DEFAULTS.embeddings,
+  consented_destinations: Object.freeze([...DEFAULTS.embeddings.consented_destinations])
+});
 
 // scripts/workspace/detect.ts
 var readMode = resolveWorkspaceMode;

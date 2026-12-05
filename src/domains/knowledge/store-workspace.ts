@@ -87,6 +87,7 @@ export function queryWorkspaceSync(workspaceRoot: string, q: KnowledgeQuery, opt
   let verified = true;
   let age = 0;
   let directive: string | null = null;
+  let degraded: string | null = null;
   for (const m of workspaceMembers(workspaceRoot, opts.scope)) {
     if (!layout3Active(m.root, activation)) continue;
     const store = createLocalStore({ ...opts, root: m.root, activation });
@@ -95,11 +96,12 @@ export function queryWorkspaceSync(workspaceRoot: string, q: KnowledgeQuery, opt
     verified &&= r.verified;
     age = Math.max(age, r.cache_age_s);
     directive ??= r.directive;
+    degraded ??= r.degraded_reason ?? null;
     for (const s of r.sources) sources.push({ ...s, root: m.root });
     for (const h of r.hits) hits.push({ ...h, root: m.root, root_label: m.label });
   }
   hits.sort((a, b) => Number(a.unapproved) - Number(b.unapproved) || b.score - a.score || (a.id < b.id ? -1 : 1));
-  return { hits: hits.slice(0, Math.max(1, Math.min(q.limit ?? 10, 200))), snapshot_key: null, verified, cache_age_s: age, directive, sources };
+  return { hits: hits.slice(0, Math.max(1, Math.min(q.limit ?? 10, 200))), snapshot_key: null, verified, cache_age_s: age, directive, sources, backend: "bm25", degraded_reason: degraded };
 }
 
 /** A project query with workspace scope: the project's workspace and all its children, siblings included. */

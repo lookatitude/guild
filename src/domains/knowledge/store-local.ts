@@ -48,6 +48,9 @@ import {
   type SnapshotFaults,
 } from "./store-snapshot";
 import { loadSqlite, type SqliteLoader } from "./store-sqlite";
+import { resolveEmbedder, type Embedder, type EmbedderResolution } from "./embedder";
+import { loadModelVectors, type EmbeddingStoreFaults } from "./embedding-store";
+import type { EgressFetch } from "../security";
 import { renderWikiPage } from "./wiki-render";
 import { candidatesDir, knowledgeSources, type KnowledgeSource, type SourceContext } from "./store-sources";
 
@@ -74,6 +77,26 @@ export interface LocalStoreOptions {
   composite?: CompositeConfig | null;
   /** Test seam: called after each source file's bytes are read. */
   onFileRead?: (absPath: string) => void;
+  /** Recall backend; absent: the root's `recall.backend` policy, read per query. */
+  backend?: "bm25" | "hybrid";
+  /** The embedder for hybrid recall; null for none; absent: the root's `embeddings` settings. */
+  embedder?: Embedder | null;
+  /** Transport handed to the egress gate of a settings-resolved embedder (tests). */
+  egressFetch?: EgressFetch;
+  /** Environment a settings-resolved hosted embedder reads its key from. */
+  env?: NodeJS.ProcessEnv;
+  embeddingFaults?: EmbeddingStoreFaults;
+}
+
+/** How many vector candidates the scan hands to fusion. */
+const VECTOR_CANDIDATES = 100;
+
+/** Cosine similarity of unit vectors. */
+function dot(a: Float32Array, b: Float32Array): number {
+  let s = 0;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) s += a[i]! * b[i]!;
+  return s;
 }
 
 const SENSITIVITY_ORDER = ["public", "internal", "confidential", "restricted"];
@@ -120,6 +143,9 @@ function rowToItem(r: ItemRow): ScopeItem {
   };
 }
 
+/** How a candidate reached the result: full-text, vector scan or graph expansion. */
+export type RetrievalChannel = "keyword" | "vector" | "graph";
+
 interface Candidate {
   item: ScopeItem;
   eligible: boolean;
@@ -127,25 +153,47 @@ interface Candidate {
   text: string;
   score: number;
   via?: string;
+  retrieved_by: RetrievalChannel[];
+}
+
+/** One item the vector scan found: its best chunk and that chunk's cosine similarity. */
+export interface VectorCandidate {
+  item_id: string;
+  text: string;
+  similarity: number;
+}
+
+/** Reciprocal-rank fusion constant. */
+export const RRF_K = 60;
+
+export interface QuerySnapshotOptions {
+  composite: CompositeConfig | null;
+  freshness: (channel: KnowledgeChannel) => ChannelState;
+  now: Date;
+  /**
+   * Vector candidates, best first. When given, keyword, vector and graph
+   * candidates are fused by reciprocal rank; absent, keyword rank is used and
+   * graph neighbours rank below the hit that brought them in.
+   */
+  vectors?: readonly VectorCandidate[];
 }
 
 /** The query core: one code path for every recall against an open snapshot. */
-export function querySnapshot(
-  db: DatabaseSync,
-  q: KnowledgeQuery,
-  opts: { composite: CompositeConfig | null; freshness: (channel: KnowledgeChannel) => ChannelState; now: Date },
-): KnowledgeHit[] {
+export function querySnapshot(db: DatabaseSync, q: KnowledgeQuery, opts: QuerySnapshotOptions): KnowledgeHit[] {
   const limit = Math.max(1, Math.min(q.limit ?? 10, 200));
   const match = ftsMatchExpression(q.text);
-  if (match === "") return [];
+  const fuse = opts.vectors !== undefined;
+  if (match === "" && !fuse) return [];
   const ceiling = rankOf((q.sensitivity_ceiling ?? "internal").toLowerCase());
-  const rows = db
-    .prepare(
-      `SELECT c.item_id AS item_id, c.text AS text, bm25(chunks_fts) AS rank
-         FROM chunks_fts JOIN chunks c ON c.chunk_sha256 = chunks_fts.chunk_sha256
-        WHERE chunks_fts MATCH ? ORDER BY rank LIMIT 1000`,
-    )
-    .all(match) as Array<{ item_id: string; text: string; rank: number }>;
+  const rows = match === ""
+    ? []
+    : (db
+        .prepare(
+          `SELECT c.item_id AS item_id, c.text AS text, bm25(chunks_fts) AS rank
+             FROM chunks_fts JOIN chunks c ON c.chunk_sha256 = chunks_fts.chunk_sha256
+            WHERE chunks_fts MATCH ? ORDER BY rank LIMIT 1000`,
+        )
+        .all(match) as Array<{ item_id: string; text: string; rank: number }>);
   const best = new Map<string, { text: string; rank: number }>();
   for (const r of rows) if (!best.has(r.item_id)) best.set(r.item_id, { text: r.text, rank: r.rank });
 
@@ -166,37 +214,65 @@ export function querySnapshot(
     const age = Number.isFinite(t) ? opts.now.getTime() - t : 0;
     return compositeScore(relevance, imp, age, opts.composite.halfLifeDays);
   };
+  const rrf = (rank: number): number => 1 / (RRF_K + rank + 1);
 
-  const found: Candidate[] = [];
+  const found = new Map<string, Candidate & { fused: number }>();
+  let kRank = 0;
   for (const [id, b] of best) {
     const c = load(id);
     if (!c || !admitted(c)) continue;
-    found.push({ ...c, text: b.text, score: rescore(-b.rank, c.item) });
+    found.set(id, { ...c, text: b.text, score: fuse ? 0 : rescore(-b.rank, c.item), fused: rrf(kRank++), retrieved_by: ["keyword"] });
+  }
+  if (fuse) {
+    let vRank = 0;
+    for (const v of opts.vectors ?? []) {
+      const have = found.get(v.item_id);
+      if (have) {
+        have.fused += rrf(vRank++);
+        have.retrieved_by.push("vector");
+        continue;
+      }
+      const c = load(v.item_id);
+      if (!c || !admitted(c)) continue;
+      found.set(v.item_id, { ...c, text: v.text, score: 0, fused: rrf(vRank++), retrieved_by: ["vector"] });
+    }
+    for (const f of found.values()) f.score = rescore(f.fused, f.item);
   }
 
   // Graph expansion over live (untombstoned) edges.
   if (q.expand !== false) {
-    const seen = new Set(found.map((f) => f.item.id));
     const edgeStmt = db.prepare("SELECT src, dst FROM edges WHERE tombstoned = 0 AND (src = ? OR dst = ?)");
     const firstChunk = db.prepare("SELECT text FROM chunks WHERE item_id = ? ORDER BY span_start LIMIT 1");
-    const tops = [...found].filter((f) => f.eligible).sort((a, b) => b.score - a.score).slice(0, 5);
+    const tops = [...found.values()].filter((f) => f.eligible).sort((a, b) => b.score - a.score).slice(0, 5);
+    let gRank = 0;
+    const touched = new Set<string>();
     for (const top of tops) {
       for (const e of edgeStmt.all(top.item.id, top.item.id) as Array<{ src: string; dst: string }>) {
         const other = e.src === top.item.id ? e.dst : e.src;
-        if (seen.has(other)) continue;
+        if (touched.has(other)) continue;
+        const have = found.get(other);
+        if (have) {
+          if (!fuse || tops.includes(have)) continue;
+          touched.add(other);
+          have.fused += rrf(gRank++);
+          have.score = rescore(have.fused, have.item);
+          if (!have.retrieved_by.includes("graph")) have.retrieved_by.push("graph");
+          continue;
+        }
         const c = load(other);
         if (!c || !c.eligible || !admitted(c)) continue;
-        seen.add(other);
+        touched.add(other);
         const t = (firstChunk.get(other) as { text?: string } | undefined)?.text ?? c.item.title;
-        found.push({ ...c, text: t, score: top.score * 0.5, via: top.item.id });
+        const fused = rrf(gRank++);
+        found.set(other, { ...c, text: t, score: fuse ? rescore(fused, c.item) : top.score * 0.5, fused, via: top.item.id, retrieved_by: ["graph"] });
       }
     }
   }
 
   // Active first, candidates after every active item; then by score.
-  found.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || (a.item.id < b.item.id ? -1 : 1));
-  const top = found.slice(0, limit);
-  return protectHits(top, opts.freshness);
+  const all = [...found.values()];
+  all.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || (a.item.id < b.item.id ? -1 : 1));
+  return protectHits(all.slice(0, limit), opts.freshness);
 }
 
 function protectHits(found: Candidate[], freshness: (channel: KnowledgeChannel) => ChannelState): KnowledgeHit[] {
@@ -224,6 +300,7 @@ function protectHits(found: Candidate[], freshness: (channel: KnowledgeChannel) 
         quarantined: p.quarantined,
         unapproved: c.reason === "candidate",
         freshness: freshness(c.item.channel),
+        retrieved_by: [...c.retrieved_by],
         ...(c.via ? { via: c.via } : {}),
       };
     });
@@ -260,6 +337,24 @@ export class LocalKnowledgeStore implements KnowledgeStore {
     return resolveCompositeConfig(this.root) ?? null;
   }
 
+  /** The configured recall backend. */
+  backend(): "bm25" | "hybrid" {
+    if (this.opts.backend) return this.opts.backend;
+    try {
+      // Lazy require: the pure knowledge path never loads the config resolver.
+      const { resolvePolicy, policyValue } = require("../config") as typeof import("../config");
+      return policyValue(resolvePolicy({ cwd: this.root }), "recall.backend") === "hybrid" ? "hybrid" : "bm25";
+    } catch {
+      return "bm25";
+    }
+  }
+
+  /** The embedder hybrid recall uses, or why there is none. */
+  embedder(): EmbedderResolution {
+    if (this.opts.embedder !== undefined) return { embedder: this.opts.embedder, reason: this.opts.embedder ? null : "no embedder configured" };
+    return resolveEmbedder(this.root, { ...(this.opts.egressFetch ? { fetch: this.opts.egressFetch } : {}), ...(this.opts.env ? { env: this.opts.env } : {}) });
+  }
+
   /** The graph channel's state now: the K03 channel compared against the source tree. */
   graphState(): ChannelState {
     if (!this.opts.observeGraphBasis) return "unknown";
@@ -278,7 +373,7 @@ export class LocalKnowledgeStore implements KnowledgeStore {
     return { snap, manifest: set.manifest };
   }
 
-  private sourceRecord(snap: OpenSnapshot, state: ChannelState): KnowledgeSourceRecord {
+  private sourceRecord(snap: OpenSnapshot, state: ChannelState, vectors: { model: string; coverage: number } | null = null): KnowledgeSourceRecord {
     const manifest = JSON.parse(snap.meta["manifest"] ?? "[]") as Array<{ id: string; digest: string | null }>;
     const digest = (id: string): string | null => manifest.find((m) => m.id === id)?.digest ?? null;
     return {
@@ -290,8 +385,8 @@ export class LocalKnowledgeStore implements KnowledgeStore {
       memory_digest: digest("memory"),
       basis_state: state,
       cache_age_s: this.ageOf(snap),
-      embed_model: null,
-      vector_coverage: 0,
+      embed_model: vectors?.model ?? null,
+      vector_coverage: vectors?.coverage ?? 0,
     };
   }
 
@@ -300,31 +395,64 @@ export class LocalKnowledgeStore implements KnowledgeStore {
     return Number.isFinite(t) ? Math.max(0, Math.round((this.now().getTime() - t) / 1000)) : 0;
   }
 
-  /** The synchronous query core every recall surface uses. */
+  /**
+   * The synchronous query core every recall surface uses. It never embeds: with
+   * `hybrid` configured it serves keyword and graph results and says so.
+   */
   querySync(q: KnowledgeQuery): KnowledgeResult {
     if (q.hook) return this.hookQuery(q);
+    const degraded = this.backend() === "hybrid" ? "a synchronous caller cannot embed the query; keyword and graph results only" : null;
+    return this.answer(q, undefined, degraded);
+  }
+
+  /** Answer from the verified snapshot, fusing `vectors` when given. */
+  private answer(q: KnowledgeQuery, vectors: ((snap: OpenSnapshot) => { list: VectorCandidate[]; model: string; coverage: number }) | undefined, degraded: string | null): KnowledgeResult {
     const { snap } = this.openVerified();
     try {
       let graph: ChannelState | null = null;
       const freshness = (ch: KnowledgeChannel): ChannelState => (ch === "graph" ? (graph ??= this.graphState()) : "current_for_basis");
-      const hits = querySnapshot(snap.db, q, { composite: this.composite(), freshness, now: this.now() });
+      const vec = vectors ? vectors(snap) : null;
+      const hits = querySnapshot(snap.db, q, { composite: this.composite(), freshness, now: this.now(), ...(vec ? { vectors: vec.list } : {}) });
       const state: ChannelState = hits.some((h) => h.channel === "graph") ? (graph ?? "unknown") : "current_for_basis";
+      const reason = degraded ?? (vec && vec.coverage === 0 ? `no vectors for ${vec.model} yet; run guild knowledge embed` : null);
       return {
         hits,
         snapshot_key: snap.key,
         verified: true,
         cache_age_s: this.ageOf(snap),
         directive: hits.some((h) => !h.quarantined && h.trust_tier !== "operator") ? RECALL_INTEGRITY_DIRECTIVE : null,
-        sources: [this.sourceRecord(snap, state)],
+        sources: [this.sourceRecord(snap, state, vec ? { model: vec.model, coverage: vec.coverage } : null)],
+        backend: vec ? "hybrid" : "bm25",
+        degraded_reason: reason,
       };
     } finally {
       snap.close();
     }
   }
 
+  /** Scan the model's vectors against the snapshot's chunks. Only chunks in this snapshot count. */
+  private scanVectors(snap: OpenSnapshot, embedder: Embedder, query: Float32Array): { list: VectorCandidate[]; model: string; coverage: number } {
+    const loaded = loadModelVectors(this.storage, embedder.id, this.opts.embeddingFaults);
+    const rows = snap.db.prepare("SELECT chunk_sha256, item_id, text FROM chunks").all() as Array<{ chunk_sha256: string; item_id: string; text: string }>;
+    const bestByItem = new Map<string, VectorCandidate>();
+    let covered = 0;
+    for (const r of rows) {
+      const v = loaded.vectors.get(r.chunk_sha256);
+      if (!v) continue;
+      covered++;
+      if (v.length !== query.length) continue;
+      const sim = dot(query, v);
+      if (!(sim > 0)) continue;
+      const have = bestByItem.get(r.item_id);
+      if (!have || sim > have.similarity) bestByItem.set(r.item_id, { item_id: r.item_id, text: r.text, similarity: sim });
+    }
+    const list = [...bestByItem.values()].sort((a, b) => b.similarity - a.similarity || (a.item_id < b.item_id ? -1 : 1)).slice(0, VECTOR_CANDIDATES);
+    return { list, model: embedder.id, coverage: rows.length === 0 ? 0 : Math.round((covered / rows.length) * 10000) / 10000 };
+  }
+
   private hookQuery(q: KnowledgeQuery): KnowledgeResult {
     const snap = acquireCurrent(this.storage, { faults: this.opts.faults, loader: this.opts.loader });
-    if (!snap) return { hits: [], snapshot_key: null, verified: false, cache_age_s: 0, directive: null, sources: [] };
+    if (!snap) return { hits: [], snapshot_key: null, verified: false, cache_age_s: 0, directive: null, sources: [], backend: "bm25", degraded_reason: null };
     try {
       const hits = querySnapshot(snap.db, q, { composite: this.composite(), freshness: () => "pending", now: this.now() });
       return {
@@ -334,14 +462,32 @@ export class LocalKnowledgeStore implements KnowledgeStore {
         cache_age_s: this.ageOf(snap),
         directive: hits.some((h) => !h.quarantined && h.trust_tier !== "operator") ? RECALL_INTEGRITY_DIRECTIVE : null,
         sources: [this.sourceRecord(snap, "pending")],
+        backend: "bm25",
+        degraded_reason: this.backend() === "hybrid" ? "a hook caller never embeds; keyword and graph results only" : null,
       };
     } finally {
       snap.close();
     }
   }
 
+  /**
+   * The async query: with `recall.backend: hybrid` and an embedder, the query
+   * text goes through the egress gate (scrubbed, consent-checked) and keyword,
+   * vector and graph candidates are fused by reciprocal rank. With no embedder,
+   * no consent or a failed call it serves keyword and graph results and reports
+   * why. A hook caller never embeds.
+   */
   async query(q: KnowledgeQuery): Promise<KnowledgeResult> {
-    return this.querySync(q);
+    if (q.hook || this.backend() !== "hybrid") return this.querySync(q);
+    const { embedder, reason } = this.embedder();
+    if (!embedder) return this.answer(q, undefined, reason ?? "no embedder configured");
+    let qv: Float32Array;
+    try {
+      qv = (await embedder.embed([{ text: q.text, sensitivity: null }], "embed_query"))[0]!;
+    } catch (err) {
+      return this.answer(q, undefined, `query not embedded: ${(err as Error).message}`);
+    }
+    return this.answer(q, (snap) => this.scanVectors(snap, embedder, qv), null);
   }
 
   getSync(id: string): KnowledgeItemWithText | null {
