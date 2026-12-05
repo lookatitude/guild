@@ -57641,7 +57641,8 @@ var init_no_accidental_write = __esm({
       "defaults",
       "model_policy",
       "lifetime",
-      "embeddings"
+      "embeddings",
+      "remote_store"
     ], "SETTINGS_JSON_KNOWN_KEYS");
     WORKSPACE_JSON_REQUIRED_KEYS = Object.freeze([
       "schema_version"
