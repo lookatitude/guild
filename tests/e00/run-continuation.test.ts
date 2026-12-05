@@ -521,7 +521,8 @@ describe("replay", () => {
     const same = continueFresh(parked);
     expect(same.init.replay.stopped).toBe("journal-end");
     expect(cursorOf(same.run_id)?.node_id).toBe("build");
-    expect(same.init.inherited_gates).toEqual(["d5@plan", "review"]);
+    // The approval stops replay when its inputs change, but is never inherited: it is asked again.
+    expect(same.init.inherited_gates).toEqual(["review"]);
 
     fs.appendFileSync(path.join(root, PLAN), "\nedited after parking\n");
     const edited = continueFresh(parked);
@@ -654,8 +655,11 @@ describe("inherited gates and the receipt resolver", () => {
     const c = continueFresh(parked);
     const inherited = readTransitionJournal(runDir(c.run_id)).find((r: any) => r.kind === "gate" && r.gate === "review") as any;
     expect(inherited).toMatchObject({ outcome: "passed", inherited_from: { run_id: parked } });
-    expect(c.init.inherited_gates).toEqual(["d5@plan", "product.qa", "review"]);
+    expect(c.init.inherited_gates).toEqual(["product.qa", "review"]);
     expect(cursorOf(c.run_id)?.node_id).toBe("harvest");
+    // Approval is bound to the run it was made in: the completion check asks for it in the continuation.
+    expect(complete(c.run_id).detail).toContain("d5 (missing");
+    approveTeam(ev(c.run_id), "plan");
     const done = complete(c.run_id);
     expect(done.escalated).toBe(false);
     expect(fs.existsSync(path.join(runDir(c.run_id), "review.md"))).toBe(false);
@@ -671,8 +675,9 @@ describe("inherited gates and the receipt resolver", () => {
     routeTo(parked, "harvest");
     park(parked);
     const c = continueFresh(parked);
-    expect(c.init.inherited_gates).toEqual(["d5@plan", "product.qa", "review", "verify-done"]);
+    expect(c.init.inherited_gates).toEqual(["product.qa", "review", "verify-done"]);
     expect(gatesNotHolding(root, runDir(c.run_id))).toEqual([]);
+    approveTeam(ev(c.run_id), "plan");
 
     // Every inherited file unchanged; the continuation records an unaccepted degradation of its own.
     put(`.guild/runs/${c.run_id}/logs/backend-degradation.jsonl`, `${JSON.stringify({ schema_version: "guild.backend_degradation.v1", run_id: c.run_id, lane_id: "C", decision: "allow_recorded", reason: "team_substrate_unavailable" })}\n`);
@@ -716,8 +721,9 @@ describe("inherited gates and the receipt resolver", () => {
     expect(sweepRunLifetimes(root, { now: () => new Date(Date.now() + 40 * DAY) }).archived).toContain(parked);
     expect(fs.existsSync(runDir(parked))).toBe(false);
     const c = continueFresh(parked);
-    expect(c.init.inherited_gates).toEqual(["d5@plan", "product.qa", "review"]);
+    expect(c.init.inherited_gates).toEqual(["product.qa", "review"]);
     expect(gatesNotHolding(root, runDir(c.run_id))).toEqual([]);
+    approveTeam(ev(c.run_id), "plan");
     // Every inherited gate is evaluated from the archived run's evidence; an edited input there invalidates it.
     put(SPEC, "# Spec\n\nrevised after archiving\n");
     expect(gatesNotHolding(root, runDir(c.run_id))).toEqual(["product.qa", "review"]);
