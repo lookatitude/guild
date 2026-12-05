@@ -2060,10 +2060,17 @@ export interface GateOutcomeRecord {
   posture: string;
   outcome: string;
   codex_review: string;
+  /** The input manifest the outcome was decided on, when the gate has one. */
+  inputs?: string | null;
+  /** The routing sequence current when the gate's evidence was gathered. */
+  checkpoint?: number | null;
 }
 
-/** Gate token shape: lower-kebab, matches reanchor.ts's GATE_SEQUENCE_BY_PHASE tokens. */
-const GATE_TOKEN = /^[a-z][a-z0-9-]{0,63}$/;
+/**
+ * Gate instance id: lower-kebab (reanchor.ts's GATE_SEQUENCE_BY_PHASE tokens),
+ * a dotted protected node (`product.qa`), and a phase suffix (`d5@build`).
+ */
+const GATE_TOKEN = /^[a-z][a-z0-9-]{0,63}(?:\.[a-z][a-z0-9-]{0,63})?(?:@[a-z][a-z0-9_-]{0,63})?$/;
 
 /**
  * Targeted line-surgery for run.yaml's `gates:` block — same posture as
@@ -2080,6 +2087,8 @@ function writeGateBlock(raw: string, gate: string, rec: GateOutcomeRecord): stri
     `    posture: ${yamlScalar(rec.posture)}`,
     `    outcome: ${yamlScalar(rec.outcome)}`,
     `    codex_review: ${yamlScalar(rec.codex_review)}`,
+    ...(rec.inputs !== undefined ? [`    inputs: ${yamlScalar(rec.inputs)}`] : []),
+    ...(rec.checkpoint !== undefined ? [`    checkpoint: ${yamlScalar(rec.checkpoint)}`] : []),
   ];
   const gateKeyLine = `  ${gate}:`;
 

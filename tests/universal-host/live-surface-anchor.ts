@@ -782,7 +782,13 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // names the dispatch integrity gate. ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED.
   // Re-ratified 2026-12-05 (3.4.0 run lineage merged with next): the union of both trees above.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
-  skills: "3000448e430e91d1a83249005c99868ac817e488",
+  // Re-ratified 2026-12-05 (3.4.0 run gates): review, quality and verify-done take a
+  // `guild gate inputs` manifest and end in strict verdict lines; verify-done names its
+  // checks. skill-src review entry re-extracted (byte-identical round-trip).
+  // ANTI-VACUITY: check-surface-pins was RED (registry_stale review, tree_pin_stale skills).
+  // Re-ratified 2026-12-05 (3.4.0 run lineage merged with run gates): the union of both trees above.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
+  skills: "ddd4bcf5aca8bec8d46ad3ac1a48f13ed56f4648",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

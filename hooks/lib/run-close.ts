@@ -39,6 +39,7 @@ import {
   isMarkedRun,
   journalEndsAtEnd,
   managedLaunchInFlight,
+  reconcileRunGates,
   type CloseGateReconciler,
 } from "../../src/domains/lifecycle";
 
@@ -190,7 +191,7 @@ export function closeGuildRun(root: string, runId: string, opts: CloseGuildRunOp
     return emitRunClosed(root, runId, resolveHost, {
       status: opts.status ?? "closed",
       ...(opts.bindingRef !== undefined ? { binding_ref: opts.bindingRef } : {}),
-      ...(opts.reconcileGates !== undefined ? { reconcileGates: opts.reconcileGates } : {}),
+      reconcileGates: opts.reconcileGates ?? reconcileRunGates,
     });
   }
 
