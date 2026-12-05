@@ -14,6 +14,8 @@ _Entries are generated at the release cut by `scripts/release-changelog.ts`._
 
 - **Upgrade the plugin everywhere before anyone commits a layout 3 `.guild/`.** 3.4.0 moves `.guild/` to layout 3. A plugin older than 3.4.0 refuses a layout 3 root (it never down-migrates), so a teammate still on 3.3 is locked out of a repo as soon as the upgraded marker is committed.
 - **Preview first.** Run `guild config migrate` (dry run by default) in each root, then `--mode=migrate`. Derived copies of `indexes/`, `index.sqlite` and `hosts/` left under `.guild/` are removed only after `--confirm=v3-legacy-index-leftovers`. `--mode=verify` then reports no pending step. Unknown folders are listed, never moved.
+- **What the upgrade changes.** It adds `lifetime`, `knowledge` and `runtime` blocks with defaults to `settings.json` (never `embeddings` or `remote_store`), removes both `current-run-id` pointer files, and removes `loops/`, `workflows/` and any `skill-versions/` tree. Files in those trees that are not a live skill body are copied to `artifacts/legacy/` first.
+- **`runtime.bun`** picks the hook runtime: `auto` (Bun when on PATH, else Node), `always` or `never`. `GUILD_HOOK_RUNTIME` still overrides it.
 
 ## [3.3.0] — 2026-12-01
 

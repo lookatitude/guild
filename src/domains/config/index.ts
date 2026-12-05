@@ -287,6 +287,8 @@ export {
 export { toolHostGate } from "./tool-host-gate";
 export { DEFAULT_LIFETIME_POLICY, lifetimePolicyFrom, readLifetimePolicy, type LifetimePolicy } from "./lifetime-policy";
 export { readEmbeddingsPolicy, type EmbeddingsPolicy } from "./embeddings-policy";
+export { DEFAULT_KNOWLEDGE_POLICY, readKnowledgePolicy, type KnowledgePolicy } from "./knowledge-policy";
+export { DEFAULT_RUNTIME_POLICY } from "./runtime-policy";
 export {
   DEFAULT_REMOTE_STORE_POLICY,
   readRemoteStorePolicy,

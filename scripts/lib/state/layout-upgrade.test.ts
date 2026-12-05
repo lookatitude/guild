@@ -97,7 +97,7 @@ function stepStatus(result: ReturnType<typeof run>, id: string): string | undefi
 // ── the catalog itself (spec gap G-b) ────────────────────────────────────────
 
 describe("U-UPG step catalog", () => {
-  it("pins the nine layout 2 step ids and the eight layout 3 ids, in run order", () => {
+  it("pins the nine layout 2 step ids and the nine layout 3 ids, in run order", () => {
     expect(UPGRADE_STEP_IDS).toEqual([
       "v1-content",
       "settings-policy-split",
@@ -111,6 +111,7 @@ describe("U-UPG step catalog", () => {
       "v3-unknown-report",
       "v3-legacy-index-leftovers",
       "v3-scaffold-prune",
+      "v3-retired-trees",
       "v3-run-index",
       "v3-tools-dir",
       "v3-wiki-types",
@@ -1139,7 +1140,7 @@ describe("#275 migrate-guild re-verifies a layout already stamped current (shipp
     const root = path.join(base, "repo");
     write(path.join(root, ".guild", "wiki", "index.md"), "# index\n");
     write(path.join(root, ".guild", "storage-layout.json"), '{"storage_layout_version":3}\n');
-    write(path.join(root, ".guild", "settings.json"), '{"lifetime":{}}\n');
+    write(path.join(root, ".guild", "settings.json"), '{"lifetime":{},"knowledge":{},"runtime":{}}\n');
     fs.mkdirSync(path.join(root, ".guild", "tools"), { recursive: true });
     return root;
   }

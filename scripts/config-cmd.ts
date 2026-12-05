@@ -190,6 +190,10 @@ const TIER1_KEYS = new Set([
   "embeddings",
   // Team store and its egress consent (src/domains/config/remote-store-policy.ts).
   "remote_store",
+  // Knowledge store query sizes (src/domains/config/knowledge-policy.ts).
+  "knowledge",
+  // Hook launcher runtime, read by hooks/guild-hook.sh (src/domains/config/runtime-policy.ts).
+  "runtime",
 ]);
 
 // ---------------------------------------------------------------------------

@@ -92,7 +92,8 @@ describe("S5 — the four capability keys exist in the generated schema", () => 
     // +5 (3.4.0 run lifetime core): the lifetime.* policy keys.
     // +6 (3.4.0 Local vectors): embeddings.{provider,endpoint,model,api_key_env,max_sensitivity,consented_destinations}.
     // +10 (3.4.0 Remote stores): remote_store.{provider,url,namespace,repo_id,user,credential_env,query_deadline_ms,retention_seconds,max_sensitivity,consented_destinations}.
-    expect(CONFIG_SCHEMA.length).toBe(188);
+    // +3 (3.4.0 Layout 3 release): knowledge.{query_limit,intake_limit}, runtime.bun.
+    expect(CONFIG_SCHEMA.length).toBe(191);
     expect(new Set(CONFIG_SCHEMA.map((s) => s.key)).size).toBe(CONFIG_SCHEMA.length);
   });
 });

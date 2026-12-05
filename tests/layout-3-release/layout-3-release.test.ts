@@ -16,7 +16,7 @@ import * as path from "node:path";
 import { CURRENT_LAYOUT_VERSION, detect, ensureStorageLayout } from "../../scripts/lib/state/ensure-storage-layout";
 import { scaffoldFor } from "../../src/domains/config";
 import { approveTool, runProjectTool } from "../../src/domains/dispatch";
-import { recall, WIKI_TYPE_TO_DIR } from "../../src/domains/knowledge";
+import { intakeKnowledgeBlock, recall, WIKI_TYPE_TO_DIR } from "../../src/domains/knowledge";
 import { readRunIndex, readRunManifest, upsertWave, validateRunManifest } from "../../src/domains/lifecycle";
 import { LAYOUT_3_ACTIVATION, LEGACY_LEFTOVERS_STEP, layout3Active, readWikiTypeMap, STANDARD_WIKI_DIRS } from "../../src/domains/state";
 import { CLAUDE_ENV, ECHO_SCRIPT, writeTool } from "../fixtures/layout-3-capabilities";
@@ -64,10 +64,11 @@ const EXPECTED_PLAN: Readonly<Record<RootShape, Record<string, string>>> = {
   plugin: {
     "v3-legacy-index-leftovers": "completed",
     "v3-scaffold-prune": "completed",
+    "v3-retired-trees": "completed",
     "v3-tools-dir": "completed",
     "v3-policy-blocks": "completed",
   },
-  website: { "v3-scaffold-prune": "completed", "v3-tools-dir": "completed", "v3-policy-blocks": "completed" },
+  website: { "v3-scaffold-prune": "completed", "v3-retired-trees": "completed", "v3-tools-dir": "completed", "v3-policy-blocks": "completed" },
   benchmark: { "v3-tools-dir": "completed", "v3-policy-blocks": "completed" },
 };
 
@@ -87,7 +88,7 @@ describe("dry run", () => {
     const ws = ensureStorageLayout(fx.roots.workspace, { dryRun: true }).upgrade!.report;
     expect(ws).toContain("unclassified (operator classifies; never moved): f");
     const plugin = ensureStorageLayout(fx.roots.plugin, { dryRun: true }).upgrade!.report;
-    expect(plugin).toContain("skill-versions-delete did not complete because 1 snapshot(s) match no live skill body");
+    expect(plugin).toContain("would remove .guild/loops/, .guild/workflows/, .guild/skill-versions/; 3 file(s) preserved under artifacts/legacy/, 1 snapshot(s) matching a live skill body dropped");
   });
 
   it("leftover caches are removed only after confirmation", () => {
@@ -131,9 +132,10 @@ describe("verify", () => {
     migrateAll();
     const ws = path.join(fx.roots.workspace, ".guild");
     expect(fs.existsSync(path.join(ws, "hosts"))).toBe(false);
+    // Both run-pointer sentinels leave the disk; the run directory stays.
     expect(fs.existsSync(path.join(ws, "current-run-id"))).toBe(false);
-    // Still read by SessionStart and intake to bind a run; it stays until the intake gate drops that read.
-    expect(fs.existsSync(path.join(ws, "runs", "current-run-id"))).toBe(true);
+    expect(fs.existsSync(path.join(ws, "runs", "current-run-id"))).toBe(false);
+    expect(fs.existsSync(path.join(ws, "runs", "run-20260621-005132-f4302099", "events.ndjson"))).toBe(true);
     expect(fs.existsSync(path.join(ws, "tools"))).toBe(true);
     expect(fs.existsSync(path.join(ws, "f", "scratch.txt"))).toBe(true);
     expect(fs.existsSync(path.join(ws, "wiki", "patterns", "retry.md"))).toBe(true);
@@ -142,11 +144,35 @@ describe("verify", () => {
     const settings = JSON.parse(fs.readFileSync(path.join(ws, "settings.json"), "utf8")) as Record<string, unknown>;
     expect(settings["wiki"]).toEqual({ autopromote: true });
     expect(settings["lifetime"]).toMatchObject({ idle_minutes: 120 });
+    expect(settings["knowledge"]).toEqual({ query_limit: 10, intake_limit: 5 });
+    expect(settings["runtime"]).toEqual({ bun: "auto" });
+    // The consent-gated blocks are never written by the upgrade.
+    expect(settings["embeddings"]).toBeUndefined();
+    expect(settings["remote_store"]).toBeUndefined();
     const plugin = path.join(fx.roots.plugin, ".guild");
     expect(fs.existsSync(path.join(plugin, "indexes"))).toBe(false);
-    expect(fs.existsSync(path.join(plugin, "skill-versions", "local-skill", "v1.md"))).toBe(true);
-    expect(fs.existsSync(path.join(plugin, "loops", "registry.yaml"))).toBe(true);
+    // The stuck version tree and the retired registries are gone; unique content is preserved.
+    for (const tree of ["skill-versions", "loops", "workflows"]) expect(fs.existsSync(path.join(plugin, tree))).toBe(false);
+    expect(fs.readFileSync(path.join(plugin, "artifacts", "legacy", "skill-versions-local-skill-v1.md"), "utf8")).toBe("an older body no live skill has\n");
+    expect(fs.existsSync(path.join(plugin, "artifacts", "legacy", "skill-versions-local-skill-v2.md"))).toBe(false);
+    expect(fs.readFileSync(path.join(plugin, "artifacts", "legacy", "loops-registry.yaml"), "utf8")).toBe("loops: []\n");
+    expect(fs.readFileSync(path.join(plugin, "artifacts", "legacy", "workflows-registry.yaml"), "utf8")).toBe("workflows: []\n");
+    expect(fs.existsSync(path.join(plugin, "skills", "local-skill", "SKILL.md"))).toBe(true);
     expect(fs.readFileSync(path.join(plugin, "agents", "builder.md"), "utf8")).toContain("name: builder");
+  });
+});
+
+describe("retired trees", () => {
+  it("a preserved copy with different bytes blocks the removal and keeps the tree", () => {
+    const g = path.join(fx.roots.plugin, ".guild");
+    fs.mkdirSync(path.join(g, "artifacts", "legacy"), { recursive: true });
+    fs.writeFileSync(path.join(g, "artifacts", "legacy", "loops-registry.yaml"), "loops: [edited]\n");
+    const st = ensureStorageLayout(fx.roots.plugin, { confirm: [LEGACY_LEFTOVERS_STEP] });
+    expect(st.upgrade?.state).toBe("blocked_confirm");
+    expect(st.upgrade?.question).toContain("v3-retired-trees found .guild/loops/registry.yaml");
+    expect(fs.readFileSync(path.join(g, "loops", "registry.yaml"), "utf8")).toBe("loops: []\n");
+    expect(fs.existsSync(path.join(g, "skill-versions", "local-skill", "v1.md"))).toBe(true);
+    expect(detect(fx.roots.plugin).version).toBe(2);
   });
 });
 
@@ -173,6 +199,31 @@ describe("activation", () => {
     const run = runProjectTool({ cwd: root, name: "echo-args", env, args: { q: "hello" }, providers: PASS });
     expect(run.ok).toBe(true);
     if (run.ok) expect(run.stdout).toBe('got:{"q":"hello"}');
+  });
+});
+
+describe("policy keys", () => {
+  function setSettings(root: string, patch: Record<string, unknown>): void {
+    const file = path.join(root, ".guild", "settings.json");
+    const doc = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
+    fs.writeFileSync(file, `${JSON.stringify({ ...doc, ...patch }, null, 2)}\n`);
+  }
+
+  it("knowledge.query_limit and knowledge.intake_limit are read by recall and the intake block", () => {
+    const root = fx.roots.plugin;
+    for (const n of [1, 2, 3, 4]) {
+      const file = path.join(root, ".guild", "wiki", "standards", `osprey-${n}.md`);
+      fs.writeFileSync(file, `---\ntitle: Osprey ${n}\ntype: standard\n---\n\nThe osprey rule number ${n}.\n`);
+    }
+    migrateAll();
+    // Defaults: 10 hits for a query, 5 for the intake block; both above what the keys set below.
+    expect(recall("osprey rule", { cwd: root }).chunks.length).toBeGreaterThanOrEqual(4);
+    expect(intakeKnowledgeBlock("osprey rule", { cwd: root }).cited.length).toBeGreaterThanOrEqual(4);
+    setSettings(root, { knowledge: { query_limit: 2, intake_limit: 1 } });
+    expect(recall("osprey rule", { cwd: root }).chunks.length).toBe(2);
+    expect(intakeKnowledgeBlock("osprey rule", { cwd: root }).cited.length).toBe(1);
+    // An explicit limit still wins over the key.
+    expect(recall("osprey rule", { cwd: root, limit: 3 }).chunks.length).toBe(3);
   });
 });
 

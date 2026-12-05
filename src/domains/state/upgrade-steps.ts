@@ -1148,29 +1148,6 @@ const currentRunIdRetire: UpgradeStep = {
  */
 export const LEGACY_VERSION_TREE = "skill-versions";
 
-/**
- * Why a leftover version tree is still there, for the layout 3 report; null when
- * there is none. Reads only.
- */
-export function legacyVersionTreeNote(guildDir: string): string | null {
-  const dir = path.join(guildDir, LEGACY_VERSION_TREE);
-  if (!isContainedRealDir(dir, guildDir)) return null;
-  const live = new Set<string>();
-  const skillsDir = path.join(guildDir, "skills");
-  if (isContainedRealDir(skillsDir, guildDir)) {
-    for (const abs of filesUnder(skillsDir)) {
-      const text = readIfFile(abs);
-      if (text !== null) live.add(sha256(text));
-    }
-  }
-  const unique = filesUnder(dir).filter((abs) => {
-    const text = readIfFile(abs);
-    return text === null || !live.has(sha256(text));
-  }).length;
-  return unique > 0
-    ? `${LEGACY_VERSION_TREE}/ remains: ${LEGACY_VERSION_TREE}-delete did not complete because ${unique} snapshot(s) match no live skill body`
-    : `${LEGACY_VERSION_TREE}/ remains: every snapshot matches a live skill body; re-run with --recheck to remove it`;
-}
 const skillVersionsDelete: UpgradeStep = {
   id: "skill-versions-delete",
   cls: "safe-local",
@@ -1291,6 +1268,88 @@ const registryYamlRetire: UpgradeStep = {
   },
 };
 
+// ── layout 3: v3-retired-trees (KTD48 / KTD56) ───────────────────────────────
+
+/**
+ * A root stamped 2 skips skill-versions-delete and registry-yaml-retire, so its
+ * leftover version tree and its loops/ and workflows/ trees stay. Layout 3
+ * removes all three. A version snapshot whose bytes are a live skill body is
+ * dropped; every other file is preserved under artifacts/legacy/ first (same
+ * naming as registry-yaml-retire), so no unique content is lost. A preserved
+ * copy that already exists with different bytes blocks the step.
+ */
+const RETIRED_TREES_STEP = "v3-retired-trees";
+const RETIRED_TREES: readonly string[] = Object.freeze(["loops", "workflows", LEGACY_VERSION_TREE]);
+
+const v3RetiredTrees: UpgradeStep = {
+  id: RETIRED_TREES_STEP,
+  cls: "durable",
+  layout: 3,
+  source: "KTD48 / KTD56 (layout 3 table)",
+  affects: RETIRED_TREES.map((t) => `.guild/${t}`),
+  apply(ctx) {
+    const trees = RETIRED_TREES.map((t) => ({ name: t, abs: path.join(ctx.guildDir, t) })).filter((t) => lstatSafe(t.abs));
+    if (trees.length === 0) return { status: "skipped", detail: "no retired tree left", paths: [] };
+
+    const live = new Set<string>();
+    const skillsDir = path.join(ctx.guildDir, "skills");
+    if (isContainedRealDir(skillsDir, ctx.guildDir)) {
+      for (const abs of filesUnder(skillsDir)) {
+        const text = readIfFile(abs);
+        if (text !== null) live.add(sha256(text));
+      }
+    }
+
+    const keep: { from: string; to: string; text: string }[] = [];
+    let dropped = 0;
+    for (const t of trees) {
+      if (!isContainedRealDir(t.abs, ctx.guildDir)) {
+        return {
+          status: "blocked_confirm",
+          detail: `.guild/${t.name} is not a plain directory`,
+          paths: [rel(ctx, t.abs)],
+          question: `${RETIRED_TREES_STEP} found .guild/${t.name} as a link or file. Remove or move it yourself, then re-run \`config migrate --mode=migrate\`.`,
+        };
+      }
+      for (const abs of filesUnder(t.abs)) {
+        const text = readIfFile(abs);
+        if (text === null) continue;
+        if (t.name === LEGACY_VERSION_TREE && live.has(sha256(text))) {
+          dropped += 1;
+          continue;
+        }
+        const relPath = path.relative(t.abs, abs).split(path.sep).join("-");
+        const to = path.join(ctx.guildDir, "artifacts", "legacy", `${t.name}-${relPath}`);
+        const existing = readIfFile(to);
+        if (existing !== null && existing !== text) {
+          return {
+            status: "blocked_confirm",
+            detail: `${rel(ctx, abs)} differs from its preserved copy ${rel(ctx, to)}`,
+            paths: [rel(ctx, abs), rel(ctx, to)],
+            question: `${RETIRED_TREES_STEP} found ${rel(ctx, abs)} and a different preserved copy at ${rel(ctx, to)}. Keep which one?`,
+          };
+        }
+        if (existing === null) keep.push({ from: abs, to, text });
+      }
+    }
+
+    for (const k of keep) writeFile(ctx, k.to, k.text);
+    if (!ctx.dryRun) for (const t of trees) removeContainedTree(t.abs, ctx.guildDir);
+    const names = trees.map((t) => `.guild/${t.name}/`).join(", ");
+    return {
+      status: "completed",
+      detail: `${ctx.dryRun ? "would remove" : "removed"} ${names}; ${keep.length} file(s) preserved under artifacts/legacy/, ${dropped} snapshot(s) matching a live skill body dropped`,
+      paths: [...trees.map((t) => rel(ctx, t.abs)), ...keep.map((k) => rel(ctx, k.to))],
+    };
+  },
+};
+
+/** The layout 3 steps with the retired-tree step placed before the run index. */
+function withRetiredTrees(steps: readonly UpgradeStep[]): UpgradeStep[] {
+  const at = steps.findIndex((st) => st.id === "v3-run-index");
+  return [...steps.slice(0, at), v3RetiredTrees, ...steps.slice(at)];
+}
+
 // ── 9. glossary-create (R80 / KTD70) ─────────────────────────────────────────
 
 const glossaryCreate: UpgradeStep = {
@@ -1333,7 +1392,7 @@ export const UPGRADE_STEPS: readonly UpgradeStep[] = deepFreeze([
   skillVersionsDelete,
   registryYamlRetire,
   glossaryCreate,
-  ...V3_STEPS,
+  ...withRetiredTrees(V3_STEPS),
 ]);
 
 /** Pinned step ids, in run order. The receipt for spec gap G-b quotes this list. */

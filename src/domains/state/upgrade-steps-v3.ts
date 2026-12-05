@@ -7,7 +7,8 @@
  *   v3-unknown-report          report      entries in no layout class; changes nothing
  *   v3-legacy-index-leftovers  derived     indexes, index.sqlite, hosts still under .guild/
  *   v3-scaffold-prune          derived     empty knowledge/graph, knowledge/indexes, the recall-index stub
- *   v3-run-index               durable     cache-root run index; record-less runs legacy; sentinels removed
+ *   v3-retired-trees           durable     loops/, workflows/ and the version tree (defined in upgrade-steps.ts)
+ *   v3-run-index               durable     cache-root run index; record-less runs legacy; both run-pointer sentinels removed
  *   v3-tools-dir               durable     tools/
  *   v3-wiki-types              durable     non-standard wiki folders recorded in config/wiki-types.json
  *   v3-policy-blocks           durable     policy blocks with defaults in settings.json
@@ -28,7 +29,7 @@ import {
 } from "./layout-v3";
 // Called only inside apply(): the catalog module imports this one, so nothing
 // from it may be read while this module initializes.
-import { LEGACY_VERSION_TREE, legacyVersionTreeNote, type UpgradeStep, type UpgradeStepContext, type UpgradeStepResult } from "./upgrade-steps";
+import { LEGACY_VERSION_TREE, type UpgradeStep, type UpgradeStepContext, type UpgradeStepResult } from "./upgrade-steps";
 
 function rel(ctx: UpgradeStepContext, abs: string): string {
   return path.relative(ctx.root, abs).split(path.sep).join("/");
@@ -56,11 +57,6 @@ const unknownReport: UpgradeStep = {
     const notes: string[] = [];
     const unknown = unknownV3Entries(ctx.guildDir, [LEGACY_VERSION_TREE]);
     if (unknown.length > 0) notes.push(`unclassified (operator classifies; never moved): ${unknown.join(", ")}`);
-    for (const retired of ["loops", "workflows"]) {
-      if (lstatSafe(path.join(ctx.guildDir, retired))) notes.push(`${retired}/ is retired (class graphs route); kept as is`);
-    }
-    const versions = legacyVersionTreeNote(ctx.guildDir);
-    if (versions !== null) notes.push(versions);
     return { status: "skipped", detail: notes.length > 0 ? notes.join("; ") : "every entry is in the layout 3 table", paths: [] };
   },
 };
@@ -191,18 +187,17 @@ const scaffoldPrune: UpgradeStep = {
 // ── 4. v3-run-index ──────────────────────────────────────────────────────────
 
 /**
- * The root run-pointer sentinel. `runs/current-run-id` stays: SessionStart and
- * intake still read it to bind a run, and it leaves the disk only once the
- * intake gate takes it off the read path.
+ * Both run-pointer sentinels. Nothing binds a run from them on layout 3 (the
+ * intake gate took them off the read path), so they leave the disk here.
  */
-const RUN_SENTINELS: readonly string[] = Object.freeze(["current-run-id"]);
+const RUN_SENTINELS: readonly string[] = Object.freeze(["current-run-id", "runs/current-run-id"]);
 
 const runIndex: UpgradeStep = {
   id: "v3-run-index",
   cls: "durable",
   layout: 3,
   source: "layout 3 table (runs/)",
-  affects: [".guild/current-run-id"],
+  affects: [".guild/current-run-id", ".guild/runs/current-run-id"],
   apply(ctx) {
     const sentinels = RUN_SENTINELS.map((r) => path.join(ctx.guildDir, r)).filter((abs) => lstatSafe(abs)?.isFile());
     const provider = ctx.runIndex;
@@ -300,8 +295,11 @@ const policyBlocks: UpgradeStep = {
 /** What a layout 3 root must hold. Unknown entries are reported, not failed. */
 export function layoutV3Violations(guildDir: string, policyBlockNames: readonly string[] = []): string[] {
   const errors: string[] = [];
-  for (const name of ["indexes", "index.sqlite", "hosts", "current-run-id"]) {
+  for (const name of ["indexes", "index.sqlite", "hosts", "current-run-id", "runs/current-run-id"]) {
     if (lstatSafe(path.join(guildDir, name))) errors.push(`.guild/${name} is derived and still present`);
+  }
+  for (const name of ["loops", "workflows", LEGACY_VERSION_TREE]) {
+    if (lstatSafe(path.join(guildDir, name))) errors.push(`.guild/${name}/ is retired and still present`);
   }
   if (!lstatSafe(path.join(guildDir, "tools"))?.isDirectory()) errors.push(".guild/tools/ is missing");
   for (const d of unmappedWikiDirs(guildDir)) errors.push(`wiki/${d}/ is neither a standard type folder nor in the type map`);

@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3745
+  module_export: 3749
   eval: 228
-  total: 4102
+  total: 4106
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -24,7 +24,7 @@ domains:
   - id: "config"
     tree: "src/domains/config"
     modules: ["capability", "config", "prompting"]
-    exports: 619
+    exports: 623
     orphans: []
   - id: "dispatch"
     tree: "src/domains/dispatch"
@@ -12912,6 +12912,11 @@ entries:
     target: "domain:config#CommandsCaps"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+  - id: "export:config#DEFAULT_KNOWLEDGE_POLICY"
+    kind: module_export
+    target: "domain:config#DEFAULT_KNOWLEDGE_POLICY"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
   - id: "export:config#DEFAULT_LIFETIME_POLICY"
     kind: module_export
     target: "domain:config#DEFAULT_LIFETIME_POLICY"
@@ -12922,6 +12927,11 @@ entries:
     target: "domain:config#DEFAULT_REMOTE_STORE_POLICY"
     disposition: domain-export
     note: "imported outside the domain by tests/fixtures/team-stores.ts"
+  - id: "export:config#DEFAULT_RUNTIME_POLICY"
+    kind: module_export
+    target: "domain:config#DEFAULT_RUNTIME_POLICY"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
   - id: "export:config#DERIVED_HOST_CAPABILITY_ROWS"
     kind: module_export
     target: "domain:config#DERIVED_HOST_CAPABILITY_ROWS"
@@ -13042,6 +13052,11 @@ entries:
     target: "domain:config#InteractionCaps"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+  - id: "export:config#KnowledgePolicy"
+    kind: module_export
+    target: "domain:config#KnowledgePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/store-recall.ts"
   - id: "export:config#LEGACY_HOST_ALIASES"
     kind: module_export
     target: "domain:config#LEGACY_HOST_ALIASES"
@@ -13302,6 +13317,11 @@ entries:
     target: "domain:config#readEmbeddingsPolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/embedder.ts"
+  - id: "export:config#readKnowledgePolicy"
+    kind: module_export
+    target: "domain:config#readKnowledgePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/store-recall.ts"
   - id: "export:config#readLifetimePolicy"
     kind: module_export
     target: "domain:config#readLifetimePolicy"

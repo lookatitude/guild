@@ -6,7 +6,8 @@
  *              patterns/ and research/ outside the type map, KTD16 analysis/ and
  *              recommendations/, an unknown folder, a record-less run directory,
  *              both run-pointer sentinels, and a multi-wave program under programs/
- *   plugin     indexes/ leftovers, a stuck skill-versions/ tree, retired
+ *   plugin     indexes/ leftovers, a stuck skill-versions/ tree (one unique
+ *              snapshot, one equal to the live skill body), retired
  *              loops/ and workflows/ registries
  *   website    init/ records, retired registries
  *   benchmark  the minimal shape
@@ -70,6 +71,9 @@ export function programManifest(): string {
   return JSON.stringify(manifest, null, 2) + "\n";
 }
 
+/** The live local skill body; the plugin root also holds a snapshot equal to it. */
+const LOCAL_SKILL = "---\nname: local-skill\ndescription: a local skill\n---\n\nLocal.\n";
+
 /** The recall-index stub layout 2 init wrote. */
 const RECALL_STUB = JSON.stringify({ schema_version: "guild.recall_index.v1", generated_by: "guild.init", entries: [] }, null, 2) + "\n";
 
@@ -79,7 +83,7 @@ function common(root: string, level: "workspace" | "project"): void {
   write(g("storage-layout.json"), JSON.stringify({ storage_layout_version: 2, upgraded_at: "2026-10-16T06:22:25.896Z" }, null, 2) + "\n");
   write(g("settings.json"), JSON.stringify({ wiki: { autopromote: true } }, null, 2) + "\n");
   write(g("agents", "builder.md"), "---\nname: builder\ndescription: builds\n---\n\n# builder\n");
-  write(g("skills", "local-skill", "SKILL.md"), "---\nname: local-skill\ndescription: a local skill\n---\n\nLocal.\n");
+  write(g("skills", "local-skill", "SKILL.md"), LOCAL_SKILL);
   write(g("teams", "registry.yaml"), "schema_version: guild.teams_registry.v1\nteams: []\n");
   write(g("wiki", "index.md"), page("Index", "Start here."));
   write(g("wiki", "glossary.md"), page("Glossary", "Terms."));
@@ -115,6 +119,7 @@ function buildPlugin(root: string): void {
   const g = (...p: string[]) => path.join(root, ".guild", ...p);
   write(g("indexes", "codebase-map.json"), "{}\n");
   write(g("skill-versions", "local-skill", "v1.md"), "an older body no live skill has\n");
+  write(g("skill-versions", "local-skill", "v2.md"), LOCAL_SKILL);
   write(g("loops", "registry.yaml"), "loops: []\n");
   write(g("workflows", "registry.yaml"), "workflows: []\n");
   write(g("wiki", "log.md"), "log\n");
