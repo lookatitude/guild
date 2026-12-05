@@ -27,8 +27,11 @@ import * as path from "node:path";
 
 import { createGuildStorage, discoverGuild, resolveGuildRoot, type GuildStorage } from "../state";
 import { loadAllClassGraphs, loadClassGraph } from "./workflow-graph-load";
-import { readWorkflowCursor, routeWorkflowDecisionAtRun, type RouteResult } from "./workflow-router";
+import { readWorkflowCursor, routeWorkflowDecisionAtRun, writeWorkflowCursor, bindWorkflowCursor, type CursorBindSource, type RouteResult, type WorkflowCursor } from "./workflow-router";
 import type { WorkflowClass } from "./workflow-graph-overlay";
+import { isMarkedRun, readRunMeta } from "./run-meta";
+import { bindJournaled, routeJournaled, type JournalFaults, type ReplayResult } from "./transition-journal";
+import type { CloseGateReconciler } from "./run-lifecycle";
 
 const T0_REQUEST_SCHEMA = "guild.t0_request.v1" as const;
 const T0_QUEUE_KINDS = ["harvest", "evolve"] as const;
@@ -172,9 +175,18 @@ function readT0Request(receipt: T0Receipt, storage: GuildStorage): T0Request {
   return req;
 }
 
-/** Route one decision against the run's persisted cursor on the merged class graph. */
-export function routeAtPersistedCursor(runDir: string, cwd: string, klass: WorkflowClass, decision: unknown): RouteResult {
-  const graph = loadClassGraph(klass, { cwd }).graph;
+interface RouteAtCursorOpts {
+  /** The protected gates not passed; checked before a transition to the end. */
+  evaluateGates?: CloseGateReconciler;
+  faults?: JournalFaults;
+}
+
+/**
+ * Route one decision against the run's persisted cursor on the merged class
+ * graph. A marked run routes through its transition journal: the end absorbs,
+ * the cursor is corrected from the journal, and the record precedes the cursor.
+ */
+export function routeAtPersistedCursor(runDir: string, cwd: string, klass: WorkflowClass, decision: unknown, opts: RouteAtCursorOpts = {}): RouteResult {
   let classGraphs: Parameters<typeof routeWorkflowDecisionAtRun>[1]["classGraphs"] = {};
   try {
     classGraphs = loadAllClassGraphs({ cwd });
@@ -182,7 +194,52 @@ export function routeAtPersistedCursor(runDir: string, cwd: string, klass: Workf
     // A sibling class that fails to load only loses the real change_class entry;
     // the router falls back to the pinned default table for it.
   }
+  if (isMarkedRun(runDir)) {
+    return routeJournaled(runDir, {
+      root: cwd,
+      decision,
+      loadGraph: (k) => loadClassGraph(k, { cwd }).graph,
+      classGraphs,
+      ...(opts.evaluateGates ? { evaluateGates: opts.evaluateGates } : {}),
+      ...(opts.faults ? { faults: opts.faults } : {}),
+    });
+  }
+  const graph = loadClassGraph(klass, { cwd }).graph;
   return routeWorkflowDecisionAtRun(runDir, { graph, decision, classGraphs });
+}
+
+interface BindAtRunResult {
+  bound: boolean;
+  cursor: WorkflowCursor;
+  overlay: boolean;
+  replay?: ReplayResult;
+}
+
+/**
+ * Bind a run's cursor at its class graph's entry. A marked run writes the
+ * journal's first record before the entry node does any work; a run that
+ * continues a parked run replays the parked journal. A bound run keeps its cursor.
+ */
+export function bindCursorAtRun(runDir: string, cwd: string, runId: string, klass: WorkflowClass, source: CursorBindSource, faults?: JournalFaults): BindAtRunResult {
+  const loaded = loadClassGraph(klass, { cwd });
+  const overlay = loaded.overlayPath !== null;
+  if (isMarkedRun(runDir)) {
+    const continues = readRunMeta(runDir)?.continues ?? null;
+    const r = bindJournaled(runDir, {
+      run_id: runId,
+      class: loaded.class,
+      bound_from: source,
+      loadGraph: (k) => loadClassGraph(k, { cwd }).graph,
+      parkedRunDir: continues === null ? null : path.join(path.dirname(runDir), continues),
+      ...(faults ? { faults } : {}),
+    });
+    return { bound: r.bound, cursor: r.cursor, overlay, ...(r.replay ? { replay: r.replay } : {}) };
+  }
+  const existing = readWorkflowCursor(runDir);
+  if (existing) return { bound: false, cursor: existing, overlay };
+  const cursor = bindWorkflowCursor({ run_id: runId, class: loaded.class, graph: loaded.graph, bound_from: source });
+  writeWorkflowCursor(runDir, cursor);
+  return { bound: true, cursor, overlay };
 }
 
 /**

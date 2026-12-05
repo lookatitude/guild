@@ -31,12 +31,13 @@ import {
 } from "../../scripts/lib/run-binding.js";
 import { readScalarField } from "../../scripts/lib/frontmatter.js";
 import { authorizeHookWrite } from "./hook-binding.js";
-import { durableGuildDir } from "../../src/domains/state";
+import { durableGuildDir, withStableLock } from "../../src/domains/state";
 import {
   collectCorroboratedTouchedTasks,
   findActiveWork,
   findTerminalCheckpoint,
   isMarkedRun,
+  journalEndsAtEnd,
   managedLaunchInFlight,
   type CloseGateReconciler,
 } from "../../src/domains/lifecycle";
@@ -131,6 +132,7 @@ export type RunCloseOutcome =
   | "binding_rejected" // caller did not present this run's nonce
   | "repaired" // a marked run's interrupted close was completed (no nonce)
   | "blocked" // a gate is not passed; only its outcome was recorded
+  | "incomplete" // a marked run whose journal does not end at the end node; a turn end leaves it open
   | "failed"; // closeRun threw or left no terminal pointer
 
 export interface CloseGuildRunOpts {
@@ -143,6 +145,25 @@ export interface CloseGuildRunOpts {
   /** Gate reconciliation run by the close before its commit point. */
   reconcileGates?: CloseGateReconciler;
   resolveHost?: HookResolveHost;
+}
+
+/**
+ * The turn-end close decision, run last after reflection, the learning
+ * backstop and the lifecycle gate. A marked run is closed at a turn end only
+ * when its transition journal ends at the end node, read under the run's lock,
+ * and then with status closed, through the close's gate reconciliation; a
+ * blocked reconciliation leaves it open as completion blocked. A managed
+ * launch is never closed here. A marked run with a close record is repaired.
+ * An unmarked run keeps the legacy close.
+ */
+export function closeAtTurnEnd(root: string, runId: string, opts: Omit<CloseGuildRunOpts, "status">): RunCloseOutcome {
+  const runDir = path.join(durableGuildDir(root), "runs", runId);
+  if (!fs.existsSync(path.join(runDir, "run.yaml"))) return "not_started";
+  if (managedLaunchInFlight(runDir) !== null) return "managed";
+  if (!isMarkedRun(runDir) || fs.existsSync(path.join(runDir, "provenance.json"))) return closeGuildRun(root, runId, opts);
+  return withStableLock(runDir, () =>
+    journalEndsAtEnd(runDir) ? closeGuildRun(root, runId, { ...opts, status: "closed" }) : "incomplete",
+  );
 }
 
 /**

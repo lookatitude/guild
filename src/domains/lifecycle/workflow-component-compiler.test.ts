@@ -521,3 +521,22 @@ describe("codex r3 — forged registries", () => {
     expect(r.projection.nodes.map((n) => n.id)).toEqual(["write"]);
   });
 });
+
+describe("the reserved end id", () => {
+  it("refuses a component that declares a step or component named end, or calls end", () => {
+    const stepEnd = { ...clone(DRAFT), body: task("end", { inputs: [{ name: "brief", type: "artifact:brief" }], outputs: [{ name: "draft", type: "artifact:draft" }] }) };
+    const idEnd = { ...clone(DRAFT), id: "end" };
+    const callEnd = { ...clone(DRAFT), body: { kind: "call", id: "c", component: { id: "end", version: "1" } } };
+    for (const doc of [stepEnd, idEnd, callEnd]) {
+      const reg = createComponentRegistry([doc]);
+      expect(reg.ok).toBe(false);
+      if (!reg.ok) expect(reg.violations.map((v) => v.rule)).toContain("reserved-id");
+    }
+    expect(createComponentRegistry([clone(DRAFT)]).ok).toBe(true);
+  });
+
+  it("refuses a compiled projection whose node is end", () => {
+    const root = { ...clone(DRAFT), id: "root", body: { kind: "sequence", id: "main", steps: [task("end", { inputs: [{ name: "brief", type: "artifact:brief" }] })] } };
+    expect(rules(compileDocs([root], req("research", { id: "root", version: "1" })))).toContain("reserved-id");
+  });
+});

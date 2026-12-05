@@ -36,9 +36,8 @@ import * as path from "node:path";
 import {
   ReconcileRefusedError,
   closeSessionIfNamesRun,
-  createRealEnv,
-  createRunLifecycle,
   ensureSessionRun,
+  finishOrParkRun,
   reconcileParkedRun,
   resolveSessionToken,
   resolveTokenAuthority,
@@ -150,16 +149,18 @@ function park(root: string, token: string, env: NodeJS.ProcessEnv): VerbResult {
   const auth = resolveTokenAuthority(root, token, { env });
   if (session === null || auth.ok === false) return refuse(auth.ok === false ? auth.reason : "unknown-token", "the token names no open session run");
   const cwd = process.cwd();
+  let status: "closed" | "resumable";
   try {
     process.chdir(root);
-    createRunLifecycle(createRealEnv(root, defaultResolveHost as never)).closeRun(auth.run_id, { status: "resumable", binding_ref: auth.binding_ref });
+    // A run whose journal ends at the end node is finished, not parked.
+    status = finishOrParkRun(root, auth.run_id, auth.binding_ref);
   } catch (err) {
     return refuse("close-failed", err instanceof Error ? err.message : String(err));
   } finally {
     process.chdir(cwd);
   }
   closeSessionIfNamesRun(root, session.paths, auth.run_id);
-  return { code: 0, stdout: json({ run_id: auth.run_id, status: "resumable" }), stderr: "" };
+  return { code: 0, stdout: json({ run_id: auth.run_id, status }), stderr: "" };
 }
 
 function reconcile(root: string, argv: readonly string[]): VerbResult {

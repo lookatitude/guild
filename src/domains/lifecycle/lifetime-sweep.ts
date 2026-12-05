@@ -21,7 +21,8 @@ import { sweepMemoryLifetimes, type MemoryLifetimeResult } from "./memory-lifeti
 import { findActiveWork, measureRunActivityMs } from "./run-activity";
 import { loadRunBinding } from "./run-binding";
 import { computeRunSummary, continuationsOf, syncRunIndex, type RunIndexSyncResult, type RunSummary } from "./run-index";
-import { createRealEnv, createRunLifecycle } from "./run-lifecycle";
+import { createRealEnv, createRunLifecycle, type CloseGateReconciler } from "./run-lifecycle";
+import { journalEndsAtEnd } from "./transition-journal";
 import { closedAtMs, isFinishedState, readRunFacts } from "./run-view";
 import { repairRunClose } from "./close-sequence";
 import { sweepSessionFiles } from "./session-run";
@@ -63,13 +64,34 @@ function defaultPark(root: string): (runId: string) => void {
   return (runId) => {
     const binding = loadRunBinding({ root, run_id: runId });
     if (binding === null || binding.state !== "open") throw new Error(`run ${runId} has no open binding`);
-    const lifecycle = createRunLifecycle(
-      createRealEnv(root, () => {
-        throw new Error("parking a run never resolves a host");
-      }),
-    );
-    lifecycle.closeRun(runId, { status: "resumable", binding_ref: binding.binding_ref });
+    finishOrParkRun(root, runId, binding.binding_ref);
   };
+}
+
+/**
+ * Session end, guild run close and the idle sweep end a run here: a run whose
+ * transition journal ends at the end node is finished with status closed;
+ * any other run, and one whose completion the gate reconciliation blocks, is
+ * parked as resumable. The caller holds or takes the run's lock.
+ */
+export function finishOrParkRun(
+  root: string,
+  runId: string,
+  bindingRef: string,
+  opts: { reconcileGates?: CloseGateReconciler } = {},
+): "closed" | "resumable" {
+  const lifecycle = createRunLifecycle(
+    createRealEnv(root, () => {
+      throw new Error("ending a run never resolves a host");
+    }),
+  );
+  const dir = locateRunDir(root, runId)?.dir;
+  if (dir !== undefined && journalEndsAtEnd(dir)) {
+    const r = lifecycle.closeRun(runId, { status: "closed", binding_ref: bindingRef, ...(opts.reconcileGates ? { reconcileGates: opts.reconcileGates } : {}) });
+    if (r.outcome !== "blocked") return "closed";
+  }
+  lifecycle.closeRun(runId, { status: "resumable", binding_ref: bindingRef });
+  return "resumable";
 }
 
 function idleMs(policy: LifetimePolicy): number {

@@ -350,4 +350,13 @@ export {
   sweepMemoryLifetimes,
   writeMemorySummaryOnce,
 } from "./memory-lifetime";
-export { parkRun, sweepRunLifetimes } from "./lifetime-sweep";
+export { finishOrParkRun, parkRun, sweepRunLifetimes } from "./lifetime-sweep";
+export {
+  appendGateRecord,
+  currentRoutingSeq,
+  invalidGateCheckpoint,
+  journalEndsAtEnd,
+  lastRoutingRecord,
+  nodeActivation,
+  readTransitionJournal,
+} from "./transition-journal";
