@@ -345,6 +345,21 @@ export const DEFAULTS = deepFreeze({
     max_sensitivity: "internal",
     consented_destinations: [],
   },
+  // Team store (remote-store-policy.ts). provider none queries local data only;
+  // nothing is uploaded or searched remotely unless url is in consented_destinations.
+  // retention_seconds must be at least ten times query_deadline_ms.
+  remote_store: {
+    provider: "none",
+    url: "",
+    namespace: "",
+    repo_id: "",
+    user: "",
+    credential_env: "GUILD_REMOTE_STORE_TOKEN",
+    query_deadline_ms: 30000,
+    retention_seconds: 3600,
+    max_sensitivity: "internal",
+    consented_destinations: [],
+  },
   // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
   // routing intent. null = not configured — v2 routing stays off and the legacy
   // tier maps drive generic preferences for the §6 migration window. When set, the

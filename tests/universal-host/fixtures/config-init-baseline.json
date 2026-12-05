@@ -184,6 +184,18 @@
     "max_sensitivity": "internal",
     "consented_destinations": []
   },
+  "remote_store": {
+    "provider": "none",
+    "url": "",
+    "namespace": "",
+    "repo_id": "",
+    "user": "",
+    "credential_env": "GUILD_REMOTE_STORE_TOKEN",
+    "query_deadline_ms": 30000,
+    "retention_seconds": 3600,
+    "max_sensitivity": "internal",
+    "consented_destinations": []
+  },
   "model_policy": null,
   "defaults": {
     "auto_learn": false,

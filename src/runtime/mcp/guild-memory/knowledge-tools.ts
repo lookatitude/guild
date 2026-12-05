@@ -15,6 +15,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import {
   contentDigest,
+  createKnowledgeStore,
   createLocalStore,
   finalizeWithSessionBinding,
   KnowledgeStoreInactiveError,
@@ -128,6 +129,7 @@ function shapeHits(res: KnowledgeResult) {
     ...(h.retrieved_by ? { retrieved_by: h.retrieved_by } : {}),
     ...(h.via ? { via: h.via } : {}),
     ...(h.root_label ? { root: h.root_label } : {}),
+    ...(h.remote ? { remote: h.remote } : {}),
   }));
 }
 
@@ -157,7 +159,7 @@ export async function knowledgeQuery(
       ? queryWithWorkspaceScope(root, q, wsOpts)
       : args.child
         ? queryWorkspaceSync(root, q, wsOpts)
-        : await createLocalStore({ root, activation }).query(q);
+        : await createKnowledgeStore({ root, activation }).query(q);
     if (args.category) {
       const prefix = `wiki:${args.category}/`;
       res = { ...res, hits: res.hits.filter((h) => h.id.startsWith(prefix)).slice(0, args.limit ?? 20) };
@@ -172,6 +174,7 @@ export async function knowledgeQuery(
       recall_directive: res.directive,
       backend: res.backend ?? "bm25",
       degraded_reason: res.degraded_reason ?? null,
+      sources: res.sources,
       retrieval_id: ev.retrieval_id,
       recorded: ev.recorded,
     });

@@ -33,7 +33,7 @@ import type {
   KnowledgeQuery,
   KnowledgeReceipt,
   KnowledgeResult,
-  KnowledgeSourceRecord,
+  LocalSourceRecord,
   KnowledgeStore,
   NeighborOptions,
   ScopeItem,
@@ -86,6 +86,13 @@ export interface LocalStoreOptions {
   /** Environment a settings-resolved hosted embedder reads its key from. */
   env?: NodeJS.ProcessEnv;
   embeddingFaults?: EmbeddingStoreFaults;
+}
+
+/** A query's vector, embedded once and shared by the local scan and the team store. */
+export interface QueryEmbedding {
+  embedder: Embedder | null;
+  vector: Float32Array | null;
+  reason: string | null;
 }
 
 /** How many vector candidates the scan hands to fusion. */
@@ -373,7 +380,7 @@ export class LocalKnowledgeStore implements KnowledgeStore {
     return { snap, manifest: set.manifest };
   }
 
-  private sourceRecord(snap: OpenSnapshot, state: ChannelState, vectors: { model: string; coverage: number } | null = null): KnowledgeSourceRecord {
+  private sourceRecord(snap: OpenSnapshot, state: ChannelState, vectors: { model: string; coverage: number } | null = null): LocalSourceRecord {
     const manifest = JSON.parse(snap.meta["manifest"] ?? "[]") as Array<{ id: string; digest: string | null }>;
     const digest = (id: string): string | null => manifest.find((m) => m.id === id)?.digest ?? null;
     return {
@@ -477,17 +484,23 @@ export class LocalKnowledgeStore implements KnowledgeStore {
    * no consent or a failed call it serves keyword and graph results and reports
    * why. A hook caller never embeds.
    */
-  async query(q: KnowledgeQuery): Promise<KnowledgeResult> {
+  async query(q: KnowledgeQuery, embedded?: QueryEmbedding): Promise<KnowledgeResult> {
     if (q.hook || this.backend() !== "hybrid") return this.querySync(q);
+    const e = embedded ?? (await this.embedQuery(q.text));
+    if (!e.embedder || !e.vector) return this.answer(q, undefined, e.reason ?? "no embedder configured");
+    const { embedder, vector } = e;
+    return this.answer(q, (snap) => this.scanVectors(snap, embedder, vector), null);
+  }
+
+  /** Embed query text through the embedder's egress gate; on any failure, say why and return no vector. */
+  async embedQuery(text: string): Promise<QueryEmbedding> {
     const { embedder, reason } = this.embedder();
-    if (!embedder) return this.answer(q, undefined, reason ?? "no embedder configured");
-    let qv: Float32Array;
+    if (!embedder) return { embedder: null, vector: null, reason: reason ?? "no embedder configured" };
     try {
-      qv = (await embedder.embed([{ text: q.text, sensitivity: null }], "embed_query"))[0]!;
+      return { embedder, vector: (await embedder.embed([{ text, sensitivity: null }], "embed_query"))[0]!, reason: null };
     } catch (err) {
-      return this.answer(q, undefined, `query not embedded: ${(err as Error).message}`);
+      return { embedder, vector: null, reason: `query not embedded: ${(err as Error).message}` };
     }
-    return this.answer(q, (snap) => this.scanVectors(snap, embedder, qv), null);
   }
 
   getSync(id: string): KnowledgeItemWithText | null {

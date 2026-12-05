@@ -107,6 +107,8 @@ const VALUE_OVERRIDES: Record<string, string> = {
   "defaults.update.mode": "auto",
   "embeddings.provider": "local",
   "embeddings.max_sensitivity": "public",
+  "remote_store.provider": "pgvector",
+  "remote_store.max_sensitivity": "public",
   rigor: "deep",
   review: "off",
   index: "auto",
@@ -215,7 +217,8 @@ describe("V12.0 — the persist matrix covers every CONFIG_UI_METADATA key", () 
     // +24 (3.4.0): models.tiers.{cheap,mid,powerful} for the 8 new hosts.
     // +5: lifetime.{idle_minutes,abandon_days,archive_days,memory_archive_days,memory_delete_days}.
     // +6 (3.4.0 Local vectors): embeddings.{provider,endpoint,model,api_key_env,max_sensitivity,consented_destinations}.
-    expect(KEY_EDITS.length).toBe(178);
+    // +10 (3.4.0 Remote stores): remote_store.* keys.
+    expect(KEY_EDITS.length).toBe(188);
     // every enum/object_editor key resolved to a concrete value (no generator throw)
     for (const e of KEY_EDITS) expect(typeof e.value).toBe("string");
   });
