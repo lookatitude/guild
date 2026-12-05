@@ -152,6 +152,12 @@ export interface IntakeBlockInput {
   readonly runs: readonly IntakeRun[];
 }
 
+/** At most INTAKE_LIST_LIMIT ids, then a count of the rest. */
+function capped(ids: readonly string[]): string {
+  const shown = ids.slice(0, INTAKE_LIST_LIMIT).join(", ");
+  return ids.length > INTAKE_LIST_LIMIT ? `${shown} and ${ids.length - INTAKE_LIST_LIMIT} more` : shown;
+}
+
 /** The intake block the opening prompt injects. The token is shown here and nowhere else. */
 export function renderIntakeBlock(b: IntakeBlockInput): string {
   const out = [
@@ -163,8 +169,8 @@ export function renderIntakeBlock(b: IntakeBlockInput): string {
   ];
   const active = b.initiatives.filter((i) => i.state === "active").map((i) => i.id);
   const dormant = b.initiatives.filter((i) => i.state === "dormant").map((i) => i.id);
-  if (active.length > 0) out.push(`active initiatives: ${active.join(", ")}`);
-  if (dormant.length > 0) out.push(`dormant initiatives: ${dormant.join(", ")}`);
+  if (active.length > 0) out.push(`active initiatives: ${capped(active)}`);
+  if (dormant.length > 0) out.push(`dormant initiatives: ${capped(dormant)}`);
   if (b.runs.length > 0) {
     out.push("runs that are not finished:");
     for (const r of b.runs.slice(0, INTAKE_LIST_LIMIT)) out.push(`- ${r.run_id} (${r.state})`);

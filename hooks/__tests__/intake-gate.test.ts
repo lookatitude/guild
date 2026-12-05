@@ -16,6 +16,7 @@ import * as path from "node:path";
 import { pairLevel } from "../../src/adapters/host-evidence";
 import { END_NODE_ID, classifyWorkClass, loadClassGraph, readWorkflowCursor } from "../../src/domains/lifecycle";
 import { runWorkLoop } from "../../scripts/work-loop";
+import { INTAKE_LIST_LIMIT, renderIntakeBlock } from "../../src/domains/lifecycle/session-intake";
 import { HOOK_HOSTS, HOOK_HOST_REGISTRY_ID, type HookHost } from "../../src/runtime/hooks/hosts";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..");
@@ -282,4 +283,20 @@ describe("session end", () => {
     expect(closeStatus(fullRun)).toBe("closed");
     expect(fs.existsSync(path.join(root, ".guild", "memory", "summaries", `${fullRun}.md`))).toBe(true);
   }, 120_000);
+});
+
+describe("the intake block's size", () => {
+  it("lists at most five runs and five ids per initiative list, and stays within the hook's 2048-byte budget", () => {
+    const id = (p: string, i: number) => `${p}-${"x".repeat(40)}-${i}`;
+    const initiatives = Array.from({ length: 16 }, (_, i) => ({ id: id("init", i), state: i < 8 ? ("active" as const) : ("dormant" as const), last_activity_ms: 0 }));
+    const runs = Array.from({ length: 8 }, (_, i) => ({ run_id: `run-20261205-000000-${"y".repeat(40)}-${i}`, state: "parked" as const }));
+    const block = renderIntakeBlock({ run_id: "run-20261205-000000-session", token: `gst_${"z".repeat(43)}`, suggestion: "other", initiatives, runs });
+    expect(INTAKE_LIST_LIMIT).toBe(5);
+    expect(block.split("\n").filter((l) => l.startsWith("- run-"))).toHaveLength(5);
+    expect(block).toContain("- and 3 more");
+    expect(block).toContain(`${id("init", 4)} and 3 more`);
+    expect(block).toContain(`${id("init", 12)} and 3 more`);
+    expect(block).not.toContain(id("init", 7));
+    expect(Buffer.byteLength(block + "\n")).toBeLessThanOrEqual(2048);
+  });
 });

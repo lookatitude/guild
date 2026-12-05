@@ -94590,6 +94590,10 @@ function listIntakeInitiatives(root, nowMs) {
 function listIntakeRuns(root, exclude) {
   return readRunIndex(root).filter((s) => s.run_id !== exclude && s.location === "live" && LISTED_RUN_STATES.has(s.effective_state)).sort((a, b) => b.last_activity_ms - a.last_activity_ms || (a.run_id < b.run_id ? 1 : -1)).map((s) => ({ run_id: s.run_id, state: s.effective_state }));
 }
+function capped(ids) {
+  const shown = ids.slice(0, INTAKE_LIST_LIMIT).join(", ");
+  return ids.length > INTAKE_LIST_LIMIT ? `${shown} and ${ids.length - INTAKE_LIST_LIMIT} more` : shown;
+}
 function renderIntakeBlock(b) {
   const out = [
     "<guild-session>",
@@ -94600,8 +94604,8 @@ function renderIntakeBlock(b) {
   ];
   const active = b.initiatives.filter((i) => i.state === "active").map((i) => i.id);
   const dormant = b.initiatives.filter((i) => i.state === "dormant").map((i) => i.id);
-  if (active.length > 0) out.push(`active initiatives: ${active.join(", ")}`);
-  if (dormant.length > 0) out.push(`dormant initiatives: ${dormant.join(", ")}`);
+  if (active.length > 0) out.push(`active initiatives: ${capped(active)}`);
+  if (dormant.length > 0) out.push(`dormant initiatives: ${capped(dormant)}`);
   if (b.runs.length > 0) {
     out.push("runs that are not finished:");
     for (const r of b.runs.slice(0, INTAKE_LIST_LIMIT)) out.push(`- ${r.run_id} (${r.state})`);
