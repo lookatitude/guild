@@ -35,7 +35,7 @@ import {
 } from "./run-lifecycle";
 import type { HostKind } from "./host-types";
 import { loadRunBinding } from "./run-binding";
-import { parseYaml } from "./frontmatter";
+import { parseYaml, readScalarField } from "./frontmatter";
 
 /**
  * T3 F2: closeRun requires the run's minted binding nonce (fail-closed §5).
@@ -561,25 +561,14 @@ describe("run-lifecycle — closeRun (SC-B §2)", () => {
   describe("a legacy run pointer at close", () => {
     const sentinelPath = path.join(ROOT, ".guild", "runs", "current-run-id");
 
-    it("is cleared when it names the run being closed", () => {
+    it("is neither written nor touched by a start or a close: no reader reads it", () => {
       const mem = memFs();
       const lc = createRunLifecycle(makeEnv(mem));
       const runId = lc.startRun(baseStartOpts({ initiative: null }));
       expect(mem.files.get(sentinelPath)).toBeUndefined();
       mem.files.set(sentinelPath, runId);
       lc.closeRun(runId, { status: "closed", binding_ref: refOf(mem, runId) });
-      const cleared = mem.files.get(sentinelPath);
-      expect(cleared === undefined || cleared.trim() === "").toBe(true);
-    });
-
-    it("is left alone when it names another run", () => {
-      const mem = memFs();
-      const lc = createRunLifecycle(makeEnv(mem));
-      const olderRunId = lc.startRun(baseStartOpts({ initiative: "alpha" }));
-      const newerRunId = lc.startRun(baseStartOpts({ initiative: "beta" }));
-      mem.files.set(sentinelPath, newerRunId);
-      lc.closeRun(olderRunId, { status: "closed", binding_ref: refOf(mem, olderRunId) });
-      expect(mem.files.get(sentinelPath)).toBe(newerRunId);
+      expect(mem.files.get(sentinelPath)).toBe(runId);
     });
   });
 });
@@ -924,11 +913,14 @@ describe("run-lifecycle — HK-06 provenance.json scrubbed-write coverage", () =
     const mem = memFsWithScrub({ scrubResult: { written: false, blocked: true } });
     const lc = createRunLifecycle(makeEnv(mem));
     const runId = lc.startRun(baseStartOpts());
-    lc.closeRun(runId, { status: "closed", binding_ref: refOf(mem, runId) });
+    // The close record is the commit point: a blocked scrub leaves none, so the
+    // close fails and nothing after it (start manifest, binding) is written.
+    expect(() => lc.closeRun(runId, { status: "closed", binding_ref: refOf(mem, runId) })).toThrow(/blocked by the secret scrub/);
 
     const provPath = path.join(ROOT, ".guild", "runs", runId, "provenance.json");
     // Fail-CLOSED invariant: the file MUST NOT exist when scrub is blocked.
     expect(mem.files.has(provPath)).toBe(false);
+    expect(readScalarField(mem.files.get(path.join(ROOT, ".guild", "runs", runId, "run.yaml")) ?? "", "status")).toBe("open");
   });
 
   it("HK-06: provenance.json IS created when scrubbedWriteDurable returns written:true (happy path)", () => {

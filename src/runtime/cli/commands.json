@@ -1,6 +1,7 @@
 {
   "$comment": "The guild command table: one row per command. script is the compiled file the command runs, relative to the plugin root. authority lists who may run it: session (a session token), assignment (a dispatched worker's live assignment), operator (a person at a terminal, outside any session), none (read-only), bootstrap (run ensure only). verbs overrides authority for a first argument. The dispatcher refuses a command run with none of its accepted authorities.",
   "aliases": {
+    "gate": "guild-gate",
     "run": "guild-run"
   },
   "commands": {
@@ -138,6 +139,12 @@
         "session"
       ]
     },
+    "guild-gate": {
+      "script": "runtime/scripts/guild-gate.js",
+      "authority": [
+        "session"
+      ]
+    },
     "guild-run": {
       "script": "runtime/scripts/guild-run.js",
       "authority": [
@@ -149,6 +156,9 @@
           "bootstrap"
         ],
         "close": [
+          "session"
+        ],
+        "continue": [
           "session"
         ]
       }
@@ -346,7 +356,10 @@
       "authority": [
         "session"
       ],
-      "usage": "<start|status|phase|close|skipped> [--cwd <root>] [--run-id <id>]"
+      "usage": "<start|status|phase|close|skipped> [--cwd <root>] [--run-id <id>] [--session <token>]",
+      "token_verbs": [
+        "start"
+      ]
     },
     "score-tier": {
       "script": "runtime/scripts/score-tier.js",

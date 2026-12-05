@@ -38,8 +38,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { atomicWrite } from "../state";
-import { durableGuildDir } from "../state";
+import { atomicWrite, durableGuildDir, withExclusion } from "../state";
 
 // ── Schema (guild.run_manifest.v1) ───────────────────────────────────────────
 
@@ -120,6 +119,31 @@ export function writeRunManifest(cwd: string, manifest: RunManifest): string {
 
 // ── Operations ───────────────────────────────────────────────────────────────
 
+/** The per-program lock: held for the read, change and rename of one manifest. */
+export function programManifestLockPath(cwd: string, slug: string): string {
+  return path.join(path.dirname(manifestPathFor(cwd, slug)), ".manifest.lock");
+}
+
+/**
+ * The one mutation helper every program-manifest writer goes through: under
+ * the program's lock it reads the manifest (null when absent), applies
+ * `change`, and replaces the file by rename. Two waves recording their status
+ * at once are serialized, so neither update is lost.
+ */
+export function mutateProgramManifest(cwd: string, slug: string, change: (current: RunManifest | null) => RunManifest): RunManifest {
+  fs.mkdirSync(path.dirname(manifestPathFor(cwd, slug)), { recursive: true });
+  return withExclusion(programManifestLockPath(cwd, slug), () => {
+    const next = change(readRunManifest(cwd, slug));
+    writeRunManifest(cwd, next);
+    return next;
+  }, { timeoutMs: 30_000 });
+}
+
+/** A new, empty manifest. */
+export function newProgramManifest(slug: string, title: string | null, now: string): RunManifest {
+  return { schema_version: "guild.run_manifest.v1", slug, title, status: "active", created_at: now, updated_at: now, current_wave: null, waves: [] };
+}
+
 /**
  * Ensure a manifest exists. Idempotent: if one is already present it is returned
  * unchanged (wave progress is never clobbered). `title` only applies on create.
@@ -127,33 +151,19 @@ export function writeRunManifest(cwd: string, manifest: RunManifest): string {
 export function initRunManifest(
   cwd: string,
   slug: string,
-  opts: { title?: string } = {}
+  opts: { title?: string; now?: string } = {}
 ): RunManifest {
   const existing = readRunManifest(cwd, slug);
   if (existing) return existing;
-  const now = new Date().toISOString();
-  const manifest: RunManifest = {
-    schema_version: "guild.run_manifest.v1",
-    slug,
-    title: opts.title ?? null,
-    status: "active",
-    created_at: now,
-    updated_at: now,
-    current_wave: null,
-    waves: [],
-  };
-  writeRunManifest(cwd, manifest);
-  return manifest;
+  return mutateProgramManifest(cwd, slug, (current) => current ?? newProgramManifest(slug, opts.title ?? null, opts.now ?? new Date().toISOString()));
 }
 
 /**
- * Upsert wave #patch.wave. Merges provided fields onto an existing wave or
- * appends a new one. Auto-stamps started_at when a wave first becomes active and
- * completed_at when it first reaches a terminal state, unless explicitly given.
+ * Merge a wave patch onto a manifest in memory. Auto-stamps started_at when a
+ * wave first becomes active and completed_at when it first reaches a terminal
+ * state, unless explicitly given.
  */
-export function upsertWave(cwd: string, slug: string, patch: WavePatch): RunManifest {
-  const manifest = readRunManifest(cwd, slug) ?? initRunManifest(cwd, slug);
-  const now = new Date().toISOString();
+export function applyWavePatch(manifest: RunManifest, patch: WavePatch, now: string): RunManifest {
   let wave = manifest.waves.find((w) => w.wave_index === patch.wave_index);
   if (!wave) {
     wave = {
@@ -186,22 +196,29 @@ export function upsertWave(cwd: string, slug: string, patch: WavePatch): RunMani
   ) {
     wave.completed_at = now;
   }
-
   manifest.updated_at = now;
-  writeRunManifest(cwd, manifest);
   return manifest;
+}
+
+/** Upsert wave #patch.wave_index under the program's lock. */
+export function upsertWave(cwd: string, slug: string, patch: WavePatch, opts: { now?: string } = {}): RunManifest {
+  const now = opts.now ?? new Date().toISOString();
+  return mutateProgramManifest(cwd, slug, (current) => applyWavePatch(current ?? newProgramManifest(slug, null, now), patch, now));
 }
 
 export function setProgramStatus(
   cwd: string,
   slug: string,
-  status: ProgramStatus
+  status: ProgramStatus,
+  opts: { now?: string } = {}
 ): RunManifest {
-  const manifest = readRunManifest(cwd, slug) ?? initRunManifest(cwd, slug);
-  manifest.status = status;
-  manifest.updated_at = new Date().toISOString();
-  writeRunManifest(cwd, manifest);
-  return manifest;
+  const now = opts.now ?? new Date().toISOString();
+  return mutateProgramManifest(cwd, slug, (current) => {
+    const manifest = current ?? newProgramManifest(slug, null, now);
+    manifest.status = status;
+    manifest.updated_at = now;
+    return manifest;
+  });
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────────────

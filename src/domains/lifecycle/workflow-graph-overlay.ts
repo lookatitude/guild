@@ -65,8 +65,14 @@ export type WorkflowClass = (typeof WORKFLOW_CLASSES)[number];
 
 /** The closed decision enum an edge may fire on. */
 export const WORKFLOW_EDGE_OUTCOMES = Object.freeze([
-  "next", "skip", "replan", "harvest", "escalate", "change_class",
+  "next", "skip", "replan", "harvest", "escalate", "change_class", "complete",
 ] as const);
+
+/**
+ * The reserved node a run completes on. It has no station and no outgoing edge;
+ * the only edge into it is the class default's, from harvest on `complete`.
+ */
+export const END_NODE_ID = "end" as const;
 
 /**
  * Nodes no overlay may remove, by id, regardless of what the overlay declares.
@@ -210,7 +216,14 @@ export interface OverlayViolation {
     | "unknown-class"
     | "unknown-edge-outcome"
     | "unknown-change-class"
-    | "unknown-edge-endpoint";
+    | "unknown-edge-endpoint"
+    // The end node (3.4.0): required, terminal, entered only by the default's
+    // complete edge, and behind every protected gate.
+    | "end-node-missing"
+    | "end-node-not-terminal"
+    | "end-edge-missing"
+    | "end-edge-foreign"
+    | "end-ungated";
   detail: string;
 }
 
@@ -715,6 +728,8 @@ export function validateWorkflowGraphOverlay(
     }
   }
 
+  violations.push(...endViolations(defaultGraph, defaultIds, overlayNodes, present, mergedEdges, mergedAdj, effectiveEntry, gates));
+
   const cls = overlayGraph.class;
   if (typeof cls === "string" && !(WORKFLOW_CLASSES as readonly string[]).includes(cls)) {
     violations.push({ rule: "unknown-class", detail: `'${cls}' is not one of the five classes` });
@@ -759,6 +774,72 @@ export function validateWorkflowGraphOverlay(
 
   const ok = violations.length === 0;
   return { ok, valid: ok, violations };
+}
+
+/** The `end` node's rules, applied when the class default declares it. */
+function endViolations(
+  defaultGraph: WorkflowGraph,
+  defaultIds: ReadonlySet<string>,
+  overlayNodes: readonly WorkflowGraphNode[],
+  present: ReadonlySet<string>,
+  mergedEdges: readonly WorkflowGraphEdge[],
+  mergedAdj: Map<string, string[]>,
+  effectiveEntry: string | undefined,
+  gates: readonly string[],
+): OverlayViolation[] {
+  const out: OverlayViolation[] = [];
+  const intoEnd = (e: WorkflowGraphEdge | undefined): boolean =>
+    !!e && (e.to === END_NODE_ID || (typeof e.to === "object" && e.to !== null && e.to.entry === END_NODE_ID));
+  const key = (e: WorkflowGraphEdge): string => `${String(e.from)} -${String(e.on)}->`;
+  // A handoff into another class's end, or an edge into an end this class never
+  // declared, completes a run from outside the class graph that owns its gates.
+  if (!defaultIds.has(END_NODE_ID)) {
+    for (const e of mergedEdges) {
+      if (!intoEnd(e)) continue;
+      out.push({ rule: "end-edge-foreign", detail: `edge ${key(e)} targets '${END_NODE_ID}', which only a class default may declare` });
+    }
+    return out;
+  }
+  if (!present.has(END_NODE_ID)) {
+    out.push({ rule: "end-node-missing", detail: `overlay drops the reserved node '${END_NODE_ID}'` });
+  }
+  for (const n of overlayNodes) {
+    if (!n || n.id !== END_NODE_ID) continue;
+    const extra = Object.keys(n).filter((k) => k !== "id" && (n as unknown as Record<string, unknown>)[k] !== undefined);
+    if (extra.length > 0) {
+      out.push({ rule: "end-node-not-terminal", detail: `node '${END_NODE_ID}' may carry only its id, not ${extra.join(", ")}` });
+    }
+  }
+  const allowed = (defaultGraph.edges ?? []).filter((e) => intoEnd(e));
+  const allowedKeys = new Set(allowed.map(key));
+  for (const e of mergedEdges) {
+    if (!e) continue;
+    if (e.from === END_NODE_ID) {
+      out.push({ rule: "end-node-not-terminal", detail: `edge ${key(e)} leaves '${END_NODE_ID}', which has no outgoing edge` });
+    }
+    if (e.on === "complete" && !intoEnd(e)) {
+      out.push({ rule: "end-edge-foreign", detail: `edge ${key(e)} fires on complete but does not target '${END_NODE_ID}'` });
+    }
+    if (intoEnd(e) && (typeof e.to !== "string" || !allowedKeys.has(key(e)))) {
+      out.push({ rule: "end-edge-foreign", detail: `edge ${key(e)} enters '${END_NODE_ID}'; only the class default's complete edge may` });
+    }
+  }
+  for (const e of allowed) {
+    if (mergedEdges.some((m) => m && m.from === e.from && m.on === e.on && m.to === END_NODE_ID)) continue;
+    out.push({ rule: "end-edge-missing", detail: `overlay drops the edge ${key(e)} '${END_NODE_ID}'` });
+  }
+  // Every protected gate lies on every path to end, as it does for release work.
+  if (effectiveEntry !== undefined && reachableFrom(mergedAdj, effectiveEntry).has(END_NODE_ID)) {
+    for (const gate of gates) {
+      if (!present.has(gate)) continue;
+      if (dominates(mergedAdj, effectiveEntry, gate, END_NODE_ID)) continue;
+      out.push({
+        rule: "end-ungated",
+        detail: `required node '${gate}' does not dominate '${END_NODE_ID}' from entry '${effectiveEntry}'`,
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -817,6 +898,9 @@ export function validateWorkflowGraphDocument(doc: unknown): OverlayValidationRe
     violations.push({ rule: "unknown-edge-endpoint", detail: `entry '${String(g.entry)}' is not a declared node` });
   }
   for (const e of g.edges ?? []) {
+    if (e && e.from === END_NODE_ID) {
+      violations.push({ rule: "end-node-not-terminal", detail: `edge leaves '${END_NODE_ID}', which has no outgoing edge` });
+    }
     if (!e || typeof e.from !== "string" || !ids.has(e.from)) {
       violations.push({ rule: "unknown-edge-endpoint", detail: `edge from '${String(e?.from)}' is not a declared node` });
     }

@@ -44,6 +44,8 @@ export interface CommandRow {
   assignment_kind?: "taskcell" | "stack";
   /** For a tool-running verb: the argument index naming the tool, which the assignment's specialist must list. */
   tool_arg?: number;
+  /** First arguments whose command reads --session itself (the session moves), though the row has no verbs. */
+  token_verbs?: readonly string[];
 }
 
 const TABLE = commandTable as unknown as { aliases: Record<string, string>; commands: Record<string, CommandRow> };
@@ -129,7 +131,7 @@ function takeFlag(args: readonly string[], name: string): { value: string | unde
 export function admitCommand(row: CommandRow, args: readonly string[], env: NodeJS.ProcessEnv, cwd: string): Admission {
   if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) return { ok: true, args, env: {} };
   const accepted = (args[0] !== undefined ? row.verbs?.[args[0]] : undefined) ?? row.authority;
-  const ownsToken = row.verbs !== undefined;
+  const ownsToken = row.verbs !== undefined || (args[0] !== undefined && (row.token_verbs ?? []).includes(args[0]));
   const { value: token, rest } = takeFlag(args, "session");
   const passArgs = ownsToken ? args : rest;
   if (token !== undefined) {

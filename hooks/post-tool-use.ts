@@ -90,10 +90,12 @@ import * as crypto from "node:crypto";
 import type { GuildTraceAnalysisV2 } from "../src/domains/telemetry/index.js";
 import type * as TelemetryApi from "../src/domains/telemetry/index.js";
 import { redactField } from "./lib/v1.4/redact-log.js";
-import { createGuildStorage, durableGuildDir } from "../src/domains/state";
+import { createGuildStorage, durableGuildDir, withCloseWrites } from "../src/domains/state";
 import type * as KnowledgeApi from "../src/domains/knowledge";
 // T16I (KTD33/KTD43): the lead session drains the T0 write queue from its own tool result.
 import { drainT0Queue } from "./lib/t0-drain.js";
+import type * as HookBinding from "./lib/hook-binding.js";
+import type * as LifecycleApi from "../src/domains/lifecycle";
 
 // Lazy: the after-edit check child starts before these load, so their module
 // graphs (lifecycle above all) initialize while the child runs (KTD29, 250ms).
@@ -375,13 +377,16 @@ function runGuildArtifactScrub(
     return; // File missing/unreadable — nothing to scrub
   }
 
-  // Route through scrubbedWrite: scrub-then-overwrite, or block-and-event.
-  const result = scrubbedWrite(absPath, diskContent, {
+  // Route through scrubbedWrite: scrub-then-overwrite, or block-and-event. A
+  // close record is otherwise written only by the close; removing a secret a
+  // tool wrote into it is the one other rewrite it admits.
+  const scrub = () => scrubbedWrite(absPath, diskContent, {
     surface,
     runDir: effectiveRunDir,
     runId: effectiveRunId,
     laneId,
   });
+  const result = surface === "provenance" ? withCloseWrites(path.dirname(absPath), scrub) : scrub();
 
   if (result.blocked) {
     // fail-CLOSED: scrubbedWrite did NOT overwrite. The original file still
@@ -494,6 +499,22 @@ function resolveRunId(): string | undefined {
   const envRunId = process.env["GUILD_RUN_ID"];
   if (typeof envRunId === "string" && envRunId.length > 0) return envRunId;
   return undefined;
+}
+
+/**
+ * The session's own run when it is a session run and its binding verifies:
+ * the lead's tool calls there feed the lifecycle gate's count of writing tool
+ * calls. A full run still needs GUILD_RUN_ID.
+ */
+function sessionRunId(guildRoot: string): string | undefined {
+  // Loaded only off the hot path: a launched run has GUILD_RUN_ID.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { authorizeHookWrite } = require("./lib/hook-binding.js") as typeof HookBinding;
+  const auth = authorizeHookWrite(guildRoot);
+  if (!auth.ok) return undefined;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { isSessionRunDir } = require("../src/domains/lifecycle") as typeof LifecycleApi;
+  return isSessionRunDir(path.join(durableGuildDir(guildRoot), "runs", auth.run_id)) ? auth.run_id : undefined;
 }
 
 export async function main(): Promise<void> {
@@ -747,7 +768,7 @@ async function postToolUse(defer: (p: Promise<void>) => void): Promise<void> {
   }
   // ── end skip-recorded compaction ─────────────────────────────────────────
 
-  const runId = resolveRunId();
+  const runId = resolveRunId() ?? sessionRunId(guildRoot);
   if (typeof runId !== "string" || runId.length === 0) {
     process.stderr.write(
       "warn: [post-tool-use] GUILD_RUN_ID unset — falling through (no tool_call emit).\n",

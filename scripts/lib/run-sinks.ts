@@ -233,6 +233,37 @@ export function loadRunSinks(runDir: string): RunSinkAudit {
   };
 }
 
+/** A run whose sink rows count for some of this run's lanes: an inherited lane's originating run. */
+export interface InheritedSinkOrigin {
+  runDir: string;
+  /** The lanes this run inherited from that run. */
+  laneIds: readonly string[];
+}
+
+/**
+ * The dispatch audit over a continuation chain: the run's own sinks, plus, for
+ * each lane it inherited, that lane's sink rows in its originating run. A row
+ * there that names no lane cannot be attributed and counts too (fail closed),
+ * so a lane completed in the predecessor with a degradation is still caught.
+ */
+export function loadRunSinksThroughChain(runDir: string, origins: readonly InheritedSinkOrigin[]): RunSinkAudit {
+  const deg = readSinkRaw(runDir, BACKEND_DEGRADATION_SINK, BACKEND_DEGRADATION_SCHEMA);
+  const tier = readSinkRaw(runDir, TIER_DISPATCH_SINK, TIER_DISPATCH_SCHEMA);
+  const degRows = [...deg.rows];
+  const tierRows = [...tier.rows];
+  let anomalies = deg.anomalies + tier.anomalies;
+  for (const origin of origins) {
+    const lanes = new Set(origin.laneIds);
+    const counts = (r: Row): boolean => typeof r.lane_id !== "string" || lanes.has(r.lane_id);
+    const od = readSinkRaw(origin.runDir, BACKEND_DEGRADATION_SINK, BACKEND_DEGRADATION_SCHEMA);
+    const ot = readSinkRaw(origin.runDir, TIER_DISPATCH_SINK, TIER_DISPATCH_SCHEMA);
+    degRows.push(...od.rows.filter(counts));
+    tierRows.push(...ot.rows.filter(counts));
+    anomalies += od.anomalies + ot.anomalies;
+  }
+  return { runDir, degradations: summarizeBackendDegradations(degRows), tier: summarizeTierDispatch(tierRows), parseErrors: anomalies };
+}
+
 /**
  * A run is dirty when ANY backend degradation OR ANY tier-contract violation was
  * recorded — OR when a sink carried an UNPARSEABLE line (fail-closed: a corrupt

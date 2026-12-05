@@ -53,7 +53,7 @@ function write(root: string, rel: string, body: string): void {
   fs.writeFileSync(target, body);
 }
 
-function fixture(): { root: string; run: string; cleanup: () => void } {
+function fixture(closed = true): { root: string; run: string; cleanup: () => void } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "guild-shareable-minimum-"));
   spawnSync("git", ["init", "-q"], { cwd: root });
   fs.writeFileSync(path.join(root, ".gitignore"), [
@@ -87,7 +87,7 @@ function fixture(): { root: string; run: string; cleanup: () => void } {
   write(root, `.guild/runs/${RUN_ID}/logs/v1.4-events.jsonl`, log);
   write(root, `.guild/runs/${RUN_ID}/handoffs/tooling-engineer-FU11.md`, handoff());
   // The close record is written last, as a close does: anything newer is a late write.
-  write(root, `.guild/runs/${RUN_ID}/provenance.json`, `${JSON.stringify({
+  if (closed) write(root, `.guild/runs/${RUN_ID}/provenance.json`, `${JSON.stringify({
     schema_version: "guild.provenance.v1",
     run_id: RUN_ID,
     artifacts: { tree_sha256: SHA },
@@ -96,10 +96,9 @@ function fixture(): { root: string; run: string; cleanup: () => void } {
 }
 
 describe("FU11 shareable-run minimum-set defensive path", () => {
-  it("validates all four artifact classes, catches planted leaks, scrubs without breaking schemas, then audits clean", () => {
-    const f = fixture();
+  it("validates all four artifact classes, catches planted leaks in an open run, scrubs without breaking schemas, then audits clean", () => {
+    const f = fixture(false);
     try {
-      expect(validateRunRecordDir(f.run).ok).toBe(true);
       expect(validateText(fs.readFileSync(path.join(f.run, "logs/v1.4-events.jsonl"), "utf8")).invalid).toBe(0);
       expect(spawnSync("git", ["-C", f.root, "check-ignore", "-q", `.guild/runs/${RUN_ID}/logs/v1.4-events.jsonl`]).status).toBe(1);
 
@@ -112,17 +111,43 @@ describe("FU11 shareable-run minimum-set defensive path", () => {
       const scrub = runTsCli(SCRUB, [`--workspace=${f.root}`], { cwd: f.root });
       expect(scrub.status).toBe(0);
       const sharedBytes = [
-        "run.yaml", "provenance.json", "logs/v1.4-events.jsonl", "handoffs/tooling-engineer-FU11.md",
+        "run.yaml", "logs/v1.4-events.jsonl", "handoffs/tooling-engineer-FU11.md",
       ].map((rel) => fs.readFileSync(path.join(f.run, rel), "utf8")).join("\n");
       expect(sharedBytes).not.toContain(PRIVATE_PATH);
       expect(sharedBytes).not.toContain(PROVIDER_KEY);
-      expect(sharedBytes).toContain(SHA);
-      expect(validateRunRecordDir(f.run).ok).toBe(true);
       expect(validateText(fs.readFileSync(path.join(f.run, "logs/v1.4-events.jsonl"), "utf8")).invalid).toBe(0);
 
       const after = runTsCli(AUDIT, [`--workspace=${f.root}`], { cwd: f.root });
       expect(after.status).toBe(0);
       expect(after.out).toContain("No actionable flags");
+    } finally { f.cleanup(); }
+  });
+
+  it("withholds a closed run's leaking files instead of rewriting them, and the audit keeps flagging them", () => {
+    const f = fixture();
+    try {
+      expect(validateRunRecordDir(f.run).ok).toBe(true);
+      const files = ["run.yaml", "provenance.json", "logs/v1.4-events.jsonl", "handoffs/tooling-engineer-FU11.md"];
+      const bytes = () => files.map((rel) => fs.readFileSync(path.join(f.run, rel), "utf8")).join("\n");
+      const original = bytes();
+
+      const before = runTsCli(AUDIT, [`--workspace=${f.root}`], { cwd: f.root });
+      expect(before.status).toBe(1);
+      expect(before.out).toContain("logs/v1.4-events.jsonl");
+      expect(before.out).toMatch(/withheld/);
+      expect(before.out).toMatch(/operator-path/);
+      expect(before.out).toMatch(/secret/);
+
+      const scrub = runTsCli(SCRUB, [`--workspace=${f.root}`], { cwd: f.root });
+      expect(scrub.status).toBe(0);
+      expect(scrub.out).toContain(`[withheld] ${RUN_ID}/${path.join("logs", "v1.4-events.jsonl")}`);
+      expect(bytes()).toBe(original);
+      expect(bytes()).toContain(SHA);
+      expect(validateRunRecordDir(f.run).ok).toBe(true);
+
+      const after = runTsCli(AUDIT, [`--workspace=${f.root}`], { cwd: f.root });
+      expect(after.status).toBe(1);
+      expect(after.out).toMatch(/withheld/);
     } finally { f.cleanup(); }
   });
 

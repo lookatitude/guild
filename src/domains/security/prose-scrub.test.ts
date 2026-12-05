@@ -151,7 +151,10 @@ describe("surface classification", () => {
     expect(classifyGuildScrubSurface(path.join(root, ".guild", "runs", "run-1", "notes.md"), root)).toBeNull();
     const nested = path.join(root, ".guild", "runs", "run-1", "quality", "summary.md");
     expect(isProseScrubTarget(classifyGuildScrubSurface(nested, root), nested)).toBe(true);
-    expect(classifyGuildScrubSurface(path.join(root, ".guild", "runs", "run-1", "quality", "notes.md"), root)).toBeNull();
+    // A quality report is gate evidence in the share set, so it is review prose; a nested file outside the set is not.
+    const report = path.join(root, ".guild", "runs", "run-1", "quality", "notes.md");
+    expect(isProseScrubTarget(classifyGuildScrubSurface(report, root), report)).toBe(true);
+    expect(classifyGuildScrubSurface(path.join(root, ".guild", "runs", "run-1", "scratch", "notes.md"), root)).toBeNull();
   });
 });
 

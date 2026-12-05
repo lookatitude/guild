@@ -90,7 +90,19 @@ import {
 // Rework F1 mint-origin seam (see mintOriginBindingRef below) — NOT an
 // authorization-recovery import: authorizeHookWrite never touches it.
 import { loadRunBinding } from "../../scripts/lib/run-binding.js";
-import { withRunWrite, type RunWriteFaults } from "../../src/domains/lifecycle";
+import {
+  ActiveWorkError,
+  BindingRejectedError,
+  createContinuationMarker,
+  isMarkedRun,
+  isSessionRunDir,
+  replaceSessionRun,
+  resolveSessionToken,
+  resolveTokenAuthority,
+  withRunWrite,
+  type CloseGateReconciler,
+  type RunWriteFaults,
+} from "../../src/domains/lifecycle";
 import type { HostKind } from "../../src/domains/config";
 import { baselineBinding, snapshotTreeHashes } from "../../scripts/lib/capability/profile-emit.js";
 import {
@@ -258,22 +270,15 @@ function skippedFilesPath(root: string, runId: string): string {
 /**
  * Resolve the active run-id for trace emission from the EXPLICIT binding env
  * (GUILD_RUN_ID — tests / orchestrator / agent-team launcher) and nothing
- * else. The workspace-global sentinels (.guild/runs/current-run-id legacy AND
- * .guild/current-run-id B2) are demoted to interactive command intake
- * convenience (locateCandidateRunId in scripts/lib/run-binding.ts): a sentinel
- * value never resolves a WRITER's run identity, so moving the sentinel mid-run
- * cannot redirect an in-flight write (SC-1). Absent an explicit binding this
- * returns null and the hook leg fails closed (no write).
+ * else. No pointer file is read. Absent an explicit binding this returns null
+ * and the hook leg fails closed (no write).
  */
 export function resolveRunIdForTrace(
   _root: string,
   env: { GUILD_RUN_ID?: string | undefined; [key: string]: string | undefined },
 ): string | null {
-  // T3b §5: the WRITER-identity resolver is env-only — a moved current-run-id
-  // sentinel can never resolve a writer's run identity (SC-1). OBSERVATIONAL
-  // consumers that legitimately need the active run from the sentinel (the
-  // lifecycle gate) use the intake surface `locateCandidateRunId` instead; a
-  // sentinel is intake, never a writer identity.
+  // T3b §5: the WRITER-identity resolver is env-only. Observational consumers
+  // (the lifecycle gate) use resolveHookRunId, which adds the session's run.
   const fromEnv = env.GUILD_RUN_ID;
   if (typeof fromEnv === "string" && fromEnv.trim().length > 0) return fromEnv.trim();
   return null;
@@ -395,6 +400,15 @@ export function emitRunStarted(
  * POINTER + flips run.yaml.status), THEN append the run_closed line carrying the
  * SAME event_id the provenance pointer references (B1 ordering note). Best-effort.
  */
+export type EmitRunClosedOutcome =
+  | "closed" // the close sequence ran from its admission checks to the binding
+  | "repaired" // a marked run's interrupted close was completed
+  | "already_closed" // a marked run's close was already complete
+  | "blocked" // a gate is not passed; only the gate outcomes were recorded
+  | "deferred" // a worker is still active; nothing written
+  | "binding_rejected" // the caller did not present this run's nonce
+  | "failed";
+
 export function emitRunClosed(
   root: string,
   runId: string,
@@ -407,49 +421,55 @@ export function emitRunClosed(
     coverage?: { scanned_count: number; skipped_count: number; skipped_files_ref: string };
     final_learning_checkpoint?: string | null;
     artifacts?: Record<string, string>;
+    reconcileGates?: CloseGateReconciler;
   } = {},
-): "closed" | "binding_rejected" | "failed" {
+): EmitRunClosedOutcome {
   try {
-    // T3 §5 / T3b — resolve AND VERIFY the required binding; fail closed (no
-    // write) on absent/not-minted/malformed/closed/mismatched. Precedence
-    // (rework F1 — caller-presented only): explicit opt → hook env envelope
-    // (matching run only). Never recovered from binding.json; a sentinel
-    // value never participates.
-    const auth = authorizeHookWrite(root, { runId, bindingRef: opts.binding_ref });
-    if (auth.ok === false) {
-      process.stderr.write(formatBindingRejected("run-trace", auth));
-      return "binding_rejected";
+    // A marked run whose close record exists is repaired, which needs no
+    // nonce. Otherwise T3 §5 / T3b — resolve AND VERIFY the required binding;
+    // fail closed (no write) on absent/not-minted/malformed/closed/mismatched.
+    // Precedence (rework F1 — caller-presented only): explicit opt → hook env
+    // envelope (matching run only). Never recovered from binding.json.
+    const repair = isMarkedRun(runDir(root, runId)) && fs.existsSync(provenancePath(root, runId));
+    let bindingRef: string | undefined;
+    if (!repair) {
+      const auth = authorizeHookWrite(root, { runId, bindingRef: opts.binding_ref });
+      if (auth.ok === false) {
+        process.stderr.write(formatBindingRejected("run-trace", auth));
+        return "binding_rejected";
+      }
+      bindingRef = auth.binding_ref;
     }
     const lifecycle = createRunLifecycle(createRealEnv(root, resolveHost as ResolveHost, captureCapabilityBaseline, recordCapabilityBaselineCapture));
-    lifecycle.closeRun(runId, {
+    // The close sequence writes the close record, the start manifest's status,
+    // the terminal trace line carrying the record's event id, the memory
+    // summary and, last, the binding.
+    const r = lifecycle.closeRun(runId, {
       status: opts.status ?? "closed",
-      binding_ref: auth.binding_ref,
-      touched: opts.touched,
+      ...(bindingRef !== undefined ? { binding_ref: bindingRef } : {}),
+      ...(opts.touched !== undefined ? { touched: opts.touched } : {}),
       coverage: opts.coverage,
-      final_learning_checkpoint: opts.final_learning_checkpoint,
+      ...(opts.final_learning_checkpoint !== undefined ? { final_learning_checkpoint: opts.final_learning_checkpoint } : {}),
       artifacts: opts.artifacts,
+      ...(opts.reconcileGates !== undefined ? { reconcileGates: opts.reconcileGates } : {}),
     });
-
-    // Read back the pointer closeRun minted and append the matching line.
-    const prov = JSON.parse(fs.readFileSync(provenancePath(root, runId), "utf8")) as {
-      terminal_trace_event?: { event_id?: string; at?: string };
-    };
-    const pointer = prov.terminal_trace_event;
-    if (!pointer || typeof pointer.event_id !== "string") {
-      process.stderr.write(
-        `[run-trace] WARN: provenance.json missing terminal_trace_event pointer for ${runId}\n`,
-      );
-      return "failed";
+    if (r.outcome === "blocked") {
+      process.stderr.write(`[run-trace] close of ${runId} blocked: gate(s) not passed: ${r.gates.join(", ")}.\n`);
+      return "blocked";
     }
-    appendTraceLine(liveLogPath(root, runId), {
-      schema_version: "guild.trace_event.v1",
-      event_id: pointer.event_id,
-      event_name: "run_closed",
-      run_id: runId,
-      at: typeof pointer.at === "string" ? pointer.at : new Date().toISOString(),
-    });
-    return "closed";
+    return r.outcome;
   } catch (err) {
+    if (err instanceof ActiveWorkError) {
+      process.stderr.write(
+        `[run-trace] refusing to close ${runId}: ${err.detail} — workers are still ` +
+          `active; the close is deferred until they terminate.\n`,
+      );
+      return "deferred";
+    }
+    if (err instanceof BindingRejectedError) {
+      process.stderr.write(`[run-trace] WARN: ${err.message} — no write performed.\n`);
+      return "binding_rejected";
+    }
     process.stderr.write(
       `[run-trace] WARN: emitRunClosed failed: ${err instanceof Error ? err.message : String(err)}\n`,
     );
@@ -610,6 +630,117 @@ export function startReservedRun(
 ): string {
   const env = { ...createRealEnv(root, resolveHost as ResolveHost), reservedStart: { run_id: reserved.run_id, binding_ref: reserved.binding_ref } };
   return createRunLifecycle(env).startRun(buildStartRunOpts(root, { command: "/guild:session", ...opts, run_class: "lightweight" }));
+}
+
+/**
+ * The start entry for `guild run continue`: the reserved identity the session
+ * wrote as starting, the parked run's kind, `continues` naming it (written into
+ * the run meta file by the start), and the initiative carried by value. A full
+ * run captures its own capability baseline. Errors are thrown to the caller.
+ */
+export function startReservedContinuation(
+  root: string,
+  resolveHost: HookResolveHost,
+  reserved: { readonly run_id: string; readonly binding_ref: string },
+  opts: { readonly run_class: "full" | "lightweight"; readonly continues: string; readonly initiative: string | null },
+): string {
+  const full = opts.run_class === "full";
+  const base = full
+    ? createRealEnv(root, resolveHost as ResolveHost, captureCapabilityBaseline, recordCapabilityBaselineCapture)
+    : createRealEnv(root, resolveHost as ResolveHost);
+  const env = { ...base, reservedStart: { run_id: reserved.run_id, binding_ref: reserved.binding_ref } };
+  return createRunLifecycle(env).startRun(buildStartRunOpts(root, {
+    command: full ? "/guild:guild" : "/guild:session",
+    run_class: opts.run_class,
+    continues: opts.continues,
+    initiative: opts.initiative,
+    cwd: root,
+  }));
+}
+
+/**
+ * The start entry for a Guild phase command in a session: a full run under the
+ * reserved identity the session wrote as starting, capturing its own
+ * capability baseline. Errors are thrown to the caller.
+ */
+export function startReservedFullRun(
+  root: string,
+  resolveHost: HookResolveHost,
+  reserved: { readonly run_id: string; readonly binding_ref: string },
+  opts: StartAndCloseOpts,
+): string {
+  const env = {
+    ...createRealEnv(root, resolveHost as ResolveHost, captureCapabilityBaseline, recordCapabilityBaselineCapture),
+    reservedStart: { run_id: reserved.run_id, binding_ref: reserved.binding_ref },
+  };
+  return createRunLifecycle(env).startRun(buildStartRunOpts(root, { ...opts, run_class: "full" }));
+}
+
+export type SessionPhaseStartResult =
+  | {
+      readonly status: "ready";
+      readonly run_id: string;
+      /** The session run the full run continues, or null when the session's run was not one. */
+      readonly continues: string | null;
+      /** How the session run ended, or why it was left for the sweep. Null when there was none. */
+      readonly session_run: string | null;
+    }
+  | { readonly status: "refused"; readonly reason: string; readonly detail: string };
+
+/** Test seam: replaces the close of the session run. */
+export interface SessionPhaseStartFaults {
+  readonly closeSessionRun?: (runId: string, bindingRef: string) => void;
+}
+
+/**
+ * A Guild phase command started with the session's token. The full run starts
+ * exactly as without one; when the session owns a session run, the full run
+ * names it in its continues field (written into the run meta file by the
+ * start). Under the session's lock the session moves to the full run, and the
+ * session run is then closed with status closed. Closing a run changes a
+ * session file only when it still names that run, so the session keeps the
+ * full run whatever the close does; a refused close leaves the session run for
+ * the sweep to park. The token keeps working for the full run.
+ */
+export function startPhaseRunForSession(
+  root: string,
+  resolveHost: HookResolveHost,
+  token: string,
+  opts: StartAndCloseOpts,
+  faults: SessionPhaseStartFaults = {},
+): SessionPhaseStartResult {
+  const refuse = (reason: string, detail: string): SessionPhaseStartResult => ({ status: "refused", reason, detail });
+  const session = resolveSessionToken(root, token);
+  const auth = resolveTokenAuthority(root, token);
+  if (session === null || auth.ok === false) return refuse(auth.ok === false ? auth.reason : "unknown-token", "the token names no open session run");
+  const previous = auth.run_id;
+  const fromSessionRun = isSessionRunDir(runDir(root, previous));
+  const label = (opts.command ?? "/guild:guild").replace(/^\/guild:/, "").replace(/[^A-Za-z0-9-]/g, "") || "guild";
+  const r = replaceSessionRun(session, {
+    root,
+    expect_run_id: previous,
+    label,
+    start: (reserved) => {
+      startReservedFullRun(root, resolveHost, reserved, { ...opts, ...(fromSessionRun ? { continues: previous } : {}) });
+      if (fromSessionRun) createContinuationMarker(root, previous, reserved.run_id);
+    },
+  });
+  if (r.status === "busy") return refuse("busy", "the session is busy; try again");
+  if (r.status === "moved") return refuse("moved", r.detail);
+  if (r.status === "failed") return refuse("start-failed", r.error);
+  if (!fromSessionRun) return { status: "ready", run_id: r.run_id, continues: null, session_run: null };
+  let ended: string;
+  try {
+    if (faults.closeSessionRun) faults.closeSessionRun(previous, auth.binding_ref);
+    else {
+      const closed = createRunLifecycle({ ...createRealEnv(root, resolveHost as ResolveHost), __rootHint: root } as RunLifecycleEnv).closeRun(previous, { status: "closed", binding_ref: auth.binding_ref });
+      if (closed.outcome === "blocked") throw new Error(`close blocked by ${closed.gates.join(", ")}`);
+    }
+    ended = "closed";
+  } catch (err) {
+    ended = `left open for the sweep: ${err instanceof Error ? err.message : String(err)}`;
+  }
+  return { status: "ready", run_id: r.run_id, continues: previous, session_run: ended };
 }
 
 function hashFile(file: string): string | null {
@@ -898,8 +1029,8 @@ function emitPhaseCheckpoint(root: string, runId: string, phase: string): void {
  *
  * @param root   The .guild/ owning repo root (resolveGuildRoot(cwd)).
  * @param phase  Canonical phase token ({init,ideate,plan,build,qa,ops}).
- * @param opts   runId override (else resolved from the current-run-id sentinel via
- *               resolveRunIdForTrace) + an env seam for GUILD_RUN_ID (tests).
+ * @param opts   runId override (else GUILD_RUN_ID via resolveRunIdForTrace)
+ *               + an env seam for GUILD_RUN_ID (tests).
  * @returns the runId whose phase was recorded, or null if nothing was recorded.
  */
 export function recordPhase(

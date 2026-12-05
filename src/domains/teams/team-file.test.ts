@@ -247,11 +247,10 @@ describe("readActivePhase", () => {
   it("returns the LAST phases_log entry (plan → build → build wins)", () => {
     const root = makeRoot();
     writeRun(root, "run-1", { topPhase: "build", loggedPhases: ["plan", "build"] });
-    writeSentinel(root, "run-1");
-    expect(readActivePhase(root)).toBe("build");
+    expect(readActivePhase(root, "run-1")).toBe("build");
   });
 
-  it("uses an explicit runId when supplied (no sentinel needed)", () => {
+  it("uses an explicit runId", () => {
     const root = makeRoot();
     writeRun(root, "run-2", { topPhase: "qa", loggedPhases: ["qa"] });
     expect(readActivePhase(root, "run-2")).toBe("qa");
@@ -260,32 +259,30 @@ describe("readActivePhase", () => {
   it("falls back to the top-level phase when phases_log is empty", () => {
     const root = makeRoot();
     writeRun(root, "run-3", { topPhase: "ideate", loggedPhases: [] });
-    writeSentinel(root, "run-3");
-    expect(readActivePhase(root)).toBe("ideate");
+    expect(readActivePhase(root, "run-3")).toBe("ideate");
   });
 
   it("returns null when the recorded phase is non-canonical (poisoned run-state)", () => {
     const root = makeRoot();
     writeRun(root, "run-4", { topPhase: "deploy", loggedPhases: ["deploy"] });
-    writeSentinel(root, "run-4");
-    expect(readActivePhase(root)).toBeNull();
+    expect(readActivePhase(root, "run-4")).toBeNull();
   });
 
   it("returns null for the pre-T0 main-path shape (phase: null, empty log)", () => {
     const root = makeRoot();
     writeRun(root, "run-5", { topPhase: null, loggedPhases: [] });
-    writeSentinel(root, "run-5");
-    expect(readActivePhase(root)).toBeNull();
+    expect(readActivePhase(root, "run-5")).toBeNull();
   });
 
   it("returns null when run.yaml is absent", () => {
     const root = makeRoot();
-    writeSentinel(root, "run-missing");
-    expect(readActivePhase(root)).toBeNull();
+    expect(readActivePhase(root, "run-missing")).toBeNull();
   });
 
-  it("returns null when no sentinel and no runId", () => {
+  it("returns null with no runId, and never reads a current-run-id file", () => {
     const root = makeRoot();
+    writeRun(root, "run-6", { topPhase: "build", loggedPhases: ["build"] });
+    writeSentinel(root, "run-6");
     expect(readActivePhase(root)).toBeNull();
   });
 });

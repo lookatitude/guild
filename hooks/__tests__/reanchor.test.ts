@@ -43,6 +43,10 @@ import {
   nonDirectiveScalar,
 } from "../lib/reanchor";
 
+afterEach(() => {
+  delete process.env["GUILD_RUN_ID"];
+});
+
 function tmpRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "reanchor-test-"));
 }
@@ -62,7 +66,7 @@ interface FixtureOpts {
   noRunYaml?: boolean;
   /** Omit resolved-settings.json (older runs). */
   noSnapshot?: boolean;
-  /** Omit the current-run-id sentinel. */
+  /** Do not bind the run (leave GUILD_RUN_ID unset). */
   noSentinel?: boolean;
 }
 
@@ -72,8 +76,10 @@ function makeRun(root: string, opts: FixtureOpts = {}): string {
   const runDir = path.join(root, ".guild", "runs", runId);
   fs.mkdirSync(runDir, { recursive: true });
 
+  // The run is bound the way a launched process is: GUILD_RUN_ID. No hook
+  // reads a pointer file.
   if (!opts.noSentinel) {
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), runId);
+    process.env["GUILD_RUN_ID"] = runId;
   }
 
   if (!opts.noRunYaml) {
@@ -165,7 +171,7 @@ describe("reanchor — buildReanchorHeader (active team run)", () => {
     expect(header.split("\n").length).toBeLessThan(25);
   });
 
-  it("honors GUILD_RUN_ID over the sentinel", () => {
+  it("honors GUILD_RUN_ID", () => {
     makeRun(root, { runId: "run-env", agentMode: "team", noSentinel: true });
     process.env["GUILD_RUN_ID"] = "run-env";
     const header = buildReanchorHeader(root);
@@ -217,7 +223,7 @@ describe("reanchor — buildReanchorHeader (active non-team run)", () => {
   it("keeps a gate pending when its record is malformed (not an object)", () => {
     const runDir = path.join(root, ".guild", "runs", "run-bad-gate");
     fs.mkdirSync(runDir, { recursive: true });
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-bad-gate");
+    process.env["GUILD_RUN_ID"] = "run-bad-gate";
     fs.writeFileSync(
       path.join(runDir, "run.yaml"),
       [
@@ -237,7 +243,7 @@ describe("reanchor — buildReanchorHeader (active non-team run)", () => {
   it("keeps a gate pending when outcome is present but not a string", () => {
     const runDir = path.join(root, ".guild", "runs", "run-nonstr");
     fs.mkdirSync(runDir, { recursive: true });
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-nonstr");
+    process.env["GUILD_RUN_ID"] = "run-nonstr";
     fs.writeFileSync(
       path.join(runDir, "run.yaml"),
       [
@@ -270,8 +276,10 @@ describe("reanchor — buildReanchorHeader (no active run ⇒ zero noise)", () =
   });
   afterEach(() => cleanup(root));
 
-  it("returns null when no current-run-id sentinel and no env", () => {
+  it("returns null with no env and no session run, and never reads a current-run-id file", () => {
     makeRun(root, { noSentinel: true });
+    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-fix-1");
+    fs.writeFileSync(path.join(root, ".guild", "current-run-id"), "run-fix-1");
     expect(buildReanchorHeader(root)).toBeNull();
   });
 
@@ -369,7 +377,7 @@ describe("reanchor — pure helpers", () => {
     try {
       const runDir = path.join(root, ".guild", "runs", "run-cmt");
       fs.mkdirSync(runDir, { recursive: true });
-      fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-cmt");
+      process.env["GUILD_RUN_ID"] = "run-cmt";
       fs.writeFileSync(
         path.join(runDir, "run.yaml"),
         [
@@ -516,7 +524,7 @@ describe("reanchor — untrusted run-state cannot inject directives", () => {
   function writeRawRun(runId: string, body: string): void {
     const runDir = path.join(root, ".guild", "runs", runId);
     fs.mkdirSync(runDir, { recursive: true });
-    fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), runId);
+    process.env["GUILD_RUN_ID"] = runId;
     fs.writeFileSync(path.join(runDir, "run.yaml"), body);
   }
 
@@ -658,6 +666,7 @@ describe("reanchor — rebuilt dist bundle carries the injection", () => {
 describe("reanchor — session-reanchor.js end-to-end (real bundle)", () => {
   let root: string;
   beforeEach(() => {
+    delete process.env["GUILD_RUN_ID"];
     root = tmpRoot();
   });
   afterEach(() => cleanup(root));
@@ -667,10 +676,12 @@ describe("reanchor — session-reanchor.js end-to-end (real bundle)", () => {
   // (jest-env-setup.ts only scrubs the sandboxed copy) — and GUILD_TASK_ID trips
   // the lead-only isWorkerInvocation guard into silence (FIC-47).
   function run(bundle: string, payload: object): string {
+    const bound = process.env["GUILD_RUN_ID"];
     return execFileSync("node", [path.join(DIST, bundle)], {
       input: JSON.stringify(payload),
       encoding: "utf8",
-      env: hermeticEnv(),
+      // The run makeRun bound, as a launched process would carry it.
+      env: { ...hermeticEnv(), ...(bound ? { GUILD_RUN_ID: bound } : {}) },
     });
   }
 

@@ -56,6 +56,9 @@ import {
   initRunManifest,
   upsertWave,
   setProgramStatus,
+  mutateProgramManifest,
+  newProgramManifest,
+  applyWavePatch,
 } from "./write-run-manifest";
 
 // Re-export the writer helpers so callers can import from this wiring module
@@ -287,25 +290,16 @@ export interface WireResult {
 export function wireRunManifest(opts: WireRunManifestOpts): WireResult {
   const { cwd, slug, now, title, wave, programStatus } = opts;
 
-  // Step 1: ensure the manifest exists (idempotent).
-  // initRunManifest internally calls Date.now() for timestamps — we work around
-  // this by checking existence first and, when absent, building the initial
-  // manifest ourselves with the caller-supplied `now`.
-  let manifest = readRunManifest(cwd, slug);
-  if (!manifest) {
-    manifest = _buildInitialManifest(slug, title ?? null, now);
-    writeRunManifest(cwd, manifest);
-  }
-
-  // Step 2: upsert the wave if provided.
-  if (wave !== undefined) {
-    manifest = _upsertWaveWithNow(cwd, slug, wave, now);
-  }
-
-  // Step 3: set program status if provided.
-  if (programStatus !== undefined) {
-    manifest = _setProgramStatusWithNow(cwd, slug, programStatus, now);
-  }
+  // Steps 1-3 in one locked read, change and rename: create the manifest when
+  // absent, upsert the wave, set the program status. A concurrent wave's update
+  // is never lost between the steps.
+  mutateProgramManifest(cwd, slug, (current) => {
+    const manifest = current ?? newProgramManifest(slug, title ?? null, now);
+    if (wave !== undefined) applyWavePatch(manifest, wave, now);
+    if (programStatus !== undefined) manifest.status = programStatus;
+    if (wave !== undefined || programStatus !== undefined) manifest.updated_at = now;
+    return manifest;
+  });
 
   // Step 4: read back from disk (the canonical round-trip verification).
   const onDisk = readRunManifest(cwd, slug);
@@ -320,65 +314,6 @@ export function wireRunManifest(opts: WireRunManifestOpts): WireResult {
   const validation = validateRunManifest(onDisk);
 
   return { manifest: onDisk, manifestPath, validation };
-}
-
-// ── Internal helpers (not exported — internal wiring detail) ──────────────────
-
-/**
- * Build an initial RunManifest shape using a caller-supplied timestamp rather
- * than Date.now(). This keeps wireRunManifest deterministic.
- */
-function _buildInitialManifest(
-  slug: string,
-  title: string | null,
-  now: string
-): RunManifest {
-  return {
-    schema_version: "guild.run_manifest.v1",
-    slug,
-    title,
-    status: "active" as ProgramStatus,
-    created_at: now,
-    updated_at: now,
-    current_wave: null,
-    waves: [],
-  };
-}
-
-/**
- * upsertWave wrapper that stamps updated_at with the caller-supplied `now`.
- * The writer's upsertWave auto-stamps wave lifecycle timestamps using its own
- * Date.now() call — we accept that for the wave-level fields (started_at,
- * completed_at) and only correct the program-level updated_at afterward.
- */
-function _upsertWaveWithNow(
-  cwd: string,
-  slug: string,
-  wave: WavePatch,
-  now: string
-): RunManifest {
-  const manifest = upsertWave(cwd, slug, wave);
-  // Overwrite updated_at with the caller-supplied timestamp to maintain
-  // determinism at the program level (wave-level stamps from the writer are
-  // acceptable — they use the real clock only when not explicitly supplied).
-  manifest.updated_at = now;
-  writeRunManifest(cwd, manifest);
-  return manifest;
-}
-
-/**
- * setProgramStatus wrapper that stamps updated_at with the caller-supplied `now`.
- */
-function _setProgramStatusWithNow(
-  cwd: string,
-  slug: string,
-  status: ProgramStatus,
-  now: string
-): RunManifest {
-  const manifest = setProgramStatus(cwd, slug, status);
-  manifest.updated_at = now;
-  writeRunManifest(cwd, manifest);
-  return manifest;
 }
 
 // ── buildMultiWaveProgram (higher-level composition helper) ───────────────────

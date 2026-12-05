@@ -3,36 +3,22 @@
  * hooks/gate-outcome-writer.ts
  *
  * Event:   PostToolUse (matcher: Write|Edit)
- * Purpose: G5(b) (v23x-deferred-followups rf-wi-05, origin oir-wi-58) — the
- *          missing writer for run.yaml's `gates:` block. `buildRunManifest`
- *          (src/domains/lifecycle/run-lifecycle.ts) writes
- *          `gates: {}` once at run start and NOTHING ever updated it.
- *          hooks/lib/reanchor.ts's `readRunYamlFacts`/`deriveNextGate` (the
- *          re-anchor header's next-gate pointer) already READS this map and
- *          treats a `{ outcome: "pass"|"passed"|"success"|"succeeded" }`
- *          entry as a passed gate — that reader has had nothing to read
- *          until now.
+ * Purpose: records the gate outcome of a report the moment it is written:
+ *          review.md (review), verify.md (verify-done) and
+ *          quality/<run-id>.md (product.qa).
  *
- *          This hook observes the review/verify-done BOUNDARY: `guild:review`
- *          writes `.guild/runs/<run-id>/review.md`, `guild:verify-done` writes
- *          `.guild/runs/<run-id>/verify.md` (both skills, not scripts — the
- *          Write of that exact file IS the observable boundary). On such a
- *          write, this hook re-reads the artifact and records a gate outcome
- *          via `appendGateOutcome`.
+ *          The run is the session's own, found through its binding. For a
+ *          marked run the report is judged by the strict per-report
+ *          predicate (src/domains/lifecycle/gate-verdict.ts) together with
+ *          its cited input manifest, under the run's write authority, and the
+ *          outcome (passed, failed or invalidated) is appended as a gate
+ *          record to the transition journal and mirrored into run.yaml. The
+ *          close re-evaluates every report from its current bytes with the
+ *          same function, so a handler delayed past the close changes
+ *          nothing: its write is refused by the closed-run guard.
  *
- *          Deliberately CONSERVATIVE: a gate outcome is written ONLY when the
- *          report's own pass/fail signal is unambiguous, per each skill's
- *          documented contract:
- *            - verify.md (skills/meta/verify-done/SKILL.md §Output): "Overall
- *              status — `pass` or `fail`."
- *            - review.md (skills/meta/review/SKILL.md): no single top-line
- *              verdict: "Output per lane: ✓ pass ... ✗ fail" glyphs — a ✗
- *              anywhere means the lane review is not clean.
- *          An AMBIGUOUS report (neither signal found) writes NOTHING — a
- *          wrongly recorded "pass" would let deriveNextGate advance past a
- *          gate that did not really pass, which is worse than the current
- *          always-`{}` state. Never blocks the tool call: best-effort,
- *          exit 0 always.
+ *          A run started before 3.4.0 (no run meta file) keeps the legacy
+ *          parser until it ends.
  *
  * Stdin:   JSON — Claude Code PostToolUse hook payload.
  * Stdout:  Silent.
@@ -40,11 +26,13 @@
  * Exit:    Always 0.
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin, rememberStandalonePayload } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveGuildRoot } from "./lib/guild-root.js";
-import { appendGateOutcome } from "../src/domains/lifecycle";
+import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
+import { appendGateOutcome, isMarkedRun, recordReportGate, reportGateOf, withRunWrite } from "../src/domains/lifecycle";
+import { evaluateProseContent, readSecurityConfig } from "../src/domains/security";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
 import { durableGuildDir } from "../src/domains/state";
@@ -55,46 +43,22 @@ interface GateWriterPayload {
   cwd?: string;
 }
 
-function readCurrentRunId(cwd: string): string | undefined {
-  const sentinelPath = path.join(durableGuildDir(resolveGuildRoot(cwd)), "runs", "current-run-id");
-  try {
-    const value = fs.readFileSync(sentinelPath, "utf8").trim();
-    return value.length > 0 ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function resolveRunId(cwd: string): string | undefined {
-  const envRunId = process.env["GUILD_RUN_ID"];
-  if (typeof envRunId === "string" && envRunId.length > 0) return envRunId;
-  return readCurrentRunId(cwd);
-}
-
-/** The two gate-report artifacts this hook watches, and the gate token each records. */
-const GATE_REPORTS: Record<string, string> = {
+/** The two gate-report artifacts the legacy (unmarked-run) path watches. */
+const LEGACY_GATE_REPORTS: Record<string, string> = {
   "review.md": "review",
   "verify.md": "verify-done",
 };
 
 /**
- * Parse an unambiguous pass/fail signal out of a gate report body. Returns
- * null when the signal is ambiguous — callers must NOT write a guess.
+ * The legacy parser, kept for a run started before 3.4.0 (no run meta file)
+ * until it ends. A marked run uses the strict per-report predicate instead.
  * Exported for direct unit testing of the parser in isolation.
  */
 export function parseGateOutcome(gate: string, content: string): "pass" | "fail" | null {
   if (gate === "verify-done") {
-    // skills/meta/verify-done/SKILL.md §Output: "Overall status — `pass` or `fail`."
-    // The token may sit on the SAME line ("Overall status: pass") or the NEXT
-    // one (a markdown heading "## Overall status" followed by "pass" below) —
-    // [\s\S] (not [^\n]) lets the bounded lookahead cross that one newline.
     const m = content.match(/overall\s*status\b[\s\S]{0,40}?\b(pass|fail)\b/i);
     if (m) return m[1].toLowerCase() as "pass" | "fail";
   }
-  // Shared fallback (also review.md's ONLY signal — its contract has no single
-  // "overall status" line): skills/meta/review/SKILL.md's ✓/✗ per-lane glyphs.
-  // A ✗ ANYWHERE means at least one lane failed review — conservative: any
-  // failing lane fails the gate as a whole.
   if (content.includes("✗")) return "fail";
   if (content.includes("✓")) return "pass";
   return null;
@@ -119,7 +83,12 @@ async function readStdin(): Promise<string> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
-    process.stdin.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    process.stdin.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      // The session key in the payload names the session's run.
+      rememberStandalonePayload(raw);
+      resolve(raw);
+    });
     process.stdin.on("error", () => resolve(""));
   });
 }
@@ -145,13 +114,9 @@ export async function main(): Promise<void> {
   if (typeof filePath !== "string" || filePath.length === 0) return;
 
   const basename = path.basename(filePath);
-  const gate = GATE_REPORTS[basename];
-  if (gate === undefined) return;
+  if (!basename.endsWith(".md")) return;
 
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
-  const runId = resolveRunId(cwd);
-  if (typeof runId !== "string" || runId.length === 0) return;
-
   const root = resolveGuildRoot(cwd);
 
   // T10 (KTD23): layout bootstrap on a write-capable entry. A hook can be the
@@ -166,50 +131,53 @@ export async function main(): Promise<void> {
     return;
   }
 
-  const expectedDir = path.join(durableGuildDir(root), "runs", runId);
   const abs = path.isAbsolute(filePath) ? filePath : path.resolve(cwd, filePath);
-  // Path-anchor: the write must be INSIDE THIS run's own dir — never record a
-  // gate for a report belonging to a DIFFERENT run just because the basename
-  // happens to match.
-  if (path.dirname(abs) !== expectedDir) return;
 
-  let content: string;
-  try {
-    content = fs.readFileSync(abs, "utf8");
-  } catch (err) {
-    process.stderr.write(
-      `warn: [gate-outcome-writer] could not read ${abs}: ${
-        err instanceof Error ? err.message : String(err)
-      }\n`,
-    );
-    return;
+  // The session's own run, through its binding. A marked run records with the
+  // strict predicate under the run's write authority; a write after the close
+  // is refused and records nothing.
+  const auth = authorizeHookWrite(root);
+  if (auth.ok !== false) {
+    const runDir = path.join(durableGuildDir(root), "runs", auth.run_id);
+    const gate = reportGateOf(runDir, auth.run_id, abs);
+    if (gate !== null && isMarkedRun(runDir)) {
+      // A report the prose policy refuses is restored by post-tool-use; its
+      // bytes are not decided here.
+      const text = realFs.readFile(abs);
+      if (text !== null && !evaluateProseContent(text, readSecurityConfig(root).secrets_policy).ok) {
+        process.stderr.write(`[gate-outcome-writer] ${path.basename(abs)}: refused by the prose policy; not decided.\n`);
+        return;
+      }
+      try {
+        const outcome = withRunWrite({ root, run_id: auth.run_id, binding_ref: auth.binding_ref }, () => recordReportGate(root, auth.run_id, gate));
+        if (outcome !== null) process.stderr.write(`[gate-outcome-writer] ${gate}: ${outcome}.\n`);
+      } catch (err) {
+        process.stderr.write(`warn: [gate-outcome-writer] ${gate} not recorded: ${err instanceof Error ? err.message : String(err)}\n`);
+      }
+      return;
+    }
   }
 
-  const outcome = parseGateOutcome(gate, content);
+  // A run started before 3.4.0 keeps the legacy parser until it ends.
+  const runId = auth.ok !== false ? auth.run_id : resolveHookRunId(root);
+  if (typeof runId !== "string" || runId.length === 0) return;
+  const expectedDir = path.join(durableGuildDir(root), "runs", runId);
+  if (isMarkedRun(expectedDir)) return;
+  const legacyGate = LEGACY_GATE_REPORTS[path.basename(abs)];
+  if (legacyGate === undefined || path.dirname(abs) !== expectedDir) return;
+  const content = realFs.readFile(abs);
+  if (content === null) return;
+  const outcome = parseGateOutcome(legacyGate, content);
   if (outcome === null) {
-    process.stderr.write(
-      `[gate-outcome-writer] ${basename}: no unambiguous pass/fail signal — gates: left unrecorded.\n`,
-    );
+    process.stderr.write(`[gate-outcome-writer] ${path.basename(abs)}: no unambiguous pass/fail signal — gates: left unrecorded.\n`);
     return;
   }
-
   try {
-    const recorded = appendGateOutcome(realFs, root, runId, gate, {
-      posture: "auto",
-      outcome,
-      codex_review: "unknown",
-    });
-    if (!recorded) {
-      process.stderr.write(
-        "warn: [gate-outcome-writer] appendGateOutcome did not record (missing/invalid run.yaml?).\n",
-      );
+    if (!appendGateOutcome(realFs, root, runId, legacyGate, { posture: "auto", outcome, codex_review: "unknown" })) {
+      process.stderr.write("warn: [gate-outcome-writer] appendGateOutcome did not record (missing/invalid run.yaml?).\n");
     }
   } catch (err) {
-    process.stderr.write(
-      `warn: [gate-outcome-writer] write failed: ${
-        err instanceof Error ? err.message : String(err)
-      }\n`,
-    );
+    process.stderr.write(`warn: [gate-outcome-writer] write failed: ${err instanceof Error ? err.message : String(err)}\n`);
   }
 }
 

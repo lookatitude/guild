@@ -37,6 +37,10 @@
 
 import type * as knowledgeApi from "../knowledge";
 import { admitCloseForCells } from "./cell-records";
+import { ActiveWorkError, collectCorroboratedTouchedTasks, findActiveWork, findTerminalCheckpoint } from "./close-facts";
+import { completeClose, readCloseRecord, writeCloseRecordOnce, type CloseFaults, type CloseStep } from "./close-sequence";
+import { writeMemorySummaryOnce } from "./memory-lifetime";
+import { isMarkedRun } from "./run-meta";
 import { publishClaimsHeld } from "./worker-claims";
 import * as crypto from "crypto";
 import { bindSessionForRun, detectSession, isUnknownHost } from "../config";
@@ -49,11 +53,10 @@ import type { HostKind } from "../config";
 import { checkContained, isRefused, isWithin, writeContainedFile } from "../kernel";
 import { buildSessionContext, writeSessionContext, type ExecutionTargetBlock, type HostHandshakeIdentity, type NativeAdapterIdentity } from "../config";
 import { resolveSettings } from "../config";
-import { parseYaml, replaceTopLevelLine, resolveGuildRoot } from "../state";
+import { guardRunWrite, parseYaml, replaceTopLevelLine, resolveGuildRoot, withCloseWrites } from "../state";
 import {
   assertNoPendingSubstantiveOperation,
   assertWritableBinding,
-  closeRunBinding,
   initializeRunBindingExclusion,
   mintRunBinding,
   readRunBindingRecord,
@@ -92,6 +95,12 @@ export interface RunLifecycleEnv {
     writeFileAtomicContained?(root: string, absPath: string, contents: string): void;
     readFile(absPath: string): string | null;
     exists(absPath: string): boolean;
+    /** Append to a file (the close's terminal trace line); absent: read and rewrite. */
+    appendFile?(absPath: string, contents: string): void;
+    /** Rename within one directory (the close's writes by rename); absent: write in place. */
+    renameFile?(from: string, to: string): void;
+    /** The run's memory summary, unless present or retired; absent: the close writes none. */
+    writeMemorySummary?(root: string, runId: string, body: string): boolean;
     /** Remove one run-start transaction tree after a pre-exposure failure. */
     removeTree(absPath: string): void;
     /**
@@ -268,6 +277,12 @@ export interface StartRunOpts {
   };
 }
 
+/**
+ * The close's gate reconciliation: records each gate outcome that is missing or
+ * stale from the current evidence and returns the gates that are not passed.
+ */
+export type CloseGateReconciler = (ctx: { root: string; run_id: string; run_dir: string; status: TerminalStatus }) => readonly string[];
+
 /** What closeRun records into provenance.json (caller assembles touched-facts). */
 export interface CloseRunOpts {
   /** Terminal status. */
@@ -278,8 +293,8 @@ export interface CloseRunOpts {
    * absent/malformed/not-minted/closed/mismatch). There is no "fresh run" or
    * legacy exemption: a caller that cannot present the nonce is refused.
    */
-  binding_ref: string;
-  /** The "what this run touched" fact block (defaults to empty arrays). */
+  binding_ref?: string;
+  /** The "what this run touched" fact block (default: the corroborated tasks, read under the lock). */
   touched?: Partial<{
     tasks: string[];
     agents: string[];
@@ -301,6 +316,15 @@ export interface CloseRunOpts {
   artifacts?: Record<string, string>;
   /** Final gate outcomes snapshot. */
   gates?: Record<string, { posture: string; outcome: string; codex_review: string }>;
+  /**
+   * The gate reconciliation the close runs after its admission checks and
+   * before the close record, with the run's lock held. It records each gate
+   * outcome that is missing or stale and returns the gates that are not
+   * passed; for status closed any such gate blocks the close.
+   */
+  reconcileGates?: CloseGateReconciler;
+  /** Test seam: called after each close step (kill-point tests). */
+  faults?: CloseFaults;
 }
 
 export interface RunLifecycle {
@@ -318,7 +342,7 @@ export interface RunLifecycle {
    * run_closed guild.trace_event.v1 BY POINTER, references the final learning
    * checkpoint, and sets run.yaml.status.
    */
-  closeRun(runId: string, opts: CloseRunOpts): void;
+  closeRun(runId: string, opts: CloseRunOpts): CloseRunResult;
 }
 
 export interface StagedRunStart {
@@ -434,14 +458,6 @@ function pluginConfigSnapshotPath(root: string, runId: string): string {
 }
 function capabilityRunStartSnapshotPath(root: string, runId: string): string {
   return path.join(runDir(root, runId), "capability", "run-start-snapshot.json");
-}
-function sentinelPath(root: string): string {
-  // Canonical sentinel location: .guild/runs/current-run-id.
-  // startRun is the SOLE writer (new-run-id.ts deleted in SC-8 W2B-4).
-  // Consumed by: capture-telemetry.ts, post-tool-use.ts, pre-compact.ts,
-  // pre-tool-use.ts, and the hook run-trace chain
-  // (GUILD_RUN_ID → runs/current-run-id → current-run-id).
-  return path.join(durableGuildDir(root), "runs", "current-run-id");
 }
 /** Trace log_ref recorded into provenance — a POSIX-style .guild-relative pointer. */
 function logRefFor(runId: string): string {
@@ -825,17 +841,6 @@ function readStartFacts(env: RunLifecycleEnv, root: string, runId: string): Star
   return { command, initiative, run_class, started_at, self_build };
 }
 
-/** Rewrite run.yaml's top-level `status:` line in place to the terminal value. */
-function flipRunStatus(env: RunLifecycleEnv, root: string, runId: string, status: TerminalStatus): void {
-  const p = runYamlPath(root, runId);
-  const raw = env.fs.readFile(p);
-  if (raw === null) return;
-  // Byte-preserving single-line rewrite via the shared helper (OD-3) — swaps
-  // only the top-level `status:` line, every other byte untouched.
-  const next = replaceTopLevelLine(raw, "status", `status: ${status}`).text;
-  env.fs.writeFile(p, next);
-}
-
 // ── T0 (G-PHASE-COMPOSE): full-run phase recording ───────────────────────────
 //
 // The canonical lifecycle phase set. A token outside this set is REJECTED by
@@ -1070,6 +1075,13 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
       // logs/ dir (mkdirp also ensures runs/<id>/ exists). NN#5: we touch ONLY
       // .guild/runs/<id>/ — never .guild/initiatives/.
       env.fs.mkdirp(logsDir(root, runId));
+      // The run meta file marks the run as one the lifetime rules apply to.
+      // Written first, so a run that continues another names it from the
+      // moment it has any record beside its binding.
+      env.fs.writeFile(
+        path.join(runDir(root, runId), RUN_META_FILE),
+        runMetaBytes(buildRunMeta({ run_id: runId, continues: opts.continues ?? null, created_at: nowIso })),
+      );
 
       let capabilityBaselineHash: string | null = null;
       if (capabilityBaseline) {
@@ -1107,11 +1119,6 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
         capabilityBaselineHash,
       });
       env.fs.writeFile(runYamlPath(root, runId), serializeRunYaml(manifest));
-      // The run meta file marks the run as one the lifetime rules apply to.
-      env.fs.writeFile(
-        path.join(runDir(root, runId), RUN_META_FILE),
-        runMetaBytes(buildRunMeta({ run_id: runId, continues: opts.continues ?? null, created_at: nowIso })),
-      );
 
       // guild.session_binding.v1 (KTD22): host and model identity belong to the
       // RUN, never to durable config. Bound once here, at the only place a new
@@ -1261,128 +1268,165 @@ export function createRunLifecycle(env: RunLifecycleEnv): RunLifecycle {
       env.initializeRunBindingExclusion?.(plan.root,plan.run_id);
       return plan.run_id;
     },
-    closeRun(runId: string, opts: CloseRunOpts): void {
+    closeRun(runId: string, opts: CloseRunOpts): CloseRunResult {
       // The .guild/ base is inferred from cwd: closeRun is called from the run's
       // root, so resolve runs/<id> relative to process cwd's nearest .guild base.
       // We reconstruct root by reading the run.yaml under the same base the
       // caller's env.fs sees; the real adapter is rooted at the project root.
       const root = resolveCloseRoot(env);
-
-      env.withRunBindingExclusion(root, runId, () => {
-
-      // §5 fail-closed gate (rework F2): the caller-threaded nonce is ALWAYS
-      // fully verified — absent, malformed, not-minted, closed, or mismatched
-      // bindings all throw BindingRejectedError before any mutation. No
-      // migration posture (fresh-run, open-unreferenced, legacy) authorizes a
-      // close: a legacy run is migrated (mint via run start tooling) or refused.
-      assertWritableBinding({ root, run_id: runId, binding_ref: opts.binding_ref, fs: env.fs });
-      assertNoPendingSubstantiveOperation({ root, run_id: runId, fs: env.fs });
-      // Authority channel: a cell open and not settled by a live controller
-      // refuses the close; one whose controller is dead is recorded unsettled.
-      const unsettledCells = admitCloseForCells(runDir(root, runId), runId);
-      // Claims left by workers whose controller did not publish them.
-      publishClaimsHeld(root, runId);
-
-      const facts = readStartFacts(env, root, runId);
-      const runClass = facts.run_class;
-      // Retrieval evidence lands before the close record; after it, a claim is lost evidence.
-      env.finishRetrievalClaims?.(root, runId);
-      const now = env.now();
-
-      // Lightweight (OQ6): the learning checkpoint is ALWAYS null — status runs
-      // never harvest. Short-circuit any caller-supplied checkpoint path.
-      const finalCheckpoint =
-        runClass === "lightweight" ? null : opts.final_learning_checkpoint ?? null;
-
-      const terminalTraceEvent: TerminalTraceEventRef = {
-        event_id: `evt-${crypto.randomUUID()}`,
-        event_name: "run_closed",
-        at: now,
-        log_ref: logRefFor(runId),
-      };
-
-      const provenance: ProvenanceRecord = {
-        schema_version: "guild.provenance.v1",
-        run_id: runId,
-        command: facts.command,
-        initiative: facts.initiative,
-        retention_class: facts.initiative ? "until-archive" : "one-off-90d",
-        started_at: facts.started_at,
-        closed_at: now,
-        status: opts.status,
-        run_class: runClass,
-        terminal_trace_event: terminalTraceEvent,
-        final_learning_checkpoint: finalCheckpoint,
-        gates: opts.gates ?? {},
-        touched: mergeTouched(opts.touched),
-        artifacts: opts.artifacts ?? {},
-        benchmark_eligible: opts.status === "closed",
-      };
-      if (opts.coverage) provenance.coverage = opts.coverage;
-      if (unsettledCells.length > 0) provenance.unsettled_cells = unsettledCells;
-
-      // HK-06: route provenance.json through scrubbedWrite (fail-CLOSED).
-      // When the seam is absent (legacy / test env without HK-06), fall through
-      // to the generic writeFile (backward compat — no existing test breaks).
-      const provPath = provenancePath(root, runId);
-      const provenanceContent = JSON.stringify(provenance, null, 2) + "\n";
-      if (env.fs.scrubbedWriteDurable) {
-        const runDir = path.join(durableGuildDir(root), "runs", runId);
-        const result = env.fs.scrubbedWriteDurable(provPath, provenanceContent, "provenance", runDir, runId);
-        if (result.blocked) {
-          process.stderr.write(
-            `[run-lifecycle] WARN: provenance.json write BLOCKED by secret scrub ` +
-              `(fail-CLOSED) for run ${runId}. Security event emitted.\n`,
-          );
-        }
-      } else {
-        env.fs.writeFile(provPath, provenanceContent);
-      }
-
-      // Flip run.yaml.status to the terminal value.
-      flipRunStatus(env, root, runId, opts.status);
-
-      // §5: revoke the binding at run close — post-close writes fail closed.
-      closeRunBinding({ root, run_id: runId, fs: env.fs });
-      // A start no longer writes the per-root pointer; one left by an earlier
-      // version that still names this run is cleared so no reader finds it.
-      const sp = sentinelPath(root);
-      const currentSentinel = env.fs.readFile(sp);
-      if (currentSentinel !== null && currentSentinel.trim() === runId) {
-        env.fs.writeFile(sp, "");
-      }
-      if (env.emitAnalysisEvent) {
-        // The close concludes the last recorded phase visit (same span as its entry).
-        const visits = readPhaseVisits(env.fs.readFile(runYamlPath(root, runId)) ?? "");
-        const last = visits[visits.length - 1];
-        if (last) {
-          emitLifecycleEvent(env.emitAnalysisEvent, root, runId, env.fs.exists(pluginConfigSnapshotPath(root, runId)), {
-            ts: now,
-            event_class: "phase_concluded",
-            status: opts.status === "closed" ? "ok" : "incomplete",
-            phase: last.phase,
-            span_id: phaseVisitSpanId(runId, visits.length - 1, last.phase, last.at),
-            signature: `close:${opts.status}`,
-          });
-        }
-        env.emitAnalysisEvent(
-          makeAnalysisTraceEvent({
-            ts: now,
-            run_id: runId,
-            lane_id: "",
-            event_class: "run_closed",
-            actor_type: "system",
-            actor_id: "run-lifecycle",
-            run_scope: facts.initiative ? "initiative" : "independent",
-            initiative_id: facts.initiative ?? undefined,
-            status: opts.status === "closed" ? "ok" : "incomplete",
-          }),
-          runDir(root, runId),
-        );
-      }
-      });
+      // The run's lock is taken once, here, for the whole sequence; everything
+      // beneath it is a form that expects the lock to be held.
+      return env.withRunBindingExclusion(root, runId, () =>
+        withCloseWrites(runDir(root, runId), () => closeRunLocked(env, root, runId, opts)));
     },
   };
+}
+
+/** What a close did. A refusal by an admission check throws instead, having written nothing. */
+export type CloseRunResult =
+  | { readonly outcome: "closed"; readonly status: TerminalStatus; readonly event_id: string }
+  | { readonly outcome: "repaired"; readonly status: TerminalStatus; readonly event_id: string; readonly steps: readonly CloseStep[] }
+  | { readonly outcome: "already_closed"; readonly status: TerminalStatus; readonly event_id: string }
+  | { readonly outcome: "blocked"; readonly gates: readonly string[] };
+
+/**
+ * The close sequence with the run's lock held. A marked run that already has
+ * a close record is repaired: the missing steps 2 to 5 are performed with no
+ * nonce and the record is left as it is. Otherwise the admission checks run
+ * (binding, started, no active workers, no pending substantive operation, no
+ * open cell), then the gate reconciliation, then steps 1 to 5.
+ */
+function closeRunLocked(env: RunLifecycleEnv, root: string, runId: string, opts: CloseRunOpts): CloseRunResult {
+  const dir = runDir(root, runId);
+  const marked = isMarkedRun(dir);
+  const existing = readCloseRecord(env.fs, root, runId);
+  if (existing !== null && marked) {
+    const steps = completeClose(env.fs, env.fs, root, existing, opts.faults);
+    return steps.length > 0
+      ? { outcome: "repaired", status: existing.status, event_id: existing.event_id, steps }
+      : { outcome: "already_closed", status: existing.status, event_id: existing.event_id };
+  }
+
+  // §5 fail-closed gate (rework F2): the caller-threaded nonce is ALWAYS
+  // fully verified — absent, malformed, not-minted, closed, or mismatched
+  // bindings all throw BindingRejectedError before any mutation. No
+  // migration posture (fresh-run, open-unreferenced, legacy) authorizes a
+  // close: a legacy run is migrated (mint via run start tooling) or refused.
+  assertWritableBinding({ root, run_id: runId, binding_ref: opts.binding_ref, fs: env.fs });
+  const facts = readStartFacts(env, root, runId);
+  const activeWork = findActiveWork(dir);
+  if (activeWork !== null) throw new ActiveWorkError(runId, activeWork);
+  assertNoPendingSubstantiveOperation({ root, run_id: runId, fs: env.fs });
+  // Authority channel: a cell open and not settled by a live controller
+  // refuses the close; one whose controller is dead is recorded unsettled.
+  const unsettledCells = admitCloseForCells(dir, runId);
+
+  // Gate reconciliation, after admission and before the commit point. Its own
+  // writes (the gate outcomes it records) stand; a gate it finds not passed
+  // blocks a close with status closed, and nothing else is written.
+  const blocked = opts.reconcileGates?.({ root, run_id: runId, run_dir: dir, status: opts.status }) ?? [];
+  if (opts.status === "closed" && blocked.length > 0) return { outcome: "blocked", gates: blocked };
+
+  // Claims left by workers whose controller did not publish them.
+  publishClaimsHeld(root, runId);
+
+  const runClass = facts.run_class;
+  // Retrieval evidence lands before the close record; after it, a claim is lost evidence.
+  env.finishRetrievalClaims?.(root, runId);
+  const now = env.now();
+
+  // Lightweight (OQ6): the learning checkpoint is ALWAYS null — status runs
+  // never harvest. Short-circuit any caller-supplied checkpoint path. A caller
+  // that names none gets the run's terminal checkpoint, read under the lock.
+  const finalCheckpoint =
+    runClass === "lightweight" ? null : opts.final_learning_checkpoint !== undefined ? opts.final_learning_checkpoint : findTerminalCheckpoint(dir, runId);
+  const touched = opts.touched ?? { tasks: collectCorroboratedTouchedTasks(dir, runId) };
+
+  const terminalTraceEvent: TerminalTraceEventRef = {
+    event_id: `evt-${crypto.randomUUID()}`,
+    event_name: "run_closed",
+    at: now,
+    log_ref: logRefFor(runId),
+  };
+
+  const provenance: ProvenanceRecord = {
+    schema_version: "guild.provenance.v1",
+    run_id: runId,
+    command: facts.command,
+    initiative: facts.initiative,
+    retention_class: facts.initiative ? "until-archive" : "one-off-90d",
+    started_at: facts.started_at,
+    closed_at: now,
+    status: opts.status,
+    run_class: runClass,
+    terminal_trace_event: terminalTraceEvent,
+    final_learning_checkpoint: finalCheckpoint,
+    gates: opts.gates ?? {},
+    touched: mergeTouched(touched),
+    artifacts: opts.artifacts ?? {},
+    benchmark_eligible: opts.status === "closed",
+  };
+  if (opts.coverage) provenance.coverage = opts.coverage;
+  if (unsettledCells.length > 0) provenance.unsettled_cells = unsettledCells;
+
+  // Step 1, the commit point. HK-06: the bytes are scrubbed (fail-CLOSED) into
+  // a temporary file that is renamed into place; a blocked scrub leaves no
+  // close record, so the run is not closed. An unmarked run closed again after
+  // later activity replaces its record, as before 3.4.0.
+  const provPath = provenancePath(root, runId);
+  const provenanceContent = JSON.stringify(provenance, null, 2) + "\n";
+  if (env.fs.scrubbedWriteDurable && env.fs.renameFile) {
+    // Beside the run directory, so a death before the rename leaves nothing in the run.
+    const tmp = path.join(path.dirname(dir), `.provenance-${runId}-${process.pid}-${Date.now()}.tmp`);
+    const result = env.fs.scrubbedWriteDurable(tmp, provenanceContent, "provenance", dir, runId);
+    if (result.blocked || !result.written) {
+      throw new Error(`[run-lifecycle] close record for ${runId} blocked by the secret scrub (fail-CLOSED); the run is not closed`);
+    }
+    env.fs.renameFile(tmp, provPath);
+  } else if (env.fs.scrubbedWriteDurable) {
+    const result = env.fs.scrubbedWriteDurable(provPath, provenanceContent, "provenance", dir, runId);
+    if (result.blocked) {
+      throw new Error(`[run-lifecycle] close record for ${runId} blocked by the secret scrub (fail-CLOSED); the run is not closed`);
+    }
+  } else {
+    writeCloseRecordOnce(env.fs, root, runId, provenanceContent, true);
+  }
+  opts.faults?.afterStep?.(1);
+
+  const record = readCloseRecord(env.fs, root, runId);
+  if (record === null) throw new Error(`[run-lifecycle] close record for ${runId} unreadable after write`);
+  completeClose(env.fs, env.fs, root, record, opts.faults);
+
+  if (env.emitAnalysisEvent) {
+    // The close concludes the last recorded phase visit (same span as its entry).
+    const visits = readPhaseVisits(env.fs.readFile(runYamlPath(root, runId)) ?? "");
+    const last = visits[visits.length - 1];
+    if (last) {
+      emitLifecycleEvent(env.emitAnalysisEvent, root, runId, env.fs.exists(pluginConfigSnapshotPath(root, runId)), {
+        ts: now,
+        event_class: "phase_concluded",
+        status: opts.status === "closed" ? "ok" : "incomplete",
+        phase: last.phase,
+        span_id: phaseVisitSpanId(runId, visits.length - 1, last.phase, last.at),
+        signature: `close:${opts.status}`,
+      });
+    }
+    env.emitAnalysisEvent(
+      makeAnalysisTraceEvent({
+        ts: now,
+        run_id: runId,
+        lane_id: "",
+        event_class: "run_closed",
+        actor_type: "system",
+        actor_id: "run-lifecycle",
+        run_scope: facts.initiative ? "initiative" : "independent",
+        initiative_id: facts.initiative ?? undefined,
+        status: opts.status === "closed" ? "ok" : "incomplete",
+      }),
+      dir,
+    );
+  }
+  return { outcome: "closed", status: opts.status, event_id: record.event_id };
 }
 
 /**
@@ -1468,6 +1512,21 @@ export function createRealEnv(
       },
       exists(absPath: string): boolean {
         return fsNode.existsSync(absPath);
+      },
+      appendFile(absPath: string, contents: string): void {
+        guardRunWrite(absPath, () => {
+          fsNode.mkdirSync(path.dirname(absPath), { recursive: true });
+          fsNode.appendFileSync(absPath, contents, "utf8");
+        });
+      },
+      renameFile(from: string, to: string): void {
+        guardRunWrite(to, () => {
+          fsNode.mkdirSync(path.dirname(to), { recursive: true });
+          fsNode.renameSync(from, to);
+        });
+      },
+      writeMemorySummary(root: string, runId: string, body: string): boolean {
+        return writeMemorySummaryOnce(root, runId, body).written;
       },
       removeTree(absPath: string): void {
         fsNode.rmSync(absPath, { recursive: true, force: true });
@@ -1986,10 +2045,17 @@ export interface GateOutcomeRecord {
   posture: string;
   outcome: string;
   codex_review: string;
+  /** The input manifest the outcome was decided on, when the gate has one. */
+  inputs?: string | null;
+  /** The routing sequence current when the gate's evidence was gathered. */
+  checkpoint?: number | null;
 }
 
-/** Gate token shape: lower-kebab, matches reanchor.ts's GATE_SEQUENCE_BY_PHASE tokens. */
-const GATE_TOKEN = /^[a-z][a-z0-9-]{0,63}$/;
+/**
+ * Gate instance id: lower-kebab (reanchor.ts's GATE_SEQUENCE_BY_PHASE tokens),
+ * a dotted protected node (`product.qa`), and a phase suffix (`d5@build`).
+ */
+const GATE_TOKEN = /^[a-z][a-z0-9-]{0,63}(?:\.[a-z][a-z0-9-]{0,63})?(?:@[a-z][a-z0-9_-]{0,63})?$/;
 
 /**
  * Targeted line-surgery for run.yaml's `gates:` block — same posture as
@@ -2006,6 +2072,8 @@ function writeGateBlock(raw: string, gate: string, rec: GateOutcomeRecord): stri
     `    posture: ${yamlScalar(rec.posture)}`,
     `    outcome: ${yamlScalar(rec.outcome)}`,
     `    codex_review: ${yamlScalar(rec.codex_review)}`,
+    ...(rec.inputs !== undefined ? [`    inputs: ${yamlScalar(rec.inputs)}`] : []),
+    ...(rec.checkpoint !== undefined ? [`    checkpoint: ${yamlScalar(rec.checkpoint)}`] : []),
   ];
   const gateKeyLine = `  ${gate}:`;
 

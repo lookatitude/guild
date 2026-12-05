@@ -6112,6 +6112,10 @@ var RunClosedError = class extends Error {
   diagnostic = "run_closed";
 };
 var RUN_TARGET = /^(.*[\\/]\.guild[\\/]runs[\\/](run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}))(?:[\\/](.*))?$/;
+var CLOSE_WRITES = /* @__PURE__ */ new Map();
+function closeMayWrite(runDir, rel3) {
+  return (CLOSE_WRITES.get(path18.resolve(runDir)) ?? 0) > 0 && (rel3 === RUN_CLOSE_RECORD_FILE || WRITES_ALLOWED_AFTER_CLOSE.has(rel3));
+}
 function runOfTarget(target) {
   const m = RUN_TARGET.exec(path18.resolve(target));
   if (m === null) return null;
@@ -6121,7 +6125,7 @@ function guardRunWrite(target, change) {
   const run = runOfTarget(target);
   if (run === null || !fs14.existsSync(run.run_dir)) return change();
   const check = () => {
-    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs14.existsSync(path18.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (!closeMayWrite(run.run_dir, run.rel) && fs14.existsSync(path18.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();
@@ -8803,6 +8807,7 @@ function emitTraceEvent(event, runDir) {
     });
     return true;
   } catch (err) {
+    if (err instanceof RunClosedError) return false;
     process.stderr.write(
       `[guild-trace-emit] WARN: could not write trace event to ${runDir}/logs/v1.4-events.jsonl: ${err instanceof Error ? err.message : String(err)}
 `
@@ -9177,10 +9182,14 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "summary.md",
   "run.yaml",
   "run-meta.json",
-  "run-state.json"
+  "run-state.json",
+  // 3.4.0 lifetime and gate records: what a shared run concluded, and from what.
+  "disposition.json",
+  "transitions.jsonl",
+  "assumptions.md"
 ], "SHARED_SCRUBBED_NAMES");
 var CANONICAL_RUN_LOG = path23.join("logs", "v1.4-events.jsonl");
-var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start"], "UNSHARED_RUN_CONTAINERS");
+var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
 
 // src/domains/security/prose-scrub.ts
 var PROSE_SECRET_LABELS = /* @__PURE__ */ new Set([

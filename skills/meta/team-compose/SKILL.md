@@ -50,6 +50,7 @@ writeCurrentPhasePointer(guildRoot, slug, phase_P)  # .guild/team/<slug>.current
 ## Input
 
 - `.guild/spec/<slug>.md` — the approved spec. Its Goal, Success criteria, Constraints, and Non-goals sections are the authoritative source for domain matching for the `ideate`/`plan` phases. Do not infer domains from chat history outside the spec.
+- `.guild/plan/<slug>.md` — the plan the proposal's `plan_ref` names. `team-decide record` records the approval with the digests of this plan and the phase's proposal and decision under `team-plan/`; an edit to any of them leaves the approval invalidated until the team is approved again.
 - **`phase`** — the active phase, read via `readActivePhase(cwd)` (T1, `scripts/lib/team-file.ts`) from run-state — the authority, never inferred. A `null` return triggers the NULL-PHASE GUARD above.
 - **`topic_P`** — the phase's working topic (per the loop above): spec domains for `ideate`/`plan`; plan lanes for `build`; CodebaseMap + plan signals for `qa`; runbook class for `ops`.
 

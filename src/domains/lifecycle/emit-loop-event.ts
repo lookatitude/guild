@@ -30,7 +30,7 @@
  * Run-id resolution order (first wins):
  *   1. --run-id flag
  *   2. non-empty GUILD_RUN_ID env var
- *   3. .guild/runs/current-run-id sentinel file
+ *   3. the newest active open run in the run view
  *   4. fallback: "run-session-<date>"
  *
  * Stdout:  Silent.
@@ -38,7 +38,6 @@
  * Exit:    0 always — telemetry failures must not block loop execution.
  */
 
-import * as fs from "fs";
 import * as path from "path";
 
 import {
@@ -52,6 +51,7 @@ import {
   type LoopRoundStartEvent,
 } from "./event-log";
 import { resolveGuildRoot } from "../state";
+import { resolveCurrentRun } from "./current-run";
 import { durableGuildDir } from "../state";
 
 const VALID_EVENTS = new Set(["loop_round_start", "loop_round_end", "codex_review_round"]);
@@ -94,14 +94,9 @@ function parseArgs(argv: string[]): {
   return result;
 }
 
-function readSentinel(cwd: string): string | undefined {
-  const sentinelPath = path.join(durableGuildDir(cwd), "runs", "current-run-id");
-  try {
-    const value = fs.readFileSync(sentinelPath, "utf8").trim();
-    return value.length > 0 ? value : undefined;
-  } catch {
-    return undefined;
-  }
+/** GUILD_RUN_ID, else the newest active open run in the run view. No pointer file is read. */
+function currentRun(cwd: string): string | undefined {
+  return resolveCurrentRun(cwd, { runView: true })?.run_id;
 }
 
 export function runEmitLoopEventCli(): void {
@@ -122,7 +117,7 @@ export function runEmitLoopEventCli(): void {
   const runId =
     args.runId ??
     (typeof envRunId === "string" && envRunId.length > 0 ? envRunId : undefined) ??
-    readSentinel(cwd) ??
+    currentRun(cwd) ??
     `run-session-${new Date().toISOString().slice(0, 10)}`;
 
   if (!isSafeRunId(runId)) {

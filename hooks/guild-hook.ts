@@ -69,7 +69,8 @@ export async function runEvent(
     raw,
     decode: (text) => {
       const decoded = decodeFor(host, text);
-      const payload = decoded.payload;
+      // The session a hook acts for is named by the host and its session key.
+      const payload = typeof decoded.payload["host"] === "string" ? decoded.payload : { ...decoded.payload, host };
       patchCalls = decoded.patchCalls;
       stringInput = decoded.stringInput;
       const input = payload["tool_input"];

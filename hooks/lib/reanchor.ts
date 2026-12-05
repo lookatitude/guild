@@ -47,6 +47,7 @@ import {
   validateRunId,
 } from "../../scripts/lib/run-lifecycle.js";
 import { durableGuildDir } from "../../src/domains/state";
+import { resolveHookRunId } from "./hook-binding.js";
 
 /** Stable marker string — the dist-grep rail and SessionStart source gate both key off it. */
 export const REANCHOR_MARKER = "[GUILD RE-ANCHOR]";
@@ -197,23 +198,12 @@ export interface RunYamlFacts {
 }
 
 /**
- * Resolve the active run-id the same way the other Guild hooks do:
- *   1. process.env.GUILD_RUN_ID (explicit override)
- *   2. .guild/runs/current-run-id sentinel
- * Returns undefined when neither resolves.
+ * The active run: GUILD_RUN_ID, else the run of the session the hook event
+ * belongs to (never for a worker). No pointer file is read. Undefined when
+ * neither resolves.
  */
 export function resolveActiveRunId(guildRoot: string): string | undefined {
-  const envRunId = process.env["GUILD_RUN_ID"];
-  if (typeof envRunId === "string" && envRunId.trim().length > 0) {
-    return envRunId.trim();
-  }
-  const sentinel = path.join(durableGuildDir(guildRoot), "runs", "current-run-id");
-  try {
-    const value = fs.readFileSync(sentinel, "utf8").trim();
-    return value.length > 0 ? value : undefined;
-  } catch {
-    return undefined;
-  }
+  return resolveHookRunId(guildRoot);
 }
 
 /**
@@ -454,8 +444,7 @@ export function renderReanchorHeader(f: ReanchorFields): string {
 function resolveReanchorFacts(guildRoot: string): ReanchorFields | null {
   const runId = resolveActiveRunId(guildRoot);
   if (!runId) return null;
-  // Defense-in-depth: the run-id came from the current-run-id sentinel or
-  // GUILD_RUN_ID. Validate it as a single safe path component before it reaches
+  // Defense-in-depth: the run-id came from the session file or GUILD_RUN_ID. Validate it as a single safe path component before it reaches
   // path.join in readRunYamlFacts — a "../"-laden id must never traverse out of
   // .guild/runs/ to read an arbitrary run.yaml. (readResolvedSettingsSnapshot
   // applies the same guard independently.)
