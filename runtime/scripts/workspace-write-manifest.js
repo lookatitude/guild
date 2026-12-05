@@ -6473,7 +6473,7 @@ var INFERRED_HOSTS = sealSet([
   "kiro",
   "qoder",
   "trae",
-  // added in 3.4.0 at the documented level.
+  // added in 3.4.0 (rungs not yet live-verified).
   "gemini-cli",
   "devin-desktop",
   "factory-droid",
