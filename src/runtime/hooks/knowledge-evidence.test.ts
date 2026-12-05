@@ -26,6 +26,7 @@ let root: string;
 const savedCache = process.env["GUILD_CACHE_HOME"];
 
 beforeEach(() => {
+  delete handlerEnv["GUILD_RUN_ID"];
   base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "guild-kev-")));
   root = path.join(base, "proj");
   fs.mkdirSync(path.join(root, ".git"), { recursive: true });
@@ -41,7 +42,11 @@ afterEach(() => {
   fs.rmSync(base, { recursive: true, force: true });
 });
 
-const setCurrent = (run: string): void => fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), run);
+/** The orchestrator's binding the handlers see; no pointer file is read. */
+const handlerEnv: NodeJS.ProcessEnv = { PATH: process.env["PATH"] ?? "" };
+const setCurrent = (run: string): void => {
+  handlerEnv["GUILD_RUN_ID"] = run;
+};
 const records = (run: string) => readRetrievalLedger(path.join(root, ".guild", "runs", run)).records;
 const storage = () => createGuildStorage(root, { activeRoot: root });
 
@@ -49,7 +54,7 @@ async function fire(event: "PreToolUse" | "PostToolUse", payload: Record<string,
   return dispatch({
     eventName: event,
     raw: JSON.stringify(payload),
-    handlers: knowledgeEvidenceHandlers<{ root: string }>({ activation, env: { PATH: process.env["PATH"] ?? "" } }),
+    handlers: knowledgeEvidenceHandlers<{ root: string }>({ activation, env: handlerEnv }),
     decode: (t) => JSON.parse(t) as Record<string, unknown>,
     buildContext: () => ({ root }),
     warn: () => {},

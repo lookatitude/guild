@@ -91,7 +91,6 @@ function makeRun(root: string, opts: RunFixtureOpts = {}): string {
   const runId = opts.runId ?? RUN_ID;
   const runDir = path.join(root, ".guild", "runs", runId);
   fs.mkdirSync(runDir, { recursive: true });
-  fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), runId);
 
   let gatesBlock = "gates: {}";
   if (opts.gates && Object.keys(opts.gates).length > 0) {
@@ -1501,8 +1500,8 @@ describe("lifecycle-gate — dist bundle wiring", () => {
   afterEach(() => cleanup(root));
 
   function runBundle(payload: object | string): { stdout: string; stderr: string; code: number } {
-    const env = cleanEnv({ GUILD_CWD: root });
-    delete env["GUILD_RUN_ID"];
+    // The run is bound through GUILD_RUN_ID; no pointer file is read.
+    const env = cleanEnv({ GUILD_CWD: root, GUILD_RUN_ID: RUN_ID });
     const r = spawnSync("node", [BUNDLE], {
       input: typeof payload === "string" ? payload : JSON.stringify(payload),
       encoding: "utf8",

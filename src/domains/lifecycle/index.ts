@@ -152,6 +152,7 @@ export {
   countFailedStarts,
   ensureSessionRun,
   isWorkerProcess,
+  replaceSessionRun,
   readSessionRecord,
   replaceSessionToken,
   resolveSessionAuthority,
@@ -365,6 +366,8 @@ export {
   writeMemorySummaryOnce,
 } from "./memory-lifetime";
 export { finishOrParkRun, parkRun, sweepRunLifetimes } from "./lifetime-sweep";
+export { buildIntakeBlock, INTAKE_LIST_LIMIT, isSessionRunDir, recordClassSuggestion, renderIntakeBlock } from "./session-intake";
+export { resolveCurrentRun } from "./current-run";
 export {
   digestEvidence,
   gatesNotHolding,

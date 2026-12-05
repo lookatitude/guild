@@ -94,6 +94,8 @@ import { createGuildStorage, durableGuildDir, withCloseWrites } from "../src/dom
 import type * as KnowledgeApi from "../src/domains/knowledge";
 // T16I (KTD33/KTD43): the lead session drains the T0 write queue from its own tool result.
 import { drainT0Queue } from "./lib/t0-drain.js";
+import type * as HookBinding from "./lib/hook-binding.js";
+import type * as LifecycleApi from "../src/domains/lifecycle";
 
 // Lazy: the after-edit check child starts before these load, so their module
 // graphs (lifecycle above all) initialize while the child runs (KTD29, 250ms).
@@ -499,6 +501,22 @@ function resolveRunId(): string | undefined {
   return undefined;
 }
 
+/**
+ * The session's own run when it is a session run and its binding verifies:
+ * the lead's tool calls there feed the lifecycle gate's count of writing tool
+ * calls. A full run still needs GUILD_RUN_ID.
+ */
+function sessionRunId(guildRoot: string): string | undefined {
+  // Loaded only off the hot path: a launched run has GUILD_RUN_ID.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { authorizeHookWrite } = require("./lib/hook-binding.js") as typeof HookBinding;
+  const auth = authorizeHookWrite(guildRoot);
+  if (!auth.ok) return undefined;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { isSessionRunDir } = require("../src/domains/lifecycle") as typeof LifecycleApi;
+  return isSessionRunDir(path.join(durableGuildDir(guildRoot), "runs", auth.run_id)) ? auth.run_id : undefined;
+}
+
 export async function main(): Promise<void> {
   // The after-edit check runs as a child while the rest of this hook works; the
   // hook does not exit until it has settled and its verdict is recorded.
@@ -750,7 +768,7 @@ async function postToolUse(defer: (p: Promise<void>) => void): Promise<void> {
   }
   // ── end skip-recorded compaction ─────────────────────────────────────────
 
-  const runId = resolveRunId();
+  const runId = resolveRunId() ?? sessionRunId(guildRoot);
   if (typeof runId !== "string" || runId.length === 0) {
     process.stderr.write(
       "warn: [post-tool-use] GUILD_RUN_ID unset — falling through (no tool_call emit).\n",

@@ -25,11 +25,8 @@
  *   3. verifyRunBinding() renders the verdict — absent / not-minted /
  *      malformed / closed / mismatched all REFUSE.
  *
- * The workspace-global sentinels (.guild/runs/current-run-id legacy AND
- * .guild/current-run-id B2) are interactive command intake ONLY
- * (locateCandidateRunId): they never resolve a write identity here and never
- * serve as a fallback binding. Moving a sentinel mid-run therefore cannot
- * redirect any hook write (SC-1).
+ * No per-root pointer file (current-run-id) is read anywhere: a hook's run is
+ * GUILD_RUN_ID or its session's run (resolveHookRunId).
  */
 
 import {
@@ -37,11 +34,23 @@ import {
   verifyRunBinding,
   type BindingRejectReason,
 } from "../../scripts/lib/run-binding.js";
-import { isWorkerProcess, resolveSessionAuthority } from "../../src/domains/lifecycle";
+import { isWorkerProcess, resolveCurrentRun, resolveSessionAuthority } from "../../src/domains/lifecycle";
 import { currentHookSessionKey } from "./hook-io.js";
 
 export type { BindingRejectReason } from "../../scripts/lib/run-binding.js";
-export { locateCandidateRunId } from "../../scripts/lib/run-binding.js";
+
+/**
+ * The run a hook acts for: GUILD_RUN_ID as given, else the run of the session
+ * the event belongs to (never for a worker). No pointer file is read: a root
+ * with none, or with one left by an earlier version naming another run,
+ * resolves the same way. Identity only; a write still needs authorizeHookWrite.
+ */
+export function resolveHookRunId(root: string, env: Record<string, string | undefined> = process.env as Record<string, string | undefined>): string | undefined {
+  const envRunId = env["GUILD_RUN_ID"]?.trim();
+  if (envRunId) return envRunId;
+  if (isWorkerProcess(env)) return undefined;
+  return resolveCurrentRun(root, { env: {}, session: currentHookSessionKey() })?.run_id;
+}
 
 /** The verdict a hook writer branches on before its first write. */
 export type HookWriteAuth =

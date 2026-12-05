@@ -145,7 +145,7 @@ import {
 import { redactField as redactTierField } from "./lib/v1.4/redact-log.js";
 import { genSpanId, writePayloadSidecar } from "./lib/trace-v2.js";
 import { applySecretsPolicy, resolveTelemetryField } from "./lib/security/secrets.js";
-import { authorizeHookWrite } from "./lib/hook-binding.js";
+import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
 // G5(d) — per-tool lifecycle bound (v23x-deferred-followups rf-wi-05, origin
 // oir-wi-59). See lib/tool-turn-bound.ts header for the full mechanism.
 import { evaluateToolTurnBound, buildToolTurnAskReason } from "./lib/tool-turn-bound.js";
@@ -213,20 +213,9 @@ function isKnownTool(name: string | undefined): name is ToolCallTool {
   return (TOOL_CALL_TOOL_VALUES as readonly string[]).includes(name);
 }
 
-function readCurrentRunId(cwd: string): string | undefined {
-  const sentinelPath = path.join(durableGuildDir(resolveGuildRoot(cwd)), "runs", "current-run-id");
-  try {
-    const value = fs.readFileSync(sentinelPath, "utf8").trim();
-    return value.length > 0 ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
+/** GUILD_RUN_ID, else the run of the event's session. No pointer file is read. */
 function resolveRunId(cwd: string): string | undefined {
-  const envRunId = process.env["GUILD_RUN_ID"];
-  if (typeof envRunId === "string" && envRunId.length > 0) return envRunId;
-  return readCurrentRunId(cwd);
+  return resolveHookRunId(resolveGuildRoot(cwd));
 }
 
 // ── G04 R2: agent_prompt_sent at the subagent dispatch ─────────────────────
@@ -1526,7 +1515,7 @@ function securityGate({ payload, cwd }: GateContext): GateVerdict | null {
 //
 // Scope is deliberately tight (NEVER interfere with a non-Guild Agent call):
 //   - only tool_name === "Agent";
-//   - only inside a resolvable Guild run (GUILD_RUN_ID / current-run-id);
+//   - only inside a resolvable Guild run (GUILD_RUN_ID / the session's run);
 //   - only when isPersonaStrippedDispatch — i.e. generic type ∧ specialist
 //     adoption ∧ no GUILD_AGENT_DEFINITION.
 // A correctly-carried project dispatch (definition present), a shipped agent
@@ -1616,7 +1605,7 @@ function dispatchIntegrityGate({ payload, cwd }: GateContext): GateVerdict | nul
 // Scope is as tight as the #58 guard's (never interfere with a non-Guild call):
 //   - only tool_name === "Agent";
 //   - only inside a resolvable, SAFE, and FRESH Guild run (a stale
-//     current-run-id sentinel from a long-finished run never gates);
+//     run from a long-finished session never gates);
 //   - only when the run's resolved-settings snapshot proves the configured
 //     agent_mode (no snapshot ⇒ no proof ⇒ no gate);
 //   - only when the dispatching process is the LEAD (a specialist already
@@ -1649,8 +1638,8 @@ function evaluateBackendDegradation(
   if (payload.tool_name !== "Agent") return null;
 
   // The run id's PROVENANCE decides whether a freshness test applies: an
-  // explicit GUILD_RUN_ID is session-bound identity; the current-run-id sentinel
-  // outlives the run that wrote it (closeRun never clears it).
+  // explicit GUILD_RUN_ID is bound identity; a run found through the session
+  // must additionally prove freshness.
   const envRunId = process.env["GUILD_RUN_ID"];
   const runId = resolveRunId(cwd);
   if (typeof runId !== "string" || runId.length === 0 || !isSafeRunId(runId)) return null;
@@ -1838,8 +1827,7 @@ function evaluateTierDispatch(
 
   // Same run-identity provenance rule as #56: an exported GUILD_RUN_ID (or a
   // dispatch naming this run in its own descriptor env) is trusted identity; a
-  // `current-run-id` sentinel must additionally prove freshness, since closeRun
-  // never clears it.
+  // run found through the session must additionally prove freshness.
   const envRunId = process.env["GUILD_RUN_ID"];
   const runId = resolveRunId(cwd);
   if (typeof runId !== "string" || runId.length === 0 || !isSafeRunId(runId)) return null;
@@ -2175,13 +2163,13 @@ export async function main(): Promise<void> {
   const runId = resolveRunId(cwd);
   if (typeof runId !== "string" || runId.length === 0) {
     process.stderr.write(
-      "warn: [pre-tool-use] GUILD_RUN_ID unset and current-run-id missing — falling through (no sidecar write).\n",
+      "warn: [pre-tool-use] GUILD_RUN_ID unset and no session run — falling through (no sidecar write).\n",
     );
     return;
   }
   if (!isSafeRunId(runId)) {
     process.stderr.write(
-      "warn: [pre-tool-use] invalid GUILD_RUN_ID/current-run-id — falling through (no sidecar write).\n",
+      "warn: [pre-tool-use] invalid run id — falling through (no sidecar write).\n",
     );
     return;
   }
