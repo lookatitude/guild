@@ -3,9 +3,8 @@
  *
  * R-019d — the FDC-13 `fallback_reader`. When the MCP transport is unavailable
  * (`mcp.stdio_available: false`), the recall path degrades to a DIRECT filesystem
- * scan instead of the guild-memory MCP BM25 search. This bypasses BOTH MCP and the
- * SQLite wiki_fts cache (wiki-recall.ts) — it is the last-resort reader the
- * feature-degradation contract specifies.
+ * scan instead of the guild-memory MCP BM25 search. It is the last-resort reader
+ * the feature-degradation contract specifies.
  *
  * Contract (BY POINTER): ADR: feature-degradation-contracts (workspace wiki)
  *   FDC-13 ("If MCP is completely unavailable, the reader falls back to the
@@ -14,14 +13,11 @@
  * ── DROP-IN CONTRACT (team-lead refinement) ──
  * `hits` is returned PRE-SORTED, most-relevant first. Consumers MUST take hits in
  * ARRAY ORDER and MUST NOT re-sort by any rank field — the public hit shape has NO
- * `rank` field precisely so the positive-TF (here) vs negative-BM25 (wiki-recall.ts)
- * sign mismatch can never bite. `source: "fs-scanner"` is purely informational
- * (logging / telemetry). FsScanHit.path/title/snippet mirror WikiHit.path/title/snippet
- * so a consumer that already handles wiki-recall hits handles these unchanged.
+ * `rank` field, so its term-frequency score is never compared with a BM25 score.
+ * `source: "fs-scanner"` is purely informational (logging / telemetry).
  *
  * Purity / safety: synchronous, never throws. Returns `null` when NO target dir
- * exists (mirrors wiki-recall.ts's null contract → caller substitutes an empty
- * result). A present-but-empty dir yields `{ hits: [], ... }` (not null).
+ * exists (the caller substitutes an empty result). A present-but-empty dir yields `{ hits: [], ... }` (not null).
  *
  * Ranking: naive term-frequency. A file's score = sum over query terms of the
  * count of case-insensitive occurrences; files matching MORE distinct terms and
@@ -34,7 +30,7 @@ import * as path from "path";
 import { durableGuildDir } from "../state";
 import { supersededWikiPages } from "./wiki-supersede";
 
-// ── Public types (mirror wiki-recall.ts WikiHit/WikiRecallResult, minus rank) ──
+// ── Public types ──
 
 export interface FsScanHit {
   /** Absolute path to the matched file. */
@@ -46,7 +42,7 @@ export interface FsScanHit {
 }
 
 export interface FsScanResult {
-  /** Always "fs-scanner" — distinguishes from wiki-recall.ts "sqlite-wiki_fts". Informational. */
+  /** Always "fs-scanner". Informational. */
   source: "fs-scanner";
   /** Matched files, PRE-SORTED most-relevant first. Consume in array order; never re-sort. */
   hits: FsScanHit[];
@@ -55,7 +51,7 @@ export interface FsScanResult {
 }
 
 export interface FsScanOpts {
-  /** Max hits returned. Default 10 (matches wiki-recall DEFAULT_LIMIT). */
+  /** Max hits returned. Default 10. */
   limit?: number;
   /** Dirs relative to `.guild/` to scan. Default ["wiki", "runs"]. */
   dirs?: string[];
@@ -247,7 +243,7 @@ export function fsScan(
   return { source: "fs-scanner", hits, scannedDirs: existingDirs };
 }
 
-// ── CLI (parity with wiki-recall.ts; for manual inspection / skill shell-out) ──
+// ── CLI (for manual inspection / skill shell-out) ──
 
 export function runFsScannerCli(): void {
   const argv = process.argv.slice(2);

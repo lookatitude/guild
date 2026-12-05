@@ -82,12 +82,13 @@ describe("live isolated uninstall leaves no Guild entry", () => {
     const { s, dist } = liveSandbox(AGY as string);
     const i = run(s, ["--yes", "--host", "antigravity-cli", "--dist", dist]);
     expect(i.status).toBe(0);
-    expect(host(s, "agy", ["plugin", "list"])).toContain('"name": "guild"');
+    // agy prints JSON or a text list depending on build; both name the plugin.
+    expect(host(s, "agy", ["plugin", "list"])).toMatch(/"name": "guild"|^- guild \(/m);
 
     const u = run(s, ["--uninstall", "--yes"]);
     expect(u.out).not.toContain("FAIL");
     expect(u.status).toBe(0);
-    expect(host(s, "agy", ["plugin", "list"])).toContain("No imported plugins.");
+    expect(host(s, "agy", ["plugin", "list"])).toMatch(/No imported plugins\.|No plugins installed\./);
     expect(fs.existsSync(path.join(s.home, ".gemini", "config", "plugins", "guild"))).toBe(false);
     expect(fs.readdirSync(path.join(s.home, ".guild", "receipts")).filter((n) => n.endsWith(".json"))).toEqual([]);
   }, T);

@@ -7,10 +7,10 @@
 import * as fs from "node:fs";
 import type { StandaloneHook } from "../../../hooks/lib/hook-io";
 import { resolveGuildRoot } from "../../../hooks/lib/guild-root";
-import { CLAUDE_DOCUMENTED_EVENT_BINDINGS } from "../../adapters";
 import { durableGuildDir } from "../../domains/state";
 import handlerTable from "../../../hooks/handlers.json";
 import { isHookEvent, type Handler, type HookEvent } from "./kernel";
+import { knowledgeEvidenceHandlers } from "./knowledge-evidence";
 import { legacyHandler } from "./legacy";
 
 /** What every handler is given. Built once per event, after the activation check. */
@@ -53,6 +53,14 @@ export const HOOK_LOADERS: Readonly<Record<string, () => Promise<StandaloneHook>
   "emit-learning-checkpoint": () => import("../../../hooks/emit-learning-checkpoint").then((m) => m.hook),
 });
 
+/**
+ * Handlers written against the kernel directly. The knowledge call binding is one:
+ * it returns an input patch, which a legacy hook envelope cannot carry.
+ */
+export function NATIVE_HANDLERS(): Handler<HookContext>[] {
+  return knowledgeEvidenceHandlers<HookContext>();
+}
+
 /** One row of hooks/handlers.json. */
 export interface HandlerRow {
   event: HookEvent;
@@ -73,16 +81,14 @@ export const HANDLER_ROWS: readonly HandlerRow[] = Object.freeze(
  * One kernel handler per hook, registered on every event its rows name. A hook
  * with different orders or matchers on different events gets one handler each.
  */
-export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze(
-  HANDLER_ROWS.map((row) => {
+export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze([
+  ...HANDLER_ROWS.map((row) => {
     const load = HOOK_LOADERS[row.handler];
     if (load === undefined) throw new Error(`hooks/handlers.json names '${row.handler}', which is not a registered hook`);
     if (!isHookEvent(row.event)) throw new Error(`hooks/handlers.json names unknown event '${String(row.event)}'`);
-    if (CLAUDE_DOCUMENTED_EVENT_BINDINGS.some((b) => b.native_event === row.event)) {
-      // A handler on an event the adapter still lists as documented-but-unbound
-      // would run on a name the adapter refuses. Move the binding first.
-      throw new Error(`hooks/handlers.json registers '${row.handler}' on ${row.event}, which the Claude Code adapter does not bind yet`);
-    }
+    // A row on an event the Claude Code adapter lists as documented-but-unbound is
+    // refused by handlers.test.ts, not here: loading the adapters
+    // to check it cost every hook process its whole module graph (KTD29).
     return legacyHandler<HookContext>({
       name: row.handler,
       load,
@@ -92,7 +98,10 @@ export const HANDLERS: readonly Handler<HookContext>[] = Object.freeze(
       ...(row.matcher !== undefined && row.matcher !== "*" ? { matcher: row.matcher } : {}),
     });
   }),
-);
+  // Native handlers: typed results, no hook process body, no per-hook bundle.
+  // They are not rows because a row names a standalone hook entry file.
+  ...NATIVE_HANDLERS(),
+]);
 
 /**
  * The activation check: a read-only look for a Guild root at the event's working

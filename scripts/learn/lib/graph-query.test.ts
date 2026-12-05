@@ -392,8 +392,8 @@ describe("[G3] seed resolution by name | id", () => {
 // scripts/learn/graph-query.ts. That CLI wrapper was deleted as unwired dead
 // code (zero skill/production consumers — analyze-structural.ts is the actual
 // skill-wired stage-2 script; kgDeadCode/kgEntryPoints/resolveEntryPointConfig
-// remain live via lib/graph-query.ts, consumed by graph-query-projection.ts →
-// index-cache.ts, and are covered directly below and in clra-conformance.test.ts).
+// remain live via lib/graph-query.ts, and are covered directly below and in
+// clra-conformance.test.ts).
 
 // ---------------------------------------------------------------------------
 // Gate 6 — resolveEntryPointConfig unit: REAL on-disk union + precedence.

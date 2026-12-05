@@ -165,7 +165,6 @@ export { CellsOpenError, recordCellOpen, recordCellSettled } from "./cell-record
 export { ActiveWorkError, collectCorroboratedTouchedTasks, findActiveWork, findTerminalCheckpoint } from "./close-facts";
 export { ReconcileRefusedError, reconcileParkedRun, repairRunClose } from "./close-sequence";
 export { finalizeRetrievalRecords, publishClaims, writeClaimFile, writeWorkerClaim, type ClaimContext } from "./worker-claims";
-export { moveSpooledRetrievals, retrievalSpoolDir } from "./retrieval-spool";
 
 // ── T09 work loop (U-LOOP) ───────────────────────────────────────────────────
 // The RUNTIME half of the class graphs: load/merge the authored YAML, carry the

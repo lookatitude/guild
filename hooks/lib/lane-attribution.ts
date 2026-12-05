@@ -28,7 +28,7 @@
  *     lead's own by hooks/lib/lean-lead-guard.ts.
  */
 
-import { isSafeLaneId } from "./v1.4/log-jsonl.js";
+import { isSafeLaneId } from "../../src/domains/kernel";
 
 /** Fixed sentinel stamped only when a worker is identified but neither of
  * its own id candidates is safely stampable — guarantees an identified

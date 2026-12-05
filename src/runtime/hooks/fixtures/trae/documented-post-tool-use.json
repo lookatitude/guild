@@ -1,0 +1,16 @@
+{
+  "session_id": "s-1",
+  "cwd": "/work/project",
+  "hook_event_name": "PostToolUse",
+  "workspace_roots": [
+    "/work/project"
+  ],
+  "tool_use_id": "toolcall-id-string",
+  "tool_name": "Write",
+  "llm_tool_name": "Write",
+  "tool_input": {
+    "file_path": "/work/project/notes/ok.txt",
+    "content": "c"
+  },
+  "tool_response": {}
+}

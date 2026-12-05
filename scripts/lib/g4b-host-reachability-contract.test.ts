@@ -47,6 +47,7 @@ import { buildAdapters } from "./pane-adapter";
 import { createAgentsFileAdapter } from "./host-adapters/agents-file";
 import { DERIVED_HOST_CAPABILITY_ROWS } from "./host-registry";
 import type { HostKind } from "./host-types";
+import { DOCUMENTED_HOSTS } from "../../src/domains/distribution";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { createExactClaudePluginFixture } from "../../tests/fixtures/exact-claude-plugin-fixture";
 
@@ -177,7 +178,9 @@ describe("G4b contract — every dispatch_selectable:false row is an honest app/
       // `adapter_binding:"self"` target row. Both are pane-less by construction, so
       // `surface_kind:"file"` is the property that actually explains the false.
       const isFileSurface = row.adapter_binding === "agents-file" || row.surface_kind === "file";
-      expect(isAppConnector || isFileSurface).toBe(true);
+      // A 3.4.0 documented host: registered from its docs, no dispatch path built yet.
+      const isDocumented = (DOCUMENTED_HOSTS as readonly string[]).includes(id);
+      expect(isAppConnector || isFileSurface || isDocumented).toBe(true);
     });
   }
 });

@@ -95,7 +95,6 @@ jobs:
           bun test --isolate \
             ./scripts/learn/extract-structural.test.ts \
             ./scripts/learn/lib/incremental.test.ts \
-            ./scripts/learn/lib/graph-query-projection.test.ts \
             ./scripts/learn/lib/impact.test.ts \
             ./scripts/learn/lib/similarity.test.ts \
             ./scripts/lib/ingest-similarity.test.ts

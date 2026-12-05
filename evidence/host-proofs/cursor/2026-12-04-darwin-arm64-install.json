@@ -1,0 +1,82 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "cursor",
+ "host_version": "2026.07.23",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-04",
+ "package": "dist/cursor, installed with the Guild installer into an isolated HOME (package copied to <packages>/stable/cursor, ~/.cursor/hooks.json written)",
+ "adapter_digest": "sha256:a5cc79c2704e543f04d82252341ee4b0e0dbec3f16251319cc40d6a77a4819b7",
+ "findings": [
+  "Cursor's agent CLI 2026.07.23 is installed, but not logged in: agent -p exits with 'Authentication required' before any hook runs, so no event pair is observed and every pair stays documented.",
+  "The installer writes ~/.cursor/hooks.json {version: 1, hooks} with one command per event, each `node \"<package>/hooks/dist/guild-hook-entry.js\" <Event> --host cursor`; preToolUse is failClosed.",
+  "When ~/.cursor/hooks.json exists and Guild did not write it, the installer leaves it byte-identical and prints the entries to merge."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "UserPromptSubmit:observe",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "PreCompact:observe",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "Stop:observe",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "SessionEnd:observe",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "PreToolUse:input_patch",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "PostToolUse:context",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  },
+  {
+   "pair": "UserPromptSubmit:block",
+   "level": "documented",
+   "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/cursor/ (documented payloads)"
+}

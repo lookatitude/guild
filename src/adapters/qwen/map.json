@@ -1,0 +1,70 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "qwen",
+  "host_ids": [
+    "qwen-code"
+  ],
+  "package_trees": [
+    "agents"
+  ],
+  "projects": {
+    "manifest": "AGENTS.md",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/qwen",
+  "register": "none",
+  "codec": null,
+  "hooks_config": ".qwen/settings.json#hooks",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": "PreCompact",
+    "SubagentStop": "SubagentStop",
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": "SubagentStart"
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_response",
+    "call_id": "tool_use_id",
+    "agent_id": "agent_id"
+  },
+  "encode": {
+    "PreToolUse": {
+      "deny": "hookSpecificOutput.permissionDecision=deny"
+    },
+    "UserPromptSubmit": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block"
+    },
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext"
+    }
+  },
+  "surfaces": {
+    "mcp": ".qwen/settings.json#mcpServers",
+    "skills": ".qwen/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "QWEN.md"
+  }
+}

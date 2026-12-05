@@ -12,7 +12,6 @@
  *   1. structural query → call chain from the graph, 0 model tokens (fetch spy)
  *   3. structural + KG merge in ONE protected bundle, every chunk wrapped
  *   4. scope honored — a scoped query excludes an out-of-scope structural node
- *   5. SQLite-off==on parity (runBothIndexModes) on the model-free structural path
  * (Gate item 2 — the tokenizer — lives in tokenizer-identifier.test.ts.)
  *
  * FIX-T7.1 (closes the Codex review of 043b196 — 4 MAJOR):
@@ -35,8 +34,7 @@ import * as path from "node:path";
 
 import { recall, type RecallResult } from "./recall";
 import { classifyStructuralIntent } from "../../src/domains/knowledge";
-import { classifyTrustTier, isIdentifierAwareQuery } from "./wiki-recall";
-import { runBothIndexModes } from "../learn/lib/parity-harness";
+import { classifyTrustTier } from "../../src/domains/knowledge";
 
 const TEMP_DIRS: string[] = [];
 afterAll(() => {
@@ -162,7 +160,7 @@ describe("G7 gate-1 — structural query returns the call chain, 0 model tokens"
   test("no knowledge-graph.json → structural branch is a no-op (falls through to wiki)", () => {
     const repo = mkTmpRepo();
     writeWikiFile(repo, "clean.md", "# Clean\n\nA clean wiki page about checkout flow.\n");
-    const result = recall("what calls processOrder", { cwd: repo, _indexConfig: { enabled: false }, _kgDisabled: true });
+    const result = recall("what calls processOrder", { cwd: repo, _kgDisabled: true });
     expect(result.source).not.toBe("structural");
   });
 });
@@ -184,7 +182,7 @@ describe("G7 gate-3 — structural + KG merge in one protected bundle (all wrapp
       { id: "topic:order", type: "topic", name: "processOrder", source_refs: ["src/order.ts#L10-L20"] },
     ]);
 
-    const result = recall("what calls processOrder", { cwd: repo, _indexConfig: { enabled: false } });
+    const result = recall("what calls processOrder", { cwd: repo });
 
     // Both graph channels contributed → combined (structural + KG).
     expect(result.source).toBe("combined");
@@ -240,30 +238,6 @@ describe("G7 determinism — reversing the consumed nodes/edges yields identical
     const key = (r: RecallResult) => r.chunks.map((c) => `${c.source_path}|${c.trust_tier}|${c.rendered}`).join("\n");
     expect(key(a)).toBe(key(b)); // byte-identical bundle regardless of input order
     expect(a.chunks.length).toBeGreaterThan(0); // non-vacuous
-  });
-});
-
-// ── Gate 5: SQLite-off==on parity on the model-free structural path ───────────
-
-describe("G7 gate-5 — structural channel is SQLite-independent (off==on parity)", () => {
-  test("the SAME structural query returns byte-identical chunks with index:off and index:on", () => {
-    const repo = mkTmpRepo();
-    const { nodes, edges } = callGraph();
-    writeGraph(repo, nodes, edges);
-
-    const outcome = runBothIndexModes((ctx) => {
-      const r = recall("what calls processOrder", { cwd: repo, _indexConfig: ctx.config, _kgDisabled: true });
-      // The structural channel reads the FROZEN knowledge-graph.json directly — it
-      // NEVER engages the wiki FTS cache, so it is JSON-both by design (the off==on
-      // invariant holds trivially). engagementProven (off=false/on=true) applies
-      // only to wiki-FTS gates; here both modes legitimately read JSON.
-      ctx.reportEngagement(r.source === "sqlite");
-      return { source: r.source, chunks: r.chunks };
-    });
-
-    expect(outcome.ranBoth).toBe(true);
-    expect(outcome.identical).toBe(true);
-    expect(outcome.off.source).toBe("structural");
   });
 });
 
@@ -388,9 +362,8 @@ describe("G7 finding-2 — a no-provenance operator-shaped graph node stays untr
 // FIX-T7.1-r2 finding-1: the old proof was BEHAVIOURAL only (the matching wiki page
 // is absent from the bundle), which a sweep-then-discard regression would pass. We
 // now ALSO instrument the file sweep directly: `fs.readdirSync` is the dir-walk that
-// BOTH wiki sweeps perform — the file-BM25 branch walks `.guild/wiki/**`, and the
-// SQLite branch's `ensureWikiFtsIndex` enumerates the wiki dir to count/fingerprint
-// files; the structural and KG branches read named JSON files and never readdir. So
+// the wiki sweep performs — the file-BM25 branch walks `.guild/wiki/**`; the
+// structural and KG branches read named JSON files and never readdir. So
 // a structural answer must trigger ZERO `readdirSync`. The cross-module spy is
 // proven LIVE (not vacuous) by the anti-vacuity test below, which asserts the SAME
 // spy DOES fire (≥1) once the wiki sweep actually runs — and by a direct in-window
@@ -416,12 +389,11 @@ describe("G7 F3 — a structural query resolves from the graph with 0 file-sweep
     let result: RecallResult;
     let recallReaddirCalls = -1; // sentinel: must be overwritten inside the try
     try {
-      // index:on with threshold 0 → IF the wiki waterfall ran it would readdir the
-      // wiki dir (to populate the FTS cache OR to walk it for file-BM25), and the
-      // .md page would surface. Neither happens → the sweep never STARTED.
+      // IF the wiki waterfall ran it would readdir the wiki dir to walk it for
+      // file-BM25, and the .md page would surface. Neither happens → the sweep
+      // never STARTED.
       result = recall("what calls processOrder", {
         cwd: repo,
-        _indexConfig: { enabled: true, wiki_file_threshold: 0 },
         _kgDisabled: true,
       });
       // Capture the call count BEFORE mockRestore() — mockRestore() RESETS
@@ -456,7 +428,6 @@ describe("G7 F3 — a structural query resolves from the graph with 0 file-sweep
     try {
       result = recall("what calls processOrder", {
         cwd: repo,
-        _indexConfig: { enabled: false },
         _kgDisabled: true,
       });
       recallReaddirCalls = readdirSpy.mock.calls.length;
@@ -474,204 +445,6 @@ describe("G7 F3 — a structural query resolves from the graph with 0 file-sweep
     // read 0 in the structural test fires here when the sweep actually runs — so the
     // "0 readdir" sweep-denial assertion above is non-vacuous.
     expect(recallReaddirCalls).toBeGreaterThan(0);
-  });
-});
-
-// ── FIX-T7.1 F4: identifier FTS parity — index:on == index:off ────────────────
-//
-// The file-BM25 path tokenizes identifier-aware (camel/snake), matching a
-// `process_order` query against a `processOrder` symbol. The SQLite FTS path does
-// NOT split camelCase, so the SAME query could return different results across
-// modes. The fix bypasses SQLite for identifier-shaped queries → byte-identical.
-
-describe("G7 F4 — identifier (camel/snake) query bypasses SQLite for index:on==off parity", () => {
-  test("a process_order query returns byte-identical results with index:on and index:off", () => {
-    const repo = mkTmpRepo();
-    // One doc carries the camelCase symbol; a pad doc keeps us above threshold-1.
-    writeWikiFile(repo, "a.md", "# Order\n\nThe processOrder function settles the invoice.\n");
-    writeWikiFile(repo, "b.md", "# Other\n\nbilling cycles and dunning content.\n");
-
-    const outcome = runBothIndexModes((ctx) => {
-      const r = recall("process_order", {
-        cwd: repo,
-        _indexConfig: { ...ctx.config, wiki_file_threshold: 1 },
-        _kgDisabled: true,
-      });
-      // Identifier queries bypass the FTS cache → BOTH modes read file-BM25.
-      ctx.reportEngagement(r.source === "sqlite");
-      return { source: r.source, paths: r.chunks.map((c) => c.source_path).sort() };
-    });
-
-    expect(outcome.ranBoth).toBe(true);
-    expect(outcome.identical).toBe(true);          // byte-identical across modes
-    expect(outcome.off.source).toBe("file-bm25");
-    expect(outcome.on.source).toBe("file-bm25");    // bypass → NOT sqlite
-    // Non-vacuous: the snake_case query DID match the camelCase doc.
-    expect(outcome.off.paths.some((p) => p.endsWith("a.md"))).toBe(true);
-    expect(isIdentifierAwareQuery("process_order")).toBe(true);
-  });
-
-  test("ANTI-VACUITY: a plain (non-identifier) query DOES engage SQLite at index:on", () => {
-    const repo = mkTmpRepo();
-    writeWikiFile(repo, "a.md", "# Order\n\nThe invoice settlement page content.\n");
-    writeWikiFile(repo, "b.md", "# More\n\ninvoice settlement and dunning content.\n");
-
-    const outcome = runBothIndexModes((ctx) => {
-      const r = recall("invoice settlement", {
-        cwd: repo,
-        _indexConfig: { ...ctx.config, wiki_file_threshold: 1 },
-        _kgDisabled: true,
-      });
-      ctx.reportEngagement(r.source === "sqlite");
-      return { source: r.source };
-    });
-
-    // Plain query is NOT bypassed → index:on engages the FTS cache; index:off does not.
-    expect(outcome.engagement.off).toBe(false);
-    expect(outcome.engagement.on).toBe(true);
-    expect(isIdentifierAwareQuery("invoice settlement")).toBe(false);
-  });
-});
-
-// ── FIX-T7.1-r2 finding-3: PLAIN-word query parity via corpus-aware bypass ─────
-//
-// `isIdentifierAwareQuery` keys off the QUERY shape, so a plain query like
-// `process order` (no `_`, no camelCase) returns false and still hit SQLite — yet
-// it diverges whenever a DOC carries a camelCase identifier (`processOrder`) that
-// the file-BM25 (index:off, source-of-truth) path splits into `process`+`order` but
-// FTS5 does not. The corpus-aware bypass detects that the query's terms rely on a
-// doc-side camelCase split and routes BOTH modes through file-BM25 → byte-identical.
-
-describe("G7 finding-3 — a plain (non-identifier) query whose terms split a doc identifier stays parity-safe", () => {
-  test("a 'process order' query returns byte-identical results index:on == index:off", () => {
-    const repo = mkTmpRepo();
-    // a.md carries the camelCase symbol the plain query relies on splitting;
-    // b.md is padding so the corpus exceeds the (lowered) engagement threshold.
-    writeWikiFile(repo, "a.md", "# Order\n\nThe processOrder function settles the invoice.\n");
-    writeWikiFile(repo, "b.md", "# Other\n\nbilling cycles and dunning content.\n");
-
-    // The query itself is NOT identifier-shaped — only the corpus signal can catch it.
-    expect(isIdentifierAwareQuery("process order")).toBe(false);
-
-    const outcome = runBothIndexModes((ctx) => {
-      const r = recall("process order", {
-        cwd: repo,
-        _indexConfig: { ...ctx.config, wiki_file_threshold: 1 },
-        _kgDisabled: true,
-      });
-      // Corpus-aware bypass → BOTH modes read file-BM25, never the FTS cache.
-      ctx.reportEngagement(r.source === "sqlite");
-      return { source: r.source, paths: r.chunks.map((c) => c.source_path).sort() };
-    });
-
-    expect(outcome.ranBoth).toBe(true);
-    expect(outcome.identical).toBe(true);            // byte-identical across modes
-    expect(outcome.off.source).toBe("file-bm25");
-    expect(outcome.on.source).toBe("file-bm25");      // bypass → NOT sqlite
-    // Non-vacuous: the plain `process order` query DID match the camelCase doc.
-    expect(outcome.off.paths.some((p) => p.endsWith("a.md"))).toBe(true);
-  });
-
-  test("PRECISION: a plain query whose terms do NOT split any doc identifier still engages SQLite", () => {
-    // SAME corpus shape (a.md has `processOrder`), but the query `invoice` does not
-    // rely on splitting it → the bypass must NOT fire → SQLite engages at index:on.
-    // Proves the corpus bypass is query-term-specific, not a blanket "any compound
-    // in the corpus → always bypass".
-    const repo = mkTmpRepo();
-    writeWikiFile(repo, "a.md", "# Order\n\nThe processOrder function settles the invoice.\n");
-    writeWikiFile(repo, "b.md", "# Other\n\nthe invoice ledger and dunning content.\n");
-
-    const outcome = runBothIndexModes((ctx) => {
-      const r = recall("invoice", {
-        cwd: repo,
-        _indexConfig: { ...ctx.config, wiki_file_threshold: 1 },
-        _kgDisabled: true,
-      });
-      ctx.reportEngagement(r.source === "sqlite");
-      return { source: r.source };
-    });
-
-    // Not bypassed → index:on engages the FTS cache, index:off does not.
-    expect(outcome.engagement.off).toBe(false);
-    expect(outcome.engagement.on).toBe(true);
-  });
-});
-
-// ── FIX-T7.1-r3 finding-2: CATEGORY-scoped parity when the GLOBAL count crosses ──
-//
-// `corpusForcesIdentifierBypass` previously gated the bypass on the CATEGORY-scoped
-// .md count. But SQLite engages on the WHOLE-wiki count (ensureWikiFtsIndex), and its
-// FTS is category-AGNOSTIC (sqliteBranch passes no category). So a category-scoped
-// `process order` whose SCOPED count was ≤ threshold skipped the bypass while SQLite
-// engaged on the larger GLOBAL count — index:on then ranked out-of-category docs the
-// scoped index:off (file-BM25) never saw → divergence. The gate now mirrors the GLOBAL
-// engagement count (resolveMainRepoRoot(cwd) whole-wiki, the exact ensureWikiFtsIndex
-// condition), so the bypass fires and BOTH modes read the scoped file-BM25 corpus.
-
-describe("G7 finding-2 (r3) — a CATEGORY-scoped query stays parity-safe when the GLOBAL wiki count crosses the SQLite threshold", () => {
-  test("category-scoped 'process order' is byte-identical index:on == index:off (scoped count ≤ threshold < global count)", () => {
-    const repo = mkTmpRepo();
-    // In-category (decisions): ONE doc carrying the camelCase identifier the plain
-    // query splits — the scoped count (1) does NOT exceed threshold 1 on its own.
-    writeWikiFile(repo, "decisions/order-flow.md", "# Order\n\nThe processOrder function settles the invoice.\n");
-    // OUT-of-category padding: pushes the GLOBAL count over threshold AND (for p1)
-    // carries plain `process`/`order` tokens that SQLite's category-agnostic FTS
-    // WOULD rank for the plain query — the divergent doc the scoped index:off never sees.
-    writeWikiFile(repo, "notes/p1.md", "# Notes\n\nprocess order routing; order process steps.\n");
-    writeWikiFile(repo, "notes/p2.md", "# Pad\n\nunrelated billing and dunning content.\n");
-
-    // Plain query — not identifier-shaped; only the corpus signal can catch it.
-    expect(isIdentifierAwareQuery("process order")).toBe(false);
-
-    const outcome = runBothIndexModes((ctx) => {
-      const r = recall("process order", {
-        cwd: repo,
-        category: "decisions",
-        // threshold 1: SCOPED decisions count (1) ≤ 1, but GLOBAL count (3) > 1, so
-        // SQLite engages globally — the exact gap the old scoped-count gate missed.
-        _indexConfig: { ...ctx.config, wiki_file_threshold: 1 },
-        _kgDisabled: true,
-      });
-      ctx.reportEngagement(r.source === "sqlite");
-      return { source: r.source, paths: r.chunks.map((c) => c.source_path).sort() };
-    });
-
-    expect(outcome.ranBoth).toBe(true);
-    expect(outcome.identical).toBe(true);            // byte-identical across modes
-    expect(outcome.off.source).toBe("file-bm25");
-    expect(outcome.on.source).toBe("file-bm25");      // global-gate bypass → NOT sqlite
-    // Non-vacuity: the scoped in-category doc IS returned, and NO out-of-category
-    // (notes/p1.md, p2.md) doc leaked into EITHER mode. Pre-fix, index:on returned
-    // the global-FTS p1.md while index:off returned order-flow.md → these would differ.
-    const leaked = (paths: string[]) => paths.some((p) => p.endsWith("p1.md") || p.endsWith("p2.md"));
-    expect(outcome.off.paths.some((p) => p.endsWith("order-flow.md"))).toBe(true);
-    expect(outcome.on.paths.some((p) => p.endsWith("order-flow.md"))).toBe(true);
-    expect(leaked(outcome.off.paths)).toBe(false);
-    expect(leaked(outcome.on.paths)).toBe(false);
-  });
-
-  test("ANTI-VACUITY: the SAME 3-file corpus DOES cross the global SQLite threshold (un-scoped non-splitting query engages index:on)", () => {
-    // Proves the parity above is NOT vacuous (i.e. not holding merely because SQLite
-    // never engaged): with the same 3-file corpus at threshold 1, an un-scoped plain
-    // query that relies on NO identifier split is NOT bypassed → index:on DOES engage
-    // the FTS cache. So the global count (3) genuinely exceeds the threshold (1).
-    const repo = mkTmpRepo();
-    writeWikiFile(repo, "decisions/order-flow.md", "# Order\n\nThe processOrder function settles the invoice.\n");
-    writeWikiFile(repo, "notes/p1.md", "# Notes\n\nprocess order routing; order process steps.\n");
-    writeWikiFile(repo, "notes/p2.md", "# Pad\n\nunrelated billing and dunning content.\n");
-
-    const outcome = runBothIndexModes((ctx) => {
-      const r = recall("billing", {
-        cwd: repo,
-        _indexConfig: { ...ctx.config, wiki_file_threshold: 1 },
-        _kgDisabled: true,
-      });
-      ctx.reportEngagement(r.source === "sqlite");
-      return { source: r.source };
-    });
-
-    expect(outcome.engagement.off).toBe(false);
-    expect(outcome.engagement.on).toBe(true); // SQLite engaged → global threshold (1) crossed by 3 files
   });
 });
 

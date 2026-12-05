@@ -263,15 +263,14 @@ describe("R75 — the after-edit refresh runs from the PostToolUse hook and stay
     );
   }
 
-  test("R75 · an Edit of a wiki page re-indexes that page and refreshes the card, never the graph or the recall projection", () => {
+  test("R75 · an Edit of a wiki page refreshes the card, never a keyword index, the graph or the recall projection", () => {
     const page = write(".guild/wiki/patterns/pagination.md", "# Cursor pagination\n\nPaginate with an opaque zebracursor.\n");
     const r = hook("Edit", page);
     expect(r.code).toBe(0);
     const cards = workingSetCards();
     expect(cards.some((f) => path.basename(f) === "after-edit.json")).toBe(true);
-    const index = cacheFiles().find((f) => /wiki-index/.test(f));
-    expect(index).toBeDefined();
-    expect(fs.readFileSync(path.join(ext, "cache", index!), "utf8")).toContain("zebracursor");
+    // 3.4.0 removed the persisted wiki index; search ranks pages in memory.
+    expect(cacheFiles().filter((f) => /wiki-index/.test(f))).toEqual([]);
     expect(cacheFiles().filter((f) => GRAPH_OR_RECALL.test(path.basename(f)))).toEqual([]);
   });
 

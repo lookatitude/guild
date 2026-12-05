@@ -35,6 +35,7 @@
  * record_status_runs reader (B1 §3 schema delta), both default-safe-when-absent.
  */
 
+import type * as knowledgeApi from "../knowledge";
 import { admitCloseForCells } from "./cell-records";
 import { ActiveWorkError, collectCorroboratedTouchedTasks, findActiveWork, findTerminalCheckpoint } from "./close-facts";
 import { completeClose, readCloseRecord, writeCloseRecordOnce, type CloseFaults, type CloseStep } from "./close-sequence";
@@ -120,6 +121,11 @@ export interface RunLifecycleEnv {
   };
   /** Shared per-run exclusion for lifecycle transitions and receipt writers. */
   withRunBindingExclusion<T>(root: string, runId: string, fn: () => T): T;
+  /**
+   * Finish the run's outstanding retrieval claims. Called by closeRun while it
+   * holds the run lock, before the close record: the finisher must not take it.
+   */
+  finishRetrievalClaims?(root: string, runId: string): void;
   /** Create the permanent per-run lock inode during a successful start. */
   initializeRunBindingExclusion?(root: string, runId: string): void;
   /**
@@ -1333,6 +1339,8 @@ function closeRunLocked(env: RunLifecycleEnv, root: string, runId: string, opts:
   publishClaimsHeld(root, runId);
 
   const runClass = facts.run_class;
+  // Retrieval evidence lands before the close record; after it, a claim is lost evidence.
+  env.finishRetrievalClaims?.(root, runId);
   const now = env.now();
 
   // Lightweight (OQ6): the learning checkpoint is ALWAYS null — status runs
@@ -1551,6 +1559,12 @@ export function createRealEnv(
     },
     withRunBindingExclusion,
     initializeRunBindingExclusion,
+    finishRetrievalClaims: (closeRoot, runId) => {
+      // Loaded on close only: the knowledge domain is not on every lifecycle path.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const knowledgeApi = require("../knowledge") as typeof import("../knowledge");
+      knowledgeApi.finalizeRunClaims(createGuildStorage(closeRoot), closeRoot, runId);
+    },
     resolveHost,
     ...(captureCapabilityBaseline ? { captureCapabilityBaseline } : {}),
     ...(recordCapabilityBaselineCapture ? { recordCapabilityBaselineCapture } : {}),

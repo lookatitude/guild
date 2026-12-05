@@ -28,12 +28,11 @@ import {
   normalizeCategory,
   IngestCandidate,
 } from "./ingest-similarity";
-// Real BM25 parity: import guild-memory's bm25Score from the pure utility module
-// (not index.ts — that would start the MCP server).
+// Real BM25 parity: the knowledge domain's BM25, which guild-memory ranks with.
 import {
   tokenize as gmTokenize,
   bm25Score as gmBm25Score,
-} from "../../src/runtime/mcp/guild-memory/bm25";
+} from "../../src/domains/knowledge";
 
 const INGEST_SIMILARITY_SCRIPT = path.resolve(__dirname, "ingest-similarity.ts");
 

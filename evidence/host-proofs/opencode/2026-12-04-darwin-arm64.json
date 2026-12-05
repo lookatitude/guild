@@ -1,0 +1,71 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "opencode",
+ "host_version": "2.4.1",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-04",
+ "package": "dist/opencode, installed with the Guild installer (package copied to <packages>/stable/opencode, plugins/guild.js written in XDG_CONFIG_HOME/opencode) with isolated HOME and XDG folders, run with opencode run --model opencode/deepseek-v4.1-flash-free; uninstalled with the installer, which removed the plugin file and the package folder",
+ "adapter_digest": "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358",
+ "findings": [
+  "OpenCode 2.4.1 loads a CommonJS module {id, setup(ctx)} from the plugins folder of its config folder.",
+  "ctx.session.hook('prompt') fires once per prompt with {sessionID, messageID, prompt: {text}}; OpenCode has no session-start hook, so Guild runs SessionStart on a session's first prompt.",
+  "ctx.session.hook('context') runs before each model request; entries pushed onto e.system reach the model.",
+  "ctx.tool.hook('execute.before') gets {tool, sessionID, id, input}; a thrown Error blocks the tool and its message is the tool error the model sees. Parallel tool calls run their hooks concurrently.",
+  "ctx.tool.hook('execute.after') gets {status, result: {output}} or {status: 'error', error}.",
+  "Tools are shell {command}, read/write/edit {path, ...}, glob, grep; Guild renames them to Bash, Read, Write, Edit, Glob, Grep and path to file_path.",
+  "OpenCode runs on Bun, so the shim runs the hook entry under node (or bun) from PATH."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry once on the session's first prompt with SessionStart --host opencode"
+  },
+  {
+   "pair": "UserPromptSubmit:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry once per prompt with UserPromptSubmit --host opencode (session.prompt)"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry once per tool call with PreToolUse --host opencode (shell and write, run in parallel)"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "verified",
+   "proof": "the shim ran the hook entry after the allowed write with PostToolUse --host opencode"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "verified",
+   "proof": "Guild lane_wiki_write gate (GUILD_LANE_ID set) blocked shell `echo probe > .guild/wiki/probe-oc.md`; the file was not created, OpenCode showed the Guild reason as the tool error, and a parallel write of notes/ok.txt succeeded"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "verified",
+   "proof": "asked for the Guild version named in its system instructions, the model answered 3.4.0-beta.2 from the Guild bootstrap"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "Guild shim: OpenCode has no ask; Guild throws, as for deny"
+  },
+  {
+   "pair": "PreToolUse:input_patch",
+   "level": "documented",
+   "proof": "OpenCode 2.4.1 tool execute.before: e.input mutated in place reached the tool (Guild shim probe, 2026-12-04); no Guild handler patches input yet"
+  },
+  {
+   "pair": "UserPromptSubmit:context",
+   "level": "documented",
+   "proof": "OpenCode 2.4.1 session.context: e.system entries reach the model (probe 2026-12-04)"
+  },
+  {
+   "pair": "PreCompact:observe",
+   "level": "documented",
+   "proof": "OpenCode 2.4.1 session.hook('compaction') registers (probe 2026-12-04); not fired in the proof"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/opencode/"
+}

@@ -286,3 +286,13 @@ export {
 } from "./settings-reader";
 export { toolHostGate } from "./tool-host-gate";
 export { DEFAULT_LIFETIME_POLICY, lifetimePolicyFrom, readLifetimePolicy, type LifetimePolicy } from "./lifetime-policy";
+export { readEmbeddingsPolicy, type EmbeddingsPolicy } from "./embeddings-policy";
+export {
+  DEFAULT_REMOTE_STORE_POLICY,
+  readRemoteStorePolicy,
+  RemoteStoreConfigError,
+  remoteStorePolicyFrom,
+  remoteStorePolicyProblems,
+  validRemoteStorePolicy,
+  type RemoteStorePolicy,
+} from "./remote-store-policy";

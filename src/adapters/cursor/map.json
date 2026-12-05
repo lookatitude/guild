@@ -1,5 +1,5 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "cursor",
   "host_ids": [
     "cursor"
@@ -18,5 +18,70 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/cursor"
+  "rungs": "src/adapters/adapter.lock.json#/families/cursor",
+  "register": "json-hooks-file",
+  "codec": {
+    "id": "cursor",
+    "revision": 1
+  },
+  "hooks_config": "~/.cursor/hooks.json (Guild writes it when absent; otherwise prints the entries to merge)",
+  "events": {
+    "SessionStart": "sessionStart",
+    "UserPromptSubmit": "beforeSubmitPrompt",
+    "PreToolUse": "preToolUse",
+    "PostToolUse": "postToolUse",
+    "PreCompact": "preCompact",
+    "SubagentStop": null,
+    "Stop": "stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "sessionEnd",
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "conversation_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_output",
+    "call_id": "tool_use_id",
+    "agent_id": null
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "additional_context",
+      "banner": "stderr",
+      "exit_code": "exit"
+    },
+    "UserPromptSubmit": {
+      "block": "continue=false"
+    },
+    "PreToolUse": {
+      "deny": "permission=deny",
+      "ask": "permission=deny",
+      "input_patch": "updated_input"
+    },
+    "PostToolUse": {
+      "context": "additional_context",
+      "exit_code": "exit"
+    },
+    "PreCompact": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "Stop": {
+      "context": "stderr",
+      "block": "stderr",
+      "exit_code": "exit"
+    },
+    "SessionEnd": {}
+  },
+  "surfaces": {
+    "mcp": ".cursor/mcp.json",
+    "skills": ".cursor/skills/",
+    "agents": ".cursor/agents/",
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
 }

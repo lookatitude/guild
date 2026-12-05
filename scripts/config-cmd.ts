@@ -124,6 +124,7 @@ import { CLI_NATIVE_HOSTS } from "./lib/host-open-preflight";
 // two files import nothing but node builtins and each other.
 import { policyFilesFor, policyOverlayFile, policyValue, resolvePolicy } from "../src/domains/config";
 import { POLICY_KEYS, POLICY_KEY_ALIASES, PolicyRejectedError, assertPolicyWrite, isPolicyKey, scanHostIdentity } from "../src/domains/config";
+import { remoteStorePolicyFrom, remoteStorePolicyProblems } from "../src/domains/config";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ---------------------------------------------------------------------------
@@ -185,6 +186,10 @@ const TIER1_KEYS = new Set([
   // Run and memory lifetimes: in DEFAULTS and written by `config init`; a missing
   // or invalid value reads its default (src/domains/config/lifetime-policy.ts).
   "lifetime",
+  // Hybrid-recall embedder and egress consent (src/domains/config/embeddings-policy.ts).
+  "embeddings",
+  // Team store and its egress consent (src/domains/config/remote-store-policy.ts).
+  "remote_store",
 ]);
 
 // ---------------------------------------------------------------------------
@@ -1121,6 +1126,10 @@ function validateResolved(config: Record<string, unknown>, selfBuild = false): s
   }
   if (isPlainObject(config["host_profiles"])) {
     violations.push(...validateHostProfiles(config["host_profiles"] as Record<string, unknown>));
+  }
+  // A team store whose retention is under ten times its query deadline is refused.
+  if (isPlainObject(config["remote_store"])) {
+    violations.push(...remoteStorePolicyProblems(remoteStorePolicyFrom(config["remote_store"])).map((p) => `remote_store: ${p}`));
   }
   // NOTE (S5): `capability` is deliberately NOT validated here. The resolver COERCES
   // it, so by this point the block is always well-formed and a check would be

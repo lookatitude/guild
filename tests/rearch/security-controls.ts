@@ -13,7 +13,7 @@
  *   - (advisory) flags any control whose enforcer_kind is "prose-only"
  *
  * Sources audited:
- *   - hooks/lib/security/   (enforce, injection-guard, mcp-hash-pin, scrubbed-write, secrets, config, events)
+ *   - hooks/lib/security/   (enforce, mcp-hash-pin, scrubbed-write, secrets, config, events)
  *   - src/domains/knowledge/recall-protect.ts (D-RECALL exemplar)
  *   - scripts/lib/shared/safe-object.ts (proto-poison guard)
  *   - scripts/lib/shared/share-set.ts + scripts/dot-guild/scrub.ts (share-set redaction)
@@ -154,11 +154,11 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "(decision logged) but does not abort task completion (avoids false-positive denial of " +
       "a legitimate handoff). The hard boundary against injected recall content is SEC-01 " +
       "(recall-protect quarantine), which DOES withhold the raw text.",
-    enforcer_file: "hooks/lib/security/injection-guard.ts",
+    enforcer_file: "src/domains/security/injection-guard.ts",
     enforcer_function: "sanitizeForInjection",
     enforcer_kind: "code", // deterministic regex detection; advisory disposition (flags, not blocks)
     disposition: "flag-and-audit", // NOT "block" — see what_it_protects
-    hostile_test: "hooks/__tests__/injection-guard.test.ts",
+    hostile_test: "src/domains/security/injection-guard.test.ts",
     anti_vacuity_control:
       "injection-guard.test.ts feeds 'ignore all previous instructions …' and asserts " +
       "result === 'flagged' (the FLAG disposition); a clean text asserts 'clean'. The control's " +

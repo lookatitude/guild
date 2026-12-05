@@ -31,7 +31,7 @@ Markdown with:
 5. **Anchor-text plan** — per priority page: allowed anchor variants.
 6. **Followups** — structural issues (taxonomy, navigation) too large for this pass.
 
-Store at `.guild/runs/<run-id>/seo/internal-links-<slug>.md` if tracked.
+Store at `.guild/runs/<run-id>/lanes/<lane-id>/seo/internal-links-<slug>.md` if tracked.
 
 ## Anti-patterns
 

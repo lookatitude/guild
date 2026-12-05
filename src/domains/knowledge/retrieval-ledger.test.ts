@@ -282,7 +282,7 @@ describe("AT52 · installed retrieval instrumentation", () => {
     fs.writeFileSync(path.join(root, ".guild", "wiki", "decisions", "cache.md"), "---\ntype: decision\n---\n# cache policy\nwe cache the build graph\n");
     runDirIn(root, "run-cli");
     const cli = path.join(PLUGIN_ROOT, "runtime", "scripts", "recall.js");
-    const env = { ...process.env, GUILD_RUN_BINDING_REF: "", GUILD_INDEX: "off" };
+    const env = { ...process.env, GUILD_RUN_BINDING_REF: "" };
     delete (env as Record<string, string | undefined>)["GUILD_RUN_BINDING_REF"];
     const r1 = spawnSync("node", [cli, "--query", "cache policy", "--cwd", root, "--run-id", "run-cli"], { encoding: "utf8", env });
     expect(r1.status).toBe(0);

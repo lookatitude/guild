@@ -20,10 +20,11 @@ export * from "./runtime-tree-guard";
 // communication domain's artifact bus can enforce it without a dependency cycle.
 export * from "./tier-bus";
 export * from "./plugin-root";
+export * from "./safe-ids";
 // The §1 canonical-hash rule (team-contracts). Pure (crypto only), so config and
 // teams both reach it here without a teams -> config -> teams cycle.
 export * from "./canonical-hash";
 // R01: v2 identity field names v1 readers refuse instead of silently dropping.
 export * from "./reserved-identity-fields";
 // The Node 22.13-or-Bun floor, checked at session start and by the installer.
-export { runtimeFloorViolation, type RuntimeVersions } from "./runtime-floor";
+export { RUNTIME_FLOOR_REQUIREMENT, runtimeFloorViolation, type RuntimeVersions } from "./runtime-floor";

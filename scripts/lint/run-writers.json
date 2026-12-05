@@ -89,11 +89,6 @@
     },
     {
       "file": "hooks/lib/verify-after-edit.ts",
-      "function": "runVerifyAfterEdit",
-      "kind": "binding_writer"
-    },
-    {
-      "file": "hooks/lib/verify-after-edit.ts",
       "function": "writeRungRecord",
       "kind": "binding_writer"
     },
@@ -178,6 +173,11 @@
       "kind": "run_start"
     },
     {
+      "file": "scripts/wiki-write.ts",
+      "function": "runWikiWriteCli",
+      "kind": "run_start"
+    },
+    {
       "file": "src/domains/config/independence-record.ts",
       "function": "persistIndependenceAdjudication",
       "kind": "binding_writer"
@@ -239,6 +239,11 @@
     },
     {
       "file": "src/domains/knowledge/harvest.ts",
+      "function": "commitWikiPage",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/knowledge/harvest.ts",
       "function": "revertHarvest",
       "kind": "binding_writer"
     },
@@ -246,6 +251,11 @@
       "file": "src/domains/knowledge/recall-protect.ts",
       "function": "emitRecallQuarantineEvent",
       "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/knowledge/retrieval-spool.ts",
+      "function": "sweepRetrievalSpool",
+      "kind": "reconcile"
     },
     {
       "file": "src/domains/lifecycle/event-log-sidecar.ts",
@@ -266,11 +276,6 @@
       "file": "src/domains/lifecycle/managed-run.ts",
       "function": "runManagedWorker",
       "kind": "controller"
-    },
-    {
-      "file": "src/domains/lifecycle/retrieval-spool.ts",
-      "function": "moveSpooledRetrievals",
-      "kind": "binding_writer"
     },
     {
       "file": "src/domains/lifecycle/run-controller.ts",
