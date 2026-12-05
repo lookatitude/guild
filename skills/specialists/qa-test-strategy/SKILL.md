@@ -30,7 +30,7 @@ A markdown file `test-strategy.md` with:
 4. **Criterion → test-layer map** — each acceptance criterion anchored to a layer.
 5. **Out-of-scope** — tests intentionally omitted, with rationale.
 
-Store next to the feature spec or at `.guild/runs/<run-id>/qa/test-strategy.md`.
+Store next to the feature spec or at `.guild/runs/<run-id>/lanes/<lane-id>/qa/test-strategy.md`.
 
 ## Anti-patterns
 

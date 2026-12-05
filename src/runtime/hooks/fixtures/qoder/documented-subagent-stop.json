@@ -1,0 +1,9 @@
+{
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "transcript_path": "/home/user/.qoder/projects/project/session.jsonl",
+  "cwd": "/work/project",
+  "hook_event_name": "SubagentStop",
+  "permission_mode": "default",
+  "agent_id": "agent-00000000",
+  "agent_type": "general-purpose"
+}

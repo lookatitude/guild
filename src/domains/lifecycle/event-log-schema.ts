@@ -14,7 +14,7 @@
 // Event types — exhaustive union per schema doc §"Event types" (12)
 // ──────────────────────────────────────────────────────────────────────────
 
-import { sealSet } from "../kernel";
+import { isSafeLaneId, isSafeRunId, sealSet } from "../kernel";
 
 export type Phase =
   | "brainstorm"
@@ -325,16 +325,7 @@ export const EVENT_TYPES: ReadonlySet<JsonlEvent["event"]> = sealSet([
   "curator_event",
 ], "EVENT_TYPES");
 
-export const RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
-export const LANE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-
-export function isSafeRunId(id: string): boolean {
-  return RUN_ID_RE.test(id) && id !== "." && id !== "..";
-}
-
-export function isSafeLaneId(id: string): boolean {
-  return LANE_ID_RE.test(id) && id !== "." && id !== "..";
-}
+export { RUN_ID_RE, LANE_ID_RE, isSafeRunId, isSafeLaneId } from "../kernel";
 
 export function assertSafeRunId(id: string): void {
   if (!isSafeRunId(id)) {

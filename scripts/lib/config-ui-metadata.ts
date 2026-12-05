@@ -170,7 +170,7 @@ const EXPLICIT: Record<string, ConfigUiMeta> = {
   // ── Startup / workflow ─────────────────────────────────────────────────
   rigor: meta({ group: "startup", label: "Rigor profile", control: "enum", safety_class: "normal" }),
   review: meta({ group: "startup", label: "Review mode", control: "enum", safety_class: "dangerous" }),
-  index: meta({ group: "startup", label: "Wiki SQLite index", control: "enum", safety_class: "normal" }),
+  index: meta({ group: "startup", label: "Index (retired)", control: "enum", safety_class: "normal" }),
   record_status_runs: meta({ group: "startup", label: "Record status runs", control: "boolean", safety_class: "normal" }),
   codex_skip_enforcement: meta({ group: "startup", label: "Codex review skip enforcement", control: "enum", safety_class: "security_sensitive" }),
   agent_mode: meta({ group: "startup", label: "Dispatch backend (agent mode)", control: "enum", safety_class: "advanced" }),
@@ -187,6 +187,26 @@ const EXPLICIT: Record<string, ConfigUiMeta> = {
   "lifetime.archive_days": meta({ group: "startup", label: "Finished run archive days", control: "number", safety_class: "normal" }),
   "lifetime.memory_archive_days": meta({ group: "startup", label: "Memory archive days", control: "number", safety_class: "normal" }),
   "lifetime.memory_delete_days": meta({ group: "startup", label: "Archived memory delete days", control: "number", safety_class: "advanced" }),
+
+  // ── Embeddings (recall.backend: hybrid) ────────────────────────────────
+  "embeddings.provider": meta({ group: "knowledge_recall", label: "Embedding provider", control: "enum", safety_class: "advanced" }),
+  "embeddings.endpoint": meta({ group: "knowledge_recall", label: "Embedding endpoint URL", control: "text", safety_class: "advanced" }),
+  "embeddings.model": meta({ group: "knowledge_recall", label: "Embedding model", control: "text", safety_class: "advanced" }),
+  "embeddings.api_key_env": meta({ group: "knowledge_recall", label: "Embedding API key env var", control: "text", safety_class: "advanced" }),
+  "embeddings.max_sensitivity": meta({ group: "knowledge_recall", label: "Highest sensitivity sent for embedding", control: "enum", safety_class: "security_sensitive" }),
+  "embeddings.consented_destinations": meta({ group: "knowledge_recall", label: "Consented embedding destinations", control: "string_array", safety_class: "security_sensitive" }),
+
+  // ── Team store (remote_store.*) ─────────────────────────────────────────
+  "remote_store.provider": meta({ group: "knowledge_recall", label: "Team store provider", control: "enum", safety_class: "advanced" }),
+  "remote_store.url": meta({ group: "knowledge_recall", label: "Team store URL", control: "text", safety_class: "advanced" }),
+  "remote_store.namespace": meta({ group: "knowledge_recall", label: "Team store namespace", control: "text", safety_class: "advanced" }),
+  "remote_store.repo_id": meta({ group: "knowledge_recall", label: "This repo's id in the team store", control: "text", safety_class: "advanced" }),
+  "remote_store.user": meta({ group: "knowledge_recall", label: "Team store database role", control: "text", safety_class: "advanced" }),
+  "remote_store.credential_env": meta({ group: "knowledge_recall", label: "Team store credential env var", control: "text", safety_class: "advanced" }),
+  "remote_store.query_deadline_ms": meta({ group: "knowledge_recall", label: "Team store query deadline (ms)", control: "number", safety_class: "advanced" }),
+  "remote_store.retention_seconds": meta({ group: "knowledge_recall", label: "Replaced generation retention (s)", control: "number", safety_class: "advanced" }),
+  "remote_store.max_sensitivity": meta({ group: "knowledge_recall", label: "Highest sensitivity uploaded to the team store", control: "enum", safety_class: "security_sensitive" }),
+  "remote_store.consented_destinations": meta({ group: "knowledge_recall", label: "Consented team store destinations", control: "string_array", safety_class: "security_sensitive" }),
 
   // ── Capability localization (S5 — cap-loc-D04/D03) ─────────────────────
   // Not `security_sensitive`: these select WHICH DEFINITIONS RESOLVE, never what a
@@ -287,7 +307,7 @@ const EXPLICIT: Record<string, ConfigUiMeta> = {
   "defaults.reporting": meta({ group: "wiki_quality", label: "Reporting verbosity", control: "enum", safety_class: "normal" }),
 
   // ── Indexing thresholds (defaults.index.*) ─────────────────────────────
-  "defaults.index.enabled": meta({ group: "indexing", label: "SQLite index cache enabled", control: "boolean", safety_class: "normal" }),
+  "defaults.index.enabled": meta({ group: "indexing", label: "Index enabled (retired)", control: "boolean", safety_class: "normal" }),
   "defaults.index.kg_node_threshold": meta({ group: "indexing", label: "Index — KG node threshold", control: "number", safety_class: "advanced" }),
   "defaults.index.kg_size_threshold_mb": meta({ group: "indexing", label: "Index — KG size threshold (MB)", control: "number", safety_class: "advanced" }),
   "defaults.index.links_edge_threshold": meta({ group: "indexing", label: "Index — links edge threshold", control: "number", safety_class: "advanced" }),

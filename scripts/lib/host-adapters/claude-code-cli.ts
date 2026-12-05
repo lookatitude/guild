@@ -326,7 +326,7 @@ export function createClaudeCodeCliAdapter(entry: HostRegistryEntry = ENTRY): Ho
           active_guild_root: activeGuildRoot(request),
           primary: {
             transport: "mcp-stdio",
-            server: "guild-memory",
+            server: "guild-knowledge",
             status: entry.capabilities.mcp.stdio ? "registry_verified" : "unavailable",
             path: ".mcp.json",
             registry_value: entry.capabilities.mcp.stdio,

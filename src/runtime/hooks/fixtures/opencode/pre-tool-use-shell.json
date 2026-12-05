@@ -1,0 +1,11 @@
+{
+  "directory": "/work/proj",
+  "host_event": "tool.execute.before",
+  "sessionID": "ses_dbd9b2113ffe40zkYIl2Hv8sLH",
+  "tool": "shell",
+  "id": "call-deae29d5-23fc-4e12-97dc-380fcc479bd1",
+  "input": {
+    "command": "echo probe > .guild/wiki/probe-oc.md"
+  },
+  "hook_event_name": "PreToolUse"
+}

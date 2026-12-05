@@ -24,11 +24,13 @@ import { runSelfUpdate } from "./self-update";
 const ALL_HOSTS = Object.keys(HOST_REGISTRY_ROWS) as HostId[];
 const APP_SURFACES: HostId[] = ["claude-code-app", "claude-code-web", "codex-app", "claude-ai-connector"];
 const WRAPPED_CLI: HostId[] = ["codex-cli", "pi-cli", "antigravity-cli", "cursor", "github-copilot", "opencode", "rovo-dev"];
-const FILE_SURFACES: HostId[] = ["agents-file", "kiro", "qoder", "trae"];
+// Every host that installs the AGENTS.md package updates by reinstall, including the
+// 3.4.0 documented hosts whose surface is a CLI.
+const FILE_SURFACES: HostId[] = ["agents-file", "kiro", "qoder", "trae", "gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"];
 
 describe("AC-7 — every host has a coherent update capability row", () => {
-  it("all 16 registry rows carry package.update", () => {
-    expect(ALL_HOSTS.length).toBe(16);
+  it("all 24 registry rows carry package.update", () => {
+    expect(ALL_HOSTS.length).toBe(24);
     for (const h of ALL_HOSTS) {
       const u = HOST_REGISTRY_ROWS[h].capabilities.package.update;
       expect(u).toBeDefined();

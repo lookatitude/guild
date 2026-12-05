@@ -126,6 +126,8 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   "hooks/dist/emit-learning-checkpoint.js",
   "hooks/dist/guild-hook.js",
   "hooks/dist/guild-hook-entry.js",
+  "hooks/dist/opencode-plugin.js",
+  "hooks/dist/pi-extension.js",
   "hooks/guild-hook.sh",
   "hooks/check-skill-coverage.sh",
   "hooks/dist/pre-tool-use.js",
@@ -216,103 +218,43 @@ function writeLauncher(root: string, dest: string, host: string): void {
 }
 
 const CODEX_HOOK_COMMAND = 'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/codex-guild-prompt-bridge.js"';
-// Codex supports SessionStart natively (verified against a live ~/.codex/hooks.json,
-// which registers PermissionRequest, PostCompact, PostToolUse, PreCompact,
-// PreToolUse, SessionStart, Stop, SubagentStart, SubagentStop, UserPromptSubmit).
-// Guild simply never wired it, so Codex users got no staleness signal at all
-// while Claude has had one since hooks.json:16 (xhrd-wi-04 / G4).
-//
-// `--host codex-cli` is explicit rather than detected: the per-host package
-// names its own host, so the AC-7 capability row supplies Codex's real update
-// command WITHOUT needing an install receipt — which matters because a
-// host-native `codex plugin add` never writes one.
-const CODEX_UPDATE_CHECK_COMMAND =
-  'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/dist/update-check.js" --host codex-cli';
 
-// ISSUE #94 — the Codex PreToolUse DENY bridge.
-//
-// Codex panes used to launch with NO tool-call enforcement: this manifest wired
-// SessionStart (update-check) and UserPromptSubmit (prompt bridge) only. That is
-// exactly why rf-wi-04 / PR #88 refused to extend a permission-bypass flag to a
-// codex pane — a bypass without enforcement is a net safety regression.
-//
-// A REUSE, NOT A REWRITE. Codex's PreToolUse event payload is snake_case and
-// Claude-shaped — {session_id, cwd, hook_event_name, tool_name, tool_input, …}
-// (captured verbatim on codex-cli 0.146.0) — which is precisely what Guild's
-// existing, already-tested hooks/pre-tool-use.ts consumes, and it accepts the
-// same {"hookSpecificOutput":{"permissionDecision":"deny"}} response. So the
-// correct wiring is to register the SAME enforcement binary Claude uses rather
-// than author a parallel codex-only enforcement path that could drift.
-//
-// The ask -> deny leg is already handled: write-host-capability.ts emits
-// `tool_support.pre_tool_use_ask: false` for every non-Claude-CLI host, and
-// pre-tool-use.ts's HK-07 gate turns an `ask` into a file-bus approval_request
-// plus a `deny` — the decision codex actually enforces. Verified end-to-end.
-const CODEX_PRE_TOOL_USE_COMMAND =
-  'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/dist/pre-tool-use.js"';
+/**
+ * The Guild events Codex CLI fires with Claude-shaped payloads (codex-cli 0.172.0;
+ * src/adapters/codex/map.json). Each runs the one hook entry with `--host codex`,
+ * which decodes apply_patch, sends an ask as a deny, and observes any answer whose
+ * pair is not verified (evidence/host-proofs/codex/).
+ *
+ * TRAP: keep the `node "<path>.js" <Event> --host codex` shape. The codex pane
+ * bypass probe (scripts/lib/pane-adapter.ts) vouches only for that shape, and
+ * Codex re-asks hook trust whenever a command string changes.
+ */
+export const CODEX_HOOK_EVENTS = Object.freeze(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PreCompact", "SubagentStop", "Stop"] as const);
 
-function writeCodexHookBridge(root: string, dest: string): void {
-  writeFileEnsured(
-    path.join(dest, "hooks", "codex-hooks.json"),
-    stableJson({
-      hooks: {
-        SessionStart: [
-          {
-            hooks: [
-              {
-                type: "command",
-                command: CODEX_UPDATE_CHECK_COMMAND,
-              },
-            ],
-          },
-        ],
-        UserPromptSubmit: [
-          {
-            hooks: [
-              {
-                type: "command",
-                command: CODEX_HOOK_COMMAND,
-              },
-            ],
-          },
-        ],
-        PreToolUse: [
-          {
-            hooks: [
-              {
-                type: "command",
-                command: CODEX_PRE_TOOL_USE_COMMAND,
-              },
-            ],
-          },
-        ],
-      },
-    })
-  );
-  // The signal is useless without its binary: the Codex package previously
-  // shipped only the prompt bridge, so a SessionStart entry alone would point
-  // at a file that is not there (the issue-#55 defect class).
-  copyFileRequired(
-    path.join(root, "hooks", "dist", "update-check.js"),
-    path.join(dest, "hooks", "dist", "update-check.js"),
-    "hooks/dist/update-check.js"
-  );
-  // update-check.js is a thin entry: the hook bundle it requires ships with it.
-  copyFileRequired(
-    path.join(root, "hooks", "dist", "guild-hook.js"),
-    path.join(dest, "hooks", "dist", "guild-hook.js"),
-    "hooks/dist/guild-hook.js"
-  );
-  // Same rule for the PreToolUse deny bridge (issue #94): a registered hook whose
-  // binary is absent is that same defect class — the manifest would advertise
-  // enforcement that can never fire, and the codex-pane bypass probe would be
-  // gating on a hook that silently no-ops. copyFileRequired (not
-  // copyFileEnsured) so a missing build FAILS the package build loudly.
-  copyFileRequired(
-    path.join(root, "hooks", "dist", "pre-tool-use.js"),
-    path.join(dest, "hooks", "dist", "pre-tool-use.js"),
-    "hooks/dist/pre-tool-use.js"
-  );
+export function codexEntryCommand(event: string): string {
+  return `node "\${GUILD_PLUGIN_ROOT:-\${PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT}}}/hooks/dist/guild-hook-entry.js" ${event} --host codex`;
+}
+
+/** The Codex hooks manifest: the prompt bridge first on UserPromptSubmit, then the hook entry per event. */
+export function renderCodexHooks(): { hooks: Record<string, Array<{ hooks: Array<{ type: "command"; command: string }> }>> } {
+  const hooks: Record<string, Array<{ hooks: Array<{ type: "command"; command: string }> }>> = {};
+  for (const event of CODEX_HOOK_EVENTS) {
+    const commands = event === "UserPromptSubmit" ? [CODEX_HOOK_COMMAND, codexEntryCommand(event)] : [codexEntryCommand(event)];
+    hooks[event] = [{ hooks: commands.map((command) => ({ type: "command" as const, command })) }];
+  }
+  return { hooks };
+}
+
+function writeCodexHookBridge(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver): void {
+  writeFileEnsured(path.join(dest, "hooks", "codex-hooks.json"), stableJson(renderCodexHooks()));
+  // The kernel refuses to run a handler whose hooks/dist entry is absent, so every
+  // entry ships. Claude's hooks/hooks.json does not: Codex would load it too.
+  for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
+  // A registered hook whose file is absent is the issue-#55 defect class:
+  // copyFileRequired so a missing build fails the package build loudly.
+  for (const file of ["guild-hook-entry.js", "guild-hook.js"]) {
+    copyFileRequired(path.join(root, "hooks", "dist", file), path.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
   copyFileEnsured(
     path.join(root, "scripts", "codex-guild-prompt-bridge.ts"),
     path.join(dest, "hooks", "codex-guild-prompt-bridge.js")
@@ -321,6 +263,55 @@ function writeCodexHookBridge(root: string, dest: string): void {
     path.join(root, "command-src", "command-registry.json"),
     path.join(dest, "command-src", "command-registry.json")
   );
+}
+/**
+ * The hook runtime a host without hook commands needs: the hook entry, the
+ * kernel bundle, every handler entry the kernel checks for, and (Pi, OpenCode)
+ * the module shim the host loads, which spawns the entry beside it.
+ */
+function writeHookRuntime(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver, shim: "pi-extension" | "opencode-plugin" | null): void {
+  for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
+  const files = ["guild-hook-entry.js", "guild-hook.js", ...(shim === null ? [] : [`${shim}.js`])];
+  for (const file of files) {
+    copyFileRequired(path.join(root, "hooks", "dist", file), path.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
+  // SessionStart composes the always-on prefix from <plugin root>/skills/meta/using-guild/,
+  // and on a Guild root fails closed without it. These packages keep their skill tree
+  // under .agents/skills/guild/, so the one source file is shipped where the hook reads it.
+  const usingGuild = path.join("skills", "meta", "using-guild", "SKILL.src.md");
+  copyFileRequired(path.join(root, usingGuild), path.join(dest, usingGuild), usingGuild);
+}
+
+/** Pi loads every .js file in a package's extensions/ folder; this one loads Guild's shim. */
+export const PI_EXTENSION_FILE = 'module.exports = require("../hooks/dist/pi-extension.js");\n';
+
+/**
+ * The Guild events Antigravity fires (agy 1.0.8; src/adapters/antigravity/map.json).
+ * Antigravity runs plugin hooks with the plugin root as the working directory and
+ * gives them no root variable, so each command names the entry by a relative path.
+ * PreToolUse and PostToolUse take a matcher list; the other events take handlers directly.
+ */
+export const ANTIGRAVITY_HOOK_EVENTS = Object.freeze(["SessionStart", "PreToolUse", "PostToolUse", "Stop"] as const);
+
+export function antigravityEntryCommand(event: string): string {
+  return `node ./hooks/dist/guild-hook-entry.js ${event} --host antigravity`;
+}
+
+export function renderAntigravityHooks(): Record<string, Record<string, unknown[]>> {
+  const events: Record<string, unknown[]> = {};
+  for (const event of ANTIGRAVITY_HOOK_EVENTS) {
+    const handler = { type: "command", command: antigravityEntryCommand(event) };
+    events[event] = event === "PreToolUse" || event === "PostToolUse" ? [{ matcher: "*", hooks: [handler] }] : [handler];
+  }
+  return { guild: events };
+}
+
+function writeAntigravityHooks(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver): void {
+  writeFileEnsured(path.join(dest, "hooks.json"), stableJson(renderAntigravityHooks()));
+  for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
+  for (const file of ["guild-hook-entry.js", "guild-hook.js"]) {
+    copyFileRequired(path.join(root, "hooks", "dist", file), path.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
 }
 function copyFileEnsured(srcAbs: string, destAbs: string): boolean {
   if (!fs.existsSync(srcAbs)) return false;
@@ -851,7 +842,7 @@ export function writeCodexTree(
   copyCompiledRuntime(root, dest);
   copyTemplates(root, dest);
   copyStandaloneHookEntrypoints(root, dest);
-  writeCodexHookBridge(root, dest);
+  writeCodexHookBridge(root, dest, inv, resources);
   copyModuleRuntime(root, dest);
   writeLauncher(root, dest, "codex");
   return dest;
@@ -957,6 +948,8 @@ export function writePiTree(
   writeFileEnsured(path.join(dest, "pi-manifest.json"), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
   writeLauncher(root, dest, "pi");
+  writeHookRuntime(root, dest, inv, resources, "pi-extension");
+  writeFileEnsured(path.join(dest, "extensions", "guild.js"), PI_EXTENSION_FILE);
   return dest;
 }
 
@@ -978,6 +971,7 @@ export function writeAntigravityTree(
   writeFileEnsured(path.join(dest, "antigravity-manifest.json"), stableJson(manifest));
   writeFileEnsured(path.join(dest, "plugin.json"), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
+  writeAntigravityHooks(root, dest, inv, resources);
   writeLauncher(root, dest, "antigravity");
   return dest;
 }
@@ -1049,6 +1043,8 @@ export function writeNewCliTree(
   writeFileEnsured(path.join(dest, `${hostId}-manifest.json`), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
   writeLauncher(root, dest, hostId);
+  if (hostId === "opencode") writeHookRuntime(root, dest, inv, resources, "opencode-plugin");
+  if (hostId === "cursor") writeHookRuntime(root, dest, inv, resources, null);
   return dest;
 }
 

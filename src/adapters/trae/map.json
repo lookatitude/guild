@@ -1,0 +1,76 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "trae",
+  "host_ids": [
+    "trae"
+  ],
+  "package_trees": [
+    "agents"
+  ],
+  "projects": {
+    "manifest": "AGENTS.md",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/trae",
+  "register": "none",
+  "codec": null,
+  "hooks_config": ".trae/hooks.json; ~/.trae-cn/hooks.json (TRAE CN); also merges .claude/settings.json hooks",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": null,
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_response",
+    "call_id": "tool_use_id",
+    "agent_id": null
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "UserPromptSubmit": {
+      "block": "decision=block",
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "PreToolUse": {
+      "deny": "hookSpecificOutput.permissionDecision=deny",
+      "ask": "hookSpecificOutput.permissionDecision=ask",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block"
+    },
+    "Stop": {
+      "block": "decision=block"
+    }
+  },
+  "surfaces": {
+    "mcp": ".trae/mcp.json",
+    "skills": ".trae/skills/",
+    "agents": ".trae/agents/",
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
+}

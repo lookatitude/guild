@@ -23,7 +23,7 @@ Produce variants that actually test something. A good test changes one variable,
 
 ## Output shape
 
-A markdown file at `.guild/runs/<run-id>/tests/<slug>.md` with sections:
+A markdown file at `.guild/runs/<run-id>/lanes/<lane-id>/tests/<slug>.md` with sections:
 
 1. **Hypothesis** — if X then Y because Z.
 2. **Variable under test** — the one thing that changes.

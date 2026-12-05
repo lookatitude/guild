@@ -30,7 +30,15 @@ export type InstallerHost =
   | "rovo-dev"
   | "kiro"
   | "qoder"
-  | "trae";
+  | "trae"
+  | "gemini-cli"
+  | "devin-desktop"
+  | "factory-droid"
+  | "qwen-code"
+  | "cline"
+  | "amp"
+  | "goose"
+  | "aider";
 
 export interface InstallerHostExpectation {
   host: InstallerHost;
@@ -50,6 +58,32 @@ interface VerifyOptions {
   executeFixtures?: boolean;
   executeLiveIsolated?: boolean;
 }
+
+/** Hosts on their own adapter at the documented level; the installer hands them the universal AGENTS.md package. */
+export const DOCUMENTED_HOSTS = Object.freeze([
+  "kiro",
+  "qoder",
+  "trae",
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider",
+] as const satisfies readonly InstallerHost[]);
+
+/** The 3.4.0 documented hosts: no project marker line, and their own instruction file. */
+const NEW_DOCUMENTED_HOSTS = ["gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"] as const;
+
+/** Where a documented host reads its instructions, when it is not AGENTS.md. */
+const DOCUMENTED_INSTRUCTIONS: Readonly<Partial<Record<InstallerHost, string>>> = Object.freeze({
+  "gemini-cli": "GEMINI.md",
+  "qwen-code": "QWEN.md",
+  cline: ".clinerules/",
+  aider: "CONVENTIONS.md (aider --read)",
+});
 
 // The one render a dry run performs from a checkout (build once per channel group).
 const RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
@@ -109,7 +143,29 @@ export const INSTALLER_HOST_EXPECTATIONS: readonly InstallerHostExpectation[] = 
       "result: agents-file PASS dry-run",
     ],
   },
-  ...(["cursor", "opencode", "rovo-dev"] as const).map((host) => ({
+  {
+    host: "opencode",
+    snippets: [
+      RENDER_SNIPPET,
+      "OpenCode (opencode) — dry-run",
+      "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+      "opencode/plugins/guild.js",
+      "Guild Stack installed into OpenCode (plugin ",
+      "result: opencode PASS dry-run",
+    ],
+  },
+  {
+    host: "cursor",
+    snippets: [
+      RENDER_SNIPPET,
+      "Cursor (cursor) — dry-run",
+      "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+      "would write: <home>/.cursor/hooks.json",
+      "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
+      "result: cursor PASS dry-run",
+    ],
+  },
+  ...(["rovo-dev"] as const).map((host) => ({
     host,
     snippets: [
       RENDER_SNIPPET,
@@ -144,6 +200,17 @@ export const INSTALLER_HOST_EXPECTATIONS: readonly InstallerHostExpectation[] = 
       `result: ${host} PASS dry-run`,
     ],
   })),
+  ...NEW_DOCUMENTED_HOSTS.map((host) => ({
+    host,
+    snippets: [
+      RENDER_SNIPPET,
+      `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
+      "<root>/dist/agents/AGENTS.md",
+      "<root>/dist/agents/.agents/skills/guild",
+      `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
+      `result: ${host} PASS dry-run`,
+    ],
+  })),
 ]);
 
 const REAL_TIMESTAMP = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/;
@@ -168,7 +235,7 @@ const INSTALLER_EXECUTION_CALLS: Record<InstallerHost, string[]> = {
   ],
   "agents-file": [],
   "pi-cli": ["pi\tinstall <root>/dist/pi"],
-  "antigravity-cli": ["agy\tplugin validate <root>/dist/antigravity", "agy\tplugin install <root>/dist/antigravity"],
+  "antigravity-cli": ["agy\tplugin validate <root>/dist/antigravity", "agy\tplugin install <root>/dist/antigravity", "agy\tplugin list"],
   cursor: [],
   "github-copilot": [
     "copilot\tplugin marketplace remove guild",
@@ -181,6 +248,7 @@ const INSTALLER_EXECUTION_CALLS: Record<InstallerHost, string[]> = {
   kiro: [],
   qoder: [],
   trae: [],
+  ...(Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, [] as string[]])) as Record<(typeof NEW_DOCUMENTED_HOSTS)[number], string[]>),
 };
 
 // A repo-relative artifact each host's render must have produced.
@@ -190,7 +258,7 @@ const INSTALLER_EXECUTION_FILES: Record<InstallerHost, string[]> = {
   "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
   "agents-file": ["dist/agents/AGENTS.md", "dist/agents/.agents/skills/guild/meta/using-guild/SKILL.src.md"],
   "pi-cli": ["dist/pi/pi-manifest.json"],
-  "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json"],
+  "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json", "dist/antigravity/hooks.json", "dist/antigravity/hooks/dist/guild-hook-entry.js"],
   cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
   "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
   opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],
@@ -198,6 +266,7 @@ const INSTALLER_EXECUTION_FILES: Record<InstallerHost, string[]> = {
   kiro: ["dist/agents/AGENTS.md"],
   qoder: ["dist/agents/AGENTS.md"],
   trae: ["dist/agents/AGENTS.md"],
+  ...(Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, ["dist/agents/AGENTS.md"]])) as Record<(typeof NEW_DOCUMENTED_HOSTS)[number], string[]>),
 };
 
 /** Package runners the installer must never call: it ships compiled. */
@@ -330,6 +399,14 @@ function hostBinaryFor(host: InstallerHost): string | null {
     case "kiro":
     case "qoder":
     case "trae":
+    case "gemini-cli":
+    case "devin-desktop":
+    case "factory-droid":
+    case "qwen-code":
+    case "cline":
+    case "amp":
+    case "goose":
+    case "aider":
       return null;
   }
 }

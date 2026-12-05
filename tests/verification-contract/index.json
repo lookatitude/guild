@@ -1035,7 +1035,7 @@
       "fixtures": [
         {
           "test": "scripts/t16f-production-callers.test.ts",
-          "title": "R75 · an Edit of a wiki page re-indexes that page and refreshes the card, never the graph or the recall projection"
+          "title": "R75 · an Edit of a wiki page refreshes the card, never a keyword index, the graph or the recall projection"
         },
         {
           "test": "scripts/t16f-production-callers.test.ts",

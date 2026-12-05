@@ -114,6 +114,10 @@ export {
   type AdapterMap,
 } from "./rung-matrix";
 
+// Observe mode: whether an answer's event-and-decision pairs are verified on the host (3.4.0).
+export { deliveryVerdict } from "./host-evidence";
+export type { PairLevel } from "./maps";
+
 // Session-start surface projection (KTD31).
 export { projectSurfaces, type SurfaceProjection } from "./session-start";
 

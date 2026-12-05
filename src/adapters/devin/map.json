@@ -1,0 +1,70 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "devin",
+  "host_ids": [
+    "devin-desktop"
+  ],
+  "package_trees": [
+    "agents"
+  ],
+  "projects": {
+    "manifest": "AGENTS.md",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/devin",
+  "register": "none",
+  "codec": null,
+  "hooks_config": ".devin/hooks.v1.json; .devin/config.json#hooks; ~/.config/devin/config.json#hooks",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": null,
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": null,
+    "call_id": null,
+    "agent_id": null
+  },
+  "encode": {
+    "PreToolUse": {
+      "deny": "decision=block",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
+    "UserPromptSubmit": {
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext"
+    }
+  },
+  "surfaces": {
+    "mcp": ".devin/mcp_config.json",
+    "skills": ".devin/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
+}

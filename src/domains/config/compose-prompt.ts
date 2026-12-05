@@ -292,6 +292,9 @@ function assertNoModelName(file: string, text: string): void {
 export const USING_GUILD_BASE_RELS: readonly string[] = Object.freeze([
   "skills/meta/using-guild/SKILL.md",
   "skills/meta/using-guild/SKILL.src.md",
+  // AGENTS.md-layout packages (Antigravity, Pi, ...) ship the skill tree here.
+  ".agents/skills/guild/meta/using-guild/SKILL.md",
+  ".agents/skills/guild/meta/using-guild/SKILL.src.md",
 ]);
 /** Where a plugin-shipped model-family dialect lives, once T14 authors them. */
 export const PLUGIN_DIALECTS_REL = "src/surfaces/prompts/dialects";

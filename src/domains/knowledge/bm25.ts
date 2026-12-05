@@ -4,9 +4,8 @@
  * CANONICAL, single-source BM25 utility (re-arch WAVE 1, M9 single-source floor).
  * This is the ONE implementation of the BM25 tokenizer + scorer in the repo.
  * Every consumer imports from here:
- *   - src/runtime/mcp/guild-memory/bm25.ts  (thin re-export — keeps its import path)
- *   - src/runtime/mcp/guild-memory/index.ts (via ./bm25)
- *   - scripts/lib/recall.ts                  (file-BM25 branch)
+ *   - src/domains/knowledge/wiki-index.ts   (rankWikiDocuments: wiki search and guild-memory)
+ *   - src/domains/knowledge/recall.ts       (file-BM25 branch)
  *   - scripts/lib/ingest-similarity.ts       (re-exports tokenize/bm25Score)
  *
  * Pure: no MCP / I/O dependencies; safe to import from any context (tests too).
@@ -18,10 +17,8 @@
 
 // The identifier-tokenizer primitive (TOKEN_RE + camel/snake-aware split) lives in
 // the base `kernel` module so callers at any layer share ONE implementation without
-// an upward import — notably state/workflows/index-cache (the kg_symbols_fts
-// projection) which is below this `knowledge` module. Re-exported here so every
-// existing `bm25` consumer import path (mcp-servers/guild-memory, scripts/lib/shared,
-// context/recall via the knowledge public index) is unchanged.
+// an upward import. Re-exported here so every `bm25` consumer import path
+// (scripts/lib/shared, recall via the knowledge public index) is unchanged.
 import { TOKEN_RE, tokenizeIdentifierAware } from "../kernel";
 export { TOKEN_RE, tokenizeIdentifierAware };
 

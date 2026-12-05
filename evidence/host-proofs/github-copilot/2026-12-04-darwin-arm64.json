@@ -1,0 +1,60 @@
+{
+  "schema_version": "guild.host_proof.v1",
+  "host_id": "github-copilot",
+  "host_version": "1.0.120",
+  "platform": "darwin-arm64",
+  "captured_at": "2026-12-04",
+  "package": "dist/github-copilot (plugin.json + hooks/copilot-hooks.json, loaded with copilot --plugin-dir)",
+  "adapter_digest": "sha256:467aaf1c008c442ee842badd9beb523d8b22b2fecaf335b7e8cf421d5750202d",
+  "findings": [
+    "Copilot CLI loads a plugin from plugin.json, .github/plugin/plugin.json or .claude-plugin/plugin.json.",
+    "For the PascalCase event names Copilot sends Claude-shaped payloads (hook_event_name, session_id, tool_name, tool_input, tool_use_id) and sets CLAUDE_PLUGIN_ROOT and COPILOT_PLUGIN_ROOT.",
+    "The tool result arrives as tool_result {result_type, text_result_for_llm}, not tool_response.",
+    "The file tool reports as Edit with an apply_patch string as tool_input.",
+    "Copilot also fires its own camelCase names; registering only the PascalCase names runs each event once.",
+    "copilot plugin marketplace add <dir> loads the plugin in place; uninstall leaves enabledPlugins[\"<name>@<marketplace>\"]=false in COPILOT_HOME/settings.json."
+  ],
+  "pairs": [
+    {
+      "pair": "SessionStart:observe",
+      "level": "verified",
+      "proof": "launcher called once per session with --host copilot"
+    },
+    {
+      "pair": "UserPromptSubmit:observe",
+      "level": "verified",
+      "proof": "launcher called once per prompt with --host copilot"
+    },
+    {
+      "pair": "PreToolUse:deny",
+      "level": "verified",
+      "proof": "Guild lane_wiki_write gate denied an Edit of .guild/wiki/probe.md; Copilot showed \"Denied by preToolUse hook\" and did not create the file"
+    },
+    {
+      "pair": "PostToolUse:observe",
+      "level": "verified",
+      "proof": "payload captured with tool_result (fixture src/runtime/hooks/fixtures/copilot/post-tool-use-bash.json)"
+    },
+    {
+      "pair": "Stop:observe",
+      "level": "verified",
+      "proof": "launcher called once at turn end with --host copilot"
+    },
+    {
+      "pair": "SessionEnd:observe",
+      "level": "documented",
+      "proof": "payload captured (fixture session-end.json); Guild registers no SessionEnd handler yet"
+    },
+    {
+      "pair": "SessionStart:context",
+      "level": "declared",
+      "proof": "not checked: whether additionalContext reaches the model"
+    },
+    {
+      "pair": "PreToolUse:input_patch",
+      "level": "declared",
+      "proof": "not checked; refused for patch-string inputs"
+    }
+  ],
+  "fixtures": "src/runtime/hooks/fixtures/copilot/"
+}

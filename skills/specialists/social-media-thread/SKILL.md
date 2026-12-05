@@ -32,7 +32,7 @@ Markdown with:
 6. **Closer + CTA** — final post.
 7. **Media plan** — if any post carries an image/video, spec + alt text.
 
-Store at `.guild/runs/<run-id>/social/thread-<slug>.md` if tracked.
+Store at `.guild/runs/<run-id>/lanes/<lane-id>/social/thread-<slug>.md` if tracked.
 
 ## Anti-patterns
 

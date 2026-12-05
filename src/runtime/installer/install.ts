@@ -13,6 +13,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { hostSpec, IN_PLACE_LIMIT, MARKETPLACE_NAME, PACKAGE_DIR_ARG, PLUGIN_SPEC, chooseWriteStrategy, type HostSpec } from "./hosts";
+import { configRoot } from "./detect";
 import { displayCommand, findOnPath, homeDir, runFile, type Env } from "./platform";
 import { packageDir, packageRegistrations, packageVersion } from "./render";
 import {
@@ -41,6 +42,12 @@ export interface SharedEdit {
   value: unknown;
 }
 
+/** A file Guild writes whole into a folder the host reads (a hook registration). */
+export interface OwnedFile {
+  file: string;
+  content: string;
+}
+
 export interface HostPlan {
   host: string;
   label: string;
@@ -53,6 +60,8 @@ export interface HostPlan {
   /** Folder that receives the package-local receipt; codex resolves its cache folder after install. */
   packageDir: string | null;
   sharedEdits: SharedEdit[];
+  /** Files Guild writes whole, each refused when a file it did not write is already there. */
+  ownedFiles: OwnedFile[];
   registrations: string[];
   files: string[];
   evidence: string;
@@ -73,6 +82,53 @@ export interface PlanContext {
   cwd: string;
   env: Env;
   selected: string[];
+}
+
+/** Where a documented host reads its instructions, when it is not AGENTS.md. */
+const DOCUMENTED_INSTRUCTIONS: Readonly<Record<string, string>> = Object.freeze({
+  "gemini-cli": "GEMINI.md",
+  "qwen-code": "QWEN.md",
+  cline: ".clinerules/",
+  aider: "CONVENTIONS.md (aider --read)",
+});
+
+/** OpenCode loads every .js file in its plugins folder; Guild's requires the shim in the package. */
+export function openCodePluginFile(packageDir: string): string {
+  return `// Written by the Guild installer. Removed by its uninstall.\nmodule.exports = require(${JSON.stringify(path.join(packageDir, "hooks", "dist", "opencode-plugin.js"))});\n`;
+}
+
+/** Cursor hook event -> the Guild event its command runs (src/adapters/cursor/map.json). */
+export const CURSOR_HOOK_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  sessionStart: "SessionStart",
+  beforeSubmitPrompt: "UserPromptSubmit",
+  preToolUse: "PreToolUse",
+  postToolUse: "PostToolUse",
+  preCompact: "PreCompact",
+  stop: "Stop",
+  sessionEnd: "SessionEnd",
+});
+
+/** The hooks.json Guild writes for Cursor: every event runs the hook entry with `--host cursor`. */
+export function cursorHooksFile(packageDir: string): string {
+  const entry = path.join(packageDir, "hooks", "dist", "guild-hook-entry.js");
+  const hooks: Record<string, Array<{ command: string; failClosed?: boolean }>> = {};
+  for (const [cursorEvent, event] of Object.entries(CURSOR_HOOK_EVENTS)) {
+    const command = `node ${JSON.stringify(entry)} ${event} --host cursor`;
+    hooks[cursorEvent] = [event === "PreToolUse" ? { command, failClosed: true } : { command }];
+  }
+  return `${JSON.stringify({ version: 1, hooks }, null, 2)}\n`;
+}
+
+/** True when every command in a Cursor hooks.json is one Guild wrote. */
+export function isGuildCursorHooks(text: string): boolean {
+  try {
+    const j = JSON.parse(text) as { hooks?: Record<string, unknown> };
+    const groups = Object.values(j.hooks ?? {});
+    if (groups.length === 0) return false;
+    return groups.every((g) => Array.isArray(g) && g.every((h) => typeof (h as { command?: unknown }).command === "string" && /guild-hook-entry\.js" \w+ --host cursor$/.test((h as { command: string }).command)));
+  } catch {
+    return false;
+  }
 }
 
 export function packagesDir(env: Env): string {
@@ -116,6 +172,7 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
     packageCopy: null,
     packageDir: null,
     sharedEdits: [],
+    ownedFiles: [],
     registrations: packageRegistrations(ctx.readDist ?? ctx.dist, host, ctx.scope),
     files: [],
     evidence: evidenceText(spec),
@@ -208,7 +265,8 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
         notes: [
           "Guild Stack package prepared for Pi CLI.",
           "Package bootstrap: AGENTS.md plus .agents/skills/guild and pi-manifest.json.",
-          "Unsupported hooks and MCP are surfaced as Guild Stack degradation receipts; memory falls back through .guild filesystem/BM25.",
+          "Guild's hooks run through the package's extensions/guild.js on every session, prompt and tool call.",
+          "MCP is surfaced as a Guild Stack degradation receipt; memory falls back through .guild filesystem/BM25.",
           "Use the bundled guild-run wrapper for structured Guild runs:",
           '    guild-run --host pi --prompt "your task"',
         ],
@@ -226,8 +284,9 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
         files: [path.join(pkg, PACKAGE_RECEIPT_BASENAME), "(agy writes its own plugin registry)"],
         notes: [
           "Guild Stack package prepared for Antigravity CLI.",
-          "Package bootstrap: AGENTS.md plus .agents/skills/guild, plugin.json, and antigravity-manifest.json.",
-          "Unsupported hooks and MCP are surfaced as Guild Stack degradation receipts; memory falls back through .guild filesystem/BM25.",
+          "Package bootstrap: AGENTS.md plus .agents/skills/guild, plugin.json, hooks.json, and antigravity-manifest.json.",
+          "Hooks: SessionStart, PreToolUse, PostToolUse and Stop run the Guild hook entry with --host antigravity; only verified pairs are delivered.",
+          "MCP is not registered; memory falls back through .guild filesystem/BM25.",
           "Use the bundled guild-run wrapper for structured Guild runs:",
           '    guild-run --host antigravity --prompt "your task"',
         ],
@@ -245,8 +304,43 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
           "Copy this package into an AGENTS.md-consuming project or workspace.",
         ],
       };
-    case "cursor":
-    case "opencode":
+    case "opencode": {
+      const dest = path.join(packagesDir(ctx.env), ctx.channel, "opencode");
+      const file = path.join(configRoot({ base: "xdg-config", rel: "opencode" }, ctx.env), "plugins", "guild.js");
+      return {
+        ...base,
+        method: "Guild-owned package folder plus a Guild-owned plugin file in OpenCode's plugins folder",
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        ownedFiles: [{ file, content: openCodePluginFile(dest) }],
+        files: [dest, file],
+        notes: [
+          `Guild Stack installed into OpenCode (plugin ${file}, loaded from ${dest}).`,
+          "Start a new opencode session in a Guild project; Guild's hooks run on every prompt and tool call.",
+        ],
+      };
+    }
+    case "cursor": {
+      const dest = path.join(packagesDir(ctx.env), ctx.channel, "cursor");
+      const file = path.join(homeDir(ctx.env), ".cursor", "hooks.json");
+      const content = cursorHooksFile(dest);
+      const foreign = fs.existsSync(file) && !isGuildCursorHooks(fs.readFileSync(file, "utf8"));
+      return {
+        ...base,
+        method: foreign ? "Guild-owned package folder (Cursor hooks.json is not Guild's; entries printed to merge)" : "Guild-owned package folder plus a Guild-owned Cursor hooks.json",
+        packageCopy: { from: pkg, to: dest },
+        packageDir: dest,
+        ownedFiles: foreign ? [] : [{ file, content }],
+        files: foreign ? [dest] : [dest, file],
+        notes: foreign
+          ? [
+              `Guild Stack package installed for Cursor at ${dest}.`,
+              `${file} already exists and Guild did not write it, so Guild left it alone. Merge these hooks into it:`,
+              content.trimEnd(),
+            ]
+          : [`Guild Stack installed into Cursor (hooks ${file}, loaded from ${dest}).`, "Start a new Cursor agent session in a Guild project."],
+      };
+    }
     case "rovo-dev": {
       const plan: HostPlan = {
         ...base,
@@ -299,6 +393,26 @@ export function planHost(host: string, ctx: PlanContext): HostPlan {
       }
       return plan;
     }
+    case "gemini-cli":
+    case "devin-desktop":
+    case "factory-droid":
+    case "qwen-code":
+    case "cline":
+    case "amp":
+    case "goose":
+    case "aider":
+      return {
+        ...base,
+        method: "universal AGENTS.md package (own adapter, documented level)",
+        packageDir: pkg,
+        files: [path.join(pkg, PACKAGE_RECEIPT_BASENAME)],
+        notes: [
+          `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
+          `  ${path.join(pkg, "AGENTS.md")}`,
+          `  ${path.join(pkg, ".agents", "skills", "guild")}`,
+          `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
+        ],
+      };
     default:
       throw new Error(`no install plan for host ${host}`);
   }
@@ -311,6 +425,7 @@ export function planTargets(plan: HostPlan): string[] {
   if (plan.needsBinary) out.push(hostPluginTarget(plan.host, plan.scope));
   if (plan.packageCopy) out.push(plan.packageCopy.to);
   for (const e of plan.sharedEdits) out.push(jsonKeyTarget(e.file, e.keyPath));
+  for (const f of plan.ownedFiles) out.push(f.file);
   return out.sort();
 }
 
@@ -324,7 +439,7 @@ export function jsonKeyTarget(file: string, keyPath: string[]): string {
 
 /** What an update would add beyond the receipt. Empty means it stays inside the consent already given. */
 export function wideningOf(plan: HostPlan, receipt: ReceiptV2): string[] {
-  const have = new Set(receipt.entries.filter((e) => e.kind !== "owned-file").map((e) => e.target));
+  const have = new Set(receipt.entries.map((e) => e.target));
   const added = planTargets(plan).filter((t) => !have.has(t)).map((t) => `destination ${t}`);
   const regs = new Set(receipt.registrations ?? []);
   for (const r of plan.registrations) {
@@ -532,6 +647,27 @@ export function executeHost(plan: HostPlan, ctx: ExecContext): HostOutcome {
       entries.push({ kind: "json-key", target, file: edit.file, keyPath: edit.keyPath, before: r.before ?? null, after: r.after, hash: valueHash(r.after) });
       undo.push(() => {
         inPlaceJsonEdit({ configRoot: edit.configRoot, file: edit.file, edits: [{ keyPath: edit.keyPath, value: r.before, ownedHash: valueHash(r.after) }] });
+      });
+    }
+
+    for (const owned of plan.ownedFiles) {
+      if (ctx.dryRun) {
+        ctx.log(`would write: ${owned.file}`);
+        continue;
+      }
+      const before = fs.existsSync(owned.file) ? fs.readFileSync(owned.file, "utf8") : null;
+      if (before !== null && before !== owned.content && sha256(before) !== ownedHashFor(ctx.previous, owned.file)) {
+        return fail(`${owned.file} exists and Guild did not write it; left in place`);
+      }
+      ctx.log(`writing: ${owned.file}`);
+      fs.mkdirSync(path.dirname(owned.file), { recursive: true });
+      const staging = `${owned.file}.guild-new`;
+      fs.writeFileSync(staging, owned.content);
+      fs.renameSync(staging, owned.file);
+      entries.push({ kind: "owned-file", target: owned.file, file: owned.file, before: null, after: null, hash: sha256(owned.content) });
+      undo.push(() => {
+        if (before === null) fs.rmSync(owned.file, { force: true });
+        else fs.writeFileSync(owned.file, before);
       });
     }
 

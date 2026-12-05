@@ -6,8 +6,9 @@
  * the hook over stdin, sharing one state home.
  *
  *   [x] poisoned candidate → Write under the wiki and to the candidate DENIED + security event
- *   [x] the clear command → ask (operator), and after it the Write passes
- *   [x] clean candidate → no marker, the Write passes
+ *   [x] the clear command → ask (operator), and after it the candidate Write passes
+ *   [x] clean candidate → no marker, the candidate Write passes
+ *   A direct wiki Write is then the lead row's deny (wiki_direct_write), not this gate's.
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
@@ -51,6 +52,10 @@ function ingest(content: string, extra: string[] = []): Record<string, unknown> 
 }
 
 function hook(tool: string, tool_input: Record<string, unknown>): string | undefined {
+  return hookVerdict(tool, tool_input).decision;
+}
+
+function hookVerdict(tool: string, tool_input: Record<string, unknown>): { decision?: string; reason?: string } {
   const r = spawnSync("npx", ["tsx", HOOK], {
     input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: tool, tool_input, cwd: tmp }),
     encoding: "utf8",
@@ -60,13 +65,19 @@ function hook(tool: string, tool_input: Record<string, unknown>): string | undef
   for (const line of (r.stdout ?? "").split("\n")) {
     if (!line.trim().startsWith("{")) continue;
     try {
-      const d = JSON.parse(line).hookSpecificOutput?.permissionDecision;
-      if (d) return d;
+      const h = JSON.parse(line).hookSpecificOutput;
+      if (h?.permissionDecision) return { decision: h.permissionDecision, reason: h.permissionDecisionReason };
     } catch {
       /* not this line */
     }
   }
-  return undefined;
+  return {};
+}
+
+/** The lead's direct wiki write, refused by its own row rather than by the ingest pause. */
+function leadRowDeny(tool_input: Record<string, unknown>): boolean {
+  const v = hookVerdict("Write", tool_input);
+  return v.decision === "deny" && /wiki_direct_write_refused/.test(v.reason ?? "") && !/injection/i.test(v.reason ?? "");
 }
 
 function events(): Array<{ event_type: string; decision: string }> {
@@ -101,15 +112,17 @@ describe("F2 · a paused wiki-ingest candidate cannot be written (rework-r1 P2)"
     expect(hook("Bash", { command: `node ingest-similarity.js --clear-pause --content-file candidate.md` })).toBe("ask");
     // CONTROL: a write outside the wiki is not this gate's business.
     expect(hook("Write", { file_path: path.join(tmp, "src", "x.ts"), content: "x" })).toBeUndefined();
-    // After the operator clears it, the write passes.
+    // After the operator clears it, the candidate write passes; the page lands through wiki-write.
     expect(ingest("", ["--clear-pause"]).cleared).toBe(1);
-    expect(hook("Write", { file_path: WIKI_PAGE(), content: "synthesized" })).toBeUndefined();
+    expect(hook("Write", { file_path: path.join(tmp, "candidate.md"), content: "x" })).toBeUndefined();
+    expect(leadRowDeny({ file_path: WIKI_PAGE(), content: "synthesized" })).toBe(true);
   }, 120000);
 
   it("F2 · clean candidate: no pause, the Write passes", () => {
     const verdict = ingest("Queue consumers retry once with backoff.");
     expect(verdict.should_pause).toBe(false);
-    expect(hook("Write", { file_path: WIKI_PAGE(), content: "synthesized" })).toBeUndefined();
+    expect(hook("Write", { file_path: path.join(tmp, "candidate.md"), content: "x" })).toBeUndefined();
+    expect(leadRowDeny({ file_path: WIKI_PAGE(), content: "synthesized" })).toBe(true);
     expect(events()).toEqual([]);
   }, 60000);
 });

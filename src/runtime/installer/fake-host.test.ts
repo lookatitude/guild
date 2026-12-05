@@ -129,6 +129,7 @@ describe("installs into every detected host and reports pass or fail for each", 
       `pi install ${path.join(DIST, "pi")}`,
       `agy plugin validate ${path.join(DIST, "antigravity")}`,
       `agy plugin install ${path.join(DIST, "antigravity")}`,
+      "agy plugin list",
     ]);
     expect(fs.existsSync(s.tripwire)).toBe(false);
 
@@ -143,7 +144,7 @@ describe("installs into every detected host and reports pass or fail for each", 
     }
     const claude = recs.find((x) => x["host"] === "claude-code-cli")!;
     expect(claude["registrations"]).toContain("hook:PreToolUse");
-    expect(claude["registrations"]).toContain("mcp:guild-memory");
+    expect(claude["registrations"]).toContain("mcp:guild-knowledge");
     // Codex's package-local receipt lands in the plugin cache folder codex just wrote.
     const codex = recs.find((x) => x["host"] === "codex-cli")!;
     expect(codex["package_dir"]).toBe(path.join(s.home, ".codex", "plugins", "cache", "guild", "guild", "9.9.9"));
@@ -241,7 +242,7 @@ describe("in-place shared-config edit (Trae, project scope)", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("in-place edit (trae):");
     const cfg = JSON.parse(fs.readFileSync(path.join(s.project, ".trae", "mcp.json"), "utf8"));
-    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-memory", "guild-telemetry", "mine"]);
+    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-knowledge", "guild-telemetry", "mine"]);
     const recs = receipts(path.join(s.project, ".guild", "receipts"));
     expect(recs).toHaveLength(1);
     expect(recs[0]["scope"]).toBe("project");
@@ -343,12 +344,69 @@ describe("uninstall", () => {
     expect(u.stderr).toContain("guild-telemetry was edited after Guild wrote it; left in place");
     expect(u.stderr).toContain("was changed after Guild wrote it; left in place");
     const now = JSON.parse(fs.readFileSync(file, "utf8"));
-    expect(now.mcpServers["guild-memory"]).toBeUndefined();
+    expect(now.mcpServers["guild-knowledge"]).toBeUndefined();
     expect(now.mcpServers["guild-telemetry"].args).toContain("--verbose");
     expect(fs.readFileSync(path.join(s.home, ".guild", "packages", "stable", "trae", "AGENTS.md"), "utf8")).toBe("my notes\n");
     const left = receipts(path.join(s.project, ".guild", "receipts"));
     expect(left).toHaveLength(1);
     expect(left[0]["status"]).toBe("failed_left_for_retry");
+  }, T);
+});
+
+describe("hook registration files (OpenCode plugin, Cursor hooks.json)", () => {
+  const ocPlugin = (s: Sandbox) => path.join(s.home, ".config", "opencode", "plugins", "guild.js");
+  const cursorHooks = (s: Sandbox) => path.join(s.home, ".cursor", "hooks.json");
+
+  it("writes a Guild-owned OpenCode plugin file that loads the shim from the package, and uninstall removes it", () => {
+    const s = sandbox();
+    expect(install(s, ["--yes", "--host", "opencode", ...DIST_ARGS()]).status).toBe(0);
+    const pkg = path.join(s.home, ".guild", "packages", "stable", "opencode");
+    const shim = path.join(pkg, "hooks", "dist", "opencode-plugin.js");
+    expect(fs.readFileSync(ocPlugin(s), "utf8")).toContain(`require(${JSON.stringify(shim)})`);
+    expect(fs.existsSync(shim)).toBe(true);
+    expect(fs.existsSync(path.join(pkg, "hooks", "dist", "guild-hook-entry.js"))).toBe(true);
+    const rec = receipts(path.join(s.home, ".guild", "receipts")).find((x) => x["host"] === "opencode")!;
+    expect(rec["registrations"]).toEqual(["hook:guild-plugin"]);
+    expect((rec["entries"] as Array<{ kind: string; target: string }>).some((e) => e.kind === "owned-file" && e.target === ocPlugin(s))).toBe(true);
+
+    expect(install(s, ["--uninstall", "--host", "opencode"]).status).toBe(0);
+    expect(fs.existsSync(ocPlugin(s))).toBe(false);
+    expect(fs.existsSync(pkg)).toBe(false);
+  }, T);
+
+  it("refuses to replace an OpenCode plugin file Guild did not write", () => {
+    const s = sandbox();
+    fs.mkdirSync(path.dirname(ocPlugin(s)), { recursive: true });
+    fs.writeFileSync(ocPlugin(s), "// mine\n");
+    const r = install(s, ["--yes", "--host", "opencode", ...DIST_ARGS()]);
+    expect(r.status).toBe(5);
+    expect(r.stderr + r.stdout).toContain("exists and Guild did not write it");
+    expect(fs.readFileSync(ocPlugin(s), "utf8")).toBe("// mine\n");
+  }, T);
+
+  it("writes Cursor's hooks.json when it is absent: every event runs the hook entry with --host cursor", () => {
+    const s = sandbox();
+    expect(install(s, ["--yes", "--host", "cursor", ...DIST_ARGS()]).status).toBe(0);
+    const hooks = JSON.parse(fs.readFileSync(cursorHooks(s), "utf8")) as { version: number; hooks: Record<string, Array<{ command: string; failClosed?: boolean }>> };
+    expect(hooks.version).toBe(1);
+    expect(Object.keys(hooks.hooks).sort()).toEqual(["beforeSubmitPrompt", "postToolUse", "preCompact", "preToolUse", "sessionEnd", "sessionStart", "stop"]);
+    const entry = path.join(s.home, ".guild", "packages", "stable", "cursor", "hooks", "dist", "guild-hook-entry.js");
+    expect(hooks.hooks["preToolUse"]).toEqual([{ command: `node ${JSON.stringify(entry)} PreToolUse --host cursor`, failClosed: true }]);
+    expect(fs.existsSync(entry)).toBe(true);
+    expect(install(s, ["--uninstall", "--host", "cursor"]).status).toBe(0);
+    expect(fs.existsSync(cursorHooks(s))).toBe(false);
+  }, T);
+
+  it("leaves a Cursor hooks.json Guild did not write byte-identical and prints the entries to merge", () => {
+    const s = sandbox();
+    fs.mkdirSync(path.dirname(cursorHooks(s)), { recursive: true });
+    const mine = '{"version":1,"hooks":{"stop":[{"command":"say done"}]}}\n';
+    fs.writeFileSync(cursorHooks(s), mine);
+    const r = install(s, ["--yes", "--host", "cursor", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(cursorHooks(s), "utf8")).toBe(mine);
+    expect(r.stdout).toContain("Guild did not write it, so Guild left it alone");
+    expect(r.stdout).toContain("--host cursor");
   }, T);
 });
 

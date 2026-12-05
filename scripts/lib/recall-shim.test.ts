@@ -24,7 +24,6 @@ describe("recall compatibility shim", () => {
     expect(oldPath).toMatch(/runRecallCli\(\)/);
     expect(modulePath).toMatch(/export\s+function\s+recall/);
     expect(modulePath).toMatch(/export\s+function\s+runRecallCli/);
-    expect(modulePath).toMatch(/from\s+["']\.\/wiki-recall["']/);
     expect(modulePath).toMatch(/from\s+["']\.\.\/state["']/);
   });
 });

@@ -1,5 +1,5 @@
 {
-  "schema_version": "guild.adapter_map.v1",
+  "schema_version": "guild.adapter_map.v2",
   "family": "pi",
   "host_ids": [
     "pi-cli"
@@ -18,5 +18,71 @@
   "never_projects": [
     "src/domains/**/*.ts"
   ],
-  "rungs": "src/adapters/adapter.lock.json#/families/pi"
+  "rungs": "src/adapters/adapter.lock.json#/families/pi",
+  "register": "module-shim",
+  "codec": {
+    "id": "pi",
+    "revision": 1
+  },
+  "hooks_config": "extensions/guild.js (pi package) loads hooks/dist/pi-extension.js",
+  "events": {
+    "SessionStart": "session_start",
+    "UserPromptSubmit": "before_agent_start",
+    "PreToolUse": "tool_call",
+    "PostToolUse": "tool_result",
+    "PreCompact": "session_before_compact",
+    "SubagentStop": null,
+    "Stop": "agent_end",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "session_shutdown",
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "toolName",
+    "input": "input",
+    "result": "content",
+    "call_id": "toolCallId",
+    "agent_id": null
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "message.content",
+      "banner": "stderr",
+      "exit_code": "exit"
+    },
+    "UserPromptSubmit": {
+      "context": "message.content",
+      "block": "stderr"
+    },
+    "PreToolUse": {
+      "deny": "block=true",
+      "ask": "block=true",
+      "input_patch": "input"
+    },
+    "PostToolUse": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "PreCompact": {
+      "context": "stderr",
+      "exit_code": "exit"
+    },
+    "Stop": {
+      "context": "stderr",
+      "block": "stderr",
+      "exit_code": "exit"
+    },
+    "SessionEnd": {}
+  },
+  "surfaces": {
+    "mcp": ".pi/mcp.json",
+    "skills": ".pi/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
 }

@@ -119,11 +119,12 @@ function processRun(runDir: string, dryRun: boolean, redactionPatterns: readonly
     }
     if (!dryRun && didChange) {
       try {
-        const { atime, mtime } = fs.statSync(absPath);
+        const { atime, mtimeMs } = fs.statSync(absPath);
         fs.writeFileSync(absPath, out, "utf8");
         // A redaction is not new content: keep the mtime, so a scrubbed file is
-        // not reported as written after the run's close record.
-        fs.utimesSync(absPath, atime, mtime);
+        // not reported as written after the run's close record. Floor it: a Stats
+        // Date rounds to the nearest ms and can land after the close record.
+        fs.utimesSync(absPath, atime, new Date(Math.floor(mtimeMs)));
       } catch (err) {
         // Read-only preservation snapshots nest share-named files the walker
         // reaches but must not (and cannot) rewrite; they are outside the git

@@ -3,7 +3,7 @@
  *
  * verified-multi-host-support L5 — CORRECTNESS + TESTABILITY proof for the two-field
  * honesty state model. This is the lane-owner's own regression guard: it proves the
- * derivations are TOTAL over all 16 hosts, the gate PASSES on the honest committed
+ * derivations are TOTAL over all 24 hosts, the gate PASSES on the honest committed
  * state, and the gate is NOT vacuous (a fraud + a regression each fail). The EXHAUSTIVE
  * anti-vacuity matrix (fraud / regression / null-mismatched-floor / honest-pass /
  * promote-independent-of-provenance across the whole registry) is L7's wave-4b suite —
@@ -62,8 +62,8 @@ describe("host-public-state — two-field honesty model", () => {
   const matrix = generateSupportMatrix(GENERATED_AT, committed);
   const rowById = new Map(matrix.rows.map((r) => [r.host_id, r]));
 
-  it("derivations are TOTAL over all 16 hosts", () => {
-    expect(matrix.rows).toHaveLength(16);
+  it("derivations are TOTAL over all 24 hosts", () => {
+    expect(matrix.rows).toHaveLength(24);
     for (const row of matrix.rows) {
       expect(PUBLIC_STATES).toContain(row.current_public_state);
       expect(PUBLIC_STATES).toContain(row.target_state);

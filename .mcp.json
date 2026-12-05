@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "guild-memory": {
+    "guild-knowledge": {
       "type": "stdio",
       "command": "node",
       "args": [
@@ -13,6 +13,12 @@
         "read_only": false,
         "read_paths": [
           ".guild/wiki/**",
+          ".guild/memory/summaries/**",
+          ".guild/memory/lessons/**",
+          ".guild/knowledge/candidates/**",
+          "<knowledge-indexes>/**",
+          "<cache>/knowledge/**",
+          ".guild/settings.json",
           ".guild/runs/current-run-id",
           ".guild/runs/*/knowledge/**",
           "<runtime-state>/telemetry/recall-query-hmac.key",
@@ -28,9 +34,19 @@
         "write_paths": [
           ".guild/runs/*/knowledge/**",
           "<runtime-state>/telemetry/**",
-          "<temporary>/tools/**"
+          "<temporary>/tools/**",
+          ".guild/knowledge/candidates/**",
+          "<cache>/knowledge/**",
+          ".guild/runs/*/logs/.lock"
         ],
-        "network": "none",
+        "network": "consented_destinations",
+        "network_egress": {
+          "description": "Hybrid recall embeds the query text, and the idle merge reads only local files. Every call goes through the knowledge egress gate: it leaves only for a destination listed in embeddings.consented_destinations, after the sensitivity filter and scrubbing. With no embedder or no consent there is no network call.",
+          "consent_key": "embeddings.consented_destinations",
+          "purposes": [
+            "embed_query"
+          ]
+        },
         "tool_execution": {
           "description": "Layout 3 project command tools (tool_<name>) run only with a matching approval pin, inside the tool sandbox (host, bubblewrap or seatbelt). Each run reads only its tool folder and declared read_paths, writes only its scratch dir and declared write_paths, and reaches the network only when its tool.yaml says network: allow. With no sandbox it runs only when its approval carries the unconfined line.",
           "pin": ".guild/tools/<name>/approval.json",

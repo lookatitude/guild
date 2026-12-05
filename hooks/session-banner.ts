@@ -43,7 +43,7 @@ const statusBlock = (version: string): string => `┌─────────
 │  (v1→v2 guide: https://guildstack.dev/docs/migration-v1-to-v2)  │
 │                                                                 │
 │  Optional MCP servers (pre-bundled; no install needed):         │
-│    guild-memory       BM25 wiki search                          │
+│    guild-knowledge    Wiki, graph and memory search             │
 │    guild-telemetry    Trace query over .guild/runs/             │
 ├─────────────────────────────────────────────────────────────────┤
 │  Docs & architecture: https://guildstack.dev/docs               │
@@ -188,9 +188,22 @@ export function docsHygienePanel(scanFile: string, now: number): string {
   ].join("\n");
 }
 
+/**
+ * The plugin manifest: the Codex package carries it under .codex-plugin/, the
+ * Antigravity package at its root, the Pi, OpenCode and Cursor packages as
+ * `<host>-manifest.json` at the root, every other package under .claude-plugin/.
+ */
+export function pluginManifestPath(pluginRoot: string): string {
+  const manifests = [
+    ...[".claude-plugin", ".codex-plugin", ""].map((d) => path.join(pluginRoot, d, "plugin.json")),
+    ...["pi", "opencode", "cursor"].map((h) => path.join(pluginRoot, `${h}-manifest.json`)),
+  ];
+  return manifests.find((m) => fs.existsSync(m)) ?? manifests[0]!;
+}
+
 export function main(): void {
   const pluginRoot = ownPluginRoot(__dirname);
-  const pluginJson = path.join(pluginRoot, ".claude-plugin", "plugin.json");
+  const pluginJson = pluginManifestPath(pluginRoot);
   const cwd = process.cwd();
 
   // Children and later hooks read the plugin root from the environment.

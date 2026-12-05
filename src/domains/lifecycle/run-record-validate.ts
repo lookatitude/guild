@@ -31,13 +31,27 @@ import { isCanonicalRunId } from "./run-lifecycle";
 // receipt contract, not filename+bytes. The strict guild.handoff.v2 validator
 // is single-sourced in the distribution module (acyclic: distribution does not
 // depend on lifecycle).
-import { validateHandoffV2 } from "../distribution";
+import type * as distributionApi from "../distribution";
 import { RECEIPT_FRONTMATTER_SCHEMA_VERSION, hasCanonicalReceiptWrapper, missingReceiptSections, parseReceiptDocument, readReceiptMachineBlock, topLevelFencedBlocks, readReceiptFrontmatter } from "./document-receipts";
-import { validateTaskAssignmentV2 } from "../dispatch";
+import type * as dispatchApi from "../dispatch";
 import { WRITES_ALLOWED_AFTER_CLOSE, durableGuildDir, parseYaml } from "../state";
 import { FAILED_START_DIR } from "./session-run";
 import { RUN_META_FILE, readRunMeta } from "./run-meta";
 import { resolveRunReceipts } from "./gate-evidence";
+
+// Lazy: dispatch sits above lifecycle in the import order, and a static import
+// initialises its whole graph in every hook process (KTD29 after-edit budget).
+function dispatch(): typeof dispatchApi {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("../dispatch") as typeof dispatchApi;
+}
+
+// Lazy: distribution sits above lifecycle in the import order, and a static import
+// initialises its whole graph in every hook process (KTD29 after-edit budget).
+function distribution(): typeof distributionApi {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("../distribution") as typeof distributionApi;
+}
 
 export const RUN_RECORD_VALIDATION_SCHEMA = "guild.run_record_validation.v1" as const;
 
@@ -233,7 +247,7 @@ function canonicalLaneReceiptIdentity(
   } catch {
     return null;
   }
-  if (!validateHandoffV2(envelope).valid) return null;
+  if (!distribution().validateHandoffV2(envelope).valid) return null;
   if (
     envelope === null ||
     typeof envelope !== "object" ||
@@ -268,7 +282,7 @@ export function laneReceiptContractDefects(content: string): string[] {
   } catch {
     return [...defects, "v2_block_invalid_json"];
   }
-  const v = validateHandoffV2(envelope);
+  const v = distribution().validateHandoffV2(envelope);
   if (!v.valid) defects.push(`v2_envelope_invalid:${v.errors.join("; ")}`);
   if (consumer.ok && stableJson(consumer.block) !== stableJson(envelope)) defects.push("machine_block_mismatch");
   return defects;
@@ -308,7 +322,7 @@ function taskCellBindings(runDir: string): ReadonlySet<string> | null {
       }
       if (!entry.isFile() || entry.name !== "assignment.json") continue;
       try {
-        const assignment = validateTaskAssignmentV2(JSON.parse(fs.readFileSync(abs, "utf8")));
+        const assignment = dispatch().validateTaskAssignmentV2(JSON.parse(fs.readFileSync(abs, "utf8")));
         if (assignment !== null && assignment.run_id === runId) {
           bindings.add(`${assignment.worker_role}\0${assignment.logical_task_id}`);
         }

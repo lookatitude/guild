@@ -100,7 +100,7 @@ interface DefaultsBlock {
   wiki: { share_mode: "team" | "private"; autopromote: boolean };
   quality: { budget: QualityBudget };
   reporting: "standard" | "quiet" | "verbose";
-  /** SQLite lazy-cache trigger thresholds (v2-persistence-and-sqlite-index ADR D-PS-1). */
+  /** Retired in 3.4.0 (index.sqlite was removed); accepted and ignored. */
   index: IndexBlock;
   /** Cross-host SSH endpoint config (v2-cross-host-orchestration.md CR-1/CH-1). Default { enabled: false, hosts: {}, fallback_to_claude: true }. */
   cross_host: CrossHostBlock;
@@ -323,8 +323,8 @@ interface CapabilityBlock {
   auto_create_policy: CapabilityAutoCreatePolicy;
 }
 
-// ── defaults.index sub-block (v2-persistence-and-sqlite-index ADR — D-PS-1).
-// Configures the measured-slowness thresholds for the lazy index.sqlite cache.
+// ── defaults.index sub-block — retired in 3.4.0 with index.sqlite. The keys stay
+// accepted (closed key set) so existing settings files still validate; nothing reads them.
 interface IndexBlock {
   /** Master switch: false = always direct-parse, no index.sqlite written. Default true. */
   enabled: boolean;
@@ -478,7 +478,7 @@ export const HELP: Record<string, string> = {
     "per-host config-render overrides keyed by host_id; {} = none (defaults render from the " +
     "host-registry capability rows). CLOSED entry shape: { models?: {cheap?,mid?,powerful?}, enabled?: bool }.",
   initiative_default: "null | <initiative-id> — attach runs to a durable initiative",
-  index: "auto | off — optional SQLite read-through cache (auto = lazy-build past measured slowness)",
+  index: "auto | off — retired in 3.4.0 (index.sqlite was removed); accepted and ignored",
   record_status_runs:
     "bool (default true) — OQ6 (SC-B): /guild:status records a lightweight run " +
     "(run.yaml + provenance.json, runs/-only; never wiki/decisions/indexes). " +
@@ -562,9 +562,7 @@ export const HELP: Record<string, string> = {
   "models.compositeRecall":
     "bool (default true) — composite recall scoring (docs/v2/knowledge-memory.html §Recall scoring). " +
     "true = wiki recall ranks by relevance × recency × importance and filters pages scoring " +
-    "below models.importanceGate. Because this requires raw BM25 scores, it bypasses the SQLite " +
-    "FTS read-through cache and uses file-BM25 for bundle recall. false = legacy BM25-only " +
-    "ranking with the SQLite cache eligible above defaults.index.wiki_file_threshold.",
+    "below models.importanceGate. false = BM25-only ranking.",
   "models.importanceAtIngest":
     "bool (default true) — write-time importance-at-ingest scorer (docs/v2/knowledge-memory.html §Importance-at-ingest). " +
     "true = the ingest/learn path stamps each wiki page with a 1–5 recall_importance: score so recall " +
@@ -603,21 +601,19 @@ export const HELP: Record<string, string> = {
     "(description only; see hooks/lib/security/mcp-hash-pin.ts hashDescription), " +
     "pinned at /guild:config init time (D-MCP PI-6). PreToolUse compares the live hash per call. " +
     "Drift triggers a warn+gate-on-approval. Re-pin via /guild:config update-mcp-hashes.",
-  // ── defaults.index: block (v2-persistence-and-sqlite-index ADR — D-PS-1)
+  // ── defaults.index: block — retired in 3.4.0; the keys stay accepted so old settings validate.
   "defaults.index.enabled":
-    "bool (default true) — master switch for the lazy index.sqlite cache. false = always direct-parse, " +
-    "no index.sqlite ever written. Equivalent to the /guild:stats --no-index one-shot, made persistent.",
+    "bool — retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
   "defaults.index.kg_node_threshold":
-    "int (default 2000) — populate kg_nodes/kg_edges tables when knowledge-graph.json has more than N nodes.",
+    "int — retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
   "defaults.index.kg_size_threshold_mb":
-    "number (default 1) — populate kg_nodes/kg_edges tables when knowledge-graph.json exceeds N MB.",
+    "number — retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
   "defaults.index.links_edge_threshold":
-    "int (default 2000) — populate kl_edges table when knowledge-links.json has more than N edges.",
+    "int — retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
   "defaults.index.runs_threshold":
-    "int (default 20) — populate run_provenance table when runs/*/provenance.json count exceeds N.",
+    "int — retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
   "defaults.index.wiki_file_threshold":
-    "int (default 500) — populate wiki_fts table when wiki/** file count exceeds N. " +
-    "Below threshold, guild-memory BM25 grep path is used unchanged.",
+    "int — retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
   // ── defaults.cross_host: block (v2-cross-host-orchestration ADR — CR-1/CH-1)
   "defaults.cross_host.enabled":
     "bool (default false) — THE local-vs-remote switch. false (default) ⇒ EVERYTHING " +
@@ -1447,7 +1443,7 @@ const DEFAULTS_ALLOWED_KEYS = new Set([
   "auto_learn",   // D3: bool, default false
   "adversarial", "team", "review_workflow", "skill_policy",
   "gates", "wiki", "quality", "reporting",
-  "index",        // D-PS-1: SQLite lazy-cache trigger thresholds
+  "index",        // retired in 3.4.0; accepted and ignored
   "cross_host",   // CR-1/CH-1: cross-host SSH endpoint config (R-015 adds fallback_to_claude)
   "retry",        // R-016: { max_attempts: int, backoff: "immediate"|"linear"|"exponential" }
   "resume",       // R-016: { enabled: bool }

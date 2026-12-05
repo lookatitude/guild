@@ -23,7 +23,7 @@ Produce the framework a rep uses to decide within 30–45 minutes whether this d
 
 ## Output shape
 
-A markdown file at `.guild/runs/<run-id>/sales/discovery-<slug>.md` with sections:
+A markdown file at `.guild/runs/<run-id>/lanes/<lane-id>/sales/discovery-<slug>.md` with sections:
 
 1. **Framework choice** — which spine and why.
 2. **Question sets** — grouped by dimension, each with phrasing + what a good answer looks like.
