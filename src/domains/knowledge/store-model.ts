@@ -114,6 +114,8 @@ export interface KnowledgeHit {
   freshness: ChannelState;
   /** Set when the hit came in by graph expansion. */
   via?: string;
+  /** The candidate lists the hit was found in: keyword (full text), vector, graph. */
+  retrieved_by?: Array<"keyword" | "vector" | "graph">;
   /** The root the hit came from (workspace composite results). */
   root?: string;
   root_label?: string;
@@ -129,7 +131,9 @@ export interface KnowledgeSourceRecord {
   memory_digest: string | null;
   basis_state: ChannelState;
   cache_age_s: number;
-  embed_model: null;
+  /** The embedding model whose vectors were searched; null when none were. */
+  embed_model: string | null;
+  /** Fraction of the snapshot's chunks with a vector for that model. */
   vector_coverage: number;
   root?: string;
 }
@@ -144,6 +148,10 @@ export interface KnowledgeResult {
   /** Integrity directive to place once before wrapped text; null when none is wrapped. */
   directive: string | null;
   sources: KnowledgeSourceRecord[];
+  /** The backend that answered: hybrid only when vectors were searched and fused. */
+  backend?: "bm25" | "hybrid";
+  /** Set when hybrid was configured and keyword and graph results were served instead. */
+  degraded_reason?: string | null;
 }
 
 export interface KnowledgeItemWithText extends ScopeItem {

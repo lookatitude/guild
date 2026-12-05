@@ -7314,6 +7314,16 @@ var DEFAULTS = deepFreeze({
     memory_archive_days: 90,
     memory_delete_days: null
   },
+  // Embeddings for recall.backend: hybrid (embeddings-policy.ts). provider none
+  // embeds nothing; a call leaves only for a destination in consented_destinations.
+  embeddings: {
+    provider: "none",
+    endpoint: "",
+    model: "",
+    api_key_env: "GUILD_EMBEDDINGS_API_KEY",
+    max_sensitivity: "internal",
+    consented_destinations: []
+  },
   // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
   // routing intent. null = not configured — v2 routing stays off and the legacy
   // tier maps drive generic preferences for the §6 migration window. When set, the
@@ -8262,8 +8272,10 @@ var RESOLVER_TIER1_KEYS = sealSet([
   "defaults",
   "model_policy",
   // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
-  "lifetime"
+  "lifetime",
   // run and memory lifetimes (lifetime-policy.ts)
+  "embeddings"
+  // hybrid-recall embedder and egress consent (embeddings-policy.ts)
 ], "RESOLVER_TIER1_KEYS");
 var VALID_CAPABILITY_KEYS = /* @__PURE__ */ new Set([
   "resolver_mode",
@@ -9724,6 +9736,12 @@ var CLI_NATIVE_HOSTS = sealSet([
 
 // src/domains/config/lifetime-policy.ts
 var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
+
+// src/domains/config/embeddings-policy.ts
+var DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
+  ...DEFAULTS.embeddings,
+  consented_destinations: Object.freeze([...DEFAULTS.embeddings.consented_destinations])
+});
 
 // scripts/learn/lib/schema.ts
 var NODE_TYPES = sealSet([

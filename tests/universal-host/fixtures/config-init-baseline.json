@@ -176,6 +176,14 @@
     "memory_archive_days": 90,
     "memory_delete_days": null
   },
+  "embeddings": {
+    "provider": "none",
+    "endpoint": "",
+    "model": "",
+    "api_key_env": "GUILD_EMBEDDINGS_API_KEY",
+    "max_sensitivity": "internal",
+    "consented_destinations": []
+  },
   "model_policy": null,
   "defaults": {
     "auto_learn": false,

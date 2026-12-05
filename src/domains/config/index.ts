@@ -286,3 +286,4 @@ export {
 } from "./settings-reader";
 export { toolHostGate } from "./tool-host-gate";
 export { DEFAULT_LIFETIME_POLICY, lifetimePolicyFrom, readLifetimePolicy, type LifetimePolicy } from "./lifetime-policy";
+export { readEmbeddingsPolicy, type EmbeddingsPolicy } from "./embeddings-policy";

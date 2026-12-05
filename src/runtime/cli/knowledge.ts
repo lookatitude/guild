@@ -8,6 +8,8 @@
  *   guild knowledge propose --title <t> (--body <text> | --body-file <path>) [--kind <k>]
  *   guild knowledge status
  *   guild knowledge sweep
+ *   guild knowledge embed            embed chunks with no vector for the configured model
+ *   guild knowledge merge            merge the model's segments and reclaim replaced ones
  *
  * Output is JSON on stdout. Exit codes: 0 ok, 1 not found, 2 usage, 3 refused.
  *
@@ -23,8 +25,12 @@ import * as fs from "node:fs";
 
 import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
 import {
+  configuredEmbeddingModelId,
   createLocalStore,
+  mergeIfNeeded,
   queryWithWorkspaceScope,
+  runEmbeddingJob,
+  runMergeJob,
   queryWorkspaceSync,
   retrievalSpoolStatus,
   storeHitPath,
@@ -43,10 +49,12 @@ export interface KnowledgeCliDeps {
   env?: NodeJS.ProcessEnv;
   /** The layout bootstrap (KTD23); tests on a layout 3 fixture pass a no-op. */
   ensureLayout?: (cwd: string, opts: { detectOnly: boolean }) => void;
+  /** The egress gate's transport for embedding calls (tests). */
+  egressFetch?: import("../../domains/security").EgressFetch;
 }
 
 const USAGE =
-  "usage: guild knowledge query <text> [--limit <n>] [--candidates] [--workspace] [--child <name>] | get <id> | neighbors <id> | propose --title <t> (--body <text> | --body-file <path>) [--kind <k>] | status | sweep   [--cwd <dir>]\n";
+  "usage: guild knowledge query <text> [--limit <n>] [--candidates] [--workspace] [--child <name>] | get <id> | neighbors <id> | propose --title <t> (--body <text> | --body-file <path>) [--kind <k>] | status | sweep | embed | merge   [--cwd <dir>]\n";
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -149,6 +157,71 @@ export function knowledgeMain(argv: readonly string[], deps: KnowledgeCliDeps = 
   }
 }
 
+/**
+ * The CLI entry. `embed` and `merge` are async jobs, and a project `query`
+ * takes the store's async path so `recall.backend: hybrid` can embed the query;
+ * every other verb is the synchronous form above.
+ */
+export async function knowledgeMainAsync(argv: readonly string[], deps: KnowledgeCliDeps = {}): Promise<number> {
+  const args = [...argv];
+  const verb = args.find((a, i) => !a.startsWith("--") && !(i > 0 && ["--cwd", "--limit", "--child", "--title", "--body", "--body-file", "--kind", "--assignment"].includes(args[i - 1]!)));
+  const asyncQuery = verb === "query" && !args.includes("--workspace") && !args.includes("--child");
+  if (verb !== "embed" && verb !== "merge" && !asyncQuery) return knowledgeMain(argv, deps);
+  const out = deps.stdout ?? ((s: string) => void process.stdout.write(s));
+  const err = deps.stderr ?? ((s: string) => void process.stderr.write(s));
+  const cwdArg = flag(args, "--cwd") ?? deps.cwd ?? process.cwd();
+  const limit = flag(args, "--limit");
+  flag(args, "--assignment");
+  const candidates = bool(args, "--candidates");
+  const activation = deps.activation ?? LAYOUT_3_ACTIVATION;
+  try {
+    (deps.ensureLayout ?? ((dir, o) => void ensureStorageLayout(dir, o)))(cwdArg, { detectOnly: true });
+  } catch (e) {
+    err(`guild knowledge: ${e instanceof Error ? e.message : String(e)}\n`);
+    return 3;
+  }
+  const root = discoverGuild(cwdArg)?.activeRoot ?? cwdArg;
+  if (!layout3Active(root, activation)) {
+    err(`guild knowledge: ${layout3InactiveReason(root, activation)}\n`);
+    return 3;
+  }
+  const json = (v: unknown): number => (out(JSON.stringify(v, null, 2) + "\n"), 0);
+  const storeOpts = { root, activation, ...(deps.egressFetch ? { egressFetch: deps.egressFetch } : {}) };
+  try {
+    if (verb === "query") {
+      const text = args.slice(args.indexOf("query") + 1).join(" ").trim();
+      if (text === "") return (err(USAGE), 2);
+      const n = limit !== undefined ? Number(limit) : 10;
+      if (!Number.isInteger(n) || n < 1) return (err("guild knowledge: --limit must be a positive integer\n"), 2);
+      const res = await createLocalStore(storeOpts).query({ text, limit: n, include_candidates: candidates });
+      const hits = res.hits.map((h) => ({ ...h, path: storeHitPath(h) }));
+      const r = recordRetrievalForCaller(deps.env ?? process.env, { query: text, results: hits.map((h) => h.path) });
+      if (r.ok === false && r.reason !== "no_authority") return (err(`guild knowledge: retrieval not recorded (${r.reason})\n`), 3);
+      return json({ ...res, hits });
+    }
+    if (verb === "merge") {
+      const model = configuredEmbeddingModelId(root);
+      if (!model) return (err("guild knowledge: no embedding model configured (embeddings.provider / embeddings.model)\n"), 3);
+      return json({ model, ...runMergeJob(createGuildStorage(root), model) });
+    }
+    const store = createLocalStore(storeOpts);
+    const { embedder, reason } = store.embedder();
+    if (!embedder) return (err(`guild knowledge: ${reason}\n`), 3);
+    const res = await runEmbeddingJob({ store, embedder });
+    if (res.status === "blocked") {
+      out(JSON.stringify(res, null, 2) + "\n");
+      return 3;
+    }
+    if (!res.compaction) mergeIfNeeded(store.storage, embedder.id);
+    return json(res);
+  } catch (e) {
+    err(`guild knowledge: ${e instanceof Error ? e.message : String(e)}\n`);
+    return 3;
+  }
+}
+
 if (require.main === module && /^knowledge\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  process.exitCode = knowledgeMain(process.argv.slice(2));
+  void knowledgeMainAsync(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });
 }

@@ -110,7 +110,7 @@ export const SETTINGS_JSON_KNOWN_KEYS: ReadonlySet<string> = sealSet([
   "security", "secrets_policy", "mcp",
   "capability", "statusline", "adversarial_review_provider",
   "loops", "loop_cap", "codex_cap", "defaults",
-  "model_policy", "lifetime",
+  "model_policy", "lifetime", "embeddings",
 ], "SETTINGS_JSON_KNOWN_KEYS");
 
 /**
