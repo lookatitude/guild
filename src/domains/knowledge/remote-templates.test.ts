@@ -31,8 +31,8 @@ describe("team store definitions", () => {
     expect(job["services"]["qdrant"]["image"]).toBe(compose["services"]["qdrant"]["image"]);
     const run = job["steps"].find((s: Record<string, unknown>) => String(s["run"] ?? "").includes("remote-stores.test.ts"));
     expect(run["env"]["GUILD_REQUIRE_TEAM_STORES"]).toBe("1");
-    expect(run["env"]["GUILD_TEST_PGVECTOR_URL"]).toMatch(/^postgres:\/\//);
-    expect(run["env"]["GUILD_TEST_QDRANT_URL"]).toMatch(/^http:\/\//);
+    expect(String(run["env"]["GUILD_TEST_PGVECTOR_URL"]).startsWith("postgres://")).toBe(true);
+    expect(String(run["env"]["GUILD_TEST_QDRANT_URL"]).startsWith("http://")).toBe(true);
   });
 
   it("the publish workflow runs one job per repo at a time on the default branch with full history", () => {
