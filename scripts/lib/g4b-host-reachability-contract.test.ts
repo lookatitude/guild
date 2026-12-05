@@ -47,7 +47,7 @@ import { buildAdapters } from "./pane-adapter";
 import { createAgentsFileAdapter } from "./host-adapters/agents-file";
 import { DERIVED_HOST_CAPABILITY_ROWS } from "./host-registry";
 import type { HostKind } from "./host-types";
-import { DOCUMENTED_HOSTS } from "../../src/domains/distribution";
+import { DOCUMENTED_HOSTS, SLICE3_HOSTS } from "../../src/domains/distribution";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { createExactClaudePluginFixture } from "../../tests/fixtures/exact-claude-plugin-fixture";
 
@@ -180,7 +180,9 @@ describe("G4b contract — every dispatch_selectable:false row is an honest app/
       const isFileSurface = row.adapter_binding === "agents-file" || row.surface_kind === "file";
       // A 3.4.0 documented host: registered from its docs, no dispatch path built yet.
       const isDocumented = (DOCUMENTED_HOSTS as readonly string[]).includes(id);
-      expect(isAppConnector || isFileSurface || isDocumented).toBe(true);
+      // A 3.4.0 slice 3 host: Guild installs into it (extension, plugin or hooks file); no guild-run dispatch path yet.
+      const isInstallOnly = (SLICE3_HOSTS as readonly string[]).includes(id);
+      expect(isAppConnector || isFileSurface || isDocumented || isInstallOnly).toBe(true);
     });
   }
 });
