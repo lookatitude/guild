@@ -269,7 +269,7 @@ function writeCodexHookBridge(root: string, dest: string, inv: GuildInventoryV1,
  * kernel bundle, every handler entry the kernel checks for, and (Pi, OpenCode)
  * the module shim the host loads, which spawns the entry beside it.
  */
-function writeHookRuntime(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver, shim: "pi-extension" | "opencode-plugin" | null): void {
+function writeHookRuntime(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver, shim: "pi-extension" | "opencode-plugin" | "cline-plugin" | "amp-plugin" | null): void {
   for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
   const files = ["guild-hook-entry.js", "guild-hook.js", ...(shim === null ? [] : [`${shim}.js`])];
   for (const file of files) {
@@ -1000,7 +1000,7 @@ const GUILD_RUN_LAUNCHER = "bin/guild-run";
  * `provenance` is read off the SAME row (audit fix: previously hardcoded "inferred"
  * inside the renderer, decoupled from the registry fact it claims to reflect).
  */
-function wrappedCliSpec(hostId: NewCliHostId): {
+function wrappedCliSpec(hostId: NewCliHostId | Slice3RowHost): {
   hostId: string;
   schemaVersion: string;
   agentsSkillRoot: string;
@@ -1045,6 +1045,210 @@ export function writeNewCliTree(
   writeLauncher(root, dest, hostId);
   if (hostId === "opencode") writeHookRuntime(root, dest, inv, resources, "opencode-plugin");
   if (hostId === "cursor") writeHookRuntime(root, dest, inv, resources, null);
+  return dest;
+}
+
+// ---------------------------------------------------------------------------
+// 3.4.0 Hosts and installer, third slice: Gemini CLI, Qwen Code, Factory Droid,
+// Goose, Cline, Amp, Devin Desktop, and the Claude cloud package.
+// ---------------------------------------------------------------------------
+
+/** Package trees added in the third slice. Aider installs the universal agents package. */
+export const SLICE3_TREES = Object.freeze(["amp", "claude-code-cloud", "cline", "devin", "factory-droid", "gemini", "goose", "qwen"] as const);
+type Slice3RowHost = "cline" | "amp" | "devin-desktop";
+
+/** One hook command: the package's hook entry for a Guild event, with the host's codec. */
+export function slice3EntryCommand(rootVar: string, event: string, host: string): string {
+  return `node "${rootVar}/hooks/dist/guild-hook-entry.js" ${event} --host ${host}`;
+}
+
+type HookGroups = Record<string, Array<{ matcher?: string; hooks: Array<{ type: "command"; command: string }> }>>;
+
+function hookGroups(events: Readonly<Record<string, string>>, rootVar: string, host: string, toolMatcher: string | null): HookGroups {
+  const out: HookGroups = {};
+  for (const [hostEvent, guildEvent] of Object.entries(events)) {
+    const group: { matcher?: string; hooks: Array<{ type: "command"; command: string }> } = { hooks: [{ type: "command", command: slice3EntryCommand(rootVar, guildEvent, host) }] };
+    if (toolMatcher !== null && (guildEvent === "PreToolUse" || guildEvent === "PostToolUse")) group.matcher = toolMatcher;
+    out[hostEvent] = [group];
+  }
+  return out;
+}
+
+/**
+ * Gemini CLI event -> Guild event (src/adapters/gemini/map.json). PreCompress is
+ * left out: gemini 0.71.1 fires it before every model request, not only before a compression.
+ */
+export const GEMINI_HOOK_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  SessionStart: "SessionStart",
+  BeforeAgent: "UserPromptSubmit",
+  BeforeTool: "PreToolUse",
+  AfterTool: "PostToolUse",
+  AfterAgent: "Stop",
+  SessionEnd: "SessionEnd",
+});
+/** Qwen Code and Factory Droid fire Claude's event names. */
+export const CLAUDE_NAMED_HOOK_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  SessionStart: "SessionStart",
+  UserPromptSubmit: "UserPromptSubmit",
+  PreToolUse: "PreToolUse",
+  PostToolUse: "PostToolUse",
+  PreCompact: "PreCompact",
+  Stop: "Stop",
+  SessionEnd: "SessionEnd",
+});
+/** Goose (Open Plugins hooks) events Guild registers. */
+export const GOOSE_HOOK_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  SessionStart: "SessionStart",
+  UserPromptSubmit: "UserPromptSubmit",
+  PreToolUse: "PreToolUse",
+  PostToolUse: "PostToolUse",
+  Stop: "Stop",
+  SessionEnd: "SessionEnd",
+});
+
+export function renderGeminiHooks(): { hooks: HookGroups } {
+  return { hooks: hookGroups(GEMINI_HOOK_EVENTS, "${extensionPath}", "gemini", ".*") };
+}
+export function renderQwenHooks(): { hooks: HookGroups } {
+  // Qwen 0.29.4 substitutes only ${CLAUDE_PLUGIN_ROOT} in extension hook commands, not ${extensionPath}.
+  return { hooks: hookGroups(CLAUDE_NAMED_HOOK_EVENTS, "${CLAUDE_PLUGIN_ROOT}", "qwen", "") };
+}
+export function renderFactoryHooks(): { hooks: HookGroups } {
+  return { hooks: hookGroups(CLAUDE_NAMED_HOOK_EVENTS, "${DROID_PLUGIN_ROOT}", "factory", "*") };
+}
+export function renderGooseHooks(): { hooks: HookGroups } {
+  return { hooks: hookGroups(GOOSE_HOOK_EVENTS, "${PLUGIN_ROOT}", "goose", null) };
+}
+
+/** The two Guild MCP servers, started from the package by its host's root variable. */
+export function slice3McpServers(rootVar: string): Record<string, { command: string; args: string[] }> {
+  return {
+    "guild-knowledge": { command: "node", args: [`${rootVar}/runtime/guild-mcp.js`, "wiki"] },
+    "guild-telemetry": { command: "node", args: [`${rootVar}/runtime/guild-mcp.js`, "trace"] },
+  };
+}
+
+/** What every third-slice package carries: AGENTS.md, the Guild skill tree, the CLI, the launcher and the hook runtime. */
+function writeHookHostBase(
+  root: string,
+  inv: GuildInventoryV1,
+  dest: string,
+  generatedAt: string,
+  resources: ModuleResourceResolver,
+  launcherHost: string,
+  shim: "cline-plugin" | "amp-plugin" | null,
+): void {
+  const pkg = renderAgentsPackage(toNeutralManifest(inv), { renderedAt: generatedAt }, AGENTS_SKILL_ROOT);
+  writeFileEnsured(path.join(dest, "AGENTS.md"), pkg.agents_md);
+  exposeGuildSkillTree(root, inv, dest, resources);
+  writeHookRuntime(root, dest, inv, resources, shim);
+  writeLauncher(root, dest, launcherHost);
+}
+
+/** Skills at skills/<name>/SKILL.md, the layout Gemini, Qwen and Droid extensions read. */
+function writeFlatSkills(dest: string, inv: GuildInventoryV1, generatedAt: string, resources: ModuleResourceResolver): void {
+  const manifest = renderClaudePluginPackage(toNeutralManifest(inv), { renderedAt: generatedAt });
+  for (const sp of resources.sourcePathsForCategory("skills")) resources.copyBySourcePath("skills", sp, path.join(dest, sp));
+  writeCopilotFlatSkills(dest, (manifest.skills ?? []) as string[]);
+}
+
+/**
+ * Gemini CLI and Qwen Code extensions: `<host>-extension.json` (name guild, the MCP
+ * servers, the context file), hooks/hooks.json, and flat skills. Installed with
+ * `gemini|qwen extensions install <dir> --consent`, which copies the folder.
+ */
+export function writeExtensionTree(
+  root: string,
+  inv: GuildInventoryV1,
+  distRoot: string,
+  generatedAt: string,
+  host: "gemini" | "qwen",
+  resourceResolver?: ModuleResourceResolver,
+): string {
+  const dest = path.join(distRoot, host);
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  writeHookHostBase(root, inv, dest, generatedAt, resources, host === "gemini" ? "gemini-cli" : "qwen-code", null);
+  const contextFile = host === "gemini" ? "GEMINI.md" : "QWEN.md";
+  copyFileRequired(path.join(dest, "AGENTS.md"), path.join(dest, contextFile), contextFile);
+  const neutral = toNeutralManifest(inv);
+  writeFileEnsured(
+    path.join(dest, `${host}-extension.json`),
+    stableJson({ name: "guild", version: neutral.version, description: neutral.description, contextFileName: contextFile, mcpServers: slice3McpServers("${extensionPath}") }),
+  );
+  writeFileEnsured(path.join(dest, "hooks", "hooks.json"), stableJson(host === "gemini" ? renderGeminiHooks() : renderQwenHooks()));
+  writeFlatSkills(dest, inv, generatedAt, resources);
+  return dest;
+}
+
+/**
+ * Factory Droid: a plugin in Droid's own layout (.factory-plugin/plugin.json and a
+ * local marketplace), hooks/hooks.json on `--host factory`, mcp.json and flat skills.
+ */
+export function writeFactoryTree(root: string, inv: GuildInventoryV1, distRoot: string, generatedAt: string, resourceResolver?: ModuleResourceResolver): string {
+  const dest = path.join(distRoot, "factory-droid");
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  writeHookHostBase(root, inv, dest, generatedAt, resources, "factory-droid", null);
+  const neutral = toNeutralManifest(inv);
+  writeFileEnsured(path.join(dest, ".factory-plugin", "plugin.json"), stableJson({ name: "guild", version: neutral.version, description: neutral.description }));
+  writeFileEnsured(
+    path.join(dest, ".factory-plugin", "marketplace.json"),
+    stableJson({ name: "guild", owner: { name: "Guild" }, plugins: [{ name: "guild", source: "./", description: neutral.description, version: neutral.version }] }),
+  );
+  writeFileEnsured(path.join(dest, "hooks", "hooks.json"), stableJson(renderFactoryHooks()));
+  writeFileEnsured(path.join(dest, "mcp.json"), stableJson({ mcpServers: slice3McpServers("${DROID_PLUGIN_ROOT}") }));
+  writeFlatSkills(dest, inv, generatedAt, resources);
+  return dest;
+}
+
+/** Goose: an Open Plugins folder (plugin.json, hooks/hooks.json) the installer copies to ~/.agents/plugins/guild. */
+export function writeGooseTree(root: string, inv: GuildInventoryV1, distRoot: string, generatedAt: string, resourceResolver?: ModuleResourceResolver): string {
+  const dest = path.join(distRoot, "goose");
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  writeHookHostBase(root, inv, dest, generatedAt, resources, "goose", null);
+  const neutral = toNeutralManifest(inv);
+  writeFileEnsured(path.join(dest, "plugin.json"), stableJson({ name: "guild", version: neutral.version, description: neutral.description }));
+  writeFileEnsured(path.join(dest, "hooks", "hooks.json"), stableJson(renderGooseHooks()));
+  return dest;
+}
+
+/**
+ * Cline, Amp and Devin Desktop: the hook runtime plus a wrapped-CLI manifest. The
+ * installer writes the host's registration (a plugin file or a hooks entry) that
+ * points into the installed copy of this folder.
+ */
+export function writeShimHostTree(
+  root: string,
+  inv: GuildInventoryV1,
+  distRoot: string,
+  generatedAt: string,
+  tree: "cline" | "amp" | "devin",
+  resourceResolver?: ModuleResourceResolver,
+): string {
+  const dest = path.join(distRoot, tree);
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  const hostId: Slice3RowHost = tree === "devin" ? "devin-desktop" : tree;
+  writeHookHostBase(root, inv, dest, generatedAt, resources, hostId, tree === "devin" ? null : `${tree}-plugin`);
+  writeFileEnsured(
+    path.join(dest, `${tree}-manifest.json`),
+    stableJson(renderWrappedCliPackage(toNeutralManifest(inv), { renderedAt: generatedAt }, wrappedCliSpec(hostId))),
+  );
+  return dest;
+}
+
+/**
+ * The Claude cloud package: the Claude Code package without bin/. Cloud sessions
+ * and claude.ai refuse a plugin that ships bin/, and they take plugins only
+ * through claude.ai, so the installer never installs this one; it is uploaded.
+ */
+export function writeClaudeCloudTree(claudeDir: string, distRoot: string): string {
+  const dest = path.join(distRoot, "claude-code-cloud");
+  rmrf(dest);
+  fs.cpSync(claudeDir, dest, { recursive: true });
+  rmrf(path.join(dest, "bin"));
   return dest;
 }
 
@@ -1213,6 +1417,8 @@ export interface BuildResult {
   antigravityDir: string;
   /** verified-multi-host-support: the 4 new-CLI trees, keyed by host id. */
   newCliDirs: Record<string, string>;
+  /** 3.4.0 third slice: the trees in SLICE3_TREES, keyed by tree name. */
+  slice3Dirs: Record<string, string>;
   gateOk: boolean;
   reasons: string[];
   claudeInstallSurface?: ClaudeInstallSurfaceCheck;
@@ -1321,7 +1527,18 @@ export function buildHostPackages(opts: {
         ? writeCopilotTree(opts.root, inv, opts.distRoot, opts.generatedAt, resources)
         : writeNewCliTree(opts.root, inv, opts.distRoot, opts.generatedAt, hostId, resources);
   }
+  const slice3Dirs: Record<string, string> = {
+    "claude-code-cloud": writeClaudeCloudTree(claudeDir, opts.distRoot),
+    gemini: writeExtensionTree(opts.root, inv, opts.distRoot, opts.generatedAt, "gemini", resources),
+    qwen: writeExtensionTree(opts.root, inv, opts.distRoot, opts.generatedAt, "qwen", resources),
+    "factory-droid": writeFactoryTree(opts.root, inv, opts.distRoot, opts.generatedAt, resources),
+    goose: writeGooseTree(opts.root, inv, opts.distRoot, opts.generatedAt, resources),
+    cline: writeShimHostTree(opts.root, inv, opts.distRoot, opts.generatedAt, "cline", resources),
+    amp: writeShimHostTree(opts.root, inv, opts.distRoot, opts.generatedAt, "amp", resources),
+    devin: writeShimHostTree(opts.root, inv, opts.distRoot, opts.generatedAt, "devin", resources),
+  };
   writeReleasePackageIdentitySet(inv.manifest.version, {
+    ...slice3Dirs,
     "claude-code": claudeDir,
     codex: codexDir,
     agents: agentsDir,
@@ -1395,6 +1612,7 @@ export function buildHostPackages(opts: {
     piDir,
     antigravityDir,
     newCliDirs,
+    slice3Dirs,
     gateOk: reasons.length === 0,
     reasons,
     claudeInstallSurface,

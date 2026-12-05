@@ -1,0 +1,9 @@
+{
+  "session_id": "devin-session-1",
+  "cwd": "/work/proj",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "exec",
+  "tool_input": {
+    "command": "echo probe > .guild/wiki/probe.md"
+  }
+}

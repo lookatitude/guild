@@ -154,12 +154,35 @@ const FAMILY_FOR_TREE: Readonly<Record<string, string>> = {
   "github-copilot": "copilot",
   opencode: "opencode",
   "rovo-dev": "rovo",
+  gemini: "gemini",
+  qwen: "qwen",
+  "factory-droid": "factory",
+  goose: "goose",
+  cline: "cline",
+  amp: "amp",
+  devin: "devin",
 };
+
+/** The Claude cloud package: the Claude projections, and no bin/ (cloud sessions cannot run it). */
+function checkCloudPackage(pkgDir: string): string[] {
+  const name = path.basename(pkgDir);
+  const problems: string[] = [];
+  if (fs.existsSync(path.join(pkgDir, "bin"))) problems.push(`${name}: ships bin/`);
+  for (const rel of [".claude-plugin/plugin.json", "hooks/hooks.json", ".mcp.json", "skills", "commands", "agents"]) {
+    if (!fs.existsSync(path.join(pkgDir, rel))) problems.push(`${name}: does not ship ${rel}`);
+  }
+  for (const rel of ["hooks/hooks.json", ".mcp.json", ".claude-plugin/plugin.json"]) {
+    const file = path.join(pkgDir, rel);
+    if (fs.existsSync(file) && /\/bin\//.test(fs.readFileSync(file, "utf8"))) problems.push(`${name}: ${rel} points into bin/`);
+  }
+  return problems;
+}
 
 function checkPackage(pkgDir: string): string[] {
   const problems: string[] = [...checkPackagedSource(pkgDir), ...checkSpawnedBundles(pkgDir)];
   const family = FAMILY_FOR_TREE[path.basename(pkgDir)];
   if (family) problems.push(...checkPackageAgainstMap(path.dirname(pkgDir), family));
+  if (path.basename(pkgDir) === "claude-code-cloud") problems.push(...checkCloudPackage(pkgDir));
   for (const rel of REQUIRED_RUNTIME) {
     if (!fs.existsSync(path.join(pkgDir, rel))) {
       problems.push(`${path.basename(pkgDir)}: does not ship ${rel}`);

@@ -142,14 +142,68 @@ describe("Copilot evidence migrated to v2", () => {
   });
 });
 
-describe("the hosts added in 3.4.0 claim nothing verified", () => {
-  test("Kiro, Qoder, Trae and the eight new hosts have no verified pair and register no hooks", () => {
-    for (const family of ["kiro", "qoder", "trae", "gemini", "devin", "factory", "qwen", "cline", "amp", "goose", "aider"]) {
+describe("the hosts added in 3.4.0 without a live proof claim nothing verified", () => {
+  test("Kiro, Qoder, Trae, Devin Desktop, Factory Droid, Amp and Aider have no verified pair or rung", () => {
+    for (const family of ["kiro", "qoder", "trae", "devin", "factory", "amp", "aider"]) {
       const entry = ADAPTER_LOCK.families[family]!;
       expect(entry.evidence.some((e) => e.level === "verified"), family).toBe(false);
-      expect(ADAPTER_MAPS[family]!.register, family).toBe("none");
       for (const rung of Object.values(entry.rungs as Record<string, { evidence: string }>)) expect(rung.evidence).not.toBe("verified");
     }
+  });
+
+  test("each registers at the level its docs support: hooks where the host has them, none for Aider, Kiro, Qoder and Trae", () => {
+    expect(Object.fromEntries(["kiro", "qoder", "trae", "aider", "gemini", "qwen", "factory", "devin", "goose", "cline", "amp"].map((f) => [f, ADAPTER_MAPS[f]!.register]))).toEqual({
+      kiro: "none",
+      qoder: "none",
+      trae: "none",
+      aider: "none",
+      gemini: "plugin-manifest",
+      qwen: "plugin-manifest",
+      factory: "plugin-manifest",
+      devin: "json-hooks-file",
+      goose: "json-hooks-file",
+      cline: "module-shim",
+      amp: "module-shim",
+    });
+    for (const e of [...ADAPTER_LOCK.families["devin"]!.evidence, ...ADAPTER_LOCK.families["factory"]!.evidence, ...ADAPTER_LOCK.families["amp"]!.evidence]) {
+      expect(e.proof, e.pair).toMatch(/^https:\/\/|^Guild /);
+    }
+  });
+});
+
+describe("Gemini CLI, Qwen Code, Goose and Cline evidence (live proofs, 2026-12-05)", () => {
+  const cases = [
+    ["gemini", "gemini-cli", "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json", "native", "0.71.1"],
+    ["qwen", "qwen-code", "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json", "native", "0.29.4"],
+    ["goose", "goose", "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json", "native", "1.62.0"],
+    ["cline", "cline", "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json", "wrapped", "3.0.76"],
+  ] as const;
+
+  test("the lock marks verified exactly the pairs each proof observed, bound to the map's digest", () => {
+    for (const [family, hostId, file] of cases) {
+      const proof = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, file), "utf8")) as { adapter_digest: string; pairs: Array<{ pair: string; level: string }> };
+      const observed = proof.pairs.filter((p) => p.level === "verified").map((p) => p.pair).sort();
+      const locked = ADAPTER_LOCK.families[family]!.evidence.filter((e) => e.host_id === hostId && e.level === "verified").map((e) => e.pair).sort();
+      expect(locked, family).toEqual(observed);
+      expect(observed, family).toContain("PreToolUse:deny");
+      expect(proof.adapter_digest, family).toBe(adapterDigest(ADAPTER_MAPS[family]!));
+    }
+  });
+
+  test("each hooks rung is verified because PreToolUse:deny is; another version or platform drops it to documented", () => {
+    for (const [family, hostId, file, rung, version] of cases) {
+      const hooks = (ADAPTER_LOCK.families[family]!.rungs as Record<string, { rung: string; evidence: string; verified_by: string }>)["hooks"]!;
+      expect([family, hooks.rung, hooks.evidence]).toEqual([family, rung, "verified"]);
+      expect(hooks.verified_by).toContain(file);
+      expect(pairLevel(hostId, "PreToolUse:deny", { host_version: version })).toBe("verified");
+      expect(pairLevel(hostId, "PreToolUse:deny", { platform: "linux-x64" })).toBe("documented");
+    }
+  });
+
+  test("Goose shows hook text without giving it to the model, so its context pairs are not claimed", () => {
+    expect(deliveryVerdict("goose", ["SessionStart:context"]).deliver).toBe(false);
+    expect(deliveryVerdict("gemini-cli", ["SessionStart:context"]).deliver).toBe(true);
+    expect(deliveryVerdict("cline", ["UserPromptSubmit:context"]).deliver).toBe(false);
   });
 });
 

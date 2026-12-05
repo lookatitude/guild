@@ -1,0 +1,56 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "factory-droid",
+ "host_version": "1.28.0",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-05",
+ "package": "dist/factory-droid, installed with the Guild installer into an isolated HOME: package copied to <packages>/stable/factory-droid/guild, `droid plugin marketplace add <package>`, `droid plugin install guild@guild --scope user`, verified with `droid plugin list --scope user` (guild@guild Enabled); uninstalled with the installer (`droid plugin uninstall`, `droid plugin marketplace remove guild`, package folder removed; droid then listed no plugin and no marketplace)",
+ "adapter_digest": "sha256:4bc9b5b6973f8b7ed191a663d70ad7230283ddc0f38219b90598b159b50af074",
+ "findings": [
+  "Factory Droid 1.28.0 plugin and marketplace commands work without a login.",
+  "droid names a local marketplace after its folder, not after marketplace.json, so the package folder is named guild.",
+  "`droid exec` stops with 'Authentication failed. Please log in using /login or set a valid FACTORY_API_KEY' before any hook runs, so no event pair is observed and the hook pairs stay declared or documented."
+ ],
+ "pairs": [
+  {
+   "pair": "PreToolUse:deny",
+   "level": "documented",
+   "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed"
+  },
+  {
+   "pair": "PreToolUse:input_patch",
+   "level": "documented",
+   "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed"
+  },
+  {
+   "pair": "UserPromptSubmit:context",
+   "level": "documented",
+   "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed"
+  },
+  {
+   "pair": "UserPromptSubmit:block",
+   "level": "documented",
+   "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "documented",
+   "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed"
+  },
+  {
+   "pair": "PostToolUse:context",
+   "level": "documented",
+   "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed"
+  },
+  {
+   "pair": "Stop:block",
+   "level": "documented",
+   "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed"
+  }
+ ]
+}

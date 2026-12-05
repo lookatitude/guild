@@ -5,10 +5,11 @@
     "amp"
   ],
   "package_trees": [
-    "agents"
+    "amp"
   ],
   "projects": {
-    "manifest": "AGENTS.md",
+    "manifest": "amp-manifest.json",
+    "shim": "hooks/dist/amp-plugin.js",
     "instructions": ".agents/skills/guild/"
   },
   "runtime": [
@@ -19,17 +20,20 @@
     "src/domains/**/*.ts"
   ],
   "rungs": "src/adapters/adapter.lock.json#/families/amp",
-  "register": "none",
-  "codec": null,
-  "hooks_config": ".amp/plugins/ (TypeScript plugin API)",
+  "register": "module-shim",
+  "codec": {
+    "id": "amp",
+    "revision": 1
+  },
+  "hooks_config": "<XDG config>/amp/plugins/guild.js (Guild-owned) loads hooks/dist/amp-plugin.js (Plugin API)",
   "events": {
     "SessionStart": "session.start",
-    "UserPromptSubmit": null,
+    "UserPromptSubmit": "agent.start",
     "PreToolUse": "tool.call",
     "PostToolUse": "tool.result",
     "PreCompact": null,
     "SubagentStop": null,
-    "Stop": null,
+    "Stop": "agent.end",
     "TaskCreated": null,
     "TaskCompleted": null,
     "TeammateIdle": null,
@@ -37,17 +41,30 @@
     "SubagentStart": null
   },
   "decode": {
-    "session_key": null,
-    "cwd": null,
-    "tool": null,
-    "input": null,
-    "result": null,
-    "call_id": null,
+    "session_key": "threadId",
+    "cwd": "cwd",
+    "tool": "tool",
+    "input": "input",
+    "result": "output",
+    "call_id": "toolUseId",
     "agent_id": null
   },
   "encode": {
+    "SessionStart": {
+      "context": "message"
+    },
+    "UserPromptSubmit": {
+      "context": "message"
+    },
     "PreToolUse": {
-      "deny": "reject-and-continue"
+      "deny": "action=reject-and-continue",
+      "ask": "action=reject-and-continue"
+    },
+    "PostToolUse": {
+      "context": "stderr"
+    },
+    "Stop": {
+      "block": "stderr"
     }
   },
   "surfaces": {

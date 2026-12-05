@@ -51479,6 +51479,7 @@ function writeFakeHostBinary(binDir, name, logVar) {
       'if [ "$(basename "$0")" = "acli" ] && [ "$1" = "rovodev" ]; then exit 0; fi',
       `printf "%s\\t%s\\n" "$(basename "$0")" "$*" >> "$${logVar}"`,
       'if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then echo "guild@guild (enabled)"; fi',
+      'if [ "$1" = "extensions" ] && [ "$2" = "list" ]; then echo "guild (3.4.0)" >&2; fi',
       "exit 0",
       ""
     ].join("\n")
@@ -51525,6 +51526,12 @@ function hostBinaryFor(host) {
       return "agy";
     case "github-copilot":
       return "copilot";
+    case "gemini-cli":
+      return "gemini";
+    case "qwen-code":
+      return "qwen";
+    case "factory-droid":
+      return "droid";
     // These hosts get a rendered package tree or the universal AGENTS.md
     // package; none needs a host binary on PATH to complete the install path.
     case "agents-file":
@@ -51534,10 +51541,7 @@ function hostBinaryFor(host) {
     case "kiro":
     case "qoder":
     case "trae":
-    case "gemini-cli":
     case "devin-desktop":
-    case "factory-droid":
-    case "qwen-code":
     case "cline":
     case "amp":
     case "goose":
@@ -51643,7 +51647,7 @@ function verifyInstallerFixtureExecutions(options = {}) {
   try {
     const fakeBin = path100.join(tmp, "bin");
     fs87.mkdirSync(fakeBin, { recursive: true });
-    for (const binary of ["claude", "codex", "pi", "agy", "agent", "cursor-agent", "copilot", "opencode", "acli", ...PACKAGE_RUNNERS]) {
+    for (const binary of ["claude", "codex", "pi", "agy", "agent", "cursor-agent", "copilot", "opencode", "acli", "gemini", "qwen", "droid", ...PACKAGE_RUNNERS]) {
       writeFakeHostBinary(fakeBin, binary, "GUILD_INSTALL_FAKE_HOST_LOG");
     }
     writeRuntimeLink(fakeBin);
@@ -51788,7 +51792,7 @@ usage: verify-installer.ts [--root <pluginRoot>] [--install-script <path>] [--ex
   );
   return 0;
 }
-var import_node_child_process5, fs87, os8, path100, DOCUMENTED_HOSTS, NEW_DOCUMENTED_HOSTS, DOCUMENTED_INSTRUCTIONS, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, REAL_TIMESTAMP, CLAUDE_CALLS, INSTALLER_EXECUTION_CALLS, INSTALLER_EXECUTION_FILES, PACKAGE_RUNNERS;
+var import_node_child_process5, fs87, os8, path100, DOCUMENTED_HOSTS, SLICE3_HOSTS, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, REAL_TIMESTAMP, CLAUDE_CALLS, INSTALLER_EXECUTION_CALLS, INSTALLER_EXECUTION_FILES, PACKAGE_RUNNERS;
 var init_verify_installer = __esm({
   "src/domains/distribution/verify-installer.ts"() {
     import_node_child_process5 = require("node:child_process");
@@ -51797,10 +51801,8 @@ var init_verify_installer = __esm({
     os8 = __toESM(require("node:os"));
     path100 = __toESM(require("node:path"));
     init_build_inventory();
-    DOCUMENTED_HOSTS = Object.freeze([
-      "kiro",
-      "qoder",
-      "trae",
+    DOCUMENTED_HOSTS = Object.freeze(["kiro", "qoder", "trae"]);
+    SLICE3_HOSTS = Object.freeze([
       "gemini-cli",
       "devin-desktop",
       "factory-droid",
@@ -51810,13 +51812,6 @@ var init_verify_installer = __esm({
       "goose",
       "aider"
     ]);
-    NEW_DOCUMENTED_HOSTS = ["gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"];
-    DOCUMENTED_INSTRUCTIONS = Object.freeze({
-      "gemini-cli": "GEMINI.md",
-      "qwen-code": "QWEN.md",
-      cline: ".clinerules/",
-      aider: "CONVENTIONS.md (aider --read)"
-    });
     RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
     CLAUDE_SNIPPETS = [
       RENDER_SNIPPET,
@@ -51929,17 +51924,98 @@ var init_verify_installer = __esm({
           `result: ${host} PASS dry-run`
         ]
       })),
-      ...NEW_DOCUMENTED_HOSTS.map((host) => ({
-        host,
+      {
+        host: "gemini-cli",
         snippets: [
           RENDER_SNIPPET,
-          `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
-          "<root>/dist/agents/AGENTS.md",
-          "<root>/dist/agents/.agents/skills/guild",
-          `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
-          `result: ${host} PASS dry-run`
+          "Gemini CLI (gemini-cli) \u2014 dry-run",
+          "would copy: <root>/dist/gemini -> <home>/.guild/packages/stable/gemini",
+          "would run: gemini extensions uninstall guild || true",
+          "would run: gemini extensions install <home>/.guild/packages/stable/gemini --consent",
+          "would run: gemini extensions list",
+          "Guild Stack installed into Gemini CLI as the extension guild.",
+          "result: gemini-cli PASS dry-run"
         ]
-      }))
+      },
+      {
+        host: "qwen-code",
+        snippets: [
+          RENDER_SNIPPET,
+          "Qwen Code (qwen-code) \u2014 dry-run",
+          "would copy: <root>/dist/qwen -> <home>/.guild/packages/stable/qwen",
+          "would run: qwen extensions uninstall guild || true",
+          "would run: qwen extensions install <home>/.guild/packages/stable/qwen --consent",
+          "would run: qwen extensions list",
+          "Guild Stack installed into Qwen Code as the extension guild.",
+          "result: qwen-code PASS dry-run"
+        ]
+      },
+      {
+        host: "devin-desktop",
+        snippets: [
+          RENDER_SNIPPET,
+          "Devin Desktop (devin-desktop) \u2014 dry-run",
+          "would copy: <root>/dist/devin -> <home>/.guild/packages/stable/devin",
+          "would edit in place: <home>/.config/devin/config.json#hooks",
+          "Guild Stack installed into Devin Desktop (hooks in <home>/.config/devin/config.json",
+          "result: devin-desktop PASS dry-run"
+        ]
+      },
+      {
+        host: "factory-droid",
+        snippets: [
+          RENDER_SNIPPET,
+          "Factory Droid (factory-droid) \u2014 dry-run",
+          "would copy: <root>/dist/factory-droid -> <home>/.guild/packages/stable/factory-droid/guild",
+          "would run: droid plugin marketplace remove guild || true",
+          "would run: droid plugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
+          "would run: droid plugin install guild@guild --scope user",
+          "Guild Stack installed into Factory Droid (plugin guild@guild",
+          "result: factory-droid PASS dry-run"
+        ]
+      },
+      {
+        host: "cline",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cline (cline) \u2014 dry-run",
+          "would copy: <root>/dist/cline -> <home>/.guild/packages/stable/cline",
+          "would write: <home>/.cline/plugins/guild.js",
+          "Guild Stack installed into Cline (plugin <home>/.cline/plugins/guild.js",
+          "result: cline PASS dry-run"
+        ]
+      },
+      {
+        host: "amp",
+        snippets: [
+          RENDER_SNIPPET,
+          "Amp (amp) \u2014 dry-run",
+          "would copy: <root>/dist/amp -> <home>/.guild/packages/stable/amp",
+          "amp/plugins/guild.js",
+          "Guild Stack installed into Amp (plugin ",
+          "result: amp PASS dry-run"
+        ]
+      },
+      {
+        host: "goose",
+        snippets: [
+          RENDER_SNIPPET,
+          "Goose (goose) \u2014 dry-run",
+          "would copy: <root>/dist/goose -> <home>/.agents/plugins/guild",
+          "Guild Stack installed into Goose (plugin <home>/.agents/plugins/guild).",
+          "result: goose PASS dry-run"
+        ]
+      },
+      {
+        host: "aider",
+        snippets: [
+          RENDER_SNIPPET,
+          "would prepare: <root>/dist/agents",
+          "Guild Stack package for Aider is the universal AGENTS.md package.",
+          "aider --read <root>/dist/agents/AGENTS.md",
+          "result: aider PASS dry-run"
+        ]
+      }
     ]);
     REAL_TIMESTAMP = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/;
     CLAUDE_CALLS = [
@@ -51973,7 +52049,27 @@ var init_verify_installer = __esm({
       kiro: [],
       qoder: [],
       trae: [],
-      ...Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, []]))
+      "gemini-cli": [
+        "gemini	extensions uninstall guild",
+        "gemini	extensions install <home>/.guild/packages/stable/gemini --consent",
+        "gemini	extensions list"
+      ],
+      "qwen-code": [
+        "qwen	extensions uninstall guild",
+        "qwen	extensions install <home>/.guild/packages/stable/qwen --consent",
+        "qwen	extensions list"
+      ],
+      "factory-droid": [
+        "droid	plugin marketplace remove guild",
+        "droid	plugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
+        "droid	plugin install guild@guild --scope user",
+        "droid	plugin list --scope user"
+      ],
+      "devin-desktop": [],
+      cline: [],
+      amp: [],
+      goose: [],
+      aider: []
     };
     INSTALLER_EXECUTION_FILES = {
       "claude-code-cli": ["dist/claude-code/.claude-plugin/plugin.json"],
@@ -51989,7 +52085,14 @@ var init_verify_installer = __esm({
       kiro: ["dist/agents/AGENTS.md"],
       qoder: ["dist/agents/AGENTS.md"],
       trae: ["dist/agents/AGENTS.md"],
-      ...Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, ["dist/agents/AGENTS.md"]]))
+      "gemini-cli": ["dist/gemini/gemini-extension.json", "dist/gemini/hooks/hooks.json", "dist/gemini/hooks/dist/guild-hook-entry.js"],
+      "qwen-code": ["dist/qwen/qwen-extension.json", "dist/qwen/hooks/hooks.json", "dist/qwen/hooks/dist/guild-hook-entry.js"],
+      "factory-droid": ["dist/factory-droid/.factory-plugin/plugin.json", "dist/factory-droid/.factory-plugin/marketplace.json", "dist/factory-droid/hooks/hooks.json"],
+      "devin-desktop": ["dist/devin/devin-manifest.json", "dist/devin/hooks/dist/guild-hook-entry.js"],
+      cline: ["dist/cline/cline-manifest.json", "dist/cline/hooks/dist/cline-plugin.js"],
+      amp: ["dist/amp/amp-manifest.json", "dist/amp/hooks/dist/amp-plugin.js"],
+      goose: ["dist/goose/plugin.json", "dist/goose/hooks/hooks.json"],
+      aider: ["dist/agents/AGENTS.md"]
     };
     PACKAGE_RUNNERS = deepFreeze(["npx", "tsx", "npm"]);
   }
@@ -53035,7 +53138,15 @@ function manifestVersion(root, packageName) {
     cursor: "cursor-manifest.json",
     "github-copilot": "github-copilot-manifest.json",
     opencode: "opencode-manifest.json",
-    "rovo-dev": "rovo-dev-manifest.json"
+    "rovo-dev": "rovo-dev-manifest.json",
+    "claude-code-cloud": path104.join(".claude-plugin", "plugin.json"),
+    gemini: "gemini-extension.json",
+    qwen: "qwen-extension.json",
+    "factory-droid": path104.join(".factory-plugin", "plugin.json"),
+    goose: "plugin.json",
+    cline: "cline-manifest.json",
+    amp: "amp-manifest.json",
+    devin: "devin-manifest.json"
   };
   const manifestPath = jsonManifestByPackage[packageName];
   if (manifestPath !== void 0) {
@@ -53203,13 +53314,21 @@ var init_release_package_identity = __esm({
     NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA = "guild.native_claude_package_identity.v1";
     RELEASE_PACKAGE_NAMES = Object.freeze([
       "agents",
+      "amp",
       "antigravity",
       "claude-code",
+      "claude-code-cloud",
+      "cline",
       "codex",
       "cursor",
+      "devin",
+      "factory-droid",
+      "gemini",
       "github-copilot",
+      "goose",
       "opencode",
       "pi",
+      "qwen",
       "rovo-dev"
     ]);
     LOCKED_SCRIPT_RUNTIME_DIGESTS = Object.freeze({
@@ -53276,6 +53395,7 @@ __export(distribution_exports, {
   RELEASE_PACKAGE_NAMES: () => RELEASE_PACKAGE_NAMES,
   RESULT_CONTRACTS: () => RESULT_CONTRACTS,
   REVIEW_INVOCATION_SCHEMA: () => REVIEW_INVOCATION_SCHEMA,
+  SLICE3_HOSTS: () => SLICE3_HOSTS,
   SORTED_MANIFEST_ARRAYS: () => SORTED_MANIFEST_ARRAYS,
   SUMMARY_MAX_CHARS: () => SUMMARY_MAX_CHARS,
   SURFACE_KINDS: () => SURFACE_KINDS,

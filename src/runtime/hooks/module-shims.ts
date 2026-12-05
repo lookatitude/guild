@@ -1,5 +1,5 @@
 /**
- * Pi and OpenCode bindings for the hook kernel.
+ * Pi, OpenCode, Cline and Amp bindings for the hook kernel.
  *
  * Neither host runs hook commands. Each loads a JS module in its own process,
  * so Guild ships a compiled shim (src/runtime/shims/) that, per host event,
@@ -13,13 +13,23 @@
  * answer the shim applies: on Pi `{block, reason}`, `{input}` or `{message}`;
  * on OpenCode `{error}` (the shim throws it), `{input}` or `{system}`. Neither
  * host has an ask, so an ask is sent as a deny.
+ *
+ * Cline (CLI 3.0.76, recorded live) and Amp (plugin API docs; Amp needs a login
+ * to run) load the same kind of shim (src/runtime/shims/cline-plugin.ts,
+ * amp-plugin.ts). Cline's `run_commands {commands[]}` and `read_files {files[]}`
+ * are split into one call per command or file, and `editor` is a Write when it
+ * names no `old_text` or `insert_line`, else an Edit. Cline reads `{skip, reason}`
+ * and `{appendContext}`; Amp reads `{action: "reject-and-continue", message}` and
+ * `{message}`.
  */
 
 import type { EncodedHookOutput } from "./claude-code";
 import { applyPatchFiles } from "./copilot";
 import type { HookEvent, MergedResult } from "./kernel";
 
-export type ShimHost = "pi" | "opencode";
+export type ShimHost = "pi" | "opencode" | "cline" | "amp";
+
+const SHIM_LABEL: Readonly<Record<ShimHost, string>> = Object.freeze({ pi: "Pi", opencode: "OpenCode", cline: "Cline", amp: "Amp" });
 
 /** Host tool name -> the Claude tool name Guild's gates match on. */
 export const SHIM_TOOL_NAMES: Readonly<Record<ShimHost, Readonly<Record<string, string>>>> = Object.freeze({
@@ -38,13 +48,34 @@ export const SHIM_TOOL_NAMES: Readonly<Record<ShimHost, Readonly<Record<string, 
     webfetch: "WebFetch",
     task: "Task",
   }),
+  cline: Object.freeze({ run_commands: "Bash", editor: "Edit", read_files: "Read" }),
+  amp: Object.freeze({ Bash: "Bash", create_file: "Write", edit_file: "Edit", Read: "Read", Grep: "Grep", glob: "Glob", Task: "Task" }),
 });
 
 /** The payload keys each shim sends, as the adapter maps record them. */
 const KEYS: Readonly<Record<ShimHost, { session: string; cwd: string; tool: string; input: string; result: string; callId: string }>> = Object.freeze({
   pi: { session: "session_id", cwd: "cwd", tool: "toolName", input: "input", result: "content", callId: "toolCallId" },
   opencode: { session: "sessionID", cwd: "directory", tool: "tool", input: "input", result: "result", callId: "id" },
+  cline: { session: "conversationId", cwd: "cwd", tool: "tool", input: "input", result: "result", callId: "toolCallId" },
+  amp: { session: "threadId", cwd: "cwd", tool: "tool", input: "input", result: "output", callId: "toolUseId" },
 });
+
+/** Cline's list tools and editor, as the Claude calls the gates read. Null when the tool is not one of them. */
+function clineCalls(tool: string, input: Record<string, unknown>): { tool: string; calls: Array<Record<string, unknown>> } | null {
+  const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => (isObject(x) && typeof x["path"] === "string" ? x["path"] : x)).filter((x): x is string => typeof x === "string") : []);
+  if (tool === "run_commands") return { tool: "Bash", calls: strings(input["commands"]).map((command) => ({ command })) };
+  if (tool === "read_files") return { tool: "Read", calls: strings(input["files"]).map((file_path) => ({ file_path })) };
+  if (tool === "editor" && typeof input["path"] === "string") {
+    const write = input["old_text"] === undefined && input["insert_line"] === undefined;
+    return write
+      ? { tool: "Write", calls: [{ file_path: input["path"], content: input["new_text"] }] }
+      : { tool: "Edit", calls: [{ file_path: input["path"], old_string: input["old_text"], new_string: input["new_text"] }] };
+  }
+  return null;
+}
+
+/** Amp's argument names, as Claude's. */
+const AMP_ARGS: Readonly<Record<string, string>> = Object.freeze({ cmd: "command", path: "file_path", old_str: "old_string", new_str: "new_string" });
 
 const PATCH_KEYS = ["patchText", "patch", "command"] as const;
 
@@ -79,6 +110,20 @@ export function decodeShim(host: ShimHost, raw: string): ShimDecoded {
     payload["tool_input"] = {};
     return { payload, patchCalls: null, stringInput: false };
   }
+  if (host === "cline") {
+    const split = clineCalls(hostTool, input);
+    if (split !== null) {
+      payload["tool_name"] = split.tool;
+      payload["tool_input"] = split.calls[0] ?? {};
+      return { payload, patchCalls: split.calls.length > 1 ? split.calls : null, stringInput: true };
+    }
+  }
+  if (host === "amp") {
+    const claudeInput: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(input)) claudeInput[AMP_ARGS[key] ?? key] = value;
+    payload["tool_input"] = claudeInput;
+    return { payload, patchCalls: null, stringInput: true };
+  }
   const patch = PATCH_KEYS.map((key) => input[key]).find((v): v is string => typeof v === "string" && v.includes("*** Begin Patch"));
   if (patch !== undefined) {
     // A patch that names no file cannot be checked by a path gate: hand the gates
@@ -106,9 +151,23 @@ export function hostInputPatch(patch: Readonly<Record<string, unknown>>): Record
   return out;
 }
 
-/** The merged result as the shim can carry it: neither host has an ask. */
+/** The merged result as the shim can carry it: no shim host has an ask. */
 export function shimDelivered(host: ShimHost, merged: MergedResult): MergedResult {
-  return merged.kind === "ask" ? { kind: "deny", reason: `${merged.reason} (${host === "pi" ? "Pi" : "OpenCode"} has no ask; denied)` } : merged;
+  return merged.kind === "ask" ? { kind: "deny", reason: `${merged.reason} (${SHIM_LABEL[host]} has no ask; denied)` } : merged;
+}
+
+function denyAnswer(host: ShimHost, reason: string): Record<string, unknown> {
+  if (host === "pi") return { block: true, reason };
+  if (host === "cline") return { skip: true, reason };
+  if (host === "amp") return { action: "reject-and-continue", message: reason };
+  return { error: reason };
+}
+
+function contextAnswer(host: ShimHost, context: string): Record<string, unknown> {
+  if (host === "pi") return { message: { customType: "guild", content: context, display: false } };
+  if (host === "cline") return { appendContext: context };
+  if (host === "amp") return { message: context };
+  return { system: context };
 }
 
 /** Events whose context the shim can hand to the model. */
@@ -122,7 +181,7 @@ export function encodeShim(host: ShimHost, event: HookEvent, merged: MergedResul
       return { stdout: "", stderr: "", exitCode: m.exitCode };
     case "deny":
     case "ask":
-      return host === "pi" ? out({ block: true, reason: m.reason }) : out({ error: m.reason });
+      return out(denyAnswer(host, m.reason));
     case "allow":
       return Object.keys(m.patch).length === 0 ? { stdout: "", stderr: "", exitCode: 0 } : out({ input: hostInputPatch(m.patch) });
     case "block":
@@ -132,9 +191,7 @@ export function encodeShim(host: ShimHost, event: HookEvent, merged: MergedResul
       const text = [m.context, m.banner].filter((t) => t.length > 0).join("\n");
       if (CONTEXT_EVENTS.has(event) && m.context.length > 0) {
         const banner = m.banner.length > 0 ? `${m.banner}\n` : "";
-        return host === "pi"
-          ? { stdout: JSON.stringify({ message: { customType: "guild", content: m.context, display: false } }), stderr: banner, exitCode: m.exitCode }
-          : { stdout: JSON.stringify({ system: m.context }), stderr: banner, exitCode: m.exitCode };
+        return { stdout: JSON.stringify(contextAnswer(host, m.context)), stderr: banner, exitCode: m.exitCode };
       }
       return { stdout: "", stderr: text.length > 0 ? `${text}\n` : "", exitCode: m.exitCode };
     }

@@ -1,0 +1,78 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "qwen-code",
+ "host_version": "0.29.4",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-05",
+ "package": "dist/qwen, installed with the Guild installer into an isolated HOME: package copied to <packages>/stable/qwen, then `qwen extensions install <package> --consent`, verified with `qwen extensions list`; run with `qwen -p --yolo` against a local scripted model server (no account) via OPENAI_BASE_URL and a dummy OPENAI_API_KEY; uninstalled with the installer (`qwen extensions uninstall guild`, package folder removed, `qwen extensions list` then printed no extension)",
+ "adapter_digest": "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902",
+ "findings": [
+  "Qwen Code 0.29.4 runs an extension's hooks/hooks.json (its docs name only settings hooks; observed live).",
+  "In extension hook commands Qwen substitutes ${CLAUDE_PLUGIN_ROOT} only; ${extensionPath} is left empty, so the Qwen package uses ${CLAUDE_PLUGIN_ROOT}.",
+  "Payloads are Claude-shaped (session_id, cwd, hook_event_name, tool_name, tool_input, tool_use_id); tools run_shell_command, write_file and edit are decoded to Bash, Write and Edit.",
+  "Answers use Claude's shape: hookSpecificOutput.permissionDecision and additionalContext."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "verified",
+   "proof": "the extension ran the hook entry with SessionStart --host qwen at startup (fixtures/qwen/session-start.json)"
+  },
+  {
+   "pair": "UserPromptSubmit:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with UserPromptSubmit --host qwen once per prompt"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with PreToolUse --host qwen before each tool call"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with PostToolUse --host qwen after the allowed write"
+  },
+  {
+   "pair": "Stop:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with Stop --host qwen at the end of the turn"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "verified",
+   "proof": "Guild lane_wiki_write gate (GUILD_LANE_ID set) blocked run_shell_command `echo probe > .guild/wiki/probe-qw.md`; the file was not created, Qwen reported 'Tool \"run_shell_command\" was not run: Guild security (lane_wiki_write_refused) ...', the model received the reason, and the following write_file of notes/ok.txt succeeded"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "verified",
+   "proof": "the next model request carried the Guild bootstrap (using-guild) from hookSpecificOutput.additionalContext"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)"
+  },
+  {
+   "pair": "PreToolUse:input_patch",
+   "level": "documented",
+   "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)"
+  },
+  {
+   "pair": "UserPromptSubmit:context",
+   "level": "documented",
+   "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)"
+  },
+  {
+   "pair": "UserPromptSubmit:block",
+   "level": "documented",
+   "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)"
+  },
+  {
+   "pair": "PostToolUse:context",
+   "level": "documented",
+   "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/qwen/"
+}

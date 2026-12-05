@@ -1,0 +1,34 @@
+{
+  "session_id": "f28e17ea-977a-46f4-a356-61e90d854db9",
+  "transcript_path": "/home/user/.gemini/tmp/proj/chats/session-2026-12-05T03-19-f28e17ea.jsonl",
+  "cwd": "/work/proj",
+  "hook_event_name": "AfterTool",
+  "timestamp": "2026-12-05T03:19:52.530Z",
+  "tool_name": "write_file",
+  "tool_input": {
+    "file_path": "/work/proj/notes/ok.txt",
+    "content": "ok\n"
+  },
+  "tool_response": {
+    "llmContent": "Successfully created and wrote to new file: /work/proj/notes/ok.txt. Here is the updated code:\nok\n",
+    "returnDisplay": {
+      "fileDiff": "Index: ok.txt\n===================================================================\n--- ok.txt\tOriginal\n+++ ok.txt\tWritten\n@@ -0,0 +1,1 @@\n+ok\n",
+      "fileName": "ok.txt",
+      "filePath": "/work/proj/notes/ok.txt",
+      "originalContent": "",
+      "newContent": "ok\n",
+      "diffStat": {
+        "model_added_lines": 1,
+        "model_removed_lines": 0,
+        "model_added_chars": 2,
+        "model_removed_chars": 0,
+        "user_added_lines": 0,
+        "user_removed_lines": 0,
+        "user_added_chars": 0,
+        "user_removed_chars": 0
+      },
+      "isNewFile": true,
+      "isBuildFile": false
+    }
+  }
+}

@@ -5,10 +5,11 @@
     "cline"
   ],
   "package_trees": [
-    "agents"
+    "cline"
   ],
   "projects": {
-    "manifest": "AGENTS.md",
+    "manifest": "cline-manifest.json",
+    "shim": "hooks/dist/cline-plugin.js",
     "instructions": ".agents/skills/guild/"
   },
   "runtime": [
@@ -19,17 +20,20 @@
     "src/domains/**/*.ts"
   ],
   "rungs": "src/adapters/adapter.lock.json#/families/cline",
-  "register": "none",
-  "codec": null,
-  "hooks_config": "TypeScript AgentPlugin hooks (beforeTool, afterTool, ...), not shell hooks",
+  "register": "module-shim",
+  "codec": {
+    "id": "cline",
+    "revision": 1
+  },
+  "hooks_config": "~/.cline/plugins/guild.js (Guild-owned) loads hooks/dist/cline-plugin.js (AgentPlugin hooks)",
   "events": {
-    "SessionStart": null,
-    "UserPromptSubmit": null,
-    "PreToolUse": null,
-    "PostToolUse": null,
+    "SessionStart": "beforeRun",
+    "UserPromptSubmit": "beforeRun",
+    "PreToolUse": "beforeTool",
+    "PostToolUse": "afterTool",
     "PreCompact": null,
     "SubagentStop": null,
-    "Stop": null,
+    "Stop": "afterRun",
     "TaskCreated": null,
     "TaskCompleted": null,
     "TeammateIdle": null,
@@ -37,15 +41,32 @@
     "SubagentStart": null
   },
   "decode": {
-    "session_key": null,
-    "cwd": null,
-    "tool": null,
-    "input": null,
-    "result": null,
-    "call_id": null,
+    "session_key": "conversationId",
+    "cwd": "cwd",
+    "tool": "tool",
+    "input": "input",
+    "result": "result",
+    "call_id": "toolCallId",
     "agent_id": null
   },
-  "encode": {},
+  "encode": {
+    "SessionStart": {
+      "context": "appendContext"
+    },
+    "UserPromptSubmit": {
+      "context": "appendContext"
+    },
+    "PreToolUse": {
+      "deny": "skip=true",
+      "ask": "skip=true"
+    },
+    "PostToolUse": {
+      "context": "stderr"
+    },
+    "Stop": {
+      "block": "stderr"
+    }
+  },
   "surfaces": {
     "mcp": null,
     "skills": ".cline/skills/",

@@ -51,3 +51,26 @@ describe("session banner plugin manifest, Antigravity package", () => {
     expect(pluginManifestPath(r)).toBe(path.join(r, "plugin.json"));
   });
 });
+
+describe("session banner plugin manifest, 3.4.0 slice 3 packages", () => {
+  it("reads the Factory plugin manifest", () => {
+    const r = root(".factory-plugin");
+    expect(pluginManifestPath(r)).toBe(path.join(r, ".factory-plugin", "plugin.json"));
+  });
+
+  it("reads the Gemini and Qwen extension manifests", () => {
+    for (const file of ["gemini-extension.json", "qwen-extension.json"]) {
+      const r = root(null);
+      fs.writeFileSync(path.join(r, file), '{"version":"0.0.0"}');
+      expect(pluginManifestPath(r)).toBe(path.join(r, file));
+    }
+  });
+
+  it("reads the root manifest of a Cline, Amp or Devin package", () => {
+    for (const host of ["cline", "amp", "devin"]) {
+      const r = root(null);
+      fs.writeFileSync(path.join(r, `${host}-manifest.json`), '{"version":"0.0.0"}');
+      expect(pluginManifestPath(r)).toBe(path.join(r, `${host}-manifest.json`));
+    }
+  });
+});

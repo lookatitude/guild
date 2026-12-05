@@ -1,0 +1,12 @@
+{
+  "cwd": "/work/proj",
+  "host_event": "beforeTool",
+  "conversationId": "conv_1796442230587_7eenb5v",
+  "tool": "editor",
+  "toolCallId": "call_2",
+  "input": {
+    "path": "notes/ok.txt",
+    "new_text": "ok\n"
+  },
+  "hook_event_name": "PreToolUse"
+}

@@ -465,6 +465,10 @@ class Installer {
     this.warn("  --host claude-code-desktop   (the desktop app's local Code tab)");
     this.warn("  --host codex-cli");
     this.warn("  --host github-copilot");
+    if (refused.includes("claude-code-web")) {
+      this.warn("For Claude cloud sessions, add the claude-code-cloud package (the Claude Code package without bin/,");
+      this.warn("which cloud sessions refuse) through claude.ai; it is rendered beside the other packages.");
+    }
     return EXIT.refused;
   }
 

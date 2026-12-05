@@ -1,0 +1,58 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "goose",
+ "host_version": "1.62.0",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-05",
+ "package": "dist/goose, installed with the Guild installer into an isolated HOME: package copied to ~/.agents/plugins/guild (Open Plugins folder); run with `goose run -t ... --with-builtin developer` (GOOSE_MODE=auto) against a local scripted model server (no account) via GOOSE_PROVIDER=openai, OPENAI_HOST and a dummy OPENAI_API_KEY; uninstalled with the installer, which removed the plugin folder",
+ "adapter_digest": "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7",
+ "findings": [
+  "Goose 1.62.0 discovers ~/.agents/plugins/<name>/ on its own and records it in config.yaml under plugins: with enabled: true; after uninstall that entry points at a missing folder and Goose skips it.",
+  "Hook payloads carry event, session_id, working_dir, tool_call_id, tool_name, tool_input and matcher_context; SessionEnd has no working_dir; PostToolUse has no tool result.",
+  "Tools shell {command} and write {path, content} are decoded to Bash and Write with file_path.",
+  "A PreToolUse answer {decision: block, reason} stops the tool; Goose shows 'Tool call denied by policy hook `guild`: <reason>'. Text on stderr is shown, not given to the model, so context pairs are not delivered."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "verified",
+   "proof": "the plugin ran the hook entry with SessionStart --host goose at session start (fixtures/goose/session-start.json)"
+  },
+  {
+   "pair": "UserPromptSubmit:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with UserPromptSubmit --host goose once per prompt"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with PreToolUse --host goose before shell and write"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with PostToolUse --host goose after the allowed write"
+  },
+  {
+   "pair": "Stop:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with Stop --host goose at the end of the turn"
+  },
+  {
+   "pair": "SessionEnd:observe",
+   "level": "verified",
+   "proof": "the hook entry ran with SessionEnd --host goose when the session closed"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "verified",
+   "proof": "Guild lane_wiki_write gate (GUILD_LANE_ID set) blocked shell `echo probe > .guild/wiki/probe-gs.md`; the file was not created, Goose printed 'Tool call denied by policy hook `guild`: Guild security (lane_wiki_write_refused) ...', the model received the reason, and the following write of notes/ok.txt succeeded"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "Guild codec: Goose has no ask; Guild sends decision=block, as for deny"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/goose/"
+}
