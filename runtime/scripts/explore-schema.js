@@ -53476,6 +53476,18 @@ var init_run_share = __esm({
   }
 });
 
+// src/domains/lifecycle/gate-records.ts
+var NON_FILE_KINDS;
+var init_gate_records = __esm({
+  "src/domains/lifecycle/gate-records.ts"() {
+    init_kernel();
+    init_gate_evidence();
+    init_gate_inputs();
+    init_transition_journal();
+    NON_FILE_KINDS = sealSet(/* @__PURE__ */ new Set(["worktree", "taskcell-records"]));
+  }
+});
+
 // src/domains/lifecycle/index.ts
 var stackContractBundle, stackP05Schemas, stackManagedSchemas;
 var init_lifecycle = __esm({
@@ -53556,6 +53568,7 @@ var init_lifecycle = __esm({
     init_run_share();
     init_transition_journal();
     init_gate_verdict();
+    init_gate_records();
     stackContractBundle = deepFreeze(stack_contracts_generated_default);
     stackP05Schemas = deepFreeze(stack_p05_schemas_default);
     stackManagedSchemas = deepFreeze(managed_run_schemas_default);

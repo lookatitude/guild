@@ -371,7 +371,6 @@ export {
   gatesNotHolding,
   resolveGateReport,
   resolveRunReceipts,
-  type GateInputLister,
 } from "./gate-evidence";
 export {
   continueParkedRun,
@@ -388,3 +387,4 @@ export {
   readTransitionJournal,
 } from "./transition-journal";
 export { verificationReportVerdict } from "./gate-verdict";
+export { gateInputLister, recordManifestGate, requiredGatesBlocked } from "./gate-records";
