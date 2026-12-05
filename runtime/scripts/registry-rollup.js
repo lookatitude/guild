@@ -50175,7 +50175,9 @@ var init_gate_inputs = __esm({
     GATE_INPUT_ROWS = Object.freeze({
       review: Object.freeze(["spec", "plan", "receipts"]),
       "verify-done": Object.freeze(["spec", "plan", "receipts", "review-report", "assumptions", "impact", "dispatch-audit", "taskcell-records", "worktree"]),
-      "product.qa": Object.freeze(["spec", "plan", "receipts", "verify-report", "worktree"])
+      "product.qa": Object.freeze(["spec", "plan", "receipts", "verify-report", "worktree"]),
+      // A team approval, per phase: the plan it approved, and the phase's proposal and decision.
+      d5: Object.freeze(["plan", "team-decision"])
     });
   }
 });
@@ -60277,6 +60279,7 @@ var init_run_continuation = __esm({
     init_resume_lanes();
     init_run_index();
     init_run_meta();
+    init_run_view();
     init_run_state();
     init_session_run();
     init_t0_queue();

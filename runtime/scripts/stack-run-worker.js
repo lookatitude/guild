@@ -17931,6 +17931,7 @@ function isGateEvidenceRecord(rel3) {
   if (rel3 === path29.join("logs", "backend-degradation.jsonl") || rel3 === path29.join("logs", "tier-dispatch.jsonl")) return true;
   if (parts[0] === "gates" && parts[1] === "inputs" && parts.length === 4 && /^[0-9a-f]{64}\.json$/.test(parts[3])) return true;
   if (rel3 === path29.join("ops", "first-run-consent.json")) return true;
+  if (parts[0] === "team-plan" && parts.length === 2 && /^[a-z0-9][a-z0-9_-]*\.(?:proposal|decision)\.[^/]+\.ya?ml$/i.test(parts[1])) return true;
   return parts[0] === "task-cells" && parts.length > 1 && rel3.endsWith(".json");
 }
 function isCanonicalRunLog(rel3) {
@@ -28554,12 +28555,12 @@ function readArray3(value) {
 function toCanonicalRelPath(absPath, root) {
   const rel3 = path56.relative(root, absPath);
   if (rel3.length === 0 || rel3.startsWith("..") || path56.isAbsolute(rel3)) return null;
-  const posix10 = rel3.split(path56.sep).join("/");
-  if (posix10.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix10)) return null;
-  for (const seg of posix10.split("/")) {
+  const posix11 = rel3.split(path56.sep).join("/");
+  if (posix11.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix11)) return null;
+  for (const seg of posix11.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix10;
+  return posix11;
 }
 function describe3(v) {
   try {
@@ -41244,8 +41245,8 @@ function relInside(root, p) {
   const abs = path86.isAbsolute(p) ? p : path86.resolve(root, p);
   const rel3 = path86.relative(root, abs);
   if (!rel3 || rel3.startsWith("..") || path86.isAbsolute(rel3)) return null;
-  const posix10 = rel3.split(path86.sep).join("/");
-  return posix10 === ".guild" || posix10.startsWith(".guild/") ? null : posix10;
+  const posix11 = rel3.split(path86.sep).join("/");
+  return posix11 === ".guild" || posix11.startsWith(".guild/") ? null : posix11;
 }
 function recordPublicationHints(input2) {
   const none = (reason, generation = null) => ({ recorded: false, generation, reason, paths: [] });
@@ -56998,10 +56999,10 @@ function discoverHookCliBundles(root, boundBasenames) {
       referenced.add(m[1]);
     }
   }
-  return [...referenced].filter((basename42) => !boundBasenames.has(basename42)).filter((basename42) => fs113.existsSync(path124.join(distDir, basename42))).map(
-    (basename42) => ({
-      id: `hooks/dist/${basename42.replace(/\.js$/, "")}`,
-      source_path: `hooks/dist/${basename42}`,
+  return [...referenced].filter((basename43) => !boundBasenames.has(basename43)).filter((basename43) => fs113.existsSync(path124.join(distDir, basename43))).map(
+    (basename43) => ({
+      id: `hooks/dist/${basename43.replace(/\.js$/, "")}`,
+      source_path: `hooks/dist/${basename43}`,
       kind: "cli"
     })
   ).sort((a, b) => a.id.localeCompare(b.id));
@@ -79863,6 +79864,24 @@ var init_gate_verdict = __esm({
 function gateInstanceId(gate, phase) {
   return phase === void 0 ? gate : `${gate}@${phase}`;
 }
+function refOf(root, abs) {
+  const runs = posix8(path162.relative(root, path162.join(durableGuildDir(root), "runs")));
+  const r = posix8(path162.relative(root, abs));
+  return r.startsWith(`${runs}/_archive/`) ? `${runs}/${r.slice(runs.length + "/_archive/".length)}` : r;
+}
+function fileOfRef(root, ref) {
+  const runs = posix8(path162.relative(root, path162.join(durableGuildDir(root), "runs")));
+  if (ref.startsWith(`${runs}/`)) {
+    const [id3, ...rest] = ref.slice(runs.length + 1).split("/");
+    const located = id3 === void 0 ? null : locateRunDir(root, id3);
+    if (located !== null) return path162.join(located.dir, ...rest);
+  }
+  return path162.join(root, ...ref.split("/"));
+}
+function inheritedReceiptRefs(runDir5) {
+  const lanes = loadRunState(runDir5)?.lanes ?? {};
+  return Object.values(lanes).filter((l) => l.status === "done" && l.inherited_from !== void 0 && typeof l.receipt_ref === "string").map((l) => l.receipt_ref).sort();
+}
 function readText(abs) {
   try {
     return fs149.readFileSync(abs, "utf8");
@@ -79950,7 +79969,8 @@ function currentGateInputs(root, runId, gate, slug) {
   const kinds = GATE_INPUT_ROWS[gate.split("@")[0]];
   if (kinds === void 0) throw new Error(`gate ${gate} declares no inputs`);
   const runDir5 = runDirOf3(root, runId);
-  const rel3 = (abs) => posix8(path162.relative(root, abs));
+  const phase = gate.split("@")[1];
+  const rel3 = (abs) => refOf(root, abs);
   const out = [];
   const file = (kind, abs) => {
     const text = readText(abs);
@@ -79974,6 +79994,16 @@ function currentGateInputs(root, runId, gate, slug) {
         } catch {
         }
         for (const n of names) file(kind, path162.join(dir, n));
+        for (const r of inheritedReceiptRefs(runDir5)) file(kind, fileOfRef(root, r));
+        break;
+      }
+      case "team-decision": {
+        let names = [];
+        try {
+          names = fs149.readdirSync(path162.join(runDir5, "team-plan")).filter((n) => phase !== void 0 && (n.startsWith(`${phase}.proposal.`) || n.startsWith(`${phase}.decision.`))).sort();
+        } catch {
+        }
+        for (const n of names) file(kind, path162.join(runDir5, "team-plan", n));
         break;
       }
       case "review-report":
@@ -80052,7 +80082,7 @@ function changedGateInputs(root, m) {
   for (const [ref, d] of now2) if (!then.has(ref) && d !== null) changed.add(ref);
   return [...changed].sort();
 }
-var crypto56, import_node_child_process10, fs149, path162, GATE_INPUT_ROWS, sha6, posix8, runDirOf3;
+var crypto56, import_node_child_process10, fs149, path162, GATE_INPUT_ROWS, sha6, posix8, runDirOf3, liveRunDir;
 var init_gate_inputs = __esm({
   "src/domains/lifecycle/gate-inputs.ts"() {
     crypto56 = __toESM(require("node:crypto"));
@@ -80066,11 +80096,14 @@ var init_gate_inputs = __esm({
     GATE_INPUT_ROWS = Object.freeze({
       review: Object.freeze(["spec", "plan", "receipts"]),
       "verify-done": Object.freeze(["spec", "plan", "receipts", "review-report", "assumptions", "impact", "dispatch-audit", "taskcell-records", "worktree"]),
-      "product.qa": Object.freeze(["spec", "plan", "receipts", "verify-report", "worktree"])
+      "product.qa": Object.freeze(["spec", "plan", "receipts", "verify-report", "worktree"]),
+      // A team approval, per phase: the plan it approved, and the phase's proposal and decision.
+      d5: Object.freeze(["plan", "team-decision"])
     });
     sha6 = (bytes) => `sha256:${crypto56.createHash("sha256").update(bytes).digest("hex")}`;
     posix8 = (p) => p.split(path162.sep).join("/");
-    runDirOf3 = (root, runId) => path162.join(durableGuildDir(root), "runs", runId);
+    runDirOf3 = (root, runId) => locateRunDir(root, runId)?.dir ?? liveRunDir(root, runId);
+    liveRunDir = (root, runId) => path162.join(durableGuildDir(root), "runs", runId);
   }
 });
 
@@ -80437,8 +80470,13 @@ function inheritedFrom(runDir5, gate) {
   return decidingGateRecords(runDir5).get(gate)?.inherited_from?.run_id ?? null;
 }
 function ownGateEvidence(root, runId, gate) {
-  const prefix = `${path164.relative(root, runDirOf3(root, runId)).split(path164.sep).join("/")}/`;
+  const prefix = `${path164.relative(root, path164.join(durableGuildDir(root), "runs", runId)).split(path164.sep).join("/")}/`;
   return currentGateInputs(root, runId, gate, runPlanSlug(root, runId)).filter((i) => i.digest !== null && i.ref.startsWith(prefix)).map((i) => i.ref);
+}
+function originDir(runDir5, origin) {
+  const runs = path164.dirname(runDir5);
+  const base = path164.basename(runs) === "_archive" ? path164.dirname(runs) : runs;
+  return runDirOf3(path164.dirname(path164.dirname(base)), origin);
 }
 function inheritedEvaluation(origin, e) {
   return { ...e, reason: `inherited from ${origin}: ${e.reason}` };
@@ -80477,8 +80515,8 @@ function evaluatorRecordHolds(root, record) {
   if (manifest !== void 0 && Object.prototype.hasOwnProperty.call(REPORT_GATES, record.gate)) {
     e = evaluateReportGate(root, record.run_id, record.gate);
     if (e.outcome === "passed" && e.manifest_digest !== null && e.manifest_digest !== manifest && !e.reason.startsWith("inherited from ")) return false;
-  } else if (!unannotated) return null;
-  else if (base === "d5" && phase !== void 0) e = evaluateTeamApproval(runDir5, record.run_id, phase);
+  } else if (base === "d5" && phase !== void 0 && (manifest !== void 0 || unannotated)) e = teamApprovalGate(root, record.run_id, phase, record);
+  else if (!unannotated) return null;
   else if (base === "d8") e = evaluateInitiativeClose(root, record.run_id);
   else if (base === "ops.first-run") e = evaluateOpsConsent(runDir5, record.run_id);
   else return null;
@@ -80516,7 +80554,7 @@ function evaluateTeamApproval(runDir5, runId, phase) {
     names = fs151.readdirSync(dir);
   } catch {
     const origin = inheritedFrom(runDir5, gate);
-    return origin === null ? evaluation(gate, "missing", "no team plan") : inheritedEvaluation(origin, evaluateTeamApproval(path164.join(path164.dirname(runDir5), origin), origin, phase));
+    return origin === null ? evaluation(gate, "missing", "no team plan") : inheritedEvaluation(origin, evaluateTeamApproval(originDir(runDir5, origin), origin, phase));
   }
   const of = (kind) => names.filter((n) => n.startsWith(`${phase}.${kind}.`)).map((n) => readYamlObject(path164.join(dir, n))).filter((o) => o !== null);
   const proposals = of("proposal").sort((a, b) => Number(a["proposal_version"] ?? 0) - Number(b["proposal_version"] ?? 0));
@@ -80525,13 +80563,26 @@ function evaluateTeamApproval(runDir5, runId, phase) {
   const decision = decisions.at(-1);
   if (proposal === void 0) {
     const origin = inheritedFrom(runDir5, gate);
-    return origin === null ? evaluation(gate, "missing", `no team proposal for phase ${phase}`) : inheritedEvaluation(origin, evaluateTeamApproval(path164.join(path164.dirname(runDir5), origin), origin, phase));
+    return origin === null ? evaluation(gate, "missing", `no team proposal for phase ${phase}`) : inheritedEvaluation(origin, evaluateTeamApproval(originDir(runDir5, origin), origin, phase));
   }
   if (decision === void 0) return evaluation(gate, "missing", `no team decision for phase ${phase}`);
   if (decision["run_id"] !== runId) return evaluation(gate, "invalidated", `the team decision names run ${String(decision["run_id"])}`);
   if (decision["decision"] === "restructure") return evaluation(gate, "failed", "the latest team decision is restructure");
   const v = dispatchGate(proposal, decision);
   return v.allowed ? evaluation(gate, "passed", v.reason) : evaluation(gate, "invalidated", v.reason);
+}
+function teamApprovalGate(root, runId, phase, record) {
+  const runDir5 = runDirOf3(root, runId);
+  const gate = gateInstanceId("d5", phase);
+  const e = evaluateTeamApproval(runDir5, runId, phase);
+  const rec = record ?? decidingGateRecords(runDir5).get(gate);
+  const digest2 = rec?.digests?.["manifest"];
+  if (rec === void 0 || digest2 === void 0 || e.outcome !== "passed") return e;
+  const m = readGateManifest(runDirOf3(root, rec.inherited_from?.run_id ?? rec.run_id), gate, digest2);
+  if (m === null) return evaluation(gate, "invalidated", `the approval's input manifest ${digest2} does not exist`);
+  const changed = changedGateInputs(root, m);
+  if (changed.length > 0) return evaluation(gate, "invalidated", `inputs changed since the team was approved: ${changed.join(", ")}`, m, digest2);
+  return { ...e, manifest: m, manifest_digest: digest2 };
 }
 function evaluateInitiativeClose(root, runId) {
   const manifest = readText2(path164.join(runDirOf3(root, runId), "run.yaml")) ?? "";
@@ -80547,7 +80598,7 @@ function evaluateOpsConsent(runDir5, runId) {
   const raw = readText2(path164.join(runDir5, "ops", "first-run-consent.json"));
   if (raw === null) {
     const origin = inheritedFrom(runDir5, "ops.first-run");
-    return origin === null ? evaluation("ops.first-run", "missing", "no first-run consent record") : inheritedEvaluation(origin, evaluateOpsConsent(path164.join(path164.dirname(runDir5), origin), origin));
+    return origin === null ? evaluation("ops.first-run", "missing", "no first-run consent record") : inheritedEvaluation(origin, evaluateOpsConsent(originDir(runDir5, origin), origin));
   }
   try {
     const c = JSON.parse(raw);
@@ -80582,7 +80633,7 @@ function evaluateApplicableGates(root, runId) {
   const out = [];
   const inheritedPhases = [...decidingGateRecords(runDir5).values()].filter((r) => r.inherited_from !== void 0 && r.gate.startsWith("d5@")).map((r) => r.gate.slice("d5@".length));
   const phases = [.../* @__PURE__ */ new Set([...dispatchingPhases(runDir5), ...inheritedPhases])].sort();
-  for (const phase of phases) out.push(evaluateTeamApproval(runDir5, runId, phase));
+  for (const phase of phases) out.push(teamApprovalGate(root, runId, phase));
   if (has("d5") && phases.length === 0) out.push(evaluation("d5", "missing", "no phase recorded a team approval"));
   const dispatched = hasReceipts(runDir5);
   for (const gate of ["review", "verify-done"]) {
@@ -80635,7 +80686,7 @@ function evaluateRecordedOrEvident(root, runId) {
   for (const gate of recorded.keys()) {
     if (byGate.has(gate)) continue;
     const [base, phase] = gate.split("@");
-    if (base === "d5" && phase !== void 0) byGate.set(gate, evaluateTeamApproval(runDir5, runId, phase));
+    if (base === "d5" && phase !== void 0) byGate.set(gate, teamApprovalGate(root, runId, phase));
     else if (base === "d8") byGate.set(gate, evaluateInitiativeClose(root, runId));
     else if (base === "ops.first-run") byGate.set(gate, evaluateOpsConsent(runDir5, runId));
   }
@@ -80662,6 +80713,32 @@ function completionBlockedGates(runDir5) {
   if (!isMarkedRun(runDir5) || !journalEndsAtEnd(runDir5) || fs151.existsSync(path164.join(runDir5, "provenance.json"))) return null;
   const failing = [...decidingGateRecords(runDir5).values()].filter((r) => r.outcome !== "passed").map((r) => r.gate);
   return failing.length > 0 ? failing.sort() : null;
+}
+function proposalPlanSlug(runDir5, phase) {
+  let names = [];
+  try {
+    names = fs151.readdirSync(path164.join(runDir5, "team-plan")).filter((n) => n.startsWith(`${phase}.proposal.`));
+  } catch {
+    return null;
+  }
+  const proposal = names.map((n) => readYamlObject(path164.join(runDir5, "team-plan", n))).filter((o) => o !== null).sort((a, b) => Number(a["proposal_version"] ?? 0) - Number(b["proposal_version"] ?? 0)).at(-1);
+  const ref = proposal?.["plan_ref"];
+  if (typeof ref?.path !== "string") return null;
+  const base = path164.posix.basename(ref.path);
+  return base.endsWith(".md") ? base.slice(0, -".md".length) : null;
+}
+function recordTeamApproval(root, runId, phase) {
+  const runDir5 = runDirOf3(root, runId);
+  if (!isMarkedRun(runDir5)) return null;
+  const gate = gateInstanceId("d5", phase);
+  const e = evaluateTeamApproval(runDir5, runId, phase);
+  if (e.outcome === "missing") return null;
+  const m = buildGateManifest(root, runId, gate, { slug: runPlanSlug(root, runId) ?? proposalPlanSlug(runDir5, phase), checkpoint: currentRoutingSeq(runDir5) });
+  const { digest: digest2 } = writeGateManifest(runDir5, m);
+  const recorded = decidingGateRecords(runDir5).get(gate);
+  const settled = { ...e, manifest: m, manifest_digest: digest2 };
+  if (differs(settled, recorded)) recordGateOutcome(root, runId, settled, recorded);
+  return settled.outcome;
 }
 var fs151, path164, GATE_EVALUATORS, REPORT_GATES, evaluation, completionBlockers, RUN_YAML_OUTCOME, reconcileRunGates;
 var init_gate_evaluators = __esm({
@@ -96207,11 +96284,12 @@ function continueParkedRun(opts) {
   if (session === null || auth.ok === false) return refuse12(auth.ok === false ? auth.reason : "unknown-token", "the token names no open session run");
   if (parkedId === auth.run_id) return refuse12("own-run", "a session cannot continue the run it owns");
   const parked = locateRunDir(root, parkedId);
-  if (parked === null || parked.location !== "live") return refuse12("no-run", `no live run ${parkedId}`);
+  if (parked === null) return refuse12("no-run", `no run ${parkedId}`);
   if (readRunMeta(parked.dir) === null) return refuse12("unmarked", `${parkedId} was started by an earlier version and cannot be continued`);
   const nowMs = (opts.now ?? (() => /* @__PURE__ */ new Date()))().getTime();
   const view = runViewById(root, parkedId, readLifetimePolicy(root), nowMs);
-  if (view === null || !CONTINUABLE.has(view.effective_state)) {
+  const archivedParked = view?.effective_state === "archived" && view.outcome === "resumable" && !fs162.existsSync(path175.join(parked.dir, RUN_DISPOSITION_FILE));
+  if (view === null || !(CONTINUABLE.has(view.effective_state) || archivedParked)) {
     return refuse12("not-parked", `${parkedId} is ${view?.effective_state ?? "unknown"}; only a parked run can be continued`);
   }
   const kind = runClassOf(parked.dir);
@@ -96260,6 +96338,7 @@ var init_run_continuation = __esm({
     init_resume_lanes();
     init_run_index();
     init_run_meta();
+    init_run_view();
     init_run_state();
     init_session_run();
     init_t0_queue();
@@ -96305,7 +96384,7 @@ function shareFilesOf(runDir5, patterns) {
     } catch {
       continue;
     }
-    (wouldScrubChange(content, rel3, patterns) ? withheld : files).push(posix9(rel3));
+    (wouldScrubChange(content, rel3, patterns) ? withheld : files).push(posix10(rel3));
   }
   return { files: files.sort(), withheld: withheld.sort() };
 }
@@ -96419,7 +96498,7 @@ function readSharedRun(root, runId) {
     gates: gates.map((g) => ({ ...g, historical: true, current_verification: false }))
   };
 }
-var fs163, path176, RUN_SHARE_RECORD_SCHEMA, RUN_SHARE_RECORDS_DIR, SHARED_GUILD_DIRS, RUN_ID6, posix9;
+var fs163, path176, RUN_SHARE_RECORD_SCHEMA, RUN_SHARE_RECORDS_DIR, SHARED_GUILD_DIRS, RUN_ID6, posix10;
 var init_run_share = __esm({
   "src/domains/lifecycle/run-share.ts"() {
     fs163 = __toESM(require("node:fs"));
@@ -96433,7 +96512,7 @@ var init_run_share = __esm({
     RUN_SHARE_RECORDS_DIR = "shared-runs";
     SHARED_GUILD_DIRS = /* @__PURE__ */ new Set(["spec", "plan", "prd", "team", "initiatives", "wiki"]);
     RUN_ID6 = /^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/;
-    posix9 = (p) => p.split(path176.sep).join("/");
+    posix10 = (p) => p.split(path176.sep).join("/");
   }
 });
 
@@ -96932,6 +97011,7 @@ __export(lifecycle_exports, {
   recordCellSettled: () => recordCellSettled,
   recordManagedWorkerAcceptance: () => recordManagedWorkerAcceptance,
   recordReportGate: () => recordReportGate,
+  recordTeamApproval: () => recordTeamApproval,
   renderDocumentHtml: () => renderDocumentHtml,
   renderValidatedRecordHtml: () => renderValidatedRecordHtml,
   reopenRunBinding: () => reopenRunBinding,

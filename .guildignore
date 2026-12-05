@@ -86,6 +86,9 @@
 # !.guild/runs/*/gates/inputs/*/*.json
 # !.guild/runs/*/ops/
 # !.guild/runs/*/ops/first-run-consent.json
+# !.guild/runs/*/team-plan/
+# !.guild/runs/*/team-plan/*.proposal.*.yaml
+# !.guild/runs/*/team-plan/*.decision.*.yaml
 # !.guild/runs/_archive/*/
 # .guild/runs/_archive/*/**
 # !.guild/runs/_archive/*/handoffs/
@@ -116,6 +119,9 @@
 # !.guild/runs/_archive/*/gates/inputs/*/*.json
 # !.guild/runs/_archive/*/ops/
 # !.guild/runs/_archive/*/ops/first-run-consent.json
+# !.guild/runs/_archive/*/team-plan/
+# !.guild/runs/_archive/*/team-plan/*.proposal.*.yaml
+# !.guild/runs/_archive/*/team-plan/*.decision.*.yaml
 # .guild/settings.local.json
 # .guild/hosts/
 # .guild/index.sqlite

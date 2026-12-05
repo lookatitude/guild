@@ -677,7 +677,7 @@ describe("gate input rows", () => {
   test("each row's inputs are the ones its skill's Input section lists", () => {
     const phrase: Record<string, string> = {
       spec: ".guild/spec/", plan: ".guild/plan/", receipts: "handoffs/", "review-report": "review.md", "verify-report": "verify.md",
-      assumptions: "assumptions.md", impact: "diff-learn.json", "dispatch-audit": "backend-degradation.jsonl", "taskcell-records": "task-cells", worktree: "worktree",
+      assumptions: "assumptions.md", impact: "diff-learn.json", "dispatch-audit": "backend-degradation.jsonl", "taskcell-records": "task-cells", worktree: "worktree", "team-decision": "team-plan/",
     };
     const section = (rel: string, from: string, to: string): string => {
       const t = fs.readFileSync(path.join(PLUGIN, rel), "utf8");
@@ -687,6 +687,7 @@ describe("gate input rows", () => {
       review: section("skills/meta/review/SKILL.md", "## Input", "## Stage 1"),
       "verify-done": section("skills/quality/references/verify-done.md", "## Input", "## Named checks"),
       "product.qa": section("skills/quality/SKILL.md", "# Required inputs", "# Output format"),
+      d5: section("skills/meta/team-compose/SKILL.md", "## Input", "## Workflow"),
     };
     for (const [gate, kinds] of Object.entries(GATE_INPUT_ROWS)) {
       for (const kind of kinds) expect({ gate, kind, listed: skills[gate]!.includes(phrase[kind]!) }).toEqual({ gate, kind, listed: true });

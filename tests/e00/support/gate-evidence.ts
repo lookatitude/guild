@@ -5,6 +5,7 @@
  * consent record. The gate evaluator reads these; nothing here writes a gate
  * record.
  */
+import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -18,8 +19,8 @@ export interface EvidenceRun {
   readonly runDir: string;
 }
 
-/** A team proposal for `phase` and the user's approve decision over it. */
-export function approveTeam(run: EvidenceRun, phase: string, opts: { decision?: "approve" | "restructure" | "none"; decidedAt?: string } = {}): void {
+/** A team proposal for `phase` (naming the plan it was composed from, when given) and the user's approve decision over it. */
+export function approveTeam(run: EvidenceRun, phase: string, opts: { decision?: "approve" | "restructure" | "none"; decidedAt?: string; plan?: string } = {}): void {
   const participants = [
     { participant_id: "t1", participation_kind: "worker", role_ref: "backend", necessity_rationale: "owns T1", owned_obligations: ["ob-t1"], depends_on: [], tier: "mid", purpose: "implementation", capability_scope: null, backend: "team" },
   ];
@@ -29,6 +30,7 @@ export function approveTeam(run: EvidenceRun, phase: string, opts: { decision?: 
     participants,
     obligations: [{ obligation_id: "ob-t1", source: "plan_item", text: "work owned by t1", disposition: { owners: ["t1"] } }],
     excluded_roles: [],
+    ...(opts.plan !== undefined ? { plan_ref: { path: opts.plan, sha256: crypto.createHash("sha256").update(fs.readFileSync(path.join(run.root, opts.plan))).digest("hex") } } : {}),
   } as never);
   if (!fs.existsSync(path.join(run.runDir, "team-plan", `${phase}.proposal.v1.yaml`))) writeProposal(run.root, proposal);
   if (opts.decision === "none") return;

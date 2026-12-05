@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3805
+  module_export: 3806
   eval: 228
-  total: 4162
+  total: 4163
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 975
+    exports: 976
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -15281,7 +15281,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#digestEvidence"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-continuation.test.ts"
+    note: "imported outside the domain by tests/e00/run-lineage.test.ts"
   - id: "export:lifecycle#drainT0Request"
     kind: module_export
     target: "domain:lifecycle#drainT0Request"
@@ -15622,6 +15622,11 @@ entries:
     target: "domain:lifecycle#recordReportGate"
     disposition: domain-export
     note: "imported outside the domain by hooks/gate-outcome-writer.ts"
+  - id: "export:lifecycle#recordTeamApproval"
+    kind: module_export
+    target: "domain:lifecycle#recordTeamApproval"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/team-decide.ts"
   - id: "export:lifecycle#repairRunClose"
     kind: module_export
     target: "domain:lifecycle#repairRunClose"

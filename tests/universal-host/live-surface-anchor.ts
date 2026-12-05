@@ -788,7 +788,9 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // ANTI-VACUITY: check-surface-pins was RED (registry_stale review, tree_pin_stale skills).
   // Re-ratified 2026-12-05 (3.4.0 run lineage merged with run gates): the union of both trees above.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
-  skills: "ddd4bcf5aca8bec8d46ad3ac1a48f13ed56f4648",
+  // Re-ratified 2026-12-05 (3.4.0 run lineage): team-compose lists the plan as an input of
+  // the team approval, which `team-decide record` records with the plan's and team plan's digests.
+  skills: "7e86ed2d665063f2198b609178777bf96e208d65",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

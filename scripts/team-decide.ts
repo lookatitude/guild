@@ -69,7 +69,7 @@ import { proposalHashOf, writeProposal, type TeamProposalV2 } from "../src/domai
 import type { TeamScheduleV1 } from "../src/domains/teams/index";
 import { recordDecision, writeDecision, type TeamDecisionV1 } from "../src/domains/teams/index";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
-import { COMPONENT_DEFINITION_SEGMENT, loadComponentRegistry, loadPhaseCompositionInputs, phaseBinding, type WorkflowClass } from "../src/domains/lifecycle";
+import { COMPONENT_DEFINITION_SEGMENT, loadComponentRegistry, loadPhaseCompositionInputs, phaseBinding, recordTeamApproval, type WorkflowClass } from "../src/domains/lifecycle";
 import { checkContained, isRefused } from "../src/domains/kernel";
 import { createGuildStorage } from "../src/domains/state";
 
@@ -266,9 +266,16 @@ export function main(argv: string[] = process.argv.slice(2)): number {
         ...(typeof f["decided_at"] === "string" ? { decided_at: f["decided_at"] } : {}),
       } as any);
       const written = writeDecision(cwd, built);
+      // The phase's approval gate, recorded with the manifest of what was approved.
+      let gate: string | null = null;
+      try {
+        gate = recordTeamApproval(cwd, built.run_id, built.phase);
+      } catch (err) {
+        process.stderr.write(`warn: d5@${built.phase} not recorded: ${err instanceof Error ? err.message : String(err)}\n`);
+      }
       process.stdout.write(
         json
-          ? JSON.stringify({ decision_path: written, decision: built }, null, 2) + "\n"
+          ? JSON.stringify({ decision_path: written, decision: built, gate }, null, 2) + "\n"
           : "recorded " +
               built.decision +
               " by " +
