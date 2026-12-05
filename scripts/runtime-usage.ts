@@ -68,6 +68,7 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
   "explore-schema": LIBRARY,
   "feedback-triage":
     "triage --run-id <id> --findings <findings.json> [--cwd <dir>]\n       file --run-id <id> --finding <finding-id> (--approve <operator> | --deny [reason]) [--cwd <dir>] [--dry-run]",
+  "guild-gate": "inputs <review|verify-done|product.qa> [--slug <plan-slug>] --session <token>",
   "guild-run":
     "--host claude|codex [--mode <mode>] [--cwd <dir>] [--prompt <text> | --prompt-file <path>] [--contract <wire>] [--dry-run]\n       ensure [--session <token>] [--cwd <root>]\n       close --session <token> [--cwd <root>]\n       continue <run> --session <token> [--cwd <root>]",
   "ideation-min-build-cli": "[--cwd <root>] [--name <n>] [--description <d>] [--language <l>] [--now <iso>]",

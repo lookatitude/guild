@@ -32,6 +32,7 @@ import type { WorkflowClass } from "./workflow-graph-overlay";
 import { isMarkedRun, readRunMeta } from "./run-meta";
 import { bindJournaled, routeJournaled, type JournalFaults, type ReplayResult } from "./transition-journal";
 import { gateRecordHolds } from "./gate-evidence";
+import { completionBlockers } from "./gate-evaluators";
 import type { CloseGateReconciler } from "./run-lifecycle";
 
 const T0_REQUEST_SCHEMA = "guild.t0_request.v1" as const;
@@ -201,7 +202,8 @@ export function routeAtPersistedCursor(runDir: string, cwd: string, klass: Workf
       decision,
       loadGraph: (k) => loadClassGraph(k, { cwd }).graph,
       classGraphs,
-      ...(opts.evaluateGates ? { evaluateGates: opts.evaluateGates } : {}),
+      // The protected gates are checked before a complete decision is journaled.
+      evaluateGates: opts.evaluateGates ?? completionBlockers,
       ...(opts.faults ? { faults: opts.faults } : {}),
     });
   }

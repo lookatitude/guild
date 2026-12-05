@@ -17,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { durableGuildDir, readFrontmatterString } from "../state";
+import { durableGuildDir, guardRunWrite, readFrontmatterString } from "../state";
 import { redactShareableFile } from "../security";
 import { readPlanTaskIdSet } from "../teams";
 import { loadRunState } from "./run-state";
@@ -247,7 +247,8 @@ export function renderGateManifest(m: GateInputManifest): { bytes: string; diges
 
 /** Where a manifest with this digest lives in the run. */
 export function gateManifestPath(runDir: string, gate: string, digest: string): string {
-  return path.join(runDir, "gates", "inputs", gate, `${digest.replace(/^sha256:/, "")}.json`);
+  const hex = digest.startsWith("sha256:") ? digest.slice("sha256:".length) : digest;
+  return path.join(runDir, "gates", "inputs", gate, `${hex}.json`);
 }
 
 /** Build the manifest for a gate instance from the current evidence. */
@@ -272,10 +273,12 @@ export function writeGateManifest(runDir: string, m: GateInputManifest): { path:
   const { bytes, digest } = renderGateManifest(m);
   const target = gateManifestPath(runDir, m.gate, digest);
   if (!fs.existsSync(target)) {
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    const tmp = `${target}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, bytes, "utf8");
-    fs.renameSync(tmp, target);
+    guardRunWrite(target, () => {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      const tmp = `${target}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, bytes, "utf8");
+      fs.renameSync(tmp, target);
+    });
   }
   return { path: target, digest };
 }

@@ -5,10 +5,12 @@
  * resolver, over real runs started by the shared start and parked by the
  * shared close.
  *
- * Review, verification and quality review are recorded from their gate input
- * manifests (recordManifestGate); team approvals, which have no input row,
- * name the files they read. Completion is judged by requiredGatesBlocked with
- * the real gate input lister.
+ * Review, verification and quality review are written as their skills write
+ * them, citing the manifest `guild gate inputs` wrote, and recorded by the
+ * post-write handler's recorder (recordReportGate). Team approvals are the
+ * proposal and decision files the team gate writes; the close's reconciler and
+ * the completion check evaluate them. The replay tests about a plan-bound
+ * approval (#38, #55) record it naming the files it read.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
@@ -26,7 +28,6 @@ import {
   currentRoutingSeq,
   digestEvidence,
   finishOrParkRun,
-  gateInputLister,
   gatesNotHolding,
   loadClassGraph,
   loadRunBinding,
@@ -34,9 +35,8 @@ import {
   readRunMeta,
   readTransitionJournal,
   readWorkflowCursor,
-  recordManifestGate,
   reconcileParkedRun,
-  requiredGatesBlocked,
+  recordReportGate,
   resolveGateReport,
   routeAtPersistedCursor,
   runViewById,
@@ -52,6 +52,7 @@ import { runWorkLoop } from "../../scripts/work-loop";
 import { checkRunReceipts } from "../../scripts/check-handoff-receipts";
 import { COMMANDS, admitCommand } from "../../src/runtime/cli/guild";
 import { stackValidator } from "../../scripts/lib/stack-contract-validator";
+import { approveTeam, gateInputs, writeQualityReport, type EvidenceRun } from "./support/gate-evidence";
 
 const FIXTURE = path.join(__dirname, "support", "continue-proc.ts");
 const BUN = Bun.which("bun") ?? "bun";
@@ -100,7 +101,7 @@ function start(opts: { continues?: string; run_class?: "full" | "lightweight" } 
 function park(id: string): string {
   process.chdir(root);
   try {
-    return finishOrParkRun(root, id, ref(id), { reconcileGates: (ctx) => gatesNotHolding(ctx.root, ctx.run_dir) });
+    return finishOrParkRun(root, id, ref(id));
   } finally {
     process.chdir(savedCwd);
   }
@@ -147,6 +148,7 @@ function route(id: string, node: string, outcome: string, extra: Record<string, 
   return r.out;
 }
 const cursorOf = (id: string) => readWorkflowCursor(runDir(id));
+const complete = (id: string) => routeAtPersistedCursor(runDir(id), root, "product", { run_id: id, node_id: "harvest", outcome: "complete" });
 const seqNow = (id: string): number => currentRoutingSeq(runDir(id))!;
 
 /** Route a product run from its entry along next/skip edges until the cursor is on `target`. */
@@ -221,36 +223,59 @@ function completeLane(id: string, task: string): void {
   upsertLane(runDir(id), { runId: id, planSlug: SLUG }, task, { status: "done", receipt_ref: `handoffs/dev-${task}.md` });
 }
 
-/** A team approval decided now on these files, at the current routing record. */
+/** A team approval bound to the files it read, at the current routing record (#38, #55). */
 function approve(id: string, name: string, keys: readonly string[]): number {
   return appendGateRecord(runDir(id), { run_id: id, gate: name, outcome: "passed", digests: digestEvidence(root, keys) }).checkpoint;
 }
 
-/** A manifest-backed gate decided now on its current inputs, at the current routing record (or the one given). */
-function decide(id: string, name: string, opts: { outcome?: string; checkpoint?: number } = {}): number {
-  return recordManifestGate(root, runDir(id), name, opts).record.checkpoint;
+const ev = (id: string): EvidenceRun => ({ root, runId: id, bindingRef: ref(id), runDir: runDir(id) });
+
+/** The checkpoint of a gate's deciding record. */
+const checkpointOf = (id: string, gate: string): number => (readTransitionJournal(runDir(id)).filter((r: any) => r.kind === "gate" && r.gate === gate).at(-1) as any).checkpoint;
+
+/** Record a report gate as the post-write handler does; returns its checkpoint. */
+function record(id: string, gate: string): number {
+  expect(recordReportGate(root, id, gate)).not.toBeNull();
+  return checkpointOf(id, gate);
+}
+
+/** The review: take its manifest, write review.md with a passing row per planned lane, record it. */
+function review(id: string, lanes: readonly string[]): number {
+  const cite = gateInputs(ev(id), "review", SLUG);
+  put(`.guild/runs/${id}/review.md`, ["# Review", "", "| specialist | task-id | Stage 1 | Stage 2 | failing check |", "|---|---|---|---|---|", ...lanes.map((l) => `| dev | ${l} | pass | pass | |`), "", "## Blockers", "- none", "", cite, "", "Verdict: pass", ""].join("\n"));
+  return record(id, "review");
+}
+
+/** Verification: take its manifest, write a passing verify.md, record it. */
+function verify(id: string): number {
+  const cite = gateInputs(ev(id), "verify-done", SLUG);
+  const checks = ["tests", "scope", "success-criteria", "followups", "assumptions", "dispatch-integrity"];
+  put(`.guild/runs/${id}/verify.md`, [`# Verify — ${id}`, "Overall status: pass", "", ...checks.map((c) => `- ${c}: pass — evidence`), "", cite, ""].join("\n"));
+  return record(id, "verify-done");
+}
+
+/** Quality review: the quality report citing its manifest, recorded. */
+function quality(id: string): number {
+  writeQualityReport(ev(id));
+  return record(id, "product.qa");
 }
 
 /**
- * A product run planned (team approval at plan), built with lanes A and B, and
- * reviewed at build. By default the approval reads the spec, plan and team file
- * and the review reads its manifest inputs (spec, plan, receipts); `narrow`
- * limits the approval to the team file and records no review, for tests about a
- * later gate alone.
+ * A product run planned (team approved at plan), built with lanes A and B, and
+ * reviewed at build; `noReview` leaves the review out, for tests about a later
+ * gate alone.
  */
-function productAtBuild(narrow = false): { id: string; planAt: number; reviewAt: number | null } {
+function productAtBuild(noReview = false): { id: string; reviewAt: number | null } {
   writePlan(["A", "B"]);
   put(SPEC, "# Spec\n");
-  put(TEAM_PLAN, "members: [dev]\n");
   const id = start();
   bind(id, "product");
   routeTo(id, "plan");
-  const planAt = approve(id, "d5@plan", narrow ? [TEAM_PLAN] : [SPEC, PLAN, TEAM_PLAN]);
+  approveTeam(ev(id), "plan");
   routeTo(id, "build");
   completeLane(id, "A");
   completeLane(id, "B");
-  const reviewAt = narrow ? null : decide(id, "review");
-  return { id, planAt, reviewAt };
+  return { id, reviewAt: noReview ? null : review(id, ["A", "B"]) };
 }
 
 // ── the verb ────────────────────────────────────────────────────────────────
@@ -432,7 +457,7 @@ describe("replay", () => {
   test("#36: parked after quality review: with nothing changed replay passes it; a changed plan, spec or receipt stops replay before it and the receipt's lane is no longer inherited", () => {
     const { id: parked } = productAtBuild(true);
     routeTo(parked, "product.qa");
-    const qaAt = decide(parked, "product.qa");
+    const qaAt = quality(parked);
     routeTo(parked, "d8");
     park(parked);
 
@@ -473,7 +498,7 @@ describe("replay", () => {
     const reapprovedAt = approve(parked, "d5@plan", [SPEC, PLAN, TEAM_PLAN]);
     routeTo(parked, "build");
     completeLane(parked, "A");
-    decide(parked, "review");
+    review(parked, ["A"]);
     park(parked);
 
     const same = continueFresh(parked);
@@ -492,10 +517,10 @@ describe("replay", () => {
   test("#43: quality review read a receipt that changed without the review being rerun, and a later gate read the new receipt: the continuation stops at quality review", () => {
     const { id: parked } = productAtBuild(true);
     routeTo(parked, "product.qa");
-    const qaAt = decide(parked, "product.qa");
+    const qaAt = quality(parked);
     put(receiptKey(parked, "A"), receiptBody("A", "revised"));
     routeTo(parked, "d8");
-    decide(parked, "verify-done");
+    verify(parked);
     park(parked);
     const c = continueFresh(parked);
     expect(c.init.replay).toMatchObject({ stopped: "checkpoint", checkpoint: qaAt });
@@ -525,10 +550,15 @@ describe("replay", () => {
 
   test("#69: a review passes, the run reaches the end, the review is invalidated and the run parks: the continuation resumes at the review, not at the end", () => {
     const { id: parked, reviewAt } = productAtBuild();
+    routeTo(parked, "product.qa");
+    verify(parked);
+    quality(parked);
     routeTo(parked, "harvest");
     expect(route(parked, "harvest", "complete").completed).toBe(true);
-    decide(parked, "review", { outcome: "invalidated", checkpoint: reviewAt! });
+    // The spec the review read changes; the close's reconciliation records the review invalidated and parks the run.
+    put(SPEC, "# Spec\n\nrevised after the review\n");
     expect(park(parked)).toBe("resumable");
+    expect(readTransitionJournal(runDir(parked)).filter((r: any) => r.kind === "gate" && r.gate === "review").at(-1)).toMatchObject({ outcome: "invalidated", checkpoint: reviewAt });
     const c = continueFresh(parked);
     expect(c.init.replay).toMatchObject({ stopped: "checkpoint", checkpoint: reviewAt });
     expect(cursorOf(c.run_id)?.node_id).toBe("build");
@@ -541,10 +571,16 @@ describe("replay", () => {
     routeTo(parked, "build");
     const reviewAt = seqNow(parked);
     completeLane(parked, "A");
+    // The review takes its manifest and writes its report at build; it is first recorded at harvest.
+    const cite = gateInputs(ev(parked), "review", SLUG);
+    put(`.guild/runs/${parked}/review.md`, ["# Review", "", "| specialist | task-id | Stage 1 | Stage 2 | failing check |", "|---|---|---|---|---|", "| dev | A | pass | pass | |", "", "## Blockers", "- none", "", cite, "", "Verdict: pass", ""].join("\n"));
     routeTo(parked, "harvest");
-    // Reconciliation records the review's first outcome now, with the checkpoint of its evidence.
-    decide(parked, "review", { checkpoint: reviewAt });
-    decide(parked, "review", { outcome: "invalidated", checkpoint: reviewAt });
+    expect(seqNow(parked)).toBeGreaterThan(reviewAt);
+    expect(record(parked, "review")).toBe(reviewAt);
+    // A receipt the review read changes: recorded invalidated, at the checkpoint of its manifest.
+    put(receiptKey(parked, "A"), receiptBody("A", "revised"));
+    expect(recordReportGate(root, parked, "review")).toBe("invalidated");
+    expect(checkpointOf(parked, "review")).toBe(reviewAt);
     park(parked);
     const c = continueFresh(parked);
     expect(c.init.replay).toMatchObject({ stopped: "checkpoint", checkpoint: reviewAt });
@@ -594,13 +630,19 @@ describe("inherited gates and the receipt resolver", () => {
 
   test("#60: replayed past an unchanged review, the continuation completes with no review report of its own, the gate recorded as inherited", () => {
     const { id: parked } = productAtBuild();
+    routeTo(parked, "product.qa");
+    quality(parked);
     routeTo(parked, "harvest");
     park(parked);
     const c = continueFresh(parked);
     const inherited = readTransitionJournal(runDir(c.run_id)).find((r: any) => r.kind === "gate" && r.gate === "review") as any;
     expect(inherited).toMatchObject({ outcome: "passed", inherited_from: { run_id: parked } });
+    expect(c.init.inherited_gates).toEqual(["product.qa", "review"]);
     expect(cursorOf(c.run_id)?.node_id).toBe("harvest");
-    const done = routeAtPersistedCursor(runDir(c.run_id), root, "product", { run_id: c.run_id, node_id: "harvest", outcome: "complete" }, { evaluateGates: requiredGatesBlocked(["review", "d5@plan"]) });
+    // Approval is bound to the run it was made in: the completion check asks for it in the continuation.
+    expect(complete(c.run_id).detail).toContain("d5 (missing");
+    approveTeam(ev(c.run_id), "plan");
+    const done = complete(c.run_id);
     expect(done.escalated).toBe(false);
     expect(fs.existsSync(path.join(runDir(c.run_id), "review.md"))).toBe(false);
   });
@@ -609,23 +651,28 @@ describe("inherited gates and the receipt resolver", () => {
     const { id: parked } = productAtBuild();
     // The parked run's dispatch audit shows a clean dispatch; verification read it, and the receipts.
     put(`.guild/runs/${parked}/logs/tier-dispatch.jsonl`, `${JSON.stringify({ run_id: parked, lane_id: "A", tier: "mid", ok: true })}\n`);
+    routeTo(parked, "product.qa");
+    verify(parked);
+    quality(parked);
     routeTo(parked, "harvest");
-    decide(parked, "verify-done");
     park(parked);
     const c = continueFresh(parked);
-    expect(c.init.inherited_gates).toContain("verify-done");
-    expect(gatesNotHolding(root, runDir(c.run_id), { inputs: gateInputLister })).toEqual([]);
+    expect(c.init.inherited_gates).toEqual(["product.qa", "review", "verify-done"]);
+    expect(gatesNotHolding(root, runDir(c.run_id))).toEqual([]);
+    approveTeam(ev(c.run_id), "plan");
 
     // Every inherited file unchanged; the continuation records an unaccepted degradation of its own.
     put(`.guild/runs/${c.run_id}/logs/backend-degradation.jsonl`, `${JSON.stringify({ schema_version: "guild.backend_degradation.v1", run_id: c.run_id, lane_id: "C", decision: "allow_recorded", reason: "team_substrate_unavailable" })}\n`);
-    expect(gatesNotHolding(root, runDir(c.run_id), { inputs: gateInputLister })).toEqual(["verify-done"]);
-    const complete = { run_id: c.run_id, node_id: "harvest", outcome: "complete" } as const;
-    const refused = routeAtPersistedCursor(runDir(c.run_id), root, "product", complete, { evaluateGates: requiredGatesBlocked(["verify-done"]) });
+    expect(gatesNotHolding(root, runDir(c.run_id))).toEqual(["verify-done"]);
+    const refused = complete(c.run_id);
     expect(refused.escalated).toBe(true);
-    expect(refused.detail).toContain("verify-done");
-    decide(c.run_id, "verify-done");
-    const done = routeAtPersistedCursor(runDir(c.run_id), root, "product", complete, { evaluateGates: requiredGatesBlocked(["verify-done"]) });
-    expect(done.escalated).toBe(false);
+    expect(refused.detail).toContain("verify-done (invalidated");
+    expect(refused.detail).not.toContain("product.qa");
+    // Verification runs in the new run; quality review, which reads the verification, then runs again too.
+    verify(c.run_id);
+    expect(complete(c.run_id).detail).toContain("product.qa (invalidated");
+    quality(c.run_id);
+    expect(complete(c.run_id).escalated).toBe(false);
   });
 });
 

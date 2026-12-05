@@ -203,6 +203,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "emit-loop-event", entry: "scripts/emit-loop-event.ts" },
   { id: "explore-schema", entry: "scripts/lib/explore-schema.ts" },
   { id: "feedback-triage", entry: "scripts/feedback-triage.ts" },
+  { id: "guild-gate", entry: "scripts/guild-gate.ts" },
   { id: "guild-run", entry: "scripts/guild-run.ts" },
   { id: "ideation-min-build-cli", entry: "scripts/ideation-min-build-cli.ts" },
   { id: "ingest-similarity", entry: "scripts/lib/ingest-similarity.ts" },

@@ -1044,6 +1044,11 @@
       "kind": "cli"
     },
     {
+      "id": "guild-gate",
+      "source_path": "scripts/guild-gate.ts",
+      "kind": "cli"
+    },
+    {
       "id": "guild-run",
       "source_path": "scripts/guild-run.ts",
       "kind": "cli"
