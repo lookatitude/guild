@@ -67,6 +67,8 @@ beforeAll(() => {
     const opts: StartRunOpts = { command: "/guild:build", arguments: { brief: "A04 v1 run fixture" }, cwd: root, root, target_kind: "existing_guild_project", workspace: { is_workspace: false, root }, project: "a04-fixture", host_requested: "codex", model_tier_policy: "explicit", ignore_policy: "project", scan_policy: "none", initiative: null, session_identity: { envelope_host: "codex", active_model: "local-no-model-fixture" } };
     const lifecycle = createRunLifecycle(env);
     runId = lifecycle.materializeRunStart(lifecycle.stageRunStart(opts, { detached: true }));
+    // A v1 record predates run-meta.json (the 3.4.0 marker that only the new reader cites).
+    fs.rmSync(path.join(root, ".guild", "runs", runId, "run-meta.json"));
   } finally { if (previous === undefined) delete process.env.GUILD_STATE_HOME; else process.env.GUILD_STATE_HOME = previous; }
   // A v2 artifact already on disk at its versioned home (storage-contract v2); readers must leave it untouched.
   put(".guild/analysis/runs/run-gf1/versions/analysis-run-gf1/analysis.json", text(v2Doc));
