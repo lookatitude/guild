@@ -2286,7 +2286,14 @@ function collectRunInputs(root: string, runId: string): RunInputs {
   const configPath = configRef ? resolveRunInputFile(dir, configRef) : null;
   const provenancePath = resolveRunInputFile(dir, "provenance.json");
   const provenanceRaw = provenancePath ? readText(provenancePath) ?? "" : "";
-  const sourceHash = sha256(runRaw + "\n" + provenanceRaw + "\n" + (configPath ? readText(configPath) ?? "" : "") + "\n" + eventsRaw);
+  // The run's lifetime files are part of the source: a reconcile (its disposition file) or a continuation start
+  // changes what the run concluded without touching its log. Absent files add nothing, so older runs keep their hash.
+  const lifetimeRaw = ["run-meta.json", "disposition.json"].map((name) => {
+    const file = resolveRunInputFile(dir, name);
+    const raw = file ? readText(file) : null;
+    return raw === null ? "" : `\n${name}\n${raw}`;
+  }).join("");
+  const sourceHash = sha256(runRaw + "\n" + provenanceRaw + "\n" + (configPath ? readText(configPath) ?? "" : "") + "\n" + eventsRaw + lifetimeRaw);
   const store = new Map<string, AdditiveInput>();
   const sidecars = readSidecars(store, dir, runId, events);
   const declarations = sidecars.filter((item) => item.schema === "guild.analysis_declaration.v1");
@@ -2482,14 +2489,30 @@ export interface CachedRunAnalysis {
   analysis: RunAnalysis;
   cache: "hit" | "recomputed";
   reason: null | "missing" | "legacy_diagnostics" | "stale_source" | "stale_inputs" | "malformed";
+  /** The run's effective state from the one effective-state function, when the caller supplies it; never part of the stored analysis. */
+  run_state?: RunStateView | null;
 }
+
+/** A run's effective state and outcome, as the lifecycle domain derives them. */
+export interface RunStateView {
+  readonly state: string;
+  readonly outcome: string | null;
+}
+
+/** The lifecycle domain's effective-state reader, passed in: telemetry sits below lifecycle and cannot import it. */
+export type RunStateReader = (root: string, runId: string) => RunStateView | null;
 
 /**
  * Reuse .guild/analysis/runs/<id>/analysis.json only when it strictly validates
  * and both the current core source_hash and the additive input_hash match the
  * frozen inputs. Anything else recomputes through analyzeRun (no stale reuse).
  */
-export function loadOrAnalyzeRun(root: string, runId: string): CachedRunAnalysis {
+export function loadOrAnalyzeRun(root: string, runId: string, opts: { runState?: RunStateReader } = {}): CachedRunAnalysis {
+  const out = loadOrAnalyzeRunCore(root, runId);
+  return opts.runState === undefined ? out : { ...out, run_state: opts.runState(root, runId) };
+}
+
+function loadOrAnalyzeRunCore(root: string, runId: string): CachedRunAnalysis {
   assertSafeId(runId, "run id");
   const inputs = collectRunInputs(root, runId);
   const currentInputHash = inputManifestHash(manifestEntries(inputs.store));

@@ -58,7 +58,7 @@ import { defineHook, hookExit } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 // #277: the close path is shared with the `run-trace close` CLI.
-import { closeGuildRun } from "./lib/run-close.js";
+import { closeAtTurnEnd } from "./lib/run-close.js";
 // L5a: host-neutral hook payload + Claude emitter. The local HookPayload is now
 // the shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so
 // the run_closed trace behavior is preserved byte-for-byte.
@@ -108,7 +108,9 @@ async function main(): Promise<void> {
   if (!runId) hookExit(0); // no active run
 
   // Every outcome exits 0: a close-trace failure must never block session end.
-  closeGuildRun(root, runId, { tag: "run-trace-close" });
+  // The close decision: a marked run closes here only when its journal ends at
+  // the end node; an unmarked run keeps the legacy close.
+  closeAtTurnEnd(root, runId, { tag: "run-trace-close" });
   hookExit(0);
 }
 

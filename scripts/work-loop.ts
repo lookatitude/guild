@@ -34,12 +34,11 @@ import * as path from "node:path";
 import { createGuildStorage, resolveGuildRoot, type GuildStorage } from "../src/domains/state";
 import {
   WORKFLOW_CLASSES,
-  bindWorkflowCursor,
+  bindCursorAtRun,
   enqueueT0Request,
-  loadClassGraph,
+  lastRoutingRecord,
   readWorkflowCursor,
   routeAtPersistedCursor,
-  writeWorkflowCursor,
   type CursorBindSource,
   type WorkflowClass,
 } from "../src/domains/lifecycle";
@@ -120,17 +119,14 @@ export function runWorkLoop(argv: readonly string[]): { code: number; out: unkno
     }
     const source = (flag(argv, "source") ?? "intake") as CursorBindSource;
     if (!BIND_SOURCES.includes(source)) throw new UsageError(`--source '${source}' is not ${BIND_SOURCES.join(" | ")}`);
-    const existing = readWorkflowCursor(runDir);
-    if (existing) return { code: 0, out: { bound: false, cursor: existing } };
-    const loaded = loadClassGraph(klass as WorkflowClass, { cwd: root });
-    const cursor = bindWorkflowCursor({ run_id: runId, class: loaded.class, graph: loaded.graph, bound_from: source });
-    writeWorkflowCursor(runDir, cursor);
-    return { code: 0, out: { bound: true, cursor, overlay: loaded.overlayPath !== null } };
+    const r = bindCursorAtRun(runDir, root, runId, klass as WorkflowClass, source);
+    return { code: 0, out: r };
   }
 
   if (verb === "route") {
     const decision = readJsonArg(required(argv, "decision"));
-    const at = readWorkflowCursor(runDir);
+    // The journal is ahead of the cursor file when a process died between them.
+    const at = readWorkflowCursor(runDir) ?? lastRoutingRecord(runDir)?.cursor_after ?? null;
     if (!at) {
       return { code: 3, out: { escalated: true, detail: "the run has no workflow cursor; bind a class first" } };
     }

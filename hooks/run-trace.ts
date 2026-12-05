@@ -79,7 +79,8 @@ import {
   type SkippedFileEntry,
 } from "./lib/run-trace.js";
 import { closeGuildRun } from "./lib/run-close.js";
-import { FAILED_START_DIR, countFailedStarts } from "../src/domains/lifecycle";
+import { FAILED_START_DIR, completionBlockedGates, countFailedStarts, runStateOf } from "../src/domains/lifecycle";
+import { listRunDirs } from "../src/domains/state";
 import { validateRunId } from "../scripts/lib/run-lifecycle.js";
 
 /**
@@ -217,6 +218,8 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
+  /** States the status command lists: an open run gone idle, and every parked run's derived state. */
+  const STATUS_LISTED_STATES: ReadonlySet<string> = new Set(["stale", "parked", "abandoned", "continued", "reconciled"]);
   // ── status — convenience alias with OQ6 gate ────────────────────────────────
   if (sub === "status") {
     const runId = recordStatusLightweight(root, defaultResolveHost, { cwd });
@@ -224,6 +227,18 @@ async function main(): Promise<void> {
     // A failed session start is quarantined under runs/_failed-start/, never listed as a run.
     const failed = countFailedStarts(root);
     if (failed > 0) process.stdout.write(`failed session starts: ${failed} (runs/${FAILED_START_DIR}/)\n`);
+    // Runs whose state is derived rather than written: the one effective-state
+    // function, the same state the trace server and run analysis report.
+    for (const run of listRunDirs(root)) {
+      const view = runStateOf(root, run.run_id);
+      if (view !== null && STATUS_LISTED_STATES.has(view.state)) process.stdout.write(`run ${run.run_id}: ${view.state} (${view.outcome ?? "open"})\n`);
+    }
+    // A run that reached the end with a gate that no longer holds stays open.
+    for (const run of listRunDirs(root)) {
+      if (run.location !== "live") continue;
+      const blocked = completionBlockedGates(run.dir);
+      if (blocked !== null) process.stdout.write(`completion blocked: ${run.run_id} (${blocked.join(", ")})\n`);
+    }
     process.exit(0);
   }
 
@@ -231,7 +246,7 @@ async function main(): Promise<void> {
   if (sub === "close") {
     const runId = flag(argv, "run-id") ?? process.env["GUILD_RUN_ID"];
     if (!runId) {
-      process.stderr.write("[run-trace] usage: close --run-id <id> [--binding-ref <nonce>] [--cwd <root>]\n");
+      process.stderr.write("[run-trace] usage: close --run-id <id> [--status closed|failed|resumable] [--binding-ref <nonce>] [--cwd <root>]\n");
       process.exit(1);
     }
     if (!validateRunId(runId)) {
@@ -239,11 +254,17 @@ async function main(): Promise<void> {
       process.exit(1);
     }
     const bindingRef = flag(argv, "binding-ref");
+    const status = flag(argv, "status") ?? "closed";
+    if (status !== "closed" && status !== "failed" && status !== "resumable") {
+      process.stderr.write(`[run-trace] close: --status must be closed, failed or resumable, not ${JSON.stringify(status)}.\n`);
+      process.exit(1);
+    }
     const outcome = closeGuildRun(root, runId, {
       tag: "run-trace",
+      status,
       ...(bindingRef ? { bindingRef } : {}),
     });
-    if (outcome === "closed" || outcome === "reclosed") {
+    if (outcome === "closed" || outcome === "reclosed" || outcome === "repaired") {
       process.stdout.write(runId + "\n");
       process.exit(0);
     }

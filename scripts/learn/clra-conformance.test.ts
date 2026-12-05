@@ -1171,6 +1171,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
   // drop in that module must be a DELIBERATE change that also updates this gate.
   const EXPECTED_CANON = new Set([
     "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-meta.json", "run-state.json",
+    "disposition.json", "transitions.jsonl", "assumptions.md",
   ]);
 
   /**

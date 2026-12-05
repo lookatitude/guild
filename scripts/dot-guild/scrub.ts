@@ -16,6 +16,8 @@ import * as path from "path";
 // Canonical single-source share-set membership (re-arch WAVE 1). audit.ts imports
 // the same module — no "keep in sync" duplicate.
 import { inShareSet, isPayloadFile, isShareableRunDir } from "../lib/shared/share-set";
+import { listRunDirs } from "../../src/domains/state";
+import { readSecurityConfig, wouldScrubChange } from "../../src/domains/security";
 // Canonical single-source redaction applier (verified-multi-host-support L0 §6.4,
 // security F1). The operator-path + tilde-Claude-path + secret-pattern logic lives
 // in ONE module; audit.ts's package/receipt leak scan imports the SAME `redact` so
@@ -62,13 +64,28 @@ function findRunDirs(workspace: string, globHint?: string): string[] {
   }
   const runsDir = path.join(workspace, ".guild", "runs");
   if (!fs.existsSync(runsDir)) return [];
-  return fs.readdirSync(runsDir, { withFileTypes: true })
+  // Live run folders, then each archived run as a run of its own (the locator);
+  // runs/_archive/ itself is a container, never one run.
+  const live = fs.readdirSync(runsDir, { withFileTypes: true })
     .filter(e => e.isDirectory() && isShareableRunDir(e.name)).map(e => path.join(runsDir, e.name));
+  const archived = listRunDirs(workspace).filter(r => r.location === "archived").map(r => r.dir);
+  return [...live, ...archived];
 }
 
-function processRun(runDir: string, dryRun: boolean): { files: number; changed: number; excluded: number; secrets: number } {
+/**
+ * A closed run is never rewritten (its close record is the commit point, and
+ * gate records hold digests of its files): a file the scrubber would change is
+ * withheld from sharing and listed, and stays in the run untouched.
+ */
+function isClosedRun(runDir: string): boolean {
+  return fs.existsSync(path.join(runDir, "provenance.json"));
+}
+
+function processRun(runDir: string, dryRun: boolean, redactionPatterns: readonly string[]): { files: number; changed: number; excluded: number; secrets: number; withheld: number } {
+  // Consent is per run: this run's own share-payloads.flag, live or archived.
   const hasFlag = fs.existsSync(path.join(runDir, "share-payloads.flag"));
-  let files = 0, changed = 0, excluded = 0, secretCount = 0;
+  const closed = isClosedRun(runDir);
+  let files = 0, changed = 0, excluded = 0, secretCount = 0, withheld = 0;
 
   for (const absPath of walkDir(runDir)) {
     const rel = path.relative(runDir, absPath);
@@ -78,6 +95,17 @@ function processRun(runDir: string, dryRun: boolean): { files: number; changed: 
     }
     let content: string;
     try { content = fs.readFileSync(absPath, "utf8"); } catch { continue; }
+    if (closed) {
+      // Check mode only: nothing in a closed run is rewritten.
+      files++;
+      if (wouldScrubChange(content, rel, redactionPatterns)) {
+        withheld++;
+        const r = redactShareableFile(content, rel);
+        const kinds = [...(r.opPaths > 0 ? ["operator-path"] : []), ...(r.secrets.length > 0 ? ["secret"] : []), ...(r.out === content ? ["redaction-pattern"] : [])];
+        process.stdout.write(`  [withheld] ${path.basename(runDir)}/${rel}: the current scrub patterns match (${kinds.join(", ")}); left untouched and out of the share set\n`);
+      }
+      continue;
+    }
     const { out, opPaths, secrets } = redactShareableFile(content, rel);
     const didChange = out !== content;
     files++;
@@ -105,7 +133,7 @@ function processRun(runDir: string, dryRun: boolean): { files: number; changed: 
       }
     }
   }
-  return { files, changed, excluded, secrets: secretCount };
+  return { files, changed, excluded, secrets: secretCount, withheld };
 }
 
 /**
@@ -154,13 +182,14 @@ function main(): void {
     return;
   }
 
-  let totalFiles = 0, totalChanged = 0, totalExcluded = 0, totalSecrets = 0;
+  let totalFiles = 0, totalChanged = 0, totalExcluded = 0, totalSecrets = 0, totalWithheld = 0;
+  const redactionPatterns = readSecurityConfig(workspace).secrets_policy.redaction_patterns;
   for (const runDir of runDirs) {
-    const r = processRun(runDir, dryRun);
-    totalFiles += r.files; totalChanged += r.changed; totalExcluded += r.excluded; totalSecrets += r.secrets;
+    const r = processRun(runDir, dryRun, redactionPatterns);
+    totalFiles += r.files; totalChanged += r.changed; totalExcluded += r.excluded; totalSecrets += r.secrets; totalWithheld += r.withheld;
   }
   const mode = dryRun ? "[dry-run]" : "[scrub]";
-  process.stdout.write(`${mode} ${runDirs.length} run(s), ${totalFiles} file(s) in scope, ${totalExcluded} payload(s) excluded, ${totalChanged} changed, ${totalSecrets} secret(s) found.\n`);
+  process.stdout.write(`${mode} ${runDirs.length} run(s), ${totalFiles} file(s) in scope, ${totalExcluded} payload(s) excluded, ${totalChanged} changed, ${totalSecrets} secret(s) found, ${totalWithheld} withheld.\n`);
 }
 
 main();

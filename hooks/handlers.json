@@ -143,7 +143,7 @@
       "event": "Stop",
       "handler": "run-trace-close",
       "source": "hooks/run-trace-close.ts",
-      "order": 40,
+      "order": 90,
       "fail": "open"
     },
     {

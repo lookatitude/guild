@@ -23,7 +23,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { CANONICAL_PHASES, isCanonicalPhase } from "../lifecycle";
+import { CANONICAL_PHASES, isCanonicalPhase, readPlanLaneEntries } from "../lifecycle";
 import { parseYaml, resolveGuildRoot } from "../state";
 import { durableGuildDir } from "../state";
 
@@ -273,51 +273,10 @@ function safeIsFile(p: string): boolean {
  */
 export function readPlanOwnerTaskIds(guildRoot: string, slug: string): Map<string, string[]> {
   const map = new Map<string, string[]>();
-  let raw: string;
-  try {
-    raw = fs.readFileSync(path.join(durableGuildDir(guildRoot), "plan", `${slug}.md`), "utf8");
-  } catch {
-    return map; // no plan → empty map (reader-side validation handles this)
-  }
-
-  // BLOCK-SCOPED parse (hardened, MINOR-C): partition the plan at `## Lane:` headings
-  // (tolerating leading indentation), then within EACH block take the FIRST `- task-id:`
-  // and the FIRST `- owner:` regardless of their order. Block-scoping prevents
-  // cross-block mis-pairing; first-of-each prevents a stray later `- owner:`/`- task-id:`
-  // in the same block from grabbing the wrong partner. A block missing either field is
-  // skipped (can't form a pair). Per guild:plan's contract: task-id is unique per lane,
-  // owner is the exact specialist slug, one owner per lane.
-  const lines = raw.split("\n");
-  const blocks: string[][] = [];
-  let current: string[] | null = null;
-  for (const line of lines) {
-    if (/^\s*##\s+Lane:/.test(line)) {
-      current = [];
-      blocks.push(current);
-      continue;
-    }
-    if (current) current.push(line);
-  }
-
-  for (const block of blocks) {
-    let taskId: string | null = null;
-    let owner: string | null = null;
-    for (const line of block) {
-      if (taskId === null) {
-        const m = line.match(/^\s*-\s*task-id:\s*(\S+)/);
-        if (m) { taskId = m[1]; continue; }
-      }
-      if (owner === null) {
-        const m = line.match(/^\s*-\s*owner:\s*(\S+)/);
-        if (m) { owner = m[1]; continue; }
-      }
-      if (taskId !== null && owner !== null) break; // both found — done with this block
-    }
-    if (taskId && owner) {
-      const arr = map.get(owner) ?? [];
-      arr.push(taskId);
-      map.set(owner, arr);
-    }
+  for (const [taskId, lane] of readPlanLaneEntries(guildRoot, slug)) {
+    const arr = map.get(lane.owner) ?? [];
+    arr.push(taskId);
+    map.set(lane.owner, arr);
   }
   return map;
 }

@@ -654,9 +654,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Hardened the same day: the token sits in single quotes (nothing in a root is evaluated), the
   // non-substituting fallback reads ${CLAUDE_PLUGIN_ROOT-}, and the whole path is double-quoted.
   // Prose mentions of the root (not executed) keep the bare ${CLAUDE_PLUGIN_ROOT} token.
-  // Re-ratified 2026-12-04 (3.4.0 run lifetime core): maintain's `gc` row now names the lifetime
-  // sweep (`guild run sweep`). command-src maintain entry re-extracted (byte-identical round-trip).
-  // ANTI-VACUITY: SC-W2-5, SC-W3-6(A) and check-surface-pins were RED on PR #363.
+  // Re-ratified 2026-12-04 (3.4.0 Run view and lifetime): maintain's `gc` row runs the
+  // lifetime sweep (`guild run sweep`), from the run-view core commit ec62fd13, which left
+  // this pin stale. Same tree as origin/next. ANTI-VACUITY: SC-W2-5, SC-W3-6(A) and
+  // check-surface-pins were RED.
   commands: "b49645088d566ee85f09943f365e8f4790ce8709",
   // Re-ratified 2026-09-14 (T01 pattern lock): using-guild absorbed the principles
   // body, the glossary one-liner and "bare /guild is T0" (KTD25); no other skill changed.
@@ -762,6 +763,12 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-04 (3.4.0 Capabilities): create-skill gains the tool chapter
   // (references/tool.md) and its Tool mode / same-session loading sections. The indexed
   // list stays at 17. ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  // Re-ratified 2026-12-04 (3.4.0 Run view and lifetime): evolve's `gc` row runs
+  // `guild run sweep` (ec62fd13), and execute-plan's resume chapter goes through
+  // `guild run continue`: the continuation's replay, inherited lanes and gates, rerun and
+  // resumable lanes, renewed approval, and dead-lane checkpoints read from the parked run.
+  // skill-src execute-plan entry re-extracted (byte-identical round-trip). ANTI-VACUITY:
+  // SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
   // Re-ratified 2026-12-04 (3.4.0 run lifetime core): evolve's `gc` row names the lifetime sweep.
   // ANTI-VACUITY: SC-W3-6(B) and check-surface-pins were RED on PR #363.
   // Re-ratified 2026-12-04 (3.4.0 Knowledge core): wiki-ingest and reflect name the one
@@ -773,7 +780,17 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-04 (3.4.0 authorization gates, merged with next): specialist recipes
   // write deliverables under lanes/<lane-id>/<kind>/; execute-plan dispatch.md gains R6 and
   // names the dispatch integrity gate. ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED.
-  skills: "9fab7d66f6d825ae1af7b394162f90c4de2907f8",
+  // Re-ratified 2026-12-05 (3.4.0 run lineage merged with next): the union of both trees above.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
+  // Re-ratified 2026-12-05 (3.4.0 run gates): review, quality and verify-done take a
+  // `guild gate inputs` manifest and end in strict verdict lines; verify-done names its
+  // checks. skill-src review entry re-extracted (byte-identical round-trip).
+  // ANTI-VACUITY: check-surface-pins was RED (registry_stale review, tree_pin_stale skills).
+  // Re-ratified 2026-12-05 (3.4.0 run lineage merged with run gates): the union of both trees above.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
+  // Re-ratified 2026-12-05 (3.4.0 run lineage): team-compose lists the plan as an input of
+  // the team approval, which `team-decide record` records with the plan's and team plan's digests.
+  skills: "7e86ed2d665063f2198b609178777bf96e208d65",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

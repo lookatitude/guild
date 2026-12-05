@@ -4,8 +4,10 @@
 // A write whose target lies inside `.guild/runs/<run-id>/` takes that run's
 // lock (re-entrant, so a writer already holding it, such as withRunWrite or the
 // close, passes straight through), and is refused when the run has a close
-// record, unless the target is one of the files the close itself may still
-// write. A change therefore lands wholly before a close or is refused after it.
+// record. Only the close, its repair and reconcile continue after the record:
+// they run inside withCloseWrites, and there only the files they may still
+// write are let through. A change therefore lands wholly before a close or is
+// refused after it.
 // Binding verification stays with the caller's authority (withRunWrite, the
 // hook binding guard); this guard is what every such writer shares.
 //
@@ -43,6 +45,31 @@ export class RunClosedError extends Error {
 
 const RUN_TARGET = /^(.*[\\/]\.guild[\\/]runs[\\/](run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}))(?:[\\/](.*))?$/;
 
+/** Run directories whose close, close repair or reconcile is running in this process. */
+const CLOSE_WRITES = new Map<string, number>();
+
+/**
+ * Run `fn` as the close, its repair or reconcile of the run at `runDir`: inside
+ * it, the files in WRITES_ALLOWED_AFTER_CLOSE and the close record itself may
+ * still be written after the close record exists. The caller holds the run's
+ * lock, so no other writer of this run is running at the same time.
+ */
+export function withCloseWrites<T>(runDir: string, fn: () => T): T {
+  const key = path.resolve(runDir);
+  CLOSE_WRITES.set(key, (CLOSE_WRITES.get(key) ?? 0) + 1);
+  try {
+    return fn();
+  } finally {
+    const depth = (CLOSE_WRITES.get(key) ?? 1) - 1;
+    if (depth === 0) CLOSE_WRITES.delete(key);
+    else CLOSE_WRITES.set(key, depth);
+  }
+}
+
+function closeMayWrite(runDir: string, rel: string): boolean {
+  return (CLOSE_WRITES.get(path.resolve(runDir)) ?? 0) > 0 && (rel === RUN_CLOSE_RECORD_FILE || WRITES_ALLOWED_AFTER_CLOSE.has(rel));
+}
+
 /** The run a target path is inside, or null for a path outside any run directory. */
 export function runOfTarget(target: string): { readonly run_dir: string; readonly run_id: string; readonly rel: string } | null {
   const m = RUN_TARGET.exec(path.resolve(target));
@@ -52,8 +79,8 @@ export function runOfTarget(target: string): { readonly run_dir: string; readonl
 
 /**
  * Run `change`, which writes `target`, under the run's lock and only if the run
- * has no close record (or the target is the close record itself, which the
- * close and its repair rewrite, or a file the close may still write). A
+ * has no close record (or the caller is the close, its repair or reconcile,
+ * inside withCloseWrites, and the target is a file it may still write). A
  * target outside any run directory, or in a run directory that does not exist
  * yet, is written as it is: there is no run to protect.
  */
@@ -61,7 +88,7 @@ export function guardRunWrite<T>(target: string, change: () => T): T {
   const run = runOfTarget(target);
   if (run === null || !fs.existsSync(run.run_dir)) return change();
   const check = (): T => {
-    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs.existsSync(path.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (!closeMayWrite(run.run_dir, run.rel) && fs.existsSync(path.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();

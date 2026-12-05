@@ -5610,6 +5610,10 @@ var RunClosedError = class extends Error {
   diagnostic = "run_closed";
 };
 var RUN_TARGET = /^(.*[\\/]\.guild[\\/]runs[\\/](run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}))(?:[\\/](.*))?$/;
+var CLOSE_WRITES = /* @__PURE__ */ new Map();
+function closeMayWrite(runDir2, rel2) {
+  return (CLOSE_WRITES.get(path13.resolve(runDir2)) ?? 0) > 0 && (rel2 === RUN_CLOSE_RECORD_FILE || WRITES_ALLOWED_AFTER_CLOSE.has(rel2));
+}
 function runOfTarget(target) {
   const m = RUN_TARGET.exec(path13.resolve(target));
   if (m === null) return null;
@@ -5619,7 +5623,7 @@ function guardRunWrite(target, change) {
   const run = runOfTarget(target);
   if (run === null || !fs10.existsSync(run.run_dir)) return change();
   const check = () => {
-    if (run.rel !== RUN_CLOSE_RECORD_FILE && !WRITES_ALLOWED_AFTER_CLOSE.has(run.rel) && fs10.existsSync(path13.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
+    if (!closeMayWrite(run.run_dir, run.rel) && fs10.existsSync(path13.join(run.run_dir, RUN_CLOSE_RECORD_FILE))) {
       throw new RunClosedError(run.run_id);
     }
     return change();
@@ -8958,6 +8962,7 @@ function emitTraceEvent(event, runDir2) {
     });
     return true;
   } catch (err) {
+    if (err instanceof RunClosedError) return false;
     process.stderr.write(
       `[guild-trace-emit] WARN: could not write trace event to ${runDir2}/logs/v1.4-events.jsonl: ${err instanceof Error ? err.message : String(err)}
 `
@@ -11277,7 +11282,14 @@ function collectRunInputs(root, runId) {
   const configPath = configRef ? resolveRunInputFile(dir, configRef) : null;
   const provenancePath = resolveRunInputFile(dir, "provenance.json");
   const provenanceRaw = provenancePath ? readText(provenancePath) ?? "" : "";
-  const sourceHash = sha2564(runRaw + "\n" + provenanceRaw + "\n" + (configPath ? readText(configPath) ?? "" : "") + "\n" + eventsRaw);
+  const lifetimeRaw = ["run-meta.json", "disposition.json"].map((name) => {
+    const file = resolveRunInputFile(dir, name);
+    const raw = file ? readText(file) : null;
+    return raw === null ? "" : `
+${name}
+${raw}`;
+  }).join("");
+  const sourceHash = sha2564(runRaw + "\n" + provenanceRaw + "\n" + (configPath ? readText(configPath) ?? "" : "") + "\n" + eventsRaw + lifetimeRaw);
   const store = /* @__PURE__ */ new Map();
   const sidecars = readSidecars(store, dir, runId, events);
   const declarations = sidecars.filter((item) => item.schema === "guild.analysis_declaration.v1");
@@ -11462,7 +11474,11 @@ function cachedCoreWellFormed(cached) {
     return typeof item["state"] === "string" && ["complete", "partial", "unobserved"].includes(item["state"]) && strings2(item["evidence_refs"]);
   });
 }
-function loadOrAnalyzeRun(root, runId) {
+function loadOrAnalyzeRun(root, runId, opts = {}) {
+  const out = loadOrAnalyzeRunCore(root, runId);
+  return opts.runState === void 0 ? out : { ...out, run_state: opts.runState(root, runId) };
+}
+function loadOrAnalyzeRunCore(root, runId) {
   assertSafeId(runId, "run id");
   const inputs = collectRunInputs(root, runId);
   const currentInputHash = inputManifestHash(manifestEntries(inputs.store));
@@ -12397,54 +12413,6 @@ var SECRET_PATTERNS = Object.freeze([
 
 // src/domains/security/share-set.ts
 var path20 = __toESM(require("path"));
-var SHARED_SCRUBBED_NAMES = sealSet([
-  "verify.md",
-  "review.md",
-  "provenance.json",
-  "summary.md",
-  "run.yaml",
-  "run-meta.json",
-  "run-state.json"
-], "SHARED_SCRUBBED_NAMES");
-var CANONICAL_RUN_LOG = path20.join("logs", "v1.4-events.jsonl");
-var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start"], "UNSHARED_RUN_CONTAINERS");
-
-// src/domains/security/prose-scrub.ts
-var PROSE_SECRET_LABELS = /* @__PURE__ */ new Set([
-  "password-assignment",
-  "api_key-assignment",
-  "secret-assignment",
-  "AWS access key",
-  "GCP API key",
-  "GitHub personal access token",
-  "GitHub server token",
-  "PEM private key block",
-  "bearer-token",
-  "provider-api-key",
-  "Slack token",
-  "GitHub token",
-  "GitLab personal access token",
-  "npm token",
-  "HuggingFace token",
-  "Guild session token",
-  "Guild session argument"
-]);
-var TOKEN_SHAPE_EXTRAS = [
-  ["\\bgithub_pat_", "GitHub fine-grained token"],
-  ["\\beyJ", "JWT"]
-];
-var PROSE_CREDENTIAL_PATTERNS = deepFreeze([
-  // The canonical password form is case-sensitive; prose also catches `PASSWORD=`.
-  ...SECRET_PATTERNS.filter(([, label]) => PROSE_SECRET_LABELS.has(label)).map(
-    ([re, label]) => re.flags.includes("i") ? [re, label] : Object.freeze([new RegExp(re.source, re.flags + "i"), label])
-  ),
-  ...TOKEN_SHAPE_EXTRAS.flatMap(
-    ([prefix, label]) => TOKEN_SHAPE_PATTERNS.filter((re) => re.source.startsWith(prefix)).map(
-      (re) => Object.freeze([re, label])
-    )
-  )
-]);
-var PROSE_WRITE_TOOLS = sealSet(["Write", "Edit", "MultiEdit"]);
 
 // src/domains/security/scrub-redact.ts
 var OPERATOR_PATH_RE = /\/Users\/[^/\s]+\/Projects\/[^/\s]+/g;
@@ -12485,6 +12453,60 @@ function redact(content) {
   }).join("\n");
   return { out, opPaths, secrets };
 }
+
+// src/domains/security/share-set.ts
+var SHARED_SCRUBBED_NAMES = sealSet([
+  "verify.md",
+  "review.md",
+  "provenance.json",
+  "summary.md",
+  "run.yaml",
+  "run-meta.json",
+  "run-state.json",
+  // 3.4.0 lifetime and gate records: what a shared run concluded, and from what.
+  "disposition.json",
+  "transitions.jsonl",
+  "assumptions.md"
+], "SHARED_SCRUBBED_NAMES");
+var CANONICAL_RUN_LOG = path20.join("logs", "v1.4-events.jsonl");
+var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
+
+// src/domains/security/prose-scrub.ts
+var PROSE_SECRET_LABELS = /* @__PURE__ */ new Set([
+  "password-assignment",
+  "api_key-assignment",
+  "secret-assignment",
+  "AWS access key",
+  "GCP API key",
+  "GitHub personal access token",
+  "GitHub server token",
+  "PEM private key block",
+  "bearer-token",
+  "provider-api-key",
+  "Slack token",
+  "GitHub token",
+  "GitLab personal access token",
+  "npm token",
+  "HuggingFace token",
+  "Guild session token",
+  "Guild session argument"
+]);
+var TOKEN_SHAPE_EXTRAS = [
+  ["\\bgithub_pat_", "GitHub fine-grained token"],
+  ["\\beyJ", "JWT"]
+];
+var PROSE_CREDENTIAL_PATTERNS = deepFreeze([
+  // The canonical password form is case-sensitive; prose also catches `PASSWORD=`.
+  ...SECRET_PATTERNS.filter(([, label]) => PROSE_SECRET_LABELS.has(label)).map(
+    ([re, label]) => re.flags.includes("i") ? [re, label] : Object.freeze([new RegExp(re.source, re.flags + "i"), label])
+  ),
+  ...TOKEN_SHAPE_EXTRAS.flatMap(
+    ([prefix, label]) => TOKEN_SHAPE_PATTERNS.filter((re) => re.source.startsWith(prefix)).map(
+      (re) => Object.freeze([re, label])
+    )
+  )
+]);
+var PROSE_WRITE_TOOLS = sealSet(["Write", "Edit", "MultiEdit"]);
 
 // src/domains/security/privileged-actions.ts
 var RELEASE_LIKE_ROOTS = Object.freeze(["release", "publish", "deploy", "rollout"]);

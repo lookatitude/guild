@@ -32,6 +32,8 @@ nodes:
     station: "harvest"
     assembler: "reflect"
     inner_loop: false
+  # Reserved: reaching it completes the run. No station, no outgoing edge.
+  - id: "end"
 edges:
   - { from: "ops.first-run", on: "next", to: "ops.release" }
   - { from: "ops.first-run", on: "escalate", to: "ops.incident" }
@@ -41,3 +43,4 @@ edges:
   - { from: "ops.monitoring", on: "next", to: "ops.maintenance" }
   - { from: "ops.maintenance", on: "next", to: "harvest" }
   - { from: "harvest", on: "harvest", to: "harvest" }
+  - { from: "harvest", on: "complete", to: "end" }

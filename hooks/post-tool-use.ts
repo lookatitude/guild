@@ -90,7 +90,7 @@ import * as crypto from "node:crypto";
 import type { GuildTraceAnalysisV2 } from "../src/domains/telemetry/index.js";
 import type * as TelemetryApi from "../src/domains/telemetry/index.js";
 import { redactField } from "./lib/v1.4/redact-log.js";
-import { createGuildStorage, durableGuildDir } from "../src/domains/state";
+import { createGuildStorage, durableGuildDir, withCloseWrites } from "../src/domains/state";
 import type * as KnowledgeApi from "../src/domains/knowledge";
 // T16I (KTD33/KTD43): the lead session drains the T0 write queue from its own tool result.
 import { drainT0Queue } from "./lib/t0-drain.js";
@@ -375,13 +375,16 @@ function runGuildArtifactScrub(
     return; // File missing/unreadable — nothing to scrub
   }
 
-  // Route through scrubbedWrite: scrub-then-overwrite, or block-and-event.
-  const result = scrubbedWrite(absPath, diskContent, {
+  // Route through scrubbedWrite: scrub-then-overwrite, or block-and-event. A
+  // close record is otherwise written only by the close; removing a secret a
+  // tool wrote into it is the one other rewrite it admits.
+  const scrub = () => scrubbedWrite(absPath, diskContent, {
     surface,
     runDir: effectiveRunDir,
     runId: effectiveRunId,
     laneId,
   });
+  const result = surface === "provenance" ? withCloseWrites(path.dirname(absPath), scrub) : scrub();
 
   if (result.blocked) {
     // fail-CLOSED: scrubbedWrite did NOT overwrite. The original file still

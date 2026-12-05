@@ -8,7 +8,9 @@
  * before it closes the run as resumable: an event that lands between the two
  * keeps the run open. A run with work in flight, a logical (v2) run, an
  * unmarked run and any run the caller names in `exclude` are never parked.
- * Nothing here repairs a run; a run whose files disagree is reported.
+ * A marked live run with a close record has its interrupted close completed,
+ * and a reconciled run its missing memory summary (close-sequence
+ * repairRunClose); an unmarked run whose files disagree is only reported.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -19,9 +21,12 @@ import { sweepMemoryLifetimes, type MemoryLifetimeResult } from "./memory-lifeti
 import { findActiveWork, measureRunActivityMs } from "./run-activity";
 import { loadRunBinding } from "./run-binding";
 import { computeRunSummary, continuationsOf, syncRunIndex, type RunIndexSyncResult, type RunSummary } from "./run-index";
-import { createRealEnv, createRunLifecycle } from "./run-lifecycle";
+import { createRealEnv, createRunLifecycle, type CloseGateReconciler } from "./run-lifecycle";
+import { journalEndsAtEnd } from "./transition-journal";
+import { reconcileRunGates } from "./gate-evaluators";
 import { closedAtMs, isFinishedState, readRunFacts } from "./run-view";
-import { sweepSessionFiles } from "./session-run";
+import { repairRunClose } from "./close-sequence";
+import { sweepFailedStarts, sweepSessionFiles } from "./session-run";
 
 export interface NotParked {
   readonly run_id: string;
@@ -35,9 +40,13 @@ export interface LifetimeSweepReport {
   /** Runs whose files disagree. Unmarked runs are left exactly as they are. */
   readonly inconsistent: readonly { readonly run_id: string; readonly marked: boolean; readonly problems: readonly string[] }[];
   readonly archived: readonly string[];
+  /** Marked runs whose interrupted close or reconcile summary the sweep completed. */
+  readonly repaired: readonly string[];
   /** Parked runs a new session may continue. */
   readonly continuable: readonly string[];
   readonly memory: MemoryLifetimeResult;
+  /** Partial runs of starts whose process died, moved to runs/_failed-start/. */
+  readonly failed_starts: readonly string[];
 }
 
 export interface LifetimeSweepOpts {
@@ -58,13 +67,34 @@ function defaultPark(root: string): (runId: string) => void {
   return (runId) => {
     const binding = loadRunBinding({ root, run_id: runId });
     if (binding === null || binding.state !== "open") throw new Error(`run ${runId} has no open binding`);
-    const lifecycle = createRunLifecycle(
-      createRealEnv(root, () => {
-        throw new Error("parking a run never resolves a host");
-      }),
-    );
-    lifecycle.closeRun(runId, { status: "resumable", binding_ref: binding.binding_ref });
+    finishOrParkRun(root, runId, binding.binding_ref);
   };
+}
+
+/**
+ * Session end, guild run close and the idle sweep end a run here: a run whose
+ * transition journal ends at the end node is finished with status closed;
+ * any other run, and one whose completion the gate reconciliation blocks, is
+ * parked as resumable. The caller holds or takes the run's lock.
+ */
+export function finishOrParkRun(
+  root: string,
+  runId: string,
+  bindingRef: string,
+  opts: { reconcileGates?: CloseGateReconciler } = {},
+): "closed" | "resumable" {
+  const lifecycle = createRunLifecycle(
+    createRealEnv(root, () => {
+      throw new Error("ending a run never resolves a host");
+    }),
+  );
+  const dir = locateRunDir(root, runId)?.dir;
+  if (dir !== undefined && journalEndsAtEnd(dir)) {
+    const r = lifecycle.closeRun(runId, { status: "closed", binding_ref: bindingRef, reconcileGates: opts.reconcileGates ?? reconcileRunGates });
+    if (r.outcome !== "blocked") return "closed";
+  }
+  lifecycle.closeRun(runId, { status: "resumable", binding_ref: bindingRef });
+  return "resumable";
 }
 
 function idleMs(policy: LifetimePolicy): number {
@@ -146,13 +176,23 @@ export function sweepRunLifetimes(root: string, opts: LifetimeSweepOpts = {}): L
   const policy = opts.policy ?? readLifetimePolicy(root);
   const nowMs = (opts.now ?? (() => new Date()))().getTime();
   const park = opts.park ?? defaultPark(root);
+  // A start whose process died is moved aside first, so no reader counts its run.
+  const failedStarts = sweepFailedStarts(root, { ...(opts.now ? { now: opts.now } : {}) });
   syncRunIndex(root, policy, nowMs);
 
   const parked: string[] = [];
   const notParked: NotParked[] = [];
   const inconsistent: { run_id: string; marked: boolean; problems: string[] }[] = [];
   const archived: string[] = [];
+  const repaired: string[] = [];
   for (const run of listRunDirs(root)) {
+    if (run.location === "live") {
+      try {
+        if (repairRunClose(root, run.run_id, {}, opts.lockTimeoutMs ?? 2_000).outcome === "repaired") repaired.push(run.run_id);
+      } catch (err) {
+        if (!(err instanceof StableLockTimeoutError)) throw err;
+      }
+    }
     const s = computeRunSummary(root, run, policy, nowMs);
     if (s.problems.length > 0) inconsistent.push({ run_id: s.run_id, marked: s.marked, problems: [...s.problems] });
     if (s.effective_state === "stale") {
@@ -177,5 +217,5 @@ export function sweepRunLifetimes(root: string, opts: LifetimeSweepOpts = {}): L
     .map((r) => computeRunSummary(root, r, policy, nowMs))
     .filter((s) => s.effective_state === "parked" && s.marked)
     .map((s) => s.run_id);
-  return { index, parked, not_parked: notParked, inconsistent, archived, continuable, memory };
+  return { index, parked, not_parked: notParked, inconsistent, archived, repaired, continuable, memory, failed_starts: failedStarts };
 }
