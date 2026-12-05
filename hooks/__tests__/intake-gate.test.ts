@@ -14,9 +14,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { pairLevel } from "../../src/adapters/host-evidence";
-import { END_NODE_ID, classifyWorkClass, loadClassGraph, readWorkflowCursor } from "../../src/domains/lifecycle";
+import { END_NODE_ID, INTAKE_LIST_LIMIT, classifyWorkClass, loadClassGraph, readWorkflowCursor, renderIntakeBlock } from "../../src/domains/lifecycle";
 import { runWorkLoop } from "../../scripts/work-loop";
-import { INTAKE_LIST_LIMIT, renderIntakeBlock } from "../../src/domains/lifecycle/session-intake";
 import { HOOK_HOSTS, HOOK_HOST_REGISTRY_ID, type HookHost } from "../../src/runtime/hooks/hosts";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..");

@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3790
+  module_export: 3792
   eval: 228
-  total: 4147
+  total: 4149
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 960
+    exports: 962
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -14764,6 +14764,11 @@ entries:
     target: "domain:lifecycle#GATE_INPUT_ROWS"
     disposition: domain-export
     note: "imported outside the domain by scripts/guild-gate.ts"
+  - id: "export:lifecycle#INTAKE_LIST_LIMIT"
+    kind: module_export
+    target: "domain:lifecycle#INTAKE_LIST_LIMIT"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/intake-gate.test.ts"
   - id: "export:lifecycle#InitiativeEvidenceCheck"
     kind: module_export
     target: "domain:lifecycle#InitiativeEvidenceCheck"
@@ -15549,6 +15554,11 @@ entries:
     target: "domain:lifecycle#recordTeamApproval"
     disposition: domain-export
     note: "imported outside the domain by scripts/team-decide.ts"
+  - id: "export:lifecycle#renderIntakeBlock"
+    kind: module_export
+    target: "domain:lifecycle#renderIntakeBlock"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/intake-gate.test.ts"
   - id: "export:lifecycle#repairRunClose"
     kind: module_export
     target: "domain:lifecycle#repairRunClose"
