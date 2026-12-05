@@ -53897,6 +53897,29 @@ function classGraphsOf2(loadGraph) {
   }
   return out;
 }
+function latestActivationReceipts(root, runDir2, runId, nodeId) {
+  const acts = nodeActivations(runDir2, nodeId);
+  const last = acts[acts.length - 1];
+  if (last === void 0) return [];
+  const r = readPositionState({ root, runDir: runDir2, run_id: runId, position: { node_id: nodeId, activation: last } });
+  if (!r.ok || r.value === null) return [];
+  return (r.value.steps ?? []).filter((s) => s.status === "completed" && s.receipt !== null).map((s) => ({ node: nodeId, activation: last, step: s.node_id, iteration: s.iteration, receipt: s.receipt, carried_from: s.carried_from }));
+}
+function activationReceiptRefs(root, runDir2, runId) {
+  const nodes = [...new Set(readAttachmentRecords(runDir2).map((r) => r.position.node_id))].sort();
+  const latest = /* @__PURE__ */ new Set();
+  const older = /* @__PURE__ */ new Set();
+  for (const node of nodes) {
+    for (const r of latestActivationReceipts(root, runDir2, runId, node)) latest.add(r.receipt.path);
+    const acts = nodeActivations(runDir2, node);
+    for (const a of acts.slice(0, -1)) {
+      const st = readPositionState({ root, runDir: runDir2, run_id: runId, position: { node_id: node, activation: a } });
+      if (!st.ok || st.value === null) continue;
+      for (const s of st.value.steps ?? []) if (s.status === "completed" && s.receipt !== null) older.add(s.receipt.path);
+    }
+  }
+  return { latest: [...latest].sort(), superseded: new Set([...older].filter((p) => !latest.has(p))) };
+}
 function readLineageAuthorship(root, runDir2, runId) {
   const out = [];
   for (const r of runLineage(root, runDir2, runId)) {
@@ -54373,7 +54396,15 @@ function currentGateInputs(root, runId, gate, slug) {
           names = fs98.readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
         } catch {
         }
-        for (const n of names) file(kind, path113.join(dir, n));
+        const activations = activationReceiptRefs(root, runDir2, runId);
+        const listed = /* @__PURE__ */ new Set();
+        for (const n of names) {
+          const abs = path113.join(dir, n);
+          if (activations.superseded.has(rel2(abs))) continue;
+          listed.add(rel2(abs));
+          file(kind, abs);
+        }
+        for (const r of activations.latest) if (!listed.has(r)) file(kind, fileOfRef(root, r));
         for (const r of inheritedReceiptRefs(runDir2)) file(kind, fileOfRef(root, r));
         break;
       }
@@ -54445,6 +54476,7 @@ var init_gate_inputs = __esm({
     init_security();
     init_teams();
     init_run_state();
+    init_workflow_dispatch();
     GATE_INPUT_ROWS = Object.freeze({
       review: Object.freeze(["spec", "plan", "receipts"]),
       "verify-done": Object.freeze(["spec", "plan", "receipts", "review-report", "assumptions", "impact", "dispatch-audit", "taskcell-records", "worktree"]),
@@ -54644,6 +54676,10 @@ function evaluateReportGate(root, runId, gate) {
   if (manifest === null) return evaluation(gate, "invalidated", `the cited input manifest ${digest} does not exist`, null, digest);
   const changed = changedGateInputs(root, manifest);
   if (changed.length > 0) return evaluation(gate, "invalidated", `inputs changed since the gate was decided: ${changed.join(", ")}`, manifest, digest);
+  if (verdict.decision === "pass" && gate === CLASS_QUALITY_GATE) {
+    const unmet = assuranceUnmet(runDir2);
+    if (unmet.length > 0) return evaluation(gate, "failed", `no accepted ${unmet.join(", ")} assurance review for this run's components`, manifest, digest);
+  }
   return evaluation(gate, verdict.decision === "pass" ? "passed" : "failed", `${REPORT_FORMATS[type].label}: ${verdict.verdict} (${verdict.detail})`, manifest, digest);
 }
 function evaluatorRecordHolds(root, record) {
@@ -54804,6 +54840,8 @@ var init_gate_evaluators = __esm({
     init_run_meta();
     init_initiative_evidence();
     init_initiative();
+    init_phase_composition();
+    init_workflow_dispatch();
     GATE_EVALUATORS = Object.freeze([
       Object.freeze({
         gate: "d5",
