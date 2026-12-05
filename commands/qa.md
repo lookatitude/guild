@@ -15,7 +15,7 @@ anyway is an operator decision recorded in the quality report.
 
 ```bash
 node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/hooks/dist/run-trace.js" start --command=/guild:qa --phase=qa --cwd "$(pwd)"
-# append --session <token> from the guild-session block; --initiative=<id> ONLY when the user supplied one (NN#5)
+# append --session <token> from the guild-session block; --initiative=<id> ONLY when the user supplied one (NN#5); never auto-detect
 ```
 
 ## Dispatch

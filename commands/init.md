@@ -16,7 +16,7 @@ architecture-map stub; `--learn` (or `defaults.auto_learn`) folds in the full
 
 ```bash
 node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/hooks/dist/run-trace.js" start --command=/guild:init --phase=init --cwd "$(pwd)"
-# append --session <token> from the guild-session block; --initiative=<id> ONLY when the user supplied one (NN#5)
+# append --session <token> from the guild-session block; --initiative=<id> ONLY when the user supplied one (NN#5); never auto-detect
 # sub-verb `adopt` — capability localization, forwarded verbatim
 node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/capability-adopt.js" $REMAINING_ARGS --project-root "$(pwd)"
 ```

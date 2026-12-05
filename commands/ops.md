@@ -15,7 +15,7 @@ the pre-flight dry-run is mandatory.
 
 ```bash
 node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/hooks/dist/run-trace.js" start --command=/guild:ops --phase=ops --cwd "$(pwd)"
-# append --session <token> from the guild-session block; --initiative=<id> ONLY when the user supplied one (NN#5)
+# append --session <token> from the guild-session block; --initiative=<id> ONLY when the user supplied one (NN#5); never auto-detect
 ```
 
 ## Dispatch
