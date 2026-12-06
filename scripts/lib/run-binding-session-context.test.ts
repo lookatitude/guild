@@ -21,7 +21,6 @@ import {
   closeRunBinding,
   completePendingSubstantiveOperation,
   loadRunBinding,
-  locateCandidateRunId,
   mintRunBinding,
   pendingSubstantiveOperationPath,
   readHookBindingEnvelope,
@@ -32,6 +31,7 @@ import {
   verifyRunBinding,
   withRunBindingExclusion,
 } from "./run-binding";
+import { resolveCurrentRun } from "../../src/domains/lifecycle";
 import {
   buildSessionContext,
   loadSessionContext,
@@ -219,23 +219,18 @@ describe("run-binding — mint/verify/fail-closed (§5)", () => {
 // ── sentinel demotion + hook envelope ────────────────────────────────────────
 
 describe("run-binding — sentinel intake-only + hook envelope contract", () => {
-  it("locateCandidateRunId reads both sentinel locations, marked intake_only", () => {
+  it("neither pointer location names the current run", () => {
     const root = tmpRoot();
-    expect(locateCandidateRunId(root)).toBeNull();
+    for (const id of ["run-b2", "run-legacy"]) fs.mkdirSync(path.join(root, ".guild", "runs", id), { recursive: true });
     fs.writeFileSync(path.join(root, ".guild", "current-run-id"), "run-b2\n");
-    expect(locateCandidateRunId(root)).toEqual({
-      run_id: "run-b2", source: "sentinel-b2", intake_only: true,
-    });
     fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-legacy\n");
-    expect(locateCandidateRunId(root)).toEqual({
-      run_id: "run-legacy", source: "sentinel-legacy", intake_only: true,
-    });
+    expect(resolveCurrentRun(root, { env: {} })).toBeNull();
   });
 
   it("a sentinel value can NEVER pass write verification by itself (no fallback binding)", () => {
     const root = tmpRoot();
     fs.writeFileSync(path.join(root, ".guild", "runs", "current-run-id"), "run-sent\n");
-    const candidate = locateCandidateRunId(root)!;
+    const candidate = { run_id: fs.readFileSync(path.join(root, ".guild", "runs", "current-run-id"), "utf8").trim() };
     // The intake candidate carries no nonce — any verification attempt with it fails closed.
     expect(verifyRunBinding({ root, run_id: candidate.run_id, binding_ref: undefined })).toMatchObject({
       ok: false, diagnostic: "binding_rejected",
