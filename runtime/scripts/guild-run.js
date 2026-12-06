@@ -95832,6 +95832,7 @@ function verifyInstallerFixtureExecutions(options = {}) {
       writeFakeHostBinary(fakeBin, binary, "GUILD_INSTALL_FAKE_HOST_LOG");
     }
     writeRuntimeLink(fakeBin);
+    let renderedDist;
     for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
       const hostTmp = path177.join(tmp, expectation.host);
       fs163.mkdirSync(hostTmp);
@@ -95841,7 +95842,7 @@ function verifyInstallerFixtureExecutions(options = {}) {
         GUILD_INSTALL_FAKE_HOST_LOG: logFile
       });
       const tokens2 = { root: physicalRoot(root), home: env["HOME"] };
-      const res = (0, import_node_child_process9.spawnSync)("bash", [installScript, "--yes", "--host", expectation.host], {
+      const res = (0, import_node_child_process9.spawnSync)("bash", [installScript, "--yes", "--host", expectation.host, ...renderedDist ? ["--dist", renderedDist] : []], {
         cwd: root,
         encoding: "utf8",
         input: "",
@@ -95859,6 +95860,13 @@ function verifyInstallerFixtureExecutions(options = {}) {
       }
       if (!/^\[guild\] render: /m.test(res.stdout)) {
         errors.push(`${expectation.host}: fixture execution did not render the host packages`);
+      }
+      if (!renderedDist) {
+        const fresh = res.stdout.match(/^\[guild\] render: (?!using packages).* -> (\S+)$/m);
+        if (fresh) renderedDist = fresh[1];
+        else errors.push(`${expectation.host}: fixture execution did not render the host packages itself`);
+      } else if (!res.stdout.includes(`render: using packages already rendered at ${renderedDist}`)) {
+        errors.push(`${expectation.host}: fixture execution did not reuse the first render`);
       }
       if (!res.stdout.includes(`result: ${expectation.host} PASS installed`)) {
         errors.push(`${expectation.host}: fixture execution did not report PASS installed`);
@@ -95880,6 +95888,7 @@ function verifyInstallerLiveIsolatedExecutions(options = {}) {
   if (missing) return missing;
   const checks = [];
   const errors = [];
+  let renderedDist;
   for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
     const binary = hostBinaryFor(expectation.host);
     if (binary && !executableOnPath(binary, pathEnv)) {
@@ -95890,7 +95899,7 @@ function verifyInstallerLiveIsolatedExecutions(options = {}) {
     try {
       const env = isolatedEnv(tmp, pathEnv);
       const tokens2 = { root: physicalRoot(root), home: env["HOME"] };
-      const res = (0, import_node_child_process9.spawnSync)("bash", [installScript, "--yes", "--host", expectation.host], {
+      const res = (0, import_node_child_process9.spawnSync)("bash", [installScript, "--yes", "--host", expectation.host, ...renderedDist ? ["--dist", renderedDist] : []], {
         cwd: root,
         encoding: "utf8",
         input: "",
@@ -95911,6 +95920,13 @@ function verifyInstallerLiveIsolatedExecutions(options = {}) {
       }
       if (!/^\[guild\] render: /m.test(res.stdout)) {
         errors.push(`${expectation.host}: live isolated execution did not render the host packages`);
+      }
+      if (!renderedDist) {
+        const fresh = res.stdout.match(/^\[guild\] render: (?!using packages).* -> (\S+)$/m);
+        if (fresh) renderedDist = fresh[1];
+        else errors.push(`${expectation.host}: live isolated execution did not render the host packages itself`);
+      } else if (!res.stdout.includes(`render: using packages already rendered at ${renderedDist}`)) {
+        errors.push(`${expectation.host}: live isolated execution did not reuse the first render`);
       }
       for (const call of INSTALLER_EXECUTION_CALLS[expectation.host]) {
         const rendered = fill(call, tokens2).replace("	", " ");
