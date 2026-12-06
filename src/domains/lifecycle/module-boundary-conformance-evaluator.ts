@@ -336,13 +336,15 @@ export const MH07_DOMAIN_TREE_ROLES: Readonly<Record<string, string>> = Object.f
  * The post-fold graph scope. Domain trees hold their own test files
  * (`*.test.ts`, `__tests__/`); tests are not module source — they import
  * fixture trees by design — so they are outside the scanned closure exactly as
- * generated `resources/` mirrors are. Source-owned; recorded on the binding.
+ * generated `resources/` mirrors are. `node_modules/` is a package's dependency
+ * home (the telemetry MCP server keeps one beside its source), never module
+ * source. Source-owned; recorded on the binding.
  */
 export const MH07_DOMAIN_GRAPH_SCOPE: {
   readonly excluded_directories: readonly string[];
   readonly excluded_file_suffixes: readonly string[];
 } = Object.freeze({
-  excluded_directories: Object.freeze(["resources", "__tests__"]) as readonly string[],
+  excluded_directories: Object.freeze(["resources", "__tests__", "node_modules"]) as readonly string[],
   excluded_file_suffixes: Object.freeze([".test.ts"]) as readonly string[],
 });
 

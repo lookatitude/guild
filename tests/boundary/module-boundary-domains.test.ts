@@ -335,7 +335,7 @@ describe("MH-07 domains-shape — each planted defect flips exactly its scenario
 describe("MH-07 domains-shape — the real repository", () => {
   it("classifies every real source file and keeps tests outside the closure", () => {
     expect(mh07UnclassifiedSources(PLUGIN_ROOT)).toEqual([]);
-    expect([...MH07_DOMAIN_GRAPH_SCOPE.excluded_directories]).toEqual(["resources", "__tests__"]);
+    expect([...MH07_DOMAIN_GRAPH_SCOPE.excluded_directories]).toEqual(["resources", "__tests__", "node_modules"]);
     expect([...MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes]).toEqual([".test.ts"]);
     for (const role of Object.values(MH07_DOMAIN_TREE_ROLES)) {
       expect(["neutral_core", "substrate", "host_adapter", "execution_transport", "service"]).toContain(role);

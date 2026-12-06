@@ -36981,7 +36981,7 @@ var init_module_boundary_conformance_evaluator = __esm({
       "src/domains/telemetry": "service"
     });
     MH07_DOMAIN_GRAPH_SCOPE = Object.freeze({
-      excluded_directories: Object.freeze(["resources", "__tests__"]),
+      excluded_directories: Object.freeze(["resources", "__tests__", "node_modules"]),
       excluded_file_suffixes: Object.freeze([".test.ts"])
     });
     MH07_MODULE_FOLD_INDEX = Object.freeze({
