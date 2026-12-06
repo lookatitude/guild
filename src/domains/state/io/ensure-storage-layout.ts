@@ -3,10 +3,11 @@
  * Compiled to runtime/scripts/ensure-storage-layout.js and spawned by
  * hooks/bootstrap.sh. Silent on the happy path; 0 tokens of stdout.
  *
- * KTD29: imports the storage file directly so this ≤50ms SessionStart bundle
+ * Lives in state/io (the one state folder allowed process entry code) and imports
+ * the storage file directly, so this ≤50ms SessionStart bundle
  * carries the marker read and nothing else of the state domain.
  */
-import { ensureStorageLayout } from "../../domains/state/storage/ensure-storage-layout";
+import { ensureStorageLayout } from "../storage/ensure-storage-layout";
 
 /**
  * Is THIS module the process entry?

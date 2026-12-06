@@ -23,6 +23,7 @@ const AGENTS_TREE_REF = [
   /\.guild[\\/]agents/,
   // The storage constant spelling (R5): `${GUILD_DIR_NAME}/agents`.
   /\$\{GUILD_DIR_NAME\}[\\/]agents/,
+  /GUILD_DIR_NAME\s*\+\s*["'`][\\/]agents/,
   /["'`]\.guild["'`]\s*,\s*["'`]agents["'`]/,
   /definition\(\s*["'`]agents["'`]/,
   /\bguild\w*\s*,\s*["'`]agents["'`]/i,

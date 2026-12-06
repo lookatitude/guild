@@ -105,7 +105,7 @@ function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
   return { ...after, upgrade: result };
 }
 
-// src/runtime/cli/ensure-storage-layout.ts
+// src/domains/state/io/ensure-storage-layout.ts
 function isProcessEntry() {
   const entry = process.argv[1];
   if (typeof entry !== "string" || entry === "") return false;

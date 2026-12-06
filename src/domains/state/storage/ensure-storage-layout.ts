@@ -102,17 +102,8 @@ export function detectLayout(cwd: string = process.cwd()): LayoutStatus {
  * Compiled sibling first (the shipped `runtime/scripts/` layout), then the source
  * module (tsx / jest).
  */
-/** The cold half's surface, declared here so state never imports the runtime entry. */
-interface UpgradeChunk {
-  runLayoutUpgrade(opts: {
-    root: string;
-    fromVersion: number | null;
-    toVersion: number;
-    dryRun: boolean;
-    fresh: boolean;
-    confirmed: readonly string[];
-  }): NonNullable<LayoutStatus["upgrade"]>;
-}
+/** The cold half's surface: a declaration-only port, so state never imports the runtime entry. */
+type UpgradeChunk = typeof import("./upgrade-chain-port");
 let upgradeChunk: UpgradeChunk | null = null;
 function upgradeChain(): UpgradeChunk {
   if (upgradeChunk === null) {
@@ -123,7 +114,7 @@ function upgradeChain(): UpgradeChunk {
     ];
     const spec = candidates.find((c) => fs.existsSync(c) || fs.existsSync(`${c}.ts`)) ?? candidates[1];
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    upgradeChunk = require(spec) as UpgradeChunk;
+    upgradeChunk = require(spec) as typeof import("./upgrade-chain-port");
   }
   return upgradeChunk;
 }

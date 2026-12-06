@@ -124,7 +124,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // slowest thing on the start path and the last tsx spawn a user could hit.
   { id: "write-host-capability", entry: "scripts/write-host-capability.ts" },
   // SessionStart marker read (KTD29).
-  { id: "ensure-storage-layout", entry: "src/runtime/cli/ensure-storage-layout.ts" },
+  { id: "ensure-storage-layout", entry: "src/domains/state/io/ensure-storage-layout.ts" },
   // `/guild:maintain gc` — scratch janitor + report-only durable sweep (U-STOR).
   { id: "storage-gc", entry: "src/runtime/cli/storage-gc.ts" },
   // NOT a CLI. The cold half of the layout upgrade (U-UPG), required by a

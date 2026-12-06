@@ -1530,7 +1530,7 @@ function exportsNamed(root: string, rel: string, name: string): boolean {
 }
 
 /** The one file allowed to BE the layout bootstrap rather than call it. */
-const CANONICAL_ENSURE_STORAGE_LAYOUT = "src/runtime/cli/ensure-storage-layout.ts";
+const CANONICAL_ENSURE_STORAGE_LAYOUT = "src/domains/state/io/ensure-storage-layout.ts";
 
 /** fs read/stat APIs that constitute "performs the marker read". */
 const MARKER_READ_CALLS = [
@@ -1832,7 +1832,8 @@ function writeCapableEntries(ctx: Ctx): Array<{ kind: string; source: string }> 
   // There is NO string-literal prefilter: write-capability is decided on raw text by
   // the check itself, so a `.guild` path inside a comment keeps the file in scope.
   const ENTRY_ROOTS = [
-    "scripts/", "mcp-servers/", "src/runtime/", "runtime/", "hooks/", ".githooks/",
+    "scripts/", "mcp-servers/", "src/runtime/", "src/domains/state/io/", "runtime/", "hooks/",
+    ".githooks/",
   ];
   const excluded = (f: string) =>
     f.endsWith(".d.ts") ||
@@ -1862,7 +1863,8 @@ function writeCapableEntries(ctx: Ctx): Array<{ kind: string; source: string }> 
     const live = liveOf(f);
     const kind = live.startsWith("mcp-servers/") || live === MCP_BINARY_SOURCE ? "MCP binary"
       : live.startsWith(".githooks/") ? "git hook script"
-      : live.startsWith("src/runtime/") || live.startsWith("runtime/") ? "runtime graph entry"
+      : live.startsWith("src/runtime/") || live.startsWith("runtime/") ||
+          live.startsWith("src/domains/state/io/") ? "runtime graph entry"
       : live.startsWith("hooks/") ? (shell ? "hook script" : "hook module")
       : shell ? "scripts shell entrypoint"
       : "scripts CLI entrypoint";
@@ -1937,7 +1939,6 @@ const SKILL_VERSIONS_DELETER = "src/domains/state/migrations/upgrade-steps.ts";
 const LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"] as const;
 const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
   ["scripts/lib/retention.ts", ["state/storage/guild-root", "state/storage/ensure-storage-layout"]],
-  ["src/runtime/cli/ensure-storage-layout.ts", ["state/storage/ensure-storage-layout"]],
   // Tool-use hot paths read a write classifier and lane attribution; the full indexes would be evaluated per call.
   ["hooks/pre-tool-use.ts", ["config/capability/context-manager-contract", "telemetry/capture/lane-attribution"]],
   ["hooks/post-tool-use.ts", ["telemetry/capture/lane-attribution"]],
