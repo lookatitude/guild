@@ -233,7 +233,7 @@
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/kernel/reserved-identity-fields.ts",
+      "file": "src/domains/kernel/ids/reserved-identity-fields.ts",
       "function": "claimRunKind",
       "kind": "run_start"
     },

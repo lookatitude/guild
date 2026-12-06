@@ -1,5 +1,5 @@
 /**
- * scripts/lib/path-containment-scan.ts
+ * scripts/lint/path-containment-scan.ts
  *
  * THE SCANNING SIDE OF THE PATH-CONTAINMENT RAIL.
  *

@@ -1,5 +1,5 @@
 /**
- * src/domains/kernel/sealed-collections.ts
+ * src/domains/kernel/collections/sealed-collections.ts
  *
  * THE CLOSED-COLLECTION PRIMITIVES — the one place that knows how to actually make an
  * exported vocabulary immutable at RUNTIME.

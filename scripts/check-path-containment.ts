@@ -11,8 +11,8 @@
 
 import * as path from "node:path";
 
-import { CONTAINMENT_SITES } from "./lib/path-containment-registry";
-import { scanRepo } from "./lib/path-containment-scan";
+import { CONTAINMENT_SITES } from "./lint/path-containment-registry";
+import { scanRepo } from "./lint/path-containment-scan";
 
 function main(argv: string[]): number {
   const rootFlag = argv.indexOf("--root");

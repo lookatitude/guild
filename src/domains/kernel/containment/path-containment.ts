@@ -1,5 +1,5 @@
 /**
- * src/domains/kernel/path-containment.ts
+ * src/domains/kernel/containment/path-containment.ts
  *
  * THE PATH-CONTAINMENT PRIMITIVE — one home for "prove this write lands inside
  * that root, and keep it true across the mkdir".

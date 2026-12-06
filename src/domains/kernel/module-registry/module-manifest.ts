@@ -1,5 +1,5 @@
 /**
- * src/domains/kernel/module-manifest.ts
+ * src/domains/kernel/module-registry/module-manifest.ts
  *
  * Canonical module-manifest validator for the additive plugin reorganization.
  * The live install surfaces stay where they are; module manifests declare which

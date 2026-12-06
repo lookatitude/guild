@@ -73,7 +73,7 @@ describe("compiled entries resolve the plugin root, not runtime/", () => {
   });
 
   it("CONTROL: the old __dirname/.. root planted in a copied bundle reads runtime/ (0 templates, ENOENT)", () => {
-    const fix = "resolvePluginRoot(__dirname)";
+    const fix = "resolvePluginRoot(__dirname, process.env)";
     const old = 'require("path").resolve(__dirname, "..")';
 
     const roster = fs.readFileSync(path.join(BUNDLES, "roster-resolve.js"), "utf8");

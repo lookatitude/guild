@@ -150,7 +150,7 @@ export async function main(): Promise<void> {
   const lock = path.join(LOCK_DIR, `${LOCK_PREFIX}${session.replace(/[^A-Za-z0-9._-]/g, "_")}`);
   if (fs.existsSync(lock)) hookExit(0);
 
-  const templatesDir = path.join(resolvePluginRoot(__dirname), "templates", "specialists");
+  const templatesDir = path.join(resolvePluginRoot(__dirname, process.env), "templates", "specialists");
   const nudge = nudgeFor(prompt.replace(/[\n\t]/g, " "), templatesDir);
   if (nudge !== null) {
     try {

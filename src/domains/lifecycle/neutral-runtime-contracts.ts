@@ -623,7 +623,7 @@ export interface NeutralOutcomeInput {
 /**
  * Freeze a value and everything it transitively owns. Exported for core reuse.
  *
- * DELIBERATELY DUPLICATED from `src/domains/kernel/sealed-collections.ts`, and
+ * DELIBERATELY DUPLICATED from `src/domains/kernel/collections/sealed-collections.ts`, and
  * deliberately WEAKER than it. This file is a declared member of the IMPORT-CLOSED
  * neutral core: zero imports, and — per `neutral-core-boundary.ts` — no ambient binding
  * outside `NEUTRAL_PURE_INTRINSIC_ROOTS`. That rules out `WeakSet`, `Reflect`,

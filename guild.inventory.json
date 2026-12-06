@@ -1899,11 +1899,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/module-manifest",
-      "source_path": "scripts/lib/module-manifest.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/module-resources",
       "source_path": "scripts/lib/module-resources.ts",
       "kind": "lib"
@@ -1921,16 +1916,6 @@
     {
       "id": "lib/parity-contract",
       "source_path": "scripts/lib/parity-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/path-containment-registry",
-      "source_path": "scripts/lib/path-containment-registry.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/path-containment-scan",
-      "source_path": "scripts/lib/path-containment-scan.ts",
       "kind": "lib"
     },
     {
@@ -2251,6 +2236,16 @@
     {
       "id": "lint/packaged-install-smoke",
       "source_path": "scripts/lint/packaged-install-smoke.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "lint/path-containment-registry",
+      "source_path": "scripts/lint/path-containment-registry.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "lint/path-containment-scan",
+      "source_path": "scripts/lint/path-containment-scan.ts",
       "kind": "cli"
     },
     {

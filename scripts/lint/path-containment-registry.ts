@@ -1,5 +1,5 @@
 /**
- * scripts/lib/path-containment-registry.ts
+ * scripts/lint/path-containment-registry.ts
  *
  * THE REGISTRATION SIDE OF THE PATH-CONTAINMENT RAIL.
  *
@@ -97,7 +97,7 @@ export interface ContainmentSite {
  */
 export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
   Object.freeze({
-    path: "src/domains/kernel/path-containment.ts",
+    path: "src/domains/kernel/containment/path-containment.ts",
     status: "home",
     note: "THE primitive. Kernel is the substrate module — placing it in any of the four discovering modules (capability, learning, teams, distribution) would make it that module's property and re-create the problem it solves.",
   }),
@@ -254,7 +254,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
 ]);
 
 /** Repo-relative path of the one file that may hold `status: "home"`. */
-export const CONTAINMENT_HOME = "src/domains/kernel/path-containment.ts";
+export const CONTAINMENT_HOME = "src/domains/kernel/containment/path-containment.ts";
 
 /**
  * Directories the scanner sweeps. `resources/` mirrors live UNDER these, and are

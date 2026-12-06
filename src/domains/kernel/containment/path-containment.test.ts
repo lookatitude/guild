@@ -1,5 +1,5 @@
 /**
- * src/domains/kernel/path-containment.test.ts
+ * src/domains/kernel/containment/path-containment.test.ts
  *
  * THE THREE KNOWN VARIANTS, AS REGRESSION TESTS.
  *
@@ -49,7 +49,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { CONTAINMENT_REFUSAL_CODES, assertContained, checkContained, prepareContainedWrite, writeContainedFile, type ContainmentRefused, type ContainmentResult, type PrepareResult } from ".";
+import { CONTAINMENT_REFUSAL_CODES, assertContained, checkContained, prepareContainedWrite, writeContainedFile, type ContainmentRefused, type ContainmentResult, type PrepareResult } from "..";
 
 // ───────────────────────────────────────────────────────────────────────────────
 // The historical implementations, transcribed VERBATIM from the lanes that

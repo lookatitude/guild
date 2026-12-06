@@ -1,5 +1,5 @@
 /**
- * src/domains/kernel/yaml-loader.ts
+ * src/domains/kernel/yaml/yaml-loader.ts
  *
  * Runtime loader for the plugin's package-local js-yaml dependency. Modules
  * should go through this single resolver instead of embedding ad hoc paths.
@@ -7,7 +7,7 @@
 
 import { createRequire } from "node:module";
 import * as path from "node:path";
-import { findPluginRoot } from "./plugin-root";
+import { findPluginRoot } from "../bootstrap/plugin-root";
 
 export interface YamlApi {
   JSON_SCHEMA: unknown;
@@ -21,12 +21,12 @@ function pluginLocalScriptsRoots(): string[] {
   return [
     // The package this code shipped in, whatever the bundle depth (runtime/scripts).
     ...(own === null ? [] : [path.join(own, "scripts")]),
-    // Source TS layout (src/domains/<id>) and the bundled agent-team hook layout
-    // (hooks/agent-team/dist) both sit three levels under plugin/.
+    // The bundled agent-team hook layout (hooks/agent-team/dist) sits three
+    // levels under plugin/.
     path.resolve(__dirname, "..", "..", "..", "scripts"),
     // Bundled hook layout (hooks/dist) and src/adapters both sit two levels under.
     path.resolve(__dirname, "..", "..", "scripts"),
-    // src/adapters/model-discovery and any deeper nesting.
+    // Source TS layout (src/domains/kernel/yaml) and src/adapters/model-discovery.
     path.resolve(__dirname, "..", "..", "..", "..", "scripts"),
   ];
 }

@@ -1213,7 +1213,7 @@ function specialistIdentity(
   const refProfileHash = ref?.specialist_profile_hash ?? null;
   const refIsComplete = refTypeHash !== null && refProfileHash !== null;
 
-  const runtimeRoot = resolvePluginRoot(__dirname);
+  const runtimeRoot = resolvePluginRoot(__dirname, process.env);
 
   // PCL-FU-20: the shipped-template compatibility read is LOAD-BEARING and must
   // run BEFORE the complete-ref shortcut. Pre-fix, a lane whose committed

@@ -113,7 +113,7 @@ var init_hook_io = __esm({
   }
 });
 
-// src/domains/kernel/module-manifest.ts
+// src/domains/kernel/module-registry/module-manifest.ts
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -627,7 +627,7 @@ function formatModuleHealthValidation(result3) {
 }
 var fs, path, MODULE_MANIFEST_SCHEMA_VERSION, OWNED_INVENTORY_CATEGORIES, CATEGORY_KEYS, MODULE_MANIFEST_SUFFIX, HOST_FACING_ROOTS;
 var init_module_manifest = __esm({
-  "src/domains/kernel/module-manifest.ts"() {
+  "src/domains/kernel/module-registry/module-manifest.ts"() {
     fs = __toESM(require("node:fs"));
     path = __toESM(require("node:path"));
     MODULE_MANIFEST_SCHEMA_VERSION = "guild.module_manifest.v1";
@@ -652,7 +652,7 @@ var init_module_manifest = __esm({
   }
 });
 
-// src/domains/kernel/plugin-root.ts
+// src/domains/kernel/bootstrap/plugin-root.ts
 function findPluginRoot(fromDir) {
   let dir = path2.resolve(fromDir);
   for (; ; ) {
@@ -662,7 +662,7 @@ function findPluginRoot(fromDir) {
     dir = parent;
   }
 }
-function resolvePluginRoot(fromDir, env = process.env) {
+function resolvePluginRoot(fromDir, env) {
   for (const key of ["GUILD_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"]) {
     const value = env[key];
     if (typeof value === "string" && value.length > 0) return value;
@@ -681,7 +681,7 @@ function ownPluginRoot(fromDir) {
 function isPluginRoot(dir) {
   return fs2.existsSync(path2.join(dir, PLUGIN_ROOT_MARKER)) || fs2.existsSync(path2.join(dir, ".claude-plugin", "plugin.json"));
 }
-function resolveValidatedPluginRoot(fromDir, env = process.env) {
+function resolveValidatedPluginRoot(fromDir, env) {
   for (const key of ["GUILD_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"]) {
     const value = env[key];
     if (typeof value === "string" && value.length > 0 && isPluginRoot(value)) return path2.resolve(value);
@@ -690,7 +690,7 @@ function resolveValidatedPluginRoot(fromDir, env = process.env) {
 }
 var fs2, path2, PLUGIN_ROOT_MARKER;
 var init_plugin_root = __esm({
-  "src/domains/kernel/plugin-root.ts"() {
+  "src/domains/kernel/bootstrap/plugin-root.ts"() {
     fs2 = __toESM(require("node:fs"));
     path2 = __toESM(require("node:path"));
     PLUGIN_ROOT_MARKER = path2.join("runtime", "guild-mcp.js");
@@ -3740,18 +3740,18 @@ var require_js_yaml = __commonJS({
   }
 });
 
-// src/domains/kernel/yaml-loader.ts
+// src/domains/kernel/yaml/yaml-loader.ts
 function pluginLocalScriptsRoots() {
   const own4 = findPluginRoot(__dirname);
   return [
     // The package this code shipped in, whatever the bundle depth (runtime/scripts).
     ...own4 === null ? [] : [path3.join(own4, "scripts")],
-    // Source TS layout (src/domains/<id>) and the bundled agent-team hook layout
-    // (hooks/agent-team/dist) both sit three levels under plugin/.
+    // The bundled agent-team hook layout (hooks/agent-team/dist) sits three
+    // levels under plugin/.
     path3.resolve(__dirname, "..", "..", "..", "scripts"),
     // Bundled hook layout (hooks/dist) and src/adapters both sit two levels under.
     path3.resolve(__dirname, "..", "..", "scripts"),
-    // src/adapters/model-discovery and any deeper nesting.
+    // Source TS layout (src/domains/kernel/yaml) and src/adapters/model-discovery.
     path3.resolve(__dirname, "..", "..", "..", "..", "scripts")
   ];
 }
@@ -3784,14 +3784,14 @@ function loadYamlApi() {
 }
 var import_node_module, path3;
 var init_yaml_loader = __esm({
-  "src/domains/kernel/yaml-loader.ts"() {
+  "src/domains/kernel/yaml/yaml-loader.ts"() {
     import_node_module = require("node:module");
     path3 = __toESM(require("node:path"));
     init_plugin_root();
   }
 });
 
-// src/domains/kernel/identifier-tokenize.ts
+// src/domains/kernel/ids/identifier-tokenize.ts
 function splitCamel(run) {
   return run.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/\s+/).filter(Boolean);
 }
@@ -3814,12 +3814,12 @@ function tokenizeIdentifierAware(s) {
 }
 var TOKEN_RE;
 var init_identifier_tokenize = __esm({
-  "src/domains/kernel/identifier-tokenize.ts"() {
+  "src/domains/kernel/ids/identifier-tokenize.ts"() {
     TOKEN_RE = /[A-Za-z0-9]+/g;
   }
 });
 
-// src/domains/kernel/sealed-collections.ts
+// src/domains/kernel/collections/sealed-collections.ts
 function regExpWritesLastIndex(re) {
   return re.global || re.sticky;
 }
@@ -3927,12 +3927,12 @@ function frozenList(items, options = {}) {
 }
 var SEALED_BRAND;
 var init_sealed_collections = __esm({
-  "src/domains/kernel/sealed-collections.ts"() {
+  "src/domains/kernel/collections/sealed-collections.ts"() {
     SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
   }
 });
 
-// src/domains/kernel/path-containment.ts
+// src/domains/kernel/containment/path-containment.ts
 function isRefused(r) {
   return "code" in r;
 }
@@ -4173,7 +4173,7 @@ function assertContained(root, target, label, options = {}) {
 }
 var fs3, path4, CONTAINMENT_REFUSAL_CODES;
 var init_path_containment = __esm({
-  "src/domains/kernel/path-containment.ts"() {
+  "src/domains/kernel/containment/path-containment.ts"() {
     fs3 = __toESM(require("node:fs"));
     path4 = __toESM(require("node:path"));
     CONTAINMENT_REFUSAL_CODES = Object.freeze([
@@ -4190,7 +4190,7 @@ var init_path_containment = __esm({
   }
 });
 
-// src/domains/kernel/runtime-tree-guard.ts
+// src/domains/kernel/containment/runtime-tree-guard.ts
 function canonSegment(seg) {
   return seg.toLowerCase().replace(/[. ]+$/, "");
 }
@@ -4227,7 +4227,7 @@ function assertNotRuntimeTree(targetDir, pluginRoot, consumingRoot) {
 }
 var path5, ARTIFACT_DIR_NAME, HOST_DIR_NAME, RUNTIME_SUBTREE_SEGMENTS;
 var init_runtime_tree_guard = __esm({
-  "src/domains/kernel/runtime-tree-guard.ts"() {
+  "src/domains/kernel/containment/runtime-tree-guard.ts"() {
     path5 = __toESM(require("node:path"));
     init_path_containment();
     init_sealed_collections();
@@ -4249,7 +4249,7 @@ var init_runtime_tree_guard = __esm({
   }
 });
 
-// src/domains/kernel/tier-bus.ts
+// src/domains/kernel/ports/tier-bus.ts
 function busRefused(verdict) {
   return !verdict.ok;
 }
@@ -4353,7 +4353,7 @@ function checkBusPublish(input2) {
 }
 var BUS_TIERS, LEAD_ROLE_IDS, TIER_BUS_CONTRACT;
 var init_tier_bus = __esm({
-  "src/domains/kernel/tier-bus.ts"() {
+  "src/domains/kernel/ports/tier-bus.ts"() {
     init_sealed_collections();
     BUS_TIERS = frozenList(["T0", "T1", "T2"]);
     LEAD_ROLE_IDS = frozenList(["team-lead", "lead", "orchestrator"]);
@@ -4366,7 +4366,7 @@ var init_tier_bus = __esm({
   }
 });
 
-// src/domains/kernel/safe-ids.ts
+// src/domains/kernel/ids/safe-ids.ts
 function isSafeRunId(id3) {
   return RUN_ID_RE.test(id3) && id3 !== "." && id3 !== "..";
 }
@@ -4375,13 +4375,13 @@ function isSafeLaneId(id3) {
 }
 var RUN_ID_RE, LANE_ID_RE;
 var init_safe_ids = __esm({
-  "src/domains/kernel/safe-ids.ts"() {
+  "src/domains/kernel/ids/safe-ids.ts"() {
     RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
     LANE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
   }
 });
 
-// src/domains/kernel/canonical-hash.ts
+// src/domains/kernel/hash/canonical-hash.ts
 function codePointCompare(a, b) {
   let i = 0;
   let j = 0;
@@ -4525,7 +4525,7 @@ function cloneArtifact(artifact) {
 }
 var crypto, AMBIGUOUS_SCALAR_PATTERNS, LEADING_INDICATORS, DQ_ESCAPES;
 var init_canonical_hash = __esm({
-  "src/domains/kernel/canonical-hash.ts"() {
+  "src/domains/kernel/hash/canonical-hash.ts"() {
     crypto = __toESM(require("crypto"));
     AMBIGUOUS_SCALAR_PATTERNS = [
       /^(?:null|Null|NULL|~)$/,
@@ -4566,7 +4566,7 @@ var init_canonical_hash = __esm({
   }
 });
 
-// src/domains/kernel/reserved-identity-fields.ts
+// src/domains/kernel/ids/reserved-identity-fields.ts
 function reservedIdentityFieldsIn(record, legacyFields) {
   if (record === null || typeof record !== "object" || Array.isArray(record)) return [];
   return RESERVED_IDENTITY_FIELDS.filter((f) => !legacyFields.includes(f) && Object.prototype.hasOwnProperty.call(record, f));
@@ -4643,7 +4643,7 @@ function claimRunKind(runDir7, kind) {
 }
 var crypto2, fs4, path6, RESERVED_IDENTITY_FIELDS, RUN_KIND_FILE, RUN_KIND_V2_MANIFEST_RELPATH, RunKindConflictError;
 var init_reserved_identity_fields = __esm({
-  "src/domains/kernel/reserved-identity-fields.ts"() {
+  "src/domains/kernel/ids/reserved-identity-fields.ts"() {
     crypto2 = __toESM(require("node:crypto"));
     fs4 = __toESM(require("node:fs"));
     path6 = __toESM(require("node:path"));
@@ -4731,7 +4731,7 @@ var init_reserved_identity_fields = __esm({
   }
 });
 
-// src/domains/kernel/runtime-floor.ts
+// src/domains/kernel/bootstrap/runtime-floor.ts
 function runtimeFloorViolation(versions = process.versions) {
   if (typeof versions.bun === "string" && versions.bun.length > 0) return null;
   const found = typeof versions.node === "string" ? versions.node : "";
@@ -4746,7 +4746,7 @@ function runtimeFloorViolation(versions = process.versions) {
 }
 var NODE_FLOOR, RUNTIME_FLOOR_REQUIREMENT;
 var init_runtime_floor = __esm({
-  "src/domains/kernel/runtime-floor.ts"() {
+  "src/domains/kernel/bootstrap/runtime-floor.ts"() {
     NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
     RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
   }
@@ -85407,7 +85407,7 @@ var init_learning_checkpoint_5 = __esm({
 
 // src/domains/lifecycle/workflow-graph-load.ts
 function pluginRootFor(explicit) {
-  return explicit ? explicit : resolvePluginRoot(__dirname);
+  return explicit ? explicit : resolvePluginRoot(__dirname, process.env);
 }
 function readYamlGraph(file) {
   let text;
@@ -111046,7 +111046,7 @@ async function main8() {
     hookExit(0);
   }
   const absolutePath = path196.isAbsolute(filePath) ? filePath : path196.resolve(process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd(), filePath);
-  if (!isUnderGuildManagedRoot(absolutePath, resolveValidatedPluginRoot(__dirname))) {
+  if (!isUnderGuildManagedRoot(absolutePath, resolveValidatedPluginRoot(__dirname, process.env))) {
     hookExit(0);
   }
   let findings = [];
@@ -121283,7 +121283,7 @@ async function main20() {
   const session = typeof payload["session_id"] === "string" && payload["session_id"] !== "" ? payload["session_id"] : "unknown";
   const lock = path232.join(LOCK_DIR, `${LOCK_PREFIX}${session.replace(/[^A-Za-z0-9._-]/g, "_")}`);
   if (fs217.existsSync(lock)) hookExit(0);
-  const templatesDir = path232.join(resolvePluginRoot(__dirname), "templates", "specialists");
+  const templatesDir = path232.join(resolvePluginRoot(__dirname, process.env), "templates", "specialists");
   const nudge = nudgeFor(prompt.replace(/[\n\t]/g, " "), templatesDir);
   if (nudge !== null) {
     try {
