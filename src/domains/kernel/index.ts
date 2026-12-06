@@ -97,7 +97,12 @@ export {
   LEAD_ROLE_IDS,
   TIER_BUS_CONTRACT,
 } from "./ports/tier-bus";
-export type { RunBindingPort, RunBindingReadResult, RunBindingRecord } from "./ports/run-binding";
+export {
+  provideRunBindingPort,
+  runBindingPort,
+  type RunBindingReadResult,
+  type RunBindingRecord,
+} from "./ports/run-binding";
 export {
   findPluginRoot,
   ownPluginRoot,

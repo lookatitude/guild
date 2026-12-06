@@ -20,7 +20,7 @@
 import * as crypto from "crypto";
 import * as fsReal from "fs";
 import * as path from "path";
-import { reservedIdentityFieldsIn, writeContainedFile, type RunBindingReadResult, type RunBindingRecord } from "../kernel";
+import { provideRunBindingPort, reservedIdentityFieldsIn, writeContainedFile, type RunBindingReadResult, type RunBindingRecord } from "../kernel";
 import { RUN_BINDING_V1_FIELDS } from "./run-binding-fields";
 import { durableGuildDir, initStableLockfile, withStableLock, RUN_KIND_FILE, assertRunKindAllows, parseRunKind, claimRunKind } from "../state";
 
@@ -485,3 +485,7 @@ export function readHookBindingEnvelope(
   if (!run_id || !binding_ref) return null;
   return { run_id, binding_ref };
 }
+
+// Config gates writes and model routing on the binding and sits below lifecycle;
+// it reaches these two calls through the kernel run-binding port.
+provideRunBindingPort({ readRunBindingRecord, assertWritableBinding });

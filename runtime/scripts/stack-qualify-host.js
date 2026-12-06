@@ -9829,6 +9829,23 @@ var init_tier_bus = __esm({
   }
 });
 
+// src/domains/kernel/ports/run-binding.ts
+function provideRunBindingPort(port) {
+  provided = port;
+}
+function runBindingPort() {
+  if (provided === null) {
+    throw new Error("guild: the run-binding port is not provided (lifecycle is not loaded) \u2014 refusing the binding-gated call");
+  }
+  return provided;
+}
+var provided;
+var init_run_binding = __esm({
+  "src/domains/kernel/ports/run-binding.ts"() {
+    provided = null;
+  }
+});
+
 // src/domains/kernel/ids/safe-ids.ts
 function isSafeRunId(id3) {
   return RUN_ID_RE.test(id3) && id3 !== "." && id3 !== "..";
@@ -10124,6 +10141,7 @@ var init_kernel = __esm({
     init_sealed_collections();
     init_path_containment();
     init_tier_bus();
+    init_run_binding();
     init_plugin_root();
     init_safe_ids();
     init_canonical_hash();
@@ -22849,17 +22867,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join163 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join162 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join163(opts.homedir, ".claude"), join163(opts.homedir, ".config", "claude"));
+  roots.push(join162(opts.homedir, ".claude"), join162(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join163 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join162 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join163(opts.homedir, ".codex");
+  return override ? override : join162(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present3 = 0;
@@ -27717,31 +27735,6 @@ var init_independence_predicates = __esm({
 });
 
 // src/domains/config/policy/independence-record.ts
-function lifecycleApi() {
-  if (__filename.endsWith(".ts")) {
-    return require(path44.join(__dirname, "..", "..", "lifecycle"));
-  }
-  const sibling = path44.join(__dirname, "lifecycle-api.js");
-  if (fs38.existsSync(sibling)) return require(sibling);
-  for (let dir = path44.dirname(__dirname); ; ) {
-    const isPackageRoot = fs38.existsSync(path44.join(dir, "runtime")) || fs38.existsSync(path44.join(dir, ".claude-plugin")) || fs38.existsSync(path44.join(dir, ".codex-plugin")) || fs38.existsSync(path44.join(dir, "guild.inventory.json"));
-    if (isPackageRoot) {
-      const chunk = path44.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs38.existsSync(chunk)) {
-        throw new Error(
-          `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
-        );
-      }
-      return require(chunk);
-    }
-    const parent = path44.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  throw new Error(
-    `guild: no package root found above ${__dirname} for lifecycle-api.js (KTD10 fail-closed)`
-  );
-}
 function independenceDirForRunDir(runDir5) {
   return path44.join(runDir5, INDEPENDENCE_DIR);
 }
@@ -27833,7 +27826,7 @@ function persistIndependenceAdjudication(input2) {
       "adjudication_shape_invalid: buildIndependenceAdjudication produced a block that does not validate as a written \xA77a adjudication \u2014 refusing to persist"
     );
   }
-  const verified2 = lifecycleApi().assertWritableBinding({
+  const verified2 = runBindingPort().assertWritableBinding({
     root,
     run_id: binding.run_id,
     binding_ref: binding.binding_ref
@@ -27857,6 +27850,7 @@ var init_independence_record = __esm({
   "src/domains/config/policy/independence-record.ts"() {
     fs38 = __toESM(require("fs"));
     path44 = __toESM(require("path"));
+    init_kernel();
     init_independence_predicates();
     init_state();
     INDEPENDENCE_DIR = "independence";
@@ -28929,31 +28923,6 @@ var init_model_inspect = __esm({
 });
 
 // src/domains/config/models/inspection-persist.ts
-function lifecycleApi2() {
-  if (__filename.endsWith(".ts")) {
-    return require(path46.join(__dirname, "..", "..", "lifecycle"));
-  }
-  const sibling = path46.join(__dirname, "lifecycle-api.js");
-  if (fs40.existsSync(sibling)) return require(sibling);
-  for (let dir = path46.dirname(__dirname); ; ) {
-    const isPackageRoot = fs40.existsSync(path46.join(dir, "runtime")) || fs40.existsSync(path46.join(dir, ".claude-plugin")) || fs40.existsSync(path46.join(dir, ".codex-plugin")) || fs40.existsSync(path46.join(dir, "guild.inventory.json"));
-    if (isPackageRoot) {
-      const chunk = path46.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs40.existsSync(chunk)) {
-        throw new Error(
-          `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
-        );
-      }
-      return require(chunk);
-    }
-    const parent = path46.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  throw new Error(
-    `guild: no package root found above ${__dirname} for lifecycle-api.js (KTD10 fail-closed)`
-  );
-}
 function persistInspectionReport(input2) {
   const { root, report, binding, label } = input2;
   if (report.schema_version !== MODEL_INSPECTION_SCHEMA) {
@@ -28969,7 +28938,7 @@ function persistInspectionReport(input2) {
       `run_binding_mismatch: inspection report for run "${report.run_id}" cannot be persisted under run "${binding.run_id}" \u2014 refusing`
     );
   }
-  const verified2 = lifecycleApi2().assertWritableBinding({
+  const verified2 = runBindingPort().assertWritableBinding({
     root,
     run_id: binding.run_id,
     binding_ref: binding.binding_ref
@@ -28989,6 +28958,7 @@ var init_inspection_persist = __esm({
   "src/domains/config/models/inspection-persist.ts"() {
     fs40 = __toESM(require("fs"));
     path46 = __toESM(require("path"));
+    init_kernel();
     init_model_inspect();
     init_state();
     SAFE_LABEL2 = /^[A-Za-z0-9_.-]+$/;
@@ -28996,31 +28966,6 @@ var init_inspection_persist = __esm({
 });
 
 // src/domains/config/capability/routing-rollout.ts
-function lifecycleApi3() {
-  if (__filename.endsWith(".ts")) {
-    return require(path47.join(__dirname, "..", "..", "lifecycle"));
-  }
-  const sibling = path47.join(__dirname, "lifecycle-api.js");
-  if (fs41.existsSync(sibling)) return require(sibling);
-  for (let dir = path47.dirname(__dirname); ; ) {
-    const isPackageRoot = fs41.existsSync(path47.join(dir, "runtime")) || fs41.existsSync(path47.join(dir, ".claude-plugin")) || fs41.existsSync(path47.join(dir, ".codex-plugin")) || fs41.existsSync(path47.join(dir, "guild.inventory.json"));
-    if (isPackageRoot) {
-      const chunk = path47.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs41.existsSync(chunk)) {
-        throw new Error(
-          `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
-        );
-      }
-      return require(chunk);
-    }
-    const parent = path47.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  throw new Error(
-    `guild: no package root found above ${__dirname} for lifecycle-api.js (KTD10 fail-closed)`
-  );
-}
 function readRoutingFlags(settings) {
   const flags = { ...ROUTING_FLAG_DEFAULTS };
   const rejects = [];
@@ -29072,7 +29017,7 @@ function loadVerifiedM0Reports(evidence3) {
   if (!evidence3 || typeof evidence3.root !== "string" || typeof evidence3.run_id !== "string") {
     return [];
   }
-  const binding = lifecycleApi3().readRunBindingRecord({ root: evidence3.root, run_id: evidence3.run_id });
+  const binding = runBindingPort().readRunBindingRecord({ root: evidence3.root, run_id: evidence3.run_id });
   if (binding.status !== "ok") return [];
   const runDir5 = path47.resolve(durableGuildDir(evidence3.root), "runs", evidence3.run_id);
   const refs = Array.isArray(evidence3.m0?.inspection_report_refs) ? evidence3.m0.inspection_report_refs : [];
@@ -29100,7 +29045,7 @@ function gateM2(flags, evidence3) {
       reason: "M0 not evidenced: no evidence refs supplied \u2014 v2 routing stays off"
     };
   }
-  const binding = lifecycleApi3().readRunBindingRecord({ root: evidence3.root, run_id: evidence3.run_id });
+  const binding = runBindingPort().readRunBindingRecord({ root: evidence3.root, run_id: evidence3.run_id });
   if (binding.status !== "ok") {
     return {
       active: false,
@@ -32716,7 +32661,7 @@ function readHookBindingEnvelope(env) {
   return { run_id, binding_ref };
 }
 var crypto20, fsReal2, path61, BindingRejectedError, PRIVATE_BINDING_MODE, PENDING_SUBSTANTIVE_OPERATION_SCHEMA, HOOK_BINDING_ENV_RUN_ID, HOOK_BINDING_ENV_BINDING_REF;
-var init_run_binding = __esm({
+var init_run_binding2 = __esm({
   "src/domains/lifecycle/run-binding.ts"() {
     crypto20 = __toESM(require("crypto"));
     fsReal2 = __toESM(require("fs"));
@@ -32739,6 +32684,7 @@ var init_run_binding = __esm({
     PENDING_SUBSTANTIVE_OPERATION_SCHEMA = "guild.pending_substantive_operation.v1";
     HOOK_BINDING_ENV_RUN_ID = "GUILD_RUN_ID";
     HOOK_BINDING_ENV_BINDING_REF = "GUILD_RUN_BINDING_REF";
+    provideRunBindingPort({ readRunBindingRecord, assertWritableBinding });
   }
 });
 
@@ -32764,7 +32710,7 @@ var init_run_write = __esm({
     fs54 = __toESM(require("node:fs"));
     path62 = __toESM(require("node:path"));
     init_state();
-    init_run_binding();
+    init_run_binding2();
   }
 });
 
@@ -33390,7 +33336,7 @@ var init_close_sequence = __esm({
     os5 = __toESM(require("node:os"));
     path66 = __toESM(require("node:path"));
     init_state();
-    init_run_binding();
+    init_run_binding2();
     init_memory_lifetime();
     init_run_meta();
     init_run_view();
@@ -38943,7 +38889,7 @@ var init_decision_propagation = __esm({
 });
 
 // src/domains/knowledge/harvest.ts
-function lifecycleApi4() {
+function lifecycleApi() {
   return init_lifecycle(), __toCommonJS(lifecycle_exports);
 }
 function assertScrubbedWriter(writer) {
@@ -39022,7 +38968,7 @@ function renderDecisionPage(page) {
 }
 function emitHarvestEvent(runDir5, runId, op) {
   try {
-    lifecycleApi4().appendEvent(runDir5, {
+    lifecycleApi().appendEvent(runDir5, {
       ts: (/* @__PURE__ */ new Date()).toISOString(),
       event: "harvest_event",
       run_id: runId,
@@ -39299,7 +39245,7 @@ function harvestDecision(input2) {
   if (committed.outcome === "cas") {
     const actual = committed.before_sha256 ?? "";
     try {
-      lifecycleApi4().appendEvent(input2.runDir, {
+      lifecycleApi().appendEvent(input2.runDir, {
         ts: now2,
         event: "cas_event",
         run_id: input2.run_id,
@@ -39328,7 +39274,7 @@ function harvestDecision(input2) {
   upsertOp(input2.run_id, op, storeOpts);
   emitHarvestEvent(input2.runDir, input2.run_id, op);
   try {
-    lifecycleApi4().appendEvent(input2.runDir, {
+    lifecycleApi().appendEvent(input2.runDir, {
       ts: now2,
       event: "cas_event",
       run_id: input2.run_id,
@@ -39401,7 +39347,7 @@ function stageDecisionCandidate(input2, op, storage, scope, decisionId, now2, st
 }
 function finishHarvest(input2, op, storage, wikiRoot2, decisionId, now2, storeOpts) {
   const wikiAbs = op.wiki_path;
-  const catalogFailed = lifecycleApi4().withStableLock(
+  const catalogFailed = lifecycleApi().withStableLock(
     harvestCasLockDir(storage, path80.join(wikiRoot2, "index.md")),
     () => recordDecisionPromotion(
       wikiRoot2,
@@ -39422,7 +39368,7 @@ function finishHarvest(input2, op, storage, wikiRoot2, decisionId, now2, storeOp
     op.playbook_path = input2.playbook.path;
     const outcome = applyPlaybookSpanInverseFirst(input2, op, storage, storeOpts);
     try {
-      lifecycleApi4().appendEvent(input2.runDir, {
+      lifecycleApi().appendEvent(input2.runDir, {
         ts: now2,
         event: "curator_event",
         run_id: input2.run_id,
@@ -39854,7 +39800,7 @@ function revertHarvest(runId, opId, opts = {}) {
       const relPath3 = path80.relative(wikiRoot2, file.path).split(path80.sep).join("/");
       const m = /^decisions\/([^/]+)\.md$/.exec(relPath3);
       if (!m) continue;
-      const catalogFailed = lifecycleApi4().withStableLock(
+      const catalogFailed = lifecycleApi().withStableLock(
         harvestCasLockDir(storage, path80.join(wikiRoot2, "index.md")),
         () => recordDecisionRevert(
           wikiRoot2,
@@ -40267,7 +40213,7 @@ var init_redirect_ledger = __esm({
 });
 
 // src/domains/knowledge/redirect-route.ts
-function lifecycleApi5() {
+function lifecycleApi2() {
   return init_lifecycle(), __toCommonJS(lifecycle_exports);
 }
 function renderRedirectReplacement(entry) {
@@ -40298,7 +40244,7 @@ function routeRedirect(input2) {
     },
     { cwd, storage }
   );
-  lifecycleApi5().appendEvent(runDir5, {
+  lifecycleApi2().appendEvent(runDir5, {
     ts: redirect.entry.last_at,
     event: "redirect_event",
     run_id: input2.run_id,
@@ -46303,11 +46249,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${PG_SCHEMA} TO gui
             const pairs = (list) => JSON.stringify(list.map((h) => ({ repo_id: h.repo_id, generation: h.generation })));
             const limit = Math.max(1, Math.min(req.limit, 200)) * 3;
             const cols = `c.repo_id, c.generation, c.item_id, c.chunk_sha256, c.text, i.title, i.kind, i.source_path, i.sensitivity`;
-            const join163 = `FROM ${T("chunks")} c JOIN ${T("items")} i ON i.namespace = c.namespace AND i.repo_id = c.repo_id AND i.generation = c.generation AND i.item_id = c.item_id
+            const join162 = `FROM ${T("chunks")} c JOIN ${T("items")} i ON i.namespace = c.namespace AND i.repo_id = c.repo_id AND i.generation = c.generation AND i.item_id = c.item_id
           JOIN jsonb_to_recordset($2::jsonb) AS p(repo_id text, generation bigint) ON p.repo_id = c.repo_id AND p.generation = c.generation`;
             const tsq = pgTsQuery(text ?? "");
-            const lexical = readable.length === 0 || tsq === "" ? [] : (await c.query(`SELECT ${cols}, ts_rank(c.tsv, q) AS score ${join163}, to_tsquery('simple', $3) AS q WHERE c.namespace = $1 AND c.tsv @@ q ORDER BY score DESC, c.item_id LIMIT ${limit}`, [this.namespace, pairs(readable), tsq])).rows;
-            const vector = vectorRepos.length === 0 ? [] : (await c.query(`SELECT ${cols}, 1 - (c.embedding <=> $3::vector) AS score ${join163} WHERE c.namespace = $1 AND c.embedding IS NOT NULL ORDER BY c.embedding <=> $3::vector, c.item_id LIMIT ${limit}`, [this.namespace, pairs(vectorRepos), vectorLiteral(req.vector)])).rows;
+            const lexical = readable.length === 0 || tsq === "" ? [] : (await c.query(`SELECT ${cols}, ts_rank(c.tsv, q) AS score ${join162}, to_tsquery('simple', $3) AS q WHERE c.namespace = $1 AND c.tsv @@ q ORDER BY score DESC, c.item_id LIMIT ${limit}`, [this.namespace, pairs(readable), tsq])).rows;
+            const vector = vectorRepos.length === 0 ? [] : (await c.query(`SELECT ${cols}, 1 - (c.embedding <=> $3::vector) AS score ${join162} WHERE c.namespace = $1 AND c.embedding IS NOT NULL ORDER BY c.embedding <=> $3::vector, c.item_id LIMIT ${limit}`, [this.namespace, pairs(vectorRepos), vectorLiteral(req.vector)])).rows;
             await c.query("COMMIT");
             const byGen = new Map(pinned.map((h) => [`${h.repo_id}\0${h.generation}`, h]));
             const fused = /* @__PURE__ */ new Map();
@@ -48419,7 +48365,7 @@ var init_run_lifecycle = __esm({
     init_config2();
     init_config2();
     init_state();
-    init_run_binding();
+    init_run_binding2();
     init_security();
     init_telemetry();
     init_state();
@@ -48867,7 +48813,7 @@ var init_session_run = __esm({
     path106 = __toESM(require("node:path"));
     init_kernel();
     init_state();
-    init_run_binding();
+    init_run_binding2();
     init_run_lifecycle();
     init_run_write();
     init_state();
@@ -49360,7 +49306,7 @@ var init_mark_lane_dead = __esm({
   "src/domains/lifecycle/mark-lane-dead.ts"() {
     path110 = __toESM(require("path"));
     init_run_state();
-    init_run_binding();
+    init_run_binding2();
     init_session_run();
     if (require.main === module && new RegExp("[\\\\/]mark-lane-dead\\.[cm]?[jt]s$").test(process.argv[1] ?? "")) {
       runMarkLaneDeadCli();
@@ -92618,7 +92564,7 @@ var init_execution_identity = __esm({
     init_state();
     init_config2();
     init_security();
-    init_run_binding();
+    init_run_binding2();
     init_run_binding_fields();
     LOGICAL_RUN_SCHEMA = "guild.logical_run.v2";
     EXECUTION_SEGMENT_SCHEMA = "guild.execution_segment.v1";
@@ -93189,7 +93135,7 @@ var init_managed_run = __esm({
     init_state();
     init_kernel();
     init_run_lifecycle();
-    init_run_binding();
+    init_run_binding2();
     init_managed_segment();
   }
 });
@@ -96443,7 +96389,7 @@ var init_lifetime_sweep = __esm({
     init_state();
     init_memory_lifetime();
     init_run_activity();
-    init_run_binding();
+    init_run_binding2();
     init_run_index();
     init_run_lifecycle();
     init_transition_journal();
@@ -97600,7 +97546,7 @@ var init_lifecycle = __esm({
     init_mark_lane_dead();
     init_resume_lanes();
     init_retry_lane();
-    init_run_binding();
+    init_run_binding2();
     init_run_lifecycle();
     init_run_manifest_wiring();
     init_runstart_preflight();

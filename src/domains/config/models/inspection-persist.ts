@@ -30,44 +30,8 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import type { RunBindingPort } from "../../kernel";
+import { runBindingPort } from "../../kernel";
 
-// Lazy barrel access from the compiled lifecycle-api chunk — see
-// independence-record.ts for the full rationale (C04/KTD29, KTD10 fail-closed).
-function lifecycleApi(): RunBindingPort {
-  if (__filename.endsWith(".ts")) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require(path.join(__dirname, "..", "..", "lifecycle")) as RunBindingPort;
-  }
-  // Bounded to the owning package (codex C04 r1): sibling chunk first, else the
-  // NEAREST package root must carry it — never a checkout's copy past that root.
-  const sibling = path.join(__dirname, "lifecycle-api.js");
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  if (fs.existsSync(sibling)) return require(sibling) as RunBindingPort;
-  for (let dir = path.dirname(__dirname); ; ) {
-    const isPackageRoot =
-      fs.existsSync(path.join(dir, "runtime")) ||
-      fs.existsSync(path.join(dir, ".claude-plugin")) ||
-      fs.existsSync(path.join(dir, ".codex-plugin")) ||
-      fs.existsSync(path.join(dir, "guild.inventory.json"));
-    if (isPackageRoot) {
-      const chunk = path.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs.existsSync(chunk)) {
-        throw new Error(
-          `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} — incomplete package; run \`bun run compile\` (KTD10 fail-closed)`,
-        );
-      }
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      return require(chunk) as RunBindingPort;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  throw new Error(
-    `guild: no package root found above ${__dirname} for lifecycle-api.js (KTD10 fail-closed)`,
-  );
-}
 import { MODEL_INSPECTION_SCHEMA, type ModelInspectionV1 } from "./model-inspect";
 import { durableGuildDir, guardRunWrite } from "../../state";
 
@@ -105,7 +69,7 @@ export function persistInspectionReport(input: {
   // T7-M3: NO `fs` is threaded — `assertWritableBinding` falls through to its
   // real-fs default, which is the SAME filesystem the mkdir/write/rename below
   // touch. Verification and effect are structurally inseparable here.
-  const verified = lifecycleApi().assertWritableBinding({
+  const verified = runBindingPort().assertWritableBinding({
     root,
     run_id: binding.run_id,
     binding_ref: binding.binding_ref,

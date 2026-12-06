@@ -3633,6 +3633,20 @@ var init_tier_bus = __esm({
   }
 });
 
+// src/domains/kernel/ports/run-binding.ts
+function runBindingPort() {
+  if (provided === null) {
+    throw new Error("guild: the run-binding port is not provided (lifecycle is not loaded) \u2014 refusing the binding-gated call");
+  }
+  return provided;
+}
+var provided;
+var init_run_binding = __esm({
+  "src/domains/kernel/ports/run-binding.ts"() {
+    provided = null;
+  }
+});
+
 // src/domains/kernel/ids/safe-ids.ts
 var init_safe_ids = __esm({
   "src/domains/kernel/ids/safe-ids.ts"() {
@@ -3913,6 +3927,7 @@ var init_kernel = __esm({
     init_sealed_collections();
     init_path_containment();
     init_tier_bus();
+    init_run_binding();
     init_plugin_root();
     init_safe_ids();
     init_canonical_hash();
@@ -17513,17 +17528,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join67 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join66 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join67(opts.homedir, ".claude"), join67(opts.homedir, ".config", "claude"));
+  roots.push(join66(opts.homedir, ".claude"), join66(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join67 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join66 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join67(opts.homedir, ".codex");
+  return override ? override : join66(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present = 0;
@@ -22381,31 +22396,6 @@ var init_independence_predicates = __esm({
 });
 
 // src/domains/config/policy/independence-record.ts
-function lifecycleApi() {
-  if (__filename.endsWith(".ts")) {
-    return require(path51.join(__dirname, "..", "..", "lifecycle"));
-  }
-  const sibling = path51.join(__dirname, "lifecycle-api.js");
-  if (fs45.existsSync(sibling)) return require(sibling);
-  for (let dir = path51.dirname(__dirname); ; ) {
-    const isPackageRoot = fs45.existsSync(path51.join(dir, "runtime")) || fs45.existsSync(path51.join(dir, ".claude-plugin")) || fs45.existsSync(path51.join(dir, ".codex-plugin")) || fs45.existsSync(path51.join(dir, "guild.inventory.json"));
-    if (isPackageRoot) {
-      const chunk = path51.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs45.existsSync(chunk)) {
-        throw new Error(
-          `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
-        );
-      }
-      return require(chunk);
-    }
-    const parent = path51.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  throw new Error(
-    `guild: no package root found above ${__dirname} for lifecycle-api.js (KTD10 fail-closed)`
-  );
-}
 function independenceDirForRunDir(runDir) {
   return path51.join(runDir, INDEPENDENCE_DIR);
 }
@@ -22497,7 +22487,7 @@ function persistIndependenceAdjudication(input) {
       "adjudication_shape_invalid: buildIndependenceAdjudication produced a block that does not validate as a written \xA77a adjudication \u2014 refusing to persist"
     );
   }
-  const verified2 = lifecycleApi().assertWritableBinding({
+  const verified2 = runBindingPort().assertWritableBinding({
     root,
     run_id: binding.run_id,
     binding_ref: binding.binding_ref
@@ -22521,6 +22511,7 @@ var init_independence_record = __esm({
   "src/domains/config/policy/independence-record.ts"() {
     fs45 = __toESM(require("fs"));
     path51 = __toESM(require("path"));
+    init_kernel();
     init_independence_predicates();
     init_state();
     INDEPENDENCE_DIR = "independence";
@@ -23593,31 +23584,6 @@ var init_model_inspect = __esm({
 });
 
 // src/domains/config/models/inspection-persist.ts
-function lifecycleApi2() {
-  if (__filename.endsWith(".ts")) {
-    return require(path53.join(__dirname, "..", "..", "lifecycle"));
-  }
-  const sibling = path53.join(__dirname, "lifecycle-api.js");
-  if (fs47.existsSync(sibling)) return require(sibling);
-  for (let dir = path53.dirname(__dirname); ; ) {
-    const isPackageRoot = fs47.existsSync(path53.join(dir, "runtime")) || fs47.existsSync(path53.join(dir, ".claude-plugin")) || fs47.existsSync(path53.join(dir, ".codex-plugin")) || fs47.existsSync(path53.join(dir, "guild.inventory.json"));
-    if (isPackageRoot) {
-      const chunk = path53.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs47.existsSync(chunk)) {
-        throw new Error(
-          `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
-        );
-      }
-      return require(chunk);
-    }
-    const parent = path53.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  throw new Error(
-    `guild: no package root found above ${__dirname} for lifecycle-api.js (KTD10 fail-closed)`
-  );
-}
 function persistInspectionReport(input) {
   const { root, report, binding, label } = input;
   if (report.schema_version !== MODEL_INSPECTION_SCHEMA) {
@@ -23633,7 +23599,7 @@ function persistInspectionReport(input) {
       `run_binding_mismatch: inspection report for run "${report.run_id}" cannot be persisted under run "${binding.run_id}" \u2014 refusing`
     );
   }
-  const verified2 = lifecycleApi2().assertWritableBinding({
+  const verified2 = runBindingPort().assertWritableBinding({
     root,
     run_id: binding.run_id,
     binding_ref: binding.binding_ref
@@ -23653,6 +23619,7 @@ var init_inspection_persist = __esm({
   "src/domains/config/models/inspection-persist.ts"() {
     fs47 = __toESM(require("fs"));
     path53 = __toESM(require("path"));
+    init_kernel();
     init_model_inspect();
     init_state();
     SAFE_LABEL2 = /^[A-Za-z0-9_.-]+$/;
@@ -23660,31 +23627,6 @@ var init_inspection_persist = __esm({
 });
 
 // src/domains/config/capability/routing-rollout.ts
-function lifecycleApi3() {
-  if (__filename.endsWith(".ts")) {
-    return require(path54.join(__dirname, "..", "..", "lifecycle"));
-  }
-  const sibling = path54.join(__dirname, "lifecycle-api.js");
-  if (fs48.existsSync(sibling)) return require(sibling);
-  for (let dir = path54.dirname(__dirname); ; ) {
-    const isPackageRoot = fs48.existsSync(path54.join(dir, "runtime")) || fs48.existsSync(path54.join(dir, ".claude-plugin")) || fs48.existsSync(path54.join(dir, ".codex-plugin")) || fs48.existsSync(path54.join(dir, "guild.inventory.json"));
-    if (isPackageRoot) {
-      const chunk = path54.join(dir, "runtime", "scripts", "lifecycle-api.js");
-      if (!fs48.existsSync(chunk)) {
-        throw new Error(
-          `guild: runtime/scripts/lifecycle-api.js missing from package root ${dir} \u2014 incomplete package; run \`bun run compile\` (KTD10 fail-closed)`
-        );
-      }
-      return require(chunk);
-    }
-    const parent = path54.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  throw new Error(
-    `guild: no package root found above ${__dirname} for lifecycle-api.js (KTD10 fail-closed)`
-  );
-}
 function readRoutingFlags(settings) {
   const flags = { ...ROUTING_FLAG_DEFAULTS };
   const rejects = [];
@@ -23736,7 +23678,7 @@ function loadVerifiedM0Reports(evidence2) {
   if (!evidence2 || typeof evidence2.root !== "string" || typeof evidence2.run_id !== "string") {
     return [];
   }
-  const binding = lifecycleApi3().readRunBindingRecord({ root: evidence2.root, run_id: evidence2.run_id });
+  const binding = runBindingPort().readRunBindingRecord({ root: evidence2.root, run_id: evidence2.run_id });
   if (binding.status !== "ok") return [];
   const runDir = path54.resolve(durableGuildDir(evidence2.root), "runs", evidence2.run_id);
   const refs = Array.isArray(evidence2.m0?.inspection_report_refs) ? evidence2.m0.inspection_report_refs : [];
@@ -23764,7 +23706,7 @@ function gateM2(flags, evidence2) {
       reason: "M0 not evidenced: no evidence refs supplied \u2014 v2 routing stays off"
     };
   }
-  const binding = lifecycleApi3().readRunBindingRecord({ root: evidence2.root, run_id: evidence2.run_id });
+  const binding = runBindingPort().readRunBindingRecord({ root: evidence2.root, run_id: evidence2.run_id });
   if (binding.status !== "ok") {
     return {
       active: false,

@@ -26,3 +26,21 @@ export interface RunBindingPort {
   readRunBindingRecord(opts: { root: string; run_id: string }): RunBindingReadResult;
   assertWritableBinding(input: { run_id?: string; binding_ref?: string; root?: string }): RunBindingRecord;
 }
+
+let provided: RunBindingPort | null = null;
+
+/** Lifecycle provides the implementation when its run-binding module loads. */
+export function provideRunBindingPort(port: RunBindingPort): void {
+  provided = port;
+}
+
+/**
+ * The provided run-binding calls. Throws when lifecycle is not loaded in this
+ * process: no binding can be verified, so no binding-gated write happens (§5).
+ */
+export function runBindingPort(): RunBindingPort {
+  if (provided === null) {
+    throw new Error("guild: the run-binding port is not provided (lifecycle is not loaded) — refusing the binding-gated call");
+  }
+  return provided;
+}

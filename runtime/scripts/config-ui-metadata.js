@@ -3303,6 +3303,12 @@ var init_tier_bus = __esm({
   }
 });
 
+// src/domains/kernel/ports/run-binding.ts
+var init_run_binding = __esm({
+  "src/domains/kernel/ports/run-binding.ts"() {
+  }
+});
+
 // src/domains/kernel/ids/safe-ids.ts
 var init_safe_ids = __esm({
   "src/domains/kernel/ids/safe-ids.ts"() {
@@ -3406,6 +3412,7 @@ var init_kernel = __esm({
     init_sealed_collections();
     init_path_containment();
     init_tier_bus();
+    init_run_binding();
     init_plugin_root();
     init_safe_ids();
     init_canonical_hash();
@@ -9612,6 +9619,7 @@ var init_independence_predicates = __esm({
 // src/domains/config/policy/independence-record.ts
 var init_independence_record = __esm({
   "src/domains/config/policy/independence-record.ts"() {
+    init_kernel();
     init_independence_predicates();
     init_state();
   }
@@ -9703,6 +9711,7 @@ var init_model_inspect = __esm({
 // src/domains/config/models/inspection-persist.ts
 var init_inspection_persist = __esm({
   "src/domains/config/models/inspection-persist.ts"() {
+    init_kernel();
     init_model_inspect();
     init_state();
   }
