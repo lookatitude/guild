@@ -59,7 +59,7 @@ import * as readline from "readline";
 import { resolveGuildRoot } from "../lib/guild-root.js";
 import { resolveRunIdForTrace } from "../lib/run-trace.js";
 import { makeCanonicalRunId } from "../../scripts/lib/run-lifecycle.js";
-import { validateHandoffV2, extractHandoffEnvelope } from "../lib/handoff-v2.js";
+import { validateHandoffV2, extractHandoffEnvelope } from "../../src/domains/review/index.js";
 import {
   assessLiveness,
   resolveHeartbeatTimeoutMs,

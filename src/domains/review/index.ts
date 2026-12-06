@@ -29,12 +29,18 @@ export {
   validateAdvisoryRecord,
 } from "./receipts/advisory-record";
 export {
+  ALLOWED_FINAL_STATUS,
+  verifyCodexReviewTrail,
+} from "./broker/codex-review-trail";
+export {
   ALLOWED_INJECTION_CLEAN_VALUES,
   ALLOWED_TOP_LEVEL_KEYS,
+  extractHandoffEnvelope,
   type HandoffStatus,
   type HandoffTier,
   type HandoffV2,
   type HandoffValidationResult,
+  isHandoffV2,
   NOTES_MAX_CHARS,
   SUMMARY_MAX_CHARS,
   validateHandoffV2,

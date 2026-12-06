@@ -60,6 +60,26 @@
     {
       "from": "src/domains/distribution/schemas/review_result.v1.schema.json",
       "to": "src/domains/review/schemas/review_result.v1.schema.json"
+    },
+    {
+      "from": "hooks/lib/handoff-v2.ts",
+      "to": "src/domains/review/receipts/handoff-v2.ts"
+    },
+    {
+      "from": "hooks/__tests__/handoff-v2.test.ts",
+      "to": "src/domains/review/receipts/handoff-v2.test.ts"
+    },
+    {
+      "from": "scripts/verify-codex-review-trail.ts",
+      "to": "src/domains/review/broker/codex-review-trail.ts"
+    },
+    {
+      "from": "scripts/verify-codex-review-trail.test.ts",
+      "to": "src/domains/review/broker/codex-review-trail.test.ts"
+    },
+    {
+      "from": "scripts/advisory-record-example.ts",
+      "to": "src/runtime/cli/advisory-record-example.ts"
     }
   ]
 }

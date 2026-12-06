@@ -74,3 +74,24 @@ function validateStringArray(
     if (typeof item !== "string") errors.push(`${key}[${index}] must be a string`);
   });
 }
+
+/** Type guard: narrows an unknown value to HandoffV2 after passing validation. */
+export function isHandoffV2(value: unknown): value is HandoffV2 {
+  return validateHandoffV2(value).valid;
+}
+
+/**
+ * Extracts the embedded `guild.handoff.v2` fenced JSON block from a markdown
+ * receipt (OD-2). Returns the FIRST matching block parsed as JSON, or null when
+ * there is none or it is not JSON. No pointer resolution; duplicate blocks are
+ * rejected by the comms lint, and callers decide what a null means.
+ */
+export function extractHandoffEnvelope(content: string): unknown | null {
+  const match = /```guild\.handoff\.v2\s*\n([\s\S]*?)```/.exec(content);
+  if (!match || !match[1]) return null;
+  try {
+    return JSON.parse(match[1].trim());
+  } catch {
+    return null;
+  }
+}

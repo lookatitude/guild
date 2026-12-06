@@ -332,7 +332,7 @@ describe("checkReceipt — strict v2 shape (unknown-key rejection)", () => {
 
   it("rejects p2-3 drift shape: JSON block with schema: key instead of schema_version:", () => {
     // The literal p2-3 drift used `schema:` — an unknown key.
-    // Both reaping.ts and hooks/lib/handoff-v2.ts must reject this.
+    // Both reaping.ts and src/domains/review/receipts/handoff-v2.ts must reject this.
     const driftEnvelope = {
       schema: "guild.handoff.v2",
       task_id: "p2-3",
@@ -380,7 +380,7 @@ describe("checkReceipt — strict v2 shape (unknown-key rejection)", () => {
 // ── checkReceipt — full required-field parity with validateHandoffV2 (BLOCKER fix) ─
 //
 // These tests verify that reaping's envelope validator matches the FULL semantics
-// of validateHandoffV2 in hooks/lib/handoff-v2.ts — not just unknown-key and
+// of validateHandoffV2 in src/domains/review/receipts/handoff-v2.ts — not just unknown-key and
 // schema_version checks.  A receipt that would be REJECTED by task-completed must
 // also be REJECTED by detectDismissible (AC-3 full consumer agreement).
 //

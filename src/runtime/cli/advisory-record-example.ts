@@ -7,7 +7,7 @@
  * production hook bundle merely because it needs the record contract.
  */
 
-import { makeAdvisoryRecord } from "../src/domains/review";
+import { makeAdvisoryRecord } from "../../domains/review";
 
 const now = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 const skeleton = makeAdvisoryRecord({

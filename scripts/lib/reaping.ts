@@ -12,7 +12,7 @@
  * Both functions inject their fs and subprocess dependencies for testability,
  * consistent with the RunFn/injection pattern in scripts/lib/team-backend.ts.
  *
- * Receipt validity definition (mirrors hooks/lib/handoff-v2.ts +
+ * Receipt validity definition (mirrors src/domains/review/receipts/handoff-v2.ts +
  * hooks/agent-team/task-completed.ts; the strict allowed-key set is imported
  * from the canonical validator):
  *   1. File exists at <runDir>/handoffs/<specialist>-<task-id>.md
@@ -44,7 +44,7 @@ import { spawnSync } from "child_process";
 import {
   ALLOWED_INJECTION_CLEAN_VALUES,
   ALLOWED_TOP_LEVEL_KEYS,
-} from "../../hooks/lib/handoff-v2";
+} from "../../src/domains/review";
 import type { RunFn } from "./team-backend";
 import { readRunStartedAt as _readRunStartedAt } from "./run-lifecycle";
 import { durableGuildDir } from "../../src/domains/state";
@@ -130,10 +130,10 @@ function extractEnvelope(content: string): unknown | null {
 
 // ── guild.handoff.v2 envelope validator ──────────────────────────────────────
 //
-// Full mirror of validateHandoffV2 in hooks/lib/handoff-v2.ts.
+// Full mirror of validateHandoffV2 in src/domains/review/receipts/handoff-v2.ts.
 // Validation remains local, while the strict allowed-key set is imported from
 // the canonical validator so schema additions cannot silently diverge here.
-// Canonical source of truth: hooks/lib/handoff-v2.ts:validateHandoffV2.
+// Canonical source of truth: src/domains/review/receipts/handoff-v2.ts:validateHandoffV2.
 // If the canonical changes, update this mirror in lockstep (AC-3 consumer parity).
 
 /** Effective allowed-key set, shared with the canonical handoff-v2 validator. */
@@ -142,14 +142,14 @@ export const ALLOWED_ENVELOPE_KEYS: ReadonlySet<string> = ALLOWED_TOP_LEVEL_KEYS
 const VALID_ENVELOPE_TIERS = new Set<string>(["cheap", "mid", "powerful"]);
 const VALID_ENVELOPE_STATUSES = new Set<string>(["done", "blocked", "escalate"]);
 
-/** ~100-token proxy — mirror of SUMMARY_MAX_CHARS in hooks/lib/handoff-v2.ts. */
+/** ~100-token proxy — mirror of SUMMARY_MAX_CHARS in src/domains/review/receipts/handoff-v2.ts. */
 const ENVELOPE_SUMMARY_MAX_CHARS = 600;
 
-/** O-4 cap — mirror of NOTES_MAX_CHARS in hooks/lib/handoff-v2.ts. */
+/** O-4 cap — mirror of NOTES_MAX_CHARS in src/domains/review/receipts/handoff-v2.ts. */
 const ENVELOPE_NOTES_MAX_CHARS = 200;
 
 /**
- * Full mirror of validateHandoffV2 from hooks/lib/handoff-v2.ts.
+ * Full mirror of validateHandoffV2 from src/domains/review/receipts/handoff-v2.ts.
  *
  * Validates ALL required fields (task_id, tier, status, summary, artifacts,
  * issues) and conditional fields (escalate_reason when status==="escalate"),
@@ -159,7 +159,7 @@ const ENVELOPE_NOTES_MAX_CHARS = 200;
  * validator in FULL agreement so a receipt that passes one passes the other —
  * the AC-3 "FULL consumer agreement" requirement.
  *
- * Canonical reference: hooks/lib/handoff-v2.ts validateHandoffV2 (OD-2).
+ * Canonical reference: src/domains/review/receipts/handoff-v2.ts validateHandoffV2 (OD-2).
  */
 function envelopeShapeErrors(value: unknown): string[] {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

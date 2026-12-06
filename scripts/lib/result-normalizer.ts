@@ -10,7 +10,7 @@
  * Contract authority (consumed, never redefined):
  *   src/domains/review index     — PHASE1_NORMALIZER_TARGETS + CONTRACT_VALIDATORS
  *                                        (binds validateHandoffV2 + parseReviewResult)
- *   hooks/lib/handoff-v2.ts           — extractHandoffEnvelope (the real fence reader)
+ *   src/domains/review/receipts/handoff-v2.ts           — extractHandoffEnvelope (the real fence reader)
  *   ADR: guild-inventory-and-parity-contracts (workspace wiki) §Result contracts
  *
  * TWO LOAD-BEARING L0 CORRECTIONS (enforced here, not just documented):
@@ -32,7 +32,7 @@ import {
   PHASE1_NORMALIZER_TARGETS,
   findContract,
 } from "../../src/domains/review";
-import { extractHandoffEnvelope } from "../../hooks/lib/handoff-v2";
+import { extractHandoffEnvelope } from "../../src/domains/review";
 
 // ---------------------------------------------------------------------------
 // Result types

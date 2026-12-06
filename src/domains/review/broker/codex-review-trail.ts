@@ -1,4 +1,3 @@
-#!/usr/bin/env -S npx tsx
 // v1.4.0 — SC11 Codex review-trail completeness validator (qa-owned).
 //
 // Walks `.guild/runs/<run-id>/codex-review/*.md` (or the directory passed
@@ -19,11 +18,11 @@
 //
 // USAGE
 //
-//   npx tsx scripts/verify-codex-review-trail.ts <codex-review-dir>
+//   npx tsx src/runtime/cli/verify-codex-review-trail.ts <codex-review-dir>
 //
 // EXAMPLE
 //
-//   npx tsx scripts/verify-codex-review-trail.ts \
+//   npx tsx src/runtime/cli/verify-codex-review-trail.ts \
 //     .guild/runs/run-2026-04-27-v1.4.0-adversarial-loops/codex-review
 //
 // The validator is a small library too — `verifyCodexReviewTrail()`
@@ -32,7 +31,6 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 /**
  * Allowed (clean) final_status values per
@@ -215,51 +213,4 @@ export function verifyCodexReviewTrail(dirPath: string): VerifyResult {
     invalidFiles,
     perFile,
   };
-}
-
-// ──────────────────────────────────────────────────────────────────────────
-// CLI entrypoint — invoked via `npx tsx scripts/verify-codex-review-trail.ts`.
-// ──────────────────────────────────────────────────────────────────────────
-
-function isMainModule(): boolean {
-  const arg1 = process.argv[1];
-  if (!arg1) return false;
-  return /verify-codex-review-trail\.[tj]s$/.test(arg1);
-}
-
-function cliMain(argv: string[]): number {
-  const dirArg = argv[2];
-  if (!dirArg) {
-    process.stderr.write(
-      "verify-codex-review-trail: usage: npx tsx scripts/verify-codex-review-trail.ts <codex-review-dir>\n",
-    );
-    return 2;
-  }
-  const result = verifyCodexReviewTrail(dirArg);
-  if (result.totalFiles === 0 && !result.ok) {
-    // Directory missing.
-    for (const r of result.perFile) {
-      process.stderr.write(`verify-codex-review-trail: ${r.path}: ${r.reason}\n`);
-    }
-    return 2;
-  }
-  if (result.ok) {
-    process.stdout.write(
-      `verify-codex-review-trail: OK (${result.validFiles}/${result.totalFiles} files have final_status in ${JSON.stringify(ALLOWED_FINAL_STATUS)})\n`,
-    );
-    return 0;
-  }
-  process.stderr.write(
-    `verify-codex-review-trail: FAIL (${result.invalidFiles}/${result.totalFiles} files invalid)\n`,
-  );
-  for (const r of result.perFile) {
-    if (r.ok) continue;
-    process.stderr.write(`  ${r.path}: ${r.reason}\n`);
-  }
-  return 1;
-}
-
-if (isMainModule()) {
-  ensureStorageLayout(process.cwd(), { detectOnly: true });
-  process.exit(cliMain(process.argv));
 }

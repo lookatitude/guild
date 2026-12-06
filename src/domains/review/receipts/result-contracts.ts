@@ -92,7 +92,7 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     wire_schema_version: "guild.handoff.v2",
     status: "exists",
     validator_kind: "strict",
-    source_path: "plugin/hooks/lib/handoff-v2.ts",
+    source_path: "plugin/src/domains/review/receipts/handoff-v2.ts",
     purpose: "Specialist lane result (dispatch envelope).",
     live_caller: { path: "scripts/task-cell-host-conformance.ts", call: "normalizeResult" },
   },

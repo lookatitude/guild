@@ -769,11 +769,6 @@
       "kind": "cli"
     },
     {
-      "id": "advisory-record-example",
-      "source_path": "scripts/advisory-record-example.ts",
-      "kind": "cli"
-    },
-    {
       "id": "agent-team-launcher",
       "source_path": "scripts/agent-team-launcher.ts",
       "kind": "cli"
@@ -2244,11 +2239,6 @@
       "kind": "cli"
     },
     {
-      "id": "verify-codex-review-trail",
-      "source_path": "scripts/verify-codex-review-trail.ts",
-      "kind": "cli"
-    },
-    {
       "id": "verify-desktop-app-smoke",
       "source_path": "scripts/verify-desktop-app-smoke.ts",
       "kind": "cli"
@@ -2342,7 +2332,7 @@
   "schemas": [
     {
       "id": "guild.handoff.v2",
-      "source_path": "plugin/hooks/lib/handoff-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/handoff-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
