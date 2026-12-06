@@ -2498,7 +2498,10 @@
       "progressForOutcome",
       "progressScenariosForPair",
       "validateAdvisoryRecord",
-      "validateReviewProgressEvent"
+      "validateReviewProgressEvent",
+      "invocationAdapterMismatch",
+      "validateReviewInvocationV1",
+      "validateReviewResultV1Strict"
     ],
     "security": [
       "BlockUnit",

@@ -109,11 +109,11 @@ export function main(args: string[] = process.argv.slice(2)): void {
 // Guard: only run main() when invoked directly, not when imported
 // esbuild inlines this module into other bundles, where `require.main === module`
 // is true for EVERY inlined module — gate on the exact argv basename so only a direct
-// `no-accidental-write.cli` invocation runs the CLI, never a bundle that merely imports this file.
+// `no-accidental-write` CLI invocation runs it, never a bundle that merely imports this file.
 if (
   typeof module !== "undefined" &&
   require.main === module &&
-  /^no-accidental-write\.cli\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")
+  /^no-accidental-write\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")
 ) {
   main();
 }

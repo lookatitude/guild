@@ -266,7 +266,9 @@ describe("C-R1 F7 · record-loss verifies pane PID + process start BEFORE termin
 
 describe("C-R1 F1 · reviewed basis is part of the controller start contract (static declaration)", () => {
   it("the controller start options and the claim declare a reviewed basis (root Q2: claim.reviewed_basis)", () => {
-    const text = fs.readFileSync(path.join(PLUGIN, "src/domains/dispatch/taskcell/task-cell-controller.ts"), "utf8");
+    const text = ["task-cell-controller.ts", "task-cell-controller-support.ts"]
+      .map((f) => fs.readFileSync(path.join(PLUGIN, "src/domains/dispatch/taskcell", f), "utf8"))
+      .join("\n");
     const opts = /export interface TaskCellControllerOptions\s*\{([\s\S]*?)\n\}/.exec(text);
     const claim = /export interface TaskCellControllerClaimV1[^{]*\{([\s\S]*?)\n\}/.exec(text);
     expect(opts).not.toBeNull();
@@ -276,7 +278,9 @@ describe("C-R1 F1 · reviewed basis is part of the controller start contract (st
   });
 
   it("the start refusal vocabulary names basis_unreviewed", () => {
-    const text = fs.readFileSync(path.join(PLUGIN, "src/domains/dispatch/taskcell/task-cell-controller.ts"), "utf8");
+    const text = ["task-cell-controller.ts", "task-cell-controller-support.ts"]
+      .map((f) => fs.readFileSync(path.join(PLUGIN, "src/domains/dispatch/taskcell", f), "utf8"))
+      .join("\n");
     expect(text.includes("basis_unreviewed")).toBe(true);
   });
 });

@@ -90504,6 +90504,7 @@ __export(dispatch_exports, {
   headlessPromptArgs: () => headlessPromptArgs,
   initProgressLedger: () => initProgressLedger,
   inspectLaneReceipt: () => inspectLaneReceipt,
+  invocationAdapterMismatch: () => invocationAdapterMismatch,
   isDoneWhenOracle: () => isDoneWhenOracle,
   isExecutionContractCompatible: () => isExecutionContractCompatible,
   isExecutionOperation: () => isExecutionOperation,
@@ -90642,6 +90643,8 @@ __export(dispatch_exports, {
   validateProgressLedgerV1: () => validateProgressLedgerV1,
   validateProjectDefinitionRefV1: () => validateProjectDefinitionRefV1,
   validateRemoteProbeFacts: () => validateRemoteProbeFacts,
+  validateReviewInvocationV1: () => validateReviewInvocationV1,
+  validateReviewResultV1Strict: () => validateReviewResultV1Strict,
   validateSpecialistProfileV1: () => validateSpecialistProfileV1,
   validateSpecialistTypeV2: () => validateSpecialistTypeV2,
   verifyAgainstTip: () => verifyAgainstTip,
@@ -91150,6 +91153,7 @@ __export(review_exports, {
   evaluateGatePass: () => evaluateGatePass,
   extractHandoffEnvelope: () => extractHandoffEnvelope,
   findContract: () => findContract,
+  invocationAdapterMismatch: () => invocationAdapterMismatch,
   isHandoffV2: () => isHandoffV2,
   isQualitySkillId: () => isQualitySkillId,
   isReviewProgressState: () => isReviewProgressState,
@@ -91164,7 +91168,9 @@ __export(review_exports, {
   sha256Hex: () => sha256Hex5,
   validateAdvisoryRecord: () => validateAdvisoryRecord,
   validateHandoffV2: () => validateHandoffV2,
+  validateReviewInvocationV1: () => validateReviewInvocationV1,
   validateReviewProgressEvent: () => validateReviewProgressEvent,
+  validateReviewResultV1Strict: () => validateReviewResultV1Strict,
   verifyCodexReviewTrail: () => verifyCodexReviewTrail
 });
 var MODULE_PUBLIC_API_VERSION8;

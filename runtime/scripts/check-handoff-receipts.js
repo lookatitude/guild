@@ -3473,7 +3473,7 @@ var require_common = __commonJS({
     function isNothing(subject) {
       return typeof subject === "undefined" || subject === null;
     }
-    function isObject(subject) {
+    function isObject2(subject) {
       return typeof subject === "object" && subject !== null;
     }
     function toArray(sequence) {
@@ -3502,7 +3502,7 @@ var require_common = __commonJS({
       return number === 0 && Number.NEGATIVE_INFINITY === 1 / number;
     }
     module2.exports.isNothing = isNothing;
-    module2.exports.isObject = isObject;
+    module2.exports.isObject = isObject2;
     module2.exports.toArray = toArray;
     module2.exports.repeat = repeat;
     module2.exports.isNegativeZero = isNegativeZero;
@@ -27499,6 +27499,27 @@ var init_progress_ledger = __esm({
 });
 
 // src/domains/dispatch/communication/review-result.ts
+function isPlainObject6(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+function hasExactKeys(o, keys) {
+  const own3 = Object.keys(o);
+  return own3.length === keys.length && keys.every((k) => Object.prototype.hasOwnProperty.call(o, k));
+}
+function isFinding(v) {
+  if (!isPlainObject6(v) || !hasExactKeys(v, [...FINDING_STRING_KEYS, "line"])) return false;
+  return FINDING_STRING_KEYS.every((k) => typeof v[k] === "string") && Number.isInteger(v["line"]);
+}
+function validateReviewResultV1Strict(value) {
+  if (!isPlainObject6(value) || !hasExactKeys(value, RESULT_KEYS)) return null;
+  if (value["schema_version"] !== "review_result.v1") return null;
+  if (typeof value["packet_id"] !== "string" || typeof value["artifact_sha256_reviewed"] !== "string") return null;
+  if (value["verdict"] !== "satisfied" && value["verdict"] !== "issues") return null;
+  const findings = value["blocking_findings"];
+  if (!Array.isArray(findings) || !findings.every(isFinding)) return null;
+  if (!isStringArray2(value["verification"]) || !isStringArray2(value["limits"])) return null;
+  return value;
+}
 function parseReviewResult(raw) {
   let parsed;
   try {
@@ -27539,8 +27560,20 @@ function parseReviewResult(raw) {
   if (typeof schemaVersion === "string") result2.schema_version = schemaVersion;
   return { result: result2, reasons: [] };
 }
+var RESULT_KEYS, FINDING_STRING_KEYS, isStringArray2;
 var init_review_result = __esm({
   "src/domains/dispatch/communication/review-result.ts"() {
+    RESULT_KEYS = [
+      "schema_version",
+      "packet_id",
+      "artifact_sha256_reviewed",
+      "verdict",
+      "blocking_findings",
+      "verification",
+      "limits"
+    ];
+    FINDING_STRING_KEYS = ["id", "path", "title", "trigger", "impact", "required"];
+    isStringArray2 = (v) => Array.isArray(v) && v.every((x) => typeof x === "string");
   }
 });
 
@@ -27625,10 +27658,51 @@ var init_review_gate_pass = __esm({
 });
 
 // src/domains/dispatch/communication/review-invocation.ts
-var REVIEW_INVOCATION_SCHEMA, INVOCATION_ADAPTER_JOIN_FIELDS;
+function isObject(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+function isFileRef(v) {
+  return isObject(v) && typeof v["path"] === "string" && v["path"].length > 0 && typeof v["sha256"] === "string" && HEX64.test(v["sha256"]);
+}
+function validateReviewInvocationV1(value) {
+  if (!isObject(value)) return null;
+  if (value["schema_version"] !== REVIEW_INVOCATION_SCHEMA) return null;
+  for (const k of STRING_FIELDS) {
+    if (typeof value[k] !== "string" || value[k].length === 0) return null;
+  }
+  for (const k of REF_FIELDS) if (!isFileRef(value[k])) return null;
+  if (!Number.isInteger(value["exit"])) return null;
+  for (const k of ["started_at", "finished_at"]) {
+    if (!Number.isFinite(Date.parse(value[k]))) return null;
+  }
+  return value;
+}
+function invocationAdapterMismatch(invocation, adapterExit) {
+  for (const k of INVOCATION_ADAPTER_JOIN_FIELDS) {
+    if (adapterExit[k] !== invocation[k]) return k;
+  }
+  return null;
+}
+var REVIEW_INVOCATION_SCHEMA, STRING_FIELDS, REF_FIELDS, INVOCATION_ADAPTER_JOIN_FIELDS, HEX64;
 var init_review_invocation = __esm({
   "src/domains/dispatch/communication/review-invocation.ts"() {
     REVIEW_INVOCATION_SCHEMA = "guild.review_invocation.v1";
+    STRING_FIELDS = [
+      "invocation_id",
+      "packet_id",
+      "request_id",
+      "reviewer_participant_id",
+      "participation_kind",
+      "role_ref",
+      "started_at",
+      "finished_at",
+      "reviewer_family",
+      "author_family",
+      "independence",
+      "requested_model",
+      "served_model"
+    ];
+    REF_FIELDS = ["request", "candidate", "packet", "result", "adapter_exit"];
     INVOCATION_ADAPTER_JOIN_FIELDS = Object.freeze([
       "exit",
       "reviewer_family",
@@ -27638,6 +27712,7 @@ var init_review_invocation = __esm({
       "started_at",
       "finished_at"
     ]);
+    HEX64 = /^[0-9a-f]{64}$/;
   }
 });
 
@@ -28334,6 +28409,7 @@ __export(review_exports, {
   evaluateGatePass: () => evaluateGatePass,
   extractHandoffEnvelope: () => extractHandoffEnvelope,
   findContract: () => findContract,
+  invocationAdapterMismatch: () => invocationAdapterMismatch,
   isHandoffV2: () => isHandoffV2,
   isQualitySkillId: () => isQualitySkillId,
   isReviewProgressState: () => isReviewProgressState,
@@ -28348,7 +28424,9 @@ __export(review_exports, {
   sha256Hex: () => sha256Hex3,
   validateAdvisoryRecord: () => validateAdvisoryRecord,
   validateHandoffV2: () => validateHandoffV2,
+  validateReviewInvocationV1: () => validateReviewInvocationV1,
   validateReviewProgressEvent: () => validateReviewProgressEvent,
+  validateReviewResultV1Strict: () => validateReviewResultV1Strict,
   verifyCodexReviewTrail: () => verifyCodexReviewTrail
 });
 var MODULE_PUBLIC_API_VERSION2;

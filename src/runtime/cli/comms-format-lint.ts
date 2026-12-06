@@ -54,11 +54,11 @@ export function main(args: string[] = process.argv.slice(2)): void {
 
 // esbuild inlines this module into other bundles, where `require.main === module`
 // is true for EVERY inlined module — gate on the exact argv basename so only a direct
-// `comms-format-lint.cli` invocation runs the CLI, never a bundle that merely imports this file.
+// `comms-format-lint` CLI invocation runs it, never a bundle that merely imports this file.
 if (
   typeof module !== "undefined" &&
   require.main === module &&
-  /^comms-format-lint\.cli\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")
+  /^comms-format-lint\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")
 ) {
   main();
 }

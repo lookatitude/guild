@@ -42,6 +42,10 @@ afterEach(teardownOwned);
 
 const FACADE = "src/domains/dispatch/index.ts";
 const CONTROLLER_SRC = "src/domains/dispatch/taskcell/task-cell-controller.ts";
+/** The controller module is split in two; source checks read both halves. */
+const CONTROLLER_SUPPORT_SRC = "src/domains/dispatch/taskcell/task-cell-controller-support.ts";
+const controllerText = (): string =>
+  [CONTROLLER_SRC, CONTROLLER_SUPPORT_SRC].map((f) => fs.readFileSync(path.join(PLUGIN, f), "utf8")).join("\n");
 
 function runDir(root: TempRoot): string {
   return path.join(root.cwd, ".guild", "runs", root.runId);
@@ -319,7 +323,7 @@ describe("fixture_non_authority / CD16–CD17 (CR2-F2)", () => {
   it("E00 controller source imports no legacy release primitive", () => {
     const src = path.join(PLUGIN, CONTROLLER_SRC);
     if (!fs.existsSync(src)) throw new Error(`ABSENT_CAPABILITY ${CONTROLLER_SRC}`);
-    const text = fs.readFileSync(src, "utf8");
+    const text = controllerText();
     for (const banned of ["isDownstreamReleased", "gateDependencies", "releasedLogicalTasks", "dependencyGate"]) {
       expect(new RegExp(`\\b${banned}\\b`).test(text)).toBe(false);
     }
@@ -328,7 +332,7 @@ describe("fixture_non_authority / CD16–CD17 (CR2-F2)", () => {
   it("calls raw findRunAcceptances only inside the findQualifiedRunAcceptances wrapper (CD17 exception)", () => {
     const src = path.join(PLUGIN, CONTROLLER_SRC);
     if (!fs.existsSync(src)) throw new Error(`ABSENT_CAPABILITY ${CONTROLLER_SRC}`);
-    const text = fs.readFileSync(src, "utf8");
+    const text = controllerText();
     const decl = /function\s+findQualifiedRunAcceptances\b[^{]*\{/.exec(text);
     expect(decl).not.toBeNull();
     let depth = 1;

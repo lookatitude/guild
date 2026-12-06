@@ -65,8 +65,10 @@ export {
 export {
   type FileRefV1,
   INVOCATION_ADAPTER_JOIN_FIELDS,
+  invocationAdapterMismatch,
   REVIEW_INVOCATION_SCHEMA,
   type ReviewInvocationV1,
+  validateReviewInvocationV1,
 } from "../dispatch/index";
 export {
   planReviewPairing,
@@ -98,6 +100,7 @@ export {
   type ReviewFindingV1,
   type ReviewResultMinimal,
   type ReviewResultV1,
+  validateReviewResultV1Strict,
 } from "../dispatch/index";
 export {
   isQualitySkillId,

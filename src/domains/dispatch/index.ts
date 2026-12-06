@@ -430,12 +430,15 @@ export {
   INVOCATION_ADAPTER_JOIN_FIELDS,
   REVIEW_INVOCATION_SCHEMA,
   type ReviewInvocationV1,
+  invocationAdapterMismatch,
+  validateReviewInvocationV1,
 } from "./communication/review-invocation";
 export {
   type ReviewFindingV1,
   type ReviewResultMinimal,
   type ReviewResultV1,
   parseReviewResult,
+  validateReviewResultV1Strict,
 } from "./communication/review-result";
 export {
   readTeamPlan,

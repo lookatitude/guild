@@ -53,7 +53,7 @@ describe("team-backend shim — parity after W3 split", () => {
   it("exports parseCmuxSurfaceId", () => expect(typeof parseCmuxSurfaceId).toBe("function"));
   it("exports probeTmuxAvailable", () => expect(typeof probeTmuxAvailable).toBe("function"));
   it("exports terminateCmuxSurface", () => expect(typeof terminateCmuxSurface).toBe("function"));
-  it("the dispatch index carries the original runtime shim surface", () => {
+  it("the dispatch index carries the original runtime shim surface (parseCmuxSurfaceId stays module-level)", () => {
     expect(Object.keys(teamBackendExports).sort()).toEqual(expect.arrayContaining([
       "CmuxTeamBackend",
       "InProcessTeamBackend",
@@ -67,7 +67,6 @@ describe("team-backend shim — parity after W3 split", () => {
       "composeInProcessDispatch",
       "composeTmuxCommands",
       "paneCommand",
-      "parseCmuxSurfaceId",
       "probeTmuxAvailable",
       "shellQuote",
       "terminateCmuxSurface",
