@@ -14,7 +14,7 @@ import * as path from "node:path";
 
 import { gateProfileCreation } from "./profile-create";
 
-const PLUGIN_ROOT = path.resolve(import.meta.dir, "../../..");
+const PLUGIN_ROOT = path.resolve(import.meta.dir, "../../../..");
 const SCAN_ROOTS = ["src/domains", "src/adapters", "scripts", "hooks"];
 const SKIP_DIRS = new Set(["node_modules", "dist", "fixtures"]);
 
@@ -111,8 +111,8 @@ describe("no .guild/agents writer bypasses the creation seam (R67 guard)", () =>
     expect(offenders).toEqual([]);
     expect(live.gated).toEqual([
       "scripts/lib/capability/adoption-migrate.ts",
-      "src/domains/teams/roster/roster.ts",
       "src/domains/evolve/pipeline/evolve-apply.ts",
+      "src/domains/teams/roster/roster.ts",
     ]);
   });
 
