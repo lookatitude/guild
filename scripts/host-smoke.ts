@@ -524,7 +524,7 @@ function buildPackagesInto(isolatedRoot: string): { ok: boolean; detail: string 
   const clone = spawnSync("git", ["clone", "--quiet", "--shared", "--no-checkout", pluginRoot(), source], { encoding: "utf8" });
   const checkout = clone.status === 0 ? spawnSync("git", ["-C", source, "checkout", "--quiet", "--detach", head], { encoding: "utf8" }) : clone;
   if (!head || checkout.status !== 0) return { ok: false, detail: scrub(`snapshot of HEAD failed: ${(checkout.stderr ?? "").trim().slice(0, 200)}`) };
-  for (const rel of ["scripts", "hooks", join("hooks", "agent-team"), join("mcp-servers", "guild-memory"), join("mcp-servers", "guild-telemetry")]) {
+  for (const rel of ["scripts", "hooks", join("hooks", "agent-team"), join("mcp-servers", "guild-memory"), join("src", "runtime", "mcp", "telemetry")]) {
     const modules = join(pluginRoot(), rel, "node_modules");
     if (existsSync(modules) && existsSync(join(source, rel))) symlinkSync(modules, join(source, rel, "node_modules"));
   }

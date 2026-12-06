@@ -27,7 +27,7 @@ import {
   affinityBoost,
   type RoutableHost,
   type WorkType,
-} from "./host-router";
+} from "../../src/domains/config/index";
 import { binaryForHostKind } from "./team-backend";
 import type { HostKind } from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../write-host-capability";

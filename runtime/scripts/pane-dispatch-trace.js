@@ -61,11 +61,11 @@ var require_common = __commonJS({
       return target;
     }
     function repeat(string, count) {
-      let result = "";
+      let result2 = "";
       for (let cycle = 0; cycle < count; cycle += 1) {
-        result += string;
+        result2 += string;
       }
-      return result;
+      return result2;
     }
     function isNegativeZero(number) {
       return number === 0 && Number.NEGATIVE_INFINITY === 1 / number;
@@ -163,7 +163,7 @@ var require_snippet = __commonJS({
         }
       }
       if (foundLineNo < 0) foundLineNo = lineStarts.length - 1;
-      let result = "";
+      let result2 = "";
       const lineNoLength = Math.min(mark.line + options.linesAfter, lineEnds.length).toString().length;
       const maxLineLength = options.maxLength - (options.indent + lineNoLength + 3);
       for (let i = 1; i <= options.linesBefore; i++) {
@@ -175,11 +175,11 @@ var require_snippet = __commonJS({
           mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo - i]),
           maxLineLength
         );
-        result = common.repeat(" ", options.indent) + padStart((mark.line - i + 1).toString(), lineNoLength) + " | " + line2.str + "\n" + result;
+        result2 = common.repeat(" ", options.indent) + padStart((mark.line - i + 1).toString(), lineNoLength) + " | " + line2.str + "\n" + result2;
       }
       const line = getLine(mark.buffer, lineStarts[foundLineNo], lineEnds[foundLineNo], mark.position, maxLineLength);
-      result += common.repeat(" ", options.indent) + padStart((mark.line + 1).toString(), lineNoLength) + " | " + line.str + "\n";
-      result += common.repeat("-", options.indent + lineNoLength + 3 + line.pos) + "^\n";
+      result2 += common.repeat(" ", options.indent) + padStart((mark.line + 1).toString(), lineNoLength) + " | " + line.str + "\n";
+      result2 += common.repeat("-", options.indent + lineNoLength + 3 + line.pos) + "^\n";
       for (let i = 1; i <= options.linesAfter; i++) {
         if (foundLineNo + i >= lineEnds.length) break;
         const line2 = getLine(
@@ -189,9 +189,9 @@ var require_snippet = __commonJS({
           mark.position - (lineStarts[foundLineNo] - lineStarts[foundLineNo + i]),
           maxLineLength
         );
-        result += common.repeat(" ", options.indent) + padStart((mark.line + i + 1).toString(), lineNoLength) + " | " + line2.str + "\n";
+        result2 += common.repeat(" ", options.indent) + padStart((mark.line + i + 1).toString(), lineNoLength) + " | " + line2.str + "\n";
       }
-      return result.replace(/\n$/, "");
+      return result2.replace(/\n$/, "");
     }
     module2.exports = makeSnippet;
   }
@@ -220,15 +220,15 @@ var require_type = __commonJS({
       "mapping"
     ];
     function compileStyleAliases(map) {
-      const result = {};
+      const result2 = {};
       if (map !== null) {
         Object.keys(map).forEach(function(style) {
           map[style].forEach(function(alias) {
-            result[String(alias)] = style;
+            result2[String(alias)] = style;
           });
         });
       }
-      return result;
+      return result2;
     }
     function Type(tag, options) {
       options = options || {};
@@ -268,20 +268,20 @@ var require_schema = __commonJS({
     var YAMLException = require_exception();
     var Type = require_type();
     function compileList(schema, name) {
-      const result = [];
+      const result2 = [];
       schema[name].forEach(function(currentType) {
-        let newIndex = result.length;
-        result.forEach(function(previousType, previousIndex) {
+        let newIndex = result2.length;
+        result2.forEach(function(previousType, previousIndex) {
           if (previousType.tag === currentType.tag && previousType.kind === currentType.kind && previousType.multi === currentType.multi) {
             newIndex = previousIndex;
           }
         });
-        result[newIndex] = currentType;
+        result2[newIndex] = currentType;
       });
-      return result;
+      return result2;
     }
     function compileMap() {
-      const result = {
+      const result2 = {
         scalar: {},
         sequence: {},
         mapping: {},
@@ -295,16 +295,16 @@ var require_schema = __commonJS({
       };
       function collectType(type) {
         if (type.multi) {
-          result.multi[type.kind].push(type);
-          result.multi["fallback"].push(type);
+          result2.multi[type.kind].push(type);
+          result2.multi["fallback"].push(type);
         } else {
-          result[type.kind][type.tag] = result["fallback"][type.tag] = type;
+          result2[type.kind][type.tag] = result2["fallback"][type.tag] = type;
         }
       }
       for (let index = 0, length = arguments.length; index < length; index += 1) {
         arguments[index].forEach(collectType);
       }
-      return result;
+      return result2;
     }
     function Schema(definition) {
       return this.extend(definition);
@@ -338,13 +338,13 @@ var require_schema = __commonJS({
           throw new YAMLException("Specified list of YAML types (or a single Type object) contains a non-Type object.");
         }
       });
-      const result = Object.create(Schema.prototype);
-      result.implicit = (this.implicit || []).concat(implicit);
-      result.explicit = (this.explicit || []).concat(explicit);
-      result.compiledImplicit = compileList(result, "implicit");
-      result.compiledExplicit = compileList(result, "explicit");
-      result.compiledTypeMap = compileMap(result.compiledImplicit, result.compiledExplicit);
-      return result;
+      const result2 = Object.create(Schema.prototype);
+      result2.implicit = (this.implicit || []).concat(implicit);
+      result2.explicit = (this.explicit || []).concat(explicit);
+      result2.compiledImplicit = compileList(result2, "implicit");
+      result2.compiledExplicit = compileList(result2, "explicit");
+      result2.compiledTypeMap = compileMap(result2.compiledImplicit, result2.compiledExplicit);
+      return result2;
     };
     module2.exports = Schema;
   }
@@ -812,60 +812,60 @@ var require_binary = __commonJS({
       const max = input.length;
       const map = BASE64_MAP;
       let bits = 0;
-      const result = [];
+      const result2 = [];
       for (let idx = 0; idx < max; idx++) {
         if (idx % 4 === 0 && idx) {
-          result.push(bits >> 16 & 255);
-          result.push(bits >> 8 & 255);
-          result.push(bits & 255);
+          result2.push(bits >> 16 & 255);
+          result2.push(bits >> 8 & 255);
+          result2.push(bits & 255);
         }
         bits = bits << 6 | map.indexOf(input.charAt(idx));
       }
       const tailbits = max % 4 * 6;
       if (tailbits === 0) {
-        result.push(bits >> 16 & 255);
-        result.push(bits >> 8 & 255);
-        result.push(bits & 255);
+        result2.push(bits >> 16 & 255);
+        result2.push(bits >> 8 & 255);
+        result2.push(bits & 255);
       } else if (tailbits === 18) {
-        result.push(bits >> 10 & 255);
-        result.push(bits >> 2 & 255);
+        result2.push(bits >> 10 & 255);
+        result2.push(bits >> 2 & 255);
       } else if (tailbits === 12) {
-        result.push(bits >> 4 & 255);
+        result2.push(bits >> 4 & 255);
       }
-      return new Uint8Array(result);
+      return new Uint8Array(result2);
     }
     function representYamlBinary(object2) {
-      let result = "";
+      let result2 = "";
       let bits = 0;
       const max = object2.length;
       const map = BASE64_MAP;
       for (let idx = 0; idx < max; idx++) {
         if (idx % 3 === 0 && idx) {
-          result += map[bits >> 18 & 63];
-          result += map[bits >> 12 & 63];
-          result += map[bits >> 6 & 63];
-          result += map[bits & 63];
+          result2 += map[bits >> 18 & 63];
+          result2 += map[bits >> 12 & 63];
+          result2 += map[bits >> 6 & 63];
+          result2 += map[bits & 63];
         }
         bits = (bits << 8) + object2[idx];
       }
       const tail = max % 3;
       if (tail === 0) {
-        result += map[bits >> 18 & 63];
-        result += map[bits >> 12 & 63];
-        result += map[bits >> 6 & 63];
-        result += map[bits & 63];
+        result2 += map[bits >> 18 & 63];
+        result2 += map[bits >> 12 & 63];
+        result2 += map[bits >> 6 & 63];
+        result2 += map[bits & 63];
       } else if (tail === 2) {
-        result += map[bits >> 10 & 63];
-        result += map[bits >> 4 & 63];
-        result += map[bits << 2 & 63];
-        result += map[64];
+        result2 += map[bits >> 10 & 63];
+        result2 += map[bits >> 4 & 63];
+        result2 += map[bits << 2 & 63];
+        result2 += map[64];
       } else if (tail === 1) {
-        result += map[bits >> 2 & 63];
-        result += map[bits << 4 & 63];
-        result += map[64];
-        result += map[64];
+        result2 += map[bits >> 2 & 63];
+        result2 += map[bits << 4 & 63];
+        result2 += map[64];
+        result2 += map[64];
       }
-      return result;
+      return result2;
     }
     function isBinary(obj) {
       return Object.prototype.toString.call(obj) === "[object Uint8Array]";
@@ -928,26 +928,26 @@ var require_pairs = __commonJS({
     function resolveYamlPairs(data) {
       if (data === null) return true;
       const object2 = data;
-      const result = new Array(object2.length);
+      const result2 = new Array(object2.length);
       for (let index = 0, length = object2.length; index < length; index += 1) {
         const pair = object2[index];
         if (_toString.call(pair) !== "[object Object]") return false;
         const keys = Object.keys(pair);
         if (keys.length !== 1) return false;
-        result[index] = [keys[0], pair[keys[0]]];
+        result2[index] = [keys[0], pair[keys[0]]];
       }
       return true;
     }
     function constructYamlPairs(data) {
       if (data === null) return [];
       const object2 = data;
-      const result = new Array(object2.length);
+      const result2 = new Array(object2.length);
       for (let index = 0, length = object2.length; index < length; index += 1) {
         const pair = object2[index];
         const keys = Object.keys(pair);
-        result[index] = [keys[0], pair[keys[0]]];
+        result2[index] = [keys[0], pair[keys[0]]];
       }
-      return result;
+      return result2;
     }
     module2.exports = new Type("tag:yaml.org,2002:pairs", {
       kind: "sequence",
@@ -2454,7 +2454,7 @@ var require_dumper = __commonJS({
     var DEPRECATED_BASE60_SYNTAX = /^[-+]?[0-9_]+(?::[0-9_]+)+(?:\.[0-9_]*)?$/;
     function compileStyleMap(schema, map) {
       if (map === null) return {};
-      const result = {};
+      const result2 = {};
       const keys = Object.keys(map);
       for (let index = 0, length = keys.length; index < length; index += 1) {
         let tag = keys[index];
@@ -2466,9 +2466,9 @@ var require_dumper = __commonJS({
         if (type && _hasOwnProperty.call(type.styleAliases, style)) {
           style = type.styleAliases[style];
         }
-        result[tag] = style;
+        result2[tag] = style;
       }
-      return result;
+      return result2;
     }
     function encodeHex(character) {
       let handle;
@@ -2515,7 +2515,7 @@ var require_dumper = __commonJS({
     function indentString(string, spaces) {
       const ind = common.repeat(" ", spaces);
       let position = 0;
-      let result = "";
+      let result2 = "";
       const length = string.length;
       while (position < length) {
         let line;
@@ -2527,10 +2527,10 @@ var require_dumper = __commonJS({
           line = string.slice(position, next + 1);
           position = next + 1;
         }
-        if (line.length && line !== "\n") result += ind;
-        result += line;
+        if (line.length && line !== "\n") result2 += ind;
+        result2 += line;
       }
-      return result;
+      return result2;
     }
     function generateNextLine(state, level) {
       return "\n" + common.repeat(" ", state.indent * level);
@@ -2702,7 +2702,7 @@ var require_dumper = __commonJS({
     }
     function foldString(string, width) {
       const lineRe = /(\n+)([^\n]*)/g;
-      let result = (function() {
+      let result2 = (function() {
         let nextLF = string.indexOf("\n");
         nextLF = nextLF !== -1 ? nextLF : string.length;
         lineRe.lastIndex = nextLF;
@@ -2715,10 +2715,10 @@ var require_dumper = __commonJS({
         const prefix = match[1];
         const line = match[2];
         moreIndented = line[0] === " ";
-        result += prefix + (!prevMoreIndented && !moreIndented && line !== "" ? "\n" : "") + foldLine(line, width);
+        result2 += prefix + (!prevMoreIndented && !moreIndented && line !== "" ? "\n" : "") + foldLine(line, width);
         prevMoreIndented = moreIndented;
       }
-      return result;
+      return result2;
     }
     function foldLine(line, width) {
       if (line === "" || line[0] === " ") return line;
@@ -2728,38 +2728,38 @@ var require_dumper = __commonJS({
       let end;
       let curr = 0;
       let next = 0;
-      let result = "";
+      let result2 = "";
       while (match = breakRe.exec(line)) {
         next = match.index;
         if (next - start > width) {
           end = curr > start ? curr : next;
-          result += "\n" + line.slice(start, end);
+          result2 += "\n" + line.slice(start, end);
           start = end + 1;
         }
         curr = next;
       }
-      result += "\n";
+      result2 += "\n";
       if (line.length - start > width && curr > start) {
-        result += line.slice(start, curr) + "\n" + line.slice(curr + 1);
+        result2 += line.slice(start, curr) + "\n" + line.slice(curr + 1);
       } else {
-        result += line.slice(start);
+        result2 += line.slice(start);
       }
-      return result.slice(1);
+      return result2.slice(1);
     }
     function escapeString(string) {
-      let result = "";
+      let result2 = "";
       let char = 0;
       for (let i = 0; i < string.length; char >= 65536 ? i += 2 : i++) {
         char = codePointAt(string, i);
         const escapeSeq = ESCAPE_SEQUENCES[char];
         if (!escapeSeq && isPrintable(char)) {
-          result += string[i];
-          if (char >= 65536) result += string[i + 1];
+          result2 += string[i];
+          if (char >= 65536) result2 += string[i + 1];
         } else {
-          result += escapeSeq || encodeHex(char);
+          result2 += escapeSeq || encodeHex(char);
         }
       }
-      return result;
+      return result2;
     }
     function writeFlowSequence(state, level, object2) {
       let _result = "";
@@ -3090,10 +3090,12 @@ __export(pane_dispatch_trace_exports, {
 module.exports = __toCommonJS(pane_dispatch_trace_exports);
 var path23 = __toESM(require("node:path"));
 
-// src/domains/telemetry/receipt-journal.ts
+// src/domains/telemetry/capture/receipt-journal.ts
+var crypto5 = __toESM(require("node:crypto"));
+
+// src/domains/telemetry/capture/receipt-journal-authority.ts
 var fs12 = __toESM(require("node:fs"));
 var path16 = __toESM(require("node:path"));
-var crypto5 = __toESM(require("node:crypto"));
 
 // src/domains/state/storage/atomic-write.ts
 var fs2 = __toESM(require("fs"));
@@ -4185,9 +4187,9 @@ function isRecallStub(text) {
   try {
     const doc = JSON.parse(text);
     if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return false;
-    const scalar = /* @__PURE__ */ new Set(["schema_version", "generated_by", "generated_at", "updated_at"]);
+    const scalar2 = /* @__PURE__ */ new Set(["schema_version", "generated_by", "generated_at", "updated_at"]);
     return Object.entries(doc).every(
-      ([k, v]) => scalar.has(k) || Array.isArray(v) && v.length === 0 || v !== null && typeof v === "object" && Object.keys(v).length === 0
+      ([k, v]) => scalar2.has(k) || Array.isArray(v) && v.length === 0 || v !== null && typeof v === "object" && Object.keys(v).length === 0
     );
   } catch {
     return false;
@@ -4244,11 +4246,11 @@ var runIndex = {
     if (ctx.dryRun) {
       return { status: "completed", detail: `would index ${pending.length} run(s) and remove ${sentinels.length} sentinel(s)`, paths };
     }
-    const result = provider ? provider.rebuild(ctx.root) : { written: [], legacy: [] };
+    const result2 = provider ? provider.rebuild(ctx.root) : { written: [], legacy: [] };
     for (const abs of sentinels) fs8.rmSync(abs, { force: true });
     return {
       status: "completed",
-      detail: `indexed ${result.written.length} run(s), ${result.legacy.length} record-less run(s) classed legacy, removed ${sentinels.length} sentinel(s); run files not rewritten`,
+      detail: `indexed ${result2.written.length} run(s), ${result2.legacy.length} record-less run(s) classed legacy, removed ${sentinels.length} sentinel(s); run files not rewritten`,
       paths
     };
   }
@@ -4562,8 +4564,8 @@ function isPlainScalar(v) {
 function isIdentityEntry(key, raw, parsed, cfg) {
   const isDate = parsed instanceof Date || raw !== void 0 && TIMESTAMP_RE.test(raw);
   const text = raw !== void 0 ? raw : isPlainScalar(parsed) ? String(parsed) : void 0;
-  const scalar = raw !== void 0 ? raw !== "" : isPlainScalar(parsed) && String(parsed) !== "";
-  if (!scalar) return false;
+  const scalar2 = raw !== void 0 ? raw !== "" : isPlainScalar(parsed) && String(parsed) !== "";
+  if (!scalar2) return false;
   if (text !== void 0 && text.includes("\n")) return false;
   if (PINNED_KEYS.test(key)) return true;
   if (isDate || text === void 0) return cfg.findHostIdentity(key, "") !== null;
@@ -4980,11 +4982,11 @@ var closedRunReceipts = {
     let open = 0;
     for (const name of readdirSafe(runsDir)) {
       if (name.startsWith("_")) continue;
-      const runDir = path13.join(runsDir, name);
-      if (!isContainedRealDir(runDir, ctx.guildDir)) continue;
-      const receipt = path13.join(runDir, "receipt.json");
+      const runDir2 = path13.join(runsDir, name);
+      if (!isContainedRealDir(runDir2, ctx.guildDir)) continue;
+      const receipt = path13.join(runDir2, "receipt.json");
       if (lstatSafe(receipt)) continue;
-      const runYaml = readIfFile2(path13.join(runDir, "run.yaml"));
+      const runYaml = readIfFile2(path13.join(runDir2, "run.yaml"));
       if (runYaml === null) continue;
       const status = terminalRunStatus(runYaml);
       if (status === null) {
@@ -5370,11 +5372,11 @@ function holderLiveness(holder, opts = {}) {
 }
 
 // src/domains/state/storage/stable-lock.ts
-function stableLockPath(runDir) {
-  return (0, import_node_path.join)(runDir, "logs", ".lock");
+function stableLockPath(runDir2) {
+  return (0, import_node_path.join)(runDir2, "logs", ".lock");
 }
-function exclusionSentinelPath(runDir) {
-  return (0, import_node_path.join)(runDir, "logs", ".lock.exclusion");
+function exclusionSentinelPath(runDir2) {
+  return (0, import_node_path.join)(runDir2, "logs", ".lock.exclusion");
 }
 function breakFilePath(exclusionPath) {
   return `${exclusionPath}.break`;
@@ -5382,8 +5384,8 @@ function breakFilePath(exclusionPath) {
 function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
-function initStableLockfile(runDir) {
-  const path24 = stableLockPath(runDir);
+function initStableLockfile(runDir2) {
+  const path24 = stableLockPath(runDir2);
   (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path24), { recursive: true });
   if ((0, import_node_fs.existsSync)(path24)) return;
   try {
@@ -5648,9 +5650,9 @@ function withExclusion(path24, fn, opts = {}) {
     releaseExclusion(handle);
   }
 }
-function withStableLock(runDir, fn, opts = {}) {
-  initStableLockfile(runDir);
-  return withExclusion(exclusionSentinelPath(runDir), fn, opts);
+function withStableLock(runDir2, fn, opts = {}) {
+  initStableLockfile(runDir2);
+  return withExclusion(exclusionSentinelPath(runDir2), fn, opts);
 }
 
 // src/domains/state/storage/run-write-guard.ts
@@ -5677,8 +5679,8 @@ var RunClosedError = class extends Error {
 };
 var RUN_TARGET = /^(.*[\\/]\.guild[\\/]runs[\\/](run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}))(?:[\\/](.*))?$/;
 var CLOSE_WRITES = /* @__PURE__ */ new Map();
-function closeMayWrite(runDir, rel3) {
-  return (CLOSE_WRITES.get(path14.resolve(runDir)) ?? 0) > 0 && (rel3 === RUN_CLOSE_RECORD_FILE || WRITES_ALLOWED_AFTER_CLOSE.has(rel3));
+function closeMayWrite(runDir2, rel3) {
+  return (CLOSE_WRITES.get(path14.resolve(runDir2)) ?? 0) > 0 && (rel3 === RUN_CLOSE_RECORD_FILE || WRITES_ALLOWED_AFTER_CLOSE.has(rel3));
 }
 function runOfTarget(target) {
   const m = RUN_TARGET.exec(path14.resolve(target));
@@ -5717,162 +5719,7 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path15 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path15.join("lineage", "logical-run.json");
 
-// src/domains/telemetry/receipt-journal.ts
-var RECEIPT_CONTRACT_VERSION = "guild.observability.v1";
-var RECEIPT_DISPOSITIONS = Object.freeze([
-  "succeeded",
-  "refused",
-  "unsupported",
-  "failed",
-  "degraded"
-]);
-var OBSERVATION_STATES = Object.freeze([
-  "checked_clean",
-  "not_applicable",
-  "not_observed",
-  "observation_failed"
-]);
-var RECEIPT_EVENT_NAMES = Object.freeze([
-  "session.start",
-  "prompt.submit",
-  "tool.before",
-  "tool.after",
-  "context.compact",
-  "task.dispatch",
-  "task.collect",
-  "run.resume",
-  "run.stop",
-  "session.end",
-  "subagent.start",
-  "tool.batch",
-  "package.render",
-  "package.install",
-  "package.activate",
-  "package.update",
-  "runtime.verify",
-  "receipt.append",
-  "receipt.reconcile",
-  "migration.shadow",
-  "migration.cutover",
-  "migration.rollback"
-]);
-var RECEIPT_OUTCOME_TYPES = Object.freeze([
-  "guild.lifecycle_outcome.v1",
-  "guild.normalized_event_outcome.v1",
-  "guild.support_transition_outcome.v1",
-  "guild.capability_outcome.v1",
-  "guild.policy_outcome.v1",
-  "guild.receipt_outcome.v1",
-  "guild.reconciliation_outcome.v1",
-  "guild.boundary_outcome.v1",
-  "guild.migration_outcome.v1",
-  "guild.version_compatibility_outcome.v1"
-]);
-function makeReceiptInput(input) {
-  return {
-    run_id: input.run_id,
-    operation_id: input.operation_id,
-    correlation_id: input.correlation_id,
-    event_id: input.event_id,
-    causation_id: input.causation_id ?? null,
-    scenario_id: input.scenario_id ?? null,
-    event_name: input.event_name,
-    outcome_type: input.outcome_type,
-    disposition: input.disposition,
-    observation_state: input.observation_state,
-    input_hash: input.input_hash,
-    output_hash: input.output_hash ?? null,
-    terminal: input.terminal,
-    recorded_at: input.recorded_at,
-    observed_at: input.observed_at ?? null,
-    versions: input.versions,
-    affected_event_range: input.affected_event_range ?? null
-  };
-}
-function canonicalJson(value) {
-  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  const obj = value;
-  const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
-}
-function sha2562(text) {
-  return `sha256:${crypto5.createHash("sha256").update(text, "utf8").digest("hex")}`;
-}
-function sealReceiptRecord(input) {
-  const body = {
-    ...makeReceiptInput(input),
-    schema_version: "guild.receipt_record.v1",
-    sequence: input.sequence
-  };
-  return { ...body, record_hash: sha2562(canonicalJson(body)) };
-}
-function verifyReceiptRecord(record) {
-  const { record_hash, ...body } = record;
-  return typeof record_hash === "string" && sha2562(canonicalJson(body)) === record_hash;
-}
-function isValidCheckpointShape(value) {
-  if (!value || typeof value !== "object") return false;
-  const c = value;
-  if (c.schema_version !== "guild.receipt_checkpoint.v1") return false;
-  if (typeof c.run_id !== "string" || c.run_id.length === 0) return false;
-  if (typeof c.last_sequence !== "number" || !Number.isInteger(c.last_sequence) || c.last_sequence < 0) return false;
-  if (typeof c.record_count !== "number" || !Number.isInteger(c.record_count) || c.record_count < 0) return false;
-  if (c.last_event_id !== null && (typeof c.last_event_id !== "string" || c.last_event_id.length === 0)) return false;
-  if (typeof c.updated_at !== "string" || c.updated_at.length === 0) return false;
-  if (typeof c.contract_version !== "string" || c.contract_version.length === 0) return false;
-  return true;
-}
-function readCheckpointState(checkpointPath, io = defaultJournalIo) {
-  const raw = io.readAll(checkpointPath);
-  if (raw === null) return { state: "absent", checkpoint: null };
-  if (raw.trim().length === 0) return { state: "malformed", checkpoint: null };
-  let parsed;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { state: "malformed", checkpoint: null };
-  }
-  if (!isValidCheckpointShape(parsed)) return { state: "malformed", checkpoint: null };
-  return { state: "present", checkpoint: parsed };
-}
-function checkpointsIdentical(a, b) {
-  return a.schema_version === b.schema_version && a.run_id === b.run_id && a.last_sequence === b.last_sequence && a.last_event_id === b.last_event_id && a.record_count === b.record_count && a.updated_at === b.updated_at && a.contract_version === b.contract_version;
-}
-function highestSequenceRecord(records) {
-  let best = null;
-  for (const r of records) if (!best || r.sequence >= best.sequence) best = r;
-  return best;
-}
-function compareCheckpointToJournal(read, scan, run_id) {
-  const journalLast = highestSequenceRecord(scan.records);
-  if (read.state === "malformed") {
-    return [{ code: "checkpoint_malformed", expected: run_id, actual: null }];
-  }
-  if (read.state === "absent" || read.checkpoint === null) {
-    if (scan.record_count === 0) return [];
-    return [{ code: "checkpoint_missing", expected: scan.last_sequence, actual: null }];
-  }
-  const cp = read.checkpoint;
-  const out = [];
-  if (cp.run_id !== run_id) out.push({ code: "checkpoint_run_mismatch", expected: run_id, actual: cp.run_id });
-  if (cp.contract_version !== RECEIPT_CONTRACT_VERSION) {
-    out.push({ code: "checkpoint_contract_mismatch", expected: RECEIPT_CONTRACT_VERSION, actual: cp.contract_version });
-  }
-  if (cp.last_sequence !== scan.last_sequence) {
-    out.push({ code: "checkpoint_sequence_mismatch", expected: scan.last_sequence, actual: cp.last_sequence });
-  }
-  if (cp.record_count !== scan.record_count) {
-    out.push({ code: "checkpoint_count_mismatch", expected: scan.record_count, actual: cp.record_count });
-  }
-  if (cp.last_event_id !== (journalLast?.event_id ?? null)) {
-    out.push({ code: "checkpoint_event_mismatch", expected: journalLast?.event_id ?? null, actual: cp.last_event_id });
-  }
-  if (journalLast && cp.updated_at !== journalLast.recorded_at) {
-    out.push({ code: "checkpoint_timestamp_mismatch", expected: journalLast.recorded_at, actual: cp.updated_at });
-  }
-  return out;
-}
+// src/domains/telemetry/capture/receipt-journal-authority.ts
 var UNPINNED_FD = -1;
 var JournalAuthorityDetachedError = class extends Error {
   failure;
@@ -6453,6 +6300,163 @@ function acquireJournalAuthority(journalPath, io = defaultJournalIo, lockOptions
   };
   return { ok: true, authority, identity, failure: null };
 }
+
+// src/domains/telemetry/capture/receipt-journal.ts
+var RECEIPT_CONTRACT_VERSION = "guild.observability.v1";
+var RECEIPT_DISPOSITIONS = Object.freeze([
+  "succeeded",
+  "refused",
+  "unsupported",
+  "failed",
+  "degraded"
+]);
+var OBSERVATION_STATES = Object.freeze([
+  "checked_clean",
+  "not_applicable",
+  "not_observed",
+  "observation_failed"
+]);
+var RECEIPT_EVENT_NAMES = Object.freeze([
+  "session.start",
+  "prompt.submit",
+  "tool.before",
+  "tool.after",
+  "context.compact",
+  "task.dispatch",
+  "task.collect",
+  "run.resume",
+  "run.stop",
+  "session.end",
+  "subagent.start",
+  "tool.batch",
+  "package.render",
+  "package.install",
+  "package.activate",
+  "package.update",
+  "runtime.verify",
+  "receipt.append",
+  "receipt.reconcile",
+  "migration.shadow",
+  "migration.cutover",
+  "migration.rollback"
+]);
+var RECEIPT_OUTCOME_TYPES = Object.freeze([
+  "guild.lifecycle_outcome.v1",
+  "guild.normalized_event_outcome.v1",
+  "guild.support_transition_outcome.v1",
+  "guild.capability_outcome.v1",
+  "guild.policy_outcome.v1",
+  "guild.receipt_outcome.v1",
+  "guild.reconciliation_outcome.v1",
+  "guild.boundary_outcome.v1",
+  "guild.migration_outcome.v1",
+  "guild.version_compatibility_outcome.v1"
+]);
+function makeReceiptInput(input) {
+  return {
+    run_id: input.run_id,
+    operation_id: input.operation_id,
+    correlation_id: input.correlation_id,
+    event_id: input.event_id,
+    causation_id: input.causation_id ?? null,
+    scenario_id: input.scenario_id ?? null,
+    event_name: input.event_name,
+    outcome_type: input.outcome_type,
+    disposition: input.disposition,
+    observation_state: input.observation_state,
+    input_hash: input.input_hash,
+    output_hash: input.output_hash ?? null,
+    terminal: input.terminal,
+    recorded_at: input.recorded_at,
+    observed_at: input.observed_at ?? null,
+    versions: input.versions,
+    affected_event_range: input.affected_event_range ?? null
+  };
+}
+function canonicalJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  const obj = value;
+  const keys = Object.keys(obj).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+}
+function sha2562(text) {
+  return `sha256:${crypto5.createHash("sha256").update(text, "utf8").digest("hex")}`;
+}
+function sealReceiptRecord(input) {
+  const body = {
+    ...makeReceiptInput(input),
+    schema_version: "guild.receipt_record.v1",
+    sequence: input.sequence
+  };
+  return { ...body, record_hash: sha2562(canonicalJson(body)) };
+}
+function verifyReceiptRecord(record) {
+  const { record_hash, ...body } = record;
+  return typeof record_hash === "string" && sha2562(canonicalJson(body)) === record_hash;
+}
+function isValidCheckpointShape(value) {
+  if (!value || typeof value !== "object") return false;
+  const c = value;
+  if (c.schema_version !== "guild.receipt_checkpoint.v1") return false;
+  if (typeof c.run_id !== "string" || c.run_id.length === 0) return false;
+  if (typeof c.last_sequence !== "number" || !Number.isInteger(c.last_sequence) || c.last_sequence < 0) return false;
+  if (typeof c.record_count !== "number" || !Number.isInteger(c.record_count) || c.record_count < 0) return false;
+  if (c.last_event_id !== null && (typeof c.last_event_id !== "string" || c.last_event_id.length === 0)) return false;
+  if (typeof c.updated_at !== "string" || c.updated_at.length === 0) return false;
+  if (typeof c.contract_version !== "string" || c.contract_version.length === 0) return false;
+  return true;
+}
+function readCheckpointState(checkpointPath, io = defaultJournalIo) {
+  const raw = io.readAll(checkpointPath);
+  if (raw === null) return { state: "absent", checkpoint: null };
+  if (raw.trim().length === 0) return { state: "malformed", checkpoint: null };
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { state: "malformed", checkpoint: null };
+  }
+  if (!isValidCheckpointShape(parsed)) return { state: "malformed", checkpoint: null };
+  return { state: "present", checkpoint: parsed };
+}
+function checkpointsIdentical(a, b) {
+  return a.schema_version === b.schema_version && a.run_id === b.run_id && a.last_sequence === b.last_sequence && a.last_event_id === b.last_event_id && a.record_count === b.record_count && a.updated_at === b.updated_at && a.contract_version === b.contract_version;
+}
+function highestSequenceRecord(records) {
+  let best = null;
+  for (const r of records) if (!best || r.sequence >= best.sequence) best = r;
+  return best;
+}
+function compareCheckpointToJournal(read, scan, run_id) {
+  const journalLast = highestSequenceRecord(scan.records);
+  if (read.state === "malformed") {
+    return [{ code: "checkpoint_malformed", expected: run_id, actual: null }];
+  }
+  if (read.state === "absent" || read.checkpoint === null) {
+    if (scan.record_count === 0) return [];
+    return [{ code: "checkpoint_missing", expected: scan.last_sequence, actual: null }];
+  }
+  const cp = read.checkpoint;
+  const out = [];
+  if (cp.run_id !== run_id) out.push({ code: "checkpoint_run_mismatch", expected: run_id, actual: cp.run_id });
+  if (cp.contract_version !== RECEIPT_CONTRACT_VERSION) {
+    out.push({ code: "checkpoint_contract_mismatch", expected: RECEIPT_CONTRACT_VERSION, actual: cp.contract_version });
+  }
+  if (cp.last_sequence !== scan.last_sequence) {
+    out.push({ code: "checkpoint_sequence_mismatch", expected: scan.last_sequence, actual: cp.last_sequence });
+  }
+  if (cp.record_count !== scan.record_count) {
+    out.push({ code: "checkpoint_count_mismatch", expected: scan.record_count, actual: cp.record_count });
+  }
+  if (cp.last_event_id !== (journalLast?.event_id ?? null)) {
+    out.push({ code: "checkpoint_event_mismatch", expected: journalLast?.event_id ?? null, actual: cp.last_event_id });
+  }
+  if (journalLast && cp.updated_at !== journalLast.recorded_at) {
+    out.push({ code: "checkpoint_timestamp_mismatch", expected: journalLast.recorded_at, actual: cp.updated_at });
+  }
+  return out;
+}
 function analyzeReceiptRecords(records) {
   const seen = /* @__PURE__ */ new Map();
   const duplicate_sequences = [];
@@ -6800,7 +6804,7 @@ function appendLocked(paths, input, io, authority, options) {
   };
 }
 
-// src/domains/telemetry/receipt-reconcile.ts
+// src/domains/telemetry/capture/receipt-reconcile.ts
 var INVALID_RECOVERY_REASONS = /* @__PURE__ */ new Set([
   "schema_invalid",
   "hash_mismatch",
@@ -7212,7 +7216,7 @@ function reconcileWithin(opts, io, denial, journalPath, authority) {
   };
 }
 
-// src/domains/telemetry/debug-bundle.ts
+// src/domains/telemetry/trace/debug-bundle.ts
 var DEBUG_BUNDLE_SECTION_KINDS = Object.freeze([
   "capability_snapshot",
   "normalized_event",
@@ -7222,7 +7226,7 @@ var DEBUG_BUNDLE_SECTION_KINDS = Object.freeze([
   "conformance"
 ]);
 
-// src/domains/telemetry/receipt-journal-conformance-evaluator.ts
+// src/domains/telemetry/capture/receipt-journal-conformance-evaluator.ts
 var fs13 = __toESM(require("node:fs"));
 var path17 = __toESM(require("node:path"));
 function freezeDeep(value) {
@@ -7279,10 +7283,10 @@ var EVIDENCE_IDENTITY_FIELDS = Object.freeze([
   "release_id"
 ]);
 var MH06_WAVE_OWNER = Object.freeze({ wave_id: "W1", work_item_id: "MH-06", key: MH06_OWNER_KEY });
-function defineScenario(stableId, title, eventName, preconditions, outcomeAssertions, evidenceAssertions) {
-  const expected = MH06_EXPECTED_OUTCOMES[stableId];
+function defineScenario(stableId2, title, eventName, preconditions, outcomeAssertions, evidenceAssertions) {
+  const expected = MH06_EXPECTED_OUTCOMES[stableId2];
   return {
-    stable_id: stableId,
+    stable_id: stableId2,
     category: MH06_CATEGORY,
     title,
     preconditions: [...preconditions],
@@ -7446,9 +7450,9 @@ function probeInput(identity, runId, over) {
   });
   return { ...base, ...over };
 }
-function evidenceBindings(identity, runId, stableId, record) {
+function evidenceBindings(identity, runId, stableId2, record) {
   return {
-    scenario_id: stableId,
+    scenario_id: stableId2,
     run_id: runId,
     operation_id: record.operation_id,
     correlation_id: record.correlation_id,
@@ -7886,11 +7890,11 @@ var PROBES = Object.freeze({
   "MHRC-RCT-005": probeDuplicateDelivery
 });
 
-// src/domains/telemetry/guild-trace-emit.ts
+// src/domains/telemetry/capture/guild-trace-emit.ts
 var fs14 = __toESM(require("node:fs"));
 var path18 = __toESM(require("node:path"));
 
-// src/domains/telemetry/guild-trace-events.ts
+// src/domains/telemetry/capture/guild-trace-events.ts
 var ANALYSIS_EVENT_CLASSES = Object.freeze([
   "run_started",
   "run_closed",
@@ -8364,12 +8368,12 @@ function makeDispatchEvent(fields) {
   return { schema_version: "guild.trace.dispatch.v1", ...fields };
 }
 
-// src/domains/telemetry/guild-trace-emit.ts
-function liveLogPath(runDir) {
-  return path18.join(runDir, "logs", "v1.4-events.jsonl");
+// src/domains/telemetry/capture/guild-trace-emit.ts
+function liveLogPath(runDir2) {
+  return path18.join(runDir2, "logs", "v1.4-events.jsonl");
 }
-function emitTraceEvent(event, runDir) {
-  if (!runDir) return false;
+function emitTraceEvent(event, runDir2) {
+  if (!runDir2) return false;
   const validationResult = validateGuildTraceEvent(event);
   if (!validationResult.ok) {
     const schemaVersion = event["schema_version"];
@@ -8381,7 +8385,7 @@ function emitTraceEvent(event, runDir) {
     return false;
   }
   try {
-    const live = liveLogPath(runDir);
+    const live = liveLogPath(runDir2);
     const dir = path18.dirname(live);
     const line = JSON.stringify(event) + "\n";
     guardRunWrite(live, () => {
@@ -8392,14 +8396,14 @@ function emitTraceEvent(event, runDir) {
   } catch (err) {
     if (err instanceof RunClosedError) return false;
     process.stderr.write(
-      `[guild-trace-emit] WARN: could not write trace event to ${runDir}/logs/v1.4-events.jsonl: ${err instanceof Error ? err.message : String(err)}
+      `[guild-trace-emit] WARN: could not write trace event to ${runDir2}/logs/v1.4-events.jsonl: ${err instanceof Error ? err.message : String(err)}
 `
     );
     return false;
   }
 }
 
-// src/domains/telemetry/task-cell-telemetry.ts
+// src/domains/telemetry/capture/task-cell-telemetry.ts
 var TASK_CELL_LIFECYCLE_EVENTS = Object.freeze([
   "spawn_started",
   "spawned",
@@ -8421,7 +8425,7 @@ var TASK_CELL_LIFECYCLE_EVENTS = Object.freeze([
 ]);
 var EVENT_NAMES = new Set(TASK_CELL_LIFECYCLE_EVENTS);
 
-// src/domains/telemetry/run-analysis.ts
+// src/domains/telemetry/analysis/run-analysis-records.ts
 var path19 = __toESM(require("node:path"));
 var SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 var REQUIRED_COVERAGE = Object.freeze(["prompt", "agent", "tool", "phase", "loop", "gate", "close"]);
@@ -8444,8 +8448,12 @@ var USAGE_METRICS = Object.freeze(["input", "output", "cached", "cost_usd", "dur
 function asRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
+var RECOMMENDATION_SCOPES = sealSet(["plugin", "project"]);
+var RECOMMENDATION_STATUSES = sealSet(["proposed", "accepted", "filed", "queued", "rejected", "implemented", "superseded"]);
+var SEVERITY_VALUES = sealSet(["low", "medium", "high"]);
+var FINDING_KINDS = sealSet(["instruction_violation", "repeated_failure", "runaway_repetition", "tool_gap", "workflow_churn", "prompt_inefficiency", "telemetry_gap"]);
 function validEvidenceRef(value) {
-  if (!value.startsWith(".guild/") || value.includes("\\") || /[\0\r\n]/.test(value)) return false;
+  if (!value.startsWith(`${GUILD_DIR_NAME}/`) || value.includes("\\") || /[\0\r\n]/.test(value)) return false;
   const filePart = value.split("#", 1)[0];
   const normalized = path19.posix.normalize(filePart);
   return normalized === filePart && !normalized.split("/").includes("..");
@@ -8500,6 +8508,8 @@ var EVENT_CLASS_CATEGORY = Object.freeze({
   recommendation_routed: null,
   bug_report_prompted: null
 });
+
+// src/domains/telemetry/analysis/run-analysis-detectors.ts
 var HASH_REF = /^sha256:[a-f0-9]{64}$/;
 var SIDECAR_MAX_BYTES = 1024 * 1024;
 var PROJECT_CAPABILITY_KINDS = Object.freeze({
@@ -8908,7 +8918,7 @@ var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 // src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
-// src/domains/telemetry/trace-analysis-v3.ts
+// src/domains/telemetry/analysis/trace-analysis-v3.ts
 var TRACE_ANALYSIS_V3_SCHEMA = "guild.trace.analysis.v3";
 var TRACE_EVENT_CLASSES = Object.freeze([
   "prompt",
@@ -9069,7 +9079,7 @@ var shape = object({
 });
 var TRACE_V3_CHECKS = Object.freeze({ id, hash, time, str, int0, num0, bool, konst, oneOf, nullable, relPath, array, object, evidence, coverage, usage });
 
-// src/domains/telemetry/trace-capture-v3.ts
+// src/domains/telemetry/capture/trace-capture-v3.ts
 var TRACE_CAPTURE_LIMITS = Object.freeze({
   max_host_event_bytes: 256 * 1024,
   max_sidecar_bytes: 32 * 1024,
@@ -9087,12 +9097,6 @@ var USAGE_FAMILY_BY_HOST = Object.freeze({
   claude: "anthropic_messages",
   codex: "openai_responses"
 });
-
-// scripts/lib/guild-trace-emit.ts
-var emitTraceEvent2 = emitTraceEvent;
-
-// scripts/lib/guild-trace-events.ts
-var makeDispatchEvent2 = makeDispatchEvent;
 
 // scripts/lib/state/ensure-storage-layout.ts
 var fs16 = __toESM(require("node:fs"));
@@ -9141,7 +9145,7 @@ function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
   }
   if (status.state === "absent" || opts.detectOnly === true) return status;
   const chain = upgradeChain();
-  const result = chain.runLayoutUpgrade({
+  const result2 = chain.runLayoutUpgrade({
     root: status.root,
     fromVersion: status.version,
     toVersion: CURRENT_LAYOUT_VERSION,
@@ -9150,7 +9154,7 @@ function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
     confirmed: opts.confirm ?? []
   });
   const after = detect2(cwd);
-  return { ...after, upgrade: result };
+  return { ...after, upgrade: result2 };
 }
 function isProcessEntry() {
   const entry = process.argv[1];
@@ -9198,7 +9202,7 @@ function emitPaneDispatchEvents(opts) {
     const surface = opts.surface ?? "tmux";
     const backend = SURFACE_TO_BACKEND[surface] ?? "unknown";
     const paneBackend = surface !== backend ? surface : void 0;
-    const runDir = path23.join(durableGuildDir(opts.cwd), "runs", opts.runId);
+    const runDir2 = path23.join(durableGuildDir(opts.cwd), "runs", opts.runId);
     const now = opts.now ?? (() => /* @__PURE__ */ new Date());
     let emitted = 0;
     for (const lane of opts.lanes) {
@@ -9206,8 +9210,8 @@ function emitPaneDispatchEvents(opts) {
       if (!specialist) continue;
       const taskId = lane.taskId && lane.taskId.length > 0 ? lane.taskId : specialist;
       const ts = now().toISOString();
-      const ok = emitTraceEvent2(
-        makeDispatchEvent2({
+      const ok = emitTraceEvent(
+        makeDispatchEvent({
           ts,
           run_id: opts.runId,
           lane_id: taskId,
@@ -9223,7 +9227,7 @@ function emitPaneDispatchEvents(opts) {
           ...opts.target && opts.target.length > 0 ? { pane_target: opts.target } : {},
           ...paneBackend ? { pane_backend: paneBackend } : {}
         }),
-        runDir
+        runDir2
       );
       if (ok) emitted++;
     }

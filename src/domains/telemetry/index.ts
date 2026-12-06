@@ -10,12 +10,139 @@
 // Keep the receipt boundary first: state/run-analysis can re-enter telemetry
 // through dispatch during barrel initialization, and these bindings must
 // already exist when that happens.
-export * from "./receipt-journal";
-export * from "./receipt-reconcile";
-export * from "./debug-bundle";
-export * from "./receipt-journal-conformance-evaluator";
+export {
+  analyzeReceiptRecords,
+  type AppendFailureCode,
+  appendReceipt,
+  type CheckpointAgreement,
+  type CheckpointAgreementCode,
+  type CheckpointReadResult,
+  type CheckpointReadState,
+  checkpointsIdentical,
+  compareCheckpointToJournal,
+  highestSequenceRecord,
+  isValidCheckpointShape,
+  isValidReceiptRecordShape,
+  type JournalIntegrity,
+  type JournalScanResult,
+  type Lineage,
+  makeReceiptInput,
+  OBSERVATION_STATES,
+  type ObservationState,
+  type OrderViolation,
+  readCheckpoint,
+  readCheckpointState,
+  RECEIPT_CONTRACT_VERSION,
+  RECEIPT_DISPOSITIONS,
+  RECEIPT_EVENT_NAMES,
+  RECEIPT_OUTCOME_TYPES,
+  type ReceiptAppendInput,
+  type ReceiptAppendOptions,
+  type ReceiptAppendOutcome,
+  type ReceiptCheckpointV1,
+  type ReceiptDisposition,
+  type ReceiptEventName,
+  type ReceiptOutcomeType,
+  type ReceiptRecordAnalysis,
+  type ReceiptRecordV1,
+  type ReceiptVersions,
+  type RejectedLine,
+  type RejectionReason,
+  repairTornTail,
+  scanReceiptJournal,
+  sealReceiptRecord,
+  type SequenceRange,
+  type TornTailRepairFailureCode,
+  type TornTailRepairOutcome,
+  verifyReceiptRecord,
+} from "./capture/receipt-journal";
+export {
+  acquireJournalAuthority,
+  acquireJournalLock,
+  canonicalJournalPath,
+  defaultJournalIo,
+  JOURNAL_LOCK_MAX_ATTEMPTS,
+  JOURNAL_LOCK_WAIT_MS,
+  type JournalAccess,
+  JournalAuthorityDetachedError,
+  type JournalAuthorityFailure,
+  type JournalAuthorityFailureCode,
+  type JournalAuthorityResult,
+  type JournalHandle,
+  type JournalIdentity,
+  journalIdentityDrift,
+  JournalIdentityError,
+  type JournalIdentityFailure,
+  type JournalIdentityFailureCode,
+  type JournalIdentityResult,
+  type JournalIo,
+  type JournalLockGrant,
+  type JournalLockOptions,
+  journalLockPath,
+  type JournalPaths,
+  type LockFailure,
+  type LockFailureCode,
+  releaseJournalLock,
+  resolveJournalIdentity,
+  type RetainedJournalAuthority,
+} from "./capture/receipt-journal-authority";
+export {
+  type CheckpointDisagreement,
+  type CheckpointDisagreementCode,
+  type CheckpointRepairFailureCode,
+  type CheckpointRepairOutcome,
+  type ConflictGroup,
+  type DuplicateGroup,
+  type EventIdentityConflict,
+  type ProducerCheckpoint,
+  type ReconcileOptions,
+  reconcileReceiptJournal,
+  type ReconciliationOutcomeV1,
+  type RecoveryRejectionReason,
+  type RejectedRecovery,
+  type SequenceGap,
+} from "./capture/receipt-reconcile";
+export {
+  buildDebugBundle,
+  type BuildDebugBundleOptions,
+  DEBUG_BUNDLE_SECTION_KINDS,
+  type DebugBundleRegistry,
+  type DebugBundleV1,
+  type DebugLink,
+  type DebugLinkBinding,
+  type DebugLinkInput,
+  type DebugSection,
+  type DebugSectionKind,
+  type EvidenceResolver,
+  filesystemEvidenceResolver,
+  type LinkRejectionReason,
+  type NotApplicableDeclaration,
+  type NotApplicableRejectionReason,
+  type RejectedLink,
+  type RejectedNotApplicable,
+  type ResolvedEvidence,
+} from "./trace/debug-bundle";
+export {
+  evaluateReceiptJournalConformance,
+  MH06_OWNER_KEY,
+  MH06_PACKET_SCHEMA,
+  MH06_PRODUCTION_JOURNAL,
+  MH06_REFUSAL_CONTROLS,
+  MH06_SCENARIO_IDS,
+  MH06_SCENARIOS,
+  type Mh06ConformanceRequest,
+  type Mh06ConformanceResult,
+  type Mh06EvaluationOutcome,
+  type Mh06EvidenceIdentity,
+  type Mh06JournalPort,
+  type Mh06OwnerPacket,
+  type Mh06ScenarioDefinition,
+  type Mh06ScenarioResult,
+} from "./capture/receipt-journal-conformance-evaluator";
 
-export * from "./guild-trace-emit";
+export {
+  emitTraceEvent,
+} from "./capture/guild-trace-emit";
 // Named (not star) re-exports for the two modules whose B03 additions carry
 // internal-only analysis machinery: an index export with no outside-domain
 // consumer is a coverage-bijection orphan (KTD36) — new names join this list
@@ -43,7 +170,7 @@ export {
   validateRecallDecisionEvent,
   validateRecallEvent,
   validateSecurityDecisionEvent,
-} from "./guild-trace-events";
+} from "./capture/guild-trace-events";
 export type {
   AnalysisActorType,
   AnalysisEventClass,
@@ -66,40 +193,70 @@ export type {
   RecallBranch,
   SecurityDecisionOutcome,
   ToolDenialCause,
-} from "./guild-trace-events";
-export * from "./task-cell-telemetry";
+} from "./capture/guild-trace-events";
+export {
+  appendTaskCellLifecycleEvent,
+  importTaskCellUsageFromTrace,
+  readTaskCellLifecycleEvents,
+  recordTaskCellUsage,
+  summarizeTaskCellTelemetry,
+  TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
+  TASK_CELL_LIFECYCLE_EVENTS,
+  TASK_CELL_USAGE_SCHEMA,
+  type TaskCellInstanceTelemetry,
+  type TaskCellLifecycleEventInput,
+  type TaskCellLifecycleEventName,
+  type TaskCellLifecycleEventV1,
+  type TaskCellTelemetryMechanicsMode,
+  type TaskCellTelemetrySubstrate,
+  type TaskCellTelemetrySummary,
+  type TaskCellTraceUsageImportResult,
+  type TaskCellUsageV1,
+} from "./capture/task-cell-telemetry";
 export {
   analyzeRun,
   compareRuns,
   decideRecommendation,
+  type ExpectedDecisionContext,
   inspectAnalysisArtifact,
   loadOrAnalyzeRun,
   resolveComparisonTarget,
   routeRecommendation,
   updateRecommendationStatus,
-  withRecommendationLock,
   writeRunAnalysis,
   writeRunComparison,
-} from "./run-analysis";
-export type {
-  AnalysisFinding,
-  AssessmentStatus,
-  ComparisonTarget,
-  EvidenceCategory,
-  ExpectedDecisionContext,
-  Recommendation,
-  RecommendationDecisionResult,
-  RecommendationKind,
-  RecommendationRouting,
-  RecommendationScope,
-  RecommendationStatus,
-  RunAnalysis,
-  RunComparison,
-} from "./run-analysis";
+} from "./analysis/run-analysis";
+export {
+  type AnalysisFinding,
+  type AssessmentStatus,
+  type ComparisonTarget,
+  type EvidenceCategory,
+  type Recommendation,
+  type RecommendationDecisionResult,
+  type RecommendationKind,
+  type RecommendationRouting,
+  type RecommendationScope,
+  type RecommendationStatus,
+  type RunAnalysis,
+  type RunComparison,
+  withRecommendationLock,
+} from "./analysis/run-analysis-records";
+// The run's two dispatch-integrity sinks, read by the audit-run-sinks and
+// trace-summarize CLIs.
+export {
+  type InheritedSinkOrigin,
+  isRunSinkDirty,
+  loadRunSinks,
+  loadRunSinksThroughChain,
+  renderSinkAuditSection,
+  type RunSinkAudit,
+  sinkAuditFrontmatterLines,
+  sinkAuditReflectionHint,
+} from "./analysis/run-sinks";
 
 // K05: knowledge recall reuses the T01 capture scrubber; the rest of trace-capture-v3
 // stays off this index until activation.
-export { scrubTraceText, traceStringIsUnsafe } from "./trace-capture-v3";
+export { scrubTraceText, traceStringIsUnsafe } from "./capture/trace-capture-v3";
 
 // MHRC-MOD-004: this domain binds host-facing contracts (the lifecycle public
 // index), so it states the public-API contract version it was built against.

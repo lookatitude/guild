@@ -1,0 +1,133 @@
+{
+  "domain": "telemetry",
+  "moves": [
+    {
+      "from": "src/domains/telemetry/guild-trace-emit.ts",
+      "to": "src/domains/telemetry/capture/guild-trace-emit.ts"
+    },
+    {
+      "from": "src/domains/telemetry/guild-trace-events.ts",
+      "to": "src/domains/telemetry/capture/guild-trace-events.ts"
+    },
+    {
+      "from": "src/domains/telemetry/receipt-journal.ts",
+      "to": "src/domains/telemetry/capture/receipt-journal.ts"
+    },
+    {
+      "from": "src/domains/telemetry/receipt-journal.test.ts",
+      "to": "src/domains/telemetry/capture/receipt-journal.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/receipt-journal-conformance-evaluator.ts",
+      "to": "src/domains/telemetry/capture/receipt-journal-conformance-evaluator.ts"
+    },
+    {
+      "from": "src/domains/telemetry/neutral-conformance-mh06.test.ts",
+      "to": "src/domains/telemetry/capture/neutral-conformance-mh06.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/receipt-reconcile.ts",
+      "to": "src/domains/telemetry/capture/receipt-reconcile.ts"
+    },
+    {
+      "from": "src/domains/telemetry/receipt-reconcile.test.ts",
+      "to": "src/domains/telemetry/capture/receipt-reconcile.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/run-ledger-v2.ts",
+      "to": "src/domains/telemetry/capture/run-ledger-v2.ts"
+    },
+    {
+      "from": "src/domains/telemetry/run-ledger-v2.test.ts",
+      "to": "src/domains/telemetry/capture/run-ledger-v2.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/run-ledger-v2.a02-golden.json",
+      "to": "src/domains/telemetry/capture/run-ledger-v2.a02-golden.json"
+    },
+    {
+      "from": "src/domains/telemetry/task-cell-telemetry.ts",
+      "to": "src/domains/telemetry/capture/task-cell-telemetry.ts"
+    },
+    {
+      "from": "src/domains/telemetry/task-cell-telemetry.test.ts",
+      "to": "src/domains/telemetry/capture/task-cell-telemetry.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/trace-capture-v3.ts",
+      "to": "src/domains/telemetry/capture/trace-capture-v3.ts"
+    },
+    {
+      "from": "src/domains/telemetry/run-analysis.ts",
+      "to": "src/domains/telemetry/analysis/run-analysis.ts"
+    },
+    {
+      "from": "src/domains/telemetry/run-analysis.test.ts",
+      "to": "src/domains/telemetry/analysis/run-analysis.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/__fixtures__/run-analysis/scenarios.ts",
+      "to": "src/domains/telemetry/analysis/__fixtures__/run-analysis/scenarios.ts"
+    },
+    {
+      "from": "src/domains/telemetry/__fixtures__/run-analysis/v1-baseline.json",
+      "to": "src/domains/telemetry/analysis/__fixtures__/run-analysis/v1-baseline.json"
+    },
+    {
+      "from": "src/domains/telemetry/run-analysis-v2.ts",
+      "to": "src/domains/telemetry/analysis/run-analysis-v2.ts"
+    },
+    {
+      "from": "src/domains/telemetry/run-analysis-v2.test.ts",
+      "to": "src/domains/telemetry/analysis/run-analysis-v2.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/trace-analysis-v2.test.ts",
+      "to": "src/domains/telemetry/analysis/trace-analysis-v2.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/trace-analysis-v3.ts",
+      "to": "src/domains/telemetry/analysis/trace-analysis-v3.ts"
+    },
+    {
+      "from": "src/domains/telemetry/trace-analysis-v3.test.ts",
+      "to": "src/domains/telemetry/analysis/trace-analysis-v3.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/trace-analysis-v3.a02-cases.json",
+      "to": "src/domains/telemetry/analysis/trace-analysis-v3.a02-cases.json"
+    },
+    {
+      "from": "src/domains/telemetry/debug-bundle.ts",
+      "to": "src/domains/telemetry/trace/debug-bundle.ts"
+    },
+    {
+      "from": "src/domains/telemetry/debug-bundle.test.ts",
+      "to": "src/domains/telemetry/trace/debug-bundle.test.ts"
+    },
+    {
+      "from": "src/domains/telemetry/metric-catalog-v2.ts",
+      "to": "src/domains/telemetry/dashboard/metric-catalog-v2.ts"
+    },
+    {
+      "from": "src/domains/telemetry/metric-series-v2.ts",
+      "to": "src/domains/telemetry/dashboard/metric-series-v2.ts"
+    },
+    {
+      "from": "src/domains/telemetry/project-read-v2.ts",
+      "to": "src/domains/telemetry/dashboard/project-read-v2.ts"
+    },
+    {
+      "from": "src/domains/telemetry/project-read-v2.test.ts",
+      "to": "src/domains/telemetry/dashboard/project-read-v2.test.ts"
+    },
+    {
+      "from": "scripts/lib/run-sinks.ts",
+      "to": "src/domains/telemetry/analysis/run-sinks.ts"
+    },
+    {
+      "from": "scripts/lib/run-sinks.test.ts",
+      "to": "src/domains/telemetry/analysis/run-sinks.test.ts"
+    }
+  ]
+}

@@ -275,11 +275,11 @@
     "src/domains/teams/station-composer.ts::IMPLIED_RULES",
     "src/domains/teams/station-composer.ts::STATIONS",
     "src/domains/teams/station-signals.ts::STATION_SIGNAL_KEYS",
-    "src/domains/telemetry/debug-bundle.ts::DEBUG_BUNDLE_SECTION_KINDS",
-    "src/domains/telemetry/guild-trace-events.ts::GUILD_TRACE_SCHEMA_VERSIONS",
-    "src/domains/telemetry/receipt-journal.ts::OBSERVATION_STATES",
-    "src/domains/telemetry/receipt-journal.ts::RECEIPT_DISPOSITIONS",
-    "src/domains/telemetry/receipt-journal.ts::RECEIPT_EVENT_NAMES",
-    "src/domains/telemetry/receipt-journal.ts::RECEIPT_OUTCOME_TYPES"
+    "src/domains/telemetry/capture/guild-trace-events.ts::GUILD_TRACE_SCHEMA_VERSIONS",
+    "src/domains/telemetry/capture/receipt-journal.ts::OBSERVATION_STATES",
+    "src/domains/telemetry/capture/receipt-journal.ts::RECEIPT_DISPOSITIONS",
+    "src/domains/telemetry/capture/receipt-journal.ts::RECEIPT_EVENT_NAMES",
+    "src/domains/telemetry/capture/receipt-journal.ts::RECEIPT_OUTCOME_TYPES",
+    "src/domains/telemetry/trace/debug-bundle.ts::DEBUG_BUNDLE_SECTION_KINDS"
   ]
 }

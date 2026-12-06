@@ -31,7 +31,7 @@ import {
   type RoutingDecision,
   type Tier,
   type CapabilityRequirements,
-} from "./host-router";
+} from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../write-host-capability";
 import type { HostKind } from "../../src/domains/config/index";
 

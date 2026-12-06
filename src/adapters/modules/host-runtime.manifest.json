@@ -24,7 +24,6 @@
       "lib/host-headless-argv",
       "lib/host-public-state",
       "lib/host-run-envelope",
-      "lib/host-router",
       "lib/host-smoke-store",
       "lib/isolated-host-install",
       "lib/mixed-host-contracts",

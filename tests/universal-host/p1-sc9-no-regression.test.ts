@@ -154,7 +154,7 @@ describe("P1 SC-9 — L0 contract surfaces BEHAVE (not just exist) after L7–L1
 
 // ── (2) the real route()/selectReviewer() surfaces the SC-4 A/B depends on ───
 
-import { route } from "../../scripts/lib/host-router";
+import { route } from "../../src/domains/config/index";
 import { selectReviewer, detectProviders } from "../../src/domains/config/index";
 import { claudeHost, codexHost, NOW, makeProbe } from "./_p1-helpers";
 

@@ -32,7 +32,7 @@ import {
   type AgentMode,
   type Tier,
   type WorkType,
-} from "./host-router";
+} from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../write-host-capability";
 import {
   canonicalJSON,

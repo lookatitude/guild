@@ -30,8 +30,8 @@ import type {
   RoutableHost,
   LaneRequest,
   RoutingDecision,
-} from "../../scripts/lib/host-router";
-import { route } from "../../scripts/lib/host-router";
+} from "../../src/domains/config/index";
+import { route } from "../../src/domains/config/index";
 import type {
   ProbeEnv,
   DetectionResult,

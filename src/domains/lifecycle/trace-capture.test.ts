@@ -39,7 +39,7 @@ import {
   traceExportSet,
   validateTraceAnalysisV3,
   type CaptureResult,
-} from "../telemetry/trace-capture-v3";
+} from "../telemetry/capture/trace-capture-v3";
 
 const H = (c: string) => `sha256:${c.repeat(64)}`;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;

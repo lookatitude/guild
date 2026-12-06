@@ -85,7 +85,7 @@ export interface ContainmentSite {
  * bounding a write, and the rail's own `registration-without-site` rule is what
  * forced this note rather than a comfortable-looking waiver:
  *
- *   - `src/domains/telemetry/receipt-journal.ts` canonicalizes a journal
+ *   - `src/domains/telemetry/capture/receipt-journal.ts` canonicalizes a journal
  *     path for LOCK IDENTITY (two names for one file must take one lock). It is
  *     not asking whether a write is contained.
  *   - `scripts/lib/update-check.ts` realpaths the plugin root to IDENTIFY the
@@ -217,12 +217,12 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "TaskCell assignment, attempt, instance, and acknowledgment reads/writes use the shared physical containment primitive so a symlinked run-tree channel cannot escape the project.",
   }),
   Object.freeze({
-    path: "src/domains/telemetry/task-cell-telemetry.ts",
+    path: "src/domains/telemetry/capture/task-cell-telemetry.ts",
     status: "adopted",
     note: "TaskCell telemetry and usage directories are created only through the shared physical prepareContainedWrite pairing.",
   }),
   Object.freeze({
-    path: "src/domains/telemetry/run-analysis.ts",
+    path: "src/domains/telemetry/analysis/run-analysis-records.ts",
     status: "waived",
     note: "WAIVER: the analyzer intentionally owns a stricter transactional containment layer: symlink-refusing input walks, O_EXCL temporary files, atomic rename, inode-owned locks, and a validated multi-file recovery journal. Replacing it with the single-file primitive would discard transaction and lock guarantees; adversarial analyzer tests pin escape, symlink, journal, and recovery behavior.",
   }),
@@ -247,7 +247,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "WAIVER: the read-only guild-memory MCP server proves EXCLUSION, not containment: a requested wiki root must NOT be the plugin payload or live beneath it. It walks the candidate's real ancestry comparing (device, inode) to the payload so case variants and links fail closed; checkContained proves the opposite relation. It performs no write itself: K05 retrieval records go through the knowledge-domain ledger writer, which is contained. tests/rails/mcp-project-root-scoping.test.ts pins payload, relative, symlink and case-variant roots.",
   }),
   Object.freeze({
-    path: "src/runtime/mcp/guild-telemetry/index.ts",
+    path: "src/runtime/mcp/telemetry/index.ts",
     status: "waived",
     note: "WAIVER: the read-only guild-telemetry MCP server carries the same payload-EXCLUSION walk as guild-memory for its runs root: (device, inode) ancestry compare so a root that is, or reaches, the plugin payload fails closed. checkContained proves the opposite relation. It performs no write. tests/rails/mcp-project-root-scoping.test.ts pins the cases.",
   }),

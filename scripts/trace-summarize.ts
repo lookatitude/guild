@@ -35,7 +35,7 @@ import {
   sinkAuditFrontmatterLines,
   sinkAuditReflectionHint,
   type RunSinkAudit,
-} from "./lib/run-sinks";
+} from "../src/domains/telemetry";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
@@ -83,7 +83,7 @@ type TelemetryEvent = RunEvent;
  * `hook_event status:"err"` (e.g. hooks/lib/context-compliance.ts) is
  * visible in buildTimeline() the same way a `tool_call` error is, keeping
  * the Timeline and the frontmatter error count in agreement. Mirrors
- * src/runtime/mcp/guild-telemetry/index.ts's normalizeEvent — the same fix
+ * src/runtime/mcp/telemetry/index.ts's normalizeEvent — the same fix
  * already shipped there for this issue's sibling MCP-query symptom.
  */
 function normalizeEvent(raw: TelemetryEvent): TelemetryEvent {
@@ -495,7 +495,7 @@ function computeStats(runId: string, events: TelemetryEvent[]): RunStats {
   // denominator was every line, so a verdict-less event silently scored as a
   // success — an undefined verdict (canonical status:"n/a"/"escalated", a
   // guild.trace.*.v1 line) belongs in NEITHER the numerator nor the
-  // denominator (mirrors mcp-servers/guild-telemetry). #76 makes that worse by
+  // denominator (mirrors src/runtime/mcp/telemetry). #76 makes that worse by
   // putting one dispatch receipt per lane on the log: a pane-only run would
   // read `ok_rate: 1` having verified nothing, and any mixed run's rate would
   // be diluted upward by its own receipts.

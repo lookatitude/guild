@@ -269,8 +269,13 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
 const MCP_ENTRY = "src/runtime/mcp.ts";
 const MCP_OUT = "runtime/guild-mcp.js";
 const PINS_OUT = "runtime/mcp-descriptions.pins.json";
-/** Packages whose lockfiles supply the MCP binary's bare imports (sdk, zod, js-yaml). */
-const MCP_DEPS = ["mcp-servers/guild-memory", "mcp-servers/guild-telemetry"];
+/**
+ * Packages whose lockfiles supply the MCP binary's bare imports (sdk, zod, js-yaml).
+ * TRAP: the telemetry home is first on purpose. It sits above the telemetry server's
+ * source, so that source always resolves from it; any other order bundles a second
+ * copy of the sdk and zod for the memory server.
+ */
+const MCP_DEPS = ["src/runtime/mcp/telemetry", "mcp-servers/guild-memory"];
 
 /**
  * Shared head of every generated hook entry: turn on Node's compile cache

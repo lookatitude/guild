@@ -159,7 +159,7 @@ import { reconcileTaskCellLifecycleTelemetry } from "../src/domains/dispatch/ind
 import { resolveAdapter } from "./lib/pane-adapter";
 // CH-1: route each specialist to its backend (local tmux vs remote) via the
 // CR-1 routing function, reading guild.host_capability.v1 manifests.
-import { planTeamRouting, RouteError, type RoutableHost } from "./lib/host-router";
+import { planTeamRouting, RouteError, type RoutableHost } from "../src/domains/config/index";
 import { normalizeHostId, registryIdToCanonicalHostKind, hostKindToRegistryId } from "../src/domains/config/index";
 // W4 D1: registry-bridge predicates replace `=== "claude"` / `=== "codex"` / `=== "pi"` literals.
 import { isClaudeCli } from "../src/domains/config/index";

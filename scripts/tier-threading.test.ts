@@ -36,7 +36,7 @@ import * as os from "os";
 import * as path from "path";
 
 import { scoreTier } from "./score-tier";
-import { planTeamRouting, type RoutableHost } from "./lib/host-router";
+import { planTeamRouting, type RoutableHost } from "../src/domains/config/index";
 import { buildCapability, writeHostCapability } from "./write-host-capability";
 import { writeBackScoredTier } from "./lib/write-back-scored-tier";
 import { mintRunBinding } from "../src/domains/lifecycle";
