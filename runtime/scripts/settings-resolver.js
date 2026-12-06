@@ -3350,6 +3350,63 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
 var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
 var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
 
+// src/domains/kernel/ports/task-cell.ts
+var TASK_CELL_STATES = Object.freeze([
+  "declared",
+  "instantiated",
+  "ready",
+  "assigned",
+  "assignment_acknowledged",
+  "running",
+  "handoff_submitted",
+  "handoff_validated",
+  "handoff_accepted",
+  "terminating",
+  "terminated",
+  "failed",
+  "cancelled",
+  "timed_out",
+  "rejected"
+]);
+var TERMINAL_STATES = Object.freeze([
+  "terminated",
+  "failed",
+  "cancelled",
+  "timed_out",
+  "rejected"
+]);
+var TERMINAL_SET = new Set(TERMINAL_STATES);
+var LEGAL_TRANSITIONS = Object.freeze({
+  declared: Object.freeze(["instantiated", "failed", "cancelled"]),
+  instantiated: Object.freeze(["ready", "failed", "cancelled", "timed_out"]),
+  ready: Object.freeze(["assigned", "failed", "cancelled", "timed_out"]),
+  assigned: Object.freeze(["assignment_acknowledged", "failed", "cancelled", "timed_out"]),
+  // The ack gate: `running` has exactly ONE inbound edge.
+  assignment_acknowledged: Object.freeze(["running", "failed", "cancelled", "timed_out"]),
+  running: Object.freeze(["handoff_submitted", "failed", "cancelled", "timed_out"]),
+  handoff_submitted: Object.freeze(["handoff_validated", "rejected", "failed", "cancelled", "timed_out"]),
+  handoff_validated: Object.freeze(["handoff_accepted", "rejected", "failed", "cancelled", "timed_out"]),
+  // Only a durable acceptance record authorizes termination (D5). After
+  // acceptance the ONLY legal path is `terminating -> terminated`; there is no
+  // edge to `failed` — a post-acceptance teardown problem parks in
+  // `terminating` for the reaper, it never terminal-fails the accepted work.
+  handoff_accepted: Object.freeze(["terminating"]),
+  // A failed teardown leaves the instance HERE, orphaned, for the reaper to
+  // retry until it reaches `terminated`. `terminating` therefore has no
+  // `failed` edge (the reaper never abandons an accepted instance to failed).
+  terminating: Object.freeze(["terminated"]),
+  terminated: Object.freeze([]),
+  failed: Object.freeze([]),
+  cancelled: Object.freeze([]),
+  timed_out: Object.freeze([]),
+  rejected: Object.freeze([])
+});
+var ACCEPTANCE_AUTHORITIES = Object.freeze([
+  "deterministic_floor",
+  "team_lead",
+  "reviewer_cell"
+]);
+
 // src/domains/config/host-capabilities-schema.ts
 var UPDATE_COMMANDS = {
   marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",
@@ -3548,7 +3605,7 @@ var CODEX_CAPABILITIES = {
     // hooks.json but no trust, the hook SILENTLY never runs (no warning, tool
     // executes). So "codex supports PreToolUse deny" (this row) must never be
     // read as "enforcement is live on this box" — that needs a probe of actual
-    // execution (probeCodexPreToolUseEnforcement, scripts/lib/pane-adapter.ts),
+    // execution (probeCodexPreToolUseEnforcement, src/domains/dispatch/backends/pane-adapter.ts),
     // which is what the codex-pane bypass flag is gated on.
     pre_tool_use: true,
     post_tool_use: false,
@@ -4924,6 +4981,53 @@ var POLICY_CONFIG_FILES = Object.freeze({
 // src/domains/state/migrations/layout-activation.ts
 var LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: true });
 
+// src/domains/state/storage/task-cell-layout.ts
+var TASK_ASSIGNMENT_V2_FIELDS = Object.freeze([
+  "schema_version",
+  "run_id",
+  "cell_id",
+  "goal_id",
+  "phase_id",
+  "step_id",
+  "team_id",
+  "logical_task_id",
+  "task_run_id",
+  "attempt",
+  "attempt_id",
+  "previous_attempt_id",
+  "retry_reason",
+  "instance_id",
+  "team_lead_instance_id",
+  "lead_binding_id",
+  "worker_role",
+  "specialist_type_id",
+  "specialist_type_version",
+  "specialist_type_hash",
+  "specialist_profile_id",
+  "specialist_profile_hash",
+  "context_bundle_id",
+  "context_bundle_hash",
+  "host_id",
+  "adapter_id",
+  "host_capabilities_hash",
+  "objective",
+  "non_goals",
+  "scope_paths",
+  "output_schema",
+  "acceptance_tests",
+  "dependencies",
+  "projection",
+  "autonomy_policy",
+  "budgets",
+  "deadline",
+  "written_at",
+  "assignment_path",
+  "handoff_path",
+  "heartbeat_path",
+  "cancel_channel",
+  "done_when"
+]);
+
 // src/domains/state/migrations/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK = `---
 schema_version: guild.glossary.v1
@@ -5692,10 +5796,10 @@ function commentsIn(text) {
   return out.sort();
 }
 function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
-  const yaml2 = loadYamlApi();
+  const yaml3 = loadYamlApi();
   let doc;
   try {
-    doc = yaml2.load(text);
+    doc = yaml3.load(text);
   } catch (e) {
     return { next: text, removed: [], parseError: e.message };
   }
@@ -5801,7 +5905,7 @@ function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
   }).filter((line) => line !== null).join("\n");
   let after;
   try {
-    after = yaml2.load(next);
+    after = yaml3.load(next);
   } catch (e) {
     return block(`the line edit produced unparseable YAML (${e.message})`);
   }
@@ -6630,6 +6734,120 @@ var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 
 // src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
+
+// src/domains/security/policy/advisor-budget.ts
+var ADVISOR_BUDGET_SCHEMA = "guild.advisor_budget.v1";
+var DEFAULT_ADVISOR_ROUNDS = 2;
+var CONSULT_KINDS = frozenList([
+  /** A real advisor escalation. THE decrementing kind. */
+  "advisor",
+  /** Security probe over untrusted text. Never decrements (KTD61). */
+  "d-probe",
+  /** The adapter's verify.after_edit hook. Never decrements. */
+  "inner-verify",
+  /** BM25 recall during harvest. Never decrements. */
+  "harvest-bm25",
+  /** Compile / SessionStart marker read. Never decrements. */
+  "machinery"
+]);
+var ADVISOR_BUDGET_CONTRACT = deepFreeze({
+  schema: ADVISOR_BUDGET_SCHEMA,
+  policy_key: "advisorRounds",
+  default: DEFAULT_ADVISOR_ROUNDS,
+  consult_kinds: CONSULT_KINDS,
+  decrementing_kinds: frozenList(["advisor"])
+});
+
+// src/domains/security/policy/confirmation-arbiter.ts
+var CONFIRMATION_KEY_COMPONENTS = Object.freeze([
+  "run_id",
+  "purpose",
+  "target_id",
+  "policy_hash",
+  "catalog_hash",
+  "fallback_hash"
+]);
+
+// src/domains/security/policy/instance-cap.ts
+var DEFAULT_MAX_INSTANCES = 4;
+var INSTANCE_CAP_FAILURE = "not_authorized";
+var INSTANCE_RESERVATION_SCHEMA = "guild.instance_reservation.v1";
+var INSTANCE_CAP_CONTRACT = deepFreeze({
+  policy_key: "dispatch.max_instances",
+  default: DEFAULT_MAX_INSTANCES,
+  failure: INSTANCE_CAP_FAILURE,
+  admission_entry: "reserveInstance",
+  reservation_schema: INSTANCE_RESERVATION_SCHEMA,
+  note: "the reservation IS the attempt's live marker; there is no observe-only admission"
+});
+
+// src/domains/security/policy/isolation-guard.ts
+var ISOLATION_CONTRACT = deepFreeze({
+  projection: "fixed at spawn; an assignment may only narrow it",
+  tool_gate: "authorizeProjectedToolCall (PreToolUse seam, disk-backed)",
+  bus: TIER_BUS_CONTRACT
+});
+
+// src/domains/security/policy/no-accidental-write.ts
+var yaml = loadYamlApi();
+var SETTINGS_JSON_REQUIRED_KEYS = Object.freeze([
+  "rigor",
+  "auto_approve",
+  "review",
+  "host",
+  "agent_mode",
+  "defaults"
+]);
+var SETTINGS_JSON_KNOWN_KEYS = sealSet([
+  "rigor",
+  "auto_approve",
+  "review",
+  "host",
+  "host_mode",
+  "roles",
+  "host_profiles",
+  "initiative_default",
+  "index",
+  "record_status_runs",
+  "codex_skip_enforcement",
+  "agent_mode",
+  "workspace",
+  "models",
+  "security",
+  "secrets_policy",
+  "mcp",
+  "capability",
+  "statusline",
+  "adversarial_review_provider",
+  "loops",
+  "loop_cap",
+  "codex_cap",
+  "defaults",
+  "model_policy",
+  "lifetime",
+  "embeddings",
+  "remote_store",
+  "knowledge",
+  "runtime"
+], "SETTINGS_JSON_KNOWN_KEYS");
+var WORKSPACE_JSON_REQUIRED_KEYS = Object.freeze([
+  "schema_version"
+]);
+var PROVENANCE_JSON_REQUIRED_KEYS = Object.freeze([
+  "schema_version",
+  "run_id"
+]);
+var TRACE_JSONL_REQUIRED_KEYS = Object.freeze([
+  "ts",
+  "event"
+]);
+var DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS = Object.freeze([
+  "type",
+  "owner",
+  "created_at",
+  "updated_at",
+  "sensitivity"
+]);
 
 // src/domains/config/settings/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
@@ -7471,7 +7689,7 @@ function discoverWorkspace(startDir) {
 }
 
 // src/domains/config/settings/settings-reader.ts
-var yaml = loadYamlApi();
+var yaml2 = loadYamlApi();
 var HOST_MODES = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
 var DEFAULTS2 = DEFAULTS;
 var VALID_TIER_HOST_KEYS = new Set(HOST_IDS);
@@ -7919,7 +8137,7 @@ function initiativeIsWorkspaceScoped(workspaceRoot, id) {
     if (fs9.existsSync(registryPath)) {
       try {
         const raw = fs9.readFileSync(registryPath, "utf8");
-        const parsed = yaml.load(raw);
+        const parsed = yaml2.load(raw);
         if (isPlainObject4(parsed)) {
           const list = parsed["initiatives"];
           if (Array.isArray(list)) {
@@ -7963,7 +8181,7 @@ function initiativeIsWorkspaceScoped(workspaceRoot, id) {
     if (yamlPath !== null) {
       try {
         const raw = fs9.readFileSync(yamlPath, "utf8");
-        const parsed = yaml.load(raw);
+        const parsed = yaml2.load(raw);
         if (isPlainObject4(parsed)) {
           const doc = parsed["initiative"];
           if (isPlainObject4(doc)) {

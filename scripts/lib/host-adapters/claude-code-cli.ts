@@ -20,7 +20,7 @@ import {
   type AdapterSurface,
   type DegradationReceipt,
 } from "../../../src/domains/config/index";
-import { ClaudePaneAdapter } from "../pane-adapter";
+import { ClaudePaneAdapter } from "../../../src/domains/dispatch/index";
 import { durableGuildDir } from "../../../src/domains/state";
 
 const HOST_ID: HostId = "claude-code-cli";

@@ -40,7 +40,7 @@ import * as path from "path";
 
 import { resolveRoster } from "../../domains/teams";
 import { buildTierIndex, composeStationTeam, isStation, STATIONS, type DecompositionSignals, type FanoutOverride, type StationSignals, emptyStationSignalsV1, signalsOf, validateStationSignalsV1 } from "../../domains/teams/index";
-import type { CellFanout } from "../../domains/dispatch/index";
+import type { CellFanout } from "../../domains/kernel";
 import { resolvePluginRoot } from "../../domains/kernel";
 import { writeTeamPlan } from "../../domains/dispatch/index";
 

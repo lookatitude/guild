@@ -15,7 +15,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
 
-import { parseYaml } from "./agent-team-launcher";
+import { parseYaml } from "../src/runtime/cli/agent-team-launcher";
 import { checkContained, isRefused } from "../src/domains/kernel";
 import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";

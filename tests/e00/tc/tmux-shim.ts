@@ -1,7 +1,7 @@
 /**
  * tests/e00/tc/tmux-shim.ts — test-owned `tmux` on PATH for the TC tier (F5/F8).
  *
- * The packaged backend runs `tmux` through PATH (scripts/lib/host/tmux-backend.ts),
+ * The packaged backend runs `tmux` through PATH (src/domains/dispatch/backends/tmux-backend.ts),
  * so a shim placed first on PATH reaches every call with no production test mode.
  * The shim:
  *   - pins each call to an isolated server on a root-local socket (`-S`, `-f /dev/null`)

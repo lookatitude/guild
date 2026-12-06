@@ -3309,6 +3309,18 @@ var init_run_binding = __esm({
   }
 });
 
+// src/domains/kernel/ports/package-identity.ts
+var init_package_identity = __esm({
+  "src/domains/kernel/ports/package-identity.ts"() {
+  }
+});
+
+// src/domains/kernel/ports/rung-env.ts
+var init_rung_env = __esm({
+  "src/domains/kernel/ports/rung-env.ts"() {
+  }
+});
+
 // src/domains/kernel/ids/safe-ids.ts
 var init_safe_ids = __esm({
   "src/domains/kernel/ids/safe-ids.ts"() {
@@ -3403,6 +3415,68 @@ var init_runtime_floor = __esm({
   }
 });
 
+// src/domains/kernel/ports/task-cell.ts
+var TASK_CELL_STATES, TERMINAL_STATES, TERMINAL_SET, LEGAL_TRANSITIONS, ACCEPTANCE_AUTHORITIES;
+var init_task_cell = __esm({
+  "src/domains/kernel/ports/task-cell.ts"() {
+    TASK_CELL_STATES = Object.freeze([
+      "declared",
+      "instantiated",
+      "ready",
+      "assigned",
+      "assignment_acknowledged",
+      "running",
+      "handoff_submitted",
+      "handoff_validated",
+      "handoff_accepted",
+      "terminating",
+      "terminated",
+      "failed",
+      "cancelled",
+      "timed_out",
+      "rejected"
+    ]);
+    TERMINAL_STATES = Object.freeze([
+      "terminated",
+      "failed",
+      "cancelled",
+      "timed_out",
+      "rejected"
+    ]);
+    TERMINAL_SET = new Set(TERMINAL_STATES);
+    LEGAL_TRANSITIONS = Object.freeze({
+      declared: Object.freeze(["instantiated", "failed", "cancelled"]),
+      instantiated: Object.freeze(["ready", "failed", "cancelled", "timed_out"]),
+      ready: Object.freeze(["assigned", "failed", "cancelled", "timed_out"]),
+      assigned: Object.freeze(["assignment_acknowledged", "failed", "cancelled", "timed_out"]),
+      // The ack gate: `running` has exactly ONE inbound edge.
+      assignment_acknowledged: Object.freeze(["running", "failed", "cancelled", "timed_out"]),
+      running: Object.freeze(["handoff_submitted", "failed", "cancelled", "timed_out"]),
+      handoff_submitted: Object.freeze(["handoff_validated", "rejected", "failed", "cancelled", "timed_out"]),
+      handoff_validated: Object.freeze(["handoff_accepted", "rejected", "failed", "cancelled", "timed_out"]),
+      // Only a durable acceptance record authorizes termination (D5). After
+      // acceptance the ONLY legal path is `terminating -> terminated`; there is no
+      // edge to `failed` — a post-acceptance teardown problem parks in
+      // `terminating` for the reaper, it never terminal-fails the accepted work.
+      handoff_accepted: Object.freeze(["terminating"]),
+      // A failed teardown leaves the instance HERE, orphaned, for the reaper to
+      // retry until it reaches `terminated`. `terminating` therefore has no
+      // `failed` edge (the reaper never abandons an accepted instance to failed).
+      terminating: Object.freeze(["terminated"]),
+      terminated: Object.freeze([]),
+      failed: Object.freeze([]),
+      cancelled: Object.freeze([]),
+      timed_out: Object.freeze([]),
+      rejected: Object.freeze([])
+    });
+    ACCEPTANCE_AUTHORITIES = Object.freeze([
+      "deterministic_floor",
+      "team_lead",
+      "reviewer_cell"
+    ]);
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
@@ -3413,11 +3487,14 @@ var init_kernel = __esm({
     init_path_containment();
     init_tier_bus();
     init_run_binding();
+    init_package_identity();
+    init_rung_env();
     init_plugin_root();
     init_safe_ids();
     init_canonical_hash();
     init_reserved_identity_fields();
     init_runtime_floor();
+    init_task_cell();
   }
 });
 
@@ -3622,7 +3699,7 @@ var init_host_capabilities_schema = __esm({
         // hooks.json but no trust, the hook SILENTLY never runs (no warning, tool
         // executes). So "codex supports PreToolUse deny" (this row) must never be
         // read as "enforcement is live on this box" — that needs a probe of actual
-        // execution (probeCodexPreToolUseEnforcement, scripts/lib/pane-adapter.ts),
+        // execution (probeCodexPreToolUseEnforcement, src/domains/dispatch/backends/pane-adapter.ts),
         // which is what the codex-pane bypass flag is gated on.
         pre_tool_use: true,
         post_tool_use: false,
@@ -5248,6 +5325,61 @@ var init_layout_activation = __esm({
   }
 });
 
+// src/domains/state/storage/task-cell-layout.ts
+var TASK_ASSIGNMENT_V2_FIELDS;
+var init_task_cell_layout = __esm({
+  "src/domains/state/storage/task-cell-layout.ts"() {
+    init_kernel();
+    init_kernel();
+    init_storage_roots();
+    TASK_ASSIGNMENT_V2_FIELDS = Object.freeze([
+      "schema_version",
+      "run_id",
+      "cell_id",
+      "goal_id",
+      "phase_id",
+      "step_id",
+      "team_id",
+      "logical_task_id",
+      "task_run_id",
+      "attempt",
+      "attempt_id",
+      "previous_attempt_id",
+      "retry_reason",
+      "instance_id",
+      "team_lead_instance_id",
+      "lead_binding_id",
+      "worker_role",
+      "specialist_type_id",
+      "specialist_type_version",
+      "specialist_type_hash",
+      "specialist_profile_id",
+      "specialist_profile_hash",
+      "context_bundle_id",
+      "context_bundle_hash",
+      "host_id",
+      "adapter_id",
+      "host_capabilities_hash",
+      "objective",
+      "non_goals",
+      "scope_paths",
+      "output_schema",
+      "acceptance_tests",
+      "dependencies",
+      "projection",
+      "autonomy_policy",
+      "budgets",
+      "deadline",
+      "written_at",
+      "assignment_path",
+      "handoff_path",
+      "heartbeat_path",
+      "cancel_channel",
+      "done_when"
+    ]);
+  }
+});
+
 // src/domains/state/migrations/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK;
 var init_upgrade_glossary = __esm({
@@ -5907,10 +6039,10 @@ function commentsIn(text) {
   return out.sort();
 }
 function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
-  const yaml2 = loadYamlApi();
+  const yaml3 = loadYamlApi();
   let doc;
   try {
-    doc = yaml2.load(text);
+    doc = yaml3.load(text);
   } catch (e) {
     return { next: text, removed: [], parseError: e.message };
   }
@@ -6016,7 +6148,7 @@ function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
   }).filter((line) => line !== null).join("\n");
   let after;
   try {
-    after = yaml2.load(next);
+    after = yaml3.load(next);
   } catch (e) {
     return block(`the line edit produced unparseable YAML (${e.message})`);
   }
@@ -6729,6 +6861,7 @@ var init_state = __esm({
     init_layout_activation();
     init_storage_policy();
     init_storage_roots();
+    init_task_cell_layout();
     init_upgrade_glossary();
     init_upgrade_journal();
     init_upgrade_runner();
@@ -7306,6 +7439,172 @@ var init_knowledge_egress = __esm({
   }
 });
 
+// src/domains/security/policy/advisor-budget.ts
+var ADVISOR_BUDGET_SCHEMA, DEFAULT_ADVISOR_ROUNDS, CONSULT_KINDS, ADVISOR_BUDGET_CONTRACT;
+var init_advisor_budget = __esm({
+  "src/domains/security/policy/advisor-budget.ts"() {
+    init_kernel();
+    init_state();
+    ADVISOR_BUDGET_SCHEMA = "guild.advisor_budget.v1";
+    DEFAULT_ADVISOR_ROUNDS = 2;
+    CONSULT_KINDS = frozenList([
+      /** A real advisor escalation. THE decrementing kind. */
+      "advisor",
+      /** Security probe over untrusted text. Never decrements (KTD61). */
+      "d-probe",
+      /** The adapter's verify.after_edit hook. Never decrements. */
+      "inner-verify",
+      /** BM25 recall during harvest. Never decrements. */
+      "harvest-bm25",
+      /** Compile / SessionStart marker read. Never decrements. */
+      "machinery"
+    ]);
+    ADVISOR_BUDGET_CONTRACT = deepFreeze({
+      schema: ADVISOR_BUDGET_SCHEMA,
+      policy_key: "advisorRounds",
+      default: DEFAULT_ADVISOR_ROUNDS,
+      consult_kinds: CONSULT_KINDS,
+      decrementing_kinds: frozenList(["advisor"])
+    });
+  }
+});
+
+// src/domains/security/policy/confirmation-arbiter.ts
+var CONFIRMATION_KEY_COMPONENTS;
+var init_confirmation_arbiter = __esm({
+  "src/domains/security/policy/confirmation-arbiter.ts"() {
+    CONFIRMATION_KEY_COMPONENTS = Object.freeze([
+      "run_id",
+      "purpose",
+      "target_id",
+      "policy_hash",
+      "catalog_hash",
+      "fallback_hash"
+    ]);
+  }
+});
+
+// src/domains/security/policy/confirmation-gate.ts
+var init_confirmation_gate = __esm({
+  "src/domains/security/policy/confirmation-gate.ts"() {
+    init_kernel();
+    init_confirmation_arbiter();
+    init_state();
+  }
+});
+
+// src/domains/security/policy/instance-cap.ts
+var DEFAULT_MAX_INSTANCES, INSTANCE_CAP_FAILURE, INSTANCE_RESERVATION_SCHEMA, INSTANCE_CAP_CONTRACT;
+var init_instance_cap = __esm({
+  "src/domains/security/policy/instance-cap.ts"() {
+    init_kernel();
+    init_state();
+    init_state();
+    DEFAULT_MAX_INSTANCES = 4;
+    INSTANCE_CAP_FAILURE = "not_authorized";
+    INSTANCE_RESERVATION_SCHEMA = "guild.instance_reservation.v1";
+    INSTANCE_CAP_CONTRACT = deepFreeze({
+      policy_key: "dispatch.max_instances",
+      default: DEFAULT_MAX_INSTANCES,
+      failure: INSTANCE_CAP_FAILURE,
+      admission_entry: "reserveInstance",
+      reservation_schema: INSTANCE_RESERVATION_SCHEMA,
+      note: "the reservation IS the attempt's live marker; there is no observe-only admission"
+    });
+  }
+});
+
+// src/domains/security/policy/isolated-launch-admission.ts
+var init_isolated_launch_admission = __esm({
+  "src/domains/security/policy/isolated-launch-admission.ts"() {
+    init_instance_cap();
+    init_state();
+  }
+});
+
+// src/domains/security/policy/isolation-guard.ts
+var ISOLATION_CONTRACT;
+var init_isolation_guard = __esm({
+  "src/domains/security/policy/isolation-guard.ts"() {
+    init_kernel();
+    init_state();
+    init_kernel();
+    ISOLATION_CONTRACT = deepFreeze({
+      projection: "fixed at spawn; an assignment may only narrow it",
+      tool_gate: "authorizeProjectedToolCall (PreToolUse seam, disk-backed)",
+      bus: TIER_BUS_CONTRACT
+    });
+  }
+});
+
+// src/domains/security/policy/no-accidental-write.ts
+var yaml, SETTINGS_JSON_REQUIRED_KEYS, SETTINGS_JSON_KNOWN_KEYS, WORKSPACE_JSON_REQUIRED_KEYS, PROVENANCE_JSON_REQUIRED_KEYS, TRACE_JSONL_REQUIRED_KEYS, DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS;
+var init_no_accidental_write = __esm({
+  "src/domains/security/policy/no-accidental-write.ts"() {
+    init_kernel();
+    init_state();
+    yaml = loadYamlApi();
+    SETTINGS_JSON_REQUIRED_KEYS = Object.freeze([
+      "rigor",
+      "auto_approve",
+      "review",
+      "host",
+      "agent_mode",
+      "defaults"
+    ]);
+    SETTINGS_JSON_KNOWN_KEYS = sealSet([
+      "rigor",
+      "auto_approve",
+      "review",
+      "host",
+      "host_mode",
+      "roles",
+      "host_profiles",
+      "initiative_default",
+      "index",
+      "record_status_runs",
+      "codex_skip_enforcement",
+      "agent_mode",
+      "workspace",
+      "models",
+      "security",
+      "secrets_policy",
+      "mcp",
+      "capability",
+      "statusline",
+      "adversarial_review_provider",
+      "loops",
+      "loop_cap",
+      "codex_cap",
+      "defaults",
+      "model_policy",
+      "lifetime",
+      "embeddings",
+      "remote_store",
+      "knowledge",
+      "runtime"
+    ], "SETTINGS_JSON_KNOWN_KEYS");
+    WORKSPACE_JSON_REQUIRED_KEYS = Object.freeze([
+      "schema_version"
+    ]);
+    PROVENANCE_JSON_REQUIRED_KEYS = Object.freeze([
+      "schema_version",
+      "run_id"
+    ]);
+    TRACE_JSONL_REQUIRED_KEYS = Object.freeze([
+      "ts",
+      "event"
+    ]);
+    DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS = Object.freeze([
+      "type",
+      "owner",
+      "created_at",
+      "updated_at",
+      "sensitivity"
+    ]);
+  }
+});
+
 // src/domains/security/index.ts
 var init_security = __esm({
   "src/domains/security/index.ts"() {
@@ -7329,6 +7628,13 @@ var init_security = __esm({
     init_tool_sandbox();
     init_tool_guard();
     init_knowledge_egress();
+    init_advisor_budget();
+    init_confirmation_arbiter();
+    init_confirmation_gate();
+    init_instance_cap();
+    init_isolated_launch_admission();
+    init_isolation_guard();
+    init_no_accidental_write();
   }
 });
 
@@ -8803,7 +9109,7 @@ function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
     if (fs10.existsSync(registryPath)) {
       try {
         const raw = fs10.readFileSync(registryPath, "utf8");
-        const parsed = yaml.load(raw);
+        const parsed = yaml2.load(raw);
         if (isPlainObject4(parsed)) {
           const list = parsed["initiatives"];
           if (Array.isArray(list)) {
@@ -8847,7 +9153,7 @@ function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
     if (yamlPath !== null) {
       try {
         const raw = fs10.readFileSync(yamlPath, "utf8");
-        const parsed = yaml.load(raw);
+        const parsed = yaml2.load(raw);
         if (isPlainObject4(parsed)) {
           const doc = parsed["initiative"];
           if (isPlainObject4(doc)) {
@@ -9023,7 +9329,7 @@ function resolveSettings(opts) {
   }
   return { config: assembled, sources };
 }
-var fs10, path16, yaml, HOST_MODES, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
+var fs10, path16, yaml2, HOST_MODES, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
 var init_settings_reader = __esm({
   "src/domains/config/settings/settings-reader.ts"() {
     fs10 = __toESM(require("fs"));
@@ -9037,7 +9343,7 @@ var init_settings_reader = __esm({
     init_kernel();
     init_workspace_manifest();
     init_state();
-    yaml = loadYamlApi();
+    yaml2 = loadYamlApi();
     HOST_MODES = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
     DEFAULTS2 = DEFAULTS;
     VALID_TIER_HOST_KEYS = new Set(HOST_IDS);
@@ -9544,21 +9850,6 @@ var init_compatibility_catalog = __esm({
       "removal_cleared"
     ]);
     DEPRECATION_STATE_SET = new Set(COMPATIBILITY_DEPRECATION_STATES);
-  }
-});
-
-// src/domains/config/policy/confirmation-arbiter.ts
-var CONFIRMATION_KEY_COMPONENTS;
-var init_confirmation_arbiter = __esm({
-  "src/domains/config/policy/confirmation-arbiter.ts"() {
-    CONFIRMATION_KEY_COMPONENTS = Object.freeze([
-      "run_id",
-      "purpose",
-      "target_id",
-      "policy_hash",
-      "catalog_hash",
-      "fallback_hash"
-    ]);
   }
 });
 
@@ -10251,6 +10542,48 @@ var init_remote_store_policy = __esm({
   }
 });
 
+// src/domains/config/policy/launch-mode.ts
+var AUTONOMY_ORDER;
+var init_launch_mode = __esm({
+  "src/domains/config/policy/launch-mode.ts"() {
+    AUTONOMY_ORDER = Object.freeze([
+      "read_only",
+      "ask",
+      "accept_edits",
+      "auto",
+      "bypass_all"
+    ]);
+  }
+});
+
+// scripts/lib/permission-policy-schema.ts
+var HOST_MODES2, GUILD_GATES, PHASES, GATE_TYPES, BYPASS_POLICIES, NEVER_AUTONOMOUS_GATES, ALWAYS_ASK_HARD_SET, HOST_MODE_SET, GUILD_GATE_SET, BYPASS_SET;
+var init_permission_policy_schema = __esm({
+  "scripts/lib/permission-policy-schema.ts"() {
+    init_kernel();
+    HOST_MODES2 = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+    GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+    PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+    GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+    BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+    NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+    ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+    HOST_MODE_SET = new Set(HOST_MODES2);
+    GUILD_GATE_SET = new Set(GUILD_GATES);
+    BYPASS_SET = new Set(BYPASS_POLICIES);
+  }
+});
+
+// src/domains/config/policy/permission-policy.ts
+var init_permission_policy = __esm({
+  "src/domains/config/policy/permission-policy.ts"() {
+    init_settings_reader();
+    init_permission_policy_schema();
+    init_launch_mode();
+    init_host_registry();
+  }
+});
+
 // src/domains/config/index.ts
 var init_config2 = __esm({
   "src/domains/config/index.ts"() {
@@ -10275,7 +10608,6 @@ var init_config2 = __esm({
     init_catalog_cache();
     init_compatibility_catalog();
     init_compatibility_usage();
-    init_confirmation_arbiter();
     init_independence_predicates();
     init_independence_record();
     init_inspection_persist();
@@ -10306,13 +10638,14 @@ var init_config2 = __esm({
     init_host_registry();
     init_init_scaffold_manifest();
     init_models_command();
-    init_settings_reader();
     init_tool_host_gate();
     init_lifetime_policy();
     init_embeddings_policy();
     init_knowledge_policy();
     init_runtime_policy();
     init_remote_store_policy();
+    init_launch_mode();
+    init_permission_policy();
   }
 });
 
@@ -11117,16 +11450,16 @@ function loadFileConfig(cwd, selfBuild) {
     if (parsed["host_mode"] === null) {
       out.host_mode = null;
     } else if (typeof parsed["host_mode"] === "string") {
-      if (HOST_MODES2.includes(parsed["host_mode"])) {
+      if (HOST_MODES3.includes(parsed["host_mode"])) {
         out.host_mode = parsed["host_mode"];
       } else {
         rejects.push(
-          `host_mode "${parsed["host_mode"]}" is invalid \u2014 valid: ${HOST_MODES2.join("|")} or null`
+          `host_mode "${parsed["host_mode"]}" is invalid \u2014 valid: ${HOST_MODES3.join("|")} or null`
         );
       }
     } else if (parsed["host_mode"] !== void 0) {
       rejects.push(
-        `host_mode must be a string (${HOST_MODES2.join("|")}) or null (got ${JSON.stringify(parsed["host_mode"])})`
+        `host_mode must be a string (${HOST_MODES3.join("|")}) or null (got ${JSON.stringify(parsed["host_mode"])})`
       );
     }
     if (isPlainObject5(parsed["roles"])) {
@@ -11445,7 +11778,7 @@ function main() {
   }
   process.stdout.write(JSON.stringify(output, null, 2) + "\n");
 }
-var fs13, path19, HOST_MODES2, DEFAULTS3, HELP, VALID_RIGOR2, VALID_REVIEW2, DISPATCH_HOST_IDS2, VALID_PHASES, VALID_AGENT_MODE2, VALID_MODEL_TIER, VALID_CACHE_TTL2, VALID_MODELS_KEYS, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3, VALID_ROLES_KEYS, VALID_SECURITY_KEYS, VALID_SECRETS_POLICY_KEYS, VALID_MCP_KEYS, VALID_INDEX_KEYS, VALID_CAPABILITY_KEYS2, DEFAULTS_ALLOWED_KEYS2;
+var fs13, path19, HOST_MODES3, DEFAULTS3, HELP, VALID_RIGOR2, VALID_REVIEW2, DISPATCH_HOST_IDS2, VALID_PHASES, VALID_AGENT_MODE2, VALID_MODEL_TIER, VALID_CACHE_TTL2, VALID_MODELS_KEYS, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3, VALID_ROLES_KEYS, VALID_SECURITY_KEYS, VALID_SECRETS_POLICY_KEYS, VALID_MCP_KEYS, VALID_INDEX_KEYS, VALID_CAPABILITY_KEYS2, DEFAULTS_ALLOWED_KEYS2;
 var init_config_cli = __esm({
   "scripts/lib/core/config-cli.ts"() {
     fs13 = __toESM(require("fs"));
@@ -11460,7 +11793,7 @@ var init_config_cli = __esm({
     init_config2();
     init_state();
     init_ensure_storage_layout();
-    HOST_MODES2 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+    HOST_MODES3 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
     DEFAULTS3 = DEFAULTS;
     HELP = {
       rigor: "quick | standard | deep \u2014 profile knob; expands loops/caps/review depth",
@@ -11678,7 +12011,7 @@ if (require.main === module && /^read-guild-config\.[cm]?[jt]s$/.test((process.a
 // scripts/lib/config-schema.ts
 init_kernel();
 init_config2();
-var HOST_MODES3 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+var HOST_MODES4 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
 function isSecuritySensitiveKey(key) {
   return key === "auto_approve" || key === "defaults.gates.auto_approve" || key === "codex_skip_enforcement" || key.startsWith("security.") || key.startsWith("secrets_policy.") || key.startsWith("defaults.cross_host") || key === "mcp.tool_description_hashes" || // rf-wi-01 (G1): host_mode governs P1-L10 host autonomy (bypass_all can disable a
   // host's native tool-permission prompt) — the sanctioned, schema-registered
@@ -11738,7 +12071,7 @@ var SECURITY_MOST_RESTRICTIVE_NONENUM = {
   "defaults.gates.auto_approve": []
 };
 var NULLABLE_ENUM_OVERRIDES = {
-  host_mode: { enum_values: HOST_MODES3, most_restrictive: "read_only" }
+  host_mode: { enum_values: HOST_MODES4, most_restrictive: "read_only" }
 };
 var PLAIN_ENUM_OVERRIDES = {
   "capability.resolver_mode": { enum_values: CAPABILITY_RESOLVER_MODES },

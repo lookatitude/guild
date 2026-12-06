@@ -21,7 +21,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { admitLane } from "./lib/host/__tests__/admit-lane";
+import { admitLane } from "../tests/fixtures/admit-lane";
 
 const ROOT = path.resolve(__dirname, "..");
 const WORK_LOOP = path.join(ROOT, "runtime", "scripts", "work-loop.js");

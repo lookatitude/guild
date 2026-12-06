@@ -2,142 +2,592 @@
  * dispatch — the public domain surface (KTD1/KTD27). This index is the ONLY
  * import surface: no file outside src/domains/dispatch/ may reach a sibling module directly.
  *
- * Folded here (KTD36): dispatch, communication.
+ * Folders: backends/ (transports, host backends, assignment contracts),
+ * taskcell/ (TaskCell runtime and E00 controller), communication/ (artifact bus,
+ * comms format lint, lane receipts). Named exports only.
  */
 
-
-// ── from src/modules/dispatch ──────────────────────────────────────────
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
 
 // The specialist routing contract lives in config (its router reads it); dispatch keeps publishing it.
 export type { SpecialistDispatchContract, SpecialistModelProvenance } from "../config";
-export * from "./shadow-routing";
-export * from "./task-cell-contract";
-export * from "./task-cell-artifact-join";
-export * from "./task-cell-runtime";
-export * from "./task-cell-scale-audit";
-export * from "./task-cell-telemetry-reconcile";
-export * from "./task-cell-host-conformance";
-export { recordRetrievalForCaller, recordToolRunClaim, resolveAssignmentAuthority } from "./worker-authority";
 
-// MH-04 execution transports (`guild.execution.transports.v1`). Exported here
-// because this index is the module's stable public entrypoint and the
-// module-boundary checker requires cross-module consumers to import through it.
-// The dependency direction is one-way: the ports module imports only the public
-// lifecycle index (`guild.runtime.contracts.v1`) and reaches every concrete
-// substrate through structural seams, so exporting it cannot pull a host adapter,
-// tmux/ssh implementation, wrapper, or launcher into a consumer.
-export * from "./execution-transport-ports";
-export * from "./execution-transport-adapters";
-
-// U-TIER (T08): cell completion oracles + ledger, the instance cap, structural
-// isolation, the advisor round budget, and the session-binding copy that gives
-// an assignment its host/model ids.
-export * from "./progress-ledger";
-export * from "./instance-cap";
-export * from "./isolation-guard";
-export * from "./isolated-launch-admission";
-// T14: the closed adapter rung matrix as dispatch policy (KTD5, KTD28).
-export * from "./adapter-rungs";
-export * from "./advisor-budget";
-export * from "./assignment-binding";
-
-// E00 TaskCell controller facade (CD14). Named exports only: the source-only
-// controller composition stays out of the public surface.
 export {
-  approveOraclePlan,
-  classifyControllerOwner,
-  ControllerRefusal,
-  deriveReviewerCellAuthority,
-  findQualifiedRunAcceptances,
-  isQualifiedDownstreamRelease,
-  locateAssignment,
-  readApprovedOraclePlan,
-  readControllerStatus,
-  readRootIdentity,
-  recordAuthorityDecision,
-  recordControllerLoss,
-  reviewPacketId,
-  startTaskCellController,
-  submitObservedHandoff,
-  TASK_CELL_CONTROLLER_STATUS_VIEW,
-  writeAckClaim,
-  type ConsumerSpec,
-  type ExpectedPaneIdentity,
-  type LossTeardownPort,
-  type ReleaseConsumerContext,
-  type ReviewedBasisInput,
-  type PaneIdentityPort,
-  type QualificationVerdict,
-  type ReviewerAuthority,
-  type TaskCellController,
-} from "./task-cell-controller";
-export * from "./principal-provider";
-
-// ── from src/modules/communication ──────────────────────────────────────────
-export * from "./comms-format-lint";
-export * from "./no-accidental-write";
-export * from "./artifact-bus";
-export { readTeamPlan, readTeamResult, writeTeamPlan, writeTeamResult } from "./station-artifacts";
-
-// ── consumed outside the domain (T16: every importer goes through this index) ──
+  ADAPTER_RUNG_EVIDENCE,
+  ADAPTER_RUNG_NAMES,
+  ADAPTER_RUNG_VALUES,
+  type AdapterRungCell,
+  type AdapterRungEvidence,
+  type AdapterRungName,
+  type AdapterRungRow,
+  type AdapterRungValue,
+  MISSING_RUNG_BEHAVIOUR,
+  type RungLoss,
+  type RungPlan,
+  effectiveRung,
+  recordRungLosses,
+  resolveRungPlan,
+  rungLossesAsRecordedLosses,
+  validateAdapterRungRow,
+} from "./backends/adapter-rungs";
 export {
-  main as commsFormatLintMain,
-} from "./comms-format-lint.cli";
+  ADOPTION_MANIFEST_SCHEMA,
+  ADOPTION_REASONS,
+  ADOPTION_RESOLUTIONS,
+  type AdoptionEntry,
+  type AdoptionManifestV1,
+  type AdoptionReason,
+  LEGACY_HOMES,
+  type LegacyHome,
+  type LegacyLocator,
+  entryDigest,
+  manifestCommitment,
+  resolveCurrentDefinitionRef,
+  resolveHistorical,
+  validateAdoptionEntry,
+  validateAdoptionManifestV1,
+  validateLegacyLocator,
+  verifyAgainstTip,
+} from "./backends/adoption-manifest";
 export {
-  claimConfirmation,
-  createPreviewConfirmationSession,
-  loadConfirmationEntries,
-  previewConfirmation,
-  recordConfirmationDecision,
-} from "./confirmation-gate";
+  ASSIGNMENT_BINDING_CONTRACT,
+  type AssignmentBindingBlock,
+  type AssignmentBindingResult,
+  resolveAssignmentBinding,
+} from "./backends/assignment-binding";
 export {
-  main as noAccidentalWriteMain,
-} from "./no-accidental-write.cli";
+  CmuxTeamBackend,
+  cmuxLaneStatusKey,
+  terminateCmuxSurface,
+} from "./backends/cmux-backend";
 export {
+  REMOTE_ORPHAN_EVENT,
+  REMOTE_ORPHAN_SCHEMA,
+  REMOTE_ORPHAN_SINK_RELPATH,
+  emitRemoteOrphan,
+} from "./backends/emit-remote-orphan";
+export {
+  type HostExecutionRuntimeOpts,
+  TeamDispatchExecutionTransport,
+  type TeamDispatchExecutionTransportOpts,
+  type TeamSessionPlanLike,
+  type TeamSessionPreflightLike,
+  type TeamSessionSeamLike,
+  type TeamSessionSpawnOutcomeLike,
+  createHostExecutionRuntime,
+} from "./backends/execution-transport-adapters";
+export {
+  type DefinitionRefLike,
+  EXECUTION_DETAIL_MAX_LENGTH,
+  EXECUTION_DISPATCH_MODES,
+  EXECUTION_OPERATIONS,
+  EXECUTION_OUTCOME_STATUSES,
+  EXECUTION_REASON_CODES,
+  EXECUTION_REASON_TO_NEUTRAL_REASON,
+  EXECUTION_STATUS_TO_NEUTRAL_DISPOSITION,
+  EXECUTION_TRANSPORT_CONTRACT_VERSION,
+  EXECUTION_TRANSPORT_IDS,
+  EXECUTION_TRANSPORT_SCHEMA_VERSION,
+  type ExecutionCapabilityProbe,
+  type ExecutionClock,
+  type ExecutionDispatchMode,
+  type ExecutionFactValue,
+  type ExecutionHandle,
+  type ExecutionInvocation,
+  type ExecutionObservationSink,
+  type ExecutionOperation,
+  type ExecutionOutcome,
+  type ExecutionOutcomeInput,
+  type ExecutionOutcomeStatus,
+  type ExecutionReasonCode,
+  type ExecutionRunFn,
+  type ExecutionRunResult,
+  type ExecutionSpawnRequest,
+  type ExecutionSubstrateRequest,
+  type ExecutionSubstrateSelection,
+  type ExecutionTransportError,
+  type ExecutionTransportId,
+  type ExecutionTransportPort,
+  type ExecutionWaitOptions,
+  type HostExecutionRuntime,
+  type InjectionVerdict,
+  type PaneAdapterLike,
+  type PaneSpecLike,
+  type RemoteExecutionTargetLike,
+  type RemotePaneHandleLike,
+  type RemoteProbeFacts,
+  type RemoteProbeValidation,
+  type RemoteTransportLike,
+  TEAM_DISPATCH_SCOPES,
+  type TeamBackendLike,
+  type TeamDispatchCollision,
+  type TeamDispatchLaunch,
+  type TeamDispatchPort,
+  type TeamDispatchPreflight,
+  type TeamDispatchPreflightFailure,
+  type TeamDispatchSession,
+  type TeamDispatchTarget,
+  type TeamLaunchRequestLike,
+  type TeamLaunchResultLike,
+  executionOutcome,
+  failedExecutionOutcome,
+  isExecutionContractCompatible,
+  isExecutionOperation,
+  isExecutionOutcomeStatus,
+  isExecutionReasonCode,
+  isExecutionTransportId,
+  isTeamDispatchPort,
+  isTeamDispatchScope,
+  isTeamLaunchRequestLike,
+  normalizeExecutionError,
+  portHonoredInjection,
+  redactExecutionDetail,
+  resolveInjectionSupport,
+  selectExecutionSubstrate,
+  unsupportedExecutionOutcome,
+  validateRemoteProbeFacts,
+} from "./backends/execution-transport-ports";
+export {
+  InProcessExecutionTransport,
+  type InProcessExecutionTransportOpts,
+  PaneExecutionTransport,
+  type PaneExecutionTransportOpts,
+  RemoteExecutionTransport,
+  type RemoteExecutionTransportOpts,
+  TMUX_AGENT_PANE_PROFILES,
+  type TeamSessionCommandLike,
+  type TmuxAgentPaneProfile,
+  TmuxExecutionTransport,
+  type TmuxExecutionTransportOpts,
+  recordingObservationSink,
+} from "./backends/execution-transport-support";
+export {
+  FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA,
+  validateFederationDefinitionManifestRefV1,
+} from "./backends/federation-definition-manifest-ref";
+export {
+  type WrapperPlan,
+  type WrapperRequest,
+  planWrapperInvocation,
+  renderLauncherScript,
+} from "./backends/guild-run-wrapper";
+export {
+  hasHeadlessArgv,
+  headlessPromptArgs,
+} from "./backends/host-headless-argv";
+export {
+  InProcessTeamBackend,
+  SerialBackend,
+  composeInProcessDispatch,
+} from "./backends/inprocess-backend";
+export {
+  AntigravityPaneAdapter,
+  ClaudePaneAdapter,
+  CodexPaneAdapter,
+  PiPaneAdapter,
+  WrappedCliPaneAdapter,
+  buildAdapters,
+  probeCodexPreToolUseEnforcement,
+  resolveAdapter,
+} from "./backends/pane-adapter";
+export {
+  EVENTS_RELPATH,
+  emitPaneDispatchEvents,
+  parseCliArgs,
+} from "./backends/pane-dispatch-trace";
+export {
+  DEFINITION_KINDS,
+  type DefinitionLayer,
+  PROJECT_DEFINITION_REF_SCHEMA,
+  type ProjectDefinitionRefV1,
+  REF_VERIFICATION_FAILURES,
+  validateProjectDefinitionRefV1,
+} from "./backends/project-definition-ref";
+export {
+  MockTransport,
+  RemoteTeamBackend,
+  SshRemoteTransport,
+} from "./backends/remote-backend";
+export {
+  type DispatchModelSelection,
+  type LegacySelection,
+  type ReviewServedEvidence,
+  SHADOW_COMPARISON_SCHEMA,
+  type ShadowBindingEnvelope,
+  type ShadowComparisonV1,
+  type ShadowRunResult,
+  confirmationKeyForReceipt,
+  persistShadowArtifacts,
+  planDispatchModel,
+  runShadowResolution,
+  selectDispatchModel,
+  servedEvidenceFromReceipt,
+} from "./backends/shadow-routing";
+export {
+  SPECIALIST_PROFILE_SCHEMA,
+  SPECIALIST_TYPE_SCHEMA,
+  type SpecialistProfileV1,
+  type SpecialistTypeV2,
+  hashSpecialistProfile,
+  hashSpecialistType,
+  specialistProfileFromAgentFrontmatter,
+  specialistTypeFromTemplateFrontmatter,
+  validateSpecialistProfileV1,
+  validateSpecialistTypeV2,
+} from "./backends/specialist-identity";
+export {
+  type ProductionDispatchModelOutcome,
+  type TaskCellDispatchInput,
+  acknowledgeAssignment,
   buildTaskCell,
   deriveResolveInputsFromM0Evidence,
   planProductionDispatchModel,
-  type ProductionDispatchModelOutcome,
   readTaskAssignmentV2,
-  type TaskCellDispatchInput,
   writeTaskCell,
-} from "./task-assignment-v2";
+} from "./backends/task-assignment-v2";
 export {
   buildTaskAssignment,
   readTaskAssignment,
   taskAssignmentPath,
-} from "./task-assignment";
+} from "./backends/task-assignment";
 export {
-  buildAcceptance,
-  classifyPersistedAcceptance,
-  classifyPersistedTerminal,
-  classifyPersistedValidation,
+  DISPATCH_PRODUCER_ENV,
+  DISPATCH_PRODUCER_TOKEN,
+  type HostKind,
+  type LaunchMode,
+  type PaneSpec,
+  type RemoteHostTarget,
+  type RunFn,
+  type Specialist,
+  type TeamLaunchRequest,
+  resolvedSpecialistCapabilityScope,
+  specialistDispatchKey,
+} from "./backends/team-backend";
+export {
+  CREATE_IDENTITY_FORMAT,
+  TMUX_SERVER_START_PREFIX,
+  type TmuxSpawnCapture,
+  composeTmuxCommands,
+  isPaneAlive,
+  livePaneIds,
+  paneCommand,
+  probeTmuxAvailable,
+  resolveCodexTeamLaunchArgs,
+  shellQuote,
+  terminatePane,
+  wrapLoginShell,
+} from "./backends/tmux-backend-support";
+export {
+  PANE_IDENTITY_SCHEMA,
+  type PaneIdentityCarrierV1,
+  TmuxTaskCellWorkerPort,
+  TmuxTeamBackend,
+  binaryForHostKind,
+  boundIdentityOf,
+  buildPrompt,
+  observeProcessStart,
+  paneIdentityCarrierPath,
+  processStartOf,
+  readPaneIdentityCarrier,
+  sharedPeersAgree,
+  terminateBoundPane,
+  tmuxPanePid,
+  tmuxServerIdentity,
+  writePaneIdentityCarrier,
+} from "./backends/tmux-backend";
+export {
+  BUS_EVENT_KINDS,
+  BUS_EVENT_SCHEMA,
+  BUS_SUBSCRIBER_SCHEMA,
+  type BusEventKind,
+  type BusEventV1,
+  BusLockTimeout,
+  type BusPublisher,
+  type BusSubscriberV1,
+  CAS_META_SCHEMA,
+  type CasMetaV1,
+  type PublishInput,
+  type SubscriberCallback,
+  TOPIC_TYPES,
+  type TopicType,
+  busDir,
+  busLogPath,
+  casGet,
+  casMetaPath,
+  casPut,
+  casVerify,
+  fanout,
+  isValidTopic,
+  lastBusPublishRefusal,
+  matchTopic,
+  processFanout,
+  publish,
+  readBusLog,
+  readSubscribers,
+  refCount,
+  registerSubscriber,
+  sha256,
+  subscriberPath,
+  tailBusLog,
+  topicType,
+  validateBusEventV1,
+  validateBusSubscriberV1,
+  validateCasMetaV1,
+} from "./communication/artifact-bus";
+export {
+  ALLOWED_ENVELOPE_KEYS,
+  type CommsLintFinding,
+  type CommsLintOpts,
+  POLICY_EFFECTIVE_DATE,
+  lintCommsFormat,
+  parseArgs,
+  printFindings,
+} from "./communication/comms-format-lint";
+export {
+  ALLOWED_INJECTION_CLEAN_VALUES,
+  ALLOWED_TOP_LEVEL_KEYS,
+  type HandoffStatus,
+  type HandoffTier,
+  type HandoffV2,
+  type HandoffValidationResult,
+  NOTES_MAX_CHARS,
+  SUMMARY_MAX_CHARS,
+  extractHandoffEnvelope,
+  isHandoffV2,
+  validateHandoffV2,
+} from "./communication/handoff-v2";
+export {
+  DEFAULT_HEARTBEAT_TIMEOUT_MS,
+  type HeartbeatRecord,
+  type LaneLiveness,
+  type LivenessReport,
+  type ReceiptEvidence,
+  isStalled,
+  readHeartbeatAges,
+  readReceiptEvidence,
+  readReceiptStems,
+  readRunStateLanes,
+  resolveTimeoutMs,
+  sweepLaneLiveness,
+} from "./communication/lane-liveness";
+export {
+  inspectLaneReceipt,
+  recordLaneReceipt,
+  waitForLaneReceipt,
+} from "./communication/lane-receipt";
+export {
+  type AcceptanceRecordOracleTarget,
+  type ArtifactExistsOracleTarget,
+  CELL_LAST_FAILURES,
+  type CellDoneCheck,
+  type CellLastFailure,
+  type CommandOracleTarget,
+  DONE_WHEN_ORACLE_KINDS,
+  type DecodeExecutableTargetResult,
+  type DoneWhenCheck,
+  type DoneWhenItem,
+  type DoneWhenOracle,
+  EXECUTABLE_COMMAND_TIMEOUT_MAX_MS,
+  EXECUTABLE_ORACLE_KINDS,
+  type ExecutableDoneWhenCheck,
+  type ExecutableDoneWhenContext,
+  type ExecutableOracleKind,
+  type ExecutableTargetValue,
+  type InitLedgerInput,
+  type InitLedgerResult,
+  LEDGER_ITEM_STATES,
+  type LedgerItemState,
+  PROGRESS_LEDGER_CONTRACT,
+  PROGRESS_LEDGER_SCHEMA,
+  type ProgressLedgerItem,
+  type ProgressLedgerV1,
+  type RecordOracleInput,
+  type RecordOracleResult,
+  canonicalOracleJson,
+  cellBlocked,
+  cellCanGoDone,
+  decodeExecutableTarget,
+  doneWhenRefused,
+  initProgressLedger,
+  isDoneWhenOracle,
+  ledgerBoundToAssignment,
+  progressLedgerPath,
+  readDoneWhen,
+  readProgressLedger,
+  recordOracleOutcome,
+  validateDoneWhen,
+  validateExecutableDoneWhen,
+  validateProgressLedgerV1,
+} from "./communication/progress-ledger";
+export {
+  type GatePassConditions,
+  type GatePassVerdict,
+  evaluateGatePass,
+  sha256Hex,
+} from "./communication/review-gate-pass";
+export {
+  type FileRefV1,
+  INVOCATION_ADAPTER_JOIN_FIELDS,
+  REVIEW_INVOCATION_SCHEMA,
+  type ReviewInvocationV1,
+} from "./communication/review-invocation";
+export {
+  type ReviewFindingV1,
+  type ReviewResultMinimal,
+  type ReviewResultV1,
+  parseReviewResult,
+} from "./communication/review-result";
+export {
+  readTeamPlan,
+  readTeamResult,
+  writeTeamPlan,
+  writeTeamResult,
+} from "./communication/station-artifacts";
+export {
+  COOPERATIVE_LOCAL_PROVIDER,
+  type PrincipalProvider,
+  type PrincipalSelection,
+  WORKER_TRUST_POLICIES,
+  type WorkerTrustPolicy,
+  isWorkerTrustPolicy,
+  selectPrincipalProvider,
+} from "./taskcell/principal-provider";
+export {
+  type ReapResult,
+  checkReceipt,
+  listRunnableRunIds,
+  reapDeadMembers,
+  sessionJsonPath,
+} from "./taskcell/reaping";
+export {
   type IntendedAcceptance,
   type IntendedTerminal,
   type PersistedLifecycleKind,
   type PersistedPublication,
   type PersistedRecordClass,
-  publishPersistedLifecycleRecord,
+  type RunAcceptance,
+  type TaskCellInstanceIds,
+  buildAcceptance,
+  classifyPersistedAcceptance,
+  classifyPersistedTerminal,
+  classifyPersistedValidation,
   findOrphanedAttempts,
   findRunAcceptances,
   findRunTaskCells,
   isTerminationAuthorized,
   markAttemptOrphaned,
+  publishPersistedLifecycleRecord,
   publishSubmittedHandoffPointer,
   readAssignmentForInstance,
   readAttemptForInstance,
-  type RunAcceptance,
+  releasedLogicalTasks,
   runDeterministicFloor,
   sealTerminalAttempt,
-  type TaskCellInstanceIds,
   writeAcceptanceRecord,
-} from "./task-cell-acceptance";
-// ── 3.4.0 Capabilities: project tool admission, run, MCP broker, approval ──
+} from "./taskcell/task-cell-acceptance";
 export {
+  type PrereleaseBusJoin,
+  type PublishTaskCellFileInput,
+  type PublishedTaskCellArtifact,
+  TASK_CELL_TERMINAL_SCHEMA,
+  type TaskCellArtifactKind,
+  type TaskCellCoordinates,
+  type TaskCellJoinAudit,
+  auditTaskCellArtifactJoin,
+  publishTaskCellFile,
+  verifyPrereleaseBusJoins,
+} from "./taskcell/task-cell-artifact-join";
+export {
+  type ConsumerSpec,
+  ControllerRefusal,
+  type QualificationVerdict,
+  type ReleaseConsumerContext,
+  type ReviewedBasisInput,
+  type ReviewerAuthority,
+  TASK_CELL_CONTROLLER_STATUS_VIEW,
+  approveOraclePlan,
+  classifyControllerOwner,
+  deriveReviewerCellAuthority,
+  findQualifiedRunAcceptances,
+  isQualifiedDownstreamRelease,
+  locateAssignment,
+  readApprovedOraclePlan,
+  readRootIdentity,
+  recordAuthorityDecision,
+  reviewPacketId,
+  submitObservedHandoff,
+  writeAckClaim,
+} from "./taskcell/task-cell-controller-support";
+export {
+  type ExpectedPaneIdentity,
+  type LossTeardownPort,
+  type PaneIdentityPort,
+  TaskCellController,
+  readControllerStatus,
+  recordControllerLoss,
+  startTaskCellController,
+} from "./taskcell/task-cell-controller";
+export {
+  type HostConformanceAttempt,
+  type HostConformanceConcern,
+  type HostConformanceStatus,
+  type HostProbeInvocation,
+  type HostProbeInvocationInput,
+  type HostProbePreflight,
+  type HostProbeRunner,
+  type NormalizedHostHandoff,
+  type RunTaskCellHostConformanceInput,
+  TASK_CELL_HOST_CONFORMANCE_MATRIX_SCHEMA,
+  TASK_CELL_HOST_CONFORMANCE_SCHEMA,
+  type TaskCellHostConformanceMatrix,
+  type TaskCellHostConformanceReceipt,
+  type TaskCellHostConformanceVerification,
+  buildTaskCellHostConformanceMatrix,
+  runTaskCellHostConformance,
+  verifyTaskCellHostConformanceReceipt,
+} from "./taskcell/task-cell-host-conformance";
+export {
+  type TaskCellLaunchLane,
+  assignLaneTasks,
+  buildStationTaskCellResult,
+  expandTaskCellLaunchLanes,
+  reconcileStationTaskCellResult,
+} from "./taskcell/task-cell-launch-plan";
+export {
+  ExecutionTransportTaskCellWorkerPort,
+  type ExecutionTransportTaskCellWorkerPortOpts,
+  FilesystemTaskCellRuntime,
+  type FilesystemTaskCellRuntimeOpts,
+  GoalSliceRefusedError,
+  type ReconcilePersistedResult,
+  type RuntimeReconciliation,
+  SpawnOutcomeUnknownError,
+  type TaskCellMechanicsMode,
+  type TaskCellMechanicsResult,
+  type TaskCellWorkerPort,
+} from "./taskcell/task-cell-runtime";
+export {
+  TASK_CELL_SCALE_FLOOR,
+  type TaskCellCapabilityEnvelope,
+  type TaskCellCapabilityIndex,
+  type TaskCellScaleAuditInput,
+  type TaskCellScaleAuditResult,
+  auditTaskCellScaleRecords,
+} from "./taskcell/task-cell-scale-audit";
+export {
+  type ReconcileTaskCellLifecycleTelemetryInput,
+  type ReconcileTaskCellLifecycleTelemetryResult,
+  reconcileTaskCellLifecycleTelemetry,
+} from "./taskcell/task-cell-telemetry-reconcile";
+export {
+  type ToolRefusal,
   approveTool,
   dryRunProposedTool,
   launchMcpTool,
   runProjectTool,
-  type ToolRefusal,
-} from "./tool-run";
+} from "./taskcell/tool-run";
+export {
+  recordRetrievalForCaller,
+  recordToolRunClaim,
+  resolveAssignmentAuthority,
+} from "./taskcell/worker-authority";

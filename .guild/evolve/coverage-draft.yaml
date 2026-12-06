@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3899
+  module_export: 4052
   eval: 228
-  total: 4256
+  total: 4409
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -24,12 +24,12 @@ domains:
   - id: "config"
     tree: "src/domains/config"
     modules: ["capability", "config", "prompting"]
-    exports: 571
+    exports: 572
     orphans: []
   - id: "dispatch"
     tree: "src/domains/dispatch"
     modules: ["communication", "dispatch"]
-    exports: 499
+    exports: 490
     orphans: []
   - id: "distribution"
     tree: "src/domains/distribution"
@@ -44,7 +44,7 @@ domains:
   - id: "kernel"
     tree: "src/domains/kernel"
     modules: ["kernel"]
-    exports: 103
+    exports: 182
     orphans: []
   - id: "knowledge"
     tree: "src/domains/knowledge"
@@ -54,27 +54,27 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 997
+    exports: 984
     orphans: []
   - id: "review"
     tree: "src/domains/review"
     modules: ["quality", "review"]
-    exports: 81
+    exports: 78
     orphans: []
   - id: "security"
     tree: "src/domains/security"
     modules: ["security"]
-    exports: 138
+    exports: 217
     orphans: []
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 202
+    exports: 210
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
     modules: ["specialists", "teams", "templates"]
-    exports: 181
+    exports: 180
     orphans: []
   - id: "telemetry"
     tree: "src/domains/telemetry"
@@ -757,7 +757,7 @@ entries:
     disposition: domain-fold
   - id: "module:capability#CONFIRMATION_KEY_COMPONENTS"
     kind: module_export
-    target: "domain:config#CONFIRMATION_KEY_COMPONENTS"
+    target: "domain:security#CONFIRMATION_KEY_COMPONENTS"
     disposition: domain-fold
   - id: "module:capability#CacheKeyIdentity"
     kind: module_export
@@ -853,15 +853,15 @@ entries:
     disposition: domain-fold
   - id: "module:capability#ConfirmationDecision"
     kind: module_export
-    target: "domain:config#ConfirmationDecision"
+    target: "domain:security#ConfirmationDecision"
     disposition: domain-fold
   - id: "module:capability#ConfirmationKey"
     kind: module_export
-    target: "domain:config#ConfirmationKey"
+    target: "domain:security#ConfirmationKey"
     disposition: domain-fold
   - id: "module:capability#ConfirmationKeyComponent"
     kind: module_export
-    target: "domain:config#ConfirmationKeyComponent"
+    target: "domain:security#ConfirmationKeyComponent"
     disposition: domain-fold
   - id: "module:capability#DEFAULT_CATALOG_TTL_SECONDS"
     kind: module_export
@@ -1301,7 +1301,7 @@ entries:
     disposition: domain-fold
   - id: "module:capability#RunLocalConfirmationState"
     kind: module_export
-    target: "domain:config#RunLocalConfirmationState"
+    target: "domain:security#RunLocalConfirmationState"
     disposition: domain-fold
   - id: "module:capability#SHIPPED_COMPATIBILITY_ASSET_COUNT"
     kind: module_export
@@ -1425,7 +1425,7 @@ entries:
     disposition: domain-fold
   - id: "module:capability#claimPrompt"
     kind: module_export
-    target: "domain:config#claimPrompt"
+    target: "domain:security#claimPrompt"
     disposition: domain-fold
   - id: "module:capability#classifyCompatibilityRead"
     kind: module_export
@@ -1449,7 +1449,7 @@ entries:
     disposition: domain-fold
   - id: "module:capability#createRunLocalState"
     kind: module_export
-    target: "domain:config#createRunLocalState"
+    target: "domain:security#createRunLocalState"
     disposition: domain-fold
   - id: "module:capability#createStore"
     kind: module_export
@@ -1457,7 +1457,7 @@ entries:
     disposition: domain-fold
   - id: "module:capability#decisionFor"
     kind: module_export
-    target: "domain:config#decisionFor"
+    target: "domain:security#decisionFor"
     disposition: domain-fold
   - id: "module:capability#defaultEvidenceStateForTarget"
     kind: module_export
@@ -1709,7 +1709,7 @@ entries:
     disposition: domain-fold
   - id: "module:capability#recordDecision"
     kind: module_export
-    target: "domain:config#recordDecision"
+    target: "domain:security#recordDecision"
     disposition: domain-fold
   - id: "module:capability#recordRunInspectionEvidence"
     kind: module_export
@@ -1849,15 +1849,15 @@ entries:
     disposition: domain-fold
   - id: "module:communication#AccidentalWriteOpts"
     kind: module_export
-    target: "domain:dispatch#AccidentalWriteOpts"
+    target: "domain:security#AccidentalWriteOpts"
     disposition: domain-fold
   - id: "module:communication#AccidentalWriteResult"
     kind: module_export
-    target: "domain:dispatch#AccidentalWriteResult"
+    target: "domain:security#AccidentalWriteResult"
     disposition: domain-fold
   - id: "module:communication#AccidentalWriteViolation"
     kind: module_export
-    target: "domain:dispatch#AccidentalWriteViolation"
+    target: "domain:security#AccidentalWriteViolation"
     disposition: domain-fold
   - id: "module:communication#BUS_EVENT_KINDS"
     kind: module_export
@@ -1909,7 +1909,7 @@ entries:
     disposition: domain-fold
   - id: "module:communication#DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS"
     kind: module_export
-    target: "domain:dispatch#DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS"
+    target: "domain:security#DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS"
     disposition: domain-fold
   - id: "module:communication#POLICY_EFFECTIVE_DATE"
     kind: module_export
@@ -1917,11 +1917,11 @@ entries:
     disposition: domain-fold
   - id: "module:communication#PROVENANCE_JSON_REQUIRED_KEYS"
     kind: module_export
-    target: "domain:dispatch#PROVENANCE_JSON_REQUIRED_KEYS"
+    target: "domain:security#PROVENANCE_JSON_REQUIRED_KEYS"
     disposition: domain-fold
   - id: "module:communication#ProtectedSurface"
     kind: module_export
-    target: "domain:dispatch#ProtectedSurface"
+    target: "domain:security#ProtectedSurface"
     disposition: domain-fold
   - id: "module:communication#PublishInput"
     kind: module_export
@@ -1929,11 +1929,11 @@ entries:
     disposition: domain-fold
   - id: "module:communication#SETTINGS_JSON_KNOWN_KEYS"
     kind: module_export
-    target: "domain:dispatch#SETTINGS_JSON_KNOWN_KEYS"
+    target: "domain:security#SETTINGS_JSON_KNOWN_KEYS"
     disposition: domain-fold
   - id: "module:communication#SETTINGS_JSON_REQUIRED_KEYS"
     kind: module_export
-    target: "domain:dispatch#SETTINGS_JSON_REQUIRED_KEYS"
+    target: "domain:security#SETTINGS_JSON_REQUIRED_KEYS"
     disposition: domain-fold
   - id: "module:communication#SubscriberCallback"
     kind: module_export
@@ -1945,7 +1945,7 @@ entries:
     disposition: domain-fold
   - id: "module:communication#TRACE_JSONL_REQUIRED_KEYS"
     kind: module_export
-    target: "domain:dispatch#TRACE_JSONL_REQUIRED_KEYS"
+    target: "domain:security#TRACE_JSONL_REQUIRED_KEYS"
     disposition: domain-fold
   - id: "module:communication#TopicType"
     kind: module_export
@@ -1953,7 +1953,7 @@ entries:
     disposition: domain-fold
   - id: "module:communication#WORKSPACE_JSON_REQUIRED_KEYS"
     kind: module_export
-    target: "domain:dispatch#WORKSPACE_JSON_REQUIRED_KEYS"
+    target: "domain:security#WORKSPACE_JSON_REQUIRED_KEYS"
     disposition: domain-fold
   - id: "module:communication#busDir"
     kind: module_export
@@ -1981,7 +1981,7 @@ entries:
     disposition: domain-fold
   - id: "module:communication#checkAccidentalWrite"
     kind: module_export
-    target: "domain:dispatch#checkAccidentalWrite"
+    target: "domain:security#checkAccidentalWrite"
     disposition: domain-fold
   - id: "module:communication#fanout"
     kind: module_export
@@ -2616,7 +2616,7 @@ entries:
     note: "module had no index.ts; its surfaces fold into the domain"
   - id: "module:dispatch#ACCEPTANCE_AUTHORITIES"
     kind: module_export
-    target: "domain:dispatch#ACCEPTANCE_AUTHORITIES"
+    target: "domain:kernel#ACCEPTANCE_AUTHORITIES"
     disposition: domain-fold
   - id: "module:dispatch#ADAPTER_RUNG_EVIDENCE"
     kind: module_export
@@ -2632,15 +2632,15 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#ADVISOR_BUDGET_CONTRACT"
     kind: module_export
-    target: "domain:dispatch#ADVISOR_BUDGET_CONTRACT"
+    target: "domain:security#ADVISOR_BUDGET_CONTRACT"
     disposition: domain-fold
   - id: "module:dispatch#ADVISOR_BUDGET_SCHEMA"
     kind: module_export
-    target: "domain:dispatch#ADVISOR_BUDGET_SCHEMA"
+    target: "domain:security#ADVISOR_BUDGET_SCHEMA"
     disposition: domain-fold
   - id: "module:dispatch#AGENT_INSTANCE_SCHEMA"
     kind: module_export
-    target: "domain:dispatch#AGENT_INSTANCE_SCHEMA"
+    target: "domain:kernel#AGENT_INSTANCE_SCHEMA"
     disposition: domain-fold
   - id: "module:dispatch#ASSIGNMENT_BINDING_CONTRACT"
     kind: module_export
@@ -2648,15 +2648,15 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#AcceptHandoffRequest"
     kind: module_export
-    target: "domain:dispatch#AcceptHandoffRequest"
+    target: "domain:kernel#AcceptHandoffRequest"
     disposition: domain-fold
   - id: "module:dispatch#AcceptHandoffResult"
     kind: module_export
-    target: "domain:dispatch#AcceptHandoffResult"
+    target: "domain:kernel#AcceptHandoffResult"
     disposition: domain-fold
   - id: "module:dispatch#AcceptanceAuthority"
     kind: module_export
-    target: "domain:dispatch#AcceptanceAuthority"
+    target: "domain:kernel#AcceptanceAuthority"
     disposition: domain-fold
   - id: "module:dispatch#AdapterRungCell"
     kind: module_export
@@ -2680,11 +2680,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#AdvisorBudgetV1"
     kind: module_export
-    target: "domain:dispatch#AdvisorBudgetV1"
+    target: "domain:security#AdvisorBudgetV1"
     disposition: domain-fold
   - id: "module:dispatch#AgentInstanceV1"
     kind: module_export
-    target: "domain:dispatch#AgentInstanceV1"
+    target: "domain:kernel#AgentInstanceV1"
     disposition: domain-fold
   - id: "module:dispatch#AssignmentBindingBlock"
     kind: module_export
@@ -2696,59 +2696,59 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#AssignmentChannels"
     kind: module_export
-    target: "domain:dispatch#AssignmentChannels"
+    target: "domain:kernel#AssignmentChannels"
     disposition: domain-fold
   - id: "module:dispatch#AssignmentDependency"
     kind: module_export
-    target: "domain:dispatch#AssignmentDependency"
+    target: "domain:kernel#AssignmentDependency"
     disposition: domain-fold
   - id: "module:dispatch#AttemptLineage"
     kind: module_export
-    target: "domain:dispatch#AttemptLineage"
+    target: "domain:kernel#AttemptLineage"
     disposition: domain-fold
   - id: "module:dispatch#AuthorityDecision"
     kind: module_export
-    target: "domain:dispatch#AuthorityDecision"
+    target: "domain:kernel#AuthorityDecision"
     disposition: domain-fold
   - id: "module:dispatch#AwaitAssignmentAckResult"
     kind: module_export
-    target: "domain:dispatch#AwaitAssignmentAckResult"
+    target: "domain:kernel#AwaitAssignmentAckResult"
     disposition: domain-fold
   - id: "module:dispatch#AwaitReadyResult"
     kind: module_export
-    target: "domain:dispatch#AwaitReadyResult"
+    target: "domain:kernel#AwaitReadyResult"
     disposition: domain-fold
   - id: "module:dispatch#AwaitTerminatedResult"
     kind: module_export
-    target: "domain:dispatch#AwaitTerminatedResult"
+    target: "domain:kernel#AwaitTerminatedResult"
     disposition: domain-fold
   - id: "module:dispatch#BUS_TIERS"
     kind: module_export
-    target: "domain:dispatch#BUS_TIERS"
+    target: "domain:kernel#BUS_TIERS"
     disposition: domain-fold
   - id: "module:dispatch#BuildTaskAssignmentInput"
     kind: module_export
-    target: "domain:dispatch#BuildTaskAssignmentInput"
+    target: "domain:state#BuildTaskAssignmentInput"
     disposition: domain-fold
   - id: "module:dispatch#BusDefect"
     kind: module_export
-    target: "domain:dispatch#BusDefect"
+    target: "domain:kernel#BusDefect"
     disposition: domain-fold
   - id: "module:dispatch#BusMessage"
     kind: module_export
-    target: "domain:dispatch#BusMessage"
+    target: "domain:kernel#BusMessage"
     disposition: domain-fold
   - id: "module:dispatch#BusPathVerdict"
     kind: module_export
-    target: "domain:dispatch#BusPathVerdict"
+    target: "domain:security#BusPathVerdict"
     disposition: domain-fold
   - id: "module:dispatch#BusTier"
     kind: module_export
-    target: "domain:dispatch#BusTier"
+    target: "domain:kernel#BusTier"
     disposition: domain-fold
   - id: "module:dispatch#BusVerdict"
     kind: module_export
-    target: "domain:dispatch#BusVerdict"
+    target: "domain:kernel#BusVerdict"
     disposition: domain-fold
   - id: "module:dispatch#CELL_LAST_FAILURES"
     kind: module_export
@@ -2756,7 +2756,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#CONSULT_KINDS"
     kind: module_export
-    target: "domain:dispatch#CONSULT_KINDS"
+    target: "domain:security#CONSULT_KINDS"
     disposition: domain-fold
   - id: "module:dispatch#CellDoneCheck"
     kind: module_export
@@ -2764,11 +2764,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#CellFanout"
     kind: module_export
-    target: "domain:dispatch#CellFanout"
+    target: "domain:kernel#CellFanout"
     disposition: domain-fold
   - id: "module:dispatch#CellHandle"
     kind: module_export
-    target: "domain:dispatch#CellHandle"
+    target: "domain:kernel#CellHandle"
     disposition: domain-fold
   - id: "module:dispatch#CellLastFailure"
     kind: module_export
@@ -2776,23 +2776,23 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#CollectHandoffResult"
     kind: module_export
-    target: "domain:dispatch#CollectHandoffResult"
+    target: "domain:kernel#CollectHandoffResult"
     disposition: domain-fold
   - id: "module:dispatch#ConsultKind"
     kind: module_export
-    target: "domain:dispatch#ConsultKind"
+    target: "domain:security#ConsultKind"
     disposition: domain-fold
   - id: "module:dispatch#ConsultResult"
     kind: module_export
-    target: "domain:dispatch#ConsultResult"
+    target: "domain:security#ConsultResult"
     disposition: domain-fold
   - id: "module:dispatch#DEFAULT_ADVISOR_ROUNDS"
     kind: module_export
-    target: "domain:dispatch#DEFAULT_ADVISOR_ROUNDS"
+    target: "domain:security#DEFAULT_ADVISOR_ROUNDS"
     disposition: domain-fold
   - id: "module:dispatch#DEFAULT_MAX_INSTANCES"
     kind: module_export
-    target: "domain:dispatch#DEFAULT_MAX_INSTANCES"
+    target: "domain:security#DEFAULT_MAX_INSTANCES"
     disposition: domain-fold
   - id: "module:dispatch#DONE_WHEN_ORACLE_KINDS"
     kind: module_export
@@ -2804,11 +2804,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#DeliverAssignmentResult"
     kind: module_export
-    target: "domain:dispatch#DeliverAssignmentResult"
+    target: "domain:kernel#DeliverAssignmentResult"
     disposition: domain-fold
   - id: "module:dispatch#DependencyGateResult"
     kind: module_export
-    target: "domain:dispatch#DependencyGateResult"
+    target: "domain:kernel#DependencyGateResult"
     disposition: domain-fold
   - id: "module:dispatch#DispatchModelSelection"
     kind: module_export
@@ -2972,23 +2972,23 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#HANDOFF_ACCEPTANCE_SCHEMA"
     kind: module_export
-    target: "domain:dispatch#HANDOFF_ACCEPTANCE_SCHEMA"
+    target: "domain:kernel#HANDOFF_ACCEPTANCE_SCHEMA"
     disposition: domain-fold
   - id: "module:dispatch#HANDOFF_VALIDATION_SCHEMA"
     kind: module_export
-    target: "domain:dispatch#HANDOFF_VALIDATION_SCHEMA"
+    target: "domain:kernel#HANDOFF_VALIDATION_SCHEMA"
     disposition: domain-fold
   - id: "module:dispatch#HandoffAcceptanceV1"
     kind: module_export
-    target: "domain:dispatch#HandoffAcceptanceV1"
+    target: "domain:kernel#HandoffAcceptanceV1"
     disposition: domain-fold
   - id: "module:dispatch#HandoffValidationV1"
     kind: module_export
-    target: "domain:dispatch#HandoffValidationV1"
+    target: "domain:kernel#HandoffValidationV1"
     disposition: domain-fold
   - id: "module:dispatch#HeartbeatResult"
     kind: module_export
-    target: "domain:dispatch#HeartbeatResult"
+    target: "domain:kernel#HeartbeatResult"
     disposition: domain-fold
   - id: "module:dispatch#HostConformanceAttempt"
     kind: module_export
@@ -3028,31 +3028,31 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#INSTANCE_CAP_CONTRACT"
     kind: module_export
-    target: "domain:dispatch#INSTANCE_CAP_CONTRACT"
+    target: "domain:security#INSTANCE_CAP_CONTRACT"
     disposition: domain-fold
   - id: "module:dispatch#INSTANCE_CAP_FAILURE"
     kind: module_export
-    target: "domain:dispatch#INSTANCE_CAP_FAILURE"
+    target: "domain:security#INSTANCE_CAP_FAILURE"
     disposition: domain-fold
   - id: "module:dispatch#INSTANCE_RESERVATION_SCHEMA"
     kind: module_export
-    target: "domain:dispatch#INSTANCE_RESERVATION_SCHEMA"
+    target: "domain:security#INSTANCE_RESERVATION_SCHEMA"
     disposition: domain-fold
   - id: "module:dispatch#ISOLATED_LAUNCH_CLAIM_SCHEMA"
     kind: module_export
-    target: "domain:dispatch#ISOLATED_LAUNCH_CLAIM_SCHEMA"
+    target: "domain:security#ISOLATED_LAUNCH_CLAIM_SCHEMA"
     disposition: domain-fold
   - id: "module:dispatch#ISOLATED_SPAWN_REFUSED"
     kind: module_export
-    target: "domain:dispatch#ISOLATED_SPAWN_REFUSED"
+    target: "domain:security#ISOLATED_SPAWN_REFUSED"
     disposition: domain-fold
   - id: "module:dispatch#ISOLATION_CONTRACT"
     kind: module_export
-    target: "domain:dispatch#ISOLATION_CONTRACT"
+    target: "domain:security#ISOLATION_CONTRACT"
     disposition: domain-fold
   - id: "module:dispatch#IllegalTransitionError"
     kind: module_export
-    target: "domain:dispatch#IllegalTransitionError"
+    target: "domain:kernel#IllegalTransitionError"
     disposition: domain-fold
   - id: "module:dispatch#InProcessExecutionTransport"
     kind: module_export
@@ -3076,43 +3076,43 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#InstanceCapRefusal"
     kind: module_export
-    target: "domain:dispatch#InstanceCapRefusal"
+    target: "domain:security#InstanceCapRefusal"
     disposition: domain-fold
   - id: "module:dispatch#InstanceHandle"
     kind: module_export
-    target: "domain:dispatch#InstanceHandle"
+    target: "domain:kernel#InstanceHandle"
     disposition: domain-fold
   - id: "module:dispatch#InstanceObservation"
     kind: module_export
-    target: "domain:dispatch#InstanceObservation"
+    target: "domain:kernel#InstanceObservation"
     disposition: domain-fold
   - id: "module:dispatch#InstanceRef"
     kind: module_export
-    target: "domain:dispatch#InstanceRef"
+    target: "domain:kernel#InstanceRef"
     disposition: domain-fold
   - id: "module:dispatch#InstanceReservation"
     kind: module_export
-    target: "domain:dispatch#InstanceReservation"
+    target: "domain:security#InstanceReservation"
     disposition: domain-fold
   - id: "module:dispatch#InstanceReservationV1"
     kind: module_export
-    target: "domain:dispatch#InstanceReservationV1"
+    target: "domain:security#InstanceReservationV1"
     disposition: domain-fold
   - id: "module:dispatch#IsolatedLaunchLane"
     kind: module_export
-    target: "domain:dispatch#IsolatedLaunchLane"
+    target: "domain:security#IsolatedLaunchLane"
     disposition: domain-fold
   - id: "module:dispatch#IsolatedSpawnRefused"
     kind: module_export
-    target: "domain:dispatch#IsolatedSpawnRefused"
+    target: "domain:security#IsolatedSpawnRefused"
     disposition: domain-fold
   - id: "module:dispatch#IsolatedSpawnVerdict"
     kind: module_export
-    target: "domain:dispatch#IsolatedSpawnVerdict"
+    target: "domain:security#IsolatedSpawnVerdict"
     disposition: domain-fold
   - id: "module:dispatch#LEAD_ROLE_IDS"
     kind: module_export
-    target: "domain:dispatch#LEAD_ROLE_IDS"
+    target: "domain:kernel#LEAD_ROLE_IDS"
     disposition: domain-fold
   - id: "module:dispatch#LEDGER_ITEM_STATES"
     kind: module_export
@@ -3120,11 +3120,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#LEGAL_TRANSITIONS"
     kind: module_export
-    target: "domain:dispatch#LEGAL_TRANSITIONS"
+    target: "domain:kernel#LEGAL_TRANSITIONS"
     disposition: domain-fold
   - id: "module:dispatch#LeadBinding"
     kind: module_export
-    target: "domain:dispatch#LeadBinding"
+    target: "domain:kernel#LeadBinding"
     disposition: domain-fold
   - id: "module:dispatch#LedgerItemState"
     kind: module_export
@@ -3144,7 +3144,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#ModelTier"
     kind: module_export
-    target: "domain:dispatch#ModelTier"
+    target: "domain:kernel#ModelTier"
     disposition: domain-fold
   - id: "module:dispatch#NormalizedHostHandoff"
     kind: module_export
@@ -3152,7 +3152,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#OpFailure"
     kind: module_export
-    target: "domain:dispatch#OpFailure"
+    target: "domain:kernel#OpFailure"
     disposition: domain-fold
   - id: "module:dispatch#PROGRESS_LEDGER_CONTRACT"
     kind: module_export
@@ -3188,7 +3188,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#ProjectedToolCheck"
     kind: module_export
-    target: "domain:dispatch#ProjectedToolCheck"
+    target: "domain:security#ProjectedToolCheck"
     disposition: domain-fold
   - id: "module:dispatch#PublishTaskCellFileInput"
     kind: module_export
@@ -3212,11 +3212,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#ReconstructedAttempt"
     kind: module_export
-    target: "domain:dispatch#ReconstructedAttempt"
+    target: "domain:kernel#ReconstructedAttempt"
     disposition: domain-fold
   - id: "module:dispatch#ReconstructedCell"
     kind: module_export
-    target: "domain:dispatch#ReconstructedCell"
+    target: "domain:kernel#ReconstructedCell"
     disposition: domain-fold
   - id: "module:dispatch#RecordOracleInput"
     kind: module_export
@@ -3228,11 +3228,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#RejectHandoffRequest"
     kind: module_export
-    target: "domain:dispatch#RejectHandoffRequest"
+    target: "domain:kernel#RejectHandoffRequest"
     disposition: domain-fold
   - id: "module:dispatch#RejectHandoffResult"
     kind: module_export
-    target: "domain:dispatch#RejectHandoffResult"
+    target: "domain:kernel#RejectHandoffResult"
     disposition: domain-fold
   - id: "module:dispatch#RemoteExecutionTargetLike"
     kind: module_export
@@ -3264,15 +3264,15 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#ReserveBatchResult"
     kind: module_export
-    target: "domain:dispatch#ReserveBatchResult"
+    target: "domain:security#ReserveBatchResult"
     disposition: domain-fold
   - id: "module:dispatch#ReserveInstanceInput"
     kind: module_export
-    target: "domain:dispatch#ReserveInstanceInput"
+    target: "domain:security#ReserveInstanceInput"
     disposition: domain-fold
   - id: "module:dispatch#ReserveResult"
     kind: module_export
-    target: "domain:dispatch#ReserveResult"
+    target: "domain:security#ReserveResult"
     disposition: domain-fold
   - id: "module:dispatch#RunTaskCellHostConformanceInput"
     kind: module_export
@@ -3304,11 +3304,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#SpawnCellRequest"
     kind: module_export
-    target: "domain:dispatch#SpawnCellRequest"
+    target: "domain:kernel#SpawnCellRequest"
     disposition: domain-fold
   - id: "module:dispatch#SpawnInstanceRequest"
     kind: module_export
-    target: "domain:dispatch#SpawnInstanceRequest"
+    target: "domain:kernel#SpawnInstanceRequest"
     disposition: domain-fold
   - id: "module:dispatch#SpecialistDispatchContract"
     kind: module_export
@@ -3320,15 +3320,15 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#SubmittedHandoff"
     kind: module_export
-    target: "domain:dispatch#SubmittedHandoff"
+    target: "domain:kernel#SubmittedHandoff"
     disposition: domain-fold
   - id: "module:dispatch#TASK_ASSIGNMENT_V2_SCHEMA"
     kind: module_export
-    target: "domain:dispatch#TASK_ASSIGNMENT_V2_SCHEMA"
+    target: "domain:kernel#TASK_ASSIGNMENT_V2_SCHEMA"
     disposition: domain-fold
   - id: "module:dispatch#TASK_ATTEMPT_SCHEMA"
     kind: module_export
-    target: "domain:dispatch#TASK_ATTEMPT_SCHEMA"
+    target: "domain:kernel#TASK_ATTEMPT_SCHEMA"
     disposition: domain-fold
   - id: "module:dispatch#TASK_CELL_HOST_CONFORMANCE_MATRIX_SCHEMA"
     kind: module_export
@@ -3344,7 +3344,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#TASK_CELL_STATES"
     kind: module_export
-    target: "domain:dispatch#TASK_CELL_STATES"
+    target: "domain:kernel#TASK_CELL_STATES"
     disposition: domain-fold
   - id: "module:dispatch#TASK_CELL_TERMINAL_SCHEMA"
     kind: module_export
@@ -3356,7 +3356,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#TERMINAL_STATES"
     kind: module_export
-    target: "domain:dispatch#TERMINAL_STATES"
+    target: "domain:kernel#TERMINAL_STATES"
     disposition: domain-fold
   - id: "module:dispatch#TMUX_AGENT_PANE_PROFILES"
     kind: module_export
@@ -3364,15 +3364,15 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#TaskAssignmentV2"
     kind: module_export
-    target: "domain:dispatch#TaskAssignmentV2"
+    target: "domain:kernel#TaskAssignmentV2"
     disposition: domain-fold
   - id: "module:dispatch#TaskAssignmentV2Base"
     kind: module_export
-    target: "domain:dispatch#TaskAssignmentV2Base"
+    target: "domain:kernel#TaskAssignmentV2Base"
     disposition: domain-fold
   - id: "module:dispatch#TaskAttemptV1"
     kind: module_export
-    target: "domain:dispatch#TaskAttemptV1"
+    target: "domain:kernel#TaskAttemptV1"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellArtifactKind"
     kind: module_export
@@ -3380,11 +3380,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#TaskCellBackend"
     kind: module_export
-    target: "domain:dispatch#TaskCellBackend"
+    target: "domain:kernel#TaskCellBackend"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellBudgets"
     kind: module_export
-    target: "domain:dispatch#TaskCellBudgets"
+    target: "domain:kernel#TaskCellBudgets"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellCapabilityEnvelope"
     kind: module_export
@@ -3400,7 +3400,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#TaskCellFailure"
     kind: module_export
-    target: "domain:dispatch#TaskCellFailure"
+    target: "domain:kernel#TaskCellFailure"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellHostConformanceMatrix"
     kind: module_export
@@ -3428,19 +3428,19 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#TaskCellPathIds"
     kind: module_export
-    target: "domain:dispatch#TaskCellPathIds"
+    target: "domain:state#TaskCellPathIds"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellPaths"
     kind: module_export
-    target: "domain:dispatch#TaskCellPaths"
+    target: "domain:state#TaskCellPaths"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellRecordSet"
     kind: module_export
-    target: "domain:dispatch#TaskCellRecordSet"
+    target: "domain:kernel#TaskCellRecordSet"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellRecordStore"
     kind: module_export
-    target: "domain:dispatch#TaskCellRecordStore"
+    target: "domain:kernel#TaskCellRecordStore"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellScaleAuditInput"
     kind: module_export
@@ -3452,11 +3452,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#TaskCellState"
     kind: module_export
-    target: "domain:dispatch#TaskCellState"
+    target: "domain:kernel#TaskCellState"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellSubstrate"
     kind: module_export
-    target: "domain:dispatch#TaskCellSubstrate"
+    target: "domain:kernel#TaskCellSubstrate"
     disposition: domain-fold
   - id: "module:dispatch#TaskCellWorkerPort"
     kind: module_export
@@ -3532,19 +3532,19 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#TerminalOutcome"
     kind: module_export
-    target: "domain:dispatch#TerminalOutcome"
+    target: "domain:kernel#TerminalOutcome"
     disposition: domain-fold
   - id: "module:dispatch#TerminalState"
     kind: module_export
-    target: "domain:dispatch#TerminalState"
+    target: "domain:kernel#TerminalState"
     disposition: domain-fold
   - id: "module:dispatch#TerminateRequest"
     kind: module_export
-    target: "domain:dispatch#TerminateRequest"
+    target: "domain:kernel#TerminateRequest"
     disposition: domain-fold
   - id: "module:dispatch#TerminateResult"
     kind: module_export
-    target: "domain:dispatch#TerminateResult"
+    target: "domain:kernel#TerminateResult"
     disposition: domain-fold
   - id: "module:dispatch#TmuxAgentPaneProfile"
     kind: module_export
@@ -3560,15 +3560,15 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#ToolPermissionProjection"
     kind: module_export
-    target: "domain:dispatch#ToolPermissionProjection"
+    target: "domain:kernel#ToolPermissionProjection"
     disposition: domain-fold
   - id: "module:dispatch#ToolProjectionVerdict"
     kind: module_export
-    target: "domain:dispatch#ToolProjectionVerdict"
+    target: "domain:security#ToolProjectionVerdict"
     disposition: domain-fold
   - id: "module:dispatch#WaitOptions"
     kind: module_export
-    target: "domain:dispatch#WaitOptions"
+    target: "domain:kernel#WaitOptions"
     disposition: domain-fold
   - id: "module:dispatch#acknowledgeAssignment"
     kind: module_export
@@ -3576,39 +3576,39 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#admitRelaunch"
     kind: module_export
-    target: "domain:dispatch#admitRelaunch"
+    target: "domain:security#admitRelaunch"
     disposition: domain-fold
   - id: "module:dispatch#advisorBudgetPath"
     kind: module_export
-    target: "domain:dispatch#advisorBudgetPath"
+    target: "domain:security#advisorBudgetPath"
     disposition: domain-fold
   - id: "module:dispatch#assertIsolatedLaneAdmitted"
     kind: module_export
-    target: "domain:dispatch#assertIsolatedLaneAdmitted"
+    target: "domain:security#assertIsolatedLaneAdmitted"
     disposition: domain-fold
   - id: "module:dispatch#assertLaneInstanceExported"
     kind: module_export
-    target: "domain:dispatch#assertLaneInstanceExported"
+    target: "domain:security#assertLaneInstanceExported"
     disposition: domain-fold
   - id: "module:dispatch#assertReservationAdmitsInstance"
     kind: module_export
-    target: "domain:dispatch#assertReservationAdmitsInstance"
+    target: "domain:security#assertReservationAdmitsInstance"
     disposition: domain-fold
   - id: "module:dispatch#assertTransition"
     kind: module_export
-    target: "domain:dispatch#assertTransition"
+    target: "domain:kernel#assertTransition"
     disposition: domain-fold
   - id: "module:dispatch#assertWithinRunTree"
     kind: module_export
-    target: "domain:dispatch#assertWithinRunTree"
+    target: "domain:state#assertWithinRunTree"
     disposition: domain-fold
   - id: "module:dispatch#assignmentId"
     kind: module_export
-    target: "domain:dispatch#assignmentId"
+    target: "domain:kernel#assignmentId"
     disposition: domain-fold
   - id: "module:dispatch#attemptLineage"
     kind: module_export
-    target: "domain:dispatch#attemptLineage"
+    target: "domain:kernel#attemptLineage"
     disposition: domain-fold
   - id: "module:dispatch#auditTaskCellArtifactJoin"
     kind: module_export
@@ -3620,11 +3620,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#authorizeProjectedToolCall"
     kind: module_export
-    target: "domain:dispatch#authorizeProjectedToolCall"
+    target: "domain:security#authorizeProjectedToolCall"
     disposition: domain-fold
   - id: "module:dispatch#buildTaskAssignmentV2"
     kind: module_export
-    target: "domain:dispatch#buildTaskAssignmentV2"
+    target: "domain:state#buildTaskAssignmentV2"
     disposition: domain-fold
   - id: "module:dispatch#buildTaskCellHostConformanceMatrix"
     kind: module_export
@@ -3632,19 +3632,19 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#busRefused"
     kind: module_export
-    target: "domain:dispatch#busRefused"
+    target: "domain:kernel#busRefused"
     disposition: domain-fold
   - id: "module:dispatch#busTierForRole"
     kind: module_export
-    target: "domain:dispatch#busTierForRole"
+    target: "domain:kernel#busTierForRole"
     disposition: domain-fold
   - id: "module:dispatch#busTierForTopic"
     kind: module_export
-    target: "domain:dispatch#busTierForTopic"
+    target: "domain:kernel#busTierForTopic"
     disposition: domain-fold
   - id: "module:dispatch#canTransition"
     kind: module_export
-    target: "domain:dispatch#canTransition"
+    target: "domain:kernel#canTransition"
     disposition: domain-fold
   - id: "module:dispatch#cellBlocked"
     kind: module_export
@@ -3656,23 +3656,23 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#checkBusChannel"
     kind: module_export
-    target: "domain:dispatch#checkBusChannel"
+    target: "domain:security#checkBusChannel"
     disposition: domain-fold
   - id: "module:dispatch#checkBusMessage"
     kind: module_export
-    target: "domain:dispatch#checkBusMessage"
+    target: "domain:kernel#checkBusMessage"
     disposition: domain-fold
   - id: "module:dispatch#checkBusPublish"
     kind: module_export
-    target: "domain:dispatch#checkBusPublish"
+    target: "domain:kernel#checkBusPublish"
     disposition: domain-fold
   - id: "module:dispatch#checkProjectedTool"
     kind: module_export
-    target: "domain:dispatch#checkProjectedTool"
+    target: "domain:security#checkProjectedTool"
     disposition: domain-fold
   - id: "module:dispatch#claimIsolatedLaunches"
     kind: module_export
-    target: "domain:dispatch#claimIsolatedLaunches"
+    target: "domain:security#claimIsolatedLaunches"
     disposition: domain-fold
   - id: "module:dispatch#confirmationKeyForReceipt"
     kind: module_export
@@ -3680,19 +3680,19 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#consultDecrements"
     kind: module_export
-    target: "domain:dispatch#consultDecrements"
+    target: "domain:security#consultDecrements"
     disposition: domain-fold
   - id: "module:dispatch#consumeConsult"
     kind: module_export
-    target: "domain:dispatch#consumeConsult"
+    target: "domain:security#consumeConsult"
     disposition: domain-fold
   - id: "module:dispatch#countLiveRunInstances"
     kind: module_export
-    target: "domain:dispatch#countLiveRunInstances"
+    target: "domain:security#countLiveRunInstances"
     disposition: domain-fold
   - id: "module:dispatch#countOpenReservations"
     kind: module_export
-    target: "domain:dispatch#countOpenReservations"
+    target: "domain:security#countOpenReservations"
     disposition: domain-fold
   - id: "module:dispatch#createHostExecutionRuntime"
     kind: module_export
@@ -3700,7 +3700,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#dependencyGate"
     kind: module_export
-    target: "domain:dispatch#dependencyGate"
+    target: "domain:kernel#dependencyGate"
     disposition: domain-fold
   - id: "module:dispatch#doneWhenRefused"
     kind: module_export
@@ -3720,7 +3720,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#initAdvisorBudget"
     kind: module_export
-    target: "domain:dispatch#initAdvisorBudget"
+    target: "domain:security#initAdvisorBudget"
     disposition: domain-fold
   - id: "module:dispatch#initProgressLedger"
     kind: module_export
@@ -3728,7 +3728,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#instanceCapFailure"
     kind: module_export
-    target: "domain:dispatch#instanceCapFailure"
+    target: "domain:security#instanceCapFailure"
     disposition: domain-fold
   - id: "module:dispatch#isDoneWhenOracle"
     kind: module_export
@@ -3756,11 +3756,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#isHeartbeatStale"
     kind: module_export
-    target: "domain:dispatch#isHeartbeatStale"
+    target: "domain:kernel#isHeartbeatStale"
     disposition: domain-fold
   - id: "module:dispatch#isInstanceReservation"
     kind: module_export
-    target: "domain:dispatch#isInstanceReservation"
+    target: "domain:security#isInstanceReservation"
     disposition: domain-fold
   - id: "module:dispatch#isTeamDispatchPort"
     kind: module_export
@@ -3776,15 +3776,15 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#isTerminal"
     kind: module_export
-    target: "domain:dispatch#isTerminal"
+    target: "domain:kernel#isTerminal"
     disposition: domain-fold
   - id: "module:dispatch#launchClaimPath"
     kind: module_export
-    target: "domain:dispatch#launchClaimPath"
+    target: "domain:security#launchClaimPath"
     disposition: domain-fold
   - id: "module:dispatch#leadBinding"
     kind: module_export
-    target: "domain:dispatch#leadBinding"
+    target: "domain:kernel#leadBinding"
     disposition: domain-fold
   - id: "module:dispatch#ledgerBoundToAssignment"
     kind: module_export
@@ -3796,7 +3796,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#outOfScopeFiles"
     kind: module_export
-    target: "domain:dispatch#outOfScopeFiles"
+    target: "domain:kernel#outOfScopeFiles"
     disposition: domain-fold
   - id: "module:dispatch#persistShadowArtifacts"
     kind: module_export
@@ -3812,7 +3812,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#privateBusChannels"
     kind: module_export
-    target: "domain:dispatch#privateBusChannels"
+    target: "domain:security#privateBusChannels"
     disposition: domain-fold
   - id: "module:dispatch#progressLedgerPath"
     kind: module_export
@@ -3820,11 +3820,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#projectionNarrowsOnly"
     kind: module_export
-    target: "domain:dispatch#projectionNarrowsOnly"
+    target: "domain:security#projectionNarrowsOnly"
     disposition: domain-fold
   - id: "module:dispatch#projectionRefused"
     kind: module_export
-    target: "domain:dispatch#projectionRefused"
+    target: "domain:security#projectionRefused"
     disposition: domain-fold
   - id: "module:dispatch#publishTaskCellFile"
     kind: module_export
@@ -3832,7 +3832,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#readAdvisorBudget"
     kind: module_export
-    target: "domain:dispatch#readAdvisorBudget"
+    target: "domain:security#readAdvisorBudget"
     disposition: domain-fold
   - id: "module:dispatch#readDoneWhen"
     kind: module_export
@@ -3848,7 +3848,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#reconstructCellState"
     kind: module_export
-    target: "domain:dispatch#reconstructCellState"
+    target: "domain:kernel#reconstructCellState"
     disposition: domain-fold
   - id: "module:dispatch#recordOracleOutcome"
     kind: module_export
@@ -3872,19 +3872,19 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#reserveInstance"
     kind: module_export
-    target: "domain:dispatch#reserveInstance"
+    target: "domain:security#reserveInstance"
     disposition: domain-fold
   - id: "module:dispatch#reserveInstanceBatch"
     kind: module_export
-    target: "domain:dispatch#reserveInstanceBatch"
+    target: "domain:security#reserveInstanceBatch"
     disposition: domain-fold
   - id: "module:dispatch#reserveRefused"
     kind: module_export
-    target: "domain:dispatch#reserveRefused"
+    target: "domain:security#reserveRefused"
     disposition: domain-fold
   - id: "module:dispatch#resolveAdvisorRounds"
     kind: module_export
-    target: "domain:dispatch#resolveAdvisorRounds"
+    target: "domain:security#resolveAdvisorRounds"
     disposition: domain-fold
   - id: "module:dispatch#resolveAssignmentBinding"
     kind: module_export
@@ -3896,11 +3896,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#resolveIsolatedSpawn"
     kind: module_export
-    target: "domain:dispatch#resolveIsolatedSpawn"
+    target: "domain:security#resolveIsolatedSpawn"
     disposition: domain-fold
   - id: "module:dispatch#resolveMaxInstances"
     kind: module_export
-    target: "domain:dispatch#resolveMaxInstances"
+    target: "domain:security#resolveMaxInstances"
     disposition: domain-fold
   - id: "module:dispatch#resolveRungPlan"
     kind: module_export
@@ -3932,7 +3932,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#taskCellPaths"
     kind: module_export
-    target: "domain:dispatch#taskCellPaths"
+    target: "domain:state#taskCellPaths"
     disposition: domain-fold
   - id: "module:dispatch#unsupportedExecutionOutcome"
     kind: module_export
@@ -3944,7 +3944,7 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#validateAgentInstanceV1"
     kind: module_export
-    target: "domain:dispatch#validateAgentInstanceV1"
+    target: "domain:kernel#validateAgentInstanceV1"
     disposition: domain-fold
   - id: "module:dispatch#validateDoneWhen"
     kind: module_export
@@ -3960,11 +3960,11 @@ entries:
     disposition: domain-fold
   - id: "module:dispatch#validateTaskAssignmentV2"
     kind: module_export
-    target: "domain:dispatch#validateTaskAssignmentV2"
+    target: "domain:state#validateTaskAssignmentV2"
     disposition: domain-fold
   - id: "module:dispatch#validateTaskAttemptV1"
     kind: module_export
-    target: "domain:dispatch#validateTaskAttemptV1"
+    target: "domain:kernel#validateTaskAttemptV1"
     disposition: domain-fold
   - id: "module:dispatch#verifyTaskCellHostConformanceReceipt"
     kind: module_export
@@ -8141,7 +8141,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#DEFAULT_HEARTBEAT_TIMEOUT_MS"
     kind: module_export
-    target: "domain:lifecycle#DEFAULT_HEARTBEAT_TIMEOUT_MS"
+    target: "domain:dispatch#DEFAULT_HEARTBEAT_TIMEOUT_MS"
     disposition: domain-fold
   - id: "module:lifecycle#EVENT_TYPES"
     kind: module_export
@@ -8181,7 +8181,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#HeartbeatRecord"
     kind: module_export
-    target: "domain:lifecycle#HeartbeatRecord"
+    target: "domain:dispatch#HeartbeatRecord"
     disposition: domain-fold
   - id: "module:lifecycle#HookBindingEnvelope"
     kind: module_export
@@ -8205,11 +8205,11 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#LaneLiveness"
     kind: module_export
-    target: "domain:lifecycle#LaneLiveness"
+    target: "domain:dispatch#LaneLiveness"
     disposition: domain-fold
   - id: "module:lifecycle#LivenessReport"
     kind: module_export
-    target: "domain:lifecycle#LivenessReport"
+    target: "domain:dispatch#LivenessReport"
     disposition: domain-fold
   - id: "module:lifecycle#LoadGraphOptions"
     kind: module_export
@@ -8961,7 +8961,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#ReceiptEvidence"
     kind: module_export
-    target: "domain:lifecycle#ReceiptEvidence"
+    target: "domain:dispatch#ReceiptEvidence"
     disposition: domain-fold
   - id: "module:lifecycle#RedirectEvent"
     kind: module_export
@@ -9485,7 +9485,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#isStalled"
     kind: module_export
-    target: "domain:lifecycle#isStalled"
+    target: "domain:dispatch#isStalled"
     disposition: domain-fold
   - id: "module:lifecycle#laneFallbackPath"
     kind: module_export
@@ -9681,7 +9681,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#readHeartbeatAges"
     kind: module_export
-    target: "domain:lifecycle#readHeartbeatAges"
+    target: "domain:dispatch#readHeartbeatAges"
     disposition: domain-fold
   - id: "module:lifecycle#readHookBindingEnvelope"
     kind: module_export
@@ -9693,11 +9693,11 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#readReceiptEvidence"
     kind: module_export
-    target: "domain:lifecycle#readReceiptEvidence"
+    target: "domain:dispatch#readReceiptEvidence"
     disposition: domain-fold
   - id: "module:lifecycle#readReceiptStems"
     kind: module_export
-    target: "domain:lifecycle#readReceiptStems"
+    target: "domain:dispatch#readReceiptStems"
     disposition: domain-fold
   - id: "module:lifecycle#readRecordStatusRuns"
     kind: module_export
@@ -9721,7 +9721,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#readRunStateLanes"
     kind: module_export
-    target: "domain:lifecycle#readRunStateLanes"
+    target: "domain:dispatch#readRunStateLanes"
     disposition: domain-fold
   - id: "module:lifecycle#readTaskRunCapReqs"
     kind: module_export
@@ -9745,7 +9745,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#resolveTimeoutMs"
     kind: module_export
-    target: "domain:lifecycle#resolveTimeoutMs"
+    target: "domain:dispatch#resolveTimeoutMs"
     disposition: domain-fold
   - id: "module:lifecycle#rotate"
     kind: module_export
@@ -9765,8 +9765,9 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#runCheckLaneLivenessCli"
     kind: module_export
-    target: "domain:lifecycle#runCheckLaneLivenessCli"
-    disposition: domain-fold
+    target: "retired:the CLI entry is src/runtime/cli/check-lane-liveness.ts"
+    disposition: deleted
+    note: "the CLI entry is src/runtime/cli/check-lane-liveness.ts"
   - id: "module:lifecycle#runEmitLoopEventCli"
     kind: module_export
     target: "domain:lifecycle#runEmitLoopEventCli"
@@ -9833,7 +9834,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#sweepLaneLiveness"
     kind: module_export
-    target: "domain:lifecycle#sweepLaneLiveness"
+    target: "domain:dispatch#sweepLaneLiveness"
     disposition: domain-fold
   - id: "module:lifecycle#taskRunPath"
     kind: module_export
@@ -12857,6 +12858,11 @@ entries:
     target: "domain:config#ADVISORY_SUBSTRATES"
     disposition: domain-export
     note: "imported outside the domain by src/domains/review/receipts/advisory-record.ts"
+  - id: "export:config#AUTONOMY_ORDER"
+    kind: module_export
+    target: "domain:config#AUTONOMY_ORDER"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
   - id: "export:config#AdapterSurface"
     kind: module_export
     target: "domain:config#AdapterSurface"
@@ -12906,7 +12912,7 @@ entries:
     kind: module_export
     target: "domain:config#DERIVED_HOST_CAPABILITY_ROWS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/g4b-host-reachability-contract.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
   - id: "export:config#EmbeddingsPolicy"
     kind: module_export
     target: "domain:config#EmbeddingsPolicy"
@@ -12921,7 +12927,7 @@ entries:
     kind: module_export
     target: "domain:config#GuildHostCapabilitiesV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/guild-run-wrapper.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
   - id: "export:config#INFERRED_HOSTS"
     kind: module_export
     target: "domain:config#INFERRED_HOSTS"
@@ -12937,6 +12943,11 @@ entries:
     target: "domain:config#KnowledgePolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/retrieval/store-recall.ts"
+  - id: "export:config#LaunchModeResolution"
+    kind: module_export
+    target: "domain:config#LaunchModeResolution"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
   - id: "export:config#LifetimePolicy"
     kind: module_export
     target: "domain:config#LifetimePolicy"
@@ -12951,7 +12962,7 @@ entries:
     kind: module_export
     target: "domain:config#PermissionMode"
     disposition: domain-export
-    note: "imported outside the domain by scripts/guild-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
   - id: "export:config#REQUIRED_HOOK_EVENTS"
     kind: module_export
     target: "domain:config#REQUIRED_HOOK_EVENTS"
@@ -12962,6 +12973,11 @@ entries:
     target: "domain:config#RUNGS"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
+  - id: "export:config#RUNTIME_DEFAULT_CONFIG"
+    kind: module_export
+    target: "domain:config#RUNTIME_DEFAULT_CONFIG"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend-support.ts"
   - id: "export:config#RemoteStoreConfigError"
     kind: module_export
     target: "domain:config#RemoteStoreConfigError"
@@ -12977,6 +12993,11 @@ entries:
     target: "domain:config#Rung"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
+  - id: "export:config#RuntimePermissionConfig"
+    kind: module_export
+    target: "domain:config#RuntimePermissionConfig"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend-support.ts"
   - id: "export:config#SESSION_BINDING_V1_FIELDS"
     kind: module_export
     target: "domain:config#SESSION_BINDING_V1_FIELDS"
@@ -12986,12 +13007,12 @@ entries:
     kind: module_export
     target: "domain:config#SpecialistDispatchContract"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/index.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/team-backend.ts"
   - id: "export:config#SpecialistModelProvenance"
     kind: module_export
     target: "domain:config#SpecialistModelProvenance"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/index.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/task-assignment-v2.ts"
   - id: "export:config#UPDATE_COMMANDS"
     kind: module_export
     target: "domain:config#UPDATE_COMMANDS"
@@ -13002,6 +13023,11 @@ entries:
     target: "domain:config#UpdateCaps"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/update-check.ts"
+  - id: "export:config#autoApproveCovers"
+    kind: module_export
+    target: "domain:config#autoApproveCovers"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p1-l10-permission-policy.test.ts"
   - id: "export:config#claudeConfigRoots"
     kind: module_export
     target: "domain:config#claudeConfigRoots"
@@ -13026,7 +13052,12 @@ entries:
     kind: module_export
     target: "domain:config#getRegistryEntryForHostKind"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/guild-run-wrapper.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
+  - id: "export:config#guildGateRequired"
+    kind: module_export
+    target: "domain:config#guildGateRequired"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p1-l10-permission-policy.test.ts"
   - id: "export:config#hostOpenPreflight"
     kind: module_export
     target: "domain:config#hostOpenPreflight"
@@ -13056,7 +13087,7 @@ entries:
     kind: module_export
     target: "domain:config#modelFamilyForHostFamily"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller.ts"
   - id: "export:config#parseModelsArgs"
     kind: module_export
     target: "domain:config#parseModelsArgs"
@@ -13087,11 +13118,16 @@ entries:
     target: "domain:config#readRemoteStorePolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/index/store-composite.ts"
+  - id: "export:config#readRuntimePermissionConfig"
+    kind: module_export
+    target: "domain:config#readRuntimePermissionConfig"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/cmux-backend.ts"
   - id: "export:config#registryIdToCanonicalHostKind"
     kind: module_export
     target: "domain:config#registryIdToCanonicalHostKind"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/pane-adapter.ts"
   - id: "export:config#remoteStorePolicyFrom"
     kind: module_export
     target: "domain:config#remoteStorePolicyFrom"
@@ -13107,11 +13143,26 @@ entries:
     target: "domain:config#requiredEntriesFor"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/state/storage-api.test.ts"
-  - id: "export:config#resolveSettingsUntraced"
+  - id: "export:config#resolveEffectivePolicy"
     kind: module_export
-    target: "domain:config#resolveSettingsUntraced"
+    target: "domain:config#resolveEffectivePolicy"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/permission-policy.ts"
+    note: "imported outside the domain by scripts/permission-policy.ts"
+  - id: "export:config#resolveHostLaunch"
+    kind: module_export
+    target: "domain:config#resolveHostLaunch"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend-support.ts"
+  - id: "export:config#resolveLaunchMode"
+    kind: module_export
+    target: "domain:config#resolveLaunchMode"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
+  - id: "export:config#resolvePermissionPolicy"
+    kind: module_export
+    target: "domain:config#resolvePermissionPolicy"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/config-cmd.ts"
   - id: "export:config#resolveWorkspaceMode"
     kind: module_export
     target: "domain:config#resolveWorkspaceMode"
@@ -13151,7 +13202,7 @@ entries:
     kind: module_export
     target: "domain:config#toolHostGate"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:config#validRemoteStorePolicy"
     kind: module_export
     target: "domain:config#validRemoteStorePolicy"
@@ -13182,11 +13233,56 @@ entries:
     target: "domain:config#validateLadderTableComplete"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
+  - id: "export:dispatch#ADOPTION_MANIFEST_SCHEMA"
+    kind: module_export
+    target: "domain:dispatch#ADOPTION_MANIFEST_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+  - id: "export:dispatch#ADOPTION_REASONS"
+    kind: module_export
+    target: "domain:dispatch#ADOPTION_REASONS"
+    disposition: domain-export
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
+  - id: "export:dispatch#ADOPTION_RESOLUTIONS"
+    kind: module_export
+    target: "domain:dispatch#ADOPTION_RESOLUTIONS"
+    disposition: domain-export
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
+  - id: "export:dispatch#ALLOWED_INJECTION_CLEAN_VALUES"
+    kind: module_export
+    target: "domain:dispatch#ALLOWED_INJECTION_CLEAN_VALUES"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#ALLOWED_TOP_LEVEL_KEYS"
+    kind: module_export
+    target: "domain:dispatch#ALLOWED_TOP_LEVEL_KEYS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
   - id: "export:dispatch#AcceptanceRecordOracleTarget"
     kind: module_export
     target: "domain:dispatch#AcceptanceRecordOracleTarget"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#AdoptionEntry"
+    kind: module_export
+    target: "domain:dispatch#AdoptionEntry"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+  - id: "export:dispatch#AdoptionManifestV1"
+    kind: module_export
+    target: "domain:dispatch#AdoptionManifestV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+  - id: "export:dispatch#AdoptionReason"
+    kind: module_export
+    target: "domain:dispatch#AdoptionReason"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+  - id: "export:dispatch#AntigravityPaneAdapter"
+    kind: module_export
+    target: "domain:dispatch#AntigravityPaneAdapter"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/host-adapters/antigravity-cli.ts"
   - id: "export:dispatch#ArtifactExistsOracleTarget"
     kind: module_export
     target: "domain:dispatch#ArtifactExistsOracleTarget"
@@ -13197,6 +13293,26 @@ entries:
     target: "domain:dispatch#COOPERATIVE_LOCAL_PROVIDER"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#CREATE_IDENTITY_FORMAT"
+    kind: module_export
+    target: "domain:dispatch#CREATE_IDENTITY_FORMAT"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-l-r4-ta.test.ts"
+  - id: "export:dispatch#ClaudePaneAdapter"
+    kind: module_export
+    target: "domain:dispatch#ClaudePaneAdapter"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/host-adapters/claude-code-cli.ts"
+  - id: "export:dispatch#CmuxTeamBackend"
+    kind: module_export
+    target: "domain:dispatch#CmuxTeamBackend"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-lanes.ts"
+  - id: "export:dispatch#CodexPaneAdapter"
+    kind: module_export
+    target: "domain:dispatch#CodexPaneAdapter"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/codex-pretooluse-enforcement.test.ts"
   - id: "export:dispatch#CommandOracleTarget"
     kind: module_export
     target: "domain:dispatch#CommandOracleTarget"
@@ -13212,11 +13328,36 @@ entries:
     target: "domain:dispatch#ControllerRefusal"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#DEFINITION_KINDS"
+    kind: module_export
+    target: "domain:dispatch#DEFINITION_KINDS"
+    disposition: domain-export
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
+  - id: "export:dispatch#DISPATCH_PRODUCER_ENV"
+    kind: module_export
+    target: "domain:dispatch#DISPATCH_PRODUCER_ENV"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/g3-tier-marker-dispatch.test.ts"
+  - id: "export:dispatch#DISPATCH_PRODUCER_TOKEN"
+    kind: module_export
+    target: "domain:dispatch#DISPATCH_PRODUCER_TOKEN"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/g3-tier-marker-dispatch.test.ts"
   - id: "export:dispatch#DecodeExecutableTargetResult"
     kind: module_export
     target: "domain:dispatch#DecodeExecutableTargetResult"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#DefinitionLayer"
+    kind: module_export
+    target: "domain:dispatch#DefinitionLayer"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+  - id: "export:dispatch#EVENTS_RELPATH"
+    kind: module_export
+    target: "domain:dispatch#EVENTS_RELPATH"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/pane-dispatch-trace.ts"
   - id: "export:dispatch#EXECUTABLE_COMMAND_TIMEOUT_MAX_MS"
     kind: module_export
     target: "domain:dispatch#EXECUTABLE_COMMAND_TIMEOUT_MAX_MS"
@@ -13252,6 +13393,61 @@ entries:
     target: "domain:dispatch#ExpectedPaneIdentity"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA"
+    kind: module_export
+    target: "domain:dispatch#FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+  - id: "export:dispatch#FileRefV1"
+    kind: module_export
+    target: "domain:dispatch#FileRefV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#GatePassConditions"
+    kind: module_export
+    target: "domain:dispatch#GatePassConditions"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#GatePassVerdict"
+    kind: module_export
+    target: "domain:dispatch#GatePassVerdict"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#HandoffStatus"
+    kind: module_export
+    target: "domain:dispatch#HandoffStatus"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#HandoffTier"
+    kind: module_export
+    target: "domain:dispatch#HandoffTier"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#HandoffV2"
+    kind: module_export
+    target: "domain:dispatch#HandoffV2"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#HandoffValidationResult"
+    kind: module_export
+    target: "domain:dispatch#HandoffValidationResult"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#HostKind"
+    kind: module_export
+    target: "domain:dispatch#HostKind"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#INVOCATION_ADAPTER_JOIN_FIELDS"
+    kind: module_export
+    target: "domain:dispatch#INVOCATION_ADAPTER_JOIN_FIELDS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#InProcessTeamBackend"
+    kind: module_export
+    target: "domain:dispatch#InProcessTeamBackend"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:dispatch#IntendedAcceptance"
     kind: module_export
     target: "domain:dispatch#IntendedAcceptance"
@@ -13262,16 +13458,66 @@ entries:
     target: "domain:dispatch#IntendedTerminal"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#LEGACY_HOMES"
+    kind: module_export
+    target: "domain:dispatch#LEGACY_HOMES"
+    disposition: domain-export
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
+  - id: "export:dispatch#LaunchMode"
+    kind: module_export
+    target: "domain:dispatch#LaunchMode"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#LegacyHome"
+    kind: module_export
+    target: "domain:dispatch#LegacyHome"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+  - id: "export:dispatch#LegacyLocator"
+    kind: module_export
+    target: "domain:dispatch#LegacyLocator"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
   - id: "export:dispatch#LossTeardownPort"
     kind: module_export
     target: "domain:dispatch#LossTeardownPort"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-controller.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-controller-cli.ts"
+  - id: "export:dispatch#MockTransport"
+    kind: module_export
+    target: "domain:dispatch#MockTransport"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/backend-factory.ts"
+  - id: "export:dispatch#NOTES_MAX_CHARS"
+    kind: module_export
+    target: "domain:dispatch#NOTES_MAX_CHARS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#PANE_IDENTITY_SCHEMA"
+    kind: module_export
+    target: "domain:dispatch#PANE_IDENTITY_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#PROJECT_DEFINITION_REF_SCHEMA"
+    kind: module_export
+    target: "domain:dispatch#PROJECT_DEFINITION_REF_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+  - id: "export:dispatch#PaneIdentityCarrierV1"
+    kind: module_export
+    target: "domain:dispatch#PaneIdentityCarrierV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
   - id: "export:dispatch#PaneIdentityPort"
     kind: module_export
     target: "domain:dispatch#PaneIdentityPort"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#PaneSpec"
+    kind: module_export
+    target: "domain:dispatch#PaneSpec"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/codex-pretooluse-enforcement.test.ts"
   - id: "export:dispatch#PersistedLifecycleKind"
     kind: module_export
     target: "domain:dispatch#PersistedLifecycleKind"
@@ -13287,6 +13533,11 @@ entries:
     target: "domain:dispatch#PersistedRecordClass"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#PiPaneAdapter"
+    kind: module_export
+    target: "domain:dispatch#PiPaneAdapter"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/host-adapters/pi-cli.ts"
   - id: "export:dispatch#PrereleaseBusJoin"
     kind: module_export
     target: "domain:dispatch#PrereleaseBusJoin"
@@ -13306,12 +13557,42 @@ entries:
     kind: module_export
     target: "domain:dispatch#ProductionDispatchModelOutcome"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#ProjectDefinitionRefV1"
+    kind: module_export
+    target: "domain:dispatch#ProjectDefinitionRefV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:dispatch#QualificationVerdict"
     kind: module_export
     target: "domain:dispatch#QualificationVerdict"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#REF_VERIFICATION_FAILURES"
+    kind: module_export
+    target: "domain:dispatch#REF_VERIFICATION_FAILURES"
+    disposition: domain-export
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
+  - id: "export:dispatch#REMOTE_ORPHAN_EVENT"
+    kind: module_export
+    target: "domain:dispatch#REMOTE_ORPHAN_EVENT"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/emit-remote-orphan.test.ts"
+  - id: "export:dispatch#REMOTE_ORPHAN_SCHEMA"
+    kind: module_export
+    target: "domain:dispatch#REMOTE_ORPHAN_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/emit-remote-orphan.test.ts"
+  - id: "export:dispatch#REMOTE_ORPHAN_SINK_RELPATH"
+    kind: module_export
+    target: "domain:dispatch#REMOTE_ORPHAN_SINK_RELPATH"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/emit-remote-orphan.test.ts"
+  - id: "export:dispatch#REVIEW_INVOCATION_SCHEMA"
+    kind: module_export
+    target: "domain:dispatch#REVIEW_INVOCATION_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
   - id: "export:dispatch#ReconcilePersistedResult"
     kind: module_export
     target: "domain:dispatch#ReconcilePersistedResult"
@@ -13322,11 +13603,46 @@ entries:
     target: "domain:dispatch#ReleaseConsumerContext"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#RemoteHostTarget"
+    kind: module_export
+    target: "domain:dispatch#RemoteHostTarget"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-lanes.ts"
+  - id: "export:dispatch#RemoteTeamBackend"
+    kind: module_export
+    target: "domain:dispatch#RemoteTeamBackend"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-lanes.ts"
+  - id: "export:dispatch#ReviewFindingV1"
+    kind: module_export
+    target: "domain:dispatch#ReviewFindingV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#ReviewInvocationV1"
+    kind: module_export
+    target: "domain:dispatch#ReviewInvocationV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#ReviewResultMinimal"
+    kind: module_export
+    target: "domain:dispatch#ReviewResultMinimal"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#ReviewResultV1"
+    kind: module_export
+    target: "domain:dispatch#ReviewResultV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#ReviewServedEvidence"
+    kind: module_export
+    target: "domain:dispatch#ReviewServedEvidence"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/receipts/review-pairing.ts"
   - id: "export:dispatch#ReviewedBasisInput"
     kind: module_export
     target: "domain:dispatch#ReviewedBasisInput"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-controller.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-controller-cli.ts"
   - id: "export:dispatch#ReviewerAuthority"
     kind: module_export
     target: "domain:dispatch#ReviewerAuthority"
@@ -13336,47 +13652,112 @@ entries:
     kind: module_export
     target: "domain:dispatch#RunAcceptance"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#RunFn"
+    kind: module_export
+    target: "domain:dispatch#RunFn"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-l-worker-port-ta.test.ts"
   - id: "export:dispatch#RuntimeReconciliation"
     kind: module_export
     target: "domain:dispatch#RuntimeReconciliation"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#SPECIALIST_PROFILE_SCHEMA"
+    kind: module_export
+    target: "domain:dispatch#SPECIALIST_PROFILE_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/inline-specialist-identity.ts"
+  - id: "export:dispatch#SPECIALIST_TYPE_SCHEMA"
+    kind: module_export
+    target: "domain:dispatch#SPECIALIST_TYPE_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/inline-specialist-identity.ts"
+  - id: "export:dispatch#SUMMARY_MAX_CHARS"
+    kind: module_export
+    target: "domain:dispatch#SUMMARY_MAX_CHARS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#SerialBackend"
+    kind: module_export
+    target: "domain:dispatch#SerialBackend"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/backend-factory.ts"
   - id: "export:dispatch#SpawnOutcomeUnknownError"
     kind: module_export
     target: "domain:dispatch#SpawnOutcomeUnknownError"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:dispatch#TASK_ASSIGNMENT_V2_FIELDS"
+  - id: "export:dispatch#Specialist"
     kind: module_export
-    target: "domain:dispatch#TASK_ASSIGNMENT_V2_FIELDS"
+    target: "domain:dispatch#Specialist"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/execution-identity.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-lanes.ts"
+  - id: "export:dispatch#SpecialistProfileV1"
+    kind: module_export
+    target: "domain:dispatch#SpecialistProfileV1"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/inline-specialist-identity.ts"
+  - id: "export:dispatch#SpecialistTypeV2"
+    kind: module_export
+    target: "domain:dispatch#SpecialistTypeV2"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/inline-specialist-identity.ts"
+  - id: "export:dispatch#SshRemoteTransport"
+    kind: module_export
+    target: "domain:dispatch#SshRemoteTransport"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-lanes.ts"
   - id: "export:dispatch#TASK_CELL_CONTROLLER_STATUS_VIEW"
     kind: module_export
     target: "domain:dispatch#TASK_CELL_CONTROLLER_STATUS_VIEW"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#TMUX_SERVER_START_PREFIX"
+    kind: module_export
+    target: "domain:dispatch#TMUX_SERVER_START_PREFIX"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:dispatch#TaskCellController"
     kind: module_export
     target: "domain:dispatch#TaskCellController"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-controller.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-controller-cli.ts"
   - id: "export:dispatch#TaskCellDispatchInput"
     kind: module_export
     target: "domain:dispatch#TaskCellDispatchInput"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:dispatch#TaskCellInstanceIds"
     kind: module_export
     target: "domain:dispatch#TaskCellInstanceIds"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
-  - id: "export:dispatch#TaskCellSpawnResult"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#TaskCellLaunchLane"
     kind: module_export
-    target: "domain:dispatch#TaskCellSpawnResult"
+    target: "domain:dispatch#TaskCellLaunchLane"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host/tmux-backend.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#TeamLaunchRequest"
+    kind: module_export
+    target: "domain:dispatch#TeamLaunchRequest"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/g3-tier-marker-dispatch.test.ts"
+  - id: "export:dispatch#TmuxSpawnCapture"
+    kind: module_export
+    target: "domain:dispatch#TmuxSpawnCapture"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#TmuxTaskCellWorkerPort"
+    kind: module_export
+    target: "domain:dispatch#TmuxTaskCellWorkerPort"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/task-cell-controller-cli.ts"
+  - id: "export:dispatch#TmuxTeamBackend"
+    kind: module_export
+    target: "domain:dispatch#TmuxTeamBackend"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-lanes.ts"
   - id: "export:dispatch#ToolRefusal"
     kind: module_export
     target: "domain:dispatch#ToolRefusal"
@@ -13392,21 +13773,66 @@ entries:
     target: "domain:dispatch#WorkerTrustPolicy"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#WrappedCliPaneAdapter"
+    kind: module_export
+    target: "domain:dispatch#WrappedCliPaneAdapter"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/slice3-cli-dispatch.test.ts"
+  - id: "export:dispatch#WrapperPlan"
+    kind: module_export
+    target: "domain:dispatch#WrapperPlan"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/guild-run.ts"
+  - id: "export:dispatch#WrapperRequest"
+    kind: module_export
+    target: "domain:dispatch#WrapperRequest"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/guild-run.ts"
   - id: "export:dispatch#approveOraclePlan"
     kind: module_export
     target: "domain:dispatch#approveOraclePlan"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-api.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-api.ts"
   - id: "export:dispatch#approveTool"
     kind: module_export
     target: "domain:dispatch#approveTool"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/tool.ts"
+  - id: "export:dispatch#assignLaneTasks"
+    kind: module_export
+    target: "domain:dispatch#assignLaneTasks"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.ts"
+  - id: "export:dispatch#binaryForHostKind"
+    kind: module_export
+    target: "domain:dispatch#binaryForHostKind"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/backend-factory.ts"
+  - id: "export:dispatch#boundIdentityOf"
+    kind: module_export
+    target: "domain:dispatch#boundIdentityOf"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
   - id: "export:dispatch#buildAcceptance"
     kind: module_export
     target: "domain:dispatch#buildAcceptance"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+  - id: "export:dispatch#buildAdapters"
+    kind: module_export
+    target: "domain:dispatch#buildAdapters"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/g4b-host-reachability-contract.test.ts"
+  - id: "export:dispatch#buildPrompt"
+    kind: module_export
+    target: "domain:dispatch#buildPrompt"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/backend-factory.ts"
+  - id: "export:dispatch#buildStationTaskCellResult"
+    kind: module_export
+    target: "domain:dispatch#buildStationTaskCellResult"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:dispatch#buildTaskAssignment"
     kind: module_export
     target: "domain:dispatch#buildTaskAssignment"
@@ -13416,17 +13842,17 @@ entries:
     kind: module_export
     target: "domain:dispatch#buildTaskCell"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:dispatch#canonicalOracleJson"
     kind: module_export
     target: "domain:dispatch#canonicalOracleJson"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:dispatch#claimConfirmation"
+  - id: "export:dispatch#checkReceipt"
     kind: module_export
-    target: "domain:dispatch#claimConfirmation"
+    target: "domain:dispatch#checkReceipt"
     disposition: domain-export
-    note: "imported outside the domain by tests/integration/t7-remediation.test.ts"
+    note: "imported outside the domain by tests/rails/handoff-allowed-keys-parity.test.ts"
   - id: "export:dispatch#classifyControllerOwner"
     kind: module_export
     target: "domain:dispatch#classifyControllerOwner"
@@ -13447,16 +13873,21 @@ entries:
     target: "domain:dispatch#classifyPersistedValidation"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:dispatch#commsFormatLintMain"
+  - id: "export:dispatch#cmuxLaneStatusKey"
     kind: module_export
-    target: "domain:dispatch#commsFormatLintMain"
+    target: "domain:dispatch#cmuxLaneStatusKey"
     disposition: domain-export
-    note: "imported outside the domain by scripts/comms/comms-format-lint.cli.ts"
-  - id: "export:dispatch#createPreviewConfirmationSession"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#composeInProcessDispatch"
     kind: module_export
-    target: "domain:dispatch#createPreviewConfirmationSession"
+    target: "domain:dispatch#composeInProcessDispatch"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by scripts/lib/capability/backend-factory.ts"
+  - id: "export:dispatch#composeTmuxCommands"
+    kind: module_export
+    target: "domain:dispatch#composeTmuxCommands"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/codex-pretooluse-enforcement.test.ts"
   - id: "export:dispatch#decodeExecutableTarget"
     kind: module_export
     target: "domain:dispatch#decodeExecutableTarget"
@@ -13477,36 +13908,101 @@ entries:
     target: "domain:dispatch#dryRunProposedTool"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/tool.ts"
+  - id: "export:dispatch#emitPaneDispatchEvents"
+    kind: module_export
+    target: "domain:dispatch#emitPaneDispatchEvents"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.ts"
+  - id: "export:dispatch#emitRemoteOrphan"
+    kind: module_export
+    target: "domain:dispatch#emitRemoteOrphan"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.ts"
+  - id: "export:dispatch#entryDigest"
+    kind: module_export
+    target: "domain:dispatch#entryDigest"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+  - id: "export:dispatch#evaluateGatePass"
+    kind: module_export
+    target: "domain:dispatch#evaluateGatePass"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#expandTaskCellLaunchLanes"
+    kind: module_export
+    target: "domain:dispatch#expandTaskCellLaunchLanes"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.ts"
+  - id: "export:dispatch#extractHandoffEnvelope"
+    kind: module_export
+    target: "domain:dispatch#extractHandoffEnvelope"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
   - id: "export:dispatch#findOrphanedAttempts"
     kind: module_export
     target: "domain:dispatch#findOrphanedAttempts"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
   - id: "export:dispatch#findQualifiedRunAcceptances"
     kind: module_export
     target: "domain:dispatch#findQualifiedRunAcceptances"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-api.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-api.ts"
   - id: "export:dispatch#findRunAcceptances"
     kind: module_export
     target: "domain:dispatch#findRunAcceptances"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
   - id: "export:dispatch#findRunTaskCells"
     kind: module_export
     target: "domain:dispatch#findRunTaskCells"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#hasHeadlessArgv"
+    kind: module_export
+    target: "domain:dispatch#hasHeadlessArgv"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/host-adapters/wrapped-cli-base.ts"
+  - id: "export:dispatch#hashSpecialistProfile"
+    kind: module_export
+    target: "domain:dispatch#hashSpecialistProfile"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+  - id: "export:dispatch#hashSpecialistType"
+    kind: module_export
+    target: "domain:dispatch#hashSpecialistType"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+  - id: "export:dispatch#headlessPromptArgs"
+    kind: module_export
+    target: "domain:dispatch#headlessPromptArgs"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/host-adapters/wrapped-cli-base.ts"
+  - id: "export:dispatch#inspectLaneReceipt"
+    kind: module_export
+    target: "domain:dispatch#inspectLaneReceipt"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/lane-receipt.test.ts"
+  - id: "export:dispatch#isHandoffV2"
+    kind: module_export
+    target: "domain:dispatch#isHandoffV2"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#isPaneAlive"
+    kind: module_export
+    target: "domain:dispatch#isPaneAlive"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-l-r4-helper-ta.test.ts"
   - id: "export:dispatch#isQualifiedDownstreamRelease"
     kind: module_export
     target: "domain:dispatch#isQualifiedDownstreamRelease"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-api.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-api.ts"
   - id: "export:dispatch#isTerminationAuthorized"
     kind: module_export
     target: "domain:dispatch#isTerminationAuthorized"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
   - id: "export:dispatch#isWorkerTrustPolicy"
     kind: module_export
     target: "domain:dispatch#isWorkerTrustPolicy"
@@ -13517,36 +14013,81 @@ entries:
     target: "domain:dispatch#launchMcpTool"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/tool.ts"
-  - id: "export:dispatch#loadConfirmationEntries"
+  - id: "export:dispatch#listRunnableRunIds"
     kind: module_export
-    target: "domain:dispatch#loadConfirmationEntries"
+    target: "domain:dispatch#listRunnableRunIds"
     disposition: domain-export
-    note: "imported outside the domain by tests/integration/t7-remediation.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#livePaneIds"
+    kind: module_export
+    target: "domain:dispatch#livePaneIds"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-l-r4-helper-ta.test.ts"
   - id: "export:dispatch#locateAssignment"
     kind: module_export
     target: "domain:dispatch#locateAssignment"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#manifestCommitment"
+    kind: module_export
+    target: "domain:dispatch#manifestCommitment"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.test.ts"
   - id: "export:dispatch#markAttemptOrphaned"
     kind: module_export
     target: "domain:dispatch#markAttemptOrphaned"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
-  - id: "export:dispatch#noAccidentalWriteMain"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#observeProcessStart"
     kind: module_export
-    target: "domain:dispatch#noAccidentalWriteMain"
+    target: "domain:dispatch#observeProcessStart"
     disposition: domain-export
-    note: "imported outside the domain by scripts/comms/no-accidental-write.cli.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-controller-cli.ts"
+  - id: "export:dispatch#paneCommand"
+    kind: module_export
+    target: "domain:dispatch#paneCommand"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/backend-factory.ts"
+  - id: "export:dispatch#paneIdentityCarrierPath"
+    kind: module_export
+    target: "domain:dispatch#paneIdentityCarrierPath"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#parseCliArgs"
+    kind: module_export
+    target: "domain:dispatch#parseCliArgs"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/pane-dispatch-trace.ts"
+  - id: "export:dispatch#parseReviewResult"
+    kind: module_export
+    target: "domain:dispatch#parseReviewResult"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
   - id: "export:dispatch#planProductionDispatchModel"
     kind: module_export
     target: "domain:dispatch#planProductionDispatchModel"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
-  - id: "export:dispatch#previewConfirmation"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#planWrapperInvocation"
     kind: module_export
-    target: "domain:dispatch#previewConfirmation"
+    target: "domain:dispatch#planWrapperInvocation"
     disposition: domain-export
-    note: "imported outside the domain by tests/integration/t7-remediation.test.ts"
+    note: "imported outside the domain by src/runtime/cli/three-tier-production-wiring.test.ts"
+  - id: "export:dispatch#probeCodexPreToolUseEnforcement"
+    kind: module_export
+    target: "domain:dispatch#probeCodexPreToolUseEnforcement"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/codex-pretooluse-enforcement.test.ts"
+  - id: "export:dispatch#probeTmuxAvailable"
+    kind: module_export
+    target: "domain:dispatch#probeTmuxAvailable"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#processStartOf"
+    kind: module_export
+    target: "domain:dispatch#processStartOf"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:dispatch#publishPersistedLifecycleRecord"
     kind: module_export
     target: "domain:dispatch#publishPersistedLifecycleRecord"
@@ -13556,7 +14097,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#publishSubmittedHandoffPointer"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/three-tier-dispatch.test.ts"
+    note: "imported outside the domain by hooks/agent-team/task-completed.ts"
   - id: "export:dispatch#readApprovedOraclePlan"
     kind: module_export
     target: "domain:dispatch#readApprovedOraclePlan"
@@ -13566,17 +14107,22 @@ entries:
     kind: module_export
     target: "domain:dispatch#readAssignmentForInstance"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
   - id: "export:dispatch#readAttemptForInstance"
     kind: module_export
     target: "domain:dispatch#readAttemptForInstance"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
   - id: "export:dispatch#readControllerStatus"
     kind: module_export
     target: "domain:dispatch#readControllerStatus"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-api.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-api.ts"
+  - id: "export:dispatch#readPaneIdentityCarrier"
+    kind: module_export
+    target: "domain:dispatch#readPaneIdentityCarrier"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
   - id: "export:dispatch#readRootIdentity"
     kind: module_export
     target: "domain:dispatch#readRootIdentity"
@@ -13592,21 +14138,31 @@ entries:
     target: "domain:dispatch#readTaskAssignmentV2"
     disposition: domain-export
     note: "imported outside the domain by hooks/agent-team/task-completed.ts"
+  - id: "export:dispatch#reapDeadMembers"
+    kind: module_export
+    target: "domain:dispatch#reapDeadMembers"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#reconcileStationTaskCellResult"
+    kind: module_export
+    target: "domain:dispatch#reconcileStationTaskCellResult"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/task-cell-team-result.ts"
   - id: "export:dispatch#recordAuthorityDecision"
     kind: module_export
     target: "domain:dispatch#recordAuthorityDecision"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-api.ts"
-  - id: "export:dispatch#recordConfirmationDecision"
-    kind: module_export
-    target: "domain:dispatch#recordConfirmationDecision"
-    disposition: domain-export
-    note: "imported outside the domain by tests/integration/t7-remediation.test.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-api.ts"
   - id: "export:dispatch#recordControllerLoss"
     kind: module_export
     target: "domain:dispatch#recordControllerLoss"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-api.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-api.ts"
+  - id: "export:dispatch#recordLaneReceipt"
+    kind: module_export
+    target: "domain:dispatch#recordLaneReceipt"
+    disposition: domain-export
+    note: "imported outside the domain by tests/dispatch/lane-receipt.test.ts"
   - id: "export:dispatch#recordRetrievalForCaller"
     kind: module_export
     target: "domain:dispatch#recordRetrievalForCaller"
@@ -13617,11 +14173,41 @@ entries:
     target: "domain:dispatch#recordToolRunClaim"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/tool.ts"
+  - id: "export:dispatch#renderLauncherScript"
+    kind: module_export
+    target: "domain:dispatch#renderLauncherScript"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/build-host-packages.ts"
+  - id: "export:dispatch#resolveAdapter"
+    kind: module_export
+    target: "domain:dispatch#resolveAdapter"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-lanes.ts"
   - id: "export:dispatch#resolveAssignmentAuthority"
     kind: module_export
     target: "domain:dispatch#resolveAssignmentAuthority"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/guild.ts"
+  - id: "export:dispatch#resolveCodexTeamLaunchArgs"
+    kind: module_export
+    target: "domain:dispatch#resolveCodexTeamLaunchArgs"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/codex-pretooluse-enforcement.test.ts"
+  - id: "export:dispatch#resolveCurrentDefinitionRef"
+    kind: module_export
+    target: "domain:dispatch#resolveCurrentDefinitionRef"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/definition-ref-for-dispatch.ts"
+  - id: "export:dispatch#resolveHistorical"
+    kind: module_export
+    target: "domain:dispatch#resolveHistorical"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.test.ts"
+  - id: "export:dispatch#resolvedSpecialistCapabilityScope"
+    kind: module_export
+    target: "domain:dispatch#resolvedSpecialistCapabilityScope"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:dispatch#reviewPacketId"
     kind: module_export
     target: "domain:dispatch#reviewPacketId"
@@ -13631,7 +14217,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#runDeterministicFloor"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:dispatch#runProjectTool"
     kind: module_export
     target: "domain:dispatch#runProjectTool"
@@ -13641,52 +14227,172 @@ entries:
     kind: module_export
     target: "domain:dispatch#sealTerminalAttempt"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:dispatch#selectPrincipalProvider"
     kind: module_export
     target: "domain:dispatch#selectPrincipalProvider"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#sessionJsonPath"
+    kind: module_export
+    target: "domain:dispatch#sessionJsonPath"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#sha256Hex"
+    kind: module_export
+    target: "domain:dispatch#sha256Hex"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#sharedPeersAgree"
+    kind: module_export
+    target: "domain:dispatch#sharedPeersAgree"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#shellQuote"
+    kind: module_export
+    target: "domain:dispatch#shellQuote"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.ts"
+  - id: "export:dispatch#specialistDispatchKey"
+    kind: module_export
+    target: "domain:dispatch#specialistDispatchKey"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#specialistProfileFromAgentFrontmatter"
+    kind: module_export
+    target: "domain:dispatch#specialistProfileFromAgentFrontmatter"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+  - id: "export:dispatch#specialistTypeFromTemplateFrontmatter"
+    kind: module_export
+    target: "domain:dispatch#specialistTypeFromTemplateFrontmatter"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:dispatch#startTaskCellController"
     kind: module_export
     target: "domain:dispatch#startTaskCellController"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-api.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-api.ts"
   - id: "export:dispatch#submitObservedHandoff"
     kind: module_export
     target: "domain:dispatch#submitObservedHandoff"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-api.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-api.ts"
   - id: "export:dispatch#taskAssignmentPath"
     kind: module_export
     target: "domain:dispatch#taskAssignmentPath"
     disposition: domain-export
     note: "imported outside the domain by hooks/agent-team/task-completed.ts"
+  - id: "export:dispatch#terminateBoundPane"
+    kind: module_export
+    target: "domain:dispatch#terminateBoundPane"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#terminateCmuxSurface"
+    kind: module_export
+    target: "domain:dispatch#terminateCmuxSurface"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#terminatePane"
+    kind: module_export
+    target: "domain:dispatch#terminatePane"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-modes.ts"
+  - id: "export:dispatch#tmuxPanePid"
+    kind: module_export
+    target: "domain:dispatch#tmuxPanePid"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/task-cell-controller-cli.ts"
+  - id: "export:dispatch#tmuxServerIdentity"
+    kind: module_export
+    target: "domain:dispatch#tmuxServerIdentity"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/task-cell-controller-cli.ts"
+  - id: "export:dispatch#validateAdoptionEntry"
+    kind: module_export
+    target: "domain:dispatch#validateAdoptionEntry"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+  - id: "export:dispatch#validateAdoptionManifestV1"
+    kind: module_export
+    target: "domain:dispatch#validateAdoptionManifestV1"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
   - id: "export:dispatch#validateExecutableDoneWhen"
     kind: module_export
     target: "domain:dispatch#validateExecutableDoneWhen"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-cw10-review-fixes-ta.test.ts"
+  - id: "export:dispatch#validateFederationDefinitionManifestRefV1"
+    kind: module_export
+    target: "domain:dispatch#validateFederationDefinitionManifestRefV1"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.test.ts"
+  - id: "export:dispatch#validateHandoffV2"
+    kind: module_export
+    target: "domain:dispatch#validateHandoffV2"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#validateLegacyLocator"
+    kind: module_export
+    target: "domain:dispatch#validateLegacyLocator"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+  - id: "export:dispatch#validateProjectDefinitionRefV1"
+    kind: module_export
+    target: "domain:dispatch#validateProjectDefinitionRefV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#validateSpecialistProfileV1"
+    kind: module_export
+    target: "domain:dispatch#validateSpecialistProfileV1"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+  - id: "export:dispatch#validateSpecialistTypeV2"
+    kind: module_export
+    target: "domain:dispatch#validateSpecialistTypeV2"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+  - id: "export:dispatch#verifyAgainstTip"
+    kind: module_export
+    target: "domain:dispatch#verifyAgainstTip"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.test.ts"
   - id: "export:dispatch#verifyPrereleaseBusJoins"
     kind: module_export
     target: "domain:dispatch#verifyPrereleaseBusJoins"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:dispatch#waitForLaneReceipt"
+    kind: module_export
+    target: "domain:dispatch#waitForLaneReceipt"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/lane-receipt-wait.ts"
+  - id: "export:dispatch#wrapLoginShell"
+    kind: module_export
+    target: "domain:dispatch#wrapLoginShell"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/backend-factory.ts"
   - id: "export:dispatch#writeAcceptanceRecord"
     kind: module_export
     target: "domain:dispatch#writeAcceptanceRecord"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:dispatch#writeAckClaim"
     kind: module_export
     target: "domain:dispatch#writeAckClaim"
     disposition: domain-export
-    note: "imported outside the domain by scripts/task-cell-ack.ts"
+    note: "imported outside the domain by src/runtime/cli/task-cell-ack.ts"
+  - id: "export:dispatch#writePaneIdentityCarrier"
+    kind: module_export
+    target: "domain:dispatch#writePaneIdentityCarrier"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:dispatch#writeTaskCell"
     kind: module_export
     target: "domain:dispatch#writeTaskCell"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:distribution#ALLOWED_INVENTORY_KEYS"
     kind: module_export
     target: "domain:distribution#ALLOWED_INVENTORY_KEYS"
@@ -13811,12 +14517,12 @@ entries:
     kind: module_export
     target: "domain:distribution#NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/cmux-team-backend.test.ts"
   - id: "export:distribution#NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA"
     kind: module_export
     target: "domain:distribution#NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/cmux-team-backend.test.ts"
   - id: "export:distribution#NativeClaudePackageIdentityV1"
     kind: module_export
     target: "domain:distribution#NativeClaudePackageIdentityV1"
@@ -13861,7 +14567,7 @@ entries:
     kind: module_export
     target: "domain:distribution#RELEASE_PACKAGE_IDENTITY_FILE"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
   - id: "export:distribution#RELEASE_PACKAGE_IDENTITY_SCHEMA"
     kind: module_export
     target: "domain:distribution#RELEASE_PACKAGE_IDENTITY_SCHEMA"
@@ -13876,7 +14582,7 @@ entries:
     kind: module_export
     target: "domain:distribution#RELEASE_PACKAGE_NAMES"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
   - id: "export:distribution#ReleasePackageDigestOptions"
     kind: module_export
     target: "domain:distribution#ReleasePackageDigestOptions"
@@ -13971,17 +14677,17 @@ entries:
     kind: module_export
     target: "domain:distribution#computePhysicalNativeClaudePayloadDigest"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/cmux-team-backend.test.ts"
   - id: "export:distribution#computeReleaseIdentityId"
     kind: module_export
     target: "domain:distribution#computeReleaseIdentityId"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
   - id: "export:distribution#computeReleasePackageDigest"
     kind: module_export
     target: "domain:distribution#computeReleasePackageDigest"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
   - id: "export:distribution#computeTrackedNativeClaudePayloadDigest"
     kind: module_export
     target: "domain:distribution#computeTrackedNativeClaudePayloadDigest"
@@ -14001,12 +14707,12 @@ entries:
     kind: module_export
     target: "domain:distribution#readVerifiedNativeClaudePackageIdentity"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
   - id: "export:distribution#readVerifiedReleasePackageIdentity"
     kind: module_export
     target: "domain:distribution#readVerifiedReleasePackageIdentity"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
   - id: "export:distribution#renderAgentsPackage"
     kind: module_export
     target: "domain:distribution#renderAgentsPackage"
@@ -14071,12 +14777,12 @@ entries:
     kind: module_export
     target: "domain:distribution#writeNativeClaudePackageIdentity"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
   - id: "export:distribution#writeReleasePackageIdentitySet"
     kind: module_export
     target: "domain:distribution#writeReleasePackageIdentitySet"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
   - id: "export:evolve#ALLOWED_NODE_PREFIXES"
     kind: module_export
     target: "domain:evolve#ALLOWED_NODE_PREFIXES"
@@ -14252,6 +14958,16 @@ entries:
     target: "domain:evolve#writeCheckpoint"
     disposition: domain-export
     note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:kernel#GOAL_SCHEMA"
+    kind: module_export
+    target: "domain:kernel#GOAL_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/teams/compose/goal-contract.ts"
+  - id: "export:kernel#GoalV1"
+    kind: module_export
+    target: "domain:kernel#GoalV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/teams/compose/goal-contract.ts"
   - id: "export:kernel#LANE_ID_RE"
     kind: module_export
     target: "domain:kernel#LANE_ID_RE"
@@ -14272,6 +14988,11 @@ entries:
     target: "domain:kernel#RUN_ID_RE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/telemetry/trace/event-log-schema.ts"
+  - id: "export:kernel#ReapResult"
+    kind: module_export
+    target: "domain:kernel#ReapResult"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-runtime.ts"
   - id: "export:kernel#RunBindingReadResult"
     kind: module_export
     target: "domain:kernel#RunBindingReadResult"
@@ -14287,6 +15008,11 @@ entries:
     target: "domain:kernel#RuntimeVersions"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/installer/platform.ts"
+  - id: "export:kernel#VerifiedReleaseIdentity"
+    kind: module_export
+    target: "domain:kernel#VerifiedReleaseIdentity"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend-support.ts"
   - id: "export:kernel#isSafeLaneId"
     kind: module_export
     target: "domain:kernel#isSafeLaneId"
@@ -14302,11 +15028,31 @@ entries:
     target: "domain:kernel#moduleManifestFiles"
     disposition: domain-export
     note: "imported outside the domain by src/domains/distribution/check-domain-ownership.ts"
+  - id: "export:kernel#packageIdentityPort"
+    kind: module_export
+    target: "domain:kernel#packageIdentityPort"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend-support.ts"
+  - id: "export:kernel#providePackageIdentityPort"
+    kind: module_export
+    target: "domain:kernel#providePackageIdentityPort"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/distribution/release-package-identity.ts"
   - id: "export:kernel#provideRunBindingPort"
     kind: module_export
     target: "domain:kernel#provideRunBindingPort"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-binding.ts"
+  - id: "export:kernel#provideRungEnvPort"
+    kind: module_export
+    target: "domain:kernel#provideRungEnvPort"
+    disposition: domain-export
+    note: "imported outside the domain by src/adapters/session-start.ts"
+  - id: "export:kernel#releasedLogicalTasks"
+    kind: module_export
+    target: "domain:kernel#releasedLogicalTasks"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-acceptance.ts"
   - id: "export:kernel#reservedIdentityFieldsIn"
     kind: module_export
     target: "domain:kernel#reservedIdentityFieldsIn"
@@ -14322,6 +15068,11 @@ entries:
     target: "domain:kernel#runBindingPort"
     disposition: domain-export
     note: "imported outside the domain by src/domains/config/capability/routing-rollout.ts"
+  - id: "export:kernel#rungEnvFor"
+    kind: module_export
+    target: "domain:kernel#rungEnvFor"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
   - id: "export:kernel#runtimeFloorViolation"
     kind: module_export
     target: "domain:kernel#runtimeFloorViolation"
@@ -14571,7 +15322,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#ClaimContext"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/worker-authority.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/worker-authority.ts"
   - id: "export:lifecycle#CloseGateReconciler"
     kind: module_export
     target: "domain:lifecycle#CloseGateReconciler"
@@ -14686,7 +15437,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#LaneStatus"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/lane-receipt.ts"
+    note: "imported outside the domain by src/domains/dispatch/communication/lane-receipt.ts"
   - id: "export:lifecycle#LaneTier"
     kind: module_export
     target: "domain:lifecycle#LaneTier"
@@ -15166,7 +15917,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#finalizeRetrievalRecords"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/worker-authority.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/worker-authority.ts"
   - id: "export:lifecycle#findActiveWork"
     kind: module_export
     target: "domain:lifecycle#findActiveWork"
@@ -15196,7 +15947,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#hasRunCloseRecord"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/worker-authority.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/worker-authority.ts"
   - id: "export:lifecycle#inspectExclusion"
     kind: module_export
     target: "domain:lifecycle#inspectExclusion"
@@ -15241,7 +15992,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#laneReceiptContractDefects"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/run-record-validate.ts"
+    note: "imported outside the domain by src/runtime/cli/check-handoff-receipts.ts"
   - id: "export:lifecycle#laneResumeCheckpointPath"
     kind: module_export
     target: "domain:lifecycle#laneResumeCheckpointPath"
@@ -15291,7 +16042,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#loadRunState"
     disposition: domain-export
-    note: "imported outside the domain by scripts/audit-run-sinks.ts"
+    note: "imported outside the domain by src/runtime/cli/lane-receipt-wait.test.ts"
   - id: "export:lifecycle#managedLaunchHash"
     kind: module_export
     target: "domain:lifecycle#managedLaunchHash"
@@ -15381,7 +16132,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#publishClaims"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller.ts"
   - id: "export:lifecycle#readManagedAttempt"
     kind: module_export
     target: "domain:lifecycle#readManagedAttempt"
@@ -15456,12 +16207,12 @@ entries:
     kind: module_export
     target: "domain:lifecycle#recordCellOpen"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller.ts"
   - id: "export:lifecycle#recordCellSettled"
     kind: module_export
     target: "domain:lifecycle#recordCellSettled"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller.ts"
   - id: "export:lifecycle#recordClassSuggestion"
     kind: module_export
     target: "domain:lifecycle#recordClassSuggestion"
@@ -15516,7 +16267,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#resolveCurrentRun"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/hooks/knowledge-evidence.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:lifecycle#resolveGateReport"
     kind: module_export
     target: "domain:lifecycle#resolveGateReport"
@@ -15526,7 +16277,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#resolveRunReceipts"
     disposition: domain-export
-    note: "imported outside the domain by scripts/check-handoff-receipts.ts"
+    note: "imported outside the domain by src/runtime/cli/check-handoff-receipts.ts"
   - id: "export:lifecycle#resolveSessionAuthority"
     kind: module_export
     target: "domain:lifecycle#resolveSessionAuthority"
@@ -15656,7 +16407,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#upsertLane"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/lane-receipt.ts"
+    note: "imported outside the domain by src/domains/dispatch/communication/lane-receipt.ts"
   - id: "export:lifecycle#validateRunRecordDir"
     kind: module_export
     target: "domain:lifecycle#validateRunRecordDir"
@@ -15671,7 +16422,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#withRunWrite"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller.ts"
   - id: "export:lifecycle#withSessionLock"
     kind: module_export
     target: "domain:lifecycle#withSessionLock"
@@ -15686,7 +16437,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#writeClaimFile"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller-support.ts"
   - id: "export:lifecycle#writeGateManifest"
     kind: module_export
     target: "domain:lifecycle#writeGateManifest"
@@ -15711,7 +16462,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#writeWorkerClaim"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/worker-authority.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/worker-authority.ts"
   - id: "export:review#ALLOWED_FINAL_STATUS"
     kind: module_export
     target: "domain:review#ALLOWED_FINAL_STATUS"
@@ -15726,7 +16477,7 @@ entries:
     kind: module_export
     target: "domain:review#GatePassConditions"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by scripts/verify-gate-pass.ts"
   - id: "export:review#GatePassVerdict"
     kind: module_export
     target: "domain:review#GatePassVerdict"
@@ -15761,17 +16512,12 @@ entries:
     kind: module_export
     target: "domain:review#evaluateGatePass"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by scripts/verify-gate-pass.ts"
   - id: "export:review#extractHandoffEnvelope"
     kind: module_export
     target: "domain:review#extractHandoffEnvelope"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/capability/migration-evidence.ts"
-  - id: "export:review#invocationAdapterMismatch"
-    kind: module_export
-    target: "domain:review#invocationAdapterMismatch"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
   - id: "export:review#isHandoffV2"
     kind: module_export
     target: "domain:review#isHandoffV2"
@@ -15782,16 +16528,6 @@ entries:
     target: "domain:review#sha256Hex"
     disposition: domain-export
     note: "imported outside the domain by scripts/verify-gate-pass.ts"
-  - id: "export:review#validateReviewInvocationV1"
-    kind: module_export
-    target: "domain:review#validateReviewInvocationV1"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
-  - id: "export:review#validateReviewResultV1Strict"
-    kind: module_export
-    target: "domain:review#validateReviewResultV1Strict"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
   - id: "export:review#verifyCodexReviewTrail"
     kind: module_export
     target: "domain:review#verifyCodexReviewTrail"
@@ -15811,7 +16547,7 @@ entries:
     kind: module_export
     target: "domain:security#ConfinementSpec"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#EgressConsentError"
     kind: module_export
     target: "domain:security#EgressConsentError"
@@ -15841,12 +16577,12 @@ entries:
     kind: module_export
     target: "domain:security#HOST_SANDBOX_LAUNCHERS"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#HostSandboxLauncher"
     kind: module_export
     target: "domain:security#HostSandboxLauncher"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#KnowledgeEgressGate"
     kind: module_export
     target: "domain:security#KnowledgeEgressGate"
@@ -15856,7 +16592,7 @@ entries:
     kind: module_export
     target: "domain:security#PROPOSED_TOOL_PREFIX"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#PROSE_SNAPSHOT_SEGMENT"
     kind: module_export
     target: "domain:security#PROSE_SNAPSHOT_SEGMENT"
@@ -15867,16 +16603,21 @@ entries:
     target: "domain:security#PROSE_WRITE_TOOLS"
     disposition: domain-export
     note: "imported outside the domain by hooks/post-tool-use.ts"
+  - id: "export:security#PreviewConfirmationSession"
+    kind: module_export
+    target: "domain:security#PreviewConfirmationSession"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/task-assignment-v2.ts"
   - id: "export:security#SANDBOX_PROVIDERS"
     kind: module_export
     target: "domain:security#SANDBOX_PROVIDERS"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#SandboxProvider"
     kind: module_export
     target: "domain:security#SandboxProvider"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.test.ts"
   - id: "export:security#ScrubResult"
     kind: module_export
     target: "domain:security#ScrubResult"
@@ -15886,7 +16627,7 @@ entries:
     kind: module_export
     target: "domain:security#SecretsPolicy"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller-support.ts"
   - id: "export:security#TOOL_MANIFEST_FILE"
     kind: module_export
     target: "domain:security#TOOL_MANIFEST_FILE"
@@ -15896,12 +16637,12 @@ entries:
     kind: module_export
     target: "domain:security#TOOL_NAME_RE"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#ToolApproval"
     kind: module_export
     target: "domain:security#ToolApproval"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#ToolArgsSchema"
     kind: module_export
     target: "domain:security#ToolArgsSchema"
@@ -15911,32 +16652,32 @@ entries:
     kind: module_export
     target: "domain:security#ToolExecutionManifest"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#ToolManifest"
     kind: module_export
     target: "domain:security#ToolManifest"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#UNCONFINED_LINE"
     kind: module_export
     target: "domain:security#UNCONFINED_LINE"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.test.ts"
   - id: "export:security#applySecretsPolicy"
     kind: module_export
     target: "domain:security#applySecretsPolicy"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller-support.ts"
   - id: "export:security#approvalDigest"
     kind: module_export
     target: "domain:security#approvalDigest"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#approvalSummary"
     kind: module_export
     target: "domain:security#approvalSummary"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#authorize"
     kind: module_export
     target: "domain:security#authorize"
@@ -15946,12 +16687,17 @@ entries:
     kind: module_export
     target: "domain:security#buildExecutionManifest"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#canonicalDestination"
     kind: module_export
     target: "domain:security#canonicalDestination"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/index/store-composite.ts"
+  - id: "export:security#claimConfirmation"
+    kind: module_export
+    target: "domain:security#claimConfirmation"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/task-assignment-v2.ts"
   - id: "export:security#classifyActionTokens"
     kind: module_export
     target: "domain:security#classifyActionTokens"
@@ -15967,6 +16713,11 @@ entries:
     target: "domain:security#createKnowledgeEgressGate"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/embed/embedder.ts"
+  - id: "export:security#createPreviewConfirmationSession"
+    kind: module_export
+    target: "domain:security#createPreviewConfirmationSession"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/task-assignment-v2.test.ts"
   - id: "export:security#describeProseRefusal"
     kind: module_export
     target: "domain:security#describeProseRefusal"
@@ -15987,6 +16738,11 @@ entries:
     target: "domain:security#isShareableRunDir"
     disposition: domain-export
     note: "imported outside the domain by scripts/dot-guild/scrub.ts"
+  - id: "export:security#loadConfirmationEntries"
+    kind: module_export
+    target: "domain:security#loadConfirmationEntries"
+    disposition: domain-export
+    note: "imported outside the domain by tests/integration/t7-remediation.test.ts"
   - id: "export:security#parseAutonomyMode"
     kind: module_export
     target: "domain:security#parseAutonomyMode"
@@ -15996,12 +16752,17 @@ entries:
     kind: module_export
     target: "domain:security#parseSecurityConfig"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller-support.ts"
   - id: "export:security#planConfinement"
     kind: module_export
     target: "domain:security#planConfinement"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
+  - id: "export:security#previewConfirmation"
+    kind: module_export
+    target: "domain:security#previewConfirmation"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/task-assignment-v2.test.ts"
   - id: "export:security#priorFromToolResponse"
     kind: module_export
     target: "domain:security#priorFromToolResponse"
@@ -16041,7 +16802,12 @@ entries:
     kind: module_export
     target: "domain:security#readToolManifest"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.test.ts"
+  - id: "export:security#recordConfirmationDecision"
+    kind: module_export
+    target: "domain:security#recordConfirmationDecision"
+    disposition: domain-export
+    note: "imported outside the domain by tests/integration/t7-remediation.test.ts"
   - id: "export:security#recordProseSnapshot"
     kind: module_export
     target: "domain:security#recordProseSnapshot"
@@ -16071,12 +16837,12 @@ entries:
     kind: module_export
     target: "domain:security#securityDefaults"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller-support.ts"
   - id: "export:security#selectSandboxProvider"
     kind: module_export
     target: "domain:security#selectSandboxProvider"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.test.ts"
   - id: "export:security#sensitivityRank"
     kind: module_export
     target: "domain:security#sensitivityRank"
@@ -16096,12 +16862,12 @@ entries:
     kind: module_export
     target: "domain:security#validateToolArgs"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#verifyToolApproval"
     kind: module_export
     target: "domain:security#verifyToolApproval"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:security#wouldScrubChange"
     kind: module_export
     target: "domain:security#wouldScrubChange"
@@ -16111,7 +16877,7 @@ entries:
     kind: module_export
     target: "domain:security#writeToolApproval"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:state#ExclusionHandle"
     kind: module_export
     target: "domain:state#ExclusionHandle"
@@ -16126,7 +16892,7 @@ entries:
     kind: module_export
     target: "domain:state#LAYOUT_3_ACTIVATION"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:state#LEGACY_LEFTOVERS_STEP"
     kind: module_export
     target: "domain:state#LEGACY_LEFTOVERS_STEP"
@@ -16141,7 +16907,7 @@ entries:
     kind: module_export
     target: "domain:state#LayoutActivation"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:state#Liveness"
     kind: module_export
     target: "domain:state#Liveness"
@@ -16222,6 +16988,11 @@ entries:
     target: "domain:state#StackSource"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/stack-operations.ts"
+  - id: "export:state#TASK_ASSIGNMENT_V2_FIELDS"
+    kind: module_export
+    target: "domain:state#TASK_ASSIGNMENT_V2_FIELDS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/execution-identity.test.ts"
   - id: "export:state#UpstreamCandidatesManifest"
     kind: module_export
     target: "domain:state#UpstreamCandidatesManifest"
@@ -16351,12 +17122,12 @@ entries:
     kind: module_export
     target: "domain:state#layout3Active"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:state#layout3InactiveReason"
     kind: module_export
     target: "domain:state#layout3InactiveReason"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:state#legacyIndexesDir"
     kind: module_export
     target: "domain:state#legacyIndexesDir"
@@ -16497,11 +17268,6 @@ entries:
     target: "domain:teams#CapabilityKind"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/mcp/knowledge/capabilities.ts"
-  - id: "export:teams#CellFanout"
-    kind: module_export
-    target: "domain:teams#CellFanout"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-backend.ts"
   - id: "export:teams#DECISION_VOCABULARY"
     kind: module_export
     target: "domain:teams#DECISION_VOCABULARY"
@@ -16516,12 +17282,12 @@ entries:
     kind: module_export
     target: "domain:teams#GENERATED_MARKER"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/roster-and-project-dispatch.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#HOST_NATIVE_MARKER"
     kind: module_export
     target: "domain:teams#HOST_NATIVE_MARKER"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/roster-and-project-dispatch.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#LoadedDecision"
     kind: module_export
     target: "domain:teams#LoadedDecision"
@@ -16531,32 +17297,32 @@ entries:
     kind: module_export
     target: "domain:teams#SPECIALIST_TEMPLATE_VERSION"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/core/contracts/specialist-identity.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#TEAM_PLAN_DIR"
     kind: module_export
     target: "domain:teams#TEAM_PLAN_DIR"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
+    note: "imported outside the domain by src/domains/dispatch/communication/station-artifacts.ts"
   - id: "export:teams#TEAM_RESULT_DIR"
     kind: module_export
     target: "domain:teams#TEAM_RESULT_DIR"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
+    note: "imported outside the domain by src/domains/dispatch/communication/station-artifacts.ts"
   - id: "export:teams#TeamArtifactKind"
     kind: module_export
     target: "domain:teams#TeamArtifactKind"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
+    note: "imported outside the domain by src/domains/dispatch/communication/station-artifacts.ts"
   - id: "export:teams#TeamDecisionV1"
     kind: module_export
     target: "domain:teams#TeamDecisionV1"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller-support.ts"
   - id: "export:teams#TeamProposalV2"
     kind: module_export
     target: "domain:teams#TeamProposalV2"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller-support.ts"
   - id: "export:teams#TeamScheduleV1"
     kind: module_export
     target: "domain:teams#TeamScheduleV1"
@@ -16566,7 +17332,7 @@ entries:
     kind: module_export
     target: "domain:teams#assertDispatchApproved"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.ts"
   - id: "export:teams#buildProposalReview"
     kind: module_export
     target: "domain:teams#buildProposalReview"
@@ -16591,22 +17357,22 @@ entries:
     kind: module_export
     target: "domain:teams#deriveAgentsRegistry"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#deriveSkillsRegistry"
     kind: module_export
     target: "domain:teams#deriveSkillsRegistry"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#dispatchGate"
     kind: module_export
     target: "domain:teams#dispatchGate"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/task-cell-controller-support.ts"
   - id: "export:teams#findCapability"
     kind: module_export
     target: "domain:teams#findCapability"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-admission.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-admission.ts"
   - id: "export:teams#inheritanceRoot"
     kind: module_export
     target: "domain:teams#inheritanceRoot"
@@ -16621,7 +17387,7 @@ entries:
     kind: module_export
     target: "domain:teams#listSpecialistTemplates"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/roster-and-project-dispatch.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#loadPersistedDecisions"
     kind: module_export
     target: "domain:teams#loadPersistedDecisions"
@@ -16631,12 +17397,12 @@ entries:
     kind: module_export
     target: "domain:teams#migrateTeamRoster"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#mintFromTemplate"
     kind: module_export
     target: "domain:teams#mintFromTemplate"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#parseDecisionVerb"
     kind: module_export
     target: "domain:teams#parseDecisionVerb"
@@ -16656,7 +17422,7 @@ entries:
     kind: module_export
     target: "domain:teams#projectInstanceToHostNative"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#proposalHashOf"
     kind: module_export
     target: "domain:teams#proposalHashOf"
@@ -16666,7 +17432,7 @@ entries:
     kind: module_export
     target: "domain:teams#readContainedTeamArtifact"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
+    note: "imported outside the domain by src/domains/dispatch/communication/station-artifacts.ts"
   - id: "export:teams#reconcileProjection"
     kind: module_export
     target: "domain:teams#reconcileProjection"
@@ -16691,7 +17457,7 @@ entries:
     kind: module_export
     target: "domain:teams#resolveApprovalOverride"
     disposition: domain-export
-    note: "imported outside the domain by scripts/agent-team-launcher.ts"
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.ts"
   - id: "export:teams#resolveCapabilities"
     kind: module_export
     target: "domain:teams#resolveCapabilities"
@@ -16701,7 +17467,7 @@ entries:
     kind: module_export
     target: "domain:teams#resolveRoster"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#scanCapReintroduction"
     kind: module_export
     target: "domain:teams#scanCapReintroduction"
@@ -16711,12 +17477,12 @@ entries:
     kind: module_export
     target: "domain:teams#selfReferentialHash"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/shadow-routing.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/shadow-routing.ts"
   - id: "export:teams#teamArtifactPath"
     kind: module_export
     target: "domain:teams#teamArtifactPath"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
+    note: "imported outside the domain by src/domains/dispatch/communication/station-artifacts.ts"
   - id: "export:teams#teamPlanDir"
     kind: module_export
     target: "domain:teams#teamPlanDir"
@@ -16726,12 +17492,12 @@ entries:
     kind: module_export
     target: "domain:teams#tierForModel"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
   - id: "export:teams#toolDirOf"
     kind: module_export
     target: "domain:teams#toolDirOf"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+    note: "imported outside the domain by src/domains/dispatch/taskcell/tool-run.ts"
   - id: "export:teams#validateProposal"
     kind: module_export
     target: "domain:teams#validateProposal"
@@ -16751,7 +17517,7 @@ entries:
     kind: module_export
     target: "domain:teams#writeTeamArtifactBytes"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
+    note: "imported outside the domain by src/domains/dispatch/communication/station-artifacts.ts"
   - id: "export:telemetry#AppendOptions"
     kind: module_export
     target: "domain:telemetry#AppendOptions"
@@ -18032,14 +18798,14 @@ entries:
     disposition: eval-bound
     note: "plugin agents are machinery only; specialists execute from project profiles"
     r_ids: ["R34"]
-    fixtures: ["scripts/lib/three-tier-dispatch.test.ts", "scripts/lint/layout-laws.ts --check=agents-glob-4", "scripts/lint/layout-laws.ts --check=no-dispatched-claude-agents"]
+    fixtures: ["tests/dispatch/three-tier-dispatch.test.ts", "scripts/lint/layout-laws.ts --check=agents-glob-4", "scripts/lint/layout-laws.ts --check=no-dispatched-claude-agents"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R35"
     kind: eval
     target: "eval-corpus:verification-contract"
     disposition: eval-bound
     note: "TaskCell lifecycle: retry = new attempt; isolation is structural"
     r_ids: ["R35"]
-    fixtures: ["scripts/lib/three-tier-dispatch.test.ts", "scripts/three-tier-production-wiring.test.ts"]
+    fixtures: ["tests/dispatch/three-tier-dispatch.test.ts", "src/runtime/cli/three-tier-production-wiring.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R36"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18060,7 +18826,7 @@ entries:
     disposition: eval-bound
     note: "config is policy + session binding; durable files carry no host or model ids"
     r_ids: ["R38"]
-    fixtures: ["scripts/session-binding.test.ts", "scripts/three-tier-production-wiring.test.ts", "scripts/lint/layout-laws.ts --check=no-host-ids-in-durable-config", "scripts/lint/layout-laws.ts --check=plan-lanes-pin-tier-only"]
+    fixtures: ["scripts/session-binding.test.ts", "src/runtime/cli/three-tier-production-wiring.test.ts", "scripts/lint/layout-laws.ts --check=no-host-ids-in-durable-config", "scripts/lint/layout-laws.ts --check=plan-lanes-pin-tier-only"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R39"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18074,7 +18840,7 @@ entries:
     disposition: eval-bound
     note: "instruction rank + thin commands (<=40 lines) + a closed failure enum"
     r_ids: ["R40"]
-    fixtures: ["scripts/lint/layout-laws.ts --check=command-max-40-lines", "tests/universal-host/t04-command-dispatch-shape.test.ts", "tests/verification-contract/verification-contract.test.ts", "scripts/lib/three-tier-dispatch.test.ts"]
+    fixtures: ["scripts/lint/layout-laws.ts --check=command-max-40-lines", "tests/universal-host/t04-command-dispatch-shape.test.ts", "tests/verification-contract/verification-contract.test.ts", "tests/dispatch/three-tier-dispatch.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R41"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18109,7 +18875,7 @@ entries:
     disposition: eval-bound
     note: "adapter matrix: closed rungs; projection-only packages; no-spawn -> lead_only"
     r_ids: ["R44"]
-    fixtures: ["scripts/three-tier-production-wiring.test.ts", "scripts/t12-domain-fold.test.ts"]
+    fixtures: ["src/runtime/cli/three-tier-production-wiring.test.ts", "scripts/t12-domain-fold.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R45"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18123,7 +18889,7 @@ entries:
     disposition: eval-bound
     note: "cell completion: done_when oracles, ledger on disk, default 4 instances"
     r_ids: ["R46"]
-    fixtures: ["scripts/lib/three-tier-dispatch.test.ts", "scripts/three-tier-production-wiring.test.ts"]
+    fixtures: ["tests/dispatch/three-tier-dispatch.test.ts", "src/runtime/cli/three-tier-production-wiring.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R47"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18249,7 +19015,7 @@ entries:
     disposition: eval-bound
     note: "goal nouns: goal.v1 intent, goal_status.v1 roll-up"
     r_ids: ["R63"]
-    fixtures: ["hooks/__tests__/t10-hook-rungs.test.ts", "scripts/lib/three-tier-dispatch.test.ts"]
+    fixtures: ["hooks/__tests__/t10-hook-rungs.test.ts", "tests/dispatch/three-tier-dispatch.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R64"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18277,7 +19043,7 @@ entries:
     disposition: eval-bound
     note: "roster mint is class-scoped: every .guild/agents creator goes through one seam"
     r_ids: ["R67"]
-    fixtures: ["scripts/lib/roster-and-project-dispatch.test.ts", "scripts/lib/capability/adoption-migrate.test.ts", "src/domains/teams/roster/profile-create.test.ts"]
+    fixtures: ["src/domains/dispatch/backends/roster-and-project-dispatch.test.ts", "scripts/lib/capability/adoption-migrate.test.ts", "src/domains/teams/roster/profile-create.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R68"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18298,7 +19064,7 @@ entries:
     disposition: eval-bound
     note: "one review gate; loop-round events land on the KTD16 JSONL"
     r_ids: ["R70"]
-    fixtures: ["scripts/lib/three-tier-dispatch.test.ts"]
+    fixtures: ["tests/dispatch/three-tier-dispatch.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R71"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18312,14 +19078,14 @@ entries:
     disposition: eval-bound
     note: "budget is enforced: exhaustion blocks with next_need: budget"
     r_ids: ["R72"]
-    fixtures: ["scripts/lib/three-tier-dispatch.test.ts", "scripts/three-tier-production-wiring.test.ts"]
+    fixtures: ["tests/dispatch/three-tier-dispatch.test.ts", "src/runtime/cli/three-tier-production-wiring.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R73"
     kind: eval
     target: "eval-corpus:verification-contract"
     disposition: eval-bound
     note: "team compose is per-phase; per-goal is a roster slice"
     r_ids: ["R73"]
-    fixtures: ["scripts/lib/three-tier-dispatch.test.ts"]
+    fixtures: ["tests/dispatch/three-tier-dispatch.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R74"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18354,7 +19120,7 @@ entries:
     disposition: eval-bound
     note: "the critic is the advisor, round-capped; review.critic is off | advisor"
     r_ids: ["R78"]
-    fixtures: ["scripts/lib/three-tier-dispatch.test.ts", "tests/verification-contract/verification-contract.test.ts"]
+    fixtures: ["tests/dispatch/three-tier-dispatch.test.ts", "tests/verification-contract/verification-contract.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R79"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18403,7 +19169,7 @@ entries:
     disposition: eval-bound
     note: "per-cell inferred rungs; unverified rungs fail closed"
     r_ids: ["KTD5"]
-    fixtures: ["scripts/three-tier-production-wiring.test.ts", "hooks/__tests__/t10-hook-rungs.test.ts"]
+    fixtures: ["src/runtime/cli/three-tier-production-wiring.test.ts", "hooks/__tests__/t10-hook-rungs.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#KTD6"
     kind: eval
     target: "eval-corpus:verification-contract"
@@ -18452,7 +19218,7 @@ entries:
     disposition: eval-bound
     note: "projection-only host packages; unprojected tools never reach an isolated worker"
     r_ids: ["KTD28"]
-    fixtures: ["scripts/three-tier-production-wiring.test.ts", "scripts/t12-domain-fold.test.ts"]
+    fixtures: ["src/runtime/cli/three-tier-production-wiring.test.ts", "scripts/t12-domain-fold.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#F9"
     kind: eval
     target: "eval-corpus:verification-contract"

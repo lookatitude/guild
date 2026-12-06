@@ -36,7 +36,7 @@ import {
   writeCurrentPhasePointer,
 } from "../../src/domains/teams";
 import { CANONICAL_PHASES } from "../../src/domains/lifecycle";
-import { buildPrompt } from "./team-backend";
+import { buildPrompt } from "../../src/domains/dispatch/index";
 import { appendPhase } from "./run-lifecycle";
 
 // T0 NOTE: the phase commands call `recordPhase` (hooks/lib/run-trace.ts), a thin
@@ -327,7 +327,7 @@ describe("(D) C4 launcher slugFromTeamPath — both basenames the launcher may r
   });
 
   it("the launcher imports slugFromTeamPath from the teams domain (not a stale local copy)", () => {
-    const src = readConsumer("scripts/agent-team-launcher.ts");
+    const src = readConsumer("src/runtime/cli/agent-team-launcher.ts");
     expect(src).toMatch(/import\s*\{[^}]*slugFromTeamPath[^}]*\}\s*from\s*["']\.\.\/src\/domains\/teams["']/);
   });
 });
@@ -388,8 +388,8 @@ describe("(E) static guard — no consumer hard-codes a single-file team path", 
     "commands/build.md",
     "commands/plan.md",
     "skills/meta/execute-plan/references/dispatching-parallel-agents.md",
-    "scripts/agent-team-launcher.ts",
-    "scripts/lib/team-backend.ts",
+    "src/runtime/cli/agent-team-launcher.ts",
+    "src/domains/dispatch/index.ts",
   ];
   it.each(RUNTIME_CONSUMERS)("%s has no un-annotated single-file team construction", (rel) => {
     const lines = readConsumer(rel).split("\n");

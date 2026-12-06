@@ -23,7 +23,8 @@ import * as path from "node:path";
 // (lifecycle/run-record-validate imports it back).
 import "../../../src/domains/distribution/index";
 import { createRealEnv, createRunLifecycle } from "../../../src/domains/lifecycle/index";
-import { approveOraclePlan, recordAuthorityDecision, recordRetrievalForCaller, startTaskCellController, taskCellPaths, writeAckClaim } from "../../../src/domains/dispatch/index";
+import { approveOraclePlan, recordAuthorityDecision, recordRetrievalForCaller, startTaskCellController, writeAckClaim } from "../../../src/domains/dispatch/index";
+import { taskCellPaths } from "../../../src/domains/state";
 import { composeStationTeam } from "../../../src/domains/teams/index";
 import { FIXED_NOW, FULL_RUNGS, FakeWorkerPort, receiptBytes } from "./e00-harness";
 import { writeApprovedTeam } from "./team-authority-fixture";

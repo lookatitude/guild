@@ -38,12 +38,7 @@ import { findBoundAdjudications, loadWrittenAdjudications, persistIndependenceAd
 import { validateWrittenAdjudication } from "../../src/domains/config";
 import { persistInspectionReport } from "../../src/domains/config";
 import { BindingRejectedError, mintRunBinding } from "../../src/domains/lifecycle";
-import {
-  claimConfirmation,
-  loadConfirmationEntries,
-  previewConfirmation,
-  recordConfirmationDecision,
-} from "../../src/domains/dispatch/index";
+import { claimConfirmation, loadConfirmationEntries, previewConfirmation, recordConfirmationDecision } from "../../src/domains/security";
 
 const RUN_ID = "run-t7-remediation";
 
@@ -556,7 +551,7 @@ describe("T7-M4 - the exact-key confirmation arbiter is wired and never leaks ap
     // The audit's exact grep: `claimPrompt|createRunLocalState|confirmation-arbiter`
     // outside tests/resources returned only a re-export and a doc comment.
     const gateSrc = fs.readFileSync(
-      path.resolve(__dirname, "../../src/domains/dispatch/confirmation-gate.ts"),
+      path.resolve(__dirname, "../../src/domains/security/policy/confirmation-gate.ts"),
       "utf8",
     );
     // T8R/F2: the caller reaches the arbiter through the PUBLIC domain index —
@@ -572,13 +567,13 @@ describe("T7-M4 - the exact-key confirmation arbiter is wired and never leaks ap
       expect(importedNames).toContain(api);
     }
     const productionSrc = fs.readFileSync(
-      path.resolve(__dirname, "../../src/domains/dispatch/task-assignment-v2.ts"),
+      path.resolve(__dirname, "../../src/domains/dispatch/backends/task-assignment-v2.ts"),
       "utf8",
     );
     expect(productionSrc).toMatch(/claimConfirmation\(/);
     // ...and the launcher BLOCKS on an undecided required confirmation.
     const launcherSrc = fs.readFileSync(
-      path.resolve(__dirname, "../../scripts/agent-team-launcher.ts"),
+      path.resolve(__dirname, "../../src/runtime/cli/agent-team-launcher.ts"),
       "utf8",
     );
     expect(launcherSrc).toMatch(/confirmation_required/);

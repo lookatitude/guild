@@ -324,17 +324,6 @@ export {
   rollupCompatibilityUsage,
 } from "./capability/compatibility-usage";
 export {
-  claimPrompt,
-  CONFIRMATION_KEY_COMPONENTS,
-  type ConfirmationDecision,
-  type ConfirmationKey,
-  type ConfirmationKeyComponent,
-  createRunLocalState,
-  decisionFor,
-  recordDecision,
-  type RunLocalConfirmationState,
-} from "./policy/confirmation-arbiter";
-export {
   adjudicateIndependence,
   type AdjudicationRef,
   buildIndependenceAdjudication,
@@ -671,9 +660,6 @@ export {
   parseModelsArgs,
   runModelsCommand,
 } from "./models/models-command";
-export {
-  resolveSettings as resolveSettingsUntraced,
-} from "./settings/settings-reader";
 export { toolHostGate } from "./tool-host-gate";
 export { DEFAULT_LIFETIME_POLICY, lifetimePolicyFrom, readLifetimePolicy, type LifetimePolicy } from "./policy/lifetime-policy";
 export { readEmbeddingsPolicy, type EmbeddingsPolicy } from "./policy/embeddings-policy";
@@ -688,3 +674,20 @@ export {
   validRemoteStorePolicy,
   type RemoteStorePolicy,
 } from "./policy/remote-store-policy";
+
+// Runtime permission policy (P1-L10) and launch-mode resolution.
+export {
+  AUTONOMY_ORDER,
+  type LaunchModeResolution,
+  resolveLaunchMode,
+} from "./policy/launch-mode";
+export {
+  RUNTIME_DEFAULT_CONFIG,
+  type RuntimePermissionConfig,
+  autoApproveCovers,
+  guildGateRequired,
+  readRuntimePermissionConfig,
+  resolveEffectivePolicy,
+  resolveHostLaunch,
+  resolvePermissionPolicy,
+} from "./policy/permission-policy";

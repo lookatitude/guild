@@ -29,6 +29,7 @@
  * file's own import statements; corrected here rather than left stale.
  */
 
-export { TmuxTeamBackend, probeTmuxAvailable, composeTmuxCommands, buildPrompt, paneCommand, shellQuote, wrapLoginShell, binaryForHostKind } from "../host/tmux-backend";
-export { InProcessTeamBackend, SerialBackend, composeInProcessDispatch } from "../host/inprocess-backend";
-export { RemoteTeamBackend, SshRemoteTransport, MockTransport } from "../host/remote-backend";
+export { TmuxTeamBackend, probeTmuxAvailable, composeTmuxCommands, paneCommand, shellQuote, wrapLoginShell, binaryForHostKind } from "../../../src/domains/dispatch/index";
+export { buildPrompt } from "../../../src/domains/dispatch/index";
+export { InProcessTeamBackend, SerialBackend, composeInProcessDispatch } from "../../../src/domains/dispatch/index";
+export { RemoteTeamBackend, SshRemoteTransport, MockTransport } from "../../../src/domains/dispatch/index";

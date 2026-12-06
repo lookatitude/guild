@@ -185,7 +185,7 @@ async function main(): Promise<void> {
   // ── Seed run-state in_progress (ADR-RE-1 dispatch seam) ──────────────────
   // TaskCreated is the closest hook-layer observable to a lane dispatch.
   // There is no "TaskStarted" event, so this is the best proxy available.
-  // The agent-team launcher (scripts/agent-team-launcher.ts) MUST ALSO call
+  // The agent-team launcher (src/runtime/cli/agent-team-launcher.ts) MUST ALSO call
   // `markLaneInProgress` per specialist pane before spawning so the transition
   // is seeded from the launch side (launcher owns the authoritative write;
   // this hook-side write is the earliest observable hook checkpoint).

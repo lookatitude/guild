@@ -30,12 +30,11 @@ import { spawn as spawnChild, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import {
-  ExecutionTransportTaskCellWorkerPort, FilesystemTaskCellRuntime, auditTaskCellArtifactJoin, readControllerStatus, taskCellPaths,
-} from "../../src/domains/dispatch";
+import { ExecutionTransportTaskCellWorkerPort, FilesystemTaskCellRuntime, auditTaskCellArtifactJoin, readControllerStatus } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { readTaskCellLifecycleEvents } from "../../src/domains/telemetry";
-import { TmuxTaskCellWorkerPort } from "../../scripts/lib/host/tmux-backend";
-import { resolveAdoptedDefinition } from "../../scripts/task-cell-controller";
+import { TmuxTaskCellWorkerPort } from "../../src/domains/dispatch/index";
+import { resolveAdoptedDefinition } from "../../src/runtime/cli/task-cell-controller-cli";
 import { FULL_RUNGS, FakeWorkerPort, ownChild, ownedTempDir, processStart, teardownOwned, tempRoot, type TempRoot } from "./support/e00-harness";
 import { adoptDefinition } from "./support/adopted-definition";
 import { LANE_RUN, LanePort, runControllerLane } from "./support/controller-lane";

@@ -24,7 +24,7 @@
 
 /**
  * The host-generic subagent type project specialists dispatch as (mirrors
- * `scripts/lib/core/contracts/team-backend.ts` GENERIC_SUBAGENT_TYPE — the
+ * `src/domains/dispatch/backends/team-backend.ts` GENERIC_SUBAGENT_TYPE — the
  * hooks build is separate, so the constant is restated, not imported).
  */
 export const GENERIC_SUBAGENT_TYPE = "general-purpose";
@@ -73,7 +73,7 @@ const DEFINITION_MARKER_RE = /^GUILD_AGENT_DEFINITION=(\S+)$/;
  * in-process, remote); rf-wi-06 marked the last uncovered class, the direct D5
  * `subagent` rung — a SKILL-authored inline `Agent()` call issued by
  * `guild:execute-plan` with no launcher descriptor at all (see
- * `scripts/agent-team-launcher.ts`'s `resolvedMode !== "team"` branch, which
+ * `src/runtime/cli/agent-team-launcher.ts`'s `resolvedMode !== "team"` branch, which
  * hands the whole `Agent()` construction back to the skill; the skill stamps
  * both halves itself per its §"Capability-scope env injection" steps
  * (2b)/(2c)). With no unmarked class left, the class-gated legacy 300-char

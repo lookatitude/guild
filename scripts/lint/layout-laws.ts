@@ -172,7 +172,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config", "knowledge", "review", "evolve", "teams"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config", "knowledge", "review", "evolve", "teams", "dispatch"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
@@ -2020,7 +2020,8 @@ const CHECKS: Check[] = [
     run(ctx) {
       const v: Violation[] = [];
       for (const f of under(ctx.files, ...SURFACE_PREFIXES, "hooks/", ...DOMAIN_PREFIXES)) {
-        if (isFixturePath(f) || isLayoutLawsSource(f)) continue;
+        // Tests never ship; their fixtures name the legacy directory on purpose.
+        if (isFixturePath(f) || isLayoutLawsSource(f) || isTestSource(f)) continue;
         const body = read(path.join(ctx.root, f));
         if (!body.includes(".claude/agents")) continue;
         v.push({ check: "no-dispatched-claude-agents", path: f, detail: "shipped surface references .claude/agents" });
@@ -2438,10 +2439,11 @@ const CHECKS: Check[] = [
       // Legacy release primitives keep their semantics for legacy callers; E00
       // gates must never consume an unqualified acceptance (fixture_non_authority).
       const e00 = [
-        "src/domains/dispatch/task-cell-controller.ts",
-        "src/domains/dispatch/principal-provider.ts",
-        "scripts/task-cell-controller.ts",
-        "scripts/task-cell-ack.ts",
+        "src/domains/dispatch/taskcell/task-cell-controller.ts",
+        "src/domains/dispatch/taskcell/task-cell-controller-support.ts",
+        "src/domains/dispatch/taskcell/principal-provider.ts",
+        "src/runtime/cli/task-cell-controller-cli.ts",
+        "src/runtime/cli/task-cell-ack.ts",
       ];
       const banned = ["isDownstreamReleased", "gateDependencies", "releasedLogicalTasks", "dependencyGate"];
       const v: Violation[] = [];

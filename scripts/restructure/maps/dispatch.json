@@ -1,0 +1,565 @@
+{
+  "domain": "dispatch",
+  "moves": [
+    {
+      "from": "src/domains/dispatch/task-cell-acceptance.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-acceptance.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-acceptance.test.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-acceptance.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-artifact-join.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-artifact-join.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-artifact-join.test.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-artifact-join.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-cleanup-check.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-cleanup-check.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-controller.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-controller.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-host-conformance.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-host-conformance.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-host-conformance.test.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-host-conformance.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-runtime.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-runtime.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-runtime.test.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-runtime.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-scale-audit.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-scale-audit.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-scale-runtime.integration.test.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-scale-runtime.integration.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-telemetry-reconcile.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-telemetry-reconcile.ts"
+    },
+    {
+      "from": "src/domains/dispatch/principal-provider.ts",
+      "to": "src/domains/dispatch/taskcell/principal-provider.ts"
+    },
+    {
+      "from": "src/domains/dispatch/worker-authority.ts",
+      "to": "src/domains/dispatch/taskcell/worker-authority.ts"
+    },
+    {
+      "from": "src/domains/dispatch/tool-admission.ts",
+      "to": "src/domains/dispatch/taskcell/tool-admission.ts"
+    },
+    {
+      "from": "src/domains/dispatch/tool-run.ts",
+      "to": "src/domains/dispatch/taskcell/tool-run.ts"
+    },
+    {
+      "from": "src/domains/dispatch/tool-run.test.ts",
+      "to": "src/domains/dispatch/taskcell/tool-run.test.ts"
+    },
+    {
+      "from": "scripts/lib/task-cell-launch-plan.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-launch-plan.ts"
+    },
+    {
+      "from": "scripts/lib/task-cell-launch-plan.test.ts",
+      "to": "src/domains/dispatch/taskcell/task-cell-launch-plan.test.ts"
+    },
+    {
+      "from": "scripts/lib/reaping.ts",
+      "to": "src/domains/dispatch/taskcell/reaping.ts"
+    },
+    {
+      "from": "scripts/lib/reaping.test.ts",
+      "to": "src/domains/dispatch/taskcell/reaping.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/adapter-rungs.ts",
+      "to": "src/domains/dispatch/backends/adapter-rungs.ts"
+    },
+    {
+      "from": "src/domains/dispatch/assignment-binding.ts",
+      "to": "src/domains/dispatch/backends/assignment-binding.ts"
+    },
+    {
+      "from": "src/domains/dispatch/execution-transport-adapters.ts",
+      "to": "src/domains/dispatch/backends/execution-transport-adapters.ts"
+    },
+    {
+      "from": "src/domains/dispatch/execution-transport-ports.ts",
+      "to": "src/domains/dispatch/backends/execution-transport-ports.ts"
+    },
+    {
+      "from": "src/domains/dispatch/shadow-routing.ts",
+      "to": "src/domains/dispatch/backends/shadow-routing.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-assignment.ts",
+      "to": "src/domains/dispatch/backends/task-assignment.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-assignment.test.ts",
+      "to": "src/domains/dispatch/backends/task-assignment.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-assignment-v2.ts",
+      "to": "src/domains/dispatch/backends/task-assignment-v2.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-assignment-v2.test.ts",
+      "to": "src/domains/dispatch/backends/task-assignment-v2.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/team-backend.ts",
+      "to": "src/domains/dispatch/backends/team-backend.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/specialist-identity.ts",
+      "to": "src/domains/dispatch/backends/specialist-identity.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/specialist-identity.test.ts",
+      "to": "src/domains/dispatch/backends/specialist-identity.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/project-definition-ref.ts",
+      "to": "src/domains/dispatch/backends/project-definition-ref.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/project-definition-ref.test.ts",
+      "to": "src/domains/dispatch/backends/project-definition-ref.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/adoption-manifest.ts",
+      "to": "src/domains/dispatch/backends/adoption-manifest.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/adoption-manifest.test.ts",
+      "to": "src/domains/dispatch/backends/adoption-manifest.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/adoption-manifest-hardening.test.ts",
+      "to": "src/domains/dispatch/backends/adoption-manifest-hardening.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/adoption-manifest-open-defects.test.ts",
+      "to": "src/domains/dispatch/backends/adoption-manifest-open-defects.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/context-bundle-definition-ref.ts",
+      "to": "src/domains/dispatch/backends/context-bundle-definition-ref.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/context-bundle-definition-ref.test.ts",
+      "to": "src/domains/dispatch/backends/context-bundle-definition-ref.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/federation-definition-manifest-ref.ts",
+      "to": "src/domains/dispatch/backends/federation-definition-manifest-ref.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/federation-definition-manifest-ref.test.ts",
+      "to": "src/domains/dispatch/backends/federation-definition-manifest-ref.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/definition-ref-conformance.test.ts",
+      "to": "src/domains/dispatch/backends/definition-ref-conformance.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/cmux-team-backend.test.ts",
+      "to": "src/domains/dispatch/backends/cmux-team-backend.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/tmux-shared-pane-teardown.test.ts",
+      "to": "src/domains/dispatch/backends/tmux-shared-pane-teardown.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/tmux-backend.test.ts",
+      "to": "src/domains/dispatch/backends/tmux-backend.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/isolated-launch-reservation.test.ts",
+      "to": "src/domains/dispatch/backends/isolated-launch-reservation.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/cmux-backend.ts",
+      "to": "src/domains/dispatch/backends/cmux-backend.ts"
+    },
+    {
+      "from": "scripts/lib/host/tmux-definition-ref-injection.test.ts",
+      "to": "src/domains/dispatch/backends/tmux-definition-ref-injection.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/pane-dispatch-trace.ts",
+      "to": "src/domains/dispatch/backends/pane-dispatch-trace.ts"
+    },
+    {
+      "from": "scripts/lib/host/isolated-launch-claim.test.ts",
+      "to": "src/domains/dispatch/backends/isolated-launch-claim.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/tmux-backend.ts",
+      "to": "src/domains/dispatch/backends/tmux-backend.ts"
+    },
+    {
+      "from": "scripts/lib/host/isolated-launch-relaunch.test.ts",
+      "to": "src/domains/dispatch/backends/isolated-launch-relaunch.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/pane-dispatch-trace.test.ts",
+      "to": "src/domains/dispatch/backends/pane-dispatch-trace.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/remote-hook-enforcement-probe.test.ts",
+      "to": "src/domains/dispatch/backends/remote-hook-enforcement-probe.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/tmux-bound-teardown.test.ts",
+      "to": "src/domains/dispatch/backends/tmux-bound-teardown.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/inprocess-backend.ts",
+      "to": "src/domains/dispatch/backends/inprocess-backend.ts"
+    },
+    {
+      "from": "scripts/lib/host/isolated-launch-admission.test.ts",
+      "to": "src/domains/dispatch/backends/isolated-launch-admission.test.ts"
+    },
+    {
+      "from": "scripts/lib/host/remote-backend.ts",
+      "to": "src/domains/dispatch/backends/remote-backend.ts"
+    },
+    {
+      "from": "scripts/lib/host/__tests__/admit-lane.ts",
+      "to": "tests/fixtures/admit-lane.ts"
+    },
+    {
+      "from": "scripts/lib/pane-adapter.ts",
+      "to": "src/domains/dispatch/backends/pane-adapter.ts"
+    },
+    {
+      "from": "scripts/lib/emit-remote-orphan.ts",
+      "to": "src/domains/dispatch/backends/emit-remote-orphan.ts"
+    },
+    {
+      "from": "scripts/lib/emit-remote-orphan.test.ts",
+      "to": "src/domains/dispatch/backends/emit-remote-orphan.test.ts"
+    },
+    {
+      "from": "scripts/lib/guild-run-wrapper.ts",
+      "to": "src/domains/dispatch/backends/guild-run-wrapper.ts"
+    },
+    {
+      "from": "scripts/lib/host-headless-argv.ts",
+      "to": "src/domains/dispatch/backends/host-headless-argv.ts"
+    },
+    {
+      "from": "scripts/lib/definition-injection-negotiation.test.ts",
+      "to": "src/domains/dispatch/backends/definition-injection-negotiation.test.ts"
+    },
+    {
+      "from": "scripts/lib/g3-tier-marker-dispatch.test.ts",
+      "to": "src/domains/dispatch/backends/g3-tier-marker-dispatch.test.ts"
+    },
+    {
+      "from": "scripts/lib/g4b-host-reachability-contract.test.ts",
+      "to": "src/domains/dispatch/backends/g4b-host-reachability-contract.test.ts"
+    },
+    {
+      "from": "scripts/lib/mh-04-execution-transports.test.ts",
+      "to": "src/domains/dispatch/backends/mh-04-execution-transports.test.ts"
+    },
+    {
+      "from": "scripts/lib/opencode-invocation.test.ts",
+      "to": "src/domains/dispatch/backends/opencode-invocation.test.ts"
+    },
+    {
+      "from": "scripts/lib/pane-adapter-antigravity-pi.test.ts",
+      "to": "src/domains/dispatch/backends/pane-adapter-antigravity-pi.test.ts"
+    },
+    {
+      "from": "scripts/lib/pane-adapter.test.ts",
+      "to": "src/domains/dispatch/backends/pane-adapter.test.ts"
+    },
+    {
+      "from": "scripts/lib/rearch-parity-team-backend.test.ts",
+      "to": "src/domains/dispatch/backends/rearch-parity-team-backend.test.ts"
+    },
+    {
+      "from": "scripts/lib/remote-backend-live.test.ts",
+      "to": "src/domains/dispatch/backends/remote-backend-live.test.ts"
+    },
+    {
+      "from": "scripts/lib/remote-backend-loginshell.test.ts",
+      "to": "src/domains/dispatch/backends/remote-backend-loginshell.test.ts"
+    },
+    {
+      "from": "scripts/lib/remote-backend-preconditions.test.ts",
+      "to": "src/domains/dispatch/backends/remote-backend-preconditions.test.ts"
+    },
+    {
+      "from": "scripts/lib/remote-backend-probe.test.ts",
+      "to": "src/domains/dispatch/backends/remote-backend-probe.test.ts"
+    },
+    {
+      "from": "scripts/lib/remote-backend.test.ts",
+      "to": "src/domains/dispatch/backends/remote-backend.test.ts"
+    },
+    {
+      "from": "scripts/lib/roster-and-project-dispatch.test.ts",
+      "to": "src/domains/dispatch/backends/roster-and-project-dispatch.test.ts"
+    },
+    {
+      "from": "scripts/lib/slice3-cli-dispatch.test.ts",
+      "to": "src/domains/dispatch/backends/slice3-cli-dispatch.test.ts"
+    },
+    {
+      "from": "scripts/lib/team-backend.test.ts",
+      "to": "src/domains/dispatch/backends/team-backend.test.ts"
+    },
+    {
+      "from": "scripts/lib/team-prompt-shim.test.ts",
+      "to": "src/domains/dispatch/backends/team-prompt-shim.test.ts"
+    },
+    {
+      "from": "scripts/lib/three-tier-dispatch.test.ts",
+      "to": "tests/dispatch/three-tier-dispatch.test.ts"
+    },
+    {
+      "from": "scripts/lib/specialist-network-policy.test.ts",
+      "to": "src/domains/dispatch/backends/specialist-network-policy.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/artifact-bus.ts",
+      "to": "src/domains/dispatch/communication/artifact-bus.ts"
+    },
+    {
+      "from": "src/domains/dispatch/artifact-bus.test.ts",
+      "to": "src/domains/dispatch/communication/artifact-bus.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/comms-format-lint.ts",
+      "to": "src/domains/dispatch/communication/comms-format-lint.ts"
+    },
+    {
+      "from": "src/domains/dispatch/comms-format-lint.test.ts",
+      "to": "src/domains/dispatch/communication/comms-format-lint.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/progress-ledger.ts",
+      "to": "src/domains/dispatch/communication/progress-ledger.ts"
+    },
+    {
+      "from": "src/domains/dispatch/station-artifacts.ts",
+      "to": "src/domains/dispatch/communication/station-artifacts.ts"
+    },
+    {
+      "from": "src/domains/dispatch/generated-output-exemption.test.ts",
+      "to": "src/domains/dispatch/communication/generated-output-exemption.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/handoff-fixture-exemption.test.ts",
+      "to": "src/domains/dispatch/communication/handoff-fixture-exemption.test.ts"
+    },
+    {
+      "from": "scripts/lib/lane-receipt.ts",
+      "to": "src/domains/dispatch/communication/lane-receipt.ts"
+    },
+    {
+      "from": "scripts/lib/lane-receipt.test.ts",
+      "to": "src/domains/dispatch/communication/lane-receipt.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/advisor-budget.ts",
+      "to": "src/domains/security/policy/advisor-budget.ts"
+    },
+    {
+      "from": "src/domains/dispatch/confirmation-gate.ts",
+      "to": "src/domains/security/policy/confirmation-gate.ts"
+    },
+    {
+      "from": "src/domains/dispatch/instance-cap.ts",
+      "to": "src/domains/security/policy/instance-cap.ts"
+    },
+    {
+      "from": "src/domains/dispatch/isolated-launch-admission.ts",
+      "to": "src/domains/security/policy/isolated-launch-admission.ts"
+    },
+    {
+      "from": "src/domains/dispatch/isolation-guard.ts",
+      "to": "src/domains/security/policy/isolation-guard.ts"
+    },
+    {
+      "from": "src/domains/dispatch/no-accidental-write.ts",
+      "to": "src/domains/security/policy/no-accidental-write.ts"
+    },
+    {
+      "from": "src/domains/dispatch/no-accidental-write.test.ts",
+      "to": "src/domains/security/policy/no-accidental-write.test.ts"
+    },
+    {
+      "from": "src/domains/config/policy/confirmation-arbiter.ts",
+      "to": "src/domains/security/policy/confirmation-arbiter.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-backend.ts",
+      "to": "src/domains/kernel/ports/task-cell.ts"
+    },
+    {
+      "from": "src/domains/dispatch/task-cell-backend.test.ts",
+      "to": "src/domains/kernel/ports/task-cell.test.ts"
+    },
+    {
+      "from": "scripts/lib/permission-policy.ts",
+      "to": "src/domains/config/policy/permission-policy.ts"
+    },
+    {
+      "from": "scripts/lib/permission-policy-host-mode.test.ts",
+      "to": "src/domains/config/policy/permission-policy-host-mode.test.ts"
+    },
+    {
+      "from": "src/domains/dispatch/comms-format-lint.cli.ts",
+      "to": "src/runtime/cli/comms-format-lint.ts"
+    },
+    {
+      "from": "src/domains/dispatch/no-accidental-write.cli.ts",
+      "to": "src/runtime/cli/no-accidental-write.ts"
+    },
+    {
+      "from": "scripts/pane-send.ts",
+      "to": "src/runtime/cli/pane-send.ts"
+    },
+    {
+      "from": "scripts/pane-send.test.ts",
+      "to": "src/runtime/cli/pane-send.test.ts"
+    },
+    {
+      "from": "scripts/definition-ref-for-dispatch.ts",
+      "to": "src/runtime/cli/definition-ref-for-dispatch.ts"
+    },
+    {
+      "from": "scripts/task-cell-ack.ts",
+      "to": "src/runtime/cli/task-cell-ack.ts"
+    },
+    {
+      "from": "scripts/task-cell-api.ts",
+      "to": "src/runtime/cli/task-cell-api.ts"
+    },
+    {
+      "from": "scripts/task-cell-audit.ts",
+      "to": "src/runtime/cli/task-cell-audit.ts"
+    },
+    {
+      "from": "scripts/task-cell-audit-cli.test.ts",
+      "to": "src/runtime/cli/task-cell-audit-cli.test.ts"
+    },
+    {
+      "from": "scripts/task-cell-g11-cli.test.ts",
+      "to": "src/runtime/cli/task-cell-g11-cli.test.ts"
+    },
+    {
+      "from": "scripts/task-cell-host-conformance-cli.test.ts",
+      "to": "src/runtime/cli/task-cell-host-conformance-cli.test.ts"
+    },
+    {
+      "from": "scripts/task-cell-scale-audit.test.ts",
+      "to": "src/runtime/cli/task-cell-scale-audit.test.ts"
+    },
+    {
+      "from": "scripts/task-cell-team-result.ts",
+      "to": "src/runtime/cli/task-cell-team-result.ts"
+    },
+    {
+      "from": "scripts/task-cell-team-result-cli.test.ts",
+      "to": "src/runtime/cli/task-cell-team-result-cli.test.ts"
+    },
+    {
+      "from": "scripts/task-cell-telemetry.ts",
+      "to": "src/runtime/cli/task-cell-telemetry.ts"
+    },
+    {
+      "from": "scripts/check-handoff-receipts.ts",
+      "to": "src/runtime/cli/check-handoff-receipts.ts"
+    },
+    {
+      "from": "scripts/check-handoff-receipts.test.ts",
+      "to": "src/runtime/cli/check-handoff-receipts.test.ts"
+    },
+    {
+      "from": "scripts/check-lane-liveness.ts",
+      "to": "src/runtime/cli/check-lane-liveness.ts"
+    },
+    {
+      "from": "scripts/check-lane-liveness.test.ts",
+      "to": "src/runtime/cli/check-lane-liveness.test.ts"
+    },
+    {
+      "from": "scripts/lane-receipt-wait.ts",
+      "to": "src/runtime/cli/lane-receipt-wait.ts"
+    },
+    {
+      "from": "scripts/lane-receipt-wait.test.ts",
+      "to": "src/runtime/cli/lane-receipt-wait.test.ts"
+    },
+    {
+      "from": "scripts/agent-team-launcher.ts",
+      "to": "src/runtime/cli/agent-team-launcher.ts"
+    },
+    {
+      "from": "scripts/agent-team-launcher.test.ts",
+      "to": "src/runtime/cli/agent-team-launcher.test.ts"
+    },
+    {
+      "from": "scripts/three-tier-production-wiring.test.ts",
+      "to": "src/runtime/cli/three-tier-production-wiring.test.ts"
+    },
+    {
+      "from": "scripts/task-cell-controller.ts",
+      "to": "src/runtime/cli/task-cell-controller-cli.ts"
+    },
+    {
+      "from": "scripts/task-cell-host-conformance.ts",
+      "to": "src/runtime/cli/task-cell-host-conformance-cli.ts"
+    },
+    {
+      "from": "scripts/task-cell-scale-audit.ts",
+      "to": "src/runtime/cli/task-cell-scale-audit-cli.ts"
+    },
+    {
+      "from": "src/domains/review/receipts/handoff-v2.ts",
+      "to": "src/domains/dispatch/communication/handoff-v2.ts"
+    },
+    {
+      "from": "src/domains/review/receipts/handoff-v2.test.ts",
+      "to": "src/domains/dispatch/communication/handoff-v2.test.ts"
+    },
+    {
+      "from": "src/domains/review/receipts/review-invocation.ts",
+      "to": "src/domains/dispatch/communication/review-invocation.ts"
+    },
+    {
+      "from": "src/domains/review/receipts/review-result.ts",
+      "to": "src/domains/dispatch/communication/review-result.ts"
+    },
+    {
+      "from": "src/domains/review/receipts/review-gate-pass.ts",
+      "to": "src/domains/dispatch/communication/review-gate-pass.ts"
+    }
+  ]
+}

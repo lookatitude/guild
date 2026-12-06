@@ -31,7 +31,7 @@ import { normalizeResult } from "../../scripts/lib/result-normalizer";
 import {
   planWrapperInvocation,
   renderLauncherScript,
-} from "../../scripts/lib/guild-run-wrapper";
+} from "../../src/domains/dispatch/index";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";

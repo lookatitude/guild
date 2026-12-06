@@ -25,7 +25,8 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 
-import { auditTaskCellArtifactJoin, taskCellPaths } from "../../src/domains/dispatch";
+import { auditTaskCellArtifactJoin } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { composeStationTeam } from "../../src/domains/teams";
 import { FIXED_NOW, acceptLane, driveLane, makeRuntime, sha256, teardownOwned, tempRoot } from "./support/e00-harness";
 import { LANE_RUN, attemptOf, runControllerLane, type LaneOptions, type LaneRun } from "./support/controller-lane";

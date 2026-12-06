@@ -7,7 +7,7 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseHostRunEnvelope, sumUsage } from "./host-run-envelope";
-import { planWrapperInvocation } from "./guild-run-wrapper";
+import { planWrapperInvocation } from "../../src/domains/dispatch/index";
 import { wrapperExecutionIdentity, wrapperUsageRecord, type CliArgs } from "../guild-run";
 
 const FIX = path.join(__dirname, "..", "..", "tests", "fixtures", "host-run-envelope");

@@ -12,7 +12,6 @@
       "permission-policy",
       "lib/cloud-consent-gate",
       "lib/cloud-task-packet",
-      "lib/permission-policy",
       "lib/permission-policy-schema"
     ]
   }

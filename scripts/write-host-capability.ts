@@ -39,7 +39,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { probeTmuxAvailable } from "./lib/team-backend";
+import { probeTmuxAvailable } from "../src/domains/dispatch/index";
 import { atomicWrite, hostCapabilityCacheDir, hostCapabilityCacheFile } from "../src/domains/state";
 // G-11 (SC-6): models.tiers values are a union (string | {model,effort?,verbosity?} | null);
 // resolveTierModel is the ONLY place the union is unpacked. It also tolerates the

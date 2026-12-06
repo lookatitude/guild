@@ -338,11 +338,11 @@
       "proves": "plugin agents are machinery only; specialists execute from project profiles",
       "fixtures": [
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F02 post-mint dispatch Reads the project profile (R34)"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F05 plugin.json agents glob length is 4 (R34)"
         },
         {
@@ -359,15 +359,15 @@
       "proves": "TaskCell lifecycle: retry = new attempt; isolation is structural",
       "fixtures": [
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F03 projected-tool violation fails closed (R35, KTD28)"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F04 retry writes a NEW attempt id (R35 / D4)"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "fails closed at the PreToolUse seam, which holds only the worker's env identity"
         }
       ]
@@ -408,7 +408,7 @@
           "title": "R38 · a Claude session then a Codex continuation writes two run bindings"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "W5 a missing session binding BLOCKS the launcher"
         },
         {
@@ -458,11 +458,11 @@
           "title": "R40 · the instruction rank is shipped and the cell failure enum is closed"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "a failure outside the enum voids the ledger, so the settled cell is refused"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "CONTROL: an in-enum failure keeps the ledger, and the settled cell is accepted"
         }
       ]
@@ -540,19 +540,19 @@
       "proves": "adapter matrix: closed rungs; projection-only packages; no-spawn -> lead_only",
       "fixtures": [
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "R44 · adapter.lock.json is the closed matrix: one row per registry family, seven rungs, no new host"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "R44 · each missing rung produces its stated behaviour and a recorded loss"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "R44 · a missing spawn rung collapses the cell to lead_only on the TaskCell spawn path"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "R44 · an inferred rung fails closed even when it claims native (Codex mcp)"
         },
         {
@@ -582,19 +582,19 @@
       "proves": "cell completion: done_when oracles, ledger on disk, default 4 instances",
       "fixtures": [
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F06 a cell without oracles cannot go done (R46)"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F07 the fifth instance is refused at the default cap (R46)"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "refuses the fifth spawn ACROSS two runtime objects"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "refuses acceptance of an oracle-less dispatch through the real runtime"
         }
       ]
@@ -829,7 +829,7 @@
           "title": "R33 · T0 holds only goal_status: an assignment or a contaminated envelope on disk never reaches the rehydrated context"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "refuses a cell whose goal is not a valid guild.goal.v1 for its goal_id"
         }
       ]
@@ -881,15 +881,15 @@
       "proves": "roster mint is class-scoped: every .guild/agents creator goes through one seam",
       "fixtures": [
         {
-          "test": "scripts/lib/roster-and-project-dispatch.test.ts",
+          "test": "src/domains/dispatch/backends/roster-and-project-dispatch.test.ts",
           "title": "a debug / research / ops run is refused with the recorded reason; a product run mints"
         },
         {
-          "test": "scripts/lib/roster-and-project-dispatch.test.ts",
+          "test": "src/domains/dispatch/backends/roster-and-project-dispatch.test.ts",
           "title": "CONTROL: a class-less mint is refused through the API and the CLI"
         },
         {
-          "test": "scripts/lib/roster-and-project-dispatch.test.ts",
+          "test": "src/domains/dispatch/backends/roster-and-project-dispatch.test.ts",
           "title": "R67: a debug-class migration never CREATES an absent profile; product still does; existing profiles re-link"
         },
         {
@@ -947,11 +947,11 @@
       "proves": "one review gate; loop-round events land on the KTD16 JSONL",
       "fixtures": [
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "refuses the Team Lead as its own reviewer, accepts an independent reviewer, and records the round"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "CONTROL: with review.independence off, the same self-review is accepted"
         }
       ]
@@ -985,15 +985,15 @@
       "proves": "budget is enforced: exhaustion blocks with next_need: budget",
       "fixtures": [
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F08 advisorRounds exhausted blocks with next_need: budget (R72)"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F09 D-PROBE does not decrement the advisor cap (R72/KTD61)"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "W7 the advisor budget survives re-init and blocks in production"
         }
       ]
@@ -1004,15 +1004,15 @@
       "proves": "team compose is per-phase; per-goal is a roster slice",
       "fixtures": [
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "binds an assignment to a sliced role and refuses a minted role outside the slice"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "never slices in a role with no profile in .guild/agents/, and the slice never mints it"
         },
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "CONTROL: the same minted role binds on a cell that carries no goal"
         }
       ]
@@ -1086,7 +1086,7 @@
       "proves": "the critic is the advisor, round-capped; review.critic is off | advisor",
       "fixtures": [
         {
-          "test": "scripts/lib/three-tier-dispatch.test.ts",
+          "test": "tests/dispatch/three-tier-dispatch.test.ts",
           "title": "F08 advisorRounds exhausted blocks with next_need: budget (R72)"
         },
         {
@@ -1191,7 +1191,7 @@
       "proves": "per-cell inferred rungs; unverified rungs fail closed",
       "fixtures": [
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "W2 lead_only binds the parent and spawns nothing"
         },
         {
@@ -1282,11 +1282,11 @@
       "proves": "projection-only host packages; unprojected tools never reach an isolated worker",
       "fixtures": [
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "KTD28 · a missing tool_projection rung refuses the isolated worker; the lane runs lead_only"
         },
         {
-          "test": "scripts/three-tier-production-wiring.test.ts",
+          "test": "src/runtime/cli/three-tier-production-wiring.test.ts",
           "title": "KTD28 · the launcher refuses isolated panes on a family without tool projection, and records the loss"
         },
         {

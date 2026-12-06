@@ -22,7 +22,6 @@
       "guild-review"
     ],
     "scripts": [
-      "check-handoff-receipts",
       "oq11-gate-check",
       "verify-gate-pass"
     ]

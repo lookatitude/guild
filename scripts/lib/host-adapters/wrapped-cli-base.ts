@@ -20,7 +20,7 @@
  * Owned by tooling-engineer (L2). Consumes L0 (ADR) + L1 (registry rows + factory
  * adapter_binding deref). Dual-mirrored under src/modules/host-runtime/resources/.
  */
-import { hasHeadlessArgv, headlessPromptArgs } from "../host-headless-argv";
+import { hasHeadlessArgv, headlessPromptArgs } from "../../../src/domains/dispatch/index";
 import type {
   BootstrapRequest,
   CollectRequest,

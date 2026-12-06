@@ -591,7 +591,7 @@ export function isRunFresh(
 export type TmuxProbe = () => boolean;
 
 /**
- * Restatement of `scripts/lib/host/tmux-backend.ts probeTmuxAvailable` —
+ * Restatement of `src/domains/dispatch/backends/tmux-backend.ts probeTmuxAvailable` —
  * `tmux -V` exiting 0. Restated rather than imported for the bundle-weight
  * reason in the module header (that file's import graph pulls the host registry,
  * the prompt builder, and the permission-policy machinery into a hook that runs
@@ -622,7 +622,7 @@ export type SubstrateKind = "cmux" | "tmux" | "none";
  *     let `team` + cmux-present + tmux-absent through as if no team substrate
  *     existed (round 1, finding 2).
  *
- *   The tmux rungs below come from `scripts/agent-team-launcher.ts
+ *   The tmux rungs below come from `src/runtime/cli/agent-team-launcher.ts
  *   resolveBackend`, which has no cmux handling at all (round 5, finding 3):
  *
  *   - `auto` honors `$TMUX` BEFORE probing: the launcher's step 1 is
@@ -1028,7 +1028,7 @@ export function resolveBackendDegradation(
 // ── Operator-facing messages ─────────────────────────────────────────────────
 
 const LAUNCHER_HINT =
-  "npx tsx ${GUILD_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/scripts/agent-team-launcher.ts " +
+  "npx tsx ${GUILD_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/src/runtime/cli/agent-team-launcher.ts " +
   "--team <resolved-team-path> --cwd <repo-root> --run-id <run-id>";
 
 /**

@@ -13,8 +13,8 @@ import {
   adoptionCommitmentJournalRelpath,
   readAdoptionManifest,
 } from "./adoption-migrate";
-import { manifestCommitment, resolveHistorical } from "../core/contracts/adoption-manifest";
-import { validateFederationDefinitionManifestRefV1 } from "../core/contracts/federation-definition-manifest-ref";
+import { manifestCommitment, resolveHistorical } from "../../../src/domains/dispatch/index";
+import { validateFederationDefinitionManifestRefV1 } from "../../../src/domains/dispatch/index";
 import { definitionRefForDispatch, readCommittedAdoptionManifest } from "./definition-ref-for-dispatch";
 import {
   FEATURE_GATE_REGISTRY_SCHEMA,

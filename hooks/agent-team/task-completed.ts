@@ -86,7 +86,7 @@ import { readSecurityConfig } from "../../src/domains/security";
 import { emitBusEvent } from "../lib/bus-emit.js";
 import { resolveRunIdForTrace } from "../lib/run-trace.js";
 import { makeCanonicalRunId } from "../../scripts/lib/run-lifecycle.js";
-import { processFanout } from "../../scripts/lib/artifact-bus";
+import { processFanout } from "../../src/domains/dispatch/index";
 import {
   evaluateContextCompliance,
   recordContextCompliance,
@@ -207,7 +207,7 @@ function missingFields(content: string): string[] {
   });
 }
 
-// extractHandoffEnvelope imported from src/domains/review/receipts/handoff-v2.ts (shared with teammate-idle.ts).
+// extractHandoffEnvelope imported from src/domains/dispatch/communication/handoff-v2.ts (shared with teammate-idle.ts).
 // R4b (P1-2): this validation runs for ALL dispatch paths — execute-plan AND agent-team/tmux.
 // It is NOT execute-plan-only. Any TaskCompleted event with CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
 // goes through this validation regardless of how the task was dispatched.
@@ -1139,8 +1139,8 @@ async function main(): Promise<void> {
   // authorizes nothing. Termination is acceptance-gated — a durable
   // `guild.handoff_acceptance.v1` (deterministic floor + Team Lead + any reviewer
   // cell) authorizes it, and the launcher's `--dismiss-completed` performs the
-  // REAL, confirmed kill (see src/domains/dispatch/task-cell-acceptance.ts
-  // and scripts/lib/host/tmux-backend.ts:terminatePane). This hook never claims a
+  // REAL, confirmed kill (see src/domains/dispatch/taskcell/task-cell-acceptance.ts
+  // and src/domains/dispatch/backends/tmux-backend.ts:terminatePane). This hook never claims a
   // dismissal it cannot perform.
   process.stderr.write(
     `[task-completed] OK: task "${taskId}" receipt verified at "${rPath}" ` +

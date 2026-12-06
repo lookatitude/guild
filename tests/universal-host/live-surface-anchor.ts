@@ -212,7 +212,7 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  * DELIBERATE skill-surface change, two files:
  *   (a) `skills/meta/execute-plan/SKILL.md` §"Backend + routing (summary)" cmux
  *       obligation (a) now WIRES the cmux dispatch-receipt CLI
- *       (`scripts/lib/host/pane-dispatch-trace.ts`) as the executable form of
+ *       (`src/domains/dispatch/backends/pane-dispatch-trace.ts`) as the executable form of
  *       "the dispatch records the launcher would have" — removing the
  *       manual-lead-invocation limitation (G6a).
  *   (d) `skills/meta/codex-review/SKILL.md` §"Cap handling"/"Trail format"/

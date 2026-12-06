@@ -15,10 +15,8 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 
-import {
-  acknowledgeAssignment, markAttemptOrphaned, publishSubmittedHandoffPointer,
-  publishTaskCellFile, readBusLog, sealTerminalAttempt, taskCellPaths,
-} from "../../src/domains/dispatch";
+import { acknowledgeAssignment, markAttemptOrphaned, publishSubmittedHandoffPointer, publishTaskCellFile, readBusLog, sealTerminalAttempt } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { closeRunBinding } from "../../src/domains/lifecycle";
 import { composeStationTeam } from "../../src/domains/teams";
 import {
@@ -116,7 +114,7 @@ describe("binding_matrix — no helper reads binding.json (expected red)", () =>
   });
 
   it("the readRunBindingRef fallback is deleted from task-cell-artifact-join.ts", () => {
-    const src = fs.readFileSync(path.join(PLUGIN, "src/domains/dispatch/task-cell-artifact-join.ts"), "utf8");
+    const src = fs.readFileSync(path.join(PLUGIN, "src/domains/dispatch/taskcell/task-cell-artifact-join.ts"), "utf8");
     expect(src.includes("readRunBindingRef")).toBe(false);
     expect(src.includes('"binding.json"')).toBe(false);
   });

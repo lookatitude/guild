@@ -80,7 +80,7 @@ import {
 } from "./lib/equivalence-contract";
 import { checkSubset, type PackageReferences } from "./lib/parity-contract";
 import { adapterLockFamilies, checkPackageAgainstMap } from "../src/adapters";
-import { renderLauncherScript } from "./lib/guild-run-wrapper";
+import { renderLauncherScript } from "../src/domains/dispatch/index";
 import { readScalarField, splitFrontmatter } from "./lib/frontmatter";
 import {
   buildModuleResourcePlan,
@@ -225,7 +225,7 @@ const CODEX_HOOK_COMMAND = 'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_P
  * pair is not verified (evidence/host-proofs/codex/).
  *
  * TRAP: keep the `node "<path>.js" <Event> --host codex` shape. The codex pane
- * bypass probe (scripts/lib/pane-adapter.ts) vouches only for that shape, and
+ * bypass probe (src/domains/dispatch/backends/pane-adapter.ts) vouches only for that shape, and
  * Codex re-asks hook trust whenever a command string changes.
  */
 export const CODEX_HOOK_EVENTS = Object.freeze(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PreCompact", "SubagentStop", "Stop"] as const);

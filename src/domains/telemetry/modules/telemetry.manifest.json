@@ -27,7 +27,6 @@
       "audit-run-sinks",
       "recall-stats",
       "run-analysis",
-      "task-cell-telemetry",
       "trace-summarize",
       "v1.4-log-validator",
       "hooks/dist/run-trace"

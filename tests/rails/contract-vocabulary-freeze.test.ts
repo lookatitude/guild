@@ -47,13 +47,13 @@ import {
   DEFINITION_KINDS,
   REF_VERIFICATION_FAILURES,
   validateProjectDefinitionRefV1,
-} from "../../scripts/lib/core/contracts/project-definition-ref";
+} from "../../src/domains/dispatch/index";
 import {
   ADOPTION_REASONS,
   ADOPTION_RESOLUTIONS,
   LEGACY_HOMES,
   validateLegacyLocator,
-} from "../../scripts/lib/core/contracts/adoption-manifest";
+} from "../../src/domains/dispatch/index";
 import { EXECUTION_DISPATCH_MODES, EXECUTION_OPERATIONS, EXECUTION_OUTCOME_STATUSES, EXECUTION_REASON_CODES, EXECUTION_TRANSPORT_IDS, TEAM_DISPATCH_SCOPES, isExecutionOperation, isExecutionReasonCode } from "../../src/domains/dispatch";
 import { INJECTION_SUPPORT, REQUIRED_HOOK_EVENTS } from "../../src/domains/config/index";
 

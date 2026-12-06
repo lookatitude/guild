@@ -11,6 +11,7 @@
  * came from one build, without trusting version strings alone.
  */
 
+import { providePackageIdentityPort } from "../kernel";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -775,3 +776,6 @@ export function readVerifiedReleasePackageIdentity(packageRoot: string): Release
   assertManifestMatchesIdentity(root, identity.current_package, identity.release_version);
   return identity;
 }
+
+// Dispatch (below distribution) verifies package identities through the kernel port.
+providePackageIdentityPort({ readVerifiedReleasePackageIdentity, readVerifiedNativeClaudePackageIdentity });

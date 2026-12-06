@@ -44,7 +44,7 @@ import {
   autoApproveCovers,
   RUNTIME_DEFAULT_CONFIG,
   type RuntimePermissionConfig,
-} from "../../scripts/lib/permission-policy";
+} from "../../src/domains/config/index";
 
 const FIX = path.resolve(__dirname, "fixtures");
 const BASELINE = JSON.parse(

@@ -8,10 +8,10 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { validateProjectDefinitionRefV1 } from "../core/contracts/project-definition-ref";
+import { validateProjectDefinitionRefV1 } from "../../../src/domains/dispatch/index";
 import { lintBundle } from "../../lint-context-bundle";
 import { definitionRefForDispatch } from "./definition-ref-for-dispatch";
-import { main } from "../../definition-ref-for-dispatch";
+import { main } from "../../../src/runtime/cli/definition-ref-for-dispatch";
 import { inlineSpecialistIdentity } from "./inline-specialist-identity";
 
 const pluginRoot = resolve(__dirname, "../../..");

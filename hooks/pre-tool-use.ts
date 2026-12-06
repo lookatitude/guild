@@ -71,7 +71,7 @@ import {
 // ISSUE #94: the manifest-absent fallback for `pre_tool_use_ask` reads the same
 // capability rows the manifest is rendered from — see hostSupportsPreToolUseAsk.
 import { HOST_REGISTRY_ROWS } from "../src/domains/config/index.js";
-import { authorizeProjectedToolCall } from "../src/domains/dispatch";
+import { authorizeProjectedToolCall } from "../src/domains/security";
 import {
   authorize,
   ingestPauseBlocking,

@@ -35,7 +35,7 @@ import {
   renderLeanLeadAdvisory,
   evaluateLeanLeadGuard,
 } from "../lean-lead-guard";
-import { admitLane } from "../../../scripts/lib/host/__tests__/admit-lane";
+import { admitLane } from "../../../tests/fixtures/admit-lane";
 
 function tmpRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "lean-lead-guard-test-"));

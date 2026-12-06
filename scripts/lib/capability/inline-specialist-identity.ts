@@ -7,7 +7,7 @@ import {
   specialistProfileFromAgentFrontmatter,
   type SpecialistProfileV1,
   type SpecialistTypeV2,
-} from "../core/contracts/specialist-identity";
+} from "../../../src/domains/dispatch/index";
 import { parseFrontmatter } from "../frontmatter";
 
 export interface InlineIdentityLane {

@@ -184,3 +184,100 @@ export {
   type EgressText,
   type KnowledgeEgressGate,
 } from "./egress/knowledge-egress";
+
+// Dispatch policy rows (KTD61 advisor budget, instance cap, isolation, launch
+// admission, confirmation, accidental-write guard): moved down from dispatch once
+// the TaskCell contract moved to kernel.
+export {
+  ADVISOR_BUDGET_CONTRACT,
+  ADVISOR_BUDGET_SCHEMA,
+  type AdvisorBudgetV1,
+  CONSULT_KINDS,
+  type ConsultKind,
+  type ConsultResult,
+  DEFAULT_ADVISOR_ROUNDS,
+  advisorBudgetPath,
+  consultDecrements,
+  consumeConsult,
+  initAdvisorBudget,
+  readAdvisorBudget,
+  resolveAdvisorRounds,
+} from "./policy/advisor-budget";
+export {
+  CONFIRMATION_KEY_COMPONENTS,
+  type ConfirmationDecision,
+  type ConfirmationKey,
+  type ConfirmationKeyComponent,
+  type RunLocalConfirmationState,
+  claimPrompt,
+  createRunLocalState,
+  decisionFor,
+  recordDecision,
+} from "./policy/confirmation-arbiter";
+export {
+  type PreviewConfirmationSession,
+  claimConfirmation,
+  createPreviewConfirmationSession,
+  loadConfirmationEntries,
+  previewConfirmation,
+  recordConfirmationDecision,
+} from "./policy/confirmation-gate";
+export {
+  DEFAULT_MAX_INSTANCES,
+  INSTANCE_CAP_CONTRACT,
+  INSTANCE_CAP_FAILURE,
+  INSTANCE_RESERVATION_SCHEMA,
+  type InstanceCapRefusal,
+  type InstanceReservation,
+  type InstanceReservationV1,
+  type ReserveBatchResult,
+  type ReserveInstanceInput,
+  type ReserveResult,
+  countLiveRunInstances,
+  countOpenReservations,
+  instanceCapFailure,
+  isInstanceReservation,
+  reserveInstance,
+  reserveInstanceBatch,
+  reserveRefused,
+  resolveMaxInstances,
+} from "./policy/instance-cap";
+export {
+  ISOLATED_LAUNCH_CLAIM_SCHEMA,
+  ISOLATED_SPAWN_REFUSED,
+  type IsolatedLaunchLane,
+  IsolatedSpawnRefused,
+  admitRelaunch,
+  assertIsolatedLaneAdmitted,
+  assertLaneInstanceExported,
+  assertReservationAdmitsInstance,
+  claimIsolatedLaunches,
+  launchClaimPath,
+} from "./policy/isolated-launch-admission";
+export {
+  type BusPathVerdict,
+  ISOLATION_CONTRACT,
+  type IsolatedSpawnVerdict,
+  type ProjectedToolCheck,
+  type ToolProjectionVerdict,
+  authorizeProjectedToolCall,
+  checkBusChannel,
+  checkProjectedTool,
+  privateBusChannels,
+  projectionNarrowsOnly,
+  projectionRefused,
+  resolveIsolatedSpawn,
+} from "./policy/isolation-guard";
+export {
+  type AccidentalWriteOpts,
+  type AccidentalWriteResult,
+  type AccidentalWriteViolation,
+  DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS,
+  PROVENANCE_JSON_REQUIRED_KEYS,
+  type ProtectedSurface,
+  SETTINGS_JSON_KNOWN_KEYS,
+  SETTINGS_JSON_REQUIRED_KEYS,
+  TRACE_JSONL_REQUIRED_KEYS,
+  WORKSPACE_JSON_REQUIRED_KEYS,
+  checkAccidentalWrite,
+} from "./policy/no-accidental-write";

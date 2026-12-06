@@ -34,7 +34,7 @@ function isClaudeCli(hostKind: HostKind): boolean {
 //
 // The prompt line-1 twin of the dispatch-env marker set by
 // `composeInProcessDispatch` / `paneCommand` (canonical constants:
-// scripts/lib/core/contracts/team-backend.ts DISPATCH_PRODUCER_ENV /
+// src/domains/dispatch/backends/team-backend.ts DISPATCH_PRODUCER_ENV /
 // DISPATCH_PRODUCER_TOKEN — restated here because the prompting module must not
 // import the dispatch host layer; keep the literals in step). Emitted as the
 // prompt's FIRST LINE for EVERY non-project dispatch (shipped specialist +

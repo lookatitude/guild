@@ -12,7 +12,8 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { approveOraclePlan, recordAuthorityDecision, startTaskCellController, taskCellPaths, writeAckClaim } from "../../../src/domains/dispatch";
+import { approveOraclePlan, recordAuthorityDecision, startTaskCellController, writeAckClaim } from "../../../src/domains/dispatch";
+import { taskCellPaths } from "../../../src/domains/state";
 import { mintRunBinding } from "../../../src/domains/lifecycle";
 import { composeStationTeam } from "../../../src/domains/teams";
 import { FIXED_NOW, FULL_RUNGS, FakeWorkerPort, ownedTempDir, receiptBytes } from "./e00-harness";

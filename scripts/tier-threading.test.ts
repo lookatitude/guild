@@ -44,7 +44,7 @@ import { sessionBindingPath, type SessionBinding } from "../src/domains/config";
 import { createExactClaudePluginFixture } from "../tests/fixtures/exact-claude-plugin-fixture";
 
 const EXACT_CLAUDE_PLUGIN_ROOT = createExactClaudePluginFixture();
-const LAUNCHER = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "scripts", "agent-team-launcher.ts");
+const LAUNCHER = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "src", "runtime", "cli", "agent-team-launcher.ts");
 
 const TEMP_DIRS: string[] = [];
 afterAll(() => {

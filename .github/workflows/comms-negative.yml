@@ -24,9 +24,9 @@
 #
 # Policy ref: docs/knowledge/decisions/communication-format-policy.md
 #   §"Invariants / non-goals"
-# Lib:    scripts/comms/no-accidental-write.ts (pure, import-safe)
-# CLI:    scripts/comms/no-accidental-write.cli.ts
-# Tests:  src/domains/dispatch/no-accidental-write.test.ts
+# Lib:    src/domains/security/policy/no-accidental-write.ts (pure, import-safe)
+# CLI:    src/runtime/cli/no-accidental-write.ts
+# Tests:  src/domains/security/policy/no-accidental-write.test.ts
 # Owner:  tooling-engineer.
 
 name: comms-negative (enforce)
@@ -88,7 +88,7 @@ jobs:
           # (e.g. release-branch) diffs. Run from repo root so relative diff
           # paths resolve against $GITHUB_WORKSPACE.
           # --enforce: exits 1 on any violation, 0 if clean. Blocking gate.
-          npx tsx scripts/comms/no-accidental-write.cli.ts \
+          npx tsx src/runtime/cli/no-accidental-write.ts \
             --diff-range "${DIFF_RANGE}" \
             --enforce
 
@@ -112,7 +112,7 @@ jobs:
 
           # Capture advisory output (always exits 0 without --enforce).
           set +e
-          OUT="$(npx tsx scripts/comms/no-accidental-write.cli.ts \
+          OUT="$(npx tsx src/runtime/cli/no-accidental-write.ts \
             --diff-range "${DIFF_RANGE}" 2>&1)"
           set -e
 

@@ -19,7 +19,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { buildTaskCell, validateExecutableDoneWhen, validateTaskAssignmentV2, writeTaskCell } from "../../../src/domains/dispatch";
+import { buildTaskCell, validateExecutableDoneWhen, writeTaskCell } from "../../../src/domains/dispatch";
+import { validateTaskAssignmentV2 } from "../../../src/domains/state";
 import { mintRunBinding } from "../../../src/domains/lifecycle";
 import { ensureStorageLayout } from "../../../hooks/lib/ensure-layout";
 import { PLUGIN, ownChild, ownedTempDir, sha256, teardownOwned } from "../support/e00-harness";

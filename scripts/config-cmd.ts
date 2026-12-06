@@ -96,7 +96,7 @@ import {
 // rf-wi-01 (G1): resolvePermissionPolicy overlays the now-registered `host_mode` config
 // key onto the C2 baseline golden (host_mode ⊥ guild_gates orthogonality invariant) —
 // resolveBaselineGolden alone ignores host_mode entirely.
-import { resolvePermissionPolicy } from "./lib/permission-policy";
+import { resolvePermissionPolicy } from "../src/domains/config/index";
 import { renderAllHostConfigs } from "./lib/config-render";
 import type {
   RenderConfigLike,

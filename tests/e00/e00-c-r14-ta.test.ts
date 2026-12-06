@@ -18,7 +18,8 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { approveOraclePlan, recordAuthorityDecision, startTaskCellController, taskCellPaths, writeAckClaim } from "../../src/domains/dispatch";
+import { approveOraclePlan, recordAuthorityDecision, startTaskCellController, writeAckClaim } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 // Namespace import so a missing public export fails the direct-call case instead of the module load.
 import * as dispatchApi from "../../src/domains/dispatch";
 import { mintRunBinding } from "../../src/domains/lifecycle";

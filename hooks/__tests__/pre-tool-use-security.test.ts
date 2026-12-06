@@ -30,7 +30,7 @@ const SCRIPT = path.resolve(__dirname, "../dist/pre-tool-use.js");
 // so the spawned hook sees ONLY the identity each test sets.
 import { hermeticEnv } from "../test-support/hermetic-env";
 import { mintTestBinding } from "../test-support/mint-binding";
-import { admitLane } from "../../scripts/lib/host/__tests__/admit-lane";
+import { admitLane } from "../../tests/fixtures/admit-lane";
 
 function run(
   payload: object,

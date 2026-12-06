@@ -18,7 +18,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import { admitLane } from "../../scripts/lib/host/__tests__/admit-lane";
+import { admitLane } from "../fixtures/admit-lane";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { hermeticEnv } from "../../hooks/test-support/hermetic-env";
 import { PLUGIN, ownedTempDir, teardownOwned } from "./support/e00-harness";

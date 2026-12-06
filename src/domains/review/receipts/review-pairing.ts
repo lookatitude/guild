@@ -2,6 +2,8 @@ import {
   adjudicateIndependence,
   type ReviewPartyFacts,
 } from "../../config";
+import type { ReviewServedEvidence } from "../../dispatch";
+export type { ReviewServedEvidence };
 import { getRegistryEntry, resolveRung, type HostId } from "../../config";
 import {
   makePolicySkipProgress,
@@ -35,23 +37,6 @@ export interface ReviewPairingPlan {
   independence: "strong" | "weak";
   reason: string;
   progress: ReviewProgressEvent[];
-}
-
-/**
- * Served-model evidence for one side of the pairing — the party's FINALIZED
- * resolution receipt facts (model_resolution §7a). Without this evidence for
- * BOTH sides a pairing can never be strong: §7a forbids provisional strong, so
- * host-family difference + verified host trust alone stays weak (pending).
- */
-export interface ReviewServedEvidence {
-  /** The finalized receipt's outcome.actual_model ("unknown" when unbound). */
-  served_model: string;
-  /** Catalog family of the SERVED model — never derived from the requested one. */
-  served_model_family: string;
-  /** True only when the party's resolution receipt is finalized (§8). */
-  finalized: boolean;
-  /** The finalized receipt's outcome.status. */
-  status: string;
 }
 
 export interface PlanReviewPairingInput extends ReviewProgressContext {

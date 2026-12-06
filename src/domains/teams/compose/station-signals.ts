@@ -22,7 +22,7 @@
  *      dispatch (`station-artifacts`), beside the artifact bus.
  *
  * Contract idioms mirror the G2 seam
- * (`scripts/lib/core/contracts/task-cell-backend.ts`) and G6a: frozen literal
+ * (`src/domains/kernel/ports/task-cell.ts`) and G6a: frozen literal
  * schema strings, and validators that return the typed value or NULL — never
  * throw, never repair. Vocabulary reuse: `StationSignals`, `StationId`,
  * `TeamPlanV1`, `TeamResultV1`, and their validators are imported from G6a, never

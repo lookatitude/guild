@@ -4,8 +4,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { ADOPTION_MANIFEST_SCHEMA, type AdoptionManifestV1 } from "../core/contracts/adoption-manifest";
-import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../core/contracts/project-definition-ref";
+import { ADOPTION_MANIFEST_SCHEMA, type AdoptionManifestV1 } from "../../../src/domains/dispatch/index";
+import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../../src/domains/dispatch/index";
 import {
   adoptionCommitmentJournalRelpath,
   commitAdoptionManifest,

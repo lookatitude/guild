@@ -44,7 +44,7 @@ import { loadOrAnalyzeRun } from "../../src/domains/telemetry";
 import { startRunOnly } from "../../hooks/lib/run-trace";
 import { runSessionVerb } from "../../scripts/lib/session-verbs";
 import { runWorkLoop } from "../../scripts/work-loop";
-import { checkRunReceipts } from "../../scripts/check-handoff-receipts";
+import { checkRunReceipts } from "../../src/runtime/cli/check-handoff-receipts";
 import { stackValidator } from "../../scripts/lib/stack-contract-validator";
 import { makeAssignmentFor } from "../fixtures/task-cell-doubles";
 

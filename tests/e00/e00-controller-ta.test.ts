@@ -1,7 +1,7 @@
 /**
  * E00-T0 · EAT01-I gate / EAT02 / CD5–CD8 / CD12 / CD16–CD17 / CD24 — the
  * controller facade at TA (source-run, OS-temp roots, existing seams). All of
- * these are expected red: src/domains/dispatch/task-cell-controller.ts and the
+ * these are expected red: src/domains/dispatch/taskcell/task-cell-controller.ts and the
  * reconciliation primitives do not exist yet.
  *
  * Fixture rules: claims, handles, heartbeats and oracle plans written here are
@@ -27,7 +27,8 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import { buildAcceptance, findRunAcceptances, readBusLog, taskCellPaths } from "../../src/domains/dispatch";
+import { buildAcceptance, findRunAcceptances, readBusLog } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { closeRunBinding } from "../../src/domains/lifecycle";
 import {
   FIXED_NOW, PLUGIN, acceptLane, driveLane, expectRefusal, makeRuntime, requireExport, requireMethod,
@@ -40,7 +41,7 @@ import { writeApprovedTeam } from "./support/team-authority-fixture";
 afterEach(teardownOwned);
 
 const FACADE = "src/domains/dispatch/index.ts";
-const CONTROLLER_SRC = "src/domains/dispatch/task-cell-controller.ts";
+const CONTROLLER_SRC = "src/domains/dispatch/taskcell/task-cell-controller.ts";
 
 function runDir(root: TempRoot): string {
   return path.join(root.cwd, ".guild", "runs", root.runId);

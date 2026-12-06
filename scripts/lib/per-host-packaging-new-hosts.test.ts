@@ -18,7 +18,7 @@ import {
   type GuildPluginManifest,
   type NewHostRenderSpec,
 } from "./per-host-packaging";
-import { renderLauncherScript } from "./guild-run-wrapper";
+import { renderLauncherScript } from "../../src/domains/dispatch/index";
 
 const RENDERED_AT = "2026-06-15T12:00:00Z";
 /** Matches exposeGuildSkillTree's actual on-disk skill-tree root for these packages. */

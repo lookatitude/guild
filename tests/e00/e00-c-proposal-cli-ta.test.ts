@@ -20,7 +20,7 @@ afterEach(teardownOwned);
 const PLUGIN = path.resolve(__dirname, "../..");
 const RUNNERS = [
   // test-preload points process.execPath at node, so raw source runs through the repo-local tsx.
-  { name: "source", argv: [path.join(PLUGIN, "scripts/node_modules/.bin/tsx"), path.join(PLUGIN, "scripts/task-cell-controller.ts")] },
+  { name: "source", argv: [path.join(PLUGIN, "scripts/node_modules/.bin/tsx"), path.join(PLUGIN, "src/runtime/cli/task-cell-controller-cli.ts")] },
   { name: "compiled", argv: ["node", path.join(PLUGIN, "runtime/scripts/task-cell-controller.js")] },
 ] as const;
 

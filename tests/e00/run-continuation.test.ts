@@ -47,7 +47,7 @@ import { readLifetimePolicy } from "../../src/domains/config";
 import { startRunOnly } from "../../hooks/lib/run-trace";
 import { runSessionVerb } from "../../scripts/lib/session-verbs";
 import { runWorkLoop } from "../../scripts/work-loop";
-import { checkRunReceipts } from "../../scripts/check-handoff-receipts";
+import { checkRunReceipts } from "../../src/runtime/cli/check-handoff-receipts";
 import { COMMANDS, admitCommand } from "../../src/runtime/cli/guild";
 import { stackValidator } from "../../scripts/lib/stack-contract-validator";
 import { main as teamDecide } from "../../src/runtime/cli/team-decide";
@@ -634,7 +634,7 @@ describe("inherited gates and the receipt resolver", () => {
     const check = checkRunReceipts(root, c.run_id);
     expect(check.ok).toBe(true);
     expect(check.receipts.map((r) => r.file)).toEqual([`${parked}/handoffs/dev-A.md`, `${parked}/handoffs/dev-B.md`]);
-    const cli = spawnSync(BUN, [path.join(__dirname, "..", "..", "scripts", "check-handoff-receipts.ts"), "--cwd", root, "--run-id", c.run_id], { encoding: "utf8", env: { ...process.env } });
+    const cli = spawnSync(BUN, [path.join(__dirname, "..", "..", "src", "runtime", "cli", "check-handoff-receipts.ts"), "--cwd", root, "--run-id", c.run_id], { encoding: "utf8", env: { ...process.env } });
     expect(cli.status).toBe(0);
     const codes = validateRunRecordDir(runDir(c.run_id)).findings.map((f) => f.code);
     expect(codes).not.toContain("no_valid_handoff");

@@ -1213,7 +1213,7 @@ export async function evaluateLifecycleGate(
  * checks, the `pr_url` it opened, and the `codex` adversarial-review verdict.
  *
  * This is DISTINCT from the in-flight DISPATCH envelope validated by
- * `src/domains/review/receipts/handoff-v2.ts validateHandoffV2` (`task_id`/`tier`/`summary`/
+ * `src/domains/dispatch/communication/handoff-v2.ts validateHandoffV2` (`task_id`/`tier`/`summary`/
  * `artifacts`/`issues`), which a §task§agent emits mid-run. The close backstop
  * accepts EITHER shape (see `validateReceiptEnvelope`) so it never false-fires on
  * a canonical dispatched-lane build while still rejecting a receipt that carries

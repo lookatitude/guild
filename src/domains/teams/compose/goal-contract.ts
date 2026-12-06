@@ -22,27 +22,9 @@ import { deepFreeze, frozenList } from "../../kernel";
 
 // ── guild.goal.v1 — product intent ───────────────────────────────────────────
 
-export const GOAL_SCHEMA = "guild.goal.v1" as const;
-
-export interface GoalV1 {
-  schema_version: typeof GOAL_SCHEMA;
-  id: string;
-  title: string;
-  problem: string;
-  outcome: string;
-  validation: string[];
-  execution: string[];
-  risks: string[];
-  acceptance_criteria_ids: string[];
-  project_scope: string[];
-  /** Harvest pin-hit compares superseded ids against these (KTD53). */
-  pinned_decision_ids?: string[];
-  /**
-   * The per-goal roster SLICE (KTD62). Role ids selected from the phase roster
-   * that is ALREADY MINTED — never a second mint, never a parallel tree.
-   */
-  roster_role_ids?: string[];
-}
+// The record shape is declared in kernel (the TaskCell contract carries it).
+import { GOAL_SCHEMA, type GoalV1 } from "../../kernel";
+export { GOAL_SCHEMA, type GoalV1 };
 
 const isStr = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 const isStrArr = (v: unknown): v is string[] =>

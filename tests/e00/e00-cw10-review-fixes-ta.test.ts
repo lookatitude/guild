@@ -11,10 +11,11 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { buildTaskAssignmentV2, taskCellPaths, validateExecutableDoneWhen, writeAckClaim } from "../../src/domains/dispatch";
+import { validateExecutableDoneWhen, writeAckClaim } from "../../src/domains/dispatch";
+import { buildTaskAssignmentV2, taskCellPaths } from "../../src/domains/state";
 import { createRealEnv, mintRunBinding, runBindingPath } from "../../src/domains/lifecycle";
 import { laneBindingPathTarget } from "../../hooks/lib/security/binding-path-guard";
-import { validateLaneInputs } from "../../scripts/task-cell-controller";
+import { validateLaneInputs } from "../../src/runtime/cli/task-cell-controller-cli";
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });

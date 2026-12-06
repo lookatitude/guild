@@ -19,7 +19,8 @@ import * as path from "node:path";
 import { CURRENT_LAYOUT_VERSION, markerPath } from "./ensure-layout.js";
 import { applySecretsPolicy } from "../../src/domains/security";
 import { readSecurityConfig } from "../../src/domains/security";
-import { taskCellPaths, type readTaskAssignmentV2 } from "../../src/domains/dispatch/index.js";
+import { type readTaskAssignmentV2 } from "../../src/domains/dispatch/index.js";
+import { taskCellPaths } from "../../src/domains/state/index.js";
 import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 
 type Assignment = NonNullable<ReturnType<typeof readTaskAssignmentV2>>;

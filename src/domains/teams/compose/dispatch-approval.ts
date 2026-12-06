@@ -28,7 +28,7 @@
  * proposal trail AND the team file declared no `proposal_ref`/`decision_ref`, a
  * MISSING proposal and even a REFUSED `preDispatchGate` verdict were both
  * converted into `allowed: true`, and the launcher merely warned. The reviewer's
- * real-entry probe — the actual `scripts/agent-team-launcher.ts` command
+ * real-entry probe — the actual `src/runtime/cli/agent-team-launcher.ts` command
  * `guild:execute-plan` runs, with no proposal and no decision — exited 0 and the
  * recording tmux stub observed `new-session` and `split-window`. An entirely
  * unapproved team dispatched on the DEFAULT path. "Warn and continue" is not a

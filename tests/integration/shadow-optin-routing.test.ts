@@ -34,7 +34,7 @@ import { gateM2, readRoutingFlags, rollbackV2Routing, ROUTING_FLAG_DEFAULTS, typ
 import { confirmationKeyForReceipt, persistShadowArtifacts, planDispatchModel, runShadowResolution, selectDispatchModel, servedEvidenceFromReceipt, SHADOW_COMPARISON_SCHEMA } from "../../src/domains/dispatch";
 import { buildModelInspection } from "../../src/domains/config";
 import { persistInspectionReport } from "../../src/domains/config";
-import { claimPrompt, createRunLocalState, recordDecision } from "../../src/domains/config";
+import { claimPrompt, createRunLocalState, recordDecision } from "../../src/domains/security";
 import { finalizeReceipt, recordAttempt, resolve as resolveModel, type ResolveInputs } from "../../src/domains/config";
 import { BindingRejectedError, mintRunBinding } from "../../src/domains/lifecycle";
 import { selfReferentialHash } from "../../src/domains/teams";

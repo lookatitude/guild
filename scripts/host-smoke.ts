@@ -221,7 +221,8 @@ function bootstrapPlanCheck(host: HostId): SmokeCheck {
   }
   try {
     // Lazy import to avoid a hard dep when the row is absent.
-    const { planWrapperInvocation } = require("./lib/guild-run-wrapper") as typeof import("./lib/guild-run-wrapper");
+    require("../src/adapters"); // provides the rung-env port the wrapper plan reads
+    const { planWrapperInvocation } = require("../src/domains/dispatch/index") as typeof import("../src/domains/dispatch/index");
     const plan = planWrapperInvocation({
       host: key,
       mode: "ask",

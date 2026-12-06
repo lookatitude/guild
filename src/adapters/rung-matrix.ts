@@ -4,7 +4,7 @@
  * This file only maps: it reads `adapter.lock.json` and `<family>/map.json`,
  * validates each row through the dispatch domain's closed validator, and hands
  * the row to the dispatch domain. What a rung MEANS, and how a loss is
- * recorded, is decided in `src/domains/dispatch/adapter-rungs.ts`.
+ * recorded, is decided in `src/domains/dispatch/backends/adapter-rungs.ts`.
  */
 
 import * as fs from "node:fs";

@@ -2,7 +2,7 @@
 /**
  * scripts/permission-policy.ts — P1-L10 runtime permission-policy CLI.
  *
- * A genuinely-executable surface over scripts/lib/permission-policy.ts so the
+ * A genuinely-executable surface over src/domains/config/policy/permission-policy.ts so the
  * phase-scoped policy, the host-native launch-flag mapping, and the orthogonality
  * invariant are resolvable + auditable on the REAL path (the same posture as
  * oq11-gate-check.ts). Reads the live config from `<cwd>/.guild/settings.json`.
@@ -23,7 +23,7 @@
  *       → ONLY the host-native launch flags for a host_mode (the autonomy axis in
  *         isolation; proves the flags carry host autonomy, never a Guild gate).
  *
- * Contract authority: scripts/lib/permission-policy.ts (and the L0/L3 modules it
+ * Contract authority: src/domains/config/policy/permission-policy.ts (and the L0/L3 modules it
  * consumes). This CLI adds NO policy logic — it is argv → lib → JSON.
  *
  * Owned by hook-engineer (P1-L10).
@@ -35,7 +35,7 @@ import {
   resolveHostLaunch,
   readRuntimePermissionConfig,
   type RuntimePermissionConfig,
-} from "./lib/permission-policy";
+} from "../src/domains/config/index";
 import {
   PHASES,
   GATE_TYPES,

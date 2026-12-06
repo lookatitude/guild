@@ -769,11 +769,6 @@
       "kind": "cli"
     },
     {
-      "id": "agent-team-launcher",
-      "source_path": "scripts/agent-team-launcher.ts",
-      "kind": "cli"
-    },
-    {
       "id": "analyze-runs",
       "source_path": "scripts/analyze-runs.ts",
       "kind": "cli"
@@ -839,18 +834,8 @@
       "kind": "cli"
     },
     {
-      "id": "check-handoff-receipts",
-      "source_path": "scripts/check-handoff-receipts.ts",
-      "kind": "cli"
-    },
-    {
       "id": "check-host-mcp-claims",
       "source_path": "scripts/check-host-mcp-claims.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "check-lane-liveness",
-      "source_path": "scripts/check-lane-liveness.ts",
       "kind": "cli"
     },
     {
@@ -879,26 +864,6 @@
       "kind": "cli"
     },
     {
-      "id": "comms/comms-format-lint",
-      "source_path": "scripts/comms/comms-format-lint.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "comms/comms-format-lint.cli",
-      "source_path": "scripts/comms/comms-format-lint.cli.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "comms/no-accidental-write",
-      "source_path": "scripts/comms/no-accidental-write.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "comms/no-accidental-write.cli",
-      "source_path": "scripts/comms/no-accidental-write.cli.ts",
-      "kind": "cli"
-    },
-    {
       "id": "compile",
       "source_path": "scripts/compile.ts",
       "kind": "cli"
@@ -911,11 +876,6 @@
     {
       "id": "dashboard-launch",
       "source_path": "scripts/dashboard-launch.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "definition-ref-for-dispatch",
-      "source_path": "scripts/definition-ref-for-dispatch.ts",
       "kind": "cli"
     },
     {
@@ -1066,11 +1026,6 @@
     {
       "id": "knowledge-links-traverse",
       "source_path": "scripts/knowledge-links-traverse.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "lane-receipt-wait",
-      "source_path": "scripts/lane-receipt-wait.ts",
       "kind": "cli"
     },
     {
@@ -1299,11 +1254,6 @@
       "kind": "cli"
     },
     {
-      "id": "lib/artifact-bus",
-      "source_path": "scripts/lib/artifact-bus.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/capability/adoption-migrate",
       "source_path": "scripts/lib/capability/adoption-migrate.ts",
       "kind": "lib"
@@ -1429,43 +1379,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/core/contracts/adoption-manifest",
-      "source_path": "scripts/lib/core/contracts/adoption-manifest.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/context-bundle-definition-ref",
-      "source_path": "scripts/lib/core/contracts/context-bundle-definition-ref.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/federation-definition-manifest-ref",
-      "source_path": "scripts/lib/core/contracts/federation-definition-manifest-ref.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/core/contracts/project-capability-profile",
       "source_path": "scripts/lib/core/contracts/project-capability-profile.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/project-definition-ref",
-      "source_path": "scripts/lib/core/contracts/project-definition-ref.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/specialist-identity",
-      "source_path": "scripts/lib/core/contracts/specialist-identity.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/task-cell-backend",
-      "source_path": "scripts/lib/core/contracts/task-cell-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/team-backend",
-      "source_path": "scripts/lib/core/contracts/team-backend.ts",
       "kind": "lib"
     },
     {
@@ -1481,11 +1396,6 @@
     {
       "id": "lib/emit-readback-degradation",
       "source_path": "scripts/lib/emit-readback-degradation.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/emit-remote-orphan",
-      "source_path": "scripts/lib/emit-remote-orphan.ts",
       "kind": "lib"
     },
     {
@@ -1506,11 +1416,6 @@
     {
       "id": "lib/guild-discovery",
       "source_path": "scripts/lib/guild-discovery.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-run-wrapper",
-      "source_path": "scripts/lib/guild-run-wrapper.ts",
       "kind": "lib"
     },
     {
@@ -1609,11 +1514,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/host-headless-argv",
-      "source_path": "scripts/lib/host-headless-argv.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/host-public-state",
       "source_path": "scripts/lib/host-public-state.ts",
       "kind": "lib"
@@ -1626,31 +1526,6 @@
     {
       "id": "lib/host-smoke-store",
       "source_path": "scripts/lib/host-smoke-store.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/cmux-backend",
-      "source_path": "scripts/lib/host/cmux-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/inprocess-backend",
-      "source_path": "scripts/lib/host/inprocess-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/pane-dispatch-trace",
-      "source_path": "scripts/lib/host/pane-dispatch-trace.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/remote-backend",
-      "source_path": "scripts/lib/host/remote-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/tmux-backend",
-      "source_path": "scripts/lib/host/tmux-backend.ts",
       "kind": "lib"
     },
     {
@@ -1694,11 +1569,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/lane-receipt",
-      "source_path": "scripts/lib/lane-receipt.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/mixed-host-contracts",
       "source_path": "scripts/lib/mixed-host-contracts.ts",
       "kind": "lib"
@@ -1714,11 +1584,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/pane-adapter",
-      "source_path": "scripts/lib/pane-adapter.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/parity-contract",
       "source_path": "scripts/lib/parity-contract.ts",
       "kind": "lib"
@@ -1729,18 +1594,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/permission-policy",
-      "source_path": "scripts/lib/permission-policy.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/permission-policy-schema",
       "source_path": "scripts/lib/permission-policy-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/reaping",
-      "source_path": "scripts/lib/reaping.ts",
       "kind": "lib"
     },
     {
@@ -1869,16 +1724,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/task-cell-launch-plan",
-      "source_path": "scripts/lib/task-cell-launch-plan.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/team-backend",
-      "source_path": "scripts/lib/team-backend.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/update-check",
       "source_path": "scripts/lib/update-check.ts",
       "kind": "lib"
@@ -1961,11 +1806,6 @@
     {
       "id": "oq11-gate-check",
       "source_path": "scripts/oq11-gate-check.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "pane-send",
-      "source_path": "scripts/pane-send.ts",
       "kind": "cli"
     },
     {
@@ -2084,46 +1924,6 @@
       "kind": "cli"
     },
     {
-      "id": "task-cell-ack",
-      "source_path": "scripts/task-cell-ack.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-api",
-      "source_path": "scripts/task-cell-api.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-audit",
-      "source_path": "scripts/task-cell-audit.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-controller",
-      "source_path": "scripts/task-cell-controller.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-host-conformance",
-      "source_path": "scripts/task-cell-host-conformance.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-scale-audit",
-      "source_path": "scripts/task-cell-scale-audit.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-team-result",
-      "source_path": "scripts/task-cell-team-result.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-telemetry",
-      "source_path": "scripts/task-cell-telemetry.ts",
-      "kind": "cli"
-    },
-    {
       "id": "trace-summarize",
       "source_path": "scripts/trace-summarize.ts",
       "kind": "cli"
@@ -2237,7 +2037,7 @@
   "schemas": [
     {
       "id": "guild.handoff.v2",
-      "source_path": "plugin/src/domains/review/receipts/handoff-v2.ts",
+      "source_path": "plugin/src/domains/dispatch/communication/handoff-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
