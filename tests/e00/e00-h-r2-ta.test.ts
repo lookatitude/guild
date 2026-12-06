@@ -30,8 +30,8 @@ import { hermeticEnv } from "../../hooks/test-support/hermetic-env";
 import { ensureStorageLayout } from "../../hooks/lib/ensure-layout";
 import * as handoffV2 from "../../hooks/lib/handoff-v2";
 import * as notice from "../../hooks/lib/task-completed-notice";
-import * as securityConfig from "../../hooks/lib/security/config";
-import * as secrets from "../../hooks/lib/security/secrets";
+import * as securityConfig from "../../src/domains/security";
+import * as secrets from "../../src/domains/security";
 import { PLUGIN, ownedTempDir, receiptBytes, teardownOwned } from "./support/e00-harness";
 
 afterEach(teardownOwned);

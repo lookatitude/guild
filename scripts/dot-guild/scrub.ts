@@ -15,14 +15,14 @@ import * as fs from "fs";
 import * as path from "path";
 // Canonical single-source share-set membership (re-arch WAVE 1). audit.ts imports
 // the same module — no "keep in sync" duplicate.
-import { inShareSet, isPayloadFile, isShareableRunDir } from "../lib/shared/share-set";
+import { inShareSet, isPayloadFile, isShareableRunDir } from "../../src/domains/security";
 import { listRunDirs } from "../../src/domains/state";
 import { readSecurityConfig, wouldScrubChange } from "../../src/domains/security";
 // Canonical single-source redaction applier (verified-multi-host-support L0 §6.4,
 // security F1). The operator-path + tilde-Claude-path + secret-pattern logic lives
 // in ONE module; audit.ts's package/receipt leak scan imports the SAME `redact` so
 // the write path and the scan can never drift.
-import { redactShareableFile } from "../lib/shared/scrub-redact";
+import { redactShareableFile } from "../../src/domains/security";
 // T4 dynamic-host-model-routing: the model-catalog discovery cache
 // (.guild/indexes/model-catalog/ — guild.model_catalog.v1 §7) is runtime-local
 // machine state (target-fingerprint-keyed snapshots + the fingerprint salt).

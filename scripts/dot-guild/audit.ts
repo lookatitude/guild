@@ -37,7 +37,7 @@ import * as path from "path";
 import { spawnSync } from "child_process";
 // Canonical single-source share-set membership (re-arch WAVE 1) — the former
 // "keep in sync" mirror of scrub.ts (SCRUB_SHARED_NAMES + inScrubShareSet) is gone.
-import { inShareSet } from "../lib/shared/share-set";
+import { inShareSet } from "../../src/domains/security";
 import { listRunDirs } from "../../src/domains/state";
 
 /** The archive container under .guild/runs/: never itself a run. */
@@ -45,7 +45,7 @@ const RUN_ARCHIVE_CONTAINER = "_archive";
 // Canonical single-source redaction applier (verified-multi-host-support L0 §6.4).
 // The package/receipt leak scan (§7.2) runs the SAME `redact` the write path runs,
 // in-memory, so the scan and the scrub can never drift.
-import { redact } from "../lib/shared/scrub-redact";
+import { redact } from "../../src/domains/security";
 // T4 dynamic-host-model-routing: coverage leg for the model-catalog discovery
 // cache (.guild/indexes/model-catalog/ — guild.model_catalog.v1 §7). Cache
 // entries are runtime-local machine state and must never be git-shared; a
@@ -189,7 +189,7 @@ function checkIgnore(repoPath: string, rels: string[]): GitProbeResult<Set<strin
 }
 
 // SC-7 blind-spot guard: scrub.ts's share-set is now the canonical single-source
-// module (scripts/lib/shared/share-set.ts, imported as inShareSet). audit.ts only
+// module (src/domains/security/policy/share-set.ts, imported as inShareSet). audit.ts only
 // parses scrub's per-file dry-run lines, so any run-dir file that is git-trackable
 // (would be committed/shared) but OUTSIDE the share-set never reaches a redaction
 // pass and silently escapes the SC-7 leak gate. The check below flags exactly

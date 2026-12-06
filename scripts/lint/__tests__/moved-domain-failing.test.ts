@@ -87,4 +87,23 @@ describe("moved-domain failing mode", () => {
     const io = tree({ "src/domains/state/io/a.ts": "export const a = process.env.X;\n" });
     expect(lint(io, "entry-code-in-runtime-only").status).toBe(0);
   });
+
+  test("an upward import from security fails the run", () => {
+    const root = tree({
+      "src/domains/security/policy/a.ts": 'import { b } from "../../telemetry";\nexport const a = b;\n',
+      "src/domains/telemetry/index.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("export * in the security index, process.env and a .guild path in security fail the run", () => {
+    const root = tree({
+      "src/domains/security/index.ts": 'export * from "./scrub/a";\n',
+      "src/domains/security/scrub/a.ts": "export const a = process.env.X;\n",
+      "src/domains/security/policy/b.ts": 'export const b = ".guild/wiki";\n',
+    });
+    expect(lint(root, "index-named-exports").status).toBe(1);
+    expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
 });

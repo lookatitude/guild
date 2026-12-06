@@ -62,7 +62,7 @@ import {
   isEnvBorneEvidence,
   type LaneEvidence,
 } from "./backend-degradation.js";
-import { redactField } from "./v1.4/redact-log.js";
+import { redactField } from "../../src/domains/security";
 import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 import { CLAUDE_TIER_FALLBACK } from "../../src/domains/config/index.js";
 

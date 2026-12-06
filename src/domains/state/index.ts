@@ -136,6 +136,7 @@ export {
 } from "./storage/storage-policy";
 export {
   durableGuildDir,
+  GUILD_DIR_NAME,
   GUILD_NAMESPACE,
   guildRootId,
   type GuildStorageRoots,
@@ -265,6 +266,7 @@ export {
   type WithStableLockOpts,
 } from "./storage/stable-lock";
 export { currentHost, holderLiveness, type Liveness } from "./io/process-liveness";
+export { envVar, processEnv } from "./io/env";
 export { RUN_CLOSE_RECORD_FILE, RunClosedError, WRITES_ALLOWED_AFTER_CLOSE, guardRunWrite, withCloseWrites } from "./storage/run-write-guard";
 export { listRunDirs, locateRunDir, runArchiveDir, type LocatedRun, type RunLocation } from "./storage/run-locator";
 

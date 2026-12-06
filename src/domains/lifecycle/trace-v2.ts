@@ -22,8 +22,8 @@
  *       guild.trace_payload.v1 — the redacted structured sidecar body that
  *                                 payload_ref points at.
  *   - Redaction gatekeeper: this module never re-implements redaction. Callers
- *     inject the composed gatekeeper (hooks/lib/v1.4/redact-log.ts redactField
- *     ∘ hooks/lib/security/secrets.ts applySecretsPolicy). Raw provider prompts
+ *     inject the composed gatekeeper (src/domains/security/scrub/redact-log.ts redactField
+ *     ∘ src/domains/security/scrub/secrets.ts applySecretsPolicy). Raw provider prompts
  *     are NEVER stored — only the already-scrubbed structured body is written.
  *
  * Pure + dependency-light: the only side effect is writePayloadSidecar's file

@@ -279,7 +279,7 @@ describe("F2 · guild.security_event.v1 is one closed set", () => {
     for (const k of ["harvest_promoted", "harvest_refused", "playbook_auto_replace", "wiki_cas_conflict", "harvest_reverted"]) {
       expect(SECURITY_EVENT_TYPES).toContain(k as never);
     }
-    const src = fs.readFileSync(path.join(PLUGIN_ROOT, "src/domains/security/events.ts"), "utf8");
+    const src = fs.readFileSync(path.join(PLUGIN_ROOT, "src/domains/security/events/events.ts"), "utf8");
     const bare = src.replace(/\/\*[\s\S]*?\*\//g, "");
     const union = bare.split("export type SecurityEventType =")[1].split(";")[0];
     const inUnion = [...union.matchAll(/\|\s*"([a-z_]+)"/g)].map((m) => m[1]).sort();

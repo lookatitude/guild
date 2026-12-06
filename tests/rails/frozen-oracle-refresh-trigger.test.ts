@@ -32,8 +32,8 @@ const TRIGGER_RE = /^\s*\*?\s*refresh_trigger:\s*(\{.*\})\s*$/gm;
 const KNOWN_ORACLES = [
   "src/domains/knowledge/bm25-parity.test.ts",
   "scripts/learn/lib/graph-scoring-parity.test.ts",
-  "src/domains/security/safe-object-parity.test.ts",
-  "src/domains/security/share-set-parity.test.ts",
+  "src/domains/security/policy/safe-object-parity.test.ts",
+  "src/domains/security/policy/share-set-parity.test.ts",
 ];
 
 export function refreshTriggerProblems(text: string, repoRoot: string): string[] {

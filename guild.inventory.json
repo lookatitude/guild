@@ -2089,26 +2089,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/shared/safe-object",
-      "source_path": "scripts/lib/shared/safe-object.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/scrub-redact",
-      "source_path": "scripts/lib/shared/scrub-redact.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/secret-patterns",
-      "source_path": "scripts/lib/shared/secret-patterns.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/share-set",
-      "source_path": "scripts/lib/shared/share-set.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/skill-source-transform",
       "source_path": "scripts/lib/skill-source-transform.ts",
       "kind": "lib"

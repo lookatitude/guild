@@ -15,7 +15,7 @@
  *
  * D-PROBE (ingest side, fail-closed — docs/v2/security.html §D-PROBE): the
  * same call also runs the deterministic directive-language probe
- * (src/domains/security/injection-guard.ts patterns) over the candidate. A probe
+ * (src/domains/security/injection/injection-guard.ts patterns) over the candidate. A probe
  * HIT forces `should_pause: true` (`probe_hit: true`, `pause_reason`) — the
  * page write is BLOCKED pending explicit operator confirmation through the
  * same always-ask channel the similarity gate uses. Code, not model prose.
@@ -38,7 +38,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 // D-PROBE (ingest side): deterministic directive-language probe over the
 // candidate content. Same regex detector the recall/handoff paths use
-// (src/domains/security/injection-guard.ts, HK-08) — code, not model self-scan.
+// (src/domains/security/injection/injection-guard.ts, HK-08) — code, not model self-scan.
 import { clearIngestPause, recordIngestPause, sanitizeForInjection } from "../../src/domains/security";
 import { ensureStorageLayout } from "./state/ensure-storage-layout";
 
@@ -78,7 +78,7 @@ export interface IngestSimilarityResult {
   should_pause: boolean;
   /**
    * D-PROBE (ingest side, fail-closed): true when the deterministic
-   * directive-language probe (src/domains/security/injection-guard.ts patterns)
+   * directive-language probe (src/domains/security/injection/injection-guard.ts patterns)
    * matched agent-directed imperatives in the candidate content. A hit forces
    * `should_pause: true` — the write is blocked pending explicit operator
    * confirmation (docs/v2/security.html §D-PROBE: probe `yes` ⇒ flag +

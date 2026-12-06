@@ -57,9 +57,9 @@ import {
 // ── v2 security ADR (hook-side): capability-scope enforcement, security-event
 // log, and MCP description hash-pin. Schema/settings bound BY POINTER — see
 // each lib header. (ADR: v2-security-and-untrusted-content (workspace wiki))
-import { readSecurityConfig, resolveRunAutonomyMode } from "./lib/security/config.js";
+import { readSecurityConfig, resolveRunAutonomyMode } from "../src/domains/security";
 // HK-06: bus surface — approval_request writes go through scrubbedWrite.
-import { scrubbedWrite } from "./lib/security/scrubbed-write.js";
+import { scrubbedWrite } from "../src/domains/security";
 import { closedRunWriteTarget, type ClosedRunWrite } from "./lib/security/closed-run-guard.js";
 import {
   appendSecurityEvent,
@@ -67,7 +67,7 @@ import {
   resolveHostResolution,
   resolveRunDir,
   type SecurityEventInput,
-} from "./lib/security/events.js";
+} from "../src/domains/security";
 // ISSUE #94: the manifest-absent fallback for `pre_tool_use_ask` reads the same
 // capability rows the manifest is rendered from — see hostSupportsPreToolUseAsk.
 import { HOST_REGISTRY_ROWS } from "../src/domains/config/index.js";
@@ -142,9 +142,9 @@ import {
   resolveTierDispatch,
   TIER_DISPATCH_EVENT,
 } from "./lib/tier-dispatch.js";
-import { redactField as redactTierField } from "./lib/v1.4/redact-log.js";
+import { redactField as redactTierField } from "../src/domains/security";
 import { genSpanId, writePayloadSidecar } from "./lib/trace-v2.js";
-import { applySecretsPolicy, resolveTelemetryField } from "./lib/security/secrets.js";
+import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
 import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
 // G5(d) — per-tool lifecycle bound (v23x-deferred-followups rf-wi-05, origin
 // oir-wi-59). See lib/tool-turn-bound.ts header for the full mechanism.

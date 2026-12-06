@@ -571,7 +571,7 @@ function prove(): void {
     {
       control_id: "TEST-MISSING-TITLE",
       what_it_protects: "test: named hostile test absent",
-      enforcer_file: "src/domains/security/config.ts",
+      enforcer_file: "src/domains/security/policy/config.ts",
       enforcer_function: "parseSecurityConfig",
       enforcer_kind: "code",
       hostile_test: "hooks/__tests__/security-config.test.ts",

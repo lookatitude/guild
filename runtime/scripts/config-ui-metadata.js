@@ -4604,6 +4604,9 @@ var init_host_adapter_contract = __esm({
 function processEnv() {
   return process.env;
 }
+function envVar(name) {
+  return process.env[name];
+}
 var init_env = __esm({
   "src/domains/state/io/env.ts"() {
   }
@@ -6781,6 +6784,7 @@ var init_state = __esm({
     init_stack_scope();
     init_stable_lock();
     init_process_liveness();
+    init_env();
     init_run_write_guard();
     init_run_locator();
     init_runtime_tree_guard();
@@ -6836,22 +6840,22 @@ var init_model_discovery_contract = __esm({
   }
 });
 
-// src/domains/security/safe-object.ts
+// src/domains/security/policy/safe-object.ts
 var PROTO_POISON_KEYS;
 var init_safe_object = __esm({
-  "src/domains/security/safe-object.ts"() {
+  "src/domains/security/policy/safe-object.ts"() {
     init_kernel();
     PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
   }
 });
 
-// src/domains/security/injection-guard.ts
+// src/domains/security/injection/injection-guard.ts
 var init_injection_guard = __esm({
-  "src/domains/security/injection-guard.ts"() {
+  "src/domains/security/injection/injection-guard.ts"() {
   }
 });
 
-// src/domains/security/authorization.ts
+// src/domains/security/policy/authorization.ts
 function buildTable() {
   const rows = [];
   for (const actor of ACTOR_KINDS) {
@@ -6879,7 +6883,7 @@ function buildTable() {
 }
 var ACTOR_KINDS, OPERATIONS, PREDICATES, AUTHORIZATION_SWITCHES, allow, ask, deny, allowIf, WRITES, CALLS, APPROVE, AUTHORIZATION_TABLE, BY_KEY, MACHINERY_AGENTS, LANE_ENV_VARS;
 var init_authorization = __esm({
-  "src/domains/security/authorization.ts"() {
+  "src/domains/security/policy/authorization.ts"() {
     init_state();
     ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
     OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
@@ -6948,10 +6952,10 @@ var init_authorization = __esm({
   }
 });
 
-// src/domains/security/redact-log.ts
+// src/domains/security/scrub/redact-log.ts
 var FIELD_SIZE_CAP_BYTES, TOKEN_SHAPE_PATTERNS, SENSITIVE_HOME_DIRS, REDACTABLE_FIELD_NAMES, REDACTABLE_FIELDS;
 var init_redact_log = __esm({
-  "src/domains/security/redact-log.ts"() {
+  "src/domains/security/scrub/redact-log.ts"() {
     init_kernel();
     FIELD_SIZE_CAP_BYTES = 4 * 1024;
     TOKEN_SHAPE_PATTERNS = Object.freeze([
@@ -6987,25 +6991,25 @@ var init_redact_log = __esm({
   }
 });
 
-// src/domains/security/secrets.ts
+// src/domains/security/scrub/secrets.ts
 var init_secrets = __esm({
-  "src/domains/security/secrets.ts"() {
+  "src/domains/security/scrub/secrets.ts"() {
     init_redact_log();
   }
 });
 
-// src/domains/security/config.ts
+// src/domains/security/policy/config.ts
 var init_config = __esm({
-  "src/domains/security/config.ts"() {
+  "src/domains/security/policy/config.ts"() {
     init_state();
     init_state();
   }
 });
 
-// src/domains/security/events.ts
+// src/domains/security/events/events.ts
 var SECURITY_EVENT_TYPES, KNOWN_GUILD_HOST_KINDS, KNOWN_GUILD_HOST_ID_SET;
 var init_events = __esm({
-  "src/domains/security/events.ts"() {
+  "src/domains/security/events/events.ts"() {
     init_state();
     init_redact_log();
     init_state();
@@ -7046,10 +7050,10 @@ var init_events = __esm({
   }
 });
 
-// src/domains/security/secret-patterns.ts
+// src/domains/security/scrub/secret-patterns.ts
 var SECRET_PATTERNS;
 var init_secret_patterns = __esm({
-  "src/domains/security/secret-patterns.ts"() {
+  "src/domains/security/scrub/secret-patterns.ts"() {
     SECRET_PATTERNS = Object.freeze([
       // NOTE: labels deliberately drop the `=` so the redaction replacement
       // (e.g. `<REDACTED:password-assignment>`) cannot itself re-match the pattern
@@ -7104,18 +7108,18 @@ var init_secret_patterns = __esm({
   }
 });
 
-// src/domains/security/scrub-redact.ts
+// src/domains/security/scrub/scrub-redact.ts
 var init_scrub_redact = __esm({
-  "src/domains/security/scrub-redact.ts"() {
+  "src/domains/security/scrub/scrub-redact.ts"() {
     init_secret_patterns();
     init_state();
   }
 });
 
-// src/domains/security/share-set.ts
+// src/domains/security/policy/share-set.ts
 var path13, SHARED_SCRUBBED_NAMES, CANONICAL_RUN_LOG, UNSHARED_RUN_CONTAINERS;
 var init_share_set = __esm({
-  "src/domains/security/share-set.ts"() {
+  "src/domains/security/policy/share-set.ts"() {
     path13 = __toESM(require("path"));
     init_kernel();
     init_scrub_redact();
@@ -7137,11 +7141,12 @@ var init_share_set = __esm({
   }
 });
 
-// src/domains/security/prose-scrub.ts
+// src/domains/security/scrub/prose-scrub.ts
 var PROSE_SECRET_LABELS, TOKEN_SHAPE_EXTRAS, PROSE_CREDENTIAL_PATTERNS, PROSE_WRITE_TOOLS;
 var init_prose_scrub = __esm({
-  "src/domains/security/prose-scrub.ts"() {
+  "src/domains/security/scrub/prose-scrub.ts"() {
     init_kernel();
+    init_state();
     init_secret_patterns();
     init_redact_log();
     init_share_set();
@@ -7183,9 +7188,9 @@ var init_prose_scrub = __esm({
   }
 });
 
-// src/domains/security/scrubbed-write.ts
+// src/domains/security/scrub/scrubbed-write.ts
 var init_scrubbed_write = __esm({
-  "src/domains/security/scrubbed-write.ts"() {
+  "src/domains/security/scrub/scrubbed-write.ts"() {
     init_secrets();
     init_config();
     init_events();
@@ -7194,23 +7199,23 @@ var init_scrubbed_write = __esm({
   }
 });
 
-// src/domains/security/d5-permission-content.ts
+// src/domains/security/policy/d5-permission-content.ts
 var init_d5_permission_content = __esm({
-  "src/domains/security/d5-permission-content.ts"() {
+  "src/domains/security/policy/d5-permission-content.ts"() {
   }
 });
 
-// src/domains/security/ingest-pause.ts
+// src/domains/security/policy/ingest-pause.ts
 var init_ingest_pause = __esm({
-  "src/domains/security/ingest-pause.ts"() {
+  "src/domains/security/policy/ingest-pause.ts"() {
     init_state();
   }
 });
 
-// src/domains/security/privileged-actions.ts
+// src/domains/security/policy/privileged-actions.ts
 var RELEASE_LIKE_ROOTS, RELEASE_LIKE_TOKENS, PRIVILEGED_ROOTS, PRIVILEGED_TOKENS;
 var init_privileged_actions = __esm({
-  "src/domains/security/privileged-actions.ts"() {
+  "src/domains/security/policy/privileged-actions.ts"() {
     RELEASE_LIKE_ROOTS = Object.freeze(["release", "publish", "deploy", "rollout"]);
     RELEASE_LIKE_TOKENS = Object.freeze(["ship", "merge", "promote"]);
     PRIVILEGED_ROOTS = Object.freeze(["permission", "credential", "secret", "privilege", "sudo"]);
@@ -7218,24 +7223,25 @@ var init_privileged_actions = __esm({
   }
 });
 
-// src/domains/security/tool-manifest.ts
+// src/domains/security/tools/tool-manifest.ts
 var EMPTY_SCHEMA;
 var init_tool_manifest = __esm({
-  "src/domains/security/tool-manifest.ts"() {
+  "src/domains/security/tools/tool-manifest.ts"() {
     init_state();
     EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({}), required: Object.freeze([]) });
   }
 });
 
-// src/domains/security/tool-approval.ts
+// src/domains/security/tools/tool-approval.ts
 var init_tool_approval = __esm({
-  "src/domains/security/tool-approval.ts"() {
+  "src/domains/security/tools/tool-approval.ts"() {
     init_kernel();
+    init_state();
     init_tool_manifest();
   }
 });
 
-// src/domains/security/tool-sandbox.ts
+// src/domains/security/tools/tool-sandbox.ts
 function realAbsolute(p) {
   const abs = path14.resolve(p);
   try {
@@ -7272,7 +7278,7 @@ function seatbeltProfile(spec) {
   return rules.join("\n");
 }
 function findOnPath(name) {
-  for (const dir of (process.env["PATH"] ?? "").split(path14.delimiter).filter(Boolean)) {
+  for (const dir of (envVar("PATH") ?? "").split(path14.delimiter).filter(Boolean)) {
     const p = path14.join(dir, name);
     try {
       if ((fs8.statSync(p).mode & 73) !== 0) return p;
@@ -7302,10 +7308,11 @@ function bubblewrapArgs(spec) {
 }
 var import_node_child_process, fs8, path14, SEATBELT_BIN, DARWIN_RUNTIME_READ, seatbeltProvider, LINUX_RUNTIME_READ, bwrapUsable, bubblewrapProvider, HOST_SANDBOX_LAUNCHERS, SANDBOX_PROVIDERS;
 var init_tool_sandbox = __esm({
-  "src/domains/security/tool-sandbox.ts"() {
+  "src/domains/security/tools/tool-sandbox.ts"() {
     import_node_child_process = require("node:child_process");
     fs8 = __toESM(require("node:fs"));
     path14 = __toESM(require("node:path"));
+    init_state();
     init_tool_approval();
     SEATBELT_BIN = "/usr/bin/sandbox-exec";
     DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
@@ -7325,16 +7332,16 @@ var init_tool_sandbox = __esm({
   }
 });
 
-// src/domains/security/tool-guard.ts
+// src/domains/security/tools/tool-guard.ts
 var init_tool_guard = __esm({
-  "src/domains/security/tool-guard.ts"() {
+  "src/domains/security/tools/tool-guard.ts"() {
   }
 });
 
-// src/domains/security/knowledge-egress.ts
+// src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER;
 var init_knowledge_egress = __esm({
-  "src/domains/security/knowledge-egress.ts"() {
+  "src/domains/security/egress/knowledge-egress.ts"() {
     init_scrub_redact();
     EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
   }
@@ -10373,13 +10380,6 @@ var init_host_profiles_validate2 = __esm({
   }
 });
 
-// scripts/lib/shared/safe-object.ts
-var init_safe_object2 = __esm({
-  "scripts/lib/shared/safe-object.ts"() {
-    init_security();
-  }
-});
-
 // scripts/lib/shared/config-defaults.ts
 var init_config_defaults2 = __esm({
   "scripts/lib/shared/config-defaults.ts"() {
@@ -11525,7 +11525,7 @@ var init_config_cli = __esm({
     init_host_registry_schema2();
     init_host_id_namespace2();
     init_host_profiles_validate2();
-    init_safe_object2();
+    init_security();
     init_config_defaults2();
     init_config2();
     init_config2();
@@ -11601,7 +11601,7 @@ var init_config_cli = __esm({
       // ── R-009: statusline
       statusline: "bool (default false) \u2014 enable the Guild status-line pane (R-009). When true, the skill orchestrator sets GUILD_STATUSLINE=1 in the session env before invoking the launcher; statusline-guild.sh reads the flag to enable the tmux status pane. CLI flag: --statusline. Config: config set statusline true --scope project",
       // ── R-019: mcp transport availability
-      "mcp.stdio_available": "bool (default true) \u2014 MCP stdio transport available (R-019, FDC-13). true for Claude Code CLI/Desktop; consumed by hooks/lib/security/config.ts McpAvailability.",
+      "mcp.stdio_available": "bool (default true) \u2014 MCP stdio transport available (R-019, FDC-13). true for Claude Code CLI/Desktop; consumed by src/domains/security/policy/config.ts McpAvailability.",
       "mcp.http_available": "bool (default false) \u2014 MCP HTTP transport available (R-019, FDC-13). true for Claude Code Web and some enterprise setups.",
       "mcp.bridge_package": "string|null (default null) \u2014 MCP bridge package name for restricted-transport envs (R-019, FDC-13). null = no bridge. Used by pi-adapter and antigravity connectors.",
       // ── R-008: adversarial_review_provider

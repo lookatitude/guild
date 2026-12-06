@@ -1,0 +1,129 @@
+{
+  "domain": "security",
+  "moves": [
+    {
+      "from": "src/domains/security/authorization.ts",
+      "to": "src/domains/security/policy/authorization.ts"
+    },
+    {
+      "from": "src/domains/security/authorization.test.ts",
+      "to": "src/domains/security/policy/authorization.test.ts"
+    },
+    {
+      "from": "src/domains/security/config.ts",
+      "to": "src/domains/security/policy/config.ts"
+    },
+    {
+      "from": "src/domains/security/d5-permission-content.ts",
+      "to": "src/domains/security/policy/d5-permission-content.ts"
+    },
+    {
+      "from": "src/domains/security/ingest-pause.ts",
+      "to": "src/domains/security/policy/ingest-pause.ts"
+    },
+    {
+      "from": "src/domains/security/ingest-pause.test.ts",
+      "to": "src/domains/security/policy/ingest-pause.test.ts"
+    },
+    {
+      "from": "src/domains/security/privileged-actions.ts",
+      "to": "src/domains/security/policy/privileged-actions.ts"
+    },
+    {
+      "from": "src/domains/security/safe-object.ts",
+      "to": "src/domains/security/policy/safe-object.ts"
+    },
+    {
+      "from": "src/domains/security/safe-object-parity.test.ts",
+      "to": "src/domains/security/policy/safe-object-parity.test.ts"
+    },
+    {
+      "from": "src/domains/security/share-set.ts",
+      "to": "src/domains/security/policy/share-set.ts"
+    },
+    {
+      "from": "src/domains/security/share-set-parity.test.ts",
+      "to": "src/domains/security/policy/share-set-parity.test.ts"
+    },
+    {
+      "from": "src/domains/security/events.ts",
+      "to": "src/domains/security/events/events.ts"
+    },
+    {
+      "from": "src/domains/security/injection-guard.ts",
+      "to": "src/domains/security/injection/injection-guard.ts"
+    },
+    {
+      "from": "src/domains/security/injection-guard.test.ts",
+      "to": "src/domains/security/injection/injection-guard.test.ts"
+    },
+    {
+      "from": "src/domains/security/prose-scrub.ts",
+      "to": "src/domains/security/scrub/prose-scrub.ts"
+    },
+    {
+      "from": "src/domains/security/prose-scrub.test.ts",
+      "to": "src/domains/security/scrub/prose-scrub.test.ts"
+    },
+    {
+      "from": "src/domains/security/redact-log.ts",
+      "to": "src/domains/security/scrub/redact-log.ts"
+    },
+    {
+      "from": "src/domains/security/scrub-redact.ts",
+      "to": "src/domains/security/scrub/scrub-redact.ts"
+    },
+    {
+      "from": "src/domains/security/scrub-redact-shareable.test.ts",
+      "to": "src/domains/security/scrub/scrub-redact-shareable.test.ts"
+    },
+    {
+      "from": "src/domains/security/scrubbed-write.ts",
+      "to": "src/domains/security/scrub/scrubbed-write.ts"
+    },
+    {
+      "from": "src/domains/security/secret-patterns.ts",
+      "to": "src/domains/security/scrub/secret-patterns.ts"
+    },
+    {
+      "from": "src/domains/security/secrets.ts",
+      "to": "src/domains/security/scrub/secrets.ts"
+    },
+    {
+      "from": "src/domains/security/knowledge-egress.ts",
+      "to": "src/domains/security/egress/knowledge-egress.ts"
+    },
+    {
+      "from": "src/domains/security/knowledge-egress.test.ts",
+      "to": "src/domains/security/egress/knowledge-egress.test.ts"
+    },
+    {
+      "from": "src/domains/security/tool-approval.ts",
+      "to": "src/domains/security/tools/tool-approval.ts"
+    },
+    {
+      "from": "src/domains/security/tool-approval.test.ts",
+      "to": "src/domains/security/tools/tool-approval.test.ts"
+    },
+    {
+      "from": "src/domains/security/tool-guard.ts",
+      "to": "src/domains/security/tools/tool-guard.ts"
+    },
+    {
+      "from": "src/domains/security/tool-guard.test.ts",
+      "to": "src/domains/security/tools/tool-guard.test.ts"
+    },
+    {
+      "from": "src/domains/security/tool-manifest.ts",
+      "to": "src/domains/security/tools/tool-manifest.ts"
+    },
+    {
+      "from": "src/domains/security/tool-sandbox.ts",
+      "to": "src/domains/security/tools/tool-sandbox.ts"
+    },
+    {
+      "from": "src/domains/security/tool-sandbox.test.ts",
+      "to": "src/domains/security/tools/tool-sandbox.test.ts"
+    }
+  ]
+}

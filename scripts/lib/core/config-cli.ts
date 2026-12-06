@@ -55,7 +55,7 @@ import { normalizeHostId } from "../host-id-namespace";
 // host_profiles strict validation — single SoT (also consumed by the resolve path).
 import { validateHostProfiles } from "../host-profiles-validate";
 // Canonical single-source prototype-pollution guard (re-arch WAVE 1).
-import { PROTO_POISON_KEYS } from "../shared/safe-object";
+import { PROTO_POISON_KEYS } from "../../../src/domains/security";
 import {
   DEFAULTS as SHARED_DEFAULTS,
   CAPABILITY_AUTO_CREATE_POLICIES,
@@ -301,7 +301,7 @@ interface McpBlock {
   /**
    * R-019: MCP transport availability flags (feature-degradation-contracts ADR FDC-13).
    * Optional (defaults provided by DEFAULTS.mcp) so partial mcp overrides remain type-safe.
-   * Consumed by hooks/lib/security/config.ts (McpAvailability).
+   * Consumed by src/domains/security/policy/config.ts (McpAvailability).
    */
   /** stdio transport available (Claude Code Desktop, Claude Code CLI). Default true. */
   stdio_available?: boolean;
@@ -638,7 +638,7 @@ export const HELP: Record<string, string> = {
   // ── R-019: mcp transport availability
   "mcp.stdio_available":
     "bool (default true) — MCP stdio transport available (R-019, FDC-13). " +
-    "true for Claude Code CLI/Desktop; consumed by hooks/lib/security/config.ts McpAvailability.",
+    "true for Claude Code CLI/Desktop; consumed by src/domains/security/policy/config.ts McpAvailability.",
   "mcp.http_available":
     "bool (default false) — MCP HTTP transport available (R-019, FDC-13). " +
     "true for Claude Code Web and some enterprise setups.",
@@ -913,7 +913,7 @@ function validateLocalKeys(
  *  - scalar values       → replace
  */
 // SECURITY: prototype-pollution guard — PROTO_POISON_KEYS is the canonical
-// single-source set (scripts/lib/shared/safe-object.ts, imported above); these
+// single-source set (src/domains/security/policy/safe-object.ts, imported above); these
 // keys are never merged in from an untrusted settings.local.json.
 
 function deepMergeLocal(

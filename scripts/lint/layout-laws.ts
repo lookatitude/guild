@@ -172,7 +172,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel", "state"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
@@ -1513,7 +1513,7 @@ function declaresImportedEnsure(sym: ts.Symbol | undefined, wantNamespace: boole
 }
 
 /** The one file allowed to BE the scrubbing writer rather than call it. */
-const CANONICAL_SCRUBBED_WRITE = "src/domains/security/scrubbed-write.ts";
+const CANONICAL_SCRUBBED_WRITE = "src/domains/security/scrub/scrubbed-write.ts";
 
 /** True when `rel` exports a function declaration named `name` with a real body. */
 function exportsNamed(root: string, rel: string, name: string): boolean {

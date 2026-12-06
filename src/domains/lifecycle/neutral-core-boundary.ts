@@ -11,7 +11,7 @@
  * WHY A MEMBERSHIP LIST, NOT A MODULE
  *   The `lifecycle` module as a whole is NOT host-neutral and cannot be: its
  *   existing `run-lifecycle.ts` legitimately imports `../../host-runtime` and
- *   `hooks/lib/security/scrubbed-write`. MH-02 therefore extracts a neutral core
+ *   `src/domains/security/scrub/scrubbed-write`. MH-02 therefore extracts a neutral core
  *   as an explicitly DECLARED file set inside the module rather than relabelling
  *   the module. `NEUTRAL_CORE_MEMBERS` is that declaration.
  *
