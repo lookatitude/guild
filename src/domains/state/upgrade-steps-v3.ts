@@ -180,7 +180,7 @@ const scaffoldPrune: UpgradeStep = {
     if (removed.length === 0) {
       return { status: "skipped", detail: kept.length > 0 ? `kept: ${kept.join(", ")}` : "no init stub left", paths: [] };
     }
-    return { status: "completed", detail: `removed ${removed.join(", ")}${kept.length > 0 ? `; kept ${kept.join(", ")}` : ""}`, paths: removed };
+    return { status: "completed", detail: `${ctx.dryRun ? "would remove" : "removed"} ${removed.join(", ")}${kept.length > 0 ? `; kept ${kept.join(", ")}` : ""}`, paths: removed };
   },
 };
 
@@ -231,7 +231,7 @@ const toolsDir: UpgradeStep = {
     const abs = path.join(ctx.guildDir, "tools");
     if (lstatSafe(abs)?.isDirectory()) return { status: "skipped", detail: "tools/ exists", paths: [] };
     if (!ctx.dryRun) fs.mkdirSync(abs, { recursive: true });
-    return { status: "completed", detail: "created tools/", paths: [rel(ctx, abs)] };
+    return { status: "completed", detail: ctx.dryRun ? "would create tools/" : "created tools/", paths: [rel(ctx, abs)] };
   },
 };
 
@@ -252,7 +252,7 @@ const wikiTypes: UpgradeStep = {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, `${JSON.stringify({ schema_version: WIKI_TYPE_MAP_SCHEMA, folders }, null, 2)}\n`, "utf8");
     }
-    return { status: "completed", detail: `recorded wiki folder(s) ${missing.join(", ")} in the type map; nothing moved`, paths: [rel(ctx, file)] };
+    return { status: "completed", detail: `${ctx.dryRun ? "would record" : "recorded"} wiki folder(s) ${missing.join(", ")} in the type map; nothing moved`, paths: [rel(ctx, file)] };
   },
 };
 
@@ -286,7 +286,7 @@ const policyBlocks: UpgradeStep = {
       for (const k of added) next[k] = blocks[k];
       fs.writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`, "utf8");
     }
-    return { status: "completed", detail: `added policy block(s) ${added.join(", ")} with defaults`, paths: [rel(ctx, file)] };
+    return { status: "completed", detail: `${ctx.dryRun ? "would add" : "added"} policy block(s) ${added.join(", ")} with defaults`, paths: [rel(ctx, file)] };
   },
 };
 

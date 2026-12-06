@@ -89,6 +89,13 @@ describe("dry run", () => {
     expect(ws).toContain("unclassified (operator classifies; never moved): f");
     const plugin = ensureStorageLayout(fx.roots.plugin, { dryRun: true }).upgrade!.report;
     expect(plugin).toContain("would remove .guild/loops/, .guild/workflows/, .guild/skill-versions/; 3 file(s) preserved under artifacts/legacy/, 1 snapshot(s) matching a live skill body dropped");
+    // A dry run reports what it would do, never a finished action.
+    for (const shape of ROOT_SHAPES) {
+      const report = ensureStorageLayout(fx.roots[shape], { dryRun: true }).upgrade!.report;
+      expect({ shape, finished: report.match(/— (removed|created|recorded|added|indexed) /g) }).toEqual({ shape, finished: null });
+    }
+    expect(plugin).toContain("would create tools/");
+    expect(plugin).toContain("would add policy block(s)");
   });
 
   it("leftover caches are removed only after confirmation", () => {
