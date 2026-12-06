@@ -1,0 +1,7 @@
+{
+  "domain": "telemetry",
+  "moves": [
+    { "from": "scripts/lib/emit-readback-degradation.ts", "to": "src/domains/telemetry/capture/emit-readback-degradation.ts" },
+    { "from": "scripts/lib/emit-readback-degradation.test.ts", "to": "src/domains/telemetry/capture/emit-readback-degradation.test.ts" }
+  ]
+}

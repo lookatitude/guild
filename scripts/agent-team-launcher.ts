@@ -250,7 +250,7 @@ import {
 // TE-01 CONSOLIDATED (cluster-a-rev2-CONSOLIDATED.md): launcher owns EDIT-3 (tmux/remote);
 // execute-plan SKILL owns EDIT-4 (subagent/in-process) — mutually exclusive, no double-write.
 import { writeTaskRun, readTaskRunCapReqs } from "./write-task-run";
-import { emitReadbackDegradation } from "./lib/emit-readback-degradation"; // W2-A2(d)
+import { emitReadbackDegradation } from "../src/domains/telemetry/index"; // W2-A2(d)
 import { captureHostCapabilitySnapshot, familyForHostId, rungKeyForSession, rungPlanForFamily } from "../src/adapters";
 import { recordRungLosses, rungLossesAsRecordedLosses } from "../src/domains/dispatch";
 import { resolvePluginRoot } from "../src/domains/kernel";

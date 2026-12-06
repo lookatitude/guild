@@ -267,7 +267,7 @@ describe("src/modules ownership manifests", () => {
           "",
         ].join("\n")
       );
-      fs.writeFileSync(path.join(tmp, "hooks/lib/guild-root.ts"), "export const findGuildRoot = 1;\n");
+      fs.writeFileSync(path.join(tmp, "src/domains/state/storage/guild-root.ts"), "export const findGuildRoot = 1;\n");
 
       const fixtureManifests: ModuleManifest[] = [
         {
@@ -285,7 +285,7 @@ describe("src/modules ownership manifests", () => {
       expect(result.violations).toEqual([
         expect.objectContaining({
           importer: "src/domains/state/guild-root.ts",
-          imported: "hooks/lib/guild-root.ts",
+          imported: "src/domains/state/storage/guild-root.ts",
           from_module: "state",
           to_module: "hooks",
           specifier: "../../../hooks/lib/guild-root",
@@ -386,7 +386,7 @@ describe("src/modules ownership manifests", () => {
       fs.mkdirSync(path.join(tmp, "src/domains/state"), { recursive: true });
       fs.mkdirSync(path.join(tmp, "hooks/lib"), { recursive: true });
       fs.writeFileSync(path.join(tmp, "src/domains/state/probe.ts"), `${source}\n`);
-      fs.writeFileSync(path.join(tmp, "hooks/lib/guild-root.ts"), "export const x = 1;\n");
+      fs.writeFileSync(path.join(tmp, "src/domains/state/storage/guild-root.ts"), "export const x = 1;\n");
 
       const fixtureManifests: ModuleManifest[] = [
         {
@@ -408,7 +408,7 @@ describe("src/modules ownership manifests", () => {
         expect(hostFacing[0]).toEqual(
           expect.objectContaining({
             importer: "src/domains/state/probe.ts",
-            imported: "hooks/lib/guild-root.ts",
+            imported: "src/domains/state/storage/guild-root.ts",
             specifier: "../../../hooks/lib/guild-root",
             reason: "host_facing_import",
           })
@@ -693,7 +693,7 @@ const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
     importer: "src/domains/state/guild-root.ts",
     specifier: "../../../hooks/lib/guild-root",
-    imported: "hooks/lib/guild-root.ts",
+    imported: "src/domains/state/storage/guild-root.ts",
     from_module: "state",
     to_module: "hooks",
   },

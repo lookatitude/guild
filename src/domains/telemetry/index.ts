@@ -341,3 +341,6 @@ export {
   loadRunEvents,
   type RunEvent,
 } from "./trace/run-events";
+export {
+  emitReadbackDegradation,
+} from "./capture/emit-readback-degradation";

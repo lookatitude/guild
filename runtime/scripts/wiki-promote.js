@@ -14181,6 +14181,9 @@ function rotateLocked(runDir2) {
 var path27 = __toESM(require("path"));
 var CANONICAL_EVENTS_RELPATH = path27.join("logs", "v1.4-events.jsonl");
 
+// src/domains/telemetry/capture/emit-readback-degradation.ts
+init_state();
+
 // src/domains/knowledge/write/harvest.ts
 init_security();
 

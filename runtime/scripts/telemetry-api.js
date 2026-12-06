@@ -3130,6 +3130,7 @@ __export(index_exports, {
   compareRuns: () => compareRuns,
   decideRecommendation: () => decideRecommendation,
   defaultJournalIo: () => defaultJournalIo,
+  emitReadbackDegradation: () => emitReadbackDegradation,
   emitTraceEvent: () => emitTraceEvent,
   evaluateReceiptJournalConformance: () => evaluateReceiptJournalConformance,
   filesystemEvidenceResolver: () => filesystemEvidenceResolver,
@@ -5620,11 +5621,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir2) {
-  const path29 = stableLockPath(runDir2);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path29), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path29)) return;
+  const path30 = stableLockPath(runDir2);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path30), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path30)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path29, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path30, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -5663,10 +5664,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path29) {
+function readLockHolder(path30) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path29, "utf8");
+    text = (0, import_node_fs.readFileSync)(path30, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -5681,11 +5682,11 @@ var REPORTED_LOCK_REASONS = Object.freeze([
   "stuck-breaker"
 ]);
 var StableLockTimeoutError = class extends Error {
-  constructor(path29, timeoutMs, reason, holder, clearCommand) {
+  constructor(path30, timeoutMs, reason, holder, clearCommand) {
     super(
-      `v1.4-lock: timed out waiting for ${path29} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+      `v1.4-lock: timed out waiting for ${path30} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
     );
-    this.path = path29;
+    this.path = path30;
     this.timeoutMs = timeoutMs;
     this.reason = reason;
     this.holder = holder;
@@ -5720,10 +5721,10 @@ var DEFAULT_BACKOFF_MS = [2, 5, 10, 25, 50, 100, 200];
 var DEFAULT_TIMEOUT_MS = 5e3;
 var ALIVE_CACHE_MS = 1e3;
 var LINK_UNSUPPORTED = /* @__PURE__ */ new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EXDEV", "EMLINK"]);
-function createWithIdentity(path29, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path29), { recursive: true });
+function createWithIdentity(path30, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path30), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path29}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path30}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -5731,7 +5732,7 @@ function createWithIdentity(path29, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path29);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path30);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -5745,7 +5746,7 @@ function createWithIdentity(path29, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path29, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path30, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -5757,11 +5758,11 @@ function createWithIdentity(path29, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path29, token) {
-  const read = readLockHolder(path29);
+function removeIfToken(path30, token) {
+  const read = readLockHolder(path30);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path29);
+    (0, import_node_fs.unlinkSync)(path30);
     return true;
   } catch {
     return false;
@@ -5794,8 +5795,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path29, dead, state) {
-  const breakPath = breakFilePath(path29);
+function breakDeadHolder(path30, dead, state) {
+  const breakPath = breakFilePath(path30);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -5805,10 +5806,10 @@ function breakDeadHolder(path29, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path29);
+    const again = readLockHolder(path30);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path29);
+        (0, import_node_fs.unlinkSync)(path30);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -5818,17 +5819,17 @@ function breakDeadHolder(path29, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path29, state) {
+function attemptOnce(path30, state) {
   const me = newHolder();
-  if (createWithIdentity(path29, me, state.faults)) return { kind: "held", handle: { path: path29, holder: me } };
-  const read = readLockHolder(path29);
+  if (createWithIdentity(path30, me, state.faults)) return { kind: "held", handle: { path: path30, holder: me } };
+  const read = readLockHolder(path30);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path29, read.holder, state);
+  return breakDeadHolder(path30, read.holder, state);
 }
 var MAX_IMMEDIATE_RETRIES = 64;
 function plan(opts) {
@@ -5838,50 +5839,50 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path29, timeoutMs, last) {
+function timeoutError(path30, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path29, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path29) : null);
+  return new StableLockTimeoutError(path30, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path30) : null);
 }
 var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path29, opts = {}) {
+function acquireExclusion(path30, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path29, state);
+    const r = attemptOnce(path30, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path29, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path30, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
 var HELD_SYNC = /* @__PURE__ */ new Map();
-function holdsExclusionSync(path29) {
-  return (HELD_SYNC.get(path29) ?? 0) > 0;
+function holdsExclusionSync(path30) {
+  return (HELD_SYNC.get(path30) ?? 0) > 0;
 }
-function withExclusion(path29, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path29) ?? 0;
+function withExclusion(path30, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path30) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path29, depth + 1);
+    HELD_SYNC.set(path30, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path29, depth);
+      HELD_SYNC.set(path30, depth);
     }
   }
-  const handle = acquireExclusion(path29, opts);
-  HELD_SYNC.set(path29, 1);
+  const handle = acquireExclusion(path30, opts);
+  HELD_SYNC.set(path30, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path29);
+    HELD_SYNC.delete(path30);
     releaseExclusion(handle);
   }
 }
@@ -14187,10 +14188,10 @@ function appendEvent(runDir2, event, opts = {}) {
   const line = JSON.stringify(withV2) + "\n";
   if (opts.forceFallback || process.platform === "win32") {
     const laneId = opts.laneId ?? "global";
-    const path29 = laneFallbackPath(runDir2, laneId);
-    guardRunWrite(path29, () => {
-      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path29), { recursive: true });
-      const fd = (0, import_node_fs2.openSync)(path29, "a");
+    const path30 = laneFallbackPath(runDir2, laneId);
+    guardRunWrite(path30, () => {
+      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path30), { recursive: true });
+      const fd = (0, import_node_fs2.openSync)(path30, "a");
       try {
         (0, import_node_fs2.writeSync)(fd, line);
       } finally {
@@ -14291,9 +14292,9 @@ function listArchives(runDir2) {
   entries.sort((a, b) => a.n - b.n);
   return entries.map((e) => e.path);
 }
-async function readArchive(path29) {
+async function readArchive(path30) {
   const chunks = [];
-  const src = (0, import_node_fs2.createReadStream)(path29);
+  const src = (0, import_node_fs2.createReadStream)(path30);
   const gunzip = (0, import_node_zlib.createGunzip)();
   src.pipe(gunzip);
   for await (const chunk of gunzip) {
@@ -14374,13 +14375,13 @@ function appendParsedLines(text, source, out, opts) {
   }
 }
 function lockfileInode(runDir2) {
-  const path29 = lockPath(runDir2);
-  if (!(0, import_node_fs2.existsSync)(path29)) return null;
-  return (0, import_node_fs2.statSync)(path29).ino;
+  const path30 = lockPath(runDir2);
+  if (!(0, import_node_fs2.existsSync)(path30)) return null;
+  return (0, import_node_fs2.statSync)(path30).ino;
 }
 function lockfileSize(runDir2) {
-  const path29 = lockPath(runDir2);
-  return (0, import_node_fs2.statSync)(path29).size;
+  const path30 = lockPath(runDir2);
+  return (0, import_node_fs2.statSync)(path30).size;
 }
 
 // src/domains/telemetry/trace/run-events.ts
@@ -14422,6 +14423,57 @@ function loadRunEvents(runDir2) {
   }
   const { events, parseErrors } = parseRunEventsJsonl(filePath);
   return { events, source, filePath, parseErrors };
+}
+
+// src/domains/telemetry/capture/emit-readback-degradation.ts
+var fs25 = __toESM(require("node:fs"));
+var path29 = __toESM(require("node:path"));
+var READBACK_DEGRADATION_SCHEMA = "guild.degradation_event.v1";
+var READBACK_DEGRADATION_EVENT = "task_run_readback_failed";
+function emitReadbackDegradation(cwd, runId, taskId, specialist, out = (msg) => process.stderr.write(msg)) {
+  const at = (/* @__PURE__ */ new Date()).toISOString();
+  const message = `routing ${taskId}/${specialist} from in-memory capability_requirements (equals written value \u2014 benign, but readback missed)`;
+  try {
+    out(
+      `[W2-A2] task_run_readback_failed: ${message}
+`
+    );
+  } catch {
+  }
+  const runDir2 = path29.join(durableGuildDir(cwd), "runs", runId);
+  try {
+    const eventsLog = path29.join(runDir2, "logs", "v1.4-events.jsonl");
+    const record = {
+      schema_version: READBACK_DEGRADATION_SCHEMA,
+      event_name: READBACK_DEGRADATION_EVENT,
+      run_id: runId,
+      task_id: taskId,
+      specialist,
+      message,
+      at
+    };
+    guardRunWrite(eventsLog, () => {
+      fs25.mkdirSync(path29.dirname(eventsLog), { recursive: true });
+      fs25.appendFileSync(eventsLog, JSON.stringify(record) + "\n", "utf8");
+    });
+  } catch {
+  }
+  try {
+    emitTraceEvent(
+      makeDegradationEvent({
+        ts: at,
+        run_id: runId,
+        lane_id: envVar("GUILD_LANE_ID") ?? "",
+        surface: "dispatch",
+        reason: `task_run readback failed for ${taskId}/${specialist} \u2014 in-memory fallback used`,
+        attempted: "task_run file readback (readTaskRunCapReqs)",
+        fallback: "in-memory capability_requirements (benign \u2014 equals written value)",
+        severity: "warn"
+      }),
+      runDir2
+    );
+  } catch {
+  }
 }
 
 // src/domains/telemetry/index.ts
@@ -14478,6 +14530,7 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   compareRuns,
   decideRecommendation,
   defaultJournalIo,
+  emitReadbackDegradation,
   emitTraceEvent,
   evaluateReceiptJournalConformance,
   filesystemEvidenceResolver,

@@ -24639,6 +24639,15 @@ var init_run_events = __esm({
   }
 });
 
+// src/domains/telemetry/capture/emit-readback-degradation.ts
+var init_emit_readback_degradation = __esm({
+  "src/domains/telemetry/capture/emit-readback-degradation.ts"() {
+    init_guild_trace_emit();
+    init_guild_trace_events();
+    init_state();
+  }
+});
+
 // src/domains/telemetry/index.ts
 var init_telemetry = __esm({
   "src/domains/telemetry/index.ts"() {
@@ -24658,6 +24667,7 @@ var init_telemetry = __esm({
     init_event_log_writer();
     init_trace_v2();
     init_run_events();
+    init_emit_readback_degradation();
   }
 });
 

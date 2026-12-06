@@ -1,5 +1,5 @@
 /**
- * scripts/lib/emit-readback-degradation.ts
+ * src/domains/telemetry/capture/emit-readback-degradation.ts
  *
  * W2-A2(d) — observable degradation signal for task_run readback failures.
  *
@@ -26,8 +26,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 // R-TRACE (Wave 6): additive degradation trace — NEVER changes return value
-import { emitTraceEvent, makeDegradationEvent } from "../../src/domains/telemetry";
-import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
+import { emitTraceEvent } from "./guild-trace-emit";
+import { makeDegradationEvent } from "./guild-trace-events";
+import { durableGuildDir, envVar, guardRunWrite } from "../../state";
 
 /** Schema version for the degradation event record. */
 export const READBACK_DEGRADATION_SCHEMA = "guild.degradation_event.v1" as const;
@@ -108,7 +109,7 @@ export function emitReadbackDegradation(
       makeDegradationEvent({
         ts: at,
         run_id: runId,
-        lane_id: process.env["GUILD_LANE_ID"] ?? "",
+        lane_id: envVar("GUILD_LANE_ID") ?? "",
         surface: "dispatch",
         reason: `task_run readback failed for ${taskId}/${specialist} — in-memory fallback used`,
         attempted: "task_run file readback (readTaskRunCapReqs)",
