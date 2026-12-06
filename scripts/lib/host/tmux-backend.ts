@@ -27,7 +27,7 @@ import type {
   TmuxSpawnOutcome,
   GuildDispatchDescriptor,
 } from "../core/contracts/team-backend";
-import type { ProjectDefinitionRefV1 } from "../core/contracts/project-definition-ref";
+import type { ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
 import {
   defaultRun,
   dispatchModelForSpecialist,

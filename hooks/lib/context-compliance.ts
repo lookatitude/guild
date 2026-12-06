@@ -49,7 +49,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { guardRunWrite } from "../../src/domains/state";
-import { appendEvent, isSafeLaneId, isSafeRunId } from "./v1.4/log-jsonl.js";
+import { appendEvent, isSafeLaneId, isSafeRunId } from "../../src/domains/lifecycle/index.js";
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 

@@ -298,3 +298,6 @@ export {
   parseWorkspaceManifest,
 } from "./workspace/workspace-manifest";
 export { assertProjectCreatedArtifactPath, resolveGuildArtifactPath } from "./storage/guild-artifact-paths";
+export {
+  collectBenchmarkGuildArtifacts,
+} from "./storage/benchmark-guild-artifacts";

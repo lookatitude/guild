@@ -274,8 +274,8 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  *        REACHABLE: registered in plugin.json `agents[]` (the host's dispatch
  *        surface), carried in `guild.inventory.json`, named as the executor by
  *        `skills/knowledge/learn-graph/SKILL.md`, and bound to
- *        `scripts/lib/capability/context-manager-contract.ts` by the F5 suite
- *        (`scripts/lib/capability/context-manager-contract.test.ts` asserts the
+ *        `src/domains/config/capability/context-manager-contract.ts` by the F5 suite
+ *        (`src/domains/config/capability/context-manager-contract.test.ts` asserts the
  *        frontmatter `tools:`/`name:`/`model:` ARE the contract's values).
  *        `check-roster-consistency` green.
  *   The `.claude-plugin/**` FILE SET is UNCHANGED (still exactly the two

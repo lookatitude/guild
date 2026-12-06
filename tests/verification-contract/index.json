@@ -970,7 +970,7 @@
           "title": "incomplete-run detection is the run RECORD plus env, not a sentinel"
         },
         {
-          "test": "scripts/lib/ingest-similarity.test.ts",
+          "test": "src/domains/knowledge/write/ingest-similarity.test.ts",
           "title": "D-PROBE directive-probe gate (fail-closed)"
         },
         {

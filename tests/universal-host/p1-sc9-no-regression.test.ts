@@ -33,7 +33,7 @@ import {
   mayReconcileWrite,
   reconcile,
   type ConfigFieldSpec,
-} from "../../scripts/lib/config-reconcile-contract";
+} from "../../src/domains/config/index";
 import {
   gateRequired,
   resolveBaselineGolden,

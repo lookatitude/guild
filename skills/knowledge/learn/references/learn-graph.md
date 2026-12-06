@@ -77,7 +77,7 @@ from the project's roster. The executor is the **installed learning machinery**:
 the **`context-manager` agent** (`agents/context-manager.md`, `mid` tier, shipped
 since decision `cap-loc-D01`), which is exactly what it exists for — assembling
 and summarizing bounded context under its own window, inside the write bounds its
-contract enforces (`scripts/lib/capability/context-manager-contract.ts`: it may
+contract enforces (`src/domains/config/capability/context-manager-contract.ts`: it may
 write run-scoped context and artifact material and nothing else). On a host where
 `context-manager` is not dispatchable, the orchestrating session runs the
 operation itself at the stated tier — the graceful fallback, not the default. A project

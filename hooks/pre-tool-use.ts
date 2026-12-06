@@ -52,7 +52,7 @@ import {
   type SidecarPreEntry,
   TOOL_CALL_TOOL_VALUES,
   type ToolCallTool,
-} from "./lib/v1.4/log-jsonl.js";
+} from "../src/domains/lifecycle/index.js";
 
 // ── v2 security ADR (hook-side): capability-scope enforcement, security-event
 // log, and MCP description hash-pin. Schema/settings bound BY POINTER — see
@@ -143,7 +143,7 @@ import {
   TIER_DISPATCH_EVENT,
 } from "./lib/tier-dispatch.js";
 import { redactField as redactTierField } from "../src/domains/security";
-import { genSpanId, writePayloadSidecar } from "./lib/trace-v2.js";
+import { genSpanId, writePayloadSidecar } from "../src/domains/lifecycle/index.js";
 import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
 import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
 // G5(d) — per-tool lifecycle bound (v23x-deferred-followups rf-wi-05, origin
@@ -176,7 +176,7 @@ import {
 } from "../src/domains/security";
 import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "../src/domains/state/index.js";
-import { classifyContextManagerWrite } from "../scripts/lib/capability/context-manager-contract.js";
+import { classifyContextManagerWrite } from "../src/domains/config/capability/context-manager-contract";
 import {
   emitTraceEvent,
   makeAnalysisTraceEvent,

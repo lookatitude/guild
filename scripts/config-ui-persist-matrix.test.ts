@@ -29,12 +29,12 @@ import {
   CONFIG_UI_METADATA,
   type ConfigUiMeta,
   type ConfirmationStrength,
-} from "./lib/config-ui-metadata";
+} from "../src/domains/config/index";
 import { resolveSettings } from "../src/domains/config/index";
 import { canonicalPolicyKey, isPolicyKey } from "../src/domains/config";
 import { policyValue, resolvePolicy } from "../src/domains/config";
-import { buildHostConfigUiSurface, getByPath } from "./lib/config-ui-surface";
-import type { ConfigSource } from "./lib/config-render";
+import { buildHostConfigUiSurface, getByPath } from "../src/domains/config/index";
+import type { ConfigSource } from "../src/domains/config/index";
 
 // ---------------------------------------------------------------------------
 // scaffolding

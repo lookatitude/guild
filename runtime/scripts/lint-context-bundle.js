@@ -3092,233 +3092,7 @@ __export(lint_context_bundle_exports, {
   readFrontmatterTokenEstimate: () => readFrontmatterTokenEstimate
 });
 module.exports = __toCommonJS(lint_context_bundle_exports);
-var fs9 = __toESM(require("node:fs"));
-
-// scripts/lib/core/contracts/project-definition-ref.ts
-var import_util = require("util");
-var PROJECT_DEFINITION_REF_SCHEMA = "guild.project_definition_ref.v1";
-var DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
-var DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
-var DEFINITION_LAYERS = Object.freeze([
-  "plugin-shipped",
-  "dot-claude-agents",
-  "project-guild",
-  "umbrella-guild"
-]);
-var DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
-function layerAgreesWithPath(layer, path14) {
-  const segments = path14.split("/");
-  const hasClaude = segments.includes(".claude");
-  const hasGuild = segments.includes(".guild");
-  if (hasClaude && hasGuild) return false;
-  if (hasClaude) return layer === "dot-claude-agents";
-  if (hasGuild) return layer === "project-guild" || layer === "umbrella-guild";
-  return true;
-}
-function isPlainDataObject(v) {
-  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
-  if (import_util.types.isProxy(v)) return false;
-  const proto = Object.getPrototypeOf(v);
-  return proto === Object.prototype || proto === null;
-}
-function ownDataProp(o, key) {
-  const desc = Object.getOwnPropertyDescriptor(o, key);
-  if (!desc) return { kind: "absent" };
-  if (!("value" in desc)) return { kind: "accessor" };
-  return { kind: "data", value: desc.value };
-}
-function hasExactKeys(o, keys) {
-  if (Object.getOwnPropertySymbols(o).length > 0) return false;
-  const own = Object.getOwnPropertyNames(o);
-  if (own.length !== keys.length) return false;
-  for (const k of keys) if (!own.includes(k)) return false;
-  return true;
-}
-var MAX_SKILLS = 256;
-var MAX_PROJECT_ID = 128;
-var MAX_DEFINITION_ID = 128;
-var MAX_RELATIVE_PATH = 1024;
-var SOURCE_COMMIT_RE = /^[0-9a-f]{7,64}$/;
-var CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
-function isBoundedScalar(v, max) {
-  if (typeof v !== "string" || v.length === 0) return false;
-  if (CONTROL_RE.test(v)) return false;
-  return Buffer.byteLength(v, "utf8") <= max;
-}
-var IDENTITY_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-function isIdentityToken(v, max) {
-  return isBoundedScalar(v, max) && IDENTITY_TOKEN_RE.test(v);
-}
-var SKILL_BODY_FILENAME = "SKILL.md";
-var CONTENT_HASH_RE = /^sha256:[0-9a-f]{64}$/;
-function isValidContentHash(v) {
-  return typeof v === "string" && CONTENT_HASH_RE.test(v);
-}
-function isProjectRelativePath(v) {
-  if (!isBoundedScalar(v, MAX_RELATIVE_PATH)) return false;
-  if (v.includes("\\")) return false;
-  if (v.startsWith("/")) return false;
-  if (/^[A-Za-z]:/.test(v)) return false;
-  if (v.endsWith("/")) return false;
-  const segments = v.split("/");
-  for (const seg of segments) {
-    if (seg.length === 0) return false;
-    if (seg === ".") return false;
-    if (seg === "..") return false;
-  }
-  return true;
-}
-var PINNED_SKILL_KEYS = ["id", "relative_path", "content_hash"];
-var REF_KEYS = [
-  "schema_version",
-  "project_id",
-  "layer",
-  "kind",
-  "id",
-  "relative_path",
-  "content_hash",
-  "source_commit",
-  "specialist_profile_hash",
-  "specialist_type_hash",
-  "skills"
-];
-function validatePinnedSkillRefInner(obj) {
-  if (!isPlainDataObject(obj)) return null;
-  if (!hasExactKeys(obj, PINNED_SKILL_KEYS)) return null;
-  const idProp = ownDataProp(obj, "id");
-  const pathProp = ownDataProp(obj, "relative_path");
-  const hashProp = ownDataProp(obj, "content_hash");
-  if (idProp.kind !== "data" || pathProp.kind !== "data" || hashProp.kind !== "data") return null;
-  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
-  if (!isProjectRelativePath(pathProp.value)) return null;
-  if (!isValidContentHash(hashProp.value)) return null;
-  const segments = pathProp.value.split("/");
-  if (segments.length < 2) return null;
-  if (segments[segments.length - 1] !== SKILL_BODY_FILENAME) return null;
-  if (segments[segments.length - 2] !== idProp.value) return null;
-  const underProjectSkills = segments[0] === ".guild" && segments[1] === "skills";
-  const underPluginSkills = segments[0] === "skills";
-  if (!underProjectSkills && !underPluginSkills) return null;
-  return {
-    id: idProp.value,
-    relative_path: pathProp.value,
-    content_hash: hashProp.value
-  };
-}
-function sanitizeSkillArr(v) {
-  if (!Array.isArray(v)) return null;
-  if (import_util.types.isProxy(v)) return null;
-  if (Object.getPrototypeOf(v) !== Array.prototype) return null;
-  const lenDesc = Object.getOwnPropertyDescriptor(v, "length");
-  if (!lenDesc || !("value" in lenDesc) || typeof lenDesc.value !== "number" || !Number.isInteger(lenDesc.value) || lenDesc.value < 0) {
-    return null;
-  }
-  if (lenDesc.value > MAX_SKILLS) return null;
-  if (Object.getOwnPropertySymbols(v).length > 0) return null;
-  const ownNames = Object.getOwnPropertyNames(v);
-  if (ownNames.length > MAX_SKILLS + 1) return null;
-  for (const k of ownNames) {
-    if (k === "length") continue;
-    const n = Number(k);
-    if (!Number.isInteger(n) || n < 0 || String(n) !== k) return null;
-    if (n >= lenDesc.value) return null;
-  }
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (let i = 0; i < lenDesc.value; i++) {
-    const desc = Object.getOwnPropertyDescriptor(v, i);
-    if (!desc || !("value" in desc)) return null;
-    const skill = validatePinnedSkillRefInner(desc.value);
-    if (skill === null) return null;
-    if (seen.has(skill.id)) return null;
-    seen.add(skill.id);
-    out.push(skill);
-  }
-  return out;
-}
-function validateProjectDefinitionRefV1Inner(obj) {
-  if (!isPlainDataObject(obj)) return null;
-  if (!hasExactKeys(obj, REF_KEYS)) return null;
-  const schemaProp = ownDataProp(obj, "schema_version");
-  if (schemaProp.kind !== "data" || schemaProp.value !== PROJECT_DEFINITION_REF_SCHEMA) return null;
-  const projectProp = ownDataProp(obj, "project_id");
-  const layerProp = ownDataProp(obj, "layer");
-  const kindProp = ownDataProp(obj, "kind");
-  const idProp = ownDataProp(obj, "id");
-  const pathProp = ownDataProp(obj, "relative_path");
-  const hashProp = ownDataProp(obj, "content_hash");
-  const commitProp = ownDataProp(obj, "source_commit");
-  const profileHashProp = ownDataProp(obj, "specialist_profile_hash");
-  const typeHashProp = ownDataProp(obj, "specialist_type_hash");
-  const skillsProp = ownDataProp(obj, "skills");
-  if (projectProp.kind !== "data") return null;
-  if (layerProp.kind !== "data") return null;
-  if (kindProp.kind !== "data") return null;
-  if (idProp.kind !== "data") return null;
-  if (pathProp.kind !== "data") return null;
-  if (hashProp.kind !== "data") return null;
-  if (commitProp.kind !== "data") return null;
-  if (profileHashProp.kind !== "data") return null;
-  if (typeHashProp.kind !== "data") return null;
-  if (skillsProp.kind !== "data") return null;
-  if (!isIdentityToken(projectProp.value, MAX_PROJECT_ID)) return null;
-  if (typeof layerProp.value !== "string" || !DEFINITION_LAYER_SET.has(layerProp.value)) {
-    return null;
-  }
-  if (typeof kindProp.value !== "string" || !DEFINITION_KIND_SET.has(kindProp.value)) return null;
-  const kind = kindProp.value;
-  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
-  if (!isProjectRelativePath(pathProp.value)) return null;
-  if (!isValidContentHash(hashProp.value)) return null;
-  if (commitProp.value !== null) {
-    if (typeof commitProp.value !== "string") return null;
-    if (!SOURCE_COMMIT_RE.test(commitProp.value)) return null;
-  }
-  const isIdentityHash = (x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
-  if (kind === "agent") {
-    if (!isIdentityHash(profileHashProp.value)) return null;
-    if (!isIdentityHash(typeHashProp.value)) return null;
-  } else {
-    if (profileHashProp.value !== null) return null;
-    if (typeHashProp.value !== null) return null;
-  }
-  if (!layerAgreesWithPath(layerProp.value, pathProp.value)) return null;
-  const skills = sanitizeSkillArr(skillsProp.value);
-  if (skills === null) return null;
-  return {
-    schema_version: PROJECT_DEFINITION_REF_SCHEMA,
-    project_id: projectProp.value,
-    layer: layerProp.value,
-    kind,
-    id: idProp.value,
-    relative_path: pathProp.value,
-    content_hash: hashProp.value,
-    source_commit: commitProp.value,
-    specialist_profile_hash: kind === "agent" ? profileHashProp.value : null,
-    specialist_type_hash: kind === "agent" ? typeHashProp.value : null,
-    skills
-  };
-}
-function validateProjectDefinitionRefV1(obj) {
-  try {
-    return validateProjectDefinitionRefV1Inner(obj);
-  } catch {
-    return null;
-  }
-}
-var REF_VERIFICATION_FAILURES = Object.freeze([
-  /** The ref itself is malformed → transport `invalid_request`. */
-  "invalid_ref",
-  /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
-  "hash_mismatch",
-  /** The definition could not be read at `relative_path` → transport `capability_absent`. */
-  "bytes_absent"
-]);
-
-// src/domains/state/io/env.ts
-function processEnv() {
-  return process.env;
-}
+var fs10 = __toESM(require("node:fs"));
 
 // src/domains/kernel/module-registry/module-manifest.ts
 var OWNED_INVENTORY_CATEGORIES = Object.freeze([
@@ -3573,6 +3347,1079 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
 // src/domains/kernel/bootstrap/runtime-floor.ts
 var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
 var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
+
+// src/domains/config/host-capabilities-schema.ts
+var UPDATE_COMMANDS = {
+  marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",
+  self_update: "guild-run update",
+  reinstall_command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update"
+};
+var INJECTION_SUPPORT = Object.freeze(["verified", "target", "absent"]);
+var INJECTION_SUPPORT_SET = new Set(INJECTION_SUPPORT);
+var CLAUDE_CAPABILITIES = {
+  schema_version: "guild.host_capabilities.v1",
+  host_kind: "claude",
+  family: "claude",
+  surface_kind: "cli",
+  package: {
+    installable: true,
+    installability: "verified",
+    manifest_format: "claude-plugin",
+    update: { check: "marketplace_clone", apply: "marketplace_cli", command: UPDATE_COMMANDS.marketplace_cli, auto_capable: true }
+  },
+  bootstrap: {
+    context_injection: "hookSpecificOutput.additionalContext",
+    skill_autoload: true,
+    prompt_transform: false,
+    wrapper_injection: true
+  },
+  commands: { slash_commands: true, command_files: "markdown" },
+  skills: { native_skills: true, skill_dir: ".claude/skills" },
+  agents: { native_agents: true, agent_format: "claude-md" },
+  injection: {
+    // No injection probe has EVER run on any host — the capability is unbuilt (S7
+    // landed the transport half only). A dispatch surface exists, so "target".
+    definition_injection: false,
+    definition_injection_support: "target",
+    skill_bundle_injection: false,
+    skill_bundle_injection_support: "target",
+    dynamic_registration: false,
+    dynamic_registration_support: "target",
+    fallback: "prompt_text",
+    definition_injection_verified_by: null,
+    skill_bundle_injection_verified_by: null,
+    dynamic_registration_verified_by: null
+  },
+  hooks: {
+    // All ten events are bound in the live hooks/hooks.json (verified).
+    session_start: true,
+    user_prompt_submit: true,
+    pre_tool_use: true,
+    post_tool_use: true,
+    stop: true,
+    pre_compact: true,
+    subagent_stop: true,
+    task_created: true,
+    task_completed: true,
+    teammate_idle: true,
+    // Documented Claude Code events. Guild registers a handler for each when the
+    // package that owns its behaviour lands; the host emitting it is the fact here.
+    session_end: true,
+    subagent_start: true,
+    tool_batch: false
+  },
+  permissions: {
+    deny: true,
+    ask: true,
+    ask_mode: "pre_tool_use",
+    accept_edits_without_prompt: true,
+    auto_approve_tools: true,
+    bypass_prompts: true,
+    bypass_sandbox: false,
+    permission_prompt_layer: true,
+    launch_modes: {
+      read_only: ["--tools", "Read,Grep,Glob"],
+      ask: ["--permission-mode", "default"],
+      accept_edits: ["--permission-mode", "acceptEdits"],
+      auto: ["--permission-mode", "auto"],
+      bypass_all: ["--permission-mode", "bypassPermissions"]
+    }
+  },
+  dispatch: {
+    tmux_processes: true,
+    plain_processes: true,
+    independent_agents: true,
+    subagents: true,
+    inline: true
+  },
+  interaction: {
+    native_questions: true,
+    terminal_prompt: true,
+    file_bus_questions: true
+  },
+  sessions: { continue: true, resume_by_id: true, fork: true },
+  structured_output: {
+    native_json: true,
+    schema_validation: true,
+    repair_prompt: true
+  },
+  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+  tools: {
+    read: "native",
+    search: "native",
+    shell: "native",
+    edit: "native",
+    write: "native",
+    browser: "bridge",
+    web: "native",
+    mcp: "native"
+  },
+  mcp: { stdio: true, http: false },
+  models: {
+    cheap: { model: "haiku" },
+    mid: { model: "sonnet" },
+    powerful: { model: "opus" }
+  }
+};
+var CODEX_CAPABILITIES = {
+  schema_version: "guild.host_capabilities.v1",
+  host_kind: "codex",
+  family: "codex",
+  surface_kind: "cli",
+  // installable:false is the honest MACHINE state — the Codex renderer exists but
+  // per-host-packaging.ts marks it DORMANT; a non-Claude render must not be treated
+  // as installable until proven. installability:"target" records that the renderer
+  // exists; both flip to verified/true at SC-3 (real Codex install + bootstrap).
+  package: {
+    installable: false,
+    installability: "target",
+    manifest_format: "codex-plugin",
+    // NOT self_update (operator decision, initiative cross-host-release-
+    // distribution, 2026-07-26). Codex OWNS the installed cache: `codex plugin
+    // list` tracks the registered marketplace source, so a Guild-side staged
+    // swap of the cache mutates manager state behind Codex's back and the next
+    // `codex plugin add` reinstalls the old payload. A minted receipt also
+    // cannot know a native install's channel, so a self-update could silently
+    // re-clone the wrong ref. `install.sh --update` is coherent for BOTH
+    // populations: receipted installs re-render properly; host-native installs
+    // are detected and told the precise codex command for their registered
+    // source type (git → marketplace upgrade + plugin add; local → reinstall).
+    update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
+  },
+  bootstrap: {
+    // Codex has no hookSpecificOutput injection; bootstrap rides an instruction
+    // file (AGENTS.md) / the generated wrapper (ADR P0: Codex "plugin-or-skill").
+    context_injection: "instruction_file",
+    skill_autoload: false,
+    // Verified: Codex has no native skill dir (per-host-packaging flags skills unsupported).
+    prompt_transform: false,
+    // INFERRED
+    wrapper_injection: true
+    // The generated guild-run wrapper injects bootstrap.
+  },
+  commands: {
+    // Verified: Codex has no .md slash-command format; commands render as workflow descriptors.
+    slash_commands: false,
+    command_files: "none"
+  },
+  skills: { native_skills: false, skill_dir: null },
+  // Verified (per-host-packaging).
+  agents: { native_agents: false, agent_format: null },
+  // Verified (per-host-packaging flags agents unsupported).
+  injection: {
+    // No injection probe has EVER run on any host — the capability is unbuilt (S7
+    // landed the transport half only). A dispatch surface exists, so "target".
+    definition_injection: false,
+    definition_injection_support: "target",
+    skill_bundle_injection: false,
+    skill_bundle_injection_support: "target",
+    dynamic_registration: false,
+    dynamic_registration_support: "absent",
+    fallback: "prompt_text",
+    definition_injection_verified_by: null,
+    skill_bundle_injection_verified_by: null,
+    dynamic_registration_verified_by: null
+  },
+  hooks: {
+    // CORRECTED (wi-04 close-out, 2026-07-26): the old "no native
+    // Claude-equivalent hooks" claim was empirically false. Codex accepts a
+    // Claude-shaped hooks manifest and fires both events the generated
+    // codex-hooks.json registers — UserPromptSubmit has carried the prompt
+    // bridge since the package existed, and SessionStart now carries the
+    // update-check signal, LIVE-VERIFIED in a real codex session (the model
+    // quoted the injected line verbatim). Remaining events stay false until
+    // individually verified.
+    session_start: true,
+    user_prompt_submit: true,
+    // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0, isolated CODEX_HOME).
+    // A PreToolUse hook emitting the Claude-shaped
+    // {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny"}}
+    // BLOCKS the tool call:
+    //     hook: PreToolUse Blocked
+    //     ERROR codex_core::tools::router: error=Command blocked by PreToolUse hook: …
+    // and the model stops. CONTROL (same config, non-matching command) reached
+    // `hook: PreToolUse Completed` and executed — so the deny, not the sandbox,
+    // is causal. This retires the old INFERRED `false` (never verified).
+    //
+    // CAVEAT THAT DOES NOT BELONG IN THIS BOOLEAN, but governs how it may be
+    // consumed: codex gates hooks behind PERSISTED HOOK TRUST. With the same
+    // hooks.json but no trust, the hook SILENTLY never runs (no warning, tool
+    // executes). So "codex supports PreToolUse deny" (this row) must never be
+    // read as "enforcement is live on this box" — that needs a probe of actual
+    // execution (probeCodexPreToolUseEnforcement, scripts/lib/pane-adapter.ts),
+    // which is what the codex-pane bypass flag is gated on.
+    pre_tool_use: true,
+    post_tool_use: false,
+    stop: false,
+    pre_compact: false,
+    subagent_stop: false,
+    task_created: false,
+    task_completed: false,
+    teammate_idle: false,
+    session_end: false,
+    subagent_start: false,
+    tool_batch: false
+  },
+  permissions: {
+    // `deny` CONFIRMED ON-BOX (issue #94) — see hooks.pre_tool_use above: a
+    // PreToolUse hook decision of "deny" is honoured and blocks the call.
+    deny: true,
+    ask: true,
+    // Codex prompts for approval by default.
+    // STILL NULL, DELIBERATELY. Codex has a PreToolUse DENY layer but no
+    // PreToolUse ASK primitive (`permissionDecision:"ask"` is not an accepted
+    // codex decision). Guild's own enforcement already handles this: the
+    // manifest written by write-host-capability.ts carries
+    // `tool_support.pre_tool_use_ask: false` for every non-Claude-CLI host, and
+    // hooks/pre-tool-use.ts's HK-07 gate degrades ask -> file-bus
+    // approval_request + `deny`. VERIFIED end-to-end for codex in issue #94.
+    // Flipping this to "pre_tool_use" would re-enable an ask codex rejects.
+    ask_mode: null,
+    accept_edits_without_prompt: false,
+    // INFERRED
+    auto_approve_tools: false,
+    // INFERRED
+    bypass_prompts: true,
+    // Codex YOLO / --dangerously-bypass exists (AC19).
+    bypass_sandbox: true,
+    // INFERRED — YOLO bypasses the sandbox.
+    permission_prompt_layer: false,
+    // INFERRED
+    launch_modes: {
+      // INFERRED — only bypass_all has a well-known Codex flag today. ask/auto/
+      // accept_edits/read_only recipes are confirmed at L3; OMITTED here rather
+      // than guessed, so their absence reads as "degrade/record", not "supported".
+      // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0): the flag exists and
+      // takes effect. Note what it does NOT do — a PreToolUse hook deny still
+      // blocked the tool call under this flag, so the bypass suppresses codex's
+      // own approval/sandbox layer and leaves Guild's gate intact.
+      bypass_all: ["--dangerously-bypass-approvals-and-sandbox"]
+    }
+  },
+  dispatch: {
+    tmux_processes: true,
+    // Codex is a CLI process — tmux panes work.
+    plain_processes: true,
+    independent_agents: false,
+    // INFERRED — no native agent-team primitive.
+    subagents: false,
+    // INFERRED
+    inline: true
+  },
+  interaction: {
+    native_questions: false,
+    // INFERRED — no AskUserQuestion equivalent; use terminal/file-bus.
+    terminal_prompt: true,
+    file_bus_questions: true
+    // Guild file-bus approval works on any FS host.
+  },
+  sessions: {
+    continue: true,
+    // INFERRED — Codex has session continuation.
+    resume_by_id: true,
+    // INFERRED
+    fork: false
+    // INFERRED
+  },
+  structured_output: {
+    native_json: false,
+    // INFERRED — no guaranteed native JSON mode; use fenced-block + repair.
+    schema_validation: false,
+    // Guild-side validation (validateHandoffV2) instead.
+    repair_prompt: true
+    // Bounded repair prompt is the fallback (ADR §Result contracts).
+  },
+  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+  tools: {
+    read: "native",
+    search: "native",
+    shell: "native",
+    edit: "native",
+    write: "native",
+    browser: "none",
+    // INFERRED — no native browser; record fallback (AC29).
+    web: "emulated",
+    // INFERRED
+    mcp: "native"
+    // Codex supports stdio MCP.
+  },
+  mcp: { stdio: true, http: false },
+  // Verified: Codex supports stdio MCP only (per-host-packaging flags HTTP unsupported).
+  models: {
+    // Codex model ids are host-specific and not pinned in this repo yet; null =
+    // "no Guild-mapped model at this tier" (settings models.tiers.codex is null today).
+    cheap: { model: null },
+    mid: { model: null },
+    powerful: { model: null }
+  }
+};
+var NO_HOOKS = {
+  session_start: false,
+  user_prompt_submit: false,
+  pre_tool_use: false,
+  post_tool_use: false,
+  stop: false,
+  pre_compact: false,
+  subagent_stop: false,
+  task_created: false,
+  task_completed: false,
+  teammate_idle: false,
+  session_end: false,
+  subagent_start: false,
+  tool_batch: false
+};
+var AGENTS_FILE_CAPABILITIES = {
+  schema_version: "guild.host_capabilities.v1",
+  host_kind: "agents-file",
+  family: "agents",
+  surface_kind: "file",
+  package: {
+    installable: false,
+    installability: "target",
+    manifest_format: "agents-file",
+    update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
+  },
+  bootstrap: {
+    context_injection: "instruction_file",
+    skill_autoload: false,
+    prompt_transform: false,
+    wrapper_injection: true
+  },
+  commands: { slash_commands: false, command_files: "none" },
+  skills: { native_skills: false, skill_dir: ".agents/skills/guild" },
+  agents: { native_agents: false, agent_format: null },
+  injection: {
+    // No dispatch surface ⇒ nothing to inject INTO. Structural, not pessimistic.
+    definition_injection: false,
+    definition_injection_support: "absent",
+    skill_bundle_injection: false,
+    skill_bundle_injection_support: "absent",
+    dynamic_registration: false,
+    dynamic_registration_support: "absent",
+    fallback: "none",
+    definition_injection_verified_by: null,
+    skill_bundle_injection_verified_by: null,
+    dynamic_registration_verified_by: null
+  },
+  hooks: NO_HOOKS,
+  permissions: {
+    deny: false,
+    ask: true,
+    ask_mode: null,
+    accept_edits_without_prompt: false,
+    auto_approve_tools: false,
+    bypass_prompts: false,
+    bypass_sandbox: false,
+    permission_prompt_layer: false,
+    launch_modes: {}
+  },
+  dispatch: {
+    tmux_processes: false,
+    plain_processes: false,
+    independent_agents: false,
+    subagents: false,
+    inline: false
+  },
+  interaction: {
+    native_questions: false,
+    terminal_prompt: false,
+    file_bus_questions: true
+  },
+  sessions: { continue: false, resume_by_id: false, fork: false },
+  structured_output: {
+    native_json: false,
+    schema_validation: false,
+    repair_prompt: true
+  },
+  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+  tools: {
+    read: "native",
+    search: "native",
+    shell: "native",
+    edit: "native",
+    write: "native",
+    browser: "none",
+    web: "emulated",
+    mcp: "none"
+  },
+  mcp: { stdio: false, http: false },
+  models: {
+    cheap: { model: null },
+    mid: { model: null },
+    powerful: { model: null }
+  }
+};
+var REQUIRED_HOOK_EVENTS = Object.freeze([
+  "session_start",
+  "user_prompt_submit",
+  "pre_tool_use",
+  "post_tool_use",
+  "stop",
+  "pre_compact",
+  "subagent_stop",
+  "task_created",
+  "task_completed",
+  "teammate_idle",
+  "session_end",
+  "subagent_start",
+  "tool_batch"
+]);
+
+// src/domains/config/host-registry-schema.ts
+var HOST_IDS = Object.freeze([
+  // keep CLI/file (5)
+  "claude-code-cli",
+  "codex-cli",
+  "pi-cli",
+  "antigravity-cli",
+  "agents-file",
+  // keep-as-refuse (4) — RETAINED verbatim
+  "claude-code-app",
+  "claude-code-web",
+  "codex-app",
+  "claude-ai-connector",
+  // new CLI-with-binary (4) — verified_multi_host L0 ADR §2.1
+  "cursor",
+  "github-copilot",
+  "opencode",
+  "rovo-dev",
+  // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
+  // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
+  "kiro",
+  "qoder",
+  "trae",
+  // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
+]);
+var HOST_FAMILIES = Object.freeze([
+  "claude",
+  "codex",
+  "agents",
+  "pi",
+  "antigravity",
+  "cursor",
+  "copilot",
+  "opencode",
+  "rovo",
+  "kiro",
+  "qoder",
+  "trae",
+  "gemini",
+  "devin",
+  "factory",
+  "qwen",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
+]);
+var AUTH_PROBES = Object.freeze([
+  "codex_stored_or_env",
+  "none",
+  "cursor_stored",
+  "gh_auth",
+  "opencode_stored_or_env",
+  "acli_stored"
+]);
+var CLAUDE_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "claude-code-cli",
+  family: "claude",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "claude", requires_auth: false, auth_probe: "none" },
+  installability: "native",
+  result_adapter: false,
+  // Claude is the reference author host, not a cross reviewer for itself.
+  dispatch_selectable: true,
+  capabilities: CLAUDE_CAPABILITIES,
+  provenance: "verified"
+};
+var CODEX_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "codex-cli",
+  family: "codex",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "codex", requires_auth: true, auth_probe: "codex_stored_or_env" },
+  // installability:"target" mirrors the P0 capability row (renderer exists, install unproven).
+  installability: "target",
+  result_adapter: true,
+  // The only selectable cross reviewer today (provider-detect codex-plugin/codex-cli).
+  dispatch_selectable: true,
+  capabilities: CODEX_CAPABILITIES,
+  provenance: "verified"
+  // columns verified from plugin facts; the embedded caps row carries its own INFERRED notes.
+};
+function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectable = surface_kind === "cli") {
+  return {
+    schema_version: "guild.host_capabilities.v1",
+    host_kind,
+    family,
+    // Must equal the registry entry's top-level surface_kind (cross-field invariant,
+    // enforced by validateHostRegistryEntry). `.agents` is a file surface, not cli.
+    surface_kind,
+    package: {
+      installable: false,
+      installability: "target",
+      manifest_format: `${host_kind}-package`,
+      // AC-7 by surface: cli = Guild-owned wrapper packages → guild-run
+      // self-update; file = AGENTS-file packages → reinstall command (notify +
+      // one command, no daemon); app = refused install surfaces → no check, no
+      // apply (degrades to notify-only prose; the recorded loss IS this row).
+      update: surface_kind === "cli" ? { check: "receipt", apply: "self_update", command: UPDATE_COMMANDS.self_update, auto_capable: false } : surface_kind === "file" ? { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false } : { check: "none", apply: "none", command: null, auto_capable: false }
+    },
+    bootstrap: {
+      context_injection: "instruction_file",
+      skill_autoload: false,
+      prompt_transform: false,
+      wrapper_injection: true
+    },
+    commands: { slash_commands: false, command_files: "none" },
+    skills: { native_skills: false, skill_dir: null },
+    agents: { native_agents: false, agent_format: null },
+    // cap-loc-D11 — injection facts derived STRUCTURALLY from the surface kind.
+    // A `cli` surface has somewhere to dispatch a lane, so injection is an
+    // unproven TARGET. An `app` or `file` surface has no pane to dispatch into
+    // (see the AGENTS_FILE / kiro / qoder / trae rows: `dispatch_selectable:
+    // false`), so there is nothing to inject INTO — `absent`, and nothing to
+    // degrade to either. That is a structural fact, not pessimism.
+    //
+    // NO ROW STARTS `verified`: injection is unbuilt, so no probe of it has ever
+    // run on any host. A row flips only on a real probe receipt (E3 / cap-loc-D12).
+    injection: dispatch_selectable ? {
+      definition_injection: false,
+      definition_injection_support: "target",
+      skill_bundle_injection: false,
+      skill_bundle_injection_support: "target",
+      dynamic_registration: false,
+      dynamic_registration_support: "absent",
+      fallback: "prompt_text",
+      definition_injection_verified_by: null,
+      skill_bundle_injection_verified_by: null,
+      dynamic_registration_verified_by: null
+    } : {
+      definition_injection: false,
+      definition_injection_support: "absent",
+      skill_bundle_injection: false,
+      skill_bundle_injection_support: "absent",
+      dynamic_registration: false,
+      dynamic_registration_support: "absent",
+      fallback: "none",
+      definition_injection_verified_by: null,
+      skill_bundle_injection_verified_by: null,
+      dynamic_registration_verified_by: null
+    },
+    hooks: {
+      session_start: false,
+      user_prompt_submit: false,
+      pre_tool_use: false,
+      post_tool_use: false,
+      stop: false,
+      pre_compact: false,
+      subagent_stop: false,
+      task_created: false,
+      task_completed: false,
+      teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false
+    },
+    permissions: {
+      deny: false,
+      ask: true,
+      ask_mode: null,
+      accept_edits_without_prompt: false,
+      auto_approve_tools: false,
+      bypass_prompts: false,
+      bypass_sandbox: false,
+      permission_prompt_layer: false,
+      launch_modes: {}
+    },
+    dispatch: {
+      tmux_processes: true,
+      plain_processes: true,
+      independent_agents: false,
+      subagents: false,
+      inline: true
+    },
+    interaction: { native_questions: false, terminal_prompt: true, file_bus_questions: true },
+    sessions: { continue: false, resume_by_id: false, fork: false },
+    structured_output: { native_json: false, schema_validation: false, repair_prompt: true },
+    artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+    tools: {
+      read: "native",
+      search: "native",
+      shell: "native",
+      edit: "native",
+      write: "native",
+      browser: "none",
+      web: "emulated",
+      mcp: "none"
+    },
+    mcp: { stdio: false, http: false },
+    models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
+  };
+}
+var AGENTS_FILE_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "agents-file",
+  family: "agents",
+  // "self": agents-file is the universal AGENTS.md adapter/renderer ITSELF (the IDE rows
+  // dereference it via adapter_binding: "agents-file"; this row is the target of that binding).
+  adapter_binding: "self",
+  // `agents-file` is the universal AGENTS.md package target — a FILE surface, not a CLI.
+  surface_kind: "file",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "target",
+  result_adapter: false,
+  // INFERRED — no cross-review adapter; verify at live-host availability.
+  // FLIPPED from `true` (gap-audit C-agents-file), applying the SAME G4b
+  // host-reachability rule that flipped kiro/qoder/trae — see KIRO_ENTRY's comment.
+  // The prior value was annotated INFERRED with the rationale "a host consuming
+  // AGENTS.md can run a lane". That is a true statement about the CLASS of consuming
+  // hosts, but `dispatch_selectable` is read per-ROW as "a lane can be dispatched into
+  // THIS row", and under that reading it is false by construction:
+  //   - `agents-file` is not a member of the `HostKind` union (host-types.ts), so no
+  //     TeamBackend/pane path can name it;
+  //   - the generic pane adapter requires `surface_kind:"cli"` (pane-adapter.ts), and
+  //     this row is `surface_kind:"file"` — no PaneAdapter exists or can exist;
+  //   - guild-run-wrapper.ts takes a `HostKind`, so it cannot wrap this row either;
+  //   - decisively, THIS ROW'S OWN ADAPTER refuses: createAgentsFileAdapter().dispatch()
+  //     returns `status:"degraded"`, `command:null`, "agents-file is an instruction
+  //     package target, not a process launcher".
+  // The G4b lane carved this row out as a documented exception rather than flipping it.
+  // That carve-out is superseded here because the field has REAL per-row consumers that
+  // read it as selectability: config-cli.ts builds the operator-pinnable host set from
+  // `dispatch_selectable === true`, and role-model-schema.ts picks the host/advisory
+  // substrate from `installability !== "none" && dispatch_selectable`. With `true` and
+  // `installability:"target"`, Guild could select `agents-file` as a run's host substrate
+  // and then dispatch into an adapter that returns `command: null`. A concrete
+  // AGENTS.md-consuming host carries its OWN row (kiro/qoder/trae dereference this one);
+  // this row is the render TARGET, never a dispatch destination.
+  dispatch_selectable: false,
+  capabilities: AGENTS_FILE_CAPABILITIES,
+  // file surface — matches top-level surface_kind.
+  provenance: "inferred"
+};
+var PI_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "pi-cli",
+  family: "pi",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "pi", requires_auth: false, auth_probe: "none" },
+  // VERIFIED on-host 2026-06-16: `pi` 0.79.3 at /opt/homebrew/bin/pi.
+  installability: "target",
+  // VERIFIED-as-target: CLI present; Guild-package install into pi unproven.
+  result_adapter: false,
+  // VERIFIED: no Guild cross-review adapter ships for pi (detect-only, provider-detect.ts:206).
+  dispatch_selectable: true,
+  // VERIFIED: pi is a CLI process a lane can run on.
+  capabilities: {
+    ...inferredCaps("pi-cli", "pi"),
+    // VERIFIED on-host (pi --help, 0.79.3):
+    sessions: { continue: true, resume_by_id: true, fork: true },
+    // --continue/-c, --resume/-r + --session-id, --fork
+    structured_output: { native_json: true, schema_validation: false, repair_prompt: true },
+    // --mode json
+    permissions: {
+      ...inferredCaps("pi-cli", "pi").permissions,
+      // G4b: carries forward the Phase-1 hand-authored host-capabilities-schema.ts
+      // PI_CAPABILITIES.permissions.deny value (a field the inferredCaps() default
+      // left false) — pi's --tools allowlist lets an invocation deny specific tools,
+      // so `deny:true` is the correct capability. Recorded here (not just in the
+      // now-superseded PI_CAPABILITIES row) so the registry stays the single source.
+      deny: true
+    }
+  },
+  provenance: "verified"
+  // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
+};
+var ANTIGRAVITY_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "antigravity-cli",
+  family: "antigravity",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  // VERIFIED on-host 2026-06-16: the CLI is `agy` 1.0.8 (~/.local/bin/agy) — NOT `antigravity`. Detection bin corrected.
+  detection: { bin: "agy", requires_auth: false, auth_probe: "none" },
+  installability: "target",
+  // VERIFIED-as-target: CLI present; Guild-package install unproven.
+  result_adapter: false,
+  // VERIFIED: no Guild cross-review adapter ships for antigravity (detect-only, provider-detect.ts:207).
+  dispatch_selectable: true,
+  // VERIFIED: agy is a CLI process a lane can run on.
+  capabilities: {
+    ...inferredCaps("antigravity-cli", "antigravity"),
+    // VERIFIED on-host (agy --help, 1.0.8):
+    sessions: { continue: true, resume_by_id: true, fork: false },
+    // --continue/-c, --conversation <id>; no fork flag
+    permissions: {
+      ...inferredCaps("antigravity-cli", "antigravity").permissions,
+      bypass_prompts: true,
+      // --dangerously-skip-permissions auto-approves all tool-permission prompts (agy also has a separate --sandbox restrict toggle)
+      launch_modes: { bypass_all: ["--dangerously-skip-permissions"] },
+      // G4b: carries forward two Phase-1 hand-authored host-capabilities-schema.ts
+      // ANTIGRAVITY_CAPABILITIES fields the inferredCaps() default did not set —
+      // `deny` (agy can refuse a tool) and `bypass_sandbox` (the same
+      // --dangerously-skip-permissions flag that sets bypass_prompts above also lifts
+      // the sandbox restriction agy's separate --sandbox toggle would otherwise apply).
+      // Recorded here so the registry — not a second hand-authored row — is the one
+      // source of truth (closes the "two diverged capability truths" audit finding).
+      deny: true,
+      bypass_sandbox: true
+    }
+  },
+  provenance: "verified"
+  // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
+};
+var CLAUDE_APP_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "claude-code-app",
+  family: "claude",
+  adapter_binding: "self",
+  surface_kind: "app",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "none",
+  result_adapter: false,
+  dispatch_selectable: false,
+  capabilities: inferredCaps("claude-code-app", "claude", "app"),
+  provenance: "inferred"
+};
+var CLAUDE_WEB_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "claude-code-web",
+  family: "claude",
+  adapter_binding: "self",
+  surface_kind: "app",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "none",
+  result_adapter: false,
+  dispatch_selectable: false,
+  capabilities: inferredCaps("claude-code-web", "claude", "app"),
+  provenance: "inferred"
+};
+var CODEX_APP_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "codex-app",
+  family: "codex",
+  adapter_binding: "self",
+  surface_kind: "app",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "none",
+  result_adapter: false,
+  dispatch_selectable: false,
+  capabilities: inferredCaps("codex-app", "codex", "app"),
+  provenance: "inferred"
+};
+var CLAUDE_AI_CONNECTOR_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "claude-ai-connector",
+  family: "claude",
+  adapter_binding: "self",
+  surface_kind: "app",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "none",
+  result_adapter: false,
+  dispatch_selectable: false,
+  capabilities: inferredCaps("claude-ai-connector", "claude", "app"),
+  provenance: "inferred"
+};
+var CURSOR_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "cursor",
+  family: "cursor",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "cursor-agent", requires_auth: true, auth_probe: "cursor_stored", subcommand: null, marker: null },
+  installability: "target",
+  result_adapter: false,
+  dispatch_selectable: true,
+  capabilities: inferredCaps("cursor", "cursor", "cli"),
+  // STAYS inferred (issue #110): detection bin + `-p` flag shape + requires_auth
+  // were live-checked 2026-07-30, but no authenticated completion has run —
+  // partial verification does not flip the row.
+  provenance: "inferred"
+};
+var GITHUB_COPILOT_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "github-copilot",
+  family: "copilot",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  // capability is a subcommand of the shared `gh` bin (`gh copilot`).
+  detection: { bin: "gh", requires_auth: true, auth_probe: "gh_auth", subcommand: "copilot", marker: null },
+  installability: "target",
+  result_adapter: false,
+  dispatch_selectable: true,
+  capabilities: inferredCaps("github-copilot", "copilot", "cli"),
+  // Columns + detection live-checked 2026-07-30 (issue #104/#110): `gh copilot -p`
+  // real completion end to end through guild-run; per-host receipt + live
+  // self-update swap. Capability RUNGS stay INFERRED (adapter-fallback-ladders
+  // INFERRED_HOSTS) until all cells are live-verified.
+  provenance: "verified"
+};
+var OPENCODE_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "opencode",
+  family: "opencode",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "opencode", requires_auth: true, auth_probe: "opencode_stored_or_env", subcommand: null, marker: null },
+  installability: "target",
+  result_adapter: false,
+  dispatch_selectable: true,
+  capabilities: inferredCaps("opencode", "opencode", "cli"),
+  // Columns + detection live-checked 2026-07-30 (issue #104/#110): real completion
+  // via `opencode run` (the `-p` shape was refuted and corrected, PR #109);
+  // per-host receipt + live self-update swap. Capability RUNGS stay INFERRED
+  // (adapter-fallback-ladders INFERRED_HOSTS) until all cells are live-verified.
+  provenance: "verified"
+};
+var ROVO_DEV_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "rovo-dev",
+  family: "rovo",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  // capability is a subcommand of the shared `acli` bin (`acli rovodev`).
+  detection: { bin: "acli", requires_auth: true, auth_probe: "acli_stored", subcommand: "rovodev", marker: null },
+  installability: "target",
+  result_adapter: false,
+  dispatch_selectable: true,
+  capabilities: inferredCaps("rovo-dev", "rovo", "cli"),
+  provenance: "inferred"
+};
+var KIRO_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "kiro",
+  family: "kiro",
+  // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+  adapter_binding: "agents-file",
+  surface_kind: "file",
+  detection: {
+    bin: null,
+    requires_auth: false,
+    auth_probe: "none",
+    subcommand: null,
+    marker: { config_dir: ".kiro", scope: "project", agents_placement: "AGENTS.md" }
+  },
+  installability: "target",
+  result_adapter: false,
+  // G4b (host-reachability audit): FLIPPED from true — an agents-file surface is a
+  // FILE the host reads (root AGENTS.md), never a pane a lane can be dispatched into.
+  // `dispatch_selectable:true` was a lie: no HostKind member, no PaneAdapter, no
+  // legacy hand-authored HOST_CAPABILITY_ROWS row ever backed it (confirmed
+  // unreachable through EVERY dispatch surface; the registry-DERIVED map now carries
+  // a row per registry id, but a capability row is not a dispatch surface). The
+  // honest column for a pane-less file surface is false.
+  dispatch_selectable: false,
+  capabilities: inferredCaps("kiro", "kiro", "file"),
+  provenance: "inferred"
+};
+var QODER_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "qoder",
+  family: "qoder",
+  // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+  adapter_binding: "agents-file",
+  surface_kind: "file",
+  detection: {
+    bin: null,
+    requires_auth: false,
+    auth_probe: "none",
+    subcommand: null,
+    marker: { config_dir: ".qoder", scope: "project", agents_placement: "AGENTS.md" }
+  },
+  installability: "target",
+  result_adapter: false,
+  // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
+  // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
+  dispatch_selectable: false,
+  capabilities: inferredCaps("qoder", "qoder", "file"),
+  provenance: "inferred"
+};
+var TRAE_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "trae",
+  family: "trae",
+  // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+  adapter_binding: "agents-file",
+  surface_kind: "file",
+  detection: {
+    bin: null,
+    requires_auth: false,
+    auth_probe: "none",
+    subcommand: null,
+    marker: { config_dir: ".trae", scope: "project", agents_placement: "AGENTS.md" }
+  },
+  installability: "target",
+  result_adapter: false,
+  // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
+  // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
+  dispatch_selectable: false,
+  capabilities: inferredCaps("trae", "trae", "file"),
+  provenance: "inferred"
+};
+function hostRow3_4(host_id, family, surface_kind, bin, marker) {
+  const dispatch_selectable = surface_kind === "cli";
+  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
+  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
+  return {
+    schema_version: "guild.host_registry.v1",
+    host_id,
+    family,
+    adapter_binding: "self",
+    surface_kind,
+    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
+    installability: "target",
+    result_adapter: false,
+    dispatch_selectable,
+    capabilities,
+    provenance: "inferred"
+  };
+}
+var GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
+var DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+var FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
+var QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
+var CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+var AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
+var GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
+var AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
+var HOST_REGISTRY_ROWS = deepFreeze({
+  "claude-code-cli": CLAUDE_ENTRY,
+  "codex-cli": CODEX_ENTRY,
+  "pi-cli": PI_ENTRY,
+  "antigravity-cli": ANTIGRAVITY_ENTRY,
+  "agents-file": AGENTS_FILE_ENTRY,
+  "claude-code-app": CLAUDE_APP_ENTRY,
+  "claude-code-web": CLAUDE_WEB_ENTRY,
+  "codex-app": CODEX_APP_ENTRY,
+  "claude-ai-connector": CLAUDE_AI_CONNECTOR_ENTRY,
+  cursor: CURSOR_ENTRY,
+  "github-copilot": GITHUB_COPILOT_ENTRY,
+  opencode: OPENCODE_ENTRY,
+  "rovo-dev": ROVO_DEV_ENTRY,
+  kiro: KIRO_ENTRY,
+  qoder: QODER_ENTRY,
+  trae: TRAE_ENTRY,
+  "gemini-cli": GEMINI_CLI_ENTRY,
+  "devin-desktop": DEVIN_DESKTOP_ENTRY,
+  "factory-droid": FACTORY_DROID_ENTRY,
+  "qwen-code": QWEN_CODE_ENTRY,
+  cline: CLINE_ENTRY,
+  amp: AMP_ENTRY,
+  goose: GOOSE_ENTRY,
+  aider: AIDER_ENTRY
+});
+var HOST_ID_SET = new Set(HOST_IDS);
+var FAMILY_SET = new Set(HOST_FAMILIES);
+var AUTH_PROBE_SET = new Set(AUTH_PROBES);
+
+// src/domains/config/host-id-namespace.ts
+var HOST_ID_SET2 = new Set(HOST_IDS);
+
+// src/domains/config/adapter-fallback-ladders.ts
+var RUNGS = Object.freeze(["native", "wrapped", "bridged", "emulated", "degraded"]);
+var ADAPTER_SURFACES = Object.freeze(["interaction", "session", "semantic_tool", "browser"]);
+var INFERRED_HOSTS = sealSet([
+  "agents-file",
+  "pi-cli",
+  "antigravity-cli",
+  "claude-code-app",
+  "claude-code-web",
+  "codex-app",
+  "claude-ai-connector",
+  // verified-multi-host new hosts — off-box target rows, no live-host verification yet.
+  "cursor",
+  "github-copilot",
+  "opencode",
+  "rovo-dev",
+  "kiro",
+  "qoder",
+  "trae",
+  // added in 3.4.0 (rungs not yet live-verified).
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
+], "INFERRED_HOSTS");
+var RUNG_SET = new Set(RUNGS);
+var SURFACE_SET = new Set(ADAPTER_SURFACES);
+
+// src/domains/config/host-profiles-validate.ts
+var KNOWN_HOST_IDS = new Set(HOST_IDS);
+var VALID_HOST_PROFILE_ENTRY_KEYS = sealSet(["models", "enabled"], "VALID_HOST_PROFILE_ENTRY_KEYS");
+var VALID_HOST_PROFILE_MODEL_KEYS = sealSet(["cheap", "mid", "powerful"], "VALID_HOST_PROFILE_MODEL_KEYS");
+
+// src/domains/config/host-registry.ts
+function deriveCapabilityRow(row) {
+  return row.capabilities;
+}
+var DERIVED_HOST_CAPABILITY_ROWS = (() => {
+  const out = {};
+  for (const id of HOST_IDS) {
+    out[id] = deriveCapabilityRow(HOST_REGISTRY_ROWS[id]);
+  }
+  out["claude"] = out["claude-code-cli"];
+  out["codex"] = out["codex-cli"];
+  out["pi"] = out["pi-cli"];
+  out["antigravity"] = out["antigravity-cli"];
+  out["antigravity-2"] = out["antigravity-cli"];
+  return out;
+})();
+var FAMILY_TO_ROW = (() => {
+  const out = {};
+  for (const id of HOST_IDS) {
+    const row = HOST_REGISTRY_ROWS[id];
+    const existing = out[row.family];
+    if (!existing || !existing.result_adapter && row.result_adapter) {
+      out[row.family] = row;
+    }
+  }
+  return out;
+})();
+function resultAdapterForFamily(family) {
+  return FAMILY_TO_ROW[family]?.result_adapter ?? false;
+}
+
+// src/domains/config/host-adapter-contract.ts
+var HOST_ADAPTER_OPERATIONS = Object.freeze([
+  "capabilities",
+  "bootstrap",
+  "preflight",
+  "dispatch",
+  "collect",
+  "renderCommandSurface",
+  "renderPackage",
+  "renderPermissionDecision",
+  "resolveModelParams",
+  "memory"
+]);
+
+// src/domains/state/io/env.ts
+function processEnv() {
+  return process.env;
+}
+function envVar(name) {
+  return process.env[name];
+}
 
 // src/domains/state/storage/guild-root.ts
 var fs2 = __toESM(require("node:fs"));
@@ -4860,10 +5707,10 @@ function commentsIn(text) {
   return out.sort();
 }
 function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
-  const yaml = loadYamlApi();
+  const yaml2 = loadYamlApi();
   let doc;
   try {
-    doc = yaml.load(text);
+    doc = yaml2.load(text);
   } catch (e) {
     return { next: text, removed: [], parseError: e.message };
   }
@@ -4969,7 +5816,7 @@ function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
   }).filter((line) => line !== null).join("\n");
   let after;
   try {
-    after = yaml.load(next);
+    after = yaml2.load(next);
   } catch (e) {
     return block(`the line edit produced unparseable YAML (${e.message})`);
   }
@@ -5752,6 +6599,2602 @@ var repairRequired = Object.freeze(
   STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
 );
 
+// src/domains/config/models/provider-detect.ts
+var PROVIDER_REGISTRY = [
+  // The author host itself — always "detected on the host", never a cross reviewer
+  // for a same-family author (the AC-8 guard handles that).
+  { id: "claude", kind: "host", family: "claude", hasAdapter: resultAdapterForFamily("claude"), requiresAuth: false },
+  // Codex reference adapters (the only selectable cross reviewers today).
+  { id: "codex-plugin", kind: "plugin-adapter", family: "codex", bin: "codex", hasAdapter: resultAdapterForFamily("codex"), requiresAuth: true },
+  { id: "codex-cli", kind: "cli", family: "codex", bin: "codex", hasAdapter: resultAdapterForFamily("codex"), requiresAuth: true },
+  // Detect-only until adapters ship (OD-6) — pi/antigravity rows carry result_adapter:false.
+  // (The former `gemini-cli` provider was removed when Gemini was sunset 2026-06-14.)
+  { id: "pi", kind: "cli", family: "pi", bin: "pi", hasAdapter: resultAdapterForFamily("pi"), requiresAuth: false },
+  // VERIFIED on-host 2026-06-16: the Antigravity CLI is `agy` (1.0.8), not `antigravity` — detection must probe `agy` or it never finds the host.
+  { id: "antigravity", kind: "cli", family: "antigravity", bin: "agy", hasAdapter: resultAdapterForFamily("antigravity"), requiresAuth: false }
+];
+
+// src/domains/config/models/model-discovery-contract.ts
+var FAILURE_REASONS = Object.freeze([
+  "timeout_budget_exceeded",
+  "parse_rejected",
+  "io_unavailable",
+  "tool_version_out_of_range",
+  "subprocess_failed",
+  "http_error",
+  "auth_unavailable",
+  "surface_absent"
+]);
+
+// src/domains/security/policy/safe-object.ts
+var PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
+
+// src/domains/security/policy/authorization.ts
+var ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
+var OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
+var PREDICATES = Object.freeze([
+  "own_run",
+  "own_lane_files",
+  "machinery_contract",
+  "context_manager_path",
+  "not_tool_approval",
+  "approval_pin_matches",
+  "definition_lists_tool"
+]);
+var AUTHORIZATION_SWITCHES = Object.freeze({
+  /** The lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage). */
+  lead_wiki_direct_write_deny: true
+});
+var allow = (reason) => Object.freeze({ effect: "allow", reason });
+var ask = (reason) => Object.freeze({ effect: "ask", reason });
+var deny = (reason, sw) => Object.freeze({ effect: "deny", reason, ...sw ? { switch: sw } : {} });
+var allowIf = (reason, ...predicates) => Object.freeze({ effect: "allow_if", predicates: Object.freeze(predicates), reason });
+var WRITES = {
+  lead: {
+    wiki: deny("the lead writes the wiki only through the journaled wiki write (`wiki-write`, commitWikiPage)", "lead_wiki_direct_write_deny"),
+    knowledge: allow("the lead writes candidates and memory"),
+    definitions: allowIf("agents, skills and tools are written by the creation skills; a tool's approval is a person's step", "not_tool_approval"),
+    run_record: allowIf("the lead writes its own run", "own_run"),
+    run_artifact: allowIf("the lead writes its own run's evidence", "own_run"),
+    config: ask("durable config changes are confirmed by the operator"),
+    work_record: allow("the lead writes initiatives and analysis"),
+    machine_local: allow("machine-local state is Guild's own"),
+    project_tool: deny("a project tool is changed through its definition, not written directly")
+  },
+  lane: {
+    wiki: deny("a lane worker may not write the wiki; it stages a candidate for the lead to promote (KTD35)"),
+    knowledge: allow("a lane worker stages candidates and memory"),
+    definitions: deny("a lane worker does not write agents, skills or tools"),
+    run_record: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+    run_artifact: allowIf("a lane worker writes only its own lane's files", "own_lane_files"),
+    config: deny("a lane worker does not change durable config"),
+    work_record: allow("a lane worker may record its work"),
+    machine_local: allow("machine-local state is Guild's own"),
+    project_tool: deny("a project tool is changed through its definition, not written directly")
+  },
+  machinery: {
+    wiki: deny("machinery agents never write the wiki"),
+    knowledge: allowIf("machinery agents write knowledge only as their contract allows", "machinery_contract"),
+    definitions: deny("machinery agents never write agents, skills or tools"),
+    run_record: deny("machinery agents read the run record, never write it"),
+    run_artifact: allowIf("machinery agents write run evidence only under context-manager's declared paths", "context_manager_path"),
+    config: deny("machinery agents never change config"),
+    work_record: allowIf("machinery agents write work records only as their contract allows", "machinery_contract"),
+    machine_local: allow("machine-local state is Guild's own"),
+    project_tool: deny("a project tool is changed through its definition, not written directly")
+  }
+};
+var CALLS = {
+  lead: allowIf("the lead runs a project tool whose approval pin matches its definition", "approval_pin_matches"),
+  lane: allowIf("a lane worker runs only pinned project tools its definition lists", "approval_pin_matches", "definition_lists_tool"),
+  machinery: deny("machinery agents run no project tools")
+};
+var APPROVE = deny("a tool's approval.json is written only by `guild tool approve`, run by a person at a terminal");
+function buildTable() {
+  const rows = [];
+  for (const actor of ACTOR_KINDS) {
+    for (const resource of RESOURCE_CLASSES) {
+      rows.push({ id: `${actor}.${resource}.read`, actor, resource, operation: "read", cell: allow("reads are not governed by the table") });
+      rows.push({ id: `${actor}.${resource}.write`, actor, resource, operation: "write", cell: WRITES[actor][resource] });
+      const isTool = resource === "project_tool";
+      rows.push({
+        id: `${actor}.${resource}.call`,
+        actor,
+        resource,
+        operation: "call",
+        cell: isTool ? CALLS[actor] : deny("only project tools are called")
+      });
+      rows.push({
+        id: `${actor}.${resource}.approve`,
+        actor,
+        resource,
+        operation: "approve",
+        cell: isTool ? APPROVE : deny("only project tools are approved")
+      });
+    }
+  }
+  return Object.freeze(rows.map((r) => Object.freeze(r)));
+}
+var AUTHORIZATION_TABLE = Object.freeze(buildTable());
+var BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|${r.operation}`, r]));
+var MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
+var LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);
+
+// src/domains/security/scrub/redact-log.ts
+var FIELD_SIZE_CAP_BYTES = 4 * 1024;
+var TOKEN_SHAPE_PATTERNS = Object.freeze([
+  Object.freeze(/Authorization:\s*Bearer\s+[A-Za-z0-9._\-+/=]+/g),
+  Object.freeze(/\bBearer\s+[A-Za-z0-9._\-+/=]{16,}/g),
+  Object.freeze(/\bsk-(ant-)?[A-Za-z0-9_-]{20,}/g),
+  Object.freeze(/\bghp_[A-Za-z0-9]{36}\b/g),
+  Object.freeze(/\bgh[suor]_[A-Za-z0-9]{36}\b/g),
+  Object.freeze(/\bgithub_pat_[A-Za-z0-9_]{82}\b/g),
+  Object.freeze(/\bxox[bp]-[A-Za-z0-9-]{10,}/g),
+  Object.freeze(/\bAKIA[0-9A-Z]{16}\b/g),
+  Object.freeze(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g),
+  // Guild session tokens, by form, and the value given to --session.
+  Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g),
+  Object.freeze(/(?<=--session(?:=|\s+))(?!\x5BREDACTED)["']?[^\s"'\x5B]+/g)
+]);
+var SENSITIVE_HOME_DIRS = Object.freeze([
+  ".claude",
+  ".codex",
+  ".ssh",
+  ".aws",
+  ".gnupg"
+]);
+var REDACTABLE_FIELD_NAMES = Object.freeze([
+  "command_redacted",
+  "result_excerpt_redacted",
+  "payload_excerpt_redacted",
+  "prompt_excerpt",
+  "assumption_text",
+  "result"
+]);
+var REDACTABLE_FIELDS = sealSet(REDACTABLE_FIELD_NAMES, "REDACTABLE_FIELDS");
+
+// src/domains/security/events/events.ts
+var SECURITY_EVENT_TYPES = Object.freeze([
+  "capability_scope_violation",
+  "capability_scope_degrade",
+  "bypass_permission_allowed",
+  "mcp_description_mismatch",
+  "mcp_description_unverifiable",
+  "mcp_description_unpinned",
+  "secret_scrub_failure",
+  "injection_attempt_detected",
+  "secret_scrub_blocked",
+  "recall_quarantine",
+  "dispatch_attribution_missing",
+  "backend_degradation",
+  "tier_dispatch_untiered",
+  "harvest_promoted",
+  "harvest_refused",
+  "playbook_auto_replace",
+  "wiki_cas_conflict",
+  "harvest_reverted",
+  "lane_wiki_write_refused",
+  "queue_drain_refused"
+]);
+var KNOWN_GUILD_HOST_KINDS = Object.freeze([
+  "claude-code-cli",
+  "codex-cli",
+  "pi-cli",
+  "antigravity-cli",
+  "agents-file",
+  "claude-code-app",
+  "claude-code-web",
+  "codex-app",
+  "claude-ai-connector"
+]);
+var KNOWN_GUILD_HOST_ID_SET = new Set(KNOWN_GUILD_HOST_KINDS);
+
+// src/domains/security/scrub/secret-patterns.ts
+var SECRET_PATTERNS = Object.freeze([
+  // NOTE: labels deliberately drop the `=` so the redaction replacement
+  // (e.g. `<REDACTED:password-assignment>`) cannot itself re-match the pattern
+  // on a subsequent scrub pass. Idempotency depends on this — every label below
+  // is checked against every pattern above it, and none re-matches.
+  Object.freeze([Object.freeze(/password\s*=\s*["']?[^\s"']{6,}/), "password-assignment"]),
+  Object.freeze([Object.freeze(/api_key\s*=\s*["']?[^\s"']{6,}/i), "api_key-assignment"]),
+  Object.freeze([Object.freeze(/secret\s*=\s*["']?[^\s"']{8,}/i), "secret-assignment"]),
+  Object.freeze([Object.freeze(/AKIA[0-9A-Z]{16}/), "AWS access key"]),
+  Object.freeze([Object.freeze(/AIza[0-9A-Za-z_-]{35}/), "GCP API key"]),
+  Object.freeze([Object.freeze(/ghp_[0-9A-Za-z]{36}/), "GitHub personal access token"]),
+  Object.freeze([Object.freeze(/ghs_[0-9A-Za-z]{36}/), "GitHub server token"]),
+  Object.freeze([Object.freeze(/-----BEGIN (?:RSA |EC )?PRIVATE KEY/), "PEM private key block"]),
+  // ── Provider credential / bearer-token forms (T6B-R1-B1) ─────────────────
+  // Round-1 review proved the list above blind to the shapes an inspection
+  // surface is most likely to echo out of a persisted artifact: an
+  // `Authorization: Bearer …` header, a `sk-…` provider key, and the
+  // `<something>_token = …` assignment family. A display surface that renders
+  // a persisted evidence string verbatim leaked all three past the applier.
+  //
+  // Every pattern is anchored on the CREDENTIAL PREFIX (not on entropy) so it
+  // stays specific, and each replacement label is inert against every pattern
+  // in this list (no whitespace/`:`/`=` follows the trigger word in a label),
+  // which is what keeps `redact` idempotent.
+  Object.freeze([Object.freeze(/\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/i), "bearer-token"]),
+  Object.freeze([Object.freeze(/\bauthorization\s*:\s*["']?[A-Za-z0-9._~+/=-]{12,}/i), "authorization-header"]),
+  Object.freeze([Object.freeze(/\b(?:auth|access|refresh|id|api|bearer|session)[-_]?token\s*[:=]\s*["']?[^\s"',]{8,}/i), "token-assignment"]),
+  // OpenAI/Anthropic-style provider keys: sk-…, sk-proj-…, sk-ant-….
+  Object.freeze([Object.freeze(/\bsk-[A-Za-z0-9_-]{12,}/), "provider-api-key"]),
+  Object.freeze([Object.freeze(/\bxox[abprs]-[A-Za-z0-9-]{10,}/), "Slack token"]),
+  Object.freeze([Object.freeze(/\bgh[uor]_[0-9A-Za-z]{36}/), "GitHub token"]),
+  Object.freeze([Object.freeze(/\bglpat-[0-9A-Za-z_-]{20}/), "GitLab personal access token"]),
+  Object.freeze([Object.freeze(/\bnpm_[0-9A-Za-z]{36}/), "npm token"]),
+  Object.freeze([Object.freeze(/\bhf_[0-9A-Za-z]{34}/), "HuggingFace token"]),
+  // ── Personally identifying forms retained by public evidence projections ─
+  // Task objectives and handoff prose are operator-authored and can contain
+  // direct contact details or tenant identifiers. Those artifacts are copied
+  // into migration evidence, so the share scrubber must recognize them before
+  // publication. Keep the patterns prefix-shaped and their labels inert so the
+  // redaction remains deterministic and idempotent.
+  Object.freeze([Object.freeze(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i), "email-address"]),
+  Object.freeze([Object.freeze(/\b(?:acct|cus|cust|usr)_[A-Za-z0-9][A-Za-z0-9_-]{4,}\b/i), "customer-identifier"]),
+  Object.freeze([Object.freeze(/\b(?:customer|account|user)[_-]?id\s*[:=]\s*["']?[A-Za-z0-9][A-Za-z0-9._-]{3,}/i), "customer-identifier"]),
+  // Guild session tokens: matched on their fixed form alone, so neither the
+  // long-hex exemption nor an entropy heuristic decides them. The value after
+  // --session is matched too, whatever it looks like.
+  Object.freeze([Object.freeze(/\bgst_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/), "Guild session token"]),
+  Object.freeze([Object.freeze(/--session(?:=|\s+)(?!<REDACTED)["']?[^\s"'<]+/), "Guild session argument"]),
+  // High-entropy string heuristic: 40+ hex chars (SHA-like)
+  Object.freeze([Object.freeze(/\b[0-9a-f]{40,}\b/), "high-entropy hex string (potential secret)"])
+]);
+
+// src/domains/security/policy/share-set.ts
+var path14 = __toESM(require("path"));
+var SHARED_SCRUBBED_NAMES = sealSet([
+  "verify.md",
+  "review.md",
+  "provenance.json",
+  "summary.md",
+  "run.yaml",
+  "run-meta.json",
+  "run-state.json",
+  // 3.4.0 lifetime and gate records: what a shared run concluded, and from what.
+  "disposition.json",
+  "transitions.jsonl",
+  "assumptions.md"
+], "SHARED_SCRUBBED_NAMES");
+var CANONICAL_RUN_LOG = path14.join("logs", "v1.4-events.jsonl");
+var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
+
+// src/domains/security/scrub/prose-scrub.ts
+var PROSE_SECRET_LABELS = /* @__PURE__ */ new Set([
+  "password-assignment",
+  "api_key-assignment",
+  "secret-assignment",
+  "AWS access key",
+  "GCP API key",
+  "GitHub personal access token",
+  "GitHub server token",
+  "PEM private key block",
+  "bearer-token",
+  "provider-api-key",
+  "Slack token",
+  "GitHub token",
+  "GitLab personal access token",
+  "npm token",
+  "HuggingFace token",
+  "Guild session token",
+  "Guild session argument"
+]);
+var TOKEN_SHAPE_EXTRAS = [
+  ["\\bgithub_pat_", "GitHub fine-grained token"],
+  ["\\beyJ", "JWT"]
+];
+var PROSE_CREDENTIAL_PATTERNS = deepFreeze([
+  // The canonical password form is case-sensitive; prose also catches `PASSWORD=`.
+  ...SECRET_PATTERNS.filter(([, label]) => PROSE_SECRET_LABELS.has(label)).map(
+    ([re, label]) => re.flags.includes("i") ? [re, label] : Object.freeze([new RegExp(re.source, re.flags + "i"), label])
+  ),
+  ...TOKEN_SHAPE_EXTRAS.flatMap(
+    ([prefix, label]) => TOKEN_SHAPE_PATTERNS.filter((re) => re.source.startsWith(prefix)).map(
+      (re) => Object.freeze([re, label])
+    )
+  )
+]);
+var PROSE_WRITE_TOOLS = sealSet(["Write", "Edit", "MultiEdit"]);
+
+// src/domains/security/policy/privileged-actions.ts
+var RELEASE_LIKE_ROOTS = Object.freeze(["release", "publish", "deploy", "rollout"]);
+var RELEASE_LIKE_TOKENS = Object.freeze(["ship", "merge", "promote"]);
+var PRIVILEGED_ROOTS = Object.freeze(["permission", "credential", "secret", "privilege", "sudo"]);
+var PRIVILEGED_TOKENS = Object.freeze(["grant", "grants", "admin"]);
+
+// src/domains/security/tools/tool-manifest.ts
+var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({}), required: Object.freeze([]) });
+
+// src/domains/security/tools/tool-sandbox.ts
+var import_node_child_process = require("node:child_process");
+var fs9 = __toESM(require("node:fs"));
+var path15 = __toESM(require("node:path"));
+function realAbsolute(p) {
+  const abs = path15.resolve(p);
+  try {
+    return fs9.realpathSync(abs);
+  } catch {
+    const parent = path15.dirname(abs);
+    return parent === abs ? abs : path15.join(realAbsolute(parent), path15.basename(abs));
+  }
+}
+function interpreterPrefix(argv) {
+  const first = argv[0];
+  if (first === void 0 || !path15.isAbsolute(first)) return null;
+  return path15.dirname(path15.dirname(realAbsolute(first)));
+}
+var SEATBELT_BIN = "/usr/bin/sandbox-exec";
+var DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
+function sbString(p) {
+  return `"${p.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+function seatbeltProfile(spec) {
+  const prefix = interpreterPrefix(spec.argv);
+  const reads = [...DARWIN_RUNTIME_READ, ...prefix ? [prefix] : [], ...spec.readPaths, ...spec.writePaths].map(realAbsolute);
+  const writes = spec.writePaths.map(realAbsolute);
+  const rules = [
+    "(version 1)",
+    "(allow default)",
+    // Reads: nothing but the runtime and what was declared. Metadata (stat) stays
+    // open so path resolution works; file contents do not.
+    '(deny file-read* (subpath "/"))',
+    "(allow file-read-metadata)",
+    `(allow file-read* (literal "/") ${reads.map((p) => `(subpath ${sbString(p)})`).join(" ")})`,
+    '(deny file-write* (subpath "/"))',
+    `(allow file-write* (literal "/dev/null") (literal "/dev/tty") ${writes.map((p) => `(subpath ${sbString(p)})`).join(" ")})`
+  ];
+  if (spec.network === "none") rules.push("(deny network*)");
+  return rules.join("\n");
+}
+var seatbeltProvider = Object.freeze({
+  id: "seatbelt",
+  available: () => process.platform === "darwin" && fs9.existsSync(SEATBELT_BIN),
+  wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
+});
+var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
+function findOnPath(name) {
+  for (const dir of (envVar("PATH") ?? "").split(path15.delimiter).filter(Boolean)) {
+    const p = path15.join(dir, name);
+    try {
+      if ((fs9.statSync(p).mode & 73) !== 0) return p;
+    } catch {
+    }
+  }
+  return null;
+}
+var bwrapUsable;
+function bubblewrapUsable() {
+  if (bwrapUsable !== void 0) return bwrapUsable;
+  const bin = process.platform === "linux" ? findOnPath("bwrap") : null;
+  bwrapUsable = bin !== null && (0, import_node_child_process.spawnSync)(bin, ["--unshare-all", "--die-with-parent", "--ro-bind", "/", "/", "true"], { stdio: "ignore", timeout: 1e4 }).status === 0;
+  return bwrapUsable;
+}
+function bubblewrapArgs(spec) {
+  const args = ["--unshare-all", "--die-with-parent", "--new-session"];
+  if (spec.network === "allow") args.push("--share-net");
+  for (const p of LINUX_RUNTIME_READ) args.push("--ro-bind-try", p, p);
+  args.push("--proc", "/proc", "--dev", "/dev");
+  const prefix = interpreterPrefix(spec.argv);
+  if (prefix) args.push("--ro-bind-try", prefix, prefix);
+  for (const p of spec.readPaths.map(realAbsolute)) args.push("--ro-bind-try", p, p);
+  for (const p of spec.writePaths.map(realAbsolute)) args.push("--bind-try", p, p);
+  const cwd = realAbsolute(spec.cwd);
+  args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
+  return args;
+}
+var bubblewrapProvider = Object.freeze({
+  id: "bubblewrap",
+  available: bubblewrapUsable,
+  wrap: (spec) => ({ argv: [findOnPath("bwrap") ?? "bwrap", ...bubblewrapArgs(spec), ...spec.argv] })
+});
+var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
+var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
+
+// src/domains/security/egress/knowledge-egress.ts
+var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
+
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS = Object.freeze([
+  "guild-knowledge",
+  "guild-memory",
+  "guild-telemetry",
+  "wiki",
+  "trace",
+  "plugin_guild_guild-knowledge",
+  "plugin_guild_guild-memory",
+  "plugin_guild_guild-telemetry"
+]);
+
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
+
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+var HOST_MODE_SET = new Set(HOST_MODES);
+var GUILD_GATE_SET = new Set(GUILD_GATES);
+var BYPASS_SET = new Set(BYPASS_POLICIES);
+
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+var ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+var EXPECTED_OUTPUT_KINDS = Object.freeze([
+  "handoff_receipt",
+  "pr_or_patch",
+  "evidence"
+]);
+var HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+var QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+var CANONICAL_EXCLUDED_PATHS = Object.freeze([
+  `${GUILD_DIR_NAME}/runs/*/logs/`,
+  `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+  `${GUILD_DIR_NAME}/.lock`,
+  `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+  ".env",
+  "**/*secret*",
+  "**/.git/**"
+]);
+var ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+var EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+var QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
+
+// src/domains/config/settings/config-defaults.ts
+var DEFAULT_ESCALATION_MARKERS = Object.freeze([
+  "I'm not sure",
+  "unclear",
+  "cannot determine",
+  "I don't know",
+  "ambiguous",
+  "uncertain",
+  "not enough information"
+]);
+var NON_INHERITABLE_KEYS = sealSet([
+  "initiative_default",
+  // OD-1: attach-to-wrong-initiative risk
+  "workspace"
+  // workspace.mode is root-detection-only
+], "NON_INHERITABLE_KEYS");
+var LOG_ROTATION_THRESHOLD_BYTES = 10 * 1024 * 1024;
+var SIDECAR_MAX_BYTES = 1024 * 1024;
+var CAPABILITY_RESOLVER_MODES = Object.freeze([
+  "legacy",
+  "observe",
+  "shadow",
+  "project-local",
+  "strict"
+]);
+var CAPABILITY_AUTO_CREATE_POLICIES = Object.freeze(["never", "on_approval"]);
+var CAPABILITY_RESOLVER_MODE_AFTER_F7 = "observe";
+var CAPABILITY_RESOLVER_MODE_DEFAULT = CAPABILITY_RESOLVER_MODE_AFTER_F7;
+var DEFAULTS = deepFreeze({
+  rigor: "standard",
+  auto_approve: [],
+  review: "local",
+  host: "auto",
+  /**
+   * rf-wi-01 (v23x-deferred-followups G1) — the sanctioned P1-L10 host-autonomy
+   * override (host_mode × guild_gates orthogonality invariant, permission-policy-schema.ts).
+   * null (default) = no override; the host's own default ("ask", lifted to "bypass_all" for
+   * unattended team panes per issue #54) applies. NOT under `security.` — the #54 lane
+   * explicitly reverted an ad-hoc `security.host_mode` key because it bypassed this schema;
+   * this top-level placement (sibling of the `host` dispatch selector) is the registered
+   * replacement. One of only three keys ever legitimately null-typed at the top level.
+   */
+  host_mode: null,
+  roles: { host: null, advisory: null, adversarial: null },
+  host_profiles: {},
+  initiative_default: null,
+  index: "auto",
+  record_status_runs: true,
+  codex_skip_enforcement: "warn",
+  agent_mode: "auto",
+  workspace: { mode: "auto" },
+  models: {
+    enabled: true,
+    // G4b (host-reachability): every host in the registry's HOST_IDS gets an
+    // explicit tier slot — NOT generated by importing HOST_IDS here (this file's
+    // own contract, stated in the module doc comment above, is to stay free of
+    // internal runtime imports so core settings code can load it before the
+    // host-runtime layer). The literal key set below IS the full 16-id HOST_IDS
+    // roster (host-registry-schema.ts) enumerated by hand; a test
+    // (scripts/lib/config-defaults-tiers-host-ids.test.ts) asserts the two
+    // stay in sync so this can never silently drift again the way it had (7 of
+    // 16 hosts were missing a slot before this fix). Only claude-code-cli has a
+    // non-null model — every other host's registry row carries `models.<tier>.model:
+    // null` (no Guild-mapped model), so `null` here is the HONEST default, not a
+    // gap (see tier-defaults.ts's `tierDefaults()` for the runtime-computed
+    // equivalent this static scaffold mirrors).
+    tiers: {
+      cheap: { "claude-code-cli": "haiku", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null },
+      mid: { "claude-code-cli": "sonnet", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null },
+      powerful: { "claude-code-cli": "opus", "codex-cli": null, "pi-cli": null, "antigravity-cli": null, "agents-file": null, "claude-code-app": null, "claude-code-web": null, "codex-app": null, "claude-ai-connector": null, cursor: null, "github-copilot": null, opencode: null, "rovo-dev": null, kiro: null, qoder: null, trae: null, "gemini-cli": null, "devin-desktop": null, "factory-droid": null, "qwen-code": null, cline: null, amp: null, goose: null, aider: null }
+    },
+    scoreWeights: {
+      workType: 0,
+      blastRadius: 1,
+      dependsOn: 1,
+      security: 1,
+      priorEscalation: 1
+    },
+    thresholds: { mid: 1, powerful: 3 },
+    advisorRounds: 2,
+    escalationMarkers: DEFAULT_ESCALATION_MARKERS,
+    recallBeforeRead: true,
+    recallScoreThreshold: 0.4,
+    structuredOutputRequired: true,
+    cacheTTL: { coordinator: "1h", leaf: "5m" },
+    importanceGate: 3,
+    compositeRecall: true,
+    importanceAtIngest: true,
+    ingestSimilarityGate: 0.8,
+    shortOutputThreshold: {},
+    knowledge: {
+      maxDepth: 8,
+      maxBranching: 12,
+      minTopicImportance: 0.4,
+      relMinConf: 0.5,
+      maxFiles: 3e3,
+      maxTokens: 1e6,
+      batchSize: 20
+    }
+  },
+  security: {
+    bypass_permissions_policy: "audit"
+  },
+  secrets_policy: {
+    env_allowlist: [],
+    redaction_patterns: [],
+    fail_mode_durable: "closed",
+    fail_mode_telemetry: "open"
+  },
+  mcp: {
+    tool_description_hashes: {},
+    stdio_available: true,
+    http_available: false,
+    bridge_package: null
+  },
+  /**
+   * Project-capability localization (spec S5; decisions cap-loc-D04 new-install
+   * policy, cap-loc-D03 migration window). Closes audit gaps D12 (no config keys
+   * existed), F3 (resolver-mode ownership undefined) and F10 (budget "3–4").
+   *
+   * These keys select WHICH DEFINITIONS RESOLVE — they are deliberately NOT
+   * security-sensitive (`isSecuritySensitiveKey` matches none of them, correctly).
+   * What a lane may DO stays with `capability_scope` and the permission keys.
+   *
+   * Scope is `project` for all four, which is what the CONFIG_SCHEMA generator
+   * already emits unconditionally — capability ownership is per project by
+   * definition (the umbrella and each child answer "what roles do I need"
+   * independently, and D03 has the four repos migrating at different rates). Per
+   * S5 spec-call #2, per-key `scope` is NOT introduced here: the right values fall
+   * out with zero generator change, and adding it would touch every existing key.
+   */
+  capability: {
+    /**
+     * Which resolver mode this project is in on D03's migration ladder. Config
+     * records WHERE WE ARE, never WHETHER WE MAY MOVE — advance conditions are
+     * gate criteria the initiative evaluates, and a mode change is a deliberate
+     * write.
+     *
+     * DEFAULT IS `observe` (D04), unlocked by F7 landing — see
+     * CAPABILITY_RESOLVER_MODE_DEFAULT above for what would revert it. Never
+     * silently defaulted: an unset value resolves with provenance `default`, so
+     * `config show --sources` shows it was never chosen.
+     */
+    resolver_mode: CAPABILITY_RESOLVER_MODE_DEFAULT,
+    /**
+     * Max capability proposals surfaced per project (D04/F10: fixed at 4, not
+     * "3–4"). Range [0, 4] — the same ceiling S1's profile validator enforces, so
+     * the two cannot disagree. 0 is legal: "profile but never propose".
+     */
+    suggestion_budget: 4,
+    /**
+     * Roles a new install starts with. EMPTY BY DESIGN — a non-empty default would
+     * ship a roster, which is precisely what localization exists to stop. Empty ⇒
+     * Learn proposes.
+     */
+    starter_roles: [],
+    /** Whether an approved proposal may auto-advance the resolver mode (D04). */
+    auto_create_policy: "on_approval"
+  },
+  statusline: false,
+  adversarial_review_provider: "auto",
+  loops: null,
+  loop_cap: 16,
+  codex_cap: 5,
+  // Run and memory lifetimes (lifetime-policy.ts). memory_delete_days null never deletes.
+  lifetime: {
+    idle_minutes: 120,
+    abandon_days: 14,
+    archive_days: 30,
+    memory_archive_days: 90,
+    memory_delete_days: null
+  },
+  // Knowledge store query sizes (knowledge-policy.ts): hits a query returns when
+  // its caller names no limit, and hits the intake block cites.
+  knowledge: {
+    query_limit: 10,
+    intake_limit: 5
+  },
+  // Which runtime the hook launcher uses (hooks/guild-hook.sh): auto runs Bun
+  // when it is on PATH, else Node; always needs Bun; never always runs Node.
+  // GUILD_HOOK_RUNTIME=node|bun overrides it.
+  runtime: {
+    bun: "auto"
+  },
+  // Embeddings for recall.backend: hybrid (embeddings-policy.ts). provider none
+  // embeds nothing; a call leaves only for a destination in consented_destinations.
+  embeddings: {
+    provider: "none",
+    endpoint: "",
+    model: "",
+    api_key_env: "GUILD_EMBEDDINGS_API_KEY",
+    max_sensitivity: "internal",
+    consented_destinations: []
+  },
+  // Team store (remote-store-policy.ts). provider none queries local data only;
+  // nothing is uploaded or searched remotely unless url is in consented_destinations.
+  // retention_seconds must be at least ten times query_deadline_ms.
+  remote_store: {
+    provider: "none",
+    url: "",
+    namespace: "",
+    repo_id: "",
+    user: "",
+    credential_env: "GUILD_REMOTE_STORE_TOKEN",
+    query_deadline_ms: 3e4,
+    retention_seconds: 3600,
+    max_sensitivity: "internal",
+    consented_destinations: []
+  },
+  // guild.model_policy.v2 (dynamic-host-model-routing T5): durable operator model
+  // routing intent. null = not configured — v2 routing stays off and the legacy
+  // tier maps drive generic preferences for the §6 migration window. When set, the
+  // object must pass the §5 closed-key validator (config-cli validateModelPolicy).
+  model_policy: null,
+  defaults: {
+    auto_learn: false,
+    adversarial: "on",
+    team: { size: null, always_include: [] },
+    review_workflow: "standard",
+    skill_policy: "standard",
+    gates: { auto_approve: [] },
+    wiki: { share_mode: "team", autopromote: true },
+    quality: { budget: { per_class_minutes: 10, total_minutes: 30 } },
+    reporting: "standard",
+    index: {
+      enabled: true,
+      kg_node_threshold: 2e3,
+      kg_size_threshold_mb: 1,
+      links_edge_threshold: 2e3,
+      runs_threshold: 20,
+      wiki_file_threshold: 500
+    },
+    cross_host: { enabled: false, hosts: {}, fallback_to_claude: true },
+    retry: { max_attempts: 1, backoff: "exponential" },
+    resume: { enabled: true },
+    heartbeat_timeout_ms: 6e5,
+    capability_manifest_ttl_s: 3600,
+    // plugin-update-lifecycle G1 AC-6: update-signal behavior. `notify` prints
+    // the SessionStart signal; `auto` additionally stages the host apply path;
+    // `off` silences everything. cadence_hours bounds the ls-remote cache TTL.
+    update: { mode: "notify", cadence_hours: 24 },
+    allowed_tools: [],
+    /**
+     * rf-wi-01 (G1) — registers the guard hooks/lib/lean-lead-guard.ts already reads
+     * tolerantly. enabled: advisory master toggle. hands_on_edit_threshold: direct lead
+     * Edit/Write ops before the inline-shortcut-expired advisory fires (SKILL.md
+     * "Inline shortcut under high autonomy").
+     */
+    lean_lead: { enabled: true, hands_on_edit_threshold: 8 },
+    /**
+     * rf-wi-01 (G1) — registers the guard hooks/lib/lifecycle-gate.ts already reads
+     * tolerantly. enabled: master toggle. adhoc_activity_threshold: ad-hoc (non-skill)
+     * activity count before the lifecycle gate advisory fires.
+     */
+    lifecycle_gate: { enabled: true, adhoc_activity_threshold: 20 },
+    /**
+     * Issue #93 — dispatch-safety knobs for the #56 backend-degradation guard
+     * (hooks/lib/backend-degradation.ts).
+     *
+     * `block_unmarked_lanes` engages STRICT mode: a Guild lane dispatch carrying
+     * NO structured producer marker (`prompt_only` evidence — the hand-rolled
+     * `Agent()` drift shape) becomes BLOCKABLE instead of merely recorded. It
+     * also denies, in every agent_mode, a lane whose env carries lane carriers
+     * but no `GUILD_DISPATCH_PRODUCER` marker (`carrier_only`, #144).
+     *
+     * DEFAULT IS `false` ON PURPOSE, and that is load-bearing rather than
+     * timidity. `classifyLaneEvidence` grades a fully-substituted lane brief that
+     * was merely QUOTED in a prompt as `prompt_only` too — by text it is
+     * indistinguishable from the real dispatch (backend-degradation.ts's
+     * lane-brief signature note, adversarial review round 3). So strict mode
+     * trades the no-false-positive-on-a-quoted-brief invariant for tighter drift
+     * coverage, which is an operator's call to make, never a shipped default.
+     *
+     * PR #85 (G3) shipped this rung as the env flag `GUILD_BLOCK_UNMARKED_LANES`
+     * only, deliberately deferring schema registration to avoid colliding with
+     * rf-wi-01's closed-schema work. That work landed (PR #87), so this is the
+     * promised followup: the key is now discoverable and validated, and the env
+     * var survives as a per-session OVERRIDE (both directions) on top of it.
+     */
+    dispatch: { block_unmarked_lanes: false }
+  }
+});
+
+// src/domains/config/policy/policy-keys.ts
+var POLICY_KEYS = deepFreeze([
+  // Tier SELECTORS — which tier a lane starts at, never which model serves it.
+  {
+    key: "tiers.default",
+    type: "enum",
+    values: ["cheap", "mid", "powerful"],
+    default: "mid",
+    note: "tier a lane starts at when its score names none; the adapter maps tier\u2192model at dispatch"
+  },
+  // Score floors — the complexity score at which a lane is promoted a tier.
+  {
+    key: "tiers.floors.mid",
+    type: "number",
+    min: 0,
+    max: 10,
+    default: 3,
+    note: "complexity-score floor at which a lane resolves to the mid tier"
+  },
+  {
+    key: "tiers.floors.powerful",
+    type: "number",
+    min: 0,
+    max: 10,
+    default: 6,
+    note: "complexity-score floor at which a lane resolves to the powerful tier"
+  },
+  {
+    key: "advisorRounds",
+    type: "integer",
+    min: 0,
+    max: 10,
+    default: 2,
+    note: "advisor escalation rounds a cell may spend before it blocks with next_need: budget (R72)"
+  },
+  {
+    key: "budget.tokens",
+    type: "integer",
+    min: 0,
+    default: null,
+    note: "optional per-run token cap; null = uncapped. D-PROBE and inner verify do not decrement it"
+  },
+  {
+    key: "budget.usd",
+    type: "number",
+    min: 0,
+    default: null,
+    note: "optional per-run spend cap in USD; null = uncapped"
+  },
+  {
+    key: "team.compose_scope",
+    type: "enum",
+    values: ["phase", "goal"],
+    default: "phase",
+    note: "whether team-compose mints per phase or slices a roster per goal (KTD62)"
+  },
+  {
+    key: "recall.backend",
+    type: "enum",
+    values: ["bm25", "hybrid"],
+    default: "bm25",
+    note: "recall backend; embeddings are cache only and a missing model fails open to bm25 (KTD67)"
+  },
+  {
+    key: "recall.thresholds.min_score",
+    type: "number",
+    min: 0,
+    max: 1,
+    default: 0.2,
+    note: "minimum BM25 score a recall hit needs to enter a bundle"
+  },
+  {
+    key: "recall.thresholds.max_hits",
+    type: "integer",
+    min: 1,
+    max: 100,
+    default: 8,
+    note: "maximum recall hits a lane bundle may carry"
+  },
+  {
+    key: "review.critic",
+    type: "enum",
+    values: ["off", "advisor"],
+    default: "advisor",
+    note: "who plays critic; `advisor` is the machinery agent, never a new model family (KTD68)"
+  },
+  {
+    key: "review.independence",
+    type: "boolean",
+    default: true,
+    note: "a Team Lead may not review its own cell (KTD58); false only for single-agent local runs"
+  },
+  {
+    key: "wiki.autopromote",
+    type: "boolean",
+    default: true,
+    note: "harvest auto-promotes decisions on this cwd; false = candidates-only (KTD35)"
+  },
+  {
+    key: "capabilities.projection",
+    type: "boolean",
+    default: false,
+    note: "project this root's specialists, skills and mcp tools into the host's own folders at SessionStart (opt-in; layout 3)"
+  },
+  {
+    key: "agent_mode",
+    type: "enum",
+    values: ["auto", "team", "agent", "subagent"],
+    default: "auto",
+    note: "dispatch backend PREFERENCE only; never a statement about which host is running"
+  },
+  {
+    key: "dispatch.max_instances",
+    type: "integer",
+    min: 1,
+    max: 32,
+    default: 4,
+    note: "live worker instances one run may hold at once; CONCURRENCY, not a roster cap (R46/KTD30)"
+  }
+]);
+var BY_KEY2 = new Map(POLICY_KEYS.map((s) => [s.key, s]));
+var POLICY_KEY_ALIASES = Object.freeze({
+  "defaults.wiki.autopromote": "wiki.autopromote",
+  "defaults.agent_mode": "agent_mode",
+  "defaults.team.compose_scope": "team.compose_scope",
+  "defaults.recall.backend": "recall.backend",
+  "defaults.review.critic": "review.critic",
+  "defaults.advisorRounds": "advisorRounds"
+});
+var HOST_FAMILY_TOKENS = Object.freeze([
+  "claude",
+  "codex",
+  "cursor",
+  "gemini",
+  "copilot",
+  "windsurf",
+  "aider",
+  "antigravity",
+  "pi",
+  "cline",
+  "continue",
+  "zed"
+]);
+var MODEL_FAMILY_TOKENS = Object.freeze([
+  "anthropic",
+  "openai",
+  "google"
+]);
+var MODEL_NAME_PATTERNS = Object.freeze([
+  /\bopus\b/i,
+  /\bsonnet\b/i,
+  /\bhaiku\b/i,
+  /\bfable\b/i,
+  /\bgpt-?[0-9]/i,
+  /\bo[1-9](?:-(?:mini|pro|preview))?\b/i,
+  /\bgemini-[0-9]/i,
+  /\bclaude-[a-z0-9]/i,
+  /\bllama-?[0-9]/i,
+  /\bmistral\b/i,
+  /\bgrok-?[0-9]/i,
+  /\bdeepseek\b/i,
+  /\bqwen\b/i
+]);
+var INVENTORY_KEY_PATTERNS = Object.freeze([
+  /^models(\.|$)/,
+  /^defaults\.models(\.|$)/,
+  /^host_profiles(\.|$)/,
+  /^defaults\.host_profiles(\.|$)/,
+  /^host(\.|$)/,
+  /^defaults\.host(\.|$)/,
+  /^roles\.[^.]+\.host(\.|$)/,
+  /^defaults\.cross_host(\.|$)/
+]);
+
+// src/domains/config/policy/policy-resolver.ts
+var POLICY_FILES = Object.freeze({
+  project: "config/project.json",
+  projectLocal: "config/project.local.json",
+  workspace: "config/workspace.json",
+  workspaceLocal: "config/workspace.local.json"
+});
+var ALIASES_BY_CANONICAL = (() => {
+  const m = /* @__PURE__ */ new Map();
+  for (const [legacy, target] of Object.entries(POLICY_KEY_ALIASES)) {
+    m.set(target, [...m.get(target) ?? [], legacy]);
+  }
+  return m;
+})();
+
+// src/domains/config/session-binding.ts
+var HOST_TO_MODEL_FAMILY = Object.freeze({
+  claude: "anthropic",
+  codex: "openai",
+  copilot: "openai",
+  cursor: "openai",
+  gemini: "google",
+  antigravity: "google"
+});
+var ENV_SIGNALS = Object.freeze([
+  { env: "GUILD_HOST_FAMILY", fromValue: true },
+  { env: "CLAUDE_PLUGIN_ROOT", family: "claude" },
+  { env: "CLAUDECODE", family: "claude" },
+  { env: "CODEX_HOME", family: "codex" },
+  { env: "CODEX_SANDBOX", family: "codex" },
+  { env: "CURSOR_TRACE_ID", family: "cursor" },
+  { env: "GEMINI_CLI", family: "gemini" }
+]);
+var KNOWN_FAMILIES = /* @__PURE__ */ new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "zed", "aider", "windsurf", "pi"]);
+var SESSION_BINDING_V1_FIELDS = Object.freeze([
+  "schema_version",
+  "run_id",
+  "host_family",
+  "surface",
+  "detected_at",
+  "models",
+  "model_family",
+  "prompt_compose",
+  "evidence"
+]);
+
+// src/domains/config/models/model-policy.ts
+var POLICY_PURPOSES = Object.freeze([
+  "general",
+  "implementation",
+  "planning",
+  "research",
+  "advisory",
+  "adversarial",
+  "security",
+  "adversarial-security"
+]);
+var REVIEW_CLASS_PURPOSES = Object.freeze([
+  "advisory",
+  "adversarial",
+  "security",
+  "adversarial-security"
+]);
+var COMPLEXITIES = Object.freeze(["easy", "medium", "hard"]);
+var CONDITION_KINDS = Object.freeze([
+  "always",
+  "producer_model_family_is",
+  "producer_model_family_is_not"
+]);
+var INDEPENDENCE_LEVELS = Object.freeze(["none", "prefer_cross_family", "require_cross_family"]);
+var POLICY_TIERS = Object.freeze(["cheap", "mid", "powerful"]);
+var OPERATOR_BASELINE_POLICY = deepFreeze({
+  version: 2,
+  allow_advertised_attempt: false,
+  purposes: {
+    general: {
+      min_effective_complexity: "easy",
+      independence: "none",
+      confirm_on_degradation: true,
+      routes: [
+        {
+          complexity: "easy",
+          preferred: [{ selector: "alias:haiku", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "expr:tier=cheap" }],
+          provider_default: "allow_last_resort"
+        },
+        {
+          complexity: "medium",
+          preferred: [{ selector: "alias:sonnet", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "expr:tier=mid" }],
+          provider_default: "allow_last_resort"
+        },
+        {
+          complexity: "hard",
+          preferred: [{ selector: "id:claude-fable-5", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "id:claude-opus-4-8" }, { selector: "expr:tier=powerful" }],
+          provider_default: "allow_last_resort"
+        }
+      ]
+    },
+    implementation: {
+      min_effective_complexity: "easy",
+      independence: "none",
+      confirm_on_degradation: true,
+      routes: [
+        {
+          complexity: "easy",
+          preferred: [{ selector: "alias:haiku", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "expr:tier=cheap" }],
+          provider_default: "allow_last_resort"
+        },
+        {
+          complexity: "medium",
+          preferred: [{ selector: "alias:sonnet", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "expr:tier=mid" }],
+          provider_default: "allow_last_resort"
+        },
+        {
+          complexity: "hard",
+          preferred: [{ selector: "id:claude-fable-5", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "id:claude-opus-4-8" }, { selector: "expr:tier=powerful" }],
+          provider_default: "allow_last_resort"
+        }
+      ]
+    },
+    planning: {
+      min_effective_complexity: "easy",
+      independence: "none",
+      confirm_on_degradation: true,
+      routes: [
+        {
+          complexity: "easy",
+          preferred: [{ selector: "alias:haiku", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "expr:tier=cheap" }],
+          provider_default: "allow_last_resort"
+        },
+        {
+          complexity: "medium",
+          preferred: [{ selector: "alias:sonnet", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "expr:tier=mid" }],
+          provider_default: "allow_last_resort"
+        },
+        {
+          complexity: "hard",
+          preferred: [{ selector: "id:claude-fable-5", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "id:claude-opus-4-8" }, { selector: "expr:tier=powerful" }],
+          provider_default: "allow_last_resort"
+        }
+      ]
+    },
+    research: {
+      // Redundant with the §3 forced floor; stated for closure.
+      min_effective_complexity: "hard",
+      independence: "none",
+      confirm_on_degradation: true,
+      routes: [
+        {
+          complexity: "hard",
+          // the ONLY reachable value (research_always_hard, §3)
+          preferred: [{ selector: "id:claude-fable-5", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "id:claude-opus-4-8" }, { selector: "expr:tier=powerful" }],
+          provider_default: "forbid"
+        }
+      ]
+    },
+    advisory: {
+      min_effective_complexity: "easy",
+      independence: "prefer_cross_family",
+      confirm_on_degradation: true,
+      routes: [
+        {
+          complexity: "any",
+          preferred: [{ selector: "id:gpt-5.6-sol", effort: "xhigh", capabilities: [] }],
+          fallbacks: [{ selector: "expr:model_family=gpt;tier=powerful" }],
+          provider_default: "forbid"
+        }
+      ]
+    },
+    adversarial: {
+      min_effective_complexity: "easy",
+      // Same-family fallback allowed but ALWAYS weak-labelled (resolution §7a).
+      independence: "prefer_cross_family",
+      confirm_on_degradation: true,
+      routes: [
+        {
+          // Producer is not gpt-family → gpt reviewer is cross-family.
+          complexity: "any",
+          condition: { kind: "producer_model_family_is_not", model_family: "gpt" },
+          preferred: [{ selector: "id:gpt-5.6-sol", effort: "xhigh", capabilities: [] }],
+          fallbacks: [{ selector: "id:claude-opus-4-8" }],
+          // may be same-family as producer ⇒ weak, labelled
+          provider_default: "forbid"
+        },
+        {
+          // Producer IS gpt-family → claude reviewer restores independence.
+          complexity: "any",
+          condition: { kind: "producer_model_family_is", model_family: "gpt" },
+          preferred: [{ selector: "id:claude-opus-4-8", effort: null, capabilities: [] }],
+          fallbacks: [{ selector: "expr:model_family=claude;tier=powerful" }],
+          provider_default: "forbid"
+        },
+        {
+          // Producer family unknown → weak either way (resolution §7a); review still runs.
+          complexity: "any",
+          preferred: [{ selector: "id:gpt-5.6-sol", effort: "xhigh", capabilities: [] }],
+          fallbacks: [{ selector: "id:claude-opus-4-8" }],
+          provider_default: "forbid"
+        }
+      ]
+    },
+    security: {
+      min_effective_complexity: "easy",
+      independence: "none",
+      // same-family claude is deliberate (pinned-model rationale)
+      confirm_on_degradation: true,
+      routes: [
+        {
+          complexity: "any",
+          preferred: [{ selector: "id:claude-opus-4-8", effort: null, capabilities: [] }],
+          // pinned id REQUIRED (§5)
+          fallbacks: [{ selector: "expr:model_family=claude;tier=powerful" }],
+          provider_default: "forbid"
+        }
+      ]
+    },
+    "adversarial-security": {
+      min_effective_complexity: "easy",
+      independence: "require_cross_family",
+      // adjudicated weak ⇒ NO strong sign-off (resolution §7a)
+      confirm_on_degradation: true,
+      routes: [
+        {
+          // Producer not gpt-family → gpt reviewer is cross-family.
+          complexity: "any",
+          condition: { kind: "producer_model_family_is_not", model_family: "gpt" },
+          preferred: [{ selector: "id:gpt-5.6-sol", effort: "xhigh", capabilities: [] }],
+          // Cannot restore independence on this branch ⇒ weak ⇒ NO strong sign-off.
+          fallbacks: [{ selector: "id:claude-opus-4-8" }],
+          provider_default: "forbid"
+        },
+        {
+          // Producer IS gpt-family → claude restores family independence.
+          complexity: "any",
+          condition: { kind: "producer_model_family_is", model_family: "gpt" },
+          preferred: [{ selector: "id:claude-opus-4-8", effort: null, capabilities: [] }],
+          fallbacks: [],
+          // nothing further — beyond this there is NO strong sign-off
+          provider_default: "forbid"
+        },
+        {
+          // Producer family unknown → weak regardless; NO strong sign-off.
+          complexity: "any",
+          preferred: [{ selector: "id:gpt-5.6-sol", effort: "xhigh", capabilities: [] }],
+          fallbacks: [{ selector: "id:claude-opus-4-8" }],
+          provider_default: "forbid"
+        }
+      ]
+    }
+  }
+});
+
+// src/domains/config/settings/settings-reader.ts
+var yaml = loadYamlApi();
+var VALID_TIER_HOST_KEYS = new Set(HOST_IDS);
+var KNOWN_HOST_IDS2 = new Set(HOST_IDS);
+var DISPATCH_HOST_IDS = new Set(
+  HOST_IDS.filter((id) => HOST_REGISTRY_ROWS[id].dispatch_selectable === true)
+);
+var RESOLVER_TIER1_KEYS = sealSet([
+  "rigor",
+  "auto_approve",
+  "review",
+  "host",
+  "host_mode",
+  "roles",
+  "host_profiles",
+  "initiative_default",
+  "index",
+  "record_status_runs",
+  "codex_skip_enforcement",
+  "agent_mode",
+  "workspace",
+  "models",
+  "security",
+  "secrets_policy",
+  "mcp",
+  "capability",
+  // S5 (cap-loc-D04) — capability localization policy
+  "statusline",
+  // R-009
+  "adversarial_review_provider",
+  // R-008
+  "loops",
+  "loop_cap",
+  "codex_cap",
+  "defaults",
+  "model_policy",
+  // T5 dynamic-host-model-routing: guild.model_policy.v2 (optional closed key)
+  "lifetime",
+  // run and memory lifetimes (lifetime-policy.ts)
+  "embeddings",
+  // hybrid-recall embedder and egress consent (embeddings-policy.ts)
+  "remote_store",
+  // team store and its egress consent (remote-store-policy.ts)
+  "knowledge",
+  // knowledge store query sizes (knowledge-policy.ts)
+  "runtime"
+  // hook launcher runtime, read by hooks/guild-hook.sh (runtime-policy.ts)
+], "RESOLVER_TIER1_KEYS");
+
+// src/domains/config/capability/catalog-cache.ts
+var MODEL_CATALOG_CACHE_DIRNAME = "model-catalog";
+var MODEL_CATALOG_CACHE_REL_SEGMENTS = Object.freeze([GUILD_DIR_NAME, "indexes", MODEL_CATALOG_CACHE_DIRNAME]);
+var MODEL_CATALOG_CACHE_REL = MODEL_CATALOG_CACHE_REL_SEGMENTS.join("/");
+var CACHE_KEY_COMPONENTS = Object.freeze([
+  "target_id",
+  "family",
+  "surface",
+  "provider_kind",
+  "auth_mode",
+  "account_fingerprint",
+  "endpoint_fingerprint",
+  "org_fingerprint",
+  "tool_version",
+  "adapter_id",
+  "adapter_version",
+  "run_scope"
+]);
+
+// src/domains/config/capability/compatibility-usage.ts
+var COMPATIBILITY_ASSET_KINDS = Object.freeze([
+  "shipped_template",
+  "shipped_domain_skill"
+]);
+var COMPATIBILITY_READ_REASONS = Object.freeze([
+  "no_project_definition",
+  "explicit_legacy_mode",
+  "rollback",
+  "mint_source",
+  "shadow_comparison"
+]);
+var BENIGN_COMPATIBILITY_READ_REASONS = Object.freeze(["mint_source", "shadow_comparison"]);
+var DEPENDENCE_COMPATIBILITY_READ_REASONS = Object.freeze(
+  COMPATIBILITY_READ_REASONS.filter(
+    (r) => !BENIGN_COMPATIBILITY_READ_REASONS.includes(r)
+  )
+);
+var BENIGN_REASON_SET = new Set(BENIGN_COMPATIBILITY_READ_REASONS);
+var READ_REASON_SET = new Set(COMPATIBILITY_READ_REASONS);
+var ASSET_KIND_SET = new Set(COMPATIBILITY_ASSET_KINDS);
+var RESOLVER_MODE_SET = new Set(CAPABILITY_RESOLVER_MODES);
+
+// src/domains/config/capability/resolver-mode.ts
+var RESOLVER_AUTHORITIES = Object.freeze(["legacy", "project-local"]);
+var CAPABILITY_RESOLUTION_INTENTS = Object.freeze([
+  /** A live lane needs this definition to run. */
+  "dispatch",
+  /** Minting a project-local role FROM a shipped template. The migration WORKING. */
+  "mint",
+  /** The A-side of a shadow comparison. Also the migration working. */
+  "shadow_compare",
+  /** Replaying a historical run record against the compatibility surface. */
+  "replay",
+  /** A deliberate return to the legacy path after a failed adoption. */
+  "rollback"
+]);
+var MODE_POLICIES = /* @__PURE__ */ new Map([
+  [
+    "legacy",
+    Object.freeze({
+      mode: "legacy",
+      authority: "legacy",
+      project_resolver_runs: false,
+      capability_writes_permitted: false,
+      project_side_effects_permitted: false,
+      compatibility_available: true,
+      compatibility_intents: Object.freeze([
+        "dispatch",
+        "mint",
+        "replay",
+        "rollback"
+      ]),
+      local_creation_permitted: false,
+      profiles_emitted: false
+    })
+  ],
+  [
+    "observe",
+    Object.freeze({
+      mode: "observe",
+      authority: "legacy",
+      project_resolver_runs: true,
+      // THE defining constraint of observe. D03's advance condition is a
+      // before/after tree hash proving zero live writes; a policy that permitted
+      // writes here would make that condition unprovable by construction.
+      capability_writes_permitted: false,
+      project_side_effects_permitted: false,
+      compatibility_available: true,
+      compatibility_intents: Object.freeze([
+        "dispatch",
+        "mint",
+        "replay",
+        "rollback"
+      ]),
+      local_creation_permitted: false,
+      profiles_emitted: true
+    })
+  ],
+  [
+    "shadow",
+    Object.freeze({
+      mode: "shadow",
+      authority: "legacy",
+      project_resolver_runs: true,
+      // Local creation is a HUMAN authority event, so it is permitted; but the
+      // project-local RESOLVER still may not originate a mint or a dispatch. The
+      // two are deliberately separate flags: collapsing them would either block
+      // the approvals the phase exists to collect, or let the shadow side act.
+      capability_writes_permitted: true,
+      project_side_effects_permitted: false,
+      compatibility_available: true,
+      compatibility_intents: Object.freeze([
+        "dispatch",
+        "mint",
+        "shadow_compare",
+        "replay",
+        "rollback"
+      ]),
+      local_creation_permitted: true,
+      profiles_emitted: true
+    })
+  ],
+  [
+    "project-local",
+    Object.freeze({
+      mode: "project-local",
+      authority: "project-local",
+      project_resolver_runs: true,
+      capability_writes_permitted: true,
+      project_side_effects_permitted: true,
+      compatibility_available: true,
+      // NOT `dispatch`. A live dispatch with no project definition must FAIL
+      // TYPED, not quietly read a shipped template — that silent read is the
+      // exact behaviour the mode exists to end.
+      compatibility_intents: Object.freeze(["replay", "rollback", "mint"]),
+      local_creation_permitted: true,
+      profiles_emitted: true
+    })
+  ],
+  [
+    "strict",
+    Object.freeze({
+      mode: "strict",
+      authority: "project-local",
+      project_resolver_runs: true,
+      capability_writes_permitted: true,
+      project_side_effects_permitted: true,
+      // The end state: the surface is gone. No intent reaches it, including
+      // replay — a strict project that still needs to replay history must step
+      // back down the ladder deliberately, which is a recorded mode change.
+      compatibility_available: false,
+      compatibility_intents: Object.freeze([]),
+      local_creation_permitted: true,
+      profiles_emitted: true
+    })
+  ]
+]);
+var RESOLVER_MODE_POLICIES = Object.freeze(
+  // Built from the PRIVATE policy map's own keys, NOT from the mutable exported
+  // ladder — same reasoning as MODE_RANK below (CODEX #8).
+  Object.fromEntries([...MODE_POLICIES].map(([m, p]) => [m, p]))
+);
+var MODE_RANK = new Map(
+  [...MODE_POLICIES.keys()].map((m, i) => [m, i])
+);
+var RESOLVER_MODE_FAILURES = Object.freeze([
+  /** The request itself was malformed (proxy, accessor, unknown key, bad scalar). */
+  "invalid_request",
+  /** `mode` is not a member of the ladder. NEVER coerced to the default. */
+  "unknown_mode",
+  /** No project-local definition exists, and the mode does not permit a compatibility read. */
+  "no_project_definition",
+  /** The mode has no compatibility surface at all (strict). */
+  "compatibility_unavailable_in_mode",
+  /** The surface exists, but not for this intent (e.g. `dispatch` under project-local). */
+  "intent_not_permitted_in_mode",
+  /** Neither a project definition nor a compatibility asset was supplied. */
+  "no_definition_anywhere",
+  /** The mode forbids the write this request would require. */
+  "write_not_permitted_in_mode",
+  /** A mode transition that skips rungs without an explicit acknowledgement. */
+  "transition_skips_rungs",
+  /** A downward transition without a recorded reason. */
+  "transition_regresses_without_reason",
+  /** Source and target are the same rung. */
+  "transition_is_noop"
+]);
+var RESOLVER_MODE_FAILURE_SET = new Set(RESOLVER_MODE_FAILURES);
+var MODE_TRANSITION_DIRECTIONS = Object.freeze(["advance", "regress"]);
+
+// src/domains/config/capability/compatibility-catalog.ts
+var SHIPPED_TEMPLATE_COUNT = 15;
+var SHIPPED_DOMAIN_SKILL_IDS = Object.freeze([
+  "architect-adr-writer",
+  "architect-systems-design",
+  "architect-tradeoff-matrix",
+  "backend-api-contract",
+  "backend-data-layer",
+  "backend-migration-writer",
+  "backend-service-integration",
+  "copywriter-email-sequences",
+  "copywriter-long-form",
+  "copywriter-product-microcopy",
+  "copywriter-voice-guide",
+  "devops-ci-cd-pipeline",
+  "devops-incident-runbook",
+  "devops-infrastructure-as-code",
+  "devops-observability-setup",
+  "doc-writer-doc-site",
+  "doc-writer-onboarding-doc",
+  "doc-writer-product-guide",
+  "doc-writer-readme",
+  "frontend-a11y",
+  "frontend-bundler-config",
+  "frontend-react",
+  "frontend-state-management",
+  "marketing-ab-copy-variants",
+  "marketing-campaign-brief",
+  "marketing-launch-plan",
+  "marketing-positioning",
+  "mobile-android-kotlin",
+  "mobile-ios-swift",
+  "mobile-performance-tuning",
+  "mobile-react-native",
+  "qa-flaky-test-hunter",
+  "qa-property-based-tests",
+  "qa-snapshot-tests",
+  "qa-test-strategy",
+  "researcher-comparison-table",
+  "researcher-deep-dive",
+  "researcher-paper-digest",
+  "sales-cold-outreach",
+  "sales-discovery-framework",
+  "sales-follow-up-sequence",
+  "sales-proposal-writer",
+  "security-auth-flow-review",
+  "security-dependency-audit",
+  "security-secrets-scan",
+  "security-threat-modeling",
+  "seo-internal-linking",
+  "seo-keyword-research",
+  "seo-on-page-optimization",
+  "seo-technical-audit",
+  "social-media-content-calendar",
+  "social-media-engagement-templates",
+  "social-media-platform-post",
+  "social-media-thread",
+  "technical-writer-api-docs",
+  "technical-writer-release-notes",
+  "technical-writer-tutorial",
+  "technical-writer-user-manual"
+]);
+var SHIPPED_DOMAIN_SKILL_COUNT = SHIPPED_DOMAIN_SKILL_IDS.length;
+var SHIPPED_COMPATIBILITY_ASSET_COUNT = SHIPPED_TEMPLATE_COUNT + SHIPPED_DOMAIN_SKILL_COUNT;
+var COMPATIBILITY_ASSET_ROOTS = Object.freeze({
+  shipped_template: "templates/specialists",
+  shipped_domain_skill: "skills/specialists"
+});
+var COMPATIBILITY_DEPRECATION_STATES = Object.freeze([
+  "active",
+  "deprecated",
+  "removal_cleared"
+]);
+var DEPRECATION_STATE_SET = new Set(COMPATIBILITY_DEPRECATION_STATES);
+
+// src/domains/config/policy/confirmation-arbiter.ts
+var CONFIRMATION_KEY_COMPONENTS = Object.freeze([
+  "run_id",
+  "purpose",
+  "target_id",
+  "policy_hash",
+  "catalog_hash",
+  "fallback_hash"
+]);
+
+// src/domains/config/models/model-catalog.ts
+var EVIDENCE_STATES = Object.freeze(["available", "advertised", "unknown", "unavailable"]);
+var NO_LISTING_GROUNDING = Object.freeze({
+  ceiling: "advertised",
+  available_grounding: null
+});
+var LISTING_AUTHORITY = Object.freeze({
+  // The ONLY row carrying the /v1/models availability contract (matrix §3 [C2]).
+  "claude-api": Object.freeze({
+    ceiling: "available",
+    available_grounding: Object.freeze({ adapter_id: "claude-api-models", source: "contract_api_list" })
+  }),
+  // Interactive-only picker; honest-unknown row — a picker listing can NEVER ground available.
+  "claude-cli-subscription": NO_LISTING_GROUNDING,
+  "claude-app": NO_LISTING_GROUNDING,
+  "claude-web": NO_LISTING_GROUNDING,
+  // Gateways: gateway-NATIVE evidence only, none evidenced today (§6 gateway rule) —
+  // a listing caps at static-hint/native advertised; only §4 dispatch evidence upgrades.
+  "claude-gateway-bedrock": NO_LISTING_GROUNDING,
+  "claude-gateway-vertex": NO_LISTING_GROUNDING,
+  "claude-gateway-foundry": NO_LISTING_GROUNDING,
+  // Codex auth-list surfaces: entitlement semantics contractually undefined.
+  "codex-app-server": NO_LISTING_GROUNDING,
+  "codex-cli-chatgpt": NO_LISTING_GROUNDING,
+  "codex-cli-api-key": NO_LISTING_GROUNDING,
+  "openai-api": NO_LISTING_GROUNDING
+});
+var LEGAL_EVIDENCE_TRANSITIONS = sealSet([
+  "unknown->advertised",
+  "unknown->available",
+  "advertised->available",
+  "advertised->unavailable",
+  "available->unavailable",
+  "advertised->unknown",
+  "available->unknown",
+  "unavailable->unknown"
+]);
+
+// src/domains/config/models/model-resolver.ts
+var FALLBACK_FAILURE_TAXONOMY = Object.freeze({
+  model_overloaded: true,
+  model_unavailable: true,
+  server_nonretryable: true,
+  auth_error: false,
+  billing_error: false,
+  rate_limited: false,
+  request_invalid: false,
+  transport_error: false,
+  policy_refusal: false
+});
+var RESOLUTION_STATUSES = Object.freeze([
+  "served",
+  "fallback_served",
+  "exhausted",
+  "user_declined",
+  "failed_closed",
+  "interrupted"
+]);
+
+// src/domains/config/capability/routing-rollout.ts
+var ROUTING_FLAG_KEYS = Object.freeze([
+  "model_routing.identity_v2",
+  "model_routing.binding_enforce",
+  "model_routing.discovery",
+  "model_routing.inspect",
+  "model_routing.shadow",
+  "model_routing.enabled",
+  "teams.proposal_v2"
+]);
+var ROUTING_FLAG_DEFAULTS = Object.freeze({
+  "model_routing.identity_v2": "on",
+  "model_routing.binding_enforce": "on",
+  "model_routing.discovery": "on",
+  "model_routing.inspect": "on",
+  "model_routing.shadow": "off",
+  "model_routing.enabled": "off",
+  "teams.proposal_v2": "on"
+});
+var FLAG_GROUPS = Object.freeze({
+  model_routing: [
+    "identity_v2",
+    "binding_enforce",
+    "discovery",
+    "inspect",
+    "shadow",
+    "enabled"
+  ],
+  teams: ["proposal_v2"]
+});
+
+// src/domains/config/models/models-command.ts
+var MODELS_COMMAND_USAGE = [
+  "usage: guild models inspect [--cwd <repo-root>] [--run-id <id>] [--json]",
+  "",
+  "  inspect   READ-ONLY view of this run's model routing: identity trust, target",
+  "            evidence, catalog age, policy path, selection, fallbacks, actual",
+  "            model, independence and degradation - with honest unknowns.",
+  "",
+  `  --cwd     repo root that owns ${GUILD_DIR_NAME}/ (default: process cwd)`,
+  "  --run-id  inspect this run (default: the intake candidate run, labeled)",
+  "  --json    emit the same view model as JSON instead of text"
+].join("\n");
+
+// src/domains/config/policy/policy-migration.ts
+var LEGACY_FILLABLE_PURPOSES = Object.freeze(["general", "implementation"]);
+
+// src/domains/config/policy/purpose-provenance.ts
+var AUTHORITATIVE_PURPOSE_SOURCES = Object.freeze([
+  "skill_metadata",
+  "registry_metadata",
+  "lane_lock",
+  "broker_gate"
+]);
+
+// src/domains/config/models/role-model-schema.ts
+var ROLES = Object.freeze(["host", "advisory", "adversarial"]);
+var ROLE_STRENGTHS = Object.freeze(["strong", "weak"]);
+var ROLE_SET = new Set(ROLES);
+var STRENGTH_SET = new Set(ROLE_STRENGTHS);
+var HOST_ID_SET3 = new Set(HOST_IDS);
+
+// src/domains/config/models/role-resolver.ts
+var ADVISORY_SUBSTRATES = Object.freeze([
+  "claude-code-cli",
+  "codex-cli",
+  "pi-cli",
+  "antigravity-cli",
+  "agents-file",
+  "claude-code-app",
+  "claude-code-web",
+  "codex-app",
+  "claude-ai-connector",
+  // Legacy substrate labels accepted for older records.
+  "claude",
+  "codex",
+  ".agents",
+  "pi",
+  "antigravity"
+]);
+
+// src/domains/config/prompting/compose-prompt.ts
+var MODEL_FAMILIES = Object.freeze(["anthropic", "openai", "google"]);
+var HOST_FAMILY_TOKENS_PROMPT = Object.freeze([
+  "claude",
+  "codex",
+  "cursor",
+  "gemini",
+  "copilot",
+  "windsurf",
+  "aider",
+  "antigravity",
+  "cline",
+  "zed"
+]);
+var HOST_FAMILY_RE = new RegExp(`\\b(${HOST_FAMILY_TOKENS_PROMPT.join("|")})\\b`, "i");
+var YOU_ARE_HOST_RE = new RegExp(
+  `\\byou(?:'re| are)\\s+(?:an?\\s+)?(${HOST_FAMILY_TOKENS_PROMPT.join("|")})\\b`,
+  "i"
+);
+var USING_GUILD_BASE_RELS = Object.freeze([
+  "skills/meta/using-guild/SKILL.md",
+  "skills/meta/using-guild/SKILL.src.md",
+  // AGENTS.md-layout packages (Antigravity, Pi, ...) ship the skill tree here.
+  ".agents/skills/guild/meta/using-guild/SKILL.md",
+  ".agents/skills/guild/meta/using-guild/SKILL.src.md"
+]);
+
+// src/domains/config/host-open-preflight.ts
+var CLI_NATIVE_HOSTS = sealSet([
+  "claude-code-cli",
+  "codex-cli",
+  "pi-cli",
+  "antigravity-cli",
+  "agents-file",
+  // verified-multi-host new-CLI hosts
+  "cursor",
+  "github-copilot",
+  "opencode",
+  "rovo-dev",
+  // verified-multi-host new-IDE hosts (file surface, agents-file bound)
+  "kiro",
+  "qoder",
+  "trae",
+  // 3.4.0 documented hosts (AGENTS.md package)
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
+], "CLI_NATIVE_HOSTS");
+
+// src/domains/config/policy/lifetime-policy.ts
+var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
+
+// src/domains/config/policy/embeddings-policy.ts
+var DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
+  ...DEFAULTS.embeddings,
+  consented_destinations: Object.freeze([...DEFAULTS.embeddings.consented_destinations])
+});
+
+// src/domains/config/policy/knowledge-policy.ts
+var DEFAULT_KNOWLEDGE_POLICY = Object.freeze({ ...DEFAULTS.knowledge });
+
+// src/domains/config/policy/runtime-policy.ts
+var DEFAULT_RUNTIME_POLICY = Object.freeze({ ...DEFAULTS.runtime });
+
+// src/domains/config/policy/remote-store-policy.ts
+var DEFAULT_REMOTE_STORE_POLICY = Object.freeze({
+  ...DEFAULTS.remote_store,
+  consented_destinations: Object.freeze([...DEFAULTS.remote_store.consented_destinations])
+});
+
+// src/domains/config/capability/project-definition-ref.ts
+var import_util = require("util");
+var PROJECT_DEFINITION_REF_SCHEMA = "guild.project_definition_ref.v1";
+var DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
+var DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
+var DEFINITION_LAYERS = Object.freeze([
+  "plugin-shipped",
+  "dot-claude-agents",
+  "project-guild",
+  "umbrella-guild"
+]);
+var DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
+function layerAgreesWithPath(layer, path17) {
+  const segments = path17.split("/");
+  const hasClaude = segments.includes(".claude");
+  const hasGuild = segments.includes(GUILD_DIR_NAME);
+  if (hasClaude && hasGuild) return false;
+  if (hasClaude) return layer === "dot-claude-agents";
+  if (hasGuild) return layer === "project-guild" || layer === "umbrella-guild";
+  return true;
+}
+function isPlainDataObject(v) {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+  if (import_util.types.isProxy(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+function ownDataProp(o, key) {
+  const desc = Object.getOwnPropertyDescriptor(o, key);
+  if (!desc) return { kind: "absent" };
+  if (!("value" in desc)) return { kind: "accessor" };
+  return { kind: "data", value: desc.value };
+}
+function hasExactKeys(o, keys) {
+  if (Object.getOwnPropertySymbols(o).length > 0) return false;
+  const own = Object.getOwnPropertyNames(o);
+  if (own.length !== keys.length) return false;
+  for (const k of keys) if (!own.includes(k)) return false;
+  return true;
+}
+var MAX_SKILLS = 256;
+var MAX_PROJECT_ID = 128;
+var MAX_DEFINITION_ID = 128;
+var MAX_RELATIVE_PATH = 1024;
+var SOURCE_COMMIT_RE = /^[0-9a-f]{7,64}$/;
+var CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+function isBoundedScalar(v, max) {
+  if (typeof v !== "string" || v.length === 0) return false;
+  if (CONTROL_RE.test(v)) return false;
+  return Buffer.byteLength(v, "utf8") <= max;
+}
+var IDENTITY_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+function isIdentityToken(v, max) {
+  return isBoundedScalar(v, max) && IDENTITY_TOKEN_RE.test(v);
+}
+var SKILL_BODY_FILENAME = "SKILL.md";
+var CONTENT_HASH_RE = /^sha256:[0-9a-f]{64}$/;
+function isValidContentHash(v) {
+  return typeof v === "string" && CONTENT_HASH_RE.test(v);
+}
+function isProjectRelativePath(v) {
+  if (!isBoundedScalar(v, MAX_RELATIVE_PATH)) return false;
+  if (v.includes("\\")) return false;
+  if (v.startsWith("/")) return false;
+  if (/^[A-Za-z]:/.test(v)) return false;
+  if (v.endsWith("/")) return false;
+  const segments = v.split("/");
+  for (const seg of segments) {
+    if (seg.length === 0) return false;
+    if (seg === ".") return false;
+    if (seg === "..") return false;
+  }
+  return true;
+}
+var PINNED_SKILL_KEYS = ["id", "relative_path", "content_hash"];
+var REF_KEYS = [
+  "schema_version",
+  "project_id",
+  "layer",
+  "kind",
+  "id",
+  "relative_path",
+  "content_hash",
+  "source_commit",
+  "specialist_profile_hash",
+  "specialist_type_hash",
+  "skills"
+];
+function validatePinnedSkillRefInner(obj) {
+  if (!isPlainDataObject(obj)) return null;
+  if (!hasExactKeys(obj, PINNED_SKILL_KEYS)) return null;
+  const idProp = ownDataProp(obj, "id");
+  const pathProp = ownDataProp(obj, "relative_path");
+  const hashProp = ownDataProp(obj, "content_hash");
+  if (idProp.kind !== "data" || pathProp.kind !== "data" || hashProp.kind !== "data") return null;
+  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
+  if (!isProjectRelativePath(pathProp.value)) return null;
+  if (!isValidContentHash(hashProp.value)) return null;
+  const segments = pathProp.value.split("/");
+  if (segments.length < 2) return null;
+  if (segments[segments.length - 1] !== SKILL_BODY_FILENAME) return null;
+  if (segments[segments.length - 2] !== idProp.value) return null;
+  const underProjectSkills = segments[0] === GUILD_DIR_NAME && segments[1] === "skills";
+  const underPluginSkills = segments[0] === "skills";
+  if (!underProjectSkills && !underPluginSkills) return null;
+  return {
+    id: idProp.value,
+    relative_path: pathProp.value,
+    content_hash: hashProp.value
+  };
+}
+function sanitizeSkillArr(v) {
+  if (!Array.isArray(v)) return null;
+  if (import_util.types.isProxy(v)) return null;
+  if (Object.getPrototypeOf(v) !== Array.prototype) return null;
+  const lenDesc = Object.getOwnPropertyDescriptor(v, "length");
+  if (!lenDesc || !("value" in lenDesc) || typeof lenDesc.value !== "number" || !Number.isInteger(lenDesc.value) || lenDesc.value < 0) {
+    return null;
+  }
+  if (lenDesc.value > MAX_SKILLS) return null;
+  if (Object.getOwnPropertySymbols(v).length > 0) return null;
+  const ownNames = Object.getOwnPropertyNames(v);
+  if (ownNames.length > MAX_SKILLS + 1) return null;
+  for (const k of ownNames) {
+    if (k === "length") continue;
+    const n = Number(k);
+    if (!Number.isInteger(n) || n < 0 || String(n) !== k) return null;
+    if (n >= lenDesc.value) return null;
+  }
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (let i = 0; i < lenDesc.value; i++) {
+    const desc = Object.getOwnPropertyDescriptor(v, i);
+    if (!desc || !("value" in desc)) return null;
+    const skill = validatePinnedSkillRefInner(desc.value);
+    if (skill === null) return null;
+    if (seen.has(skill.id)) return null;
+    seen.add(skill.id);
+    out.push(skill);
+  }
+  return out;
+}
+function validateProjectDefinitionRefV1Inner(obj) {
+  if (!isPlainDataObject(obj)) return null;
+  if (!hasExactKeys(obj, REF_KEYS)) return null;
+  const schemaProp = ownDataProp(obj, "schema_version");
+  if (schemaProp.kind !== "data" || schemaProp.value !== PROJECT_DEFINITION_REF_SCHEMA) return null;
+  const projectProp = ownDataProp(obj, "project_id");
+  const layerProp = ownDataProp(obj, "layer");
+  const kindProp = ownDataProp(obj, "kind");
+  const idProp = ownDataProp(obj, "id");
+  const pathProp = ownDataProp(obj, "relative_path");
+  const hashProp = ownDataProp(obj, "content_hash");
+  const commitProp = ownDataProp(obj, "source_commit");
+  const profileHashProp = ownDataProp(obj, "specialist_profile_hash");
+  const typeHashProp = ownDataProp(obj, "specialist_type_hash");
+  const skillsProp = ownDataProp(obj, "skills");
+  if (projectProp.kind !== "data") return null;
+  if (layerProp.kind !== "data") return null;
+  if (kindProp.kind !== "data") return null;
+  if (idProp.kind !== "data") return null;
+  if (pathProp.kind !== "data") return null;
+  if (hashProp.kind !== "data") return null;
+  if (commitProp.kind !== "data") return null;
+  if (profileHashProp.kind !== "data") return null;
+  if (typeHashProp.kind !== "data") return null;
+  if (skillsProp.kind !== "data") return null;
+  if (!isIdentityToken(projectProp.value, MAX_PROJECT_ID)) return null;
+  if (typeof layerProp.value !== "string" || !DEFINITION_LAYER_SET.has(layerProp.value)) {
+    return null;
+  }
+  if (typeof kindProp.value !== "string" || !DEFINITION_KIND_SET.has(kindProp.value)) return null;
+  const kind = kindProp.value;
+  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
+  if (!isProjectRelativePath(pathProp.value)) return null;
+  if (!isValidContentHash(hashProp.value)) return null;
+  if (commitProp.value !== null) {
+    if (typeof commitProp.value !== "string") return null;
+    if (!SOURCE_COMMIT_RE.test(commitProp.value)) return null;
+  }
+  const isIdentityHash = (x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+  if (kind === "agent") {
+    if (!isIdentityHash(profileHashProp.value)) return null;
+    if (!isIdentityHash(typeHashProp.value)) return null;
+  } else {
+    if (profileHashProp.value !== null) return null;
+    if (typeHashProp.value !== null) return null;
+  }
+  if (!layerAgreesWithPath(layerProp.value, pathProp.value)) return null;
+  const skills = sanitizeSkillArr(skillsProp.value);
+  if (skills === null) return null;
+  return {
+    schema_version: PROJECT_DEFINITION_REF_SCHEMA,
+    project_id: projectProp.value,
+    layer: layerProp.value,
+    kind,
+    id: idProp.value,
+    relative_path: pathProp.value,
+    content_hash: hashProp.value,
+    source_commit: commitProp.value,
+    specialist_profile_hash: kind === "agent" ? profileHashProp.value : null,
+    specialist_type_hash: kind === "agent" ? typeHashProp.value : null,
+    skills
+  };
+}
+function validateProjectDefinitionRefV1(obj) {
+  try {
+    return validateProjectDefinitionRefV1Inner(obj);
+  } catch {
+    return null;
+  }
+}
+var REF_VERIFICATION_FAILURES = Object.freeze([
+  /** The ref itself is malformed → transport `invalid_request`. */
+  "invalid_ref",
+  /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
+  "hash_mismatch",
+  /** The definition could not be read at `relative_path` → transport `capability_absent`. */
+  "bytes_absent"
+]);
+
+// src/domains/config/capability/adoption-manifest.ts
+var ADOPTION_REASONS = Object.freeze([
+  "migrated",
+  "collapsed",
+  "rehomed",
+  "renamed",
+  "removed",
+  "rolled_back"
+]);
+var ADOPTION_REASON_SET = new Set(ADOPTION_REASONS);
+var LEGACY_HOMES = DEFINITION_LAYERS;
+var LEGACY_HOME_SET = new Set(LEGACY_HOMES);
+var ADOPTION_RESOLUTIONS = Object.freeze([
+  "resolved",
+  /** Deliberately removed with no successor — DISTINCT from `not_found`. */
+  "removed",
+  /** No record of this identity. NEVER a fallback to current content. */
+  "not_found",
+  /** A fork, a cycle, or a malformed manifest. Never a guess. */
+  "ambiguous"
+]);
+
+// src/domains/config/capability/candidate-surface.ts
+var path16 = __toESM(require("path"));
+
+// src/domains/config/capability/project-capability-profile.ts
+var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+var CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+var EVIDENCE_SOURCES = Object.freeze([
+  "codebase_map",
+  "knowledge_graph",
+  "run",
+  "reflection",
+  "roster"
+]);
+var EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+var MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+var MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+var HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+var HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+var MAX_PROFILE_BYTES = 256 * 1024;
+
+// src/domains/config/capability/candidate-surface.ts
+var RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+var PROFILE_LEAF = path16.join("capability", "profile.json");
+var PROFILE_MAX_BYTES = 256 * 1024;
+var EMPTY_REASONS = Object.freeze([
+  "no_runs_directory",
+  "no_profile_found",
+  "profile_invalid",
+  "profile_too_large",
+  "invalid_options",
+  "profile_has_no_candidates",
+  "all_candidates_satisfied"
+]);
+var EMPTY_TEXT = Object.freeze({
+  no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+  no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+  profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+  profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+  invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+  profile_has_no_candidates: "profiled, no candidates proposed",
+  all_candidates_satisfied: "all proposed candidates already exist in the roster"
+});
+
+// src/domains/config/capability/context-manager-contract.ts
+var CONTEXT_MANAGER_TOOLS = Object.freeze([
+  "Read",
+  "Grep",
+  "Glob",
+  "Write",
+  "Edit"
+]);
+var CONTEXT_MANAGER_WITHHELD_TOOLS = Object.freeze([
+  "Bash",
+  // a shell is a universal write primitive — it would void the path allowlist
+  "Task",
+  // spawning lanes is orchestration; this role assembles, it does not dispatch
+  "WebFetch",
+  // context comes from the project, not the internet
+  "WebSearch"
+]);
+var CONTEXT_MANAGER_CAPABILITY_SCOPE = Object.freeze([
+  "assemble_context_bundle",
+  "summarize_for_bundle",
+  "resolve_recall_query",
+  "record_context_receipt",
+  "emit_capability_profile"
+]);
+var CAPABILITY_SCOPE_SET = new Set(
+  CONTEXT_MANAGER_CAPABILITY_SCOPE
+);
+var CONTEXT_MANAGER_FORBIDDEN_OPERATIONS = Object.freeze([
+  "write_agent_definition",
+  "write_skill_definition",
+  "promote_knowledge",
+  "register_capability",
+  "approve_candidate",
+  "decide_project_question",
+  "advance_resolver_mode"
+]);
+var FORBIDDEN_OPERATION_SET = new Set(
+  CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
+);
+var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
+  `${GUILD_DIR_NAME}/context`,
+  `${GUILD_DIR_NAME}/artifacts`,
+  `${GUILD_DIR_NAME}/runs`
+]);
+var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
+  `${GUILD_DIR_NAME}/agents`,
+  // may NOT write agent definitions
+  `${GUILD_DIR_NAME}/skills`,
+  // may NOT write skill definitions
+  `${GUILD_DIR_NAME}/wiki`,
+  // may NOT promote knowledge
+  `${GUILD_DIR_NAME}/knowledge`,
+  `${GUILD_DIR_NAME}/memory`,
+  `${GUILD_DIR_NAME}/teams`,
+  `${GUILD_DIR_NAME}/initiatives`,
+  `${GUILD_DIR_NAME}/settings.json`,
+  `${GUILD_DIR_NAME}/guild.yaml`,
+  `${GUILD_DIR_NAME}/workspace.json`
+]);
+var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
+  GUILD_DIR_NAME,
+  "docs",
+  "src",
+  "scripts"
+]);
+var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
+  "malformed_path",
+  "forbidden_root",
+  "outside_write_roots"
+]);
+
+// src/domains/config/capability/profile-emit.ts
+var import_crypto = require("crypto");
+var HASHED_TREES = Object.freeze([
+  `${GUILD_DIR_NAME}/agents`,
+  `${GUILD_DIR_NAME}/skills`
+]);
+var HASHED_REGISTRIES = Object.freeze([
+  `${GUILD_DIR_NAME}/agents/registry.yaml`,
+  `${GUILD_DIR_NAME}/skills/registry.yaml`
+]);
+var EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
+var FEEDSTOCK_INPUTS = Object.freeze([
+  Object.freeze({ name: "codebase_map", rel: `${GUILD_DIR_NAME}/indexes/codebase-map.json` }),
+  Object.freeze({ name: "knowledge_graph", rel: `${GUILD_DIR_NAME}/indexes/knowledge-graph.json` }),
+  Object.freeze({ name: "roster", rel: `${GUILD_DIR_NAME}/agents/registry.yaml` })
+]);
+var EMIT_REFUSAL_CODES = Object.freeze([
+  "resolver_mode_disabled",
+  "invalid_run_id",
+  "invalid_project_id",
+  "invalid_generated_at",
+  "invalid_options",
+  "invalid_baseline",
+  "hash_incomplete",
+  "escapes_project_root",
+  "mutation_detected",
+  "profile_invalid",
+  "write_forbidden",
+  "write_failed",
+  "post_write_mutation"
+]);
+var MAX_PRIOR_PROFILE_BYTES = 256 * 1024;
+var PROFILE_EMITTING_MODES = Object.freeze([
+  "observe",
+  "shadow",
+  "project-local",
+  "strict"
+]);
+var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
+
+// src/domains/config/capability/strangler-control.ts
+var FEATURE_GATE_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/feature-gates.json`;
+
+// src/domains/config/settings/config-cli.ts
+var DEFAULTS2 = DEFAULTS;
+var HELP = {
+  rigor: "quick | standard | deep \u2014 profile knob; expands loops/caps/review depth",
+  auto_approve: "[] | [spec,plan,build,qa] | [all] \u2014 opt-in autonomy; destructive/network/spend STILL ask. qa (G-14/SC-9): auto-proceed ONLY on a computed ReleaseGate PASS \u2014 a BLOCK-override and the always-ask hard set still prompt. No ops token (rails stay interactive by design).",
+  review: "local | cross | off \u2014 cross engages the Claude<->Codex adversarial review broker",
+  host: "canonical host id | legacy alias | auto \u2014 co-equal host adapter selection",
+  roles: "per-run role pins {host,advisory,adversarial}; null = resolve via the role model (capability-matrix), or pin a canonical registry host_id. Legacy aliases normalize to canonical ids. Top-level `host` stays the dispatch-host selector; the v2 registry ids also key roles.*/host_profiles.*.",
+  host_profiles: "per-host config-render overrides keyed by host_id; {} = none (defaults render from the host-registry capability rows). CLOSED entry shape: { models?: {cheap?,mid?,powerful?}, enabled?: bool }.",
+  initiative_default: "null | <initiative-id> \u2014 attach runs to a durable initiative",
+  index: "auto | off \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored",
+  record_status_runs: "bool (default true) \u2014 OQ6 (SC-B): /guild:status records a lightweight run (run.yaml + provenance.json, runs/-only; never wiki/decisions/indexes). false = revert to historical pure-read (no run written). Default-safe-when-absent.",
+  codex_skip_enforcement: '"warn" | "block" (default "warn") \u2014 FU-E codex-skip enforcement: warn surfaces the block sentinel (.guild/codex-skip-streak.json) at G-gates without stopping dispatch; block hard-refuses dispatch at the gate until the streak is cleared. Referenced by guild:codex-review and guild:review-broker.',
+  agent_mode: "team | agent | subagent | auto (default) \u2014 execution backend (D5 dispatch ladder). auto: $TMUX\u2192team(in-session); tmux-installed\u2192team(new-session); independent-agents-supported\u2192agent; else\u2192subagent.",
+  "workspace.mode": "auto (default) | on | off \u2014 workspace federation mode (guild.workspace.v1). auto: detect by immediate-child rule (.git/.guild). on: force workspace. off: force regular. Depth is hard-fixed at 1 \u2014 no max_depth knob. Overridden by --mode flag on workspace/detect.ts.",
+  loops: "null | none|spec|plan|implementation|all|<csv> \u2014 power-user; null = derive from rigor",
+  loop_cap: "int 1-256 \u2014 max rounds per adversarial loop",
+  codex_cap: "int 1-10 \u2014 max rounds per Codex review gate",
+  model_policy: "null | guild.model_policy.v2 object \u2014 durable operator model-routing preferences (purpose routes over selectors, never inventory). null = not configured (legacy tier maps drive generic preferences for the migration window); an object must pass the closed-key \xA75 validator or the whole policy is rejected at load.",
+  "defaults.auto_learn": "bool (default false) \u2014 when true, /guild init runs the full learn-* pipeline at bootstrap (D3). Precedence: --learn CLI flag > settings.json > built-in(false).",
+  "defaults.adversarial": "on | off \u2014 (off REJECTED for Guild self-build)",
+  "defaults.team.size": "null (default) | <positive int> \u2014 LEGACY migration-window scheduling input (team-contracts \xA76): read as a concurrency hint clamped by verified backend capacity; NEVER a logical team-size cap (the logical team is uncapped, guild.team_proposal.v2); fails validation after the two-release window",
+  "defaults.team.always_include": "[] | subset of the specialist roles",
+  "defaults.review_workflow": "standard | cross | minimal \u2014 default review depth",
+  "defaults.skill_policy": "standard | conservative \u2014 default skill-usage",
+  "defaults.gates.auto_approve": "[] | [spec,plan,build,qa,all] \u2014 default approval-gate posture. qa auto-proceeds ONLY on a computed ReleaseGate PASS (BLOCK-override still prompts); never ops",
+  "defaults.wiki.share_mode": "team | private \u2014 wiki share mode (moved here from legacy project.yaml)",
+  "defaults.wiki.autopromote": "true | false (default true) \u2014 harvest auto-promotes decisions on this cwd; false = candidates-only (KTD35)",
+  "defaults.quality.budget.per_class_minutes": "int > 0 \u2014 per-check-class wall-clock cap",
+  "defaults.quality.budget.total_minutes": "int > 0 \u2014 whole-phase wall-clock cap",
+  "defaults.reporting": "standard | quiet | verbose \u2014 default task/progress reporting",
+  // ── models: block (cost-aware-tiering-and-lean-context ADR §10)
+  "models.enabled": "bool (default true) \u2014 master toggle for cost-tiering. false = all lanes run at mid (current v2 behavior).",
+  "models.tiers": '{cheap|mid|powerful: {<canonical-host-id>: value}} \u2014 host-agnostic tier\u2192model map. Each host value is string | {model, effort?, reasoning?, thinking?, verbosity?} | null. Object form pins a model PLUS host-defined effort/reasoning/thinking/verbosity axes, e.g. powerful: {"claude-code-cli": {model: "opus", effort: "high", reasoning: "xhigh"}}. Closed sub-keys: only model/effort/reasoning/thinking/verbosity are accepted inside the object form. null host slot = no model for that tier on that host (fall through to host mapping). Defaults: cheap=haiku, mid=sonnet, powerful=opus (plain strings). Legacy host aliases normalize to canonical ids; non-Claude host slots default to null until configured. Consumers unpack the union ONLY via resolveTierModel() (read-guild-config.ts).',
+  "models.scoreWeights": "object (signal\u2192int) \u2014 auto-score rubric weights (ADR \xA72). Signals: workType, blastRadius, dependsOn, security, priorEscalation. Ship fixed; tunable per-repo.",
+  "models.thresholds": "{mid:int, powerful:int} \u2014 score-band cutoffs (ADR \xA72). Default {mid:1, powerful:3}. score<mid\u2192cheap; mid\u2264score<powerful\u2192mid; score\u2265powerful\u2192powerful.",
+  "models.advisorRounds": "int > 0 (default 2) \u2014 max advisor consults per lane before recording inconclusive (ADR \xA73).",
+  "models.escalationMarkers": `string[] \u2014 uncertainty phrases that trigger advisor escalation (ADR \xA73). Defaults: ["I'm not sure", "unclear", "cannot determine", ...].`,
+  "models.recallBeforeRead": "bool (default true) \u2014 enforce recall-before-read: query wiki before opening a file (ADR \xA74).",
+  "models.recallScoreThreshold": "float 0\u20131 (default 0.4) \u2014 min BM25 recall score to skip a full file read (ADR \xA74).",
+  "models.structuredOutputRequired": "bool (default true) \u2014 reject non-guild.handoff.v2 agent returns (ADR \xA75).",
+  "models.cacheTTL.coordinator": '"1h" | "5m" | "off" (default "1h") \u2014 coordinator prompt-cache TTL hint (ADR \xA79).',
+  "models.cacheTTL.leaf": '"1h" | "5m" | "off" (default "5m") \u2014 leaf-agent prompt-cache TTL hint (ADR \xA79).',
+  "models.importanceGate": "int 1\u20135 (default 3) \u2014 min wiki importance level for routine recall (ADR \xA76).",
+  "models.compositeRecall": "bool (default true) \u2014 composite recall scoring (docs/v2/knowledge-memory.html \xA7Recall scoring). true = wiki recall ranks by relevance \xD7 recency \xD7 importance and filters pages scoring below models.importanceGate. false = BM25-only ranking.",
+  "models.importanceAtIngest": "bool (default true) \u2014 write-time importance-at-ingest scorer (docs/v2/knowledge-memory.html \xA7Importance-at-ingest). true = the ingest/learn path stamps each wiki page with a 1\u20135 recall_importance: score so recall reads a stable stored weight. false = recall derives the weight from the page category at query time.",
+  "models.ingestSimilarityGate": "float 0\u20131 (default 0.80) \u2014 BM25 top-1 similarity threshold for the wiki ingest anomaly gate (D-INGEST-GATE). If a candidate page scores \u2265 this against existing pages, guild:wiki-ingest pauses: supersede / skip / proceed \u2014 never silently overwrites.",
+  "models.shortOutputThreshold": "object (default {}) \u2014 O-3 short-output advisor trigger buckets (D-OBS-3). Shape: { [task_type]: { [tier]: number } } where numbers are output-token floors. Empty map \u21D2 O-3 trigger is silent for all (task_type, tier) buckets. Values are proposed by benchmark/src/calibrate-o3-cli.ts after \u226530 samples per bucket; operator reviews and lands them here \u2014 nothing auto-writes this key.",
+  // ── security: block (v2-security-and-untrusted-content ADR — D-BYPASS)
+  "security.bypass_permissions_policy": '"deny" | "audit" | "allow" (default "audit") \u2014 bypassPermissions governance during Guild-managed runs (D-BYPASS). deny: hard-block + security event (forced under auto_approve / autonomous_after_plan_approval). audit: surfaces always-ask channel + security event (default for interactive mode). allow: opt-in for interactive mode only. Guild cannot govern bypass outside its own run lifecycle.',
+  // ── secrets_policy: block (v2-security-and-untrusted-content ADR — D-SECRETS)
+  "secrets_policy.env_allowlist": "string[] (default []) \u2014 env var names explicitly permitted in agent-context injection. All others are redacted before context assembly.",
+  "secrets_policy.redaction_patterns": `string[] (default []) \u2014 regex patterns applied as the first stage of the 3-stage secrets scrubber (prefix regexes \u2192 Shannon-entropy \u2192 file-path context). Run over all ${GUILD_DIR_NAME}/ artifact writes.`,
+  "secrets_policy.fail_mode_durable": '"closed" | "open" (default "closed") \u2014 on scrub failure for durable shared-git artifacts (handoff, provenance, wiki, review): closed = block the write + surface always-ask; open = warn + proceed.',
+  "secrets_policy.fail_mode_telemetry": '"open" | "closed" (default "open") \u2014 on scrub failure for local gitignored telemetry writes (runs/<id>/logs/*.jsonl): open = warn + security event + proceed; closed = block.',
+  // ── mcp: block (v2-security-and-untrusted-content ADR — D-MCP)
+  "mcp.tool_description_hashes": "object (default {}) \u2014 map of MCP tool-name \u2192 SHA-256 hash of the tool description string (description only; see src/domains/security/mcp/mcp-hash-pin.ts hashDescription), pinned at /guild:config init time (D-MCP PI-6). PreToolUse compares the live hash per call. Drift triggers a warn+gate-on-approval. Re-pin via /guild:config update-mcp-hashes.",
+  // ── defaults.index: block — retired in 3.4.0; the keys stay accepted so old settings validate.
+  "defaults.index.enabled": "bool \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.kg_node_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.kg_size_threshold_mb": "number \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.links_edge_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.runs_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.wiki_file_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  // ── defaults.cross_host: block (v2-cross-host-orchestration ADR — CR-1/CH-1)
+  "defaults.cross_host.enabled": "bool (default false) \u2014 THE local-vs-remote switch. false (default) \u21D2 EVERYTHING RUNS LOCALLY (single-host, byte-identical to today; no SSH, ever). true \u21D2 a specialist may run on a remote host, but ONLY when ALL of: (1) this is true, (2) the specialist is routed to a remote host (team.yaml `host:` / capability routing), (3) that host has an endpoint in defaults.cross_host.hosts, and (4) the pre-dispatch capability probe confirms the host has the brand CLI + tmux (missing \u21D2 fail-fast, nothing spawned). Otherwise the lane stays local (or falls back to Claude per fallback_to_claude). Env override: GUILD_CROSS_HOST_ENABLED=1 (env wins). SECURITY: enables SSH dispatch \u2014 ssh keys/agent only, no passwords.",
+  "defaults.cross_host.hosts": "object { <host_id>: { address: string, port?: number, user?: string } } \u2014 SSH endpoint config keyed by guild.host_capability.v1 host_id. SECURITY: address/port/user ONLY \u2014 NO secrets, NO passwords. Auth via ssh keys/agent. Non-standard ports: prefer ~/.ssh/config Host entries over the port field.",
+  // ── R-009: statusline
+  statusline: "bool (default false) \u2014 enable the Guild status-line pane (R-009). When true, the skill orchestrator sets GUILD_STATUSLINE=1 in the session env before invoking the launcher; statusline-guild.sh reads the flag to enable the tmux status pane. CLI flag: --statusline. Config: config set statusline true --scope project",
+  // ── R-019: mcp transport availability
+  "mcp.stdio_available": "bool (default true) \u2014 MCP stdio transport available (R-019, FDC-13). true for Claude Code CLI/Desktop; consumed by src/domains/security/policy/config.ts McpAvailability.",
+  "mcp.http_available": "bool (default false) \u2014 MCP HTTP transport available (R-019, FDC-13). true for Claude Code Web and some enterprise setups.",
+  "mcp.bridge_package": "string|null (default null) \u2014 MCP bridge package name for restricted-transport envs (R-019, FDC-13). null = no bridge. Used by pi-adapter and antigravity connectors.",
+  // ── R-008: adversarial_review_provider
+  adversarial_review_provider: '"auto" | <provider-id> (default "auto") \u2014 pin the cross-review provider (R-008, v2-cross-host-orchestration ADR). Only honored when review=cross. "auto" \u21D2 provider-detect.ts selects the best available provider. Explicit IDs: "codex-plugin", "codex-cli". Set via: config set adversarial_review_provider codex-plugin',
+  // ── R-015: defaults.cross_host.fallback_to_claude
+  "defaults.cross_host.fallback_to_claude": "bool (default true) \u2014 CR-3 level-4 Claude-only fallback (v2-cross-host-orchestration ADR CR-3). When true, the host-router falls back to the Claude host if no non-Claude host can satisfy a lane. Consumed by host-router.ts RouteOptions.fallbackToClaude.",
+  // ── R-016: defaults.retry.* + defaults.resume.*
+  "defaults.retry.max_attempts": "int \u2265 1 (default 1) \u2014 max retry attempts per lane on transient failure (v2-runtime-and-execution-model.md \xA7retry). 1 = no retry.",
+  "defaults.retry.backoff": '"immediate" | "linear" | "exponential" (default "exponential") \u2014 backoff strategy between retries.',
+  "defaults.resume.enabled": "bool (default true) \u2014 enable lane resume from checkpoint on failure (v2-runtime-and-execution-model.md \xA7resume).",
+  // ── R-017: defaults.heartbeat_timeout_ms
+  "defaults.heartbeat_timeout_ms": "int > 0 (default 600000 ms = 10 min) \u2014 staleness threshold for the heartbeat sentinel. hooks/lib/heartbeat.ts:153 reads this via tolerant reader (fallback = DEFAULT_HEARTBEAT_TIMEOUT_MS). Adding to the closed-key set lets config validate accept it and config set write it.",
+  // ── R-018: defaults.capability_manifest_ttl_s
+  "defaults.capability_manifest_ttl_s": "number > 0 (default 3600 s = 1 hour) \u2014 host capability manifest freshness TTL (v2-cross-host-orchestration ADR CR-5). Consumed by host-router.ts RouteOptions.manifestTtlS.",
+  // ── plugin-update-lifecycle AC-6: defaults.update
+  "defaults.update": '{ mode: "auto"|"notify"|"off" (default "notify"), cadence_hours: number > 0 (default 24) } \u2014 channel-aware update-check behavior. Consumed by hooks/update-check.ts (SessionStart signal + background cache refresh) and guild-run update. Dev/symlink installs are always excluded.',
+  // ── R-020: defaults.allowed_tools
+  "defaults.allowed_tools": "string[] (default []) \u2014 explicit allowed-tools list (guild-boundary-config-and-tracking.md Decision F). Replaces, not extends, the shared tool allow-list. [] \u21D2 no restriction.",
+  // ── rf-wi-01 (G1): host_mode + defaults.lean_lead.* + defaults.lifecycle_gate.*
+  host_mode: `read_only|ask|accept_edits|auto|bypass_all|null (default null) \u2014 the sanctioned, schema-registered P1-L10 host-autonomy override (permission-policy-schema.ts HOST_MODES). null = no override (host default "ask" applies, lifted to bypass_all for unattended local tmux team panes per issue #54's resolveTeamPaneHostMode). NEVER lifts a Guild lifecycle gate (host_mode \u22A5 guild_gates orthogonality invariant) \u2014 see permission-policy.ts. NOT under security. \u2014 the #54 lane reverted an ad-hoc security.host_mode key for bypassing this schema; this is the registered replacement.`,
+  "defaults.lean_lead.enabled": 'bool (default true) \u2014 master toggle for the lean-lead inline-shortcut-expired advisory (hooks/lib/lean-lead-guard.ts, SKILL.md "Inline shortcut under high autonomy").',
+  "defaults.lean_lead.hands_on_edit_threshold": "int >= 1 (default 8) \u2014 direct lead Edit/Write ops (while lanes are open) before the advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
+  "defaults.lifecycle_gate.enabled": "bool (default true) \u2014 master toggle for the lifecycle-gate ad-hoc-activity advisory (hooks/lib/lifecycle-gate.ts).",
+  "defaults.lifecycle_gate.adhoc_activity_threshold": "int >= 1 (default 20) \u2014 ad-hoc (non-skill) activity count before the lifecycle-gate advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
+  // ── Issue #93: defaults.dispatch.block_unmarked_lanes
+  "defaults.dispatch.block_unmarked_lanes": "bool (default false) \u2014 STRICT mode for the #56 backend-degradation guard (hooks/lib/backend-degradation.ts). When true, a Guild lane dispatch carrying NO structured producer marker (prompt_only evidence) is BLOCKED under a resolved team backend instead of merely recorded, and a lane whose env carries lane carriers but no GUILD_DISPATCH_PRODUCER marker (carrier_only, #144) is BLOCKED in every agent_mode. Default false keeps the no-false-positive-on-a-quoted-brief invariant: a lane brief merely QUOTED in a prompt grades prompt_only too. The GUILD_BLOCK_UNMARKED_LANES env var overrides this per session, in BOTH directions.",
+  _precedence: "CLI flag > --rigor profile > settings.json > built-in default. For model tier: --model-tier=cheap|mid|powerful > per-lane plan override > models.tiers/thresholds > built-in.",
+  _docs: "Canonical schema: architecture/command-surface.md \xA74.4. Regenerate with: /guild config init"
+};
+var DISPATCH_HOST_IDS2 = new Set(
+  HOST_IDS.filter((id) => HOST_REGISTRY_ROWS[id].dispatch_selectable === true)
+);
+var VALID_TIER_HOST_KEYS2 = new Set(HOST_IDS);
+var KNOWN_HOST_IDS3 = new Set(HOST_IDS);
+
+// src/domains/config/settings/config-reconcile-contract.ts
+var RECONCILE_MODES = Object.freeze(["check", "sync", "repair"]);
+var FIELD_PROVENANCE = Object.freeze(["default", "user", "reconciled"]);
+
+// src/domains/config/settings/config-schema.ts
+var HOST_MODES2 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+function isSecuritySensitiveKey(key) {
+  return key === "auto_approve" || key === "defaults.gates.auto_approve" || key === "codex_skip_enforcement" || key.startsWith("security.") || key.startsWith("secrets_policy.") || key.startsWith("defaults.cross_host") || key === "mcp.tool_description_hashes" || // rf-wi-01 (G1): host_mode governs P1-L10 host autonomy (bypass_all can disable a
+  // host's native tool-permission prompt) — the sanctioned, schema-registered
+  // replacement for the ad-hoc `security.host_mode` key the #54 lane reverted.
+  key === "host_mode" || // #93 (codex-review round-2 P1): this key governs a PreToolUse PERMISSION
+  // decision — when true, an unmarked lane dispatch is DENIED. Turning it off
+  // removes that denial, which is the same "silently weakened enforcement"
+  // shape `codex_skip_enforcement` above is classified for. Deliberately
+  // registered with NO `most_restrictive`: fail-closed repair would coerce a
+  // merely-CORRUPTED value to `true` and start blocking real dispatches (a
+  // quoted lane brief grades `prompt_only` too), turning a config-corruption
+  // event into a work stoppage. Without a `most_restrictive` target the F4 path
+  // takes the `security-hold` branch instead — the malformed value is left
+  // untouched and SURFACED to the operator, never silently resolved to `false`.
+  key === "defaults.dispatch.block_unmarked_lanes" || // Knowledge egress: which destinations may receive document and query text.
+  key === "embeddings.consented_destinations" || key === "remote_store.consented_destinations";
+}
+function isPlainObject2(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+function isLeaf(v) {
+  if (!isPlainObject2(v)) return true;
+  return Object.keys(v).length === 0;
+}
+function flattenSettings(obj, prefix = "") {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (prefix === "" && k === "_help") continue;
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (isLeaf(v)) out[key] = v;
+    else Object.assign(out, flattenSettings(v, key));
+  }
+  return out;
+}
+function inferType(value) {
+  if (Array.isArray(value)) return "array";
+  if (value === null) return "object";
+  switch (typeof value) {
+    case "string":
+      return "string";
+    case "number":
+      return "number";
+    case "boolean":
+      return "boolean";
+    default:
+      return "object";
+  }
+}
+var SECURITY_ENUM_OVERRIDES = {
+  "security.bypass_permissions_policy": { enum_values: ["deny", "audit", "allow"], most_restrictive: "deny" },
+  codex_skip_enforcement: { enum_values: ["warn", "block"], most_restrictive: "block" },
+  "secrets_policy.fail_mode_durable": { enum_values: ["closed", "open"], most_restrictive: "closed" },
+  "secrets_policy.fail_mode_telemetry": { enum_values: ["open", "closed"], most_restrictive: "closed" }
+};
+var SECURITY_MOST_RESTRICTIVE_NONENUM = {
+  auto_approve: [],
+  "defaults.gates.auto_approve": []
+};
+var NULLABLE_ENUM_OVERRIDES = {
+  host_mode: { enum_values: HOST_MODES2, most_restrictive: "read_only" }
+};
+var PLAIN_ENUM_OVERRIDES = {
+  "capability.resolver_mode": { enum_values: CAPABILITY_RESOLVER_MODES },
+  "capability.auto_create_policy": { enum_values: CAPABILITY_AUTO_CREATE_POLICIES },
+  "embeddings.provider": { enum_values: ["none", "local", "hosted"] },
+  "embeddings.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+  "remote_store.provider": { enum_values: ["none", "pgvector", "qdrant"] },
+  "remote_store.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+  "runtime.bun": { enum_values: ["auto", "always", "never"] }
+};
+var CONFIG_SCHEMA = deepFreeze((() => {
+  const flat = flattenSettings(DEFAULTS2);
+  return Object.entries(flat).map(([key, def]) => {
+    const override = SECURITY_ENUM_OVERRIDES[key];
+    const nullableEnum = NULLABLE_ENUM_OVERRIDES[key];
+    const plainEnum = PLAIN_ENUM_OVERRIDES[key];
+    const spec = {
+      key,
+      type: override || nullableEnum || plainEnum ? "enum" : inferType(def),
+      default: def,
+      scope: "project",
+      security_sensitive: isSecuritySensitiveKey(key)
+    };
+    if (override) {
+      spec.enum_values = override.enum_values;
+      spec.most_restrictive = override.most_restrictive;
+    } else if (nullableEnum) {
+      spec.enum_values = nullableEnum.enum_values;
+      spec.nullable = true;
+      spec.most_restrictive = nullableEnum.most_restrictive;
+    } else if (plainEnum) {
+      spec.enum_values = plainEnum.enum_values;
+    } else if (key in SECURITY_MOST_RESTRICTIVE_NONENUM) {
+      spec.most_restrictive = SECURITY_MOST_RESTRICTIVE_NONENUM[key];
+    }
+    return spec;
+  });
+})());
+
+// src/domains/config/settings/config-render.ts
+var LOCAL_SOURCES = sealSet([
+  "workspace-local",
+  "project-local"
+], "LOCAL_SOURCES");
+
+// src/domains/config/settings/config-ui-metadata.ts
+var DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS = {
+  normal: "normal",
+  advanced: "advanced",
+  dangerous: "danger",
+  secret: "strongest",
+  security_sensitive: "strongest"
+};
+var CONFIRMATION_ORDER = Object.freeze([
+  "none",
+  "normal",
+  "advanced",
+  "danger",
+  "strongest"
+]);
+var NATIVE_COMPONENT_BY_CONTROL = {
+  text: "text_input",
+  number: "number_input",
+  boolean: "toggle",
+  enum: "select",
+  multi_select: "multi_select",
+  string_array: "string_list_editor",
+  object_editor: "object_editor",
+  secret_array: "secret_list_editor"
+};
+var ALL_SCOPES = ["workspace", "project", "local"];
+function meta(input) {
+  const confirmation = input.confirmation_strength ?? DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS[input.safety_class];
+  return {
+    group: input.group,
+    label: input.label,
+    control: input.control,
+    scope_support: input.scope_support ?? ALL_SCOPES,
+    host_visibility: input.host_visibility ?? "all",
+    editability: input.editability ?? (input.safety_class === "secret" ? "replace_only" : "editable"),
+    safety_class: input.safety_class,
+    confirmation_strength: confirmation,
+    native_component_map: input.native_component_map ?? { default: NATIVE_COMPONENT_BY_CONTROL[input.control] },
+    deprecated: input.deprecated ?? false
+  };
+}
+var EXPLICIT = {
+  // ── Startup / workflow ─────────────────────────────────────────────────
+  rigor: meta({ group: "startup", label: "Rigor profile", control: "enum", safety_class: "normal" }),
+  review: meta({ group: "startup", label: "Review mode", control: "enum", safety_class: "dangerous" }),
+  index: meta({ group: "startup", label: "Index (retired)", control: "enum", safety_class: "normal" }),
+  record_status_runs: meta({ group: "startup", label: "Record status runs", control: "boolean", safety_class: "normal" }),
+  codex_skip_enforcement: meta({ group: "startup", label: "Codex review skip enforcement", control: "enum", safety_class: "security_sensitive" }),
+  agent_mode: meta({ group: "startup", label: "Dispatch backend (agent mode)", control: "enum", safety_class: "advanced" }),
+  statusline: meta({ group: "startup", label: "Status-line pane", control: "boolean", safety_class: "normal" }),
+  initiative_default: meta({ group: "startup", label: "Default initiative", control: "text", safety_class: "normal" }),
+  adversarial_review_provider: meta({ group: "startup", label: "Cross-review provider", control: "text", safety_class: "advanced" }),
+  loops: meta({ group: "startup", label: "Active loops (CSV)", control: "text", safety_class: "normal" }),
+  loop_cap: meta({ group: "startup", label: "Loop cap", control: "number", safety_class: "normal" }),
+  codex_cap: meta({ group: "startup", label: "Codex review round cap", control: "number", safety_class: "normal" }),
+  // ── Run and memory lifetimes ───────────────────────────────────────────
+  "lifetime.idle_minutes": meta({ group: "startup", label: "Run idle minutes before parking", control: "number", safety_class: "normal" }),
+  "lifetime.abandon_days": meta({ group: "startup", label: "Parked run abandon days", control: "number", safety_class: "normal" }),
+  "lifetime.archive_days": meta({ group: "startup", label: "Finished run archive days", control: "number", safety_class: "normal" }),
+  "lifetime.memory_archive_days": meta({ group: "startup", label: "Memory archive days", control: "number", safety_class: "normal" }),
+  "lifetime.memory_delete_days": meta({ group: "startup", label: "Archived memory delete days", control: "number", safety_class: "advanced" }),
+  // ── Embeddings (recall.backend: hybrid) ────────────────────────────────
+  "embeddings.provider": meta({ group: "knowledge_recall", label: "Embedding provider", control: "enum", safety_class: "advanced" }),
+  "embeddings.endpoint": meta({ group: "knowledge_recall", label: "Embedding endpoint URL", control: "text", safety_class: "advanced" }),
+  "embeddings.model": meta({ group: "knowledge_recall", label: "Embedding model", control: "text", safety_class: "advanced" }),
+  "embeddings.api_key_env": meta({ group: "knowledge_recall", label: "Embedding API key env var", control: "text", safety_class: "advanced" }),
+  "embeddings.max_sensitivity": meta({ group: "knowledge_recall", label: "Highest sensitivity sent for embedding", control: "enum", safety_class: "security_sensitive" }),
+  "embeddings.consented_destinations": meta({ group: "knowledge_recall", label: "Consented embedding destinations", control: "string_array", safety_class: "security_sensitive" }),
+  // ── Team store (remote_store.*) ─────────────────────────────────────────
+  "remote_store.provider": meta({ group: "knowledge_recall", label: "Team store provider", control: "enum", safety_class: "advanced" }),
+  "remote_store.url": meta({ group: "knowledge_recall", label: "Team store URL", control: "text", safety_class: "advanced" }),
+  "remote_store.namespace": meta({ group: "knowledge_recall", label: "Team store namespace", control: "text", safety_class: "advanced" }),
+  "remote_store.repo_id": meta({ group: "knowledge_recall", label: "This repo's id in the team store", control: "text", safety_class: "advanced" }),
+  "remote_store.user": meta({ group: "knowledge_recall", label: "Team store database role", control: "text", safety_class: "advanced" }),
+  "remote_store.credential_env": meta({ group: "knowledge_recall", label: "Team store credential env var", control: "text", safety_class: "advanced" }),
+  "remote_store.query_deadline_ms": meta({ group: "knowledge_recall", label: "Team store query deadline (ms)", control: "number", safety_class: "advanced" }),
+  "remote_store.retention_seconds": meta({ group: "knowledge_recall", label: "Replaced generation retention (s)", control: "number", safety_class: "advanced" }),
+  "remote_store.max_sensitivity": meta({ group: "knowledge_recall", label: "Highest sensitivity uploaded to the team store", control: "enum", safety_class: "security_sensitive" }),
+  "remote_store.consented_destinations": meta({ group: "knowledge_recall", label: "Consented team store destinations", control: "string_array", safety_class: "security_sensitive" }),
+  // ── Knowledge store query sizes and the hook launcher runtime ──────────
+  "knowledge.query_limit": meta({ group: "knowledge_recall", label: "Knowledge query hit limit", control: "number", safety_class: "normal" }),
+  "knowledge.intake_limit": meta({ group: "knowledge_recall", label: "Intake block hit limit", control: "number", safety_class: "normal" }),
+  "runtime.bun": meta({ group: "startup", label: "Run hooks under Bun", control: "enum", safety_class: "advanced" }),
+  // ── Capability localization (S5 — cap-loc-D04/D03) ─────────────────────
+  // Not `security_sensitive`: these select WHICH DEFINITIONS RESOLVE, never what a
+  // lane may DO (that stays with capability_scope + the permission keys), so
+  // isSecuritySensitiveKey correctly matches none of them.
+  //
+  // resolver_mode is RAISED to `danger` above its `advanced` safety-class floor
+  // (raise-only per V9): changing it changes which definitions a project resolves —
+  // every lane's roster and skill set shifts under it — so it warrants a stronger
+  // confirmation than a normal advanced toggle even though it grants no autonomy.
+  "capability.resolver_mode": meta({
+    group: "startup",
+    label: "Capability resolver mode",
+    control: "enum",
+    safety_class: "advanced",
+    confirmation_strength: "danger"
+  }),
+  "capability.suggestion_budget": meta({
+    group: "startup",
+    label: "Capability proposal budget",
+    control: "number",
+    safety_class: "normal"
+  }),
+  "capability.starter_roles": meta({
+    group: "startup",
+    label: "Starter roles",
+    control: "string_array",
+    safety_class: "normal"
+  }),
+  "capability.auto_create_policy": meta({
+    group: "startup",
+    label: "Capability auto-create policy",
+    control: "enum",
+    safety_class: "normal"
+  }),
+  // ── Host & roles ───────────────────────────────────────────────────────
+  host: meta({ group: "host_roles", label: "Execution host", control: "enum", safety_class: "advanced" }),
+  // rf-wi-01 (G1): the sanctioned, schema-registered P1-L10 host-autonomy override
+  // (the #54 lane reverted an ad-hoc `security.host_mode` key for bypassing this schema).
+  // bypass_all can disable a host's native tool-permission prompt — security_sensitive,
+  // matching security.bypass_permissions_policy's classification.
+  host_mode: meta({ group: "host_roles", label: "Host autonomy override (host_mode)", control: "enum", safety_class: "security_sensitive" }),
+  "roles.host": meta({ group: "host_roles", label: "Host role pin", control: "enum", safety_class: "advanced" }),
+  "roles.advisory": meta({ group: "host_roles", label: "Advisory role pin", control: "enum", safety_class: "advanced" }),
+  "roles.adversarial": meta({ group: "host_roles", label: "Adversarial role pin", control: "enum", safety_class: "advanced" }),
+  host_profiles: meta({ group: "host_roles", label: "Per-host config profiles", control: "object_editor", safety_class: "advanced" }),
+  // ── Models & scoring (non-tier) ────────────────────────────────────────
+  model_policy: meta({ group: "models", label: "Model routing policy (guild.model_policy.v2)", control: "object_editor", safety_class: "advanced" }),
+  "models.enabled": meta({ group: "models", label: "Cost-tiered model scoring", control: "boolean", safety_class: "normal" }),
+  "models.scoreWeights.workType": meta({ group: "models", label: "Score weight \u2014 work type", control: "number", safety_class: "advanced" }),
+  "models.scoreWeights.blastRadius": meta({ group: "models", label: "Score weight \u2014 blast radius", control: "number", safety_class: "advanced" }),
+  "models.scoreWeights.dependsOn": meta({ group: "models", label: "Score weight \u2014 depends-on", control: "number", safety_class: "advanced" }),
+  "models.scoreWeights.security": meta({ group: "models", label: "Score weight \u2014 security", control: "number", safety_class: "advanced" }),
+  "models.scoreWeights.priorEscalation": meta({ group: "models", label: "Score weight \u2014 prior escalation", control: "number", safety_class: "advanced" }),
+  "models.thresholds.mid": meta({ group: "models", label: "Mid-tier threshold", control: "number", safety_class: "advanced" }),
+  "models.thresholds.powerful": meta({ group: "models", label: "Powerful-tier threshold", control: "number", safety_class: "advanced" }),
+  "models.advisorRounds": meta({ group: "models", label: "Advisor escalation rounds", control: "number", safety_class: "advanced" }),
+  "models.escalationMarkers": meta({ group: "models", label: "Escalation marker phrases", control: "string_array", safety_class: "advanced" }),
+  "models.structuredOutputRequired": meta({ group: "models", label: "Require structured output", control: "boolean", safety_class: "advanced" }),
+  "models.cacheTTL.coordinator": meta({ group: "models", label: "Coordinator cache TTL", control: "enum", safety_class: "advanced" }),
+  "models.cacheTTL.leaf": meta({ group: "models", label: "Leaf cache TTL", control: "enum", safety_class: "advanced" }),
+  "models.shortOutputThreshold": meta({ group: "models", label: "Short-output thresholds", control: "object_editor", safety_class: "advanced" }),
+  // ── Knowledge / recall / indexing ──────────────────────────────────────
+  "models.recallBeforeRead": meta({ group: "knowledge_recall", label: "Recall before read", control: "boolean", safety_class: "normal" }),
+  "models.recallScoreThreshold": meta({ group: "knowledge_recall", label: "Recall score threshold", control: "number", safety_class: "normal" }),
+  "models.importanceGate": meta({ group: "knowledge_recall", label: "Importance gate", control: "number", safety_class: "advanced" }),
+  "models.compositeRecall": meta({ group: "knowledge_recall", label: "Composite recall scoring", control: "boolean", safety_class: "advanced" }),
+  "models.importanceAtIngest": meta({ group: "knowledge_recall", label: "Importance-at-ingest scorer", control: "boolean", safety_class: "advanced" }),
+  "models.ingestSimilarityGate": meta({ group: "knowledge_recall", label: "Ingest similarity gate", control: "number", safety_class: "advanced" }),
+  "models.knowledge.maxDepth": meta({ group: "knowledge_recall", label: "Knowledge graph max depth", control: "number", safety_class: "advanced" }),
+  "models.knowledge.maxBranching": meta({ group: "knowledge_recall", label: "Knowledge graph max branching", control: "number", safety_class: "advanced" }),
+  "models.knowledge.minTopicImportance": meta({ group: "knowledge_recall", label: "Min topic importance", control: "number", safety_class: "advanced" }),
+  "models.knowledge.relMinConf": meta({ group: "knowledge_recall", label: "Relationship min confidence", control: "number", safety_class: "advanced" }),
+  "models.knowledge.maxFiles": meta({ group: "knowledge_recall", label: "Knowledge scan max files", control: "number", safety_class: "advanced" }),
+  "models.knowledge.maxTokens": meta({ group: "knowledge_recall", label: "Knowledge scan max tokens", control: "number", safety_class: "advanced" }),
+  "models.knowledge.batchSize": meta({ group: "knowledge_recall", label: "Knowledge batch size", control: "number", safety_class: "advanced" }),
+  // ── Team & gates ───────────────────────────────────────────────────────
+  auto_approve: meta({ group: "team_gates", label: "Auto-approve phases", control: "multi_select", safety_class: "security_sensitive" }),
+  "defaults.auto_learn": meta({ group: "team_gates", label: "Auto-learn on init", control: "boolean", safety_class: "normal" }),
+  "defaults.adversarial": meta({ group: "team_gates", label: "Adversarial review", control: "enum", safety_class: "dangerous" }),
+  "defaults.team.size": meta({ group: "team_gates", label: "Team size cap", control: "number", safety_class: "normal" }),
+  "defaults.team.always_include": meta({ group: "team_gates", label: "Always-include specialists", control: "string_array", safety_class: "normal" }),
+  "defaults.review_workflow": meta({ group: "team_gates", label: "Review workflow", control: "enum", safety_class: "advanced" }),
+  "defaults.skill_policy": meta({ group: "team_gates", label: "Skill policy", control: "enum", safety_class: "advanced" }),
+  "defaults.gates.auto_approve": meta({ group: "team_gates", label: "Gate auto-approve list", control: "multi_select", safety_class: "security_sensitive" }),
+  // L3 RAISED advanced→security_sensitive: a tool allow-list is a permission grant (what an agent may invoke).
+  "defaults.allowed_tools": meta({ group: "team_gates", label: "Allowed tools", control: "string_array", safety_class: "security_sensitive" }),
+  // ── Wiki / quality / reporting ─────────────────────────────────────────
+  "defaults.wiki.share_mode": meta({ group: "wiki_quality", label: "Wiki share mode", control: "enum", safety_class: "normal" }),
+  "defaults.wiki.autopromote": meta({ group: "wiki_quality", label: "Wiki autopromote", control: "boolean", safety_class: "advanced" }),
+  "defaults.quality.budget.per_class_minutes": meta({ group: "wiki_quality", label: "Quality budget \u2014 per class (min)", control: "number", safety_class: "normal" }),
+  "defaults.quality.budget.total_minutes": meta({ group: "wiki_quality", label: "Quality budget \u2014 total (min)", control: "number", safety_class: "normal" }),
+  "defaults.reporting": meta({ group: "wiki_quality", label: "Reporting verbosity", control: "enum", safety_class: "normal" }),
+  // ── Indexing thresholds (defaults.index.*) ─────────────────────────────
+  "defaults.index.enabled": meta({ group: "indexing", label: "Index enabled (retired)", control: "boolean", safety_class: "normal" }),
+  "defaults.index.kg_node_threshold": meta({ group: "indexing", label: "Index \u2014 KG node threshold", control: "number", safety_class: "advanced" }),
+  "defaults.index.kg_size_threshold_mb": meta({ group: "indexing", label: "Index \u2014 KG size threshold (MB)", control: "number", safety_class: "advanced" }),
+  "defaults.index.links_edge_threshold": meta({ group: "indexing", label: "Index \u2014 links edge threshold", control: "number", safety_class: "advanced" }),
+  "defaults.index.runs_threshold": meta({ group: "indexing", label: "Index \u2014 runs threshold", control: "number", safety_class: "advanced" }),
+  "defaults.index.wiki_file_threshold": meta({ group: "indexing", label: "Index \u2014 wiki file threshold", control: "number", safety_class: "advanced" }),
+  // ── Cross-host & runtime ───────────────────────────────────────────────
+  "defaults.cross_host.enabled": meta({ group: "cross_host_runtime", label: "Cross-host dispatch enabled", control: "boolean", safety_class: "security_sensitive" }),
+  "defaults.cross_host.hosts": meta({ group: "cross_host_runtime", label: "Cross-host endpoints", control: "object_editor", safety_class: "security_sensitive" }),
+  "defaults.cross_host.fallback_to_claude": meta({ group: "cross_host_runtime", label: "Cross-host fallback to Claude", control: "boolean", safety_class: "security_sensitive" }),
+  "defaults.retry.max_attempts": meta({ group: "cross_host_runtime", label: "Lane retry max attempts", control: "number", safety_class: "advanced" }),
+  "defaults.retry.backoff": meta({ group: "cross_host_runtime", label: "Lane retry backoff", control: "enum", safety_class: "advanced" }),
+  "defaults.resume.enabled": meta({ group: "cross_host_runtime", label: "Run resume enabled", control: "boolean", safety_class: "normal" }),
+  "defaults.heartbeat_timeout_ms": meta({ group: "cross_host_runtime", label: "Heartbeat timeout (ms)", control: "number", safety_class: "advanced" }),
+  "defaults.capability_manifest_ttl_s": meta({ group: "cross_host_runtime", label: "Capability manifest TTL (s)", control: "number", safety_class: "advanced" }),
+  "defaults.update.mode": meta({ group: "cross_host_runtime", label: "Update check mode (auto|notify|off)", control: "enum", safety_class: "normal" }),
+  "defaults.update.cadence_hours": meta({ group: "cross_host_runtime", label: "Update check cadence (hours)", control: "number", safety_class: "advanced" }),
+  // ── Lifecycle guards (rf-wi-01 / G1) — advisory nags, no security impact ───
+  "defaults.lean_lead.enabled": meta({ group: "lifecycle_guards", label: "Lean-lead inline-shortcut advisory", control: "boolean", safety_class: "normal" }),
+  "defaults.lean_lead.hands_on_edit_threshold": meta({ group: "lifecycle_guards", label: "Lean-lead edit threshold", control: "number", safety_class: "normal" }),
+  "defaults.lifecycle_gate.enabled": meta({ group: "lifecycle_guards", label: "Lifecycle-gate ad-hoc-activity advisory", control: "boolean", safety_class: "normal" }),
+  "defaults.lifecycle_gate.adhoc_activity_threshold": meta({ group: "lifecycle_guards", label: "Lifecycle-gate activity threshold", control: "number", safety_class: "normal" }),
+  // #93 — the #56 backend-degradation guard's STRICT rung. `security_sensitive`
+  // (codex-review round-2 P1): the first cut called this `advanced` on the grounds
+  // that turning it ON only adds denies — but that reads one direction only.
+  // Turning it OFF removes a PreToolUse permission denial, so it belongs with the
+  // enforcement keys, and `isSecuritySensitiveKey` must agree (V9 asserts the two
+  // stay in lockstep, and the class is what makes `reconcile repair` security-hold
+  // a malformed value instead of silently resolving the guard off).
+  "defaults.dispatch.block_unmarked_lanes": meta({ group: "lifecycle_guards", label: "Block unmarked lane dispatches (strict)", control: "boolean", safety_class: "security_sensitive" }),
+  // ── Safety / platform ──────────────────────────────────────────────────
+  "security.bypass_permissions_policy": meta({ group: "safety_platform", label: "Bypass-permissions policy", control: "enum", safety_class: "security_sensitive" }),
+  "secrets_policy.env_allowlist": meta({ group: "safety_platform", label: "Env var allow-list", control: "string_array", safety_class: "security_sensitive" }),
+  "secrets_policy.redaction_patterns": meta({ group: "safety_platform", label: "Redaction patterns", control: "secret_array", safety_class: "secret" }),
+  "secrets_policy.fail_mode_durable": meta({ group: "safety_platform", label: "Secrets fail-mode (durable)", control: "enum", safety_class: "security_sensitive" }),
+  "secrets_policy.fail_mode_telemetry": meta({ group: "safety_platform", label: "Secrets fail-mode (telemetry)", control: "enum", safety_class: "security_sensitive" }),
+  "mcp.tool_description_hashes": meta({ group: "safety_platform", label: "MCP tool-description trust hashes", control: "object_editor", safety_class: "security_sensitive" }),
+  // L3 RAISED advanced→security_sensitive: spec line 162 — all mcp.* keys require strongest confirmation
+  // (MCP transport/bridge governs what external servers/executables may connect).
+  "mcp.stdio_available": meta({ group: "safety_platform", label: "MCP stdio transport", control: "boolean", safety_class: "security_sensitive" }),
+  "mcp.http_available": meta({ group: "safety_platform", label: "MCP HTTP transport", control: "boolean", safety_class: "security_sensitive" }),
+  // bridge_package selects an executable bridge — a code-execution surface.
+  "mcp.bridge_package": meta({ group: "safety_platform", label: "MCP bridge package", control: "text", safety_class: "security_sensitive" }),
+  // ── Workspace topology ─────────────────────────────────────────────────
+  // workspace.mode is detection-only: it persists only to the current root/project
+  // and local scopes, never as an inherited workspace write from a child (spec line 162).
+  "workspace.mode": meta({
+    group: "workspace",
+    label: "Workspace mode (detection)",
+    control: "enum",
+    safety_class: "advanced",
+    scope_support: ["project", "local"]
+  })
+};
+var TIER_MATRIX = {};
+for (const spec of CONFIG_SCHEMA) {
+  if (!spec.key.startsWith("models.tiers.")) continue;
+  const parts = spec.key.split(".");
+  const tier = parts[2];
+  const host = parts.slice(3).join(".");
+  TIER_MATRIX[spec.key] = meta({
+    group: "models",
+    label: `Model \u2014 ${tier} tier \xB7 ${host}`,
+    control: "text",
+    safety_class: "advanced"
+  });
+}
+var CONFIG_UI_METADATA = {
+  ...EXPLICIT,
+  ...TIER_MATRIX
+};
+
+// src/domains/config/settings/config-ui-surface.ts
+var CONFIG_UI_GROUP_ORDER = Object.freeze([
+  "startup",
+  "host_roles",
+  "models",
+  "knowledge_recall",
+  "team_gates",
+  "wiki_quality",
+  "indexing",
+  "cross_host_runtime",
+  // rf-wi-01 (G1): defaults.lean_lead.* + defaults.lifecycle_gate.* — session/run
+  // hygiene advisories, no security impact (see config-ui-metadata.ts).
+  // #93 adds defaults.dispatch.block_unmarked_lanes here too: same family of
+  // run-hygiene guards, the only one that can BLOCK rather than merely advise.
+  "lifecycle_guards",
+  "safety_platform",
+  "workspace"
+]);
+var SCHEMA_KEY_ORDER = CONFIG_SCHEMA.map((s) => s.key);
+var SCHEMA_KEY_INDEX = new Map(
+  SCHEMA_KEY_ORDER.map((k, i) => [k, i])
+);
+
 // scripts/lint-context-bundle.ts
 var BUNDLE_TOKEN_CAP = 6e3;
 var GRAPH_SECTION_TOKEN_CAP = 1200;
@@ -5885,7 +9328,7 @@ ${USAGE}
   }
   let content;
   try {
-    content = fs9.readFileSync(bundlePath, "utf8");
+    content = fs10.readFileSync(bundlePath, "utf8");
   } catch {
     process.stderr.write(
       `lint-context-bundle: cannot read bundle: ${bundlePath}

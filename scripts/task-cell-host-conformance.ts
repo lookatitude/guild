@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 
 import { TASK_CELL_HOST_CONFORMANCE_SCHEMA, buildTaskCellHostConformanceMatrix, runTaskCellHostConformance, verifyTaskCellHostConformanceReceipt, type HostProbeInvocation, type HostProbeInvocationInput, type HostProbePreflight, type HostProbeRunner, type NormalizedHostHandoff, type TaskCellHostConformanceReceipt } from "../src/domains/dispatch";
 import type { TaskCellMechanicsMode } from "../src/domains/dispatch";
-import { normalizeResult } from "./lib/result-normalizer";
+import { normalizeResult } from "../src/domains/review/index";
 import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "../src/domains/state/index";
 

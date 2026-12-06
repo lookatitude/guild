@@ -6,12 +6,12 @@ import {
   resolveCurrentDefinitionRef,
   verifyAgainstTip,
   type AdoptionManifestV1,
-} from "../core/contracts/adoption-manifest";
+} from "../../../src/domains/config/index";
 import {
   PROJECT_DEFINITION_REF_SCHEMA,
   validateProjectDefinitionRefV1,
   type ProjectDefinitionRefV1,
-} from "../core/contracts/project-definition-ref";
+} from "../../../src/domains/config/index";
 import { parseFrontmatter } from "../../../src/domains/state/index";
 import { inlineSpecialistIdentity } from "./inline-specialist-identity";
 import { resolvePluginRoot } from "../../../src/domains/kernel";

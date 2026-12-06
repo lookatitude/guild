@@ -43,7 +43,7 @@ import {
   RESOLVER_ADVANCE_TARGET,
   applyResolverModeAdvanceOnApproval,
   defaultReconcileIO,
-} from "../config-reconcile";
+} from "../../../src/domains/config/index";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../../..");
 const AT = "2026-08-17T09:00:00Z";

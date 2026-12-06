@@ -335,3 +335,21 @@ export {
   validateDependencyGraphV1,
   type ValidationResult,
 } from "./publish/dependency-graph-schema";
+export {
+  type IngestCandidate,
+  ingestSimilarity,
+  type IngestSimilarityResult,
+  normalizeCategory,
+  readIngestGate,
+} from "./write/ingest-similarity";
+export {
+  type KBDiffItem,
+  type KBManifest,
+  type KBManifestEntry,
+  rollbackKB,
+  type RollbackPlan,
+  snapshotKB,
+  type SnapshotResult,
+  verifyAgainstSnapshot,
+  type VerifyResult,
+} from "./sources/graph/kb-snapshot";

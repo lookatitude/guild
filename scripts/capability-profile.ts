@@ -52,7 +52,7 @@ import * as path from "path";
 import {
   renderCandidateSection,
   surfaceCapabilityCandidates,
-} from "./lib/capability/candidate-surface";
+} from "../src/domains/config/capability/candidate-surface";
 import { CURRENT_LAYOUT_VERSION, detectLayout } from "../src/domains/state/storage/ensure-storage-layout";
 // Narrow, not the barrel: `status` is a KTD29 cheap entrypoint, and pulling the
 // whole state index in would widen its require-graph. These two modules import
@@ -66,7 +66,7 @@ import {
   emitCapabilityProfile,
   snapshotTreeHashes,
   type DerivedFacts,
-} from "./lib/capability/profile-emit";
+} from "../src/domains/config/capability/profile-emit";
 import { ensureStorageLayout } from "../src/domains/state/storage/ensure-storage-layout";
 // The migration-evidence chain is reached ONLY by `baseline` and `emit`. It is
 // loaded from a separate compiled chunk so it stays OUT of this bundle — see
@@ -93,7 +93,7 @@ import {
   type CapabilityResolverMode,
   // KTD29 deep import: the config index adds ~100 KB to this CLI bundle.
 } from "../src/domains/config/settings/config-defaults";
-import { DEFAULT_SUGGESTION_BUDGET } from "./lib/core/contracts/project-capability-profile";
+import { DEFAULT_SUGGESTION_BUDGET } from "../src/domains/config/capability/project-capability-profile";
 
 // ── arg parsing ──────────────────────────────────────────────────────────────
 

@@ -377,7 +377,7 @@ export function resolveEffectivePolicy(opts: {
  * effects" contract.
  *
  * rf-wi-01 (G1): `host_mode` is a registered key in the canonical closed config
- * schema (scripts/lib/core/config-cli.ts GuildSettings.host_mode + scripts/lib/
+ * schema (src/domains/config/settings/config-cli.ts GuildSettings.host_mode + scripts/lib/
  * config-schema.ts CONFIG_SCHEMA, derived from config-defaults.ts DEFAULTS —
  * top-level, NOT under `security.`; the #54 lane reverted an ad-hoc
  * `security.host_mode` key for bypassing this schema). A resolved `host_mode`

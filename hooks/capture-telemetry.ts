@@ -134,7 +134,7 @@ import {
   resolveTraceV2Fields,
   writePayloadSidecar,
   type TraceTokens,
-} from "./lib/trace-v2.js";
+} from "../src/domains/lifecycle/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 import { runDirOverride } from "../src/domains/state/index.js";

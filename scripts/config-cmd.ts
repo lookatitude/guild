@@ -47,8 +47,8 @@ import { resolveSettings, Source } from "../src/domains/config/index";
 // Canonical single-source prototype-pollution guard (re-arch WAVE 1).
 import { PROTO_POISON_KEYS } from "../src/domains/security";
 // P1-L9: the config reconciler (`config init` → `reconcile sync`).
-import { reconcileConfig, summarizeReconcile } from "./lib/config-reconcile";
-import { RECONCILE_MODES, type ReconcileMode } from "./lib/config-reconcile-contract";
+import { reconcileConfig, summarizeReconcile } from "../src/domains/config/index";
+import { RECONCILE_MODES, type ReconcileMode } from "../src/domains/config/index";
 // Import the real validators from read-guild-config.ts (single source of truth).
 // These are purely additive exports — the resolve path is unchanged.
 import {
@@ -61,7 +61,7 @@ import {
   validateRoles,
   validateHostProfiles,
   validateCapability,
-} from "./read-guild-config";
+} from "../src/domains/config/index";
 // S5: the capability vocabularies + budget bounds, from the canonical shared
 // entrypoint (R-DIST canonicality). Reused verbatim by VALID_VALUES / NUMERIC_RANGE
 // below so the write path and the schema can never carry two different vocabularies.
@@ -97,12 +97,12 @@ import {
 // key onto the C2 baseline golden (host_mode ⊥ guild_gates orthogonality invariant) —
 // resolveBaselineGolden alone ignores host_mode entirely.
 import { resolvePermissionPolicy } from "./lib/permission-policy";
-import { renderAllHostConfigs } from "./lib/config-render";
+import { renderAllHostConfigs } from "../src/domains/config/index";
 import type {
   RenderConfigLike,
   ConfigSource,
-} from "./lib/config-render";
-import type { FieldProvenance } from "./lib/config-reconcile-contract";
+} from "../src/domains/config/index";
+import type { FieldProvenance } from "../src/domains/config/index";
 // L4 (§E11/§E12): the host-adapter CONFIG-UI presentation core. The surface RENDERS the
 // metadata-driven grouped settings panels + plans an edit's confirmation-strength gate; the
 // PERSIST step is delegated to `cmdSet` below (the plugin config API — never the surface, V10).
@@ -112,8 +112,8 @@ import {
   parseConfirmation,
   type HostConfigUiSurface,
   type ConfigUiKeyView,
-} from "./lib/config-ui-surface";
-import type { ConfigScope } from "./lib/config-ui-metadata";
+} from "../src/domains/config/index";
+import type { ConfigScope } from "../src/domains/config/index";
 // CLI/agents-file native-host set — drives the per-host `blocked` decision (app/connector → blocked).
 import { CLI_NATIVE_HOSTS } from "../src/domains/config/index";
 // U-CFG (KTD22): the closed POLICY key set and the host-identity guard. A policy

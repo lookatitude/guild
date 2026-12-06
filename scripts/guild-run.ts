@@ -47,7 +47,7 @@ import {
   renderSignalLine,
   resolveInstallState,
 } from "./lib/update-check";
-import { normalizeWithRepair, type BoundedRepairResult } from "./lib/result-normalizer";
+import { normalizeWithRepair, type BoundedRepairResult } from "../src/domains/review/index";
 import { parseHostRunEnvelope, sumUsage, type HostRunEnvelope } from "./lib/host-run-envelope";
 import type { PermissionMode } from "../src/domains/config/index";
 import { createHostAdapter } from "./lib/host-adapter-factory";

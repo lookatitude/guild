@@ -555,7 +555,7 @@ first:
    entirely), read tolerantly straight off `settings.json` the same way
    `defaults.resume.enabled` is (`hooks/lib/run-state.ts readResumeEnabled`).
    **Known gap:** this key is not yet wired through `guild:config`'s
-   validate/set/resolve surfaces (`scripts/lib/core/config-cli.ts`,
+   validate/set/resolve surfaces (`src/domains/config/settings/config-cli.ts`,
    `scripts/config-cmd.ts`, `src/domains/config/settings-reader.ts`)
    — those files are outside this lane's scope — so `guild:config set` and
    `guild:config validate` do not yet recognize it; only a direct hand-edit

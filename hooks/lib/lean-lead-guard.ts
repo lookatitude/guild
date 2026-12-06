@@ -111,12 +111,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { loadRunState } from "./run-state.js";
-import { readAllEvents, ORPHAN_RESULT_EXCERPT } from "./v1.4/log-jsonl.js";
+import { readAllEvents, ORPHAN_RESULT_EXCERPT } from "../../src/domains/lifecycle/index.js";
 import { safeIdent } from "./reanchor.js";
 import { isWorkerInvocation } from "./lane-attribution.js";
 import { validateRunId } from "../../scripts/lib/run-lifecycle.js";
 // rf-wi-01 (v23x-deferred-followups G1): the canonical `defaults.lean_lead.*` default
-// values (single source of truth — scripts/lib/config-schema.ts CONFIG_SCHEMA derives
+// values (single source of truth — src/domains/config/settings/config-schema.ts CONFIG_SCHEMA derives
 // from this SAME tree), so this guard's fallback can never drift from what
 // `config validate/resolve/show` report as the documented default. Pure data, zero
 // internal deps (config-defaults.ts's own contract) — safe to bundle into hooks/dist/.

@@ -6,7 +6,7 @@
  * Every consumer imports from here:
  *   - src/domains/knowledge/index/wiki-index.ts   (rankWikiDocuments: wiki search and guild-memory)
  *   - src/domains/knowledge/retrieval/recall.ts       (file-BM25 branch)
- *   - scripts/lib/ingest-similarity.ts       (re-exports tokenize/bm25Score)
+ *   - src/domains/knowledge/write/ingest-similarity.ts       (re-exports tokenize/bm25Score)
  *
  * Pure: no MCP / I/O dependencies; safe to import from any context (tests too).
  *

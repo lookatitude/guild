@@ -87,7 +87,7 @@ import {
 } from "./lib/task-cell-launch-plan";
 import { writeTeamResult } from "../src/domains/teams";
 import type { TaskCellSubstrate } from "./lib/core/contracts/task-cell-backend";
-import { validateProjectDefinitionRefV1 } from "./lib/core/contracts/project-definition-ref";
+import { validateProjectDefinitionRefV1 } from "../src/domains/config/index";
 import {
   SPECIALIST_PROFILE_SCHEMA,
   SPECIALIST_TYPE_SCHEMA,

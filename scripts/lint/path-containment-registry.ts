@@ -33,13 +33,13 @@
  * The two lanes that FOUND this class most painfully are not merged into this
  * base, so their call sites could not be migrated here:
  *
- *   feature/cap-loc-learn      scripts/lib/capability/profile-emit.ts
+ *   feature/cap-loc-learn      src/domains/config/capability/profile-emit.ts
  *   feature/cap-loc-resolver   scripts/lib/capability/adoption-migrate.ts
  *
  * That is not a gap left to good intentions. Running this rail against each lane's
  * worktree TODAY reports, by name:
  *
- *   learn-profiling:  [unregistered-site]   scripts/lib/capability/profile-emit.ts
+ *   learn-profiling:  [unregistered-site]   src/domains/config/capability/profile-emit.ts
  *                     [unregistered-mirror] …/capability/resources/…/profile-emit.ts
  *   resolver-modes:   [unregistered-site]   scripts/lib/capability/adoption-migrate.ts
  *                     [unregistered-mirror] …/capability/resources/…/adoption-migrate.ts
@@ -167,7 +167,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "Had already rebuilt the whole pre/post pairing locally, in a comment saying it was doing so 'without widening the shared helper's contract'. Now a caller, with `policy: \"physical\"` preserving its stricter stance.",
   }),
   Object.freeze({
-    path: "scripts/lib/capability/profile-emit.ts",
+    path: "src/domains/config/capability/profile-emit.ts",
     status: "adopted",
     note: "THE ELEVENTH HOME, and it was invisible to the sweep that found the first ten: it lives on feature/cap-loc-learn, which is not an ancestor of this registry's branch, so the two only met at the six-branch integration (task #30). It was the STRICTEST of the four rediscoveries — the one that FOUND the dangling-symlink defect (`lstat`, not `existsSync`) — and it carried a project-root escape hatch so a symlinked project root still worked. Both survive adoption: the dangling catch as the `dangling-symlink` refusal, the root exception generalised into matching realpath at every node. Default `policy: \"resolve\"`, the behaviour this lane shipped and tested.",
   }),
@@ -197,7 +197,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "PCL-15 adoption-manifest and definition-ref artifacts are project-bounded writes and now use the shared primitive.",
   }),
   Object.freeze({
-    path: "scripts/lib/capability/strangler-control.ts",
+    path: "src/domains/config/capability/strangler-control.ts",
     status: "adopted",
     note: "PCL-08 feature-gate state previously repeated a realpath-prefix write check; it now uses the shared bounded writer.",
   }),

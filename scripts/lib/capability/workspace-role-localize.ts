@@ -18,7 +18,7 @@ import {
   validateProjectDefinitionRefV1,
   type DefinitionLayer,
   type ProjectDefinitionRefV1,
-} from "../core/contracts/project-definition-ref";
+} from "../../../src/domains/config/index";
 import {
   ADOPTION_MANIFEST_SCHEMA,
   entryDigest,
@@ -27,7 +27,7 @@ import {
   type AdoptionEntry,
   type AdoptionManifestV1,
   type LegacyHome,
-} from "../core/contracts/adoption-manifest";
+} from "../../../src/domains/config/index";
 import { commitAdoptionManifest, readAdoptionManifest } from "./adoption-migrate";
 import { durableGuildDir } from "../../../src/domains/state";
 

@@ -18,12 +18,12 @@ import {
   type ReceiptRecordV1,
 } from "../../../src/domains/telemetry/index";
 import { reconcileReceiptJournal } from "../../../src/domains/telemetry/index";
-import { validateProjectCapabilityProfileV1 } from "../core/contracts/project-capability-profile";
+import { validateProjectCapabilityProfileV1 } from "../../../src/domains/config/index";
 import {
   baselineBinding,
   snapshotTreeHashes,
   type BoundBaseline,
-} from "./profile-emit";
+} from "../../../src/domains/config/index";
 import { parseFrontmatter, parseYaml } from "../../../src/domains/state/index";
 import { extractHandoffEnvelope, validateHandoffV2 } from "../../../src/domains/review";
 import {

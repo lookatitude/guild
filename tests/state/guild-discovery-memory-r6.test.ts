@@ -12,7 +12,7 @@ import {
   resolveGuildArtifactPath,
 } from "../../src/domains/state";
 import { queryGuildMemory, selectMemoryTransport } from "../../src/domains/knowledge";
-import { collectBenchmarkGuildArtifacts } from "../../scripts/lib/benchmark-guild-artifacts";
+import { collectBenchmarkGuildArtifacts } from "../../src/domains/state/index";
 import { anchorFreeTempBase } from "../support/temp-base";
 
 function mkTmp(): string {

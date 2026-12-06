@@ -13,14 +13,14 @@ import {
   adoptionCommitmentJournalRelpath,
   readAdoptionManifest,
 } from "./adoption-migrate";
-import { manifestCommitment, resolveHistorical } from "../core/contracts/adoption-manifest";
-import { validateFederationDefinitionManifestRefV1 } from "../core/contracts/federation-definition-manifest-ref";
+import { manifestCommitment, resolveHistorical } from "../../../src/domains/config/index";
+import { validateFederationDefinitionManifestRefV1 } from "../../../src/domains/config/index";
 import { definitionRefForDispatch, readCommittedAdoptionManifest } from "./definition-ref-for-dispatch";
 import {
   FEATURE_GATE_REGISTRY_SCHEMA,
   readFeatureGateRegistry,
   writeFeatureGateRegistry,
-} from "./strangler-control";
+} from "../../../src/domains/config/index";
 import * as resolverMode from "../../../src/domains/config";
 import { main as selfBuildCanonicalizeMain } from "../../self-build-canonicalize";
 

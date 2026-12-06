@@ -28,7 +28,7 @@ import * as os from "os";
 import * as path from "path";
 
 import { cmdUiSet, type UiSetDeps } from "../config-cmd";
-import { buildHostConfigUiSurface } from "./config-ui-surface";
+import { buildHostConfigUiSurface } from "../../src/domains/config/index";
 import { resolveSettings } from "../../src/domains/config/index";
 import { CLI_NATIVE_HOSTS, hostOpenPreflight } from "../../src/domains/config/index";
 import { HOST_IDS } from "../../src/domains/config/index";

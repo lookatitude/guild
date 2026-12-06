@@ -43,9 +43,9 @@ describe("SC-W1-9 — additive pure surfaces are deterministic (A/B)", () => {
 // worktree-vs-HEAD (git is the A=committed / B=working-tree comparator) over the
 // command / hook / package surfaces; the changed set MUST be a subset of an EXPLICIT
 // allowlist. The ONE intentional default-output delta this wave is the config-schema-
-// extension scaffold, which lives under the CONFIG path (scripts/lib/config-schema.ts +
+// extension scaffold, which lives under the CONFIG path (src/domains/config/settings/config-schema.ts +
 // the re-baselined tests/.../config-init-baseline.json) and is byte-pinned separately by
-// scripts/lib/config-reconcile.test.ts (`scaffold() === config-init-baseline.json`).
+// src/domains/config/settings/config-reconcile.test.ts (`scaffold() === config-init-baseline.json`).
 // So the command/hook/package allowlist is EMPTY — those entry paths must be byte-identical.
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];

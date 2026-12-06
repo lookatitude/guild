@@ -104,7 +104,7 @@ import {
   type RunWriteFaults,
 } from "../../src/domains/lifecycle";
 import type { HostKind } from "../../src/domains/config";
-import { baselineBinding, snapshotTreeHashes } from "../../scripts/lib/capability/profile-emit.js";
+import { baselineBinding, snapshotTreeHashes } from "../../src/domains/config/index.js";
 import {
   appendReceipt,
   compareCheckpointToJournal,

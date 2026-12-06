@@ -91,11 +91,11 @@ import {
   ADOPTION_MANIFEST_SCHEMA,
   entryDigest,
   type AdoptionManifestV1,
-} from "./lib/core/contracts/adoption-manifest";
+} from "../src/domains/config/index";
 import {
   PROJECT_DEFINITION_REF_SCHEMA,
   type ProjectDefinitionRefV1,
-} from "./lib/core/contracts/project-definition-ref";
+} from "../src/domains/config/index";
 import { commitAdoptionManifest } from "./lib/capability/adoption-migrate";
 import {
   hashSpecialistProfile,
