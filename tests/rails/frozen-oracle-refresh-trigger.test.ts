@@ -30,7 +30,7 @@ const TRIGGER_RE = /^\s*\*?\s*refresh_trigger:\s*(\{.*\})\s*$/gm;
 
 /** The four oracles G06 R4 names; the scan must keep finding each. */
 const KNOWN_ORACLES = [
-  "src/domains/knowledge/bm25-parity.test.ts",
+  "src/domains/knowledge/index/bm25-parity.test.ts",
   "scripts/learn/lib/graph-scoring-parity.test.ts",
   "src/domains/security/policy/safe-object-parity.test.ts",
   "src/domains/security/policy/share-set-parity.test.ts",
@@ -92,11 +92,11 @@ describe("G06 R4 — frozen oracles carry refresh_trigger metadata", () => {
   });
 
   test("anti-vacuity: missing, duplicate, malformed and dangling blocks are refused", () => {
-    const ok = ' * refresh_trigger: {"owner": "tooling-engineer", "when": "canonical change", "source": "src/domains/knowledge/bm25.ts"}';
+    const ok = ' * refresh_trigger: {"owner": "tooling-engineer", "when": "canonical change", "source": "src/domains/knowledge/index/bm25.ts"}';
     expect(refreshTriggerProblems("// Frozen reference: no metadata", REPO)).toHaveLength(1);
     expect(refreshTriggerProblems(`${ok}\n${ok}`, REPO)).toHaveLength(1);
     expect(refreshTriggerProblems(" * refresh_trigger: {owner: x}", REPO)).toEqual(["refresh_trigger is not valid JSON"]);
-    expect(refreshTriggerProblems(' * refresh_trigger: {"owner": "", "when": "x", "source": "src/domains/knowledge/bm25.ts"}', REPO)).toHaveLength(1);
+    expect(refreshTriggerProblems(' * refresh_trigger: {"owner": "", "when": "x", "source": "src/domains/knowledge/index/bm25.ts"}', REPO)).toHaveLength(1);
     expect(refreshTriggerProblems(' * refresh_trigger: {"owner": "a", "when": "b", "source": "src/nope/missing.ts"}', REPO)).toHaveLength(1);
     expect(refreshTriggerProblems(' * refresh_trigger: {"owner": "a", "when": "b", "source": "../outside.ts"}', REPO)).toHaveLength(1);
     expect(refreshTriggerProblems(ok, REPO)).toEqual([]);

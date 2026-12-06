@@ -27,8 +27,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { recall } from "./recall";
-import { rankKgNodes } from "./shared/graph-scoring";
+import { recall } from "../../src/domains/knowledge";
+import { rankKgNodes } from "../../src/domains/knowledge";
 import type { GraphNode, GraphEdge } from "../learn/lib/schema";
 
 const KG_QUERY_SCRIPT = path.resolve(__dirname, "../learn/kg-query.ts");

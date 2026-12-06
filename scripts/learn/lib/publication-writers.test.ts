@@ -8,8 +8,8 @@ import * as os from "os";
 import * as path from "path";
 import { execFileSync } from "child_process";
 
-import { legacyExportState, readPublication } from "../../../src/domains/knowledge/publication";
-import { pinDependent, recordAcceptedDecision } from "../../../src/domains/knowledge/decision-propagation";
+import { legacyExportState, readPublication } from "../../../src/domains/knowledge/publish/publication";
+import { pinDependent, recordAcceptedDecision } from "../../../src/domains/knowledge/write/decision-propagation";
 import {
   GRAPH_ARTIFACT,
   NON_LAYER_WRITERS,

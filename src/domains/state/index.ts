@@ -12,28 +12,6 @@ export {
   atomicWriteDurable,
 } from "./storage/atomic-write";
 export {
-  buildUnifiedGraph,
-  deriveGraphFromProductMap,
-  type FsReadSeam,
-  guardChildWikiReads,
-  isChildWikiPath,
-  loadDependencyGraphArtifact,
-  type ReaderResult,
-  realReadSeam,
-} from "./storage/dependency-graph-reader";
-export {
-  DEPENDENCY_GRAPH_SCHEMA_VERSION,
-  DEPENDENCY_GRAPH_V1_EXAMPLE,
-  type DependencyEdge,
-  type DependencyGraphV1,
-  type DependencyNode,
-  isDependencyGraphV1,
-  REASON_MAX_LEN,
-  runSelfCheck,
-  validateDependencyGraphV1,
-  type ValidationResult,
-} from "./storage/dependency-graph-schema";
-export {
   type FrontmatterSplit,
   hasTopLevelKey,
   parseFrontmatter,
@@ -197,13 +175,6 @@ export { readWikiTypeMap, STANDARD_WIKI_DIRS } from "./migrations/layout-v3";
 // ── from src/modules/migrations ──────────────────────────────────────────
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
 
-export {
-  type FmSplit,
-  STRUCTURAL_BASENAMES,
-  fmValue,
-  isProvenance,
-  splitFrontmatter as wikiImportanceSplitFrontmatter,
-} from "./migrations/wiki-importance";
 
 // ── from src/modules/workspace ──────────────────────────────────────────
 export {

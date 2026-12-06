@@ -27,11 +27,8 @@
     "scripts": [
       "knowledge-links-builder",
       "knowledge-links-traverse",
-      "lib/ingest-importance",
       "lib/ingest-similarity",
       "lib/kb-snapshot",
-      "lib/shared/bm25",
-      "lib/shared/graph-scoring",
       "lib/write-back-scored-tier",
       "wiki-promote",
       "wiki-revert",

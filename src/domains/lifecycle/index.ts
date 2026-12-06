@@ -202,8 +202,59 @@ export * from "./t0-queue";
 // (harvest / redirect / CAS / curator) ride the EXISTING run log, so the
 // knowledge domain reaches the writer through this index — there is no third
 // JSONL and no second writer.
-export * from "./event-log-schema";
-export * from "./event-log-writer";
+export {
+  appendEvent,
+  type AppendOptions,
+  archiveDir,
+  archivePath,
+  assertSafeLaneId,
+  assertSafeRunId,
+  type AssumptionLoggedEvent,
+  type CasEvent,
+  type CodexReviewRoundEvent,
+  type CuratorEvent,
+  type EscalationEvent,
+  EVENT_TYPES,
+  type GateDecisionEvent,
+  type HarvestEvent,
+  HOOK_EVENT_NAMES,
+  type HookEvent,
+  type HookEventName,
+  isSafeLaneId,
+  isSafeRunId,
+  type JsonlEvent,
+  LANE_ID_RE,
+  laneFallbackPath,
+  listArchives,
+  liveLogPath,
+  lockfileInode,
+  lockfileSize,
+  lockPath,
+  type LoopLayer,
+  type LoopRoundEndEvent,
+  type LoopRoundStartEvent,
+  nextRotationIndex,
+  type Phase,
+  type PhaseEndEvent,
+  type PhaseStartEvent,
+  readAllEvents,
+  type ReadAllOptions,
+  readArchive,
+  type ReadSkipRecord,
+  type RedirectEvent,
+  rotate,
+  ROTATION_THRESHOLD_BYTES,
+  RUN_ID_RE,
+  sidecarPath,
+  snapshotLiveLog,
+  type SpecialistDispatchEvent,
+  type SpecialistReceiptEvent,
+  summaryPath,
+  TOOL_CALL_TOOL_VALUES,
+  type ToolCallEvent,
+  type ToolCallTool,
+  validateEventIds,
+} from "../telemetry";
 
 // ── from src/modules/documents ──────────────────────────────────────────
 /**
@@ -325,7 +376,7 @@ export {
   type TraceTokens,
   type TraceV2Fields,
   writePayloadSidecar,
-} from "./trace-v2";
+} from "../telemetry";
 
 export * from "./stack-operations";
 

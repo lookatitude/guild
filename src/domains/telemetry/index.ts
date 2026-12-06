@@ -258,6 +258,82 @@ export {
 // stays off this index until activation.
 export { scrubTraceText, traceStringIsUnsafe } from "./capture/trace-capture-v3";
 
+// The run event log (schema, writer, trace v2 fields). Lifecycle re-exports it;
+// knowledge appends harvest and redirect events through it.
+export {
+  assertSafeLaneId,
+  assertSafeRunId,
+  type AssumptionLoggedEvent,
+  type CasEvent,
+  type CodexReviewRoundEvent,
+  type CuratorEvent,
+  type EscalationEvent,
+  EVENT_TYPES,
+  type GateDecisionEvent,
+  type HarvestEvent,
+  HOOK_EVENT_NAMES,
+  type HookEvent,
+  type HookEventName,
+  isSafeLaneId,
+  isSafeRunId,
+  type JsonlEvent,
+  LANE_ID_RE,
+  type LoopLayer,
+  type LoopRoundEndEvent,
+  type LoopRoundStartEvent,
+  type Phase,
+  type PhaseEndEvent,
+  type PhaseStartEvent,
+  type RedirectEvent,
+  RUN_ID_RE,
+  type SpecialistDispatchEvent,
+  type SpecialistReceiptEvent,
+  TOOL_CALL_TOOL_VALUES,
+  type ToolCallEvent,
+  type ToolCallTool,
+  validateEventIds,
+} from "./trace/event-log-schema";
+export {
+  appendEvent,
+  type AppendOptions,
+  archiveDir,
+  archivePath,
+  initStableLockfile,
+  laneFallbackPath,
+  listArchives,
+  liveLogPath,
+  lockfileInode,
+  lockfileSize,
+  lockPath,
+  nextRotationIndex,
+  readAllEvents,
+  type ReadAllOptions,
+  readArchive,
+  type ReadSkipRecord,
+  rotate,
+  ROTATION_THRESHOLD_BYTES,
+  sidecarPath,
+  snapshotLiveLog,
+  summaryPath,
+} from "./trace/event-log-writer";
+export {
+  genSpanId,
+  isLlmCallEvent,
+  normalizeTokens,
+  payloadRef,
+  type PayloadSidecarInput,
+  payloadSidecarPath,
+  pruneUndefined,
+  type ResolveTraceOpts,
+  resolveTraceV2Fields,
+  SIDECAR_MAX_BYTES,
+  TRACE_EVENT_SCHEMA,
+  TRACE_PAYLOAD_SCHEMA,
+  type TraceTokens,
+  type TraceV2Fields,
+  writePayloadSidecar,
+} from "./trace/trace-v2";
+
 // MHRC-MOD-004: this domain binds host-facing contracts (the lifecycle public
 // index), so it states the public-API contract version it was built against.
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;

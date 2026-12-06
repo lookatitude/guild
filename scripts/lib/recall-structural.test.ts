@@ -32,7 +32,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { recall, type RecallResult } from "./recall";
+import { recall, type RecallResult } from "../../src/domains/knowledge";
 import { classifyStructuralIntent } from "../../src/domains/knowledge";
 import { classifyTrustTier } from "../../src/domains/knowledge";
 

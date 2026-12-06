@@ -19,9 +19,9 @@ import * as crypto from "node:crypto";
 import * as net from "node:net";
 
 import { DEFAULT_REMOTE_STORE_POLICY, type RemoteStorePolicy } from "../../src/domains/config";
-import { PgConnection } from "../../src/domains/knowledge/remote-pg-wire";
-import { createRemoteStore } from "../../src/domains/knowledge/remote-factory";
-import type { RemoteStore } from "../../src/domains/knowledge/remote-store";
+import { PgConnection } from "../../src/domains/knowledge/remote/remote-pg-wire";
+import { createRemoteStore } from "../../src/domains/knowledge/remote/remote-factory";
+import type { RemoteStore } from "../../src/domains/knowledge/remote/remote-store";
 
 export type TeamStoreProvider = "pgvector" | "qdrant";
 

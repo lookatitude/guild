@@ -21,7 +21,7 @@ import {
 } from "../../../src/domains/config/index";
 import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../../../src/domains/config/index";
 import { AntigravityPaneAdapter } from "../pane-adapter";
-import { queryGuildMemory } from "../memory-adapter";
+import { queryGuildMemory } from "../../../src/domains/knowledge";
 import { makePolicySkipProgress } from "../review-progress";
 import { planReviewPairing } from "../review-pairing";
 

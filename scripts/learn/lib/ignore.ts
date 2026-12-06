@@ -11,7 +11,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { readContainedFile } from "../../../src/domains/knowledge/source-basis";
+import { readContainedFile } from "../../../src/domains/knowledge/publish/source-basis";
 
 /** Forked default exclusions (Understand-Anything ignore-filter, MIT). */
 export const DEFAULT_IGNORE_PATTERNS: readonly string[] = Object.freeze([

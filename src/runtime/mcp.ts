@@ -21,7 +21,7 @@
 import {
   buildServer as buildWiki,
   runAsEntry as runWiki,
-} from "./mcp/guild-memory/index";
+} from "./mcp/knowledge/index";
 import {
   buildServer as buildTrace,
   runAsEntry as runTrace,

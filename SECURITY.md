@@ -15,7 +15,7 @@ This document explains the trust model and how we handle security.
   the Guild docs site → `https://guildstack.dev/docs/architecture` for each event's purpose.
 - **Tooling scripts** under `scripts/` run only when invoked by a skill
   or by `/guild evolve`, `/guild rollback`, etc. They are not auto-run.
-- **MCP servers** under `mcp-servers/` run as long-lived stdio subprocesses
+- **MCP servers** under `src/runtime/mcp/` run as long-lived stdio subprocesses
   when Claude Code loads the plugin. Both are **read-only** — verified
   mechanically (no `writeFile` / `appendFile` calls in `src/`).
 - **Skills** are Markdown with YAML frontmatter. They contain no

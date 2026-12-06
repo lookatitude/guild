@@ -1,0 +1,1076 @@
+/**
+ * src/domains/knowledge/retrieval/recall.ts
+ *
+ * D-RECALL (Wave-3 security) — single config-aware protected recall entry.
+ *
+ * `recall(query, opts)` picks the recall mechanism from config and routes ALL
+ * hits through protectChunks (recall-protect.ts) before returning.
+ * No raw recall output ever reaches the caller.
+ *
+ * Routing:
+ *   WIKI (waterfall — first returning branch wins):
+ *     B. File-BM25 (./bm25.ts):
+ *          Direct in-process BM25 over .guild/wiki/ recursively (*.md files).
+ *          Nothing is indexed or persisted. Returns null when no wiki files
+ *          match query terms → fall through.
+ *     C. fsScan (fs-scanner.ts):
+ *          Last-resort fallback. Always returns (may be empty array).
+ *   KG (additive — always appended when the recall projection exists):
+ *     D. kg-query (knowledge-recall.json projection):
+ *          Ranks nodes from .guild/indexes/knowledge-recall.json — the
+ *          recall-optimised projection written by learn/write-knowledge-links.ts —
+ *          via the SHARED rankKgNodes pipeline (importance + confidence +
+ *          topic-proximity), identical to the kg-query CLI. NOT a raw 2-hop walk
+ *          over knowledge-graph.json.
+ *          KG nodes are ALWAYS classified untrusted (DEFAULT-DENY; not wiki operator paths).
+ *          Returns null when the projection file is absent or no matching nodes.
+ *   STRUCTURAL (branch E — model-free graph routing, runs BEFORE the wiki sweep):
+ *     E. graph-query (knowledge-graph.json):
+ *          A deterministic classifier maps structural-intent queries
+ *          (callers/callees/imports/dead-code/impact) to the committed graph-query
+ *          lib over the FROZEN .guild/indexes/knowledge-graph.json. Returns null for
+ *          non-structural queries (the common case). See structuralBranch below.
+ *
+ * Structural (E) + Wiki (B/C) + KG (D) results are combined into a single
+ * protected chunks[]. If >1 channel contributes: source = "combined"; if only
+ * one: source = that branch's id.
+ *
+ * Bundle invariant: every chunk in `chunks[]` is [QUARANTINED] /
+ *   <guild:recall trust_tier="…"> / operator-unwrapped — NEVER raw.
+ *
+ * Federation: recall.ts is per-root. Pass `--cwd <sub-guild-root>` to target
+ * any sub-guild root — context-assemble loops recall.ts per registered root.
+ *
+ * Skills wire context-assemble at this module. guild-memory MCP stays registered
+ * for the model's ad-hoc queries but is OUT of the deterministic bundle-recall path.
+ *
+ * Usage (library):
+ *   import { recall } from './recall'
+ *   const { chunks, directive, source } = recall("authentication configure", { cwd })
+ *
+ * CLI:
+ *   npx tsx src/runtime/cli/recall.ts --query "authentication" --cwd /repo
+ *     [--category decisions] [--limit 10] [--run-id <id> [--run-dir <dir>]]
+ *   stdout: { chunks: ProtectedChunk[], directive: string | null, source }
+ *   Exit 0 on success; 1 on missing --query.
+ */
+
+import * as fs from "node:fs";
+import * as path from "node:path";
+import * as crypto from "node:crypto";
+
+import { fsScan } from "../sources/wiki/fs-scanner";
+import { supersededWikiPages } from "../sources/wiki/wiki-supersede";
+import { protectChunks, type ProtectedChunk } from "./recall-protect";
+import { tokenizeIdentifierAware } from "../../kernel";
+import { bm25Score, tokenize } from "../index/bm25";
+import { rankKgNodes } from "../sources/graph/graph-scoring";
+import type { GraphEdge, GraphNode } from "../sources/graph/knowledge-graph-contract";
+// G7 structural channel: reuse the COMMITTED model-free graph-query lib (G3) —
+// kgTrace/kgNeighbors/kgDeadCode read the FROZEN knowledge-graph.json with
+// per-node file:line provenance + trust tiering. Same cross-module import shape
+// docs-sync/workflows already uses for scripts/learn/lib/*.
+import { kgDeadCode, kgNeighbors, kgTrace, resolveEntryPointConfig } from "../sources/graph/graph-query";
+import type { Direction as StructuralDirection, EvidenceNode, GraphView as StructuralGraphView } from "../sources/graph/graph-query";
+import type { KnowledgeLinksDoc } from "../sources/graph/knowledge-links-contract";
+import { ingestImportanceScore, resolveRecallImportance, wikiPageCategory } from "../write/ingest-importance";
+// R-TRACE (Wave 6): additive trace emit — NEVER changes return value
+import { emitTraceEvent } from "../../telemetry";
+import { makeAnalysisTraceEvent, makeRecallEvent, makeRecallDecisionEvent } from "../../telemetry";
+import { durableGuildDir, knowledgeIndexReadPath, knowledgeIndexesReadDir, GUILD_DIR_NAME, envVar } from "../../state";
+import { phaseStartRecall } from "../context/phase-start";
+import { storeHitPath, storeRecall, storeRecallActive } from "./store-recall";
+import type { LayoutActivation } from "../../state";
+import { scrubTraceText } from "../../telemetry";
+import { ephemeralQueryKey, keyedQueryDigest, recallQueryKey } from "./query-key";
+import {
+  instrumentRetrieval,
+  readRetrievalLedger,
+  recordKnowledgeUse,
+  type ConsumerKind,
+  type RetrievalContext,
+  type RetrievalItem,
+  type RetrievalStatus,
+  type UseCapture,
+} from "./retrieval-ledger";
+
+// Re-export so existing importers (`recall.ts` was the original home of the scorer)
+// keep resolving `ingestImportanceScore` from here; canonical impl now in ingest-importance.ts.
+export { ingestImportanceScore };
+/** K05: the verified ledger reader is public; its writer stays internal to this domain. */
+export { readRetrievalLedger };
+
+
+// ── Public types ──────────────────────────────────────────────────────────────
+
+export type RecallSource =
+  | "file-bm25"
+  | "fs-scan"
+  | "kg-query"
+  | "structural"
+  | "combined"
+  // Layout 3: the knowledge store's query core answered.
+  | "knowledge-store"
+  // DE-4: emitted by the CLI's gate-disabled full-read path (models.recallBeforeRead=false).
+  | "disabled";
+
+export interface RecallResult {
+  /** Protected chunks — each passed through protectChunks on every branch. */
+  chunks: ProtectedChunk[];
+  /**
+   * Integrity directive to prepend before all recall content when ≥1 wrapped
+   * chunk exists; null when all chunks are operator-tier or no chunks returned.
+   */
+  directive: string | null;
+  /** Which recall mechanism(s) were used — informational (telemetry / logging). */
+  source: RecallSource;
+  /**
+   * G10: top raw relevance score of the winning branch (branch-native scale).
+   * Informational — surfaced for recall-quality telemetry / threshold tuning.
+   * Undefined when the branch does not expose a numeric score (fs-scan).
+   */
+  topScore?: number;
+  /**
+   * DE-4: present (and `false`) ONLY on the CLI's gate-disabled output, when
+   * `models.recallBeforeRead` is `false`. Signals the consumer to fall back to the
+   * prior full-read assembly (no recall-before-read skip). Absent on the normal
+   * recall path (gate on, the default).
+   */
+  recallBeforeRead?: boolean;
+  /** K05: the retrieval record this call wrote; absent when no run is known or capture failed. */
+  retrieval?: { query_id: string; use_capture: UseCapture; status: RetrievalStatus; generation: string | null };
+}
+
+export interface RecallOpts {
+  /** Absolute path to the consuming repo root (where .guild/ lives). */
+  cwd: string;
+  /**
+   * Scope wiki recall to a specific category (e.g. "decisions", "context").
+   * When absent, all wiki files are candidates.
+   * Has no effect on the KG branch (KG is always searched unscoped).
+   */
+  category?: string;
+  /** Maximum number of chunks per mechanism (default 10). */
+  limit?: number;
+  /** Run directory for quarantine event emission. Derived from cwd+runId if absent. */
+  runDir?: string;
+  /** Run ID for quarantine event emission. Events not written when absent. */
+  runId?: string;
+  /**
+   * TEST SEAM: disable the file-BM25 branch (branch B), forcing fsScan fallback.
+   * Use ONLY in tests that specifically need to exercise the fsScan code path.
+   */
+  _bm25Disabled?: boolean;
+  /**
+   * TEST SEAM: disable the KG branch (branch D), so KG nodes are never appended.
+   * Use in tests that verify wiki-only results and don't want KG interference.
+   */
+  _kgDisabled?: boolean;
+  /**
+   * Composite recall scoring + importance gate (items 6/7, docs/v2/knowledge-memory.html §Recall).
+   * Absent → shipped BM25-only ranking (byte-identical default). Present →
+   * wiki ranking becomes `relevance(BM25) × recency(exp-decay) × importance(1–5)`
+   * and pages scoring below `importanceGate` are filtered from routine recall.
+   * Resolved from `models.compositeRecall` + `models.importanceGate` by the CLI.
+   */
+  composite?: CompositeConfig;
+  /**
+   * G10: the `recallScoreThreshold` in effect (read-skip threshold). Drives the
+   * recall-decision telemetry's `read_skip_fired` (top_score >= threshold). The
+   * pure path defaults to 0.4 (config default); the CLI resolves it from
+   * `models.recallScoreThreshold`.
+   */
+  recallScoreThreshold?: number;
+  /**
+   * G10: downstream lane outcome hook for the recall-decision event. Defaults to
+   * "unknown" — a caller that knows whether the recall helped its lane can pass
+   * "success"/"failure" so recall-stats can compute precision.
+   */
+  laneOutcome?: "success" | "failure" | "unknown";
+  /**
+   * K05: how this call's retrieval record is labelled. Recorded only when a run
+   * is known (runDir or runId). Default: entry `recall_api`, use capture supported.
+   */
+  /** Internal (K05): receives the sha256 of the recall export bytes the KG branch read. */
+  _onRecallExportRead?: (sha256: string) => void;
+  /** Layout 3 activation; an active root answers from the knowledge store. */
+  activation?: LayoutActivation;
+  retrieval?: Partial<Pick<RetrievalContext, "entry_point" | "use_capture" | "identity" | "query_id" | "capture_preview" | "private_literals" | "clock" | "launch_path">>;
+}
+
+/** G10: default read-skip threshold (mirrors config-defaults models.recallScoreThreshold). */
+export const DEFAULT_RECALL_SCORE_THRESHOLD = 0.4;
+
+export { compositeScore, DEFAULT_RECALL_HALF_LIFE_DAYS, recencyDecay, resolveCompositeConfig, type CompositeConfig } from "./recall-score";
+import { compositeScore, DEFAULT_RECALL_HALF_LIFE_DAYS, resolveCompositeConfig, type CompositeConfig } from "./recall-score";
+
+/**
+ * G10: resolve `models.recallScoreThreshold` from settings for a cwd, falling
+ * back to DEFAULT_RECALL_SCORE_THRESHOLD when unset/unreadable. Kept out of the
+ * pure recall() path (which takes the value via opts) so the library never loads
+ * the settings resolver.
+ */
+export function resolveRecallScoreThreshold(cwd: string): number {
+  try {
+    // Lazy require so the pure library path never loads the settings resolver.
+    const { resolveSettings } = require("../../config") as typeof import("../../config");
+    const models = (resolveSettings({ cwd }).config as {
+      models?: { recallScoreThreshold?: number };
+    }).models;
+    if (typeof models?.recallScoreThreshold === "number" && models.recallScoreThreshold >= 0) {
+      return models.recallScoreThreshold;
+    }
+  } catch { /* settings unreadable → default */ }
+  return DEFAULT_RECALL_SCORE_THRESHOLD;
+}
+
+/**
+ * DE-4: resolve `models.recallBeforeRead` from settings for a cwd. The canonical
+ * contract (docs/v2/dispatch-execution.html, context-assemble/SKILL.md) is: the recall-before-read rule
+ * is GATED by this key (default `true`); when `false`, the consumer falls back to
+ * the prior full-read assembly. Kept out of the pure recall() path (which never
+ * loads the settings resolver) — the CLI reads it and short-circuits to the
+ * full-read path so an operator who sets `false` actually gets the documented
+ * fallback. Defaults to `true` (gate on) when unset/unreadable.
+ */
+export function resolveRecallBeforeRead(cwd: string): boolean {
+  try {
+    // Lazy require so the pure library path never loads the settings resolver.
+    const { resolveSettings } = require("../../config") as typeof import("../../config");
+    const models = (resolveSettings({ cwd }).config as {
+      models?: { recallBeforeRead?: boolean };
+    }).models;
+    if (typeof models?.recallBeforeRead === "boolean") {
+      return models.recallBeforeRead;
+    }
+  } catch { /* settings unreadable → default on */ }
+  return true;
+}
+
+/**
+ * G10: stable, privacy-preserving query key — sha256[:16] of the full query.
+ * The raw query is never logged; recall-stats groups by this hash.
+ */
+export function hashQuery(query: string): string {
+  return crypto.createHash("sha256").update(query).digest("hex").slice(0, 16);
+}
+
+
+/**
+ * Rank scored wiki docs. Default (no composite): BM25 desc, score>0, capped.
+ * Composite: re-rank by `compositeScore` and drop pages whose 1–5 importance is
+ * below the gate (lower pages stay reachable by an explicit category query).
+ */
+function rankWikiDocs(
+  docs: { path: string; content: string; score: number }[],
+  wikiBase: string,
+  limit: number,
+  composite: CompositeConfig | undefined,
+): { path: string; content: string }[] {
+  const scoring = docs.filter((d) => d.score > 0);
+  if (!composite) {
+    return scoring.sort((a, b) => b.score - a.score).slice(0, limit);
+  }
+  const now = composite.nowMs ?? Date.now();
+  return scoring
+    .map((d) => {
+      // Prefer the persisted write-time `recall_importance:` score; fall back to the
+      // category-derived value for an un-stamped page (byte-identical to pre-lane behavior).
+      const importance = resolveRecallImportance(d.content, wikiPageCategory(d.path, wikiBase));
+      let ageMs = 0;
+      try { ageMs = now - fs.statSync(d.path).mtimeMs; } catch { /* unstattable → age 0 */ }
+      return { d, importance, comp: compositeScore(d.score, importance, ageMs, composite.halfLifeDays) };
+    })
+    .filter((x) => x.importance >= composite.importanceGate)
+    .sort((a, b) => b.comp - a.comp)
+    .slice(0, limit)
+    .map((x) => x.d);
+}
+
+// ── Internal: recursive .md file walker ──────────────────────────────────────
+
+function walkMdFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const result: string[] = [];
+  const stack: string[] = [dir];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(cur, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const ent of entries) {
+      const full = path.join(cur, ent.name);
+      if (ent.isDirectory()) {
+        stack.push(full);
+      } else if (ent.isFile() && ent.name.endsWith(".md")) {
+        result.push(full);
+      }
+    }
+  }
+  return result;
+}
+
+// ── Internal: KG node scorer ─────────────────────────────────────────────────
+//
+// G15: the KG branch now ranks via the SHARED `rankKgNodes` pipeline from
+// src/domains/knowledge/sources/graph/graph-scoring.ts — the SAME ranking kg-query.ts
+// uses (scoreNode importance+confidence + topic-proximity, then score-desc/id-asc).
+// This closes the bundle-vs-CLI scoring drift (goals.md §2.2): an agent now gets
+// identical KG recall ordering through the context bundle and the CLI. Previously
+// this branch ranked on flat termMatchScore + id tiebreak, silently worse.
+
+// ── Branch B: File-BM25 (./bm25.ts) ───────────────
+//
+// Direct in-process BM25 over .guild/wiki/<category?>/**/*.md.
+// k1=1.5/b=0.75 — identical to guild-memory's search path.
+// Returns null when no docs score >0 (fall through to fsScan).
+
+function fileBm25Branch(
+  query: string,
+  cwd: string,
+  category: string | undefined,
+  limit: number,
+  runDir?: string,
+  runId?: string,
+  composite?: CompositeConfig,
+): RecallResult | null {
+  const wikiBase = path.join(durableGuildDir(cwd), "wiki");
+  const scanDir = category ? path.join(wikiBase, category) : wikiBase;
+
+  // G12 R6: superseded pages never reach scoring, so they neither surface nor
+  // take a limit slot.
+  const superseded = supersededWikiPages(wikiBase);
+  const files = walkMdFiles(scanDir).filter((f) => !superseded.has(f));
+  if (files.length === 0) return null;
+
+  // G7: identifier-aware tokenizer (camel/snake) on BOTH query and document side,
+  // so `process_order` matches `processOrder`/`ProcessOrder`. Strict super-set of
+  // `tokenize` — identical for plain prose, so existing wiki ranking is unchanged.
+  const queryTokens = tokenizeIdentifierAware(query);
+  if (queryTokens.length === 0) return null;
+
+  // Read and tokenize all files
+  const docs = files.map((f) => {
+    let content = "";
+    try { content = fs.readFileSync(f, "utf8"); } catch { /* unreadable: keep empty */ }
+    return { path: f, content, tokens: tokenizeIdentifierAware(content) };
+  });
+
+  const scores = bm25Score(queryTokens, docs);
+  // G10: top raw BM25 score (pre-rank) — the winning branch's relevance signal.
+  const topScore = scores.length ? Math.max(0, ...scores) : 0;
+
+  // BM25 desc by default; composite re-rank + importance gate when configured.
+  const ranked = rankWikiDocs(
+    docs.map((d, i) => ({ path: d.path, content: d.content, score: scores[i] ?? 0 })),
+    wikiBase,
+    limit,
+    composite,
+  );
+
+  if (ranked.length === 0) return null;
+
+  const rawHits = ranked.map((d) => ({
+    source_path: path.relative(cwd, d.path),
+    content: d.content,
+  }));
+
+  const { chunks, directive } = protectChunks(rawHits, {
+    runDir,
+    runId,
+    callerTool: "recall:file-bm25",
+  });
+  return { source: "file-bm25", chunks, directive, topScore };
+}
+
+// ── Branch C: fsScan → protectChunks ─────────────────────────────────────────
+//
+// Last-resort fallback. Uses fs-scanner.ts (FDC-13 degraded-path reader) to get
+// TF-ranked hits, then re-reads full file content for each hit (so parseFrontmatter
+// can classify trust tier from frontmatter — the snippet alone is not enough).
+// All hits feed through protectChunks — bundle invariant holds.
+
+function fsScanBranch(
+  query: string,
+  cwd: string,
+  category: string | undefined,
+  limit: number,
+  runDir?: string,
+  runId?: string,
+): RecallResult {
+  // Scope the scan to .guild/wiki/<category> if given, else .guild/wiki entirely.
+  const scanDirs = category ? [`wiki/${category}`] : ["wiki"];
+  const scanResult = fsScan(query, cwd, {
+    dirs: scanDirs,
+    limit,
+    extensions: [".md"],
+  });
+
+  if (!scanResult || scanResult.hits.length === 0) {
+    return { source: "fs-scan", chunks: [], directive: null };
+  }
+
+  // Re-read each file for full content (needed for frontmatter + trust classification).
+  // FsScanHit.path is absolute — convert to relative for source_path.
+  const rawHits = scanResult.hits.map((hit) => {
+    const absPath = hit.path;
+    const relPath = path.relative(cwd, absPath);
+    let content: string;
+    try {
+      content = fs.readFileSync(absPath, "utf8");
+    } catch {
+      // Unreadable after scan — use snippet as fallback (classifyTrustTier → untrusted).
+      content = hit.snippet;
+    }
+    return { source_path: relPath, content };
+  });
+
+  const { chunks, directive } = protectChunks(rawHits, {
+    runDir,
+    runId,
+    callerTool: "recall:fs-scan",
+  });
+  return { source: "fs-scan", chunks, directive };
+}
+
+// ── Branch D: kg-query (knowledge-recall.json projection) ────────────────────
+//
+// METRIC 6 (DECISION=B): reads .guild/indexes/knowledge-recall.json — the
+// recall-OPTIMISED projection written by learn/write-knowledge-links.ts.
+// G15: this branch ranks the projection nodes via the shared rankKgNodes pipeline
+// (importance + confidence + topic-proximity) — identical to the kg-query CLI.
+//
+// Falls back gracefully when the projection file is absent: returns null (same
+// behaviour as the previous absent-graph path). Never throws.
+//
+// KG nodes are ALWAYS classified untrusted (DEFAULT-DENY). The node "content"
+// is a deterministic markdown summary — not a raw file, so no operator-path
+// allowlist match is possible. The probe still runs on each node (injection guard).
+//
+// This branch is ADDITIVE — it appends to whatever the wiki branch returned.
+// Returns null when the projection file is absent or no nodes match the query.
+
+function kgQueryBranch(
+  query: string,
+  cwd: string,
+  limit: number,
+  runDir?: string,
+  runId?: string,
+  category?: string,
+  onExportRead?: (sha256: string) => void,
+): RecallResult | null {
+  // METRIC 6: read the recall projection, not the raw knowledge-graph
+  const projPath = knowledgeIndexReadPath(cwd, "knowledge-recall.json");
+  if (!fs.existsSync(projPath)) return null;
+
+  let proj: KnowledgeLinksDoc | null = null;
+  try {
+    const bytes = fs.readFileSync(projPath);
+    // K05: the exact bytes this query read bind its retrieval record to a generation.
+    try {
+      onExportRead?.(`sha256:${crypto.createHash("sha256").update(bytes).digest("hex")}`);
+    } catch {
+      /* telemetry never changes the KG result */
+    }
+    proj = JSON.parse(bytes.toString("utf8")) as KnowledgeLinksDoc;
+  } catch {
+    return null;
+  }
+
+  if (!Array.isArray(proj?.nodes) || proj.nodes.length === 0) return null;
+
+  const terms = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  // G7 scope honoring: when a category is requested, exclude out-of-scope KG nodes
+  // BEFORE ranking (category field OR source-path segment), so a scoped query never
+  // leaks an out-of-scope node. No category → all nodes (unchanged default).
+  const allNodes = proj.nodes as unknown as GraphNode[];
+  const scopedNodes = category
+    ? allNodes.filter((n) => nodeInScope(category, n.category, n.source_refs))
+    : allNodes;
+  if (scopedNodes.length === 0) return null;
+
+  // G15: rank via the shared pipeline (importance + confidence + topic-proximity),
+  // identical to kg-query.ts. The projection carries nodes AND subtopic_of edges,
+  // so proximity applies here exactly as it does in the CLI. This reads the
+  // knowledge-recall.json projection directly.
+  const ranked = rankKgNodes(
+    scopedNodes,
+    (proj.edges ?? []) as unknown as GraphEdge[],
+    terms,
+    limit,
+  );
+
+  if (ranked.length === 0) return null;
+
+  // G10: top rankKgNodes score — the KG branch's relevance signal.
+  const topScore = ranked[0]?.s ?? 0;
+
+  // Build a deterministic markdown summary for each node.
+  // source_path uses the projection file path + node id so classifyTrustTier
+  // can identify the origin without hitting the operator-path allowlist.
+  const rawHits = ranked.map(({ n }) => {
+    const sourceRefs = (n.source_refs ?? []).slice(0, 2).join(", ");
+    const content =
+      `# ${n.name} (${n.type})\n\n` +
+      `confidence: ${n.confidence}\n` +
+      (sourceRefs ? `source_refs: ${sourceRefs}\n` : "");
+    return {
+      source_path: `${GUILD_DIR_NAME}/indexes/knowledge-recall.json#${n.id}`,
+      content,
+    };
+  });
+
+  const { chunks, directive } = protectChunks(rawHits, {
+    runDir,
+    runId,
+    callerTool: "recall:kg-query",
+    // G7 finding-2: KG nodes are DEFAULT-DENY untrusted and must never land as raw
+    // operator content even if a node id coincides with an operator path pattern.
+    noOperator: true,
+  });
+  return { source: "kg-query", chunks, directive, topScore };
+}
+
+// ── Scope honoring (G7): category/source filter for KG + structural nodes ─────
+//
+// Today `category` scopes only the wiki branch (it picks the scan dir). The KG
+// (branch D) and structural (branch E) channels were appended UNSCOPED, so a
+// scoped query could leak an out-of-scope node. This predicate extends the scope
+// filter to graph nodes: a node is in-scope iff (a) no category is requested, OR
+// (b) its `category` field equals the requested category, OR (c) one of its
+// `source_refs` file paths contains the category as a path segment (source-scope
+// for code nodes, which carry file:line refs but no wiki category). Deterministic
+// and pure — never reads a file.
+function nodeInScope(
+  category: string | undefined,
+  nodeCategory: unknown,
+  sourceRefs: readonly string[] | undefined,
+): boolean {
+  if (!category) return true;
+  if (typeof nodeCategory === "string" && nodeCategory === category) return true;
+  for (const ref of sourceRefs ?? []) {
+    if (typeof ref !== "string") continue;
+    const filePart = ref.split("#")[0] ?? "";
+    if (filePart.split("/").includes(category)) return true;
+  }
+  return false;
+}
+
+// ── Structural channel (branch E, G7): model-free graph-query routing ─────────
+//
+// A deterministic classifier maps structural-intent queries (callers/callees/
+// imports/defines/dead-code/impact) to the committed G3 graph-query lib over the
+// FROZEN knowledge-graph.json — 0 model tokens (the lib reads the JSON graph
+// directly). Result
+// nodes carry file:line `source_refs`; a node that retains a `#Lx-Ly` anchor is
+// EVIDENCE (trusted), a node without is down-tiered to untrusted. Nothing is ever
+// returned raw — every chunk still flows through protectChunks.
+
+/** A resolved structural intent (which graph-query to run + its parameters). */
+interface StructuralIntent {
+  kind: "trace" | "neighbors" | "deadcode";
+  /** target symbol for trace/neighbors (absent for deadcode). */
+  target?: string;
+  /** trace direction (inbound = callers, outbound = callees). */
+  direction?: StructuralDirection;
+}
+
+/** Identifier token: a symbol name, optionally `Class.method` (dot kept). */
+const STRUCT_SYMBOL = "([A-Za-z_$][A-Za-z0-9_$.]*)";
+
+/**
+ * Deterministic structural-intent classifier. Returns null for any non-structural
+ * query (the common case) so the wiki/KG waterfall is the unchanged default —
+ * PRECISION over recall: a query must clearly ask a structural question to route
+ * here. Patterns are ordered; first match wins.
+ */
+export function classifyStructuralIntent(query: string): StructuralIntent | null {
+  const q = query.trim();
+  // Dead code — no target symbol.
+  if (/\b(?:dead[\s-]?code|unused (?:functions?|code)|unreachable (?:functions?|code))\b/i.test(q)) {
+    return { kind: "deadcode" };
+  }
+  // Callers / inbound ("what calls X", "who calls X", "callers of X", "who uses X").
+  let m =
+    new RegExp(`\\b(?:who|what)\\s+calls\\s+${STRUCT_SYMBOL}`, "i").exec(q) ??
+    new RegExp(`\\bcallers?\\s+of\\s+${STRUCT_SYMBOL}`, "i").exec(q) ??
+    new RegExp(`\\bwho\\s+(?:invokes|uses)\\s+${STRUCT_SYMBOL}`, "i").exec(q);
+  if (m) return { kind: "trace", direction: "inbound", target: m[1] };
+  // Impact / blast radius / dependents ("impact of X", "what depends on X").
+  m =
+    new RegExp(`\\b(?:impact|blast[\\s-]?radius|dependents?)\\s+of\\s+${STRUCT_SYMBOL}`, "i").exec(q) ??
+    new RegExp(`\\bwhat\\s+depends\\s+on\\s+${STRUCT_SYMBOL}`, "i").exec(q);
+  if (m) return { kind: "trace", direction: "inbound", target: m[1] };
+  // Callees / outbound ("what does X call", "callees of X", "what X calls").
+  m =
+    new RegExp(`\\bwhat\\s+does\\s+${STRUCT_SYMBOL}\\s+call\\b`, "i").exec(q) ??
+    new RegExp(`\\bcallees?\\s+of\\s+${STRUCT_SYMBOL}`, "i").exec(q) ??
+    new RegExp(`\\bwhat\\s+${STRUCT_SYMBOL}\\s+calls\\b`, "i").exec(q);
+  if (m) return { kind: "trace", direction: "outbound", target: m[1] };
+  // Imports / defines / neighbours ("imports of X", "what imports X", "neighbors of X").
+  // G7 finding-1 (PRECISION): the generic semantic phrase `related to X` was REMOVED —
+  // it routed ordinary semantic recall (e.g. "related to billing") into the structural
+  // channel. Every alternative here now requires an EXPLICIT graph/code term
+  // (imports / defines / neighbors) plus a symbol-shaped token, so a plain semantic
+  // query never misroutes; it falls through to the wiki/KG waterfall (returns null).
+  m =
+    new RegExp(`\\b(?:imports?\\s+of|what\\s+imports|neighbou?rs?\\s+of|defines?)\\s+${STRUCT_SYMBOL}`, "i").exec(q);
+  if (m) return { kind: "neighbors", target: m[1] };
+  return null;
+}
+
+/** Build the markdown summary for a structural evidence node (deterministic). */
+function structuralNodeContent(n: EvidenceNode): string {
+  const refsBlock = n.source_refs.map((r) => `  - ${r}`).join("\n");
+  if (n.tier === "trusted" && n.source_refs.length > 0) {
+    // confidence:high + source_refs → classifyTrustTier grants "trusted". The
+    // file:line provenance is REAL (graph-query filtered to #Lx-Ly anchors only).
+    return (
+      `---\nconfidence: high\nsource_refs:\n${refsBlock}\n---\n` +
+      `# ${n.name} (${n.type})\n\nstructural evidence (hop ${n.depth}) from knowledge-graph.json\n`
+    );
+  }
+  // No line provenance → no high-confidence frontmatter → classifyTrustTier
+  // DEFAULT-DENY → untrusted. The node is kept (traversal structure) but never
+  // asserted as a grounded fact.
+  return `# ${n.name} (${n.type})\n\nstructural node (hop ${n.depth}) — no line provenance, untrusted\n`;
+}
+
+function structuralBranch(
+  query: string,
+  cwd: string,
+  category: string | undefined,
+  limit: number,
+  runDir?: string,
+  runId?: string,
+): RecallResult | null {
+  const intent = classifyStructuralIntent(query);
+  if (!intent) return null;
+
+  // Read the FROZEN structural graph (source of truth; never the FTS cache).
+  const graphPath = knowledgeIndexReadPath(cwd, "knowledge-graph.json");
+  if (!fs.existsSync(graphPath)) return null;
+  let doc: { nodes?: unknown; edges?: unknown } | null = null;
+  try {
+    doc = JSON.parse(fs.readFileSync(graphPath, "utf8")) as { nodes?: unknown; edges?: unknown };
+  } catch {
+    return null;
+  }
+  const nodes = Array.isArray(doc?.nodes) ? (doc!.nodes as GraphNode[]) : [];
+  const edges = Array.isArray(doc?.edges) ? (doc!.edges as GraphEdge[]) : [];
+  if (nodes.length === 0) return null;
+  const view: StructuralGraphView = { nodes, edges };
+
+  // Route to the committed model-free query.
+  let evidence: EvidenceNode[];
+  if (intent.kind === "deadcode") {
+    // I14: exported flags (derived by default) + the repo's on-disk entry surface.
+    evidence = kgDeadCode(view, { configEntryPoints: resolveEntryPointConfig({ repoRoot: cwd }) }).nodes;
+  } else if (intent.kind === "neighbors") {
+    evidence = kgNeighbors(view, intent.target ?? "", 1).nodes;
+  } else {
+    evidence = kgTrace(view, intent.target ?? "", intent.direction ?? "outbound", 3).nodes;
+  }
+  if (evidence.length === 0) return null;
+
+  // Scope honoring: drop out-of-scope nodes (category field OR source-path segment).
+  const byId = new Map(nodes.map((n) => [n.id, n] as const));
+  const scoped = evidence.filter((e) =>
+    nodeInScope(category, byId.get(e.id)?.category, e.source_refs),
+  );
+  if (scoped.length === 0) return null;
+
+  const rawHits = scoped.slice(0, limit).map((n) => ({
+    // source_path is the node's first source file (line anchor stripped); full
+    // #Lx-Ly anchors live in the frontmatter refs. NOTE: this path can coincide
+    // with an operator allowlist pattern (e.g. a code file under `principles/`),
+    // so the protect call below runs in NO-OPERATOR mode — a structural hit is
+    // ALWAYS trust-tier wrapped, never raw/operator (G7 finding-2).
+    source_path: n.source_refs[0]?.split("#")[0] ?? `${GUILD_DIR_NAME}/indexes/knowledge-graph.json#${n.id}`,
+    content: structuralNodeContent(n),
+  }));
+
+  const { chunks, directive } = protectChunks(rawHits, {
+    runDir,
+    runId,
+    callerTool: "recall:structural",
+    // G7 finding-2: structural chunks never escape the trust wrapper as operator.
+    noOperator: true,
+  });
+  return { source: "structural", chunks, directive };
+}
+
+// ── Main export ───────────────────────────────────────────────────────────────
+
+/**
+ * The K05 retrieval context every recall-shaped entry point records under: the
+ * per-root HMAC query key (#342), no query preview unless the caller opts in,
+ * and the task id from the environment. Undefined when no run is known.
+ */
+export function recallRetrievalContext(o: {
+  cwd: string;
+  runDir?: string;
+  runId?: string;
+  mode: string;
+  retrieval?: RecallOpts["retrieval"];
+  /** False for a producer that never reads the recall export (no generation to name). */
+  bindGeneration?: boolean;
+}): RetrievalContext | undefined {
+  const runDir = o.runDir ?? (o.runId ? path.join(durableGuildDir(o.cwd), "runs", o.runId) : undefined);
+  if (!runDir) return undefined;
+  const r = o.retrieval ?? {};
+  const taskId = envVar("GUILD_TASK_ID") ?? envVar("GUILD_LANE_ID");
+  return {
+    runDir: path.resolve(runDir),
+    run_id: o.runId ?? path.basename(runDir),
+    entry_point: r.entry_point ?? "recall_api",
+    mode: o.mode,
+    use_capture: r.use_capture ?? "supported",
+    // The generation is named only from the bytes the KG branch actually read.
+    ...(o.bindGeneration === false
+      ? { unbound_reason: "the producer reads wiki pages, not a published knowledge generation" }
+      : { indexesDir: knowledgeIndexesReadDir(o.cwd) }),
+    ...(taskId ? { task_id: taskId } : {}),
+    ...(r.identity ? { identity: r.identity } : {}),
+    ...(r.query_id ? { query_id: r.query_id } : {}),
+    ...(r.capture_preview ? { capture_preview: true } : {}),
+    query_key: recallQueryKey(o.cwd),
+    ...(r.private_literals ? { private_literals: r.private_literals } : {}),
+    ...(r.clock ? { clock: r.clock } : {}),
+    ...(r.launch_path ? { launch_path: r.launch_path } : {}),
+  };
+}
+
+/**
+ * Protected recall — single entry point for context-assemble.
+ *
+ * Routes wiki content through the B→C waterfall (first returning branch wins).
+ * KG content (branch D) is always appended when knowledge-graph.json exists.
+ * Every branch feeds all hits through protectChunks before returning.
+ * The caller receives ONLY protected ProtectedChunk[] — never raw content.
+ *
+ * source: "file-bm25"|"fs-scan"          when only wiki contributes.
+ *         "kg-query"                     when only KG contributes.
+ *         "combined"                     when both contribute.
+ */
+export function recall(query: string, opts: RecallOpts): RecallResult {
+  const ctx = recallRetrievalContext({
+    cwd: opts.cwd,
+    ...(opts.runDir ? { runDir: opts.runDir } : {}),
+    ...(opts.runId ? { runId: opts.runId } : {}),
+    mode: opts.category ? "recall_category" : "recall",
+    ...(opts.retrieval ? { retrieval: opts.retrieval } : {}),
+  });
+  if (!ctx) return recallUninstrumented(query, opts);
+  let exportRead: string | null = null;
+  const done = instrumentRetrieval(
+    query,
+    ctx,
+    () => recallUninstrumented(query, { ...opts, _onRecallExportRead: (s) => { exportRead = s; opts._onRecallExportRead?.(s); } }),
+    (res) => res.chunks.map((c) => ({ ref: c.source_path, content: c.rendered })),
+    () => ({ recall_export_sha256: exportRead }),
+  );
+  if (!done.record) return done.result;
+  return {
+    ...done.result,
+    retrieval: {
+      query_id: done.record.query_id,
+      use_capture: done.record.use_capture,
+      status: done.record.outcome.status,
+      generation: done.record.generation.generation,
+    },
+  };
+}
+
+/**
+ * Run a recall-shaped producer (e.g. the guild-memory MCP `wiki_search`) as one
+ * K05 retrieval under `ctx`. No context: the producer runs unrecorded. Telemetry
+ * never changes the producer's result or error.
+ */
+export function instrumentedRetrieval<T>(
+  query: string,
+  ctx: RetrievalContext | undefined,
+  producer: () => T,
+  toItems: (result: T) => readonly RetrievalItem[],
+): { result: T; retrieval?: NonNullable<RecallResult["retrieval"]> } {
+  if (!ctx) return { result: producer() };
+  const done = instrumentRetrieval(query, ctx, producer, toItems, () => ({ recall_export_sha256: null }));
+  if (!done.record) return { result: done.result };
+  return {
+    result: done.result,
+    retrieval: {
+      query_id: done.record.query_id,
+      use_capture: done.record.use_capture,
+      status: done.record.outcome.status,
+      generation: done.record.generation.generation,
+    },
+  };
+}
+
+/**
+ * The M26 read of one run's retrieval ledger (`recall --ledger`): hit ratio,
+ * latency, duplicates and use ratio per generation, with coverage and losses.
+ * Per-query records are left out; they carry result refs, never query text.
+ */
+export function retrievalLedgerReport(runDir: string): Omit<ReturnType<typeof readRetrievalLedger>, "records" | "uses"> & {
+  run_id: string;
+  record_count: number;
+  use_count: number;
+} {
+  const { records, uses, ...rest } = readRetrievalLedger(runDir);
+  return { run_id: path.basename(runDir), record_count: records.length, use_count: uses.length, ...rest };
+}
+
+/** Recall telemetry keeps only scrubbed, bounded query text (K05 / AT20). */
+function scrubbedQueryText(query: string, maxBytes: number, literals: readonly string[]): string {
+  if (Buffer.byteLength(query, "utf8") > 64 * 1024) return "<withheld>";
+  return scrubTraceText(query, maxBytes, literals)?.content ?? "<withheld>";
+}
+
+/**
+ * Query key for recall telemetry: HMAC-SHA256[:16] under the root's key, over the
+ * scrubbed text, so a detected secret leaves no fingerprint and an undetected
+ * low-entropy one cannot be enumerated from the trace (K05).
+ */
+function scrubbedQueryHash(query: string, literals: readonly string[], key: Buffer): string {
+  const text = Buffer.byteLength(query, "utf8") > 64 * 1024
+    ? "<withheld>"
+    : scrubTraceText(query, 6 * 64 * 1024, literals)?.content ?? "<withheld>";
+  return keyedQueryDigest(key, text).slice(0, 16);
+}
+
+function recallUninstrumented(query: string, opts: RecallOpts): RecallResult {
+  if (storeRecallActive(opts.cwd, opts.activation)) {
+    const res = storeRecall(query, {
+      cwd: opts.cwd,
+      ...(opts.activation ? { activation: opts.activation } : {}),
+      ...(opts.category ? { category: opts.category } : {}),
+      // Absent: the store reads the root's knowledge.query_limit.
+      ...(opts.limit !== undefined ? { limit: opts.limit } : {}),
+      ...(opts.composite ? { composite: opts.composite } : {}),
+    });
+    const chunks: ProtectedChunk[] = res.hits.map((h) => ({ source_path: storeHitPath(h), trust_tier: h.trust_tier, quarantined: h.quarantined, rendered: h.text }));
+    return { chunks, directive: res.directive, source: "knowledge-store", ...(res.hits[0] ? { topScore: res.hits[0].score } : {}) };
+  }
+  const {
+    cwd,
+    category,
+    limit = 10,
+    runDir: rawRunDir,
+    runId,
+    _bm25Disabled = false,
+    _kgDisabled = false,
+    composite,
+    recallScoreThreshold = DEFAULT_RECALL_SCORE_THRESHOLD,
+    laneOutcome = "unknown",
+  } = opts;
+
+  // R-TRACE: wall-clock start (additive timing — does not affect result)
+  const _traceStart = Date.now();
+
+  // Derive runDir from cwd + runId when not given explicitly.
+  const runDir = rawRunDir ?? (runId ? path.join(durableGuildDir(cwd), "runs", runId) : undefined);
+
+  // ── Structural (branch E, G7) — runs FIRST, BEFORE any wiki file sweep ──────
+  // G7 finding-3: the structural channel answers a structural-intent query
+  // (callers/callees/imports/dead-code/impact) from the FROZEN knowledge-graph.json
+  // at 0 model tokens / 0 file sweep. It MUST be classified+run BEFORE the wiki
+  // waterfall — otherwise the expensive BM25/fs-scan file sweep runs first
+  // and the "0-token structural before any file sweep" claim is false. When
+  // structural FULLY answers, the wiki waterfall is SKIPPED entirely (no file
+  // sweep at all). Returns null for non-structural queries (the common case), in
+  // which case the wiki waterfall runs exactly as before (byte-identical default).
+  const structuralResult: RecallResult | null = structuralBranch(
+    query, cwd, category, limit, runDir, runId,
+  );
+  const structuralAnswered = (structuralResult?.chunks.length ?? 0) > 0;
+
+  // ── Wiki waterfall: B → C (first non-null wins for wiki content) ────────────
+  // SKIPPED when structural fully answered (G7 finding-3): a structural query
+  // never triggers a wiki file sweep.
+  const bm25wiki = structuralAnswered
+    ? null
+    : _bm25Disabled
+      ? null
+      : fileBm25Branch(query, cwd, category, limit, runDir, runId, composite);
+  const wikiResult: RecallResult = structuralAnswered
+    ? { source: "structural", chunks: [], directive: null }
+    : bm25wiki ?? fsScanBranch(query, cwd, category, limit, runDir, runId);
+
+  // ── KG (branch D): additive — appended to wiki/structural results ──────────
+  // KG reads a graph PROJECTION (knowledge-recall.json) — a single file read, not
+  // a wiki file sweep — so it still runs alongside a structural answer (0 model
+  // tokens, additive). Only the wiki file sweep is gated by structuralAnswered.
+  const kgResult: RecallResult | null = _kgDisabled
+    ? null
+    : kgQueryBranch(query, cwd, limit, runDir, runId, category, opts._onRecallExportRead);
+
+  // ── Combine structural + wiki + KG into ONE protected bundle ───────────────
+  const structuralChunks = structuralResult?.chunks ?? [];
+  const wikiChunks = wikiResult.chunks;
+  const kgChunks = kgResult?.chunks ?? [];
+  // Structural evidence first (highest-value, trusted), then wiki, then KG.
+  const allChunks = [...structuralChunks, ...wikiChunks, ...kgChunks];
+
+  const hasStructural = structuralChunks.length > 0;
+  const hasWiki = wikiChunks.length > 0;
+  const hasKg = kgChunks.length > 0;
+
+  // >1 channel contributes → "combined"; exactly one → that channel's label.
+  const contributing = [hasStructural, hasWiki, hasKg].filter(Boolean).length;
+  const source: RecallSource =
+    contributing > 1 ? "combined" :
+    hasStructural ? "structural" :
+    hasKg ? "kg-query" :
+    wikiResult.source;
+
+  // Directive: set when ANY wrapped chunk exists (structural, wiki, or KG).
+  const directive =
+    structuralResult?.directive ?? wikiResult.directive ?? kgResult?.directive ?? null;
+
+  // G10: only branches that expose a numeric score may drive the read-skip
+  // decision. The fs-scan (C) wiki branch exposes none, so it is UNSCORED; its
+  // missing score is never read as 0. Such an event is marked `scored:false`
+  // and excluded downstream. A contribution counts only when it both returned
+  // chunks AND exposed a numeric topScore.
+  const wikiScored = hasWiki && wikiResult.topScore !== undefined;
+  const kgScored = hasKg && kgResult?.topScore !== undefined;
+  const scored = wikiScored || kgScored;
+
+  // top relevance score across the SCORED contributing branches (branch-native
+  // scale). 0 is a placeholder when unscored — never threshold-compared then.
+  const scoredValues = [
+    ...(wikiScored ? [wikiResult.topScore as number] : []),
+    ...(kgScored ? [kgResult!.topScore as number] : []),
+  ];
+  const topScore = scoredValues.length ? Math.max(...scoredValues) : 0;
+
+  const result: RecallResult = { source, chunks: allChunks, directive, topScore };
+
+  // Lane/task identifier shared by both trace emits below. The dispatch adapters
+  // export GUILD_TASK_ID (tmux-backend.ts, inprocess-backend.ts, pane-adapter.ts) —
+  // NOT GUILD_LANE_ID — so the recall-decision event must read GUILD_TASK_ID to
+  // carry the SAME key the handoff receipt's task_id uses. recall-stats joins
+  // lane_outcome on this value (record.lane_id === receipt.task_id); reading the
+  // wrong env var left lane_id empty in production, so precision never populated
+  // from real receipts (G10 FIX-G10-r2 finding 2). Fall back to GUILD_LANE_ID for
+  // any host that sets that instead.
+  const _laneId = envVar("GUILD_TASK_ID") ?? envVar("GUILD_LANE_ID") ?? "";
+  const _literals = opts.retrieval?.private_literals ?? [];
+  // Query text reaches the trace only when the caller opted in (same flag as the ledger preview).
+  const _capture = opts.retrieval?.capture_preview === true;
+  const _queryHash = scrubbedQueryHash(query, _literals, runDir ? recallQueryKey(cwd) : ephemeralQueryKey());
+
+  // Branch label shared by both trace emits below.
+  const _traceBranch = allChunks.length === 0
+    ? "empty" as const
+    : source === "combined" ? "combined" as const
+    : source === "structural" ? "structural" as const
+    : source as "file-bm25" | "fs-scan" | "kg-query";
+
+  // RTE P2 semantic pair. The query is represented only by a hash and the
+  // established recall record retains its bounded preview; raw query payloads
+  // never land in the analysis event.
+  try {
+    const _analysisTs = new Date().toISOString();
+    const _spanId = crypto.createHash("sha256").update(`${runId ?? ""}|recall|${_analysisTs}|${_laneId}`).digest("hex").slice(0, 16);
+    emitTraceEvent(
+      makeAnalysisTraceEvent({
+        ts: new Date(_traceStart).toISOString(),
+        run_id: runId ?? "",
+        lane_id: _laneId,
+        event_class: "knowledge_lookup_started",
+        actor_type: "agent",
+        actor_id: _laneId || "main",
+        span_id: _spanId,
+        prompt_hash: _queryHash,
+        redaction: "omitted",
+        status: "ok",
+      }),
+      runDir ?? null,
+    );
+    emitTraceEvent(
+      makeAnalysisTraceEvent({
+        ts: _analysisTs,
+        run_id: runId ?? "",
+        lane_id: _laneId,
+        event_class: "knowledge_lookup_result",
+        actor_type: "system",
+        actor_id: "guild-recall",
+        span_id: `${_spanId}-result`,
+        parent_span_id: _spanId,
+        prompt_hash: _queryHash,
+        redaction: "omitted",
+        status: allChunks.length > 0 ? "ok" : "incomplete",
+        duration_ms: Date.now() - _traceStart,
+        signature: `${_traceBranch}:${allChunks.length}`,
+      }),
+      runDir ?? null,
+    );
+  } catch {
+    // Trace must never affect recall result.
+  }
+
+  // R-TRACE emit — additive, try/catch, never changes result (guild.trace.recall.v1)
+  // emit-point: recall.ts, after result is fully assembled
+  try {
+    const _traceDurationMs = Date.now() - _traceStart;
+    // ProtectedChunk exposes an explicit `quarantined` boolean — use it directly.
+    // (The prior `c.content.includes("[QUARANTINED]")` referenced a property that does not
+    // exist on ProtectedChunk — TS2339; the rendered text field is `rendered`, not `content`.)
+    const _hadQuarantine = allChunks.some((c) => c.quarantined === true);
+    emitTraceEvent(
+      makeRecallEvent({
+        ts: new Date().toISOString(),
+        run_id: runId ?? "",
+        lane_id: _laneId,
+        query: _capture ? scrubbedQueryText(query, 200, _literals) : "<omitted>", // scrubbed and bounded when opted in
+        branch: _traceBranch,
+        chunk_count: allChunks.length,
+        duration_ms: _traceDurationMs,
+        had_quarantine: _hadQuarantine,
+        cwd_redacted: cwd.replace(/\/Users\/[^/]+/, "<operator-home>"),
+      }),
+      runDir ?? null,
+    );
+  } catch {
+    // Trace must never affect recall result — swallow all errors silently
+  }
+
+  // G10 emit — recall-quality decision (guild.trace.recall_decision.v1).
+  // Additive + safe: no runDir → emitTraceEvent no-ops; never throws.
+  // read_skip_fired = SCORED branch produced ≥1 chunk AND its (comparable) top
+  // score cleared the threshold. An unscored branch (fs-scan) can NEVER
+  // fire a skip — its placeholder 0 is not threshold-comparable (parity fix).
+  try {
+    const readSkipFired = scored && allChunks.length > 0 && topScore >= recallScoreThreshold;
+    emitTraceEvent(
+      makeRecallDecisionEvent({
+        ts: new Date().toISOString(),
+        run_id: runId ?? "",
+        lane_id: _laneId,
+        query_hash: _queryHash,
+        query_preview: _capture ? scrubbedQueryText(query, 60, _literals) : "",
+        branch: _traceBranch,
+        top_score: topScore,
+        threshold: recallScoreThreshold,
+        read_skip_fired: readSkipFired,
+        chunk_count: allChunks.length,
+        scored,
+        lane_outcome: laneOutcome,
+      }),
+      runDir ?? null,
+    );
+  } catch {
+    // Telemetry must never affect recall result — swallow all errors silently
+  }
+
+  return result;
+}

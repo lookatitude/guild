@@ -26,7 +26,7 @@ import {
   resolveEntryPointConfig,
   EVIDENCE_TIER,
   type GraphView,
-} from "./graph-query";
+} from "../../../src/domains/knowledge";
 
 const FIXTURE_ROOT = path.join(__dirname, "../../../tests/fixtures/learn/clra-fixture");
 const ORACLE_PATH = path.join(FIXTURE_ROOT, "clra-fixture.expected.json");

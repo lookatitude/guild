@@ -52,7 +52,7 @@ import * as path from "path";
 import { createHash } from "crypto";
 import * as ts from "typescript";
 import { parseCwd, hasFlag, guildPaths } from "./lib/paths";
-import { sourceWorktreeId } from "../../src/domains/knowledge/source-basis";
+import { sourceWorktreeId } from "../../src/domains/knowledge/publish/source-basis";
 import { walkRepo } from "./lib/walk";
 import { durableGuildDir } from "../../src/domains/state";
 import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";

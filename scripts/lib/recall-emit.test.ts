@@ -15,7 +15,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { recall } from "./recall";
+import { recall } from "../../src/domains/knowledge";
 import { validateRecallDecisionEvent, makeRecallDecisionEvent } from "../../src/domains/telemetry";
 import { computeRecallStats, readRecallDecisionEvents } from "../recall-stats";
 

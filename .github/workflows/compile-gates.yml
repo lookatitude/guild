@@ -65,7 +65,7 @@ jobs:
       # plane has locally, --check false-flags, so keep it exactly these four.
       - name: Install compile inputs
         run: |
-          for dir in scripts hooks mcp-servers/guild-memory src/runtime/mcp/telemetry; do
+          for dir in scripts hooks src/runtime/mcp/knowledge src/runtime/mcp/telemetry; do
             (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
           done
 
@@ -128,15 +128,15 @@ jobs:
         with:
           node-version: "24"
 
-      # tsconfig.typecheck.json resolves zod and the MCP SDK from mcp-servers/guild-memory
+      # tsconfig.typecheck.json resolves zod and the MCP SDK from src/runtime/mcp/knowledge
       # and js-yaml types from hooks, so all four installs are needed.
       - name: Install type-check inputs
         run: |
-          for dir in scripts hooks mcp-servers/guild-memory src/runtime/mcp/telemetry; do
+          for dir in scripts hooks src/runtime/mcp/knowledge src/runtime/mcp/telemetry; do
             (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
           done
 
-      # Strict, over shipped source in src/, scripts/, hooks/ and mcp-servers/.
+      # Strict, over shipped source in src/, scripts/ and hooks/.
       # TRAP: test files are excluded in tsconfig.json; path mappings live in
       # tsconfig.typecheck.json because Bun and esbuild read tsconfig.json at run time; they are not type-checked.
       - name: tsc --noEmit
@@ -210,7 +210,7 @@ jobs:
       # and spawn their CLIs, and the determinism suite bundles both MCP servers.
       - name: Install test inputs
         run: |
-          for dir in scripts hooks hooks/agent-team mcp-servers/guild-memory src/runtime/mcp/telemetry tests; do
+          for dir in scripts hooks hooks/agent-team src/runtime/mcp/knowledge src/runtime/mcp/telemetry tests; do
             (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
           done
 
@@ -272,7 +272,7 @@ jobs:
           bun-version: latest
       - name: Install test inputs
         run: |
-          for dir in scripts hooks tests mcp-servers/guild-memory src/runtime/mcp/telemetry; do
+          for dir in scripts hooks tests src/runtime/mcp/knowledge src/runtime/mcp/telemetry; do
             (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
           done
       - name: Wait for qdrant
@@ -291,7 +291,7 @@ jobs:
           GUILD_TEST_QDRANT_API_KEY: admin-key
           GUILD_TEST_QDRANT_READ_KEY: read-key
           GUILD_TEST_PGVECTOR_TLS: docker
-        run: bun test --isolate src/domains/knowledge/remote-stores.test.ts src/domains/knowledge/remote-pg-tls.test.ts src/domains/knowledge/remote-templates.test.ts
+        run: bun test --isolate src/domains/knowledge/remote/remote-stores.test.ts src/domains/knowledge/remote/remote-pg-tls.test.ts src/domains/knowledge/remote/remote-templates.test.ts
 
   node-only-runtime:
     name: user path runs on node with bun absent
@@ -321,10 +321,10 @@ jobs:
           node runtime/scripts/ensure-storage-layout.js --cwd="$PWD" --print
 
       # packaged-install-smoke BUILDS host packages, which compiles; the MCP SDK
-      # and zod live only in the mcp-servers lockfiles (codex G-lane r2).
+      # and zod live only in the src/runtime/mcp/* lockfiles (codex G-lane r2).
       - name: Install package-build inputs
         run: |
-          for dir in scripts hooks mcp-servers/guild-memory src/runtime/mcp/telemetry; do
+          for dir in scripts hooks src/runtime/mcp/knowledge src/runtime/mcp/telemetry; do
             (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
           done
 

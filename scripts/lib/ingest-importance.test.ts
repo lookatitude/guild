@@ -12,7 +12,7 @@ import {
   isRecallImportancePinned,
   isValidScore,
   RECALL_IMPORTANCE_KEY,
-} from "./ingest-importance";
+} from "../../src/domains/knowledge";
 
 describe("ingestImportanceScore — the 1–5 category table", () => {
   it("maps the design table (ADR→5, contract→4, guide→3, context→2)", () => {

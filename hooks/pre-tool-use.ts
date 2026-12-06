@@ -901,7 +901,7 @@ function projectionGate({ payload, cwd }: GateContext): GateVerdict | null {
   };
 }
 
-/** MCP tool-name prefix the Guild server gives a project tool (src/runtime/mcp/guild-memory/capabilities.ts). */
+/** MCP tool-name prefix the Guild server gives a project tool (src/runtime/mcp/knowledge/capabilities.ts). */
 const PROJECT_TOOL_MCP_PREFIX = "tool_";
 
 /**

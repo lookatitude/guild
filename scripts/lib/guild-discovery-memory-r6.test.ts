@@ -9,7 +9,7 @@ import {
   isCanonicalGuildMemoryPath,
   workspaceReadThroughSources,
 } from "./guild-discovery";
-import { queryGuildMemory, selectMemoryTransport } from "./memory-adapter";
+import { queryGuildMemory, selectMemoryTransport } from "../../src/domains/knowledge";
 import {
   assertProjectCreatedArtifactPath,
   resolveGuildArtifactPath,
