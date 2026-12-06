@@ -3535,91 +3535,12 @@ function writeThroughTemp(targetPath, content, durable, pluginInstallRoot) {
   }
 }
 
-// src/domains/state/storage/dependency-graph-schema.ts
-var DEPENDENCY_GRAPH_SCHEMA_VERSION = "guild.dependency_graph.v1";
-var DEPENDENCY_GRAPH_V1_EXAMPLE = deepFreeze({
-  schema_version: DEPENDENCY_GRAPH_SCHEMA_VERSION,
-  nodes: [
-    { id: "guild-plugin", path: "plugin" },
-    { id: "guild-website", path: "website" },
-    { id: "guild-benchmark", path: "benchmark" }
-  ],
-  edges: [
-    { from: "guild-website", to: "guild-plugin", reason: "docs the plugin surface" },
-    { from: "guild-benchmark", to: "guild-plugin", reason: "evals the plugin behavior" }
-  ]
-});
-
-// src/domains/state/storage/storage-roots.ts
-var crypto2 = __toESM(require("node:crypto"));
-var os = __toESM(require("node:os"));
-var path6 = __toESM(require("node:path"));
-var OVERRIDE_KEYS = {
-  state: "GUILD_STATE_HOME",
-  cache: "GUILD_CACHE_HOME",
-  worktrees: "GUILD_WORKTREE_HOME",
-  temp: "GUILD_TEMP_HOME"
-};
-var GUILD_NAMESPACE = "guild";
-function platformStateRoot(platform, env, home) {
-  if (platform === "win32") {
-    const local = env.LOCALAPPDATA;
-    return local ? path6.join(local, "Guild", "state") : path6.join(home, "AppData", "Local", "Guild", "state");
-  }
-  if (platform === "darwin") {
-    return path6.join(home, "Library", "Application Support", "Guild", "state");
-  }
-  const xdg = env.XDG_STATE_HOME;
-  return xdg ? path6.join(xdg, GUILD_NAMESPACE) : path6.join(home, ".local", "state", GUILD_NAMESPACE);
-}
-function platformCacheRoot(platform, env, home) {
-  if (platform === "win32") {
-    const local = env.LOCALAPPDATA;
-    return local ? path6.join(local, "Guild", "cache") : path6.join(home, "AppData", "Local", "Guild", "cache");
-  }
-  if (platform === "darwin") {
-    return path6.join(home, "Library", "Caches", "Guild");
-  }
-  const xdg = env.XDG_CACHE_HOME;
-  return xdg ? path6.join(xdg, GUILD_NAMESPACE) : path6.join(home, ".cache", GUILD_NAMESPACE);
-}
-function guildRootId(activeRoot) {
-  const abs = path6.resolve(activeRoot);
-  const digest = crypto2.createHash("sha256").update(abs).digest("hex").slice(0, 12);
-  const base = path6.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
-  return `${base}-${digest}`;
-}
-var GUILD_DIR_NAME = ".guild";
-function durableGuildDir(activeRoot) {
-  return path6.join(activeRoot, ".guild");
-}
-function resolveStorageRoots(opts) {
-  const env = opts.env ?? processEnv();
-  const platform = opts.platform ?? process.platform;
-  const home = opts.homedir ?? os.homedir();
-  const tmp = opts.tmpdir ?? os.tmpdir();
-  const activeRoot = path6.resolve(opts.activeRoot);
-  const override = (key) => {
-    const raw = env[OVERRIDE_KEYS[key]];
-    return raw && raw.trim() ? path6.resolve(raw.trim()) : null;
-  };
-  const state = override("state") ?? platformStateRoot(platform, env, home);
-  const cache = override("cache") ?? platformCacheRoot(platform, env, home);
-  return {
-    durable: durableGuildDir(activeRoot),
-    state,
-    cache,
-    worktrees: override("worktrees") ?? path6.join(cache, "worktrees"),
-    temp: override("temp") ?? path6.join(tmp, GUILD_NAMESPACE)
-  };
-}
-
 // src/domains/state/storage/storage-indexes.ts
 var fs5 = __toESM(require("node:fs"));
 var path9 = __toESM(require("node:path"));
 
 // src/domains/state/storage/storage-policy.ts
-var path7 = __toESM(require("node:path"));
+var path6 = __toESM(require("node:path"));
 var NON_DURABLE_CLASSES = sealSet(
   ["runtime", "cache", "managed-resource", "temporary"],
   "NON_DURABLE_CLASSES"
@@ -3645,8 +3566,8 @@ var KTD16_FROZEN_PREFIXES = deepFreeze([
   "recommendations"
 ]);
 function isUnderDurable(abs, guildDir) {
-  const rel3 = path7.relative(path7.resolve(guildDir), path7.resolve(abs));
-  return rel3 === "" || !rel3.startsWith("..") && !path7.isAbsolute(rel3);
+  const rel3 = path6.relative(path6.resolve(guildDir), path6.resolve(abs));
+  return rel3 === "" || !rel3.startsWith("..") && !path6.isAbsolute(rel3);
 }
 var StoragePlacementError = class extends Error {
   constructor(storageClass, resolvedPath, detail) {
@@ -3688,7 +3609,7 @@ var DURABLE_SUBTREES = deepFreeze({
    * `definition("sources", id)` — the one logical name that maps elsewhere, onto
    * the durable sources tree that already exists, so R59 does not invent a third home.
    */
-  sources: path7.join("knowledge", "sources"),
+  sources: path6.join("knowledge", "sources"),
   initiatives: "initiatives",
   /** KTD16 freeze. */
   runs: "runs",
@@ -3696,9 +3617,73 @@ var DURABLE_SUBTREES = deepFreeze({
 });
 
 // src/domains/state/storage/storage-root-cache.ts
-var path8 = __toESM(require("node:path"));
+var path7 = __toESM(require("node:path"));
 function guildRootCacheBase(roots, rootId) {
-  return path8.join(roots.cache, "roots", rootId);
+  return path7.join(roots.cache, "roots", rootId);
+}
+
+// src/domains/state/storage/storage-roots.ts
+var crypto2 = __toESM(require("node:crypto"));
+var os = __toESM(require("node:os"));
+var path8 = __toESM(require("node:path"));
+var OVERRIDE_KEYS = {
+  state: "GUILD_STATE_HOME",
+  cache: "GUILD_CACHE_HOME",
+  worktrees: "GUILD_WORKTREE_HOME",
+  temp: "GUILD_TEMP_HOME"
+};
+var GUILD_NAMESPACE = "guild";
+function platformStateRoot(platform, env, home) {
+  if (platform === "win32") {
+    const local = env.LOCALAPPDATA;
+    return local ? path8.join(local, "Guild", "state") : path8.join(home, "AppData", "Local", "Guild", "state");
+  }
+  if (platform === "darwin") {
+    return path8.join(home, "Library", "Application Support", "Guild", "state");
+  }
+  const xdg = env.XDG_STATE_HOME;
+  return xdg ? path8.join(xdg, GUILD_NAMESPACE) : path8.join(home, ".local", "state", GUILD_NAMESPACE);
+}
+function platformCacheRoot(platform, env, home) {
+  if (platform === "win32") {
+    const local = env.LOCALAPPDATA;
+    return local ? path8.join(local, "Guild", "cache") : path8.join(home, "AppData", "Local", "Guild", "cache");
+  }
+  if (platform === "darwin") {
+    return path8.join(home, "Library", "Caches", "Guild");
+  }
+  const xdg = env.XDG_CACHE_HOME;
+  return xdg ? path8.join(xdg, GUILD_NAMESPACE) : path8.join(home, ".cache", GUILD_NAMESPACE);
+}
+function guildRootId(activeRoot) {
+  const abs = path8.resolve(activeRoot);
+  const digest = crypto2.createHash("sha256").update(abs).digest("hex").slice(0, 12);
+  const base = path8.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
+  return `${base}-${digest}`;
+}
+var GUILD_DIR_NAME = ".guild";
+function durableGuildDir(activeRoot) {
+  return path8.join(activeRoot, ".guild");
+}
+function resolveStorageRoots(opts) {
+  const env = opts.env ?? processEnv();
+  const platform = opts.platform ?? process.platform;
+  const home = opts.homedir ?? os.homedir();
+  const tmp = opts.tmpdir ?? os.tmpdir();
+  const activeRoot = path8.resolve(opts.activeRoot);
+  const override = (key) => {
+    const raw = env[OVERRIDE_KEYS[key]];
+    return raw && raw.trim() ? path8.resolve(raw.trim()) : null;
+  };
+  const state = override("state") ?? platformStateRoot(platform, env, home);
+  const cache = override("cache") ?? platformCacheRoot(platform, env, home);
+  return {
+    durable: durableGuildDir(activeRoot),
+    state,
+    cache,
+    worktrees: override("worktrees") ?? path8.join(cache, "worktrees"),
+    temp: override("temp") ?? path8.join(tmp, GUILD_NAMESPACE)
+  };
 }
 
 // src/domains/state/storage/storage-indexes.ts
@@ -5345,15 +5330,6 @@ var UPGRADE_STEPS = deepFreeze([
   ...withRetiredTrees(V3_STEPS)
 ]);
 var UPGRADE_STEP_IDS = Object.freeze(UPGRADE_STEPS.map((s) => s.id));
-
-// src/domains/state/migrations/wiki-importance.ts
-var STRUCTURAL_BASENAMES = sealSet([
-  "index.md",
-  "readme.md",
-  "log.md",
-  "query.md",
-  "transfer-manifest.md"
-], "STRUCTURAL_BASENAMES");
 
 // src/domains/state/workspace/promote-upstream.ts
 var fs10 = __toESM(require("fs"));

@@ -475,7 +475,7 @@ function prove(): void {
       enforcer_file: "scripts/lib/security/DOES_NOT_EXIST_abcxyz.ts",
       enforcer_function: "noop",
       enforcer_kind: "code",
-      hostile_test: "src/domains/knowledge/recall-protect.test.ts", // real file
+      hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts", // real file
       anti_vacuity_control: "planted nonexistent enforcer",
     },
   ];
@@ -490,7 +490,7 @@ function prove(): void {
     {
       control_id: "TEST-MISSING-HOSTILE",
       what_it_protects: "test: nonexistent hostile test",
-      enforcer_file: "scripts/lib/recall-protect.ts", // real file
+      enforcer_file: "src/domains/knowledge/retrieval/recall-protect.ts", // real file
       enforcer_function: "protectChunks",
       enforcer_kind: "code",
       hostile_test: "scripts/__tests__/DOES_NOT_EXIST_abcxyz.test.ts",
@@ -511,7 +511,7 @@ function prove(): void {
       enforcer_file: "",
       enforcer_function: "",
       enforcer_kind: "prose-only",
-      hostile_test: "src/domains/knowledge/recall-protect.test.ts", // real file
+      hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts", // real file
       anti_vacuity_control: "planted prose-only",
     },
   ];
@@ -532,10 +532,10 @@ function prove(): void {
     {
       control_id: "TEST-CLEAN",
       what_it_protects: "test: clean code control",
-      enforcer_file: "scripts/lib/recall-protect.ts",
+      enforcer_file: "src/domains/knowledge/retrieval/recall-protect.ts",
       enforcer_function: "protectChunks",
       enforcer_kind: "code",
-      hostile_test: "src/domains/knowledge/recall-protect.test.ts",
+      hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts",
       anti_vacuity_control: "planted clean control",
     },
   ];

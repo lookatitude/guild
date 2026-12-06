@@ -58,7 +58,7 @@ const EMIT_POINTS: EmitPoint[] = [
   },
   {
     event: "guild.trace.recall.v1",
-    file: "src/domains/knowledge/recall.ts",
+    file: "src/domains/knowledge/retrieval/recall.ts",
     line_hint: "~519",
     description: "emitted by recall() after result is assembled, measures branch + chunk_count + duration",
   },
@@ -70,7 +70,7 @@ const EMIT_POINTS: EmitPoint[] = [
   },
   {
     event: "guild.trace.security_decision.v1",
-    file: "src/domains/knowledge/recall-protect.ts",
+    file: "src/domains/knowledge/retrieval/recall-protect.ts",
     line_hint: "~280",
     description: "emitted by protectChunks() when a chunk is quarantined (injection probe deny)",
   },
@@ -352,7 +352,7 @@ function prove(): void {
   // (e) Emit-point detector passes when file exists AND has the import
   const realEmitPoint: EmitPoint = {
     event: "guild.trace.recall.v1",
-    file: "src/domains/knowledge/recall.ts",
+    file: "src/domains/knowledge/retrieval/recall.ts",
     line_hint: "~519",
     description: "real recall emit point",
   };

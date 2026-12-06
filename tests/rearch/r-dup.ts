@@ -43,13 +43,13 @@ export const DUP_SIGS: DupSig[] = [
   {
     id: "bm25-scorer",
     signature: "export function bm25Score(",
-    canonical: "src/domains/knowledge/bm25.ts",
+    canonical: "src/domains/knowledge/index/bm25.ts",
   },
   {
     id: "kg-graph-scoring",
     // the term-scoring haystack line shared by kg-query.ts scoreNode + recall.ts scoreKgNode
     signature: '(node.source_refs ?? []).join(" ")}`.toLowerCase()',
-    canonical: "src/domains/knowledge/graph-scoring.ts",
+    canonical: "src/domains/knowledge/sources/graph/graph-scoring.ts",
   },
   {
     id: "scrub-share-set",
@@ -233,11 +233,11 @@ function prove(): void {
   proveAssert(
       isTestPath("scripts/learn/lib/graph-scoring-parity.test.ts") &&
       isTestPath("scripts/foo.test.ts") &&
-      !isTestPath("src/domains/knowledge/graph-scoring.ts") &&
+      !isTestPath("src/domains/knowledge/sources/graph/graph-scoring.ts") &&
       isGeneratedResourceProjectionPath(
-        "src/modules/host-runtime/resources/src/domains/knowledge/graph-scoring.ts",
+        "src/modules/host-runtime/resources/src/domains/knowledge/sources/graph/graph-scoring.ts",
       ) &&
-      !isGeneratedResourceProjectionPath("src/domains/knowledge/graph-scoring.ts"),
+      !isGeneratedResourceProjectionPath("src/domains/knowledge/sources/graph/graph-scoring.ts"),
     "isTestPath classifies *.test.ts and /__tests__/ as tests, real source as non-test",
   );
 }

@@ -31,7 +31,7 @@ import { validateGraphV2, KNOWLEDGE_CONFIG_DEFAULTS, NODE_CATEGORIES, resolveAnc
 import { scoreNode } from "./kg-query";
 import { analyzeDiagrams } from "./diagram-analyze";
 import { indexWiki, ClassifyPageFn, WikiPageClassification } from "./wiki-index";
-import { lintKnowledgeNodes } from "./wiki-lint-knowledge";
+import { lintKnowledgeNodes } from "../../src/domains/knowledge";
 import { lintWiki } from "../wiki-lint-checks";
 import { analyzeContent, ProposeConceptsFn, ProposeClaimsAndEntitiesFn } from "./content-analyze";
 import { buildKStageStore, analyzeHashDelta, classifyKStages } from "./k-stage-staleness";

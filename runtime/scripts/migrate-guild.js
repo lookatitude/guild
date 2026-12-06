@@ -3372,85 +3372,6 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
 var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
 var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
 
-// src/domains/state/storage/dependency-graph-schema.ts
-var DEPENDENCY_GRAPH_SCHEMA_VERSION = "guild.dependency_graph.v1";
-var DEPENDENCY_GRAPH_V1_EXAMPLE = deepFreeze({
-  schema_version: DEPENDENCY_GRAPH_SCHEMA_VERSION,
-  nodes: [
-    { id: "guild-plugin", path: "plugin" },
-    { id: "guild-website", path: "website" },
-    { id: "guild-benchmark", path: "benchmark" }
-  ],
-  edges: [
-    { from: "guild-website", to: "guild-plugin", reason: "docs the plugin surface" },
-    { from: "guild-benchmark", to: "guild-plugin", reason: "evals the plugin behavior" }
-  ]
-});
-
-// src/domains/state/storage/storage-roots.ts
-var crypto2 = __toESM(require("node:crypto"));
-var os = __toESM(require("node:os"));
-var path4 = __toESM(require("node:path"));
-var OVERRIDE_KEYS = {
-  state: "GUILD_STATE_HOME",
-  cache: "GUILD_CACHE_HOME",
-  worktrees: "GUILD_WORKTREE_HOME",
-  temp: "GUILD_TEMP_HOME"
-};
-var GUILD_NAMESPACE = "guild";
-function platformStateRoot(platform, env, home) {
-  if (platform === "win32") {
-    const local = env.LOCALAPPDATA;
-    return local ? path4.join(local, "Guild", "state") : path4.join(home, "AppData", "Local", "Guild", "state");
-  }
-  if (platform === "darwin") {
-    return path4.join(home, "Library", "Application Support", "Guild", "state");
-  }
-  const xdg = env.XDG_STATE_HOME;
-  return xdg ? path4.join(xdg, GUILD_NAMESPACE) : path4.join(home, ".local", "state", GUILD_NAMESPACE);
-}
-function platformCacheRoot(platform, env, home) {
-  if (platform === "win32") {
-    const local = env.LOCALAPPDATA;
-    return local ? path4.join(local, "Guild", "cache") : path4.join(home, "AppData", "Local", "Guild", "cache");
-  }
-  if (platform === "darwin") {
-    return path4.join(home, "Library", "Caches", "Guild");
-  }
-  const xdg = env.XDG_CACHE_HOME;
-  return xdg ? path4.join(xdg, GUILD_NAMESPACE) : path4.join(home, ".cache", GUILD_NAMESPACE);
-}
-function guildRootId(activeRoot) {
-  const abs = path4.resolve(activeRoot);
-  const digest = crypto2.createHash("sha256").update(abs).digest("hex").slice(0, 12);
-  const base = path4.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
-  return `${base}-${digest}`;
-}
-var GUILD_DIR_NAME = ".guild";
-function durableGuildDir(activeRoot) {
-  return path4.join(activeRoot, ".guild");
-}
-function resolveStorageRoots(opts) {
-  const env = opts.env ?? processEnv();
-  const platform = opts.platform ?? process.platform;
-  const home = opts.homedir ?? os.homedir();
-  const tmp = opts.tmpdir ?? os.tmpdir();
-  const activeRoot = path4.resolve(opts.activeRoot);
-  const override = (key) => {
-    const raw = env[OVERRIDE_KEYS[key]];
-    return raw && raw.trim() ? path4.resolve(raw.trim()) : null;
-  };
-  const state = override("state") ?? platformStateRoot(platform, env, home);
-  const cache = override("cache") ?? platformCacheRoot(platform, env, home);
-  return {
-    durable: durableGuildDir(activeRoot),
-    state,
-    cache,
-    worktrees: override("worktrees") ?? path4.join(cache, "worktrees"),
-    temp: override("temp") ?? path4.join(tmp, GUILD_NAMESPACE)
-  };
-}
-
 // src/domains/state/storage/frontmatter.ts
 var loadedYaml = null;
 function yamlApi() {
@@ -3469,21 +3390,21 @@ function parseYaml(text, opts = {}) {
 
 // src/domains/state/storage/guild-root.ts
 var fs3 = __toESM(require("node:fs"));
-var path5 = __toESM(require("node:path"));
+var path4 = __toESM(require("node:path"));
 function resolveGuildRoot(startDir) {
-  const resolvedStart = path5.resolve(startDir);
+  const resolvedStart = path4.resolve(startDir);
   let current = resolvedStart;
   let nearestGuildDir = null;
   for (; ; ) {
-    if (fs3.existsSync(path5.join(current, ".git"))) return current;
+    if (fs3.existsSync(path4.join(current, ".git"))) return current;
     if (nearestGuildDir === null) {
-      const guildDir = path5.join(current, ".guild");
+      const guildDir = path4.join(current, ".guild");
       try {
         if (fs3.existsSync(guildDir) && fs3.statSync(guildDir).isDirectory()) nearestGuildDir = current;
       } catch {
       }
     }
-    const parent = path5.dirname(current);
+    const parent = path4.dirname(current);
     if (parent === current) return nearestGuildDir ?? resolvedStart;
     current = parent;
   }
@@ -3494,7 +3415,7 @@ var fs4 = __toESM(require("node:fs"));
 var path8 = __toESM(require("node:path"));
 
 // src/domains/state/storage/storage-policy.ts
-var path6 = __toESM(require("node:path"));
+var path5 = __toESM(require("node:path"));
 var NON_DURABLE_CLASSES = sealSet(
   ["runtime", "cache", "managed-resource", "temporary"],
   "NON_DURABLE_CLASSES"
@@ -3520,8 +3441,8 @@ var KTD16_FROZEN_PREFIXES = deepFreeze([
   "recommendations"
 ]);
 function isUnderDurable(abs, guildDir) {
-  const rel3 = path6.relative(path6.resolve(guildDir), path6.resolve(abs));
-  return rel3 === "" || !rel3.startsWith("..") && !path6.isAbsolute(rel3);
+  const rel3 = path5.relative(path5.resolve(guildDir), path5.resolve(abs));
+  return rel3 === "" || !rel3.startsWith("..") && !path5.isAbsolute(rel3);
 }
 var StoragePlacementError = class extends Error {
   constructor(storageClass, resolvedPath, detail) {
@@ -3563,7 +3484,7 @@ var DURABLE_SUBTREES = deepFreeze({
    * `definition("sources", id)` — the one logical name that maps elsewhere, onto
    * the durable sources tree that already exists, so R59 does not invent a third home.
    */
-  sources: path6.join("knowledge", "sources"),
+  sources: path5.join("knowledge", "sources"),
   initiatives: "initiatives",
   /** KTD16 freeze. */
   runs: "runs",
@@ -3571,9 +3492,73 @@ var DURABLE_SUBTREES = deepFreeze({
 });
 
 // src/domains/state/storage/storage-root-cache.ts
-var path7 = __toESM(require("node:path"));
+var path6 = __toESM(require("node:path"));
 function guildRootCacheBase(roots, rootId) {
-  return path7.join(roots.cache, "roots", rootId);
+  return path6.join(roots.cache, "roots", rootId);
+}
+
+// src/domains/state/storage/storage-roots.ts
+var crypto2 = __toESM(require("node:crypto"));
+var os = __toESM(require("node:os"));
+var path7 = __toESM(require("node:path"));
+var OVERRIDE_KEYS = {
+  state: "GUILD_STATE_HOME",
+  cache: "GUILD_CACHE_HOME",
+  worktrees: "GUILD_WORKTREE_HOME",
+  temp: "GUILD_TEMP_HOME"
+};
+var GUILD_NAMESPACE = "guild";
+function platformStateRoot(platform, env, home) {
+  if (platform === "win32") {
+    const local = env.LOCALAPPDATA;
+    return local ? path7.join(local, "Guild", "state") : path7.join(home, "AppData", "Local", "Guild", "state");
+  }
+  if (platform === "darwin") {
+    return path7.join(home, "Library", "Application Support", "Guild", "state");
+  }
+  const xdg = env.XDG_STATE_HOME;
+  return xdg ? path7.join(xdg, GUILD_NAMESPACE) : path7.join(home, ".local", "state", GUILD_NAMESPACE);
+}
+function platformCacheRoot(platform, env, home) {
+  if (platform === "win32") {
+    const local = env.LOCALAPPDATA;
+    return local ? path7.join(local, "Guild", "cache") : path7.join(home, "AppData", "Local", "Guild", "cache");
+  }
+  if (platform === "darwin") {
+    return path7.join(home, "Library", "Caches", "Guild");
+  }
+  const xdg = env.XDG_CACHE_HOME;
+  return xdg ? path7.join(xdg, GUILD_NAMESPACE) : path7.join(home, ".cache", GUILD_NAMESPACE);
+}
+function guildRootId(activeRoot) {
+  const abs = path7.resolve(activeRoot);
+  const digest = crypto2.createHash("sha256").update(abs).digest("hex").slice(0, 12);
+  const base = path7.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
+  return `${base}-${digest}`;
+}
+var GUILD_DIR_NAME = ".guild";
+function durableGuildDir(activeRoot) {
+  return path7.join(activeRoot, ".guild");
+}
+function resolveStorageRoots(opts) {
+  const env = opts.env ?? processEnv();
+  const platform = opts.platform ?? process.platform;
+  const home = opts.homedir ?? os.homedir();
+  const tmp = opts.tmpdir ?? os.tmpdir();
+  const activeRoot = path7.resolve(opts.activeRoot);
+  const override = (key) => {
+    const raw = env[OVERRIDE_KEYS[key]];
+    return raw && raw.trim() ? path7.resolve(raw.trim()) : null;
+  };
+  const state = override("state") ?? platformStateRoot(platform, env, home);
+  const cache = override("cache") ?? platformCacheRoot(platform, env, home);
+  return {
+    durable: durableGuildDir(activeRoot),
+    state,
+    cache,
+    worktrees: override("worktrees") ?? path7.join(cache, "worktrees"),
+    temp: override("temp") ?? path7.join(tmp, GUILD_NAMESPACE)
+  };
 }
 
 // src/domains/state/storage/storage-indexes.ts
@@ -5221,15 +5206,6 @@ var UPGRADE_STEPS = deepFreeze([
 ]);
 var UPGRADE_STEP_IDS = Object.freeze(UPGRADE_STEPS.map((s) => s.id));
 
-// src/domains/state/migrations/wiki-importance.ts
-var STRUCTURAL_BASENAMES = sealSet([
-  "index.md",
-  "readme.md",
-  "log.md",
-  "query.md",
-  "transfer-manifest.md"
-], "STRUCTURAL_BASENAMES");
-
 // src/domains/state/io/process-liveness.ts
 var PROCESS_STARTED_AT = Math.round(Date.now() - process.uptime() * 1e3);
 
@@ -5279,8 +5255,8 @@ var path14 = __toESM(require("path"));
 var parseYaml3 = parseYaml;
 
 // scripts/dot-guild/convert/wiki-importance.ts
-var STRUCTURAL_BASENAMES2 = sealSet(["index.md", "readme.md", "log.md", "query.md", "transfer-manifest.md"], "STRUCTURAL_BASENAMES");
-function splitFrontmatter3(content) {
+var STRUCTURAL_BASENAMES = sealSet(["index.md", "readme.md", "log.md", "query.md", "transfer-manifest.md"], "STRUCTURAL_BASENAMES");
+function splitFrontmatter2(content) {
   if (content.slice(0, 3) !== "---") return { fmLines: null, body: content };
   const lines = content.split("\n");
   if (lines[0].trim() !== "---") return { fmLines: null, body: content };
@@ -5291,7 +5267,7 @@ function splitFrontmatter3(content) {
   }
   return { fmLines: null, body: content };
 }
-function fmValue2(fmLines, key) {
+function fmValue(fmLines, key) {
   if (!fmLines) return null;
   const doc = parseYaml3(fmLines.join("\n"));
   if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return null;
@@ -5322,9 +5298,9 @@ function acceptGrades(fs11, guildDir) {
   if (!fs11.existsSync(wikiDir)) return accepted;
   for (const p of walkWiki(fs11, wikiDir)) {
     const content = fs11.readFileSync(p);
-    const { fmLines, body } = splitFrontmatter3(content);
+    const { fmLines, body } = splitFrontmatter2(content);
     if (fmLines === null) continue;
-    if (fmValue2(fmLines, "importance_draft") !== "true") continue;
+    if (fmValue(fmLines, "importance_draft") !== "true") continue;
     const kept = fmLines.filter(
       (l) => !/^importance_draft\s*:/.test(l) && !/^graded_by\s*:/.test(l)
     );
@@ -5334,7 +5310,7 @@ ${kept.join("\n")}
 ${body}`);
     accepted.push({
       rel: path14.relative(guildDir, p),
-      grade: fmValue2(fmLines, "importance") ?? "(none)"
+      grade: fmValue(fmLines, "importance") ?? "(none)"
     });
   }
   return accepted;

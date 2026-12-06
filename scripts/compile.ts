@@ -52,7 +52,7 @@ export interface Target {
   /**
    * Repo-relative node_modules dirs for bare packages the entry cannot reach by
    * walking up (src/ has no node_modules). The MCP binary's SDK and zod live only
-   * in the mcp-servers/* lockfiles CI installs.
+   * in the src/runtime/mcp/* lockfiles CI installs.
    */
   nodePaths?: string[];
   /**
@@ -221,7 +221,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "lane-receipt-wait", entry: "scripts/lane-receipt-wait.ts" },
   { id: "pane-send", entry: "scripts/pane-send.ts" },
   { id: "pane-dispatch-trace", entry: "scripts/lib/host/pane-dispatch-trace.ts" },
-  { id: "recall", entry: "scripts/lib/recall.ts" },
+  { id: "recall", entry: "src/runtime/cli/recall.ts" },
   { id: "registry-rollup", entry: "scripts/registry-rollup.ts" },
   { id: "resolve-specialist-capability-scope", entry: "scripts/resolve-specialist-capability-scope.ts" },
   { id: "retention", entry: "scripts/lib/retention.ts" },
@@ -252,7 +252,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "task-cell-team-result", entry: "scripts/task-cell-team-result.ts" },
   { id: "validate-graph", entry: "scripts/learn/validate-graph.ts" },
   { id: "verify-gate-pass", entry: "scripts/verify-gate-pass.ts" },
-  { id: "wiki-lint-checks", entry: "scripts/wiki-lint-checks.ts" },
+  { id: "wiki-lint-checks", entry: "src/runtime/cli/wiki-lint-checks.ts" },
   { id: "workspace-detect", entry: "src/runtime/cli/workspace-detect.ts" },
   { id: "workspace-federated-query", entry: "src/runtime/cli/workspace-federated-query.ts" },
   { id: "workspace-promote-upstream", entry: "src/runtime/cli/workspace-promote-upstream.ts" },
@@ -271,11 +271,11 @@ const MCP_OUT = "runtime/guild-mcp.js";
 const PINS_OUT = "runtime/mcp-descriptions.pins.json";
 /**
  * Packages whose lockfiles supply the MCP binary's bare imports (sdk, zod, js-yaml).
- * TRAP: the telemetry home is first on purpose. It sits above the telemetry server's
- * source, so that source always resolves from it; any other order bundles a second
- * copy of the sdk and zod for the memory server.
+ * TRAP: both servers import the sdk and zod only through src/runtime/mcp/sdk.ts,
+ * which resolves them from the first home here. A bare sdk or zod import inside a
+ * server folder resolves from that folder's own node_modules: a second copy.
  */
-const MCP_DEPS = ["src/runtime/mcp/telemetry", "mcp-servers/guild-memory"];
+const MCP_DEPS = ["src/runtime/mcp/telemetry", "src/runtime/mcp/knowledge"];
 
 /**
  * Shared head of every generated hook entry: turn on Node's compile cache

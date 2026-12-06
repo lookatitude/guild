@@ -17,20 +17,18 @@
  *   (C) SINGLE-IMPL:   exactly one source file DEFINES scoreNode /
  *                      buildProximityBonuses / termMatchScore.
  *
- * refresh_trigger: {"owner": "tooling-engineer", "when": "An intentional change to KG node scoring (term-match weights, importance multiplier, confidence bonus) in the source file. Update the frozen reference in the same commit and record the decision; never edit it to match an unplanned diff.", "source": "src/domains/knowledge/graph-scoring.ts"}
+ * refresh_trigger: {"owner": "tooling-engineer", "when": "An intentional change to KG node scoring (term-match weights, importance multiplier, confidence bonus) in the source file. Update the frozen reference in the same commit and record the decision; never edit it to match an unplanned diff.", "source": "src/domains/knowledge/sources/graph/graph-scoring.ts"}
  */
 
 import { describe, test, expect } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as graphScoringShim from "../../lib/shared/graph-scoring";
-import * as graphScoringModule from "../../../src/domains/knowledge/index";
 import {
   scoreNode as canonicalScoreNode,
   termMatchScore as canonicalTermMatchScore,
   importanceMultiplier as canonicalImportanceMultiplier,
   confidenceBonus as canonicalConfidenceBonus,
-} from "../../lib/shared/graph-scoring";
+} from "../../../src/domains/knowledge";
 import type { GraphNode } from "./schema";
 
 // ── Frozen reference: the verbatim pre-collapse algorithm. ───────────────────
@@ -94,12 +92,6 @@ const TERM_SETS: string[][] = [
 ];
 
 describe("WAVE-1 Unit 2 — KG scorer single-source parity", () => {
-  test("compatibility shim: scripts/lib/shared/graph-scoring re-exports src/modules/knowledge", () => {
-    expect(graphScoringShim.scoreNode).toBe(graphScoringModule.scoreNode);
-    expect(graphScoringShim.termMatchScore).toBe(graphScoringModule.termMatchScore);
-    expect(graphScoringShim.buildProximityBonuses).toBe(graphScoringModule.buildProximityBonuses);
-  });
-
   test("(A) parity: importanceMultiplier + confidenceBonus match the reference", () => {
     for (const n of NODES) {
       expect(canonicalImportanceMultiplier(n)).toBe(refImportanceMultiplier(n));
@@ -163,9 +155,9 @@ describe("WAVE-1 Unit 2 — KG scorer single-source parity", () => {
     }
     for (const r of roots) walk(r);
 
-    expect(definers.scoreNode).toEqual(["src/domains/knowledge/graph-scoring.ts"]);
-    expect(definers.buildProximityBonuses).toEqual(["src/domains/knowledge/graph-scoring.ts"]);
-    expect(definers.termMatchScore).toEqual(["src/domains/knowledge/graph-scoring.ts"]);
+    expect(definers.scoreNode).toEqual(["src/domains/knowledge/sources/graph/graph-scoring.ts"]);
+    expect(definers.buildProximityBonuses).toEqual(["src/domains/knowledge/sources/graph/graph-scoring.ts"]);
+    expect(definers.termMatchScore).toEqual(["src/domains/knowledge/sources/graph/graph-scoring.ts"]);
     expect(definers.scoreKgNode).toEqual([]); // old duplicate name must be gone for good
   });
 });

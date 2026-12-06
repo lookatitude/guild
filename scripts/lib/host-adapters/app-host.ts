@@ -20,7 +20,7 @@ import {
   type DegradationReceipt,
 } from "../adapter-fallback-ladders";
 import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../host-registry-schema";
-import { queryGuildMemory, type MemoryCapabilities } from "../memory-adapter";
+import { queryGuildMemory, type MemoryCapabilities } from "../../../src/domains/knowledge";
 import { progressScenariosForPair } from "../review-pairing";
 
 export type AppSupportState = "verified" | "unavailable" | "enqueue_only" | "manual_instruction";

@@ -396,7 +396,7 @@ When the target repo IS the Guild plugin itself (self-build), `team.yaml` is com
 
 | Changed path | Dev-team definition |
 |---|---|
-| `scripts/`, `mcp-servers/`, `.mcp.json` | `tooling-engineer` |
+| `scripts/`, `src/runtime/mcp/`, `.mcp.json` | `tooling-engineer` |
 | `hooks/` | `hook-engineer` |
 | `commands/` | `command-builder` |
 | `skills/**` | `skill-author` |

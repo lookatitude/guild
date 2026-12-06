@@ -28,7 +28,7 @@ import * as ts from "typescript";
 import { analyzeSource, type ImportInfo } from "./lib/extract";
 import { extractStructuralGraph } from "./lib/structural";
 import { refineCalls } from "./resolve-calls";
-import { kgDeadCode, kgTrace, type GraphView } from "./lib/graph-query";
+import { kgDeadCode, kgTrace, type GraphView } from "../../src/domains/knowledge";
 import { kgSimilar } from "./lib/similarity";
 import { computeImpact } from "./lib/impact";
 import type { GraphNode, GraphEdge } from "./lib/schema";

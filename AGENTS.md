@@ -69,8 +69,6 @@ For full architecture and design documentation see **https://guildstack.dev/docs
   There are no `resources/` byte mirrors and no mirror-sync step.
 - `scripts/` — author-plane CLIs (compile, lint, evolve, telemetry); run under
   `bun`, shipped to users as compiled Node under `runtime/scripts/`.
-- `mcp-servers/` — tests and fixtures for the two MCP servers; their source is
-  `src/runtime/mcp/`.
 - `dist/` — committed per-host packages (`claude-code`, `codex`, `pi`, …) rendered
   by `scripts/build-host-packages.ts`; regenerated, never hand-edited.
 - `tests/` — cross-cutting evals, fixtures, and the Verification Contract
@@ -122,7 +120,7 @@ cannot carry the ref refuses before launch. Agents never commit themselves.
 
 | Changed path / concern | Dev-team definition |
 |---|---|
-| `scripts/`, `src/domains/**`, `src/adapters/**` (domain SoT + projector + drift gates), `mcp-servers/`, `.mcp.json` | `tooling-engineer` |
+| `scripts/`, `src/domains/**`, `src/adapters/**` (domain SoT + projector + drift gates), `src/runtime/mcp/`, `.mcp.json` | `tooling-engineer` |
 | `hooks/` (hooks.json + hook scripts) | `hook-engineer` |
 | `commands/` | `command-builder` |
 | `skills/**` (bodies + per-skill evals.json) | `skill-author` |

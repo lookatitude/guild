@@ -128,8 +128,8 @@
 # .guild/runs/current-run-id
 # !benchmark/fixtures/**/.guild/
 # !benchmark/fixtures/**/.guild/**
-# !mcp-servers/guild-memory/fixtures/**/.guild/
-# !mcp-servers/guild-memory/fixtures/**/.guild/**
+# !src/runtime/mcp/knowledge/fixtures/**/.guild/
+# !src/runtime/mcp/knowledge/fixtures/**/.guild/**
 # !src/runtime/mcp/telemetry/fixtures/**/.guild/
 # !src/runtime/mcp/telemetry/fixtures/**/.guild/**
 # !src/runtime/mcp/telemetry/fixtures-v14/**/.guild/

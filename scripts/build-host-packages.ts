@@ -140,7 +140,6 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
 
 const RECURSIVE_TRACKED_BUILD_INPUTS = Object.freeze([
   "hooks/lib",
-  "mcp-servers",
   "src",
   "templates",
 ] as const);

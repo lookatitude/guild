@@ -16,7 +16,7 @@ const PLUGIN_ROOT = path.resolve(__dirname, "..");
 
 function copyFixturePlugin(): string {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guild-module-resources-"));
-  for (const dir of ["commands", "skills", "agents", "hooks", "scripts", "mcp-servers", ".claude-plugin", "src"]) {
+  for (const dir of ["commands", "skills", "agents", "hooks", "scripts", ".claude-plugin", "src"]) {
     fs.cpSync(path.join(PLUGIN_ROOT, dir), path.join(tmp, dir), {
       recursive: true,
       filter: (src) => !src.includes(`${path.sep}node_modules${path.sep}`),

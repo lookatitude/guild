@@ -305,7 +305,7 @@ export function generateSupportMatrix(
           query: "r12 support matrix",
           capabilities: { filesystem: false, mcp: false, httpMcp: false, bridgePackage: false },
         },
-      }), ["adapter.memory()", "scripts/lib/memory-adapter.ts"]),
+      }), ["adapter.memory()", "src/domains/knowledge/remote/memory-adapter.ts"]),
       dispatch: cellFromResult(adapter.dispatch({
         taskRun: {
           schema_version: "guild.task_run.v1",

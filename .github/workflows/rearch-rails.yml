@@ -59,7 +59,7 @@ jobs:
       # resolve and the rail reads as RED for a missing dependency.
       - name: Install MCP server dependencies (compile --check builds guild-mcp.js)
         run: |
-          for dir in mcp-servers/guild-memory src/runtime/mcp/telemetry; do
+          for dir in src/runtime/mcp/knowledge src/runtime/mcp/telemetry; do
             (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
           done
 

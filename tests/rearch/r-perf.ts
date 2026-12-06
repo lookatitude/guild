@@ -70,7 +70,7 @@ function p95(samples: number[]): number {
  */
 function measureRecallWarm(iterations = ITERATIONS): number {
   // Lazy import so we don't fail if the module has a load error — report as violation
-  const { recall } = require(path.join(REPO, "scripts/lib/recall")) as {
+  const { recall } = require(path.join(REPO, "src/domains/knowledge")) as {
     recall: (q: string, o: { cwd: string; _kgDisabled?: boolean }) => unknown;
   };
   const cwd = REPO; // plugin has .guild/wiki
@@ -88,7 +88,7 @@ function measureRecallWarm(iterations = ITERATIONS): number {
  * Exercises the fsScan fallback (last-resort branch C).
  */
 function measureRecallCold(iterations = ITERATIONS): number {
-  const { recall } = require(path.join(REPO, "scripts/lib/recall")) as {
+  const { recall } = require(path.join(REPO, "src/domains/knowledge")) as {
     recall: (q: string, o: { cwd: string; _kgDisabled?: boolean }) => unknown;
   };
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "guild-rperf-cold-"));

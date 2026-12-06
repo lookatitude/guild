@@ -24,7 +24,7 @@ import { describe, it, expect } from "bun:test";
 import * as os from "os";
 import * as fs from "fs";
 import * as path from "path";
-import { fsScan, type FsScanResult } from "./fs-scanner";
+import { fsScan, type FsScanResult } from "../../src/domains/knowledge";
 
 // ---------------------------------------------------------------------------
 // Helpers

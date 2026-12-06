@@ -19,7 +19,7 @@ import {
   ingestImportanceScore,
   recencyDecay,
   compositeScore,
-} from "./recall";
+} from "../../src/domains/knowledge";
 
 const DAY = 86_400_000;
 

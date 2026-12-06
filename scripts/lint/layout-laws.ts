@@ -172,7 +172,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "knowledge"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
@@ -1054,7 +1054,7 @@ const GUILD_JOIN_ALLOWLIST = [
   // storage-v2 / layout migration: must name the legacy shape in order to move it.
   // T12 folded `migrations` into the state domain, so the exemption is now the
   // migration files by name rather than a whole module directory.
-  "src/domains/state/migrations/wiki-importance.ts",
+  "src/domains/knowledge/index/wiki-importance.ts",
   "src/domains/lifecycle/host-cutover-controller.ts",
   "scripts/dot-guild/",
 ];
@@ -1937,7 +1937,7 @@ const SKILL_VERSIONS_DELETER = "src/domains/state/migrations/upgrade-steps.ts";
  * basis directly, because the knowledge index would pull recall/harvest into the
  * learn runtime bundles. Key: importer -> ["<domain>/<file>"].
  */
-const LEARN_SOURCE_BASIS = ["knowledge/source-basis"] as const;
+const LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"] as const;
 const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
   ["scripts/lib/retention.ts", ["state/storage/guild-root"]],
   ["scripts/lib/state/ensure-storage-layout.ts", ["state/storage/guild-root"]],
@@ -1950,14 +1950,14 @@ const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<strin
   ["scripts/learn/lib/tsconfig-chain.ts", LEARN_SOURCE_BASIS],
   ["scripts/learn/scan.ts", LEARN_SOURCE_BASIS],
   // K02 (CW-16): same bundle reason; staleness also reaches the freshness boundary.
-  ["scripts/learn/staleness.ts", ["knowledge/source-basis", "knowledge/freshness-boundary", "knowledge/publication-boundary"]],
+  ["scripts/learn/staleness.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary", "knowledge/publish/publication-boundary"]],
   ["scripts/learn/lib/dependency-manifest.ts", LEARN_SOURCE_BASIS],
-  ["scripts/learn/lib/dependency-invalidation.test.ts", ["knowledge/source-basis", "knowledge/freshness-boundary"]],
-  ["scripts/learn/lib/source-basis.test.ts", ["knowledge/source-basis", "knowledge/working-set"]],
+  ["scripts/learn/lib/dependency-invalidation.test.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary"]],
+  ["scripts/learn/lib/source-basis.test.ts", ["knowledge/publish/source-basis", "knowledge/context/working-set"]],
   // K03 (CW-20): same bundle reason; learn writers publish through the generation store.
   // K04 (CW-25): same bundle reason; learn generations carry the decision refs.
-  ["scripts/learn/lib/publish.ts", ["knowledge/publication", "knowledge/source-basis", "knowledge/decision-propagation", "kernel/collections/sealed-collections"]],
-  ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publication", "knowledge/decision-propagation"]],
+  ["scripts/learn/lib/publish.ts", ["knowledge/publish/publication", "knowledge/publish/source-basis", "knowledge/write/decision-propagation", "kernel/collections/sealed-collections"]],
+  ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publish/publication", "knowledge/write/decision-propagation"]],
   // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
   // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
   // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays

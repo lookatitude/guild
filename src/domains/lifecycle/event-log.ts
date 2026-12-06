@@ -43,7 +43,7 @@ export type {
   EscalationEvent,
   CodexReviewRoundEvent,
   JsonlEvent,
-} from "./event-log-schema.js";
+} from "../telemetry";
 
 export {
   TOOL_CALL_TOOL_VALUES,
@@ -53,14 +53,14 @@ export {
   LANE_ID_RE,
   isSafeRunId,
   isSafeLaneId,
-} from "./event-log-schema.js";
+} from "../telemetry";
 
 // ── Writer (path helpers, append, rotate, reader) ─────────────────────────
 export type {
   AppendOptions,
   ReadSkipRecord,
   ReadAllOptions,
-} from "./event-log-writer.js";
+} from "../telemetry";
 
 export {
   initStableLockfile,
@@ -81,7 +81,7 @@ export {
   readAllEvents,
   lockfileInode,
   lockfileSize,
-} from "./event-log-writer.js";
+} from "../telemetry";
 
 // ── Sidecar (PreToolUse/PostToolUse pairing) ──────────────────────────────
 export type {

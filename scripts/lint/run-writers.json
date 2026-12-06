@@ -233,22 +233,22 @@
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/knowledge/harvest.ts",
+      "file": "src/domains/knowledge/write/harvest.ts",
       "function": "commitWikiPage",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/knowledge/harvest.ts",
+      "file": "src/domains/knowledge/write/harvest.ts",
       "function": "revertHarvest",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/knowledge/recall-protect.ts",
+      "file": "src/domains/knowledge/retrieval/recall-protect.ts",
       "function": "emitRecallQuarantineEvent",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/knowledge/retrieval-spool.ts",
+      "file": "src/domains/knowledge/retrieval/retrieval-spool.ts",
       "function": "sweepRetrievalSpool",
       "kind": "reconcile"
     },
@@ -258,12 +258,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/event-log-writer.ts",
+      "file": "src/domains/telemetry/trace/event-log-writer.ts",
       "function": "appendEvent",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/event-log-writer.ts",
+      "file": "src/domains/telemetry/trace/event-log-writer.ts",
       "function": "rotateLocked",
       "kind": "binding_writer"
     },
@@ -333,7 +333,7 @@
       "kind": "run_start"
     },
     {
-      "file": "src/domains/lifecycle/trace-v2.ts",
+      "file": "src/domains/telemetry/trace/trace-v2.ts",
       "function": "writePayloadSidecar",
       "kind": "binding_writer"
     },

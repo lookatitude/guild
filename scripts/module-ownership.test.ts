@@ -576,13 +576,6 @@ interface HostFacingEdge {
 
 const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
-    importer: "src/domains/knowledge/recall.ts",
-    specifier: "../../../../scripts/learn/lib/graph-query",
-    imported: "scripts/learn/lib/graph-query.ts",
-    from_module: "context",
-    to_module: "scripts",
-  },
-  {
     importer: "src/domains/config/role-resolver.ts",
     specifier: "../../../../scripts/lib/advisory-record",
     imported: "scripts/lib/advisory-record.ts",
@@ -619,7 +612,14 @@ const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
  */
 const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
-    importer: "src/domains/knowledge/recall-protect.ts",
+    importer: "src/domains/knowledge/retrieval/recall.ts",
+    specifier: "../../../../scripts/learn/lib/graph-query",
+    imported: "scripts/learn/lib/graph-query.ts",
+    from_module: "context",
+    to_module: "scripts",
+  },
+  {
+    importer: "src/domains/knowledge/retrieval/recall-protect.ts",
     specifier: "../../../../hooks/lib/security/injection-guard",
     imported: "hooks/lib/security/injection-guard.ts",
     from_module: "context",
@@ -633,21 +633,21 @@ const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
     to_module: "hooks",
   },
   {
-    importer: "src/domains/distribution/wiki-lint-checks.ts",
+    importer: "src/domains/knowledge/sources/wiki/wiki-lint-checks.ts",
     specifier: "../../../../scripts/dot-guild/convert/wiki-importance",
     imported: "scripts/dot-guild/convert/wiki-importance.ts",
     from_module: "docs-sync",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/distribution/wiki-lint-checks.ts",
+    importer: "src/domains/knowledge/sources/wiki/wiki-lint-checks.ts",
     specifier: "../../../../scripts/learn/wiki-lint-knowledge",
     imported: "scripts/learn/wiki-lint-knowledge.ts",
     from_module: "docs-sync",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/distribution/wiki-lint-checks.ts",
+    importer: "src/domains/knowledge/sources/wiki/wiki-lint-checks.ts",
     specifier: "../../../../scripts/learn/lib/schema",
     imported: "scripts/learn/lib/schema.ts",
     from_module: "docs-sync",

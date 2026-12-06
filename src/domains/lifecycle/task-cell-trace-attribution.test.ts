@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { resolveTraceV2Fields } from "./trace-v2";
+import { resolveTraceV2Fields } from "../telemetry";
 
 describe("TaskCell trace attribution", () => {
   it("binds provider usage to the exact launcher-authored runtime instance", () => {

@@ -90,7 +90,7 @@ describe("the four additive kinds are additive (KTD38 / R53)", () => {
 describe("refreshTouched does not reach Stage-2 (R62 / R75)", () => {
   it("names neither the extractor nor its wrapper", () => {
     const body = fs.readFileSync(
-      path.resolve(__dirname, "../src/domains/knowledge/refresh-touched.ts"),
+      path.resolve(__dirname, "../src/domains/knowledge/publish/refresh-touched.ts"),
       "utf8",
     );
     for (const forbidden of ["extract-structural", "analyze-structural", "knowledge-graph.json", "knowledge-recall.json", "validate-graph"]) {
