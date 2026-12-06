@@ -96,7 +96,7 @@ const WRAPPER_IMPLEMENTATIONS = new Set([
   // T12: the kernel domain's public index is the import surface every domain and
   // adapter file uses (`../kernel`, `../domains/kernel`).
   "src/domains/kernel/index.ts",
-  "src/domains/kernel/sealed-collections.ts",
+  "src/domains/kernel/collections/sealed-collections.ts",
   // The neutral core's deliberate duplicate; `neutralFreeze` is re-exported by the index.
   "src/domains/lifecycle/index.ts",
   "src/domains/lifecycle/neutral-runtime-contracts.ts",
@@ -1429,7 +1429,7 @@ describe("closed collections — nothing branches on the REPRESENTATION of a voc
    * below, so an exempted file that stops containing the use it was exempted for is a
    * failure rather than a quietly widened hole.
    */
-  const PRIMITIVE = "src/domains/kernel/sealed-collections.ts";
+  const PRIMITIVE = "src/domains/kernel/collections/sealed-collections.ts";
   /**
    * The neutral core's deliberate, weaker duplicate of the primitive. It must REFUSE a
    * branded Set/Map rather than "freeze" one — it cannot build the facade — and refusing

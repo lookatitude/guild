@@ -194,7 +194,7 @@ async function main(): Promise<void> {
   // Outside any Guild-managed root (scratch dirs, ~/.claude memory, unrelated repos)
   // there is nothing to lint: stay silent. The plugin root comes from the host env only
   // when it is a real plugin root; a wrong ancestor in CLAUDE_PLUGIN_ROOT is ignored.
-  if (!isUnderGuildManagedRoot(absolutePath, resolveValidatedPluginRoot(__dirname))) {
+  if (!isUnderGuildManagedRoot(absolutePath, resolveValidatedPluginRoot(__dirname, process.env))) {
     hookExit(0);
   }
 

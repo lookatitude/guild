@@ -1,5 +1,5 @@
 /**
- * scripts/lib/path-containment-rail.test.ts
+ * scripts/lint/path-containment-rail.test.ts
  *
  * THE RAIL'S OWN ANTI-VACUITY PROOF.
  *
@@ -658,7 +658,7 @@ describe("the real repository", () => {
     // said 168 once passed, because 168 > 160. Under a superset assertion, one
     // identity disappearing fails BY NAME.
     const MUST_COVER = [
-      "src/domains/kernel/path-containment.ts",
+      "src/domains/kernel/containment/path-containment.ts",
       "scripts/lib/command-registry.ts",
       "scripts/lib/skill-source-transform.ts",
       // scripts/instantiate-template.ts left this list with T11: its climb

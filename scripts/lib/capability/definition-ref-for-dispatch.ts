@@ -145,7 +145,7 @@ export function definitionRefForDispatch(projectRoot: string, specialist: {
 }, opts: { pluginRoot?: string } = {}): DefinitionRefDispatchResult {
   if (specialist.definition_source === "shipped") {
     if (!specialist.definition) return { status: "invalid_request", detail: `shipped specialist ${specialist.name} has no definition path` };
-    return shippedDefinitionRef(opts.pluginRoot ?? resolvePluginRoot(__dirname), {
+    return shippedDefinitionRef(opts.pluginRoot ?? resolvePluginRoot(__dirname, process.env), {
       name: specialist.name,
       definition: specialist.definition,
       tier: specialist.tier,

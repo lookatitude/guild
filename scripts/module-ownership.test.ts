@@ -17,8 +17,7 @@ import {
   validateModuleHealth,
   validateModuleOwnership,
   type ModuleManifest,
-} from "./lib/module-manifest";
-import * as shim from "./lib/module-manifest";
+} from "../src/domains/kernel";
 import * as moduleImpl from "../src/domains/kernel/index";
 import {
   DOMAIN_IDS,
@@ -53,12 +52,13 @@ describe("src/modules ownership manifests", () => {
     expect(ids.length).toBeGreaterThanOrEqual(25);
   });
 
-  it("keeps scripts/lib/module-manifest as a compatibility shim over src/modules/kernel", () => {
-    expect(shim.MODULE_MANIFEST_SCHEMA_VERSION).toBe(moduleImpl.MODULE_MANIFEST_SCHEMA_VERSION);
-    expect(shim.loadModuleManifests).toBe(moduleImpl.loadModuleManifests);
-    expect(shim.validateModuleOwnership).toBe(moduleImpl.validateModuleOwnership);
-    expect(shim.validateModuleBoundaries).toBe(moduleImpl.validateModuleBoundaries);
-    expect(shim.validateModuleHealth).toBe(moduleImpl.validateModuleHealth);
+  it("serves the module-manifest API from the kernel index, with no scripts/lib shim", () => {
+    expect(fs.existsSync(path.join(PLUGIN_ROOT, "scripts", "lib", "module-manifest.ts"))).toBe(false);
+    expect(typeof moduleImpl.MODULE_MANIFEST_SCHEMA_VERSION).toBe("string");
+    expect(moduleImpl.loadModuleManifests).toBe(loadModuleManifests);
+    expect(moduleImpl.validateModuleOwnership).toBe(validateModuleOwnership);
+    expect(moduleImpl.validateModuleBoundaries).toBe(validateModuleBoundaries);
+    expect(moduleImpl.validateModuleHealth).toBe(validateModuleHealth);
   });
 
   it("versions every public module API introduced for host-facing migrations", () => {

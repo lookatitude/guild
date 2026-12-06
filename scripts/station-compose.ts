@@ -158,7 +158,7 @@ function main(): void {
   }
 
   // (2) Tier index — REUSE the roster enumeration (D4); never re-enumerate.
-  const resolvedPluginRoot = pluginRoot ?? resolvePluginRoot(__dirname);
+  const resolvedPluginRoot = pluginRoot ?? resolvePluginRoot(__dirname, process.env);
   const resolution = resolveRoster({
     projectRoot: path.resolve(cwd),
     pluginRoot: resolvedPluginRoot,

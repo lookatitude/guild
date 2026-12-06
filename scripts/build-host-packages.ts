@@ -87,7 +87,7 @@ import {
   type ModuleResourcePlan,
   type ModuleResourceEntry,
 } from "./lib/module-resources";
-import { OWNED_INVENTORY_CATEGORIES, moduleManifestFiles } from "./lib/module-manifest";
+import { OWNED_INVENTORY_CATEGORIES, moduleManifestFiles } from "../src/domains/kernel";
 import {
   assertNativeClaudePackageIdentityCurrent,
   assertLockedScriptRuntimeDependencies,

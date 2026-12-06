@@ -27,10 +27,11 @@ export function findPluginRoot(fromDir: string): string | null {
 /**
  * The plugin root a CLI should use: `GUILD_PLUGIN_ROOT`, then Claude's
  * `CLAUDE_PLUGIN_ROOT`, then the marker walk from `fromDir` (pass `__dirname`).
+ * The caller passes the environment: kernel code never reads `process.env` (R4).
  * Throws when nothing resolves, so a caller never reads templates from a guessed
  * directory.
  */
-export function resolvePluginRoot(fromDir: string, env: NodeJS.ProcessEnv = process.env): string {
+export function resolvePluginRoot(fromDir: string, env: NodeJS.ProcessEnv): string {
   for (const key of ["GUILD_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"]) {
     const value = env[key];
     if (typeof value === "string" && value.length > 0) return value;
@@ -65,7 +66,7 @@ function isPluginRoot(dir: string): boolean {
  */
 export function resolveValidatedPluginRoot(
   fromDir: string,
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv,
 ): string | null {
   for (const key of ["GUILD_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"]) {
     const value = env[key];

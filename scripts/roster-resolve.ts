@@ -96,7 +96,7 @@ function main(): void {
     }
   }
 
-  const resolvedPluginRoot = pluginRoot ?? resolvePluginRoot(__dirname);
+  const resolvedPluginRoot = pluginRoot ?? resolvePluginRoot(__dirname, process.env);
 
   if (checkWorkspaceScopes) {
     if (mintName !== null || migrateTeams || writeRegistry || check || force || hostNative || dryRun) {

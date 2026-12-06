@@ -25,7 +25,7 @@ import {
 } from "../../../src/domains/knowledge/publication";
 import { decisionPublicationRefs } from "../../../src/domains/knowledge/decision-propagation";
 import { basisDigest, sourceWorktreeId, type SourceBasis } from "../../../src/domains/knowledge/source-basis";
-import { deepFreeze } from "../../../src/domains/kernel/sealed-collections";
+import { deepFreeze } from "../../../src/domains/kernel/collections/sealed-collections";
 import { indexesAreOffTree } from "../../../src/domains/state";
 import { durableGuildDir } from "../../lib/state/ensure-storage-layout";
 import { assertNotLegacyIndexTarget, computeLearnSourceBasis } from "./paths";

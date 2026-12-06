@@ -70,7 +70,7 @@ export interface LoadGraphOptions {
 export class WorkflowGraphLoadError extends Error {}
 
 function pluginRootFor(explicit?: string): string {
-  return explicit ? explicit : resolvePluginRoot(__dirname);
+  return explicit ? explicit : resolvePluginRoot(__dirname, process.env);
 }
 
 function readYamlGraph(file: string): WorkflowGraph {

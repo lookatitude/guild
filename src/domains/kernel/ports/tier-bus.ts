@@ -14,7 +14,7 @@
  * forwarding a receipt upward — is a DEFECT, refused here, not discouraged in a
  * prompt somewhere a model can ignore.
  */
-import { deepFreeze, frozenList } from "./sealed-collections";
+import { deepFreeze, frozenList } from "../collections/sealed-collections";
 
 export const BUS_TIERS = frozenList(["T0", "T1", "T2"] as const);
 export type BusTier = (typeof BUS_TIERS)[number];

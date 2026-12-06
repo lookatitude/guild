@@ -9,7 +9,7 @@ import * as yaml from "js-yaml";
 import { NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS } from "../src/domains/lifecycle";
 import { snapshotMigrationRuntimePackage } from "./lib/capability/migration-evidence";
 import { buildHostPackages, AGENTS_SKILL_ROOT } from "./build-host-packages";
-import { moduleManifestFiles } from "./lib/module-manifest";
+import { moduleManifestFiles } from "../src/domains/kernel";
 import { targets, buildOne } from "./compile";
 
 /** The module ownership manifests, at their source paths (what a package ships). */

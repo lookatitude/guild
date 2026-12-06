@@ -183,7 +183,7 @@
     "src/domains/distribution/verify-installer.ts::INSTALLER_HOST_EXPECTATIONS",
     "src/domains/distribution/wiki-lint-checks.ts::DEFAULT_CONCERN_ENUM",
     "src/domains/evolve/learning-candidate.ts::LEARNING_CANDIDATE_TYPES",
-    "src/domains/kernel/module-manifest.ts::OWNED_INVENTORY_CATEGORIES",
+    "src/domains/kernel/module-registry/module-manifest.ts::OWNED_INVENTORY_CATEGORIES",
     "src/domains/knowledge/graph-query.ts::ENTRY_POINT_NAMES",
     "src/domains/knowledge/knowledge-graph-contract.ts::NODE_CATEGORIES",
     "src/domains/knowledge/wiki-frontmatter-contract.ts::WIKI_CONFIDENCE_LEVELS",

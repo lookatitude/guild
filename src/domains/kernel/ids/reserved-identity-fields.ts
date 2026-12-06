@@ -11,7 +11,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { checkContained, isRefused, prepareContainedWrite } from "./path-containment";
+import { checkContained, isRefused, prepareContainedWrite } from "../containment/path-containment";
 
 export const RESERVED_IDENTITY_FIELDS = Object.freeze([
   // logical-run

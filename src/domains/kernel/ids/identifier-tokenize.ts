@@ -1,5 +1,5 @@
 /**
- * src/domains/kernel/identifier-tokenize.ts
+ * src/domains/kernel/ids/identifier-tokenize.ts
  *
  * Generic identifier-aware tokenizer PRIMITIVE (base layer). This is lower-level
  * than BM25 scoring: it is the camel/snake-aware tokenizer shared by callers at

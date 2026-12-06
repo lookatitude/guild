@@ -460,7 +460,7 @@ const LIVE_SURFACE_DIRS = ["skills", ".claude-plugin", "commands"] as const;
 
 /**
  * MIGRATED to the shared path-containment primitive
- * (`src/domains/kernel/path-containment.ts`).
+ * (`src/domains/kernel/containment/path-containment.ts`).
  *
  * The private `canonicalAbs`/`isUnderOrEqual` pair that used to live here was
  * BYTE-IDENTICAL to the pair in `command-registry.ts` and near-identical to

@@ -28,7 +28,7 @@
 import * as path from "node:path";
 
 import { canonicalizeRealPath, isWithin } from "./path-containment";
-import { sealSet } from "./sealed-collections";
+import { sealSet } from "../collections/sealed-collections";
 
 /**
  * The one directory under a plugin root a producer or evolve writer may write. Named

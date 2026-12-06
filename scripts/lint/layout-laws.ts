@@ -13,7 +13,8 @@
  *   npm run lint:layout -- --write-baseline
  *   npm run lint:layout -- --root=<dir> [--check=<id>] [--json] [--all]
  *
- * A check marked `reportOnly` prints its findings and never fails the run.
+ * A check marked `reportOnly` prints its findings and never fails the run, except
+ * in the domains listed in its `failingIn`: those have been moved and must stay clean.
  *
  * SCOPE, by design: the entry guards are RAW-TEXT rules. A file that builds the
  * string ".guild" by concatenation evades them, and `overlay-cannot-drop-required-nodes`
@@ -154,6 +155,11 @@ interface Check {
    * each one to failing, domain by domain.
    */
   reportOnly?: true;
+  /**
+   * Domains (or `adapters` / `runtime`) a report-only check already fails in. The
+   * source move adds each domain here as it lands, in IMPORT_ORDER.
+   */
+  failingIn?: readonly string[];
   run(ctx: Ctx): Violation[] | Promise<Violation[]>;
 }
 interface Ctx {
@@ -164,6 +170,16 @@ interface Ctx {
 }
 
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
+
+/** Domains whose source move has landed; their report-only source rules fail. */
+const MOVED_DOMAINS = Object.freeze(["kernel"] as const);
+
+/** True when this finding fails the run: a failing check, or a moved domain's file. */
+function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
+  if (!c.reportOnly) return true;
+  const area = importArea(v.path.replace(/:\d+$/, ""));
+  return area !== null && (c.failingIn ?? []).includes(area.name);
+}
 
 // ------------------------------------------------------------------ TS analysis
 // Guard checks must see a real CALL SITE, never a token that happens to appear in a
@@ -1941,7 +1957,7 @@ const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<strin
   ["scripts/learn/lib/source-basis.test.ts", ["knowledge/source-basis", "knowledge/working-set"]],
   // K03 (CW-20): same bundle reason; learn writers publish through the generation store.
   // K04 (CW-25): same bundle reason; learn generations carry the decision refs.
-  ["scripts/learn/lib/publish.ts", ["knowledge/publication", "knowledge/source-basis", "knowledge/decision-propagation", "kernel/sealed-collections"]],
+  ["scripts/learn/lib/publish.ts", ["knowledge/publication", "knowledge/source-basis", "knowledge/decision-propagation", "kernel/collections/sealed-collections"]],
   ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publication", "knowledge/decision-propagation"]],
   // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
   // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
@@ -2688,8 +2704,9 @@ const CHECKS: Check[] = [
   },
   {
     id: "domain-import-direction",
+    failingIn: MOVED_DOMAINS,
     ktd: "KTD27",
-    title: "imports point down the ordered domain list (report-only)",
+    title: "imports point down the ordered domain list (report-only outside moved domains)",
     reportOnly: true,
     run(ctx) {
       const v: Violation[] = [];
@@ -2714,8 +2731,9 @@ const CHECKS: Check[] = [
   },
   {
     id: "index-named-exports",
+    failingIn: MOVED_DOMAINS,
     ktd: "KTD1",
-    title: "a domain index.ts lists named exports, never export * (report-only)",
+    title: "a domain index.ts lists named exports, never export * (report-only outside moved domains)",
     reportOnly: true,
     run(ctx) {
       const v: Violation[] = [];
@@ -2735,8 +2753,9 @@ const CHECKS: Check[] = [
   },
   {
     id: "entry-code-in-runtime-only",
+    failingIn: MOVED_DOMAINS,
     ktd: "KTD27",
-    title: "process.exit, argv, env and require.main only in src/runtime and state/io (report-only)",
+    title: "process.exit, argv, env and require.main only in src/runtime and state/io (report-only outside moved domains)",
     reportOnly: true,
     run(ctx) {
       const v: Violation[] = [];
@@ -2850,8 +2869,10 @@ async function main(argv: string[]): Promise<number> {
 
   const stale = [...baseline].filter((b) => !violations.some((v) => key(v) === b));
   const reportOnlyIds = new Set(CHECKS.filter((c) => c.reportOnly).map((c) => c.id));
+  const checkById = new Map(CHECKS.map((c) => [c.id, c]));
+  const failingOf = (id: string, list: Violation[]): Violation[] => list.filter((v) => isFailing(checkById.get(id)!, v));
   const failingOpen = (): number =>
-    [...byCheck.entries()].reduce((n, [id, b]) => n + (reportOnlyIds.has(id) ? 0 : b.open.length), 0);
+    [...byCheck.entries()].reduce((n, [id, b]) => n + failingOf(id, b.open).length, 0);
 
   if (flag("json")) {
     console.log(JSON.stringify({ violations, baselined: baseline.size, stale, report_only: [...reportOnlyIds] }, null, 2));
@@ -2860,7 +2881,7 @@ async function main(argv: string[]): Promise<number> {
     for (const c of CHECKS) {
       if (only && c.id !== only) continue;
       const b = byCheck.get(c.id)!;
-      const status = b.open.length === 0 ? "PASS" : c.reportOnly ? "REPORT" : "FAIL";
+      const status = b.open.length === 0 ? "PASS" : failingOf(c.id, b.open).length > 0 ? "FAIL" : "REPORT";
       const waived = b.waived.length ? ` (+${b.waived.length} baselined)` : "";
       console.log(`  ${status}  ${c.id.padEnd(42)} ${c.ktd.padEnd(11)} open=${b.open.length}${waived}  ${c.title}`);
       const shown = flag("all") ? b.open.length : 12;

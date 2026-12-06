@@ -272,7 +272,7 @@ function main(): void {
 
   // Environment defaults are resolved HERE (parseProducerArgs stays pure).
   const cwd = args.cwd ?? process.env.PWD ?? process.cwd();
-  const pluginRoot = args.pluginRoot ?? resolvePluginRoot(__dirname);
+  const pluginRoot = args.pluginRoot ?? resolvePluginRoot(__dirname, process.env);
   const templatePath = resolveTemplatePath(args.ref, pluginRoot, cwd);
 
   try {
