@@ -64,7 +64,7 @@ import {
   checkCoverage,
   type DiscoveredSurfaces,
 } from "./parity-contract";
-import { RESULT_CONTRACTS } from "./result-contracts";
+import { RESULT_CONTRACTS } from "../review";
 import { findPluginRoot } from "../kernel";
 
 /** Default plugin root. */

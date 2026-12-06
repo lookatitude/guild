@@ -4,7 +4,7 @@
  * Integration-layer acceptance tests for the `guild.handoff.v2` contract.
  *
  * These tests operate at the integration layer by importing the validator from
- * hooks/lib/handoff-v2.ts (the same import path Lane H uses in production code
+ * src/domains/review/receipts/handoff-v2.ts (the same import path Lane H uses in production code
  * and that task-completed.ts imports at runtime). They do NOT duplicate Lane
  * H's unit coverage (hooks/__tests__/handoff-v2.test.ts) — they cover the
  * cross-cutting contract perspective:
@@ -20,7 +20,7 @@
  *
  * guild-plan.md §15.2 risk row 3 (decision-capture noise) + VC-7 (SC-7).
  *
- * Import path: ../../hooks/lib/handoff-v2 — same as production hooks.
+ * Import path: the review domain index — same as production hooks.
  */
 
 import { describe, test, expect } from "bun:test";
@@ -30,7 +30,7 @@ import {
   SUMMARY_MAX_CHARS,
   NOTES_MAX_CHARS,
   type HandoffV2,
-} from "../../hooks/lib/handoff-v2";
+} from "../../src/domains/review";
 
 // ── The canonical golden envelope from ADR §5 + O-4 resolution ──────────────
 // ADR §5 body — single source of truth. Including the O-4 binding: optional

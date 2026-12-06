@@ -7,8 +7,8 @@ import { PLUGIN_ROOT } from "../build-inventory";
 import {
   REVIEW_PROGRESS_STATES,
   validateReviewProgressEvent,
-} from "./review-progress";
-import { planReviewPairing, progressScenariosForPair } from "./review-pairing";
+} from "../../src/domains/review";
+import { planReviewPairing, progressScenariosForPair } from "../../src/domains/review";
 import { piRequestsCodexReviewProgress, piReviewSkipProgress } from "./host-adapters/pi-cli";
 import { antigravityRequestsCodexReviewProgress, antigravityReviewSkipProgress } from "./host-adapters/antigravity-cli";
 import { dryRunEnv } from "../../src/runtime/installer/fixtures/fake-hosts";

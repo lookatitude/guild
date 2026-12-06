@@ -1,5 +1,5 @@
 /**
- * src/domains/review/advisory-record.test.ts
+ * src/domains/review/receipts/advisory-record.test.ts
  *
  * guild.advisory.v1 record writer (deferred item 24).
  * Canonical contract: docs/v2/adversarial-review.html §Advisory records;

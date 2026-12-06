@@ -25,7 +25,7 @@ import {
   type BoundBaseline,
 } from "./profile-emit";
 import { parseFrontmatter, parseYaml } from "../frontmatter";
-import { extractHandoffEnvelope, validateHandoffV2 } from "../../../hooks/lib/handoff-v2";
+import { extractHandoffEnvelope, validateHandoffV2 } from "../../../src/domains/review";
 import {
   CAPABILITY_RUN_START_SNAPSHOT_SCHEMA,
   capabilityRunStartIdentityHash,

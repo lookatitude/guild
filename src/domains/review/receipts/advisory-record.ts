@@ -57,7 +57,7 @@ export type AdvisoryBackend = (typeof ADVISORY_BACKENDS)[number];
 
 // The advisory SUBSTRATE list lives in config (role-resolver.ts) because config
 // resolves roles.advisory and sits below review; it is re-exported here unchanged.
-import { ADVISORY_SUBSTRATES, type AdvisorySubstrate } from "../config";
+import { ADVISORY_SUBSTRATES, type AdvisorySubstrate } from "../../config";
 export { ADVISORY_SUBSTRATES, type AdvisorySubstrate };
 
 /** Default advisory substrate when none is recorded (back-compat: absent ⇒ local Claude). */

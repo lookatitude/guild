@@ -219,7 +219,7 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  *       "Output shape" now name the two codex-review cap TERMINAL states —
  *       `cap-pushback-recorded` ("cap + reasoned pushback recorded") and
  *       `cap-verification-only` ("verification-only round beyond cap") — matching
- *       the two new clean terminals in `scripts/verify-codex-review-trail.ts`
+ *       the two new clean terminals in `src/runtime/cli/verify-codex-review-trail.ts`
  *       (G6d).
  * `skill-src/skill-registry.json` was re-extracted in the SAME commit
  * (extractSkillV1 → all 5 WAVE2 skills round-trip byte-identical via
@@ -795,7 +795,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-06 (3.4 knowledge move): recall, fs-scanner and the dispatch
   // table name the src/runtime/cli and src/runtime/mcp/knowledge paths.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "5c290cee8b3f440dceb319268be233f1043dc3d7",
+  // Re-ratified 2026-12-06 (3.4 review move): the codex-review reference and its
+  // scenarios name src/runtime/cli/verify-codex-review-trail.ts.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "ceef9181f1c5693b25679669933f99fc68a40fe8",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

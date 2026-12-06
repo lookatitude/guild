@@ -2,7 +2,7 @@
  * tests/universal-host/sc6-normalizer-contracts.test.ts
  *
  * SC-6 — normalizer validation for the TWO EXISTING result contracts only:
- *   - guild.handoff.v2   (strict validator, hooks/lib/handoff-v2.ts)
+ *   - guild.handoff.v2   (strict validator, src/domains/review/receipts/handoff-v2.ts)
  *   - review_result.v1   (lenient reader, scripts/verify-gate-pass.ts) — NO guild. prefix
  *
  * The Phase-1 normalizer target set is CLOSED to exactly these two; the deferred
@@ -28,7 +28,7 @@ import {
   CONTRACT_VALIDATORS,
   findContract,
   type ResultContractEntry,
-} from "../../scripts/lib/result-contracts";
+} from "../../src/domains/review";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -91,7 +91,7 @@ describe("SC-6 registry — normalizer target set (only contracts with a live ca
       wire_schema_version: "guild.qa_result.v1",
       status: "exists",
       validator_kind: "strict",
-      source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+      source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       purpose: "planted",
       live_caller: { path: "scripts/task-cell-host-conformance.ts", call: "normalizeResult" },
     };

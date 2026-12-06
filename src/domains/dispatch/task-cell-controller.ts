@@ -86,14 +86,14 @@ import {
   type TaskCellMechanicsResult,
 } from "./task-cell-runtime";
 import { selectPrincipalProvider, type PrincipalProvider, type WorkerTrustPolicy } from "./principal-provider";
+import { readVerifiedReleasePackageIdentity } from "../distribution";
 import {
   evaluateGatePass,
-  readVerifiedReleasePackageIdentity,
   invocationAdapterMismatch,
   validateReviewInvocationV1,
   validateReviewResultV1Strict,
   type GatePassConditions,
-} from "../distribution";
+} from "../review";
 import { HOST_REGISTRY_ROWS, modelFamilyForHostFamily, validateSecretsPolicy } from "../config";
 import { checkContained, isRefused, prepareContainedWrite } from "../kernel";
 import { loadRunBinding, publishClaims, recordCellOpen, recordCellSettled, runBindingPath, verifyRunBinding, withRunWrite, writeClaimFile } from "../lifecycle";

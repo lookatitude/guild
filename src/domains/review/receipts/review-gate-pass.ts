@@ -1,5 +1,5 @@
 /**
- * src/domains/distribution/review-gate-pass.ts
+ * src/domains/review/receipts/review-gate-pass.ts
  *
  * The pure 5-condition gate-pass evaluator (G-6 / SC-2), lifted from
  * scripts/verify-gate-pass.ts so domain callers (the TaskCell controller's broker

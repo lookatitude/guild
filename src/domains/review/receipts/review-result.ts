@@ -1,5 +1,5 @@
 /**
- * src/domains/distribution/review-result.ts
+ * src/domains/review/receipts/review-result.ts
  *
  * Lenient consume-only reader for review_result.v1. The gate-pass CLI remains at
  * scripts/verify-gate-pass.ts; this module owns the pure parser contract.
@@ -27,7 +27,7 @@ export interface ReviewFindingV1 {
   required: string;
 }
 
-/** The complete closed `review_result.v1` record (schemas/review_result.v1.schema.json). */
+/** The complete closed `review_result.v1` record (../schemas/review_result.v1.schema.json). */
 export interface ReviewResultV1 {
   schema_version: "review_result.v1";
   packet_id: string;

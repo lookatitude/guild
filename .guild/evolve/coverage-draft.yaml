@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3849
+  module_export: 3853
   eval: 228
-  total: 4206
+  total: 4210
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -34,7 +34,7 @@ domains:
   - id: "distribution"
     tree: "src/domains/distribution"
     modules: ["distribution", "docs-sync"]
-    exports: 240
+    exports: 207
     orphans: []
   - id: "evolve"
     tree: "src/domains/evolve"
@@ -59,7 +59,7 @@ domains:
   - id: "review"
     tree: "src/domains/review"
     modules: ["quality", "review"]
-    exports: 44
+    exports: 81
     orphans: []
   - id: "security"
     tree: "src/domains/security"
@@ -3980,15 +3980,15 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#ALLOWED_INJECTION_CLEAN_VALUES"
     kind: module_export
-    target: "domain:distribution#ALLOWED_INJECTION_CLEAN_VALUES"
+    target: "domain:review#ALLOWED_INJECTION_CLEAN_VALUES"
     disposition: domain-fold
   - id: "module:distribution#ALLOWED_TOP_LEVEL_KEYS"
     kind: module_export
-    target: "domain:distribution#ALLOWED_TOP_LEVEL_KEYS"
+    target: "domain:review#ALLOWED_TOP_LEVEL_KEYS"
     disposition: domain-fold
   - id: "module:distribution#CONTRACT_VALIDATORS"
     kind: module_export
-    target: "domain:distribution#CONTRACT_VALIDATORS"
+    target: "domain:review#CONTRACT_VALIDATORS"
     disposition: domain-fold
   - id: "module:distribution#COVERAGE_ENFORCED_CATEGORIES"
     kind: module_export
@@ -3996,7 +3996,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#ContractStatus"
     kind: module_export
-    target: "domain:distribution#ContractStatus"
+    target: "domain:review#ContractStatus"
     disposition: domain-fold
   - id: "module:distribution#CoverageCategoryResult"
     kind: module_export
@@ -4008,7 +4008,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#DEFERRED_CONTRACTS"
     kind: module_export
-    target: "domain:distribution#DEFERRED_CONTRACTS"
+    target: "domain:review#DEFERRED_CONTRACTS"
     disposition: domain-fold
   - id: "module:distribution#DISCOVERY_RULES"
     kind: module_export
@@ -4052,7 +4052,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#EXISTING_CONTRACTS"
     kind: module_export
-    target: "domain:distribution#EXISTING_CONTRACTS"
+    target: "domain:review#EXISTING_CONTRACTS"
     disposition: domain-fold
   - id: "module:distribution#EquivalenceResult"
     kind: module_export
@@ -4068,19 +4068,19 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#HandoffStatus"
     kind: module_export
-    target: "domain:distribution#HandoffStatus"
+    target: "domain:review#HandoffStatus"
     disposition: domain-fold
   - id: "module:distribution#HandoffTier"
     kind: module_export
-    target: "domain:distribution#HandoffTier"
+    target: "domain:review#HandoffTier"
     disposition: domain-fold
   - id: "module:distribution#HandoffV2"
     kind: module_export
-    target: "domain:distribution#HandoffV2"
+    target: "domain:review#HandoffV2"
     disposition: domain-fold
   - id: "module:distribution#HandoffValidationResult"
     kind: module_export
-    target: "domain:distribution#HandoffValidationResult"
+    target: "domain:review#HandoffValidationResult"
     disposition: domain-fold
   - id: "module:distribution#HostAdapterConformanceOwner"
     kind: module_export
@@ -4184,7 +4184,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#NOTES_MAX_CHARS"
     kind: module_export
-    target: "domain:distribution#NOTES_MAX_CHARS"
+    target: "domain:review#NOTES_MAX_CHARS"
     disposition: domain-fold
   - id: "module:distribution#OPERATION_KINDS"
     kind: module_export
@@ -4200,7 +4200,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#PHASE1_NORMALIZER_TARGETS"
     kind: module_export
-    target: "domain:distribution#PHASE1_NORMALIZER_TARGETS"
+    target: "domain:review#PHASE1_NORMALIZER_TARGETS"
     disposition: domain-fold
   - id: "module:distribution#PLUGIN_ROOT"
     kind: module_export
@@ -4260,7 +4260,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#RESULT_CONTRACTS"
     kind: module_export
-    target: "domain:distribution#RESULT_CONTRACTS"
+    target: "domain:review#RESULT_CONTRACTS"
     disposition: domain-fold
   - id: "module:distribution#ReleaseClaim"
     kind: module_export
@@ -4288,11 +4288,11 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#ResultContractEntry"
     kind: module_export
-    target: "domain:distribution#ResultContractEntry"
+    target: "domain:review#ResultContractEntry"
     disposition: domain-fold
   - id: "module:distribution#ReviewResultMinimal"
     kind: module_export
-    target: "domain:distribution#ReviewResultMinimal"
+    target: "domain:review#ReviewResultMinimal"
     disposition: domain-fold
   - id: "module:distribution#SORTED_MANIFEST_ARRAYS"
     kind: module_export
@@ -4300,7 +4300,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#SUMMARY_MAX_CHARS"
     kind: module_export
-    target: "domain:distribution#SUMMARY_MAX_CHARS"
+    target: "domain:review#SUMMARY_MAX_CHARS"
     disposition: domain-fold
   - id: "module:distribution#SubsetResult"
     kind: module_export
@@ -4320,7 +4320,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#ValidatorKind"
     kind: module_export
-    target: "domain:distribution#ValidatorKind"
+    target: "domain:review#ValidatorKind"
     disposition: domain-fold
   - id: "module:distribution#buildInventory"
     kind: module_export
@@ -4376,7 +4376,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#findContract"
     kind: module_export
-    target: "domain:distribution#findContract"
+    target: "domain:review#findContract"
     disposition: domain-fold
   - id: "module:distribution#formatDomainOwnership"
     kind: module_export
@@ -4408,7 +4408,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#parseReviewResult"
     kind: module_export
-    target: "domain:distribution#parseReviewResult"
+    target: "domain:review#parseReviewResult"
     disposition: domain-fold
   - id: "module:distribution#parseRoot"
     kind: module_export
@@ -4464,7 +4464,7 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#validateHandoffV2"
     kind: module_export
-    target: "domain:distribution#validateHandoffV2"
+    target: "domain:review#validateHandoffV2"
     disposition: domain-fold
   - id: "module:distribution#verifyGeneratedHostPackages"
     kind: module_export
@@ -12856,7 +12856,7 @@ entries:
     kind: module_export
     target: "domain:config#ADVISORY_SUBSTRATES"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/review/advisory-record.ts"
+    note: "imported outside the domain by src/domains/review/receipts/advisory-record.ts"
   - id: "export:config#AdapterSurface"
     kind: module_export
     target: "domain:config#AdapterSurface"
@@ -12866,7 +12866,7 @@ entries:
     kind: module_export
     target: "domain:config#AdvisorySubstrate"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/review/advisory-record.ts"
+    note: "imported outside the domain by src/domains/review/receipts/advisory-record.ts"
   - id: "export:config#CLAUDE_CAPABILITIES"
     kind: module_export
     target: "domain:config#CLAUDE_CAPABILITIES"
@@ -13757,21 +13757,6 @@ entries:
     target: "domain:distribution#DocEntry"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#FileRefV1"
-    kind: module_export
-    target: "domain:distribution#FileRefV1"
-    disposition: domain-export
-    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:distribution#GatePassConditions"
-    kind: module_export
-    target: "domain:distribution#GatePassConditions"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
-  - id: "export:distribution#GatePassVerdict"
-    kind: module_export
-    target: "domain:distribution#GatePassVerdict"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/verify-gate-pass.ts"
   - id: "export:distribution#GuildInventoryV1"
     kind: module_export
     target: "domain:distribution#GuildInventoryV1"
@@ -13787,11 +13772,6 @@ entries:
     target: "domain:distribution#INVENTORY_CATEGORIES"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/inventory-schema-shim.test.ts"
-  - id: "export:distribution#INVOCATION_ADAPTER_JOIN_FIELDS"
-    kind: module_export
-    target: "domain:distribution#INVOCATION_ADAPTER_JOIN_FIELDS"
-    disposition: domain-export
-    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
   - id: "export:distribution#InventoryCategory"
     kind: module_export
     target: "domain:distribution#InventoryCategory"
@@ -13897,11 +13877,6 @@ entries:
     target: "domain:distribution#RELEASE_PACKAGE_NAMES"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#REVIEW_INVOCATION_SCHEMA"
-    kind: module_export
-    target: "domain:distribution#REVIEW_INVOCATION_SCHEMA"
-    disposition: domain-export
-    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
   - id: "export:distribution#ReleasePackageDigestOptions"
     kind: module_export
     target: "domain:distribution#ReleasePackageDigestOptions"
@@ -13922,21 +13897,6 @@ entries:
     target: "domain:distribution#RenderOptions"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#ReviewFindingV1"
-    kind: module_export
-    target: "domain:distribution#ReviewFindingV1"
-    disposition: domain-export
-    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:distribution#ReviewInvocationV1"
-    kind: module_export
-    target: "domain:distribution#ReviewInvocationV1"
-    disposition: domain-export
-    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:distribution#ReviewResultV1"
-    kind: module_export
-    target: "domain:distribution#ReviewResultV1"
-    disposition: domain-export
-    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
   - id: "export:distribution#SLICE3_HOSTS"
     kind: module_export
     target: "domain:distribution#SLICE3_HOSTS"
@@ -14032,16 +13992,6 @@ entries:
     target: "domain:distribution#dryRunHostView"
     disposition: domain-export
     note: "imported outside the domain by scripts/verify-installer.ts"
-  - id: "export:distribution#evaluateGatePass"
-    kind: module_export
-    target: "domain:distribution#evaluateGatePass"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
-  - id: "export:distribution#invocationAdapterMismatch"
-    kind: module_export
-    target: "domain:distribution#invocationAdapterMismatch"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
   - id: "export:distribution#isInventoryV1"
     kind: module_export
     target: "domain:distribution#isInventoryV1"
@@ -14097,11 +14047,6 @@ entries:
     target: "domain:distribution#renderWrappedCliPackage"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#sha256Hex"
-    kind: module_export
-    target: "domain:distribution#sha256Hex"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/verify-gate-pass.ts"
   - id: "export:distribution#validateInventoryV1"
     kind: module_export
     target: "domain:distribution#validateInventoryV1"
@@ -14112,16 +14057,6 @@ entries:
     target: "domain:distribution#validateManifest"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/per-host-packaging-shim.test.ts"
-  - id: "export:distribution#validateReviewInvocationV1"
-    kind: module_export
-    target: "domain:distribution#validateReviewInvocationV1"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
-  - id: "export:distribution#validateReviewResultV1Strict"
-    kind: module_export
-    target: "domain:distribution#validateReviewResultV1Strict"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
   - id: "export:distribution#validateSurfaceManifest"
     kind: module_export
     target: "domain:distribution#validateSurfaceManifest"
@@ -15652,6 +15587,91 @@ entries:
     target: "domain:lifecycle#writeWorkerClaim"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/worker-authority.ts"
+  - id: "export:review#ALLOWED_FINAL_STATUS"
+    kind: module_export
+    target: "domain:review#ALLOWED_FINAL_STATUS"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/verify-codex-review-trail.ts"
+  - id: "export:review#FileRefV1"
+    kind: module_export
+    target: "domain:review#FileRefV1"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:review#GatePassConditions"
+    kind: module_export
+    target: "domain:review#GatePassConditions"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:review#GatePassVerdict"
+    kind: module_export
+    target: "domain:review#GatePassVerdict"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/verify-gate-pass.ts"
+  - id: "export:review#INVOCATION_ADAPTER_JOIN_FIELDS"
+    kind: module_export
+    target: "domain:review#INVOCATION_ADAPTER_JOIN_FIELDS"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:review#REVIEW_INVOCATION_SCHEMA"
+    kind: module_export
+    target: "domain:review#REVIEW_INVOCATION_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:review#ReviewFindingV1"
+    kind: module_export
+    target: "domain:review#ReviewFindingV1"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:review#ReviewInvocationV1"
+    kind: module_export
+    target: "domain:review#ReviewInvocationV1"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:review#ReviewResultV1"
+    kind: module_export
+    target: "domain:review#ReviewResultV1"
+    disposition: domain-export
+    note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
+  - id: "export:review#evaluateGatePass"
+    kind: module_export
+    target: "domain:review#evaluateGatePass"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:review#extractHandoffEnvelope"
+    kind: module_export
+    target: "domain:review#extractHandoffEnvelope"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/migration-evidence.ts"
+  - id: "export:review#invocationAdapterMismatch"
+    kind: module_export
+    target: "domain:review#invocationAdapterMismatch"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:review#isHandoffV2"
+    kind: module_export
+    target: "domain:review#isHandoffV2"
+    disposition: domain-export
+    note: "imported outside the domain by tests/integration/handoff-v2-integration.test.ts"
+  - id: "export:review#sha256Hex"
+    kind: module_export
+    target: "domain:review#sha256Hex"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/verify-gate-pass.ts"
+  - id: "export:review#validateReviewInvocationV1"
+    kind: module_export
+    target: "domain:review#validateReviewInvocationV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:review#validateReviewResultV1Strict"
+    kind: module_export
+    target: "domain:review#validateReviewResultV1Strict"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
+  - id: "export:review#verifyCodexReviewTrail"
+    kind: module_export
+    target: "domain:review#verifyCodexReviewTrail"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/verify-codex-review-trail.ts"
   - id: "export:security#AutonomyMode"
     kind: module_export
     target: "domain:security#AutonomyMode"

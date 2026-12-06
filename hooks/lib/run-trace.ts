@@ -120,7 +120,7 @@ import { PHASE_TOKEN_TO_CHECKPOINT } from "./learning-backstop.js";
 // already-written artifacts and run the pure 12-target classifier, so the checkpoint
 // carries a REAL verdict (not all-none) WITHOUT depending on the model running a CLI.
 import { classifyPhase, type ArtifactSet, type HandoffV2Block } from "../../scripts/lib/learning-signatures.js";
-import { extractHandoffEnvelope } from "./handoff-v2.js";
+import { extractHandoffEnvelope } from "../../src/domains/review/index.js";
 import { durableGuildDir } from "../../src/domains/state";
 
 function captureCapabilityBaseline(root: string, runId: string) {

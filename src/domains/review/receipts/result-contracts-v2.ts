@@ -1,5 +1,5 @@
 /**
- * src/domains/distribution/result-contracts-v2.ts
+ * src/domains/review/receipts/result-contracts-v2.ts
  *
  * The four orchestration-result contracts that were previously DEFERRED (no
  * producer yet) — now shipped in v2 so a host emitting any of them is normalized
