@@ -321,6 +321,9 @@ describe("real-entry producer fixtures", () => {
   it("gate-outcome-writer hook emits gate_concluded only for an explicit outcome", () => {
     const runId = createRunLifecycle(createRealEnv(root, resolveHost)).startRun(startOpts(root));
     const dir = path.join(root, ".guild", "runs", runId);
+    // The free-text parser serves a run started before 3.4.0, which has no run-meta.json;
+    // a run with one is decided from cited evidence instead.
+    fs.rmSync(path.join(dir, "run-meta.json"));
     fs.writeFileSync(path.join(dir, "verify.md"), "## Overall status\nfail\n", "utf8");
     expect(spawnHook("gate-outcome-writer.ts", root, runId, { tool_name: "Write", tool_input: { file_path: path.join(dir, "verify.md") }, cwd: root })).toBe(0);
     fs.writeFileSync(path.join(dir, "review.md"), "This looks fine, ship it.\n", "utf8");
