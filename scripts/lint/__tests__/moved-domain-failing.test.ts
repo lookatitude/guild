@@ -106,4 +106,23 @@ describe("moved-domain failing mode", () => {
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
     expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
   });
+
+  test("an upward import from telemetry fails the run", () => {
+    const root = tree({
+      "src/domains/telemetry/capture/a.ts": 'import { b } from "../../config";\nexport const a = b;\n',
+      "src/domains/config/index.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("export * in the telemetry index, process.env and a .guild path in telemetry fail the run", () => {
+    const root = tree({
+      "src/domains/telemetry/index.ts": 'export * from "./capture/a";\n',
+      "src/domains/telemetry/capture/a.ts": "export const a = process.env.X;\n",
+      "src/domains/telemetry/analysis/b.ts": 'export const b = ".guild/runs";\n',
+    });
+    expect(lint(root, "index-named-exports").status).toBe(1);
+    expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
 });

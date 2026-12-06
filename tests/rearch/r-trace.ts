@@ -32,7 +32,7 @@ import {
   makeConfigResolutionEvent,
   makeSecurityDecisionEvent,
   makeDegradationEvent,
-} from "../../scripts/lib/guild-trace-events";
+} from "../../src/domains/telemetry";
 import { writeTaskRun } from "../../scripts/write-task-run";
 
 // ─────────────────────────────────────────────────────────────────────────────

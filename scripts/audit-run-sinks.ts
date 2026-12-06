@@ -3,7 +3,7 @@
  * scripts/audit-run-sinks.ts
  *
  * rf-wi-02 (G2) — the deterministic dispatch-integrity gate `guild:verify-done`
- * runs as check #6. Reads a run's two dedicated sinks via scripts/lib/run-sinks.ts
+ * runs as check #6. Reads a run's two dedicated sinks via src/domains/telemetry/analysis/run-sinks.ts
  * and reports whether the run is dispatch-clean:
  *
  *   - `logs/backend-degradation.jsonl` — any lane that ran on a downgraded backend.
@@ -24,7 +24,7 @@
  */
 
 import * as path from "path";
-import { isRunSinkDirty, loadRunSinksThroughChain, renderSinkAuditSection, type InheritedSinkOrigin } from "./lib/run-sinks";
+import { isRunSinkDirty, loadRunSinksThroughChain, renderSinkAuditSection, type InheritedSinkOrigin } from "../src/domains/telemetry";
 import { loadRunState } from "../src/domains/lifecycle";
 import { locateRunDir } from "../src/domains/state";
 import { durableGuildDir } from "../src/domains/state";

@@ -243,7 +243,7 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  *   (b) `skills/meta/reflect/SKILL.md` §Input now names summary.md's new
  *       `## Sink audit` section + `backend_degradations`/`tier_violations`/
  *       `untiered_dispatches` frontmatter (produced by trace-summarize.ts via
- *       `scripts/lib/run-sinks.ts`) as a first-class reflection signal.
+ *       `src/domains/telemetry/analysis/run-sinks.ts`) as a first-class reflection signal.
  * `skill-src/skill-registry.json` was re-extracted in the SAME commit
  * (extractSkillV1 → all 5 WAVE2 skills round-trip byte-identical; only the
  * verify-done `body` changed — reflect is not a registry skill). `commands/**`

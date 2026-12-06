@@ -51,7 +51,7 @@ import { makeAssignmentFor } from "../fixtures/task-cell-doubles";
 const PLUGIN = path.join(__dirname, "..", "..");
 const BUN = Bun.which("bun") ?? "bun";
 // The trace server's own client SDK; the tests package does not carry it.
-const SDK = path.join(PLUGIN, "mcp-servers", "guild-telemetry", "node_modules", "@modelcontextprotocol", "sdk", "dist", "esm");
+const SDK = path.join(PLUGIN, "src", "runtime", "mcp", "telemetry", "node_modules", "@modelcontextprotocol", "sdk", "dist", "esm");
 const DAY = 86_400_000;
 const SLUG = "feature";
 const resolveHost = (requested: string) => ({ requested, resolved: (requested === "auto" ? "claude" : requested) as never });

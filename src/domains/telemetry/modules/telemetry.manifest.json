@@ -30,9 +30,6 @@
       "task-cell-telemetry",
       "trace-summarize",
       "v1.4-log-validator",
-      "lib/guild-trace-emit",
-      "lib/guild-trace-events",
-      "lib/run-sinks",
       "hooks/dist/run-trace"
     ]
   }

@@ -63,12 +63,16 @@ import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 const SCRIPTS_DIR = __dirname;
 const PLUGIN_ROOT = join(SCRIPTS_DIR, "..");
 const HOOKS_DIR = join(PLUGIN_ROOT, "hooks");
-const MCP_DIR = join(PLUGIN_ROOT, "mcp-servers");
 
 /** The MCP servers that ship an esbuild `build` script (AC-BLD-3 — bundling preserved). */
 // Exported via `export { MCP_SERVERS }` at the foot of the file, so it is a closed
 // vocabulary any in-process caller could widen. Frozen at the declaration site.
 const MCP_SERVERS = Object.freeze(["guild-memory", "guild-telemetry"]);
+/** Each server's npm home: the folder holding its package.json and `build` script. */
+const MCP_HOMES: Readonly<Record<string, string>> = Object.freeze({
+  "guild-memory": join(PLUGIN_ROOT, "mcp-servers", "guild-memory"),
+  "guild-telemetry": join(PLUGIN_ROOT, "src", "runtime", "mcp", "telemetry"),
+});
 
 /**
  * A step is either a spawned subprocess (reusing an existing per-step script) or an
@@ -167,7 +171,7 @@ function buildChain(): Step[] {
       stage: "2",
       cmd: "npm",
       args: ["run", "build"],
-      cwd: join(MCP_DIR, s),
+      cwd: MCP_HOMES[s],
     })),
     // 3. host package build (build:hosts → dist/<host>) — existing.
     { name: "build host packages (build:hosts)", stage: "3", cmd: "npm", args: ["run", "build:hosts"], cwd: SCRIPTS_DIR },
