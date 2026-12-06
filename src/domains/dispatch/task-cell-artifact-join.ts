@@ -20,9 +20,10 @@ import {
   type TaskAssignmentV2,
 } from "./task-cell-contract";
 import { verifyClosedCleanup } from "./task-cell-cleanup-check";
-import { STATIONS, readTeamPlan, readTeamResult, type TeamResultV1 } from "../teams";
+import { STATIONS, type TeamResultV1 } from "../teams";
 import { durableGuildDir } from "../state";
 import { verifyRunBinding } from "../lifecycle";
+import { readTeamPlan, readTeamResult } from "./station-artifacts";
 
 export const TASK_CELL_TERMINAL_SCHEMA = "guild.task_cell_terminal.v1" as const;
 

@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3853
+  module_export: 3866
   eval: 228
-  total: 4210
+  total: 4223
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -29,7 +29,7 @@ domains:
   - id: "dispatch"
     tree: "src/domains/dispatch"
     modules: ["communication", "dispatch"]
-    exports: 495
+    exports: 499
     orphans: []
   - id: "distribution"
     tree: "src/domains/distribution"
@@ -74,7 +74,7 @@ domains:
   - id: "teams"
     tree: "src/domains/teams"
     modules: ["specialists", "teams", "templates"]
-    exports: 174
+    exports: 181
     orphans: []
   - id: "telemetry"
     tree: "src/domains/telemetry"
@@ -11442,7 +11442,7 @@ entries:
     disposition: domain-fold
   - id: "module:teams#CANONICAL_PHASES"
     kind: module_export
-    target: "domain:teams#CANONICAL_PHASES"
+    target: "domain:lifecycle#CANONICAL_PHASES"
     disposition: domain-fold
   - id: "module:teams#COMPOSE_SCOPES"
     kind: module_export
@@ -11678,7 +11678,7 @@ entries:
     disposition: domain-fold
   - id: "module:teams#canonicalYaml"
     kind: module_export
-    target: "domain:teams#canonicalYaml"
+    target: "domain:kernel#canonicalYaml"
     disposition: domain-fold
   - id: "module:teams#classMaysMintDeliveryRoster"
     kind: module_export
@@ -11686,11 +11686,11 @@ entries:
     disposition: domain-fold
   - id: "module:teams#cloneArtifact"
     kind: module_export
-    target: "domain:teams#cloneArtifact"
+    target: "domain:kernel#cloneArtifact"
     disposition: domain-fold
   - id: "module:teams#codePointCompare"
     kind: module_export
-    target: "domain:teams#codePointCompare"
+    target: "domain:kernel#codePointCompare"
     disposition: domain-fold
   - id: "module:teams#collectStringLeaves"
     kind: module_export
@@ -11706,7 +11706,7 @@ entries:
     disposition: domain-fold
   - id: "module:teams#doubleQuoted"
     kind: module_export
-    target: "domain:teams#doubleQuoted"
+    target: "domain:kernel#doubleQuoted"
     disposition: domain-fold
   - id: "module:teams#emptyStationSignalsV1"
     kind: module_export
@@ -11726,7 +11726,7 @@ entries:
     disposition: domain-fold
   - id: "module:teams#isCanonicalPhase"
     kind: module_export
-    target: "domain:teams#isCanonicalPhase"
+    target: "domain:lifecycle#isCanonicalPhase"
     disposition: domain-fold
   - id: "module:teams#isNonEmptyString"
     kind: module_export
@@ -11738,11 +11738,11 @@ entries:
     disposition: domain-fold
   - id: "module:teams#isPlainSafe"
     kind: module_export
-    target: "domain:teams#isPlainSafe"
+    target: "domain:kernel#isPlainSafe"
     disposition: domain-fold
   - id: "module:teams#isSha256Hex"
     kind: module_export
-    target: "domain:teams#isSha256Hex"
+    target: "domain:kernel#isSha256Hex"
     disposition: domain-fold
   - id: "module:teams#isStation"
     kind: module_export
@@ -11782,11 +11782,11 @@ entries:
     disposition: domain-fold
   - id: "module:teams#readTeamPlan"
     kind: module_export
-    target: "domain:teams#readTeamPlan"
+    target: "domain:dispatch#readTeamPlan"
     disposition: domain-fold
   - id: "module:teams#readTeamResult"
     kind: module_export
-    target: "domain:teams#readTeamResult"
+    target: "domain:dispatch#readTeamResult"
     disposition: domain-fold
   - id: "module:teams#resolveDeadLaneKeys"
     kind: module_export
@@ -11806,11 +11806,11 @@ entries:
     disposition: domain-fold
   - id: "module:teams#selfReferentialHash"
     kind: module_export
-    target: "domain:teams#selfReferentialHash"
+    target: "domain:kernel#selfReferentialHash"
     disposition: domain-fold
   - id: "module:teams#sha256Hex"
     kind: module_export
-    target: "domain:teams#sha256Hex"
+    target: "domain:kernel#sha256Hex"
     disposition: domain-fold
   - id: "module:teams#signalsOf"
     kind: module_export
@@ -11862,11 +11862,11 @@ entries:
     disposition: domain-fold
   - id: "module:teams#writeTeamPlan"
     kind: module_export
-    target: "domain:teams#writeTeamPlan"
+    target: "domain:dispatch#writeTeamPlan"
     disposition: domain-fold
   - id: "module:teams#writeTeamResult"
     kind: module_export
-    target: "domain:teams#writeTeamResult"
+    target: "domain:dispatch#writeTeamResult"
     disposition: domain-fold
   - id: "module:telemetry#ANALYSIS_EVENT_CLASSES"
     kind: module_export
@@ -13146,7 +13146,7 @@ entries:
     kind: module_export
     target: "domain:config#tierForModel"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/workspace-role-localize.ts"
+    note: "imported outside the domain by src/domains/teams/roster/roster.ts"
   - id: "export:config#toolHostGate"
     kind: module_export
     target: "domain:config#toolHostGate"
@@ -14122,31 +14122,6 @@ entries:
     target: "domain:kernel#RuntimeVersions"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/installer/platform.ts"
-  - id: "export:kernel#canonicalYaml"
-    kind: module_export
-    target: "domain:kernel#canonicalYaml"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/config/models/model-resolver.ts"
-  - id: "export:kernel#cloneArtifact"
-    kind: module_export
-    target: "domain:kernel#cloneArtifact"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/teams/index.ts"
-  - id: "export:kernel#codePointCompare"
-    kind: module_export
-    target: "domain:kernel#codePointCompare"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/config/models/model-resolver.ts"
-  - id: "export:kernel#doubleQuoted"
-    kind: module_export
-    target: "domain:kernel#doubleQuoted"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/teams/index.ts"
-  - id: "export:kernel#isPlainSafe"
-    kind: module_export
-    target: "domain:kernel#isPlainSafe"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/teams/index.ts"
   - id: "export:kernel#isSafeLaneId"
     kind: module_export
     target: "domain:kernel#isSafeLaneId"
@@ -14157,11 +14132,6 @@ entries:
     target: "domain:kernel#isSafeRunId"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/current-run.ts"
-  - id: "export:kernel#isSha256Hex"
-    kind: module_export
-    target: "domain:kernel#isSha256Hex"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/teams/index.ts"
   - id: "export:kernel#moduleManifestFiles"
     kind: module_export
     target: "domain:kernel#moduleManifestFiles"
@@ -14192,16 +14162,6 @@ entries:
     target: "domain:kernel#runtimeFloorViolation"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/installer/platform.ts"
-  - id: "export:kernel#selfReferentialHash"
-    kind: module_export
-    target: "domain:kernel#selfReferentialHash"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/config/capability/routing-rollout.ts"
-  - id: "export:kernel#sha256Hex"
-    kind: module_export
-    target: "domain:kernel#sha256Hex"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/config/models/model-resolver.ts"
   - id: "export:knowledge#ConsumerKind"
     kind: module_export
     target: "domain:knowledge#ConsumerKind"
@@ -14436,7 +14396,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#COMPONENT_DEFINITION_SEGMENT"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:lifecycle#CellsOpenError"
     kind: module_export
     target: "domain:lifecycle#CellsOpenError"
@@ -14686,7 +14646,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#PHASE_BINDING_PREFIX"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide-bind.test.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide-bind.test.ts"
   - id: "export:lifecycle#PayloadSidecarInput"
     kind: module_export
     target: "domain:lifecycle#PayloadSidecarInput"
@@ -14966,7 +14926,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#composePhase"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide-bind.test.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide-bind.test.ts"
   - id: "export:lifecycle#consumeSidecarPre"
     kind: module_export
     target: "domain:lifecycle#consumeSidecarPre"
@@ -14986,7 +14946,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#createComponentRegistry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide-bind.test.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide-bind.test.ts"
   - id: "export:lifecycle#createContinuationMarker"
     kind: module_export
     target: "domain:lifecycle#createContinuationMarker"
@@ -15146,7 +15106,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#loadComponentRegistry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:lifecycle#loadInitiativeManifest"
     kind: module_export
     target: "domain:lifecycle#loadInitiativeManifest"
@@ -15161,7 +15121,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#loadPhaseCompositionInputs"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide-bind.test.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide-bind.test.ts"
   - id: "export:lifecycle#loadRunState"
     kind: module_export
     target: "domain:lifecycle#loadRunState"
@@ -15236,7 +15196,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#phaseBinding"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:lifecycle#planRunShare"
     kind: module_export
     target: "domain:lifecycle#planRunShare"
@@ -15276,7 +15236,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#readPlanLaneEntries"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/teams/team-file.ts"
+    note: "imported outside the domain by src/domains/teams/compose/team-file.ts"
   - id: "export:lifecycle#readResumeEnabled"
     kind: module_export
     target: "domain:lifecycle#readResumeEnabled"
@@ -15356,7 +15316,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#recordTeamApproval"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:lifecycle#renderIntakeBlock"
     kind: module_export
     target: "domain:lifecycle#renderIntakeBlock"
@@ -15766,7 +15726,7 @@ entries:
     kind: module_export
     target: "domain:security#TOOL_MANIFEST_FILE"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/teams/capability-resolve.ts"
+    note: "imported outside the domain by src/domains/teams/roster/capability-resolve.ts"
   - id: "export:security#TOOL_NAME_RE"
     kind: module_export
     target: "domain:security#TOOL_NAME_RE"
@@ -15911,7 +15871,7 @@ entries:
     kind: module_export
     target: "domain:security#readToolApproval"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/teams/capability-resolve.ts"
+    note: "imported outside the domain by src/domains/teams/roster/capability-resolve.ts"
   - id: "export:security#readToolManifest"
     kind: module_export
     target: "domain:security#readToolManifest"
@@ -16357,6 +16317,11 @@ entries:
     target: "domain:state#withStableLockAsync"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/index.ts"
+  - id: "export:teams#AUGMENTING_AGENT_IDS"
+    kind: module_export
+    target: "domain:teams#AUGMENTING_AGENT_IDS"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
   - id: "export:teams#CAPABILITY_KINDS"
     kind: module_export
     target: "domain:teams#CAPABILITY_KINDS"
@@ -16367,6 +16332,11 @@ entries:
     target: "domain:teams#CapabilityKind"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/mcp/knowledge/capabilities.ts"
+  - id: "export:teams#CellFanout"
+    kind: module_export
+    target: "domain:teams#CellFanout"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/task-cell-backend.ts"
   - id: "export:teams#DECISION_VOCABULARY"
     kind: module_export
     target: "domain:teams#DECISION_VOCABULARY"
@@ -16377,11 +16347,41 @@ entries:
     target: "domain:teams#DispatchGateVerdict"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/phase-composition.ts"
+  - id: "export:teams#GENERATED_MARKER"
+    kind: module_export
+    target: "domain:teams#GENERATED_MARKER"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/roster-and-project-dispatch.test.ts"
+  - id: "export:teams#HOST_NATIVE_MARKER"
+    kind: module_export
+    target: "domain:teams#HOST_NATIVE_MARKER"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/roster-and-project-dispatch.test.ts"
   - id: "export:teams#LoadedDecision"
     kind: module_export
     target: "domain:teams#LoadedDecision"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
+  - id: "export:teams#SPECIALIST_TEMPLATE_VERSION"
+    kind: module_export
+    target: "domain:teams#SPECIALIST_TEMPLATE_VERSION"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/core/contracts/specialist-identity.ts"
+  - id: "export:teams#TEAM_PLAN_DIR"
+    kind: module_export
+    target: "domain:teams#TEAM_PLAN_DIR"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
+  - id: "export:teams#TEAM_RESULT_DIR"
+    kind: module_export
+    target: "domain:teams#TEAM_RESULT_DIR"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
+  - id: "export:teams#TeamArtifactKind"
+    kind: module_export
+    target: "domain:teams#TeamArtifactKind"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
   - id: "export:teams#TeamDecisionV1"
     kind: module_export
     target: "domain:teams#TeamDecisionV1"
@@ -16396,7 +16396,7 @@ entries:
     kind: module_export
     target: "domain:teams#TeamScheduleV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:teams#assertDispatchApproved"
     kind: module_export
     target: "domain:teams#assertDispatchApproved"
@@ -16406,17 +16406,32 @@ entries:
     kind: module_export
     target: "domain:teams#buildProposalReview"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
+  - id: "export:teams#canonicalYaml"
+    kind: module_export
+    target: "domain:teams#canonicalYaml"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/t04-command-dispatch-shape.test.ts"
+  - id: "export:teams#checkWorkspaceRosterScopes"
+    kind: module_export
+    target: "domain:teams#checkWorkspaceRosterScopes"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
   - id: "export:teams#composeProposal"
     kind: module_export
     target: "domain:teams#composeProposal"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/phase-composition.test.ts"
-  - id: "export:teams#definitionDefaults"
+  - id: "export:teams#deriveAgentsRegistry"
     kind: module_export
-    target: "domain:teams#definitionDefaults"
+    target: "domain:teams#deriveAgentsRegistry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/roster.ts"
+    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
+  - id: "export:teams#deriveSkillsRegistry"
+    kind: module_export
+    target: "domain:teams#deriveSkillsRegistry"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
   - id: "export:teams#dispatchGate"
     kind: module_export
     target: "domain:teams#dispatchGate"
@@ -16437,11 +16452,26 @@ entries:
     target: "domain:teams#kindCoverage"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/t6b-command-surfaces.test.ts"
+  - id: "export:teams#listSpecialistTemplates"
+    kind: module_export
+    target: "domain:teams#listSpecialistTemplates"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/roster-and-project-dispatch.test.ts"
   - id: "export:teams#loadPersistedDecisions"
     kind: module_export
     target: "domain:teams#loadPersistedDecisions"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
+  - id: "export:teams#migrateTeamRoster"
+    kind: module_export
+    target: "domain:teams#migrateTeamRoster"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
+  - id: "export:teams#mintFromTemplate"
+    kind: module_export
+    target: "domain:teams#mintFromTemplate"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
   - id: "export:teams#parseDecisionVerb"
     kind: module_export
     target: "domain:teams#parseDecisionVerb"
@@ -16451,17 +16481,27 @@ entries:
     kind: module_export
     target: "domain:teams#planRestructure"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:teams#preDispatchGate"
     kind: module_export
     target: "domain:teams#preDispatchGate"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
+  - id: "export:teams#projectInstanceToHostNative"
+    kind: module_export
+    target: "domain:teams#projectInstanceToHostNative"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
   - id: "export:teams#proposalHashOf"
     kind: module_export
     target: "domain:teams#proposalHashOf"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/phase-composition.test.ts"
+  - id: "export:teams#readContainedTeamArtifact"
+    kind: module_export
+    target: "domain:teams#readContainedTeamArtifact"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
   - id: "export:teams#reconcileProjection"
     kind: module_export
     target: "domain:teams#reconcileProjection"
@@ -16476,12 +16516,12 @@ entries:
     kind: module_export
     target: "domain:teams#renderProposalReview"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:teams#renderRestructurePlan"
     kind: module_export
     target: "domain:teams#renderRestructurePlan"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:teams#resolveApprovalOverride"
     kind: module_export
     target: "domain:teams#resolveApprovalOverride"
@@ -16492,16 +16532,36 @@ entries:
     target: "domain:teams#resolveCapabilities"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/tool.ts"
+  - id: "export:teams#resolveRoster"
+    kind: module_export
+    target: "domain:teams#resolveRoster"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/roster-resolve.ts"
   - id: "export:teams#scanCapReintroduction"
     kind: module_export
     target: "domain:teams#scanCapReintroduction"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/t6b-command-surfaces.test.ts"
+  - id: "export:teams#selfReferentialHash"
+    kind: module_export
+    target: "domain:teams#selfReferentialHash"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/shadow-routing.ts"
+  - id: "export:teams#teamArtifactPath"
+    kind: module_export
+    target: "domain:teams#teamArtifactPath"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
   - id: "export:teams#teamPlanDir"
     kind: module_export
     target: "domain:teams#teamPlanDir"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/t6b-command-surfaces.test.ts"
+  - id: "export:teams#tierForModel"
+    kind: module_export
+    target: "domain:teams#tierForModel"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
   - id: "export:teams#toolDirOf"
     kind: module_export
     target: "domain:teams#toolDirOf"
@@ -16516,12 +16576,17 @@ entries:
     kind: module_export
     target: "domain:teams#writeDecision"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
   - id: "export:teams#writeProposal"
     kind: module_export
     target: "domain:teams#writeProposal"
     disposition: domain-export
-    note: "imported outside the domain by scripts/team-decide.ts"
+    note: "imported outside the domain by src/runtime/cli/team-decide.ts"
+  - id: "export:teams#writeTeamArtifactBytes"
+    kind: module_export
+    target: "domain:teams#writeTeamArtifactBytes"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/station-artifacts.ts"
   - id: "export:telemetry#AppendOptions"
     kind: module_export
     target: "domain:telemetry#AppendOptions"
@@ -18047,7 +18112,7 @@ entries:
     disposition: eval-bound
     note: "roster mint is class-scoped: every .guild/agents creator goes through one seam"
     r_ids: ["R67"]
-    fixtures: ["scripts/lib/roster-and-project-dispatch.test.ts", "scripts/lib/capability/adoption-migrate.test.ts", "src/domains/teams/profile-create.test.ts"]
+    fixtures: ["scripts/lib/roster-and-project-dispatch.test.ts", "scripts/lib/capability/adoption-migrate.test.ts", "src/domains/teams/roster/profile-create.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R68"
     kind: eval
     target: "eval-corpus:verification-contract"

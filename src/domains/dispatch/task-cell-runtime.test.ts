@@ -13,8 +13,9 @@ import { mintRunBinding } from "../lifecycle";
 import type { ExecutionTransportPort } from "./execution-transport-ports";
 import { readTaskCellLifecycleEvents } from "../telemetry";
 import { reconcileTaskCellLifecycleTelemetry } from "./task-cell-telemetry-reconcile";
-import { composeStationTeam, writeTeamPlan, writeTeamResult } from "../teams";
+import { composeStationTeam } from "../teams";
 import { ADAPTER_RUNG_NAMES, resolveRungPlan, type AdapterRungCell, type AdapterRungName } from "./adapter-rungs";
+import { writeTeamPlan, writeTeamResult } from "./station-artifacts";
 
 const NOW = () => "2026-08-10T17:00:00.000Z";
 

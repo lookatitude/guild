@@ -51,7 +51,7 @@ Per-class execution outcomes from `RunChecks`.
 The advisory G-quality panel trail (non-blocking).
 
 - Sourced from the station composer's **`qa` station `advisory_panel`** (SoT:
-  `src/domains/teams/station-composer.ts` `STATION_POLICY.qa.advisory_panel`,
+  `src/domains/teams/compose/station-composer.ts` `STATION_POLICY.qa.advisory_panel`,
   resolved by `composeStationTeam`) — not a hardcoded fixed pair. Producer
   `qa-test-strategy` (matches the composer); challengers `security` (BASELINE — always
   present) + `architect` (GATED on the `multi_component` signal; recorded as

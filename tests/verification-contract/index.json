@@ -905,15 +905,15 @@
           "title": "the same plan on a product-bound run creates the profile"
         },
         {
-          "test": "src/domains/teams/profile-create.test.ts",
+          "test": "src/domains/teams/roster/profile-create.test.ts",
           "title": "every live writer of the agents tree calls gateProfileCreation or is a reviewed non-creator"
         },
         {
-          "test": "src/domains/teams/profile-create.test.ts",
+          "test": "src/domains/teams/roster/profile-create.test.ts",
           "title": "PLANTED: a new writer of the agents tree with no seam call is flagged"
         },
         {
-          "test": "src/domains/teams/profile-create.test.ts",
+          "test": "src/domains/teams/roster/profile-create.test.ts",
           "title": "PLANTED CONTROL: adoption with its seam call removed is flagged; a commented-out call does not count"
         }
       ]

@@ -161,8 +161,9 @@ export function assertTransition(from: TaskCellState, to: TaskCellState): void {
 
 // ── D1 · Fan-out + substrate ─────────────────────────────────────────────────
 
-/** D1 — every step emits a TaskCell; multi-worker fan-out is CONDITIONAL, never mandatory. */
-export type CellFanout = "lead_only" | "lead_plus_one" | "lead_plus_many";
+/** D1 — fan-out modes; the type lives in teams (station composer), below dispatch. */
+import type { CellFanout } from "../teams";
+export type { CellFanout };
 
 /**
  * The four substrates the conformance suite pins. String literals mirror

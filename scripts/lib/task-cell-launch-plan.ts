@@ -14,11 +14,8 @@ import {
   type StationId,
   type TeamResultV1,
 } from "../../src/domains/teams/index";
-import {
-  readTeamResult,
-  writeTeamResult,
-} from "../../src/domains/teams/index";
 import { durableGuildDir } from "../../src/domains/state";
+import { readTeamResult, writeTeamResult } from "../../src/domains/dispatch/index";
 
 export interface TaskCellLaunchLane extends Specialist {
   taskId: string;

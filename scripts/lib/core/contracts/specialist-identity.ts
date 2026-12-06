@@ -58,7 +58,7 @@ import { types as nodeTypes } from "util";
 import type { ModelTier } from "./task-cell-backend";
 // REUSE the canonical provider-model→tier ladder + the template stamp constant —
 // never re-implement them (brief §read-only reference; roster.ts is the SoT).
-import { tierForModel, SPECIALIST_TEMPLATE_VERSION, type Tier } from "../../roster";
+import { tierForModel, SPECIALIST_TEMPLATE_VERSION, type Tier } from "../../../../src/domains/teams";
 
 // ── Frozen schema strings ────────────────────────────────────────────────────
 

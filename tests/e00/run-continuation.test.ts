@@ -50,7 +50,7 @@ import { runWorkLoop } from "../../scripts/work-loop";
 import { checkRunReceipts } from "../../scripts/check-handoff-receipts";
 import { COMMANDS, admitCommand } from "../../src/runtime/cli/guild";
 import { stackValidator } from "../../scripts/lib/stack-contract-validator";
-import { main as teamDecide } from "../../scripts/team-decide";
+import { main as teamDecide } from "../../src/runtime/cli/team-decide";
 import { approveTeam, gateInputs, writeQualityReport, type EvidenceRun } from "./support/gate-evidence";
 
 const FIXTURE = path.join(__dirname, "support", "continue-proc.ts");

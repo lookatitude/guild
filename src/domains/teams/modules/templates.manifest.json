@@ -14,9 +14,6 @@
     "skills": [
       "guild-create-skill"
     ],
-    "scripts": [
-      "instantiate-template",
-      "lib/template-schema"
-    ]
+    "scripts": []
   }
 }

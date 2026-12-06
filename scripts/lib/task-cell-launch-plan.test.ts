@@ -12,7 +12,7 @@ import {
 import type { Specialist } from "./core/contracts/team-backend";
 import { buildTaskAssignmentV2, taskCellPaths } from "./core/contracts/task-cell-backend";
 import { STATIONS, validateTeamResultV1 } from "../../src/domains/teams";
-import { readTeamResult, writeTeamResult } from "../../src/domains/teams";
+import { readTeamResult, writeTeamResult } from "../../src/domains/dispatch";
 
 const backend: Specialist = { name: "backend", scope: "API", dependsOn: [] };
 

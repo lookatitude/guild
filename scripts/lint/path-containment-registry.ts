@@ -9,12 +9,12 @@
  *
  *   - `scripts/lib/command-registry.ts`         (`canonicalAbs` + `isUnderOrEqual`)
  *   - `scripts/lib/skill-source-transform.ts`   (BYTE-IDENTICAL copy of both)
- *   - `scripts/instantiate-template.ts`         (`resolveRealTarget`, same shape — retired by T11:
+ *   - `src/runtime/cli/instantiate-template.ts`         (`resolveRealTarget`, same shape — retired by T11:
  *                                              every verdict is now the kernel `runtime-tree-guard`)
  *   - `scripts/learn/extract-structural.ts`     (`assertContained`, same climb)
- *   - `scripts/lib/roster.ts`                   (the same inline climb, THREE times)
+ *   - `src/domains/teams/roster/roster.ts`                   (the same inline climb, THREE times)
  *   - `scripts/learn/lib/similarity.ts`         (`resolveUnderRoot`, leaf-only)
- *   - `src/domains/teams/station-signals.ts` (the full pre/post pairing)
+ *   - `src/domains/teams/compose/station-signals.ts` (the full pre/post pairing)
  *   - plus the `resources/` MIRROR of each of the above
  *
  * Six of those climbed with `existsSync`, which follows symlinks — so six copies
@@ -132,7 +132,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "Its private `assertContained` climbed with existsSync and tested containment with `rel.startsWith('..')`, which calls a sibling named `..guild` an escape.",
   }),
   Object.freeze({
-    path: "scripts/lib/roster.ts",
+    path: "src/domains/teams/roster/roster.ts",
     status: "adopted",
     note: "The same inline climb appeared THREE times in this one file.",
   }),
@@ -162,7 +162,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "WAIVER: its boolean-returning path helper classifies LEAK CANDIDATES for a read-only audit — a verdict about whether a file is exposed, not about whether a write is contained. There is no root-bounded write in this file. Unlike the two waivers this registry rejected earlier, this one has something to feel it: the scanner DOES see the site, so `registration-without-site` keeps the waiver honest.",
   }),
   Object.freeze({
-    path: "src/domains/teams/station-signals.ts",
+    path: "src/domains/teams/compose/station-signals.ts",
     status: "adopted",
     note: "Had already rebuilt the whole pre/post pairing locally, in a comment saying it was doing so 'without widening the shared helper's contract'. Now a caller, with `policy: \"physical\"` preserving its stricter stance.",
   }),

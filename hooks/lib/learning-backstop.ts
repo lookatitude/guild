@@ -86,7 +86,7 @@ function unquote(token: string): string {
 /**
  * Extract the ordered, de-duplicated list of phase tokens recorded in
  * run.yaml's `phases_log`. Lenient line-scan (no YAML dependency — same
- * posture as scripts/lib/team-file.ts readActivePhase):
+ * posture as src/domains/teams/compose/team-file.ts readActivePhase):
  *   - inline flow item:  `- { phase: ideation, at: ..., ... }`
  *   - block item:        `  - phase: build`
  * Lines outside the phases_log block cannot false-positive: both regexes
