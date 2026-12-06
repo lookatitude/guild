@@ -6995,24 +6995,24 @@ var FORBIDDEN_OPERATION_SET = new Set(
   CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
 );
 var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
-  `${GUILD_DIR_NAME}/context`,
-  `${GUILD_DIR_NAME}/artifacts`,
-  `${GUILD_DIR_NAME}/runs`
+  GUILD_DIR_NAME + "/context",
+  GUILD_DIR_NAME + "/artifacts",
+  GUILD_DIR_NAME + "/runs"
 ]);
 var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
-  `${GUILD_DIR_NAME}/agents`,
+  GUILD_DIR_NAME + "/agents",
   // may NOT write agent definitions
-  `${GUILD_DIR_NAME}/skills`,
+  GUILD_DIR_NAME + "/skills",
   // may NOT write skill definitions
-  `${GUILD_DIR_NAME}/wiki`,
+  GUILD_DIR_NAME + "/wiki",
   // may NOT promote knowledge
-  `${GUILD_DIR_NAME}/knowledge`,
-  `${GUILD_DIR_NAME}/memory`,
-  `${GUILD_DIR_NAME}/teams`,
-  `${GUILD_DIR_NAME}/initiatives`,
-  `${GUILD_DIR_NAME}/settings.json`,
-  `${GUILD_DIR_NAME}/guild.yaml`,
-  `${GUILD_DIR_NAME}/workspace.json`
+  GUILD_DIR_NAME + "/knowledge",
+  GUILD_DIR_NAME + "/memory",
+  GUILD_DIR_NAME + "/teams",
+  GUILD_DIR_NAME + "/initiatives",
+  GUILD_DIR_NAME + "/settings.json",
+  GUILD_DIR_NAME + "/guild.yaml",
+  GUILD_DIR_NAME + "/workspace.json"
 ]);
 var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
   GUILD_DIR_NAME,
@@ -7069,12 +7069,12 @@ function classifyContextManagerWrite(relPath) {
 // src/domains/config/capability/profile-emit.ts
 var TREE_HASH_RECIPE = 'sha256( concat( sorted( "<relpath>\\0" + (file ? sha256(bytes) : kind) + "\\n" ) ) )';
 var HASHED_TREES = Object.freeze([
-  `${GUILD_DIR_NAME}/agents`,
-  `${GUILD_DIR_NAME}/skills`
+  GUILD_DIR_NAME + "/agents",
+  GUILD_DIR_NAME + "/skills"
 ]);
 var HASHED_REGISTRIES = Object.freeze([
-  `${GUILD_DIR_NAME}/agents/registry.yaml`,
-  `${GUILD_DIR_NAME}/skills/registry.yaml`
+  GUILD_DIR_NAME + "/agents/registry.yaml",
+  GUILD_DIR_NAME + "/skills/registry.yaml"
 ]);
 var TREE_HASH_RE2 = /^[0-9a-f]{64}$/;
 var EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
@@ -7181,9 +7181,9 @@ function sameHashes(a, b) {
   return a.agents === b.agents && a.skills === b.skills && a.registries === b.registries;
 }
 var FEEDSTOCK_INPUTS = Object.freeze([
-  Object.freeze({ name: "codebase_map", rel: `${GUILD_DIR_NAME}/indexes/codebase-map.json` }),
-  Object.freeze({ name: "knowledge_graph", rel: `${GUILD_DIR_NAME}/indexes/knowledge-graph.json` }),
-  Object.freeze({ name: "roster", rel: `${GUILD_DIR_NAME}/agents/registry.yaml` })
+  Object.freeze({ name: "codebase_map", rel: GUILD_DIR_NAME + "/indexes/codebase-map.json" }),
+  Object.freeze({ name: "knowledge_graph", rel: GUILD_DIR_NAME + "/indexes/knowledge-graph.json" }),
+  Object.freeze({ name: "roster", rel: GUILD_DIR_NAME + "/agents/registry.yaml" })
 ]);
 function snapshotFeedstock(projectRoot) {
   const absent = [];

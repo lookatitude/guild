@@ -33,7 +33,7 @@ import {
 import { resolveSettings } from "../src/domains/config/index";
 import { canonicalPolicyKey, isPolicyKey } from "../src/domains/config";
 import { policyValue, resolvePolicy } from "../src/domains/config";
-import { buildHostConfigUiSurface, getByPath } from "../src/domains/config/index";
+import { buildHostConfigUiSurface, configUiGetByPath as getByPath } from "../src/domains/config/index";
 import type { ConfigSource } from "../src/domains/config/index";
 
 // ---------------------------------------------------------------------------

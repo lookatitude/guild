@@ -420,8 +420,8 @@ var require_null = __commonJS({
     function constructYamlNull() {
       return null;
     }
-    function isNull(object2) {
-      return object2 === null;
+    function isNull(object) {
+      return object === null;
     }
     module2.exports = new Type("tag:yaml.org,2002:null", {
       kind: "scalar",
@@ -463,8 +463,8 @@ var require_bool = __commonJS({
     function constructYamlBoolean(data) {
       return data === "true" || data === "True" || data === "TRUE";
     }
-    function isBoolean(object2) {
-      return Object.prototype.toString.call(object2) === "[object Boolean]";
+    function isBoolean(object) {
+      return Object.prototype.toString.call(object) === "[object Boolean]";
     }
     module2.exports = new Type("tag:yaml.org,2002:bool", {
       kind: "scalar",
@@ -472,14 +472,14 @@ var require_bool = __commonJS({
       construct: constructYamlBoolean,
       predicate: isBoolean,
       represent: {
-        lowercase: function(object2) {
-          return object2 ? "true" : "false";
+        lowercase: function(object) {
+          return object ? "true" : "false";
         },
-        uppercase: function(object2) {
-          return object2 ? "TRUE" : "FALSE";
+        uppercase: function(object) {
+          return object ? "TRUE" : "FALSE";
         },
-        camelcase: function(object2) {
-          return object2 ? "True" : "False";
+        camelcase: function(object) {
+          return object ? "True" : "False";
         }
       },
       defaultStyle: "lowercase"
@@ -570,8 +570,8 @@ var require_int = __commonJS({
     function constructYamlInteger(data) {
       return parseYamlInteger(data);
     }
-    function isInteger(object2) {
-      return Object.prototype.toString.call(object2) === "[object Number]" && (object2 % 1 === 0 && !common.isNegativeZero(object2));
+    function isInteger(object) {
+      return Object.prototype.toString.call(object) === "[object Number]" && (object % 1 === 0 && !common.isNegativeZero(object));
     }
     module2.exports = new Type("tag:yaml.org,2002:int", {
       kind: "scalar",
@@ -640,8 +640,8 @@ var require_float = __commonJS({
       return sign * parseFloat(value, 10);
     }
     var SCIENTIFIC_WITHOUT_DOT = /^[-+]?[0-9]+e/;
-    function representYamlFloat(object2, style) {
-      if (isNaN(object2)) {
+    function representYamlFloat(object, style) {
+      if (isNaN(object)) {
         switch (style) {
           case "lowercase":
             return ".nan";
@@ -650,7 +650,7 @@ var require_float = __commonJS({
           case "camelcase":
             return ".NaN";
         }
-      } else if (Number.POSITIVE_INFINITY === object2) {
+      } else if (Number.POSITIVE_INFINITY === object) {
         switch (style) {
           case "lowercase":
             return ".inf";
@@ -659,7 +659,7 @@ var require_float = __commonJS({
           case "camelcase":
             return ".Inf";
         }
-      } else if (Number.NEGATIVE_INFINITY === object2) {
+      } else if (Number.NEGATIVE_INFINITY === object) {
         switch (style) {
           case "lowercase":
             return "-.inf";
@@ -668,14 +668,14 @@ var require_float = __commonJS({
           case "camelcase":
             return "-.Inf";
         }
-      } else if (common.isNegativeZero(object2)) {
+      } else if (common.isNegativeZero(object)) {
         return "-0.0";
       }
-      const res = object2.toString(10);
+      const res = object.toString(10);
       return SCIENTIFIC_WITHOUT_DOT.test(res) ? res.replace("e", ".e") : res;
     }
-    function isFloat(object2) {
-      return Object.prototype.toString.call(object2) === "[object Number]" && (object2 % 1 !== 0 || common.isNegativeZero(object2));
+    function isFloat(object) {
+      return Object.prototype.toString.call(object) === "[object Number]" && (object % 1 !== 0 || common.isNegativeZero(object));
     }
     module2.exports = new Type("tag:yaml.org,2002:float", {
       kind: "scalar",
@@ -760,8 +760,8 @@ var require_timestamp = __commonJS({
       if (delta) date.setTime(date.getTime() - delta);
       return date;
     }
-    function representYamlTimestamp(object2) {
-      return object2.toISOString();
+    function representYamlTimestamp(object) {
+      return object.toISOString();
     }
     module2.exports = new Type("tag:yaml.org,2002:timestamp", {
       kind: "scalar",
@@ -834,10 +834,10 @@ var require_binary = __commonJS({
       }
       return new Uint8Array(result);
     }
-    function representYamlBinary(object2) {
+    function representYamlBinary(object) {
       let result = "";
       let bits = 0;
-      const max = object2.length;
+      const max = object.length;
       const map = BASE64_MAP;
       for (let idx = 0; idx < max; idx++) {
         if (idx % 3 === 0 && idx) {
@@ -846,7 +846,7 @@ var require_binary = __commonJS({
           result += map[bits >> 6 & 63];
           result += map[bits & 63];
         }
-        bits = (bits << 8) + object2[idx];
+        bits = (bits << 8) + object[idx];
       }
       const tail = max % 3;
       if (tail === 0) {
@@ -890,9 +890,9 @@ var require_omap = __commonJS({
     function resolveYamlOmap(data) {
       if (data === null) return true;
       const objectKeys = {};
-      const object2 = data;
-      for (let index = 0, length = object2.length; index < length; index += 1) {
-        const pair = object2[index];
+      const object = data;
+      for (let index = 0, length = object.length; index < length; index += 1) {
+        const pair = object[index];
         let pairHasKey = false;
         if (_toString.call(pair) !== "[object Object]") return false;
         let pairKey;
@@ -927,10 +927,10 @@ var require_pairs = __commonJS({
     var _toString = Object.prototype.toString;
     function resolveYamlPairs(data) {
       if (data === null) return true;
-      const object2 = data;
-      const result = new Array(object2.length);
-      for (let index = 0, length = object2.length; index < length; index += 1) {
-        const pair = object2[index];
+      const object = data;
+      const result = new Array(object.length);
+      for (let index = 0, length = object.length; index < length; index += 1) {
+        const pair = object[index];
         if (_toString.call(pair) !== "[object Object]") return false;
         const keys = Object.keys(pair);
         if (keys.length !== 1) return false;
@@ -940,10 +940,10 @@ var require_pairs = __commonJS({
     }
     function constructYamlPairs(data) {
       if (data === null) return [];
-      const object2 = data;
-      const result = new Array(object2.length);
-      for (let index = 0, length = object2.length; index < length; index += 1) {
-        const pair = object2[index];
+      const object = data;
+      const result = new Array(object.length);
+      for (let index = 0, length = object.length; index < length; index += 1) {
+        const pair = object[index];
         const keys = Object.keys(pair);
         result[index] = [keys[0], pair[keys[0]]];
       }
@@ -965,10 +965,10 @@ var require_set = __commonJS({
     var _hasOwnProperty = Object.prototype.hasOwnProperty;
     function resolveYamlSet(data) {
       if (data === null) return true;
-      const object2 = data;
-      for (const key in object2) {
-        if (_hasOwnProperty.call(object2, key)) {
-          if (object2[key] !== null) return false;
+      const object = data;
+      for (const key in object) {
+        if (_hasOwnProperty.call(object, key)) {
+          if (object[key] !== null) return false;
         }
       }
       return true;
@@ -1118,16 +1118,16 @@ var require_loader = __commonJS({
         (c - 65536 & 1023) + 56320
       );
     }
-    function setProperty(object2, key, value) {
+    function setProperty(object, key, value) {
       if (key === "__proto__") {
-        Object.defineProperty(object2, key, {
+        Object.defineProperty(object, key, {
           configurable: true,
           enumerable: true,
           writable: true,
           value
         });
       } else {
-        object2[key] = value;
+        object[key] = value;
       }
     }
     var simpleEscapeCheck = new Array(256);
@@ -2761,13 +2761,13 @@ var require_dumper = __commonJS({
       }
       return result;
     }
-    function writeFlowSequence(state, level, object2) {
+    function writeFlowSequence(state, level, object) {
       let _result = "";
       const _tag = state.tag;
-      for (let index = 0, length = object2.length; index < length; index += 1) {
-        let value = object2[index];
+      for (let index = 0, length = object.length; index < length; index += 1) {
+        let value = object[index];
         if (state.replacer) {
-          value = state.replacer.call(object2, String(index), value);
+          value = state.replacer.call(object, String(index), value);
         }
         if (writeNode(state, level, value, false, false) || typeof value === "undefined" && writeNode(state, level, null, false, false)) {
           if (_result !== "") _result += "," + (!state.condenseFlow ? " " : "");
@@ -2777,13 +2777,13 @@ var require_dumper = __commonJS({
       state.tag = _tag;
       state.dump = "[" + _result + "]";
     }
-    function writeBlockSequence(state, level, object2, compact) {
+    function writeBlockSequence(state, level, object, compact) {
       let _result = "";
       const _tag = state.tag;
-      for (let index = 0, length = object2.length; index < length; index += 1) {
-        let value = object2[index];
+      for (let index = 0, length = object.length; index < length; index += 1) {
+        let value = object[index];
         if (state.replacer) {
-          value = state.replacer.call(object2, String(index), value);
+          value = state.replacer.call(object, String(index), value);
         }
         if (writeNode(state, level + 1, value, true, true, false, true) || typeof value === "undefined" && writeNode(state, level + 1, null, true, true, false, true)) {
           if (!compact || _result !== "") {
@@ -2800,18 +2800,18 @@ var require_dumper = __commonJS({
       state.tag = _tag;
       state.dump = _result || "[]";
     }
-    function writeFlowMapping(state, level, object2) {
+    function writeFlowMapping(state, level, object) {
       let _result = "";
       const _tag = state.tag;
-      const objectKeyList = Object.keys(object2);
+      const objectKeyList = Object.keys(object);
       for (let index = 0, length = objectKeyList.length; index < length; index += 1) {
         let pairBuffer = "";
         if (_result !== "") pairBuffer += ", ";
         if (state.condenseFlow) pairBuffer += '"';
         const objectKey = objectKeyList[index];
-        let objectValue = object2[objectKey];
+        let objectValue = object[objectKey];
         if (state.replacer) {
-          objectValue = state.replacer.call(object2, objectKey, objectValue);
+          objectValue = state.replacer.call(object, objectKey, objectValue);
         }
         if (!writeNode(state, level, objectKey, false, false)) {
           continue;
@@ -2827,10 +2827,10 @@ var require_dumper = __commonJS({
       state.tag = _tag;
       state.dump = "{" + _result + "}";
     }
-    function writeBlockMapping(state, level, object2, compact) {
+    function writeBlockMapping(state, level, object, compact) {
       let _result = "";
       const _tag = state.tag;
-      const objectKeyList = Object.keys(object2);
+      const objectKeyList = Object.keys(object);
       if (state.sortKeys === true) {
         objectKeyList.sort();
       } else if (typeof state.sortKeys === "function") {
@@ -2844,9 +2844,9 @@ var require_dumper = __commonJS({
           pairBuffer += generateNextLine(state, level);
         }
         const objectKey = objectKeyList[index];
-        let objectValue = object2[objectKey];
+        let objectValue = object[objectKey];
         if (state.replacer) {
-          objectValue = state.replacer.call(object2, objectKey, objectValue);
+          objectValue = state.replacer.call(object, objectKey, objectValue);
         }
         if (!writeNode(state, level + 1, objectKey, true, true, true)) {
           continue;
@@ -2877,14 +2877,14 @@ var require_dumper = __commonJS({
       state.tag = _tag;
       state.dump = _result || "{}";
     }
-    function detectType(state, object2, explicit) {
+    function detectType(state, object, explicit) {
       const typeList = explicit ? state.explicitTypes : state.implicitTypes;
       for (let index = 0, length = typeList.length; index < length; index += 1) {
         const type = typeList[index];
-        if ((type.instanceOf || type.predicate) && (!type.instanceOf || typeof object2 === "object" && object2 instanceof type.instanceOf) && (!type.predicate || type.predicate(object2))) {
+        if ((type.instanceOf || type.predicate) && (!type.instanceOf || typeof object === "object" && object instanceof type.instanceOf) && (!type.predicate || type.predicate(object))) {
           if (explicit) {
             if (type.multi && type.representName) {
-              state.tag = type.representName(object2);
+              state.tag = type.representName(object);
             } else {
               state.tag = type.tag;
             }
@@ -2895,9 +2895,9 @@ var require_dumper = __commonJS({
             const style = state.styleMap[type.tag] || type.defaultStyle;
             let _result;
             if (_toString.call(type.represent) === "[object Function]") {
-              _result = type.represent(object2, style);
+              _result = type.represent(object, style);
             } else if (_hasOwnProperty.call(type.represent, style)) {
-              _result = type.represent[style](object2, style);
+              _result = type.represent[style](object, style);
             } else {
               throw new YAMLException("!<" + type.tag + '> tag resolver accepts not "' + style + '" style');
             }
@@ -2908,11 +2908,11 @@ var require_dumper = __commonJS({
       }
       return false;
     }
-    function writeNode(state, level, object2, block, compact, iskey, isblockseq) {
+    function writeNode(state, level, object, block, compact, iskey, isblockseq) {
       state.tag = null;
-      state.dump = object2;
-      if (!detectType(state, object2, false)) {
-        detectType(state, object2, true);
+      state.dump = object;
+      if (!detectType(state, object, false)) {
+        detectType(state, object, true);
       }
       const type = _toString.call(state.dump);
       const inblock = block;
@@ -2923,7 +2923,7 @@ var require_dumper = __commonJS({
       let duplicateIndex;
       let duplicate;
       if (objectOrArray) {
-        duplicateIndex = state.duplicates.indexOf(object2);
+        duplicateIndex = state.duplicates.indexOf(object);
         duplicate = duplicateIndex !== -1;
       }
       if (state.tag !== null && state.tag !== "?" || duplicate || state.indent !== 2 && level > 0) {
@@ -2989,33 +2989,33 @@ var require_dumper = __commonJS({
       }
       return true;
     }
-    function getDuplicateReferences(object2, state) {
+    function getDuplicateReferences(object, state) {
       const objects = [];
       const duplicatesIndexes = [];
-      inspectNode(object2, objects, duplicatesIndexes);
+      inspectNode(object, objects, duplicatesIndexes);
       const length = duplicatesIndexes.length;
       for (let index = 0; index < length; index += 1) {
         state.duplicates.push(objects[duplicatesIndexes[index]]);
       }
       state.usedDuplicates = new Array(length);
     }
-    function inspectNode(object2, objects, duplicatesIndexes) {
-      if (object2 !== null && typeof object2 === "object") {
-        const index = objects.indexOf(object2);
+    function inspectNode(object, objects, duplicatesIndexes) {
+      if (object !== null && typeof object === "object") {
+        const index = objects.indexOf(object);
         if (index !== -1) {
           if (duplicatesIndexes.indexOf(index) === -1) {
             duplicatesIndexes.push(index);
           }
         } else {
-          objects.push(object2);
-          if (Array.isArray(object2)) {
-            for (let i = 0, length = object2.length; i < length; i += 1) {
-              inspectNode(object2[i], objects, duplicatesIndexes);
+          objects.push(object);
+          if (Array.isArray(object)) {
+            for (let i = 0, length = object.length; i < length; i += 1) {
+              inspectNode(object[i], objects, duplicatesIndexes);
             }
           } else {
-            const objectKeyList = Object.keys(object2);
+            const objectKeyList = Object.keys(object);
             for (let i = 0, length = objectKeyList.length; i < length; i += 1) {
-              inspectNode(object2[objectKeyList[i]], objects, duplicatesIndexes);
+              inspectNode(object[objectKeyList[i]], objects, duplicatesIndexes);
             }
           }
         }
@@ -8563,302 +8563,6 @@ var SESSION_BINDING_V1_FIELDS = Object.freeze([
   "evidence"
 ]);
 
-// src/domains/config/settings/config-validation.ts
-var MODEL_KEYS = /* @__PURE__ */ new Set([
-  "enabled",
-  "tiers",
-  "scoreWeights",
-  "thresholds",
-  "advisorRounds",
-  "escalationMarkers",
-  "recallBeforeRead",
-  "recallScoreThreshold",
-  "structuredOutputRequired",
-  "cacheTTL",
-  "importanceGate",
-  "compositeRecall",
-  "importanceAtIngest",
-  "ingestSimilarityGate",
-  "shortOutputThreshold",
-  "knowledge"
-]);
-var SECURITY_KEYS = /* @__PURE__ */ new Set(["bypass_permissions_policy"]);
-var SECRETS_KEYS = /* @__PURE__ */ new Set([
-  "env_allowlist",
-  "redaction_patterns",
-  "fail_mode_durable",
-  "fail_mode_telemetry"
-]);
-var MCP_KEYS = /* @__PURE__ */ new Set([
-  "tool_description_hashes",
-  "stdio_available",
-  "http_available",
-  "bridge_package"
-]);
-var DEFAULT_KEYS = /* @__PURE__ */ new Set([
-  "auto_learn",
-  "adversarial",
-  "team",
-  "review_workflow",
-  "skill_policy",
-  "gates",
-  "wiki",
-  "quality",
-  "reporting",
-  "index",
-  "cross_host",
-  "retry",
-  "resume",
-  "heartbeat_timeout_ms",
-  "capability_manifest_ttl_s",
-  "update",
-  "allowed_tools",
-  "lean_lead",
-  "lifecycle_gate",
-  "dispatch"
-]);
-var INDEX_KEYS = /* @__PURE__ */ new Set([
-  "enabled",
-  "kg_node_threshold",
-  "kg_size_threshold_mb",
-  "links_edge_threshold",
-  "runs_threshold",
-  "wiki_file_threshold"
-]);
-function object(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function rejectUnknown(value, allowed, label) {
-  return Object.keys(value).filter((key) => !allowed.has(key)).map((key) => `unknown ${label} key "${key}" (closed key set)`);
-}
-function validateModels(models) {
-  const rejects = rejectUnknown(models, MODEL_KEYS, "models");
-  const tiers = models["tiers"];
-  if (object(tiers)) {
-    const tierKeys = /* @__PURE__ */ new Set(["cheap", "mid", "powerful"]);
-    const specKeys = /* @__PURE__ */ new Set(["model", "effort", "reasoning", "thinking", "verbosity"]);
-    for (const [tier, rawHosts] of Object.entries(tiers)) {
-      if (!tierKeys.has(tier)) {
-        rejects.push(`unknown models.tiers key "${tier}" (valid: cheap|mid|powerful)`);
-        continue;
-      }
-      if (!object(rawHosts)) continue;
-      const canonical = /* @__PURE__ */ new Map();
-      for (const [host, value] of Object.entries(rawHosts)) {
-        const hostId = normalizeHostId(host);
-        if (!hostId) {
-          rejects.push(`unknown models.tiers.${tier} host key "${host}" (closed key set)`);
-          continue;
-        }
-        const prior = canonical.get(hostId);
-        if (prior && prior !== host) {
-          rejects.push(
-            `duplicate models.tiers.${tier} host keys "${prior}" and "${host}" both normalize to "${hostId}"`
-          );
-          continue;
-        }
-        canonical.set(hostId, host);
-        if (value === null || typeof value === "string") continue;
-        if (!object(value)) {
-          rejects.push(
-            `models.tiers.${tier}.${host} must be a string, null, or {model, effort?, reasoning?, thinking?, verbosity?}`
-          );
-          continue;
-        }
-        for (const key of Object.keys(value)) {
-          if (!specKeys.has(key)) {
-            rejects.push(`unknown models.tiers.${tier}.${host} key "${key}" (object form is a closed key set)`);
-          }
-        }
-        if (typeof value["model"] !== "string" || !value["model"].trim()) {
-          rejects.push(`models.tiers.${tier}.${host}.model is required and must be a non-empty string in the object form`);
-        }
-        for (const key of ["effort", "reasoning", "thinking", "verbosity"]) {
-          if (value[key] !== void 0 && typeof value[key] !== "string") {
-            rejects.push(`models.tiers.${tier}.${host}.${key} must be a string (got ${JSON.stringify(value[key])})`);
-          }
-        }
-      }
-    }
-  }
-  if (object(models["thresholds"])) {
-    for (const key of Object.keys(models["thresholds"])) {
-      if (key !== "mid" && key !== "powerful") rejects.push(`unknown models.thresholds key "${key}" \u2014 only mid and powerful are valid`);
-    }
-  }
-  if (object(models["cacheTTL"])) {
-    const ttl = models["cacheTTL"];
-    for (const key of Object.keys(ttl)) {
-      if (key !== "coordinator" && key !== "leaf") rejects.push(`unknown models.cacheTTL key "${key}" \u2014 only coordinator and leaf are valid`);
-    }
-    for (const key of ["coordinator", "leaf"]) {
-      if (ttl[key] !== void 0 && !["1h", "5m", "off"].includes(String(ttl[key]))) {
-        rejects.push(`models.cacheTTL.${key} "${ttl[key]}" is invalid \u2014 valid: 1h|5m|off`);
-      }
-    }
-  }
-  const integerRange = (key, min, max) => {
-    const value = models[key];
-    if (value !== void 0 && (typeof value !== "number" || !Number.isInteger(value) || value < min || max !== void 0 && value > max)) {
-      rejects.push(`models.${key} must be an integer ${min}${max === void 0 ? "+" : `\u2013${max}`} (got ${JSON.stringify(value)})`);
-    }
-  };
-  integerRange("importanceGate", 1, 5);
-  integerRange("advisorRounds", 1);
-  for (const key of ["compositeRecall", "importanceAtIngest"]) {
-    if (models[key] !== void 0 && typeof models[key] !== "boolean") {
-      rejects.push(`models.${key} must be a boolean (got ${JSON.stringify(models[key])})`);
-    }
-  }
-  for (const key of ["recallScoreThreshold", "ingestSimilarityGate"]) {
-    const value = models[key];
-    if (value !== void 0 && (typeof value !== "number" || value < 0 || value > 1)) {
-      rejects.push(`models.${key} must be a float 0\u20131 (got ${JSON.stringify(value)})`);
-    }
-  }
-  return rejects;
-}
-function validateSecurity(value) {
-  const rejects = rejectUnknown(value, SECURITY_KEYS, "security");
-  const policy = value["bypass_permissions_policy"];
-  if (policy !== void 0 && !["deny", "audit", "allow"].includes(String(policy))) {
-    rejects.push(`security.bypass_permissions_policy "${policy}" is invalid \u2014 valid: deny|audit|allow`);
-  }
-  return rejects;
-}
-function validateSecretsPolicy(value) {
-  const rejects = rejectUnknown(value, SECRETS_KEYS, "secrets_policy");
-  for (const key of ["fail_mode_durable", "fail_mode_telemetry"]) {
-    if (value[key] !== void 0 && value[key] !== "closed" && value[key] !== "open") {
-      rejects.push(`secrets_policy.${key} "${value[key]}" is invalid \u2014 valid: closed|open`);
-    }
-  }
-  for (const key of ["env_allowlist", "redaction_patterns"]) {
-    if (value[key] !== void 0 && !Array.isArray(value[key])) rejects.push(`secrets_policy.${key} must be an array`);
-  }
-  return rejects;
-}
-function validateMcp(value) {
-  const rejects = rejectUnknown(value, MCP_KEYS, "mcp");
-  if (value["tool_description_hashes"] !== void 0 && !object(value["tool_description_hashes"])) {
-    rejects.push("mcp.tool_description_hashes must be an object (tool-name \u2192 SHA-256 hash)");
-  }
-  for (const key of ["stdio_available", "http_available"]) {
-    if (value[key] !== void 0 && typeof value[key] !== "boolean") rejects.push(`mcp.${key} must be a boolean (got ${JSON.stringify(value[key])})`);
-  }
-  if (value["bridge_package"] !== void 0 && value["bridge_package"] !== null && typeof value["bridge_package"] !== "string") {
-    rejects.push(`mcp.bridge_package must be a string or null (got ${JSON.stringify(value["bridge_package"])})`);
-  }
-  return rejects;
-}
-function validateCrossHostBlock(value) {
-  const rejects = rejectUnknown(value, /* @__PURE__ */ new Set(["enabled", "hosts", "fallback_to_claude"]), "defaults.cross_host");
-  for (const key of ["enabled", "fallback_to_claude"]) {
-    if (value[key] !== void 0 && typeof value[key] !== "boolean") rejects.push(`defaults.cross_host.${key} must be a boolean (got ${JSON.stringify(value[key])})`);
-  }
-  if (value["hosts"] !== void 0 && !object(value["hosts"])) {
-    rejects.push("defaults.cross_host.hosts must be an object { host_id: { address, port?, user? } }");
-  } else if (object(value["hosts"])) {
-    for (const [host, raw] of Object.entries(value["hosts"])) {
-      if (!object(raw)) {
-        rejects.push(`defaults.cross_host.hosts["${host}"] must be an object { address, port?, user? }`);
-        continue;
-      }
-      for (const key of Object.keys(raw)) {
-        if (!["address", "port", "user", "login_shell"].includes(key)) rejects.push(`unknown defaults.cross_host.hosts["${host}"] key "${key}" (closed key set)`);
-      }
-      if (!raw["address"] || typeof raw["address"] !== "string") rejects.push(`defaults.cross_host.hosts["${host}"].address is required and must be a string`);
-      const port = raw["port"];
-      if (port !== void 0 && (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 65535)) rejects.push(`defaults.cross_host.hosts["${host}"].port must be an integer 1\u201365535 (got ${JSON.stringify(port)})`);
-      for (const key of ["user", "login_shell"]) {
-        if (raw[key] !== void 0 && typeof raw[key] !== "string") rejects.push(`defaults.cross_host.hosts["${host}"].${key} must be a string (got ${JSON.stringify(raw[key])})`);
-      }
-    }
-  }
-  return rejects;
-}
-function validateDefaults(value, selfBuild) {
-  const rejects = rejectUnknown(value, DEFAULT_KEYS, "defaults");
-  if (value["adversarial"] === "off" && selfBuild) rejects.push("defaults.adversarial: off is REJECTED for Guild self-build");
-  if (object(value["wiki"]) && value["wiki"]["autopromote"] !== void 0 && typeof value["wiki"]["autopromote"] !== "boolean") rejects.push(`defaults.wiki.autopromote must be true or false (got ${JSON.stringify(value["wiki"]["autopromote"])})`);
-  if (object(value["cross_host"])) rejects.push(...validateCrossHostBlock(value["cross_host"]));
-  if (object(value["quality"]) && object(value["quality"]["budget"])) {
-    for (const key of Object.keys(value["quality"]["budget"])) {
-      if (!["per_class_minutes", "total_minutes"].includes(key)) rejects.push(`unknown defaults.quality.budget key "${key}"`);
-    }
-  }
-  if (object(value["retry"])) {
-    const retry = value["retry"];
-    rejects.push(...rejectUnknown(retry, /* @__PURE__ */ new Set(["max_attempts", "backoff"]), "defaults.retry"));
-    if (retry["max_attempts"] !== void 0 && (typeof retry["max_attempts"] !== "number" || !Number.isInteger(retry["max_attempts"]) || retry["max_attempts"] < 1)) rejects.push(`defaults.retry.max_attempts must be an integer \u2265 1 (got ${JSON.stringify(retry["max_attempts"])})`);
-    if (retry["backoff"] !== void 0 && !["immediate", "linear", "exponential"].includes(String(retry["backoff"]))) rejects.push(`defaults.retry.backoff must be "immediate"|"linear"|"exponential" (got ${JSON.stringify(retry["backoff"])})`);
-  }
-  if (object(value["resume"])) {
-    rejects.push(...rejectUnknown(value["resume"], /* @__PURE__ */ new Set(["enabled"]), "defaults.resume"));
-    if (value["resume"]["enabled"] !== void 0 && typeof value["resume"]["enabled"] !== "boolean") rejects.push(`defaults.resume.enabled must be a boolean (got ${JSON.stringify(value["resume"]["enabled"])})`);
-  }
-  for (const key of ["heartbeat_timeout_ms", "capability_manifest_ttl_s"]) {
-    const number = value[key];
-    if (number !== void 0 && (typeof number !== "number" || number <= 0 || key === "heartbeat_timeout_ms" && !Number.isInteger(number))) rejects.push(`defaults.${key} must be a positive ${key === "heartbeat_timeout_ms" ? "integer" : "number"} (got ${JSON.stringify(number)})`);
-  }
-  if (value["allowed_tools"] !== void 0 && !Array.isArray(value["allowed_tools"])) rejects.push("defaults.allowed_tools must be an array of strings");
-  if (value["lean_lead"] !== void 0 && !object(value["lean_lead"])) {
-    rejects.push(`defaults.lean_lead must be an object { enabled?, hands_on_edit_threshold? } (got ${JSON.stringify(value["lean_lead"])})`);
-  } else if (object(value["lean_lead"])) {
-    const leanLead = value["lean_lead"];
-    rejects.push(...rejectUnknown(leanLead, /* @__PURE__ */ new Set(["enabled", "hands_on_edit_threshold"]), "defaults.lean_lead"));
-    if (leanLead["enabled"] !== void 0 && typeof leanLead["enabled"] !== "boolean") {
-      rejects.push(`defaults.lean_lead.enabled must be a boolean (got ${JSON.stringify(leanLead["enabled"])})`);
-    }
-    const threshold = leanLead["hands_on_edit_threshold"];
-    if (threshold !== void 0 && (typeof threshold !== "number" || !Number.isInteger(threshold) || threshold < 1)) {
-      rejects.push(`defaults.lean_lead.hands_on_edit_threshold must be a positive integer (got ${JSON.stringify(threshold)})`);
-    }
-  }
-  if (value["lifecycle_gate"] !== void 0 && !object(value["lifecycle_gate"])) {
-    rejects.push(`defaults.lifecycle_gate must be an object { enabled?, adhoc_activity_threshold? } (got ${JSON.stringify(value["lifecycle_gate"])})`);
-  } else if (object(value["lifecycle_gate"])) {
-    const lifecycleGate = value["lifecycle_gate"];
-    rejects.push(...rejectUnknown(lifecycleGate, /* @__PURE__ */ new Set(["enabled", "adhoc_activity_threshold"]), "defaults.lifecycle_gate"));
-    if (lifecycleGate["enabled"] !== void 0 && typeof lifecycleGate["enabled"] !== "boolean") {
-      rejects.push(`defaults.lifecycle_gate.enabled must be a boolean (got ${JSON.stringify(lifecycleGate["enabled"])})`);
-    }
-    const threshold = lifecycleGate["adhoc_activity_threshold"];
-    if (threshold !== void 0 && (typeof threshold !== "number" || !Number.isInteger(threshold) || threshold < 1)) {
-      rejects.push(`defaults.lifecycle_gate.adhoc_activity_threshold must be a positive integer (got ${JSON.stringify(threshold)})`);
-    }
-  }
-  if (value["dispatch"] !== void 0 && !object(value["dispatch"])) {
-    rejects.push(`defaults.dispatch must be an object { block_unmarked_lanes? } (got ${JSON.stringify(value["dispatch"])})`);
-  } else if (object(value["dispatch"])) {
-    const dispatch = value["dispatch"];
-    rejects.push(...rejectUnknown(dispatch, /* @__PURE__ */ new Set(["block_unmarked_lanes"]), "defaults.dispatch"));
-    if (dispatch["block_unmarked_lanes"] !== void 0 && typeof dispatch["block_unmarked_lanes"] !== "boolean") {
-      rejects.push(`defaults.dispatch.block_unmarked_lanes must be a boolean (got ${JSON.stringify(dispatch["block_unmarked_lanes"])})`);
-    }
-  }
-  if (object(value["update"])) {
-    const update = value["update"];
-    rejects.push(...rejectUnknown(update, /* @__PURE__ */ new Set(["mode", "cadence_hours"]), "defaults.update"));
-    if (update["mode"] !== void 0 && !["auto", "notify", "off"].includes(String(update["mode"]))) rejects.push(`defaults.update.mode must be "auto" | "notify" | "off" (got ${JSON.stringify(update["mode"])})`);
-    if (update["cadence_hours"] !== void 0 && (typeof update["cadence_hours"] !== "number" || update["cadence_hours"] <= 0)) rejects.push(`defaults.update.cadence_hours must be a positive number of hours (got ${JSON.stringify(update["cadence_hours"])})`);
-  } else if (value["update"] !== void 0) {
-    rejects.push(`defaults.update must be an object { mode, cadence_hours } (got ${JSON.stringify(value["update"])})`);
-  }
-  if (object(value["index"])) {
-    const index = value["index"];
-    rejects.push(...rejectUnknown(index, INDEX_KEYS, "defaults.index"));
-    if (index["enabled"] !== void 0 && typeof index["enabled"] !== "boolean") rejects.push(`defaults.index.enabled must be a boolean (got ${JSON.stringify(index["enabled"])})`);
-    for (const key of ["kg_node_threshold", "links_edge_threshold", "runs_threshold", "wiki_file_threshold"]) {
-      const number = index[key];
-      if (number !== void 0 && (typeof number !== "number" || !Number.isInteger(number) || number < 1)) rejects.push(`defaults.index.${key} must be a positive integer (got ${JSON.stringify(number)})`);
-    }
-    const size = index["kg_size_threshold_mb"];
-    if (size !== void 0 && (typeof size !== "number" || size <= 0)) rejects.push(`defaults.index.kg_size_threshold_mb must be a positive number (got ${JSON.stringify(size)})`);
-  }
-  return rejects;
-}
-
 // src/domains/config/settings/settings-resolver.ts
 var fs16 = __toESM(require("fs"));
 var path22 = __toESM(require("path"));
@@ -10768,24 +10472,24 @@ var FORBIDDEN_OPERATION_SET = new Set(
   CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
 );
 var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
-  `${GUILD_DIR_NAME}/context`,
-  `${GUILD_DIR_NAME}/artifacts`,
-  `${GUILD_DIR_NAME}/runs`
+  GUILD_DIR_NAME + "/context",
+  GUILD_DIR_NAME + "/artifacts",
+  GUILD_DIR_NAME + "/runs"
 ]);
 var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
-  `${GUILD_DIR_NAME}/agents`,
+  GUILD_DIR_NAME + "/agents",
   // may NOT write agent definitions
-  `${GUILD_DIR_NAME}/skills`,
+  GUILD_DIR_NAME + "/skills",
   // may NOT write skill definitions
-  `${GUILD_DIR_NAME}/wiki`,
+  GUILD_DIR_NAME + "/wiki",
   // may NOT promote knowledge
-  `${GUILD_DIR_NAME}/knowledge`,
-  `${GUILD_DIR_NAME}/memory`,
-  `${GUILD_DIR_NAME}/teams`,
-  `${GUILD_DIR_NAME}/initiatives`,
-  `${GUILD_DIR_NAME}/settings.json`,
-  `${GUILD_DIR_NAME}/guild.yaml`,
-  `${GUILD_DIR_NAME}/workspace.json`
+  GUILD_DIR_NAME + "/knowledge",
+  GUILD_DIR_NAME + "/memory",
+  GUILD_DIR_NAME + "/teams",
+  GUILD_DIR_NAME + "/initiatives",
+  GUILD_DIR_NAME + "/settings.json",
+  GUILD_DIR_NAME + "/guild.yaml",
+  GUILD_DIR_NAME + "/workspace.json"
 ]);
 var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
   GUILD_DIR_NAME,
@@ -10802,18 +10506,18 @@ var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
 // src/domains/config/capability/profile-emit.ts
 var import_crypto = require("crypto");
 var HASHED_TREES = Object.freeze([
-  `${GUILD_DIR_NAME}/agents`,
-  `${GUILD_DIR_NAME}/skills`
+  GUILD_DIR_NAME + "/agents",
+  GUILD_DIR_NAME + "/skills"
 ]);
 var HASHED_REGISTRIES = Object.freeze([
-  `${GUILD_DIR_NAME}/agents/registry.yaml`,
-  `${GUILD_DIR_NAME}/skills/registry.yaml`
+  GUILD_DIR_NAME + "/agents/registry.yaml",
+  GUILD_DIR_NAME + "/skills/registry.yaml"
 ]);
 var EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
 var FEEDSTOCK_INPUTS = Object.freeze([
-  Object.freeze({ name: "codebase_map", rel: `${GUILD_DIR_NAME}/indexes/codebase-map.json` }),
-  Object.freeze({ name: "knowledge_graph", rel: `${GUILD_DIR_NAME}/indexes/knowledge-graph.json` }),
-  Object.freeze({ name: "roster", rel: `${GUILD_DIR_NAME}/agents/registry.yaml` })
+  Object.freeze({ name: "codebase_map", rel: GUILD_DIR_NAME + "/indexes/codebase-map.json" }),
+  Object.freeze({ name: "knowledge_graph", rel: GUILD_DIR_NAME + "/indexes/knowledge-graph.json" }),
+  Object.freeze({ name: "roster", rel: GUILD_DIR_NAME + "/agents/registry.yaml" })
 ]);
 var EMIT_REFUSAL_CODES = Object.freeze([
   "resolver_mode_disabled",
@@ -10945,9 +10649,236 @@ var HELP = {
 var DISPATCH_HOST_IDS2 = new Set(
   HOST_IDS.filter((id) => HOST_REGISTRY_ROWS[id].dispatch_selectable === true)
 );
+var VALID_CACHE_TTL2 = /* @__PURE__ */ new Set(["1h", "5m", "off"]);
+var VALID_MODELS_KEYS = /* @__PURE__ */ new Set([
+  "enabled",
+  "tiers",
+  "scoreWeights",
+  "thresholds",
+  "advisorRounds",
+  "escalationMarkers",
+  "recallBeforeRead",
+  "recallScoreThreshold",
+  "structuredOutputRequired",
+  "cacheTTL",
+  "importanceGate",
+  "compositeRecall",
+  "importanceAtIngest",
+  "ingestSimilarityGate",
+  "shortOutputThreshold",
+  "knowledge"
+]);
 var VALID_TIER_HOST_KEYS2 = new Set(HOST_IDS);
 var KNOWN_HOST_IDS3 = new Set(HOST_IDS);
 var VALID_ROLES_KEYS = /* @__PURE__ */ new Set(["host", "advisory", "adversarial"]);
+var VALID_SECURITY_KEYS = /* @__PURE__ */ new Set(["bypass_permissions_policy"]);
+var VALID_SECRETS_POLICY_KEYS = /* @__PURE__ */ new Set([
+  "env_allowlist",
+  "redaction_patterns",
+  "fail_mode_durable",
+  "fail_mode_telemetry"
+]);
+var VALID_MCP_KEYS = /* @__PURE__ */ new Set([
+  "tool_description_hashes",
+  "stdio_available",
+  // R-019: bool — stdio transport available
+  "http_available",
+  // R-019: bool — HTTP transport available
+  "bridge_package"
+  // R-019: string|null — bridge package name
+]);
+var VALID_INDEX_KEYS = /* @__PURE__ */ new Set([
+  "enabled",
+  "kg_node_threshold",
+  "kg_size_threshold_mb",
+  "links_edge_threshold",
+  "runs_threshold",
+  "wiki_file_threshold"
+]);
+function isPlainObject5(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+function validateModels(m) {
+  const rejects = [];
+  for (const k of Object.keys(m)) {
+    if (!VALID_MODELS_KEYS.has(k)) {
+      rejects.push(`unknown models key "${k}" (closed key set \u2014 check spelling against ADR \xA710)`);
+    }
+  }
+  if (isPlainObject5(m["tiers"])) {
+    const rt = m["tiers"];
+    const VALID_TIER_KEYS = /* @__PURE__ */ new Set(["cheap", "mid", "powerful"]);
+    const VALID_TIER_SPEC_KEYS = /* @__PURE__ */ new Set(["model", "effort", "reasoning", "thinking", "verbosity"]);
+    for (const tk of Object.keys(rt)) {
+      if (!VALID_TIER_KEYS.has(tk)) {
+        rejects.push(`unknown models.tiers key "${tk}" (valid: cheap|mid|powerful)`);
+        continue;
+      }
+      if (!isPlainObject5(rt[tk])) continue;
+      const hostMap = rt[tk];
+      const seenCanonicalHosts = /* @__PURE__ */ new Map();
+      for (const [hk, hv] of Object.entries(hostMap)) {
+        const canonicalHostId = normalizeHostId(hk);
+        if (!canonicalHostId) {
+          rejects.push(
+            `unknown models.tiers.${tk} host key "${hk}" (closed key set \u2014 valid: ${[...VALID_TIER_HOST_KEYS2].join(", ")})`
+          );
+          continue;
+        }
+        const previousHostKey = seenCanonicalHosts.get(canonicalHostId);
+        if (previousHostKey && previousHostKey !== hk) {
+          rejects.push(
+            `duplicate models.tiers.${tk} host keys "${previousHostKey}" and "${hk}" both normalize to "${canonicalHostId}"`
+          );
+          continue;
+        }
+        seenCanonicalHosts.set(canonicalHostId, hk);
+        if (hv === null || typeof hv === "string") continue;
+        if (isPlainObject5(hv)) {
+          const spec = hv;
+          for (const sk of Object.keys(spec)) {
+            if (!VALID_TIER_SPEC_KEYS.has(sk)) {
+              rejects.push(
+                `unknown models.tiers.${tk}.${hk} key "${sk}" (object form is a closed key set \u2014 only model, effort, reasoning, thinking, verbosity)`
+              );
+            }
+          }
+          if (typeof spec["model"] !== "string" || !spec["model"].trim()) {
+            rejects.push(
+              `models.tiers.${tk}.${hk}.model is required and must be a non-empty string in the object form`
+            );
+          }
+          if (spec["effort"] !== void 0 && typeof spec["effort"] !== "string") {
+            rejects.push(`models.tiers.${tk}.${hk}.effort must be a string (got ${JSON.stringify(spec["effort"])})`);
+          }
+          if (spec["reasoning"] !== void 0 && typeof spec["reasoning"] !== "string") {
+            rejects.push(`models.tiers.${tk}.${hk}.reasoning must be a string (got ${JSON.stringify(spec["reasoning"])})`);
+          }
+          if (spec["thinking"] !== void 0 && typeof spec["thinking"] !== "string") {
+            rejects.push(`models.tiers.${tk}.${hk}.thinking must be a string (got ${JSON.stringify(spec["thinking"])})`);
+          }
+          if (spec["verbosity"] !== void 0 && typeof spec["verbosity"] !== "string") {
+            rejects.push(`models.tiers.${tk}.${hk}.verbosity must be a string (got ${JSON.stringify(spec["verbosity"])})`);
+          }
+        } else {
+          rejects.push(
+            `models.tiers.${tk}.${hk} must be a string, null, or {model, effort?, reasoning?, thinking?, verbosity?} (got ${JSON.stringify(hv)})`
+          );
+        }
+      }
+    }
+  }
+  if (isPlainObject5(m["thresholds"])) {
+    const t = m["thresholds"];
+    for (const tk of Object.keys(t)) {
+      if (tk !== "mid" && tk !== "powerful") {
+        rejects.push(`unknown models.thresholds key "${tk}" \u2014 only mid and powerful are valid`);
+      }
+    }
+  }
+  if (isPlainObject5(m["cacheTTL"])) {
+    const ttl = m["cacheTTL"];
+    for (const ck of Object.keys(ttl)) {
+      if (ck !== "coordinator" && ck !== "leaf") {
+        rejects.push(`unknown models.cacheTTL key "${ck}" \u2014 only coordinator and leaf are valid`);
+      }
+    }
+    if (ttl["coordinator"] !== void 0 && !VALID_CACHE_TTL2.has(ttl["coordinator"])) {
+      rejects.push(`models.cacheTTL.coordinator "${ttl["coordinator"]}" is invalid \u2014 valid: 1h|5m|off`);
+    }
+    if (ttl["leaf"] !== void 0 && !VALID_CACHE_TTL2.has(ttl["leaf"])) {
+      rejects.push(`models.cacheTTL.leaf "${ttl["leaf"]}" is invalid \u2014 valid: 1h|5m|off`);
+    }
+  }
+  if (m["importanceGate"] !== void 0) {
+    const ig = m["importanceGate"];
+    if (typeof ig !== "number" || ig < 1 || ig > 5 || !Number.isInteger(ig)) {
+      rejects.push(`models.importanceGate must be an integer 1\u20135 (got ${JSON.stringify(ig)})`);
+    }
+  }
+  if (m["compositeRecall"] !== void 0 && typeof m["compositeRecall"] !== "boolean") {
+    rejects.push(`models.compositeRecall must be a boolean (got ${JSON.stringify(m["compositeRecall"])})`);
+  }
+  if (m["importanceAtIngest"] !== void 0 && typeof m["importanceAtIngest"] !== "boolean") {
+    rejects.push(`models.importanceAtIngest must be a boolean (got ${JSON.stringify(m["importanceAtIngest"])})`);
+  }
+  if (m["advisorRounds"] !== void 0) {
+    const ar = m["advisorRounds"];
+    if (typeof ar !== "number" || ar < 1 || !Number.isInteger(ar)) {
+      rejects.push(`models.advisorRounds must be an integer > 0 (got ${JSON.stringify(ar)})`);
+    }
+  }
+  if (m["recallScoreThreshold"] !== void 0) {
+    const rs = m["recallScoreThreshold"];
+    if (typeof rs !== "number" || rs < 0 || rs > 1) {
+      rejects.push(`models.recallScoreThreshold must be a float 0\u20131 (got ${JSON.stringify(rs)})`);
+    }
+  }
+  if (m["ingestSimilarityGate"] !== void 0) {
+    const ig = m["ingestSimilarityGate"];
+    if (typeof ig !== "number" || ig < 0 || ig > 1) {
+      rejects.push(`models.ingestSimilarityGate must be a float 0\u20131 (got ${JSON.stringify(ig)})`);
+    }
+  }
+  return rejects;
+}
+function validateSecurity(s) {
+  const rejects = [];
+  for (const k of Object.keys(s)) {
+    if (!VALID_SECURITY_KEYS.has(k)) {
+      rejects.push(`unknown security key "${k}" (closed key set \u2014 only bypass_permissions_policy is valid)`);
+    }
+  }
+  if (s["bypass_permissions_policy"] !== void 0) {
+    const v = s["bypass_permissions_policy"];
+    if (v !== "deny" && v !== "audit" && v !== "allow") {
+      rejects.push(`security.bypass_permissions_policy "${v}" is invalid \u2014 valid: deny|audit|allow`);
+    }
+  }
+  return rejects;
+}
+function validateSecretsPolicy(sp) {
+  const rejects = [];
+  for (const k of Object.keys(sp)) {
+    if (!VALID_SECRETS_POLICY_KEYS.has(k)) {
+      rejects.push(`unknown secrets_policy key "${k}" (closed key set \u2014 check v2-security-and-untrusted-content ADR)`);
+    }
+  }
+  if (sp["fail_mode_durable"] !== void 0 && sp["fail_mode_durable"] !== "closed" && sp["fail_mode_durable"] !== "open") {
+    rejects.push(`secrets_policy.fail_mode_durable "${sp["fail_mode_durable"]}" is invalid \u2014 valid: closed|open`);
+  }
+  if (sp["fail_mode_telemetry"] !== void 0 && sp["fail_mode_telemetry"] !== "open" && sp["fail_mode_telemetry"] !== "closed") {
+    rejects.push(`secrets_policy.fail_mode_telemetry "${sp["fail_mode_telemetry"]}" is invalid \u2014 valid: open|closed`);
+  }
+  if (sp["env_allowlist"] !== void 0 && !Array.isArray(sp["env_allowlist"])) {
+    rejects.push(`secrets_policy.env_allowlist must be an array of strings`);
+  }
+  if (sp["redaction_patterns"] !== void 0 && !Array.isArray(sp["redaction_patterns"])) {
+    rejects.push(`secrets_policy.redaction_patterns must be an array of regex strings`);
+  }
+  return rejects;
+}
+function validateMcp(m) {
+  const rejects = [];
+  for (const k of Object.keys(m)) {
+    if (!VALID_MCP_KEYS.has(k)) {
+      rejects.push(`unknown mcp key "${k}" (closed key set \u2014 valid: tool_description_hashes, stdio_available, http_available, bridge_package)`);
+    }
+  }
+  if (m["tool_description_hashes"] !== void 0 && !isPlainObject5(m["tool_description_hashes"])) {
+    rejects.push(`mcp.tool_description_hashes must be an object (tool-name \u2192 SHA-256 hash)`);
+  }
+  if (m["stdio_available"] !== void 0 && typeof m["stdio_available"] !== "boolean") {
+    rejects.push(`mcp.stdio_available must be a boolean (got ${JSON.stringify(m["stdio_available"])})`);
+  }
+  if (m["http_available"] !== void 0 && typeof m["http_available"] !== "boolean") {
+    rejects.push(`mcp.http_available must be a boolean (got ${JSON.stringify(m["http_available"])})`);
+  }
+  if (m["bridge_package"] !== void 0 && m["bridge_package"] !== null && typeof m["bridge_package"] !== "string") {
+    rejects.push(`mcp.bridge_package must be a string or null (got ${JSON.stringify(m["bridge_package"])})`);
+  }
+  return rejects;
+}
 var VALID_CAPABILITY_KEYS2 = /* @__PURE__ */ new Set([
   "resolver_mode",
   "suggestion_budget",
@@ -11019,6 +10950,249 @@ function validateRoles(r) {
       rejects.push(
         `roles.${k} must be null or a known registry host_id (${[...KNOWN_HOST_IDS3].join("|")}); got ${JSON.stringify(v)}`
       );
+    }
+  }
+  return rejects;
+}
+function validateCrossHostBlock(ch) {
+  const rejects = [];
+  const ALLOWED_CH = /* @__PURE__ */ new Set(["enabled", "hosts", "fallback_to_claude"]);
+  for (const k of Object.keys(ch)) {
+    if (!ALLOWED_CH.has(k)) {
+      rejects.push(`unknown defaults.cross_host key "${k}" (closed key set \u2014 valid: enabled, hosts, fallback_to_claude)`);
+    }
+  }
+  if (ch["enabled"] !== void 0 && typeof ch["enabled"] !== "boolean") {
+    rejects.push(`defaults.cross_host.enabled must be a boolean (got ${JSON.stringify(ch["enabled"])})`);
+  }
+  if (ch["fallback_to_claude"] !== void 0 && typeof ch["fallback_to_claude"] !== "boolean") {
+    rejects.push(`defaults.cross_host.fallback_to_claude must be a boolean (got ${JSON.stringify(ch["fallback_to_claude"])})`);
+  }
+  if (ch["hosts"] !== void 0) {
+    if (!isPlainObject5(ch["hosts"])) {
+      rejects.push(`defaults.cross_host.hosts must be an object { host_id: { address, port?, user? } }`);
+    } else {
+      const hosts = ch["hosts"];
+      const ALLOWED_ENTRY = /* @__PURE__ */ new Set(["address", "port", "user", "login_shell"]);
+      for (const [hostId, entry] of Object.entries(hosts)) {
+        if (!isPlainObject5(entry)) {
+          rejects.push(`defaults.cross_host.hosts["${hostId}"] must be an object { address, port?, user? }`);
+          continue;
+        }
+        const e = entry;
+        for (const ek of Object.keys(e)) {
+          if (!ALLOWED_ENTRY.has(ek)) {
+            rejects.push(
+              `unknown defaults.cross_host.hosts["${hostId}"] key "${ek}" (closed key set \u2014 valid: address, port, user; no secrets stored here)`
+            );
+          }
+        }
+        if (!e["address"] || typeof e["address"] !== "string") {
+          rejects.push(
+            `defaults.cross_host.hosts["${hostId}"].address is required and must be a string`
+          );
+        }
+        if (e["port"] !== void 0) {
+          const p = e["port"];
+          if (typeof p !== "number" || !Number.isInteger(p) || p < 1 || p > 65535) {
+            rejects.push(
+              `defaults.cross_host.hosts["${hostId}"].port must be an integer 1\u201365535 (got ${JSON.stringify(p)})`
+            );
+          }
+        }
+        if (e["user"] !== void 0 && typeof e["user"] !== "string") {
+          rejects.push(
+            `defaults.cross_host.hosts["${hostId}"].user must be a string (got ${JSON.stringify(e["user"])})`
+          );
+        }
+        if (e["login_shell"] !== void 0 && typeof e["login_shell"] !== "string") {
+          rejects.push(
+            `defaults.cross_host.hosts["${hostId}"].login_shell must be a string (got ${JSON.stringify(e["login_shell"])})`
+          );
+        }
+      }
+    }
+  }
+  return rejects;
+}
+var DEFAULTS_ALLOWED_KEYS2 = /* @__PURE__ */ new Set([
+  "auto_learn",
+  // D3: bool, default false
+  "adversarial",
+  "team",
+  "review_workflow",
+  "skill_policy",
+  "gates",
+  "wiki",
+  "quality",
+  "reporting",
+  "index",
+  // retired in 3.4.0; accepted and ignored
+  "cross_host",
+  // CR-1/CH-1: cross-host SSH endpoint config (R-015 adds fallback_to_claude)
+  "retry",
+  // R-016: { max_attempts: int, backoff: "immediate"|"linear"|"exponential" }
+  "resume",
+  // R-016: { enabled: bool }
+  "heartbeat_timeout_ms",
+  // R-017: int ms (hooks/lib/heartbeat.ts tolerant reader)
+  "capability_manifest_ttl_s",
+  // R-018: number s (host-router.ts CR-5 manifest freshness)
+  "update",
+  // plugin-update-lifecycle AC-6: { mode: "auto"|"notify"|"off", cadence_hours: number }
+  "allowed_tools",
+  // R-020: string[] (boundary-config-and-tracking Decision F)
+  "lean_lead",
+  // rf-wi-01 (G1): { enabled: bool, hands_on_edit_threshold: int }
+  "lifecycle_gate",
+  // rf-wi-01 (G1): { enabled: bool, adhoc_activity_threshold: int }
+  "dispatch"
+  // #93: { block_unmarked_lanes: bool }
+]);
+function validateDefaults(d, selfBuild) {
+  const rejects = [];
+  for (const k of Object.keys(d)) {
+    if (!DEFAULTS_ALLOWED_KEYS2.has(k)) rejects.push(`unknown defaults key "${k}" (closed key set \u2014 a typo must surface)`);
+  }
+  if (d["adversarial"] === "off" && selfBuild)
+    rejects.push(`defaults.adversarial: off is REJECTED for Guild self-build`);
+  if (isPlainObject5(d["wiki"])) {
+    const autopromote = d["wiki"]["autopromote"];
+    if (autopromote !== void 0 && typeof autopromote !== "boolean")
+      rejects.push(`defaults.wiki.autopromote must be true or false (got ${JSON.stringify(autopromote)})`);
+  }
+  if (isPlainObject5(d["quality"])) {
+    const q = d["quality"]["budget"];
+    if (isPlainObject5(q)) {
+      for (const bk of Object.keys(q)) {
+        if (bk !== "per_class_minutes" && bk !== "total_minutes")
+          rejects.push(`unknown defaults.quality.budget key "${bk}"`);
+      }
+    }
+  }
+  if (isPlainObject5(d["cross_host"])) {
+    rejects.push(...validateCrossHostBlock(d["cross_host"]));
+  }
+  if (isPlainObject5(d["retry"])) {
+    const retry = d["retry"];
+    const VALID_RETRY_KEYS = /* @__PURE__ */ new Set(["max_attempts", "backoff"]);
+    for (const rk of Object.keys(retry)) {
+      if (!VALID_RETRY_KEYS.has(rk)) rejects.push(`unknown defaults.retry key "${rk}" (valid: max_attempts, backoff)`);
+    }
+    if (retry["max_attempts"] !== void 0) {
+      const v = retry["max_attempts"];
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 1)
+        rejects.push(`defaults.retry.max_attempts must be an integer \u2265 1 (got ${JSON.stringify(v)})`);
+    }
+    if (retry["backoff"] !== void 0) {
+      const v = retry["backoff"];
+      if (v !== "immediate" && v !== "linear" && v !== "exponential")
+        rejects.push(`defaults.retry.backoff must be "immediate"|"linear"|"exponential" (got ${JSON.stringify(v)})`);
+    }
+  }
+  if (isPlainObject5(d["resume"])) {
+    const res = d["resume"];
+    const VALID_RESUME_KEYS = /* @__PURE__ */ new Set(["enabled"]);
+    for (const rk of Object.keys(res)) {
+      if (!VALID_RESUME_KEYS.has(rk)) rejects.push(`unknown defaults.resume key "${rk}" (valid: enabled)`);
+    }
+    if (res["enabled"] !== void 0 && typeof res["enabled"] !== "boolean")
+      rejects.push(`defaults.resume.enabled must be a boolean (got ${JSON.stringify(res["enabled"])})`);
+  }
+  if (d["heartbeat_timeout_ms"] !== void 0) {
+    const v = d["heartbeat_timeout_ms"];
+    if (typeof v !== "number" || !Number.isInteger(v) || v < 1)
+      rejects.push(`defaults.heartbeat_timeout_ms must be a positive integer (ms) (got ${JSON.stringify(v)})`);
+  }
+  if (d["update"] !== void 0) {
+    const v = d["update"];
+    if (typeof v !== "object" || v === null || Array.isArray(v)) {
+      rejects.push(`defaults.update must be an object { mode, cadence_hours } (got ${JSON.stringify(v)})`);
+    } else {
+      const u = v;
+      if (u["mode"] !== void 0 && u["mode"] !== "auto" && u["mode"] !== "notify" && u["mode"] !== "off")
+        rejects.push(`defaults.update.mode must be "auto" | "notify" | "off" (got ${JSON.stringify(u["mode"])})`);
+      if (u["cadence_hours"] !== void 0 && (typeof u["cadence_hours"] !== "number" || u["cadence_hours"] <= 0))
+        rejects.push(`defaults.update.cadence_hours must be a positive number of hours (got ${JSON.stringify(u["cadence_hours"])})`);
+      for (const k of Object.keys(u)) {
+        if (k !== "mode" && k !== "cadence_hours")
+          rejects.push(`defaults.update.${k} is not a recognized key (closed shape: mode, cadence_hours)`);
+      }
+    }
+  }
+  if (d["capability_manifest_ttl_s"] !== void 0) {
+    const v = d["capability_manifest_ttl_s"];
+    if (typeof v !== "number" || v <= 0)
+      rejects.push(`defaults.capability_manifest_ttl_s must be a positive number (seconds) (got ${JSON.stringify(v)})`);
+  }
+  if (d["allowed_tools"] !== void 0 && !Array.isArray(d["allowed_tools"]))
+    rejects.push(`defaults.allowed_tools must be an array of strings`);
+  if (d["lean_lead"] !== void 0 && !isPlainObject5(d["lean_lead"])) {
+    rejects.push(`defaults.lean_lead must be an object { enabled?, hands_on_edit_threshold? } (got ${JSON.stringify(d["lean_lead"])})`);
+  } else if (isPlainObject5(d["lean_lead"])) {
+    const ll = d["lean_lead"];
+    const VALID_LEAN_LEAD_KEYS = /* @__PURE__ */ new Set(["enabled", "hands_on_edit_threshold"]);
+    for (const k of Object.keys(ll)) {
+      if (!VALID_LEAN_LEAD_KEYS.has(k)) rejects.push(`unknown defaults.lean_lead key "${k}" (valid: enabled, hands_on_edit_threshold)`);
+    }
+    if (ll["enabled"] !== void 0 && typeof ll["enabled"] !== "boolean")
+      rejects.push(`defaults.lean_lead.enabled must be a boolean (got ${JSON.stringify(ll["enabled"])})`);
+    if (ll["hands_on_edit_threshold"] !== void 0) {
+      const v = ll["hands_on_edit_threshold"];
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 1)
+        rejects.push(`defaults.lean_lead.hands_on_edit_threshold must be a positive integer (got ${JSON.stringify(v)})`);
+    }
+  }
+  if (d["lifecycle_gate"] !== void 0 && !isPlainObject5(d["lifecycle_gate"])) {
+    rejects.push(`defaults.lifecycle_gate must be an object { enabled?, adhoc_activity_threshold? } (got ${JSON.stringify(d["lifecycle_gate"])})`);
+  } else if (isPlainObject5(d["lifecycle_gate"])) {
+    const lg = d["lifecycle_gate"];
+    const VALID_LIFECYCLE_GATE_KEYS = /* @__PURE__ */ new Set(["enabled", "adhoc_activity_threshold"]);
+    for (const k of Object.keys(lg)) {
+      if (!VALID_LIFECYCLE_GATE_KEYS.has(k)) rejects.push(`unknown defaults.lifecycle_gate key "${k}" (valid: enabled, adhoc_activity_threshold)`);
+    }
+    if (lg["enabled"] !== void 0 && typeof lg["enabled"] !== "boolean")
+      rejects.push(`defaults.lifecycle_gate.enabled must be a boolean (got ${JSON.stringify(lg["enabled"])})`);
+    if (lg["adhoc_activity_threshold"] !== void 0) {
+      const v = lg["adhoc_activity_threshold"];
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 1)
+        rejects.push(`defaults.lifecycle_gate.adhoc_activity_threshold must be a positive integer (got ${JSON.stringify(v)})`);
+    }
+  }
+  if (d["dispatch"] !== void 0 && !isPlainObject5(d["dispatch"])) {
+    rejects.push(`defaults.dispatch must be an object { block_unmarked_lanes? } (got ${JSON.stringify(d["dispatch"])})`);
+  } else if (isPlainObject5(d["dispatch"])) {
+    const dp = d["dispatch"];
+    const VALID_DISPATCH_KEYS = /* @__PURE__ */ new Set(["block_unmarked_lanes"]);
+    for (const k of Object.keys(dp)) {
+      if (!VALID_DISPATCH_KEYS.has(k)) rejects.push(`unknown defaults.dispatch key "${k}" (valid: block_unmarked_lanes)`);
+    }
+    if (dp["block_unmarked_lanes"] !== void 0 && typeof dp["block_unmarked_lanes"] !== "boolean")
+      rejects.push(`defaults.dispatch.block_unmarked_lanes must be a boolean (got ${JSON.stringify(dp["block_unmarked_lanes"])})`);
+  }
+  if (isPlainObject5(d["index"])) {
+    const idx = d["index"];
+    for (const ik of Object.keys(idx)) {
+      if (!VALID_INDEX_KEYS.has(ik)) {
+        rejects.push(`unknown defaults.index key "${ik}" (closed key set \u2014 see v2-persistence-and-sqlite-index ADR D-PS-1)`);
+      }
+    }
+    if (idx["enabled"] !== void 0 && typeof idx["enabled"] !== "boolean") {
+      rejects.push(`defaults.index.enabled must be a boolean (got ${JSON.stringify(idx["enabled"])})`);
+    }
+    for (const numKey of ["kg_node_threshold", "links_edge_threshold", "runs_threshold", "wiki_file_threshold"]) {
+      if (idx[numKey] !== void 0) {
+        const v = idx[numKey];
+        if (typeof v !== "number" || !Number.isInteger(v) || v < 1) {
+          rejects.push(`defaults.index.${numKey} must be a positive integer (got ${JSON.stringify(v)})`);
+        }
+      }
+    }
+    if (idx["kg_size_threshold_mb"] !== void 0) {
+      const v = idx["kg_size_threshold_mb"];
+      if (typeof v !== "number" || v <= 0) {
+        rejects.push(`defaults.index.kg_size_threshold_mb must be a positive number (got ${JSON.stringify(v)})`);
+      }
     }
   }
   return rejects;
@@ -11156,11 +11330,11 @@ function isSecuritySensitiveKey(key) {
   key === "defaults.dispatch.block_unmarked_lanes" || // Knowledge egress: which destinations may receive document and query text.
   key === "embeddings.consented_destinations" || key === "remote_store.consented_destinations";
 }
-function isPlainObject5(v) {
+function isPlainObject6(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 function isLeaf(v) {
-  if (!isPlainObject5(v)) return true;
+  if (!isPlainObject6(v)) return true;
   return Object.keys(v).length === 0;
 }
 function flattenSettings(obj, prefix = "") {
@@ -11178,7 +11352,7 @@ function setDotted(target, dottedKey, value) {
   let node = target;
   for (let i = 0; i < parts.length - 1; i++) {
     const p = parts[i];
-    if (!isPlainObject5(node[p])) node[p] = {};
+    if (!isPlainObject6(node[p])) node[p] = {};
     node = node[p];
   }
   node[parts[parts.length - 1]] = value;
@@ -11900,10 +12074,10 @@ for (const spec of CONFIG_SCHEMA) {
     safety_class: "advanced"
   });
 }
-var CONFIG_UI_METADATA = {
+var CONFIG_UI_METADATA = deepFreeze({
   ...EXPLICIT,
   ...TIER_MATRIX
-};
+});
 function getUiMeta(key) {
   return CONFIG_UI_METADATA[key];
 }
@@ -12344,14 +12518,14 @@ var MODELS_KNOWLEDGE_KEYS = /* @__PURE__ */ new Set([
   "maxTokens",
   "batchSize"
 ]);
-var SECURITY_KEYS2 = /* @__PURE__ */ new Set(["bypass_permissions_policy"]);
+var SECURITY_KEYS = /* @__PURE__ */ new Set(["bypass_permissions_policy"]);
 var SECRETS_POLICY_KEYS = /* @__PURE__ */ new Set([
   "env_allowlist",
   "redaction_patterns",
   "fail_mode_durable",
   "fail_mode_telemetry"
 ]);
-var MCP_KEYS2 = /* @__PURE__ */ new Set([
+var MCP_KEYS = /* @__PURE__ */ new Set([
   "tool_description_hashes",
   "stdio_available",
   // R-019: bool — MCP stdio transport available
@@ -12366,7 +12540,7 @@ var CAPABILITY_KEYS = /* @__PURE__ */ new Set([
   "starter_roles",
   "auto_create_policy"
 ]);
-var DEFAULTS_ALLOWED_KEYS2 = /* @__PURE__ */ new Set([
+var DEFAULTS_ALLOWED_KEYS3 = /* @__PURE__ */ new Set([
   "auto_learn",
   "adversarial",
   "team",
@@ -12474,8 +12648,8 @@ function validateKeyPath(keyPath) {
     return null;
   }
   if (top === "security") {
-    if (!SECURITY_KEYS2.has(seg1)) {
-      return `unknown security key "${seg1}" (closed key set \u2014 only: ${[...SECURITY_KEYS2].join(", ")})`;
+    if (!SECURITY_KEYS.has(seg1)) {
+      return `unknown security key "${seg1}" (closed key set \u2014 only: ${[...SECURITY_KEYS].join(", ")})`;
     }
     return null;
   }
@@ -12486,8 +12660,8 @@ function validateKeyPath(keyPath) {
     return null;
   }
   if (top === "mcp") {
-    if (!MCP_KEYS2.has(seg1)) {
-      return `unknown mcp key "${seg1}" (closed key set \u2014 only: ${[...MCP_KEYS2].join(", ")})`;
+    if (!MCP_KEYS.has(seg1)) {
+      return `unknown mcp key "${seg1}" (closed key set \u2014 only: ${[...MCP_KEYS].join(", ")})`;
     }
     return null;
   }
@@ -12516,8 +12690,8 @@ function validateKeyPath(keyPath) {
     return null;
   }
   if (top === "defaults") {
-    if (!DEFAULTS_ALLOWED_KEYS2.has(seg1)) {
-      return `unknown defaults key "${seg1}" (closed key set). Known defaults.* keys: ${[...DEFAULTS_ALLOWED_KEYS2].join(", ")}`;
+    if (!DEFAULTS_ALLOWED_KEYS3.has(seg1)) {
+      return `unknown defaults key "${seg1}" (closed key set). Known defaults.* keys: ${[...DEFAULTS_ALLOWED_KEYS3].join(", ")}`;
     }
     if (parts.length <= 2) return null;
     const seg2 = parts[2];
@@ -12780,7 +12954,7 @@ function validateValue(keyPath, rawValue) {
     } catch {
       return `value for "roles" looks like JSON but failed to parse: ${rawValue}`;
     }
-    if (!isPlainObject6(parsed)) return `value for "roles" must be an object { host?, advisory?, adversarial? }`;
+    if (!isPlainObject7(parsed)) return `value for "roles" must be an object { host?, advisory?, adversarial? }`;
     const rejects = validateRoles(parsed);
     return rejects.length > 0 ? rejects[0] : null;
   }
@@ -12791,7 +12965,7 @@ function validateValue(keyPath, rawValue) {
     const coerced = coerceValue(keyPath, rawValue);
     let block;
     if (keyPath === "host_profiles") {
-      if (!isPlainObject6(coerced)) return `value for "host_profiles" must be an object keyed by host_id`;
+      if (!isPlainObject7(coerced)) return `value for "host_profiles" must be an object keyed by host_id`;
       block = coerced;
     } else {
       const parts = keyPath.split(".");
@@ -12890,7 +13064,7 @@ function coerceValue(keyPath, rawValue) {
   }
   return rawValue;
 }
-function isPlainObject6(v) {
+function isPlainObject7(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 function deepSet(obj, keyPath, value) {
@@ -12901,7 +13075,7 @@ function deepSet(obj, keyPath, value) {
   let cursor = obj;
   for (let i = 0; i < parts.length - 1; i++) {
     const part = parts[i];
-    if (!isPlainObject6(cursor[part])) {
+    if (!isPlainObject7(cursor[part])) {
       cursor[part] = {};
     }
     cursor = cursor[part];
@@ -12953,28 +13127,28 @@ function discoverWorkspaceRoot(startDir) {
 }
 function validateResolved(config, selfBuild = false) {
   const violations = [];
-  if (isPlainObject6(config["models"])) {
+  if (isPlainObject7(config["models"])) {
     violations.push(...validateModels(config["models"]));
   }
-  if (isPlainObject6(config["security"])) {
+  if (isPlainObject7(config["security"])) {
     violations.push(...validateSecurity(config["security"]));
   }
-  if (isPlainObject6(config["secrets_policy"])) {
+  if (isPlainObject7(config["secrets_policy"])) {
     violations.push(...validateSecretsPolicy(config["secrets_policy"]));
   }
-  if (isPlainObject6(config["mcp"])) {
+  if (isPlainObject7(config["mcp"])) {
     violations.push(...validateMcp(config["mcp"]));
   }
-  if (isPlainObject6(config["defaults"])) {
+  if (isPlainObject7(config["defaults"])) {
     violations.push(...validateDefaults(config["defaults"], selfBuild));
   }
-  if (isPlainObject6(config["roles"])) {
+  if (isPlainObject7(config["roles"])) {
     violations.push(...validateRoles(config["roles"]));
   }
-  if (isPlainObject6(config["host_profiles"])) {
+  if (isPlainObject7(config["host_profiles"])) {
     violations.push(...validateHostProfiles(config["host_profiles"]));
   }
-  if (isPlainObject6(config["remote_store"])) {
+  if (isPlainObject7(config["remote_store"])) {
     violations.push(...remoteStorePolicyProblems(remoteStorePolicyFrom(config["remote_store"])).map((p) => `remote_store: ${p}`));
   }
   return violations;
@@ -13314,7 +13488,7 @@ function cmdShowSources(cwd) {
       continue;
     }
     const v = getByPathLocal(configObj, key);
-    if (v !== void 0 && !(isPlainObject6(v) && Object.keys(v).length > 0)) allKeys.add(key);
+    if (v !== void 0 && !(isPlainObject7(v) && Object.keys(v).length > 0)) allKeys.add(key);
   }
   allKeys.delete("_rigorExpanded");
   const sorted = [...allKeys].sort();
@@ -13737,18 +13911,18 @@ function collectRawRolesHostProfilesViolations(cwd) {
     } catch {
       continue;
     }
-    if (!isPlainObject6(parsed)) continue;
-    if (isPlainObject6(parsed["roles"])) {
+    if (!isPlainObject7(parsed)) continue;
+    if (isPlainObject7(parsed["roles"])) {
       for (const r of validateRoles(parsed["roles"])) {
         violations.push(`${r} \u2014 raw ${label} (${file})`);
       }
     }
-    if (isPlainObject6(parsed["host_profiles"])) {
+    if (isPlainObject7(parsed["host_profiles"])) {
       for (const r of validateHostProfiles(parsed["host_profiles"])) {
         violations.push(`${r} \u2014 raw ${label} (${file})`);
       }
     }
-    if (isPlainObject6(parsed["capability"])) {
+    if (isPlainObject7(parsed["capability"])) {
       for (const r of validateCapability(parsed["capability"])) {
         violations.push(`${r} \u2014 raw ${label} (${file})`);
       }
@@ -13962,8 +14136,8 @@ function cmdUpdateMcpHashes(cwd, scope, toolsFile, replaceAll = false) {
       return 1;
     }
   }
-  const existingMcp = isPlainObject6(existing["mcp"]) ? existing["mcp"] : {};
-  const existingHashes = isPlainObject6(existingMcp["tool_description_hashes"]) ? existingMcp["tool_description_hashes"] : {};
+  const existingMcp = isPlainObject7(existing["mcp"]) ? existing["mcp"] : {};
+  const existingHashes = isPlainObject7(existingMcp["tool_description_hashes"]) ? existingMcp["tool_description_hashes"] : {};
   const mergedHashes = replaceAll ? newHashes : { ...existingHashes, ...newHashes };
   existing["mcp"] = { ...existingMcp, tool_description_hashes: mergedHashes };
   const identity = scanHostIdentity({ mcp: existing["mcp"] }, HOST_IDS);

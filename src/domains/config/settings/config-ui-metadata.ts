@@ -34,6 +34,7 @@
  * Module: config. Owned by tooling-engineer (L2).
  */
 
+import { deepFreeze } from "../../kernel";
 import { CONFIG_SCHEMA } from "./config-schema";
 
 // ---------------------------------------------------------------------------
@@ -392,10 +393,10 @@ for (const spec of CONFIG_SCHEMA) {
  * The hand-authored config UI metadata table, keyed by flattened CONFIG_SCHEMA keys.
  * safety_class + confirmation_strength signed off by L3 (security-auditor, RAISE-ONLY).
  */
-export const CONFIG_UI_METADATA: Readonly<Record<string, ConfigUiMeta>> = {
+export const CONFIG_UI_METADATA: Readonly<Record<string, ConfigUiMeta>> = deepFreeze({
   ...EXPLICIT,
   ...TIER_MATRIX,
-};
+});
 
 // ---------------------------------------------------------------------------
 // Coverage / invariant self-check (consumed by the L5 V9 coverage test)

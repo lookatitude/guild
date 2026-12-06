@@ -143,7 +143,7 @@
       "kind": "binding_writer"
     },
     {
-      "file": "scripts/lib/emit-remote-orphan.ts",
+      "file": "src/domains/telemetry/capture/emit-remote-orphan.ts",
       "function": "emitRemoteOrphan",
       "kind": "binding_writer"
     },

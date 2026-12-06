@@ -22420,6 +22420,15 @@ var init_lane_attribution = __esm({
   }
 });
 
+// src/domains/telemetry/capture/emit-remote-orphan.ts
+var init_emit_remote_orphan = __esm({
+  "src/domains/telemetry/capture/emit-remote-orphan.ts"() {
+    init_guild_trace_emit();
+    init_guild_trace_events();
+    init_state();
+  }
+});
+
 // src/domains/telemetry/index.ts
 var init_telemetry = __esm({
   "src/domains/telemetry/index.ts"() {
@@ -22441,6 +22450,7 @@ var init_telemetry = __esm({
     init_run_events();
     init_emit_readback_degradation();
     init_lane_attribution();
+    init_emit_remote_orphan();
   }
 });
 
@@ -35501,24 +35511,24 @@ var init_context_manager_contract = __esm({
       CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
     );
     CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
-      `${GUILD_DIR_NAME}/context`,
-      `${GUILD_DIR_NAME}/artifacts`,
-      `${GUILD_DIR_NAME}/runs`
+      GUILD_DIR_NAME + "/context",
+      GUILD_DIR_NAME + "/artifacts",
+      GUILD_DIR_NAME + "/runs"
     ]);
     CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
-      `${GUILD_DIR_NAME}/agents`,
+      GUILD_DIR_NAME + "/agents",
       // may NOT write agent definitions
-      `${GUILD_DIR_NAME}/skills`,
+      GUILD_DIR_NAME + "/skills",
       // may NOT write skill definitions
-      `${GUILD_DIR_NAME}/wiki`,
+      GUILD_DIR_NAME + "/wiki",
       // may NOT promote knowledge
-      `${GUILD_DIR_NAME}/knowledge`,
-      `${GUILD_DIR_NAME}/memory`,
-      `${GUILD_DIR_NAME}/teams`,
-      `${GUILD_DIR_NAME}/initiatives`,
-      `${GUILD_DIR_NAME}/settings.json`,
-      `${GUILD_DIR_NAME}/guild.yaml`,
-      `${GUILD_DIR_NAME}/workspace.json`
+      GUILD_DIR_NAME + "/knowledge",
+      GUILD_DIR_NAME + "/memory",
+      GUILD_DIR_NAME + "/teams",
+      GUILD_DIR_NAME + "/initiatives",
+      GUILD_DIR_NAME + "/settings.json",
+      GUILD_DIR_NAME + "/guild.yaml",
+      GUILD_DIR_NAME + "/workspace.json"
     ]);
     CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
       GUILD_DIR_NAME,
@@ -36077,20 +36087,20 @@ var init_profile_emit = __esm({
     init_candidate_surface();
     init_context_manager_contract();
     HASHED_TREES = Object.freeze([
-      `${GUILD_DIR_NAME}/agents`,
-      `${GUILD_DIR_NAME}/skills`
+      GUILD_DIR_NAME + "/agents",
+      GUILD_DIR_NAME + "/skills"
     ]);
     HASHED_REGISTRIES = Object.freeze([
-      `${GUILD_DIR_NAME}/agents/registry.yaml`,
-      `${GUILD_DIR_NAME}/skills/registry.yaml`
+      GUILD_DIR_NAME + "/agents/registry.yaml",
+      GUILD_DIR_NAME + "/skills/registry.yaml"
     ]);
     TREE_HASH_RE2 = /^[0-9a-f]{64}$/;
     EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
     MAX_TREE_DEPTH = 32;
     FEEDSTOCK_INPUTS = Object.freeze([
-      Object.freeze({ name: "codebase_map", rel: `${GUILD_DIR_NAME}/indexes/codebase-map.json` }),
-      Object.freeze({ name: "knowledge_graph", rel: `${GUILD_DIR_NAME}/indexes/knowledge-graph.json` }),
-      Object.freeze({ name: "roster", rel: `${GUILD_DIR_NAME}/agents/registry.yaml` })
+      Object.freeze({ name: "codebase_map", rel: GUILD_DIR_NAME + "/indexes/codebase-map.json" }),
+      Object.freeze({ name: "knowledge_graph", rel: GUILD_DIR_NAME + "/indexes/knowledge-graph.json" }),
+      Object.freeze({ name: "roster", rel: GUILD_DIR_NAME + "/agents/registry.yaml" })
     ]);
     EMIT_REFUSAL_CODES = Object.freeze([
       "resolver_mode_disabled",
@@ -38331,6 +38341,7 @@ function getUiMeta(key) {
 var DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS, CONFIRMATION_ORDER, NATIVE_COMPONENT_BY_CONTROL, ALL_SCOPES, EXPLICIT, TIER_MATRIX, CONFIG_UI_METADATA;
 var init_config_ui_metadata = __esm({
   "src/domains/config/settings/config-ui-metadata.ts"() {
+    init_kernel();
     init_config_schema();
     DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS = {
       normal: "normal",
@@ -38559,10 +38570,10 @@ var init_config_ui_metadata = __esm({
         safety_class: "advanced"
       });
     }
-    CONFIG_UI_METADATA = {
+    CONFIG_UI_METADATA = deepFreeze({
       ...EXPLICIT,
       ...TIER_MATRIX
-    };
+    });
   }
 });
 
@@ -39272,6 +39283,12 @@ __export(config_exports, {
   validateAdoptionEntry: () => validateAdoptionEntry,
   validateAdoptionManifestV1: () => validateAdoptionManifestV1,
   validateCapability: () => validateCapability,
+  validateCliCrossHostBlock: () => validateCrossHostBlock2,
+  validateCliDefaults: () => validateDefaults2,
+  validateCliMcp: () => validateMcp2,
+  validateCliModels: () => validateModels2,
+  validateCliSecretsPolicy: () => validateSecretsPolicy2,
+  validateCliSecurity: () => validateSecurity2,
   validateConfigFieldSpec: () => validateConfigFieldSpec,
   validateCrossHostBlock: () => validateCrossHostBlock,
   validateDefaults: () => validateDefaults,

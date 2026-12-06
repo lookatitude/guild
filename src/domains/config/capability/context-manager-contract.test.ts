@@ -294,7 +294,7 @@ describe("F5 — the AGENT FILE is bound to the contract, not merely adjacent to
    * because the host reads the frontmatter and not the TypeScript.
    */
   const agentFile = fs.readFileSync(
-    path.join(__dirname, "../../../agents/context-manager.md"),
+    path.join(__dirname, "../../../../agents/context-manager.md"),
     "utf8"
   );
 

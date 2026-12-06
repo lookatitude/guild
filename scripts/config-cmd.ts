@@ -49,15 +49,15 @@ import { PROTO_POISON_KEYS } from "../src/domains/security";
 // P1-L9: the config reconciler (`config init` → `reconcile sync`).
 import { reconcileConfig, summarizeReconcile } from "../src/domains/config/index";
 import { RECONCILE_MODES, type ReconcileMode } from "../src/domains/config/index";
-// Import the real validators from read-guild-config.ts (single source of truth).
+// The config CLI validators (the ones read-guild-config applies), not config-validation.
 // These are purely additive exports — the resolve path is unchanged.
 import {
-  validateModels,
-  validateSecurity,
-  validateSecretsPolicy,
-  validateMcp,
-  validateCrossHostBlock,
-  validateDefaults,
+  validateCliModels as validateModels,
+  validateCliSecurity as validateSecurity,
+  validateCliSecretsPolicy as validateSecretsPolicy,
+  validateCliMcp as validateMcp,
+  validateCliCrossHostBlock as validateCrossHostBlock,
+  validateCliDefaults as validateDefaults,
   validateRoles,
   validateHostProfiles,
   validateCapability,

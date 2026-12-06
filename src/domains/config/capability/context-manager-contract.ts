@@ -197,9 +197,9 @@ const FORBIDDEN_OPERATION_SET: ReadonlySet<string> = new Set<string>(
  * wins if the two ever overlap.
  */
 export const CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
-  `${GUILD_DIR_NAME}/context`,
-  `${GUILD_DIR_NAME}/artifacts`,
-  `${GUILD_DIR_NAME}/runs`,
+  GUILD_DIR_NAME + "/context",
+  GUILD_DIR_NAME + "/artifacts",
+  GUILD_DIR_NAME + "/runs",
 ] as const);
 export type ContextManagerWriteRoot = (typeof CONTEXT_MANAGER_WRITE_ROOTS)[number];
 
@@ -213,16 +213,16 @@ export type ContextManagerWriteRoot = (typeof CONTEXT_MANAGER_WRITE_ROOTS)[numbe
  * papering over an existing overlap.
  */
 export const CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
-  `${GUILD_DIR_NAME}/agents`, // may NOT write agent definitions
-  `${GUILD_DIR_NAME}/skills`, // may NOT write skill definitions
-  `${GUILD_DIR_NAME}/wiki`, // may NOT promote knowledge
-  `${GUILD_DIR_NAME}/knowledge`,
-  `${GUILD_DIR_NAME}/memory`,
-  `${GUILD_DIR_NAME}/teams`,
-  `${GUILD_DIR_NAME}/initiatives`,
-  `${GUILD_DIR_NAME}/settings.json`,
-  `${GUILD_DIR_NAME}/guild.yaml`,
-  `${GUILD_DIR_NAME}/workspace.json`,
+  GUILD_DIR_NAME + "/agents", // may NOT write agent definitions
+  GUILD_DIR_NAME + "/skills", // may NOT write skill definitions
+  GUILD_DIR_NAME + "/wiki", // may NOT promote knowledge
+  GUILD_DIR_NAME + "/knowledge",
+  GUILD_DIR_NAME + "/memory",
+  GUILD_DIR_NAME + "/teams",
+  GUILD_DIR_NAME + "/initiatives",
+  GUILD_DIR_NAME + "/settings.json",
+  GUILD_DIR_NAME + "/guild.yaml",
+  GUILD_DIR_NAME + "/workspace.json",
 ] as const);
 
 /** Roots the agent may READ. Broad by design — reading is not the risk R13 names. */

@@ -122,14 +122,14 @@ export const TREE_HASH_RECIPE =
 
 /** The three trees whose immutability the profile asserts. Closed and frozen. */
 export const HASHED_TREES = Object.freeze([
-  `${GUILD_DIR_NAME}/agents`,
-  `${GUILD_DIR_NAME}/skills`,
+  GUILD_DIR_NAME + "/agents",
+  GUILD_DIR_NAME + "/skills",
 ] as const);
 
 /** The registry projections, hashed together as one value. Closed and frozen. */
 export const HASHED_REGISTRIES = Object.freeze([
-  `${GUILD_DIR_NAME}/agents/registry.yaml`,
-  `${GUILD_DIR_NAME}/skills/registry.yaml`,
+  GUILD_DIR_NAME + "/agents/registry.yaml",
+  GUILD_DIR_NAME + "/skills/registry.yaml",
 ] as const);
 
 /** A tree hash: bare 64 lowercase hex, the same shape S1 enforces. */
@@ -379,9 +379,9 @@ function sameHashes(a: TreeHashes, b: TreeHashes): boolean {
 // while `FEEDSTOCK_INPUTS[0].rel = "…"` stayed open, and `rel` is a path this module
 // hashes. Caught by integration; neither branch could see it alone.
 export const FEEDSTOCK_INPUTS = Object.freeze([
-  Object.freeze({ name: "codebase_map", rel: `${GUILD_DIR_NAME}/indexes/codebase-map.json` }),
-  Object.freeze({ name: "knowledge_graph", rel: `${GUILD_DIR_NAME}/indexes/knowledge-graph.json` }),
-  Object.freeze({ name: "roster", rel: `${GUILD_DIR_NAME}/agents/registry.yaml` }),
+  Object.freeze({ name: "codebase_map", rel: GUILD_DIR_NAME + "/indexes/codebase-map.json" }),
+  Object.freeze({ name: "knowledge_graph", rel: GUILD_DIR_NAME + "/indexes/knowledge-graph.json" }),
+  Object.freeze({ name: "roster", rel: GUILD_DIR_NAME + "/agents/registry.yaml" }),
 ] as const);
 
 export interface FeedstockSnapshot {

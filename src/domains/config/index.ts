@@ -755,7 +755,13 @@ export {
   type ParsedArgs,
   scaffold,
   validateCapability,
+  validateCrossHostBlock as validateCliCrossHostBlock,
+  validateDefaults as validateCliDefaults,
+  validateMcp as validateCliMcp,
+  validateModels as validateCliModels,
   validateRoles,
+  validateSecretsPolicy as validateCliSecretsPolicy,
+  validateSecurity as validateCliSecurity,
 } from "./settings/config-cli";
 export {
   advanceResolverModeOnApproval,
@@ -789,11 +795,11 @@ export {
   isSecuritySensitiveKey,
 } from "./settings/config-schema";
 export {
-  CONFIG_UI_METADATA,
   type ConfigScope,
   type ConfigUiMeta,
   type ConfirmationStrength,
 } from "./settings/config-ui-metadata";
+export { CONFIG_UI_METADATA } from "./settings/config-ui-metadata";
 export {
   CONFIG_UI_GROUP_ORDER,
   getByPath as configUiGetByPath,

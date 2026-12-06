@@ -7804,10 +7804,10 @@ for (const spec of CONFIG_SCHEMA) {
     safety_class: "advanced"
   });
 }
-var CONFIG_UI_METADATA = {
+var CONFIG_UI_METADATA = deepFreeze({
   ...EXPLICIT,
   ...TIER_MATRIX
-};
+});
 function verifyMetadataCoverage() {
   const schemaKeys = new Set(CONFIG_SCHEMA.map((s) => s.key));
   const metaKeys = new Set(Object.keys(CONFIG_UI_METADATA));

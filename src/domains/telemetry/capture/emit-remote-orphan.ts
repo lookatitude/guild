@@ -1,5 +1,5 @@
 /**
- * scripts/lib/emit-remote-orphan.ts
+ * src/domains/telemetry/capture/emit-remote-orphan.ts
  *
  * rf-wi-04 (G4) item 2 — durable observability for an ORPHANED remote lane.
  *
@@ -32,8 +32,9 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { emitTraceEvent, makeDegradationEvent } from "../../src/domains/telemetry";
-import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
+import { emitTraceEvent } from "./guild-trace-emit";
+import { makeDegradationEvent } from "./guild-trace-events";
+import { durableGuildDir, envVar, guardRunWrite } from "../../state";
 
 /** Schema version for the orphan event record. */
 export const REMOTE_ORPHAN_SCHEMA = "guild.degradation_event.v1" as const;
@@ -106,7 +107,7 @@ export function emitRemoteOrphan(
       makeDegradationEvent({
         ts: at,
         run_id: runId,
-        lane_id: process.env["GUILD_LANE_ID"] ?? "",
+        lane_id: envVar("GUILD_LANE_ID") ?? "",
         surface: "dispatch",
         reason: `remote lane orphaned after spawn-fail rollback: ${message}`,
         attempted: "remote pane teardown (tmux kill-session + has-session verify)",

@@ -18,7 +18,7 @@ import { scaffold } from "./config-cli";
 
 const NOW = "2026-06-15T12:00:00Z";
 const GOLDEN = fs.readFileSync(
-  path.join(__dirname, "../../tests/universal-host/fixtures/config-init-baseline.json"),
+  path.join(__dirname, "../../../../tests/universal-host/fixtures/config-init-baseline.json"),
   "utf8"
 );
 

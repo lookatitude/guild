@@ -348,3 +348,9 @@ export {
   isWorkerInvocation,
   resolveLaneAttribution,
 } from "./capture/lane-attribution";
+export {
+  emitRemoteOrphan,
+  REMOTE_ORPHAN_EVENT,
+  REMOTE_ORPHAN_SCHEMA,
+  REMOTE_ORPHAN_SINK_RELPATH,
+} from "./capture/emit-remote-orphan";

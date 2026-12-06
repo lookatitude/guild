@@ -1,5 +1,5 @@
 /**
- * scripts/lib/emit-remote-orphan.test.ts
+ * tests/telemetry/emit-remote-orphan.test.ts
  *
  * rf-wi-04 (G4) item 2 — the orphaned-remote-lane signal must be DURABLE, not
  * stderr-only, so a retry that discards the failed attempt's envelope cannot
@@ -16,8 +16,8 @@ import {
   REMOTE_ORPHAN_EVENT,
   REMOTE_ORPHAN_SCHEMA,
   REMOTE_ORPHAN_SINK_RELPATH,
-} from "./emit-remote-orphan";
-import { validateText } from "../v1.4-log-validator";
+} from "../../src/domains/telemetry/index";
+import { validateText } from "../../scripts/v1.4-log-validator";
 
 function tmpRepo(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "rf04-orphan-"));

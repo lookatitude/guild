@@ -140,7 +140,7 @@ import { cmuxLaneStatusKey, terminateCmuxSurface } from "./lib/host/cmux-backend
 // #76 — pane-path dispatch receipts into the orchestrating run's trace.
 import { emitPaneDispatchEvents } from "./lib/host/pane-dispatch-trace";
 // rf-wi-04 item 2 — durable sink for orphaned remote lanes (Q2a).
-import { emitRemoteOrphan } from "./lib/emit-remote-orphan";
+import { emitRemoteOrphan } from "../src/domains/telemetry/index";
 import {
   findRunAcceptances,
   findRunTaskCells,

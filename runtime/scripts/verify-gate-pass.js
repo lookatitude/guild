@@ -8426,24 +8426,24 @@ var FORBIDDEN_OPERATION_SET = new Set(
   CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
 );
 var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
-  `${GUILD_DIR_NAME}/context`,
-  `${GUILD_DIR_NAME}/artifacts`,
-  `${GUILD_DIR_NAME}/runs`
+  GUILD_DIR_NAME + "/context",
+  GUILD_DIR_NAME + "/artifacts",
+  GUILD_DIR_NAME + "/runs"
 ]);
 var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
-  `${GUILD_DIR_NAME}/agents`,
+  GUILD_DIR_NAME + "/agents",
   // may NOT write agent definitions
-  `${GUILD_DIR_NAME}/skills`,
+  GUILD_DIR_NAME + "/skills",
   // may NOT write skill definitions
-  `${GUILD_DIR_NAME}/wiki`,
+  GUILD_DIR_NAME + "/wiki",
   // may NOT promote knowledge
-  `${GUILD_DIR_NAME}/knowledge`,
-  `${GUILD_DIR_NAME}/memory`,
-  `${GUILD_DIR_NAME}/teams`,
-  `${GUILD_DIR_NAME}/initiatives`,
-  `${GUILD_DIR_NAME}/settings.json`,
-  `${GUILD_DIR_NAME}/guild.yaml`,
-  `${GUILD_DIR_NAME}/workspace.json`
+  GUILD_DIR_NAME + "/knowledge",
+  GUILD_DIR_NAME + "/memory",
+  GUILD_DIR_NAME + "/teams",
+  GUILD_DIR_NAME + "/initiatives",
+  GUILD_DIR_NAME + "/settings.json",
+  GUILD_DIR_NAME + "/guild.yaml",
+  GUILD_DIR_NAME + "/workspace.json"
 ]);
 var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
   GUILD_DIR_NAME,
@@ -8460,18 +8460,18 @@ var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
 // src/domains/config/capability/profile-emit.ts
 var import_crypto = require("crypto");
 var HASHED_TREES = Object.freeze([
-  `${GUILD_DIR_NAME}/agents`,
-  `${GUILD_DIR_NAME}/skills`
+  GUILD_DIR_NAME + "/agents",
+  GUILD_DIR_NAME + "/skills"
 ]);
 var HASHED_REGISTRIES = Object.freeze([
-  `${GUILD_DIR_NAME}/agents/registry.yaml`,
-  `${GUILD_DIR_NAME}/skills/registry.yaml`
+  GUILD_DIR_NAME + "/agents/registry.yaml",
+  GUILD_DIR_NAME + "/skills/registry.yaml"
 ]);
 var EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
 var FEEDSTOCK_INPUTS = Object.freeze([
-  Object.freeze({ name: "codebase_map", rel: `${GUILD_DIR_NAME}/indexes/codebase-map.json` }),
-  Object.freeze({ name: "knowledge_graph", rel: `${GUILD_DIR_NAME}/indexes/knowledge-graph.json` }),
-  Object.freeze({ name: "roster", rel: `${GUILD_DIR_NAME}/agents/registry.yaml` })
+  Object.freeze({ name: "codebase_map", rel: GUILD_DIR_NAME + "/indexes/codebase-map.json" }),
+  Object.freeze({ name: "knowledge_graph", rel: GUILD_DIR_NAME + "/indexes/knowledge-graph.json" }),
+  Object.freeze({ name: "roster", rel: GUILD_DIR_NAME + "/agents/registry.yaml" })
 ]);
 var EMIT_REFUSAL_CODES = Object.freeze([
   "resolver_mode_disabled",
@@ -8960,10 +8960,10 @@ for (const spec of CONFIG_SCHEMA) {
     safety_class: "advanced"
   });
 }
-var CONFIG_UI_METADATA = {
+var CONFIG_UI_METADATA = deepFreeze({
   ...EXPLICIT,
   ...TIER_MATRIX
-};
+});
 
 // src/domains/config/settings/config-ui-surface.ts
 var CONFIG_UI_GROUP_ORDER = Object.freeze([
