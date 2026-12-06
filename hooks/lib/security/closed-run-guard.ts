@@ -12,7 +12,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { RUN_CLOSE_RECORD_FILE } from "../../../src/domains/lifecycle";
+import { RUN_CLOSE_RECORD_FILE } from "../../../src/domains/state";
 import { isWithin, realpathDeep, toolWriteTargets } from "./lane-wiki-guard.js";
 
 export interface ClosedRunWrite {

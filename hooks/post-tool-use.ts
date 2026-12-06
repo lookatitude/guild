@@ -34,8 +34,8 @@ import type * as LogJsonl from "./lib/v1.4/log-jsonl.js";
 import { isSafeLaneId, isSafeRunId } from "../src/domains/kernel";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header + contract-map §B-post.
-import type { TraceTokens } from "./lib/trace-v2.js";
-import type * as TraceV2 from "./lib/trace-v2.js";
+import type { TraceTokens } from "../src/domains/telemetry/index.js";
+import type * as TraceV2 from "../src/domains/telemetry/index.js";
 import { resolveDispatchAttribution } from "./lib/dispatch-attribution.js";
 import { resolveLaneAttribution } from "./lib/lane-attribution.js";
 // HK-06: durable-surface (wiki/review/handoffs/provenance) PostToolUse scrub-in-place (D-SECRETS).
@@ -104,7 +104,7 @@ const logJsonl = (): typeof LogJsonl => require("./lib/v1.4/log-jsonl.js") as ty
 const compaction = (): typeof CompactionRehydrate =>
   require("../src/runtime/hooks/compaction-rehydrate.js") as typeof CompactionRehydrate;
 const telemetry = (): typeof TelemetryApi => require("../src/domains/telemetry/index.js") as typeof TelemetryApi;
-const traceV2Api = (): typeof TraceV2 => require("./lib/trace-v2.js") as typeof TraceV2;
+const traceV2Api = (): typeof TraceV2 => require("../src/domains/telemetry/index.js") as typeof TraceV2;
 const heartbeatWrite = (): typeof HeartbeatWrite => require("../src/runtime/hooks/heartbeat-write.js") as typeof HeartbeatWrite;
 const knowledge = (): typeof KnowledgeApi => require("../src/domains/knowledge") as typeof KnowledgeApi;
 /* eslint-enable @typescript-eslint/no-require-imports */

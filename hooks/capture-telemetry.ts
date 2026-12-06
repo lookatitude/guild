@@ -134,7 +134,7 @@ import {
   resolveTraceV2Fields,
   writePayloadSidecar,
   type TraceTokens,
-} from "./lib/trace-v2.js";
+} from "../src/domains/telemetry/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
 import { runDirOverride } from "./lib/run-dir-override.js";

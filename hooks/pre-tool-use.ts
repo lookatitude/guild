@@ -143,7 +143,7 @@ import {
   TIER_DISPATCH_EVENT,
 } from "./lib/tier-dispatch.js";
 import { redactField as redactTierField } from "../src/domains/security";
-import { genSpanId, writePayloadSidecar } from "./lib/trace-v2.js";
+import { genSpanId, writePayloadSidecar } from "../src/domains/telemetry/index.js";
 import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
 import { authorizeHookWrite, resolveHookRunId } from "../src/runtime/hooks/hook-binding.js";
 // G5(d) — per-tool lifecycle bound (v23x-deferred-followups rf-wi-05, origin

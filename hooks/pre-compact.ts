@@ -85,7 +85,7 @@ import {
 import { appendEvent, type HookEvent } from "./lib/v1.4/log-jsonl.js";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header. Hook events are not LLM calls → no tokens.
-import { resolveTraceV2Fields } from "./lib/trace-v2.js";
+import { resolveTraceV2Fields } from "../src/domains/telemetry/index.js";
 import { resolveLaneAttribution } from "./lib/lane-attribution.js";
 import { durableGuildDir } from "../src/domains/state";
 

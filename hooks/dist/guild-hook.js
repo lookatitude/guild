@@ -111878,27 +111878,6 @@ var init_hook_binding = __esm({
   }
 });
 
-// hooks/lib/trace-v2.ts
-var trace_v2_exports = {};
-__export(trace_v2_exports, {
-  SIDECAR_MAX_BYTES: () => SIDECAR_MAX_BYTES3,
-  TRACE_EVENT_SCHEMA: () => TRACE_EVENT_SCHEMA,
-  TRACE_PAYLOAD_SCHEMA: () => TRACE_PAYLOAD_SCHEMA,
-  genSpanId: () => genSpanId,
-  isLlmCallEvent: () => isLlmCallEvent,
-  normalizeTokens: () => normalizeTokens,
-  payloadRef: () => payloadRef,
-  payloadSidecarPath: () => payloadSidecarPath,
-  pruneUndefined: () => pruneUndefined,
-  resolveTraceV2Fields: () => resolveTraceV2Fields,
-  writePayloadSidecar: () => writePayloadSidecar
-});
-var init_trace_v22 = __esm({
-  "hooks/lib/trace-v2.ts"() {
-    init_lifecycle();
-  }
-});
-
 // scripts/lib/state/ensure-storage-layout.ts
 function markerPath(root) {
   return path198.join(root, ".guild", "storage-layout.json");
@@ -112331,7 +112310,7 @@ var init_capture_telemetry = __esm({
     init_security();
     init_security();
     init_telemetry();
-    init_trace_v22();
+    init_telemetry();
     init_ensure_layout();
     init_run_dir_override();
     init_state();
@@ -120073,7 +120052,7 @@ var init_post_tool_use = __esm({
     logJsonl = () => (init_log_jsonl(), __toCommonJS(log_jsonl_exports));
     compaction = () => (init_compaction_rehydrate(), __toCommonJS(compaction_rehydrate_exports));
     telemetry = () => (init_telemetry(), __toCommonJS(telemetry_exports));
-    traceV2Api = () => (init_trace_v22(), __toCommonJS(trace_v2_exports));
+    traceV2Api = () => (init_telemetry(), __toCommonJS(telemetry_exports));
     heartbeatWrite = () => (init_heartbeat_write(), __toCommonJS(heartbeat_write_exports));
     knowledge = () => (init_knowledge(), __toCommonJS(knowledge_exports));
     SAFE_TASK_ID2 = /^[A-Za-z0-9._-]{1,128}$/;
@@ -120229,7 +120208,7 @@ var init_pre_compact = __esm({
     init_ensure_layout();
     init_compaction_rehydrate();
     init_log_jsonl();
-    init_trace_v22();
+    init_telemetry();
     init_lane_attribution();
     init_state();
     hook10 = defineHook({
@@ -120265,7 +120244,7 @@ var init_closed_run_guard = __esm({
   "hooks/lib/security/closed-run-guard.ts"() {
     fs215 = __toESM(require("node:fs"));
     path231 = __toESM(require("node:path"));
-    init_lifecycle();
+    init_state();
     init_lane_wiki_guard();
   }
 });
@@ -122935,7 +122914,7 @@ var init_pre_tool_use = __esm({
     init_backend_degradation();
     init_tier_dispatch();
     init_security();
-    init_trace_v22();
+    init_telemetry();
     init_security();
     init_hook_binding();
     init_tool_turn_bound();
