@@ -183,7 +183,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "oq11-gate-check", entry: "scripts/oq11-gate-check.ts" },
   { id: "read-guild-config", entry: "src/runtime/cli/read-guild-config.ts" },
   { id: "resume-lanes", entry: "scripts/resume-lanes.ts" },
-  { id: "team-decide", entry: "scripts/team-decide.ts" },
+  { id: "team-decide", entry: "src/runtime/cli/team-decide.ts" },
   // T14 (KTD11/KTD28): every script a shipped surface spawns runs as compiled
   // Node, so a package ships these bundles and no domain TypeScript. Two are
   // libraries a skill `require`s for one validator (explore/define schema).
@@ -207,7 +207,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "guild-run", entry: "scripts/guild-run.ts" },
   { id: "ideation-min-build-cli", entry: "scripts/ideation-min-build-cli.ts" },
   { id: "ingest-similarity", entry: "src/runtime/cli/ingest-similarity.ts" },
-  { id: "instantiate-template", entry: "scripts/instantiate-template.ts" },
+  { id: "instantiate-template", entry: "src/runtime/cli/instantiate-template.ts" },
   { id: "k-stage-staleness", entry: "scripts/learn/k-stage-staleness.ts" },
   { id: "kb-snapshot", entry: "src/runtime/cli/kb-snapshot.ts" },
   { id: "knowledge-links-builder", entry: "scripts/knowledge-links-builder.ts" },
@@ -225,7 +225,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "registry-rollup", entry: "scripts/registry-rollup.ts" },
   { id: "resolve-specialist-capability-scope", entry: "scripts/resolve-specialist-capability-scope.ts" },
   { id: "retention", entry: "scripts/lib/retention.ts" },
-  { id: "roster-resolve", entry: "scripts/roster-resolve.ts" },
+  { id: "roster-resolve", entry: "src/runtime/cli/roster-resolve.ts" },
   // `/guild:maintain analyze` (C-CLI): the run-analysis CLI ships as compiled
   // Node at runtime/scripts/run-analysis.js — never tsx on the user path.
   { id: "run-analysis", entry: "scripts/run-analysis.ts" },
@@ -242,7 +242,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "run-lifecycle", entry: "scripts/lib/run-lifecycle.ts" },
   { id: "score-tier", entry: "scripts/score-tier.ts" },
   { id: "stamp-recall-importance", entry: "scripts/stamp-recall-importance.ts" },
-  { id: "station-compose", entry: "scripts/station-compose.ts" },
+  { id: "station-compose", entry: "src/runtime/cli/station-compose.ts" },
   { id: "task-cell-audit", entry: "scripts/task-cell-audit.ts" },
   // E00 TaskCell controller (CD14): the two CLIs plus the facade-only library
   // chunk. task-cell-api re-exports the approved facades and nothing else.

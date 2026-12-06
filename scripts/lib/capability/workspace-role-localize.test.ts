@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { applyWorkspaceRoleLocalization, WORKSPACE_ROLE_LOCALIZATION_PLAN_SCHEMA } from "./workspace-role-localize";
 import { definitionRefForDispatch } from "./definition-ref-for-dispatch";
-import { tierForModel } from "../roster";
+import { tierForModel } from "../../../src/domains/teams";
 
 describe("workspace role localization", () => {
   it("registers a stay ref and a cross-project collapse with durable manifests", () => {

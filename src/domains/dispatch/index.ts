@@ -78,6 +78,7 @@ export * from "./principal-provider";
 export * from "./comms-format-lint";
 export * from "./no-accidental-write";
 export * from "./artifact-bus";
+export { readTeamPlan, readTeamResult, writeTeamPlan, writeTeamResult } from "./station-artifacts";
 
 // ── consumed outside the domain (T16: every importer goes through this index) ──
 export {

@@ -2,7 +2,7 @@
  * runtime-tree-guard.ts — the AC37 no-self-edit guard (KTD18 / U-RSI).
  *
  * ONE implementation of "this write must not land in a runtime surface". It was
- * born inside `scripts/instantiate-template.ts` for the product-loop producer; T11
+ * born inside `src/runtime/cli/instantiate-template.ts` for the product-loop producer; T11
  * needs the same question answered for every evolve writer, so the body moved here
  * and the producer re-exports it. Extending it — never forking it — is the point:
  * a second copy is a second place a new forbidden tree can be forgotten.

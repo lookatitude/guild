@@ -9,10 +9,7 @@
     "teams"
   ],
   "owns": {
-    "scripts": [
-      "roster-resolve",
-      "lib/roster"
-    ],
+    "scripts": [],
     "agents": [
       "advisor",
       "context-manager",

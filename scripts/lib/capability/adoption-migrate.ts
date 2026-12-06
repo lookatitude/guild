@@ -95,7 +95,7 @@ import {
 } from "../core/contracts/specialist-identity";
 import { applyResolverModeAdvanceOnApproval } from "../../../src/domains/config/index";
 import { parseFrontmatter } from "../../../src/domains/state/index";
-import { AUGMENTING_AGENT_IDS } from "../roster";
+import { AUGMENTING_AGENT_IDS } from "../../../src/domains/teams";
 
 import {
   COMPATIBILITY_CATALOG_SCHEMA,

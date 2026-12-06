@@ -15,7 +15,7 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { CLAUDE_TIER_FALLBACK, DEFAULTS, tierForModel } from "../../src/domains/config/index";
-import { tierForModel as rosterTierForModel } from "../../scripts/lib/roster";
+import { tierForModel as rosterTierForModel } from "../../src/domains/teams";
 import { CLAUDE_TIER_FALLBACK as hookTierFallback } from "../../hooks/lib/tier-dispatch";
 
 const REPO = path.resolve(__dirname, "..", "..");

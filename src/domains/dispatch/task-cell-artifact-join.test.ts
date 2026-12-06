@@ -23,7 +23,7 @@ import {
 } from "./task-cell-artifact-join";
 import { mintRunBinding } from "../lifecycle";
 import { composeStationTeam } from "../teams";
-import { writeTeamPlan, writeTeamResult } from "../teams";
+import { writeTeamPlan, writeTeamResult } from "./station-artifacts";
 
 const NOW = () => "2026-08-10T16:30:00.000Z";
 

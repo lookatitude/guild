@@ -85,7 +85,6 @@ import {
   expandTaskCellLaunchLanes,
   type TaskCellLaunchLane,
 } from "./lib/task-cell-launch-plan";
-import { writeTeamResult } from "../src/domains/teams";
 import type { TaskCellSubstrate } from "./lib/core/contracts/task-cell-backend";
 import { validateProjectDefinitionRefV1 } from "../src/domains/config/index";
 import {
@@ -238,7 +237,7 @@ import { markLaneDead, upsertLane, type RunStateInit } from "../hooks/lib/run-st
 // readPlanOwnerTaskIds (TE-03): used in onDecision to map specialist name → plan task-id(s)
 // without the name-key fallback that resolveDeadLaneKeys adds (that fallback is right for
 // SSH dead-lanes but violates the contract for run-state keying).
-import { slugFromTeamPath, phaseFromTeamPath, readActivePhase, resolveDeadLaneKeys, readPlanOwnerTaskIds } from "./lib/team-file";
+import { slugFromTeamPath, phaseFromTeamPath, readActivePhase, resolveDeadLaneKeys, readPlanOwnerTaskIds } from "../src/domains/teams";
 // T7-H1: the approve-before-dispatch gate, wired on the REAL dispatch path.
 // The gate itself (dispatchGate → preDispatchGate) was correct and unreachable;
 // this is the join. It runs BEFORE the D5 ladder so every rung — tmux team,
@@ -256,6 +255,7 @@ import { recordRungLosses, rungLossesAsRecordedLosses } from "../src/domains/dis
 import { resolvePluginRoot } from "../src/domains/kernel";
 import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "../src/domains/state/index";
+import { writeTeamResult } from "../src/domains/dispatch";
 
 export interface TerminalSubstantiveReconciliation {
   readonly attempted: number;
@@ -850,7 +850,7 @@ function parseFlowList(value: string): string[] {
 // `tmux` TmuxTeamBackend instance in main(). slugFromTeamPath stays here — it
 // is CLI-path parsing, not tmux behavior.
 
-// slugFromTeamPath moved to scripts/lib/team-file.ts (C4) — imported above. It is
+// slugFromTeamPath moved to src/domains/teams/compose/team-file.ts (C4) — imported above. It is
 // the inverse of teamFilePath and tolerates the per-phase `<slug>.<phase>.yaml`
 // basename. Kept out of this file so it is unit-testable without the launcher's
 // hooks-heavy import chain (run-state's transitive .js imports break ts-jest).
@@ -3045,8 +3045,8 @@ async function main(): Promise<void> {
           `  NO pane was created and NO dispatch plan was emitted. Persist the composed proposal ` +
           `and record a current guild.team_decision.v1 approve over the CURRENT proposal bytes, ` +
           `then re-run:\n` +
-          `    npx tsx scripts/team-decide.ts persist --proposal <f> --cwd ${gateCwd}\n` +
-          `    npx tsx scripts/team-decide.ts record  --proposal <f> --cwd ${gateCwd} ` +
+          `    npx tsx src/runtime/cli/team-decide.ts persist --proposal <f> --cwd ${gateCwd}\n` +
+          `    npx tsx src/runtime/cli/team-decide.ts record  --proposal <f> --cwd ${gateCwd} ` +
           `--decision approve --decided-by operator:<id> --channel terminal_prompt\n`,
       );
       process.exit(1);

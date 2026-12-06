@@ -11,7 +11,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { findPluginRoot, resolvePluginRoot } from "../src/domains/kernel";
-import { produceFromTemplateFile } from "./instantiate-template";
+import { produceFromTemplateFile } from "../src/runtime/cli/instantiate-template";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 const BUNDLES = path.join(PLUGIN_ROOT, "runtime", "scripts");

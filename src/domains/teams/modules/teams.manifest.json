@@ -19,10 +19,6 @@
       "guild-create-specialist",
       "guild-team-compose"
     ],
-    "scripts": [
-      "station-compose",
-      "team-decide",
-      "lib/team-file"
-    ]
+    "scripts": []
   }
 }

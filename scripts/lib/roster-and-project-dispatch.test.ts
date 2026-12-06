@@ -34,7 +34,7 @@ import {
   resolveRoster,
   SPECIALIST_TEMPLATE_VERSION,
   tierForModel,
-} from "./roster";
+} from "../../src/domains/teams";
 import { composeInProcessDispatch } from "./host/inprocess-backend";
 import { GENERIC_SUBAGENT_TYPE } from "./core/contracts/team-backend";
 import type { Specialist, TeamLaunchRequest } from "./core/contracts/team-backend";
@@ -481,7 +481,7 @@ describe("migrate-team-roster — shipped domain lanes → project instances (v2
     expect(migrateTeamRoster({ ...dbg, workflowClass: undefined })[0].failed[0].reason).toContain("no workflow class bound");
     const cli = spawnSync(
       "npx",
-      ["tsx", path.resolve(__dirname, "../roster-resolve.ts"), "migrate-team-roster", "--class", "debug", "--cwd", dbg.projectRoot, "--plugin-root", dbg.pluginRoot],
+      ["tsx", path.resolve(__dirname, "../../src/runtime/cli/roster-resolve.ts"), "migrate-team-roster", "--class", "debug", "--cwd", dbg.projectRoot, "--plugin-root", dbg.pluginRoot],
       { encoding: "utf8" }
     );
     expect(cli.status).toBe(2);
@@ -689,7 +689,7 @@ describe("specialist type templates + deterministic mint (machinery-vs-template-
 
   it("roster-resolve CLI mint writes the instance and refreshes the derived registry (exit 0 / 3)", () => {
     const { projectRoot, pluginRoot } = fixtureRoots();
-    const cli = path.resolve(__dirname, "../roster-resolve.ts");
+    const cli = path.resolve(__dirname, "../../src/runtime/cli/roster-resolve.ts");
     const run = () =>
       spawnSync("npx", ["tsx", cli, "mint", "frontend", "--class", "product", "--cwd", projectRoot, "--plugin-root", pluginRoot], {
         encoding: "utf8",
@@ -735,7 +735,7 @@ describe("R67 · roster mint is class-scoped through the real mint path (KTD55)"
     const res = mintFromTemplate({ pluginRoot, projectRoot, name: "frontend", workflowClass: undefined });
     expect(res.action).toBe("refused");
     expect(res.reason).toContain("no workflow class bound");
-    const cli = path.resolve(__dirname, "../roster-resolve.ts");
+    const cli = path.resolve(__dirname, "../../src/runtime/cli/roster-resolve.ts");
     const bare = spawnSync("npx", ["tsx", cli, "mint", "frontend", "--cwd", projectRoot, "--plugin-root", pluginRoot], {
       encoding: "utf8",
     });

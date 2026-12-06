@@ -24,7 +24,7 @@ import {
   validateTemplateV1,
   instantiateTemplate,
   TEMPLATE_V1_EXAMPLE,
-} from "../../scripts/lib/template-schema";
+} from "../../src/domains/teams";
 import { validateExploreV1 } from "../../src/domains/lifecycle";
 import { validateDefineV1 } from "../../src/domains/lifecycle";
 import {
@@ -33,7 +33,7 @@ import {
   resolveTemplatePath,
   assertNotRuntimeTree,
   writeSkeletonPair,
-} from "../../scripts/instantiate-template";
+} from "../../src/runtime/cli/instantiate-template";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const PRODUCTS_DIR = path.join(PLUGIN_ROOT, "templates", "products");

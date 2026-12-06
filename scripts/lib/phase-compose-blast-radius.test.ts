@@ -6,7 +6,7 @@
  * `.guild/team/<slug>.<phase>.yaml`, fronted by `resolveTeamFile` + a `.current`
  * pointer (phase-compose-plan.md Lane E1, §4 consumer list C1–C13, §6 invariants).
  *
- * SCOPE BOUNDARY vs the T1 unit suite (src/domains/teams/team-file.test.ts):
+ * SCOPE BOUNDARY vs the T1 unit suite (src/domains/teams/compose/team-file.test.ts):
  *   - team-file.test.ts proves the RESOLVER PRIMITIVES in isolation.
  *   - THIS suite proves the CONTRACT CHANGE DID NOT SILENTLY BREAK A CONSUMER:
  *       (A) every consumer resolves correctly in all 3 resolver states,
@@ -34,8 +34,8 @@ import {
   readActivePhase,
   readCurrentPhasePointer,
   writeCurrentPhasePointer,
-  CANONICAL_PHASES,
-} from "./team-file";
+} from "../../src/domains/teams";
+import { CANONICAL_PHASES } from "../../src/domains/lifecycle";
 import { buildPrompt } from "./team-backend";
 import { appendPhase } from "./run-lifecycle";
 
@@ -326,9 +326,9 @@ describe("(D) C4 launcher slugFromTeamPath — both basenames the launcher may r
     expect(slugFromTeamPath(".guild/team/pricing-feature.build.yaml")).toBe("pricing-feature");
   });
 
-  it("the launcher imports slugFromTeamPath from team-file (not a stale local copy)", () => {
+  it("the launcher imports slugFromTeamPath from the teams domain (not a stale local copy)", () => {
     const src = readConsumer("scripts/agent-team-launcher.ts");
-    expect(src).toMatch(/import\s*\{[^}]*slugFromTeamPath[^}]*\}\s*from\s*["']\.\/lib\/team-file["']/);
+    expect(src).toMatch(/import\s*\{[^}]*slugFromTeamPath[^}]*\}\s*from\s*["']\.\.\/src\/domains\/teams["']/);
   });
 });
 

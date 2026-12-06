@@ -1059,11 +1059,6 @@
       "kind": "cli"
     },
     {
-      "id": "instantiate-template",
-      "source_path": "scripts/instantiate-template.ts",
-      "kind": "cli"
-    },
-    {
       "id": "knowledge-links-builder",
       "source_path": "scripts/knowledge-links-builder.ts",
       "kind": "cli"
@@ -1629,11 +1624,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/roster",
-      "source_path": "scripts/lib/roster.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/run-binding",
       "source_path": "scripts/lib/run-binding.ts",
       "kind": "lib"
@@ -1711,16 +1701,6 @@
     {
       "id": "lib/team-backend",
       "source_path": "scripts/lib/team-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/team-file",
-      "source_path": "scripts/lib/team-file.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/template-schema",
-      "source_path": "scripts/lib/template-schema.ts",
       "kind": "lib"
     },
     {
@@ -1854,11 +1834,6 @@
       "kind": "cli"
     },
     {
-      "id": "roster-resolve",
-      "source_path": "scripts/roster-resolve.ts",
-      "kind": "cli"
-    },
-    {
       "id": "run-analysis",
       "source_path": "scripts/run-analysis.ts",
       "kind": "cli"
@@ -1919,11 +1894,6 @@
       "kind": "cli"
     },
     {
-      "id": "station-compose",
-      "source_path": "scripts/station-compose.ts",
-      "kind": "cli"
-    },
-    {
       "id": "sync-migration",
       "source_path": "scripts/sync-migration.ts",
       "kind": "cli"
@@ -1966,11 +1936,6 @@
     {
       "id": "task-cell-telemetry",
       "source_path": "scripts/task-cell-telemetry.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "team-decide",
-      "source_path": "scripts/team-decide.ts",
       "kind": "cli"
     },
     {

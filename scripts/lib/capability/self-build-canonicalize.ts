@@ -5,7 +5,7 @@ import { SPECIALIST_PROFILE_SCHEMA, SPECIALIST_TYPE_SCHEMA, hashSpecialistProfil
 import { PROJECT_DEFINITION_REF_SCHEMA, validateProjectDefinitionRefV1, type ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
 import { ADOPTION_MANIFEST_SCHEMA, entryDigest, manifestCommitment, resolveCurrentDefinitionRef, validateAdoptionEntry, validateAdoptionManifestV1, validateLegacyLocator, type AdoptionEntry, type LegacyLocator } from "../../../src/domains/config/index";
 import { FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA, validateFederationDefinitionManifestRefV1 } from "../../../src/domains/config/index";
-import { tierForModel } from "../roster";
+import { tierForModel } from "../../../src/domains/teams";
 import { commitAdoptionManifest, readAdoptionManifest } from "./adoption-migrate";
 import { definitionRefForDispatch, readCommittedAdoptionManifest } from "./definition-ref-for-dispatch";
 import { writeContainedFile } from "../../../src/domains/kernel/index";

@@ -53,7 +53,7 @@ Emitted when `class == release`. Supplies the D8 join fields (see
 The 5 runbook classes + their default autonomy posture + routing target. The
 class→producer map is the same source that drives each runbook's producer; it fills
 the **`null` ops producer** in the station composer's `ops` `advisory_panel` (SoT:
-`src/domains/teams/station-composer.ts` `STATION_POLICY.ops.advisory_panel`).
+`src/domains/teams/compose/station-composer.ts` `STATION_POLICY.ops.advisory_panel`).
 
 | Class | Default posture | Producer | Routes to |
 |---|---|---|---|
