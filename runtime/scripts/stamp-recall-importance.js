@@ -13809,7 +13809,7 @@ function canonicalYamlFlat(map) {
   return keys.map((k) => `${k}: ${yamlScalar(map[k])}
 `).join("");
 }
-function sha256Hex4(text) {
+function sha256Hex3(text) {
   return crypto14.createHash("sha256").update(text, "utf8").digest("hex");
 }
 function runScopeFor(input) {
@@ -13861,7 +13861,7 @@ function hashKeyTuple(snapshot, runScope) {
   for (const component of CACHE_KEY_COMPONENTS) {
     hashed[component] = component === "run_scope" ? runScope : snapshot[component];
   }
-  return sha256Hex4(canonicalYamlFlat(hashed));
+  return sha256Hex3(canonicalYamlFlat(hashed));
 }
 function createCacheKey(identity, runId) {
   for (const smuggled of NON_IDENTITY_KEYS) {
@@ -20076,7 +20076,7 @@ __export(config_exports, {
   sessionBindingPath: () => sessionBindingPath,
   sessionContextPath: () => sessionContextPath,
   setByPath: () => setByPath2,
-  sha256Hex: () => sha256Hex4,
+  sha256Hex: () => sha256Hex3,
   simulateCatalogChange: () => simulateCatalogChange,
   singleflight: () => singleflight,
   singleflightDiscover: () => singleflightDiscover,
@@ -23308,7 +23308,7 @@ var fs23 = __toESM(require("node:fs"));
 var path31 = __toESM(require("node:path"));
 init_state();
 var CHUNKER_VERSION = "1";
-function sha256Hex3(data) {
+function sha256Hex2(data) {
   return crypto10.createHash("sha256").update(data).digest("hex");
 }
 var posix2 = (p) => p.split(path31.sep).join("/");
@@ -23336,14 +23336,14 @@ function readOnce2(ctx, files) {
       continue;
     }
     ctx.onFileRead?.(abs);
-    out.push({ abs, rel: posix2(path31.relative(ctx.root, abs)), bytes, sha256: sha256Hex3(bytes) });
+    out.push({ abs, rel: posix2(path31.relative(ctx.root, abs)), bytes, sha256: sha256Hex2(bytes) });
   }
   return out;
 }
 function digestOf(inputs) {
   if (inputs.length === 0) return null;
   const sorted = [...inputs].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-  return sha256Hex3(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
+  return sha256Hex2(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
 }
 function strings(v) {
   const list = Array.isArray(v) ? v : v === void 0 || v === null ? [] : [v];
@@ -23376,7 +23376,7 @@ function chunkText(itemId, sourcePath, sourceSha, text, bodyOffset, body) {
     if (t !== "") {
       const normalized = t.replace(/\s+/g, " ");
       chunks.push({
-        chunk_sha256: sha256Hex3(`${itemId}\0${path_}\0${normalized}`),
+        chunk_sha256: sha256Hex2(`${itemId}\0${path_}\0${normalized}`),
         item_id: itemId,
         source_path: sourcePath,
         source_sha256: sourceSha,
@@ -23569,7 +23569,7 @@ var GRAPH_SOURCE = Object.freeze({
       } catch {
         doc = {};
       }
-      const sha2 = sha256Hex3(bytes);
+      const sha2 = sha256Hex2(bytes);
       for (const n of doc.nodes ?? []) {
         const nid = typeof n["id"] === "string" ? n["id"] : null;
         if (!nid) continue;
@@ -23592,7 +23592,7 @@ var GRAPH_SOURCE = Object.freeze({
           frontmatter_text: "",
           metadata: { applies_to: [], sensitivity: "internal", confidence: str2(n["confidence"]), importance: null, author: null, updated_at: null, source_refs: file ? [file] : [] }
         });
-        chunks.push({ chunk_sha256: sha256Hex3(`${id2}\0\0${text.replace(/\s+/g, " ")}`), item_id: id2, source_path: file, source_sha256: sha2, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
+        chunks.push({ chunk_sha256: sha256Hex2(`${id2}\0\0${text.replace(/\s+/g, " ")}`), item_id: id2, source_path: file, source_sha256: sha2, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
       }
       for (const e of doc.edges ?? []) {
         const s = str2(e["source"]) ?? str2(e["from"]);
@@ -23606,7 +23606,7 @@ var GRAPH_SOURCE = Object.freeze({
     return {
       id: "graph",
       version: "1",
-      digest: sha256Hex3(`${gen}\0${pub}`),
+      digest: sha256Hex2(`${gen}\0${pub}`),
       inputs: [{ path: `k03:${gen}`, sha256: pub }],
       items,
       chunks,
@@ -23631,7 +23631,7 @@ var EDGES_SOURCE = Object.freeze({
       return { id: "edges", version: "1", digest: null, inputs: [], items: [], chunks: [], edges: [] };
     }
     ctx.onFileRead?.(file);
-    const sha2 = sha256Hex3(bytes);
+    const sha2 = sha256Hex2(bytes);
     const edges = [];
     try {
       const doc = JSON.parse(bytes.toString("utf8"));

@@ -283,7 +283,7 @@
       "id": "guild-initiative",
       "source_path": "skills/meta/initiative/SKILL.md",
       "tier": "meta",
-      "description": "Implements every /guild:initiative sub-verb — new|status|list|resume|update|archive|restore|close — over .guild/initiatives/{active,archived}/<id>/**. new authors initiative.yaml + the definition ledger behind the definition-ready gate; status/list are read-only; resume re-enters the next work item; update amends the ledger (--add-goal); archive/restore move active/<->archived without the release path; close is gated by the deterministic D8 gate — it MUST run scripts/initiative-gate.ts close-check and refuse to close on a non-zero exit, never re-deriving release/docs/exec resolution in prose. TRIGGER for \"/guild:initiative new|status|list|resume|update|archive|restore|close\", \"create a durable initiative\", \"attach this to an initiative\", \"is this initiative ready to close\", \"what work items are open\". DO NOT TRIGGER for a one-off /guild:guild run (opt-in attachment only), phase-command work (guild:plan, guild:execute-plan), decision capture (guild:decisions), or wiki ingestion (guild:wiki-ingest).",
+      "description": "Implements every /guild:initiative sub-verb — new|status|list|resume|update|archive|restore|close — over .guild/initiatives/{active,archived}/<id>/**. new authors initiative.yaml + the definition ledger behind the definition-ready gate; status/list are read-only; resume re-enters the next work item; update amends the ledger (--add-goal); archive/restore move active/<->archived without the release path; close is gated by the deterministic D8 gate — it MUST run src/runtime/cli/initiative-gate.ts close-check and refuse to close on a non-zero exit, never re-deriving release/docs/exec resolution in prose. TRIGGER for \"/guild:initiative new|status|list|resume|update|archive|restore|close\", \"create a durable initiative\", \"attach this to an initiative\", \"is this initiative ready to close\", \"what work items are open\". DO NOT TRIGGER for a one-off /guild:guild run (opt-in attachment only), phase-command work (guild:plan, guild:execute-plan), decision capture (guild:decisions), or wiki ingestion (guild:wiki-ingest).",
       "indexed": true
     },
     {
@@ -854,11 +854,6 @@
       "kind": "cli"
     },
     {
-      "id": "classify-proposal",
-      "source_path": "scripts/classify-proposal.ts",
-      "kind": "cli"
-    },
-    {
       "id": "codex-guild-prompt-bridge",
       "source_path": "scripts/codex-guild-prompt-bridge.ts",
       "kind": "cli"
@@ -964,11 +959,6 @@
       "kind": "cli"
     },
     {
-      "id": "emit-loop-event",
-      "source_path": "scripts/emit-loop-event.ts",
-      "kind": "cli"
-    },
-    {
       "id": "emit-release-conformance",
       "source_path": "scripts/emit-release-conformance.ts",
       "kind": "cli"
@@ -989,16 +979,6 @@
       "kind": "cli"
     },
     {
-      "id": "guild-gate",
-      "source_path": "scripts/guild-gate.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "guild-run",
-      "source_path": "scripts/guild-run.ts",
-      "kind": "cli"
-    },
-    {
       "id": "hooks/dist/run-trace",
       "source_path": "hooks/dist/run-trace.js",
       "kind": "cli"
@@ -1006,16 +986,6 @@
     {
       "id": "host-smoke",
       "source_path": "scripts/host-smoke.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "ideation-min-build-cli",
-      "source_path": "scripts/ideation-min-build-cli.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "initiative-gate",
-      "source_path": "scripts/initiative-gate.ts",
       "kind": "cli"
     },
     {
@@ -1324,11 +1294,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/classify-intake",
-      "source_path": "scripts/lib/classify-intake.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/cloud-consent-gate",
       "source_path": "scripts/lib/cloud-consent-gate.ts",
       "kind": "lib"
@@ -1529,28 +1494,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/ideation-min-build",
-      "source_path": "scripts/lib/ideation-min-build.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/ingest-similarity",
       "source_path": "scripts/lib/ingest-similarity.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/initiative",
-      "source_path": "scripts/lib/initiative.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/initiative-activity",
-      "source_path": "scripts/lib/initiative-activity.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/initiative-workitems",
-      "source_path": "scripts/lib/initiative-workitems.ts",
       "kind": "lib"
     },
     {
@@ -1576,11 +1521,6 @@
     {
       "id": "lib/module-resources",
       "source_path": "scripts/lib/module-resources.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/owner-architect-loop",
-      "source_path": "scripts/lib/owner-architect-loop.ts",
       "kind": "lib"
     },
     {
@@ -1619,16 +1559,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/retention",
-      "source_path": "scripts/lib/retention.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-binding",
-      "source_path": "scripts/lib/run-binding.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/run-events",
       "source_path": "scripts/lib/run-events.ts",
       "kind": "lib"
@@ -1639,26 +1569,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/run-lifecycle",
-      "source_path": "scripts/lib/run-lifecycle.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-manifest-wiring",
-      "source_path": "scripts/lib/run-manifest-wiring.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-record-validate",
-      "source_path": "scripts/lib/run-record-validate.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/runstart-preflight",
-      "source_path": "scripts/lib/runstart-preflight.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/sanitized-run-export",
       "source_path": "scripts/lib/sanitized-run-export.ts",
       "kind": "lib"
@@ -1666,16 +1576,6 @@
     {
       "id": "lib/self-update",
       "source_path": "scripts/lib/self-update.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/session-context",
-      "source_path": "scripts/lib/session-context.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/session-verbs",
-      "source_path": "scripts/lib/session-verbs.ts",
       "kind": "lib"
     },
     {
@@ -1691,11 +1591,6 @@
     {
       "id": "lib/stack-contract-validator",
       "source_path": "scripts/lib/stack-contract-validator.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/stack-migration",
-      "source_path": "scripts/lib/stack-migration.ts",
       "kind": "lib"
     },
     {
@@ -1794,18 +1689,8 @@
       "kind": "cli"
     },
     {
-      "id": "mark-lane-dead",
-      "source_path": "scripts/mark-lane-dead.ts",
-      "kind": "cli"
-    },
-    {
       "id": "models-cmd",
       "source_path": "scripts/models-cmd.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "oq11-gate-check",
-      "source_path": "scripts/oq11-gate-check.ts",
       "kind": "cli"
     },
     {
@@ -1849,23 +1734,8 @@
       "kind": "cli"
     },
     {
-      "id": "resume-lanes",
-      "source_path": "scripts/resume-lanes.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "retry-lane",
-      "source_path": "scripts/retry-lane.ts",
-      "kind": "cli"
-    },
-    {
       "id": "run-analysis",
       "source_path": "scripts/run-analysis.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "run-lock",
-      "source_path": "scripts/run-lock.ts",
       "kind": "cli"
     },
     {
@@ -1894,26 +1764,6 @@
       "kind": "cli"
     },
     {
-      "id": "stack-migration",
-      "source_path": "scripts/stack-migration.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "stack-operations",
-      "source_path": "scripts/stack-operations.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "stack-qualify-host",
-      "source_path": "scripts/stack-qualify-host.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "stack-run-worker",
-      "source_path": "scripts/stack-run-worker.ts",
-      "kind": "cli"
-    },
-    {
       "id": "stamp-recall-importance",
       "source_path": "scripts/stamp-recall-importance.ts",
       "kind": "cli"
@@ -1939,18 +1789,8 @@
       "kind": "cli"
     },
     {
-      "id": "validate-run-record",
-      "source_path": "scripts/validate-run-record.ts",
-      "kind": "cli"
-    },
-    {
       "id": "verify-desktop-app-smoke",
       "source_path": "scripts/verify-desktop-app-smoke.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "verify-gate-pass",
-      "source_path": "scripts/verify-gate-pass.ts",
       "kind": "cli"
     },
     {
@@ -1981,11 +1821,6 @@
     {
       "id": "wiki-write",
       "source_path": "scripts/wiki-write.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "work-loop",
-      "source_path": "scripts/work-loop.ts",
       "kind": "cli"
     },
     {
@@ -2022,22 +1857,12 @@
       "id": "write-host-capability",
       "source_path": "scripts/write-host-capability.ts",
       "kind": "cli"
-    },
-    {
-      "id": "write-run-manifest",
-      "source_path": "scripts/write-run-manifest.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "write-task-run",
-      "source_path": "scripts/write-task-run.ts",
-      "kind": "cli"
     }
   ],
   "schemas": [
     {
       "id": "guild.handoff.v2",
-      "source_path": "plugin/src/domains/dispatch/communication/handoff-v2.ts",
+      "source_path": "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
@@ -2067,7 +1892,7 @@
     },
     {
       "id": "review_result.v1",
-      "source_path": "plugin/scripts/verify-gate-pass.ts",
+      "source_path": "plugin/src/runtime/cli/verify-gate-pass.ts",
       "status": "exists",
       "validator_kind": "lenient"
     }

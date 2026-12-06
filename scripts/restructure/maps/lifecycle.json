@@ -454,10 +454,6 @@
       "to": "src/domains/telemetry/trace/__fixtures__/sidecar-worker.ts"
     },
     {
-      "from": "src/domains/lifecycle/event-log.ts",
-      "to": "src/domains/telemetry/trace/event-log.ts"
-    },
-    {
       "from": "src/domains/lifecycle/event-log-sidecar.ts",
       "to": "src/domains/telemetry/trace/event-log-sidecar.ts"
     },

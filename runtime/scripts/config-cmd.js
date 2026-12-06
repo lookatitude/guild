@@ -15789,7 +15789,7 @@ function cmdProvidersDetect(cwd, probe) {
   process.stdout.write(lines.join("\n") + "\n");
   return 0;
 }
-function sha256Hex4(text) {
+function sha256Hex3(text) {
   return crypto4.createHash("sha256").update(text, "utf8").digest("hex");
 }
 function cmdUpdateMcpHashes(cwd, scope, toolsFile, replaceAll = false) {
@@ -15838,7 +15838,7 @@ function cmdUpdateMcpHashes(cwd, scope, toolsFile, replaceAll = false) {
 `);
       continue;
     }
-    newHashes[name] = sha256Hex4(desc);
+    newHashes[name] = sha256Hex3(desc);
   }
   const toolCount = Object.keys(newHashes).length;
   if (toolCount === 0) {

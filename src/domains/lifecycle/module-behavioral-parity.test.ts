@@ -85,7 +85,7 @@ describe("MH-07 module behavioral parity", () => {
       roots.push(root);
       const runDir = path.join(root, ".guild", "runs", "run-parity");
       const worker = `
-        import { appendEvent } from "./src/domains/telemetry/trace/event-log.ts";
+        import { appendEvent } from "./src/domains/telemetry/index.ts";
         for (let n = 0; n < 20; n++) appendEvent(process.env.MH07_RUN_DIR!, {
           ts: new Date().toISOString(), event: "loop_round_start",
           run_id: "run-parity", lane_id: process.env.MH07_LANE!,

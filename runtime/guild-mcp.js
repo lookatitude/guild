@@ -21308,7 +21308,7 @@ var init_store_sqlite = __esm({
 });
 
 // src/domains/knowledge/sources/store-sources.ts
-function sha256Hex3(data) {
+function sha256Hex2(data) {
   return crypto12.createHash("sha256").update(data).digest("hex");
 }
 function walkFiles(dir, accept, base = dir, out = []) {
@@ -21335,14 +21335,14 @@ function readOnce2(ctx, files) {
       continue;
     }
     ctx.onFileRead?.(abs);
-    out.push({ abs, rel: posix3(path39.relative(ctx.root, abs)), bytes, sha256: sha256Hex3(bytes) });
+    out.push({ abs, rel: posix3(path39.relative(ctx.root, abs)), bytes, sha256: sha256Hex2(bytes) });
   }
   return out;
 }
 function digestOf(inputs) {
   if (inputs.length === 0) return null;
   const sorted = [...inputs].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-  return sha256Hex3(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
+  return sha256Hex2(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
 }
 function strings(v) {
   const list = Array.isArray(v) ? v : v === void 0 || v === null ? [] : [v];
@@ -21364,7 +21364,7 @@ function chunkText(itemId, sourcePath, sourceSha, text2, bodyOffset, body) {
     if (t !== "") {
       const normalized = t.replace(/\s+/g, " ");
       chunks.push({
-        chunk_sha256: sha256Hex3(`${itemId}\0${path_}\0${normalized}`),
+        chunk_sha256: sha256Hex2(`${itemId}\0${path_}\0${normalized}`),
         item_id: itemId,
         source_path: sourcePath,
         source_sha256: sourceSha,
@@ -21587,7 +21587,7 @@ ${f.bytes.toString("utf8")}`) };
           } catch {
             doc = {};
           }
-          const sha4 = sha256Hex3(bytes);
+          const sha4 = sha256Hex2(bytes);
           for (const n of doc.nodes ?? []) {
             const nid = typeof n["id"] === "string" ? n["id"] : null;
             if (!nid) continue;
@@ -21610,7 +21610,7 @@ ${f.bytes.toString("utf8")}`) };
               frontmatter_text: "",
               metadata: { applies_to: [], sensitivity: "internal", confidence: str2(n["confidence"]), importance: null, author: null, updated_at: null, source_refs: file2 ? [file2] : [] }
             });
-            chunks.push({ chunk_sha256: sha256Hex3(`${id3}\0\0${text2.replace(/\s+/g, " ")}`), item_id: id3, source_path: file2, source_sha256: sha4, span_start: 0, span_end: text2.length, heading_path: "", text: text2, chunker_version: CHUNKER_VERSION });
+            chunks.push({ chunk_sha256: sha256Hex2(`${id3}\0\0${text2.replace(/\s+/g, " ")}`), item_id: id3, source_path: file2, source_sha256: sha4, span_start: 0, span_end: text2.length, heading_path: "", text: text2, chunker_version: CHUNKER_VERSION });
           }
           for (const e of doc.edges ?? []) {
             const s = str2(e["source"]) ?? str2(e["from"]);
@@ -21624,7 +21624,7 @@ ${f.bytes.toString("utf8")}`) };
         return {
           id: "graph",
           version: "1",
-          digest: sha256Hex3(`${gen}\0${pub}`),
+          digest: sha256Hex2(`${gen}\0${pub}`),
           inputs: [{ path: `k03:${gen}`, sha256: pub }],
           items,
           chunks,
@@ -21645,7 +21645,7 @@ ${f.bytes.toString("utf8")}`) };
           return { id: "edges", version: "1", digest: null, inputs: [], items: [], chunks: [], edges: [] };
         }
         ctx.onFileRead?.(file2);
-        const sha4 = sha256Hex3(bytes);
+        const sha4 = sha256Hex2(bytes);
         const edges = [];
         try {
           const doc = JSON.parse(bytes.toString("utf8"));
@@ -21682,7 +21682,7 @@ function outOfDateFile(storage) {
   return path40.join(searchDir(storage), "OUT_OF_DATE");
 }
 function snapshotKey(rootId, manifest) {
-  return sha256Hex3(canonicalJson4({ index_schema: KNOWLEDGE_INDEX_SCHEMA, chunker_version: CHUNKER_VERSION, scopes: { root: rootId }, sources: manifest }));
+  return sha256Hex2(canonicalJson4({ index_schema: KNOWLEDGE_INDEX_SCHEMA, chunker_version: CHUNKER_VERSION, scopes: { root: rootId }, sources: manifest }));
 }
 function readSources(ctx, sources = knowledgeSources()) {
   const reads = sources.map((s) => s.read(ctx));
@@ -27968,7 +27968,7 @@ function canonicalYamlFlat(map2) {
   return keys.map((k) => `${k}: ${yamlScalar(map2[k])}
 `).join("");
 }
-function sha256Hex4(text2) {
+function sha256Hex3(text2) {
   return crypto17.createHash("sha256").update(text2, "utf8").digest("hex");
 }
 function runScopeFor(input2) {
@@ -28020,7 +28020,7 @@ function hashKeyTuple(snapshot, runScope) {
   for (const component of CACHE_KEY_COMPONENTS) {
     hashed[component] = component === "run_scope" ? runScope : snapshot[component];
   }
-  return sha256Hex4(canonicalYamlFlat(hashed));
+  return sha256Hex3(canonicalYamlFlat(hashed));
 }
 function createCacheKey(identity, runId) {
   for (const smuggled of NON_IDENTITY_KEYS) {
@@ -34235,7 +34235,7 @@ __export(config_exports, {
   sessionBindingPath: () => sessionBindingPath,
   sessionContextPath: () => sessionContextPath,
   setByPath: () => setByPath2,
-  sha256Hex: () => sha256Hex4,
+  sha256Hex: () => sha256Hex3,
   simulateCatalogChange: () => simulateCatalogChange,
   singleflight: () => singleflight,
   singleflightDiscover: () => singleflightDiscover,
@@ -71425,6 +71425,7 @@ init_telemetry();
 init_kernel();
 
 // src/domains/lifecycle/documents/document-records.ts
+var DOCUMENT_SCHEMA_VERSION = "guild.document.v1";
 var DOCUMENT_KINDS = Object.freeze([
   "plan",
   "spec",
@@ -81001,6 +81002,94 @@ var LOOP_EVENT_KINDS = Object.freeze([
   "redirect_event",
   "cas_event",
   "curator_event"
+]);
+
+// src/domains/lifecycle/documents/document-service-boundary.ts
+var DOCUMENTS_ALLOWED_MODULE_DEPENDENCIES = Object.freeze([
+  "kernel",
+  "lifecycle",
+  "telemetry"
+]);
+var DOCUMENTS_ALLOWED_EXTERNAL_PACKAGES = Object.freeze([]);
+var REGEX_PRECEDING = new Set("=(,:[!&|?{};+-*%~^<>".split(""));
+var DOCUMENTS_MODULE_SOURCE_FILES = Object.freeze([
+  "src/domains/lifecycle/documents/document-safe.ts",
+  "src/domains/lifecycle/documents/document-records.ts",
+  "src/domains/lifecycle/documents/document-hash.ts",
+  "src/domains/lifecycle/documents/document-projection.ts",
+  "src/domains/lifecycle/documents/document-html.ts",
+  "src/domains/lifecycle/documents/document-legacy-import.ts",
+  "src/domains/lifecycle/documents/document-versioning.ts",
+  "src/domains/lifecycle/documents/document-decisions.ts",
+  "src/domains/lifecycle/documents/document-receipts.ts",
+  "src/domains/lifecycle/documents/document-service-boundary.ts"
+]);
+
+// src/domains/lifecycle/documents/document-html.ts
+init_kernel();
+var ALLOWED_ELEMENTS = Object.freeze(
+  /* @__PURE__ */ new Set([
+    "html",
+    "head",
+    "meta",
+    "title",
+    "body",
+    "article",
+    "section",
+    "header",
+    "h1",
+    "h2",
+    "dl",
+    "dt",
+    "dd",
+    "ul",
+    "li",
+    "p",
+    "span",
+    "time",
+    "footer"
+  ])
+);
+var ALLOWED_ATTRIBUTES = Object.freeze(
+  /* @__PURE__ */ new Set(["lang", "charset", "name", "content", "class", "id"])
+);
+var ENTITY_VALUES = Object.freeze({
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  "#39": "'"
+});
+var META_KEYS = deepFreeze([
+  ["record_id", "guild.record_id"],
+  ["record_kind", "guild.record_kind"],
+  ["schema_version", "guild.schema_version"],
+  ["content_hash", "guild.content_hash"],
+  ["projection_binding", "guild.projection_binding"]
+]);
+
+// src/domains/lifecycle/documents/document-legacy-import.ts
+init_kernel();
+var LEGACY_IMPORT_BOUNDS = Object.freeze({
+  max_characters: 65536,
+  max_lines: 2e3,
+  max_sections: 64,
+  max_section_characters: 4e3
+});
+var KIND_HINTS = deepFreeze([
+  [/\bplan\b/i, "plan"],
+  [/\bspec(?:ification)?\b/i, "spec"],
+  [/\b(?:handoff|receipt)\b/i, "handoff"],
+  [/\breview\b/i, "review"],
+  [/\bverif(?:y|ication)\b/i, "verify"]
+]);
+
+// src/domains/lifecycle/documents/document-versioning.ts
+var SUPPORTED_DOCUMENT_SCHEMA_VERSIONS = Object.freeze([
+  DOCUMENT_SCHEMA_VERSION
+]);
+var MIGRATABLE_DOCUMENT_SCHEMA_VERSIONS = Object.freeze([
+  "guild.document.v0"
 ]);
 
 // src/domains/lifecycle/index.ts

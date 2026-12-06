@@ -262,11 +262,9 @@ export {
 // ── contained write-once records (follow-up transfer, work closure) ──
 export {
   DurableOnceError,
-  MAX_RECORD_BYTES,
   canonicalJson,
   hashOf,
   listOnce,
   publishOnce,
   readOnce,
-  sha256Hex,
 } from "./storage/durable-once";

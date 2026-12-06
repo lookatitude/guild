@@ -14300,7 +14300,7 @@ __export(activated_host_conformance_exports, {
   runJsonCommand: () => runJsonCommand,
   sealActivatedWorkerRuntime: () => sealActivatedWorkerRuntime,
   sensitiveJsonValues: () => sensitiveJsonValues,
-  sha256Hex: () => sha256Hex5,
+  sha256Hex: () => sha256Hex4,
   snapshotConsumerContentTree: () => snapshotConsumerContentTree,
   snapshotHostExecutable: () => snapshotHostExecutable,
   snapshotOfficialConsumerGitTree: () => snapshotOfficialConsumerGitTree,
@@ -22202,6 +22202,7 @@ init_telemetry();
 init_kernel();
 
 // ../src/domains/lifecycle/documents/document-records.ts
+var DOCUMENT_SCHEMA_VERSION = "guild.document.v1";
 var DOCUMENT_KINDS = Object.freeze([
   "plan",
   "spec",
@@ -31779,6 +31780,94 @@ var LOOP_EVENT_KINDS = Object.freeze([
   "redirect_event",
   "cas_event",
   "curator_event"
+]);
+
+// ../src/domains/lifecycle/documents/document-service-boundary.ts
+var DOCUMENTS_ALLOWED_MODULE_DEPENDENCIES = Object.freeze([
+  "kernel",
+  "lifecycle",
+  "telemetry"
+]);
+var DOCUMENTS_ALLOWED_EXTERNAL_PACKAGES = Object.freeze([]);
+var REGEX_PRECEDING = new Set("=(,:[!&|?{};+-*%~^<>".split(""));
+var DOCUMENTS_MODULE_SOURCE_FILES = Object.freeze([
+  "src/domains/lifecycle/documents/document-safe.ts",
+  "src/domains/lifecycle/documents/document-records.ts",
+  "src/domains/lifecycle/documents/document-hash.ts",
+  "src/domains/lifecycle/documents/document-projection.ts",
+  "src/domains/lifecycle/documents/document-html.ts",
+  "src/domains/lifecycle/documents/document-legacy-import.ts",
+  "src/domains/lifecycle/documents/document-versioning.ts",
+  "src/domains/lifecycle/documents/document-decisions.ts",
+  "src/domains/lifecycle/documents/document-receipts.ts",
+  "src/domains/lifecycle/documents/document-service-boundary.ts"
+]);
+
+// ../src/domains/lifecycle/documents/document-html.ts
+init_kernel();
+var ALLOWED_ELEMENTS = Object.freeze(
+  /* @__PURE__ */ new Set([
+    "html",
+    "head",
+    "meta",
+    "title",
+    "body",
+    "article",
+    "section",
+    "header",
+    "h1",
+    "h2",
+    "dl",
+    "dt",
+    "dd",
+    "ul",
+    "li",
+    "p",
+    "span",
+    "time",
+    "footer"
+  ])
+);
+var ALLOWED_ATTRIBUTES = Object.freeze(
+  /* @__PURE__ */ new Set(["lang", "charset", "name", "content", "class", "id"])
+);
+var ENTITY_VALUES = Object.freeze({
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  "#39": "'"
+});
+var META_KEYS = deepFreeze([
+  ["record_id", "guild.record_id"],
+  ["record_kind", "guild.record_kind"],
+  ["schema_version", "guild.schema_version"],
+  ["content_hash", "guild.content_hash"],
+  ["projection_binding", "guild.projection_binding"]
+]);
+
+// ../src/domains/lifecycle/documents/document-legacy-import.ts
+init_kernel();
+var LEGACY_IMPORT_BOUNDS = Object.freeze({
+  max_characters: 65536,
+  max_lines: 2e3,
+  max_sections: 64,
+  max_section_characters: 4e3
+});
+var KIND_HINTS = deepFreeze([
+  [/\bplan\b/i, "plan"],
+  [/\bspec(?:ification)?\b/i, "spec"],
+  [/\b(?:handoff|receipt)\b/i, "handoff"],
+  [/\breview\b/i, "review"],
+  [/\bverif(?:y|ication)\b/i, "verify"]
+]);
+
+// ../src/domains/lifecycle/documents/document-versioning.ts
+var SUPPORTED_DOCUMENT_SCHEMA_VERSIONS = Object.freeze([
+  DOCUMENT_SCHEMA_VERSION
+]);
+var MIGRATABLE_DOCUMENT_SCHEMA_VERSIONS = Object.freeze([
+  "guild.document.v0"
 ]);
 
 // ../src/domains/lifecycle/index.ts
@@ -43862,11 +43951,11 @@ function sortValue(value) {
 function canonical2(value) {
   return JSON.stringify(sortValue(value));
 }
-function sha256Hex5(value) {
+function sha256Hex4(value) {
   return (0, import_node_crypto4.createHash)("sha256").update(value).digest("hex");
 }
 function activatedHostCaptureId(withoutId) {
-  return `ahc1:${sha256Hex5(canonical2(withoutId))}`;
+  return `ahc1:${sha256Hex4(canonical2(withoutId))}`;
 }
 function refusal2(code, detail) {
   return Object.freeze({ ok: false, code, detail });
@@ -43918,7 +44007,7 @@ function codexSkillActivation(expectedPackage, packageRoot) {
   const skill = expectedPackage.files.find((entry) => entry.path === CODEX_PROBE_SKILL_PATH);
   if (skill === void 0) throw new Error(`attested Codex package has no ${CODEX_PROBE_SKILL_PATH}`);
   const bytes = readRegularNoFollow(path41.join(packageRoot, CODEX_PROBE_SKILL_PATH), "Codex probe skill");
-  if (sha256Hex5(bytes) !== skill.sha256) throw new Error("Codex probe skill bytes do not match the attested package");
+  if (sha256Hex4(bytes) !== skill.sha256) throw new Error("Codex probe skill bytes do not match the attested package");
   const description = readScalarField2(bytes.toString("utf8"), "description");
   if (typeof description !== "string" || description.length === 0) throw new Error("Codex probe skill has no single-line frontmatter description");
   const words = description.trim().split(/\s+/).slice(0, 12);
@@ -43950,7 +44039,7 @@ function validateInstallReceiptActivation(activation, hostId, release, capturedA
   }
   const receipt = activation.receipt;
   const expected = expectedActivationChannel(release);
-  if (!isRecord7(receipt) || !exactKeys2(receipt, INSTALL_RECEIPT_KEYS) || receipt.schema_version !== "guild.install_receipt.v1" || receipt.host !== hostId || receipt.channel !== expected.channel || receipt.ref !== expected.ref || receipt.commit !== null || receipt.version !== release || receipt.minted_by !== "update-check-session-start" || receipt.managed_by !== "host-native" || receipt.channel_confidence !== expected.confidence || typeof receipt.installed_at !== "string" || !isCanonicalUtcInstant(receipt.installed_at) || new Date(receipt.installed_at).toISOString() !== receipt.installed_at || Date.parse(receipt.installed_at) < Date.parse(capturedAt) || Date.parse(receipt.installed_at) > Date.now() + 3e5 || sha256Hex5(`${JSON.stringify(receipt, null, 2)}
+  if (!isRecord7(receipt) || !exactKeys2(receipt, INSTALL_RECEIPT_KEYS) || receipt.schema_version !== "guild.install_receipt.v1" || receipt.host !== hostId || receipt.channel !== expected.channel || receipt.ref !== expected.ref || receipt.commit !== null || receipt.version !== release || receipt.minted_by !== "update-check-session-start" || receipt.managed_by !== "host-native" || receipt.channel_confidence !== expected.confidence || typeof receipt.installed_at !== "string" || !isCanonicalUtcInstant(receipt.installed_at) || new Date(receipt.installed_at).toISOString() !== receipt.installed_at || Date.parse(receipt.installed_at) < Date.parse(capturedAt) || Date.parse(receipt.installed_at) > Date.now() + 3e5 || sha256Hex4(`${JSON.stringify(receipt, null, 2)}
 `) !== activation.sha256) {
     return refusal2("host_activation_unproven", "SessionStart receipt does not truthfully bind this host, release, channel, and capture instant");
   }
@@ -43990,7 +44079,7 @@ function identityFromOpenExecutable(descriptor, resolved) {
   const bytes = readOpenFileBytes(descriptor, stats.size);
   return Object.freeze({
     path: resolved,
-    sha256: sha256Hex5(bytes),
+    sha256: sha256Hex4(bytes),
     device: stats.dev,
     inode: stats.ino,
     size: stats.size
@@ -44003,7 +44092,7 @@ function hostExecutableCompanions(hostId, resolved) {
     const source = path41.join(path41.dirname(resolved), name);
     if (!hasPathEntryNoFollow(source)) continue;
     const bytes = readRegularNoFollow(source, `${name} host companion`);
-    companions.push(Object.freeze({ name, sha256: sha256Hex5(bytes), size: bytes.length }));
+    companions.push(Object.freeze({ name, sha256: sha256Hex4(bytes), size: bytes.length }));
   }
   return Object.freeze(companions);
 }
@@ -44024,13 +44113,13 @@ function openHostExecutable(hostId, environment, sealRoot) {
     const identity = Object.freeze({ ...identityFromOpenExecutable(descriptor, resolved), companions: hostExecutableCompanions(hostId, resolved) });
     const sealedPath = path41.join(sealRoot, `sealed-host-${executableName(hostId)}`);
     writeExclusive2(sealedPath, readOpenFileBytes(descriptor, identity.size), 320);
-    if (sha256Hex5(readRegularNoFollow(sealedPath, `sealed ${executableName(hostId)} executable`)) !== identity.sha256) {
+    if (sha256Hex4(readRegularNoFollow(sealedPath, `sealed ${executableName(hostId)} executable`)) !== identity.sha256) {
       throw new Error(`${executableName(hostId)} sealed executable bytes differ from the verified source`);
     }
     for (const companion of identity.companions) {
       const bytes = readRegularNoFollow(path41.join(path41.dirname(resolved), companion.name), `${companion.name} host companion`);
       writeExclusive2(path41.join(sealRoot, companion.name), bytes, 320);
-      if (sha256Hex5(readRegularNoFollow(path41.join(sealRoot, companion.name), `sealed ${companion.name} host companion`)) !== companion.sha256) {
+      if (sha256Hex4(readRegularNoFollow(path41.join(sealRoot, companion.name), `sealed ${companion.name} host companion`)) !== companion.sha256) {
         throw new Error(`${companion.name} sealed host companion bytes differ from the verified source`);
       }
     }
@@ -44057,12 +44146,12 @@ function snapshotHostExecutable(hostId, environment = process.env) {
 function assertOpenHostExecutable(expected, hostId) {
   const actual = identityFromOpenExecutable(expected.descriptor, expected.identity.path);
   if (canonical2({ ...actual, companions: expected.identity.companions }) !== canonical2(expected.identity)) throw new Error(`${executableName(hostId)} open executable identity changed during capture`);
-  if (sha256Hex5(readRegularNoFollow(expected.launchPath, `sealed ${executableName(hostId)} executable`)) !== expected.identity.sha256) {
+  if (sha256Hex4(readRegularNoFollow(expected.launchPath, `sealed ${executableName(hostId)} executable`)) !== expected.identity.sha256) {
     throw new Error(`${executableName(hostId)} sealed executable identity changed during capture`);
   }
   for (const companion of expected.identity.companions) {
     const sealedCompanion = path41.join(path41.dirname(expected.launchPath), companion.name);
-    if (sha256Hex5(readRegularNoFollow(sealedCompanion, `sealed ${companion.name} host companion`)) !== companion.sha256) {
+    if (sha256Hex4(readRegularNoFollow(sealedCompanion, `sealed ${companion.name} host companion`)) !== companion.sha256) {
       throw new Error(`${companion.name} sealed host companion identity changed during capture`);
     }
   }
@@ -44097,7 +44186,7 @@ function consumeHostActivationReceipt(pluginRoot, hostId, release, capturedAt) {
     if (!opened.isFile()) throw new Error("SessionStart receipt is not a regular file");
     const bytes = fs27.readFileSync(descriptor);
     const parsed = JSON.parse(bytes.toString("utf8"));
-    const activation = Object.freeze({ path: "guild-install-receipt.json", sha256: sha256Hex5(bytes), receipt: parsed });
+    const activation = Object.freeze({ path: "guild-install-receipt.json", sha256: sha256Hex4(bytes), receipt: parsed });
     const validation = validateInstallReceiptActivation(activation, hostId, release, capturedAt);
     if (!validation.ok) throw new Error(`${validation.code}: ${validation.detail}`);
     const current = fs27.lstatSync(receiptPath);
@@ -44171,7 +44260,7 @@ function consumerContentEntries(root) {
       const absolute = path41.join(directory, entry.name);
       if (entry.isSymbolicLink()) throw new Error(`consumer tree contains a symlink: ${relative14}`);
       if (entry.isDirectory()) visit(absolute, relative14);
-      else if (entry.isFile()) entries.push({ path: relative14, sha256: sha256Hex5(readRegularNoFollow(absolute, `consumer file ${relative14}`)) });
+      else if (entry.isFile()) entries.push({ path: relative14, sha256: sha256Hex4(readRegularNoFollow(absolute, `consumer file ${relative14}`)) });
       else throw new Error(`consumer tree contains a non-regular entry: ${relative14}`);
       if (entries.length > 1e5) throw new Error("consumer tree exceeds the bounded file count");
     }
@@ -44183,7 +44272,7 @@ function consumerContentEntries(root) {
 }
 function snapshotConsumerContentTree(root) {
   const entries = consumerContentEntries(root);
-  return Object.freeze({ content_tree_sha256: sha256Hex5(canonical2(entries)), file_count: entries.length });
+  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
 }
 function gitBlobOid(bytes, algorithm) {
   return (0, import_node_crypto4.createHash)(algorithm).update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
@@ -44229,12 +44318,12 @@ function snapshotOfficialConsumerGitTree(name, sourceRoot, destination) {
     const target = path41.join(destination, ...relative14.split("/"));
     fs27.mkdirSync(path41.dirname(target), { recursive: true, mode: 448 });
     fs27.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative14, sha256: sha256Hex5(bytes) });
+    contentEntries.push({ path: relative14, sha256: sha256Hex4(bytes) });
   }
   if (contentEntries.length === 0) throw new Error(`${name} consumer Git tree has no in-scope files`);
   contentEntries.sort((left, right) => left.path.localeCompare(right.path));
   const content = snapshotConsumerContentTree(destination);
-  const expectedHash = sha256Hex5(canonical2(contentEntries));
+  const expectedHash = sha256Hex4(canonical2(contentEntries));
   if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error(`${name} staged consumer bytes differ from Git HEAD`);
   return Object.freeze({
     schema_version: "guild.consumer_tree_identity.v1",
@@ -44262,7 +44351,7 @@ function snapshotPluginSourceContentTree(root) {
       const absolute = path41.join(directory, entry.name);
       if (entry.isSymbolicLink()) throw new Error(`source twin contains a symlink: ${relative14}`);
       if (entry.isDirectory()) visit(absolute, relative14);
-      else if (entry.isFile()) entries.push({ path: relative14, sha256: sha256Hex5(readRegularNoFollow(absolute, `source twin file ${relative14}`)) });
+      else if (entry.isFile()) entries.push({ path: relative14, sha256: sha256Hex4(readRegularNoFollow(absolute, `source twin file ${relative14}`)) });
       else throw new Error(`source twin contains a non-regular entry: ${relative14}`);
       if (entries.length > 1e5) throw new Error("source twin exceeds the bounded file count");
     }
@@ -44270,7 +44359,7 @@ function snapshotPluginSourceContentTree(root) {
   visit(physicalRoot2, "");
   if (entries.length === 0) throw new Error("source twin is empty");
   entries.sort((left, right) => left.path.localeCompare(right.path));
-  return Object.freeze({ content_tree_sha256: sha256Hex5(canonical2(entries)), file_count: entries.length });
+  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
 }
 function validPluginSourceIdentity(value) {
   return isRecord7(value) && exactKeys2(value, ["schema_version", "repository", "source_commit", "source_tree", "content_tree_sha256", "file_count"]) && value.schema_version === "guild.plugin_source_identity.v1" && value.repository === PLUGIN_SOURCE_REPOSITORY && typeof value.source_commit === "string" && COMMIT2.test(value.source_commit) && typeof value.source_tree === "string" && COMMIT2.test(value.source_tree) && typeof value.content_tree_sha256 === "string" && SHA2562.test(value.content_tree_sha256) && typeof value.file_count === "number" && Number.isSafeInteger(value.file_count) && value.file_count > 0 && value.file_count <= 1e5;
@@ -44311,12 +44400,12 @@ function snapshotOfficialPluginSourceGitTree(sourceRoot, destination, expectedCo
     const target = path41.join(destination, ...relative14.split("/"));
     fs27.mkdirSync(path41.dirname(target), { recursive: true, mode: 448 });
     fs27.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative14, sha256: sha256Hex5(bytes) });
+    contentEntries.push({ path: relative14, sha256: sha256Hex4(bytes) });
   }
   if (contentEntries.length === 0) throw new Error("plugin source Git tree has no in-scope files");
   contentEntries.sort((left, right) => left.path.localeCompare(right.path));
   const content = snapshotPluginSourceContentTree(destination);
-  const expectedHash = sha256Hex5(canonical2(contentEntries));
+  const expectedHash = sha256Hex4(canonical2(contentEntries));
   if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error("staged plugin source bytes differ from Git");
   return Object.freeze({
     schema_version: "guild.plugin_source_identity.v1",
@@ -44465,7 +44554,7 @@ function sealActivatedWorkerRuntime(stageRoot, packageRoot, expectedPackage, nod
   const expectedWorker = expectedPackage.files.find((entry) => entry.path === workerRelative);
   if (expectedWorker === void 0) throw new Error(`attested package has no ${workerRelative}`);
   const workerBytes = readRegularNoFollow(path41.join(packageRoot, workerRelative), "activated-host worker bundle");
-  if (sha256Hex5(workerBytes) !== expectedWorker.sha256) throw new Error("activated-host worker bundle differs from the attested package");
+  if (sha256Hex4(workerBytes) !== expectedWorker.sha256) throw new Error("activated-host worker bundle differs from the attested package");
   const nodeBytes = readRegularNoFollow(nodeExecutable, "Node executable");
   const runtimeRoot = path41.join(stageRoot, "sealed-worker-runtime");
   const binRoot = path41.join(runtimeRoot, "bin");
@@ -44482,13 +44571,13 @@ function sealActivatedWorkerRuntime(stageRoot, packageRoot, expectedPackage, nod
       for (const name of fs27.readdirSync(sourceLibRoot).filter((entry) => /^libnode\.[0-9]+\.dylib$/.test(entry))) {
         const dependencyBytes = readRegularNoFollow(path41.join(sourceLibRoot, name), `Node runtime dependency ${name}`);
         writeExclusive2(path41.join(libRoot, name), dependencyBytes, 256);
-        if (sha256Hex5(readRegularNoFollow(path41.join(libRoot, name), `sealed Node runtime dependency ${name}`)) !== sha256Hex5(dependencyBytes)) {
+        if (sha256Hex4(readRegularNoFollow(path41.join(libRoot, name), `sealed Node runtime dependency ${name}`)) !== sha256Hex4(dependencyBytes)) {
           throw new Error(`sealed Node runtime dependency ${name} differs from its verified source`);
         }
       }
     }
   }
-  if (sha256Hex5(readRegularNoFollow(sealedNode, "sealed Node executable")) !== sha256Hex5(nodeBytes) || sha256Hex5(readRegularNoFollow(sealedWorker, "sealed activated-host worker")) !== expectedWorker.sha256) {
+  if (sha256Hex4(readRegularNoFollow(sealedNode, "sealed Node executable")) !== sha256Hex4(nodeBytes) || sha256Hex4(readRegularNoFollow(sealedWorker, "sealed activated-host worker")) !== expectedWorker.sha256) {
     throw new Error("sealed activated-host runtime did not preserve verified bytes");
   }
   fsyncDirectory(binRoot);
@@ -44649,7 +44738,7 @@ function projectActivatedHostPublicEvidence(options) {
     external_attestation_verified: false,
     authorizes_promotion: false
   };
-  return Object.freeze({ public_evidence_sha256: sha256Hex5(canonical2(withoutHash)), ...withoutHash });
+  return Object.freeze({ public_evidence_sha256: sha256Hex4(canonical2(withoutHash)), ...withoutHash });
 }
 function hasForbiddenPublicKey(value) {
   if (Array.isArray(value)) return value.some(hasForbiddenPublicKey);
@@ -44683,10 +44772,10 @@ function verifyActivatedHostPublicEvidence(evidenceBytes, manifestBytes) {
     return refusal2("public_not_scrub_clean", "public evidence is not byte-clean under the canonical scrub policy");
   }
   const { public_evidence_sha256: evidenceId, ...withoutEvidenceId } = evidence3;
-  if (typeof evidenceId !== "string" || !SHA2562.test(evidenceId) || evidenceId !== sha256Hex5(canonical2(withoutEvidenceId))) return refusal2("public_evidence_hash_mismatch", "public evidence identity does not match its sanitized fields");
+  if (typeof evidenceId !== "string" || !SHA2562.test(evidenceId) || evidenceId !== sha256Hex4(canonical2(withoutEvidenceId))) return refusal2("public_evidence_hash_mismatch", "public evidence identity does not match its sanitized fields");
   const { manifest_sha256: manifestId, ...withoutManifestId } = manifest;
-  if (typeof manifestId !== "string" || !SHA2562.test(manifestId) || manifestId !== sha256Hex5(canonical2(withoutManifestId))) return refusal2("public_manifest_hash_mismatch", "public manifest identity does not match its fields");
-  if (manifest.evidence_file !== "activated-host-public-evidence.json" || manifest.file_count !== 1 || typeof manifest.evidence_sha256 !== "string" || !SHA2562.test(manifest.evidence_sha256) || manifest.evidence_sha256 !== sha256Hex5(evidenceBytes)) {
+  if (typeof manifestId !== "string" || !SHA2562.test(manifestId) || manifestId !== sha256Hex4(canonical2(withoutManifestId))) return refusal2("public_manifest_hash_mismatch", "public manifest identity does not match its fields");
+  if (manifest.evidence_file !== "activated-host-public-evidence.json" || manifest.file_count !== 1 || typeof manifest.evidence_sha256 !== "string" || !SHA2562.test(manifest.evidence_sha256) || manifest.evidence_sha256 !== sha256Hex4(evidenceBytes)) {
     return refusal2("public_manifest_binding_mismatch", "public manifest does not bind the sole evidence file bytes");
   }
   if (!validPublicConformance(evidence3.conformance)) {
@@ -44709,13 +44798,13 @@ function publishActivatedHostPublicEvidence(outDir, options) {
   const manifestWithoutHash = {
     schema_version: ACTIVATED_HOST_PUBLIC_MANIFEST_SCHEMA,
     evidence_file: "activated-host-public-evidence.json",
-    evidence_sha256: sha256Hex5(evidenceBytes),
+    evidence_sha256: sha256Hex4(evidenceBytes),
     file_count: 1,
     raw_artifacts_included: false,
     external_attestation_verified: false,
     authorizes_promotion: false
   };
-  const manifest = { manifest_sha256: sha256Hex5(canonical2(manifestWithoutHash)), ...manifestWithoutHash };
+  const manifest = { manifest_sha256: sha256Hex4(canonical2(manifestWithoutHash)), ...manifestWithoutHash };
   const manifestBytes = `${JSON.stringify(manifest, null, 2)}
 `;
   const manifestScan = redactShareableFile(manifestBytes, "provenance.json");
@@ -44867,7 +44956,7 @@ function snapshotSensitiveFileIdentity(target) {
       size: stats.size.toString(),
       ctime_ns: stats.ctimeNs.toString(),
       mtime_ns: stats.mtimeNs.toString(),
-      sha256: sha256Hex5(bytes)
+      sha256: sha256Hex4(bytes)
     });
   } catch (error) {
     throw new Error(`Codex auth material is unreadable or unsafe: ${error instanceof Error ? error.message : String(error)}`);
@@ -45027,7 +45116,7 @@ function captureActivatedHostConformance(options) {
       `--plugin-root ${safeToken(prepared.packageRoot, "activated plugin root")}`,
       `--module-boundary-root ${safeToken(stagedPluginSource, "module-boundary source root")}`,
       `--module-boundary-identity ${safeToken(moduleBoundaryIdentityPath, "module-boundary identity")}`,
-      `--module-boundary-identity-sha256 ${sha256Hex5(moduleBoundaryIdentityBytes)}`,
+      `--module-boundary-identity-sha256 ${sha256Hex4(moduleBoundaryIdentityBytes)}`,
       `--consumer-root website=${safeToken(activatedWebsite, "activated website root")}`,
       `--consumer-root benchmark=${safeToken(activatedBenchmark, "activated benchmark root")}`,
       `--consumer-identities ${safeToken(consumerIdentitiesPath, "consumer identities")}`,
@@ -45069,7 +45158,7 @@ function captureActivatedHostConformance(options) {
     const hostActivation = options.hostId === "codex-cli" ? codexSkillActivation(options.expectedPackage, prepared.packageRoot) : worker.host_activation;
     const activationCheck = validateHostActivation(hostActivation, options.hostId, options.release, options.capturedAt, options.expectedPackage, prepared.packageRoot);
     if (!activationCheck.ok) return failed2(activationCheck.code, activationCheck.detail, activationCheck);
-    const workerResultSha256 = sha256Hex5(workerBytes);
+    const workerResultSha256 = sha256Hex4(workerBytes);
     const sessionId = sessionIdFromTranscript(options.hostId, transcript);
     if (sessionId === null) return failed2("transcript_malformed", "host transcript carries no session/thread id");
     try {
@@ -45093,9 +45182,9 @@ function captureActivatedHostConformance(options) {
       scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
       challenge,
       activated_package_path: prepared.packageRoot,
-      worker_command_sha256: sha256Hex5(workerCommand),
+      worker_command_sha256: sha256Hex4(workerCommand),
       worker_result_sha256: workerResultSha256,
-      transcript_sha256: sha256Hex5(transcript),
+      transcript_sha256: sha256Hex4(transcript),
       session_id: sessionId,
       captured_at: options.capturedAt,
       evidence: worker.evidence,
@@ -45146,7 +45235,7 @@ function workerReceiptRefs(challenge) {
   const refs = {};
   for (let index = 0; index < NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length; index += 1) {
     const sequence = index + 1;
-    const commitment = sha256Hex5(`${challenge}|${NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]}|${sequence}`).slice(0, 16);
+    const commitment = sha256Hex4(`${challenge}|${NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]}|${sequence}`).slice(0, 16);
     refs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]] = `guild.receipt_ref.v1:activated-${challenge.slice(0, 12)}#${sequence}@nec1:${commitment}`;
   }
   return refs;
@@ -45353,7 +45442,7 @@ function verifyClaudeTranscript(rows, receipt, expectedRelease) {
     if (row.type === "assistant" && isRecord7(row.message)) {
       for (const content of contentRows(row.message)) {
         if (content.type === "tool_use") {
-          if (initCount !== 1 || toolUseId !== null || content.name !== "Bash" || typeof content.id !== "string" || !isRecord7(content.input) || typeof content.input.command !== "string" || sha256Hex5(content.input.command) !== receipt.worker_command_sha256) return refusal2("host_command_unproven", "Claude executed an additional, out-of-order, or mismatched tool command");
+          if (initCount !== 1 || toolUseId !== null || content.name !== "Bash" || typeof content.id !== "string" || !isRecord7(content.input) || typeof content.input.command !== "string" || sha256Hex4(content.input.command) !== receipt.worker_command_sha256) return refusal2("host_command_unproven", "Claude executed an additional, out-of-order, or mismatched tool command");
           toolUseId = content.id;
         }
         if (content.type === "text") {
@@ -45410,7 +45499,7 @@ function verifyCodexTranscript(rows, receipt) {
     }
     if ((row.type === "item.started" || row.type === "item.completed") && isRecord7(row.item) && row.item.type === "command_execution") {
       const item = row.item;
-      if (threadCount !== 1 || skillProbeCount !== 1 || typeof item.id !== "string" || typeof item.command !== "string" || sha256Hex5(unwrapCodexCommand(item.command)) !== receipt.worker_command_sha256) return refusal2("host_command_unproven", "Codex executed an additional, out-of-order, or mismatched command");
+      if (threadCount !== 1 || skillProbeCount !== 1 || typeof item.id !== "string" || typeof item.command !== "string" || sha256Hex4(unwrapCodexCommand(item.command)) !== receipt.worker_command_sha256) return refusal2("host_command_unproven", "Codex executed an additional, out-of-order, or mismatched command");
       if (commandId !== null && commandId !== item.id) return refusal2("host_command_unproven", "Codex transcript contains more than one command execution");
       commandId = item.id;
     }
@@ -45496,8 +45585,8 @@ function verifyActivatedHostConformanceReceipt(options) {
   if (!activationCheck.ok) return activationCheck;
   const { capture_id: captureId, ...withoutId } = receipt;
   if (captureId !== activatedHostCaptureId(withoutId)) return refusal2("capture_id_mismatch", "receipt bytes do not match their capture id");
-  if (sha256Hex5(options.transcript) !== receipt.transcript_sha256) return refusal2("transcript_hash_mismatch", "transcript bytes do not match the receipt");
-  if (sha256Hex5(options.workerResult) !== receipt.worker_result_sha256) return refusal2("worker_result_hash_mismatch", "worker result bytes do not match the receipt");
+  if (sha256Hex4(options.transcript) !== receipt.transcript_sha256) return refusal2("transcript_hash_mismatch", "transcript bytes do not match the receipt");
+  if (sha256Hex4(options.workerResult) !== receipt.worker_result_sha256) return refusal2("worker_result_hash_mismatch", "worker result bytes do not match the receipt");
   let worker;
   try {
     worker = JSON.parse(options.workerResult);
@@ -45701,7 +45790,7 @@ function runWorkerCli(argv) {
   const consumerIdentities = JSON.parse(readRegularNoFollow(path41.resolve(cliValue(argv, "--consumer-identities")), "consumer identities").toString("utf8"));
   if (!validConsumerTreeSet(consumerIdentities)) throw new Error("--consumer-identities must bind the official website and benchmark trees");
   const moduleBoundaryIdentityBytes = readRegularNoFollow(path41.resolve(cliValue(argv, "--module-boundary-identity")), "module-boundary identity");
-  if (argv.includes("--module-boundary-identity-sha256") && sha256Hex5(moduleBoundaryIdentityBytes) !== cliValue(argv, "--module-boundary-identity-sha256")) {
+  if (argv.includes("--module-boundary-identity-sha256") && sha256Hex4(moduleBoundaryIdentityBytes) !== cliValue(argv, "--module-boundary-identity-sha256")) {
     throw new Error("--module-boundary-identity bytes do not hash to the command-bound digest");
   }
   const moduleBoundaryIdentity = JSON.parse(moduleBoundaryIdentityBytes.toString("utf8"));
@@ -45744,7 +45833,7 @@ function runWorkerCli(argv) {
   const bytes = `${JSON.stringify(payload, null, 2)}
 `;
   writeExclusive2(path41.resolve(cliValue(argv, "--out")), bytes, 384);
-  process.stdout.write(`${result2.marker}:RESULT_SHA256:${sha256Hex5(bytes)}
+  process.stdout.write(`${result2.marker}:RESULT_SHA256:${sha256Hex4(bytes)}
 `);
   return 0;
 }

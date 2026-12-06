@@ -13719,7 +13719,7 @@ __export(verify_gate_pass_exports, {
   evaluateGatePass: () => evaluateGatePass,
   parseReviewResult: () => parseReviewResult,
   parseVerifyGatePassArgs: () => parseVerifyGatePassArgs,
-  sha256Hex: () => sha256Hex4
+  sha256Hex: () => sha256Hex3
 });
 module.exports = __toCommonJS(verify_gate_pass_exports);
 var fs20 = __toESM(require("node:fs"));
@@ -17823,6 +17823,7 @@ init_telemetry();
 init_kernel();
 
 // src/domains/lifecycle/documents/document-records.ts
+var DOCUMENT_SCHEMA_VERSION = "guild.document.v1";
 var DOCUMENT_KINDS = Object.freeze([
   "plan",
   "spec",
@@ -27401,6 +27402,94 @@ var LOOP_EVENT_KINDS = Object.freeze([
   "curator_event"
 ]);
 
+// src/domains/lifecycle/documents/document-service-boundary.ts
+var DOCUMENTS_ALLOWED_MODULE_DEPENDENCIES = Object.freeze([
+  "kernel",
+  "lifecycle",
+  "telemetry"
+]);
+var DOCUMENTS_ALLOWED_EXTERNAL_PACKAGES = Object.freeze([]);
+var REGEX_PRECEDING = new Set("=(,:[!&|?{};+-*%~^<>".split(""));
+var DOCUMENTS_MODULE_SOURCE_FILES = Object.freeze([
+  "src/domains/lifecycle/documents/document-safe.ts",
+  "src/domains/lifecycle/documents/document-records.ts",
+  "src/domains/lifecycle/documents/document-hash.ts",
+  "src/domains/lifecycle/documents/document-projection.ts",
+  "src/domains/lifecycle/documents/document-html.ts",
+  "src/domains/lifecycle/documents/document-legacy-import.ts",
+  "src/domains/lifecycle/documents/document-versioning.ts",
+  "src/domains/lifecycle/documents/document-decisions.ts",
+  "src/domains/lifecycle/documents/document-receipts.ts",
+  "src/domains/lifecycle/documents/document-service-boundary.ts"
+]);
+
+// src/domains/lifecycle/documents/document-html.ts
+init_kernel();
+var ALLOWED_ELEMENTS = Object.freeze(
+  /* @__PURE__ */ new Set([
+    "html",
+    "head",
+    "meta",
+    "title",
+    "body",
+    "article",
+    "section",
+    "header",
+    "h1",
+    "h2",
+    "dl",
+    "dt",
+    "dd",
+    "ul",
+    "li",
+    "p",
+    "span",
+    "time",
+    "footer"
+  ])
+);
+var ALLOWED_ATTRIBUTES = Object.freeze(
+  /* @__PURE__ */ new Set(["lang", "charset", "name", "content", "class", "id"])
+);
+var ENTITY_VALUES = Object.freeze({
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  "#39": "'"
+});
+var META_KEYS = deepFreeze([
+  ["record_id", "guild.record_id"],
+  ["record_kind", "guild.record_kind"],
+  ["schema_version", "guild.schema_version"],
+  ["content_hash", "guild.content_hash"],
+  ["projection_binding", "guild.projection_binding"]
+]);
+
+// src/domains/lifecycle/documents/document-legacy-import.ts
+init_kernel();
+var LEGACY_IMPORT_BOUNDS = Object.freeze({
+  max_characters: 65536,
+  max_lines: 2e3,
+  max_sections: 64,
+  max_section_characters: 4e3
+});
+var KIND_HINTS = deepFreeze([
+  [/\bplan\b/i, "plan"],
+  [/\bspec(?:ification)?\b/i, "spec"],
+  [/\b(?:handoff|receipt)\b/i, "handoff"],
+  [/\breview\b/i, "review"],
+  [/\bverif(?:y|ication)\b/i, "verify"]
+]);
+
+// src/domains/lifecycle/documents/document-versioning.ts
+var SUPPORTED_DOCUMENT_SCHEMA_VERSIONS = Object.freeze([
+  DOCUMENT_SCHEMA_VERSION
+]);
+var MIGRATABLE_DOCUMENT_SCHEMA_VERSIONS = Object.freeze([
+  "guild.document.v0"
+]);
+
 // src/domains/lifecycle/index.ts
 var stackContractBundle = deepFreeze(stack_contracts_generated_default);
 var stackP05Schemas = deepFreeze(stack_p05_schemas_default);
@@ -28712,11 +28801,11 @@ function parseReviewResult(raw) {
 }
 
 // src/domains/dispatch/communication/review-gate-pass.ts
-function sha256Hex4(bytes) {
+function sha256Hex3(bytes) {
   return (0, import_node_crypto.createHash)("sha256").update(bytes).digest("hex");
 }
 function evaluateGatePass(opts) {
-  const recomputed = sha256Hex4(opts.artifactBytes);
+  const recomputed = sha256Hex3(opts.artifactBytes);
   const reasons = [];
   if (opts.resultRaw === null) {
     reasons.push("result file unreadable");

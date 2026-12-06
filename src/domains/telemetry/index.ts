@@ -298,7 +298,6 @@ export {
   type AppendOptions,
   archiveDir,
   archivePath,
-  initStableLockfile,
   laneFallbackPath,
   listArchives,
   liveLogPath,
