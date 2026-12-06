@@ -430,7 +430,7 @@
         },
         {
           "test": "scripts/lib/state/layout-upgrade.test.ts",
-          "title": "9. a layout-3 marker refuses writes against CURRENT = 2"
+          "title": "9. a layout-4 marker refuses writes against CURRENT = 3"
         },
         {
           "test": "hooks/__tests__/t10-hook-rungs.test.ts",

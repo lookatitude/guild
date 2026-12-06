@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3812
+  module_export: 3820
   eval: 228
-  total: 4169
+  total: 4177
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -24,7 +24,7 @@ domains:
   - id: "config"
     tree: "src/domains/config"
     modules: ["capability", "config", "prompting"]
-    exports: 619
+    exports: 623
     orphans: []
   - id: "dispatch"
     tree: "src/domains/dispatch"
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 981
+    exports: 982
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -69,7 +69,7 @@ domains:
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 211
+    exports: 214
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -12904,16 +12904,26 @@ entries:
     target: "domain:config#CommandsCaps"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+  - id: "export:config#DEFAULT_KNOWLEDGE_POLICY"
+    kind: module_export
+    target: "domain:config#DEFAULT_KNOWLEDGE_POLICY"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
   - id: "export:config#DEFAULT_LIFETIME_POLICY"
     kind: module_export
     target: "domain:config#DEFAULT_LIFETIME_POLICY"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+    note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
   - id: "export:config#DEFAULT_REMOTE_STORE_POLICY"
     kind: module_export
     target: "domain:config#DEFAULT_REMOTE_STORE_POLICY"
     disposition: domain-export
     note: "imported outside the domain by tests/fixtures/team-stores.ts"
+  - id: "export:config#DEFAULT_RUNTIME_POLICY"
+    kind: module_export
+    target: "domain:config#DEFAULT_RUNTIME_POLICY"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
   - id: "export:config#DERIVED_HOST_CAPABILITY_ROWS"
     kind: module_export
     target: "domain:config#DERIVED_HOST_CAPABILITY_ROWS"
@@ -13034,6 +13044,11 @@ entries:
     target: "domain:config#InteractionCaps"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+  - id: "export:config#KnowledgePolicy"
+    kind: module_export
+    target: "domain:config#KnowledgePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/store-recall.ts"
   - id: "export:config#LEGACY_HOST_ALIASES"
     kind: module_export
     target: "domain:config#LEGACY_HOST_ALIASES"
@@ -13294,6 +13309,11 @@ entries:
     target: "domain:config#readEmbeddingsPolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/embedder.ts"
+  - id: "export:config#readKnowledgePolicy"
+    kind: module_export
+    target: "domain:config#readKnowledgePolicy"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/knowledge/store-recall.ts"
   - id: "export:config#readLifetimePolicy"
     kind: module_export
     target: "domain:config#readLifetimePolicy"
@@ -15573,7 +15593,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#readRunIndex"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+    note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
   - id: "export:lifecycle#readRunMeta"
     kind: module_export
     target: "domain:lifecycle#readRunMeta"
@@ -15719,6 +15739,11 @@ entries:
     target: "domain:lifecycle#runIndexDir"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+  - id: "export:lifecycle#runIndexPending"
+    kind: module_export
+    target: "domain:lifecycle#runIndexPending"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
   - id: "export:lifecycle#runManagedWorker"
     kind: module_export
     target: "domain:lifecycle#runManagedWorker"
@@ -15798,7 +15823,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#syncRunIndex"
     disposition: domain-export
-    note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
+    note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
   - id: "export:lifecycle#takeLaneDelivery"
     kind: module_export
     target: "domain:lifecycle#takeLaneDelivery"
@@ -16229,6 +16254,11 @@ entries:
     target: "domain:state#LAYOUT_3_ACTIVATION"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/tool-run.ts"
+  - id: "export:state#LEGACY_LEFTOVERS_STEP"
+    kind: module_export
+    target: "domain:state#LEGACY_LEFTOVERS_STEP"
+    disposition: domain-export
+    note: "imported outside the domain by tests/layout-3-release/layout-3-release.test.ts"
   - id: "export:state#LOCK_HOLDER_SCHEMA"
     kind: module_export
     target: "domain:state#LOCK_HOLDER_SCHEMA"
@@ -16279,6 +16309,11 @@ entries:
     target: "domain:state#RunLocation"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-share.ts"
+  - id: "export:state#STANDARD_WIKI_DIRS"
+    kind: module_export
+    target: "domain:state#STANDARD_WIKI_DIRS"
+    disposition: domain-export
+    note: "imported outside the domain by tests/layout-3-release/layout-3-release.test.ts"
   - id: "export:state#SnapshotDigestVerdict"
     kind: module_export
     target: "domain:state#SnapshotDigestVerdict"
@@ -16444,6 +16479,11 @@ entries:
     target: "domain:state#presentOnDisk"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-lifecycle.ts"
+  - id: "export:state#readWikiTypeMap"
+    kind: module_export
+    target: "domain:state#readWikiTypeMap"
+    disposition: domain-export
+    note: "imported outside the domain by tests/layout-3-release/layout-3-release.test.ts"
   - id: "export:state#releaseExclusion"
     kind: module_export
     target: "domain:state#releaseExclusion"

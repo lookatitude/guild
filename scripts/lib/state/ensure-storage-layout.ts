@@ -32,7 +32,7 @@ import * as path from "node:path";
 import { resolveGuildRoot } from "../guild-root";
 
 /** Layout this build understands. Raised by the step chain that transfers to it. */
-export const CURRENT_LAYOUT_VERSION = 2;
+export const CURRENT_LAYOUT_VERSION = 3;
 
 export type LayoutState = "absent" | "unmarked" | "current" | "stale" | "future";
 
@@ -130,6 +130,8 @@ export interface EnsureOptions {
   detectOnly?: boolean;
   /** Run the chain on a root already stamped current (`--mode=verify` / `--recheck`). */
   recheck?: boolean;
+  /** Step ids the operator confirmed (`config migrate --confirm=<id>`). */
+  confirm?: readonly string[];
 }
 
 /**
@@ -147,7 +149,8 @@ export function ensureStorageLayout(cwd: string = process.cwd(), opts: EnsureOpt
   if (status.state === "future") {
     throw new Error(
       `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. ` +
-        `Upgrade Guild; a newer layout is never down-migrated (${status.marker}).`,
+        `Upgrade Guild; a newer layout is never down-migrated (${status.marker}). ` +
+        `Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`,
     );
   }
   if (status.state === "absent" || opts.detectOnly === true) return status;
@@ -160,6 +163,7 @@ export function ensureStorageLayout(cwd: string = process.cwd(), opts: EnsureOpt
     toVersion: CURRENT_LAYOUT_VERSION,
     dryRun: opts.dryRun === true,
     fresh: opts.recheck === true,
+    confirmed: opts.confirm ?? [],
   });
 
   const after = detect(cwd);

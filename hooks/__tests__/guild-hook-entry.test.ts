@@ -81,7 +81,7 @@ function guildRoot(name: string): string {
   const root = path.join(scratch, name);
   fs.mkdirSync(path.join(root, ".guild", "runs"), { recursive: true });
   // A current layout marker, so session start takes the budgeted path.
-  fs.writeFileSync(path.join(root, ".guild", "storage-layout.json"), JSON.stringify({ storage_layout_version: 2 }) + "\n");
+  fs.writeFileSync(path.join(root, ".guild", "storage-layout.json"), JSON.stringify({ storage_layout_version: 3 }) + "\n");
   return root;
 }
 
@@ -148,6 +148,56 @@ describe("guild-hook entry · fail closed", () => {
     const stop = bare("Stop");
     expect(stop.status).toBe(0);
     expect(stop.stderr).toContain("Node 22.13 or later, or Bun");
+  });
+});
+
+describe("guild-hook launcher · runtime.bun", () => {
+  // Fake runtimes that only say which one the launcher picked.
+  function fakeBin(names: readonly string[]): string {
+    const dir = fs.mkdtempSync(path.join(scratch, "bin-"));
+    for (const n of names) {
+      fs.writeFileSync(path.join(dir, n), `#!/bin/sh\necho ran:${n}\n`, { mode: 0o755 });
+    }
+    return dir;
+  }
+  function launch(event: string, root: string, bin: string, extra: Record<string, string> = {}) {
+    return spawnSync("/bin/sh", [LAUNCHER, event], {
+      cwd: root,
+      input: "{}",
+      encoding: "utf8",
+      env: { PATH: `${bin}:/usr/bin:/bin`, GUILD_HOOK_RUNTIME: "", ...extra },
+    });
+  }
+  function rootWith(name: string, bun: string | null): string {
+    const root = guildRoot(name);
+    const settings = bun === null ? { wiki: { autopromote: true } } : { wiki: { autopromote: true }, runtime: { bun } };
+    fs.writeFileSync(path.join(root, ".guild", "settings.json"), `${JSON.stringify(settings, null, 2)}\n`);
+    return root;
+  }
+
+  it("auto (and an absent key) runs Bun when it is on PATH, else Node", () => {
+    const both = fakeBin(["bun", "node"]);
+    const nodeOnly = fakeBin(["node"]);
+    expect(launch("Stop", rootWith("rt-absent", null), both).stdout).toBe("ran:bun\n");
+    expect(launch("Stop", rootWith("rt-auto", "auto"), both).stdout).toBe("ran:bun\n");
+    expect(launch("Stop", rootWith("rt-auto-node", "auto"), nodeOnly).stdout).toBe("ran:node\n");
+  });
+
+  it("never runs Node even with Bun on PATH; always needs Bun", () => {
+    const both = fakeBin(["bun", "node"]);
+    const nodeOnly = fakeBin(["node"]);
+    expect(launch("Stop", rootWith("rt-never", "never"), both).stdout).toBe("ran:node\n");
+    const always = rootWith("rt-always", "always");
+    expect(launch("Stop", always, both).stdout).toBe("ran:bun\n");
+    const missing = launch("PreToolUse", always, nodeOnly);
+    expect(missing.status).toBe(2);
+    expect(missing.stderr).toContain("Node 22.13 or later, or Bun");
+  });
+
+  it("GUILD_HOOK_RUNTIME overrides the key, and an unknown value reads as auto", () => {
+    const both = fakeBin(["bun", "node"]);
+    expect(launch("Stop", rootWith("rt-env", "never"), both, { GUILD_HOOK_RUNTIME: "bun" }).stdout).toBe("ran:bun\n");
+    expect(launch("Stop", rootWith("rt-bad", "sometimes"), both).stdout).toBe("ran:bun\n");
   });
 });
 

@@ -23,10 +23,11 @@ afterEach(() => dirs.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, fo
 const released = { layout: 3, released: true };
 
 describe("layout 3 activation", () => {
-  it("ships switched off: the Layout 3 release flips only `released`", () => {
-    expect(LAYOUT_3_ACTIVATION).toEqual({ layout: 3, released: false });
-    expect(layout3Active(root(3))).toBe(false);
-    expect(layout3InactiveReason(root(3))).toContain("Layout 3 release");
+  it("ships switched on: the Layout 3 release flipped only `released`", () => {
+    expect(LAYOUT_3_ACTIVATION).toEqual({ layout: 3, released: true });
+    expect(layout3Active(root(3))).toBe(true);
+    expect(layout3Active(root(2))).toBe(false);
+    expect(layout3InactiveReason(root(3), { layout: 3, released: false })).toContain("Layout 3 release");
   });
 
   it("released, a layout 3 root is active and older or unmarked roots are not", () => {
