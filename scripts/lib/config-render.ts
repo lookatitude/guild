@@ -55,7 +55,7 @@ import { PermissionDecision } from "./permission-policy-schema";
 //     a bundled entry but TRUE once esbuild hoists it into one — importing scan.ts
 //     from a bundle runs the whole docs-hygiene scan as an import side effect.
 // The shared module has no side effects at all, so neither hazard applies.
-import { SECRET_PATTERNS } from "./shared/secret-patterns";
+import { SECRET_PATTERNS } from "../../src/domains/security";
 
 // ---------------------------------------------------------------------------
 // Inheritance-layer source (mirrors settings-resolver.ts `Source`)

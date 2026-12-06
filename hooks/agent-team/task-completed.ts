@@ -79,10 +79,10 @@ import { classifyEnvelope, type InjectionClean } from "../../src/domains/securit
 import {
   buildSecurityEvent,
   appendSecurityEvent,
-} from "../lib/security/events.js";
-import { scrubbedWrite, writeScrubApprovalRequest } from "../lib/security/scrubbed-write.js";
-import { applySecretsPolicy } from "../lib/security/secrets.js";
-import { readSecurityConfig } from "../lib/security/config.js";
+} from "../../src/domains/security";
+import { scrubbedWrite, writeScrubApprovalRequest } from "../../src/domains/security";
+import { applySecretsPolicy } from "../../src/domains/security";
+import { readSecurityConfig } from "../../src/domains/security";
 import { emitBusEvent } from "../lib/bus-emit.js";
 import { resolveRunIdForTrace } from "../lib/run-trace.js";
 import { makeCanonicalRunId } from "../../scripts/lib/run-lifecycle.js";

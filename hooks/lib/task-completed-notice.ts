@@ -17,8 +17,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { CURRENT_LAYOUT_VERSION, markerPath } from "./ensure-layout.js";
-import { applySecretsPolicy } from "./security/secrets.js";
-import { readSecurityConfig } from "./security/config.js";
+import { applySecretsPolicy } from "../../src/domains/security";
+import { readSecurityConfig } from "../../src/domains/security";
 import { taskCellPaths, type readTaskAssignmentV2 } from "../../src/domains/dispatch/index.js";
 import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 

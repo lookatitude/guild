@@ -27,7 +27,7 @@ import {
   type ResolvedSettingsSnapshot,
   type StartRunOpts,
 } from "../../src/domains/lifecycle";
-import { redactField } from "../lib/v1.4/redact-log";
+import { redactField } from "../../src/domains/security";
 
 const DIST = path.resolve(__dirname, "..", "dist");
 const SECRET = "sk-ant-api03-" + "Z".repeat(40);

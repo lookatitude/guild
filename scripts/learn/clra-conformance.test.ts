@@ -40,7 +40,7 @@ import {
   SHARED_SCRUBBED_NAMES,
   inShareSet,
   isPayloadFile,
-} from "../lib/shared/share-set";
+} from "../../src/domains/security";
 
 // ---------------------------------------------------------------------------
 // Fixture + oracle loading
@@ -1167,7 +1167,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
   const auditSrc = fs.readFileSync(AUDIT_SRC_PATH, "utf8");
 
   // The canonical per-run summary-artifact key set (single source of truth in
-  // src/domains/security/share-set.ts). Locked here so a silent add or
+  // src/domains/security/policy/share-set.ts). Locked here so a silent add or
   // drop in that module must be a DELIBERATE change that also updates this gate.
   const EXPECTED_CANON = new Set([
     "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-meta.json", "run-state.json",
@@ -1184,7 +1184,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
    * can never pass.
    */
   const MIRROR_DECL_NAMES = new Set(["SCRUB_SHARED_NAMES", "SHARED_SCRUBBED_NAMES"]);
-  const CANON_MODULE = /(?:^|\/)lib\/shared\/share-set$/;
+  const CANON_MODULE = /(?:^|\/)src\/domains\/security$/;
 
   const parseTs = (src: string): ts.SourceFile =>
     ts.createSourceFile("probe.ts", src, ts.ScriptTarget.Latest, /*setParentNodes*/ true);
@@ -1221,7 +1221,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
   };
 
   // Genuine delegation to the canonical module: a named import of `inShareSet` FROM
-  // `lib/shared/share-set` AND at least one real `inShareSet(...)` call. An unused
+  // `src/domains/security` AND at least one real `inShareSet(...)` call. An unused
   // import alone (no call) or a call without the import both fail this.
   const delegatesToCanonical = (sf: ts.SourceFile): boolean => {
     let imported = false;
@@ -1306,7 +1306,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
 
     // (b) audit.ts loses the canonical import entirely → empty coverage → diverges.
     const noImportAudit = auditSrc.replace(
-      /from\s+(["'])[^"']*lib\/shared\/share-set\1/g,
+      /from\s+(["'])[^"']*src\/domains\/security\1/g,
       'from "./nowhere"',
     );
     expect(effectiveShareSet(noImportAudit).size).toBe(0);

@@ -43,7 +43,7 @@ import {
   scrubbedWrite,
   writeScrubApprovalRequest,
   type ScrubSurface,
-} from "./lib/security/scrubbed-write.js";
+} from "../src/domains/security";
 import {
   classifyGuildScrubSurface,
   describeProseRefusal,
@@ -58,9 +58,9 @@ import {
   restoreProseSnapshot,
   takeProseSnapshot,
 } from "../src/domains/security";
-import { buildSecurityEvent, appendSecurityEvent } from "./lib/security/events.js";
-import { readSecurityConfig, type SecretsPolicy } from "./lib/security/config.js";
-import { applySecretsPolicy, resolveTelemetryField } from "./lib/security/secrets.js";
+import { buildSecurityEvent, appendSecurityEvent } from "../src/domains/security";
+import { readSecurityConfig, type SecretsPolicy } from "../src/domains/security";
+import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
 // G-9 (SC-5): structured heartbeat WRITE side — backend-agnostic liveness.
 import type * as HeartbeatWrite from "./lib/heartbeat-write.js";
 // T10 (KTD23/R45): a hook is a write-capable entry, so it runs the layout
@@ -89,7 +89,7 @@ import {
 import * as crypto from "node:crypto";
 import type { GuildTraceAnalysisV2 } from "../src/domains/telemetry/index.js";
 import type * as TelemetryApi from "../src/domains/telemetry/index.js";
-import { redactField } from "./lib/v1.4/redact-log.js";
+import { redactField } from "../src/domains/security";
 import { createGuildStorage, durableGuildDir, withCloseWrites } from "../src/domains/state";
 import type * as KnowledgeApi from "../src/domains/knowledge";
 // T16I (KTD33/KTD43): the lead session drains the T0 write queue from its own tool result.

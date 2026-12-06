@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3822
+  module_export: 3818
   eval: 228
-  total: 4179
+  total: 4175
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -64,12 +64,12 @@ domains:
   - id: "security"
     tree: "src/domains/security"
     modules: ["security"]
-    exports: 145
+    exports: 138
     orphans: []
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 222
+    exports: 225
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -15872,12 +15872,12 @@ entries:
     kind: module_export
     target: "domain:security#AutonomyMode"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
+    note: "imported outside the domain by hooks/__tests__/bypass-forcing.test.ts"
   - id: "export:security#BypassPolicy"
     kind: module_export
     target: "domain:security#BypassPolicy"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
+    note: "imported outside the domain by hooks/__tests__/bypass-forcing.test.ts"
   - id: "export:security#ConfinementSpec"
     kind: module_export
     target: "domain:security#ConfinementSpec"
@@ -15908,16 +15908,6 @@ entries:
     target: "domain:security#EgressText"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/embedder.ts"
-  - id: "export:security#FailModeDurable"
-    kind: module_export
-    target: "domain:security#FailModeDurable"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
-  - id: "export:security#FailModeTelemetry"
-    kind: module_export
-    target: "domain:security#FailModeTelemetry"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
   - id: "export:security#HOST_SANDBOX_LAUNCHERS"
     kind: module_export
     target: "domain:security#HOST_SANDBOX_LAUNCHERS"
@@ -15933,11 +15923,6 @@ entries:
     target: "domain:security#KnowledgeEgressGate"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/embedder.ts"
-  - id: "export:security#McpAvailability"
-    kind: module_export
-    target: "domain:security#McpAvailability"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
   - id: "export:security#PROPOSED_TOOL_PREFIX"
     kind: module_export
     target: "domain:security#PROPOSED_TOOL_PREFIX"
@@ -15953,11 +15938,6 @@ entries:
     target: "domain:security#PROSE_WRITE_TOOLS"
     disposition: domain-export
     note: "imported outside the domain by hooks/post-tool-use.ts"
-  - id: "export:security#ResolveAutonomyModeOpts"
-    kind: module_export
-    target: "domain:security#ResolveAutonomyModeOpts"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
   - id: "export:security#SANDBOX_PROVIDERS"
     kind: module_export
     target: "domain:security#SANDBOX_PROVIDERS"
@@ -15972,17 +15952,12 @@ entries:
     kind: module_export
     target: "domain:security#ScrubResult"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/secrets.ts"
+    note: "imported outside the domain by hooks/__tests__/security-secrets.test.ts"
   - id: "export:security#SecretsPolicy"
     kind: module_export
     target: "domain:security#SecretsPolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/task-cell-controller.ts"
-  - id: "export:security#SecurityConfig"
-    kind: module_export
-    target: "domain:security#SecurityConfig"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
   - id: "export:security#TOOL_MANIFEST_FILE"
     kind: module_export
     target: "domain:security#TOOL_MANIFEST_FILE"
@@ -16082,12 +16057,12 @@ entries:
     kind: module_export
     target: "domain:security#isShareableRunDir"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/shared/share-set.ts"
+    note: "imported outside the domain by scripts/dot-guild/scrub.ts"
   - id: "export:security#parseAutonomyMode"
     kind: module_export
     target: "domain:security#parseAutonomyMode"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
+    note: "imported outside the domain by hooks/__tests__/bypass-forcing.test.ts"
   - id: "export:security#parseSecurityConfig"
     kind: module_export
     target: "domain:security#parseSecurityConfig"
@@ -16128,16 +16103,6 @@ entries:
     target: "domain:security#readSecurityConfig"
     disposition: domain-export
     note: "imported outside the domain by src/domains/evolve/evolve-apply.ts"
-  - id: "export:security#readSettingsAutoApprove"
-    kind: module_export
-    target: "domain:security#readSettingsAutoApprove"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
-  - id: "export:security#readTaskRunAutonomyPolicy"
-    kind: module_export
-    target: "domain:security#readTaskRunAutonomyPolicy"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
   - id: "export:security#readToolApproval"
     kind: module_export
     target: "domain:security#readToolApproval"
@@ -16162,12 +16127,12 @@ entries:
     kind: module_export
     target: "domain:security#resolveRunAutonomyMode"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/config.ts"
+    note: "imported outside the domain by hooks/__tests__/bypass-forcing.test.ts"
   - id: "export:security#resolveTelemetryField"
     kind: module_export
     target: "domain:security#resolveTelemetryField"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/secrets.ts"
+    note: "imported outside the domain by hooks/__tests__/security-secrets.test.ts"
   - id: "export:security#restoreProseSnapshot"
     kind: module_export
     target: "domain:security#restoreProseSnapshot"
@@ -16223,6 +16188,11 @@ entries:
     target: "domain:state#ExclusionHandle"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/workflow-invocation-state.ts"
+  - id: "export:state#GUILD_DIR_NAME"
+    kind: module_export
+    target: "domain:state#GUILD_DIR_NAME"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/security/scrub/prose-scrub.ts"
   - id: "export:state#LAYOUT_3_ACTIVATION"
     kind: module_export
     target: "domain:state#LAYOUT_3_ACTIVATION"
@@ -16262,7 +16232,7 @@ entries:
     kind: module_export
     target: "domain:state#RESOURCE_CLASSES"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/security/authorization.test.ts"
+    note: "imported outside the domain by src/domains/security/policy/authorization.test.ts"
   - id: "export:state#RUN_CLOSE_RECORD_FILE"
     kind: module_export
     target: "domain:state#RUN_CLOSE_RECORD_FILE"
@@ -16277,7 +16247,7 @@ entries:
     kind: module_export
     target: "domain:state#ResourceClass"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/security/authorization.ts"
+    note: "imported outside the domain by src/domains/security/policy/authorization.ts"
   - id: "export:state#RunClosedError"
     kind: module_export
     target: "domain:state#RunClosedError"
@@ -16388,6 +16358,11 @@ entries:
     target: "domain:state#durableGuildDir"
     disposition: domain-export
     note: "imported outside the domain by src/domains/config/embeddings-policy.ts"
+  - id: "export:state#envVar"
+    kind: module_export
+    target: "domain:state#envVar"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/security/tools/tool-sandbox.ts"
   - id: "export:state#exclusionSentinelPath"
     kind: module_export
     target: "domain:state#exclusionSentinelPath"
@@ -16483,6 +16458,11 @@ entries:
     target: "domain:state#presentOnDisk"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-lifecycle.ts"
+  - id: "export:state#processEnv"
+    kind: module_export
+    target: "domain:state#processEnv"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/security/events/events.ts"
   - id: "export:state#readRunKind"
     kind: module_export
     target: "domain:state#readRunKind"
@@ -18077,7 +18057,7 @@ entries:
     disposition: eval-bound
     note: "security on the real path: scrubbedWrite, D-PROBE, D-RECALL, template curator, security_event kinds (KTD37)"
     r_ids: ["F2"]
-    fixtures: ["src/domains/security/t15-security-gate.test.ts", "hooks/__tests__/t10-hook-rungs.test.ts", "hooks/__tests__/t15-ingest-pause.test.ts", "src/domains/security/ingest-pause.test.ts"]
+    fixtures: ["src/domains/security/t15-security-gate.test.ts", "hooks/__tests__/t10-hook-rungs.test.ts", "hooks/__tests__/t15-ingest-pause.test.ts", "src/domains/security/policy/ingest-pause.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#F12"
     kind: eval
     target: "eval-corpus:verification-contract"

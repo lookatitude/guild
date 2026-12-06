@@ -50,7 +50,7 @@ export const DURABLE_CLASSES: ReadonlySet<StorageClass> = sealSet<StorageClass>(
 
 /**
  * The authorization table's resource classes. Every storage area names one, so
- * the table (src/domains/security/authorization.ts) covers every area that
+ * the table (src/domains/security/policy/authorization.ts) covers every area that
  * exists: a new area cannot be registered without one.
  *
  *   wiki          .guild/wiki/**: written only through harvest's journaled write

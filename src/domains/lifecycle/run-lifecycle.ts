@@ -109,7 +109,7 @@ export interface RunLifecycleEnv {
      * Fail-CLOSED: on scrub failure the file MUST NOT land on disk.
      * Tests inject a fake (`{ written: false, blocked: true }` to force-fail).
      * Real env: wired to `scrubbedWrite(surface:"provenance", ...)` from
-     * hooks/lib/security/scrubbed-write.
+     * src/domains/security/scrub/scrubbed-write.
      */
     scrubbedWriteDurable?(
       outPath: string,

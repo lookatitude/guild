@@ -91,7 +91,7 @@ node_modules/
 # Re-deny everything inside runs/<id>/ — FU-C: tighten to named-files-only.
 # Previously un-ignoring runs/<id>/ as a dir let any file through (run-state.json,
 # ad-hoc receipts). Now only the named handoffs/+files/dirs below are shared.
-# run-state.json IS in the FU-C re-include set: scripts/lib/shared/share-set.ts
+# run-state.json IS in the FU-C re-include set: src/domains/security/policy/share-set.ts
 # already declares it shareable (canonical intent) — the ONE pre-existing tracked
 # instance (.guild/runs/run-809080ff-.../run-state.json) was untracked separately
 # below because it predates scrub verification; future instances are committable

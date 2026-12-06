@@ -41,7 +41,7 @@ import {
   type MigrationRuntimePackageV1,
 } from "./lib/capability/migration-evidence";
 import { readScalarField } from "./lib/frontmatter";
-import { redactShareableFile } from "./lib/shared/scrub-redact";
+import { redactShareableFile } from "../src/domains/security";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // Composition root: bind the host-runtime ports the distribution domain names (KTD4).

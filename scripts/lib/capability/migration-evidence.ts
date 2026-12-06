@@ -43,7 +43,7 @@ import {
   validateTaskAssignmentV2,
   validateTaskAttemptV1,
 } from "../../../src/domains/dispatch/index";
-import { redactShareableFile } from "../shared/scrub-redact";
+import { redactShareableFile } from "../../../src/domains/security";
 import { durableGuildDir, guardRunWrite } from "../../../src/domains/state";
 
 export const MIGRATION_BOUNDARY_SCHEMA = "guild.capability_migration_boundary.v1" as const;

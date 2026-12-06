@@ -9,7 +9,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { redact } from "./lib/shared/scrub-redact";
+import { redact } from "../src/domains/security";
 
 export const DESKTOP_APP_HOSTS = Object.freeze(["claude-code-app", "codex-app"] as const);
 export type DesktopAppHost = (typeof DESKTOP_APP_HOSTS)[number];

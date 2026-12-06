@@ -32,7 +32,7 @@ import * as path from "path";
 import * as os from "os";
 import * as crypto from "crypto";
 
-import { scrubbedWrite, type ScrubSurface } from "../lib/security/scrubbed-write";
+import { scrubbedWrite, type ScrubSurface } from "../../src/domains/security";
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 

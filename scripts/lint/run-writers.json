@@ -358,22 +358,22 @@
       "kind": "controller"
     },
     {
-      "file": "src/domains/security/events.ts",
+      "file": "src/domains/security/events/events.ts",
       "function": "appendSecurityEvent",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/security/scrubbed-write.ts",
+      "file": "src/domains/security/scrub/scrubbed-write.ts",
       "function": "proseWrite",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/security/scrubbed-write.ts",
+      "file": "src/domains/security/scrub/scrubbed-write.ts",
       "function": "scrubbedWrite",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/security/scrubbed-write.ts",
+      "file": "src/domains/security/scrub/scrubbed-write.ts",
       "function": "writeScrubApprovalRequest",
       "kind": "binding_writer"
     },

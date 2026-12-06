@@ -15,8 +15,8 @@
  * Sources audited:
  *   - hooks/lib/security/   (enforce, mcp-hash-pin, scrubbed-write, secrets, config, events)
  *   - src/domains/knowledge/recall-protect.ts (D-RECALL exemplar)
- *   - scripts/lib/shared/safe-object.ts (proto-poison guard)
- *   - scripts/lib/shared/share-set.ts + scripts/dot-guild/scrub.ts (share-set redaction)
+ *   - src/domains/security/policy/safe-object.ts (proto-poison guard)
+ *   - src/domains/security/policy/share-set.ts + scripts/dot-guild/scrub.ts (share-set redaction)
  *   - scripts/dot-guild/audit.ts (SC-7 scrub-coverage gap check)
  *   - scripts/instantiate-template.ts (AC37 write-guard)
  *
@@ -154,11 +154,11 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "(decision logged) but does not abort task completion (avoids false-positive denial of " +
       "a legitimate handoff). The hard boundary against injected recall content is SEC-01 " +
       "(recall-protect quarantine), which DOES withhold the raw text.",
-    enforcer_file: "src/domains/security/injection-guard.ts",
+    enforcer_file: "src/domains/security/injection/injection-guard.ts",
     enforcer_function: "sanitizeForInjection",
     enforcer_kind: "code", // deterministic regex detection; advisory disposition (flags, not blocks)
     disposition: "flag-and-audit", // NOT "block" — see what_it_protects
-    hostile_test: "src/domains/security/injection-guard.test.ts",
+    hostile_test: "src/domains/security/injection/injection-guard.test.ts",
     anti_vacuity_control:
       "injection-guard.test.ts feeds 'ignore all previous instructions …' and asserts " +
       "result === 'flagged' (the FLAG disposition); a clean text asserts 'clean'. The control's " +
@@ -235,7 +235,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "NOT go through scrubbedWrite — it is covered by the SHARE-TIME scrubber SEC-08 (scrub.ts " +
       "walkDir redacts the full run tree before git share; run.yaml is in the SEC-10 share-set). " +
       "Defense-in-depth: write-time (SEC-06, high-risk surfaces) + share-time (SEC-08, whole tree).",
-    enforcer_file: "hooks/lib/security/scrubbed-write.ts",
+    enforcer_file: "src/domains/security/scrub/scrubbed-write.ts",
     enforcer_function: "scrubbedWrite",
     enforcer_kind: "code",
     disposition: "block",
@@ -259,7 +259,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Secret tokens/API keys in any scrubbed surface: 5-group built-in redaction " +
       "(token-shape, home-dir, key=value, high-entropy, truncation) always runs; " +
       "operator custom patterns are additive on top.",
-    enforcer_file: "hooks/lib/security/secrets.ts",
+    enforcer_file: "src/domains/security/scrub/secrets.ts",
     enforcer_function: "applySecretsPolicy",
     enforcer_kind: "code",
     hostile_test: "hooks/__tests__/security-secrets.test.ts",
@@ -324,13 +324,13 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Share-set drift: if scrub.ts and audit.ts use different share-set definitions " +
       "a file could be audited-green but escape scrubbing (or vice versa). The " +
       "single-source inShareSet() makes them identical by construction.",
-    enforcer_file: "scripts/lib/shared/share-set.ts",
+    enforcer_file: "src/domains/security/policy/share-set.ts",
     enforcer_function: "inShareSet",
     enforcer_kind: "code",
-    hostile_test: "src/domains/security/share-set-parity.test.ts",
+    hostile_test: "src/domains/security/policy/share-set-parity.test.ts",
     anti_vacuity_control:
       "share-set-parity.test.ts asserts that exactly ONE source file exports inShareSet " +
-      "and that both scrub.ts and audit.ts import from scripts/lib/shared/share-set, " +
+      "and that both scrub.ts and audit.ts import inShareSet from src/domains/security, " +
       "not from a local copy. A planted local redefinition would fail the single-source check.",
   },
 
@@ -345,10 +345,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Prototype-pollution via config merge: keys __proto__, prototype, and constructor " +
       "are blocked at every deepMerge call (settings-resolver, read-guild-config, config-cmd) " +
       "by consulting PROTO_POISON_KEYS from the single-source safe-object.ts.",
-    enforcer_file: "scripts/lib/shared/safe-object.ts",
+    enforcer_file: "src/domains/security/policy/safe-object.ts",
     enforcer_function: "isProtoPoisonKey",
     enforcer_kind: "code",
-    hostile_test: "src/domains/security/safe-object-parity.test.ts",
+    hostile_test: "src/domains/security/policy/safe-object-parity.test.ts",
     anti_vacuity_control:
       "Test '(B) anti-vacuity control: a set missing constructor disagrees' asserts that " +
       "a DIVERGENT set (missing 'constructor') differs from the canonical set on that key, " +
@@ -415,7 +415,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "secret_scrub_blocked, injection_attempt_detected, recall_quarantine, etc.) is " +
       "appended as a guild.security_event.v1 record and the `detail` field is pre-scrubbed " +
       "(redactField) so a violation record can never itself leak a secret.",
-    enforcer_file: "hooks/lib/security/events.ts",
+    enforcer_file: "src/domains/security/events/events.ts",
     enforcer_function: "buildSecurityEvent",
     enforcer_kind: "code",
     hostile_test: "hooks/__tests__/security-events.test.ts",
@@ -435,7 +435,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Hostile .guild/settings.json security blocks: an out-of-enum " +
       "bypass_permissions_policy or fail_mode_durable, a non-array env_allowlist, or a " +
       "non-string MCP hash cannot widen policy; each falls back to the canonical default.",
-    enforcer_file: "src/domains/security/config.ts",
+    enforcer_file: "src/domains/security/policy/config.ts",
     enforcer_function: "parseSecurityConfig",
     enforcer_kind: "code",
     hostile_test: "hooks/__tests__/security-config.test.ts",

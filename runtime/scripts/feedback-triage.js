@@ -3364,6 +3364,9 @@ var path17 = __toESM(require("path"));
 function processEnv() {
   return process.env;
 }
+function envVar(name) {
+  return process.env[name];
+}
 
 // src/domains/kernel/module-registry/module-manifest.ts
 var OWNED_INVENTORY_CATEGORIES = Object.freeze([
@@ -5519,10 +5522,10 @@ var RUN_KIND_V2_MANIFEST_RELPATH = path14.join("lineage", "logical-run.json");
 // scripts/lib/frontmatter.ts
 var parseFrontmatter2 = parseFrontmatter;
 
-// src/domains/security/safe-object.ts
+// src/domains/security/policy/safe-object.ts
 var PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
 
-// src/domains/security/authorization.ts
+// src/domains/security/policy/authorization.ts
 var ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
 var OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
 var PREDICATES = Object.freeze([
@@ -5613,7 +5616,7 @@ var BY_KEY = new Map(AUTHORIZATION_TABLE.map((r) => [`${r.actor}|${r.resource}|$
 var MACHINERY_AGENTS = Object.freeze(["advisor", "context-manager", "developer", "team-lead"]);
 var LANE_ENV_VARS = Object.freeze(["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID"]);
 
-// src/domains/security/redact-log.ts
+// src/domains/security/scrub/redact-log.ts
 var FIELD_SIZE_CAP_BYTES = 4 * 1024;
 var TOKEN_SHAPE_PATTERNS = Object.freeze([
   Object.freeze(/Authorization:\s*Bearer\s+[A-Za-z0-9._\-+/=]+/g),
@@ -5646,7 +5649,7 @@ var REDACTABLE_FIELD_NAMES = Object.freeze([
 ]);
 var REDACTABLE_FIELDS = sealSet(REDACTABLE_FIELD_NAMES, "REDACTABLE_FIELDS");
 
-// src/domains/security/events.ts
+// src/domains/security/events/events.ts
 var SECURITY_EVENT_TYPES = Object.freeze([
   "capability_scope_violation",
   "capability_scope_degrade",
@@ -5682,7 +5685,7 @@ var KNOWN_GUILD_HOST_KINDS = Object.freeze([
 ]);
 var KNOWN_GUILD_HOST_ID_SET = new Set(KNOWN_GUILD_HOST_KINDS);
 
-// src/domains/security/secret-patterns.ts
+// src/domains/security/scrub/secret-patterns.ts
 var SECRET_PATTERNS = Object.freeze([
   // NOTE: labels deliberately drop the `=` so the redaction replacement
   // (e.g. `<REDACTED:password-assignment>`) cannot itself re-match the pattern
@@ -5735,7 +5738,7 @@ var SECRET_PATTERNS = Object.freeze([
   Object.freeze([Object.freeze(/\b[0-9a-f]{40,}\b/), "high-entropy hex string (potential secret)"])
 ]);
 
-// src/domains/security/share-set.ts
+// src/domains/security/policy/share-set.ts
 var path15 = __toESM(require("path"));
 var SHARED_SCRUBBED_NAMES = sealSet([
   "verify.md",
@@ -5753,7 +5756,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
 var CANONICAL_RUN_LOG = path15.join("logs", "v1.4-events.jsonl");
 var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
 
-// src/domains/security/prose-scrub.ts
+// src/domains/security/scrub/prose-scrub.ts
 var PROSE_SECRET_LABELS = /* @__PURE__ */ new Set([
   "password-assignment",
   "api_key-assignment",
@@ -5790,16 +5793,16 @@ var PROSE_CREDENTIAL_PATTERNS = deepFreeze([
 ]);
 var PROSE_WRITE_TOOLS = sealSet(["Write", "Edit", "MultiEdit"]);
 
-// src/domains/security/privileged-actions.ts
+// src/domains/security/policy/privileged-actions.ts
 var RELEASE_LIKE_ROOTS = Object.freeze(["release", "publish", "deploy", "rollout"]);
 var RELEASE_LIKE_TOKENS = Object.freeze(["ship", "merge", "promote"]);
 var PRIVILEGED_ROOTS = Object.freeze(["permission", "credential", "secret", "privilege", "sudo"]);
 var PRIVILEGED_TOKENS = Object.freeze(["grant", "grants", "admin"]);
 
-// src/domains/security/tool-manifest.ts
+// src/domains/security/tools/tool-manifest.ts
 var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({}), required: Object.freeze([]) });
 
-// src/domains/security/tool-sandbox.ts
+// src/domains/security/tools/tool-sandbox.ts
 var import_node_child_process = require("node:child_process");
 var fs9 = __toESM(require("node:fs"));
 var path16 = __toESM(require("node:path"));
@@ -5847,7 +5850,7 @@ var seatbeltProvider = Object.freeze({
 });
 var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
 function findOnPath(name) {
-  for (const dir of (process.env["PATH"] ?? "").split(path16.delimiter).filter(Boolean)) {
+  for (const dir of (envVar("PATH") ?? "").split(path16.delimiter).filter(Boolean)) {
     const p = path16.join(dir, name);
     try {
       if ((fs9.statSync(p).mode & 73) !== 0) return p;
@@ -5884,7 +5887,7 @@ var bubblewrapProvider = Object.freeze({
 var HOST_SANDBOX_LAUNCHERS = Object.freeze([]);
 var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 
-// src/domains/security/knowledge-egress.ts
+// src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
 // scripts/docs-hygiene/scan.ts

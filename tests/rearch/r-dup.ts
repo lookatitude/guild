@@ -59,7 +59,7 @@ export const DUP_SIGS: DupSig[] = [
     // single-line literal was reflowed multi-line, so a literal-substring match is brittle).
     // A re-introduced duplicate of the concern would re-declare inShareSet().
     signature: "export function inShareSet(",
-    canonical: "src/domains/security/share-set.ts",
+    canonical: "src/domains/security/policy/share-set.ts",
   },
   {
     id: "proto-poison-keys",
@@ -76,7 +76,7 @@ export const DUP_SIGS: DupSig[] = [
     // than the old signature: an inline `new Set([...])` copy, a `sealSet([...])`
     // copy, and a bare array copy all now hit, where only the first did before.
     signature: '["__proto__", "prototype", "constructor"]',
-    canonical: "src/domains/security/safe-object.ts",
+    canonical: "src/domains/security/policy/safe-object.ts",
   },
 ];
 

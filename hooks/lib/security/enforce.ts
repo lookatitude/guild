@@ -52,8 +52,8 @@
  */
 
 import * as fs from "node:fs";
-import type { AutonomyMode, BypassPolicy } from "./config.js";
-import type { SecurityEventType, SecurityDecision } from "./events.js";
+import type { AutonomyMode, BypassPolicy } from "../../../src/domains/security";
+import type { SecurityEventType, SecurityDecision } from "../../../src/domains/security";
 
 // ── D-BYPASS autonomy-mode forcing ──────────────────────────────────────────
 

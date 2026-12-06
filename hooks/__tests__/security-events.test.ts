@@ -1,7 +1,7 @@
 /**
  * hooks/__tests__/security-events.test.ts
  *
- * Unit tests for the guild.security_event.v1 emitter (hooks/lib/security/events.ts).
+ * Unit tests for the guild.security_event.v1 emitter (src/domains/security/events/events.ts).
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
@@ -16,7 +16,7 @@ import {
   resolveHostResolution,
   resolveRunDir,
   SECURITY_EVENT_SCHEMA_VERSION,
-} from "../lib/security/events";
+} from "../../src/domains/security";
 
 describe("buildSecurityEvent", () => {
   it("stamps schema_version + ISO ts and carries core fields", () => {

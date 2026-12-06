@@ -22,7 +22,7 @@ import {
   SMOKE_RECEIPT_SCHEMA,
 } from "./host-public-state";
 import { HOST_IDS, type HostId } from "./host-registry-schema";
-import { redact } from "./shared/scrub-redact";
+import { redact } from "../../src/domains/security";
 
 /** The committed evidence root, relative to the plugin repo root. */
 export const EVIDENCE_HOST_SMOKE_REL = "evidence/host-smoke";

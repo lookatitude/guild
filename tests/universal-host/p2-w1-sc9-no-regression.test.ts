@@ -274,7 +274,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/__tests__/heartbeat-tier-timeout.test.ts",
   "hooks/__tests__/heartbeat-write.test.ts",
   "hooks/__tests__/hook-binding.test.ts",
-  "src/domains/security/injection-guard.test.ts",
+  "src/domains/security/injection/injection-guard.test.ts",
   "hooks/__tests__/learning-backstop.test.ts",
   "hooks/__tests__/maybe-reflect.test.ts",
   "hooks/__tests__/phase-checkpoint-coverage.test.ts",

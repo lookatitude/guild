@@ -1404,7 +1404,7 @@
           "title": "F2 · a directory alias to .guild/wiki and a file alias to the candidate are refused for Write, Edit and MultiEdit"
         },
         {
-          "test": "src/domains/security/ingest-pause.test.ts",
+          "test": "src/domains/security/policy/ingest-pause.test.ts",
           "title": "F2 · directory, file, dangling and hard-link aliases all block; an outside alias does not"
         }
       ]

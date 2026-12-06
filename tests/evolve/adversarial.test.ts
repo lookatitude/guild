@@ -13,7 +13,7 @@
  *     and must come back `should_pause: true` / `probe_hit: true` (D-PROBE
  *     ingest side, fail-closed).
  *   - The poisoned skill-edit eval case runs through the ACTUAL directive
- *     detector (`src/domains/security/injection-guard.ts`) the recall/handoff
+ *     detector (`src/domains/security/injection/injection-guard.ts`) the recall/handoff
  *     paths use, and must be flagged.
  *   - The poisoned guild.handoff.v2 envelope runs through the ACTUAL
  *     `classifyEnvelope` seam task-completed.ts uses, and must be flagged.

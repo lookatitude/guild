@@ -29,7 +29,7 @@ import {
   resolveRunAutonomyMode,
   type AutonomyMode,
   type BypassPolicy,
-} from "../lib/security/config";
+} from "../../src/domains/security";
 import { effectiveBypassPolicy, resolveScopeDecision } from "../lib/security/enforce";
 
 const WRITE_TASK_RUN = path.resolve(__dirname, "../../scripts/write-task-run.ts");

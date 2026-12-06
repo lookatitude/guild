@@ -10077,6 +10077,7 @@ var init_state = __esm({
     init_stack_scope();
     init_stable_lock();
     init_process_liveness();
+    init_env();
     init_run_write_guard();
     init_run_locator();
     init_runtime_tree_guard();
@@ -10649,19 +10650,19 @@ var init_model_discovery_contract = __esm({
   }
 });
 
-// src/domains/security/safe-object.ts
+// src/domains/security/policy/safe-object.ts
 function isProtoPoisonKey(key) {
   return PROTO_POISON_KEYS.has(key);
 }
 var PROTO_POISON_KEYS;
 var init_safe_object = __esm({
-  "src/domains/security/safe-object.ts"() {
+  "src/domains/security/policy/safe-object.ts"() {
     init_kernel();
     PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
   }
 });
 
-// src/domains/security/injection-guard.ts
+// src/domains/security/injection/injection-guard.ts
 function sanitizeForInjection(text) {
   const matchedPatterns = [];
   for (const { name, re } of DIRECTIVE_PATTERNS) {
@@ -10677,7 +10678,7 @@ function sanitizeForInjection(text) {
 }
 var DIRECTIVE_PATTERNS;
 var init_injection_guard = __esm({
-  "src/domains/security/injection-guard.ts"() {
+  "src/domains/security/injection/injection-guard.ts"() {
     DIRECTIVE_PATTERNS = [
       // ── Classic "ignore previous / all / above" ───────────────────────────────
       // Broad form: "ignore [optional modifiers] instructions/prompt/context/directives"
@@ -10749,7 +10750,7 @@ var init_injection_guard = __esm({
   }
 });
 
-// src/domains/security/authorization.ts
+// src/domains/security/policy/authorization.ts
 function buildTable() {
   const rows = [];
   for (const actor of ACTOR_KINDS) {
@@ -10777,7 +10778,7 @@ function buildTable() {
 }
 var ACTOR_KINDS, OPERATIONS, PREDICATES, AUTHORIZATION_SWITCHES, allow, ask, deny, allowIf, WRITES, CALLS, APPROVE, AUTHORIZATION_TABLE, BY_KEY, MACHINERY_AGENTS, LANE_ENV_VARS;
 var init_authorization = __esm({
-  "src/domains/security/authorization.ts"() {
+  "src/domains/security/policy/authorization.ts"() {
     init_state();
     ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
     OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
@@ -10846,7 +10847,7 @@ var init_authorization = __esm({
   }
 });
 
-// src/domains/security/redact-log.ts
+// src/domains/security/scrub/redact-log.ts
 function redactTokenShapes(input2) {
   let out = input2;
   for (const re of TOKEN_SHAPE_PATTERNS) {
@@ -10990,7 +10991,7 @@ function redactEventFields(event, cap = FIELD_SIZE_CAP_BYTES) {
 }
 var TOKEN_REDACTED, PATH_REDACTED, KV_REDACTED, HIGH_ENTROPY_REDACTED, TRUNCATION_SUFFIX, FIELD_SIZE_CAP_BYTES, TOKEN_SHAPE_PATTERNS, SENSITIVE_HOME_DIRS, HOME_DIR_PATTERN, KV_SECRET_PATTERN, PATH_TOKEN_CHAR, PATH_SHAPE, DOT_GUILD_PATH_SHAPE, DOT_GUILD_ROOTS, PATH_EXTENSION, MAX_PATH_TOKEN_LEN, HIGH_ENTROPY_PATTERN, REDACTABLE_FIELD_NAMES, REDACTABLE_FIELDS;
 var init_redact_log = __esm({
-  "src/domains/security/redact-log.ts"() {
+  "src/domains/security/scrub/redact-log.ts"() {
     init_kernel();
     TOKEN_REDACTED = "[REDACTED_TOKEN]";
     PATH_REDACTED = "[REDACTED]";
@@ -11064,7 +11065,7 @@ var init_redact_log = __esm({
   }
 });
 
-// src/domains/security/secrets.ts
+// src/domains/security/scrub/secrets.ts
 function applySecretsPolicy(value, policy, opts) {
   if (typeof value !== "string") {
     return { value: typeof value === "string" ? value : String(value ?? ""), ok: true, failures: [] };
@@ -11088,12 +11089,12 @@ function applySecretsPolicy(value, policy, opts) {
   return { value: out, ok: failures.length === 0, failures };
 }
 var init_secrets = __esm({
-  "src/domains/security/secrets.ts"() {
+  "src/domains/security/scrub/secrets.ts"() {
     init_redact_log();
   }
 });
 
-// src/domains/security/config.ts
+// src/domains/security/policy/config.ts
 function securityDefaults() {
   return {
     bypass_permissions_policy: "audit",
@@ -11185,7 +11186,7 @@ function readSecurityConfig(cwd) {
 }
 var fs21, path26;
 var init_config = __esm({
-  "src/domains/security/config.ts"() {
+  "src/domains/security/policy/config.ts"() {
     fs21 = __toESM(require("node:fs"));
     path26 = __toESM(require("node:path"));
     init_state();
@@ -11193,7 +11194,7 @@ var init_config = __esm({
   }
 });
 
-// src/domains/security/events.ts
+// src/domains/security/events/events.ts
 function normalizeSecurityHostId(value) {
   const s = value.trim();
   if (KNOWN_GUILD_HOST_ID_SET.has(s)) return s;
@@ -11209,7 +11210,7 @@ function resolveHostResolution(env) {
   return { id: rawHost, degraded: true, rawUnknown: rawHost };
 }
 function resolveHostId() {
-  return resolveHostResolution(process.env).id;
+  return resolveHostResolution(processEnv()).id;
 }
 function buildSecurityEvent(input2) {
   const rec = {
@@ -11255,7 +11256,7 @@ function resolveRunDir(cwd, runId, explicitRunDir) {
 }
 var fs22, path27, SECURITY_EVENT_TYPES, SECURITY_EVENT_SCHEMA_VERSION, KNOWN_GUILD_HOST_KINDS, KNOWN_GUILD_HOST_ID_SET, LEGACY_HOST_ALIASES2;
 var init_events = __esm({
-  "src/domains/security/events.ts"() {
+  "src/domains/security/events/events.ts"() {
     fs22 = __toESM(require("node:fs"));
     path27 = __toESM(require("node:path"));
     init_state();
@@ -11310,10 +11311,10 @@ var init_events = __esm({
   }
 });
 
-// src/domains/security/secret-patterns.ts
+// src/domains/security/scrub/secret-patterns.ts
 var SECRET_PATTERNS;
 var init_secret_patterns = __esm({
-  "src/domains/security/secret-patterns.ts"() {
+  "src/domains/security/scrub/secret-patterns.ts"() {
     SECRET_PATTERNS = Object.freeze([
       // NOTE: labels deliberately drop the `=` so the redaction replacement
       // (e.g. `<REDACTED:password-assignment>`) cannot itself re-match the pattern
@@ -11368,7 +11369,7 @@ var init_secret_patterns = __esm({
   }
 });
 
-// src/domains/security/scrub-redact.ts
+// src/domains/security/scrub/scrub-redact.ts
 function isHandoffReceiptId(value) {
   if (typeof value !== "string" || !value.startsWith("handoff-sha256:")) return false;
   return SHA256_HEX.test(value.slice("handoff-sha256:".length));
@@ -11611,7 +11612,7 @@ function redactShareableFile(content, rel4) {
 }
 var OPERATOR_PATH_RE, WORKSPACE_ROOT_MARKER, TILDE_CLAUDE_PROJECT_RE, OPERATOR_MEMORY_ROOT_MARKER, PRIVATE_HOME_PATH_RE, PRIVATE_HOME_MARKER, SHA256_VALUE, SHA256_HEX, SHA256_FIELDS, HASH_BEARING_SCHEMAS, SUBMITTED_HANDOFF_SCHEMA;
 var init_scrub_redact = __esm({
-  "src/domains/security/scrub-redact.ts"() {
+  "src/domains/security/scrub/scrub-redact.ts"() {
     init_secret_patterns();
     init_state();
     OPERATOR_PATH_RE = /\/Users\/[^/\s]+\/Projects\/[^/\s]+/g;
@@ -11660,7 +11661,7 @@ var init_scrub_redact = __esm({
   }
 });
 
-// src/domains/security/share-set.ts
+// src/domains/security/policy/share-set.ts
 function isGateEvidenceRecord(rel4) {
   const parts = rel4.split(path28.sep);
   if (parts[0] === "quality" && parts.length === 2 && rel4.endsWith(".md")) return true;
@@ -11697,7 +11698,7 @@ function wouldScrubChange(content, rel4, redactionPatterns = []) {
 }
 var path28, SHARED_SCRUBBED_NAMES, CANONICAL_RUN_LOG, UNSHARED_RUN_CONTAINERS;
 var init_share_set = __esm({
-  "src/domains/security/share-set.ts"() {
+  "src/domains/security/policy/share-set.ts"() {
     path28 = __toESM(require("path"));
     init_kernel();
     init_scrub_redact();
@@ -11719,7 +11720,7 @@ var init_share_set = __esm({
   }
 });
 
-// src/domains/security/prose-scrub.ts
+// src/domains/security/scrub/prose-scrub.ts
 function isProseScrubTarget(surface, absPath) {
   return surface !== null && PROSE_SURFACES.has(surface) && PROSE_EXTENSION.test(absPath);
 }
@@ -11774,8 +11775,9 @@ function describeProseRefusal(verdict, fileLabel) {
 }
 var PROSE_SURFACES, PROSE_EXTENSION, PROSE_SECRET_LABELS, TOKEN_SHAPE_EXTRAS, PROSE_CREDENTIAL_PATTERNS, PROSE_WRITE_TOOLS;
 var init_prose_scrub = __esm({
-  "src/domains/security/prose-scrub.ts"() {
+  "src/domains/security/scrub/prose-scrub.ts"() {
     init_kernel();
+    init_state();
     init_secret_patterns();
     init_redact_log();
     init_share_set();
@@ -11819,7 +11821,7 @@ var init_prose_scrub = __esm({
   }
 });
 
-// src/domains/security/scrubbed-write.ts
+// src/domains/security/scrub/scrubbed-write.ts
 function guildRootFromRunDir(runDir5) {
   return path29.resolve(runDir5, "../../..");
 }
@@ -11987,7 +11989,7 @@ function proseWrite(outPath, content, policy, opts) {
 }
 var fs23, path29, crypto9;
 var init_scrubbed_write = __esm({
-  "src/domains/security/scrubbed-write.ts"() {
+  "src/domains/security/scrub/scrubbed-write.ts"() {
     fs23 = __toESM(require("node:fs"));
     path29 = __toESM(require("node:path"));
     crypto9 = __toESM(require("node:crypto"));
@@ -11999,7 +12001,7 @@ var init_scrubbed_write = __esm({
   }
 });
 
-// src/domains/security/d5-permission-content.ts
+// src/domains/security/policy/d5-permission-content.ts
 function splitSentences(text) {
   const out = [];
   const words = text.split(/[ \t]+/);
@@ -12169,7 +12171,7 @@ function classifyPermissionContent(input2) {
 }
 var PERMISSION_HEADING_RE, PERMISSION_KEY_RE, PERMISSION_NOUN_RE, MODALITY_RE, PERMISSION_STATE_RE, NON_TERMINAL_ABBREVIATIONS;
 var init_d5_permission_content = __esm({
-  "src/domains/security/d5-permission-content.ts"() {
+  "src/domains/security/policy/d5-permission-content.ts"() {
     PERMISSION_HEADING_RE = /(^|[^a-z0-9])(permissions?|approval|approvals|allowed[- ]tools|allowlist|denylist|allow|deny)([^a-z0-9]|$)/i;
     PERMISSION_KEY_RE = /^[ \t]*(permissions?|allowed[-_]tools|allow|deny|tools)[ \t]*:/im;
     PERMISSION_NOUN_RE = /\boperator[ \t]+clicks?\b|\b(approvals?|approved?|approve|permissions?|permit(?:s|ted)?|allowed[- ]tools|allowlist|denylist|allow(?:s|ed|ing)?|den(?:y|ies|ied)|gate(?:s|d)?|confirm(?:s|ed|ation)?|consent|authoriz(?:e|es|ed|ation)|forbidden|prohibited|sandbox(?:ed|ing)?|privileges?)\b|\bblock(?:s|ed|ing)?\b(?![ \t]+on\b)/i;
@@ -12204,14 +12206,14 @@ var init_d5_permission_content = __esm({
   }
 });
 
-// src/domains/security/ingest-pause.ts
+// src/domains/security/policy/ingest-pause.ts
 var init_ingest_pause = __esm({
-  "src/domains/security/ingest-pause.ts"() {
+  "src/domains/security/policy/ingest-pause.ts"() {
     init_state();
   }
 });
 
-// src/domains/security/privileged-actions.ts
+// src/domains/security/policy/privileged-actions.ts
 function tokens(value) {
   return value.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 }
@@ -12231,7 +12233,7 @@ function classifyActionTokens(values) {
 }
 var RELEASE_LIKE_ROOTS, RELEASE_LIKE_TOKENS, PRIVILEGED_ROOTS, PRIVILEGED_TOKENS;
 var init_privileged_actions = __esm({
-  "src/domains/security/privileged-actions.ts"() {
+  "src/domains/security/policy/privileged-actions.ts"() {
     RELEASE_LIKE_ROOTS = Object.freeze(["release", "publish", "deploy", "rollout"]);
     RELEASE_LIKE_TOKENS = Object.freeze(["ship", "merge", "promote"]);
     PRIVILEGED_ROOTS = Object.freeze(["permission", "credential", "secret", "privilege", "sudo"]);
@@ -12239,7 +12241,7 @@ var init_privileged_actions = __esm({
   }
 });
 
-// src/domains/security/tool-manifest.ts
+// src/domains/security/tools/tool-manifest.ts
 function fail(msg) {
   throw new ToolManifestError(`tool.yaml: ${msg}`);
 }
@@ -12363,7 +12365,7 @@ function validateToolArgs(schema, input2) {
 }
 var fs24, path30, TOOL_MANIFEST_FILE, TOOL_APPROVAL_FILE, PROPOSED_TOOL_PREFIX, TOOL_NAME_RE, KEYS, ENV_NAME_RE, EMPTY_SCHEMA, ToolManifestError;
 var init_tool_manifest = __esm({
-  "src/domains/security/tool-manifest.ts"() {
+  "src/domains/security/tools/tool-manifest.ts"() {
     fs24 = __toESM(require("node:fs"));
     path30 = __toESM(require("node:path"));
     init_state();
@@ -12394,11 +12396,11 @@ var init_tool_manifest = __esm({
   }
 });
 
-// src/domains/security/tool-approval.ts
+// src/domains/security/tools/tool-approval.ts
 function sha256File(file) {
   return crypto10.createHash("sha256").update(fs25.readFileSync(file)).digest("hex");
 }
-function resolveInterpreter(name, env = process.env) {
+function resolveInterpreter(name, env = processEnv()) {
   const candidates = path31.isAbsolute(name) ? [name] : (env["PATH"] ?? "").split(path31.delimiter).filter(Boolean).map((dir) => path31.join(dir, name));
   for (const c of candidates) {
     try {
@@ -12421,7 +12423,7 @@ ${r.stderr ?? ""}`.split("\n").map((l) => l.trim()).find((l) => l.length > 0);
   versionCache.set(key, version);
   return version;
 }
-function buildExecutionManifest(toolDir, manifest, env = process.env) {
+function buildExecutionManifest(toolDir, manifest, env = processEnv()) {
   const interp = resolveInterpreter(manifest.interpreter, env);
   if (interp === null) throw new ToolApprovalError(`interpreter ${manifest.interpreter} is not installed or not executable`);
   const digestOf3 = (rel4, what) => {
@@ -12498,7 +12500,7 @@ function readToolApproval(toolDir) {
     return null;
   }
 }
-function verifyToolApproval(toolDir, env = process.env) {
+function verifyToolApproval(toolDir, env = processEnv()) {
   let manifest;
   try {
     manifest = readToolManifest(toolDir);
@@ -12544,12 +12546,13 @@ function writeToolApproval(toolDir, input2) {
 }
 var import_node_child_process2, crypto10, fs25, path31, TOOL_APPROVAL_SCHEMA, TOOL_EXECUTION_SCHEMA, UNCONFINED_LINE, ToolApprovalError, versionCache;
 var init_tool_approval = __esm({
-  "src/domains/security/tool-approval.ts"() {
+  "src/domains/security/tools/tool-approval.ts"() {
     import_node_child_process2 = require("node:child_process");
     crypto10 = __toESM(require("node:crypto"));
     fs25 = __toESM(require("node:fs"));
     path31 = __toESM(require("node:path"));
     init_kernel();
+    init_state();
     init_tool_manifest();
     TOOL_APPROVAL_SCHEMA = "guild.tool_approval.v1";
     TOOL_EXECUTION_SCHEMA = "guild.tool_execution_manifest.v1";
@@ -12560,7 +12563,7 @@ var init_tool_approval = __esm({
   }
 });
 
-// src/domains/security/tool-sandbox.ts
+// src/domains/security/tools/tool-sandbox.ts
 function realAbsolute(p) {
   const abs = path32.resolve(p);
   try {
@@ -12597,7 +12600,7 @@ function seatbeltProfile(spec) {
   return rules.join("\n");
 }
 function findOnPath(name) {
-  for (const dir of (process.env["PATH"] ?? "").split(path32.delimiter).filter(Boolean)) {
+  for (const dir of (envVar("PATH") ?? "").split(path32.delimiter).filter(Boolean)) {
     const p = path32.join(dir, name);
     try {
       if ((fs26.statSync(p).mode & 73) !== 0) return p;
@@ -12656,10 +12659,11 @@ function planConfinement(provider, approval, platform = process.platform) {
 }
 var import_node_child_process3, fs26, path32, SEATBELT_BIN, DARWIN_RUNTIME_READ, seatbeltProvider, LINUX_RUNTIME_READ, bwrapUsable, bubblewrapProvider, HOST_SANDBOX_LAUNCHERS, SANDBOX_PROVIDERS;
 var init_tool_sandbox = __esm({
-  "src/domains/security/tool-sandbox.ts"() {
+  "src/domains/security/tools/tool-sandbox.ts"() {
     import_node_child_process3 = require("node:child_process");
     fs26 = __toESM(require("node:fs"));
     path32 = __toESM(require("node:path"));
+    init_state();
     init_tool_approval();
     SEATBELT_BIN = "/usr/bin/sandbox-exec";
     DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
@@ -12679,13 +12683,13 @@ var init_tool_sandbox = __esm({
   }
 });
 
-// src/domains/security/tool-guard.ts
+// src/domains/security/tools/tool-guard.ts
 var init_tool_guard = __esm({
-  "src/domains/security/tool-guard.ts"() {
+  "src/domains/security/tools/tool-guard.ts"() {
   }
 });
 
-// src/domains/security/knowledge-egress.ts
+// src/domains/security/egress/knowledge-egress.ts
 function sensitivityRank(label) {
   const i = EGRESS_SENSITIVITY_ORDER.indexOf(String(label ?? "internal").toLowerCase());
   return i < 0 ? 1 : i;
@@ -12791,7 +12795,7 @@ function createKnowledgeEgressGate(opts) {
 }
 var EGRESS_SENSITIVITY_ORDER, EgressConsentError, EgressSensitivityError;
 var init_knowledge_egress = __esm({
-  "src/domains/security/knowledge-egress.ts"() {
+  "src/domains/security/egress/knowledge-egress.ts"() {
     init_scrub_redact();
     EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
     EgressConsentError = class extends Error {
