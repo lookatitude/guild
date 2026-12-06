@@ -41,7 +41,7 @@ import { familyForHostId, rungKeyForSession, rungPlanForFamily } from "../src/ad
 import { modelFamilyForHostFamily } from "../src/domains/config";
 import { parseYaml } from "../src/domains/state";
 import { resolveAdoptedDefinition } from "./lib/capability/definition-ref-for-dispatch";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import {
   observeProcessStart,
   terminateBoundPane,

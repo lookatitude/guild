@@ -72,7 +72,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
-import { durableGuildDir, guardRunWrite } from "./lib/state/storage";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ── Constants ────────────────────────────────────────────────────────────────

@@ -16,9 +16,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { readRunKind } from "../kernel";
 import type { LifetimePolicy } from "../config";
-import { readScalarField, type LocatedRun, type RunLocation } from "../state";
+import { readScalarField, type LocatedRun, type RunLocation, readRunKind } from "../state";
 import { measureRunActivityMs } from "./run-activity";
 import { RUN_META_FILE, readRunMeta } from "./run-meta";
 

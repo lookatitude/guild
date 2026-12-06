@@ -2524,7 +2524,7 @@ export function cmdProvidersDetect(cwd: string, probe?: ProbeEnv): number {
  * Exit codes: 0 success; 1 bad input / IO error; 2 bad --cwd.
  */
 import * as crypto from "node:crypto";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 
 function sha256Hex(text: string): string {
   return crypto.createHash("sha256").update(text, "utf8").digest("hex");

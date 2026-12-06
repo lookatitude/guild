@@ -39,8 +39,8 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { RunKindConflictError, checkContained, claimRunKind, isRefused, prepareContainedWrite, readRunKind } from "../kernel";
-import { durableGuildDir } from "../state";
+import { checkContained, isRefused, prepareContainedWrite } from "../kernel";
+import { durableGuildDir, RunKindConflictError, claimRunKind, readRunKind } from "../state";
 import { readSessionBinding, type SessionBinding } from "../config";
 import { redactHomeDirPaths, redactKeyValueSecrets, redactTokenShapes } from "../security";
 import { readRunBindingRecord, runBindingPath, type RunBindingRecord } from "./run-binding";

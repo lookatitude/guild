@@ -31,7 +31,7 @@ import {
   isUnderDurable,
   STORAGE_ARTIFACT_REGISTRY,
   type GuildStorage,
-} from "./storage";
+} from "../../../src/domains/state";
 import {
   eagerEntriesFor,
   lazyEntriesFor,

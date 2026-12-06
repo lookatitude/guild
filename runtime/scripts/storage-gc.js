@@ -3090,7 +3090,7 @@ module.exports = __toCommonJS(storage_gc_exports);
 var fs2 = __toESM(require("node:fs"));
 var path2 = __toESM(require("node:path"));
 
-// src/domains/state/guild-root.ts
+// src/domains/state/storage/guild-root.ts
 var fs = __toESM(require("node:fs"));
 var path = __toESM(require("node:path"));
 function resolveGuildRoot(startDir) {
@@ -3195,56 +3195,9 @@ if (isProcessEntry()) {
   }
 }
 
-// src/domains/state/atomic-write.ts
-var fs4 = __toESM(require("fs"));
-var path4 = __toESM(require("path"));
-var crypto = __toESM(require("crypto"));
-
-// src/domains/state/plugin-install-guard.ts
-var fs3 = __toESM(require("node:fs"));
-var path3 = __toESM(require("node:path"));
-function assertNotUnderPluginInstall(absPath, pluginInstallRoot) {
-  const root = pluginInstallRoot ?? process.env["GUILD_PLUGIN_ROOT"] ?? process.env["CLAUDE_PLUGIN_ROOT"] ?? process.env["CODEX_PLUGIN_ROOT"];
-  if (!root) return;
-  const resolvedRoot = path3.resolve(root);
-  const rel3 = path3.relative(resolvedRoot, path3.resolve(absPath));
-  if (rel3 === "" || !rel3.startsWith("..") && !path3.isAbsolute(rel3)) {
-    const underOwnDotGuild = rel3 === ".guild" || rel3.startsWith(`.guild${path3.sep}`);
-    if (underOwnDotGuild && fs3.existsSync(path3.join(resolvedRoot, ".git"))) return;
-    throw new Error(`project-created Guild artifact would be written under plugin install dir: ${absPath}`);
-  }
-}
-
-// src/domains/state/atomic-write.ts
-function atomicWrite(targetPath, content, pluginInstallRoot) {
-  writeThroughTemp(targetPath, content, false, pluginInstallRoot);
-}
-function writeThroughTemp(targetPath, content, durable, pluginInstallRoot) {
-  assertNotUnderPluginInstall(targetPath, pluginInstallRoot);
-  const dir = path4.dirname(targetPath);
-  fs4.mkdirSync(dir, { recursive: true });
-  const unique = `${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
-  const tmpPath = path4.join(dir, `.${path4.basename(targetPath)}.tmp-${unique}`);
-  if (durable) {
-    const fd = fs4.openSync(tmpPath, "w");
-    try {
-      fs4.writeFileSync(fd, content, "utf8");
-      fs4.fsyncSync(fd);
-    } finally {
-      fs4.closeSync(fd);
-    }
-  } else {
-    fs4.writeFileSync(tmpPath, content, "utf8");
-  }
-  try {
-    fs4.renameSync(tmpPath, targetPath);
-  } catch (err) {
-    try {
-      fs4.unlinkSync(tmpPath);
-    } catch {
-    }
-    throw err;
-  }
+// src/domains/state/io/env.ts
+function processEnv() {
+  return process.env;
 }
 
 // src/domains/kernel/module-registry/module-manifest.ts
@@ -3259,17 +3212,17 @@ var OWNED_INVENTORY_CATEGORIES = Object.freeze([
 
 // src/domains/kernel/yaml/yaml-loader.ts
 var import_node_module = require("node:module");
-var path6 = __toESM(require("node:path"));
+var path4 = __toESM(require("node:path"));
 
 // src/domains/kernel/bootstrap/plugin-root.ts
-var fs5 = __toESM(require("node:fs"));
-var path5 = __toESM(require("node:path"));
-var PLUGIN_ROOT_MARKER = path5.join("runtime", "guild-mcp.js");
+var fs3 = __toESM(require("node:fs"));
+var path3 = __toESM(require("node:path"));
+var PLUGIN_ROOT_MARKER = path3.join("runtime", "guild-mcp.js");
 function findPluginRoot(fromDir) {
-  let dir = path5.resolve(fromDir);
+  let dir = path3.resolve(fromDir);
   for (; ; ) {
-    if (fs5.existsSync(path5.join(dir, PLUGIN_ROOT_MARKER))) return dir;
-    const parent = path5.dirname(dir);
+    if (fs3.existsSync(path3.join(dir, PLUGIN_ROOT_MARKER))) return dir;
+    const parent = path3.dirname(dir);
     if (parent === dir) return null;
     dir = parent;
   }
@@ -3280,19 +3233,19 @@ function pluginLocalScriptsRoots() {
   const own = findPluginRoot(__dirname);
   return [
     // The package this code shipped in, whatever the bundle depth (runtime/scripts).
-    ...own === null ? [] : [path6.join(own, "scripts")],
+    ...own === null ? [] : [path4.join(own, "scripts")],
     // The bundled agent-team hook layout (hooks/agent-team/dist) sits three
     // levels under plugin/.
-    path6.resolve(__dirname, "..", "..", "..", "scripts"),
+    path4.resolve(__dirname, "..", "..", "..", "scripts"),
     // Bundled hook layout (hooks/dist) and src/adapters both sit two levels under.
-    path6.resolve(__dirname, "..", "..", "scripts"),
+    path4.resolve(__dirname, "..", "..", "scripts"),
     // Source TS layout (src/domains/kernel/yaml) and src/adapters/model-discovery.
-    path6.resolve(__dirname, "..", "..", "..", "..", "scripts")
+    path4.resolve(__dirname, "..", "..", "..", "..", "scripts")
   ];
 }
 function tryScriptsRoot(scriptsRoot) {
   try {
-    const requireFrom = (0, import_node_module.createRequire)(path6.join(scriptsRoot, "package.json"));
+    const requireFrom = (0, import_node_module.createRequire)(path4.join(scriptsRoot, "package.json"));
     return requireFrom("js-yaml");
   } catch {
     return null;
@@ -3309,7 +3262,7 @@ function loadYamlApi() {
     return require_js_yaml();
   } catch {
   }
-  const cwdRoot = path6.resolve(process.cwd(), "scripts");
+  const cwdRoot = path4.resolve(process.cwd(), "scripts");
   tried.push(cwdRoot);
   const api = tryScriptsRoot(cwdRoot);
   if (api) return api;
@@ -3407,8 +3360,6 @@ function frozenList(items, options = {}) {
 }
 
 // src/domains/kernel/containment/path-containment.ts
-var fs6 = __toESM(require("node:fs"));
-var path7 = __toESM(require("node:path"));
 var CONTAINMENT_REFUSAL_CODES = Object.freeze([
   "root-unresolvable",
   "no-existing-ancestor",
@@ -3420,152 +3371,6 @@ var CONTAINMENT_REFUSAL_CODES = Object.freeze([
   "parent-traversal",
   "destination-moved"
 ]);
-function isRefused(r) {
-  return "code" in r;
-}
-function escapes(rel3) {
-  return rel3 === ".." || rel3.startsWith(`..${path7.sep}`) || path7.isAbsolute(rel3);
-}
-function refuse(code, detail) {
-  return Object.freeze({ contained: false, code, detail });
-}
-function hasParentSegment(p) {
-  return p.split(/[\\/]/).includes("..");
-}
-function lstatOrNull(p) {
-  try {
-    return fs6.lstatSync(p);
-  } catch {
-    return null;
-  }
-}
-function isWithin(child, parent) {
-  const rel3 = path7.relative(parent, child);
-  return rel3 === "" || !escapes(rel3);
-}
-function checkContained(root, target, options = {}) {
-  const policy = options.policy ?? "resolve";
-  let realRoot2;
-  try {
-    realRoot2 = fs6.realpathSync(path7.resolve(root));
-  } catch {
-    return refuse("root-unresolvable", `project root ${root} does not resolve`);
-  }
-  if (hasParentSegment(target)) {
-    return refuse(
-      "parent-traversal",
-      `refusing a path spelled with a ".." segment (${target}) \u2014 parent traversal cannot be resolved before symlinks`
-    );
-  }
-  const abs = path7.isAbsolute(target) ? path7.resolve(target) : path7.resolve(realRoot2, target);
-  let probe = abs;
-  let probeStat = null;
-  for (; ; ) {
-    probeStat = lstatOrNull(probe);
-    if (probeStat !== null) break;
-    const parent = path7.dirname(probe);
-    if (parent === probe) {
-      return refuse("no-existing-ancestor", `no existing ancestor of ${abs}`);
-    }
-    probe = parent;
-  }
-  if (options.requireRegularFileLeaf && probe === abs && !probeStat.isFile()) {
-    const what = probeStat.isSymbolicLink() ? "symlink" : probeStat.isDirectory() ? "directory" : "special file";
-    return refuse(
-      "leaf-not-regular-file",
-      `${abs} exists and is not a regular file (${what}); refusing to write through it`
-    );
-  }
-  let realProbe;
-  try {
-    realProbe = fs6.realpathSync(probe);
-  } catch {
-    return refuse(
-      "dangling-symlink",
-      `${probe} is a symlink that does not resolve; refusing to write through it`
-    );
-  }
-  const rel3 = path7.relative(realRoot2, realProbe);
-  if (rel3 !== "" && escapes(rel3)) {
-    return refuse("outside-root", `${abs} resolves outside the project root (${realProbe})`);
-  }
-  if (policy === "physical") {
-    const parsed = path7.parse(abs);
-    let walk = parsed.root;
-    for (const seg of abs.slice(parsed.root.length).split(path7.sep)) {
-      if (seg === "" || seg === ".") continue;
-      walk = path7.join(walk, seg);
-      const st = lstatOrNull(walk);
-      if (st === null || !st.isSymbolicLink()) continue;
-      let segReal;
-      try {
-        segReal = fs6.realpathSync(walk);
-      } catch {
-        return refuse("dangling-symlink", `${walk} is a symlink that does not resolve`);
-      }
-      const segRel = path7.relative(realRoot2, segReal);
-      const strictlyInside = segRel !== "" && !escapes(segRel);
-      if (strictlyInside) {
-        return refuse("physical-symlink", `refusing \u2014 symlinked path segment: ${walk}`);
-      }
-    }
-  }
-  const tail = path7.relative(probe, abs);
-  const realPath = tail === "" ? realProbe : path7.join(realProbe, tail);
-  return Object.freeze({ contained: true, realRoot: realRoot2, realPath });
-}
-function prepareContainedWrite(root, target, options = {}) {
-  if (hasParentSegment(target)) {
-    return refuse(
-      "parent-traversal",
-      `refusing a path spelled with a ".." segment (${target}) \u2014 parent traversal cannot be resolved before symlinks`
-    );
-  }
-  let canonRoot;
-  try {
-    canonRoot = fs6.realpathSync(path7.resolve(root));
-  } catch {
-    return refuse("root-unresolvable", `project root ${root} does not resolve`);
-  }
-  const abs = path7.isAbsolute(target) ? path7.resolve(target) : path7.resolve(canonRoot, target);
-  const dir = path7.dirname(abs);
-  const pre = checkContained(root, dir, { policy: options.policy });
-  if (isRefused(pre)) return pre;
-  try {
-    fs6.mkdirSync(dir, { recursive: true });
-  } catch (err) {
-    return refuse("mkdir-failed", `could not create ${dir}: ${err?.message ?? "unknown"}`);
-  }
-  const post = checkContained(root, abs, options);
-  if (isRefused(post)) return post;
-  let realDir;
-  try {
-    realDir = fs6.realpathSync(dir);
-  } catch {
-    return refuse("dangling-symlink", `${dir} stopped resolving between the check and the write`);
-  }
-  return Object.freeze({
-    contained: true,
-    realRoot: post.realRoot,
-    realPath: post.realPath,
-    realDir
-  });
-}
-
-// src/domains/kernel/containment/runtime-tree-guard.ts
-var RUNTIME_SUBTREE_SEGMENTS = sealSet(
-  [
-    "skills",
-    "agents",
-    "commands",
-    "hooks",
-    ".claude-plugin",
-    "dist",
-    "src",
-    "templates"
-  ],
-  "RUNTIME_SUBTREE_SEGMENTS"
-);
 
 // src/domains/kernel/ports/tier-bus.ts
 var BUS_TIERS = frozenList(["T0", "T1", "T2"]);
@@ -3578,7 +3383,6 @@ var TIER_BUS_CONTRACT = deepFreeze({
 });
 
 // src/domains/kernel/ids/reserved-identity-fields.ts
-var path8 = __toESM(require("node:path"));
 var RESERVED_IDENTITY_FIELDS = Object.freeze([
   // logical-run
   "source_id",
@@ -3645,13 +3449,12 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
   "agent_instance_id",
   "request_id"
 ]);
-var RUN_KIND_V2_MANIFEST_RELPATH = path8.join("lineage", "logical-run.json");
 
 // src/domains/kernel/bootstrap/runtime-floor.ts
 var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
 var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
 
-// src/domains/state/dependency-graph-schema.ts
+// src/domains/state/storage/dependency-graph-schema.ts
 var DEPENDENCY_GRAPH_SCHEMA_VERSION = "guild.dependency_graph.v1";
 var DEPENDENCY_GRAPH_V1_EXAMPLE = deepFreeze({
   schema_version: DEPENDENCY_GRAPH_SCHEMA_VERSION,
@@ -3666,10 +3469,10 @@ var DEPENDENCY_GRAPH_V1_EXAMPLE = deepFreeze({
   ]
 });
 
-// src/domains/state/storage-roots.ts
-var crypto2 = __toESM(require("node:crypto"));
+// src/domains/state/storage/storage-roots.ts
+var crypto = __toESM(require("node:crypto"));
 var os = __toESM(require("node:os"));
-var path9 = __toESM(require("node:path"));
+var path5 = __toESM(require("node:path"));
 var OVERRIDE_KEYS = {
   state: "GUILD_STATE_HOME",
   cache: "GUILD_CACHE_HOME",
@@ -3680,43 +3483,44 @@ var GUILD_NAMESPACE = "guild";
 function platformStateRoot(platform, env, home) {
   if (platform === "win32") {
     const local = env.LOCALAPPDATA;
-    return local ? path9.join(local, "Guild", "state") : path9.join(home, "AppData", "Local", "Guild", "state");
+    return local ? path5.join(local, "Guild", "state") : path5.join(home, "AppData", "Local", "Guild", "state");
   }
   if (platform === "darwin") {
-    return path9.join(home, "Library", "Application Support", "Guild", "state");
+    return path5.join(home, "Library", "Application Support", "Guild", "state");
   }
   const xdg = env.XDG_STATE_HOME;
-  return xdg ? path9.join(xdg, GUILD_NAMESPACE) : path9.join(home, ".local", "state", GUILD_NAMESPACE);
+  return xdg ? path5.join(xdg, GUILD_NAMESPACE) : path5.join(home, ".local", "state", GUILD_NAMESPACE);
 }
 function platformCacheRoot(platform, env, home) {
   if (platform === "win32") {
     const local = env.LOCALAPPDATA;
-    return local ? path9.join(local, "Guild", "cache") : path9.join(home, "AppData", "Local", "Guild", "cache");
+    return local ? path5.join(local, "Guild", "cache") : path5.join(home, "AppData", "Local", "Guild", "cache");
   }
   if (platform === "darwin") {
-    return path9.join(home, "Library", "Caches", "Guild");
+    return path5.join(home, "Library", "Caches", "Guild");
   }
   const xdg = env.XDG_CACHE_HOME;
-  return xdg ? path9.join(xdg, GUILD_NAMESPACE) : path9.join(home, ".cache", GUILD_NAMESPACE);
+  return xdg ? path5.join(xdg, GUILD_NAMESPACE) : path5.join(home, ".cache", GUILD_NAMESPACE);
 }
 function guildRootId(activeRoot) {
-  const abs = path9.resolve(activeRoot);
-  const digest = crypto2.createHash("sha256").update(abs).digest("hex").slice(0, 12);
-  const base = path9.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
+  const abs = path5.resolve(activeRoot);
+  const digest = crypto.createHash("sha256").update(abs).digest("hex").slice(0, 12);
+  const base = path5.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
   return `${base}-${digest}`;
 }
+var GUILD_DIR_NAME = ".guild";
 function durableGuildDir(activeRoot) {
-  return path9.join(activeRoot, ".guild");
+  return path5.join(activeRoot, ".guild");
 }
 function resolveStorageRoots(opts) {
-  const env = opts.env ?? process.env;
+  const env = opts.env ?? processEnv();
   const platform = opts.platform ?? process.platform;
   const home = opts.homedir ?? os.homedir();
   const tmp = opts.tmpdir ?? os.tmpdir();
-  const activeRoot = path9.resolve(opts.activeRoot);
+  const activeRoot = path5.resolve(opts.activeRoot);
   const override = (key) => {
     const raw = env[OVERRIDE_KEYS[key]];
-    return raw && raw.trim() ? path9.resolve(raw.trim()) : null;
+    return raw && raw.trim() ? path5.resolve(raw.trim()) : null;
   };
   const state = override("state") ?? platformStateRoot(platform, env, home);
   const cache = override("cache") ?? platformCacheRoot(platform, env, home);
@@ -3724,21 +3528,21 @@ function resolveStorageRoots(opts) {
     durable: durableGuildDir(activeRoot),
     state,
     cache,
-    worktrees: override("worktrees") ?? path9.join(cache, "worktrees"),
-    temp: override("temp") ?? path9.join(tmp, GUILD_NAMESPACE)
+    worktrees: override("worktrees") ?? path5.join(cache, "worktrees"),
+    temp: override("temp") ?? path5.join(tmp, GUILD_NAMESPACE)
   };
 }
 
-// src/domains/state/guild-discovery.ts
-var fs8 = __toESM(require("node:fs"));
-var path13 = __toESM(require("node:path"));
+// src/domains/state/storage/guild-discovery.ts
+var fs5 = __toESM(require("node:fs"));
+var path9 = __toESM(require("node:path"));
 
-// src/domains/state/storage-indexes.ts
-var fs7 = __toESM(require("node:fs"));
-var path12 = __toESM(require("node:path"));
+// src/domains/state/storage/storage-indexes.ts
+var fs4 = __toESM(require("node:fs"));
+var path8 = __toESM(require("node:path"));
 
-// src/domains/state/storage-policy.ts
-var path10 = __toESM(require("node:path"));
+// src/domains/state/storage/storage-policy.ts
+var path6 = __toESM(require("node:path"));
 var NON_DURABLE_CLASSES = sealSet(
   ["runtime", "cache", "managed-resource", "temporary"],
   "NON_DURABLE_CLASSES"
@@ -3764,8 +3568,8 @@ var KTD16_FROZEN_PREFIXES = deepFreeze([
   "recommendations"
 ]);
 function isUnderDurable(abs, guildDir) {
-  const rel3 = path10.relative(path10.resolve(guildDir), path10.resolve(abs));
-  return rel3 === "" || !rel3.startsWith("..") && !path10.isAbsolute(rel3);
+  const rel3 = path6.relative(path6.resolve(guildDir), path6.resolve(abs));
+  return rel3 === "" || !rel3.startsWith("..") && !path6.isAbsolute(rel3);
 }
 var StoragePlacementError = class extends Error {
   constructor(storageClass, resolvedPath, detail) {
@@ -3800,7 +3604,7 @@ function assertSafeSegments(segments) {
     if (typeof raw !== "string" || raw.trim() === "") {
       throw new Error("guild storage: empty path segment");
     }
-    if (path10.isAbsolute(raw) || /^[A-Za-z]:/.test(raw) || raw.startsWith("\\\\")) {
+    if (path6.isAbsolute(raw) || /^[A-Za-z]:/.test(raw) || raw.startsWith("\\\\")) {
       throw new Error(`guild storage: absolute path segment is refused: ${raw}`);
     }
     if (raw.includes("\0")) {
@@ -3824,44 +3628,44 @@ var DURABLE_SUBTREES = deepFreeze({
    * `definition("sources", id)` — the one logical name that maps elsewhere, onto
    * the durable sources tree that already exists, so R59 does not invent a third home.
    */
-  sources: path10.join("knowledge", "sources"),
+  sources: path6.join("knowledge", "sources"),
   initiatives: "initiatives",
   /** KTD16 freeze. */
   runs: "runs",
   artifacts: "artifacts"
 });
 
-// src/domains/state/storage-root-cache.ts
-var path11 = __toESM(require("node:path"));
+// src/domains/state/storage/storage-root-cache.ts
+var path7 = __toESM(require("node:path"));
 function guildRootCacheBase(roots, rootId) {
-  return path11.join(roots.cache, "roots", rootId);
+  return path7.join(roots.cache, "roots", rootId);
 }
 
-// src/domains/state/storage-indexes.ts
+// src/domains/state/storage/storage-indexes.ts
 function realRoot(cwd) {
   try {
-    return fs7.realpathSync(cwd);
+    return fs4.realpathSync(cwd);
   } catch {
     return cwd;
   }
 }
 function readStorageLayoutVersion(root) {
   try {
-    const doc = JSON.parse(fs7.readFileSync(path12.join(root, ".guild", "storage-layout.json"), "utf8"));
+    const doc = JSON.parse(fs4.readFileSync(path8.join(root, ".guild", "storage-layout.json"), "utf8"));
     return typeof doc.storage_layout_version === "number" ? doc.storage_layout_version : null;
   } catch {
     return null;
   }
 }
 function legacyIndexesDir(root) {
-  return path12.join(root, ".guild", "indexes");
+  return path8.join(root, ".guild", "indexes");
 }
 function knowledgeIndexesDir(root) {
   const v = readStorageLayoutVersion(root);
   if (v === null || v < 2) return legacyIndexesDir(root);
   const real = realRoot(root);
   const roots = resolveStorageRoots({ activeRoot: real });
-  const abs = path12.join(guildRootCacheBase(roots, guildRootId(real)), "indexes");
+  const abs = path8.join(guildRootCacheBase(roots, guildRootId(real)), "indexes");
   assertClassPlacement("cache", abs, roots.durable);
   return abs;
 }
@@ -3882,38 +3686,38 @@ function knowledgeIndexesReadDir(root, probe = TREE_PROBES) {
   const primary = knowledgeIndexesDir(root);
   const legacy = legacyIndexesDir(root);
   const probes = typeof probe === "string" ? [probe] : probe;
-  const has = (dir) => probes.some((n) => fs7.existsSync(path12.join(dir, n)));
+  const has = (dir) => probes.some((n) => fs4.existsSync(path8.join(dir, n)));
   if (primary === legacy || has(primary)) return primary;
   return has(legacy) ? legacy : primary;
 }
 
-// src/domains/state/guild-discovery.ts
+// src/domains/state/storage/guild-discovery.ts
 function readJson(file) {
   try {
-    return JSON.parse(fs8.readFileSync(file, "utf8"));
+    return JSON.parse(fs5.readFileSync(file, "utf8"));
   } catch {
     return null;
   }
 }
 function resolveRepoRootPreferGit(startCwd) {
-  let current = path13.resolve(startCwd);
+  let current = path9.resolve(startCwd);
   let firstGuildRoot = null;
   for (; ; ) {
-    if (fs8.existsSync(path13.join(current, ".git"))) return current;
-    const guildDir = path13.join(current, ".guild");
-    if (firstGuildRoot === null && fs8.existsSync(guildDir)) {
+    if (fs5.existsSync(path9.join(current, ".git"))) return current;
+    const guildDir = path9.join(current, ".guild");
+    if (firstGuildRoot === null && fs5.existsSync(guildDir)) {
       try {
-        if (fs8.statSync(guildDir).isDirectory()) firstGuildRoot = current;
+        if (fs5.statSync(guildDir).isDirectory()) firstGuildRoot = current;
       } catch {
       }
     }
-    const parent = path13.dirname(current);
+    const parent = path9.dirname(current);
     if (parent === current) return firstGuildRoot ?? resolveGuildRoot(startCwd);
     current = parent;
   }
 }
 function readWorkspaceMode(root) {
-  const raw = readJson(path13.join(root, ".guild", "settings.json"));
+  const raw = readJson(path9.join(root, ".guild", "settings.json"));
   if (!raw || typeof raw !== "object") return "auto";
   const workspace = raw["workspace"];
   if (!workspace || typeof workspace !== "object") return "auto";
@@ -3921,7 +3725,7 @@ function readWorkspaceMode(root) {
   return mode === "on" || mode === "off" || mode === "auto" ? mode : "auto";
 }
 function readWorkspaceManifest(root) {
-  const raw = readJson(path13.join(root, ".guild", "workspace.json"));
+  const raw = readJson(path9.join(root, ".guild", "workspace.json"));
   if (!raw || typeof raw !== "object") return null;
   const obj = raw;
   if (obj["schema_version"] !== "guild.workspace.v1") return null;
@@ -3930,23 +3734,23 @@ function readWorkspaceManifest(root) {
 function immediateMarkedChildren(root) {
   let entries = [];
   try {
-    entries = fs8.readdirSync(root, { withFileTypes: true });
+    entries = fs5.readdirSync(root, { withFileTypes: true });
   } catch {
     return [];
   }
   const children = [];
   for (const ent of entries) {
     if (!ent.isDirectory()) continue;
-    const childRoot = path13.join(root, ent.name);
-    const hasGit = fs8.existsSync(path13.join(childRoot, ".git"));
-    const hasGuild = fs8.existsSync(path13.join(childRoot, ".guild"));
+    const childRoot = path9.join(root, ent.name);
+    const hasGit = fs5.existsSync(path9.join(childRoot, ".git"));
+    const hasGuild = fs5.existsSync(path9.join(childRoot, ".guild"));
     if (!hasGit && !hasGuild) continue;
     children.push({
       name: ent.name,
       path: ent.name,
       kind: hasGuild ? "sub-guild" : "sub-project",
-      has_wiki: fs8.existsSync(path13.join(childRoot, ".guild", "wiki")),
-      has_indexes: fs8.existsSync(knowledgeIndexesReadDir(childRoot, ""))
+      has_wiki: fs5.existsSync(path9.join(childRoot, ".guild", "wiki")),
+      has_indexes: fs5.existsSync(knowledgeIndexesReadDir(childRoot, ""))
     });
   }
   return children;
@@ -3964,44 +3768,44 @@ function isWorkspaceRoot(root) {
   return immediateMarkedChildren(root).length > 0;
 }
 function findParentWorkspace(activeRoot) {
-  const parent = path13.dirname(activeRoot);
+  const parent = path9.dirname(activeRoot);
   if (parent === activeRoot) return null;
-  const activeResolved = path13.resolve(activeRoot);
+  const activeResolved = path9.resolve(activeRoot);
   const manifest = readWorkspaceManifest(parent);
   if (manifest?.is_workspace && Array.isArray(manifest.sub_guilds)) {
     for (const entry of manifest.sub_guilds) {
       if (typeof entry.name !== "string" || typeof entry.path !== "string") continue;
-      const childRoot = path13.resolve(parent, entry.path);
+      const childRoot = path9.resolve(parent, entry.path);
       if (childRoot === activeResolved) return { root: parent, entry };
     }
     return null;
   }
   try {
-    if (!fs8.lstatSync(activeResolved).isDirectory()) return null;
+    if (!fs5.lstatSync(activeResolved).isDirectory()) return null;
   } catch {
     return null;
   }
-  const hasGit = fs8.existsSync(path13.join(activeRoot, ".git"));
-  const hasGuild = fs8.existsSync(path13.join(activeRoot, ".guild"));
+  const hasGit = fs5.existsSync(path9.join(activeRoot, ".git"));
+  const hasGuild = fs5.existsSync(path9.join(activeRoot, ".guild"));
   if (!hasGit && !hasGuild) return null;
-  const name = path13.basename(activeResolved);
+  const name = path9.basename(activeResolved);
   return {
     root: parent,
     entry: {
       name,
       path: name,
       kind: hasGuild ? "sub-guild" : "sub-project",
-      has_wiki: fs8.existsSync(path13.join(activeRoot, ".guild", "wiki")),
-      has_indexes: fs8.existsSync(knowledgeIndexesReadDir(activeRoot, ""))
+      has_wiki: fs5.existsSync(path9.join(activeRoot, ".guild", "wiki")),
+      has_indexes: fs5.existsSync(knowledgeIndexesReadDir(activeRoot, ""))
     }
   };
 }
 function canonicalMemory(activeRoot) {
   return {
-    wiki: path13.join(activeRoot, ".guild", "wiki"),
-    raw: path13.join(activeRoot, ".guild", "raw"),
+    wiki: path9.join(activeRoot, ".guild", "wiki"),
+    raw: path9.join(activeRoot, ".guild", "raw"),
     indexes: knowledgeIndexesDir(activeRoot),
-    indexSqlite: path13.join(activeRoot, ".guild", "index.sqlite")
+    indexSqlite: path9.join(activeRoot, ".guild", "index.sqlite")
   };
 }
 function discoverGuild(startCwd) {
@@ -4009,9 +3813,9 @@ function discoverGuild(startCwd) {
   const parentWorkspace = findParentWorkspace(activeRoot);
   const level = isWorkspaceRoot(activeRoot) ? "workspace" : "project";
   return {
-    startCwd: path13.resolve(startCwd),
+    startCwd: path9.resolve(startCwd),
     activeRoot,
-    guildDir: path13.join(activeRoot, ".guild"),
+    guildDir: path9.join(activeRoot, ".guild"),
     level,
     workspaceRoot: level === "workspace" ? activeRoot : parentWorkspace?.root ?? null,
     registeredName: parentWorkspace?.entry.name ?? null,
@@ -4020,10 +3824,10 @@ function discoverGuild(startCwd) {
   };
 }
 
-// src/domains/state/lane-run-paths.ts
+// src/domains/state/storage/lane-run-paths.ts
 var LANE_SHARED_RUN_FILES = Object.freeze(["assumptions.md"]);
 
-// src/domains/state/storage-artifact-registry.ts
+// src/domains/state/storage/storage-artifact-registry.ts
 var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
   // ── canonical: the knowledge a user would mourn ───────────────────────────
   {
@@ -4275,19 +4079,19 @@ var STORAGE_ARTIFACT_REGISTRY = deepFreeze([
 ]);
 var BY_ID = new Map(STORAGE_ARTIFACT_REGISTRY.map((p) => [p.id, p]));
 
-// src/domains/state/storage-fs.ts
-var fs9 = __toESM(require("node:fs"));
-var path14 = __toESM(require("node:path"));
+// src/domains/state/storage/storage-fs.ts
+var fs6 = __toESM(require("node:fs"));
+var path10 = __toESM(require("node:path"));
 function lstatSafe(p) {
   try {
-    return fs9.lstatSync(p);
+    return fs6.lstatSync(p);
   } catch {
     return null;
   }
 }
 function readdirSafe(dir) {
   try {
-    return fs9.readdirSync(dir);
+    return fs6.readdirSync(dir);
   } catch {
     return [];
   }
@@ -4298,13 +4102,13 @@ function resolveContainedRealDir(abs, root) {
   let real;
   let realRoot2;
   try {
-    real = fs9.realpathSync(abs);
-    realRoot2 = fs9.realpathSync(root);
+    real = fs6.realpathSync(abs);
+    realRoot2 = fs6.realpathSync(root);
   } catch {
     return null;
   }
-  const rel3 = path14.relative(realRoot2, real);
-  if (rel3 === "" || rel3.startsWith("..") || path14.isAbsolute(rel3)) return null;
+  const rel3 = path10.relative(realRoot2, real);
+  if (rel3 === "" || rel3.startsWith("..") || path10.isAbsolute(rel3)) return null;
   return real;
 }
 function isContainedRealDir(abs, root) {
@@ -4313,27 +4117,27 @@ function isContainedRealDir(abs, root) {
 function removeContainedTree(abs, root) {
   const real = resolveContainedRealDir(abs, root);
   if (!real) return null;
-  fs9.rmSync(real, { recursive: true, force: true });
+  fs6.rmSync(real, { recursive: true, force: true });
   return real;
 }
 function removeContainedEmptyDir(abs, root) {
   const real = resolveContainedRealDir(abs, root);
   if (!real) return false;
   try {
-    fs9.rmdirSync(real);
+    fs6.rmdirSync(real);
     return true;
   } catch {
     return false;
   }
 }
 
-// src/domains/state/storage-janitor.ts
-var fs11 = __toESM(require("node:fs"));
-var path16 = __toESM(require("node:path"));
+// src/domains/state/gc/storage-janitor.ts
+var fs8 = __toESM(require("node:fs"));
+var path12 = __toESM(require("node:path"));
 
-// src/domains/state/storage-layout.ts
-var fs10 = __toESM(require("node:fs"));
-var path15 = __toESM(require("node:path"));
+// src/domains/state/storage/storage-layout.ts
+var fs7 = __toESM(require("node:fs"));
+var path11 = __toESM(require("node:path"));
 var POLICY_CONFIG_FILES = Object.freeze({
   project: "config/project.json",
   workspace: "config/workspace.json"
@@ -4342,7 +4146,7 @@ function scopedPaths(guildDir, _scope, configFile) {
   const durable = (cls, ...segments) => {
     const parts = segments.filter((s) => s !== "");
     assertSafeSegments(parts);
-    const abs = path15.join(guildDir, ...parts);
+    const abs = path11.join(guildDir, ...parts);
     assertClassPlacement(cls, abs, guildDir);
     return abs;
   };
@@ -4364,13 +4168,13 @@ function scopedPaths(guildDir, _scope, configFile) {
 function detectProfile(cwd, activeRoot) {
   const d = discoverGuild(cwd);
   if (d.level === "workspace") {
-    const own = path15.join(activeRoot, ".guild", DURABLE_SUBTREES.knowledge);
-    return fs10.existsSync(own) ? "hybrid" : "workspace-only";
+    const own = path11.join(activeRoot, ".guild", DURABLE_SUBTREES.knowledge);
+    return fs7.existsSync(own) ? "hybrid" : "workspace-only";
   }
   return d.workspaceRoot ? "child" : "standalone";
 }
 function createGuildStorage(cwd = process.cwd(), opts = {}) {
-  const activeRoot = path15.resolve(opts.activeRoot ?? discoverGuild(cwd).activeRoot);
+  const activeRoot = path11.resolve(opts.activeRoot ?? discoverGuild(cwd).activeRoot);
   const roots = resolveStorageRoots({
     activeRoot,
     platform: opts.platform,
@@ -4383,16 +4187,16 @@ function createGuildStorage(cwd = process.cwd(), opts = {}) {
   const profile = opts.profile ?? detectProfile(cwd, activeRoot);
   const external = (cls, base, ...segments) => {
     assertSafeSegments(segments);
-    const abs = path15.join(base, ...segments);
+    const abs = path11.join(base, ...segments);
     assertClassPlacement(cls, abs, guildDir);
     return abs;
   };
   const project = profile === "workspace-only" ? void 0 : scopedPaths(guildDir, "project", POLICY_CONFIG_FILES.project);
   const workspace = profile === "workspace-only" || profile === "hybrid" ? scopedPaths(guildDir, "workspace", POLICY_CONFIG_FILES.workspace) : void 0;
   const activeScope = project ?? workspace;
-  const runtimeBase = path15.join(roots.state, "roots", rootId);
+  const runtimeBase = path11.join(roots.state, "roots", rootId);
   const cacheBase = guildRootCacheBase(roots, rootId);
-  const tempBase = path15.join(roots.temp, rootId);
+  const tempBase = path11.join(roots.temp, rootId);
   const storage = {
     activeRoot,
     rootId,
@@ -4413,7 +4217,7 @@ function createGuildStorage(cwd = process.cwd(), opts = {}) {
       return external("temporary", tempBase, "runs", runId, ...segments);
     },
     ensureDir(absPath) {
-      fs10.mkdirSync(absPath, { recursive: true });
+      fs7.mkdirSync(absPath, { recursive: true });
       return absPath;
     },
     closeRun(runId) {
@@ -4427,11 +4231,11 @@ function createGuildStorage(cwd = process.cwd(), opts = {}) {
         const gone = removeContainedTree(dir, owningRoot);
         if (gone) removed.push(dir);
       }
-      const worktreeRoot = path15.join(roots.worktrees, rootId);
-      const runWorktrees = path15.join(worktreeRoot, runId);
+      const worktreeRoot = path11.join(roots.worktrees, rootId);
+      const runWorktrees = path11.join(worktreeRoot, runId);
       if (isContainedRealDir(runWorktrees, worktreeRoot)) {
         for (const lane of readdirSafe(runWorktrees)) {
-          const laneDir = path15.join(runWorktrees, lane);
+          const laneDir = path11.join(runWorktrees, lane);
           if (!isContainedRealDir(laneDir, runWorktrees)) {
             preserved.push({ path: laneDir, reason: "not a real directory Guild owns (symlink or special file)" });
             continue;
@@ -4454,7 +4258,7 @@ function createGuildStorage(cwd = process.cwd(), opts = {}) {
   return storage;
 }
 
-// src/domains/state/storage-janitor.ts
+// src/domains/state/gc/storage-janitor.ts
 var SCRATCH_TTL_HOURS = 24;
 var DURABLE_DEBRIS = [
   { rel: "index.sqlite", storageClass: "cache", detail: "BM25 index \u2014 rebuildable; belongs in the cache root" },
@@ -4466,7 +4270,7 @@ var DURABLE_DEBRIS = [
 ];
 function statSafe(p) {
   try {
-    return fs11.statSync(p);
+    return fs8.statSync(p);
   } catch {
     return null;
   }
@@ -4477,7 +4281,7 @@ function dirSizeBytes(dir) {
   while (stack.length) {
     const cur = stack.pop();
     for (const name of readdirSafe(cur)) {
-      const child = path16.join(cur, name);
+      const child = path12.join(cur, name);
       const st = lstatSafe(child);
       if (!st) continue;
       if (st.isSymbolicLink()) continue;
@@ -4493,7 +4297,7 @@ function newestMtimeMs(dir) {
   while (stack.length) {
     const cur = stack.pop();
     for (const name of readdirSafe(cur)) {
-      const child = path16.join(cur, name);
+      const child = path12.join(cur, name);
       const st = lstatSafe(child);
       if (!st) continue;
       if (st.mtimeMs > newest) newest = st.mtimeMs;
@@ -4503,15 +4307,15 @@ function newestMtimeMs(dir) {
   return newest;
 }
 function scratchDirs(storage) {
-  const base = path16.dirname(storage.temporary(void 0));
+  const base = path12.dirname(storage.temporary(void 0));
   if (!isContainedRealDir(base, storage.root.temp)) return [];
   const out = [];
   for (const name of readdirSafe(base)) {
-    const abs = path16.join(base, name);
+    const abs = path12.join(base, name);
     if (!isContainedRealDir(abs, base)) continue;
     if (name === "runs") {
       for (const run of readdirSafe(abs)) {
-        const runDir = path16.join(abs, run);
+        const runDir = path12.join(abs, run);
         if (isContainedRealDir(runDir, abs)) out.push(runDir);
       }
       continue;
@@ -4523,13 +4327,13 @@ function scratchDirs(storage) {
 function scanDurableDebris(guildDir) {
   const findings = [];
   for (const d of DURABLE_DEBRIS) {
-    const abs = path16.join(guildDir, d.rel);
+    const abs = path12.join(guildDir, d.rel);
     if (statSafe(abs)) {
       findings.push({ path: abs, storageClass: d.storageClass, detail: d.detail });
     }
   }
   for (const name of readdirSafe(guildDir)) {
-    const abs = path16.join(guildDir, name);
+    const abs = path12.join(guildDir, name);
     if (!statSafe(abs)?.isDirectory()) continue;
     if (readdirSafe(abs).length === 0) {
       findings.push({
@@ -4594,10 +4398,10 @@ function formatGcReport(report) {
   return lines.join("\n");
 }
 
-// src/domains/state/layout-activation.ts
+// src/domains/state/migrations/layout-activation.ts
 var LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: true });
 
-// src/domains/state/upgrade-glossary.ts
+// src/domains/state/migrations/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK = `---
 schema_version: guild.glossary.v1
 title: Glossary
@@ -4646,21 +4450,21 @@ prefix (KTD70).
 Add yours here. This file is yours once it exists.
 `;
 
-// src/domains/state/upgrade-journal.ts
+// src/domains/state/migrations/upgrade-journal.ts
 var LOCK_STALE_MS = 15 * 60 * 1e3;
 
-// src/domains/state/upgrade-steps.ts
-var crypto3 = __toESM(require("node:crypto"));
-var fs14 = __toESM(require("node:fs"));
-var path19 = __toESM(require("node:path"));
+// src/domains/state/migrations/upgrade-steps.ts
+var crypto2 = __toESM(require("node:crypto"));
+var fs11 = __toESM(require("node:fs"));
+var path15 = __toESM(require("node:path"));
 
-// src/domains/state/upgrade-steps-v3.ts
-var fs13 = __toESM(require("node:fs"));
-var path18 = __toESM(require("node:path"));
+// src/domains/state/migrations/upgrade-steps-v3.ts
+var fs10 = __toESM(require("node:fs"));
+var path14 = __toESM(require("node:path"));
 
-// src/domains/state/layout-v3.ts
-var fs12 = __toESM(require("node:fs"));
-var path17 = __toESM(require("node:path"));
+// src/domains/state/migrations/layout-v3.ts
+var fs9 = __toESM(require("node:fs"));
+var path13 = __toESM(require("node:path"));
 var LAYOUT_V3_TABLE = deepFreeze({
   "guild.yaml": "durable",
   "storage-layout.json": "durable",
@@ -4708,7 +4512,7 @@ function classifyV3Entry(name) {
 function unknownV3Entries(guildDir, known = []) {
   let names = [];
   try {
-    names = fs12.readdirSync(guildDir);
+    names = fs9.readdirSync(guildDir);
   } catch {
     return [];
   }
@@ -4726,21 +4530,21 @@ var STANDARD_WIKI_DIRS = deepFreeze([
 ]);
 var WIKI_TYPE_MAP_SCHEMA = "guild.wiki_types.v1";
 function wikiTypeMapPath(guildDir) {
-  return path17.join(guildDir, "config", "wiki-types.json");
+  return path13.join(guildDir, "config", "wiki-types.json");
 }
 function readWikiTypeMap(guildDir) {
   try {
-    const doc = JSON.parse(fs12.readFileSync(wikiTypeMapPath(guildDir), "utf8"));
+    const doc = JSON.parse(fs9.readFileSync(wikiTypeMapPath(guildDir), "utf8"));
     return Array.isArray(doc.folders) ? doc.folders.filter((f) => typeof f === "string") : [];
   } catch {
     return [];
   }
 }
 function unmappedWikiDirs(guildDir) {
-  const wiki = path17.join(guildDir, "wiki");
+  const wiki = path13.join(guildDir, "wiki");
   let entries = [];
   try {
-    entries = fs12.readdirSync(wiki, { withFileTypes: true });
+    entries = fs9.readdirSync(wiki, { withFileTypes: true });
   } catch {
     return [];
   }
@@ -4748,15 +4552,15 @@ function unmappedWikiDirs(guildDir) {
   return entries.filter((e) => e.isDirectory() && !e.name.startsWith(".") && !STANDARD_WIKI_DIRS.includes(e.name) && !recorded.has(e.name)).map((e) => e.name).sort();
 }
 
-// src/domains/state/upgrade-steps-v3.ts
+// src/domains/state/migrations/upgrade-steps-v3.ts
 function rel(ctx, abs) {
-  return path18.relative(ctx.root, abs).split(path18.sep).join("/");
+  return path14.relative(ctx.root, abs).split(path14.sep).join("/");
 }
 function readIfFile(abs) {
   const st = lstatSafe(abs);
   if (!st || !st.isFile()) return null;
   try {
-    return fs13.readFileSync(abs, "utf8");
+    return fs10.readFileSync(abs, "utf8");
   } catch {
     return null;
   }
@@ -4785,14 +4589,14 @@ function hasEntries(dir) {
 }
 function copyMissing(src, dest) {
   for (const name of readdirSafe(src)) {
-    const from = path18.join(src, name);
-    const to = path18.join(dest, name);
+    const from = path14.join(src, name);
+    const to = path14.join(dest, name);
     const st = lstatSafe(from);
     if (!st) continue;
     if (st.isDirectory()) copyMissing(from, to);
     else if (st.isFile() && !lstatSafe(to)) {
-      fs13.mkdirSync(path18.dirname(to), { recursive: true });
-      fs13.copyFileSync(from, to);
+      fs10.mkdirSync(path14.dirname(to), { recursive: true });
+      fs10.copyFileSync(from, to);
     }
   }
 }
@@ -4805,13 +4609,13 @@ var legacyIndexLeftovers = {
   apply(ctx) {
     const found = [];
     for (const name of ["indexes", "index.sqlite", "hosts"]) {
-      const abs = path18.join(ctx.guildDir, name);
+      const abs = path14.join(ctx.guildDir, name);
       if (!lstatSafe(abs)) continue;
       const home = liveHome(ctx, name);
       found.push({ name, abs, home, live: home === null || hasEntries(home) });
     }
-    if (found.length === 0) return { status: "skipped", detail: "no index, sqlite or hosts copy left under .guild", paths: [] };
-    const describe = found.map((f) => `.guild/${f.name} (${f.home === null ? "retired" : f.live ? "cache root holds the live data" : "moved to the cache root first"})`).join(", ");
+    if (found.length === 0) return { status: "skipped", detail: `no index, sqlite or hosts copy left under ${GUILD_DIR_NAME}`, paths: [] };
+    const describe = found.map((f) => `${GUILD_DIR_NAME}/${f.name} (${f.home === null ? "retired" : f.live ? "cache root holds the live data" : "moved to the cache root first"})`).join(", ");
     const paths = found.map((f) => rel(ctx, f.abs));
     if (ctx.dryRun) return { status: "completed", detail: `would remove after confirmation: ${describe}`, paths };
     if (!(ctx.confirmed ?? []).includes(LEGACY_LEFTOVERS_STEP)) {
@@ -4828,7 +4632,7 @@ var legacyIndexLeftovers = {
         if (f.home !== null && !f.live) copyMissing(f.abs, f.home);
         removeContainedTree(f.abs, ctx.guildDir);
       } else {
-        fs13.rmSync(f.abs, { force: true });
+        fs10.rmSync(f.abs, { force: true });
       }
     }
     return { status: "completed", detail: `removed ${describe}`, paths };
@@ -4856,7 +4660,7 @@ var scaffoldPrune = {
     const removed = [];
     const kept = [];
     for (const sub of [["knowledge", "graph"], ["knowledge", "indexes"]]) {
-      const abs = path18.join(ctx.guildDir, ...sub);
+      const abs = path14.join(ctx.guildDir, ...sub);
       if (!isContainedRealDir(abs, ctx.guildDir)) continue;
       if (readdirSafe(abs).length > 0) {
         kept.push(`${rel(ctx, abs)} (not empty)`);
@@ -4865,11 +4669,11 @@ var scaffoldPrune = {
       if (!ctx.dryRun) removeContainedEmptyDir(abs, ctx.guildDir);
       removed.push(rel(ctx, abs));
     }
-    const recall = path18.join(ctx.guildDir, "memory", "recall-index.json");
+    const recall = path14.join(ctx.guildDir, "memory", "recall-index.json");
     const text = readIfFile(recall);
     if (text !== null) {
       if (isRecallStub(text)) {
-        if (!ctx.dryRun) fs13.rmSync(recall, { force: true });
+        if (!ctx.dryRun) fs10.rmSync(recall, { force: true });
         removed.push(rel(ctx, recall));
       } else kept.push(`${rel(ctx, recall)} (edited)`);
     }
@@ -4885,9 +4689,9 @@ var runIndex = {
   cls: "durable",
   layout: 3,
   source: "layout 3 table (runs/)",
-  affects: [".guild/current-run-id", ".guild/runs/current-run-id"],
+  affects: [`${GUILD_DIR_NAME}/current-run-id`, `${GUILD_DIR_NAME}/runs/current-run-id`],
   apply(ctx) {
-    const sentinels = RUN_SENTINELS.map((r) => path18.join(ctx.guildDir, r)).filter((abs) => lstatSafe(abs)?.isFile());
+    const sentinels = RUN_SENTINELS.map((r) => path14.join(ctx.guildDir, r)).filter((abs) => lstatSafe(abs)?.isFile());
     const provider = ctx.runIndex;
     const pending = provider ? provider.pending(ctx.root) : [];
     if (sentinels.length === 0 && pending.length === 0) {
@@ -4898,7 +4702,7 @@ var runIndex = {
       return { status: "completed", detail: `would index ${pending.length} run(s) and remove ${sentinels.length} sentinel(s)`, paths };
     }
     const result = provider ? provider.rebuild(ctx.root) : { written: [], legacy: [] };
-    for (const abs of sentinels) fs13.rmSync(abs, { force: true });
+    for (const abs of sentinels) fs10.rmSync(abs, { force: true });
     return {
       status: "completed",
       detail: `indexed ${result.written.length} run(s), ${result.legacy.length} record-less run(s) classed legacy, removed ${sentinels.length} sentinel(s); run files not rewritten`,
@@ -4911,11 +4715,11 @@ var toolsDir = {
   cls: "durable",
   layout: 3,
   source: "layout 3 table (tools/)",
-  affects: [".guild/tools"],
+  affects: [`${GUILD_DIR_NAME}/tools`],
   apply(ctx) {
-    const abs = path18.join(ctx.guildDir, "tools");
+    const abs = path14.join(ctx.guildDir, "tools");
     if (lstatSafe(abs)?.isDirectory()) return { status: "skipped", detail: "tools/ exists", paths: [] };
-    if (!ctx.dryRun) fs13.mkdirSync(abs, { recursive: true });
+    if (!ctx.dryRun) fs10.mkdirSync(abs, { recursive: true });
     return { status: "completed", detail: ctx.dryRun ? "would create tools/" : "created tools/", paths: [rel(ctx, abs)] };
   }
 };
@@ -4924,15 +4728,15 @@ var wikiTypes = {
   cls: "durable",
   layout: 3,
   source: "layout 3 table (wiki/)",
-  affects: [".guild/config/wiki-types.json"],
+  affects: [`${GUILD_DIR_NAME}/config/wiki-types.json`],
   apply(ctx) {
     const missing = unmappedWikiDirs(ctx.guildDir);
     if (missing.length === 0) return { status: "skipped", detail: "every wiki folder is a standard type or recorded", paths: [] };
     const file = wikiTypeMapPath(ctx.guildDir);
     const folders = [.../* @__PURE__ */ new Set([...readWikiTypeMap(ctx.guildDir), ...missing])].sort();
     if (!ctx.dryRun) {
-      fs13.mkdirSync(path18.dirname(file), { recursive: true });
-      fs13.writeFileSync(file, `${JSON.stringify({ schema_version: WIKI_TYPE_MAP_SCHEMA, folders }, null, 2)}
+      fs10.mkdirSync(path14.dirname(file), { recursive: true });
+      fs10.writeFileSync(file, `${JSON.stringify({ schema_version: WIKI_TYPE_MAP_SCHEMA, folders }, null, 2)}
 `, "utf8");
     }
     return { status: "completed", detail: `${ctx.dryRun ? "would record" : "recorded"} wiki folder(s) ${missing.join(", ")} in the type map; nothing moved`, paths: [rel(ctx, file)] };
@@ -4943,11 +4747,11 @@ var policyBlocks = {
   cls: "durable",
   layout: 3,
   source: "layout 3 table (settings.json)",
-  affects: [".guild/settings.json"],
+  affects: [`${GUILD_DIR_NAME}/settings.json`],
   apply(ctx) {
     const blocks = ctx.policyBlocks;
     if (!blocks || Object.keys(blocks).length === 0) return { status: "skipped", detail: "no policy defaults provided", paths: [] };
-    const file = path18.join(ctx.guildDir, "settings.json");
+    const file = path14.join(ctx.guildDir, "settings.json");
     const text = readIfFile(file);
     let doc = {};
     if (text !== null) {
@@ -4964,7 +4768,7 @@ var policyBlocks = {
     if (!ctx.dryRun) {
       const next = { ...doc };
       for (const k of added) next[k] = blocks[k];
-      fs13.writeFileSync(file, `${JSON.stringify(next, null, 2)}
+      fs10.writeFileSync(file, `${JSON.stringify(next, null, 2)}
 `, "utf8");
     }
     return { status: "completed", detail: `${ctx.dryRun ? "would add" : "added"} policy block(s) ${added.join(", ")} with defaults`, paths: [rel(ctx, file)] };
@@ -4973,17 +4777,17 @@ var policyBlocks = {
 function layoutV3Violations(guildDir, policyBlockNames = []) {
   const errors = [];
   for (const name of ["indexes", "index.sqlite", "hosts", "current-run-id", "runs/current-run-id"]) {
-    if (lstatSafe(path18.join(guildDir, name))) errors.push(`.guild/${name} is derived and still present`);
+    if (lstatSafe(path14.join(guildDir, name))) errors.push(`${GUILD_DIR_NAME}/${name} is derived and still present`);
   }
   for (const name of ["loops", "workflows", LEGACY_VERSION_TREE]) {
-    if (lstatSafe(path18.join(guildDir, name))) errors.push(`.guild/${name}/ is retired and still present`);
+    if (lstatSafe(path14.join(guildDir, name))) errors.push(`${GUILD_DIR_NAME}/${name}/ is retired and still present`);
   }
-  if (!lstatSafe(path18.join(guildDir, "tools"))?.isDirectory()) errors.push(".guild/tools/ is missing");
+  if (!lstatSafe(path14.join(guildDir, "tools"))?.isDirectory()) errors.push(`${GUILD_DIR_NAME}/tools/ is missing`);
   for (const d of unmappedWikiDirs(guildDir)) errors.push(`wiki/${d}/ is neither a standard type folder nor in the type map`);
   if (policyBlockNames.length > 0) {
     let doc = {};
     try {
-      doc = JSON.parse(fs13.readFileSync(path18.join(guildDir, "settings.json"), "utf8"));
+      doc = JSON.parse(fs10.readFileSync(path14.join(guildDir, "settings.json"), "utf8"));
     } catch {
       doc = {};
     }
@@ -5015,8 +4819,8 @@ var V3_STEPS = Object.freeze([
   validate
 ]);
 
-// src/domains/state/upgrade-steps.ts
-var KNOWLEDGE_PREFIX = `.guild/${DURABLE_SUBTREES.knowledge}`;
+// src/domains/state/migrations/upgrade-steps.ts
+var KNOWLEDGE_PREFIX = `${GUILD_DIR_NAME}/${DURABLE_SUBTREES.knowledge}`;
 var DERIVED_PATTERNS = Object.freeze([
   /^indexes(\/|$)/,
   /^index\.sqlite$/,
@@ -5028,11 +4832,11 @@ var DERIVED_PATTERNS = Object.freeze([
   /(^|\/)\.tmp-[^/]+$/
 ]);
 function classifyPath(relToGuild) {
-  const rel3 = relToGuild.split(path19.sep).join("/");
+  const rel3 = relToGuild.split(path15.sep).join("/");
   return DERIVED_PATTERNS.some((re) => re.test(rel3)) ? "derived" : "durable";
 }
 function rel2(ctx, abs) {
-  return path19.relative(ctx.root, abs).split(path19.sep).join("/");
+  return path15.relative(ctx.root, abs).split(path15.sep).join("/");
 }
 function knowledgeDir(ctx, ...segments) {
   const scope = ctx.storage.project ?? ctx.storage.workspace;
@@ -5043,22 +4847,22 @@ function readIfFile2(abs) {
   const st = lstatSafe(abs);
   if (!st || !st.isFile()) return null;
   try {
-    return fs14.readFileSync(abs, "utf8");
+    return fs11.readFileSync(abs, "utf8");
   } catch {
     return null;
   }
 }
 function writeFile(ctx, abs, text) {
   if (ctx.dryRun) return;
-  fs14.mkdirSync(path19.dirname(abs), { recursive: true });
-  fs14.writeFileSync(abs, text, "utf8");
+  fs11.mkdirSync(path15.dirname(abs), { recursive: true });
+  fs11.writeFileSync(abs, text, "utf8");
 }
 function sha256(text) {
-  return crypto3.createHash("sha256").update(text).digest("hex");
+  return crypto2.createHash("sha256").update(text).digest("hex");
 }
 function filesUnder(dir, out = []) {
   for (const name of readdirSafe(dir)) {
-    const abs = path19.join(dir, name);
+    const abs = path15.join(dir, name);
     const st = lstatSafe(abs);
     if (!st) continue;
     if (st.isDirectory()) filesUnder(abs, out);
@@ -5099,7 +4903,7 @@ var v1Content = {
   cls: "durable",
   layout: 2,
   source: "proposal \xA721.7",
-  affects: [".guild"],
+  affects: [GUILD_DIR_NAME],
   apply(ctx) {
     if (!ctx.v1) {
       return {
@@ -5123,7 +4927,7 @@ var v1Content = {
     return {
       status: "completed",
       detail: `v1 converter: ${r.classification}/${r.action}, ${r.changed} artifact(s)`,
-      paths: [".guild"]
+      paths: [GUILD_DIR_NAME]
     };
   }
 };
@@ -5132,15 +4936,15 @@ var settingsPolicySplit = {
   cls: "durable",
   layout: 2,
   source: "proposal \xA721.6",
-  affects: [".guild/settings.json", ".guild/config"],
+  affects: [`${GUILD_DIR_NAME}/settings.json`, `${GUILD_DIR_NAME}/config`],
   apply(ctx) {
-    const legacy = readIfFile2(path19.join(ctx.guildDir, "settings.json"));
-    if (legacy === null) return { status: "skipped", detail: "no .guild/settings.json to split", paths: [] };
+    const legacy = readIfFile2(path15.join(ctx.guildDir, "settings.json"));
+    if (legacy === null) return { status: "skipped", detail: `no ${GUILD_DIR_NAME}/settings.json to split`, paths: [] };
     let parsed;
     try {
       parsed = JSON.parse(legacy);
     } catch {
-      return { status: "skipped", detail: ".guild/settings.json is not parseable JSON \u2014 preserved, not split", paths: [] };
+      return { status: "skipped", detail: `${GUILD_DIR_NAME}/settings.json is not parseable JSON \u2014 preserved, not split`, paths: [] };
     }
     if (!ctx.policy) {
       return { status: "failed", detail: "no policy classifier injected; settings.json left unsplit", paths: [] };
@@ -5498,13 +5302,13 @@ var ktd22Strip = {
   cls: "durable",
   layout: 2,
   source: "KTD22 / R38",
-  affects: [".guild/initiatives", ".guild/team", ".guild/teams"],
+  affects: [`${GUILD_DIR_NAME}/initiatives`, `${GUILD_DIR_NAME}/team`, `${GUILD_DIR_NAME}/teams`],
   apply(ctx) {
     if (!ctx.policy) {
       return { status: "failed", detail: "no policy classifier injected; host/model pins left in place", paths: [] };
     }
     const cfg = ctx.policy;
-    const roots = ["initiatives", "team", "teams"].map((d) => path19.join(ctx.guildDir, d));
+    const roots = ["initiatives", "team", "teams"].map((d) => path15.join(ctx.guildDir, d));
     const touched = [];
     let removedTotal = 0;
     for (const dir of roots) {
@@ -5565,15 +5369,15 @@ var cachesOut = {
   apply(ctx) {
     const removed = [];
     for (const name of CACHE_TARGETS) {
-      const abs = path19.join(ctx.guildDir, name);
+      const abs = path15.join(ctx.guildDir, name);
       const st = lstatSafe(abs);
       if (!st) continue;
       if (classifyPath(name) !== "derived") {
         return {
           status: "blocked_confirm",
-          detail: `refusing to remove non-derived path .guild/${name}`,
+          detail: `refusing to remove non-derived path ${GUILD_DIR_NAME}/${name}`,
           paths: [rel2(ctx, abs)],
-          question: `caches-out wants to delete .guild/${name}, which is not classified derived. Delete it?`
+          question: `caches-out wants to delete ${GUILD_DIR_NAME}/${name}, which is not classified derived. Delete it?`
         };
       }
       if (ctx.dryRun) {
@@ -5583,11 +5387,11 @@ var cachesOut = {
       if (st.isDirectory()) {
         if (removeContainedTree(abs, ctx.guildDir) !== null) removed.push(rel2(ctx, abs));
       } else {
-        fs14.rmSync(abs, { force: true });
+        fs11.rmSync(abs, { force: true });
         removed.push(rel2(ctx, abs));
       }
     }
-    if (removed.length === 0) return { status: "skipped", detail: "no derived cache left under .guild", paths: [] };
+    if (removed.length === 0) return { status: "skipped", detail: `no derived cache left under ${GUILD_DIR_NAME}`, paths: [] };
     return {
       status: "completed",
       detail: `removed ${removed.length} derived cache path(s); V2 rebuilds them on the platform cache root`,
@@ -5623,21 +5427,21 @@ var closedRunReceipts = {
   cls: "durable",
   layout: 2,
   source: "proposal \xA721.10",
-  affects: [".guild/runs"],
+  affects: [`${GUILD_DIR_NAME}/runs`],
   apply(ctx) {
-    const runsDir = path19.join(ctx.guildDir, "runs");
+    const runsDir = path15.join(ctx.guildDir, "runs");
     if (!isContainedRealDir(runsDir, ctx.guildDir)) {
-      return { status: "skipped", detail: "no .guild/runs tree", paths: [] };
+      return { status: "skipped", detail: `no ${GUILD_DIR_NAME}/runs tree`, paths: [] };
     }
     const written = [];
     let open = 0;
     for (const name of readdirSafe(runsDir)) {
       if (name.startsWith("_")) continue;
-      const runDir = path19.join(runsDir, name);
+      const runDir = path15.join(runsDir, name);
       if (!isContainedRealDir(runDir, ctx.guildDir)) continue;
-      const receipt = path19.join(runDir, "receipt.json");
+      const receipt = path15.join(runDir, "receipt.json");
       if (lstatSafe(receipt)) continue;
-      const runYaml = readIfFile2(path19.join(runDir, "run.yaml"));
+      const runYaml = readIfFile2(path15.join(runDir, "run.yaml"));
       if (runYaml === null) continue;
       const status = terminalRunStatus(runYaml);
       if (status === null) {
@@ -5683,7 +5487,7 @@ var currentRunIdRetire = {
   source: "proposal \xA721.10",
   affects: [],
   apply(ctx) {
-    const abs = path19.join(ctx.guildDir, "current-run-id");
+    const abs = path15.join(ctx.guildDir, "current-run-id");
     const text = readIfFile2(abs);
     if (text === null) return { status: "skipped", detail: "no current-run-id sentinel", paths: [] };
     const captured = text.trim();
@@ -5692,10 +5496,10 @@ var currentRunIdRetire = {
         status: "blocked_confirm",
         detail: "current-run-id is not classified derived",
         paths: [rel2(ctx, abs)],
-        question: "current-run-id-retire wants to delete .guild/current-run-id. Delete it?"
+        question: `current-run-id-retire wants to delete ${GUILD_DIR_NAME}/current-run-id. Delete it?`
       };
     }
-    if (!ctx.dryRun) fs14.rmSync(abs, { force: true });
+    if (!ctx.dryRun) fs11.rmSync(abs, { force: true });
     return {
       status: "completed",
       detail: `captured run binding "${captured}" and retired the singleton sentinel; V2 writers never recreate it`,
@@ -5711,7 +5515,7 @@ var skillVersionsDelete = {
   source: "proposal \xA721.12 / R60",
   affects: [],
   apply(ctx) {
-    const dir = path19.join(ctx.guildDir, LEGACY_VERSION_TREE);
+    const dir = path15.join(ctx.guildDir, LEGACY_VERSION_TREE);
     if (!isContainedRealDir(dir, ctx.guildDir)) {
       return { status: "skipped", detail: `no leftover ${LEGACY_VERSION_TREE} tree`, paths: [] };
     }
@@ -5721,7 +5525,7 @@ var skillVersionsDelete = {
       return { status: "completed", detail: `removed the empty ${LEGACY_VERSION_TREE} tree`, paths: [rel2(ctx, dir)] };
     }
     const live = /* @__PURE__ */ new Set();
-    const skillsDir = path19.join(ctx.guildDir, "skills");
+    const skillsDir = path15.join(ctx.guildDir, "skills");
     if (isContainedRealDir(skillsDir, ctx.guildDir)) {
       for (const abs of filesUnder(skillsDir)) {
         const text = readIfFile2(abs);
@@ -5737,7 +5541,7 @@ var skillVersionsDelete = {
         status: "blocked_confirm",
         detail: `${unique.length} legacy snapshot(s) carry content no live skill body has`,
         paths: unique.slice(0, 10).map((abs) => rel2(ctx, abs)),
-        question: `skill-versions-delete found ${unique.length} snapshot(s) under .guild/${LEGACY_VERSION_TREE}/ whose content is NOT in any live .guild/skills/** body, so they are not derived. Review them and either keep the tree or remove it yourself, then re-run \`config migrate --mode=migrate\`.`
+        question: `skill-versions-delete found ${unique.length} snapshot(s) under ${GUILD_DIR_NAME}/${LEGACY_VERSION_TREE}/ whose content is NOT in any live ${GUILD_DIR_NAME}/skills/** body, so they are not derived. Review them and either keep the tree or remove it yourself, then re-run \`config migrate --mode=migrate\`.`
       };
     }
     if (!ctx.dryRun) removeContainedTree(dir, ctx.guildDir);
@@ -5755,36 +5559,36 @@ var registryYamlRetire = {
   cls: "durable",
   layout: 2,
   source: "KTD56 / R68",
-  affects: [".guild/loops", ".guild/workflows", ".guild/agents/registry.yaml", ".guild/skills/registry.yaml"],
+  affects: [`${GUILD_DIR_NAME}/loops`, `${GUILD_DIR_NAME}/workflows`, `${GUILD_DIR_NAME}/agents/registry.yaml`, `${GUILD_DIR_NAME}/skills/registry.yaml`],
   apply(ctx) {
     const changed = [];
     for (const relPath of DERIVED_REGISTRIES) {
-      const abs = path19.join(ctx.guildDir, relPath);
+      const abs = path15.join(ctx.guildDir, relPath);
       if (!lstatSafe(abs)) continue;
       if (classifyPath(relPath) !== "derived") continue;
-      if (!ctx.dryRun) fs14.rmSync(abs, { force: true });
+      if (!ctx.dryRun) fs11.rmSync(abs, { force: true });
       changed.push(rel2(ctx, abs));
     }
     for (const relPath of AUTHORED_REGISTRIES) {
-      const abs = path19.join(ctx.guildDir, relPath);
+      const abs = path15.join(ctx.guildDir, relPath);
       const text = readIfFile2(abs);
       if (text === null) continue;
-      const target = path19.join(ctx.guildDir, "artifacts", "legacy", relPath.replace("/", "-"));
+      const target = path15.join(ctx.guildDir, "artifacts", "legacy", relPath.replace("/", "-"));
       if (lstatSafe(target)) {
         if (readIfFile2(target) !== text) {
           return {
             status: "blocked_confirm",
-            detail: `.guild/${relPath} differs from its preserved copy ${rel2(ctx, target)}`,
+            detail: `${GUILD_DIR_NAME}/${relPath} differs from its preserved copy ${rel2(ctx, target)}`,
             paths: [rel2(ctx, abs), rel2(ctx, target)],
-            question: `registry-yaml-retire found .guild/${relPath} and a different preserved copy at ${rel2(ctx, target)}. Keep which one?`
+            question: `registry-yaml-retire found ${GUILD_DIR_NAME}/${relPath} and a different preserved copy at ${rel2(ctx, target)}. Keep which one?`
           };
         }
-        if (!ctx.dryRun) fs14.rmSync(abs, { force: true });
+        if (!ctx.dryRun) fs11.rmSync(abs, { force: true });
         changed.push(`${rel2(ctx, abs)} (already preserved at ${rel2(ctx, target)})`);
         continue;
       }
       writeFile(ctx, target, text);
-      if (!ctx.dryRun) fs14.rmSync(abs, { force: true });
+      if (!ctx.dryRun) fs11.rmSync(abs, { force: true });
       changed.push(`${rel2(ctx, abs)} \u2192 ${rel2(ctx, target)}`);
     }
     if (changed.length === 0) {
@@ -5804,12 +5608,12 @@ var v3RetiredTrees = {
   cls: "durable",
   layout: 3,
   source: "KTD48 / KTD56 (layout 3 table)",
-  affects: RETIRED_TREES.map((t) => `.guild/${t}`),
+  affects: RETIRED_TREES.map((t) => `${GUILD_DIR_NAME}/${t}`),
   apply(ctx) {
-    const trees = RETIRED_TREES.map((t) => ({ name: t, abs: path19.join(ctx.guildDir, t) })).filter((t) => lstatSafe(t.abs));
+    const trees = RETIRED_TREES.map((t) => ({ name: t, abs: path15.join(ctx.guildDir, t) })).filter((t) => lstatSafe(t.abs));
     if (trees.length === 0) return { status: "skipped", detail: "no retired tree left", paths: [] };
     const live = /* @__PURE__ */ new Set();
-    const skillsDir = path19.join(ctx.guildDir, "skills");
+    const skillsDir = path15.join(ctx.guildDir, "skills");
     if (isContainedRealDir(skillsDir, ctx.guildDir)) {
       for (const abs of filesUnder(skillsDir)) {
         const text = readIfFile2(abs);
@@ -5822,9 +5626,9 @@ var v3RetiredTrees = {
       if (!isContainedRealDir(t.abs, ctx.guildDir)) {
         return {
           status: "blocked_confirm",
-          detail: `.guild/${t.name} is not a plain directory`,
+          detail: `${GUILD_DIR_NAME}/${t.name} is not a plain directory`,
           paths: [rel2(ctx, t.abs)],
-          question: `${RETIRED_TREES_STEP} found .guild/${t.name} as a link or file. Remove or move it yourself, then re-run \`config migrate --mode=migrate\`.`
+          question: `${RETIRED_TREES_STEP} found ${GUILD_DIR_NAME}/${t.name} as a link or file. Remove or move it yourself, then re-run \`config migrate --mode=migrate\`.`
         };
       }
       for (const abs of filesUnder(t.abs)) {
@@ -5834,8 +5638,8 @@ var v3RetiredTrees = {
           dropped += 1;
           continue;
         }
-        const relPath = path19.relative(t.abs, abs).split(path19.sep).join("-");
-        const to = path19.join(ctx.guildDir, "artifacts", "legacy", `${t.name}-${relPath}`);
+        const relPath = path15.relative(t.abs, abs).split(path15.sep).join("-");
+        const to = path15.join(ctx.guildDir, "artifacts", "legacy", `${t.name}-${relPath}`);
         const existing = readIfFile2(to);
         if (existing !== null && existing !== text) {
           return {
@@ -5850,7 +5654,7 @@ var v3RetiredTrees = {
     }
     for (const k of keep) writeFile(ctx, k.to, k.text);
     if (!ctx.dryRun) for (const t of trees) removeContainedTree(t.abs, ctx.guildDir);
-    const names = trees.map((t) => `.guild/${t.name}/`).join(", ");
+    const names = trees.map((t) => `${GUILD_DIR_NAME}/${t.name}/`).join(", ");
     return {
       status: "completed",
       detail: `${ctx.dryRun ? "would remove" : "removed"} ${names}; ${keep.length} file(s) preserved under artifacts/legacy/, ${dropped} snapshot(s) matching a live skill body dropped`,
@@ -5897,7 +5701,7 @@ var UPGRADE_STEPS = deepFreeze([
 ]);
 var UPGRADE_STEP_IDS = Object.freeze(UPGRADE_STEPS.map((s) => s.id));
 
-// src/domains/state/wiki-importance.ts
+// src/domains/state/migrations/wiki-importance.ts
 var STRUCTURAL_BASENAMES = sealSet([
   "index.md",
   "readme.md",
@@ -5906,307 +5710,10 @@ var STRUCTURAL_BASENAMES = sealSet([
   "transfer-manifest.md"
 ], "STRUCTURAL_BASENAMES");
 
-// src/domains/state/federated-query.ts
-var fs15 = __toESM(require("fs"));
-var path20 = __toESM(require("path"));
-function federatedQuery(root, query, scope) {
-  const manifestPath = path20.join(durableGuildDir(root), "workspace.json");
-  if (!fs15.existsSync(manifestPath)) {
-    throw new Error(`workspace.json not found at ${manifestPath}`);
-  }
-  const manifest = JSON.parse(fs15.readFileSync(manifestPath, "utf8"));
-  let candidates = manifest.sub_guilds.filter((sg) => sg.has_wiki);
-  if (scope !== void 0) {
-    const named = candidates.find((sg) => sg.name === scope);
-    if (!named) {
-      process.stderr.write(
-        `[workspace/federated-query] WARN: scope "${scope}" not found or has no wiki \u2014 0 query steps
-`
-      );
-      candidates = [];
-    } else {
-      candidates = [named];
-    }
-  }
-  if (candidates.length === 0 && scope === void 0) {
-    process.stderr.write(
-      `[workspace/federated-query] WARN: no sub_guilds with has_wiki=true \u2014 0 query steps
-`
-    );
-  }
-  const steps = [];
-  for (const sg of candidates) {
-    const subAbsPath = path20.resolve(root, sg.path);
-    steps.push({
-      type: "query",
-      sub_guild: sg.name,
-      tool: "wiki_search",
-      cwd: subAbsPath,
-      query
-    });
-  }
-  steps.push({
-    type: "merge_and_tag",
-    description: "Merge results from all query steps; tag each result hit with its source sub_guild name. Deduplicate by page path if the same page appears via multiple guild-memory calls. Present to the user with [sub_guild: <name>] provenance."
-  });
-  return { query, steps };
-}
-function parseArgs(argv) {
-  let cwd;
-  let query;
-  let scope;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--cwd" && argv[i + 1]) cwd = argv[++i];
-    else if (arg === "--query" && argv[i + 1]) query = argv[++i];
-    else if (arg === "--scope" && argv[i + 1]) scope = argv[++i];
-  }
-  return { cwd, query, scope };
-}
-function runFederatedQueryCli(argv = process.argv.slice(2)) {
-  const { cwd: cwdArg, query, scope } = parseArgs(argv);
-  const cwd = cwdArg ?? process.env["GUILD_CWD"] ?? process.cwd();
-  if (!query) {
-    process.stderr.write(`[workspace/federated-query] ERROR: --query is required
-`);
-    process.exit(1);
-  }
-  if (!fs15.existsSync(path20.join(durableGuildDir(cwd), "workspace.json"))) {
-    process.stderr.write(
-      `[workspace/federated-query] ERROR: no workspace.json at ${path20.join(durableGuildDir(cwd), "workspace.json")}
-`
-    );
-    process.exit(1);
-  }
-  try {
-    const plan = federatedQuery(cwd, query, scope);
-    process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
-  } catch (e) {
-    process.stderr.write(`[workspace/federated-query] ERROR: ${e.message}
-`);
-    process.exit(2);
-  }
-}
-if (typeof module !== "undefined" && require.main === module && /^federated-query\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  runFederatedQueryCli();
-}
-
-// src/domains/state/promote-upstream.ts
-var fs16 = __toESM(require("fs"));
-var path21 = __toESM(require("path"));
-function validateRunId(runId) {
-  if (!runId || !runId.trim()) return false;
-  if (runId.includes("\0")) return false;
-  if (runId.startsWith("/") || runId.startsWith("\\")) return false;
-  if (runId.includes("/") || runId.includes("\\")) return false;
-  if (runId === ".") return false;
-  if (runId === ".." || runId.startsWith("..")) return false;
-  if (runId.includes("..")) return false;
-  return true;
-}
-function isCrossCutting(candidate) {
-  if (candidate.upstream === true) return true;
-  if (Array.isArray(candidate.applies_to) && candidate.applies_to.length > 1) return true;
-  return false;
-}
-function readSubGuilds(workspaceRoot) {
-  const manifestPath = path21.join(durableGuildDir(workspaceRoot), "workspace.json");
-  if (!fs16.existsSync(manifestPath)) return [];
-  try {
-    const raw = JSON.parse(fs16.readFileSync(manifestPath, "utf8"));
-    const sgs = raw["sub_guilds"];
-    if (!Array.isArray(sgs)) return [];
-    return sgs.map((sg) => ({
-      name: String(sg["name"] ?? ""),
-      path: String(sg["path"] ?? sg["name"] ?? "")
-    }));
-  } catch {
-    return [];
-  }
-}
-function findHarvestFiles(childDir) {
-  const runsDir = path21.join(durableGuildDir(childDir), "runs");
-  if (!fs16.existsSync(runsDir)) return [];
-  const results = [];
-  try {
-    const runIds = fs16.readdirSync(runsDir);
-    for (const runId of runIds) {
-      const candidate = path21.join(runsDir, runId, "learn", "harvest-candidates.json");
-      if (fs16.existsSync(candidate)) {
-        results.push(candidate);
-      }
-    }
-  } catch {
-  }
-  return results;
-}
-function extractFromHarvestFile(harvestPath, childName, workspaceRoot) {
-  let raw;
-  try {
-    raw = JSON.parse(fs16.readFileSync(harvestPath, "utf8"));
-  } catch {
-    return [];
-  }
-  const sourcePath = path21.relative(workspaceRoot, harvestPath);
-  const staged = [];
-  const wikiCandidates = Array.isArray(raw.wiki_candidates) ? raw.wiki_candidates : [];
-  const decisionCandidates = Array.isArray(raw.decision_candidates) ? raw.decision_candidates : [];
-  for (const wc of wikiCandidates) {
-    if (!isCrossCutting(wc)) continue;
-    const candidate = {
-      kind: "wiki",
-      id_or_title: wc.title ?? "(untitled)",
-      source_repo: childName,
-      source_path: sourcePath,
-      source_refs: wc.source_refs ?? [],
-      promotion_gate: wc.promotion_gate ?? "guild:wiki-ingest"
-    };
-    if (Array.isArray(wc.applies_to)) candidate.applies_to = wc.applies_to;
-    if (wc.upstream === true) candidate.upstream = true;
-    staged.push(candidate);
-  }
-  for (const dc of decisionCandidates) {
-    if (!isCrossCutting(dc)) continue;
-    const candidate = {
-      kind: "decision",
-      id_or_title: dc.decision ?? "(untitled decision)",
-      source_repo: childName,
-      source_path: sourcePath,
-      source_refs: dc.source_refs ?? [],
-      promotion_gate: dc.promotion_gate ?? "guild:decisions"
-    };
-    if (Array.isArray(dc.applies_to)) candidate.applies_to = dc.applies_to;
-    if (dc.upstream === true) candidate.upstream = true;
-    staged.push(candidate);
-  }
-  return staged;
-}
-function collectUpstreamCandidates(opts) {
-  const { workspaceRoot } = opts;
-  let children;
-  if (opts.child) {
-    const all2 = readSubGuilds(workspaceRoot);
-    const found = all2.find((sg) => sg.name === opts.child);
-    children = found ? [found] : [{ name: opts.child, path: opts.child }];
-  } else {
-    children = readSubGuilds(workspaceRoot);
-  }
-  const all = [];
-  for (const child of children) {
-    const childDir = path21.join(workspaceRoot, child.path);
-    const harvestFiles = findHarvestFiles(childDir);
-    for (const hf of harvestFiles) {
-      const from = extractFromHarvestFile(hf, child.name, workspaceRoot);
-      all.push(...from);
-    }
-  }
-  return all;
-}
-function parseArgs2(argv) {
-  let workspaceRoot;
-  let child;
-  let runId;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--workspace-root" && argv[i + 1]) {
-      workspaceRoot = argv[++i];
-    } else if (arg === "--child" && argv[i + 1]) {
-      child = argv[++i];
-    } else if (arg === "--run-id" && argv[i + 1]) {
-      runId = argv[++i];
-    } else if (arg.startsWith("--workspace-root=")) {
-      workspaceRoot = arg.slice("--workspace-root=".length);
-    } else if (arg.startsWith("--child=")) {
-      child = arg.slice("--child=".length);
-    } else if (arg.startsWith("--run-id=")) {
-      runId = arg.slice("--run-id=".length);
-    }
-  }
-  return { workspaceRoot, child, runId };
-}
-function runPromoteUpstreamCli(argv = process.argv.slice(2)) {
-  const { workspaceRoot: rootArg, child, runId: runIdArg } = parseArgs2(argv);
-  const workspaceRoot = rootArg ?? process.env["GUILD_CWD"] ?? process.cwd();
-  if (!fs16.existsSync(workspaceRoot) || !fs16.statSync(workspaceRoot).isDirectory()) {
-    process.stderr.write(
-      `[promote-upstream] ERROR: --workspace-root "${workspaceRoot}" is not a directory
-`
-    );
-    process.exit(1);
-  }
-  const runId = runIdArg ?? `upstream-${child ?? "all"}`;
-  if (!validateRunId(runId)) {
-    process.stderr.write(
-      `[promote-upstream] ERROR: invalid run-id "${runId}" \u2014 path traversal or separator detected
-`
-    );
-    process.exit(1);
-  }
-  try {
-    const candidates = collectUpstreamCandidates({ workspaceRoot, child });
-    const runsBase = path21.resolve(durableGuildDir(workspaceRoot), "runs");
-    const runsDir = path21.join(runsBase, runId);
-    const manifestPath = path21.join(runsDir, "upstream-candidates.json");
-    const resolvedRunsDir = path21.resolve(runsDir);
-    if (!isWithin(resolvedRunsDir, runsBase) || resolvedRunsDir === runsBase) {
-      process.stderr.write(
-        `[promote-upstream] ERROR: resolved run dir "${resolvedRunsDir}" is not a strict subdirectory of the runs base
-`
-      );
-      process.exit(1);
-    }
-    const prepared = prepareContainedWrite(workspaceRoot, manifestPath, {
-      policy: "physical"
-    });
-    if (isRefused(prepared)) {
-      process.stderr.write(
-        `[promote-upstream] ERROR: resolved run dir "${resolvedRunsDir}" escapes runs base [${prepared.code}] \u2014 ${prepared.detail}
-`
-      );
-      process.exit(1);
-    }
-    const subGuilds = child ? [{ name: child, path: child }] : readSubGuilds(workspaceRoot);
-    const childrenScanned = subGuilds.map((sg) => sg.name);
-    const manifest = {
-      schema_version: "guild.upstream_candidates.v1",
-      generated_at: (/* @__PURE__ */ new Date()).toISOString(),
-      workspace_root: workspaceRoot,
-      children_scanned: childrenScanned,
-      candidates
-    };
-    atomicWrite(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
-    const byRepo = /* @__PURE__ */ new Map();
-    for (const c of candidates) {
-      byRepo.set(c.source_repo, (byRepo.get(c.source_repo) ?? 0) + 1);
-    }
-    process.stdout.write(`[promote-upstream] Scanned: ${childrenScanned.join(", ") || "(none)"}
-`);
-    process.stdout.write(`[promote-upstream] Staged candidates: ${candidates.length}
-`);
-    for (const [repo, count] of byRepo) {
-      process.stdout.write(`  ${repo}: ${count}
-`);
-    }
-    process.stdout.write(
-      `[promote-upstream] GATE REMINDER: Promotion to docs/knowledge/ happens ONLY via guild:wiki-ingest (human gate). This manifest is by-reference only.
-`
-    );
-    process.stdout.write(`[promote-upstream] Manifest: ${manifestPath}
-`);
-  } catch (e) {
-    process.stderr.write(`[promote-upstream] ERROR: ${e.message}
-`);
-    process.exit(2);
-  }
-}
-if (typeof module !== "undefined" && require.main === module && /^promote-upstream\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  runPromoteUpstreamCli();
-}
-
-// src/domains/state/process-liveness.ts
+// src/domains/state/io/process-liveness.ts
 var PROCESS_STARTED_AT = Math.round(Date.now() - process.uptime() * 1e3);
 
-// src/domains/state/stable-lock.ts
+// src/domains/state/storage/stable-lock.ts
 var REPORTED_LOCK_REASONS = Object.freeze([
   "unknown-holder",
   "other-host",
@@ -6215,7 +5722,7 @@ var REPORTED_LOCK_REASONS = Object.freeze([
 ]);
 var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
 
-// src/domains/state/run-write-guard.ts
+// src/domains/state/storage/run-write-guard.ts
 var WRITES_ALLOWED_AFTER_CLOSE = sealSet([
   "run.yaml",
   "logs/v1.4-events.jsonl",
@@ -6225,6 +5732,25 @@ var WRITES_ALLOWED_AFTER_CLOSE = sealSet([
   "logs/.lock.exclusion",
   "logs/.lock.exclusion.break"
 ], "WRITES_ALLOWED_AFTER_CLOSE");
+
+// src/domains/state/storage/runtime-tree-guard.ts
+var RUNTIME_SUBTREE_SEGMENTS = sealSet(
+  [
+    "skills",
+    "agents",
+    "commands",
+    "hooks",
+    ".claude-plugin",
+    "dist",
+    "src",
+    "templates"
+  ],
+  "RUNTIME_SUBTREE_SEGMENTS"
+);
+
+// src/domains/state/storage/run-kind.ts
+var path16 = __toESM(require("node:path"));
+var RUN_KIND_V2_MANIFEST_RELPATH = path16.join("lineage", "logical-run.json");
 
 // scripts/lib/state/storage-gc.ts
 if (require.main === module) {

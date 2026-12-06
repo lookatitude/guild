@@ -25,7 +25,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { ingestImportanceScore, parseRecallImportance, stampRecallImportance, wikiPageCategory } from "./lib/ingest-importance";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 export interface StampTreeResult {

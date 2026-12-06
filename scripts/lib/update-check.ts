@@ -30,7 +30,7 @@ import {
   type HostId,
 } from "../../src/domains/config";
 import type { UpdateCaps } from "../../src/domains/config/index";
-import { durableGuildDir } from "./state/storage";
+import { durableGuildDir } from "../../src/domains/state";
 
 export const SOURCE_REPO_DEFAULT = "https://github.com/lookatitude/guild.git";
 export const CACHE_SCHEMA = "guild.update_check_cache.v1";

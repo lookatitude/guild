@@ -613,7 +613,7 @@ export function cloudTaskPacketPath(
   taskRunId: string
 ): string {
   const path = require("path") as typeof import("path");
-  const { durableGuildDir } = require("./state/storage") as typeof import("./state/storage");
+  const { durableGuildDir } = require("../../src/domains/state") as typeof import("../../src/domains/state");
   return path.join(
     durableGuildDir(repoRoot),
     "runs",

@@ -113,7 +113,7 @@ import {
   makeReceiptInput,
   type ReceiptAppendOutcome,
 } from "../../../src/domains/telemetry";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir } from "../../../src/domains/state";
 
 /** The catalog envelope key set, for the nested-object snapshot (CODEX #10). */
 const CATALOG_KEYS = [

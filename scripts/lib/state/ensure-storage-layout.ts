@@ -29,7 +29,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { resolveGuildRoot } from "../guild-root";
+import { resolveGuildRoot } from "../../../src/domains/state/storage/guild-root";
 
 /** Layout this build understands. Raised by the step chain that transfers to it. */
 export const CURRENT_LAYOUT_VERSION = 3;

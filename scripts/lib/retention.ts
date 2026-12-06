@@ -10,8 +10,8 @@
  */
 import * as fs from "fs";
 import * as path from "path";
-import { resolveGuildRoot } from "./guild-root";
-import { durableGuildDir } from "./state/storage";
+import { resolveGuildRoot } from "../../src/domains/state/storage/guild-root";
+import { durableGuildDir } from "../../src/domains/state";
 import { ensureStorageLayout } from "./state/ensure-storage-layout";
 
 export type RetentionClass = "one-off-90d" | "until-archive";

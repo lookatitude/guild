@@ -15,7 +15,7 @@
 
 import * as path from "node:path";
 
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { waitForLaneReceipt } from "./lib/lane-receipt";
 
 export const DEFAULT_LANE_RECEIPT_TIMEOUT_MS = 30 * 60 * 1000;

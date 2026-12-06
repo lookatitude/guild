@@ -47,7 +47,7 @@ import {
 } from "../../hooks/lib/handoff-v2";
 import type { RunFn } from "./team-backend";
 import { readRunStartedAt as _readRunStartedAt } from "./run-lifecycle";
-import { durableGuildDir } from "./state/storage";
+import { durableGuildDir } from "../../src/domains/state";
 
 // ── Injectable filesystem seam ────────────────────────────────────────────────
 //

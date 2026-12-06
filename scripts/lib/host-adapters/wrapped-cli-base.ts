@@ -43,7 +43,7 @@ import {
   type DegradationReceipt,
 } from "../adapter-fallback-ladders";
 import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../host-registry-schema";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir } from "../../../src/domains/state";
 
 /** Config for one thin wrapped-CLI instance. Host facts are READ from the registry row. */
 export interface WrappedCliAdapterConfig {

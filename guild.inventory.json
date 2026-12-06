@@ -1344,11 +1344,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/atomic-write",
-      "source_path": "scripts/lib/atomic-write.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/benchmark-guild-artifacts",
       "source_path": "scripts/lib/benchmark-guild-artifacts.ts",
       "kind": "lib"
@@ -1621,11 +1616,6 @@
     {
       "id": "lib/guild-discovery",
       "source_path": "scripts/lib/guild-discovery.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-root",
-      "source_path": "scripts/lib/guild-root.ts",
       "kind": "lib"
     },
     {
@@ -2141,11 +2131,6 @@
     {
       "id": "lib/state/ensure-storage-layout",
       "source_path": "scripts/lib/state/ensure-storage-layout.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/state/storage",
-      "source_path": "scripts/lib/state/storage.ts",
       "kind": "lib"
     },
     {

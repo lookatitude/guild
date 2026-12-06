@@ -44,7 +44,7 @@ import {
   validateTaskAttemptV1,
 } from "../../../src/domains/dispatch/index";
 import { redactShareableFile } from "../shared/scrub-redact";
-import { durableGuildDir, guardRunWrite } from "../state/storage";
+import { durableGuildDir, guardRunWrite } from "../../../src/domains/state";
 
 export const MIGRATION_BOUNDARY_SCHEMA = "guild.capability_migration_boundary.v1" as const;
 export const MIGRATION_BOUNDARY_CHANNEL = "next" as const;

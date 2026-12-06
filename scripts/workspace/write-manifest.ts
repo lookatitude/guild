@@ -8,12 +8,12 @@
  */
 
 import {
-  runWriteWorkspaceManifestCli as runWriteWorkspaceManifestCliWithReader,
   writeManifest as writeManifestWithReader,
   type WorkspaceMode,
   type WorkspaceModeReader,
 } from "../../src/domains/state";
 import { resolveWorkspaceMode } from "../../src/domains/config";
+import { runWriteWorkspaceManifestCli as runWriteWorkspaceManifestCliWithReader } from "../../src/runtime/cli/workspace-write-manifest";
 
 const readMode: WorkspaceModeReader = resolveWorkspaceMode;
 

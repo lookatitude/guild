@@ -18,7 +18,7 @@ import {
   readTeamResult,
   writeTeamResult,
 } from "../../src/domains/teams/index";
-import { durableGuildDir } from "./state/storage";
+import { durableGuildDir } from "../../src/domains/state";
 
 export interface TaskCellLaunchLane extends Specialist {
   taskId: string;

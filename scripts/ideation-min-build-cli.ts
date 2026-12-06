@@ -30,7 +30,7 @@ import {
   type InitState,
   type ProjectFacts,
 } from "./lib/ideation-min-build";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 function parseArgs(argv: string[]): Record<string, string> {

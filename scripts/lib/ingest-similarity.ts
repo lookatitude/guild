@@ -103,7 +103,7 @@ export interface IngestSimilarityResult {
 // tests. The former verbatim copy was deleted to enforce the single-source floor.
 export { tokenize, bm25Score } from "./shared/bm25";
 import { tokenize, bm25Score } from "./shared/bm25";
-import { durableGuildDir } from "./state/storage.js";
+import { durableGuildDir } from "../../src/domains/state";
 
 // ── Config reader ─────────────────────────────────────────────────────────────
 //

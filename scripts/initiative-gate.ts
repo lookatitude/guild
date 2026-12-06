@@ -77,7 +77,7 @@ import {
   type D8Result,
 } from "./lib/initiative";
 import { populateReleaseDocsWorkItems, type WorkItem } from "./lib/initiative-workitems";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 export { loadInitiativeManifest, buildD8Input, checkInitiativeEvidenceRefs } from "../src/domains/lifecycle";

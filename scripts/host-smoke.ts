@@ -61,7 +61,7 @@ import {
 } from "./lib/host-public-state";
 import { readGuildSourceVersion, serializeReceipt, writeCommittedReceipt } from "./lib/host-smoke-store";
 import { redact } from "./lib/shared/scrub-redact";
-import { durableGuildDir, guardRunWrite } from "./lib/state/storage";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 import { isolatedEnv, runIsolatedInstall, type IsolatedInstallHost } from "./lib/isolated-host-install";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 

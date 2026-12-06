@@ -20,9 +20,9 @@
 import * as crypto from "crypto";
 import * as fsReal from "fs";
 import * as path from "path";
-import { RUN_KIND_FILE, assertRunKindAllows, parseRunKind, claimRunKind, reservedIdentityFieldsIn, writeContainedFile } from "../kernel";
+import { reservedIdentityFieldsIn, writeContainedFile } from "../kernel";
 import { RUN_BINDING_V1_FIELDS } from "./run-binding-fields";
-import { durableGuildDir, initStableLockfile, withStableLock } from "../state";
+import { durableGuildDir, initStableLockfile, withStableLock, RUN_KIND_FILE, assertRunKindAllows, parseRunKind, claimRunKind } from "../state";
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 

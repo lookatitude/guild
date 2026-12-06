@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3820
+  module_export: 3822
   eval: 228
-  total: 4177
+  total: 4179
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -44,7 +44,7 @@ domains:
   - id: "kernel"
     tree: "src/domains/kernel"
     modules: ["kernel"]
-    exports: 109
+    exports: 99
     orphans: []
   - id: "knowledge"
     tree: "src/domains/knowledge"
@@ -69,7 +69,7 @@ domains:
   - id: "state"
     tree: "src/domains/state"
     modules: ["migrations", "state", "workspace"]
-    exports: 214
+    exports: 222
     orphans: []
   - id: "teams"
     tree: "src/domains/teams"
@@ -6973,7 +6973,7 @@ entries:
     disposition: domain-fold
   - id: "module:kernel#RUNTIME_SUBTREE_SEGMENTS"
     kind: module_export
-    target: "domain:kernel#RUNTIME_SUBTREE_SEGMENTS"
+    target: "domain:state#RUNTIME_SUBTREE_SEGMENTS"
     disposition: domain-fold
   - id: "module:kernel#RegExpFreezePolicy"
     kind: module_export
@@ -6997,7 +6997,7 @@ entries:
     disposition: domain-fold
   - id: "module:kernel#assertNotRuntimeTree"
     kind: module_export
-    target: "domain:kernel#assertNotRuntimeTree"
+    target: "domain:state#assertNotRuntimeTree"
     disposition: domain-fold
   - id: "module:kernel#authenticateBusTier"
     kind: module_export
@@ -7021,7 +7021,7 @@ entries:
     disposition: domain-fold
   - id: "module:kernel#canonSegment"
     kind: module_export
-    target: "domain:kernel#canonSegment"
+    target: "domain:state#canonSegment"
     disposition: domain-fold
   - id: "module:kernel#canonicalizeRealPath"
     kind: module_export
@@ -7069,7 +7069,7 @@ entries:
     disposition: domain-fold
   - id: "module:kernel#isForbiddenRuntimeSubtree"
     kind: module_export
-    target: "domain:kernel#isForbiddenRuntimeSubtree"
+    target: "domain:state#isForbiddenRuntimeSubtree"
     disposition: domain-fold
   - id: "module:kernel#isRefused"
     kind: module_export
@@ -12742,20 +12742,24 @@ entries:
     disposition: domain-fold
   - id: "module:workspace#runFederatedQueryCli"
     kind: module_export
-    target: "domain:state#runFederatedQueryCli"
-    disposition: domain-fold
+    target: "retired:CLI entry moved to src/runtime/cli/workspace-federated-query.ts (R4)"
+    disposition: deleted
+    note: "CLI entry moved to src/runtime/cli/workspace-federated-query.ts (R4)"
   - id: "module:workspace#runPromoteUpstreamCli"
     kind: module_export
-    target: "domain:state#runPromoteUpstreamCli"
-    disposition: domain-fold
+    target: "retired:CLI entry moved to src/runtime/cli/workspace-promote-upstream.ts (R4)"
+    disposition: deleted
+    note: "CLI entry moved to src/runtime/cli/workspace-promote-upstream.ts (R4)"
   - id: "module:workspace#runWorkspaceDetectCli"
     kind: module_export
-    target: "domain:state#runWorkspaceDetectCli"
-    disposition: domain-fold
+    target: "retired:CLI entry moved to src/runtime/cli/workspace-detect.ts (R4)"
+    disposition: deleted
+    note: "CLI entry moved to src/runtime/cli/workspace-detect.ts (R4)"
   - id: "module:workspace#runWriteWorkspaceManifestCli"
     kind: module_export
-    target: "domain:state#runWriteWorkspaceManifestCli"
-    disposition: domain-fold
+    target: "retired:CLI entry moved to src/runtime/cli/workspace-write-manifest.ts (R4)"
+    disposition: deleted
+    note: "CLI entry moved to src/runtime/cli/workspace-write-manifest.ts (R4)"
   - id: "module:workspace#validateRunId"
     kind: module_export
     target: "domain:state#validateRunId"
@@ -13353,7 +13357,7 @@ entries:
     kind: module_export
     target: "domain:config#resolveWorkspaceMode"
     disposition: domain-export
-    note: "imported outside the domain by scripts/learn/learn-route.ts"
+    note: "imported outside the domain by src/runtime/cli/workspace-detect.ts"
   - id: "export:config#resultAdapterForFamily"
     kind: module_export
     target: "domain:config#resultAdapterForFamily"
@@ -14424,36 +14428,16 @@ entries:
     target: "domain:kernel#RUN_ID_RE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/event-log-schema.ts"
-  - id: "export:kernel#RUN_KIND_FILE"
-    kind: module_export
-    target: "domain:kernel#RUN_KIND_FILE"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/run-binding.ts"
-  - id: "export:kernel#RunKindConflictError"
-    kind: module_export
-    target: "domain:kernel#RunKindConflictError"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/execution-identity.ts"
   - id: "export:kernel#RuntimeVersions"
     kind: module_export
     target: "domain:kernel#RuntimeVersions"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/installer/platform.ts"
-  - id: "export:kernel#assertRunKindAllows"
-    kind: module_export
-    target: "domain:kernel#assertRunKindAllows"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/config/session-binding.ts"
   - id: "export:kernel#canonicalYaml"
     kind: module_export
     target: "domain:kernel#canonicalYaml"
     disposition: domain-export
     note: "imported outside the domain by src/domains/config/model-resolver.ts"
-  - id: "export:kernel#claimRunKind"
-    kind: module_export
-    target: "domain:kernel#claimRunKind"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/config/session-binding.ts"
   - id: "export:kernel#cloneArtifact"
     kind: module_export
     target: "domain:kernel#cloneArtifact"
@@ -14494,16 +14478,6 @@ entries:
     target: "domain:kernel#moduleManifestFiles"
     disposition: domain-export
     note: "imported outside the domain by src/domains/distribution/check-domain-ownership.ts"
-  - id: "export:kernel#parseRunKind"
-    kind: module_export
-    target: "domain:kernel#parseRunKind"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/run-binding.ts"
-  - id: "export:kernel#readRunKind"
-    kind: module_export
-    target: "domain:kernel#readRunKind"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/config/session-binding.ts"
   - id: "export:kernel#reservedIdentityFieldsIn"
     kind: module_export
     target: "domain:kernel#reservedIdentityFieldsIn"
@@ -16294,6 +16268,11 @@ entries:
     target: "domain:state#RUN_CLOSE_RECORD_FILE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/close-sequence.ts"
+  - id: "export:state#RUN_KIND_FILE"
+    kind: module_export
+    target: "domain:state#RUN_KIND_FILE"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/run-binding.ts"
   - id: "export:state#ResourceClass"
     kind: module_export
     target: "domain:state#ResourceClass"
@@ -16304,6 +16283,11 @@ entries:
     target: "domain:state#RunClosedError"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-write.ts"
+  - id: "export:state#RunKindConflictError"
+    kind: module_export
+    target: "domain:state#RunKindConflictError"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/execution-identity.ts"
   - id: "export:state#RunLocation"
     kind: module_export
     target: "domain:state#RunLocation"
@@ -16339,6 +16323,11 @@ entries:
     target: "domain:state#StackSource"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/stack-operations.ts"
+  - id: "export:state#UpstreamCandidatesManifest"
+    kind: module_export
+    target: "domain:state#UpstreamCandidatesManifest"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/workspace-promote-upstream.ts"
   - id: "export:state#WRITES_ALLOWED_AFTER_CLOSE"
     kind: module_export
     target: "domain:state#WRITES_ALLOWED_AFTER_CLOSE"
@@ -16353,7 +16342,7 @@ entries:
     kind: module_export
     target: "domain:state#WorkspaceModeReader"
     disposition: domain-export
-    note: "imported outside the domain by scripts/workspace/detect.ts"
+    note: "imported outside the domain by src/runtime/cli/workspace-detect.ts"
   - id: "export:state#acquireExclusion"
     kind: module_export
     target: "domain:state#acquireExclusion"
@@ -16364,11 +16353,21 @@ entries:
     target: "domain:state#assertNotUnderPluginInstall"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/guild-artifact-paths.ts"
+  - id: "export:state#assertRunKindAllows"
+    kind: module_export
+    target: "domain:state#assertRunKindAllows"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/config/session-binding.ts"
   - id: "export:state#breakFilePath"
     kind: module_export
     target: "domain:state#breakFilePath"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/index.ts"
+  - id: "export:state#claimRunKind"
+    kind: module_export
+    target: "domain:state#claimRunKind"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/config/session-binding.ts"
   - id: "export:state#clearReportedLock"
     kind: module_export
     target: "domain:state#clearReportedLock"
@@ -16474,11 +16473,26 @@ entries:
     target: "domain:state#parseLockHolder"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/workflow-invocation-state.ts"
+  - id: "export:state#parseRunKind"
+    kind: module_export
+    target: "domain:state#parseRunKind"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/run-binding.ts"
   - id: "export:state#presentOnDisk"
     kind: module_export
     target: "domain:state#presentOnDisk"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/run-lifecycle.ts"
+  - id: "export:state#readRunKind"
+    kind: module_export
+    target: "domain:state#readRunKind"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/config/session-binding.ts"
+  - id: "export:state#readUpstreamSubGuilds"
+    kind: module_export
+    target: "domain:state#readUpstreamSubGuilds"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/workspace-promote-upstream.ts"
   - id: "export:state#readWikiTypeMap"
     kind: module_export
     target: "domain:state#readWikiTypeMap"

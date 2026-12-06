@@ -8,7 +8,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { durableGuildDir } from "./state/storage";
+import { durableGuildDir } from "../../src/domains/state";
 
 export type BenchmarkGuildArtifactKind = "agent" | "skill" | "tool" | "wiki" | "initiative" | "sanitized-run-stub";
 

@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { checkContained, isRefused } from "../../src/domains/kernel/index";
-import { durableGuildDir } from "./state/storage";
+import { durableGuildDir } from "../../src/domains/state";
 
 export type WorkspaceProjectRootResult =
   | { status: "resolved"; root: string; workspace_root: string }

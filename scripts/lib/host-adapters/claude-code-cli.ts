@@ -21,7 +21,7 @@ import {
   type DegradationReceipt,
 } from "../adapter-fallback-ladders";
 import { ClaudePaneAdapter } from "../pane-adapter";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir } from "../../../src/domains/state";
 
 const HOST_ID: HostId = "claude-code-cli";
 const ENTRY = HOST_REGISTRY_ROWS[HOST_ID];

@@ -39,7 +39,7 @@ import {
 import { CONFIG_SCHEMA, flattenSettings, setDotted } from "./config-schema";
 // The closed policy set (KTD22). Same import site `config-cmd.ts` uses.
 import { canonicalPolicyKey, findHostIdentity, isPolicyKey } from "../../src/domains/config/index";
-import { createGuildStorage } from "./state/storage";
+import { createGuildStorage } from "../../src/domains/state";
 import { DEFAULTS, HELP } from "../read-guild-config";
 // S5: semantic validity for capability.* (canonical shared entrypoint — R-DIST).
 import {

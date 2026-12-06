@@ -60,7 +60,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 import { recordReflectionLessons } from "../src/domains/knowledge";
 

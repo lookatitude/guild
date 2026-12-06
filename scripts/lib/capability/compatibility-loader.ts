@@ -19,7 +19,7 @@ import {
 } from "../../../src/domains/lifecycle/index";
 import { normalizeHostId } from "../host-id-namespace";
 import { hashCompatibilityRuntimeProducer, type MigrationRuntimeHost } from "./migration-evidence";
-import { durableGuildDir, guardRunWrite } from "../state/storage";
+import { durableGuildDir, guardRunWrite } from "../../../src/domains/state";
 
 const PLUGIN_MANIFEST_CANDIDATES: ReadonlyArray<readonly [string, string]> = [
   [".claude-plugin", "plugin.json"],

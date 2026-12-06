@@ -1,0 +1,181 @@
+{
+  "domain": "state",
+  "moves": [
+    {
+      "from": "src/domains/state/atomic-write.ts",
+      "to": "src/domains/state/storage/atomic-write.ts"
+    },
+    {
+      "from": "src/domains/state/atomic-write.test.ts",
+      "to": "src/domains/state/storage/atomic-write.test.ts"
+    },
+    {
+      "from": "src/domains/state/frontmatter.ts",
+      "to": "src/domains/state/storage/frontmatter.ts"
+    },
+    {
+      "from": "src/domains/state/guild-discovery.ts",
+      "to": "src/domains/state/storage/guild-discovery.ts"
+    },
+    {
+      "from": "src/domains/state/guild-root.ts",
+      "to": "src/domains/state/storage/guild-root.ts"
+    },
+    {
+      "from": "src/domains/state/guild-root-cwd-anchor.test.ts",
+      "to": "src/domains/state/storage/guild-root-cwd-anchor.test.ts"
+    },
+    {
+      "from": "src/domains/state/plugin-install-guard.ts",
+      "to": "src/domains/state/storage/plugin-install-guard.ts"
+    },
+    {
+      "from": "src/domains/state/snapshot-digest.ts",
+      "to": "src/domains/state/storage/snapshot-digest.ts"
+    },
+    {
+      "from": "src/domains/state/storage-artifact-registry.ts",
+      "to": "src/domains/state/storage/storage-artifact-registry.ts"
+    },
+    {
+      "from": "src/domains/state/storage-fs.ts",
+      "to": "src/domains/state/storage/storage-fs.ts"
+    },
+    {
+      "from": "src/domains/state/storage-layout.ts",
+      "to": "src/domains/state/storage/storage-layout.ts"
+    },
+    {
+      "from": "src/domains/state/storage-policy.ts",
+      "to": "src/domains/state/storage/storage-policy.ts"
+    },
+    {
+      "from": "src/domains/state/storage-root-cache.ts",
+      "to": "src/domains/state/storage/storage-root-cache.ts"
+    },
+    {
+      "from": "src/domains/state/storage-roots.ts",
+      "to": "src/domains/state/storage/storage-roots.ts"
+    },
+    {
+      "from": "src/domains/state/storage-indexes.ts",
+      "to": "src/domains/state/storage/storage-indexes.ts"
+    },
+    {
+      "from": "src/domains/state/storage-resource-class.test.ts",
+      "to": "src/domains/state/storage/storage-resource-class.test.ts"
+    },
+    {
+      "from": "src/domains/state/stable-lock.ts",
+      "to": "src/domains/state/storage/stable-lock.ts"
+    },
+    {
+      "from": "src/domains/state/stable-lock.test.ts",
+      "to": "src/domains/state/storage/stable-lock.test.ts"
+    },
+    {
+      "from": "src/domains/state/stable-lock.multiprocess.test.ts",
+      "to": "src/domains/state/storage/stable-lock.multiprocess.test.ts"
+    },
+    {
+      "from": "src/domains/state/run-locator.ts",
+      "to": "src/domains/state/storage/run-locator.ts"
+    },
+    {
+      "from": "src/domains/state/run-write-guard.ts",
+      "to": "src/domains/state/storage/run-write-guard.ts"
+    },
+    {
+      "from": "src/domains/state/run-write-guard.test.ts",
+      "to": "src/domains/state/storage/run-write-guard.test.ts"
+    },
+    {
+      "from": "src/domains/state/lane-run-paths.ts",
+      "to": "src/domains/state/storage/lane-run-paths.ts"
+    },
+    {
+      "from": "src/domains/state/lane-run-paths.test.ts",
+      "to": "src/domains/state/storage/lane-run-paths.test.ts"
+    },
+    {
+      "from": "src/domains/state/__fixtures__/lock-worker.ts",
+      "to": "src/domains/state/storage/__fixtures__/lock-worker.ts"
+    },
+    {
+      "from": "src/domains/state/process-liveness.ts",
+      "to": "src/domains/state/io/process-liveness.ts"
+    },
+    {
+      "from": "src/domains/state/upgrade-glossary.ts",
+      "to": "src/domains/state/migrations/upgrade-glossary.ts"
+    },
+    {
+      "from": "src/domains/state/upgrade-journal.ts",
+      "to": "src/domains/state/migrations/upgrade-journal.ts"
+    },
+    {
+      "from": "src/domains/state/upgrade-runner.ts",
+      "to": "src/domains/state/migrations/upgrade-runner.ts"
+    },
+    {
+      "from": "src/domains/state/upgrade-steps.ts",
+      "to": "src/domains/state/migrations/upgrade-steps.ts"
+    },
+    {
+      "from": "src/domains/state/upgrade-steps-v3.ts",
+      "to": "src/domains/state/migrations/upgrade-steps-v3.ts"
+    },
+    {
+      "from": "src/domains/state/layout-v3.ts",
+      "to": "src/domains/state/migrations/layout-v3.ts"
+    },
+    {
+      "from": "src/domains/state/layout-activation.ts",
+      "to": "src/domains/state/migrations/layout-activation.ts"
+    },
+    {
+      "from": "src/domains/state/layout-activation.test.ts",
+      "to": "src/domains/state/migrations/layout-activation.test.ts"
+    },
+    {
+      "from": "src/domains/state/detect.ts",
+      "to": "src/domains/state/workspace/detect.ts"
+    },
+    {
+      "from": "src/domains/state/federated-query.ts",
+      "to": "src/domains/state/workspace/federated-query.ts"
+    },
+    {
+      "from": "src/domains/state/promote-upstream.ts",
+      "to": "src/domains/state/workspace/promote-upstream.ts"
+    },
+    {
+      "from": "src/domains/state/write-manifest.ts",
+      "to": "src/domains/state/workspace/write-manifest.ts"
+    },
+    {
+      "from": "src/domains/state/storage-janitor.ts",
+      "to": "src/domains/state/gc/storage-janitor.ts"
+    },
+    {
+      "from": "src/domains/kernel/containment/runtime-tree-guard.ts",
+      "to": "src/domains/state/storage/runtime-tree-guard.ts"
+    },
+    {
+      "from": "src/domains/state/stack-scope.ts",
+      "to": "src/domains/state/storage/stack-scope.ts"
+    },
+    {
+      "from": "src/domains/state/dependency-graph-reader.ts",
+      "to": "src/domains/state/storage/dependency-graph-reader.ts"
+    },
+    {
+      "from": "src/domains/state/dependency-graph-schema.ts",
+      "to": "src/domains/state/storage/dependency-graph-schema.ts"
+    },
+    {
+      "from": "src/domains/state/wiki-importance.ts",
+      "to": "src/domains/state/migrations/wiki-importance.ts"
+    }
+  ]
+}
