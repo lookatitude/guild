@@ -34,8 +34,8 @@ describe("verify installer dry-runs", () => {
     expect(result.checks).toEqual(
       INSTALLER_HOST_EXPECTATIONS.map((entry) => `${entry.host}:install.sh fixture execution`)
     );
-    // Runs every host's install.sh for real; Bun times out sync tests, Jest never did.
-  }, 300_000);
+    // Runs every host's install.sh for real (21 hosts, about 170 s locally and twice that on CI).
+  }, 600_000);
 
   it("executes the live-isolated installer rail against PATH host binaries without dry-run", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guild-installer-live-test-"));
