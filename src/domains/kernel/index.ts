@@ -76,15 +76,6 @@ export {
   type PrepareResult,
   writeContainedFile,
 } from "./containment/path-containment";
-// U-RSI (T11): the AC37 no-self-edit guard. Here, not in `templates`, because every
-// evolve writer asks the same question and a second copy is a second place to forget
-// a newly-forbidden tree.
-export {
-  assertNotRuntimeTree,
-  canonSegment,
-  isForbiddenRuntimeSubtree,
-  RUNTIME_SUBTREE_SEGMENTS,
-} from "./containment/runtime-tree-guard";
 // U-TIER (T08): the T0/T1/T2 bus contract. Here rather than in `dispatch` so the
 // communication domain's artifact bus can enforce it without a dependency cycle.
 export {
@@ -133,14 +124,8 @@ export {
 } from "./hash/canonical-hash";
 // R01: v2 identity field names v1 readers refuse instead of silently dropping.
 export {
-  assertRunKindAllows,
-  claimRunKind,
-  parseRunKind,
-  readRunKind,
   RESERVED_IDENTITY_FIELDS,
   reservedIdentityFieldsIn,
-  RUN_KIND_FILE,
-  RunKindConflictError,
 } from "./ids/reserved-identity-fields";
 // The Node 22.13-or-Bun floor, checked at session start and by the installer.
 export { RUNTIME_FLOOR_REQUIREMENT, runtimeFloorViolation, type RuntimeVersions } from "./bootstrap/runtime-floor";

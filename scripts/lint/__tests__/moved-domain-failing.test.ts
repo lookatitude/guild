@@ -63,4 +63,28 @@ describe("moved-domain failing mode", () => {
     expect(lint(root, "index-named-exports").status).toBe(1);
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
   });
+
+  test("an upward import from state fails the run", () => {
+    const root = tree({
+      "src/domains/state/a.ts": 'import { b } from "../security";\nexport const a = b;\n',
+      "src/domains/security/index.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("a .guild path in kernel or state outside state/storage fails the run; inside state/storage it passes", () => {
+    const kernel = tree({ "src/domains/kernel/a.ts": 'export const a = ".guild/runs";\n' });
+    expect(lint(kernel, "guild-paths-from-storage-only").status).toBe(1);
+    const migrations = tree({ "src/domains/state/migrations/a.ts": 'export const a = ".guild/runs";\n' });
+    expect(lint(migrations, "guild-paths-from-storage-only").status).toBe(1);
+    const storage = tree({ "src/domains/state/storage/a.ts": 'export const a = ".guild/runs";\n' });
+    expect(lint(storage, "guild-paths-from-storage-only").status).toBe(0);
+  });
+
+  test("process.env in state fails the run outside state/io and passes inside it", () => {
+    const storage = tree({ "src/domains/state/storage/a.ts": "export const a = process.env.X;\n" });
+    expect(lint(storage, "entry-code-in-runtime-only").status).toBe(1);
+    const io = tree({ "src/domains/state/io/a.ts": "export const a = process.env.X;\n" });
+    expect(lint(io, "entry-code-in-runtime-only").status).toBe(0);
+  });
 });

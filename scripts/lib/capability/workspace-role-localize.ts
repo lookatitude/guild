@@ -29,7 +29,7 @@ import {
   type LegacyHome,
 } from "../core/contracts/adoption-manifest";
 import { commitAdoptionManifest, readAdoptionManifest } from "./adoption-migrate";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir } from "../../../src/domains/state";
 
 export const WORKSPACE_ROLE_LOCALIZATION_PLAN_SCHEMA = "guild.workspace_role_localization_plan.v1" as const;
 export const WORKSPACE_ROLE_LOCALIZATION_RESULT_SCHEMA = "guild.workspace_role_localization_result.v1" as const;

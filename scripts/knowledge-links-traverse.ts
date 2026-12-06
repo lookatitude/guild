@@ -54,7 +54,7 @@ import {
   mutateKnowledgeLinksDoc,
   KNOWLEDGE_LINKS_SCHEMA_VERSION,
 } from "./learn/lib/knowledge-links-io";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 /** Closed edge-type set — continuous-knowledge-and-learning-loop.md §"CR-A #2". */

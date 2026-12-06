@@ -218,7 +218,7 @@ import { readRoutingFlags } from "../src/domains/config/index";
 // parallel implementation.
 import { resolveTierModel } from "../src/domains/config/index";
 import { detectSession, isUnknownHost, readSessionBinding } from "../src/domains/config/index";
-import { createGuildStorage } from "./lib/state/storage";
+import { createGuildStorage } from "../src/domains/state";
 import { resolvePolicy } from "../src/domains/config/index";
 import { resolveAssignmentBinding } from "../src/domains/dispatch/index";
 import {
@@ -254,7 +254,7 @@ import { emitReadbackDegradation } from "./lib/emit-readback-degradation"; // W2
 import { captureHostCapabilitySnapshot, familyForHostId, rungKeyForSession, rungPlanForFamily } from "../src/adapters";
 import { recordRungLosses, rungLossesAsRecordedLosses } from "../src/domains/dispatch";
 import { resolvePluginRoot } from "../src/domains/kernel";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 export interface TerminalSubstantiveReconciliation {

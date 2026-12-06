@@ -79,7 +79,7 @@ import {
 // (accepted + validated at load, §5 fail-closed) but never scaffolded into a
 // fresh settings.json, so `config init` stays byte-identical to the golden.
 import { validateModelPolicy } from "../../../src/domains/config/index";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir } from "../../../src/domains/state";
 import { ensureStorageLayout } from "../state/ensure-storage-layout";
 export { resolveTierModel };
 export type { ResolvedTierModel, TierHostValue, TierModelSpec };

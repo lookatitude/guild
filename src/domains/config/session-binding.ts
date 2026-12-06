@@ -18,7 +18,8 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { assertRunKindAllows, claimRunKind, readRunKind, reservedIdentityFieldsIn } from "../kernel";
+import { reservedIdentityFieldsIn } from "../kernel";
+import { assertRunKindAllows, claimRunKind, readRunKind } from "../state";
 
 /** The binding file inside a run record. */
 export const SESSION_BINDING_FILE = "session-binding.json";

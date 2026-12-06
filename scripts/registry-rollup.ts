@@ -15,7 +15,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { deriveInitiativeStatus, validateInitiativeManifest, type InitiativeAxes, type DerivedStatus, DERIVED_STATUS } from "./lib/initiative";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 import { independentIndexReadPath, knowledgeIndexesDir } from "../src/domains/state";
 

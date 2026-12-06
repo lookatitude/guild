@@ -7,17 +7,94 @@
 
 
 // ── from src/modules/state ──────────────────────────────────────────
-export * from "./atomic-write";
-export * from "./dependency-graph-reader";
-export * from "./dependency-graph-schema";
-export * from "./frontmatter";
-export * from "./guild-discovery";
-export * from "./guild-root";
-export * from "./snapshot-digest";
-export { laneRunPathOwner } from "./lane-run-paths";
-export * from "./storage-artifact-registry";
-export * from "./storage-fs";
-export * from "./storage-janitor";
+export {
+  atomicWrite,
+  atomicWriteDurable,
+} from "./storage/atomic-write";
+export {
+  buildUnifiedGraph,
+  deriveGraphFromProductMap,
+  type FsReadSeam,
+  guardChildWikiReads,
+  isChildWikiPath,
+  loadDependencyGraphArtifact,
+  type ReaderResult,
+  realReadSeam,
+} from "./storage/dependency-graph-reader";
+export {
+  DEPENDENCY_GRAPH_SCHEMA_VERSION,
+  DEPENDENCY_GRAPH_V1_EXAMPLE,
+  type DependencyEdge,
+  type DependencyGraphV1,
+  type DependencyNode,
+  isDependencyGraphV1,
+  REASON_MAX_LEN,
+  runSelfCheck,
+  validateDependencyGraphV1,
+  type ValidationResult,
+} from "./storage/dependency-graph-schema";
+export {
+  type FrontmatterSplit,
+  hasTopLevelKey,
+  parseFrontmatter,
+  type ParseOpts,
+  parseYaml,
+  readFrontmatterField,
+  readFrontmatterString,
+  readScalarField,
+  replaceTopLevelLine,
+  splitFrontmatter,
+} from "./storage/frontmatter";
+export {
+  classifyMemoryPath,
+  discoverGuild,
+  type GuildDiscovery,
+  type GuildLevel,
+  isCanonicalGuildMemoryPath,
+  type ReadThroughSource,
+  readWorkspaceManifest,
+  type WorkspaceManifest,
+  workspaceReadThroughSources,
+  type WorkspaceSubGuild,
+} from "./storage/guild-discovery";
+export {
+  resolveGuildRoot,
+} from "./storage/guild-root";
+export {
+  presentOnDisk,
+  RESOLVED_SETTINGS_DIGEST_FILE,
+  resolvedSettingsDigest,
+  resolvedSettingsDigestRecord,
+  type SnapshotDigestVerdict,
+  verifyResolvedSettingsDigest,
+} from "./storage/snapshot-digest";
+export { laneRunPathOwner } from "./storage/lane-run-paths";
+export {
+  artifactPolicy,
+  assertRegistered,
+  resourceClassForGuildPath,
+  STORAGE_ARTIFACT_REGISTRY,
+  STORAGE_ARTIFACT_REGISTRY_SCHEMA,
+  validateRegistry,
+} from "./storage/storage-artifact-registry";
+export {
+  isContainedRealDir,
+  lstatSafe,
+  readdirSafe,
+  removeContainedEmptyDir,
+  removeContainedTree,
+  resolveContainedRealDir,
+} from "./storage/storage-fs";
+export {
+  type DurableFinding,
+  formatGcReport,
+  type GcOptions,
+  type GcReport,
+  runStorageGc,
+  scanDurableDebris,
+  SCRATCH_TTL_HOURS,
+  type SweepEntry,
+} from "./gc/storage-janitor";
 export {
   independentIndexReadPath,
   indexesAreOffTree,
@@ -25,14 +102,76 @@ export {
   knowledgeIndexesDir,
   knowledgeIndexesReadDir,
   legacyIndexesDir,
-} from "./storage-indexes";
-export * from "./storage-layout";
-export { LAYOUT_3_ACTIVATION, layout3Active, layout3InactiveReason, type LayoutActivation } from "./layout-activation";
-export * from "./storage-policy";
-export * from "./storage-roots";
-export * from "./upgrade-glossary";
-export * from "./upgrade-journal";
-export * from "./upgrade-runner";
+} from "./storage/storage-indexes";
+export {
+  type CloseRunResult,
+  createGuildStorage,
+  type CreateStorageOptions,
+  type GuildStorage,
+  hostCapabilityCacheDir,
+  hostCapabilityCacheFile,
+  modelCatalogCacheHome,
+  POLICY_CONFIG_FILES,
+  type RootProfile,
+  type ScopedDurablePaths,
+} from "./storage/storage-layout";
+export { LAYOUT_3_ACTIVATION, layout3Active, layout3InactiveReason, type LayoutActivation } from "./migrations/layout-activation";
+export {
+  type ArtifactPolicy,
+  assertClassPlacement,
+  assertSafeSegments,
+  type CleanupOwner,
+  DURABLE_CLASSES,
+  DURABLE_SUBTREES,
+  type GuildScope,
+  isKtd16FrozenPath,
+  isUnderDurable,
+  KTD16_FROZEN_PREFIXES,
+  NON_DURABLE_CLASSES,
+  RESOURCE_CLASSES,
+  type ResourceClass,
+  type RetentionPolicy,
+  type StorageClass,
+  StoragePlacementError,
+} from "./storage/storage-policy";
+export {
+  durableGuildDir,
+  GUILD_NAMESPACE,
+  guildRootId,
+  type GuildStorageRoots,
+  resolveStorageRoots,
+  type StorageRootsOptions,
+} from "./storage/storage-roots";
+export {
+  GLOSSARY_FEEDSTOCK,
+} from "./migrations/upgrade-glossary";
+export {
+  acquireLock,
+  inverseSteps,
+  loadJournal,
+  LOCK_STALE_MS,
+  type LockHandle,
+  newJournal,
+  recordStep,
+  saveJournal,
+  settledSteps,
+  type StepStatus,
+  UPGRADE_JOURNAL_SCHEMA,
+  type UpgradeJournal,
+  type UpgradeJournalEntry,
+  upgradeJournalPath,
+  upgradeLockPath,
+  type UpgradeState,
+} from "./migrations/upgrade-journal";
+export {
+  defaultDirtyProbe,
+  type DirtyProbe,
+  formatUpgradeReport,
+  runUpgrade,
+  type UpgradeOptions,
+  type UpgradeResult,
+  validateUpgrade,
+} from "./migrations/upgrade-runner";
 export {
   classifyPath,
   commentsIn,
@@ -50,9 +189,9 @@ export {
   type UpgradeStepResult,
   type V1ContentConverter,
   type YamlStripResult,
-} from "./upgrade-steps";
-export { LEGACY_LEFTOVERS_STEP } from "./upgrade-steps-v3";
-export { readWikiTypeMap, STANDARD_WIKI_DIRS } from "./layout-v3";
+} from "./migrations/upgrade-steps";
+export { LEGACY_LEFTOVERS_STEP } from "./migrations/upgrade-steps-v3";
+export { readWikiTypeMap, STANDARD_WIKI_DIRS } from "./migrations/layout-v3";
 
 // ── from src/modules/migrations ──────────────────────────────────────────
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
@@ -63,20 +202,47 @@ export {
   fmValue,
   isProvenance,
   splitFrontmatter as wikiImportanceSplitFrontmatter,
-} from "./wiki-importance";
+} from "./migrations/wiki-importance";
 
 // ── from src/modules/workspace ──────────────────────────────────────────
-export * from "./detect";
-export * from "./federated-query";
-export * from "./promote-upstream";
-export * from "./write-manifest";
+export {
+  detect,
+  type DetectionResult,
+  type RepoKind,
+  type SubGuild,
+  type SubGuildKind,
+  type WorkspaceMode,
+  type WorkspaceModeReader,
+} from "./workspace/detect";
+export {
+  federatedQuery,
+} from "./workspace/federated-query";
+export {
+  type CollectOptions,
+  collectUpstreamCandidates,
+  readUpstreamSubGuilds,
+  type UpstreamCandidate,
+  type UpstreamCandidatesManifest,
+  validateRunId,
+} from "./workspace/promote-upstream";
+export {
+  writeManifest,
+} from "./workspace/write-manifest";
 
 // ── consumed outside the domain (T16: every importer goes through this index) ──
 export {
   assertNotUnderPluginInstall,
-} from "./plugin-install-guard";
+} from "./storage/plugin-install-guard";
 
-export * from "./stack-scope";
+export {
+  stackContained,
+  StackError,
+  stackHash,
+  stackId,
+  stackRead,
+  StackScope,
+  type StackSource,
+} from "./storage/stack-scope";
 
 // ── the stable lock, process liveness and the run-write guard (authority channel) ──
 export {
@@ -97,7 +263,23 @@ export {
   withStableLockAsync,
   type ExclusionHandle,
   type WithStableLockOpts,
-} from "./stable-lock";
-export { currentHost, holderLiveness, type Liveness } from "./process-liveness";
-export { RUN_CLOSE_RECORD_FILE, RunClosedError, WRITES_ALLOWED_AFTER_CLOSE, guardRunWrite, withCloseWrites } from "./run-write-guard";
-export { listRunDirs, locateRunDir, runArchiveDir, type LocatedRun, type RunLocation } from "./run-locator";
+} from "./storage/stable-lock";
+export { currentHost, holderLiveness, type Liveness } from "./io/process-liveness";
+export { RUN_CLOSE_RECORD_FILE, RunClosedError, WRITES_ALLOWED_AFTER_CLOSE, guardRunWrite, withCloseWrites } from "./storage/run-write-guard";
+export { listRunDirs, locateRunDir, runArchiveDir, type LocatedRun, type RunLocation } from "./storage/run-locator";
+
+// Kernel carry-over: the two checks that name the .guild tree live in storage (R5).
+export {
+  assertNotRuntimeTree,
+  canonSegment,
+  isForbiddenRuntimeSubtree,
+  RUNTIME_SUBTREE_SEGMENTS,
+} from "./storage/runtime-tree-guard";
+export {
+  assertRunKindAllows,
+  claimRunKind,
+  parseRunKind,
+  readRunKind,
+  RUN_KIND_FILE,
+  RunKindConflictError,
+} from "./storage/run-kind";

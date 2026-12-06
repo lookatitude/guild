@@ -54,7 +54,7 @@ export {
   type CanonicalEdge,
 } from "../../src/domains/knowledge/index";
 import { importanceMultiplier, confidenceBonus } from "./kg-query";
-import { durableGuildDir } from "../lib/state/storage";
+import { durableGuildDir } from "../../src/domains/state";
 import { assertPublished, publishLearnArtifacts, RECALL_ARTIFACT } from "./lib/publish";
 
 // ---------------------------------------------------------------------------

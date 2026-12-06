@@ -729,7 +729,7 @@ describe("extractFromHarvestFile — malformed arrays → graceful skip (Finding
 describe("promote-upstream — check ordering (variant 2a)", () => {
   const SRC = path.resolve(
     __dirname,
-    "../../src/domains/state/promote-upstream.ts",
+    "../../src/runtime/cli/workspace-promote-upstream.ts",
   );
 
   it("the pure strict-subdirectory check precedes the directory-creating call", () => {

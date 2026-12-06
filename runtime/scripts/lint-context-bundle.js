@@ -269,7 +269,7 @@ var REF_VERIFICATION_FAILURES = Object.freeze([
 var fs2 = __toESM(require("node:fs"));
 var path2 = __toESM(require("node:path"));
 
-// src/domains/state/guild-root.ts
+// src/domains/state/storage/guild-root.ts
 var fs = __toESM(require("node:fs"));
 var path = __toESM(require("node:path"));
 function resolveGuildRoot(startDir) {

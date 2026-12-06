@@ -66,7 +66,7 @@
 import * as path from "node:path";
 import { emitTraceEvent } from "../guild-trace-emit";
 import { makeDispatchEvent, type DispatchBackend } from "../guild-trace-events";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir } from "../../../src/domains/state";
 import { ensureStorageLayout } from "../state/ensure-storage-layout";
 
 /**

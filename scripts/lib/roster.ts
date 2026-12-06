@@ -46,9 +46,9 @@ import {
 // KTD20/R59: the mint tree is addressed through GuildStorage.definition, never
 // by hand-joining ".guild". One constructor means one place decides where a
 // project's definitions live, so a layout change moves the mint with it.
-import { createGuildStorage } from "./state/storage";
+import { createGuildStorage } from "../../src/domains/state";
 import { definitionDefaults, gateProfileCreation, inheritanceRoot, resolveMintScope, type WorkflowClass } from "../../src/domains/teams";
-import { durableGuildDir } from "./state/storage";
+import { durableGuildDir } from "../../src/domains/state";
 
 const yaml = require("js-yaml") as {
   dump: (o: unknown, opts?: Record<string, unknown>) => string;

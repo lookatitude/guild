@@ -17,7 +17,7 @@ describe("guild-discovery compatibility shim", () => {
     const repoRoot = path.resolve(__dirname, "../..");
     const oldPath = fs.readFileSync(path.join(repoRoot, "scripts/lib/guild-discovery.ts"), "utf8");
     const modulePath = fs.readFileSync(
-      path.join(repoRoot, "src/domains/state/guild-discovery.ts"),
+      path.join(repoRoot, "src/domains/state/storage/guild-discovery.ts"),
       "utf8",
     );
 

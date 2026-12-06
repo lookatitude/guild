@@ -233,11 +233,6 @@
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/kernel/ids/reserved-identity-fields.ts",
-      "function": "claimRunKind",
-      "kind": "run_start"
-    },
-    {
       "file": "src/domains/knowledge/harvest.ts",
       "function": "commitWikiPage",
       "kind": "binding_writer"
@@ -383,9 +378,14 @@
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/state/upgrade-steps.ts",
+      "file": "src/domains/state/migrations/upgrade-steps.ts",
       "function": "apply",
       "kind": "reconcile"
+    },
+    {
+      "file": "src/domains/state/storage/run-kind.ts",
+      "function": "claimRunKind",
+      "kind": "run_start"
     },
     {
       "file": "src/domains/teams/dispatch-approval.ts",

@@ -17,7 +17,7 @@ import {
   writeFeatureGateRegistry,
 } from "./strangler-control";
 import { parseFrontmatter, readScalarField, splitFrontmatter } from "../frontmatter";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir } from "../../../src/domains/state";
 
 export const SELF_BUILD_REFS_SCHEMA = "guild.self_build_definition_refs.v1" as const;
 export const SELF_BUILD_REFS_RELPATH = ".guild/artifacts/capability/self-build-definition-refs.json";

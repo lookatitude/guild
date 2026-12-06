@@ -1,0 +1,155 @@
+#!/usr/bin/env -S npx tsx
+/**
+ * scripts/workspace/write-manifest.ts
+ *
+ * Idempotent writer of <root>/.guild/workspace.json conforming to guild.workspace.v1.
+ *
+ * Refresh-merge semantics:
+ *   Re-detect sub_guilds from scratch each run. Overwrite workspace.json atomically
+ *   (temp file → rename). Never touches any other file under .guild/. Never copies
+ *   sub-guild wiki pages up into the workspace .guild/ (SC-3 / no-duplication).
+ *
+ * root_wiki (D-OQ2, #272):
+ *   true when the root has a scannable top-level code file (extensions:
+ *   .ts .tsx .js .jsx .py .rb .go .rs .java .kt .swift .cs .cpp .c .h) OR an
+ *   existing .guild/wiki/ (a knowledge-only coordination root). A stored
+ *   root_wiki=true (manual override) is kept on re-run; a stored false or a
+ *   missing value is recomputed. Pure federation roots get root_wiki=false.
+ *
+ * Usage:
+ *   npx tsx scripts/workspace/write-manifest.ts --cwd <root> [--mode auto|on|off]
+ *
+ * Reads:    <root>/.guild/settings.json (optional — for workspace.mode)
+ * Writes:   <root>/.guild/workspace.json (atomic temp-then-rename)
+ * Stdout:   path to written manifest.
+ * Stderr:   diagnostics.
+ * Exit:
+ *   0  Success — always written, including on a regular (non-workspace) root,
+ *      where the manifest records is_workspace:false (idempotent; init guards
+ *      the call with detection, so a regular repo is normally never written).
+ *   1  Bad input (--cwd invalid).
+ *   2  Internal error.
+ *
+ * Invariant: never writes to .guild/wiki/ or into any sub-guild's .guild/.
+ */
+
+import * as fs from "fs";
+import * as path from "path";
+import { detect, type WorkspaceMode, type WorkspaceModeReader } from "./detect";
+import { atomicWrite } from "../storage/atomic-write";
+import { durableGuildDir, GUILD_DIR_NAME } from "../storage/storage-roots";
+
+// ── Code-file extensions that indicate scannable top-level code (D-OQ2) ──────
+
+const CODE_EXTENSIONS = new Set([
+  ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs",
+  ".py", ".rb", ".go", ".rs", ".java", ".kt", ".swift",
+  ".cs", ".cpp", ".c", ".h", ".hpp",
+]);
+
+/** True iff root has at least one code file directly in it (depth-0 only). */
+function hasTopLevelCode(root: string): boolean {
+  try {
+    const entries = fs.readdirSync(root);
+    for (const name of entries) {
+      const ext = path.extname(name).toLowerCase();
+      if (CODE_EXTENSIONS.has(ext)) {
+        try {
+          const stat = fs.statSync(path.join(root, name));
+          if (stat.isFile()) return true;
+        } catch {
+          // skip
+        }
+      }
+    }
+  } catch {
+    // unreadable — assume false
+  }
+  return false;
+}
+
+/** A stored root_wiki=true is a manual override a re-run keeps (#272). */
+function priorRootWikiTrue(manifestPath: string): boolean {
+  try {
+    const prior = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as { root_wiki?: unknown } | null;
+    return prior?.root_wiki === true;
+  } catch {
+    return false;
+  }
+}
+
+function hasRootWikiDir(guildDir: string): boolean {
+  try {
+    return fs.statSync(path.join(guildDir, "wiki")).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+// ── Manifest schema (guild.workspace.v1) ─────────────────────────────────────
+
+interface WorkspaceManifest {
+  schema_version: "guild.workspace.v1";
+  is_workspace: boolean;
+  detected_at: string;
+  detection: {
+    depth: 1;
+    rule: string;
+    mode: WorkspaceMode;
+  };
+  root_wiki: boolean;
+  sub_guilds: Array<{
+    name: string;
+    path: string;
+    kind: "sub-guild" | "sub-project";
+    remote: string | null;
+    has_wiki: boolean;
+    has_indexes: boolean;
+    last_seen_commit: string | null;
+  }>;
+  query_recipe: {
+    mechanism: string;
+    fan_out: string;
+    example: string;
+  };
+}
+
+// ── Core writer ───────────────────────────────────────────────────────────────
+
+export function writeManifest(
+  root: string,
+  modeOverride: WorkspaceMode | undefined,
+  readMode: WorkspaceModeReader,
+): string {
+  const detection = detect(root, modeOverride, readMode);
+  const guildDir = durableGuildDir(root);
+  const manifestPath = path.join(guildDir, "workspace.json");
+  const rootWiki =
+    priorRootWikiTrue(manifestPath) || hasRootWikiDir(guildDir) || hasTopLevelCode(root);
+
+  const manifest: WorkspaceManifest = {
+    schema_version: "guild.workspace.v1",
+    is_workspace: detection.kind === "workspace",
+    detected_at: new Date().toISOString(),
+    detection: detection.detection,
+    root_wiki: rootWiki,
+    sub_guilds: detection.sub_guilds,
+    query_recipe: {
+      mechanism:
+        "guild-memory MCP wiki_search/wiki_get/wiki_list with per-call cwd override " +
+        `(or GUILD_MEMORY_WIKI_ROOT=<path>/${GUILD_DIR_NAME}/wiki)`,
+      fan_out:
+        "iterate sub_guilds where has_wiki; merge results, tag each hit with sub_guild.name",
+      example: "wiki_search({ query: '<q>', cwd: 'plugin' })",
+    },
+  };
+
+  // Ensure .guild/ dir exists (does not touch any sub-dir or wiki)
+  fs.mkdirSync(guildDir, { recursive: true });
+
+  // Atomic write: same-directory temp file → rename (never a partial
+  // workspace.json; never os.tmpdir(), which can throw EXDEV on rename).
+  atomicWrite(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+
+  return manifestPath;
+}

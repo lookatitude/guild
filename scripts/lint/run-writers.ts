@@ -44,7 +44,7 @@ export interface RunWriterRow {
 }
 
 /** The run lock's implementation: the guard every converted writer goes through. */
-const LOCK_IMPLEMENTATION = new Set(["src/domains/state/stable-lock.ts", "src/domains/state/run-write-guard.ts"]);
+const LOCK_IMPLEMENTATION = new Set(["src/domains/state/storage/stable-lock.ts", "src/domains/state/storage/run-write-guard.ts"]);
 /** Calls whose callback runs under the run lock with the close check. */
 const GUARDS = new Set(["withRunWrite", "guardRunWrite"]);
 

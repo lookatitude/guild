@@ -27,7 +27,7 @@ import * as path from "path";
 import { isRunSinkDirty, loadRunSinksThroughChain, renderSinkAuditSection, type InheritedSinkOrigin } from "./lib/run-sinks";
 import { loadRunState } from "../src/domains/lifecycle";
 import { locateRunDir } from "../src/domains/state";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 function parseArgs(argv: string[]): { runId: string | null; cwd: string } {

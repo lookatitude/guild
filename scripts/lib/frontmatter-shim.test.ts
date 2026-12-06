@@ -36,7 +36,7 @@ describe("frontmatter compatibility shim", () => {
     const repoRoot = path.resolve(__dirname, "../..");
     const oldPath = fs.readFileSync(path.join(repoRoot, "scripts/lib/frontmatter.ts"), "utf8");
     const modulePath = fs.readFileSync(
-      path.join(repoRoot, "src/domains/state/frontmatter.ts"),
+      path.join(repoRoot, "src/domains/state/storage/frontmatter.ts"),
       "utf8",
     );
 

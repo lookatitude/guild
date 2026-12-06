@@ -64,7 +64,7 @@ export type {
 import { isClaudeCli } from "./lib/capability/rank";
 // W4 D2: runtime tier defaults from the registry (kills DEFAULT_TIER_MODELS hand-typed literal).
 import { defaultTierModels } from "./lib/capability/tier-defaults";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 
 // Built-in tier ladder — W4 D2: runtime-from-registry via defaultTierModels().
 // No hand-typed literals; reads from HOST_REGISTRY_ROWS["claude-code-cli"].capabilities.models.

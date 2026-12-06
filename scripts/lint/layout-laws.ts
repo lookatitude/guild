@@ -172,7 +172,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
@@ -1049,14 +1049,12 @@ const GUILD_JOIN_ALLOWLIST = [
   // purpose — every entry here is a file that provably needs the exemption today,
   // never a directory added "in case". `scripts/lib/state/` is the live shim home
   // for the GuildStorage entrypoints.
-  "src/domains/state/storage-",
-  "src/domains/state/guild-root.ts",
-  "src/domains/state/guild-discovery.ts",
+  "src/domains/state/storage/",
   "scripts/lib/state/",
   // storage-v2 / layout migration: must name the legacy shape in order to move it.
   // T12 folded `migrations` into the state domain, so the exemption is now the
   // migration files by name rather than a whole module directory.
-  "src/domains/state/wiki-importance.ts",
+  "src/domains/state/migrations/wiki-importance.ts",
   "src/domains/lifecycle/host-cutover-controller.ts",
   "scripts/dot-guild/",
 ];
@@ -1928,7 +1926,7 @@ function hostIdentityHits(obj: unknown, prefix = "", out: string[] = []): string
 }
 
 /** The KTD48 upgrade step that deletes leftover skill-versions/ trees (exact path). */
-const SKILL_VERSIONS_DELETER = "src/domains/state/upgrade-steps.ts";
+const SKILL_VERSIONS_DELETER = "src/domains/state/migrations/upgrade-steps.ts";
 
 // ---------------------------------------------------------------- the checks
 /**
@@ -1941,7 +1939,8 @@ const SKILL_VERSIONS_DELETER = "src/domains/state/upgrade-steps.ts";
  */
 const LEARN_SOURCE_BASIS = ["knowledge/source-basis"] as const;
 const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
-  ["scripts/lib/guild-root.ts", ["state/guild-root"]],
+  ["scripts/lib/retention.ts", ["state/storage/guild-root"]],
+  ["scripts/lib/state/ensure-storage-layout.ts", ["state/storage/guild-root"]],
   ["scripts/lib/shared/config-defaults.ts", ["config/config-defaults"]],
   // K01 (CW-13): avoids pulling recall/harvest into learn runtime bundles.
   ["scripts/learn/k-stage-staleness.ts", LEARN_SOURCE_BASIS],
@@ -2780,13 +2779,14 @@ const CHECKS: Check[] = [
   },
   {
     id: "guild-paths-from-storage-only",
+    failingIn: MOVED_DOMAINS,
     ktd: "KTD15",
-    title: ".guild path text only in src/domains/state/storage (report-only)",
+    title: ".guild path text only in src/domains/state/storage (report-only outside moved domains)",
     reportOnly: true,
     run(ctx) {
       const v: Violation[] = [];
       for (const f of tsFiles(ctx, ["src/"])) {
-        if (isTestSource(f) || f.startsWith("src/domains/state/storage")) continue;
+        if (isTestSource(f) || f.startsWith("src/domains/state/storage/")) continue;
         if (!read(path.join(ctx.root, f)).includes(".guild")) continue;
         const sf = parse(ctx.root, f);
         if (!sf) continue;

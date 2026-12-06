@@ -152,7 +152,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "THE TENTH HOME, and the rail found it — not a human sweep. Its `assertContained` was PURELY LEXICAL (path.resolve + startsWith(base + sep)), guarding a mkdirSync + write into `.guild/runs`: a symlinked runs directory walked straight through it while it reported success. Its own docstring said it mirrored a further copy in `promote-upstream.ts`. Now `policy: \"physical\"`, since a run tree whose realpath is load-bearing provenance must be physically real; the strict-subdirectory half stays local because containment permits equality.",
   }),
   Object.freeze({
-    path: "src/domains/state/promote-upstream.ts",
+    path: "src/runtime/cli/workspace-promote-upstream.ts",
     status: "adopted",
     note: "THE ELEVENTH HOME — the one run-lifecycle.ts named in its own docstring (\"mirrors the containment assertion in promote-upstream.ts\") and that the rail could not see, because this copy was INLINE rather than factored into a named helper. Purely lexical, guarding a mkdirSync into `.guild/runs`. Now `prepareContainedWrite` with `policy: \"physical\"`, which replaces the bare mkdir too; the strict-subdirectory rule stays local because containment permits equality.",
   }),

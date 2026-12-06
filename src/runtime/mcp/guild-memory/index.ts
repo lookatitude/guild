@@ -52,7 +52,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ensureStorageLayout } from "../../../../scripts/lib/state/ensure-storage-layout";
 // Pure fence-splitting logic shared with the rest of the plugin's frontmatter
-// readers (src/domains/state/frontmatter.ts). Zero runtime deps —
+// readers (src/domains/state/storage/frontmatter.ts). Zero runtime deps —
 // esbuild --bundle inlines it exactly like the shared bm25 module (./bm25.ts).
 import { splitFrontmatter } from "../../../domains/state/index";
 // The §10.1.1 wiki-page frontmatter field vocabulary — single source of truth

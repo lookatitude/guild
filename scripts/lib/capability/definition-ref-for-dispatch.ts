@@ -22,7 +22,7 @@ import {
   adoptionCommitmentJournalRelpath,
   readAdoptionManifest,
 } from "./adoption-migrate";
-import { durableGuildDir } from "../state/storage";
+import { durableGuildDir } from "../../../src/domains/state";
 
 export type CommittedManifestResult =
   | { status: "committed"; manifest: AdoptionManifestV1 }

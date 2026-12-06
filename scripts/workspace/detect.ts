@@ -9,12 +9,12 @@
 
 import {
   detect as detectWithReader,
-  runWorkspaceDetectCli as runWorkspaceDetectCliWithReader,
   type DetectionResult,
   type WorkspaceMode,
   type WorkspaceModeReader,
 } from "../../src/domains/state";
 import { resolveWorkspaceMode } from "../../src/domains/config";
+import { runWorkspaceDetectCli as runWorkspaceDetectCliWithReader } from "../../src/runtime/cli/workspace-detect";
 
 const readMode: WorkspaceModeReader = resolveWorkspaceMode;
 

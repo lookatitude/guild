@@ -24,7 +24,7 @@ import {
   validateRunRecordDir,
   type RunRecordValidation,
 } from "./lib/run-record-validate";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 function usageError(detail: string): RunRecordValidation {

@@ -34,7 +34,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { parseFrontmatter } from "./lib/frontmatter";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ── Types ─────────────────────────────────────────────────────────────────

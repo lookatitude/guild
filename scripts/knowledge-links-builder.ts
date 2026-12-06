@@ -49,7 +49,7 @@ import { readScalarField } from "./lib/frontmatter";
 import { KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION } from '../src/domains/knowledge';
 import { mutateKnowledgeLinksDoc } from "./learn/lib/knowledge-links-io";
 import { createGuildStorage } from "../src/domains/state";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ── Extended node-kind type ───────────────────────────────────────────────────

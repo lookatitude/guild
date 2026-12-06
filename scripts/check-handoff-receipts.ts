@@ -23,7 +23,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { laneReceiptContractDefects } from "./lib/run-record-validate";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 import { resolveRunReceipts } from "../src/domains/lifecycle";
 import { locateRunDir } from "../src/domains/state";
 

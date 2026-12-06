@@ -20,7 +20,7 @@ import {
   findRunAcceptances,
   isQualifiedDownstreamRelease,
 } from "../src/domains/dispatch";
-import { durableGuildDir } from "./lib/state/storage";
+import { durableGuildDir } from "../src/domains/state";
 
 function fail(message: string): never {
   process.stderr.write(`[task-cell-audit] ${message}\n`);

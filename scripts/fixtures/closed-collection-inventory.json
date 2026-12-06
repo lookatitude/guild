@@ -268,7 +268,7 @@
     "src/domains/security/safe-object.ts::PROTO_POISON_KEYS",
     "src/domains/security/secret-patterns.ts::SECRET_PATTERNS",
     "src/domains/security/share-set.ts::SHARED_SCRUBBED_NAMES",
-    "src/domains/state/wiki-importance.ts::STRUCTURAL_BASENAMES",
+    "src/domains/state/migrations/wiki-importance.ts::STRUCTURAL_BASENAMES",
     "src/domains/teams/specialist-roster.ts::MACHINERY_AGENT_IDS",
     "src/domains/teams/specialist-roster.ts::SPECIALIST_SKILL_PREFIXES",
     "src/domains/teams/specialist-roster.ts::SPECIALIST_TEMPLATE_IDS",

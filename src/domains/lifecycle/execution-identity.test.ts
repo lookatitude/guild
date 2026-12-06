@@ -43,7 +43,8 @@ import { loadRunBinding, mintRunBinding, runBindingPath, validateRunBindingRecor
 import { RUN_BINDING_V1_FIELDS } from "./run-binding-fields";
 import { SESSION_BINDING_V1_FIELDS, bindSession, bindSessionForRun, readSessionBinding, sessionBindingPath } from "../config";
 import { TASK_ASSIGNMENT_V2_FIELDS, validateTaskAssignmentV2 } from "../dispatch";
-import { RESERVED_IDENTITY_FIELDS, claimRunKind, readRunKind } from "../kernel";
+import { RESERVED_IDENTITY_FIELDS } from "../kernel";
+import { claimRunKind, readRunKind } from "../state";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../../..");
 const VENDORED = path.join(__dirname, "execution-identity.a02-cases.json");

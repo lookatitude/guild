@@ -124,7 +124,7 @@ describe("post-tool-use hot path on the candidate build (C04H)", () => {
       source: {
         "hooks/pre-tool-use.ts": sha256(path.join(REPO, "hooks", "pre-tool-use.ts")),
         "hooks/post-tool-use.ts": sha256(path.join(REPO, "hooks", "post-tool-use.ts")),
-        "src/domains/state/guild-discovery.ts": sha256(path.join(REPO, "src", "domains", "state", "guild-discovery.ts")),
+        "src/domains/state/storage/guild-discovery.ts": sha256(path.join(REPO, "src", "domains", "state", "storage", "guild-discovery.ts")),
       },
       candidate: { "pre-tool-use.js": sha256(pre), "post-tool-use.js": sha256(post) },
     };

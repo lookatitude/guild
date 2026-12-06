@@ -36,7 +36,7 @@ import {
   sinkAuditReflectionHint,
   type RunSinkAudit,
 } from "./lib/run-sinks";
-import { durableGuildDir, guardRunWrite } from "./lib/state/storage";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ── Types ──────────────────────────────────────────────────────────────────
