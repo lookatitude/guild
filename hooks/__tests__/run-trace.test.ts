@@ -1022,6 +1022,8 @@ describe("run-trace lib (Lane B3)", () => {
       expect(fs.existsSync(runRel(root, prior, "provenance.json"))).toBe(false);
       expect(statusOf(root, next)).toBe("open");
       expect(fs.existsSync(path.join(root, ".guild", "runs", "current-run-id"))).toBe(false);
+      expect(fs.existsSync(path.join(root, ".guild", "current-run-id"))).toBe(false);
+      // Outside a session, no run is resolved from the root: neither open run is "current".
       expect(resolveHookRunId(root, {})).toBeUndefined();
     });
 
