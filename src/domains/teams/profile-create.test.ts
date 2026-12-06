@@ -21,6 +21,8 @@ const SKIP_DIRS = new Set(["node_modules", "dist", "fixtures"]);
 /** Names the PROJECT agents tree (`.guild/agents`), in any of the spellings the tree uses. */
 const AGENTS_TREE_REF = [
   /\.guild[\\/]agents/,
+  // The storage constant spelling (R5): `${GUILD_DIR_NAME}/agents`.
+  /\$\{GUILD_DIR_NAME\}[\\/]agents/,
   /["'`]\.guild["'`]\s*,\s*["'`]agents["'`]/,
   /definition\(\s*["'`]agents["'`]/,
   /\bguild\w*\s*,\s*["'`]agents["'`]/i,

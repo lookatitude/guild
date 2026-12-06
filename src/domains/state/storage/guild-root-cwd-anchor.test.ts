@@ -29,7 +29,7 @@ import * as shim from "./guild-root";
 import * as moduleImpl from "./guild-root";
 import { anchorFreeTempBase } from "../../../../tests/support/temp-base";
 
-const EMIT_LOOP_EVENT = path.resolve(__dirname, "../../../scripts/emit-loop-event.ts");
+const EMIT_LOOP_EVENT = path.resolve(__dirname, "../../../../scripts/emit-loop-event.ts");
 
 // Suppress Node-internal/tsx-loader warnings so stderr assertions are clean.
 const SPAWN_ENV = { ...process.env, NODE_NO_WARNINGS: "1" };

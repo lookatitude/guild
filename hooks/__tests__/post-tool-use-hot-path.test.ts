@@ -239,7 +239,7 @@ describe("post-tool-use hot path on the candidate build (C04H)", () => {
   it("C04H-AC3: discovery still resolves workspace membership identically (manifest and marker parents)", () => {
     // The cut replaced sibling enumeration with direct marker probes; pin the
     // three membership shapes so a regression cannot hide behind the speedup.
-    const { discoverGuild } = require(path.join(REPO, "src", "domains", "state", "guild-discovery")) as {
+    const { discoverGuild } = require(path.join(REPO, "src", "domains", "state", "storage", "guild-discovery")) as {
       discoverGuild: (cwd: string) => { activeRoot: string; level: string; workspaceRoot: string | null };
     };
     const base = fs.mkdtempSync(path.join(os.tmpdir(), "guild-c04h-discovery-"));
