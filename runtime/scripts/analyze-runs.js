@@ -6423,6 +6423,112 @@ var init_run_kind = __esm({
   }
 });
 
+// src/domains/state/io/run-dir-override.ts
+var init_run_dir_override = __esm({
+  "src/domains/state/io/run-dir-override.ts"() {
+  }
+});
+
+// src/domains/state/storage/definition-artifact-resolver.ts
+var init_definition_artifact_resolver = __esm({
+  "src/domains/state/storage/definition-artifact-resolver.ts"() {
+  }
+});
+
+// src/domains/state/storage/guild-managed.ts
+var init_guild_managed = __esm({
+  "src/domains/state/storage/guild-managed.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/replay-rundir.ts
+var init_replay_rundir = __esm({
+  "src/domains/state/storage/replay-rundir.ts"() {
+  }
+});
+
+// src/domains/state/storage/runs-gitignore.ts
+var init_runs_gitignore = __esm({
+  "src/domains/state/storage/runs-gitignore.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/workspace/workspace-project-root.ts
+var init_workspace_project_root = __esm({
+  "src/domains/state/workspace/workspace-project-root.ts"() {
+    init_kernel();
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/ensure-storage-layout.ts
+function markerPath(root) {
+  return path19.join(root, ".guild", "storage-layout.json");
+}
+function detectLayout(cwd = process.cwd()) {
+  const root = resolveGuildRoot(cwd);
+  const marker = markerPath(root);
+  if (!fs15.existsSync(path19.join(root, ".guild"))) {
+    return { state: "absent", version: null, root, marker };
+  }
+  let version = null;
+  try {
+    const parsed = JSON.parse(fs15.readFileSync(marker, "utf8"));
+    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
+  } catch {
+    version = null;
+  }
+  if (version === null) return { state: "unmarked", version, root, marker };
+  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
+  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
+}
+function upgradeChain() {
+  if (upgradeChunk === null) {
+    const candidates = [
+      path19.join(__dirname, "upgrade-chain.js"),
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path19.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain")
+    ];
+    const spec = candidates.find((c) => fs15.existsSync(c) || fs15.existsSync(`${c}.ts`)) ?? candidates[1];
+    upgradeChunk = require(spec);
+  }
+  return upgradeChunk;
+}
+function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
+  const status = detectLayout(cwd);
+  if (status.state === "current" && opts.recheck !== true) return status;
+  if (status.state === "future") {
+    throw new Error(
+      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
+    );
+  }
+  if (status.state === "absent" || opts.detectOnly === true) return status;
+  const chain = upgradeChain();
+  const result2 = chain.runLayoutUpgrade({
+    root: status.root,
+    fromVersion: status.version,
+    toVersion: CURRENT_LAYOUT_VERSION,
+    dryRun: opts.dryRun === true,
+    fresh: opts.recheck === true,
+    confirmed: opts.confirm ?? []
+  });
+  const after = detectLayout(cwd);
+  return { ...after, upgrade: result2 };
+}
+var fs15, path19, CURRENT_LAYOUT_VERSION, upgradeChunk;
+var init_ensure_storage_layout = __esm({
+  "src/domains/state/storage/ensure-storage-layout.ts"() {
+    fs15 = __toESM(require("node:fs"));
+    path19 = __toESM(require("node:path"));
+    init_guild_root();
+    init_storage_roots();
+    CURRENT_LAYOUT_VERSION = 3;
+    upgradeChunk = null;
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -6459,6 +6565,13 @@ var init_state = __esm({
     init_run_locator();
     init_runtime_tree_guard();
     init_run_kind();
+    init_run_dir_override();
+    init_definition_artifact_resolver();
+    init_guild_managed();
+    init_replay_rundir();
+    init_runs_gitignore();
+    init_workspace_project_root();
+    init_ensure_storage_layout();
   }
 });
 
@@ -10664,92 +10777,7 @@ module.exports = __toCommonJS(analyze_runs_exports);
 var fs25 = __toESM(require("fs"));
 var path33 = __toESM(require("path"));
 init_state();
-
-// scripts/lib/state/ensure-storage-layout.ts
-var fs15 = __toESM(require("node:fs"));
-var path19 = __toESM(require("node:path"));
-init_guild_root();
-var CURRENT_LAYOUT_VERSION = 3;
-function markerPath(root) {
-  return path19.join(root, ".guild", "storage-layout.json");
-}
-function detect2(cwd = process.cwd()) {
-  const root = resolveGuildRoot(cwd);
-  const marker = markerPath(root);
-  if (!fs15.existsSync(path19.join(root, ".guild"))) {
-    return { state: "absent", version: null, root, marker };
-  }
-  let version = null;
-  try {
-    const parsed = JSON.parse(fs15.readFileSync(marker, "utf8"));
-    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
-  } catch {
-    version = null;
-  }
-  if (version === null) return { state: "unmarked", version, root, marker };
-  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
-  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
-}
-var upgradeChunk = null;
-function upgradeChain() {
-  if (upgradeChunk === null) {
-    const candidates = [
-      path19.join(__dirname, "upgrade-chain.js"),
-      path19.join(__dirname, "lib", "state", "upgrade-chain"),
-      path19.join(__dirname, "upgrade-chain")
-    ];
-    const spec = candidates.find((c) => fs15.existsSync(c) || fs15.existsSync(`${c}.ts`)) ?? candidates[2];
-    upgradeChunk = require(spec);
-  }
-  return upgradeChunk;
-}
-function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
-  const status = detect2(cwd);
-  if (status.state === "current" && opts.recheck !== true) return status;
-  if (status.state === "future") {
-    throw new Error(
-      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
-    );
-  }
-  if (status.state === "absent" || opts.detectOnly === true) return status;
-  const chain = upgradeChain();
-  const result2 = chain.runLayoutUpgrade({
-    root: status.root,
-    fromVersion: status.version,
-    toVersion: CURRENT_LAYOUT_VERSION,
-    dryRun: opts.dryRun === true,
-    fresh: opts.recheck === true,
-    confirmed: opts.confirm ?? []
-  });
-  const after = detect2(cwd);
-  return { ...after, upgrade: result2 };
-}
-function isProcessEntry() {
-  const entry = process.argv[1];
-  if (typeof entry !== "string" || entry === "") return false;
-  return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
-}
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only")
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      process.stderr.write(`${status.upgrade.report}
-`);
-    }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${e.message}
-`);
-    process.exit(1);
-  }
-}
+init_state();
 
 // src/domains/knowledge/index/bm25.ts
 init_kernel();

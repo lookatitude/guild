@@ -58,7 +58,7 @@ function makeRoot(opts: { runRecord?: boolean } = {}): string {
   // Must agree with CURRENT_LAYOUT_VERSION so the bootstrap takes the marker-read
   // branch instead of trying to upgrade a throwaway fixture.
   const { CURRENT_LAYOUT_VERSION } = require(
-    path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout"),
+    path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout"),
   ) as { CURRENT_LAYOUT_VERSION: number };
   fs.writeFileSync(
     path.join(dir, ".guild", "storage-layout.json"),
@@ -398,11 +398,11 @@ describe("KTD23 the bootstrap runs from a hook entry, including its cold half", 
     expect(r.stdout).toBe("");
     expect(fs.existsSync(marker)).toBe(true);
     const { CURRENT_LAYOUT_VERSION } = require(
-      path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout"),
+      path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout"),
     ) as { CURRENT_LAYOUT_VERSION: number };
     expect(readJson(marker)["storage_layout_version"]).toBe(CURRENT_LAYOUT_VERSION);
     // Silent by contract: several hooks are budgeted to 0 bytes of stderr, so the
-    // bootstrap never diagnoses from a hook (see hooks/lib/ensure-layout.ts).
+    // bootstrap never diagnoses from a hook (see src/runtime/hooks/ensure-layout.ts).
     expect(r.stderr).not.toContain("layout");
   });
 

@@ -175,7 +175,7 @@ import {
   recordProseSnapshot,
 } from "../src/domains/security";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
+import { ensureStorageLayout } from "../src/domains/state/index.js";
 import { classifyContextManagerWrite } from "../scripts/lib/capability/context-manager-contract.js";
 import {
   emitTraceEvent,

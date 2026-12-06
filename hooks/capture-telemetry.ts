@@ -136,7 +136,7 @@ import {
   type TraceTokens,
 } from "./lib/trace-v2.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 import { runDirOverride } from "../src/domains/state/index.js";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 

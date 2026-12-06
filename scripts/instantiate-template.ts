@@ -46,7 +46,7 @@ import {
   assertNotRuntimeTree,
   isForbiddenRuntimeSubtree,
 } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // Pure core (no IO — exported for tests / the eval harness)

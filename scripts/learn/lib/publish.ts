@@ -27,7 +27,7 @@ import { decisionPublicationRefs } from "../../../src/domains/knowledge/write/de
 import { basisDigest, sourceWorktreeId, type SourceBasis } from "../../../src/domains/knowledge/publish/source-basis";
 import { deepFreeze } from "../../../src/domains/kernel/collections/sealed-collections";
 import { indexesAreOffTree } from "../../../src/domains/state";
-import { durableGuildDir } from "../../lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../../../src/domains/state/storage/ensure-storage-layout";
 import { assertNotLegacyIndexTarget, computeLearnSourceBasis } from "./paths";
 import { STRUCTURAL_EXTRACTOR, structuralSubset } from "./structural";
 import type { GraphEdge, GraphNode } from "./schema";

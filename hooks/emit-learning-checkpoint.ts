@@ -49,7 +49,7 @@ import * as path from "path";
 // provides a serialized ArtifactSet via GUILD_CHECKPOINT_ARTIFACTS_JSON.
 import { classifyPhase, type ArtifactSet } from "../scripts/lib/learning-signatures";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 // T10 (KTD38): the four additive work-loop event kinds on the EXISTING JSONL.
 import { emitLoopEvent } from "./lib/loop-events.js";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";

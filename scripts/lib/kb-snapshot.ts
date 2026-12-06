@@ -36,7 +36,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { ensureStorageLayout } from "./state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 // ── Public types ──────────────────────────────────────────────────────────────
 

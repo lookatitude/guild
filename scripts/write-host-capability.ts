@@ -52,7 +52,7 @@ import type {
   HostCapabilityManifest,
   HostKind,
 } from "../src/domains/config";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 export type {
   HostCapabilityManifest,
   HostKind,

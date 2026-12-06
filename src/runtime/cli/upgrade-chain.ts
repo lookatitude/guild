@@ -1,5 +1,5 @@
 /**
- * scripts/lib/state/upgrade-chain.ts
+ * src/runtime/cli/upgrade-chain.ts
  *
  * The COLD half of the layout upgrade (U-UPG). `ensure-storage-layout.ts` is the
  * hot half: a marker read that must stay ≤50ms and must not load a single step
@@ -20,12 +20,12 @@
  * CONTRACT: no argv parsing, no stdout. It returns a report; the caller prints it.
  */
 
-import { formatUpgradeReport, runUpgrade } from "../../../src/domains/state";
+import { formatUpgradeReport, runUpgrade } from "../../domains/state";
 // The closed policy set, imported NARROWLY (not through the config barrel) so the
 // compiled chunk carries `policy-keys` + kernel and not all of config's fan-out.
-import { canonicalPolicyKey, DEFAULT_KNOWLEDGE_POLICY, DEFAULT_LIFETIME_POLICY, DEFAULT_RUNTIME_POLICY, findHostIdentity, isPolicyKey, readLifetimePolicy } from "../../../src/domains/config/index";
-import { readRunIndex, runIndexPending, syncRunIndex } from "../../../src/domains/lifecycle/index";
-import { planMigration, runMigration } from "../../dot-guild/convert";
+import { canonicalPolicyKey, DEFAULT_KNOWLEDGE_POLICY, DEFAULT_LIFETIME_POLICY, DEFAULT_RUNTIME_POLICY, findHostIdentity, isPolicyKey, readLifetimePolicy } from "../../domains/config/index";
+import { readRunIndex, runIndexPending, syncRunIndex } from "../../domains/lifecycle/index";
+import { planMigration, runMigration } from "../../../scripts/dot-guild/convert";
 
 /** What `ensureStorageLayout` reports back to its caller. */
 export interface UpgradeChainReport {

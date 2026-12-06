@@ -5263,14 +5263,14 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path12 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path12.join("lineage", "logical-run.json");
 
-// scripts/lib/state/ensure-storage-layout.ts
+// src/domains/state/storage/ensure-storage-layout.ts
 var fs8 = __toESM(require("node:fs"));
 var path13 = __toESM(require("node:path"));
 var CURRENT_LAYOUT_VERSION = 3;
 function markerPath(root) {
   return path13.join(root, ".guild", "storage-layout.json");
 }
-function detect2(cwd = process.cwd()) {
+function detectLayout(cwd = process.cwd()) {
   const root = resolveGuildRoot(cwd);
   const marker = markerPath(root);
   if (!fs8.existsSync(path13.join(root, ".guild"))) {
@@ -5292,16 +5292,16 @@ function upgradeChain() {
   if (upgradeChunk === null) {
     const candidates = [
       path13.join(__dirname, "upgrade-chain.js"),
-      path13.join(__dirname, "lib", "state", "upgrade-chain"),
-      path13.join(__dirname, "upgrade-chain")
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path13.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain")
     ];
-    const spec = candidates.find((c) => fs8.existsSync(c) || fs8.existsSync(`${c}.ts`)) ?? candidates[2];
+    const spec = candidates.find((c) => fs8.existsSync(c) || fs8.existsSync(`${c}.ts`)) ?? candidates[1];
     upgradeChunk = require(spec);
   }
   return upgradeChunk;
 }
 function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
-  const status = detect2(cwd);
+  const status = detectLayout(cwd);
   if (status.state === "current" && opts.recheck !== true) return status;
   if (status.state === "future") {
     throw new Error(
@@ -5318,34 +5318,8 @@ function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
     fresh: opts.recheck === true,
     confirmed: opts.confirm ?? []
   });
-  const after = detect2(cwd);
+  const after = detectLayout(cwd);
   return { ...after, upgrade: result };
-}
-function isProcessEntry() {
-  const entry = process.argv[1];
-  if (typeof entry !== "string" || entry === "") return false;
-  return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
-}
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only")
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      process.stderr.write(`${status.upgrade.report}
-`);
-    }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${e.message}
-`);
-    process.exit(1);
-  }
 }
 
 // scripts/ideation-min-build-cli.ts

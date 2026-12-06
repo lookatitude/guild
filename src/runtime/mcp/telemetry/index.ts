@@ -39,7 +39,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "js-yaml";
 import { McpServer, StdioServerTransport, z } from "../sdk";
-import { ensureStorageLayout } from "../../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../../domains/state";
 import { durableGuildDir, listRunDirs, locateRunDir } from "../../../domains/state";
 import { runStateOf } from "../../../domains/lifecycle";
 import { protectFields, RECALL_INTEGRITY_DIRECTIVE } from "../../../domains/knowledge/index";

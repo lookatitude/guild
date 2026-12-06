@@ -113,7 +113,7 @@ import {
   canonicalizeEdge,
 } from "./write-knowledge-links";
 import { durableGuildDir } from "../../src/domains/state";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 import { GRAPH_ARTIFACT, RECALL_ARTIFACT, publishLearnArtifacts, readLearnBase, type LearnBase } from "./lib/publish";
 import { STRUCTURAL_EXTRACTOR } from "./lib/structural";
 import { computeLearnSourceBasis } from "./lib/paths";

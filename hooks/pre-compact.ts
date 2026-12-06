@@ -71,7 +71,7 @@ import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { buildCompactSummaryInstructions } from "./lib/reanchor.js";
 // T10 (KTD23/R45): a hook is a write-capable entry — it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 // T10 (KTD26/KTD28/R42/R46): the `compaction` adapter rung. Rehydrate reads
 // DISK ONLY — its signature has no transcript or summary parameter.
 import {

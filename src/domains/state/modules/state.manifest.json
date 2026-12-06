@@ -19,10 +19,7 @@
     "scripts": [
       "lib/run-events",
       "lib/retention",
-      "lib/sanitized-run-export",
-      "lib/state/ensure-storage-layout",
-      "lib/state/upgrade-chain",
-      "lib/state/storage-gc"
+      "lib/sanitized-run-export"
     ]
   }
 }

@@ -34,7 +34,7 @@ import { resolveRunIdForTrace } from "./lib/run-trace.js";
 import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
 import { runLearningBackstop } from "./lib/learning-backstop.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 
 interface HookPayload {
   session_id?: string;

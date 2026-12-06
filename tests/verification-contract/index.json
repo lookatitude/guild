@@ -182,7 +182,7 @@
       "proves": "no fake registries, no eager empty dirs",
       "fixtures": [
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R23 — the init floor is lazy"
         },
         {
@@ -200,7 +200,7 @@
           "title": "R24 · bun test is the blocking runner, isolated per file, in a hermetic cwd"
         },
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R25–R27 — closeRun is a resource close"
         }
       ]
@@ -211,11 +211,11 @@
       "proves": "storage classes, close-as-resource-close, lazy per-root layout; KTD16 paths readable",
       "fixtures": [
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R25–R27 — closeRun is a resource close"
         },
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R23 — the init floor is lazy"
         }
       ]
@@ -226,11 +226,11 @@
       "proves": "storage classes, close-as-resource-close, lazy per-root layout; KTD16 paths readable",
       "fixtures": [
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R25–R27 — closeRun is a resource close"
         },
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R23 — the init floor is lazy"
         }
       ]
@@ -241,11 +241,11 @@
       "proves": "storage classes, close-as-resource-close, lazy per-root layout; KTD16 paths readable",
       "fixtures": [
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R25–R27 — closeRun is a resource close"
         },
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R23 — the init floor is lazy"
         }
       ]
@@ -425,11 +425,11 @@
       "proves": "existing roots upgrade on activation; future layouts refuse writes",
       "fixtures": [
         {
-          "test": "scripts/lib/state/layout-upgrade.test.ts",
+          "test": "tests/state/layout-upgrade.test.ts",
           "title": "1. unmarked v1 root upgrades to layout 2 with knowledge preserved"
         },
         {
-          "test": "scripts/lib/state/layout-upgrade.test.ts",
+          "test": "tests/state/layout-upgrade.test.ts",
           "title": "9. a layout-4 marker refuses writes against CURRENT = 3"
         },
         {
@@ -680,7 +680,7 @@
       "proves": "scratch is OS temp; no hardcoded /tmp in domain code",
       "fixtures": [
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R51 / KTD34 — research working files are OS temp, never durable"
         },
         {
@@ -780,7 +780,7 @@
       "proves": "ingested blobs are durable sources, not .guild/raw",
       "fixtures": [
         {
-          "test": "scripts/lib/state/storage-api.test.ts",
+          "test": "tests/state/storage-api.test.ts",
           "title": "R59 / KTD47 — ingested blobs are durable sources"
         },
         {
@@ -1115,7 +1115,7 @@
           "title": "the shipped glossary feedstock (KTD70 / R80)"
         },
         {
-          "test": "scripts/lib/state/layout-upgrade.test.ts",
+          "test": "tests/state/layout-upgrade.test.ts",
           "title": "10. the glossary is created when missing and kept when present"
         },
         {

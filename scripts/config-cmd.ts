@@ -125,7 +125,7 @@ import { CLI_NATIVE_HOSTS } from "../src/domains/config/index";
 import { policyFilesFor, policyOverlayFile, policyValue, resolvePolicy } from "../src/domains/config";
 import { POLICY_KEYS, POLICY_KEY_ALIASES, PolicyRejectedError, assertPolicyWrite, isPolicyKey, scanHostIdentity } from "../src/domains/config";
 import { remoteStorePolicyFrom, remoteStorePolicyProblems } from "../src/domains/config";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // Prototype-pollution guard — PROTO_POISON_KEYS is the canonical single-source

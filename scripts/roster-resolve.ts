@@ -58,7 +58,7 @@ import {
 } from "./lib/roster";
 import type { WorkflowClass } from "../src/domains/teams";
 import { resolvePluginRoot } from "../src/domains/kernel";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 function main(): void {
   const argv = process.argv.slice(2);

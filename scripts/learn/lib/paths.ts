@@ -14,7 +14,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
-import { durableGuildDir } from "../../lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../../../src/domains/state/storage/ensure-storage-layout";
 import { indexesAreOffTree, knowledgeIndexesDir, legacyIndexesDir, knowledgeIndexReadPath } from "../../../src/domains/state";
 import { canonicalizeRealPath, isWithin } from "../../../src/domains/kernel";
 import {

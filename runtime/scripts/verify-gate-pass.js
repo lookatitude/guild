@@ -6276,6 +6276,65 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path12 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path12.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/ensure-storage-layout.ts
+var fs8 = __toESM(require("node:fs"));
+var path13 = __toESM(require("node:path"));
+var CURRENT_LAYOUT_VERSION = 3;
+function markerPath(root) {
+  return path13.join(root, ".guild", "storage-layout.json");
+}
+function detectLayout(cwd = process.cwd()) {
+  const root = resolveGuildRoot(cwd);
+  const marker = markerPath(root);
+  if (!fs8.existsSync(path13.join(root, ".guild"))) {
+    return { state: "absent", version: null, root, marker };
+  }
+  let version = null;
+  try {
+    const parsed = JSON.parse(fs8.readFileSync(marker, "utf8"));
+    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
+  } catch {
+    version = null;
+  }
+  if (version === null) return { state: "unmarked", version, root, marker };
+  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
+  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
+}
+var upgradeChunk = null;
+function upgradeChain() {
+  if (upgradeChunk === null) {
+    const candidates = [
+      path13.join(__dirname, "upgrade-chain.js"),
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path13.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain")
+    ];
+    const spec = candidates.find((c) => fs8.existsSync(c) || fs8.existsSync(`${c}.ts`)) ?? candidates[1];
+    upgradeChunk = require(spec);
+  }
+  return upgradeChunk;
+}
+function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
+  const status = detectLayout(cwd);
+  if (status.state === "current" && opts.recheck !== true) return status;
+  if (status.state === "future") {
+    throw new Error(
+      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
+    );
+  }
+  if (status.state === "absent" || opts.detectOnly === true) return status;
+  const chain = upgradeChain();
+  const result = chain.runLayoutUpgrade({
+    root: status.root,
+    fromVersion: status.version,
+    toVersion: CURRENT_LAYOUT_VERSION,
+    dryRun: opts.dryRun === true,
+    fresh: opts.recheck === true,
+    confirmed: opts.confirm ?? []
+  });
+  const after = detectLayout(cwd);
+  return { ...after, upgrade: result };
+}
+
 // src/domains/config/models/provider-detect.ts
 var PROVIDER_REGISTRY = [
   // The author host itself — always "detected on the host", never a cross reviewer
@@ -6520,7 +6579,7 @@ var SECRET_PATTERNS = Object.freeze([
 ]);
 
 // src/domains/security/policy/share-set.ts
-var path13 = __toESM(require("path"));
+var path14 = __toESM(require("path"));
 var SHARED_SCRUBBED_NAMES = sealSet([
   "verify.md",
   "review.md",
@@ -6534,7 +6593,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "transitions.jsonl",
   "assumptions.md"
 ], "SHARED_SCRUBBED_NAMES");
-var CANONICAL_RUN_LOG = path13.join("logs", "v1.4-events.jsonl");
+var CANONICAL_RUN_LOG = path14.join("logs", "v1.4-events.jsonl");
 var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
 
 // src/domains/security/scrub/prose-scrub.ts
@@ -6585,21 +6644,21 @@ var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({})
 
 // src/domains/security/tools/tool-sandbox.ts
 var import_node_child_process = require("node:child_process");
-var fs8 = __toESM(require("node:fs"));
-var path14 = __toESM(require("node:path"));
+var fs9 = __toESM(require("node:fs"));
+var path15 = __toESM(require("node:path"));
 function realAbsolute(p) {
-  const abs = path14.resolve(p);
+  const abs = path15.resolve(p);
   try {
-    return fs8.realpathSync(abs);
+    return fs9.realpathSync(abs);
   } catch {
-    const parent = path14.dirname(abs);
-    return parent === abs ? abs : path14.join(realAbsolute(parent), path14.basename(abs));
+    const parent = path15.dirname(abs);
+    return parent === abs ? abs : path15.join(realAbsolute(parent), path15.basename(abs));
   }
 }
 function interpreterPrefix(argv) {
   const first = argv[0];
-  if (first === void 0 || !path14.isAbsolute(first)) return null;
-  return path14.dirname(path14.dirname(realAbsolute(first)));
+  if (first === void 0 || !path15.isAbsolute(first)) return null;
+  return path15.dirname(path15.dirname(realAbsolute(first)));
 }
 var SEATBELT_BIN = "/usr/bin/sandbox-exec";
 var DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
@@ -6626,15 +6685,15 @@ function seatbeltProfile(spec) {
 }
 var seatbeltProvider = Object.freeze({
   id: "seatbelt",
-  available: () => process.platform === "darwin" && fs8.existsSync(SEATBELT_BIN),
+  available: () => process.platform === "darwin" && fs9.existsSync(SEATBELT_BIN),
   wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
 });
 var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
 function findOnPath(name) {
-  for (const dir of (envVar("PATH") ?? "").split(path14.delimiter).filter(Boolean)) {
-    const p = path14.join(dir, name);
+  for (const dir of (envVar("PATH") ?? "").split(path15.delimiter).filter(Boolean)) {
+    const p = path15.join(dir, name);
     try {
-      if ((fs8.statSync(p).mode & 73) !== 0) return p;
+      if ((fs9.statSync(p).mode & 73) !== 0) return p;
     } catch {
     }
   }
@@ -8435,91 +8494,6 @@ var REVIEW_PROGRESS_STATES = Object.freeze([
   "succeeded"
 ]);
 var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
-
-// scripts/lib/state/ensure-storage-layout.ts
-var fs9 = __toESM(require("node:fs"));
-var path15 = __toESM(require("node:path"));
-var CURRENT_LAYOUT_VERSION = 3;
-function markerPath(root) {
-  return path15.join(root, ".guild", "storage-layout.json");
-}
-function detect2(cwd = process.cwd()) {
-  const root = resolveGuildRoot(cwd);
-  const marker = markerPath(root);
-  if (!fs9.existsSync(path15.join(root, ".guild"))) {
-    return { state: "absent", version: null, root, marker };
-  }
-  let version = null;
-  try {
-    const parsed = JSON.parse(fs9.readFileSync(marker, "utf8"));
-    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
-  } catch {
-    version = null;
-  }
-  if (version === null) return { state: "unmarked", version, root, marker };
-  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
-  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
-}
-var upgradeChunk = null;
-function upgradeChain() {
-  if (upgradeChunk === null) {
-    const candidates = [
-      path15.join(__dirname, "upgrade-chain.js"),
-      path15.join(__dirname, "lib", "state", "upgrade-chain"),
-      path15.join(__dirname, "upgrade-chain")
-    ];
-    const spec = candidates.find((c) => fs9.existsSync(c) || fs9.existsSync(`${c}.ts`)) ?? candidates[2];
-    upgradeChunk = require(spec);
-  }
-  return upgradeChunk;
-}
-function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
-  const status = detect2(cwd);
-  if (status.state === "current" && opts.recheck !== true) return status;
-  if (status.state === "future") {
-    throw new Error(
-      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
-    );
-  }
-  if (status.state === "absent" || opts.detectOnly === true) return status;
-  const chain = upgradeChain();
-  const result = chain.runLayoutUpgrade({
-    root: status.root,
-    fromVersion: status.version,
-    toVersion: CURRENT_LAYOUT_VERSION,
-    dryRun: opts.dryRun === true,
-    fresh: opts.recheck === true,
-    confirmed: opts.confirm ?? []
-  });
-  const after = detect2(cwd);
-  return { ...after, upgrade: result };
-}
-function isProcessEntry() {
-  const entry = process.argv[1];
-  if (typeof entry !== "string" || entry === "") return false;
-  return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
-}
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only")
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      process.stderr.write(`${status.upgrade.report}
-`);
-    }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${e.message}
-`);
-    process.exit(1);
-  }
-}
 
 // scripts/verify-gate-pass.ts
 var USAGE = "usage: verify-gate-pass.ts --result <result-round.json> --artifact <artifact-file> [--packet-id <id>] [--force-pass]";

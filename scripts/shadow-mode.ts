@@ -49,7 +49,7 @@ import * as path from "path";
 import { loadRunEvents, RunEvent } from "./lib/run-events";
 import { readCompactHistory } from "../src/domains/evolve";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

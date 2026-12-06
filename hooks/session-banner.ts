@@ -24,7 +24,7 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { detectSelfBuild } from "./lib/self-build.js";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
+import { ensureStorageLayout } from "../src/domains/state/index.js";
 import { writeHostCapability } from "../scripts/write-host-capability.js";
 import { ownPluginRoot } from "../src/domains/kernel";
 

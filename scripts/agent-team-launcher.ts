@@ -255,7 +255,7 @@ import { captureHostCapabilitySnapshot, familyForHostId, rungKeyForSession, rung
 import { recordRungLosses, rungLossesAsRecordedLosses } from "../src/domains/dispatch";
 import { resolvePluginRoot } from "../src/domains/kernel";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export interface TerminalSubstantiveReconciliation {
   readonly attempted: number;

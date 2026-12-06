@@ -35,7 +35,7 @@ import { resolveSettings } from "../src/domains/config/index";
 import { resolveTierModel, type ResolvedTierModel, type TierHostValue } from "./read-guild-config";
 // W4 D2: runtime tier defaults from the registry (kills DEFAULT_TIERS hand-typed literal).
 import { defaultTiersMap } from "../src/domains/config/index";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 

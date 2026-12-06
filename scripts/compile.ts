@@ -124,13 +124,13 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // slowest thing on the start path and the last tsx spawn a user could hit.
   { id: "write-host-capability", entry: "scripts/write-host-capability.ts" },
   // SessionStart marker read (KTD29).
-  { id: "ensure-storage-layout", entry: "scripts/lib/state/ensure-storage-layout.ts" },
+  { id: "ensure-storage-layout", entry: "src/runtime/cli/ensure-storage-layout.ts" },
   // `/guild:maintain gc` — scratch janitor + report-only durable sweep (U-STOR).
-  { id: "storage-gc", entry: "scripts/lib/state/storage-gc.ts" },
+  { id: "storage-gc", entry: "src/runtime/cli/storage-gc.ts" },
   // NOT a CLI. The cold half of the layout upgrade (U-UPG), required by a
   // non-analyzable specifier from `ensure-storage-layout.js` so the ≤50ms
   // SessionStart bundle carries the marker read and nothing else (KTD29).
-  { id: "upgrade-chain", entry: "scripts/lib/state/upgrade-chain.ts" },
+  { id: "upgrade-chain", entry: "src/runtime/cli/upgrade-chain.ts" },
   // Product-loop intake router, named by using-guild. Compiled here so T03 can
   // repoint the skill body at `node` without a second build.
   { id: "classify-intake", entry: "scripts/lib/classify-intake.ts" },

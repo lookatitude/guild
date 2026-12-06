@@ -68,7 +68,7 @@ import {
   type GuildHookEvent,
 } from "./lib/guild-hook-event.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 
 // Re-exported for the pinning tests; the implementations live in lib/run-close.ts.
 export {

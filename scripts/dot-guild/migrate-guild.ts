@@ -32,7 +32,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { acceptGrades, realFs } from "./convert";
-import { CURRENT_LAYOUT_VERSION, detect, ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { CURRENT_LAYOUT_VERSION, detectLayout as detect, ensureStorageLayout } from "../../src/domains/state/index";
 
 type Mode = "migrate" | "dry-run" | "skip" | "verify";
 

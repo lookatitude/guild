@@ -37,7 +37,7 @@ import {
   validateProjectDefinitionRefV1,
   type ProjectDefinitionRefV1,
 } from "./lib/core/contracts/project-definition-ref";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Constants (mirror the SKILL.md budget — bound by pointer) ────────────────
 

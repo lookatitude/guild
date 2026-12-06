@@ -64,7 +64,7 @@ import * as path from "node:path";
 import { canonicalizeRealPath, isWithin } from "../../src/domains/kernel/index";
 
 import { splitFrontmatter } from "../../src/domains/state/index";
-import { ensureStorageLayout } from "./state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // Schema constants + result shape

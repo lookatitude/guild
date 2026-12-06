@@ -64,7 +64,7 @@ import {
   type WorkflowClass,
 } from "../src/domains/lifecycle";
 import { writeResearchPacket } from "../src/domains/knowledge";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 import { isLaneWorker } from "../hooks/lib/security/lane-wiki-guard";
 
 const USAGE =

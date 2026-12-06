@@ -45,7 +45,7 @@ import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { detect } from "../scripts/dot-guild/convert/detect.js";
 import { realFs } from "../scripts/dot-guild/convert/seams.js";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
+import { ensureStorageLayout } from "../src/domains/state/index.js";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 

@@ -8,7 +8,7 @@ import { TASK_CELL_HOST_CONFORMANCE_SCHEMA, buildTaskCellHostConformanceMatrix, 
 import type { TaskCellMechanicsMode } from "../src/domains/dispatch";
 import { normalizeResult } from "./lib/result-normalizer";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 interface CliArgs {
   hosts: string[];

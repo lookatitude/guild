@@ -53,7 +53,7 @@ import {
   renderCandidateSection,
   surfaceCapabilityCandidates,
 } from "./lib/capability/candidate-surface";
-import { CURRENT_LAYOUT_VERSION, detect as detectLayout } from "./lib/state/ensure-storage-layout";
+import { CURRENT_LAYOUT_VERSION, detectLayout } from "../src/domains/state/storage/ensure-storage-layout";
 // Narrow, not the barrel: `status` is a KTD29 cheap entrypoint, and pulling the
 // whole state index in would widen its require-graph. These two modules import
 // only node builtins and state-internal path arithmetic.
@@ -67,7 +67,7 @@ import {
   snapshotTreeHashes,
   type DerivedFacts,
 } from "./lib/capability/profile-emit";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/storage/ensure-storage-layout";
 // The migration-evidence chain is reached ONLY by `baseline` and `emit`. It is
 // loaded from a separate compiled chunk so it stays OUT of this bundle — see
 // `lib/capability/capability-profile-evidence.ts` and KTD29's `status` budget.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/lib/state/storage-gc.ts
+ * src/runtime/cli/storage-gc.ts
  *
  * The compiled entry behind `/guild:maintain gc` (T04 left that row with no
  * handler). Two sweeps, one report:
@@ -14,8 +14,8 @@
  * path, so a mis-typed `--apply` can never cost a user their knowledge (R2).
  */
 
-import { ensureStorageLayout } from "./ensure-storage-layout";
-import { formatGcReport, runStorageGc } from "../../../src/domains/state";
+import { ensureStorageLayout } from "../../domains/state/index";
+import { formatGcReport, runStorageGc } from "../../domains/state";
 
 export { formatGcReport, runStorageGc };
 

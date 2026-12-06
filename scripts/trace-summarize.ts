@@ -37,7 +37,7 @@ import {
   type RunSinkAudit,
 } from "../src/domains/telemetry";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

@@ -94,7 +94,7 @@ import {
   writeNativeClaudePackageIdentity,
   writeReleasePackageIdentitySet,
 } from "./lib/release-package-identity";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // IO helpers

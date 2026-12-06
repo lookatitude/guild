@@ -6,7 +6,7 @@
  */
 import * as path from "node:path";
 import { assembleReplayManifest } from "../../domains/state";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state";
 
 export function runReplayRundirCli(argv: string[] = process.argv.slice(2)): number {
   ensureStorageLayout(process.cwd(), { detectOnly: true });

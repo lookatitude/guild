@@ -6190,6 +6190,112 @@ var init_run_kind = __esm({
   }
 });
 
+// src/domains/state/io/run-dir-override.ts
+var init_run_dir_override = __esm({
+  "src/domains/state/io/run-dir-override.ts"() {
+  }
+});
+
+// src/domains/state/storage/definition-artifact-resolver.ts
+var init_definition_artifact_resolver = __esm({
+  "src/domains/state/storage/definition-artifact-resolver.ts"() {
+  }
+});
+
+// src/domains/state/storage/guild-managed.ts
+var init_guild_managed = __esm({
+  "src/domains/state/storage/guild-managed.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/replay-rundir.ts
+var init_replay_rundir = __esm({
+  "src/domains/state/storage/replay-rundir.ts"() {
+  }
+});
+
+// src/domains/state/storage/runs-gitignore.ts
+var init_runs_gitignore = __esm({
+  "src/domains/state/storage/runs-gitignore.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/workspace/workspace-project-root.ts
+var init_workspace_project_root = __esm({
+  "src/domains/state/workspace/workspace-project-root.ts"() {
+    init_kernel();
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/ensure-storage-layout.ts
+function markerPath(root) {
+  return path17.join(root, ".guild", "storage-layout.json");
+}
+function detectLayout(cwd = process.cwd()) {
+  const root = resolveGuildRoot(cwd);
+  const marker = markerPath(root);
+  if (!fs13.existsSync(path17.join(root, ".guild"))) {
+    return { state: "absent", version: null, root, marker };
+  }
+  let version = null;
+  try {
+    const parsed = JSON.parse(fs13.readFileSync(marker, "utf8"));
+    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
+  } catch {
+    version = null;
+  }
+  if (version === null) return { state: "unmarked", version, root, marker };
+  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
+  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
+}
+function upgradeChain() {
+  if (upgradeChunk === null) {
+    const candidates2 = [
+      path17.join(__dirname, "upgrade-chain.js"),
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path17.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain")
+    ];
+    const spec = candidates2.find((c) => fs13.existsSync(c) || fs13.existsSync(`${c}.ts`)) ?? candidates2[1];
+    upgradeChunk = require(spec);
+  }
+  return upgradeChunk;
+}
+function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
+  const status = detectLayout(cwd);
+  if (status.state === "current" && opts.recheck !== true) return status;
+  if (status.state === "future") {
+    throw new Error(
+      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
+    );
+  }
+  if (status.state === "absent" || opts.detectOnly === true) return status;
+  const chain = upgradeChain();
+  const result2 = chain.runLayoutUpgrade({
+    root: status.root,
+    fromVersion: status.version,
+    toVersion: CURRENT_LAYOUT_VERSION,
+    dryRun: opts.dryRun === true,
+    fresh: opts.recheck === true,
+    confirmed: opts.confirm ?? []
+  });
+  const after = detectLayout(cwd);
+  return { ...after, upgrade: result2 };
+}
+var fs13, path17, CURRENT_LAYOUT_VERSION, upgradeChunk;
+var init_ensure_storage_layout = __esm({
+  "src/domains/state/storage/ensure-storage-layout.ts"() {
+    fs13 = __toESM(require("node:fs"));
+    path17 = __toESM(require("node:path"));
+    init_guild_root();
+    init_storage_roots();
+    CURRENT_LAYOUT_VERSION = 3;
+    upgradeChunk = null;
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -6226,6 +6332,13 @@ var init_state = __esm({
     init_run_locator();
     init_runtime_tree_guard();
     init_run_kind();
+    init_run_dir_override();
+    init_definition_artifact_resolver();
+    init_guild_managed();
+    init_replay_rundir();
+    init_runs_gitignore();
+    init_workspace_project_root();
+    init_ensure_storage_layout();
   }
 });
 
@@ -6469,9 +6582,9 @@ function resolveAnchor(repoRoot, anchor) {
   if (!anchor || typeof anchor !== "string") return false;
   const relPath2 = anchorToPath(anchor);
   if (!relPath2) return false;
-  const absPath = path17.resolve(repoRoot, relPath2);
+  const absPath = path18.resolve(repoRoot, relPath2);
   try {
-    if (!fs13.existsSync(absPath)) return false;
+    if (!fs14.existsSync(absPath)) return false;
   } catch {
     return false;
   }
@@ -6481,7 +6594,7 @@ function resolveAnchor(repoRoot, anchor) {
   }
   let content;
   try {
-    content = fs13.readFileSync(absPath, "utf8");
+    content = fs14.readFileSync(absPath, "utf8");
   } catch {
     return false;
   }
@@ -6910,12 +7023,12 @@ function normalizeEdgeTypeV2(type) {
   const mapped = typeof t === "string" && !EDGE_TYPES_V2.has(t) && t in EDGE_TYPE_ALIASES ? EDGE_TYPE_ALIASES[t] : t;
   return typeof mapped === "string" && mapped !== "" ? mapped : "depends_on";
 }
-var fs13, path17, crypto5, NODE_TYPES, NODE_TYPES_V2, EDGE_TYPES, EDGE_TYPES_V2, NODE_CATEGORIES, KNOWLEDGE_CONFIG_DEFAULTS, DIRECTIONS, CONFIDENCE, NODE_TYPE_ALIASES, EDGE_TYPE_ALIASES, DIRECTION_ALIASES, KNOWLEDGE_NODE_TYPES_V2;
+var fs14, path18, crypto5, NODE_TYPES, NODE_TYPES_V2, EDGE_TYPES, EDGE_TYPES_V2, NODE_CATEGORIES, KNOWLEDGE_CONFIG_DEFAULTS, DIRECTIONS, CONFIDENCE, NODE_TYPE_ALIASES, EDGE_TYPE_ALIASES, DIRECTION_ALIASES, KNOWLEDGE_NODE_TYPES_V2;
 var init_schema = __esm({
   "scripts/learn/lib/schema.ts"() {
-    fs13 = __toESM(require("fs"));
+    fs14 = __toESM(require("fs"));
     init_kernel();
-    path17 = __toESM(require("path"));
+    path18 = __toESM(require("path"));
     crypto5 = __toESM(require("crypto"));
     NODE_TYPES = sealSet([
       "file",
@@ -11902,12 +12015,12 @@ var fs35 = __toESM(require("fs"));
 var path42 = __toESM(require("path"));
 
 // scripts/learn/content-analyze.ts
-var fs14 = __toESM(require("fs"));
-var path19 = __toESM(require("path"));
+var fs15 = __toESM(require("fs"));
+var path20 = __toESM(require("path"));
 init_schema();
 
 // scripts/learn/lib/languages.ts
-var path18 = __toESM(require("path"));
+var path19 = __toESM(require("path"));
 var EXT_LANG = {
   ".ts": "typescript",
   ".tsx": "typescript",
@@ -11963,9 +12076,9 @@ var BASENAME_LANG = {
   ".gitignore": "config"
 };
 function detectLanguage(filePath) {
-  const base = path18.basename(filePath);
+  const base = path19.basename(filePath);
   if (BASENAME_LANG[base]) return BASENAME_LANG[base];
-  const ext = path18.extname(filePath).toLowerCase();
+  const ext = path19.extname(filePath).toLowerCase();
   return EXT_LANG[ext] ?? "unknown";
 }
 function isCodeLanguage(lang) {
@@ -12315,10 +12428,10 @@ function headingSlug(rawText) {
 function extractDocCommentCandidates(repoRoot, codeRelPaths) {
   const results = [];
   for (const relPath2 of codeRelPaths) {
-    const absPath = path19.join(repoRoot, relPath2);
+    const absPath = path20.join(repoRoot, relPath2);
     let content;
     try {
-      content = fs14.readFileSync(absPath, "utf8");
+      content = fs15.readFileSync(absPath, "utf8");
     } catch {
       continue;
     }
@@ -12361,10 +12474,10 @@ function extractDocCommentCandidates(repoRoot, codeRelPaths) {
 function extractHeadingCandidates(repoRoot, docRelPaths) {
   const results = [];
   for (const relPath2 of docRelPaths) {
-    const absPath = path19.join(repoRoot, relPath2);
+    const absPath = path20.join(repoRoot, relPath2);
     let content;
     try {
-      content = fs14.readFileSync(absPath, "utf8");
+      content = fs15.readFileSync(absPath, "utf8");
     } catch {
       continue;
     }
@@ -12384,10 +12497,10 @@ function extractHeadingCandidates(repoRoot, docRelPaths) {
 function extractClaimSections(repoRoot, docRelPaths) {
   const results = [];
   for (const relPath2 of docRelPaths) {
-    const absPath = path19.join(repoRoot, relPath2);
+    const absPath = path20.join(repoRoot, relPath2);
     let content;
     try {
-      content = fs14.readFileSync(absPath, "utf8");
+      content = fs15.readFileSync(absPath, "utf8");
     } catch {
       continue;
     }
@@ -12418,10 +12531,10 @@ function extractClaimSections(repoRoot, docRelPaths) {
 function extractMermaidEntries(repoRoot, docRelPaths) {
   const results = [];
   for (const relPath2 of docRelPaths) {
-    const absPath = path19.join(repoRoot, relPath2);
+    const absPath = path20.join(repoRoot, relPath2);
     let content;
     try {
-      content = fs14.readFileSync(absPath, "utf8");
+      content = fs15.readFileSync(absPath, "utf8");
     } catch {
       continue;
     }
@@ -12442,10 +12555,10 @@ function extractMermaidEntries(repoRoot, docRelPaths) {
 function extractFunctionIds(repoRoot, codeRelPaths) {
   const results = [];
   for (const relPath2 of codeRelPaths) {
-    const absPath = path19.join(repoRoot, relPath2);
+    const absPath = path20.join(repoRoot, relPath2);
     let content;
     try {
-      content = fs14.readFileSync(absPath, "utf8");
+      content = fs15.readFileSync(absPath, "utf8");
     } catch {
       continue;
     }
@@ -12624,8 +12737,8 @@ if (require.main === module && /^content-analyze\.[cm]?[jt]s$/.test((process.arg
 }
 
 // scripts/learn/diagram-analyze.ts
-var fs15 = __toESM(require("fs"));
-var path20 = __toESM(require("path"));
+var fs16 = __toESM(require("fs"));
+var path21 = __toESM(require("path"));
 init_schema();
 function extractMermaidBlocks(markdownContent) {
   const blocks = [];
@@ -12698,18 +12811,18 @@ function parseSvgFile(content) {
   return { title, labels, elementIds };
 }
 function makeDiagramName(relPath2, kind) {
-  const base = path20.basename(relPath2, path20.extname(relPath2));
+  const base = path21.basename(relPath2, path21.extname(relPath2));
   const title = base.charAt(0).toUpperCase() + base.slice(1);
   return kind === "mermaid" ? `${title} flow (mermaid)` : `${title} (svg)`;
 }
 function analyzeDiagrams(repoRoot, relFilePaths) {
   const nodes = [];
   for (const relPath2 of relFilePaths) {
-    const absPath = path20.resolve(repoRoot, relPath2);
+    const absPath = path21.resolve(repoRoot, relPath2);
     let content;
     try {
-      if (!fs15.existsSync(absPath)) continue;
-      content = fs15.readFileSync(absPath, "utf8");
+      if (!fs16.existsSync(absPath)) continue;
+      content = fs16.readFileSync(absPath, "utf8");
     } catch {
       continue;
     }
@@ -12770,97 +12883,7 @@ if (require.main === module && /^diagram-analyze\.[cm]?[jt]s$/.test((process.arg
 var fs17 = __toESM(require("fs"));
 var path22 = __toESM(require("path"));
 init_schema();
-
-// scripts/lib/state/ensure-storage-layout.ts
-var fs16 = __toESM(require("node:fs"));
-var path21 = __toESM(require("node:path"));
-init_guild_root();
-var CURRENT_LAYOUT_VERSION = 3;
-function durableGuildDir2(root) {
-  return path21.join(root, ".guild");
-}
-function markerPath(root) {
-  return path21.join(root, ".guild", "storage-layout.json");
-}
-function detect2(cwd = process.cwd()) {
-  const root = resolveGuildRoot(cwd);
-  const marker = markerPath(root);
-  if (!fs16.existsSync(path21.join(root, ".guild"))) {
-    return { state: "absent", version: null, root, marker };
-  }
-  let version = null;
-  try {
-    const parsed = JSON.parse(fs16.readFileSync(marker, "utf8"));
-    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
-  } catch {
-    version = null;
-  }
-  if (version === null) return { state: "unmarked", version, root, marker };
-  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
-  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
-}
-var upgradeChunk = null;
-function upgradeChain() {
-  if (upgradeChunk === null) {
-    const candidates2 = [
-      path21.join(__dirname, "upgrade-chain.js"),
-      path21.join(__dirname, "lib", "state", "upgrade-chain"),
-      path21.join(__dirname, "upgrade-chain")
-    ];
-    const spec = candidates2.find((c) => fs16.existsSync(c) || fs16.existsSync(`${c}.ts`)) ?? candidates2[2];
-    upgradeChunk = require(spec);
-  }
-  return upgradeChunk;
-}
-function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
-  const status = detect2(cwd);
-  if (status.state === "current" && opts.recheck !== true) return status;
-  if (status.state === "future") {
-    throw new Error(
-      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
-    );
-  }
-  if (status.state === "absent" || opts.detectOnly === true) return status;
-  const chain = upgradeChain();
-  const result2 = chain.runLayoutUpgrade({
-    root: status.root,
-    fromVersion: status.version,
-    toVersion: CURRENT_LAYOUT_VERSION,
-    dryRun: opts.dryRun === true,
-    fresh: opts.recheck === true,
-    confirmed: opts.confirm ?? []
-  });
-  const after = detect2(cwd);
-  return { ...after, upgrade: result2 };
-}
-function isProcessEntry() {
-  const entry = process.argv[1];
-  if (typeof entry !== "string" || entry === "") return false;
-  return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
-}
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only")
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      process.stderr.write(`${status.upgrade.report}
-`);
-    }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${e.message}
-`);
-    process.exit(1);
-  }
-}
-
-// scripts/learn/wiki-index.ts
+init_state();
 function headingSlug2(raw) {
   return raw.trim().toLowerCase().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 }
@@ -13352,11 +13375,12 @@ function createIgnoreFilter(projectRoot) {
 // scripts/learn/lib/walk.ts
 var fs19 = __toESM(require("fs"));
 var path24 = __toESM(require("path"));
+init_state();
 function registeredSubGuildPaths(repoRoot) {
   const out = /* @__PURE__ */ new Set();
   let manifest;
   try {
-    manifest = JSON.parse(fs19.readFileSync(path24.join(durableGuildDir2(repoRoot), "workspace.json"), "utf8"));
+    manifest = JSON.parse(fs19.readFileSync(path24.join(durableGuildDir(repoRoot), "workspace.json"), "utf8"));
   } catch {
     return out;
   }
@@ -18208,6 +18232,7 @@ init_state();
 var fs32 = __toESM(require("fs"));
 var path39 = __toESM(require("path"));
 var import_child_process2 = require("child_process");
+init_ensure_storage_layout();
 init_state();
 init_kernel();
 
@@ -18451,7 +18476,7 @@ function sameDir(a, b) {
 function guildPaths(cwd) {
   const repoRoot = resolveMainRepoRoot(cwd);
   const sourceRoot = resolveSourceWorktreeRoot(cwd);
-  const guildDir = durableGuildDir2(repoRoot);
+  const guildDir = durableGuildDir(repoRoot);
   const indexesDir = knowledgeIndexesDir(repoRoot);
   const runsDir = path39.join(guildDir, "runs");
   return {
@@ -18603,6 +18628,7 @@ var fs33 = __toESM(require("fs"));
 var path40 = __toESM(require("path"));
 init_sealed_collections();
 init_state();
+init_ensure_storage_layout();
 
 // scripts/learn/lib/structural.ts
 init_kernel();
@@ -18818,7 +18844,7 @@ function publishBuilt(t, opts) {
     preserve: structuralOnly ? (dest, next) => semanticLoss(parse2(dest?.[GRAPH_ARTIFACT]), parse2(next[GRAPH_ARTIFACT])) : touchesGraph ? (dest, next) => structuralLoss(parse2(dest?.[GRAPH_ARTIFACT]), parse2(next[GRAPH_ARTIFACT])) : void 0,
     exports: [GRAPH_ARTIFACT, RECALL_ARTIFACT],
     // K04: the owner's decision refs and replan signals ride on every generation.
-    decisions: () => decisionPublicationRefs(durableGuildDir2(t.repoRoot)),
+    decisions: () => decisionPublicationRefs(durableGuildDir(t.repoRoot)),
     lockTimeoutMs: opts.lockTimeoutMs
   });
 }
@@ -18931,6 +18957,7 @@ function writeRecallProvenance(repoRoot, info) {
 }
 
 // scripts/learn/knowledge-orchestrator.ts
+init_state();
 init_state();
 var KnowledgePublicationRefused = class extends Error {
   constructor(reason, detail) {

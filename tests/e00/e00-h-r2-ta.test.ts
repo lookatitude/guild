@@ -27,7 +27,7 @@ import * as path from "path";
 import { buildTaskCell, writeTaskCell } from "../../src/domains/dispatch";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { hermeticEnv } from "../../hooks/test-support/hermetic-env";
-import { ensureStorageLayout } from "../../hooks/lib/ensure-layout";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout";
 import * as handoffV2 from "../../src/domains/review";
 import * as notice from "../../hooks/lib/task-completed-notice";
 import * as securityConfig from "../../src/domains/security";

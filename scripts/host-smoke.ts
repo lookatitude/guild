@@ -63,7 +63,7 @@ import { readGuildSourceVersion, serializeReceipt, writeCommittedReceipt } from 
 import { redact } from "../src/domains/security";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 import { isolatedEnv, runIsolatedInstall, type IsolatedInstallHost } from "./lib/isolated-host-install";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 const GUILD_VERSION = readGuildSourceVersion();
 

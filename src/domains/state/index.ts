@@ -275,3 +275,11 @@ export {
 export {
   resolveWorkspaceProjectRoot,
 } from "./workspace/workspace-project-root";
+export {
+  CURRENT_LAYOUT_VERSION,
+  detectLayout,
+  ensureStorageLayout,
+  type LayoutState,
+  type LayoutStatus,
+  markerPath,
+} from "./storage/ensure-storage-layout";

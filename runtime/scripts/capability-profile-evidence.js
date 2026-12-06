@@ -8519,6 +8519,54 @@ var init_run_kind = __esm({
   }
 });
 
+// src/domains/state/io/run-dir-override.ts
+var init_run_dir_override = __esm({
+  "src/domains/state/io/run-dir-override.ts"() {
+  }
+});
+
+// src/domains/state/storage/definition-artifact-resolver.ts
+var init_definition_artifact_resolver = __esm({
+  "src/domains/state/storage/definition-artifact-resolver.ts"() {
+  }
+});
+
+// src/domains/state/storage/guild-managed.ts
+var init_guild_managed = __esm({
+  "src/domains/state/storage/guild-managed.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/replay-rundir.ts
+var init_replay_rundir = __esm({
+  "src/domains/state/storage/replay-rundir.ts"() {
+  }
+});
+
+// src/domains/state/storage/runs-gitignore.ts
+var init_runs_gitignore = __esm({
+  "src/domains/state/storage/runs-gitignore.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/workspace/workspace-project-root.ts
+var init_workspace_project_root = __esm({
+  "src/domains/state/workspace/workspace-project-root.ts"() {
+    init_kernel();
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/ensure-storage-layout.ts
+var init_ensure_storage_layout = __esm({
+  "src/domains/state/storage/ensure-storage-layout.ts"() {
+    init_guild_root();
+    init_storage_roots();
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -8555,6 +8603,13 @@ var init_state = __esm({
     init_run_locator();
     init_runtime_tree_guard();
     init_run_kind();
+    init_run_dir_override();
+    init_definition_artifact_resolver();
+    init_guild_managed();
+    init_replay_rundir();
+    init_runs_gitignore();
+    init_workspace_project_root();
+    init_ensure_storage_layout();
   }
 });
 
@@ -47474,11 +47529,8 @@ var PROFILE_EMITTING_MODES = Object.freeze([
 ]);
 var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
 
-// scripts/lib/frontmatter.ts
-init_state();
-var parseYaml2 = parseYaml;
-
 // scripts/lib/capability/migration-evidence.ts
+init_state();
 init_review();
 init_lifecycle();
 init_lifecycle();
@@ -47540,7 +47592,7 @@ function profileBaselineFromMigrationRunBaseline(value) {
   });
 }
 function migrationRunManifestFacts(bytes, runId, status, snapshotPath = "capability/run-start-snapshot.json") {
-  const manifest = plainRecord2(parseYaml2(bytes.toString("utf8")));
+  const manifest = plainRecord2(parseYaml(bytes.toString("utf8")));
   if (!manifest || manifest.schema_version !== "guild.run.v1" || manifest.run_id !== runId || manifest.status !== status || typeof manifest.started_at !== "string") return null;
   const startedInstant = Date.parse(manifest.started_at);
   const ref = plainRecord2(manifest.capability_start_snapshot_ref);

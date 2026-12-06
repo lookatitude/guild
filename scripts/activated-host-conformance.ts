@@ -42,7 +42,7 @@ import {
 } from "./lib/capability/migration-evidence";
 import { readScalarField } from "../src/domains/state/index";
 import { redactShareableFile } from "../src/domains/security";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // Composition root: bind the host-runtime ports the distribution domain names (KTD4).
 bindHostRuntimePorts();

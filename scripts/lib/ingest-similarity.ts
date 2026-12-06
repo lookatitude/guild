@@ -40,7 +40,7 @@ import * as path from "node:path";
 // candidate content. Same regex detector the recall/handoff paths use
 // (src/domains/security/injection/injection-guard.ts, HK-08) — code, not model self-scan.
 import { clearIngestPause, recordIngestPause, sanitizeForInjection } from "../../src/domains/security";
-import { ensureStorageLayout } from "./state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 // ── Public types ──────────────────────────────────────────────────────────
 

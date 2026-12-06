@@ -1,5 +1,5 @@
 /**
- * scripts/lib/state/ensure-storage-layout.ts
+ * src/domains/state/storage/ensure-storage-layout.ts
  *
  * The SessionStart fast path AND the layout upgrade entry (KTD23 / KTD29, R39).
  * Every write-capable surface calls this before it writes.
@@ -29,7 +29,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { resolveGuildRoot } from "../../../src/domains/state/storage/guild-root";
+import { resolveGuildRoot } from "./guild-root";
+import { durableGuildDir } from "./storage-roots";
+
+export { durableGuildDir };
 
 /** Layout this build understands. Raised by the step chain that transfers to it. */
 export const CURRENT_LAYOUT_VERSION = 3;
@@ -58,14 +61,6 @@ export interface LayoutStatus {
   };
 }
 
-/**
- * `<root>/.guild` without the state barrel, for tools whose import closure must stay
- * small (learn's structural extractor proves a no-network closure). Same value as
- * `durableGuildDir` in src/domains/state.
- */
-export function durableGuildDir(root: string): string {
-  return path.join(root, ".guild");
-}
 
 /** The marker file. One small JSON document directly under `.guild/`. */
 export function markerPath(root: string): string {
@@ -76,7 +71,7 @@ export function markerPath(root: string): string {
  * Read the layout marker. Never throws; an unreadable or malformed marker is
  * `unmarked`, which the chain treats as "run the v1 detection steps".
  */
-export function detect(cwd: string = process.cwd()): LayoutStatus {
+export function detectLayout(cwd: string = process.cwd()): LayoutStatus {
   const root = resolveGuildRoot(cwd);
   const marker = markerPath(root);
   if (!fs.existsSync(path.join(root, ".guild"))) {
@@ -107,16 +102,26 @@ export function detect(cwd: string = process.cwd()): LayoutStatus {
  * Compiled sibling first (the shipped `runtime/scripts/` layout), then the source
  * module (tsx / jest).
  */
-type UpgradeChunk = typeof import("./upgrade-chain");
+/** The cold half's surface, declared here so state never imports the runtime entry. */
+interface UpgradeChunk {
+  runLayoutUpgrade(opts: {
+    root: string;
+    fromVersion: number | null;
+    toVersion: number;
+    dryRun: boolean;
+    fresh: boolean;
+    confirmed: readonly string[];
+  }): NonNullable<LayoutStatus["upgrade"]>;
+}
 let upgradeChunk: UpgradeChunk | null = null;
 function upgradeChain(): UpgradeChunk {
   if (upgradeChunk === null) {
     const candidates = [
       path.join(__dirname, "upgrade-chain.js"),
-      path.join(__dirname, "lib", "state", "upgrade-chain"),
-      path.join(__dirname, "upgrade-chain"),
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain"),
     ];
-    const spec = candidates.find((c) => fs.existsSync(c) || fs.existsSync(`${c}.ts`)) ?? candidates[2];
+    const spec = candidates.find((c) => fs.existsSync(c) || fs.existsSync(`${c}.ts`)) ?? candidates[1];
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     upgradeChunk = require(spec) as UpgradeChunk;
   }
@@ -144,7 +149,7 @@ export interface EnsureOptions {
  *   current + recheck  → run the chain again; a stamp can predate later v1 writes
  */
 export function ensureStorageLayout(cwd: string = process.cwd(), opts: EnsureOptions = {}): LayoutStatus {
-  const status = detect(cwd);
+  const status = detectLayout(cwd);
   if (status.state === "current" && opts.recheck !== true) return status;
   if (status.state === "future") {
     throw new Error(
@@ -166,52 +171,6 @@ export function ensureStorageLayout(cwd: string = process.cwd(), opts: EnsureOpt
     confirmed: opts.confirm ?? [],
   });
 
-  const after = detect(cwd);
+  const after = detectLayout(cwd);
   return { ...after, upgrade: result };
-}
-
-// ---------------------------------------------------------------------------
-// CLI — compiled to runtime/scripts/ensure-storage-layout.js and spawned by
-// hooks/bootstrap.sh. Silent on the happy path; 0 tokens of stdout.
-// ---------------------------------------------------------------------------
-
-/**
- * Is THIS module the process entry?
- *
- * NOT `require.main === module`. This module is imported by other CLIs
- * (`config migrate`, `status`), and esbuild inlines an imported module's top
- * level into the IMPORTER's bundle — where `require.main === module` is true.
- * That made `migrate-guild.js --root=<other>` silently run a full upgrade on
- * `process.cwd()` and `process.exit(0)` before its own main ever ran. Observed,
- * not theorised: it rewrote a working tree it was never pointed at.
- *
- * `process.argv[1]` is the script node (or tsx) was actually asked to run, so it
- * stays false inside any bundle this module is merely a part of.
- */
-function isProcessEntry(): boolean {
-  const entry = process.argv[1];
-  if (typeof entry !== "string" || entry === "") return false;
-  return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
-}
-
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only"),
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      // A blocked or failed upgrade is the ONE thing activation may not swallow:
-      // the root is now reading v1 content and the operator has to know why.
-      process.stderr.write(`${status.upgrade.report}\n`);
-    }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${(e as Error).message}\n`);
-    process.exit(1);
-  }
 }

@@ -21,7 +21,7 @@ import * as path from "path";
 
 import { buildTaskCell, validateExecutableDoneWhen, validateTaskAssignmentV2, writeTaskCell } from "../../../src/domains/dispatch";
 import { mintRunBinding } from "../../../src/domains/lifecycle";
-import { ensureStorageLayout } from "../../../hooks/lib/ensure-layout";
+import { ensureStorageLayout } from "../../../src/runtime/hooks/ensure-layout";
 import { PLUGIN, ownChild, ownedTempDir, sha256, teardownOwned } from "../support/e00-harness";
 
 afterEach(teardownOwned);

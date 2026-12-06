@@ -34,7 +34,7 @@ import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
 import { appendGateOutcome, isMarkedRun, recordReportGate, reportGateOf, withRunWrite } from "../src/domains/lifecycle";
 import { evaluateProseContent, readSecurityConfig } from "../src/domains/security";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 import { durableGuildDir } from "../src/domains/state";
 
 interface GateWriterPayload {

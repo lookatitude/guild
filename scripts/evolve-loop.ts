@@ -59,7 +59,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 import { enqueueT0Request } from "../src/domains/lifecycle";
 import { createGuildStorage, resolveGuildRoot } from "../src/domains/state";
 

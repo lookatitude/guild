@@ -65,7 +65,7 @@ import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/securi
 import type * as HeartbeatWrite from "./lib/heartbeat-write.js";
 // T10 (KTD23/R45): a hook is a write-capable entry, so it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 // T10 (R36/KTD28/KTD30): the `verify.after_edit` adapter rung — native |
 // wrapped | skip-recorded. Green is 0 tokens; a skip is a RECORDED loss.
 import {

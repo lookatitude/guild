@@ -1,5 +1,5 @@
 /**
- * scripts/lib/state/layout-upgrade.test.ts — U-UPG (T07) acceptance fixtures.
+ * tests/state/layout-upgrade.test.ts — U-UPG (T07) acceptance fixtures.
  *
  * One test per named success criterion (R39, R80, KTD22, KTD23, KTD56, KTD70):
  *
@@ -24,8 +24,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { CURRENT_LAYOUT_VERSION, detect, ensureStorageLayout } from "./ensure-storage-layout";
-import { canonicalPolicyKey, findHostIdentity, isPolicyKey } from "../../../src/domains/config";
+import { CURRENT_LAYOUT_VERSION, detectLayout as detect, ensureStorageLayout } from "../../src/domains/state/index";
+import { canonicalPolicyKey, findHostIdentity, isPolicyKey } from "../../src/domains/config";
 import {
   createGuildStorage,
   formatUpgradeReport,
@@ -35,7 +35,7 @@ import {
   validateUpgrade,
   UPGRADE_STEP_IDS,
   type GuildStorage,
-} from "../../../src/domains/state";
+} from "../../src/domains/state";
 
 // ── fixtures ─────────────────────────────────────────────────────────────────
 
@@ -65,7 +65,7 @@ function mkFixture(name: string): Fixture {
 }
 
 /**
- * The policy contract the real entry points inject (scripts/lib/state/upgrade-chain).
+ * The policy contract the real entry points inject (src/runtime/cli/upgrade-chain).
  * The domain takes it as an argument rather than importing `config`, so the fixtures
  * hand it the SAME implementation production uses — not a stub.
  */
@@ -307,7 +307,7 @@ describe("6. an existing specialist profile is never replaced by feedstock", () 
     write(path.join(f.guildDir, "agents", "backend.md"), "original\n");
     // Simulate the defect the validation exists to catch.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const state = require("../../../src/domains/state") as typeof import("../../../src/domains/state");
+    const state = require("../../src/domains/state") as typeof import("../../src/domains/state");
     const errors = state.validateUpgrade(f.guildDir, {
       profiles: new Map([["backend.md", "a DIFFERENT original"]]),
       knowledgePages: 1,
@@ -492,7 +492,7 @@ describe("U-UPG constraints", () => {
 // ── the bundling trap this lane actually hit ─────────────────────────────────
 
 describe("the layout entry never self-executes inside another CLI's bundle", () => {
-  const cli = path.join(__dirname, "../../../runtime/scripts/migrate-guild.js");
+  const cli = path.join(__dirname, "../../runtime/scripts/migrate-guild.js");
 
   it("`config migrate --root=<other>` leaves the INVOKING cwd alone", () => {
     // The compiled CLI is committed (KTD7); a checkout without it is a broken tree.
@@ -584,7 +584,7 @@ describe("rework-r1 · P1-1 the converter bridge plans, it does not write", () =
     try {
       // The REAL bridge, with the REAL legacy converter wired in — not a stub.
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const chain = require("./upgrade-chain") as typeof import("./upgrade-chain");
+      const chain = require("../../src/runtime/cli/upgrade-chain") as typeof import("../../src/runtime/cli/upgrade-chain");
       report = chain.runLayoutUpgrade({
         root: f.root,
         fromVersion: null,
@@ -938,7 +938,7 @@ describe("rework-r3 · a block scalar's indent comes from its KEY, not the dash"
 });
 
 describe("codex r4 · the trailing-comment scanner honours YAML quoting and tabs", () => {
-  const { splitInlineValue } = require("../../../src/domains/state") as typeof import("../../../src/domains/state");
+  const { splitInlineValue } = require("../../src/domains/state") as typeof import("../../src/domains/state");
   it("a doubled apostrophe inside a single-quoted value does not end the value", () => {
     const { value, comment } = splitInlineValue("'codex-cli''s binding' # operator: approval required");
     expect(value).toBe("codex-cli''s binding");
@@ -994,7 +994,7 @@ describe("rework-r3 · a removed entry's trailing comment survives", () => {
 describe("rework-r3 · the comment self-check fails the step rather than losing a comment", () => {
   it("reports every comment in the document, block-scalar prose excluded", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const steps = require("../../../src/domains/state") as typeof import("../../../src/domains/state");
+    const steps = require("../../src/domains/state") as typeof import("../../src/domains/state");
     const text = [
       "# top",
       "notes: |",
@@ -1007,7 +1007,7 @@ describe("rework-r3 · the comment self-check fails the step rather than losing 
 
   it("an injected reader that loses a comment makes the strip refuse and report it", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const steps = require("../../../src/domains/state") as typeof import("../../../src/domains/state");
+    const steps = require("../../src/domains/state") as typeof import("../../src/domains/state");
     const text = ["id: demo", "host: codex-cli # must survive", "role: qa", ""].join("\n");
 
     // Healthy reader: the strip proceeds and the comment is kept.
@@ -1133,7 +1133,7 @@ describe("#275 a re-run never replays a committed journal", () => {
 });
 
 describe("#275 migrate-guild re-verifies a layout already stamped current (shipped bundle)", () => {
-  const CLI = path.resolve(__dirname, "..", "..", "..", "runtime", "scripts", "migrate-guild.js");
+  const CLI = path.resolve(__dirname, "..", "..", "runtime", "scripts", "migrate-guild.js");
 
   function stampedRoot(name: string): string {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), `guild-275-${name}-`));

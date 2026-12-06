@@ -1,5 +1,5 @@
 /**
- * scripts/lib/state/storage-api.test.ts — U-STOR (T05) acceptance fixtures.
+ * tests/state/storage-api.test.ts — U-STOR (T05) acceptance fixtures.
  *
  * One test per named success criterion (R23, R25–R27, R51, R59, KTD15, KTD16):
  *
@@ -31,15 +31,15 @@ import {
   isUnderDurable,
   STORAGE_ARTIFACT_REGISTRY,
   type GuildStorage,
-} from "../../../src/domains/state";
+} from "../../src/domains/state";
 import {
   eagerEntriesFor,
   lazyEntriesFor,
   requiredEntriesFor,
   scaffoldFor,
-} from "../../../src/domains/config/index";
+} from "../../src/domains/config/index";
 
-const REPO = path.resolve(__dirname, "../../..");
+const REPO = path.resolve(__dirname, "../..");
 
 let sandbox: string;
 let repoRoot: string;

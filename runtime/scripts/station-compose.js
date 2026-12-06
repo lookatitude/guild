@@ -8530,6 +8530,54 @@ var init_run_kind = __esm({
   }
 });
 
+// src/domains/state/io/run-dir-override.ts
+var init_run_dir_override = __esm({
+  "src/domains/state/io/run-dir-override.ts"() {
+  }
+});
+
+// src/domains/state/storage/definition-artifact-resolver.ts
+var init_definition_artifact_resolver = __esm({
+  "src/domains/state/storage/definition-artifact-resolver.ts"() {
+  }
+});
+
+// src/domains/state/storage/guild-managed.ts
+var init_guild_managed = __esm({
+  "src/domains/state/storage/guild-managed.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/replay-rundir.ts
+var init_replay_rundir = __esm({
+  "src/domains/state/storage/replay-rundir.ts"() {
+  }
+});
+
+// src/domains/state/storage/runs-gitignore.ts
+var init_runs_gitignore = __esm({
+  "src/domains/state/storage/runs-gitignore.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/workspace/workspace-project-root.ts
+var init_workspace_project_root = __esm({
+  "src/domains/state/workspace/workspace-project-root.ts"() {
+    init_kernel();
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/ensure-storage-layout.ts
+var init_ensure_storage_layout = __esm({
+  "src/domains/state/storage/ensure-storage-layout.ts"() {
+    init_guild_root();
+    init_storage_roots();
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -8566,6 +8614,13 @@ var init_state = __esm({
     init_run_locator();
     init_runtime_tree_guard();
     init_run_kind();
+    init_run_dir_override();
+    init_definition_artifact_resolver();
+    init_guild_managed();
+    init_replay_rundir();
+    init_runs_gitignore();
+    init_workspace_project_root();
+    init_ensure_storage_layout();
   }
 });
 
@@ -47288,12 +47343,7 @@ init_kernel();
 init_config2();
 init_state();
 var path75 = __toESM(require("path"));
-
-// scripts/lib/frontmatter.ts
 init_state();
-var parseFrontmatter2 = parseFrontmatter;
-
-// scripts/lib/roster.ts
 init_kernel();
 init_state();
 init_teams();
@@ -47329,7 +47379,7 @@ function readAgentEntry(root, relPath3, source, warnings) {
     warnings.push(`unreadable agent file skipped: ${relPath3}`);
     return null;
   }
-  const fm = parseFrontmatter2(raw);
+  const fm = parseFrontmatter(raw);
   if (!fm) {
     warnings.push(`agent file without parseable frontmatter skipped: ${relPath3}`);
     return null;
@@ -47383,7 +47433,7 @@ function listProjectSkills(projectRoot) {
     if (!e.isDirectory() || e.name.startsWith("proposed")) continue;
     const skillMd = path75.join(skillsDir, e.name, "SKILL.md");
     if (!fs58.existsSync(skillMd)) continue;
-    const fm = parseFrontmatter2(fs58.readFileSync(skillMd, "utf8")) ?? {};
+    const fm = parseFrontmatter(fs58.readFileSync(skillMd, "utf8")) ?? {};
     entries.push({
       id: e.name,
       file: path75.join(".guild", "skills", e.name, "SKILL.md"),
@@ -47406,7 +47456,7 @@ function listSpecialistTemplates(pluginRoot, warnings = []) {
     if (!entry) continue;
     let fm = null;
     try {
-      fm = parseFrontmatter2(fs58.readFileSync(path75.join(pluginRoot, rel3), "utf8"));
+      fm = parseFrontmatter(fs58.readFileSync(path75.join(pluginRoot, rel3), "utf8"));
     } catch {
       fm = null;
     }

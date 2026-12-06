@@ -98,7 +98,7 @@ function write(rel: string, body: string): string {
   return abs;
 }
 
-const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout")) as {
+const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
   CURRENT_LAYOUT_VERSION: number;
 };
 

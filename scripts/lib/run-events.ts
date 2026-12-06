@@ -57,7 +57,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { ensureStorageLayout } from "./state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 // ── Event shape ──────────────────────────────────────────────────────────────
 

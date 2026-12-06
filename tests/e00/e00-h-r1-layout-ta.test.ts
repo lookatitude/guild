@@ -19,8 +19,8 @@ import * as path from "path";
 import { buildTaskCell, writeTaskCell } from "../../src/domains/dispatch";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { hermeticEnv } from "../../hooks/test-support/hermetic-env";
-import { ensureStorageLayout } from "../../hooks/lib/ensure-layout";
-import { CURRENT_LAYOUT_VERSION } from "../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout";
+import { CURRENT_LAYOUT_VERSION } from "../../src/domains/state/index";
 import { PLUGIN, ownedTempDir, receiptBytes, teardownOwned } from "./support/e00-harness";
 
 afterEach(teardownOwned);

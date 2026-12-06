@@ -37,7 +37,7 @@
 import * as path from "path";
 
 import { readCompactHistory, rollbackEvolve, type EvolveHistoryEntry } from "../src/domains/evolve";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── CLI parsing ────────────────────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 /**
- * hooks/lib/ensure-layout.ts — the layout bootstrap, hook side (KTD23 / R45).
+ * src/runtime/hooks/ensure-layout.ts — the layout bootstrap, hook side (KTD23 / R45).
  *
  *     Every entry naming a durable path calls the layout bootstrap.
  *
@@ -9,7 +9,7 @@
  * runs the bootstrap rather than assuming an earlier entry did.
  *
  * This module is a thin wrapper over the canonical implementation in
- * `scripts/lib/state/ensure-storage-layout.ts`, kept deliberately under the same
+ * `src/domains/state/storage/ensure-storage-layout.ts`, kept deliberately under the same
  * exported NAME (a hook entry must call the bootstrap by name for the KTD23
  * grep to see it), and adding exactly three behaviours a hook needs and a
  * command does not:
@@ -39,15 +39,15 @@ import * as path from "node:path";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 
 import {
-  detect,
+  detectLayout as detect,
   ensureStorageLayout as ensureStorageLayoutImpl,
   type LayoutState,
   type LayoutStatus,
-} from "../../scripts/lib/state/ensure-storage-layout.js";
+} from "../../domains/state/index.js";
 
 export type { LayoutStatus, LayoutState };
 // Read-only names for a caller that must classify the marker without the bootstrap.
-export { CURRENT_LAYOUT_VERSION, markerPath } from "../../scripts/lib/state/ensure-storage-layout.js";
+export { CURRENT_LAYOUT_VERSION, markerPath } from "../../domains/state/index.js";
 
 /**
  * The gate a hook entry acts on.

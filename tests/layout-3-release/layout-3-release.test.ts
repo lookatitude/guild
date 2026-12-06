@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { CURRENT_LAYOUT_VERSION, detect, ensureStorageLayout } from "../../scripts/lib/state/ensure-storage-layout";
+import { CURRENT_LAYOUT_VERSION, detectLayout as detect, ensureStorageLayout } from "../../src/domains/state/index";
 import { scaffoldFor } from "../../src/domains/config";
 import { approveTool, runProjectTool } from "../../src/domains/dispatch";
 import { intakeKnowledgeBlock, recall, WIKI_TYPE_TO_DIR } from "../../src/domains/knowledge";
