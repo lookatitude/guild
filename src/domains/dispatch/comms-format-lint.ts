@@ -45,7 +45,7 @@ import * as path from "path";
 import {
   ALLOWED_INJECTION_CLEAN_VALUES,
   ALLOWED_TOP_LEVEL_KEYS,
-} from "../distribution";
+} from "../review";
 import { loadYamlApi } from "../kernel";
 
 const yaml = loadYamlApi();
@@ -191,13 +191,13 @@ function isHandoffFixtureExempt(filePath: string): boolean {
   return normalised.includes("/fixtures/") && normalised.includes("/handoffs/");
 }
 
-// ── Handoff-v2 extraction + validation (mirrored from hooks/lib/handoff-v2.ts) ──
+// ── Handoff-v2 extraction + validation (mirrored from src/domains/review/receipts/handoff-v2.ts) ──
 //
 // Extraction remains local because this linter must find every fence to detect
 // duplicates, while the canonical helper intentionally returns only the first.
 
 /**
- * Mirror of hooks/lib/handoff-v2.ts:extractHandoffEnvelope.
+ * Mirror of src/domains/review/receipts/handoff-v2.ts:extractHandoffEnvelope.
  * Finds ALL fenced ```guild.handoff.v2 blocks and returns their parsed JSON values.
  * (The original returns only the first match; here we count all for duplicate detection.)
  */
@@ -218,12 +218,12 @@ function extractAllHandoffEnvelopes(content: string): unknown[] {
   return results;
 }
 
-// ── guild.handoff.v2 full validator (mirror of hooks/lib/handoff-v2.ts) ───
+// ── guild.handoff.v2 full validator (mirror of src/domains/review/receipts/handoff-v2.ts) ───
 //
-// Full mirror of validateHandoffV2 in hooks/lib/handoff-v2.ts.
+// Full mirror of validateHandoffV2 in src/domains/review/receipts/handoff-v2.ts.
 // Validation remains local, while the strict allowed-key set is imported from
 // the canonical validator so schema additions cannot silently diverge here.
-// Canonical source of truth: hooks/lib/handoff-v2.ts:validateHandoffV2.
+// Canonical source of truth: src/domains/review/receipts/handoff-v2.ts:validateHandoffV2.
 // Also mirrors the envelopeShapeErrors function in scripts/lib/reaping.ts,
 // which was forced to full parity by the AC-3 consumer agreement requirement.
 // If the canonical changes, update both mirrors in lockstep.
@@ -234,18 +234,18 @@ export const ALLOWED_ENVELOPE_KEYS: ReadonlySet<string> = ALLOWED_TOP_LEVEL_KEYS
 const VALID_ENVELOPE_TIERS = new Set<string>(["cheap", "mid", "powerful"]);
 const VALID_ENVELOPE_STATUSES = new Set<string>(["done", "blocked", "escalate"]);
 
-/** ~100-token proxy — mirror of SUMMARY_MAX_CHARS in hooks/lib/handoff-v2.ts. */
+/** ~100-token proxy — mirror of SUMMARY_MAX_CHARS in src/domains/review/receipts/handoff-v2.ts. */
 const ENVELOPE_SUMMARY_MAX = 600;
 
-/** O-4 cap — mirror of NOTES_MAX_CHARS in hooks/lib/handoff-v2.ts. */
+/** O-4 cap — mirror of NOTES_MAX_CHARS in src/domains/review/receipts/handoff-v2.ts. */
 const ENVELOPE_NOTES_MAX = 200;
 
 /**
- * Full mirror of validateHandoffV2 from hooks/lib/handoff-v2.ts.
+ * Full mirror of validateHandoffV2 from src/domains/review/receipts/handoff-v2.ts.
  * Returns error strings (empty array = valid).
  * Validates ALL required fields, array element types, conditional fields,
  * optional field types, unknown-key rejection, and size caps.
- * Canonical reference: hooks/lib/handoff-v2.ts validateHandoffV2 (OD-2).
+ * Canonical reference: src/domains/review/receipts/handoff-v2.ts validateHandoffV2 (OD-2).
  */
 function envelopeShapeErrors(value: unknown): string[] {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

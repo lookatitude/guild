@@ -38788,15 +38788,15 @@ function casPut(runDir3, content, meta) {
   });
   return hash3;
 }
-function casGet(runDir3, sha256Hex4) {
+function casGet(runDir3, sha256Hex5) {
   try {
-    return validateCasMetaV1(decodeYamlCompatible(fs44.readFileSync(casMetaPath(runDir3, sha256Hex4), "utf8")));
+    return validateCasMetaV1(decodeYamlCompatible(fs44.readFileSync(casMetaPath(runDir3, sha256Hex5), "utf8")));
   } catch {
     return null;
   }
 }
-function casVerify(runDir3, sha256Hex4, content) {
-  return sha2565(content) === sha256Hex4 && casGet(runDir3, sha256Hex4) !== null;
+function casVerify(runDir3, sha256Hex5, content) {
+  return sha2565(content) === sha256Hex5 && casGet(runDir3, sha256Hex5) !== null;
 }
 function publish(runDir3, input) {
   if (!isValidTopic(input.topic)) return null;
@@ -39389,10 +39389,49 @@ var init_parity_contract = __esm({
   }
 });
 
-// src/domains/distribution/handoff-v2.ts
+// src/domains/review/receipts/advisory-record.ts
+var ADVISORY_BACKENDS, ADVISORY_CONFIDENCE, ADVISORY_PHASES, BACKEND_SET, CONFIDENCE_SET, SUBSTRATE_SET;
+var init_advisory_record = __esm({
+  "src/domains/review/receipts/advisory-record.ts"() {
+    init_config2();
+    ADVISORY_BACKENDS = Object.freeze([
+      "tmux_team",
+      "host_subagents",
+      "single_agent"
+    ]);
+    ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
+    ADVISORY_PHASES = Object.freeze([
+      "init",
+      "ideation",
+      "planning",
+      "execution",
+      "review",
+      "ops",
+      "reflect"
+    ]);
+    BACKEND_SET = new Set(ADVISORY_BACKENDS);
+    CONFIDENCE_SET = new Set(ADVISORY_CONFIDENCE);
+    SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
+  }
+});
+
+// src/domains/review/broker/codex-review-trail.ts
+var ALLOWED_FINAL_STATUS;
+var init_codex_review_trail = __esm({
+  "src/domains/review/broker/codex-review-trail.ts"() {
+    ALLOWED_FINAL_STATUS = Object.freeze([
+      "satisfied",
+      "skipped-codex-unavailable",
+      "cap-pushback-recorded",
+      "cap-verification-only"
+    ]);
+  }
+});
+
+// src/domains/review/receipts/handoff-v2.ts
 var ALLOWED_INJECTION_CLEAN_VALUES, ALLOWED_TOP_LEVEL_KEYS;
 var init_handoff_v2 = __esm({
-  "src/domains/distribution/handoff-v2.ts"() {
+  "src/domains/review/receipts/handoff-v2.ts"() {
     init_kernel();
     ALLOWED_INJECTION_CLEAN_VALUES = sealSet(["clean", "flagged", "unverified"], "ALLOWED_INJECTION_CLEAN_VALUES");
     ALLOWED_TOP_LEVEL_KEYS = sealSet([
@@ -39411,22 +39450,22 @@ var init_handoff_v2 = __esm({
   }
 });
 
-// src/domains/distribution/review-result.ts
+// src/domains/review/receipts/review-result.ts
 var init_review_result = __esm({
-  "src/domains/distribution/review-result.ts"() {
+  "src/domains/review/receipts/review-result.ts"() {
   }
 });
 
-// src/domains/distribution/result-contracts-v2.ts
+// src/domains/review/receipts/result-contracts-v2.ts
 var init_result_contracts_v2 = __esm({
-  "src/domains/distribution/result-contracts-v2.ts"() {
+  "src/domains/review/receipts/result-contracts-v2.ts"() {
   }
 });
 
-// src/domains/distribution/result-contracts.ts
+// src/domains/review/receipts/result-contracts.ts
 var EXISTING_CONTRACTS, DEFERRED_CONTRACTS, RESULT_CONTRACTS, PHASE1_NORMALIZER_TARGETS;
 var init_result_contracts = __esm({
-  "src/domains/distribution/result-contracts.ts"() {
+  "src/domains/review/receipts/result-contracts.ts"() {
     init_handoff_v2();
     init_kernel();
     init_review_result();
@@ -39436,7 +39475,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.handoff.v2",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/hooks/lib/handoff-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/handoff-v2.ts",
         purpose: "Specialist lane result (dispatch envelope).",
         live_caller: { path: "scripts/task-cell-host-conformance.ts", call: "normalizeResult" }
       },
@@ -39448,13 +39487,13 @@ var init_result_contracts = __esm({
         source_path: "plugin/scripts/verify-gate-pass.ts",
         // correction #2.
         purpose: "Advisory/adversarial review result (gate-pass binding).",
-        live_caller: { path: "src/domains/distribution/review-gate-pass.ts", call: "parseReviewResult" }
+        live_caller: { path: "src/domains/review/receipts/review-gate-pass.ts", call: "parseReviewResult" }
       },
       {
         wire_schema_version: "guild.phase_result.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Phase close summary and gate predicate.",
         legacy_only: true
       },
@@ -39462,7 +39501,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.permission_receipt.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Requested/selected host mode and gate policy.",
         legacy_only: true
       },
@@ -39470,7 +39509,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.host_event.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Normalized hook/tool/session event.",
         legacy_only: true
       },
@@ -39478,7 +39517,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.qa_result.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Test matrix execution, gaps, failures, release predicate.",
         legacy_only: true
       }
@@ -39495,6 +39534,80 @@ var init_result_contracts = __esm({
   }
 });
 
+// src/domains/review/receipts/review-gate-pass.ts
+var init_review_gate_pass = __esm({
+  "src/domains/review/receipts/review-gate-pass.ts"() {
+    init_review_result();
+  }
+});
+
+// src/domains/review/receipts/review-invocation.ts
+var INVOCATION_ADAPTER_JOIN_FIELDS;
+var init_review_invocation = __esm({
+  "src/domains/review/receipts/review-invocation.ts"() {
+    INVOCATION_ADAPTER_JOIN_FIELDS = Object.freeze([
+      "exit",
+      "reviewer_family",
+      "author_family",
+      "independence",
+      "served_model",
+      "started_at",
+      "finished_at"
+    ]);
+  }
+});
+
+// src/domains/review/receipts/review-progress.ts
+var REVIEW_PROGRESS_STATES, STATE_SET;
+var init_review_progress = __esm({
+  "src/domains/review/receipts/review-progress.ts"() {
+    REVIEW_PROGRESS_STATES = Object.freeze([
+      "launched",
+      "running",
+      "heartbeat",
+      "activity",
+      "no_output",
+      "reviewer_error",
+      "tool_error",
+      "cancelled",
+      "skipped",
+      "succeeded"
+    ]);
+    STATE_SET = new Set(REVIEW_PROGRESS_STATES);
+  }
+});
+
+// src/domains/review/receipts/review-pairing.ts
+var init_review_pairing = __esm({
+  "src/domains/review/receipts/review-pairing.ts"() {
+    init_config2();
+    init_config2();
+    init_review_progress();
+  }
+});
+
+// src/domains/review/quality/quality-catalog.ts
+var init_quality_catalog = __esm({
+  "src/domains/review/quality/quality-catalog.ts"() {
+  }
+});
+
+// src/domains/review/index.ts
+var init_review = __esm({
+  "src/domains/review/index.ts"() {
+    init_advisory_record();
+    init_codex_review_trail();
+    init_handoff_v2();
+    init_result_contracts();
+    init_review_gate_pass();
+    init_review_invocation();
+    init_review_pairing();
+    init_review_progress();
+    init_review_result();
+    init_quality_catalog();
+  }
+});
+
 // src/domains/distribution/build-inventory.ts
 var path58, PLUGIN_ROOT;
 var init_build_inventory = __esm({
@@ -39503,7 +39616,7 @@ var init_build_inventory = __esm({
     init_inventory_schema();
     init_state();
     init_parity_contract();
-    init_result_contracts();
+    init_review();
     init_kernel();
     PLUGIN_ROOT = findPluginRoot(__dirname) ?? path58.resolve(__dirname, "../../..");
   }
@@ -41419,29 +41532,6 @@ var init_release_conformance_integration = __esm({
   }
 });
 
-// src/domains/distribution/review-gate-pass.ts
-var init_review_gate_pass = __esm({
-  "src/domains/distribution/review-gate-pass.ts"() {
-    init_review_result();
-  }
-});
-
-// src/domains/distribution/review-invocation.ts
-var INVOCATION_ADAPTER_JOIN_FIELDS;
-var init_review_invocation = __esm({
-  "src/domains/distribution/review-invocation.ts"() {
-    INVOCATION_ADAPTER_JOIN_FIELDS = Object.freeze([
-      "exit",
-      "reviewer_family",
-      "author_family",
-      "independence",
-      "served_model",
-      "started_at",
-      "finished_at"
-    ]);
-  }
-});
-
 // src/domains/distribution/surface-manifest.ts
 var SURFACE_KINDS;
 var init_surface_manifest = __esm({
@@ -42223,17 +42313,12 @@ var init_distribution = __esm({
     init_check_domain_ownership();
     init_domain_fold();
     init_equivalence_contract();
-    init_handoff_v2();
     init_inventory_schema();
     init_module_resources();
     init_parity_contract();
     init_per_host_packaging();
     init_release_conformance_evaluator();
     init_release_conformance_integration();
-    init_result_contracts();
-    init_review_result();
-    init_review_gate_pass();
-    init_review_invocation();
     init_release_distribution_contract();
     init_surface_manifest();
     init_verify_host_packages();
@@ -42262,6 +42347,7 @@ var init_task_cell_controller = __esm({
     init_task_cell_runtime();
     init_principal_provider();
     init_distribution();
+    init_review();
     init_config2();
     init_kernel();
     init_lifecycle();
@@ -42735,7 +42821,7 @@ var init_comms_format_lint = __esm({
   "src/domains/dispatch/comms-format-lint.ts"() {
     fs48 = __toESM(require("fs"));
     path62 = __toESM(require("path"));
-    init_distribution();
+    init_review();
     init_kernel();
     yaml2 = loadYamlApi();
     POLICY_EFFECTIVE_DATE = /* @__PURE__ */ new Date("2026-06-03T00:00:00Z");
@@ -48496,12 +48582,12 @@ function canonicalJson4(value) {
   return JSON.stringify(canonicalize2(value));
 }
 function hashSpecialistType(type) {
-  return sha256Hex3(canonicalJson4(type));
+  return sha256Hex4(canonicalJson4(type));
 }
 function hashSpecialistProfile(profile) {
-  return sha256Hex3(canonicalJson4(profile));
+  return sha256Hex4(canonicalJson4(profile));
 }
-function sha256Hex3(s) {
+function sha256Hex4(s) {
   return crypto14.createHash("sha256").update(s, "utf8").digest("hex");
 }
 var TOOL_TO_CAPABILITY = Object.freeze({
@@ -48891,7 +48977,7 @@ init_telemetry();
 var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
 var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
 var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+var CONFIDENCE_SET2 = new Set(CONFIDENCE_GRADES);
 var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
 var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
 var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
@@ -49048,29 +49134,8 @@ var PROFILE_EMITTING_MODES = Object.freeze([
 ]);
 var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
 
-// hooks/lib/handoff-v2.ts
-init_kernel();
-var ALLOWED_INJECTION_CLEAN_VALUES2 = sealSet([
-  "clean",
-  "flagged",
-  "unverified"
-], "ALLOWED_INJECTION_CLEAN_VALUES");
-var ALLOWED_TOP_LEVEL_KEYS2 = sealSet([
-  "schema_version",
-  "task_id",
-  "tier",
-  "status",
-  "summary",
-  "artifacts",
-  "issues",
-  "escalate_reason",
-  "learnings",
-  "notes",
-  "injection_clean"
-  // HK-08 additive-optional
-], "ALLOWED_TOP_LEVEL_KEYS");
-
 // scripts/lib/capability/migration-evidence.ts
+init_review();
 init_lifecycle();
 init_lifecycle();
 init_lifecycle();

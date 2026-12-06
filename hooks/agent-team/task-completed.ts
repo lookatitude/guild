@@ -62,7 +62,7 @@ import * as path from "path";
 import * as readline from "readline";
 import { resolveGuildRoot } from "../lib/guild-root.js";
 import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
-import { validateHandoffV2, extractHandoffEnvelope, HandoffV2 } from "../lib/handoff-v2.js";
+import { validateHandoffV2, extractHandoffEnvelope, HandoffV2 } from "../../src/domains/review/index.js";
 import {
   POLICY_EFFECTIVE_DATE,
   isRunInScope,
@@ -207,7 +207,7 @@ function missingFields(content: string): string[] {
   });
 }
 
-// extractHandoffEnvelope imported from hooks/lib/handoff-v2.ts (shared with teammate-idle.ts).
+// extractHandoffEnvelope imported from src/domains/review/receipts/handoff-v2.ts (shared with teammate-idle.ts).
 // R4b (P1-2): this validation runs for ALL dispatch paths — execute-plan AND agent-team/tmux.
 // It is NOT execute-plan-only. Any TaskCompleted event with CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
 // goes through this validation regardless of how the task was dispatched.

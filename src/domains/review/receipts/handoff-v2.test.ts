@@ -1,5 +1,5 @@
 /**
- * Tests for hooks/lib/handoff-v2.ts
+ * Tests for src/domains/review/receipts/handoff-v2.ts
  *
  * Covers: type validation, size-cap bloat rejection (SC-7/VC-7),
  * escalate_reason coupling, optional fields, isHandoffV2 guard.
@@ -13,7 +13,7 @@ import {
   NOTES_MAX_CHARS,
   ALLOWED_TOP_LEVEL_KEYS,
   HandoffV2,
-} from "../lib/handoff-v2";
+} from "./handoff-v2";
 
 const VALID_BASE: HandoffV2 = {
   schema_version: "guild.handoff.v2",

@@ -760,7 +760,7 @@ Content with a declared category.
   });
 });
 
-// ─── MAJOR-1: full validator parity with hooks/lib/handoff-v2.ts ──────────
+// ─── MAJOR-1: full validator parity with src/domains/review/receipts/handoff-v2.ts ──────────
 // These cases passed the OLD partial validator (isValidHandoffV2) but MUST warn
 // under the full parity mirror (envelopeShapeErrors from reaping.ts pattern).
 

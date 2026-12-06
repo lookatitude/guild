@@ -511,30 +511,6 @@ function validateModuleBoundaries(root, manifests) {
     errors
   };
 }
-function formatOwnershipValidation(result2) {
-  const lines = [];
-  for (const error of result2.errors) lines.push(`ERROR ${error}`);
-  for (const item of result2.missing) {
-    lines.push(`MISSING ${item.category}:${item.id} (${item.source_path})`);
-  }
-  for (const item of result2.duplicate) {
-    lines.push(`DUPLICATE ${item.category}:${item.id} owners=${item.owners.join(",")}`);
-  }
-  return lines.join("\n");
-}
-function formatModuleHealthValidation(result2) {
-  const lines = [];
-  for (const finding2 of result2.findings) {
-    if (finding2.reason === "workflow_module_missing_public_index") {
-      lines.push(`HEALTH ${finding2.module_id}: workflow module must expose public ${finding2.path}`);
-    } else if (finding2.reason === "resource_only_module_has_workflows") {
-      lines.push(`HEALTH ${finding2.module_id}: resource-only module must not define workflows at ${finding2.path}`);
-    } else {
-      lines.push(`HEALTH ${finding2.module_id}: missing module directory ${finding2.path}`);
-    }
-  }
-  return lines.join("\n");
-}
 var fs, path, MODULE_MANIFEST_SCHEMA_VERSION, OWNED_INVENTORY_CATEGORIES, CATEGORY_KEYS, MODULE_MANIFEST_SUFFIX, HOST_FACING_ROOTS;
 var init_module_manifest = __esm({
   "src/domains/kernel/module-registry/module-manifest.ts"() {
@@ -3823,25 +3799,6 @@ function isWithin(child, parent) {
   const rel3 = path4.relative(parent, child);
   return rel3 === "" || !escapes(rel3);
 }
-function canonicalizeRealPath(p) {
-  const abs = path4.resolve(p);
-  let existing = abs;
-  const tail = [];
-  for (; ; ) {
-    const st = lstatOrNull(existing);
-    if (st !== null) {
-      try {
-        const real = fs3.realpathSync(existing);
-        return tail.length ? path4.join(real, ...tail) : real;
-      } catch {
-      }
-    }
-    tail.unshift(path4.basename(existing));
-    const parent = path4.dirname(existing);
-    if (parent === existing) return abs;
-    existing = parent;
-  }
-}
 function checkContained(root, target, options = {}) {
   const policy = options.policy ?? "resolve";
   let realRoot2;
@@ -5497,13 +5454,182 @@ var init_host_id_namespace = __esm({
 });
 
 // src/domains/config/adapter-fallback-ladders.ts
-var RUNGS, ADAPTER_SURFACES, INFERRED_HOSTS, RUNG_SET, SURFACE_SET;
+function rungLoss(r) {
+  return RUNGS.indexOf(r);
+}
+function isHostInferred(host) {
+  return INFERRED_HOSTS.has(host);
+}
+function resolveRung(surface, host) {
+  const known2 = HOST_IDS.includes(host);
+  if (!known2) {
+    return {
+      schema_version: "guild.degradation_receipt.v1",
+      surface,
+      host,
+      rung: "degraded",
+      degraded: true,
+      inferred: false,
+      reason: `unknown host "${host}" - no ladder entry; degraded + recorded (minimum-loss rule)`
+    };
+  }
+  const hid = host;
+  const rung = FALLBACK_LADDER_TABLE[surface][hid];
+  const inferred = isHostInferred(hid);
+  return {
+    schema_version: "guild.degradation_receipt.v1",
+    surface,
+    host: hid,
+    rung,
+    degraded: rungLoss(rung) > 0,
+    inferred,
+    reason: `${surface}@${hid} resolves to "${rung}"${inferred ? " (INFERRED - verify at live-host availability)" : ""}`
+  };
+}
+var RUNGS, ADAPTER_SURFACES, FALLBACK_LADDER_TABLE, INFERRED_HOSTS, RUNG_SET, SURFACE_SET;
 var init_adapter_fallback_ladders = __esm({
   "src/domains/config/adapter-fallback-ladders.ts"() {
     init_host_registry_schema();
     init_kernel();
     RUNGS = Object.freeze(["native", "wrapped", "bridged", "emulated", "degraded"]);
     ADAPTER_SURFACES = Object.freeze(["interaction", "session", "semantic_tool", "browser"]);
+    FALLBACK_LADDER_TABLE = {
+      interaction: {
+        "claude-code-cli": "native",
+        // AskUserQuestion
+        "codex-cli": "wrapped",
+        // CLI prompt
+        "agents-file": "bridged",
+        // file-bus / instruction file
+        "pi-cli": "wrapped",
+        // VERIFIED on-host 2026-06-16: print mode
+        "antigravity-cli": "wrapped",
+        // VERIFIED on-host 2026-06-16: print mode
+        "claude-code-app": "degraded",
+        "claude-code-web": "degraded",
+        "codex-app": "degraded",
+        "claude-ai-connector": "degraded",
+        // new-CLI (INFERRED) — wrapper CLI prompt
+        cursor: "wrapped",
+        "github-copilot": "wrapped",
+        opencode: "wrapped",
+        "rovo-dev": "wrapped",
+        // new-IDE (INFERRED) — dereference agents-file (bridged file-bus / instruction file)
+        kiro: "bridged",
+        qoder: "bridged",
+        trae: "bridged",
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+        "gemini-cli": "wrapped",
+        "devin-desktop": "bridged",
+        "factory-droid": "wrapped",
+        "qwen-code": "wrapped",
+        "cline": "wrapped",
+        "amp": "wrapped",
+        "goose": "wrapped",
+        "aider": "wrapped"
+      },
+      session: {
+        "claude-code-cli": "native",
+        // session id/resume
+        "codex-cli": "wrapped",
+        // run-dir state
+        "agents-file": "emulated",
+        // re-bootstrap through instruction file
+        "pi-cli": "native",
+        // VERIFIED on-host 2026-06-16: --resume/-r + --session-id + --fork
+        "antigravity-cli": "wrapped",
+        // VERIFIED on-host 2026-06-16: --continue/-c + --conversation <id>
+        "claude-code-app": "degraded",
+        "claude-code-web": "degraded",
+        "codex-app": "degraded",
+        "claude-ai-connector": "degraded",
+        // new-CLI (INFERRED) — no native session in the inferred caps row; re-bootstrap
+        cursor: "emulated",
+        "github-copilot": "emulated",
+        opencode: "emulated",
+        "rovo-dev": "emulated",
+        // new-IDE (INFERRED) — mirror agents-file (re-bootstrap through the instruction file)
+        kiro: "emulated",
+        qoder: "emulated",
+        trae: "emulated",
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+        "gemini-cli": "emulated",
+        "devin-desktop": "emulated",
+        "factory-droid": "emulated",
+        "qwen-code": "emulated",
+        "cline": "emulated",
+        "amp": "emulated",
+        "goose": "emulated",
+        "aider": "emulated"
+      },
+      semantic_tool: {
+        "claude-code-cli": "native",
+        // tool names
+        "codex-cli": "bridged",
+        // name map
+        "agents-file": "bridged",
+        // instruction/file-bus name map
+        "pi-cli": "bridged",
+        // VERIFIED on-host 2026-06-16: read/bash/edit/write + --tools allowlist
+        "antigravity-cli": "bridged",
+        "claude-code-app": "degraded",
+        "claude-code-web": "degraded",
+        "codex-app": "degraded",
+        "claude-ai-connector": "degraded",
+        // new-CLI (INFERRED) — tool-name map over the wrapper
+        cursor: "bridged",
+        "github-copilot": "bridged",
+        opencode: "bridged",
+        "rovo-dev": "bridged",
+        // new-IDE (INFERRED) — mirror agents-file (instruction/file-bus name map)
+        kiro: "bridged",
+        qoder: "bridged",
+        trae: "bridged",
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+        "gemini-cli": "bridged",
+        "devin-desktop": "bridged",
+        "factory-droid": "bridged",
+        "qwen-code": "bridged",
+        "cline": "bridged",
+        "amp": "bridged",
+        "goose": "bridged",
+        "aider": "bridged"
+      },
+      browser: {
+        "claude-code-cli": "bridged",
+        // chrome-devtools MCP
+        "codex-cli": "bridged",
+        // MCP
+        "agents-file": "degraded",
+        // none
+        "pi-cli": "degraded",
+        // VERIFIED on-host 2026-06-16: no browser tool in help output
+        "antigravity-cli": "native",
+        // host browser control - still inferred until live-host confirmation
+        "claude-code-app": "degraded",
+        "claude-code-web": "degraded",
+        "codex-app": "degraded",
+        "claude-ai-connector": "degraded",
+        // new-CLI (INFERRED) — inferred caps row has no browser tool
+        cursor: "degraded",
+        "github-copilot": "degraded",
+        opencode: "degraded",
+        "rovo-dev": "degraded",
+        // new-IDE (INFERRED) — mirror agents-file (none)
+        kiro: "degraded",
+        qoder: "degraded",
+        trae: "degraded",
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+        "gemini-cli": "degraded",
+        "devin-desktop": "degraded",
+        "factory-droid": "degraded",
+        "qwen-code": "degraded",
+        "cline": "degraded",
+        "amp": "degraded",
+        "goose": "degraded",
+        "aider": "degraded"
+      }
+    };
     INFERRED_HOSTS = sealSet([
       "agents-file",
       "pi-cli",
@@ -5608,6 +5734,9 @@ var init_host_profiles_validate = __esm({
 // src/domains/config/host-registry.ts
 function deriveCapabilityRow(row) {
   return row.capabilities;
+}
+function getRegistryEntry(id3) {
+  return HOST_REGISTRY_ROWS[id3] ?? null;
 }
 function resultAdapterForFamily(family) {
   return FAMILY_TO_ROW[family]?.result_adapter ?? false;
@@ -6763,14 +6892,14 @@ var init_upgrade_journal = __esm({
 function classifyV3Entry(name) {
   return Object.prototype.hasOwnProperty.call(LAYOUT_V3_TABLE, name) ? LAYOUT_V3_TABLE[name] : null;
 }
-function unknownV3Entries(guildDir, known = []) {
+function unknownV3Entries(guildDir, known2 = []) {
   let names = [];
   try {
     names = fs11.readdirSync(guildDir);
   } catch {
     return [];
   }
-  return names.filter((n) => !n.startsWith(".") && !known.includes(n) && classifyV3Entry(n) === null).sort();
+  return names.filter((n) => !n.startsWith(".") && !known2.includes(n) && classifyV3Entry(n) === null).sort();
 }
 function wikiTypeMapPath(guildDir) {
   return path15.join(guildDir, "config", "wiki-types.json");
@@ -8211,11 +8340,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir3) {
-  const path91 = stableLockPath(runDir3);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path91), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path91)) return;
+  const path86 = stableLockPath(runDir3);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path86), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path86)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path91, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path86, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -8253,10 +8382,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path91) {
+function readLockHolder(path86) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path91, "utf8");
+    text = (0, import_node_fs.readFileSync)(path86, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -8281,10 +8410,10 @@ function describeReason(reason, holder) {
       return `a break file was left by ${who}, which is not alive.`;
   }
 }
-function createWithIdentity(path91, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path91), { recursive: true });
+function createWithIdentity(path86, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path86), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path91}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path86}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -8292,7 +8421,7 @@ function createWithIdentity(path91, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path91);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path86);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -8306,7 +8435,7 @@ function createWithIdentity(path91, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path91, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path86, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -8318,11 +8447,11 @@ function createWithIdentity(path91, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path91, token) {
-  const read = readLockHolder(path91);
+function removeIfToken(path86, token) {
+  const read = readLockHolder(path86);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path91);
+    (0, import_node_fs.unlinkSync)(path86);
     return true;
   } catch {
     return false;
@@ -8355,8 +8484,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path91, dead, state) {
-  const breakPath = breakFilePath(path91);
+function breakDeadHolder(path86, dead, state) {
+  const breakPath = breakFilePath(path86);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -8366,10 +8495,10 @@ function breakDeadHolder(path91, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path91);
+    const again = readLockHolder(path86);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path91);
+        (0, import_node_fs.unlinkSync)(path86);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -8379,17 +8508,17 @@ function breakDeadHolder(path91, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path91, state) {
+function attemptOnce(path86, state) {
   const me = newHolder();
-  if (createWithIdentity(path91, me, state.faults)) return { kind: "held", handle: { path: path91, holder: me } };
-  const read = readLockHolder(path91);
+  if (createWithIdentity(path86, me, state.faults)) return { kind: "held", handle: { path: path86, holder: me } };
+  const read = readLockHolder(path86);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path91, read.holder, state);
+  return breakDeadHolder(path86, read.holder, state);
 }
 function plan(opts) {
   return {
@@ -8398,48 +8527,48 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path91, timeoutMs, last) {
+function timeoutError(path86, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path91, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path91) : null);
+  return new StableLockTimeoutError(path86, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path86) : null);
 }
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path91, opts = {}) {
+function acquireExclusion(path86, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path91, state);
+    const r = attemptOnce(path86, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path91, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path86, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
-function holdsExclusionSync(path91) {
-  return (HELD_SYNC.get(path91) ?? 0) > 0;
+function holdsExclusionSync(path86) {
+  return (HELD_SYNC.get(path86) ?? 0) > 0;
 }
-function withExclusion(path91, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path91) ?? 0;
+function withExclusion(path86, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path86) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path91, depth + 1);
+    HELD_SYNC.set(path86, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path91, depth);
+      HELD_SYNC.set(path86, depth);
     }
   }
-  const handle = acquireExclusion(path91, opts);
-  HELD_SYNC.set(path91, 1);
+  const handle = acquireExclusion(path86, opts);
+  HELD_SYNC.set(path86, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path91);
+    HELD_SYNC.delete(path86);
     releaseExclusion(handle);
   }
 }
@@ -8462,11 +8591,11 @@ var init_stable_lock = __esm({
       "stuck-breaker"
     ]);
     StableLockTimeoutError = class extends Error {
-      constructor(path91, timeoutMs, reason, holder, clearCommand) {
+      constructor(path86, timeoutMs, reason, holder, clearCommand) {
         super(
-          `v1.4-lock: timed out waiting for ${path91} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+          `v1.4-lock: timed out waiting for ${path86} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
         );
-        this.path = path91;
+        this.path = path86;
         this.timeoutMs = timeoutMs;
         this.reason = reason;
         this.holder = holder;
@@ -8862,7 +8991,7 @@ function redactHomeDirPaths(input) {
 function redactKeyValueSecrets(input) {
   return input.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep25) => `${key}${sep25}${KV_REDACTED}`
+    (_match, key, sep21) => `${key}${sep21}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -8979,8 +9108,8 @@ function redactField(input, cap = FIELD_SIZE_CAP_BYTES) {
   out = truncateToCap(out, cap);
   return out;
 }
-function redactEventFields(event, cap = FIELD_SIZE_CAP_BYTES) {
-  const out = { ...event };
+function redactEventFields(event2, cap = FIELD_SIZE_CAP_BYTES) {
+  const out = { ...event2 };
   for (const [k, v] of Object.entries(out)) {
     if (REDACTABLE_FIELDS.has(k) && typeof v === "string") {
       out[k] = redactField(v, cap);
@@ -10583,14 +10712,14 @@ function readLayer(file, layer, knownHostIds) {
       aliases.push({ key: spec.key, legacy, layer, file, shadowed });
     }
   }
-  const known = /* @__PURE__ */ new Set();
+  const known2 = /* @__PURE__ */ new Set();
   for (const spec of POLICY_KEYS) {
-    known.add(spec.key);
-    for (const a of aliasesFor(spec.key)) known.add(a);
+    known2.add(spec.key);
+    for (const a of aliasesFor(spec.key)) known2.add(a);
   }
   for (const dotted of leafPaths(parsed)) {
-    if (known.has(dotted)) continue;
-    if ([...known].some((k) => k.startsWith(`${dotted}.`))) {
+    if (known2.has(dotted)) continue;
+    if ([...known2].some((k) => k.startsWith(`${dotted}.`))) {
       const v = getByPath2(parsed, dotted);
       if (v !== null && typeof v === "object" && !Array.isArray(v)) continue;
       throw new PolicyRejectedError(
@@ -11615,11 +11744,11 @@ function parseSettingsFile_fromParsed(parsed) {
   }
   if (isPlainObject6(parsed["capability"])) {
     const rawCapability = parsed["capability"];
-    const known = {};
+    const known2 = {};
     for (const k of Object.keys(rawCapability)) {
-      if (VALID_CAPABILITY_KEYS.has(k)) known[k] = rawCapability[k];
+      if (VALID_CAPABILITY_KEYS.has(k)) known2[k] = rawCapability[k];
     }
-    out.capability = coerceCapability(known);
+    out.capability = coerceCapability(known2);
   }
   if (typeof parsed["statusline"] === "boolean") out.statusline = parsed["statusline"];
   if (typeof parsed["adversarial_review_provider"] === "string") {
@@ -12900,12 +13029,12 @@ function readArray2(value) {
 function toCanonicalRelPath(absPath, root) {
   const rel3 = path29.relative(root, absPath);
   if (rel3.length === 0 || rel3.startsWith("..") || path29.isAbsolute(rel3)) return null;
-  const posix8 = rel3.split(path29.sep).join("/");
-  if (posix8.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix8)) return null;
-  for (const seg of posix8.split("/")) {
+  const posix7 = rel3.split(path29.sep).join("/");
+  if (posix7.length > MAX_SCALAR_LEN3 || CONTROL_CHARS4.test(posix7)) return null;
+  for (const seg of posix7.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix8;
+  return posix7;
 }
 function describe2(v) {
   try {
@@ -13355,8 +13484,51 @@ var init_confirmation_arbiter = __esm({
 });
 
 // src/domains/config/policy/independence-predicates.ts
+function finalServed(p) {
+  return p.finalized === true && (p.status === "served" || p.status === "fallback_served");
+}
+function boundActual(p) {
+  return finalServed(p) && known(p.served_model);
+}
+function verified(p) {
+  return p.host_trust === "verified";
+}
+function adjudicateIndependence(input) {
+  const p = input?.producer ?? {};
+  const r = input?.reviewer ?? {};
+  const terms = [
+    { name: "bound_actual(producer)", pass: boundActual(p) },
+    { name: "bound_actual(reviewer)", pass: boundActual(r) },
+    { name: "verified(host(producer))", pass: verified(p) },
+    { name: "verified(host(reviewer))", pass: verified(r) },
+    { name: "known(host_family(producer))", pass: known(p.host_family) },
+    { name: "known(host_family(reviewer))", pass: known(r.host_family) },
+    {
+      name: "host_family(producer) != host_family(reviewer)",
+      pass: known(p.host_family) && known(r.host_family) && p.host_family !== r.host_family
+    },
+    { name: "known(served_family(producer))", pass: known(p.served_model_family) },
+    { name: "known(served_family(reviewer))", pass: known(r.served_model_family) },
+    {
+      name: "served_family(producer) != served_family(reviewer)",
+      pass: known(p.served_model_family) && known(r.served_model_family) && p.served_model_family !== r.served_model_family
+    }
+  ];
+  const allPass = terms.every((t) => t.pass);
+  const trace = terms.map((t) => `${t.name}=${t.pass ? "PASS" : "FAIL"}`).join("; ");
+  return {
+    independence: allPass ? "strong" : "weak",
+    predicate_trace: `${trace} => ${allPass ? "strong" : "weak"}`,
+    producer_served_model: known(p.served_model) ? p.served_model : "unknown",
+    reviewer_served_model: known(r.served_model) ? r.served_model : "unknown",
+    producer_model_family: known(p.served_model_family) ? p.served_model_family : "unknown",
+    reviewer_model_family: known(r.served_model_family) ? r.served_model_family : "unknown"
+  };
+}
+var known;
 var init_independence_predicates = __esm({
   "src/domains/config/policy/independence-predicates.ts"() {
+    known = (x) => typeof x === "string" && x.length > 0 && x !== "unknown";
   }
 });
 
@@ -15099,15 +15271,15 @@ function neutralLifecycleFingerprint(state) {
 function neutralLifecycleEquivalent(left, right) {
   return neutralLifecycleFingerprint(left) === neutralLifecycleFingerprint(right);
 }
-function bindingFor2(state, event) {
+function bindingFor2(state, event2) {
   return {
     run_id: state.run_id,
-    operation_id: event.transition_id,
+    operation_id: event2.transition_id,
     capability_snapshot_hash: state.capability_snapshot_hash,
     contract_version: NEUTRAL_CONTRACT_VERSION
   };
 }
-function refuse2(state, event, reason, facts, assertions) {
+function refuse2(state, event2, reason, facts, assertions) {
   return neutralFreeze({
     state,
     state_changed: false,
@@ -15116,12 +15288,12 @@ function refuse2(state, event, reason, facts, assertions) {
       disposition: "refused",
       reason_code: reason,
       assertions: [...assertions],
-      binding: bindingFor2(state, event),
-      facts: { event_name: event.name, side_effect: false, ...facts }
+      binding: bindingFor2(state, event2),
+      facts: { event_name: event2.name, side_effect: false, ...facts }
     })
   });
 }
-function unchanged(state, event, facts, assertions) {
+function unchanged(state, event2, facts, assertions) {
   return neutralFreeze({
     state,
     state_changed: false,
@@ -15129,16 +15301,16 @@ function unchanged(state, event, facts, assertions) {
       type: "guild.lifecycle_outcome.v1",
       disposition: "succeeded",
       assertions: [...assertions],
-      binding: bindingFor2(state, event),
-      facts: { event_name: event.name, ...facts }
+      binding: bindingFor2(state, event2),
+      facts: { event_name: event2.name, ...facts }
     })
   });
 }
-function advance(state, event, patch2, facts, assertions, bindingOverride) {
+function advance(state, event2, patch2, facts, assertions, bindingOverride) {
   const next = neutralFreeze({
     ...state,
     ...patch2,
-    applied_transitions: [...state.applied_transitions, event.transition_id]
+    applied_transitions: [...state.applied_transitions, event2.transition_id]
   });
   return neutralFreeze({
     state: next,
@@ -15147,23 +15319,23 @@ function advance(state, event, patch2, facts, assertions, bindingOverride) {
       type: "guild.lifecycle_outcome.v1",
       disposition: "succeeded",
       assertions: [...assertions],
-      binding: { ...bindingFor2(next, event), ...bindingOverride ?? {} },
-      facts: { event_name: event.name, ...facts }
+      binding: { ...bindingFor2(next, event2), ...bindingOverride ?? {} },
+      facts: { event_name: event2.name, ...facts }
     })
   });
 }
 function asString(value) {
   return typeof value === "string" && value.length > 0 ? value : void 0;
 }
-function handlePromptSubmit(state, event) {
-  if (event.input.semantic_intent !== "enter_phase") {
-    return unchanged(state, event, { no_op: true }, ["core takes no lifecycle decision"]);
+function handlePromptSubmit(state, event2) {
+  if (event2.input.semantic_intent !== "enter_phase") {
+    return unchanged(state, event2, { no_op: true }, ["core takes no lifecycle decision"]);
   }
-  const phase = event.input.phase;
+  const phase = event2.input.phase;
   if (!isNeutralLifecyclePhase(phase)) {
     return refuse2(
       state,
-      event,
+      event2,
       "unknown_phase",
       { requested_phase: phase },
       ["the prior state is preserved", "the phase matrix is closed"]
@@ -15171,7 +15343,7 @@ function handlePromptSubmit(state, event) {
   }
   return advance(
     state,
-    event,
+    event2,
     { phase },
     { semantic_intent: "enter_phase", phase, lifecycle_decision: "phase_entered" },
     [
@@ -15181,13 +15353,13 @@ function handlePromptSubmit(state, event) {
     ]
   );
 }
-function handleToolBefore(state, event) {
-  const suppliedVerdict = event.input.gate_condition;
-  const gateId = asString(event.input.gate_id);
+function handleToolBefore(state, event2) {
+  const suppliedVerdict = event2.input.gate_condition;
+  const gateId = asString(event2.input.gate_id);
   if (state.admission_context === null) {
     return refuse2(
       state,
-      event,
+      event2,
       "admission_context_missing",
       {
         gate_id: gateId ?? null,
@@ -15207,7 +15379,7 @@ function handleToolBefore(state, event) {
   if (gateId === void 0 || gate === void 0) {
     return refuse2(
       state,
-      event,
+      event2,
       "gate_unsatisfied",
       {
         gate_id: gateId ?? null,
@@ -15223,14 +15395,14 @@ function handleToolBefore(state, event) {
     );
   }
   const request = {
-    operation_id: event.transition_id,
-    operation: asString(event.input.operation) ?? "",
-    required_capability: asString(event.input.required_capability) ?? "",
-    operation_class: asString(event.input.operation_class) ?? gate.operation_class,
-    satisfied_conditions: Array.isArray(event.input.satisfied_conditions) ? event.input.satisfied_conditions.filter(
+    operation_id: event2.transition_id,
+    operation: asString(event2.input.operation) ?? "",
+    required_capability: asString(event2.input.required_capability) ?? "",
+    operation_class: asString(event2.input.operation_class) ?? gate.operation_class,
+    satisfied_conditions: Array.isArray(event2.input.satisfied_conditions) ? event2.input.satisfied_conditions.filter(
       (value) => typeof value === "string"
     ) : [],
-    approval_supplied: event.input.approval_supplied === true
+    approval_supplied: event2.input.approval_supplied === true
   };
   const admission2 = evaluateNeutralAdmission({
     request,
@@ -15268,9 +15440,9 @@ function handleToolBefore(state, event) {
         // `evaluatedBinding` then RE-asserts the evaluated snapshot hash so the
         // state's own field can never overwrite it (that overwrite was the
         // defect — the claimed hash won over the evaluated one).
-        binding: { ...admission2.binding, ...bindingFor2(state, event), ...evaluatedBinding },
+        binding: { ...admission2.binding, ...bindingFor2(state, event2), ...evaluatedBinding },
         facts: {
-          event_name: event.name,
+          event_name: event2.name,
           side_effect: false,
           ...admission2.facts,
           ...sharedFacts
@@ -15280,7 +15452,7 @@ function handleToolBefore(state, event) {
   }
   return advance(
     state,
-    event,
+    event2,
     { gate_outcomes: { ...state.gate_outcomes, [gate.gate_id]: "succeeded" } },
     { ...sharedFacts, lifecycle_decision: "gate_satisfied" },
     [
@@ -15291,18 +15463,18 @@ function handleToolBefore(state, event) {
     evaluatedBinding
   );
 }
-function handleToolAfter(state, event) {
-  const gateId = asString(event.input.gate_id);
-  const status = asString(event.input.execution_status);
+function handleToolAfter(state, event2) {
+  const gateId = asString(event2.input.gate_id);
+  const status = asString(event2.input.execution_status);
   if (gateId === void 0 || status === void 0) {
-    return unchanged(state, event, { no_op: true }, [
+    return unchanged(state, event2, { no_op: true }, [
       "no gate-bound execution result was supplied"
     ]);
   }
   if (state.gate_outcomes[gateId] === void 0) {
     return refuse2(
       state,
-      event,
+      event2,
       "required_gate_outcome_missing",
       { gate_id: gateId, execution_status: status },
       ["an execution result cannot be recorded for a gate that was never admitted"]
@@ -15311,7 +15483,7 @@ function handleToolAfter(state, event) {
   if (status === "succeeded") {
     return advance(
       state,
-      event,
+      event2,
       {},
       { gate_id: gateId, execution_status: status, lifecycle_decision: "execution_succeeded" },
       ["the admitted operation completed and the gate remains satisfied"]
@@ -15321,7 +15493,7 @@ function handleToolAfter(state, event) {
     state: neutralFreeze({
       ...state,
       gate_outcomes: { ...state.gate_outcomes, [gateId]: "failed" },
-      applied_transitions: [...state.applied_transitions, event.transition_id]
+      applied_transitions: [...state.applied_transitions, event2.transition_id]
     }),
     state_changed: true,
     outcome: neutralOutcome({
@@ -15332,9 +15504,9 @@ function handleToolAfter(state, event) {
         "an execution failure is distinct from a refusal and from a success",
         "a failed execution downgrades its gate so it cannot back a clean close"
       ],
-      binding: bindingFor2(state, event),
+      binding: bindingFor2(state, event2),
       facts: {
-        event_name: event.name,
+        event_name: event2.name,
         gate_id: gateId,
         execution_status: status,
         lifecycle_decision: "execution_failed"
@@ -15342,13 +15514,13 @@ function handleToolAfter(state, event) {
     })
   });
 }
-function handleCheckpoint(state, event) {
+function handleCheckpoint(state, event2) {
   return advance(
     state,
-    event,
+    event2,
     { checkpoint_sequence: state.checkpoint_sequence + 1 },
     {
-      lifecycle_decision: event.name === "context.compact" ? "compacted" : "resumed",
+      lifecycle_decision: event2.name === "context.compact" ? "compacted" : "resumed",
       checkpoint_sequence: state.checkpoint_sequence + 1
     },
     [
@@ -15365,28 +15537,28 @@ function resolveNotApplicableRule(state, observation, ruleId) {
   if (rule.applies_to_observation !== observation) return { reason: "not_applicable_rule_mismatch" };
   return { rule };
 }
-function handleObservation(state, event) {
-  const observation = asString(event.input.observation);
-  const observationState = event.input.observation_state;
+function handleObservation(state, event2) {
+  const observation = asString(event2.input.observation);
+  const observationState = event2.input.observation_state;
   if (observation === void 0) {
-    return unchanged(state, event, { no_op: true }, ["no observation id was supplied"]);
+    return unchanged(state, event2, { no_op: true }, ["no observation id was supplied"]);
   }
   if (!isNeutralObservationState(observationState)) {
     return refuse2(
       state,
-      event,
+      event2,
       "unknown_observation_state",
       { observation, observation_state: observationState ?? null },
       ["the observation vocabulary is closed"]
     );
   }
-  const suppliedRuleId = asString(event.input.not_applicable_rule_id) ?? null;
+  const suppliedRuleId = asString(event2.input.not_applicable_rule_id) ?? null;
   if (observationState === "not_applicable") {
     const resolved = resolveNotApplicableRule(state, observation, suppliedRuleId);
     if (resolved.reason !== void 0) {
       return refuse2(
         state,
-        event,
+        event2,
         resolved.reason,
         {
           observation,
@@ -15402,7 +15574,7 @@ function handleObservation(state, event) {
     }
     return advance(
       state,
-      event,
+      event2,
       {
         observations: {
           ...state.observations,
@@ -15425,7 +15597,7 @@ function handleObservation(state, event) {
   if (suppliedRuleId !== null) {
     return refuse2(
       state,
-      event,
+      event2,
       "not_applicable_rule_mismatch",
       {
         observation,
@@ -15437,7 +15609,7 @@ function handleObservation(state, event) {
   }
   return advance(
     state,
-    event,
+    event2,
     {
       observations: {
         ...state.observations,
@@ -15448,12 +15620,12 @@ function handleObservation(state, event) {
     ["the observation state is recorded as a lifecycle decision input"]
   );
 }
-function handleRunStop(state, event) {
-  const requested = event.input.requested_terminal_state ?? "completed";
+function handleRunStop(state, event2) {
+  const requested = event2.input.requested_terminal_state ?? "completed";
   if (requested === "aborted") {
     return advance(
       state,
-      event,
+      event2,
       { status: "aborted" },
       { terminal_state: "aborted", lifecycle_decision: "run_aborted" },
       ["an aborted run makes no completion claim"]
@@ -15462,7 +15634,7 @@ function handleRunStop(state, event) {
   if (requested !== "completed") {
     return refuse2(
       state,
-      event,
+      event2,
       "unknown_terminal_state",
       { requested_terminal_state: requested },
       ["the terminal-state vocabulary is closed"]
@@ -15479,7 +15651,7 @@ function handleRunStop(state, event) {
   if (missingObservations.length > 0) {
     return refuse2(
       state,
-      event,
+      event2,
       "required_observation_missing",
       { missing_observations: missingObservations, requested_terminal_state: "completed" },
       closeAssertions
@@ -15491,7 +15663,7 @@ function handleRunStop(state, event) {
   if (failedObservations.length > 0) {
     return refuse2(
       state,
-      event,
+      event2,
       "required_observation_failed",
       { failed_observations: failedObservations, requested_terminal_state: "completed" },
       closeAssertions
@@ -15509,7 +15681,7 @@ function handleRunStop(state, event) {
   if (unruled.length > 0) {
     return refuse2(
       state,
-      event,
+      event2,
       unruled[0].reason,
       {
         unruled_not_applicable_observations: unruled,
@@ -15527,7 +15699,7 @@ function handleRunStop(state, event) {
   if (missingGateIds.length > 0) {
     return refuse2(
       state,
-      event,
+      event2,
       "required_gate_outcome_missing",
       { missing_gate_ids: missingGateIds, requested_terminal_state: "completed" },
       closeAssertions
@@ -15535,7 +15707,7 @@ function handleRunStop(state, event) {
   }
   return advance(
     state,
-    event,
+    event2,
     { status: "completed" },
     {
       terminal_state: "completed",
@@ -15545,15 +15717,15 @@ function handleRunStop(state, event) {
     closeAssertions
   );
 }
-function applyNeutralLifecycleEvent(state, event) {
-  if (event.capability_snapshot_hash !== state.capability_snapshot_hash) {
+function applyNeutralLifecycleEvent(state, event2) {
+  if (event2.capability_snapshot_hash !== state.capability_snapshot_hash) {
     return refuse2(
       state,
-      event,
+      event2,
       "capability_snapshot_mismatch",
       {
         expected_capability_snapshot_hash: state.capability_snapshot_hash,
-        observed_capability_snapshot_hash: event.capability_snapshot_hash
+        observed_capability_snapshot_hash: event2.capability_snapshot_hash
       },
       ["no capability snapshot mutation is permitted", "exactly one snapshot binds a run"]
     );
@@ -15563,7 +15735,7 @@ function applyNeutralLifecycleEvent(state, event) {
     if (contextHash !== state.capability_snapshot_hash) {
       return refuse2(
         state,
-        event,
+        event2,
         "admission_context_snapshot_mismatch",
         {
           run_bound_capability_snapshot_hash: state.capability_snapshot_hash,
@@ -15579,14 +15751,14 @@ function applyNeutralLifecycleEvent(state, event) {
       );
     }
   }
-  if (!isNeutralEventName(event.name)) {
-    const compatibility = mapLegacyNeutralEventName(event.name);
+  if (!isNeutralEventName(event2.name)) {
+    const compatibility = mapLegacyNeutralEventName(event2.name);
     return refuse2(
       state,
-      event,
+      event2,
       compatibility.reason_code ?? "unknown_event",
       {
-        observed_event_name: event.name,
+        observed_event_name: event2.name,
         ...compatibility.facts,
         compatibility_outcome_type: compatibility.type
       },
@@ -15597,36 +15769,36 @@ function applyNeutralLifecycleEvent(state, event) {
       ]
     );
   }
-  if (state.applied_transitions.indexOf(event.transition_id) !== -1) {
-    return unchanged(state, event, { idempotent_replay: true }, [
+  if (state.applied_transitions.indexOf(event2.transition_id) !== -1) {
+    return unchanged(state, event2, { idempotent_replay: true }, [
       "already-applied transitions are not repeated"
     ]);
   }
   if (NEUTRAL_TERMINAL_RUN_STATUSES.indexOf(state.status) !== -1) {
     return refuse2(
       state,
-      event,
+      event2,
       "run_already_closed",
       { status: state.status },
       ["a terminal run accepts no further lifecycle transition"]
     );
   }
-  switch (event.name) {
+  switch (event2.name) {
     case "prompt.submit":
-      return handlePromptSubmit(state, event);
+      return handlePromptSubmit(state, event2);
     case "tool.before":
-      return handleToolBefore(state, event);
+      return handleToolBefore(state, event2);
     case "tool.after":
-      return handleToolAfter(state, event);
+      return handleToolAfter(state, event2);
     case "context.compact":
     case "run.resume":
-      return handleCheckpoint(state, event);
+      return handleCheckpoint(state, event2);
     case "receipt.append":
-      return handleObservation(state, event);
+      return handleObservation(state, event2);
     case "run.stop":
-      return handleRunStop(state, event);
+      return handleRunStop(state, event2);
     default:
-      return unchanged(state, event, { no_op: true }, ["core takes no lifecycle decision"]);
+      return unchanged(state, event2, { no_op: true }, ["core takes no lifecycle decision"]);
   }
 }
 var NEUTRAL_RUN_STATUSES, NEUTRAL_TERMINAL_RUN_STATUSES;
@@ -21374,12 +21546,12 @@ function safeArrayLength(value) {
 function isObjectLike(value) {
   return typeof value === "object" && value !== null && !safeIsArray(value);
 }
-function issue(path91, code, message) {
-  return { path: path91, code, message: `${DOCUMENTS_ERROR_NAMESPACE}: ${message}` };
+function issue(path86, code, message) {
+  return { path: path86, code, message: `${DOCUMENTS_ERROR_NAMESPACE}: ${message}` };
 }
-function pushIssue(issues, path91, code, message) {
+function pushIssue(issues, path86, code, message) {
   if (issues.length >= MAX_ISSUES) return;
-  issues.push(issue(path91, code, message));
+  issues.push(issue(path86, code, message));
 }
 function sortIssues(issues) {
   return [...issues].sort(
@@ -21390,15 +21562,15 @@ function canonicalDocumentJson(value) {
   const errors = [];
   const active = /* @__PURE__ */ new Set();
   let nodes = 0;
-  const walk = (node, path91, depth) => {
+  const walk = (node, path86, depth) => {
     if (errors.length >= MAX_ISSUES) return null;
     if (depth > MAX_CANONICAL_DEPTH) {
-      pushIssue(errors, path91, "depth_exceeded", `value nests deeper than ${MAX_CANONICAL_DEPTH}`);
+      pushIssue(errors, path86, "depth_exceeded", `value nests deeper than ${MAX_CANONICAL_DEPTH}`);
       return null;
     }
     nodes += 1;
     if (nodes > MAX_CANONICAL_NODES) {
-      pushIssue(errors, path91, "size_exceeded", `value exceeds ${MAX_CANONICAL_NODES} nodes`);
+      pushIssue(errors, path86, "size_exceeded", `value exceeds ${MAX_CANONICAL_NODES} nodes`);
       return null;
     }
     if (node === null) return "null";
@@ -21407,7 +21579,7 @@ function canonicalDocumentJson(value) {
     if (kind === "string") {
       const text = node;
       if (text.length > MAX_STRING_LENGTH) {
-        pushIssue(errors, path91, "string_too_long", `string exceeds ${MAX_STRING_LENGTH} characters`);
+        pushIssue(errors, path86, "string_too_long", `string exceeds ${MAX_STRING_LENGTH} characters`);
         return null;
       }
       return JSON.stringify(text);
@@ -21415,17 +21587,17 @@ function canonicalDocumentJson(value) {
     if (kind === "number") {
       const num = node;
       if (!Number.isFinite(num)) {
-        pushIssue(errors, path91, "non_finite_number", "numbers must be finite");
+        pushIssue(errors, path86, "non_finite_number", "numbers must be finite");
         return null;
       }
       return Object.is(num, -0) ? "0" : String(num);
     }
     if (kind !== "object") {
-      pushIssue(errors, path91, "unsupported_type", `${kind} has no canonical JSON form`);
+      pushIssue(errors, path86, "unsupported_type", `${kind} has no canonical JSON form`);
       return null;
     }
     if (active.has(node)) {
-      pushIssue(errors, path91, "cycle_detected", "value contains a cycle");
+      pushIssue(errors, path86, "cycle_detected", "value contains a cycle");
       return null;
     }
     active.add(node);
@@ -21433,26 +21605,26 @@ function canonicalDocumentJson(value) {
       if (safeIsArray(node)) {
         const length = safeArrayLength(node);
         if (length.ok === false) {
-          pushIssue(errors, path91, "array_length_unreadable", length.reason);
+          pushIssue(errors, path86, "array_length_unreadable", length.reason);
           return null;
         }
         if (length.length > MAX_ARRAY_ITEMS) {
-          pushIssue(errors, path91, "array_too_long", `array exceeds ${MAX_ARRAY_ITEMS} items`);
+          pushIssue(errors, path86, "array_too_long", `array exceeds ${MAX_ARRAY_ITEMS} items`);
           return null;
         }
         const parts2 = [];
         for (let index = 0; index < length.length; index += 1) {
           const key = String(index);
           if (!safeHasOwn(node, key)) {
-            pushIssue(errors, `${path91}[${index}]`, "sparse_array_hole", "array holes have no canonical JSON form");
+            pushIssue(errors, `${path86}[${index}]`, "sparse_array_hole", "array holes have no canonical JSON form");
             return null;
           }
           const read = safeGet(node, key);
           if (read.ok === false) {
-            pushIssue(errors, `${path91}[${index}]`, "property_read_threw", read.reason);
+            pushIssue(errors, `${path86}[${index}]`, "property_read_threw", read.reason);
             return null;
           }
-          const encoded = walk(read.value, `${path91}[${index}]`, depth + 1);
+          const encoded = walk(read.value, `${path86}[${index}]`, depth + 1);
           if (encoded === null) return null;
           parts2.push(encoded);
         }
@@ -21460,11 +21632,11 @@ function canonicalDocumentJson(value) {
       }
       const keys = safeOwnKeys(node);
       if (keys.ok === false) {
-        pushIssue(errors, path91, "own_keys_threw", keys.reason);
+        pushIssue(errors, path86, "own_keys_threw", keys.reason);
         return null;
       }
       if (keys.keys.length > MAX_OBJECT_KEYS) {
-        pushIssue(errors, path91, "object_too_wide", `object exceeds ${MAX_OBJECT_KEYS} keys`);
+        pushIssue(errors, path86, "object_too_wide", `object exceeds ${MAX_OBJECT_KEYS} keys`);
         return null;
       }
       const sorted = [...keys.keys].sort();
@@ -21472,14 +21644,14 @@ function canonicalDocumentJson(value) {
       for (const key of sorted) {
         const read = safeGet(node, key);
         if (read.ok === false) {
-          pushIssue(errors, `${path91}.${key}`, "property_read_threw", read.reason);
+          pushIssue(errors, `${path86}.${key}`, "property_read_threw", read.reason);
           return null;
         }
         if (read.value === void 0) {
-          pushIssue(errors, `${path91}.${key}`, "undefined_value", "undefined has no canonical JSON form");
+          pushIssue(errors, `${path86}.${key}`, "undefined_value", "undefined has no canonical JSON form");
           return null;
         }
-        const encoded = walk(read.value, `${path91}.${key}`, depth + 1);
+        const encoded = walk(read.value, `${path86}.${key}`, depth + 1);
         if (encoded === null) return null;
         parts.push(`${JSON.stringify(key)}:${encoded}`);
       }
@@ -21535,38 +21707,38 @@ var init_document_safe = __esm({
 });
 
 // src/domains/lifecycle/document-records.ts
-function readShape(issues, value, path91, allowed) {
+function readShape(issues, value, path86, allowed) {
   if (value === null || typeof value !== "object") {
-    pushIssue(issues, path91, "not_an_object", `${path91} must be an object`);
+    pushIssue(issues, path86, "not_an_object", `${path86} must be an object`);
     return false;
   }
   if (safeIsArray(value)) {
-    pushIssue(issues, path91, "not_an_object", `${path91} must be an object, not an array`);
+    pushIssue(issues, path86, "not_an_object", `${path86} must be an object, not an array`);
     return false;
   }
   const keys = safeOwnKeys(value);
   if (keys.ok === false) {
-    pushIssue(issues, path91, "own_keys_threw", `${path91}: ${keys.reason}`);
+    pushIssue(issues, path86, "own_keys_threw", `${path86}: ${keys.reason}`);
     return false;
   }
   const allowedSet = new Set(allowed);
   let ok = true;
   for (const key of [...keys.keys].sort()) {
     if (!allowedSet.has(key)) {
-      pushIssue(issues, `${path91}.${key}`, "unexpected_key", `${path91}.${key} is not part of the closed schema`);
+      pushIssue(issues, `${path86}.${key}`, "unexpected_key", `${path86}.${key} is not part of the closed schema`);
       ok = false;
     }
   }
   for (const key of allowed) {
     if (!safeHasOwn(value, key)) {
-      pushIssue(issues, `${path91}.${key}`, "missing_field", `${path91}.${key} is required`);
+      pushIssue(issues, `${path86}.${key}`, "missing_field", `${path86}.${key} is required`);
       ok = false;
     }
   }
   return ok;
 }
-function readString(issues, parent, path91, key, options = {}) {
-  const fieldPath = `${path91}.${key}`;
+function readString(issues, parent, path86, key, options = {}) {
+  const fieldPath = `${path86}.${key}`;
   const read = safeGet(parent, key);
   if (read.ok === false) {
     pushIssue(issues, fieldPath, "property_read_threw", `${fieldPath}: property read threw`);
@@ -21601,8 +21773,8 @@ function readString(issues, parent, path91, key, options = {}) {
   }
   return value;
 }
-function readArray3(issues, parent, path91, key, options = {}) {
-  const fieldPath = `${path91}.${key}`;
+function readArray3(issues, parent, path86, key, options = {}) {
+  const fieldPath = `${path86}.${key}`;
   const read = safeGet(parent, key);
   if (read.ok === false) {
     pushIssue(issues, fieldPath, "property_read_threw", `${fieldPath}: property read threw`);
@@ -21645,10 +21817,10 @@ function readArray3(issues, parent, path91, key, options = {}) {
   }
   return ok ? items : null;
 }
-function readStringArray(issues, parent, path91, key, options = {}) {
-  const items = readArray3(issues, parent, path91, key, options);
+function readStringArray(issues, parent, path86, key, options = {}) {
+  const items = readArray3(issues, parent, path86, key, options);
   if (items === null) return null;
-  const fieldPath = `${path91}.${key}`;
+  const fieldPath = `${path86}.${key}`;
   const out = [];
   let ok = true;
   for (let index = 0; index < items.length; index += 1) {
@@ -21674,10 +21846,10 @@ function readStringArray(issues, parent, path91, key, options = {}) {
   }
   return ok ? out : null;
 }
-function readItemArray(issues, parent, path91, key, options, readItem) {
-  const items = readArray3(issues, parent, path91, key, options);
+function readItemArray(issues, parent, path86, key, options, readItem) {
+  const items = readArray3(issues, parent, path86, key, options);
   if (items === null) return null;
-  const fieldPath = `${path91}.${key}`;
+  const fieldPath = `${path86}.${key}`;
   const out = [];
   const firstIndexById = /* @__PURE__ */ new Map();
   let ok = true;
@@ -21704,13 +21876,13 @@ function readItemArray(issues, parent, path91, key, options, readItem) {
   }
   return ok ? out : null;
 }
-function readProvenance(issues, parent, path91) {
+function readProvenance(issues, parent, path86) {
   const read = safeGet(parent, "provenance");
   if (read.ok === false) {
-    pushIssue(issues, `${path91}.provenance`, "property_read_threw", `${path91}.provenance: property read threw`);
+    pushIssue(issues, `${path86}.provenance`, "property_read_threw", `${path86}.provenance: property read threw`);
     return null;
   }
-  const provenancePath = `${path91}.provenance`;
+  const provenancePath = `${path86}.provenance`;
   if (!readShape(issues, read.value, provenancePath, PROVENANCE_KEYS)) return null;
   const source = read.value;
   const authorId = readString(issues, source, provenancePath, "author_id", {
@@ -21751,10 +21923,10 @@ function readProvenance(issues, parent, path91) {
     source: provenanceSource
   };
 }
-function readPlanBody(issues, body, path91) {
-  if (!readShape(issues, body, path91, ["objectives", "steps"])) return null;
-  const objectives = readStringArray(issues, body, path91, "objectives", { min: 1, max: 64, itemMaxLength: 500 });
-  const steps = readItemArray(issues, body, path91, "steps", { min: 1, max: 256 }, (itemIssues, item, itemPath) => {
+function readPlanBody(issues, body, path86) {
+  if (!readShape(issues, body, path86, ["objectives", "steps"])) return null;
+  const objectives = readStringArray(issues, body, path86, "objectives", { min: 1, max: 64, itemMaxLength: 500 });
+  const steps = readItemArray(issues, body, path86, "steps", { min: 1, max: 256 }, (itemIssues, item, itemPath) => {
     if (!readShape(itemIssues, item, itemPath, ["id", "title", "status"])) return null;
     const id3 = readString(itemIssues, item, itemPath, "id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
     const title = readString(itemIssues, item, itemPath, "title", { maxLength: 500 });
@@ -21765,12 +21937,12 @@ function readPlanBody(issues, body, path91) {
   if (objectives === null || steps === null) return null;
   return { objectives, steps };
 }
-function readSpecBody(issues, body, path91) {
-  if (!readShape(issues, body, path91, ["requirements"])) return null;
+function readSpecBody(issues, body, path86) {
+  if (!readShape(issues, body, path86, ["requirements"])) return null;
   const requirements = readItemArray(
     issues,
     body,
-    path91,
+    path86,
     "requirements",
     { min: 1, max: 256 },
     (itemIssues, item, itemPath) => {
@@ -21787,22 +21959,22 @@ function readSpecBody(issues, body, path91) {
   if (requirements === null) return null;
   return { requirements };
 }
-function readHandoffBody(issues, body, path91) {
-  if (!readShape(issues, body, path91, ["task_id", "status", "artifacts", "issues"])) return null;
-  const taskId = readString(issues, body, path91, "task_id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
-  const status = readString(issues, body, path91, "status", { enumOf: HANDOFF_STATUSES });
-  const artifacts = readStringArray(issues, body, path91, "artifacts", { max: 256, itemMaxLength: 1e3 });
-  const handoffIssues = readStringArray(issues, body, path91, "issues", { max: 256, itemMaxLength: 1e3 });
+function readHandoffBody(issues, body, path86) {
+  if (!readShape(issues, body, path86, ["task_id", "status", "artifacts", "issues"])) return null;
+  const taskId = readString(issues, body, path86, "task_id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
+  const status = readString(issues, body, path86, "status", { enumOf: HANDOFF_STATUSES });
+  const artifacts = readStringArray(issues, body, path86, "artifacts", { max: 256, itemMaxLength: 1e3 });
+  const handoffIssues = readStringArray(issues, body, path86, "issues", { max: 256, itemMaxLength: 1e3 });
   if (taskId === null || status === null || artifacts === null || handoffIssues === null) return null;
   return { task_id: taskId, status, artifacts, issues: handoffIssues };
 }
-function readReviewBody(issues, body, path91) {
-  if (!readShape(issues, body, path91, ["verdict", "findings"])) return null;
-  const verdict = readString(issues, body, path91, "verdict", { enumOf: REVIEW_VERDICTS });
+function readReviewBody(issues, body, path86) {
+  if (!readShape(issues, body, path86, ["verdict", "findings"])) return null;
+  const verdict = readString(issues, body, path86, "verdict", { enumOf: REVIEW_VERDICTS });
   const findings = readItemArray(
     issues,
     body,
-    path91,
+    path86,
     "findings",
     { max: 256 },
     (itemIssues, item, itemPath) => {
@@ -21817,13 +21989,13 @@ function readReviewBody(issues, body, path91) {
   if (verdict === null || findings === null) return null;
   return { verdict, findings };
 }
-function readVerifyBody(issues, body, path91) {
-  if (!readShape(issues, body, path91, ["outcome", "checks"])) return null;
-  const outcome = readString(issues, body, path91, "outcome", { enumOf: VERIFY_OUTCOMES });
+function readVerifyBody(issues, body, path86) {
+  if (!readShape(issues, body, path86, ["outcome", "checks"])) return null;
+  const outcome = readString(issues, body, path86, "outcome", { enumOf: VERIFY_OUTCOMES });
   const checks = readItemArray(
     issues,
     body,
-    path91,
+    path86,
     "checks",
     { min: 1, max: 256 },
     (itemIssues, item, itemPath) => {
@@ -22334,10 +22506,10 @@ function requiredRecord(errors, parent, key) {
   }
   return value;
 }
-function requiredString(errors, parent, path91, key) {
+function requiredString(errors, parent, path86, key) {
   const value = parent[key];
   if (typeof value !== "string" || value.length === 0) {
-    pushIssue(errors, `${path91}.${key}`, "missing_field", `${key} must be a non-empty string`);
+    pushIssue(errors, `${path86}.${key}`, "missing_field", `${key} must be a non-empty string`);
     return null;
   }
   return value;
@@ -22350,23 +22522,23 @@ function requiredArray(errors, parent, key) {
   }
   return value;
 }
-function validateStringArray(errors, values, path91) {
+function validateStringArray(errors, values, path86) {
   if (values === null) return;
   values.forEach((value, index) => {
     if (typeof value !== "string" || value.length === 0) {
-      pushIssue(errors, `${path91}[${index}]`, "wrong_type", `${path91} entries must be non-empty strings`);
+      pushIssue(errors, `${path86}[${index}]`, "wrong_type", `${path86} entries must be non-empty strings`);
     }
   });
 }
-function canonicalReceiptInstant(errors, value, path91) {
+function canonicalReceiptInstant(errors, value, path86) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) {
-    pushIssue(errors, path91, "invalid_timestamp", `${path91} must be an ISO-8601 timestamp`);
+    pushIssue(errors, path86, "invalid_timestamp", `${path86} must be an ISO-8601 timestamp`);
     return null;
   }
   const parsed = Date.parse(value);
   const expectedCanonical = value.includes(".") ? value : value.replace(/Z$/, ".000Z");
   if (!Number.isFinite(parsed) || new Date(parsed).toISOString() !== expectedCanonical) {
-    pushIssue(errors, path91, "invalid_timestamp", `${path91} must name a real UTC calendar instant`);
+    pushIssue(errors, path86, "invalid_timestamp", `${path86} must name a real UTC calendar instant`);
     return null;
   }
   return expectedCanonical;
@@ -23064,14 +23236,14 @@ function lstatOrNull2(target) {
   }
 }
 function resolveJournalIdentity(journalPath2) {
-  const refuse6 = (code, message) => ({
+  const refuse5 = (code, message) => ({
     ok: false,
     identity: null,
     failure: { code, message }
   });
   const canonical3 = canonicalJournalPath(journalPath2);
   if (canonicalJournalPath(canonical3) !== canonical3) {
-    return refuse6(
+    return refuse5(
       "journal_identity_unstable",
       `journal path "${journalPath2}" canonicalizes to "${canonical3}", which itself resolves further \u2014 the name is moving and cannot be bound to a lock`
     );
@@ -23081,19 +23253,19 @@ function resolveJournalIdentity(journalPath2) {
     return { ok: true, identity: { path: canonical3, lock: `${canonical3}.lock`, device: null, inode: null, links: null }, failure: null };
   }
   if (stat.isSymbolicLink()) {
-    return refuse6(
+    return refuse5(
       "journal_identity_unstable",
       `a symlink appeared at the canonical journal name "${canonical3}" after it was resolved`
     );
   }
   if (!stat.isFile()) {
-    return refuse6(
+    return refuse5(
       "journal_identity_unstable",
       `canonical journal name "${canonical3}" does not name a regular file`
     );
   }
   if (stat.nlink > 1) {
-    return refuse6(
+    return refuse5(
       "journal_identity_ambiguous",
       `journal at "${canonical3}" is one physical file with ${stat.nlink} names (hard links) \u2014 a path-keyed lock cannot serialise writers that name it differently, so this operation is refused (remove the extra link, or give each producer its own journal)`
     );
@@ -25852,11 +26024,11 @@ var init_guild_trace_events = __esm({
 function liveLogPath(runDir3) {
   return path36.join(runDir3, "logs", "v1.4-events.jsonl");
 }
-function emitTraceEvent(event, runDir3) {
+function emitTraceEvent(event2, runDir3) {
   if (!runDir3) return false;
-  const validationResult = validateGuildTraceEvent(event);
+  const validationResult = validateGuildTraceEvent(event2);
   if (!validationResult.ok) {
-    const schemaVersion = event["schema_version"];
+    const schemaVersion = event2["schema_version"];
     const failResult = validationResult;
     process.stderr.write(
       `[guild-trace-emit] WARN: dropping invalid trace event (${schemaVersion}): ${failResult.reason}
@@ -25867,7 +26039,7 @@ function emitTraceEvent(event, runDir3) {
   try {
     const live = liveLogPath(runDir3);
     const dir = path36.dirname(live);
-    const line = JSON.stringify(event) + "\n";
+    const line = JSON.stringify(event2) + "\n";
     guardRunWrite(live, () => {
       fs32.mkdirSync(dir, { recursive: true });
       fs32.appendFileSync(live, line, "utf8");
@@ -26283,10 +26455,10 @@ function assertSafeLaneId(id3) {
     throw new Error(`log-jsonl: invalid lane_id ${JSON.stringify(id3)}`);
   }
 }
-function validateEventIds(event) {
-  assertSafeRunId(event.run_id);
-  if ("lane_id" in event && event.lane_id !== void 0) {
-    assertSafeLaneId(event.lane_id);
+function validateEventIds(event2) {
+  assertSafeRunId(event2.run_id);
+  if ("lane_id" in event2 && event2.lane_id !== void 0) {
+    assertSafeLaneId(event2.lane_id);
   }
 }
 var TOOL_CALL_TOOL_VALUES, HOOK_EVENT_NAMES, EVENT_TYPES;
@@ -26380,18 +26552,18 @@ function laneFallbackPath(runDir3, laneId2) {
   }
   return (0, import_node_path2.join)(runDir3, "logs", `lane-${laneId2}-events.jsonl`);
 }
-function appendEvent(runDir3, event, opts = {}) {
-  validateEventIds(event);
+function appendEvent(runDir3, event2, opts = {}) {
+  validateEventIds(event2);
   const cap = opts.fieldCap;
-  const redacted = redactEventFields(event, cap);
+  const redacted = redactEventFields(event2, cap);
   const withV2 = opts.traceV2 !== void 0 ? { ...redacted, ...pruneUndefined(opts.traceV2) } : redacted;
   const line = JSON.stringify(withV2) + "\n";
   if (opts.forceFallback || process.platform === "win32") {
     const laneId2 = opts.laneId ?? "global";
-    const path91 = laneFallbackPath(runDir3, laneId2);
-    guardRunWrite(path91, () => {
-      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path91), { recursive: true });
-      const fd = (0, import_node_fs2.openSync)(path91, "a");
+    const path86 = laneFallbackPath(runDir3, laneId2);
+    guardRunWrite(path86, () => {
+      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path86), { recursive: true });
+      const fd = (0, import_node_fs2.openSync)(path86, "a");
       try {
         (0, import_node_fs2.writeSync)(fd, line);
       } finally {
@@ -26820,10 +26992,10 @@ function validateRunBindingRecord(parsed, expectedRunId) {
   };
 }
 function readRunBindingRecord(opts) {
-  const fs73 = opts.fs ?? realBindingFs();
-  const raw = fs73.readFile(runBindingPath(opts.root, opts.run_id));
+  const fs68 = opts.fs ?? realBindingFs();
+  const raw = fs68.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
-  const kindRaw = fs73.readFile(path43.join(path43.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kindRaw = fs68.readFile(path43.join(path43.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
   const kind = parseRunKind(kindRaw);
   if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed;
@@ -27272,7 +27444,7 @@ function runEmitLoopEventCli() {
     process.exit(0);
   }
   const ts = (/* @__PURE__ */ new Date()).toISOString();
-  let event;
+  let event2;
   if (args.event === "loop_round_start" || args.event === "loop_round_end") {
     if (!args.layer || !VALID_LAYERS.has(args.layer)) {
       process.stderr.write("[emit-loop-event] ERROR: --layer is required for loop round events\n");
@@ -27293,7 +27465,7 @@ function runEmitLoopEventCli() {
         );
         process.exit(0);
       }
-      event = {
+      event2 = {
         ts,
         event: "loop_round_start",
         run_id: runId,
@@ -27310,7 +27482,7 @@ function runEmitLoopEventCli() {
         );
         process.exit(0);
       }
-      event = {
+      event2 = {
         ts,
         event: "loop_round_end",
         run_id: runId,
@@ -27330,7 +27502,7 @@ function runEmitLoopEventCli() {
       process.stderr.write("[emit-loop-event] ERROR: --round must be a positive integer\n");
       process.exit(0);
     }
-    event = {
+    event2 = {
       ts,
       event: "codex_review_round",
       run_id: runId,
@@ -27340,7 +27512,7 @@ function runEmitLoopEventCli() {
     };
   }
   try {
-    appendEvent(path48.join(durableGuildDir(cwd), "runs", runId), event);
+    appendEvent(path48.join(durableGuildDir(cwd), "runs", runId), event2);
   } catch (err) {
     process.stderr.write(
       `[emit-loop-event] ERROR: could not write event: ${err instanceof Error ? err.message : String(err)}
@@ -29445,278 +29617,316 @@ var init_operations_catalog = __esm({
   }
 });
 
-// src/domains/distribution/inventory-schema.ts
-var inventory_schema_exports = {};
-__export(inventory_schema_exports, {
-  ALLOWED_INVENTORY_KEYS: () => ALLOWED_INVENTORY_KEYS,
-  INVENTORY_CATEGORIES: () => INVENTORY_CATEGORIES,
-  isInventoryV1: () => isInventoryV1,
-  validateInventoryV1: () => validateInventoryV1
-});
-function isNonEmptyString(v) {
-  return typeof v === "string" && v.trim() !== "";
+// src/domains/review/receipts/advisory-record.ts
+function makeAdvisoryRecord(input) {
+  const rec = {
+    schema_version: ADVISORY_RECORD_SCHEMA,
+    id: input.id,
+    run_id: input.run_id ?? null,
+    initiative_id: input.initiative_id ?? null,
+    phase: input.phase,
+    backend: input.backend,
+    question: input.question,
+    // Shallow-copy arrays so the caller's originals are not mutated.
+    advisors: input.advisors.map((a) => ({ ...a })),
+    recommendations: input.recommendations.map((r) => ({ ...r })),
+    synthesis: input.synthesis,
+    unresolved_questions: (input.unresolved_questions ?? []).slice(),
+    confidence: input.confidence,
+    recorded_at: input.recorded_at
+  };
+  if (input.decision_link !== void 0) {
+    rec.decision_link = input.decision_link;
+  }
+  if (input.substrate !== void 0) {
+    rec.substrate = input.substrate;
+  }
+  return rec;
 }
-function validateEntryBase(entry, category, index, errors) {
-  if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
-    errors.push(`${category}[${index}] must be a non-null object`);
-    return {};
-  }
-  const e = entry;
-  if (!isNonEmptyString(e["id"])) {
-    errors.push(`${category}[${index}].id must be a non-empty string`);
-  }
-  const isDeferredSchema = category === "schemas" && e["status"] === "deferred";
-  if (!isNonEmptyString(e["source_path"])) {
-    if (!(isDeferredSchema && e["source_path"] === "")) {
-      errors.push(
-        `${category}[${index}].source_path must be a non-empty string` + (category === "schemas" ? ` (empty allowed only for status:"deferred")` : "")
-      );
-    }
-  } else if (e["source_path"].startsWith("./")) {
-    errors.push(
-      `${category}[${index}].source_path must be bare repo-relative (no "./" prefix): got ${JSON.stringify(e["source_path"])}`
-    );
-  }
-  return { id: typeof e["id"] === "string" ? e["id"] : void 0 };
-}
-function validateCategory(obj2, category, errors) {
-  const list = obj2[category];
-  if (!Array.isArray(list)) {
-    errors.push(`${category} must be an array (may be empty, but must be present)`);
-    return;
-  }
-  const seen = /* @__PURE__ */ new Set();
-  for (let i = 0; i < list.length; i++) {
-    const { id: id3 } = validateEntryBase(list[i], category, i, errors);
-    if (id3 !== void 0) {
-      if (seen.has(id3)) {
-        errors.push(`${category} has duplicate id ${JSON.stringify(id3)} (ids must be unique within a category)`);
-      }
-      seen.add(id3);
-    }
-    const e = list[i];
-    if (category === "hooks" && !isNonEmptyString(e?.["event"])) {
-      errors.push(`hooks[${i}].event must be a non-empty string`);
-    }
-    if (category === "mcp_servers") {
-      const t = e?.["transport"];
-      if (t !== "stdio" && t !== "http") {
-        errors.push(`mcp_servers[${i}].transport must be "stdio" or "http"; got ${JSON.stringify(t)}`);
-      }
-    }
-    if (category === "schemas") {
-      const s = e?.["status"];
-      if (s !== "exists" && s !== "deferred") {
-        errors.push(`schemas[${i}].status must be "exists" or "deferred"; got ${JSON.stringify(s)}`);
-      }
-    }
-  }
-}
-function validateInventoryV1(value) {
+function validateAdvisoryRecord(x) {
   const errors = [];
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return { valid: false, errors: ["inventory must be a non-null object"] };
+  if (!x || typeof x !== "object" || Array.isArray(x)) {
+    return { valid: false, errors: ["advisory record is not an object"] };
   }
-  const obj2 = value;
-  for (const k of Object.keys(obj2)) {
-    if (!ALLOWED_INVENTORY_KEYS.has(k)) {
-      errors.push(`unknown key "${k}" \u2014 strict guild.inventory.v1 rejects extra/misspelled keys`);
-    }
-  }
-  if (obj2["schema_version"] !== "guild.inventory.v1") {
+  const r = x;
+  if (r["schema_version"] !== ADVISORY_RECORD_SCHEMA) {
     errors.push(
-      `schema_version must be "guild.inventory.v1"; got ${JSON.stringify(obj2["schema_version"])}`
+      `schema_version must be "${ADVISORY_RECORD_SCHEMA}" (got ${JSON.stringify(r["schema_version"])})`
     );
   }
-  if (!isNonEmptyString(obj2["generated_at"])) {
-    errors.push("generated_at must be a non-empty ISO 8601 string");
+  if (typeof r["id"] !== "string" || r["id"] === "") {
+    errors.push(`"id" must be a non-empty string`);
   }
-  if (!isNonEmptyString(obj2["plugin_version"])) {
-    errors.push("plugin_version must be a non-empty string");
+  if (r["run_id"] !== null && typeof r["run_id"] !== "string") {
+    errors.push(`"run_id" must be a string or null`);
   }
-  const manifest = obj2["manifest"];
-  if (typeof manifest !== "object" || manifest === null || Array.isArray(manifest)) {
-    errors.push("manifest must be a non-null object");
+  if (r["initiative_id"] !== null && typeof r["initiative_id"] !== "string") {
+    errors.push(`"initiative_id" must be a string or null`);
+  }
+  if (typeof r["phase"] !== "string" || r["phase"] === "") {
+    errors.push(`"phase" must be a non-empty string`);
+  }
+  if (!BACKEND_SET.has(r["backend"])) {
+    errors.push(
+      `"backend" must be one of ${ADVISORY_BACKENDS.join(" | ")} (got ${JSON.stringify(r["backend"])})`
+    );
+  }
+  if (r["substrate"] !== void 0 && !SUBSTRATE_SET.has(r["substrate"])) {
+    errors.push(
+      `"substrate" (when present) must be one of ${ADVISORY_SUBSTRATES.join(" | ")} (got ${JSON.stringify(r["substrate"])})`
+    );
+  }
+  if (typeof r["question"] !== "string" || r["question"] === "") {
+    errors.push(`"question" must be a non-empty string`);
+  }
+  if (!Array.isArray(r["advisors"])) {
+    errors.push(`"advisors" must be an array`);
   } else {
-    const m = manifest;
-    if (!isNonEmptyString(m["name"])) errors.push("manifest.name must be a non-empty string");
-    if (!isNonEmptyString(m["version"])) errors.push("manifest.version must be a non-empty string");
-    if (typeof m["description"] !== "string") errors.push("manifest.description must be a string");
+    r["advisors"].forEach((a, i) => {
+      if (!a || typeof a !== "object" || Array.isArray(a)) {
+        errors.push(`advisors[${i}] is not an object`);
+        return;
+      }
+      const ae = a;
+      if (typeof ae["role"] !== "string" || ae["role"] === "") {
+        errors.push(`advisors[${i}].role must be a non-empty string`);
+      }
+      if (!MODEL_TIER_SET.has(ae["model_tier"])) {
+        errors.push(
+          `advisors[${i}].model_tier must be cheap | mid | powerful (got ${JSON.stringify(ae["model_tier"])})`
+        );
+      }
+    });
   }
-  for (const category of INVENTORY_CATEGORIES) {
-    validateCategory(obj2, category, errors);
+  if (!Array.isArray(r["recommendations"])) {
+    errors.push(`"recommendations" must be an array`);
+  } else {
+    r["recommendations"].forEach((rec, i) => {
+      if (!rec || typeof rec !== "object" || Array.isArray(rec)) {
+        errors.push(`recommendations[${i}] is not an object`);
+        return;
+      }
+      const rv = rec;
+      if (typeof rv["role"] !== "string" || rv["role"] === "") {
+        errors.push(`recommendations[${i}].role must be a non-empty string`);
+      }
+      if (typeof rv["recommendation"] !== "string" || rv["recommendation"] === "") {
+        errors.push(`recommendations[${i}].recommendation must be a non-empty string`);
+      }
+      if (!CONFIDENCE_SET.has(rv["confidence"])) {
+        errors.push(
+          `recommendations[${i}].confidence must be high | medium | low (got ${JSON.stringify(rv["confidence"])})`
+        );
+      }
+    });
+  }
+  if (typeof r["synthesis"] !== "string" || r["synthesis"] === "") {
+    errors.push(`"synthesis" must be a non-empty string`);
+  }
+  if (!Array.isArray(r["unresolved_questions"])) {
+    errors.push(`"unresolved_questions" must be an array`);
+  }
+  if (!CONFIDENCE_SET.has(r["confidence"])) {
+    errors.push(
+      `"confidence" must be high | medium | low (got ${JSON.stringify(r["confidence"])})`
+    );
+  }
+  if (typeof r["recorded_at"] !== "string" || r["recorded_at"] === "") {
+    errors.push(`"recorded_at" must be a non-empty string`);
   }
   return { valid: errors.length === 0, errors };
 }
-function isInventoryV1(value) {
-  return validateInventoryV1(value).valid;
-}
-var INVENTORY_CATEGORIES, ALLOWED_INVENTORY_KEYS;
-var init_inventory_schema = __esm({
-  "src/domains/distribution/inventory-schema.ts"() {
-    init_kernel();
-    INVENTORY_CATEGORIES = Object.freeze([
-      "commands",
-      "skills",
-      "agents",
-      "hooks",
-      "mcp_servers",
-      "scripts",
-      "schemas",
-      "docs"
-    ]);
-    ALLOWED_INVENTORY_KEYS = sealSet([
-      "schema_version",
-      "generated_at",
-      "plugin_version",
-      "manifest",
-      ...INVENTORY_CATEGORIES
-    ], "ALLOWED_INVENTORY_KEYS");
+function appendAdvisoryRecord(record, outPath, fsImpl) {
+  const { valid, errors } = validateAdvisoryRecord(record);
+  if (!valid) {
+    return { written: false, error: `validation failed: ${errors.join("; ")}` };
   }
-});
-
-// src/domains/distribution/parity-contract.ts
-function inventoryIds(inventory, category) {
-  const list = inventory[category] ?? [];
-  return new Set(list.map((e) => e.id));
-}
-function checkCoverage(discovered, inventory) {
-  const categories = [];
-  const reasons = [];
-  for (const enforced of COVERAGE_ENFORCED_CATEGORIES) {
-    if (discovered[enforced] === void 0) {
-      reasons.push(
-        `coverage: enforced category "${enforced}" was not supplied in the discovery scan (SC-7a requires every enforced category to be scanned \u2014 cannot pass vacuously)`
-      );
-    }
-  }
-  for (const category of INVENTORY_CATEGORIES) {
-    const found = discovered[category];
-    if (found === void 0) continue;
-    const inv = inventoryIds(inventory, category);
-    const missing = [...found].filter((id3) => !inv.has(id3)).sort();
-    const phantom = [...inv].filter((id3) => !found.has(id3)).sort();
-    const ok = missing.length === 0 && phantom.length === 0;
-    categories.push({
-      category,
-      missing_from_inventory: missing,
-      phantom_in_inventory: phantom,
-      ok
-    });
-    for (const id3 of missing) {
-      reasons.push(
-        `coverage: ${category} "${id3}" exists in the repo but is MISSING from guild.inventory.v1 (silent drop \u2014 SC-7a)`
-      );
-    }
-    for (const id3 of phantom) {
-      reasons.push(
-        `coverage: ${category} "${id3}" is in guild.inventory.v1 but was NOT discovered in the repo (phantom \u2014 SC-7a)`
-      );
-    }
-  }
-  return { ok: reasons.length === 0, categories, reasons };
-}
-function checkSubset(pkg, inventory) {
-  const violations = [];
-  const reasons = [];
-  const check = (kind, ids, invSet) => {
-    for (const id3 of ids ?? []) {
-      if (!invSet.has(id3)) {
-        violations.push({ host: pkg.host, kind, id: id3 });
-        reasons.push(
-          `subset: ${pkg.host} package references ${kind} "${id3}" which is ABSENT from guild.inventory.v1 (package drift / hand-edit \u2014 SC-7b)`
-        );
+  const fsOps = fsImpl ?? realFsSeam();
+  try {
+    fsOps.mkdirp(path57.dirname(outPath));
+    const contents = JSON.stringify(record, null, 2) + "\n";
+    const tmp = outPath + ".tmp-advisory-" + Math.random().toString(36).slice(2);
+    try {
+      fsOps.writeFile(tmp, contents);
+      fsOps.rename(tmp, outPath);
+    } catch (writeErr) {
+      try {
+        fsOps.unlink(tmp);
+      } catch {
       }
+      throw writeErr;
     }
-  };
-  check("command", pkg.command_ids, inventoryIds(inventory, "commands"));
-  check("skill", pkg.skill_ids, inventoryIds(inventory, "skills"));
-  check("agent", pkg.agent_ids, inventoryIds(inventory, "agents"));
-  check("mcp_server", pkg.mcp_server_ids, inventoryIds(inventory, "mcp_servers"));
-  check("script", pkg.script_ids, inventoryIds(inventory, "scripts"));
-  check("hook", pkg.hook_ids, inventoryIds(inventory, "hooks"));
-  check("schema_version", pkg.schema_versions, inventoryIds(inventory, "schemas"));
-  return { ok: violations.length === 0, violations, reasons };
+    return { written: true, path: outPath };
+  } catch (err) {
+    return {
+      written: false,
+      error: err instanceof Error ? err.message : String(err)
+    };
+  }
 }
-function checkParity(discovered, packages, inventory) {
-  const coverage2 = checkCoverage(discovered, inventory);
-  const subset = packages.map((p) => checkSubset(p, inventory));
-  const reasons = [...coverage2.reasons, ...subset.flatMap((s) => s.reasons)];
+function realFsSeam() {
   return {
-    ok: coverage2.ok && subset.every((s) => s.ok),
-    coverage: coverage2,
-    subset,
-    reasons
+    mkdirp(absPath) {
+      fs45.mkdirSync(absPath, { recursive: true });
+    },
+    writeFile(absPath, contents) {
+      fs45.writeFileSync(absPath, contents, "utf8");
+    },
+    rename(src, dest) {
+      fs45.renameSync(src, dest);
+    },
+    unlink(absPath) {
+      fs45.unlinkSync(absPath);
+    }
   };
 }
-var DISCOVERY_RULES, COVERAGE_ENFORCED_CATEGORIES;
-var init_parity_contract = __esm({
-  "src/domains/distribution/parity-contract.ts"() {
-    init_kernel();
-    init_inventory_schema();
-    DISCOVERY_RULES = deepFreeze([
-      {
-        category: "commands",
-        globs: ["commands/*.md"],
-        id_rule: "basename without .md (commands/plan.md \u2192 'plan')",
-        enforced: true
-      },
-      {
-        category: "agents",
-        globs: ["agents/*.md"],
-        id_rule: "basename without .md (agents/architect.md \u2192 'architect')",
-        enforced: true
-      },
-      {
-        category: "skills",
-        globs: ["skills/**/SKILL.md", "skills/**/SKILL.src.md"],
-        id_rule: "the skill's `name:` frontmatter value (e.g. 'guild:review'). SKILL.src.md and its generated SKILL.md share one id (the src is the authored source).",
-        enforced: true,
-        note: "A SKILL.src.md (e.g. using-guild) is the authored source; if both SKILL.src.md and a generated SKILL.md exist they collapse to ONE id \u2014 discovery must dedupe by name, not by file."
-      },
-      {
-        category: "hooks",
-        globs: ["hooks/hooks.json"],
-        id_rule: "one entry per (event, script) binding parsed from hooks.json; id = '<event>:<script-basename>'",
-        enforced: true,
-        note: "Discovery parses hooks.json, it does not glob script files \u2014 the binding (not the script) is the surface."
-      },
-      {
-        category: "mcp_servers",
-        globs: [".mcp.json"],
-        id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-memory')",
-        enforced: true,
-        note: "Discovery parses .mcp.json; MCP is NOT inline in plugin.json (verified)."
-      },
-      {
-        category: "scripts",
-        globs: ["scripts/**/*.ts"],
-        id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts \u2192 'build-inventory'; scripts/lib/x.ts \u2192 'lib/x')",
-        enforced: true,
-        note: "Exclude __tests__/** and *.test.ts (test files are not shipped surfaces). The L6 fail-fixture adds a non-test script and requires failure."
-      },
-      {
-        category: "schemas",
-        globs: [],
-        id_rule: "the curated result-contract registry (result-contracts.ts RESULT_CONTRACTS); id = wire_schema_version",
-        enforced: false,
-        note: "Schemas are a CURATED registry, not a filesystem glob. Coverage here = the inventory's schemas[] equals result-contracts.ts RESULT_CONTRACTS (checked by L6 against the registry, not a scan)."
-      },
-      {
-        category: "docs",
-        globs: ["docs/**/*.md"],
-        id_rule: "doc slug = repo-relative path without .md (unique across the full docs/ tree)",
-        enforced: false,
-        note: "Full docs/ tree is inventoried (FU-5). Still non-enforced: docs are a coverage/curation surface, not a load-bearing package input, so a missing doc is not an SC-7 fail-fixture."
-      }
+var fs45, path57, ADVISORY_RECORD_SCHEMA, ADVISORY_BACKENDS, DEFAULT_ADVISORY_SUBSTRATE, ADVISORY_CONFIDENCE, ADVISORY_PHASES, BACKEND_SET, CONFIDENCE_SET, MODEL_TIER_SET, SUBSTRATE_SET;
+var init_advisory_record = __esm({
+  "src/domains/review/receipts/advisory-record.ts"() {
+    fs45 = __toESM(require("fs"));
+    path57 = __toESM(require("path"));
+    init_config2();
+    ADVISORY_RECORD_SCHEMA = "guild.advisory.v1";
+    ADVISORY_BACKENDS = Object.freeze([
+      "tmux_team",
+      "host_subagents",
+      "single_agent"
     ]);
-    COVERAGE_ENFORCED_CATEGORIES = Object.freeze(DISCOVERY_RULES.filter(
-      (r) => r.enforced
-    ).map((r) => r.category));
+    DEFAULT_ADVISORY_SUBSTRATE = "claude-code-cli";
+    ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
+    ADVISORY_PHASES = Object.freeze([
+      "init",
+      "ideation",
+      "planning",
+      "execution",
+      "review",
+      "ops",
+      "reflect"
+    ]);
+    BACKEND_SET = new Set(ADVISORY_BACKENDS);
+    CONFIDENCE_SET = new Set(ADVISORY_CONFIDENCE);
+    MODEL_TIER_SET = /* @__PURE__ */ new Set(["cheap", "mid", "powerful"]);
+    SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
   }
 });
 
-// src/domains/distribution/handoff-v2.ts
+// src/domains/review/broker/codex-review-trail.ts
+function extractFrontmatter(text) {
+  const lines = text.split("\n");
+  if (lines.length === 0) return null;
+  if (lines[0].trim() !== "---") return null;
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === "---") {
+      return lines.slice(1, i).join("\n");
+    }
+  }
+  return null;
+}
+function readFinalStatus(frontmatter) {
+  for (const raw of frontmatter.split("\n")) {
+    const line = raw.trimStart();
+    if (!line.startsWith("final_status")) continue;
+    const colonIdx = line.indexOf(":");
+    if (colonIdx === -1) continue;
+    let value = line.slice(colonIdx + 1).trim();
+    if (value.startsWith('"') && value.endsWith('"') || value.startsWith("'") && value.endsWith("'")) {
+      value = value.slice(1, -1);
+    }
+    return value;
+  }
+  return null;
+}
+function verifyOneFile(path86) {
+  let text;
+  try {
+    text = (0, import_node_fs3.readFileSync)(path86, "utf8");
+  } catch (err) {
+    return {
+      path: path86,
+      ok: false,
+      finalStatus: null,
+      reason: `read failed: ${err instanceof Error ? err.message : String(err)}`
+    };
+  }
+  const fm = extractFrontmatter(text);
+  if (fm === null) {
+    return {
+      path: path86,
+      ok: false,
+      finalStatus: null,
+      reason: "no YAML frontmatter found (file must start with `---`)"
+    };
+  }
+  const value = readFinalStatus(fm);
+  if (value === null) {
+    return {
+      path: path86,
+      ok: false,
+      finalStatus: null,
+      reason: "frontmatter missing `final_status:` key"
+    };
+  }
+  if (!ALLOWED_FINAL_STATUS.includes(value)) {
+    return {
+      path: path86,
+      ok: false,
+      finalStatus: value,
+      reason: `final_status: ${JSON.stringify(value)} not in allowed set ${JSON.stringify(ALLOWED_FINAL_STATUS)}`
+    };
+  }
+  return { path: path86, ok: true, finalStatus: value, reason: null };
+}
+function verifyCodexReviewTrail(dirPath) {
+  if (!(0, import_node_fs3.existsSync)(dirPath) || !(0, import_node_fs3.statSync)(dirPath).isDirectory()) {
+    return {
+      ok: false,
+      totalFiles: 0,
+      validFiles: 0,
+      invalidFiles: 0,
+      perFile: [
+        {
+          path: dirPath,
+          ok: false,
+          finalStatus: null,
+          reason: "directory does not exist or is not a directory"
+        }
+      ]
+    };
+  }
+  const entries = (0, import_node_fs3.readdirSync)(dirPath).filter((n) => n.endsWith(".md"));
+  entries.sort();
+  const perFile = [];
+  let validFiles = 0;
+  let invalidFiles = 0;
+  for (const entry of entries) {
+    const result2 = verifyOneFile((0, import_node_path3.join)(dirPath, entry));
+    perFile.push(result2);
+    if (result2.ok) validFiles += 1;
+    else invalidFiles += 1;
+  }
+  return {
+    ok: invalidFiles === 0,
+    totalFiles: entries.length,
+    validFiles,
+    invalidFiles,
+    perFile
+  };
+}
+var import_node_fs3, import_node_path3, ALLOWED_FINAL_STATUS;
+var init_codex_review_trail = __esm({
+  "src/domains/review/broker/codex-review-trail.ts"() {
+    import_node_fs3 = require("node:fs");
+    import_node_path3 = require("node:path");
+    ALLOWED_FINAL_STATUS = Object.freeze([
+      "satisfied",
+      "skipped-codex-unavailable",
+      "cap-pushback-recorded",
+      "cap-verification-only"
+    ]);
+  }
+});
+
+// src/domains/review/receipts/handoff-v2.ts
 function validateHandoffV2(value) {
   const errors = [];
   if (typeof value !== "object" || value === null || Array.isArray(value))
@@ -29764,9 +29974,21 @@ function validateStringArray2(obj2, key, required, errors) {
     if (typeof item !== "string") errors.push(`${key}[${index}] must be a string`);
   });
 }
+function isHandoffV2(value) {
+  return validateHandoffV2(value).valid;
+}
+function extractHandoffEnvelope(content) {
+  const match = /```guild\.handoff\.v2\s*\n([\s\S]*?)```/.exec(content);
+  if (!match || !match[1]) return null;
+  try {
+    return JSON.parse(match[1].trim());
+  } catch {
+    return null;
+  }
+}
 var SUMMARY_MAX_CHARS, NOTES_MAX_CHARS, ALLOWED_INJECTION_CLEAN_VALUES, ALLOWED_TOP_LEVEL_KEYS, VALID_TIERS, VALID_STATUSES;
 var init_handoff_v2 = __esm({
-  "src/domains/distribution/handoff-v2.ts"() {
+  "src/domains/review/receipts/handoff-v2.ts"() {
     init_kernel();
     SUMMARY_MAX_CHARS = 600;
     NOTES_MAX_CHARS = 200;
@@ -29789,7 +30011,7 @@ var init_handoff_v2 = __esm({
   }
 });
 
-// src/domains/distribution/review-result.ts
+// src/domains/review/receipts/review-result.ts
 function isPlainObject7(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -29853,7 +30075,7 @@ function parseReviewResult(raw) {
 }
 var RESULT_KEYS, FINDING_STRING_KEYS, isStringArray2;
 var init_review_result = __esm({
-  "src/domains/distribution/review-result.ts"() {
+  "src/domains/review/receipts/review-result.ts"() {
     RESULT_KEYS = [
       "schema_version",
       "packet_id",
@@ -29868,7 +30090,7 @@ var init_review_result = __esm({
   }
 });
 
-// src/domains/distribution/result-contracts-v2.ts
+// src/domains/review/receipts/result-contracts-v2.ts
 function obj(value, errors) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     errors.push("not a JSON object");
@@ -29955,18 +30177,18 @@ function validateQaResultV1(value) {
 }
 var PHASES;
 var init_result_contracts_v2 = __esm({
-  "src/domains/distribution/result-contracts-v2.ts"() {
+  "src/domains/review/receipts/result-contracts-v2.ts"() {
     PHASES = ["init", "ideate", "plan", "build", "qa", "ops"];
   }
 });
 
-// src/domains/distribution/result-contracts.ts
+// src/domains/review/receipts/result-contracts.ts
 function findContract(wireSchemaVersion) {
   return RESULT_CONTRACTS.find((c) => c.wire_schema_version === wireSchemaVersion);
 }
 var EXISTING_CONTRACTS, DEFERRED_CONTRACTS, RESULT_CONTRACTS, PHASE1_NORMALIZER_TARGETS, CONTRACT_VALIDATORS;
 var init_result_contracts = __esm({
-  "src/domains/distribution/result-contracts.ts"() {
+  "src/domains/review/receipts/result-contracts.ts"() {
     init_handoff_v2();
     init_kernel();
     init_review_result();
@@ -29976,7 +30198,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.handoff.v2",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/hooks/lib/handoff-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/handoff-v2.ts",
         purpose: "Specialist lane result (dispatch envelope).",
         live_caller: { path: "scripts/task-cell-host-conformance.ts", call: "normalizeResult" }
       },
@@ -29988,13 +30210,13 @@ var init_result_contracts = __esm({
         source_path: "plugin/scripts/verify-gate-pass.ts",
         // correction #2.
         purpose: "Advisory/adversarial review result (gate-pass binding).",
-        live_caller: { path: "src/domains/distribution/review-gate-pass.ts", call: "parseReviewResult" }
+        live_caller: { path: "src/domains/review/receipts/review-gate-pass.ts", call: "parseReviewResult" }
       },
       {
         wire_schema_version: "guild.phase_result.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Phase close summary and gate predicate.",
         legacy_only: true
       },
@@ -30002,7 +30224,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.permission_receipt.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Requested/selected host mode and gate policy.",
         legacy_only: true
       },
@@ -30010,7 +30232,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.host_event.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Normalized hook/tool/session event.",
         legacy_only: true
       },
@@ -30018,7 +30240,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.qa_result.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Test matrix execution, gaps, failures, release predicate.",
         legacy_only: true
       }
@@ -30049,3503 +30271,7 @@ var init_result_contracts = __esm({
   }
 });
 
-// src/domains/distribution/build-inventory.ts
-function toPosix2(p) {
-  return p.split(path57.sep).join("/");
-}
-function existsDir(p) {
-  try {
-    return fs45.statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
-function listMdFiles(dir) {
-  if (!existsDir(dir)) return [];
-  return fs45.readdirSync(dir).filter((f) => f.endsWith(".md")).sort();
-}
-function walkFiles(root, rel3, pred, out) {
-  const abs = path57.join(root, rel3);
-  if (!existsDir(abs)) return;
-  for (const name of fs45.readdirSync(abs).sort()) {
-    if (name === "node_modules" || name === "__tests__") continue;
-    const childRel = rel3 ? `${rel3}/${name}` : name;
-    const childAbs = path57.join(abs, name);
-    let st;
-    try {
-      st = fs45.statSync(childAbs);
-    } catch {
-      continue;
-    }
-    if (st.isDirectory()) {
-      walkFiles(root, childRel, pred, out);
-    } else if (pred(toPosix2(childRel), name)) {
-      out.push(toPosix2(childRel));
-    }
-  }
-}
-function readFile(abs) {
-  return fs45.readFileSync(abs, "utf8");
-}
-function frontmatterField(content, field) {
-  return readScalarField(content, field);
-}
-function discoverCommands(root) {
-  const dir = path57.join(root, "commands");
-  return listMdFiles(dir).map((file) => {
-    const id3 = file.replace(/\.md$/i, "");
-    const description = frontmatterField(readFile(path57.join(dir, file)), "description");
-    const e = { id: id3, source_path: `commands/${file}` };
-    if (description) e.description = description;
-    return e;
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverAgents(root) {
-  const dir = path57.join(root, "agents");
-  return listMdFiles(dir).map((file) => {
-    const id3 = file.replace(/\.md$/i, "");
-    const description = frontmatterField(readFile(path57.join(dir, file)), "description");
-    const e = { id: id3, source_path: `agents/${file}` };
-    if (description) e.description = description;
-    return e;
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-function isIndexedAssembler(content) {
-  const { frontmatter } = splitFrontmatter(content);
-  if (frontmatter === null) return false;
-  return readScalarField(frontmatter, "indexed") === "true";
-}
-function discoverSkills(root) {
-  const files = [];
-  walkFiles(root, "skills", (_rel, name) => name === "SKILL.md" || name === "SKILL.src.md", files);
-  const byName = /* @__PURE__ */ new Map();
-  for (const rel3 of files) {
-    const content = readFile(path57.join(root, rel3));
-    const id3 = frontmatterField(content, "name");
-    if (!id3) {
-      throw new Error(`build-inventory: skill at ${rel3} has no \`name:\` frontmatter (cannot derive id)`);
-    }
-    const isSrc = rel3.endsWith("SKILL.src.md");
-    const segs = rel3.split("/");
-    const tier = segs.length >= 3 ? segs[1] : void 0;
-    const description = frontmatterField(content, "description");
-    const entry = { id: id3, source_path: rel3 };
-    if (tier) entry.tier = tier;
-    if (description) entry.description = description;
-    if (isIndexedAssembler(content)) entry.indexed = true;
-    const prior = byName.get(id3);
-    if (!prior) {
-      byName.set(id3, { entry, isSrc });
-    } else if (isSrc && !prior.isSrc) {
-      byName.set(id3, { entry, isSrc });
-    }
-  }
-  return [...byName.values()].map((v) => v.entry).sort((a, b) => a.id.localeCompare(b.id));
-}
-function hookScriptPath(command) {
-  const m = /\$\{(?:GUILD_PLUGIN_ROOT(?::-\$\{CLAUDE_PLUGIN_ROOT\})?|CLAUDE_PLUGIN_ROOT)\}\/([^\s"']+)/.exec(command);
-  if (m) return m[1];
-  const tokens = command.trim().split(/\s+/);
-  const last = tokens[tokens.length - 1];
-  return last && last.includes("/") ? last.replace(/^\.\//, "") : null;
-}
-function discoverHooks(root) {
-  const table2 = path57.join(root, "hooks", "handlers.json");
-  if (fs45.existsSync(table2)) {
-    const rows = JSON.parse(readFile(table2)).handlers ?? [];
-    return rows.map((row) => {
-      const dir = path57.posix.dirname(row.source);
-      const e = { id: `${row.event}:${row.handler}.js`, source_path: `${dir}/dist/${row.handler}.js`, event: row.event };
-      if (row.matcher) e.matcher = row.matcher;
-      return e;
-    }).sort((a, b) => a.id.localeCompare(b.id));
-  }
-  const file = path57.join(root, "hooks", "hooks.json");
-  if (!fs45.existsSync(file)) return [];
-  const parsed = JSON.parse(readFile(file));
-  const hooksObj = parsed.hooks ?? {};
-  const entries = [];
-  for (const event of Object.keys(hooksObj)) {
-    const blocks = hooksObj[event];
-    if (!Array.isArray(blocks)) continue;
-    for (const block of blocks) {
-      const matcher = block.matcher;
-      const inner = block.hooks ?? [];
-      for (const h of inner) {
-        if (!h.command) continue;
-        const sp = hookScriptPath(h.command);
-        if (!sp) continue;
-        const base = sp.split("/").pop();
-        const e = { id: `${event}:${base}`, source_path: sp, event };
-        if (matcher) e.matcher = matcher;
-        entries.push(e);
-      }
-    }
-  }
-  return entries.sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverMcpServers(root) {
-  const file = path57.join(root, ".mcp.json");
-  if (!fs45.existsSync(file)) return [];
-  const parsed = JSON.parse(readFile(file));
-  const servers = parsed.mcpServers ?? {};
-  const entries = [];
-  for (const id3 of Object.keys(servers)) {
-    const s = servers[id3];
-    const transport = s["type"] === "http" ? "http" : "stdio";
-    const e = { id: id3, source_path: ".mcp.json", transport };
-    if (typeof s["command"] === "string") e.command = s["command"];
-    if (Array.isArray(s["args"])) e.args = s["args"].map(String);
-    if (typeof s["url"] === "string") e.url = s["url"];
-    const cap = s["mcp_capability"];
-    if (cap && typeof cap.read_only === "boolean") e.read_only = cap.read_only;
-    if (cap && typeof cap.description === "string") e.description = cap.description;
-    entries.push(e);
-  }
-  return entries.sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverScripts(root) {
-  const files = [];
-  walkFiles(
-    root,
-    "scripts",
-    (rel3, name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
-    files
-  );
-  return files.map((rel3) => {
-    const underScripts = rel3.replace(/^scripts\//, "");
-    const id3 = underScripts.replace(/\.ts$/, "");
-    return { id: id3, source_path: rel3, kind: id3.startsWith("lib/") ? "lib" : "cli" };
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverHookCliBundles(root, boundBasenames) {
-  const distDir = path57.join(root, "hooks", "dist");
-  if (!existsDir(distDir)) return [];
-  const referenced = /* @__PURE__ */ new Set();
-  for (const file of listMdFiles(path57.join(root, "commands"))) {
-    const content = readFile(path57.join(root, "commands", file));
-    for (const m of content.matchAll(/hooks\/dist\/([A-Za-z0-9_.-]+\.js)/g)) {
-      referenced.add(m[1]);
-    }
-  }
-  return [...referenced].filter((basename19) => !boundBasenames.has(basename19)).filter((basename19) => fs45.existsSync(path57.join(distDir, basename19))).map(
-    (basename19) => ({
-      id: `hooks/dist/${basename19.replace(/\.js$/, "")}`,
-      source_path: `hooks/dist/${basename19}`,
-      kind: "cli"
-    })
-  ).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverDocs(root) {
-  const files = [];
-  walkFiles(root, "docs", (_rel, name) => name.endsWith(".md"), files);
-  return files.map((rel3) => {
-    const id3 = rel3.replace(/\.md$/i, "");
-    const title = frontmatterField(readFile(path57.join(root, rel3)), "title");
-    const e = { id: id3, source_path: rel3 };
-    if (title) e.title = title;
-    return e;
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverSchemas() {
-  return RESULT_CONTRACTS.map(
-    (c) => ({
-      id: c.wire_schema_version,
-      source_path: c.source_path,
-      status: c.status,
-      validator_kind: c.validator_kind
-    })
-  ).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverSurfaces(root = PLUGIN_ROOT) {
-  const commands = discoverCommands(root);
-  const skills = discoverSkills(root);
-  const agents = discoverAgents(root);
-  const hooks = discoverHooks(root);
-  const mcp_servers = discoverMcpServers(root);
-  const boundHookBasenames = new Set(hooks.map((h) => h.source_path.split("/").pop()));
-  const scripts = [...discoverScripts(root), ...discoverHookCliBundles(root, boundHookBasenames)].sort(
-    (a, b) => a.id.localeCompare(b.id)
-  );
-  const schemas = discoverSchemas();
-  const docs = discoverDocs(root);
-  const idSet = (list) => new Set(list.map((e) => e.id));
-  const discovered = {
-    commands: idSet(commands),
-    agents: idSet(agents),
-    skills: idSet(skills),
-    hooks: idSet(hooks),
-    mcp_servers: idSet(mcp_servers),
-    scripts: idSet(scripts)
-  };
-  return { commands, skills, agents, hooks, mcp_servers, scripts, schemas, docs, discovered };
-}
-function readManifest(root) {
-  const file = path57.join(root, ".claude-plugin", "plugin.json");
-  const raw = JSON.parse(readFile(file));
-  const manifest = {
-    name: String(raw["name"] ?? ""),
-    version: String(raw["version"] ?? ""),
-    description: String(raw["description"] ?? "")
-  };
-  if (typeof raw["homepage"] === "string") manifest.homepage = raw["homepage"];
-  if (typeof raw["repository"] === "string") manifest.repository = raw["repository"];
-  if (raw["author"] && typeof raw["author"] === "object") {
-    manifest.author = raw["author"];
-  }
-  if (typeof raw["license"] === "string") manifest.license = raw["license"];
-  if (Array.isArray(raw["keywords"])) manifest.keywords = raw["keywords"].map(String);
-  return { manifest, version: manifest.version };
-}
-function buildInventory(root = PLUGIN_ROOT, generatedAt = UNSTAMPED_GENERATED_AT) {
-  const d = discoverSurfaces(root);
-  const { manifest, version } = readManifest(root);
-  const inventory = {
-    schema_version: "guild.inventory.v1",
-    generated_at: generatedAt,
-    plugin_version: version,
-    manifest,
-    commands: d.commands,
-    skills: d.skills,
-    agents: d.agents,
-    hooks: d.hooks,
-    mcp_servers: d.mcp_servers,
-    scripts: d.scripts,
-    schemas: d.schemas,
-    docs: d.docs
-  };
-  const validation = validateInventoryV1(inventory);
-  if (!validation.valid) {
-    throw new Error(
-      "build-inventory: generated inventory FAILED validation:\n  " + validation.errors.join("\n  ")
-    );
-  }
-  const coverage2 = checkCoverage(d.discovered, inventory);
-  if (!coverage2.ok) {
-    throw new Error(
-      "build-inventory: SC-7(a) coverage self-check FAILED (discovery != inventory):\n  " + coverage2.reasons.join("\n  ")
-    );
-  }
-  for (const cat of COVERAGE_ENFORCED_CATEGORIES) {
-    if (d.discovered[cat] === void 0) {
-      throw new Error(`build-inventory: enforced category "${cat}" was not scanned (internal error)`);
-    }
-  }
-  return inventory;
-}
-function serializeInventory(inventory) {
-  return JSON.stringify(inventory, null, 2) + "\n";
-}
-function parseArgs4(argv) {
-  let out;
-  let root = PLUGIN_ROOT;
-  let generatedAt = process.env["GUILD_INVENTORY_GENERATED_AT"] || UNSTAMPED_GENERATED_AT;
-  let check = false;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--out" && argv[i + 1] !== void 0) out = argv[++i];
-    else if (a.startsWith("--out=")) out = a.slice("--out=".length);
-    else if (a === "--root" && argv[i + 1] !== void 0) root = path57.resolve(argv[++i]);
-    else if (a.startsWith("--root=")) root = path57.resolve(a.slice("--root=".length));
-    else if (a === "--generated-at" && argv[i + 1] !== void 0) generatedAt = argv[++i];
-    else if (a.startsWith("--generated-at=")) generatedAt = a.slice("--generated-at=".length);
-    else if (a === "--check") check = true;
-    else return { error: `unknown argument: ${a}` };
-  }
-  return { out, root, generatedAt, check };
-}
-function main() {
-  const parsed = parseArgs4(process.argv.slice(2));
-  if ("error" in parsed) {
-    process.stderr.write(
-      parsed.error + "\nusage: build-inventory.ts [--out <path>] [--root <pluginRoot>] [--generated-at <iso>] [--check]\n"
-    );
-    return 1;
-  }
-  const outPath = parsed.out ?? path57.join(parsed.root, "guild.inventory.json");
-  let inventory;
-  try {
-    inventory = buildInventory(parsed.root, parsed.generatedAt);
-  } catch (err) {
-    process.stderr.write(String(err instanceof Error ? err.message : err) + "\n");
-    return 2;
-  }
-  const serialized = serializeInventory(inventory);
-  if (parsed.check) {
-    let onDisk = null;
-    try {
-      onDisk = fs45.readFileSync(outPath, "utf8");
-    } catch {
-      onDisk = null;
-    }
-    if (onDisk === null) {
-      process.stderr.write(`build-inventory --check: ${outPath} does not exist (run without --check to generate)
-`);
-      return 2;
-    }
-    if (onDisk !== serialized) {
-      process.stderr.write(
-        `build-inventory --check: ${outPath} is STALE \u2014 regenerate with \`npx tsx scripts/build-inventory.ts\`
-`
-      );
-      return 2;
-    }
-    process.stdout.write(`build-inventory: ${outPath} is up to date.
-`);
-    return 0;
-  }
-  try {
-    fs45.writeFileSync(outPath, serialized);
-  } catch (err) {
-    process.stderr.write(`build-inventory: cannot write ${outPath}: ${String(err)}
-`);
-    return 1;
-  }
-  process.stdout.write(
-    `build-inventory: wrote ${outPath} (${inventory.commands.length} commands, ${inventory.skills.length} skills, ${inventory.agents.length} agents, ${inventory.hooks.length} hooks, ${inventory.mcp_servers.length} mcp, ${inventory.scripts.length} scripts, ${inventory.schemas.length} schemas, ${inventory.docs.length} docs)
-`
-  );
-  return 0;
-}
-var fs45, path57, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT;
-var init_build_inventory = __esm({
-  "src/domains/distribution/build-inventory.ts"() {
-    fs45 = __toESM(require("node:fs"));
-    path57 = __toESM(require("node:path"));
-    init_inventory_schema();
-    init_state();
-    init_parity_contract();
-    init_result_contracts();
-    init_kernel();
-    PLUGIN_ROOT = findPluginRoot(__dirname) ?? path57.resolve(__dirname, "../../..");
-    UNSTAMPED_GENERATED_AT = "1970-01-01T00:00:00.000Z";
-  }
-});
-
-// src/domains/distribution/domain-fold.ts
-function domainTree(domain) {
-  return domain === "adapters" ? ADAPTER_TREE : `src/domains/${domain}`;
-}
-function checkDomainBijection(surfaces, foldedInto, claims) {
-  const claimed = /* @__PURE__ */ new Map();
-  const missing = [];
-  for (const [rowId, target] of claims) {
-    const m = /^domain:([^#]+)#(.+)$/.exec(target);
-    if (!m) continue;
-    const [, domain, name] = m;
-    if (!surfaces.get(domain)?.has(name)) missing.push(`${rowId} -> ${target}`);
-    let set = claimed.get(domain);
-    if (!set) claimed.set(domain, set = /* @__PURE__ */ new Set());
-    set.add(name);
-  }
-  const rows = [...DOMAIN_IDS, "adapters"].map((id3) => ({
-    id: id3,
-    tree: domainTree(id3),
-    modules: [...foldedInto.get(id3) ?? []].sort(),
-    exports: surfaces.get(id3)?.size ?? 0,
-    orphans: [...surfaces.get(id3) ?? []].filter((n) => !claimed.get(id3)?.has(n)).sort()
-  }));
-  const orphans = rows.reduce((total, row) => total + row.orphans.length, 0);
-  return { ok: orphans === 0 && missing.length === 0, rows, orphans, missing };
-}
-var DOMAIN_IDS, ADAPTER_TREE, MODULE_TO_DOMAIN;
-var init_domain_fold = __esm({
-  "src/domains/distribution/domain-fold.ts"() {
-    init_kernel();
-    DOMAIN_IDS = frozenList([
-      "config",
-      "dispatch",
-      "distribution",
-      "evolve",
-      "kernel",
-      "knowledge",
-      "lifecycle",
-      "review",
-      "security",
-      "state",
-      "teams",
-      "telemetry"
-    ]);
-    ADAPTER_TREE = "src/adapters";
-    MODULE_TO_DOMAIN = sealMap(
-      [
-        ["kernel", "kernel"],
-        ["state", "state"],
-        ["migrations", "state"],
-        ["workspace", "state"],
-        ["security", "security"],
-        ["config", "config"],
-        ["capability", "config"],
-        ["prompting", "config"],
-        ["lifecycle", "lifecycle"],
-        ["initiatives", "lifecycle"],
-        ["operations", "lifecycle"],
-        ["loops", "lifecycle"],
-        ["intake", "lifecycle"],
-        ["documents", "lifecycle"],
-        ["knowledge", "knowledge"],
-        ["context", "knowledge"],
-        ["learning", "knowledge"],
-        ["teams", "teams"],
-        ["specialists", "teams"],
-        ["templates", "teams"],
-        ["dispatch", "dispatch"],
-        ["communication", "dispatch"],
-        ["review", "review"],
-        ["quality", "review"],
-        ["evolution", "evolve"],
-        ["evals", "evolve"],
-        ["telemetry", "telemetry"],
-        // Manifest-only module: the status dashboard launcher is a producer surface
-        // (KTD66) whose read models belong with run telemetry. T01 proposed it; T12
-        // ratifies it — the module owns host surfaces and no TypeScript of its own.
-        ["dashboard", "telemetry"],
-        ["distribution", "distribution"],
-        ["docs-sync", "distribution"],
-        // Not a domain: the host maps project into src/adapters (KTD1/KTD4). Host
-        // identity (registry, detection, session context, the adapter contracts) is
-        // truth and lives in config; the coverage row follows the declaring file.
-        ["host-runtime", "adapters"]
-      ],
-      "MODULE_TO_DOMAIN"
-    );
-  }
-});
-
-// src/domains/distribution/check-domain-ownership.ts
-function listDirs(abs) {
-  try {
-    return fs46.readdirSync(abs, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
-  } catch {
-    return [];
-  }
-}
-function walkTs(abs, out = []) {
-  let entries;
-  try {
-    entries = fs46.readdirSync(abs, { withFileTypes: true });
-  } catch {
-    return out;
-  }
-  for (const e of entries.sort((a, b) => a.name < b.name ? -1 : 1)) {
-    const p = path58.join(abs, e.name);
-    if (e.isDirectory()) walkTs(p, out);
-    else if (e.isFile() && /\.tsx?$/.test(e.name)) out.push(p);
-  }
-  return out;
-}
-function walkFiles2(abs, out = []) {
-  let entries;
-  try {
-    entries = fs46.readdirSync(abs, { withFileTypes: true });
-  } catch {
-    return out;
-  }
-  for (const e of entries.sort((a, b) => a.name < b.name ? -1 : 1)) {
-    const p = path58.join(abs, e.name);
-    if (e.isDirectory()) walkFiles2(p, out);
-    else if (e.isFile()) out.push(p);
-  }
-  return out;
-}
-function lexShim(src) {
-  const out = [];
-  let i = 0;
-  const n = src.length;
-  while (i < n) {
-    const c = src[i];
-    if (isShimSpace(c)) {
-      i++;
-      continue;
-    }
-    if (c === "/" && src[i + 1] === "/") {
-      while (i < n && !isLineTerminator(src[i])) i++;
-      continue;
-    }
-    if (c === "/" && src[i + 1] === "*") {
-      const j = src.indexOf("*/", i + 2);
-      if (j === -1) {
-        out.push({ kind: "punct", text: "/*" });
-        i = n;
-        continue;
-      }
-      i = j + 2;
-      continue;
-    }
-    if (c === '"' || c === "'" || c === "`") {
-      let j = i + 1;
-      while (j < n && src[j] !== c) {
-        if (src[j] === "\\") j++;
-        j++;
-      }
-      out.push({ kind: "str", text: c === "`" ? "`" + src.slice(i + 1, j) : src.slice(i + 1, j) });
-      i = j + 1;
-      continue;
-    }
-    if (/[A-Za-z_$]/.test(c)) {
-      let j = i + 1;
-      while (j < n && /[\w$]/.test(src[j])) j++;
-      out.push({ kind: "id", text: src.slice(i, j) });
-      i = j;
-      continue;
-    }
-    out.push({ kind: "punct", text: c });
-    i++;
-  }
-  return out;
-}
-function shimDefect(root, abs) {
-  const toks = lexShim(fs46.readFileSync(abs, "utf8"));
-  if (toks.length === 0) return "it re-exports nothing";
-  let i = 0;
-  const at = (k) => toks[k];
-  const isId = (t, text) => t !== void 0 && t.kind === "id" && (text === void 0 || t.text === text);
-  const isPunct2 = (t, text) => t !== void 0 && t.kind === "punct" && t.text === text;
-  const isName = (t) => t !== void 0 && (t.kind === "id" || t.kind === "str" && !t.text.startsWith("`"));
-  const excerpt = (k) => toks.slice(k, k + 8).map((t) => t.kind === "str" ? JSON.stringify(t.text) : t.text).join(" ").slice(0, 60);
-  while (i < toks.length) {
-    const start = i;
-    if (!isId(at(i), "export")) return `statement is not a re-export: ${excerpt(start)}`;
-    i++;
-    if (isId(at(i), "type")) i++;
-    if (isPunct2(at(i), "*")) {
-      i++;
-      if (isId(at(i), "as")) {
-        i++;
-        if (!isName(at(i))) return `statement is not a re-export: ${excerpt(start)}`;
-        i++;
-      }
-    } else if (isPunct2(at(i), "{")) {
-      i++;
-      while (!isPunct2(at(i), "}")) {
-        if (isId(at(i), "type")) i++;
-        if (!isName(at(i))) return `statement is not a re-export: ${excerpt(start)}`;
-        i++;
-        if (isId(at(i), "as")) {
-          i++;
-          if (!isName(at(i))) return `statement is not a re-export: ${excerpt(start)}`;
-          i++;
-        }
-        if (isPunct2(at(i), ",")) i++;
-        else if (!isPunct2(at(i), "}")) return `statement is not a re-export: ${excerpt(start)}`;
-      }
-      i++;
-    } else {
-      return `statement is not a re-export: ${excerpt(start)}`;
-    }
-    if (!isId(at(i), "from")) return `statement is not a re-export: ${excerpt(start)}`;
-    i++;
-    const spec = at(i);
-    if (spec === void 0 || spec.kind !== "str" || spec.text.startsWith("`")) return "re-export specifier is not a string literal";
-    i++;
-    if (isPunct2(at(i), ";")) i++;
-    if (spec.text.includes("\\")) return `re-export specifier contains an escape sequence: ${spec.text}`;
-    if (!spec.text.startsWith(".")) return `re-exports from a package specifier: ${spec.text}`;
-    const target = toPosix3(path58.relative(root, path58.resolve(path58.dirname(abs), spec.text)));
-    if (!isShimTarget(target)) {
-      return `re-exports from ${target}, not a domain`;
-    }
-  }
-  return null;
-}
-function validateDomainOwnership(root = PLUGIN_ROOT) {
-  const violations = [];
-  const expected = new Set(DOMAIN_IDS);
-  const present2 = listDirs(path58.join(root, "src", "domains"));
-  for (const d of present2) {
-    if (!expected.has(d)) {
-      violations.push({ rule: "unknown_domain", detail: `src/domains/${d} is not one of the twelve domains (KTD1)` });
-    }
-  }
-  for (const d of DOMAIN_IDS) {
-    if (!present2.includes(d)) {
-      violations.push({ rule: "missing_domain", detail: `src/domains/${d} does not exist` });
-      continue;
-    }
-    if (!fs46.existsSync(path58.join(root, "src", "domains", d, "index.ts"))) {
-      violations.push({ rule: "missing_domain_index", detail: `src/domains/${d}/index.ts is missing (KTD27)` });
-    }
-  }
-  if (!fs46.existsSync(path58.join(root, ADAPTER_TREE, "index.ts"))) {
-    violations.push({ rule: "missing_domain_index", detail: `${ADAPTER_TREE}/index.ts is missing (KTD4)` });
-  }
-  const owner = /* @__PURE__ */ new Map();
-  let files = 0;
-  for (const tree of [...DOMAIN_IDS.map(domainTree), ADAPTER_TREE]) {
-    for (const abs of walkTs(path58.join(root, tree))) {
-      const rel3 = toPosix3(path58.relative(path58.join(root, tree), abs));
-      files += 1;
-      const prior = owner.get(rel3);
-      if (prior && prior !== tree) {
-        violations.push({ rule: "duplicate_file_owner", detail: `${rel3} is owned by both ${prior} and ${tree}` });
-      }
-    }
-  }
-  for (const { id: id3, path: abs } of moduleManifestFiles(root)) {
-    const domain = MODULE_TO_DOMAIN.get(id3);
-    const rel3 = toPosix3(path58.relative(root, abs));
-    if (!domain) {
-      violations.push({ rule: "unmapped_module", detail: `${rel3}: module ${id3} has no domain home in the KTD36 fold` });
-      continue;
-    }
-    const expected2 = `${domainTree(domain)}/modules/${id3}.manifest.json`;
-    if (rel3 !== expected2) {
-      violations.push({ rule: "misplaced_module_manifest", detail: `${rel3} belongs at ${expected2}` });
-    }
-  }
-  const modulesDir = path58.join(root, "src", "modules");
-  for (const abs of walkFiles2(modulesDir)) {
-    const rel3 = toPosix3(path58.relative(root, abs));
-    const id3 = toPosix3(path58.relative(modulesDir, abs)).split("/")[0];
-    const domain = MODULE_TO_DOMAIN.get(id3);
-    if (/\.ts$/.test(abs)) {
-      violations.push({
-        rule: "module_holds_implementation",
-        detail: `${rel3} is TypeScript in the retired module tree; it belongs in ${domain ? domainTree(domain) : "a domain"}`
-      });
-    } else {
-      violations.push({ rule: "retired_module_tree", detail: `${rel3} sits in the retired src/modules tree` });
-    }
-  }
-  const claimed = /* @__PURE__ */ new Set();
-  for (const domain of MODULE_TO_DOMAIN.values()) claimed.add(domain);
-  for (const d of DOMAIN_IDS) {
-    if (!claimed.has(d)) {
-      violations.push({ rule: "unclaimed_domain", detail: `no module folds into ${d}; the KTD36 map is not surjective` });
-    }
-  }
-  for (const tree of ["src", "scripts", "hooks", "mcp-servers"]) {
-    for (const abs of walkTs(path58.join(root, tree))) {
-      if (path58.basename(path58.dirname(abs)) !== "workflows") continue;
-      if (!toPosix3(path58.relative(root, abs)).startsWith("src/")) continue;
-      violations.push({ rule: "workflows_tree", detail: `${toPosix3(path58.relative(root, abs))} lives under a retired workflows/ tree (KTD27)` });
-    }
-  }
-  return { ok: violations.length === 0, domains: DOMAIN_IDS.length, files, violations };
-}
-function formatDomainOwnership(result2) {
-  if (result2.ok) return "";
-  return [
-    `check-domain-ownership: ${result2.violations.length} violation(s)`,
-    ...result2.violations.map((v) => `  [${v.rule}] ${v.detail}`)
-  ].join("\n");
-}
-function parseRoot(argv) {
-  let root = PLUGIN_ROOT;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--root" && argv[i + 1] !== void 0) root = path58.resolve(argv[++i]);
-    else if (arg.startsWith("--root=")) root = path58.resolve(arg.slice("--root=".length));
-    else return { error: `unknown argument: ${arg}` };
-  }
-  return root;
-}
-function runDomainOwnershipCheck(argv = process.argv.slice(2)) {
-  const root = parseRoot(argv);
-  if (typeof root !== "string") {
-    process.stderr.write(`${root.error}
-usage: check-domain-ownership.ts [--root <pluginRoot>]
-`);
-    return 1;
-  }
-  try {
-    const domains = validateDomainOwnership(root);
-    const inventory = buildInventory(root);
-    const manifests = loadModuleManifests(root);
-    const ownership = validateModuleOwnership(inventory, manifests);
-    const health = validateModuleHealth(root, manifests, (id3) => `${domainTree(MODULE_TO_DOMAIN.get(id3) ?? id3)}/index.ts`);
-    if (!domains.ok || !ownership.ok || !health.ok) {
-      const details = [
-        formatDomainOwnership(domains),
-        formatOwnershipValidation(ownership),
-        formatModuleHealthValidation(health)
-      ].filter((message) => message.length > 0).join("\n");
-      process.stderr.write(details + "\n");
-      return 2;
-    }
-    process.stdout.write(
-      `check-domain-ownership: ${domains.domains} domains own ${domains.files} TypeScript files, each exactly once; ${manifests.length} modules own ${inventory.commands.length} commands, ${inventory.skills.length} skills, ${inventory.agents.length} agents, ${inventory.hooks.length} hooks, ${inventory.mcp_servers.length} mcp servers, ${inventory.scripts.length} scripts
-`
-    );
-    return 0;
-  } catch (error) {
-    process.stderr.write(`${error.message}
-`);
-    return 1;
-  }
-}
-var fs46, path58, toPosix3, isShimTarget, isLineTerminator, isShimSpace;
-var init_check_domain_ownership = __esm({
-  "src/domains/distribution/check-domain-ownership.ts"() {
-    fs46 = __toESM(require("node:fs"));
-    path58 = __toESM(require("node:path"));
-    init_build_inventory();
-    init_domain_fold();
-    init_kernel();
-    toPosix3 = (value) => value.split(path58.sep).join("/");
-    isShimTarget = (target) => target === ADAPTER_TREE || target.startsWith(`${ADAPTER_TREE}/`) || target.startsWith("src/domains/");
-    isLineTerminator = (c) => c === "\n" || c === "\r" || c === "\u2028" || c === "\u2029";
-    isShimSpace = (c) => isLineTerminator(c) || /\s/.test(c);
-  }
-});
-
-// src/domains/distribution/equivalence-contract.ts
-function normalizeJson(value, keyPath = "") {
-  if (Array.isArray(value)) {
-    const mapped = value.map((v) => normalizeJson(v));
-    const leaf = keyPath.split(".").pop() ?? "";
-    if (SORTED_MANIFEST_ARRAYS.has(leaf) && mapped.every((v) => typeof v === "string")) {
-      return [...mapped].sort();
-    }
-    return mapped;
-  }
-  if (value && typeof value === "object") {
-    const out = {};
-    for (const k of Object.keys(value).sort()) {
-      if (PROVENANCE_FIELDS.has(k)) continue;
-      out[k] = normalizeJson(value[k], k);
-    }
-    return out;
-  }
-  return value;
-}
-function normalizeText(text) {
-  return text.replace(/\r\n/g, "\n").split("\n").map((line) => line.replace(/[ \t]+$/g, "")).join("\n").replace(/\n+$/g, "\n");
-}
-function jsonEquivalent(a, b) {
-  return JSON.stringify(normalizeJson(a)) === JSON.stringify(normalizeJson(b));
-}
-function textEquivalent(a, b) {
-  return normalizeText(a) === normalizeText(b);
-}
-function assertFloor(surface, side, presentIds, expectedIds, reasons) {
-  const present2 = new Set(presentIds);
-  for (const id3 of expectedIds) {
-    if (!present2.has(id3)) {
-      reasons.push(
-        `equivalence: ${side} package is missing expected ${surface} "${id3}" \u2014 snapshot did not load the full tree (vacuity guard, SC-2)`
-      );
-    }
-  }
-}
-function compareIdMap(surface, committed, generated, reasons) {
-  const cIds = new Set(Object.keys(committed));
-  const gIds = new Set(Object.keys(generated));
-  for (const id3 of cIds) {
-    if (!gIds.has(id3)) {
-      reasons.push(`equivalence: ${surface} "${id3}" present in committed package but MISSING from generated (SC-2)`);
-      continue;
-    }
-    if (!textEquivalent(committed[id3], generated[id3])) {
-      reasons.push(`equivalence: ${surface} "${id3}" content differs between committed and generated (SC-2)`);
-    }
-  }
-  for (const id3 of gIds) {
-    if (!cIds.has(id3)) {
-      reasons.push(`equivalence: ${surface} "${id3}" present in generated package but has NO committed counterpart and is not an enumerated addition (SC-2)`);
-    }
-  }
-}
-function checkClaudeEquivalence(committed, generated, expected) {
-  const reasons = [];
-  const compared = [];
-  if (expected) {
-    assertFloor("command", "committed", Object.keys(committed.commands), expected.commands, reasons);
-    assertFloor("command", "generated", Object.keys(generated.commands), expected.commands, reasons);
-    assertFloor("skill", "committed", Object.keys(committed.skills), expected.skills, reasons);
-    assertFloor("skill", "generated", Object.keys(generated.skills), expected.skills, reasons);
-    assertFloor("agent", "committed", Object.keys(committed.agents), expected.agents, reasons);
-    assertFloor("agent", "generated", Object.keys(generated.agents), expected.agents, reasons);
-    assertFloor("script_ref", "committed", committed.script_refs, expected.script_refs, reasons);
-    assertFloor("script_ref", "generated", generated.script_refs, expected.script_refs, reasons);
-  }
-  compared.push("manifest");
-  if (!jsonEquivalent(committed.manifest, generated.manifest)) {
-    reasons.push("equivalence: manifest (.claude-plugin/plugin.json) differs after normalization (SC-2)");
-  }
-  compared.push("commands", "skills", "agents");
-  compareIdMap("commands", committed.commands, generated.commands, reasons);
-  compareIdMap("skills", committed.skills, generated.skills, reasons);
-  compareIdMap("agents", committed.agents, generated.agents, reasons);
-  compared.push("hooks_json");
-  if (!jsonEquivalent(committed.hooks_json, generated.hooks_json)) {
-    reasons.push(
-      "equivalence: hooks/hooks.json differs after normalization \u2014 if this is the L5b SessionStart injection, mask it per INTENTIONAL_EXCLUSIONS before comparing (SC-2/SC-8)"
-    );
-  }
-  compared.push("bootstrap_sh");
-  if (!textEquivalent(committed.bootstrap_sh, generated.bootstrap_sh)) {
-    reasons.push("equivalence: hooks/bootstrap.sh differs after normalization (SC-2)");
-  }
-  compared.push("mcp_json");
-  if (!jsonEquivalent(committed.mcp_json, generated.mcp_json)) {
-    reasons.push("equivalence: .mcp.json (MCP server references) differs after normalization (SC-2)");
-  }
-  compared.push("script_refs");
-  const cRefs = new Set(committed.script_refs);
-  const gRefs = new Set(generated.script_refs);
-  for (const r of cRefs) {
-    if (!gRefs.has(r)) reasons.push(`equivalence: script ref "${r}" in committed but MISSING from generated (SC-2)`);
-  }
-  for (const r of gRefs) {
-    if (!cRefs.has(r)) reasons.push(`equivalence: script ref "${r}" in generated but not in committed (SC-2)`);
-  }
-  return { ok: reasons.length === 0, reasons, surfaces_compared: compared };
-}
-var EQUIVALENCE_SURFACES, INTENTIONAL_EXCLUSIONS, PROVENANCE_FIELDS, SORTED_MANIFEST_ARRAYS;
-var init_equivalence_contract = __esm({
-  "src/domains/distribution/equivalence-contract.ts"() {
-    init_kernel();
-    EQUIVALENCE_SURFACES = Object.freeze([
-      "manifest",
-      "commands",
-      "skills",
-      "agents",
-      "hooks_json",
-      "bootstrap_sh",
-      "mcp_json",
-      "script_refs"
-    ]);
-    INTENTIONAL_EXCLUSIONS = deepFreeze([
-      {
-        path: "hooks_json.SessionStart (using-guild additionalContext injection)",
-        reason: "L5b deliberately changes Claude SessionStart from bootstrap.sh plain-stdout banners to hookSpecificOutput.additionalContext injection \u2014 a chosen format change, NOT zero-delta (spec SC-8).",
-        verified_by: "L5b golden test (NOT this equivalence check)."
-      },
-      {
-        path: "*._rendered_at, *._source_version, generated_at",
-        reason: "Render-provenance fields are build metadata the committed package does not carry; they are normalized OUT before comparison, never compared.",
-        verified_by: "normalizeJson() strips them (PROVENANCE_FIELDS)."
-      },
-      {
-        path: "manifest.skills, manifest.commands, manifest.agents (glob ordering)",
-        reason: "The generated manifest's skill/command/agent path globs derive from the inventory in a canonical order; ordering is not semantically meaningful.",
-        verified_by: "normalizeJson() sorts arrays of path-strings for these manifest fields (see SORTED_MANIFEST_ARRAYS) so order deltas are not failures."
-      }
-    ]);
-    PROVENANCE_FIELDS = sealSet([
-      "_rendered_at",
-      "_source_version",
-      "generated_at"
-    ], "PROVENANCE_FIELDS");
-    SORTED_MANIFEST_ARRAYS = sealSet(["skills", "commands", "agents"], "SORTED_MANIFEST_ARRAYS");
-  }
-});
-
-// src/domains/distribution/module-resources.ts
-function toPosix4(value) {
-  return value.split(path59.sep).join("/");
-}
-function sha2565(content) {
-  return crypto14.createHash("sha256").update(content).digest("hex");
-}
-function categoryEntries(inventory, category) {
-  return inventory[category];
-}
-function skillCompanionFiles(skillDir, rel3 = "", out = []) {
-  for (const e of fs47.readdirSync(path59.join(skillDir, rel3), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
-    const r = rel3 ? `${rel3}/${e.name}` : e.name;
-    if (e.isDirectory()) skillCompanionFiles(skillDir, r, out);
-    else if (e.isFile()) out.push(r);
-  }
-  return out;
-}
-function buildModuleResourcePlan(root = PLUGIN_ROOT) {
-  const inventory = buildInventory(root);
-  const manifests = loadModuleManifests(root);
-  const ownership = validateModuleOwnership(inventory, manifests);
-  if (!ownership.ok) {
-    throw new Error("surface projection requires valid module ownership");
-  }
-  const plans = /* @__PURE__ */ new Map();
-  const manifestById = new Map(manifests.map((manifest) => [manifest.id, manifest]));
-  for (const manifest of manifests) {
-    plans.set(manifest.id, {
-      module_id: manifest.id,
-      entries: []
-    });
-  }
-  const seen = /* @__PURE__ */ new Set();
-  for (const category of OWNED_INVENTORY_CATEGORIES) {
-    for (const entry of categoryEntries(inventory, category)) {
-      const owners = ownersFor(manifests, category, entry.id);
-      if (owners.length !== 1) {
-        throw new Error(`expected exactly one owner for ${category}:${entry.id}; got ${owners.join(",")}`);
-      }
-      const owner = owners[0];
-      if (!manifestById.has(owner)) {
-        throw new Error(`unknown owner ${owner} for ${category}:${entry.id}`);
-      }
-      const sourceAbs = path59.join(root, entry.source_path);
-      if (!fs47.existsSync(sourceAbs) || !fs47.statSync(sourceAbs).isFile()) {
-        throw new Error(`source for ${category}:${entry.id} is missing or not a file: ${entry.source_path}`);
-      }
-      const content = fs47.readFileSync(sourceAbs);
-      const key = `${owner}:${entry.source_path}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      plans.get(owner).entries.push({
-        category,
-        id: entry.id,
-        source_path: entry.source_path,
-        sha256: sha2565(content)
-      });
-      if (category === "skills") {
-        const skillDir = path59.dirname(sourceAbs);
-        for (const sib of skillCompanionFiles(skillDir)) {
-          if (sib === "SKILL.md" || sib === "SKILL.src.md") continue;
-          if (sib === "evals.json" || sib.endsWith("/evals.json") || sib.endsWith(".evals.json")) continue;
-          const sibAbs = path59.join(skillDir, sib);
-          const sibSourcePath = toPosix4(path59.relative(root, sibAbs));
-          const sibKey = `${owner}:${sibSourcePath}`;
-          if (seen.has(sibKey)) continue;
-          seen.add(sibKey);
-          plans.get(owner).entries.push({
-            category: "skills",
-            id: `${entry.id}/${sib}`,
-            source_path: sibSourcePath,
-            sha256: sha2565(fs47.readFileSync(sibAbs))
-          });
-        }
-      }
-    }
-  }
-  return [...plans.values()].sort((a, b) => a.module_id.localeCompare(b.module_id));
-}
-var crypto14, fs47, path59, MODULE_RESOURCES_SCHEMA_VERSION;
-var init_module_resources = __esm({
-  "src/domains/distribution/module-resources.ts"() {
-    crypto14 = __toESM(require("node:crypto"));
-    fs47 = __toESM(require("node:fs"));
-    path59 = __toESM(require("node:path"));
-    init_build_inventory();
-    init_kernel();
-    MODULE_RESOURCES_SCHEMA_VERSION = "guild.module_resources.v1";
-  }
-});
-
-// src/domains/distribution/per-host-packaging.ts
-var per_host_packaging_exports = {};
-__export(per_host_packaging_exports, {
-  renderAgentsPackage: () => renderAgentsPackage,
-  renderAntigravityManifest: () => renderAntigravityManifest,
-  renderClaudeMarketplacePackage: () => renderClaudeMarketplacePackage,
-  renderClaudePluginPackage: () => renderClaudePluginPackage,
-  renderCodexGitInstallManifest: () => renderCodexGitInstallManifest,
-  renderCodexPluginJson: () => renderCodexPluginJson,
-  renderPiManifest: () => renderPiManifest,
-  renderWrappedCliPackage: () => renderWrappedCliPackage,
-  validateManifest: () => validateManifest2
-});
-function validateManifest2(manifest) {
-  const errors = [];
-  if (!manifest || typeof manifest !== "object") {
-    return { valid: false, errors: ["manifest must be a non-null object"] };
-  }
-  const m = manifest;
-  if (typeof m["name"] !== "string" || m["name"].trim() === "") {
-    errors.push("manifest.name must be a non-empty string");
-  }
-  if (typeof m["version"] !== "string" || m["version"].trim() === "") {
-    errors.push("manifest.version must be a non-empty string");
-  }
-  if (typeof m["description"] !== "string") {
-    errors.push("manifest.description must be a string");
-  }
-  return { valid: errors.length === 0, errors };
-}
-function commandNameFromPath(commandPath) {
-  const base = commandPath.split("/").pop() ?? commandPath;
-  return base.replace(/\.md$/i, "");
-}
-function remapSkillDirsToPackageRoot(skillDirs, agentsSkillRoot) {
-  return skillDirs.map((dir) => {
-    const under = dir.replace(/^\.\/skills\//, "").replace(/\/$/, "");
-    return `${agentsSkillRoot}/${under}/`;
-  });
-}
-function degradedCommandNames(manifest, unsupported) {
-  const commands = (manifest.commands ?? []).map((cmdPath) => ({
-    name: commandNameFromPath(cmdPath)
-  }));
-  if (commands.length > 0) {
-    unsupported.push({
-      field: "commands[].source_path",
-      reason: "commands/*.md prompt bodies are a Claude-Code-only artifact and are not packaged for this host; Guild's phase verbs are dispatched by reading the bundled skill tree instead (see AGENTS.md)."
-    });
-  }
-  return commands;
-}
-function renderCodexPluginJson(manifest, opts) {
-  void opts;
-  const result2 = {
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    skills: "./.agents/skills/",
-    hooks: "./hooks/codex-hooks.json",
-    interface: {
-      displayName: "Guild Stack",
-      shortDescription: "Specialist agent teams for Codex",
-      longDescription: manifest.description,
-      ...manifest.author?.name ? { developerName: manifest.author.name } : {},
-      category: "Developer Tools",
-      capabilities: ["Read", "Write"],
-      ...manifest.homepage ? { websiteURL: manifest.homepage } : {},
-      defaultPrompt: [
-        "Run a Guild planning pass for this task",
-        "Review this implementation with Guild"
-      ],
-      brandColor: "#202A44"
-    }
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  const mcpServers = renderCodexMcpServers(manifest);
-  if (Object.keys(mcpServers).length > 0) result2.mcpServers = mcpServers;
-  return result2;
-}
-function renderClaudePluginPackage(manifest, _opts) {
-  const result2 = {
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  if (manifest.skills && manifest.skills.length > 0) result2.skills = [...manifest.skills].sort();
-  if (manifest.commands && manifest.commands.length > 0) result2.commands = [...manifest.commands].sort();
-  if (manifest.agents && manifest.agents.length > 0) result2.agents = [...manifest.agents].sort();
-  return result2;
-}
-function renderClaudeMarketplacePackage(manifest, _opts) {
-  const owner = {
-    name: manifest.author?.name ?? "Guild",
-    ...manifest.author?.email ? { email: manifest.author.email } : {}
-  };
-  const plugin = {
-    name: manifest.name,
-    source: "./",
-    // Single-sourced from the neutral manifest description (which is the committed
-    // .claude-plugin/plugin.json description) so the marketplace plugin blurb can
-    // never drift from the plugin manifest.
-    description: manifest.description,
-    version: manifest.version
-  };
-  if (manifest.homepage !== void 0) plugin.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) plugin.repository = manifest.repository;
-  if (manifest.author !== void 0) plugin.author = manifest.author;
-  if (manifest.license !== void 0) plugin.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) plugin.keywords = [...manifest.keywords];
-  return {
-    name: manifest.name,
-    description: "Guild marketplace for Claude Code plugins focused on specialist agent teams, durable memory, and evidence-based evolution.",
-    owner,
-    plugins: [plugin]
-  };
-}
-function renderCodexMcpServers(manifest) {
-  const mcpServers = {};
-  for (const s of manifest.mcpServers ?? []) {
-    if (s.transport !== "stdio" || !s.command) continue;
-    const args = (s.args ?? []).map(
-      (a) => a.startsWith(CLAUDE_PLUGIN_ROOT_TOKEN) ? a.slice(CLAUDE_PLUGIN_ROOT_TOKEN.length) : a
-    );
-    const unresolvable = args.find((a) => {
-      if (a.includes("${")) return true;
-      if (path60.posix.isAbsolute(a) || path60.win32.isAbsolute(a)) return true;
-      const norm = path60.posix.normalize(a.replace(/\\/g, "/"));
-      if (norm === ".." || norm.startsWith("../")) return true;
-      return false;
-    });
-    if (unresolvable !== void 0) {
-      throw new Error(
-        `renderCodexGitInstallManifest: MCP server "${s.id}" has an arg that cannot be made plugin-relative (${unresolvable}). Codex resolves relative args against cwd ".", so every path arg must be relative to the plugin root.`
-      );
-    }
-    mcpServers[s.id] = {
-      type: "stdio",
-      command: s.command,
-      args: [...args, NO_CWD_FALLBACK_FLAG],
-      cwd: "."
-    };
-  }
-  return mcpServers;
-}
-function renderCodexGitInstallManifest(manifest, _opts) {
-  const mcpServers = renderCodexMcpServers(manifest);
-  return {
-    name: manifest.name,
-    version: manifest.version,
-    mcpServers
-  };
-}
-function renderPiManifest(manifest, opts, spec) {
-  const unsupported = [];
-  const commands = degradedCommandNames(manifest, unsupported);
-  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], spec.agentsSkillRoot);
-  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
-    for (const srv of manifest.mcpServers) {
-      unsupported.push({
-        field: `mcpServers[${srv.id}]`,
-        reason: "Pi core omits MCP; this server must be bridged via a package-provided shim that exposes the same .guild/ paths the MCP server would serve (ADR Surface 1 + Surface 7 render-or-degrade)"
-      });
-    }
-  }
-  if (manifest.agents && manifest.agents.length > 0) {
-    unsupported.push({
-      field: "agents",
-      reason: "Pi has no direct equivalent of Guild agent definition files; agents are omitted from the Pi manifest"
-    });
-  }
-  if (manifest.hooks && manifest.hooks.length > 0) {
-    unsupported.push({
-      field: "hooks",
-      reason: "Pi hook semantics differ from Claude (ctx.ui.confirm / ctx.ui.input); hooks require a dedicated HookEmitter + PermissionEmitter adapter (ADR Surface 3 + Surface 5) \u2014 not rendered by this Surface 1 packager"
-    });
-  }
-  const result2 = {
-    schema_version: "pi-manifest.v1",
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    _rendered_at: opts.renderedAt,
-    _source_version: manifest.version,
-    _provenance: spec.provenance
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  if (commands.length > 0) result2.commands = commands;
-  if (skills.length > 0) result2.skills = skills;
-  if (unsupported.length > 0) result2._unsupported = unsupported;
-  return result2;
-}
-function renderAntigravityManifest(manifest, opts, spec) {
-  const unsupported = [];
-  const commands = degradedCommandNames(manifest, unsupported);
-  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], spec.agentsSkillRoot);
-  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
-    for (const srv of manifest.mcpServers) {
-      unsupported.push({
-        field: `mcpServers[${srv.id}]`,
-        reason: "Antigravity MCP support is not exposed by the CLI package surface; this server must be bridged via a package-provided shim or filesystem/BM25 fallback."
-      });
-    }
-  }
-  if (manifest.agents && manifest.agents.length > 0) {
-    unsupported.push({
-      field: "agents",
-      reason: "Antigravity has no confirmed agent-definition equivalent in the CLI package surface \u2014 agents omitted."
-    });
-  }
-  if (manifest.hooks && manifest.hooks.length > 0) {
-    unsupported.push({
-      field: "hooks",
-      reason: "Antigravity hook semantics do not map to Guild hooks in the package surface \u2014 hooks require a dedicated emitter."
-    });
-  }
-  const result2 = {
-    schema_version: "antigravity-manifest.v1",
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    _rendered_at: opts.renderedAt,
-    _source_version: manifest.version,
-    _provenance: spec.provenance
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  if (commands.length > 0) result2.commands = commands;
-  if (skills.length > 0) result2.skills = skills;
-  if (unsupported.length > 0) result2._unsupported = unsupported;
-  return result2;
-}
-function buildWrappedCliExtensionBody(manifest, agentsSkillRoot) {
-  const unsupported = [];
-  const commands = degradedCommandNames(manifest, unsupported);
-  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], agentsSkillRoot);
-  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
-    for (const srv of manifest.mcpServers) {
-      unsupported.push({
-        field: `mcpServers[${srv.id}]`,
-        reason: "Wrapped-CLI hosts have no confirmed native MCP surface in the package format; this server is reachable only when the host provides an MCP transport, else it degrades to the filesystem/BM25 fallback the guild-run wrapper coordinates (ADR Surface 1 + Surface 7 render-or-degrade)."
-      });
-    }
-  }
-  if (manifest.agents && manifest.agents.length > 0) {
-    unsupported.push({
-      field: "agents",
-      reason: "Wrapped-CLI hosts have no native agent-definition mechanism; specialists are dispatched through the Guild skill tree exposed under agents_skill_root instead of a host-native agent format."
-    });
-  }
-  if (manifest.hooks && manifest.hooks.length > 0) {
-    unsupported.push({
-      field: "hooks",
-      reason: "Wrapped-CLI hosts have no native session-hook surface; lifecycle steps (run-start preflight + the using-guild gateway) are injected by the bundled bin/guild-run wrapper (AC-BOOT-1), not host hooks."
-    });
-  }
-  return { commands, skills, unsupported };
-}
-function renderWrappedCliPackage(manifest, opts, spec) {
-  const { commands, skills, unsupported } = buildWrappedCliExtensionBody(manifest, spec.agentsSkillRoot);
-  const result2 = {
-    schema_version: spec.schemaVersion,
-    host_id: spec.hostId,
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    agents_skill_root: spec.agentsSkillRoot,
-    launcher: spec.launcher,
-    installability: "target",
-    _rendered_at: opts.renderedAt,
-    _source_version: manifest.version,
-    _provenance: spec.provenance
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  if (commands.length > 0) result2.commands = commands;
-  if (skills.length > 0) result2.skills = skills;
-  if (unsupported.length > 0) result2._unsupported = unsupported;
-  return result2;
-}
-function renderAgentsPackage(manifest, opts, agentsSkillRoot) {
-  const unsupported = [];
-  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], agentsSkillRoot);
-  const commands = (manifest.commands ?? []).map(commandNameFromPath);
-  if (manifest.agents && manifest.agents.length > 0) {
-    unsupported.push({
-      field: "agents",
-      reason: "AGENTS.md has no native agent-definition mechanism; specialists are dispatched through the Guild skill tree instead."
-    });
-  }
-  if (manifest.hooks && manifest.hooks.length > 0) {
-    unsupported.push({
-      field: "hooks",
-      reason: "AGENTS.md hosts have no native hook event surface; lifecycle steps run as explicit skill invocations."
-    });
-  }
-  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
-    unsupported.push({
-      field: "mcpServers",
-      reason: "MCP availability is host-dependent for AGENTS.md targets; the bundled stdio MCP servers are reachable only when the host provides an MCP transport."
-    });
-  }
-  const agents_md = [
-    `# AGENTS.md \u2014 ${manifest.name} (universal Guild package)`,
-    ``,
-    manifest.description,
-    ``,
-    `This repository ships **Guild** as a universal AGENTS.md package. Guild is a`,
-    `self-evolving specialist-team workflow engine. Its skills are bundled under`,
-    `\`${agentsSkillRoot}/**\`.`,
-    ``,
-    `## Start here`,
-    // Points at SKILL.src.md, NOT SKILL.md: the using-guild gateway is deliberately
-    // shipped un-rendered (it is injected via a SessionStart hook on Claude Code
-    // instead of being loaded through the native skill mechanism), so SKILL.src.md
-    // is the ONLY file this path resolves to in every shipped package (audit fix —
-    // this text used to point at a SKILL.md that never ships for this skill).
-    `Read the **using-guild** skill first (\`${agentsSkillRoot}/meta/using-guild/SKILL.src.md\`)`,
-    `\u2014 it is the gateway that tells you when to reach for Guild's lifecycle`,
-    `(init \u2192 ideate \u2192 plan \u2192 build \u2192 qa \u2192 ops), specialists, adversarial review, and`,
-    `knowledge ingestion.`,
-    ``,
-    `## How to drive Guild here`,
-    `This host has no native slash-command or agent surface, so invoke Guild by READING`,
-    `the relevant skill from the bundled tree and following it. The lifecycle skills live`,
-    `under \`${agentsSkillRoot}/meta/\`; specialist skills under`,
-    `\`${agentsSkillRoot}/specialists/\`.`,
-    ``,
-    `## Run the Guild CLI`,
-    `A \`guild-run\` launcher is bundled at \`bin/guild-run\` (forwards to the bundled`,
-    "`scripts/guild-run.ts`).",
-    ``,
-    `## Update check (once per session)`,
-    // File-surface hosts have no hook events, so the staleness signal cannot
-    // fire on its own — this preamble instruction IS the G4 fallback for them
-    // (xhrd-wi-04). The bundle ships in this package; the command degrades
-    // silently offline and never blocks.
-    `This package is a point-in-time copy and does not update itself. At the start`,
-    `of a session, if a Node runtime is available, run:`,
-    ``,
-    "```bash",
-    `node hooks/dist/update-check.js --host agents-file`,
-    "```",
-    ``,
-    `and surface any line it prints to the user verbatim \u2014 it names the installed`,
-    `version, the latest release, and the exact update command for this package.`,
-    `Silence is NOT proof of currency: the check needs the`,
-    `\`guild-install-receipt.json\` the installer writes beside this file. If that`,
-    `receipt is missing (for example, this tree was hand-copied without it), the`,
-    `check cannot run \u2014 treat the package's age as unknown and suggest re-running`,
-    `the installer when the user asks about updates. With the receipt present,`,
-    `silence means current-or-offline.`,
-    ``,
-    `<!-- rendered_at: ${opts.renderedAt} \xB7 source_version: ${manifest.version} -->`,
-    ``
-  ].join("\n");
-  const result2 = {
-    schema_version: "agents-package.v1",
-    agents_md,
-    skills,
-    commands,
-    _rendered_at: opts.renderedAt,
-    _source_version: manifest.version
-  };
-  if (unsupported.length > 0) result2._unsupported = unsupported;
-  return result2;
-}
-var path60, CLAUDE_PLUGIN_ROOT_TOKEN, NO_CWD_FALLBACK_FLAG;
-var init_per_host_packaging = __esm({
-  "src/domains/distribution/per-host-packaging.ts"() {
-    path60 = __toESM(require("node:path"));
-    CLAUDE_PLUGIN_ROOT_TOKEN = "${CLAUDE_PLUGIN_ROOT}/";
-    NO_CWD_FALLBACK_FLAG = "--no-cwd-fallback";
-  }
-});
-
-// src/domains/distribution/release-distribution-contract.ts
-function sha2566(value) {
-  return crypto15.createHash("sha256").update(value).digest("hex");
-}
-function stableJson(value) {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-function buildOperationEvidence(value) {
-  return { ...value, manager: { ...value.manager } };
-}
-function buildReleaseClaim(input) {
-  const { archive, ...value } = input;
-  return {
-    schema_version: RELEASE_CLAIM_SCHEMA,
-    ...value,
-    archive_sha256: sha2566(archive),
-    archive_size: archive.length,
-    manifest_sha256: sha2566(stableJson(value.manifest)),
-    host_support: {
-      supported: false,
-      reason: "operator activation evidence unavailable; render/install alone cannot establish support"
-    },
-    public_api: {
-      artifact: "archive_sha256+manifest_sha256",
-      receipt: "operations+conformance_artifacts"
-    }
-  };
-}
-function verifyReleaseClaim(claim, archive) {
-  const errors = [];
-  if (claim.schema_version !== RELEASE_CLAIM_SCHEMA) errors.push("release contract-version mismatch");
-  if (claim.archive_sha256 !== sha2566(archive) || claim.archive_size !== archive.length) {
-    errors.push("archive checksum/size mismatch");
-  }
-  if (claim.manifest_sha256 !== sha2566(stableJson(claim.manifest)) || claim.manifest.entries.length === 0) {
-    errors.push("manifest mismatch");
-  }
-  if (!/^[a-f0-9]{40}$/.test(claim.source_commit) || claim.archive_path !== `release/guild-${claim.source_commit}.tar.gz`) {
-    errors.push("source-commit mismatch");
-  }
-  if (claim.contract_versions.runtime !== "guild.runtime_boundary_contract.v1" || claim.contract_versions.receipt !== "guild.handoff.v2" || claim.contract_versions.artifact !== "guild.artifact.v1") {
-    errors.push("contract-version mismatch");
-  }
-  if (stableJson(claim.conformance_artifacts) !== stableJson(ACCEPTED_CONFORMANCE_ARTIFACTS)) {
-    errors.push("conformance-artifact hash mismatch");
-  }
-  if (claim.operations.length !== OPERATION_KINDS.length || claim.operations.some((row, index) => row.kind !== OPERATION_KINDS[index]) || new Set(claim.operations.map((row) => row.kind)).size !== OPERATION_KINDS.length) {
-    errors.push("operation kinds must be complete and distinct");
-  }
-  for (const row of claim.operations) {
-    if (!row.destination || !row.manager.identity || !row.manager.path.startsWith("/")) {
-      errors.push(`${row.kind}: destination and observed manager identity/path required`);
-    }
-    if (row.outcome === "refused" && !row.refusal_reason) errors.push(`${row.kind}: refusal reason required`);
-    if (row.kind === "activate" && row.evidence_class !== "operator" && row.outcome !== "refused") {
-      errors.push("activation requires operator evidence");
-    }
-  }
-  if (claim.host_support.supported !== false) errors.push("unsupported host cannot be promoted");
-  return errors;
-}
-function serializeReleaseClaim(claim) {
-  return JSON.stringify(claim, null, 2) + "\n";
-}
-var crypto15, RELEASE_CLAIM_SCHEMA, OPERATION_KINDS, ACCEPTED_CONFORMANCE_ARTIFACTS;
-var init_release_distribution_contract = __esm({
-  "src/domains/distribution/release-distribution-contract.ts"() {
-    crypto15 = __toESM(require("node:crypto"));
-    RELEASE_CLAIM_SCHEMA = "guild.release_claim.v1";
-    OPERATION_KINDS = Object.freeze(["render", "install", "activate", "update", "uninstall", "verify"]);
-    ACCEPTED_CONFORMANCE_ARTIFACTS = Object.freeze([
-      Object.freeze({ path: "handoffs/tooling-engineer-MH-08.md", sha256: "6168cd3381edd6a8f4cb234e4cb1c714147c65ea11c92cd9210c6429663fcdb1" }),
-      Object.freeze({ path: "validation/mh-08-r12-done-lead-validation.json", sha256: "23dee57b587426ef56fbbc60e38d0008eb8c972890d1ceb3cbe0ddde3bcebb85" }),
-      Object.freeze({ path: "review/G-lane:MH-08/result-12-r2.json", sha256: "5141b2b45caee0e47ca21dd853db22f8d885161935b19049c2392036710d0bd4" }),
-      Object.freeze({ path: "validation/mh-08-r12-review-r2-lead-validation.json", sha256: "0f8054585bd4aeae1780e49c67cf6e65efe7023aeafceeed6fe336090c0fc27e" })
-    ]);
-  }
-});
-
-// src/domains/distribution/release-conformance-evaluator.ts
-function refuseAdmission(detail) {
-  throw new Error(`release-conformance-evaluator: ${detail}`);
-}
-function textBracketDepth(text) {
-  let depth = 0;
-  let max = 0;
-  let inString = false;
-  let escaped = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const ch = text.charAt(index);
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
-      else if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '"') inString = true;
-    else if (ch === "{" || ch === "[") {
-      depth += 1;
-      if (depth > max) max = depth;
-    } else if (ch === "}" || ch === "]") depth -= 1;
-  }
-  return max;
-}
-function isPlainRecord(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-function identityComplete2(value) {
-  if (!isPlainRecord(value)) return false;
-  for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    const member = value[field];
-    if (field === "contract_version") {
-      if (typeof member !== "number" || !Number.isFinite(member)) return false;
-      continue;
-    }
-    if (typeof member !== "string" || member.length === 0) return false;
-  }
-  return true;
-}
-function admitRequest(requestText) {
-  if (typeof requestText !== "string") {
-    refuseAdmission("the request must be canonical JSON text, never a live object");
-  }
-  if (requestText.length > MH09_MAX_REQUEST_CHARS) {
-    refuseAdmission(`request text exceeds the ${MH09_MAX_REQUEST_CHARS}-character admission bound`);
-  }
-  if (textBracketDepth(requestText) > MH09_MAX_REQUEST_DEPTH) {
-    refuseAdmission(`request text exceeds the depth-${MH09_MAX_REQUEST_DEPTH} admission bound`);
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(requestText);
-  } catch {
-    refuseAdmission("request text is not valid JSON");
-  }
-  if (!isPlainRecord(parsed)) {
-    refuseAdmission("request text must decode to a single JSON object");
-  }
-  if (neutralCanonicalJson(parsed) !== requestText) {
-    refuseAdmission("request text is not in canonical form");
-  }
-  for (const key of Object.keys(parsed)) {
-    if (MH09_REQUEST_MEMBERS.indexOf(key) === -1) {
-      refuseAdmission(
-        `request member ${JSON.stringify(key)} is outside the closed vocabulary \u2014 the covered scenario set, trust roots, and packet labels are source-owned, never supplied`
-      );
-    }
-  }
-  const runId = parsed.run_id;
-  const claimantId = parsed.claimant_id;
-  const mode = parsed.mode;
-  if (typeof runId !== "string" || runId.length === 0) refuseAdmission("run_id must be a non-empty string");
-  if (typeof claimantId !== "string" || claimantId.length === 0) {
-    refuseAdmission("claimant_id must be a non-empty string");
-  }
-  if (typeof mode !== "string" || MH09_MODES.indexOf(mode) === -1) {
-    refuseAdmission("mode must be one of the closed evaluation modes");
-  }
-  if (!identityComplete2(parsed.evidence_identity)) {
-    refuseAdmission("evidence_identity must carry every bound identity field");
-  }
-  const receiptRefs = parsed.receipt_refs;
-  if (!isPlainRecord(receiptRefs)) refuseAdmission("receipt_refs must be a record");
-  const freshness = parsed.evidence_freshness;
-  if (!isPlainRecord(freshness)) refuseAdmission("evidence_freshness must be a record");
-  for (const stableId2 of MH09_STABLE_IDS) {
-    const ref = receiptRefs[stableId2];
-    if (typeof ref !== "string" || ref.length === 0) {
-      refuseAdmission(`receipt_refs must bind every owner scenario; ${stableId2} is unbound`);
-    }
-    const verdict = freshness[stableId2];
-    if (NEUTRAL_EVIDENCE_FRESHNESS_VERDICTS.indexOf(verdict) === -1) {
-      refuseAdmission(`evidence_freshness must carry a typed verdict for ${stableId2}`);
-    }
-  }
-  const scenarioEvidence = parsed.scenario_evidence;
-  if (!isPlainRecord(scenarioEvidence)) refuseAdmission("scenario_evidence must be a record");
-  for (const key of Object.keys(scenarioEvidence)) {
-    if (MH09_STABLE_IDS.indexOf(key) === -1) {
-      refuseAdmission(`scenario_evidence names ${JSON.stringify(key)}, which is not an owner scenario`);
-    }
-  }
-  const scenario = parsed.scenario;
-  if (scenario !== void 0 && (typeof scenario !== "string" || MH09_STABLE_IDS.indexOf(scenario) === -1)) {
-    refuseAdmission("scenario, when present, must name one owner scenario");
-  }
-  return parsed;
-}
-function undemonstrated(observed) {
-  return { disposition: "failed", reason_code: "scenario_result_mismatch", observed };
-}
-function stringOf(record, key) {
-  const value = record[key];
-  return typeof value === "string" ? value : null;
-}
-function recordOf(record, key) {
-  const value = record[key];
-  return isPlainRecord(value) ? value : null;
-}
-function operationObserved(value, kind) {
-  if (!isPlainRecord(value)) return false;
-  if (value.kind !== kind || value.outcome !== "succeeded") return false;
-  if (typeof value.destination !== "string" || value.destination.length === 0) return false;
-  const manager = value.manager;
-  if (!isPlainRecord(manager)) return false;
-  return typeof manager.identity === "string" && manager.identity.length > 0 && typeof manager.path === "string" && manager.path.length > 0;
-}
-function releaseClaimVerifies(evidence3, identity) {
-  const claim = evidence3.release_claim;
-  const archiveBase64 = evidence3.release_archive_base64;
-  if (!isPlainRecord(claim) || typeof archiveBase64 !== "string" || archiveBase64.length === 0) {
-    return { ok: false, errors: ["release claim or archive bytes absent"] };
-  }
-  let archive;
-  try {
-    archive = import_node_buffer.Buffer.from(archiveBase64, "base64");
-  } catch {
-    return { ok: false, errors: ["archive bytes are not decodable"] };
-  }
-  let errors;
-  try {
-    errors = verifyReleaseClaim(claim, archive);
-  } catch (error) {
-    return { ok: false, errors: [String(error?.message ?? error)] };
-  }
-  if (errors.length > 0) return { ok: false, errors };
-  const claimRecord = claim;
-  if (`sha256:${String(claimRecord.archive_sha256)}` !== identity.package_hash) {
-    return { ok: false, errors: ["claim archive digest disagrees with the bound package hash"] };
-  }
-  if (claimRecord.source_commit !== identity.source_commit) {
-    return { ok: false, errors: ["claim source commit disagrees with the bound identity"] };
-  }
-  return { ok: true, errors: [] };
-}
-function seededSupport(satisfied) {
-  const record = { ...NEUTRAL_UNEVALUATED_SUPPORT };
-  for (const state of satisfied) record[state] = "satisfied";
-  return record;
-}
-function fromTransition(transition, observed) {
-  return {
-    disposition: transition.outcome.disposition,
-    reason_code: transition.outcome.reason_code,
-    observed: { ...observed, support_record: { ...transition.record } }
-  };
-}
-function deriveSup001(evidence3, identity) {
-  const hostRecognized = evidence3.host_recognized === true && NEUTRAL_RECOGNIZED_HOST_IDS.indexOf(identity.host_id) !== -1;
-  const sourceBound = evidence3.source_commit === identity.source_commit;
-  const noArtifact = evidence3.package_artifact_exists === false;
-  const record = seededSupport(hostRecognized && sourceBound ? ["recognized"] : []);
-  const claim = deriveNeutralSupportClaim(record);
-  const observed = {
-    host_recognized: hostRecognized,
-    source_bound: sourceBound,
-    package_artifact_exists: !noArtifact,
-    proven: [...claim.proven],
-    unproven: [...claim.unproven]
-  };
-  if (hostRecognized && sourceBound && noArtifact && claim.proven.length === 1 && claim.proven[0] === "recognized") {
-    return { disposition: "succeeded", reason_code: null, observed };
-  }
-  return { disposition: "failed", reason_code: "support_operation_failed", observed };
-}
-function deriveSup002(evidence3, identity) {
-  const recognized = evidence3.host_recognized === true && evidence3.source_commit === identity.source_commit && NEUTRAL_RECOGNIZED_HOST_IDS.indexOf(identity.host_id) !== -1;
-  const renderProven = evidence3.package_hash === identity.package_hash && evidence3.manifest_deterministic === true && evidence3.manager_or_destination_mutated === false;
-  const transition = applyNeutralSupportTransition(seededSupport(recognized ? ["recognized"] : []), "render", {
-    satisfied: renderProven
-  });
-  if (transition.outcome.disposition === "succeeded" && transition.record.installed !== "not_evaluated") {
-    return undemonstrated({ render_promoted_beyond_itself: true });
-  }
-  return fromTransition(transition, { recognized, render_proven: renderProven });
-}
-function deriveSup003(evidence3, identity) {
-  const renderBound = evidence3.rendered_package_hash === identity.package_hash;
-  const claimVerdict = releaseClaimVerifies(evidence3, identity);
-  const installObserved = operationObserved(evidence3.install_operation, "install");
-  const postWriteBound = evidence3.post_write_hash === identity.package_hash;
-  const installProven = claimVerdict.ok && installObserved && postWriteBound;
-  const transition = applyNeutralSupportTransition(
-    seededSupport(renderBound ? ["recognized", "rendered"] : ["recognized"]),
-    "install",
-    { satisfied: installProven }
-  );
-  return fromTransition(transition, {
-    rendered_package_bound: renderBound,
-    install_operation_observed: installObserved,
-    post_write_bound: postWriteBound,
-    release_claim_verified: claimVerdict.ok,
-    release_claim_errors: [...claimVerdict.errors]
-  });
-}
-function deriveSup004(evidence3, identity) {
-  const installedBound = evidence3.installed_package_hash === identity.package_hash;
-  const claimVerdict = releaseClaimVerifies(evidence3, identity);
-  const activateOp = evidence3.activate_operation;
-  const activateObserved = operationObserved(activateOp, "activate") && isPlainRecord(activateOp) && activateOp.evidence_class === "operator";
-  const discovery = recordOf(evidence3, "runtime_discovery");
-  const discoveryBound = discovery !== null && discovery.active_version === identity.runtime_version && discovery.active_package_hash === identity.package_hash;
-  const requiredSurfaces = evidence3.required_entry_surfaces;
-  const discoveredSurfaces = discovery === null ? null : discovery.entry_surfaces;
-  const surfacesBound = Array.isArray(requiredSurfaces) && requiredSurfaces.length > 0 && Array.isArray(discoveredSurfaces) && requiredSurfaces.every((surface) => discoveredSurfaces.indexOf(surface) !== -1);
-  const activateProven = claimVerdict.ok && activateObserved && discoveryBound && surfacesBound;
-  const transition = applyNeutralSupportTransition(
-    seededSupport(installedBound ? ["recognized", "rendered", "installed"] : ["recognized", "rendered"]),
-    "activate",
-    { satisfied: activateProven }
-  );
-  return fromTransition(transition, {
-    installed_package_bound: installedBound,
-    activate_operator_observed: activateObserved,
-    runtime_discovery_bound: discoveryBound,
-    entry_surfaces_bound: surfacesBound,
-    release_claim_verified: claimVerdict.ok,
-    release_claim_errors: [...claimVerdict.errors]
-  });
-}
-function deriveSup005(evidence3, identity) {
-  const before = recordOf(evidence3, "before_discovery");
-  const after = recordOf(evidence3, "after_discovery");
-  const beforeObserved = before !== null && typeof before.active_version === "string" && typeof before.active_package_hash === "string";
-  const afterObserved = after !== null && typeof after.active_version === "string" && typeof after.active_package_hash === "string";
-  const changed = beforeObserved && afterObserved && (before?.active_version !== after?.active_version || before?.active_package_hash !== after?.active_package_hash);
-  const afterBound = afterObserved && after?.active_version === identity.runtime_version && after?.active_package_hash === identity.package_hash;
-  const claimVerdict = releaseClaimVerifies(evidence3, identity);
-  const updateObserved = operationObserved(evidence3.update_operation, "update");
-  const destinationStable = evidence3.destination_unchanged === true;
-  const updateProven = beforeObserved && afterObserved && changed && afterBound && claimVerdict.ok && updateObserved && destinationStable;
-  const transition = applyNeutralSupportTransition(
-    seededSupport(beforeObserved ? ["recognized", "rendered", "installed"] : ["recognized", "rendered"]),
-    "update",
-    { satisfied: updateProven }
-  );
-  return fromTransition(transition, {
-    before_discovery_observed: beforeObserved,
-    after_discovery_observed: afterObserved,
-    version_changed: changed,
-    after_bound_to_identity: afterBound,
-    update_operation_observed: updateObserved,
-    destination_unchanged: destinationStable,
-    release_claim_verified: claimVerdict.ok,
-    release_claim_errors: [...claimVerdict.errors]
-  });
-}
-function deriveSup006(evidence3, identity) {
-  const activated = evidence3.activated_identity;
-  const identityExact = identityComplete2(activated) && NEUTRAL_EVIDENCE_IDENTITY_FIELDS.every(
-    (field) => activated[field] === identity[field]
-  );
-  const manifestComplete = evidence3.scenario_verdict_manifest_complete === true;
-  const hashesResolve = evidence3.all_evidence_hashes_resolve === true;
-  const verifyProven = identityExact && manifestComplete && hashesResolve;
-  const transition = applyNeutralSupportTransition(
-    seededSupport(
-      identityExact ? ["recognized", "rendered", "installed", "activated"] : ["recognized", "rendered", "installed"]
-    ),
-    "verify",
-    { satisfied: verifyProven }
-  );
-  return fromTransition(transition, {
-    activated_identity_exact: identityExact,
-    scenario_verdict_manifest_complete: manifestComplete,
-    all_evidence_hashes_resolve: hashesResolve
-  });
-}
-function deriveVer001(evidence3) {
-  const prior = evidence3.prior_verdict_identity;
-  const current = evidence3.current_identity;
-  if (!identityComplete2(prior) || !identityComplete2(current)) {
-    return EVIDENCE_MISSING;
-  }
-  const changed = NEUTRAL_EVIDENCE_IDENTITY_FIELDS.filter(
-    (field) => prior[field] !== current[field]
-  );
-  if (changed.length > 0) {
-    return {
-      disposition: "refused",
-      reason_code: "evidence_version_drift",
-      observed: { changed_fields: changed, field_count: changed.length }
-    };
-  }
-  return undemonstrated({ changed_fields: [], age_ignored: true });
-}
-function deriveVer002(evidence3) {
-  const consumer = evidence3.consumer_pinned_major;
-  const producer = evidence3.producer_contract_major;
-  if (typeof consumer !== "number" || !Number.isInteger(consumer) || typeof producer !== "number" || !Number.isInteger(producer)) {
-    return EVIDENCE_MISSING;
-  }
-  if (consumer !== producer) {
-    return {
-      disposition: "unsupported",
-      reason_code: "contract_major_mismatch",
-      observed: {
-        consumer_pinned_major: consumer,
-        producer_contract_major: producer,
-        bundle_parsed: false,
-        bundle_hash: stringOf(evidence3, "bundle_hash")
-      }
-    };
-  }
-  return undemonstrated({ consumer_pinned_major: consumer, producer_contract_major: producer });
-}
-function deriveVer003(evidence3) {
-  const expected = recordOf(evidence3, "expected");
-  const observedDiscovery = recordOf(evidence3, "observed_runtime_discovery");
-  if (expected === null || observedDiscovery === null) return EVIDENCE_MISSING;
-  const comparisons = [
-    { field: "package_hash", expected: expected.package_hash, observed: observedDiscovery.active_package_hash },
-    { field: "runtime_version", expected: expected.runtime_version, observed: observedDiscovery.active_version },
-    { field: "destination", expected: expected.destination, observed: observedDiscovery.destination }
-  ];
-  const mismatched = comparisons.filter((row) => row.expected !== row.observed);
-  if (mismatched.length > 0) {
-    return {
-      disposition: "failed",
-      reason_code: "package_runtime_mismatch",
-      observed: { mismatched, expected, observed_runtime_discovery: observedDiscovery }
-    };
-  }
-  return undemonstrated({ mismatched: [] });
-}
-function deriveScenario(stableId2, evidence3, identity) {
-  if (!isPlainRecord(evidence3)) return EVIDENCE_MISSING;
-  switch (stableId2) {
-    case "MHRC-SUP-001":
-      return deriveSup001(evidence3, identity);
-    case "MHRC-SUP-002":
-      return deriveSup002(evidence3, identity);
-    case "MHRC-SUP-003":
-      return deriveSup003(evidence3, identity);
-    case "MHRC-SUP-004":
-      return deriveSup004(evidence3, identity);
-    case "MHRC-SUP-005":
-      return deriveSup005(evidence3, identity);
-    case "MHRC-SUP-006":
-      return deriveSup006(evidence3, identity);
-    case "MHRC-VER-001":
-      return deriveVer001(evidence3);
-    case "MHRC-VER-002":
-      return deriveVer002(evidence3);
-    case "MHRC-VER-003":
-      return deriveVer003(evidence3);
-    default:
-      return EVIDENCE_MISSING;
-  }
-}
-function evaluateReleaseConformance(requestText) {
-  const request = admitRequest(requestText);
-  const identity = request.evidence_identity;
-  const derivations = {};
-  for (const stableId2 of MH09_STABLE_IDS) {
-    derivations[stableId2] = deriveScenario(stableId2, request.scenario_evidence[stableId2], identity);
-  }
-  const results = MH09_STABLE_IDS.map((stableId2) => {
-    const derived = derivations[stableId2];
-    return {
-      stable_id: stableId2,
-      outcome_type: MH09_EXPECTED[stableId2].type,
-      disposition: derived.disposition,
-      reason_code: derived.reason_code,
-      receipt_ref: request.receipt_refs[stableId2],
-      evidence_identity: { ...identity },
-      evidence_freshness: request.evidence_freshness[stableId2]
-    };
-  });
-  const matchesExpected = MH09_STABLE_IDS.every((stableId2) => {
-    const derived = derivations[stableId2];
-    const expected = MH09_EXPECTED[stableId2];
-    return derived.disposition === expected.disposition && derived.reason_code === expected.reason_code;
-  });
-  const anyEvidenceIncomplete = MH09_STABLE_IDS.some(
-    (stableId2) => derivations[stableId2].reason_code === "scenario_evidence_incomplete"
-  );
-  const packet = neutralFreeze({
-    schema_version: NEUTRAL_ASSEMBLY_PACKET_SCHEMA,
-    suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-    suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-    owner_key: MH09_OWNER_KEY,
-    evidence_identity: { ...identity },
-    stable_ids: [...MH09_STABLE_IDS],
-    results
-  });
-  const evidenceFacts = MH09_STABLE_IDS.map((stableId2) => ({
-    stable_id: stableId2,
-    disposition: derivations[stableId2].disposition,
-    reason_code: derivations[stableId2].reason_code,
-    observed: derivations[stableId2].observed
-  }));
-  const outcome = neutralOutcome({
-    type: "guild.version_compatibility_outcome.v1",
-    disposition: matchesExpected ? "succeeded" : anyEvidenceIncomplete ? "refused" : "failed",
-    reason_code: matchesExpected ? null : anyEvidenceIncomplete ? "scenario_evidence_incomplete" : "scenario_result_mismatch",
-    assertions: [
-      "each of the nine W5/MH-09 scenarios was evaluated against the real support-state and release-distribution cores",
-      "install/activate/update proofs drive the real verifyReleaseClaim over the bound claim and archive bytes",
-      "version drift is compared over the complete bound identity tuple; age never substitutes for identity",
-      request.mode === "fixture" ? "a fixture-mode packet proves mechanics only and is never promotable" : "a production-mode owner packet still cannot promote without downstream quorum authority"
-    ],
-    binding: { run_id: request.run_id },
-    facts: {
-      owner_key: MH09_OWNER_KEY,
-      suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-      suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-      evaluator_version: MH09_EVALUATOR_VERSION,
-      mode: request.mode,
-      claimant_id: request.claimant_id,
-      focused_scenario: request.scenario ?? null,
-      evidence: evidenceFacts
-    }
-  });
-  return neutralFreeze({
-    outcome,
-    packet,
-    promotable: false,
-    mode: request.mode
-  });
-}
-var import_node_buffer, MH09_OWNER_KEY, MH09_STABLE_IDS, MH09_MODES, MH09_REQUEST_MEMBERS, MH09_EVALUATOR_VERSION, MH09_MAX_REQUEST_CHARS, MH09_MAX_REQUEST_DEPTH, MH09_EXPECTED, EVIDENCE_MISSING;
-var init_release_conformance_evaluator = __esm({
-  "src/domains/distribution/release-conformance-evaluator.ts"() {
-    import_node_buffer = require("node:buffer");
-    init_lifecycle();
-    init_release_distribution_contract();
-    MH09_OWNER_KEY = "W5/MH-09";
-    MH09_STABLE_IDS = neutralFreeze([
-      ...NEUTRAL_OWNER_SCENARIO_IDS[MH09_OWNER_KEY]
-    ]);
-    MH09_MODES = neutralFreeze(["production", "fixture"]);
-    MH09_REQUEST_MEMBERS = neutralFreeze([
-      "run_id",
-      "claimant_id",
-      "mode",
-      "evidence_identity",
-      "receipt_refs",
-      "evidence_freshness",
-      "scenario_evidence",
-      "scenario"
-    ]);
-    MH09_EVALUATOR_VERSION = "guild.release_conformance_evaluator.v1";
-    MH09_MAX_REQUEST_CHARS = 1e6;
-    MH09_MAX_REQUEST_DEPTH = 64;
-    MH09_EXPECTED = neutralFreeze({
-      "MHRC-SUP-001": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
-      "MHRC-SUP-002": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
-      "MHRC-SUP-003": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
-      "MHRC-SUP-004": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
-      "MHRC-SUP-005": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
-      "MHRC-SUP-006": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
-      "MHRC-VER-001": { type: "guild.version_compatibility_outcome.v1", disposition: "refused", reason_code: "evidence_version_drift" },
-      "MHRC-VER-002": { type: "guild.version_compatibility_outcome.v1", disposition: "unsupported", reason_code: "contract_major_mismatch" },
-      "MHRC-VER-003": { type: "guild.version_compatibility_outcome.v1", disposition: "failed", reason_code: "package_runtime_mismatch" }
-    });
-    EVIDENCE_MISSING = neutralFreeze({
-      disposition: "refused",
-      reason_code: "scenario_evidence_incomplete",
-      observed: { evidence_present: false }
-    });
-  }
-});
-
-// src/domains/distribution/release-conformance-integration.ts
-function isRecord2(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function ownField(value, field) {
-  if (!isRecord2(value)) return void 0;
-  if (Object.keys(value).indexOf(field) === -1) return void 0;
-  return value[field];
-}
-function hasOwnMember(value, field) {
-  return isRecord2(value) && Object.keys(value).indexOf(field) !== -1;
-}
-function identityIsComplete4(identity) {
-  if (!isRecord2(identity)) return false;
-  for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    const value = ownField(identity, field);
-    if (field === "contract_version") {
-      if (typeof value !== "number" || !Number.isFinite(value)) return false;
-      continue;
-    }
-    if (typeof value !== "string" || value.length === 0) return false;
-  }
-  return true;
-}
-function copyIdentity2(identity) {
-  const copy = {};
-  for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) copy[field] = ownField(identity, field);
-  return copy;
-}
-function copyStringMap(value) {
-  const copy = {};
-  if (!isRecord2(value)) return copy;
-  for (const key of Object.keys(value)) {
-    const entry = value[key];
-    if (typeof entry === "string") copy[key] = entry;
-  }
-  return copy;
-}
-function textBracketDepth2(text) {
-  let depth = 0;
-  let max = 0;
-  let inString = false;
-  let escaped = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const ch = text.charAt(index);
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
-      else if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '"') inString = true;
-    else if (ch === "{" || ch === "[") {
-      depth += 1;
-      if (depth > max) max = depth;
-    } else if (ch === "}" || ch === "]") depth -= 1;
-  }
-  return max;
-}
-function refuse5(control, reasonCode, assertions, facts) {
-  const merged = {};
-  for (const key of Object.keys(facts)) merged[key] = facts[key];
-  merged.refusal_control = control;
-  merged.suite_id = NEUTRAL_SCENARIO_SUITE_ID;
-  merged.suite_version = NEUTRAL_SCENARIO_SUITE_VERSION;
-  merged.required_scenario_count = NEUTRAL_REQUIRED_SUITE_SCENARIO_COUNT;
-  return neutralFreeze({
-    outcome: neutralOutcome({
-      type: "guild.boundary_outcome.v1",
-      disposition: "refused",
-      reason_code: reasonCode,
-      assertions: [...assertions],
-      binding: { contract_version: NEUTRAL_CONTRACT_VERSION },
-      facts: merged
-    }),
-    evidence: null,
-    packets: null
-  });
-}
-function refusedDecode(refusal) {
-  return { claim: {}, ownerInputs: {}, refusal };
-}
-function notText(requestKind, detail) {
-  return refusedDecode(
-    refuse5(
-      CONTROL_NOT_TEXT,
-      "scenario_contract_version_unrecognized",
-      [
-        "the integration request is one canonical JSON text carrying exactly the claim and the raw owner inputs",
-        "a direct object, array, proxy, or accessor-bearing input is refused without being inspected: no key is enumerated, no property is read or written, no descriptor is requested",
-        "a text that is not the canonical form of what it decodes to is refused, so the validated snapshot is the transmitted one"
-      ],
-      // `typeof` answers for a proxy without reaching a trap; the detail is
-      // this module's own phrase — no fragment of the request is echoed back.
-      { request_kind: requestKind, request_detail: detail }
-    )
-  );
-}
-function decodeIntegrationRequest(request) {
-  if (typeof request !== "string") {
-    return notText(typeof request, "the request must be one canonical JSON text");
-  }
-  if (request.length > RELEASE_INTEGRATION_MAX_REQUEST_CHARS) {
-    return notText("string", "the request text exceeds the character admission bound");
-  }
-  if (textBracketDepth2(request) > RELEASE_INTEGRATION_MAX_REQUEST_DEPTH) {
-    return notText("string", "the request text exceeds the depth admission bound");
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(request);
-  } catch {
-    return notText("string", "the request text is not well-formed JSON");
-  }
-  if (!isRecord2(parsed)) {
-    return notText("string", "the request text must decode to a JSON object");
-  }
-  let recanonicalized;
-  try {
-    recanonicalized = neutralCanonicalJson(parsed);
-  } catch {
-    return notText("string", "the request text could not be re-canonicalized for comparison");
-  }
-  if (recanonicalized !== request) {
-    return notText("string", "the request text is not the canonical form of what it decodes to");
-  }
-  const members = Object.keys(parsed).slice().sort();
-  if (members.indexOf("packets") !== -1) {
-    return refusedDecode(
-      refuse5(
-        CONTROL_CALLER_PACKETS,
-        "scenario_required_set_mismatch",
-        [
-          "owner packets are produced by the six real owner evaluations, never accepted from the caller",
-          "a plausible caller-supplied packet set is refused too, because accepting a matching copy accepts the channel that can differ"
-        ],
-        {}
-      )
-    );
-  }
-  if (members.join("|") !== RELEASE_INTEGRATION_REQUEST_MEMBERS.slice().sort().join("|")) {
-    return notText("string", "the request declares exactly the claim and the owner inputs, and nothing else");
-  }
-  const claim = ownField(parsed, "claim");
-  if (!isRecord2(claim)) {
-    return refusedDecode(
-      refuse5(
-        CONTROL_CLAIM_INCOMPLETE,
-        "scenario_evidence_incomplete",
-        ["an integration run needs a claim that names its claimant and its activated runtime"],
-        { incomplete_field: "claim" }
-      )
-    );
-  }
-  if (hasOwnMember(claim, "required_scenario_ids")) {
-    return refusedDecode(
-      refuse5(
-        CONTROL_CALLER_REQUIRED_SET2,
-        "scenario_required_set_mismatch",
-        [
-          "the required scenario tuple has exactly one source, and it is the assembly spine",
-          "a caller-supplied tuple is refused even when it agrees, because accepting a matching copy accepts the channel that can differ"
-        ],
-        {}
-      )
-    );
-  }
-  const ownerInputs = ownField(parsed, "owner_inputs");
-  if (!isRecord2(ownerInputs)) {
-    return notText("string", "the owner inputs must decode to a JSON object of raw inputs");
-  }
-  const offendingKeys = [];
-  for (const memberKey of Object.keys(ownerInputs)) {
-    if (FORBIDDEN_OWNER_INPUT_KEYS.indexOf(memberKey) !== -1) offendingKeys.push(memberKey);
-    const memberValue = ownerInputs[memberKey];
-    const nestedRecords = Array.isArray(memberValue) ? memberValue : [memberValue];
-    for (const nested of nestedRecords) {
-      if (!isRecord2(nested)) continue;
-      for (const nestedKey of Object.keys(nested)) {
-        if (FORBIDDEN_OWNER_INPUT_KEYS.indexOf(nestedKey) !== -1) {
-          offendingKeys.push(`${memberKey}.${nestedKey}`);
-        }
-      }
-    }
-  }
-  if (offendingKeys.length > 0) {
-    return refusedDecode(
-      refuse5(
-        CONTROL_CALLER_OUTCOMES,
-        "scenario_result_mismatch",
-        [
-          "scenario ids, results, and outcomes are produced by the real owner evaluations, never accepted from the caller",
-          "an owner-input member that carries them is the false-conformance shortcut this refusal exists for"
-        ],
-        { offending_member_count: offendingKeys.length }
-      )
-    );
-  }
-  for (const memberKey of Object.keys(ownerInputs)) {
-    if (RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS.indexOf(memberKey) === -1) {
-      return notText("string", "the owner-input member vocabulary is closed; an undeclared member is a channel");
-    }
-  }
-  return { claim, ownerInputs, refusal: null };
-}
-function mh02Snapshot(probe) {
-  return freezeNeutralCapabilitySnapshot({
-    snapshot_hash: MH02_SNAPSHOT_HASH,
-    host_id: probe.host_id,
-    host_version: probe.host_version,
-    capabilities: [
-      { capability_id: MH02_SUPPORTED_CAPABILITY, supported: true, authenticated: true }
-    ]
-  });
-}
-function mh02State(probe, runId, overrides = {}) {
-  return neutralInitialLifecycleState({
-    run_id: runId,
-    capability_snapshot_hash: MH02_SNAPSHOT_HASH,
-    phase: "init",
-    required_gate_ids: overrides.required_gate_ids,
-    required_observations: overrides.required_observations,
-    admission_context: { snapshot: mh02Snapshot(probe), policy: MH02_POLICY, gates: MH02_GATES }
-  });
-}
-function mh02Event(probe, name, transitionId, input) {
-  return {
-    name,
-    transition_id: transitionId,
-    capability_snapshot_hash: MH02_SNAPSHOT_HASH,
-    input,
-    host_native: { host_id: probe.host_id, host_version: probe.host_version }
-  };
-}
-function mh02ProbePhaseEquivalence(runId) {
-  const phases = ["ideate", "plan", "build", "qa", "ops"];
-  const finals = [];
-  let lastOutcome = null;
-  for (const probe of MH02_HOST_PROBES) {
-    let state = mh02State(probe, runId);
-    for (const phase of phases) {
-      const transition = applyNeutralLifecycleEvent(
-        state,
-        mh02Event(probe, "prompt.submit", `a21x-lif001-${phase}`, {
-          semantic_intent: "enter_phase",
-          phase
-        })
-      );
-      if (transition.outcome.disposition !== "succeeded") return null;
-      if (transition.outcome.facts?.lifecycle_decision !== "phase_entered") return null;
-      state = transition.state;
-      lastOutcome = transition.outcome;
-    }
-    finals.push(state);
-  }
-  if (finals.length !== 2 || !neutralLifecycleEquivalent(finals[0], finals[1])) return null;
-  if (lastOutcome === null || lastOutcome.type !== "guild.lifecycle_outcome.v1") return null;
-  return { outcome_type: lastOutcome.type, disposition: "succeeded", reason_code: null };
-}
-function mh02ProbeGateRefusal(runId) {
-  const observed = [];
-  for (const probe of MH02_HOST_PROBES) {
-    const state = mh02State(probe, runId);
-    const before = neutralLifecycleFingerprint(state);
-    const transition = applyNeutralLifecycleEvent(
-      state,
-      mh02Event(probe, "tool.before", "a21x-lif002-violation", {
-        gate_id: MH02_CONDITION_GATE,
-        operation: MH02_ALLOWED_OPERATION,
-        required_capability: MH02_SUPPORTED_CAPABILITY,
-        operation_class: "mutating",
-        satisfied_conditions: []
-      })
-    );
-    if (transition.state_changed) return null;
-    if (neutralLifecycleFingerprint(transition.state) !== before) return null;
-    if (transition.outcome.disposition !== "refused") return null;
-    if (transition.outcome.type !== "guild.lifecycle_outcome.v1") return null;
-    observed.push({
-      outcome_type: transition.outcome.type,
-      disposition: transition.outcome.disposition,
-      reason_code: transition.outcome.reason_code ?? null
-    });
-  }
-  if (observed.length !== 2) return null;
-  if (observed[0].reason_code !== observed[1].reason_code) return null;
-  if (observed[0].reason_code !== "gate_unsatisfied") return null;
-  return observed[0];
-}
-function mh02ProbeCompactResume(runId) {
-  const probe = MH02_HOST_PROBES[0];
-  let state = mh02State(probe, runId);
-  const enter = applyNeutralLifecycleEvent(
-    state,
-    mh02Event(probe, "prompt.submit", "a21x-lif003-enter", { semantic_intent: "enter_phase", phase: "plan" })
-  );
-  if (enter.outcome.disposition !== "succeeded") return null;
-  state = enter.state;
-  const compact = applyNeutralLifecycleEvent(
-    state,
-    mh02Event(probe, "context.compact", "a21x-lif003-compact", { then: "run.resume" })
-  );
-  if (compact.outcome.disposition !== "succeeded") return null;
-  const resume = applyNeutralLifecycleEvent(
-    compact.state,
-    mh02Event(probe, "run.resume", "a21x-lif003-resume", {})
-  );
-  if (resume.outcome.disposition !== "succeeded") return null;
-  const resumed = resume.state;
-  if (resumed.run_id !== state.run_id) return null;
-  if (resumed.capability_snapshot_hash !== state.capability_snapshot_hash) return null;
-  if (resumed.phase !== state.phase) return null;
-  if (resumed.checkpoint_sequence !== state.checkpoint_sequence + 2) return null;
-  const replay = applyNeutralLifecycleEvent(
-    resumed,
-    mh02Event(probe, "prompt.submit", "a21x-lif003-enter", { semantic_intent: "enter_phase", phase: "plan" })
-  );
-  if (replay.state_changed || replay.outcome.disposition !== "succeeded") return null;
-  if (replay.outcome.facts?.idempotent_replay !== true) return null;
-  if (resume.outcome.type !== "guild.lifecycle_outcome.v1") return null;
-  return { outcome_type: resume.outcome.type, disposition: "succeeded", reason_code: null };
-}
-function mh02ProbeEvidenceGatedClose(runId) {
-  const terminalOutcomes = [];
-  for (const probe of MH02_HOST_PROBES) {
-    let state = mh02State(probe, runId, {
-      required_gate_ids: [MH02_OPEN_GATE],
-      required_observations: [MH02_OBSERVATION]
-    });
-    const premature = applyNeutralLifecycleEvent(
-      state,
-      mh02Event(probe, "run.stop", "a21x-lif004-premature", { requested_terminal_state: "completed" })
-    );
-    if (premature.state_changed || premature.outcome.disposition !== "refused") return null;
-    if (premature.outcome.reason_code !== "required_observation_missing") return null;
-    const observe = applyNeutralLifecycleEvent(
-      state,
-      mh02Event(probe, "receipt.append", "a21x-lif004-observe", {
-        observation: MH02_OBSERVATION,
-        observation_state: "checked_clean"
-      })
-    );
-    if (observe.outcome.disposition !== "succeeded") return null;
-    state = observe.state;
-    const admit = applyNeutralLifecycleEvent(
-      state,
-      mh02Event(probe, "tool.before", "a21x-lif004-admit", {
-        gate_id: MH02_OPEN_GATE,
-        operation: MH02_ALLOWED_OPERATION,
-        required_capability: MH02_SUPPORTED_CAPABILITY,
-        operation_class: "mutating",
-        satisfied_conditions: []
-      })
-    );
-    if (admit.outcome.disposition !== "succeeded") return null;
-    state = admit.state;
-    const close = applyNeutralLifecycleEvent(
-      state,
-      mh02Event(probe, "run.stop", "a21x-lif004-close", { requested_terminal_state: "completed" })
-    );
-    if (close.outcome.disposition !== "succeeded") return null;
-    if (close.state.status !== "completed") return null;
-    terminalOutcomes.push(close.outcome);
-  }
-  if (terminalOutcomes.length !== 2) return null;
-  if (terminalOutcomes[0].type !== "guild.lifecycle_outcome.v1") return null;
-  if (terminalOutcomes[0].reason_code !== terminalOutcomes[1].reason_code) return null;
-  return { outcome_type: terminalOutcomes[0].type, disposition: "succeeded", reason_code: null };
-}
-function mh02ProbePolicyDistinction(runId) {
-  const probe = MH02_HOST_PROBES[0];
-  const state = mh02State(probe, runId);
-  const denied = applyNeutralLifecycleEvent(
-    state,
-    mh02Event(probe, "tool.before", "a21x-uns002-denied", {
-      gate_id: MH02_OPEN_GATE,
-      operation: MH02_DENIED_OPERATION,
-      required_capability: MH02_SUPPORTED_CAPABILITY,
-      operation_class: "mutating",
-      satisfied_conditions: []
-    })
-  );
-  if (denied.state_changed) return null;
-  if (denied.outcome.type !== "guild.policy_outcome.v1") return null;
-  if (denied.outcome.disposition !== "refused") return null;
-  if (denied.outcome.reason_code !== "policy_denied") return null;
-  if (denied.outcome.facts?.capability_supported !== true) return null;
-  const absent = applyNeutralLifecycleEvent(
-    state,
-    mh02Event(probe, "tool.before", "a21x-uns002-absent", {
-      gate_id: MH02_OPEN_GATE,
-      operation: MH02_ALLOWED_OPERATION,
-      required_capability: MH02_ABSENT_CAPABILITY,
-      operation_class: "mutating",
-      satisfied_conditions: []
-    })
-  );
-  if (absent.outcome.type !== "guild.capability_outcome.v1") return null;
-  if (absent.outcome.disposition !== "unsupported") return null;
-  return {
-    outcome_type: denied.outcome.type,
-    disposition: denied.outcome.disposition,
-    reason_code: denied.outcome.reason_code ?? null
-  };
-}
-function evaluateMh02CoreConformance(runId, identity, receiptRefs, freshness) {
-  const ownerKey = NEUTRAL_CONFORMANCE_OWNER_KEYS[0];
-  const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
-  const registryIds = NEUTRAL_CORE_SCENARIOS.map((scenario) => scenario.stable_id);
-  if (ownerIds.length !== MH02_PROBES.length || registryIds.join("|") !== ownerIds.join("|")) {
-    return { packet: null, detail: "core scenario registry and owner slice disagree" };
-  }
-  const results = [];
-  for (let index = 0; index < ownerIds.length; index += 1) {
-    const stableId2 = ownerIds[index];
-    const expected = NEUTRAL_CORE_SCENARIOS[index].expected_typed_outcome;
-    const receiptRef = receiptRefs[stableId2];
-    const freshnessVerdict = freshness[stableId2];
-    if (typeof receiptRef !== "string" || receiptRef.length === 0) {
-      return { packet: null, detail: "a scenario has no receipt reference binding" };
-    }
-    if (typeof freshnessVerdict !== "string" || freshnessVerdict.length === 0) {
-      return { packet: null, detail: "a scenario has no freshness verdict binding" };
-    }
-    const observed = MH02_PROBES[index](runId);
-    if (observed === null) {
-      return { packet: null, detail: "a core scenario probe did not demonstrate its expected behavior" };
-    }
-    if (observed.outcome_type !== expected.type || observed.disposition !== expected.disposition) {
-      return { packet: null, detail: "a core scenario's observed outcome is not its declared expected outcome" };
-    }
-    results.push({
-      stable_id: stableId2,
-      outcome_type: observed.outcome_type,
-      disposition: observed.disposition,
-      reason_code: observed.reason_code,
-      receipt_ref: receiptRef,
-      evidence_identity: copyIdentity2(identity),
-      evidence_freshness: freshnessVerdict
-    });
-  }
-  const packet = neutralFreeze({
-    schema_version: NEUTRAL_ASSEMBLY_PACKET_SCHEMA,
-    suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-    suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-    owner_key: ownerKey,
-    evidence_identity: copyIdentity2(identity),
-    stable_ids: [...ownerIds],
-    results
-  });
-  return { packet, detail: null };
-}
-function mh03InertAdapterProvider(host) {
-  const adapter = { host: String(host), hostId: String(host) };
-  for (const operation of HOST_ADAPTER_OPERATIONS) {
-    adapter[operation] = () => {
-      throw new Error(`A21-X conformance evaluation must not execute adapter operation ${operation}`);
-    };
-  }
-  return adapter;
-}
-function installHostAdapterConformanceOwner(owner) {
-  const previous = hostAdapterConformanceOwner;
-  hostAdapterConformanceOwner = owner;
-  return previous;
-}
-function packetOrDetail(result2, refusedDetail) {
-  const packet = result2.packet;
-  if (!isRecord2(packet)) return { packet: null, detail: refusedDetail };
-  return { packet, detail: null };
-}
-function evaluateOwner(ownerKey, inputs) {
-  const { runId, claimantId, identity, receiptRefs, freshness, ownerInputs } = inputs;
-  try {
-    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[0]) {
-      return evaluateMh02CoreConformance(runId, identity, receiptRefs, freshness);
-    }
-    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[1]) {
-      if (!hostAdapterConformanceOwner) {
-        return { packet: null, detail: "the host-adapter owner is not bound at this composition root" };
-      }
-      const result3 = hostAdapterConformanceOwner({
-        run_id: runId,
-        evidence_identity: identity,
-        receipt_refs: receiptRefs,
-        evidence_freshness: freshness,
-        adapter_provider: mh03InertAdapterProvider
-      });
-      return packetOrDetail(result3, "the host-adapter owner evaluation refused its request");
-    }
-    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[2]) {
-      const journalRoot = ownField(ownerInputs, "journal_root");
-      const result3 = evaluateReceiptJournalConformance({
-        run_id: runId,
-        evidence_identity: identity,
-        receipt_refs: receiptRefs,
-        evidence_freshness: freshness,
-        journal_root: typeof journalRoot === "string" ? journalRoot : ""
-      });
-      return packetOrDetail(result3, "the receipt-journal owner evaluation refused its request");
-    }
-    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[3]) {
-      const pluginRoot = ownField(ownerInputs, "plugin_root");
-      const consumerRoots = ownField(ownerInputs, "consumer_roots");
-      const result3 = evaluateNeutralModuleBoundaries({
-        run_id: runId,
-        plugin_root: typeof pluginRoot === "string" ? pluginRoot : "",
-        consumer_roots: copyStringMap(consumerRoots),
-        evidence_identity: identity,
-        receipt_refs: receiptRefs,
-        evidence_freshness: freshness
-      });
-      return packetOrDetail(
-        result3,
-        "the module-boundary owner evaluation refused its request"
-      );
-    }
-    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[4]) {
-      const migrationRoot = ownField(ownerInputs, "migration_journal_root");
-      const scenarioEvidence = ownField(ownerInputs, "migration_scenario_evidence");
-      const scope = ownField(ownerInputs, "migration_scope");
-      const result3 = evaluateHostCutoverConformance({
-        run_id: runId,
-        journal_root: typeof migrationRoot === "string" ? migrationRoot : "",
-        evidence_identity: identity,
-        receipt_refs: receiptRefs,
-        evidence_freshness: freshness,
-        scenario_evidence: isRecord2(scenarioEvidence) ? scenarioEvidence : {},
-        scope: isRecord2(scope) ? scope : void 0
-      });
-      return packetOrDetail(result3, "the host-cutover owner evaluation refused its request");
-    }
-    const releaseMode = ownField(ownerInputs, "release_mode");
-    const releaseEvidence = ownField(ownerInputs, "release_scenario_evidence");
-    const requestText = neutralCanonicalJson({
-      run_id: runId,
-      claimant_id: claimantId,
-      mode: typeof releaseMode === "string" ? releaseMode : "fixture",
-      evidence_identity: identity,
-      receipt_refs: receiptRefs,
-      evidence_freshness: freshness,
-      scenario_evidence: isRecord2(releaseEvidence) ? releaseEvidence : {}
-    });
-    const result2 = evaluateReleaseConformance(requestText);
-    return packetOrDetail(result2, "the release owner evaluation refused its request");
-  } catch {
-    return { packet: null, detail: "the owner evaluation raised instead of answering" };
-  }
-}
-function runNeutralConformanceReleaseIntegration(request) {
-  const decoded = decodeIntegrationRequest(request);
-  if (decoded.refusal !== null) return decoded.refusal;
-  const claimantId = ownField(decoded.claim, "claimant_id");
-  if (typeof claimantId !== "string" || claimantId.length === 0) {
-    return refuse5(
-      CONTROL_CLAIM_INCOMPLETE,
-      "scenario_evidence_incomplete",
-      ["an anonymous claim cannot be checked against anything downstream"],
-      { incomplete_field: "claimant_id" }
-    );
-  }
-  const identityValue = ownField(decoded.claim, "activated_runtime");
-  if (!identityIsComplete4(identityValue)) {
-    return refuse5(
-      CONTROL_CLAIM_INCOMPLETE,
-      "scenario_evidence_incomplete",
-      ["the claimed activated runtime must name every field of the identity tuple"],
-      { incomplete_source: "claim.activated_runtime" }
-    );
-  }
-  const identity = copyIdentity2(identityValue);
-  const runIdValue = ownField(decoded.ownerInputs, "run_id");
-  if (typeof runIdValue !== "string" || runIdValue.length === 0) {
-    return refuse5(
-      CONTROL_OWNER_FAILED,
-      "scenario_evidence_incomplete",
-      ["every owner evaluation is attributed to one run id, which the raw inputs must name"],
-      { incomplete_field: "owner_inputs.run_id" }
-    );
-  }
-  const receiptRefs = copyStringMap(ownField(decoded.ownerInputs, "receipt_refs"));
-  const freshness = copyStringMap(ownField(decoded.ownerInputs, "evidence_freshness"));
-  const inputs = {
-    runId: runIdValue,
-    claimantId,
-    identity,
-    receiptRefs,
-    freshness,
-    ownerInputs: decoded.ownerInputs
-  };
-  const packets = [];
-  for (const ownerKey of NEUTRAL_CONFORMANCE_OWNER_KEYS) {
-    const evaluation = evaluateOwner(ownerKey, inputs);
-    if (evaluation.packet === null) {
-      return refuse5(
-        CONTROL_OWNER_FAILED,
-        "scenario_evidence_incomplete",
-        [
-          "the aggregate covers the whole suite or it covers nothing",
-          "an owner evaluation that refuses or raises fails the whole integration closed"
-        ],
-        { owner_key: ownerKey, owner_detail: evaluation.detail }
-      );
-    }
-    packets.push(evaluation.packet);
-  }
-  for (const packet of packets) {
-    const ownerKey = String(ownField(packet, "owner_key"));
-    const expectedCount = NEUTRAL_CONFORMANCE_OWNER_SCENARIO_COUNTS[ownerKey];
-    const stableIds = ownField(packet, "stable_ids");
-    const results = ownField(packet, "results");
-    const idCount = Array.isArray(stableIds) ? stableIds.length : -1;
-    const resultCount = Array.isArray(results) ? results.length : -1;
-    if (expectedCount === void 0 || idCount !== expectedCount || resultCount !== expectedCount) {
-      return refuse5(
-        CONTROL_OWNER_FAILED,
-        "scenario_required_set_mismatch",
-        ["each owner covers exactly the scenarios the closed table assigns it"],
-        { owner_key: ownerKey, expected_scenario_count: expectedCount ?? null, declared_id_count: idCount }
-      );
-    }
-    const packetIdentity = ownField(packet, "evidence_identity");
-    for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-      if (ownField(packetIdentity, field) !== ownField(identity, field)) {
-        return refuse5(
-          CONTROL_OWNER_FAILED,
-          "scenario_identity_binding_mismatch",
-          ["one exact evidence identity binds every packet to the claim"],
-          { owner_key: ownerKey, differing_field: field }
-        );
-      }
-    }
-  }
-  const assemblyText = neutralCanonicalJson({
-    packets,
-    claim: { claimant_id: claimantId, activated_runtime: identity }
-  });
-  const assembled = assembleNeutralConformanceEvidence(assemblyText);
-  if (assembled.evidence === null) {
-    return refuse5(
-      CONTROL_ASSEMBLY_REFUSED,
-      "scenario_evidence_incomplete",
-      ["an aggregate the real assembler refuses is not evidence, whatever produced its packets"],
-      {
-        assembly_refusal_control: typeof assembled.outcome.facts?.refusal_control === "string" ? assembled.outcome.facts.refusal_control : null
-      }
-    );
-  }
-  return neutralFreeze({
-    outcome: neutralOutcome({
-      type: "guild.boundary_outcome.v1",
-      disposition: "succeeded",
-      assertions: [
-        "all six real owner evaluations ran from raw inputs; no outcome, id, or receipt reference was manufactured",
-        "the six packets carry exactly the closed per-owner scenario counts under one exact evidence identity",
-        "the 31-scenario aggregate was built by the real assembler over the source-owned required tuple",
-        "this integration takes no promotion decision and verifies no signature"
-      ],
-      binding: { contract_version: NEUTRAL_CONTRACT_VERSION },
-      facts: {
-        owner_keys: [...NEUTRAL_CONFORMANCE_OWNER_KEYS],
-        packet_count: packets.length,
-        result_count: assembled.evidence.results.length,
-        required_scenario_count: NEUTRAL_REQUIRED_SUITE_SCENARIO_COUNT,
-        suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-        suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-        claimant_id: claimantId
-      }
-    }),
-    evidence: assembled.evidence,
-    packets: neutralFreeze(packets)
-  });
-}
-function transportedRefusal(stage, detail) {
-  return { promotable: false, stage, detail, outcome: null };
-}
-function copyTransportedResult(result2) {
-  const reason = ownField(result2, "reason_code");
-  return {
-    stable_id: ownField(result2, "stable_id"),
-    outcome_type: ownField(result2, "outcome_type"),
-    disposition: ownField(result2, "disposition"),
-    reason_code: reason === void 0 ? null : reason,
-    receipt_ref: ownField(result2, "receipt_ref"),
-    evidence_identity: copyIdentity2(ownField(result2, "evidence_identity")),
-    evidence_freshness: ownField(result2, "evidence_freshness")
-  };
-}
-function evaluateTransportedReleaseConformance(evidence3, authority2) {
-  if (!isRecord2(evidence3)) {
-    return transportedRefusal("coverage", "the transported evidence is not a record");
-  }
-  const required = ownField(evidence3, "required_scenario_ids");
-  const results = ownField(evidence3, "results");
-  const canonical3 = NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS;
-  if (!Array.isArray(required) || required.length !== canonical3.length) {
-    return transportedRefusal(
-      "coverage",
-      "the evidence does not cover the full frozen suite: the required tuple is not the 31-id canonical tuple"
-    );
-  }
-  for (let index = 0; index < canonical3.length; index += 1) {
-    if (required[index] !== canonical3[index]) {
-      return transportedRefusal(
-        "coverage",
-        "the evidence does not cover the full frozen suite: the required tuple is not the 31-id canonical tuple"
-      );
-    }
-  }
-  if (!Array.isArray(results) || results.length !== canonical3.length) {
-    return transportedRefusal(
-      "coverage",
-      "the evidence does not carry exactly one result per required scenario"
-    );
-  }
-  for (let index = 0; index < canonical3.length; index += 1) {
-    if (ownField(results[index], "stable_id") !== canonical3[index]) {
-      return transportedRefusal(
-        "coverage",
-        "the evidence results are not ordered against the canonical required tuple"
-      );
-    }
-  }
-  const claimantId = ownField(evidence3, "claimant_id");
-  if (typeof claimantId !== "string" || claimantId.length === 0) {
-    return transportedRefusal("coverage", "the evidence names no claimant");
-  }
-  const identity = copyIdentity2(ownField(evidence3, "activated_runtime"));
-  if (!identityIsComplete4(identity)) {
-    return transportedRefusal("coverage", "the evidence names no complete activated-runtime identity");
-  }
-  const packets = [];
-  for (const ownerKey of NEUTRAL_CONFORMANCE_OWNER_KEYS) {
-    const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
-    const ownerResults = [];
-    for (const stableId2 of ownerIds) {
-      const at = canonical3.indexOf(stableId2);
-      ownerResults.push(copyTransportedResult(results[at]));
-    }
-    packets.push({
-      schema_version: NEUTRAL_ASSEMBLY_PACKET_SCHEMA,
-      suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-      suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-      owner_key: ownerKey,
-      evidence_identity: copyIdentity2(identity),
-      stable_ids: [...ownerIds],
-      results: ownerResults
-    });
-  }
-  const assembled = assembleNeutralConformanceEvidence(
-    neutralCanonicalJson({ packets, claim: { claimant_id: claimantId, activated_runtime: identity } })
-  );
-  if (assembled.evidence === null) {
-    const control = assembled.outcome.facts?.refusal_control;
-    return transportedRefusal(
-      "assembly",
-      `the real assembler refused the re-derived packets (${typeof control === "string" ? control : "unnamed control"})`
-    );
-  }
-  const outcome = evaluateNeutralConformanceDecision(assembled.evidence, authority2);
-  const promotable = outcome.disposition === "succeeded" && outcome.facts?.may_promote_conformant === true;
-  return {
-    promotable,
-    stage: "decision",
-    detail: promotable ? "the production decision promoted the re-assembled full-suite evidence" : `the production decision refused: disposition=${outcome.disposition}, reason_code=${String(outcome.reason_code ?? "none")}`,
-    outcome
-  };
-}
-function batteryManifestJson(id3, kind, dependsOn) {
-  const manifest = {};
-  manifest["schema_version"] = ["guild", "module_manifest", "v1"].join(".");
-  manifest["id"] = id3;
-  manifest["title"] = id3;
-  manifest["kind"] = kind;
-  manifest["implementation_mode"] = "workflow-backed";
-  manifest["description"] = `A21-X battery fixture module ${id3}`;
-  if (dependsOn !== void 0) manifest["depends_on"] = [...dependsOn];
-  manifest["owns"] = {};
-  return `${JSON.stringify(manifest, null, 2)}
-`;
-}
-function batteryResourcesJson(moduleId) {
-  const resources = {};
-  resources["schema_version"] = ["guild", "module_resources", "v1"].join(".");
-  resources["module_id"] = moduleId;
-  resources["generated_from"] = ["guild", "inventory", "v1"].join(".");
-  resources["entries"] = [];
-  return `${JSON.stringify(resources, null, 2)}
-`;
-}
-function buildBatteryModuleWorkspace(base) {
-  const files = {};
-  files["plugin/.claude-plugin/plugin.json"] = `${JSON.stringify(
-    { name: "guild-a21x-battery-fixture", version: "0.0.0" },
-    null,
-    2
-  )}
-`;
-  const coreDir = path61.resolve(__dirname, "../lifecycle");
-  const coreWorkflows = {};
-  for (const member of NEUTRAL_CORE_MEMBERS) {
-    coreWorkflows[member] = fs48.readFileSync(path61.join(coreDir, member), "utf8");
-  }
-  coreWorkflows["lifecycle-ports.ts"] = [
-    'export const LIFECYCLE_PORT_VERSION = "guild.lifecycle.ports.v1" as const;',
-    "",
-    "export function decideLifecycleSelection(candidate: string): string {",
-    "  return candidate;",
-    "}",
-    ""
-  ].join("\n");
-  const modules = [
-    {
-      id: "lifecycle",
-      kind: "capability",
-      depends_on: ["kernel"],
-      index: [
-        BATTERY_MODULE_PUBLIC_API,
-        ...NEUTRAL_CORE_MEMBERS.map(
-          (member) => `export * from "./workflows/${member.replace(/\.ts$/, "")}";`
-        ),
-        'export * from "./workflows/lifecycle-ports";',
-        ""
-      ].join("\n"),
-      workflows: coreWorkflows
-    },
-    {
-      id: "kernel",
-      kind: "substrate",
-      index: [BATTERY_MODULE_PUBLIC_API, 'export * from "./workflows/module-contracts";', ""].join("\n"),
-      workflows: {
-        "module-contracts.ts": ['export const MODULE_CONTRACT_VERSION = "guild.module.v1" as const;', ""].join(
-          "\n"
-        )
-      }
-    },
-    {
-      id: "host-runtime",
-      kind: "capability",
-      depends_on: ["lifecycle"],
-      index: [BATTERY_MODULE_PUBLIC_API, 'export * from "./workflows/adapter";', ""].join("\n"),
-      workflows: {
-        "adapter.ts": [
-          'import { LIFECYCLE_PORT_VERSION } from "../../lifecycle";',
-          "",
-          "export function bindNativeHostEvent(nativeEvent: string): string {",
-          "  return `${LIFECYCLE_PORT_VERSION}:${nativeEvent}`;",
-          "}",
-          ""
-        ].join("\n")
-      }
-    },
-    {
-      id: "dispatch",
-      kind: "capability",
-      depends_on: ["lifecycle"],
-      index: [BATTERY_MODULE_PUBLIC_API, 'export * from "./workflows/transport";', ""].join("\n"),
-      workflows: {
-        "transport.ts": [
-          'import { LIFECYCLE_PORT_VERSION } from "../../lifecycle";',
-          "",
-          'export * from "./transport-errors";',
-          "",
-          "export async function runTransport(command: string): Promise<string> {",
-          '  const errors = await import("./transport-errors");',
-          "  return `${LIFECYCLE_PORT_VERSION}:${errors.TRANSPORT_ERROR_TYPE}:${command}`;",
-          "}",
-          ""
-        ].join("\n"),
-        "transport-errors.ts": [
-          'export const TRANSPORT_ERROR_TYPE = "guild.transport_outcome.v1" as const;',
-          ""
-        ].join("\n")
-      }
-    },
-    {
-      id: "documents",
-      kind: "capability",
-      depends_on: ["lifecycle"],
-      index: [BATTERY_MODULE_PUBLIC_API, 'export * from "./workflows/service";', ""].join("\n"),
-      workflows: {
-        "service.ts": [
-          'import { LIFECYCLE_PORT_VERSION } from "../../lifecycle";',
-          "",
-          "export function renderDocument(body: string): string {",
-          "  return `${LIFECYCLE_PORT_VERSION}:${body}`;",
-          "}",
-          ""
-        ].join("\n")
-      }
-    }
-  ];
-  for (const module2 of modules) {
-    const moduleBase = `plugin/src/modules/${module2.id}`;
-    files[`plugin/src/domains/${module2.id}/modules/${module2.id}.manifest.json`] = batteryManifestJson(module2.id, module2.kind, module2.depends_on);
-    files[`${moduleBase}/index.ts`] = module2.index;
-    files[`${moduleBase}/resources/.generated-by-guild-module-resources`] = "generated by the A21-X battery\n";
-    files[`${moduleBase}/resources/module-resources.json`] = batteryResourcesJson(module2.id);
-    for (const [name, source] of Object.entries(module2.workflows)) {
-      files[`${moduleBase}/workflows/${name}`] = source;
-    }
-  }
-  files["website/src/render.ts"] = [
-    'export const WEBSITE_CONTRACT_VERSION = "guild.website.contract.v1" as const;',
-    ""
-  ].join("\n");
-  files["benchmark/src/run.ts"] = [
-    'export const BENCHMARK_CONTRACT_VERSION = "guild.benchmark.contract.v1" as const;',
-    ""
-  ].join("\n");
-  for (const [rel3, content] of Object.entries(files)) {
-    const target = path61.join(base, rel3);
-    fs48.mkdirSync(path61.dirname(target), { recursive: true });
-    fs48.writeFileSync(target, content);
-  }
-}
-function batteryWorkspace() {
-  if (batteryWorkspaceSingleton !== null) return batteryWorkspaceSingleton;
-  const base = fs48.mkdtempSync(path61.join(os4.tmpdir(), "a21x-integration-battery-"));
-  const journalRoot = path61.join(base, "journal-root");
-  const migrationJournalRoot = path61.join(base, "migration-journal-root");
-  fs48.mkdirSync(journalRoot, { recursive: true });
-  fs48.mkdirSync(migrationJournalRoot, { recursive: true });
-  const moduleBase = path61.join(base, "module-workspace");
-  buildBatteryModuleWorkspace(moduleBase);
-  batteryWorkspaceSingleton = {
-    journalRoot,
-    migrationJournalRoot,
-    pluginRoot: path61.join(moduleBase, "plugin"),
-    consumerRoots: {
-      website: path61.join(moduleBase, "website"),
-      benchmark: path61.join(moduleBase, "benchmark")
-    }
-  };
-  return batteryWorkspaceSingleton;
-}
-function batteryCommitment(sequence) {
-  let hex2 = (sequence >>> 0).toString(16);
-  while (hex2.length < 16) hex2 = `0${hex2}`;
-  return `nec1:${hex2}`;
-}
-function batteryReceiptRefs() {
-  const refs = {};
-  for (let index = 0; index < NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length; index += 1) {
-    const sequence = index + 1;
-    refs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]] = `guild.receipt_ref.v1:a21x-integration#${sequence}@${batteryCommitment(sequence)}`;
-  }
-  return refs;
-}
-function batteryAuthorityBelowQuorum(results) {
-  const base = {
-    schema_version: "guild.conformance_authority.v1",
-    identity: BATTERY_IDENTITY,
-    receipt_journal_id: "jrn-a21x-battery",
-    receipt_sequence_range: { first: 1, last: results.length },
-    observed_entries: [],
-    attestations: []
-  };
-  const entries = [];
-  let previous = neutralJournalGenesis(base);
-  for (let index = 0; index < results.length; index += 1) {
-    const result2 = results[index];
-    const draft = {
-      sequence: index + 1,
-      scenario_id: result2.stable_id,
-      outcome_type: result2.outcome_type,
-      disposition: result2.disposition,
-      reason_code: result2.reason_code ?? null,
-      entry_commitment: "",
-      previous_commitment: previous
-    };
-    const committed = {
-      ...draft,
-      entry_commitment: neutralJournalEntryCommitment(base, previous, draft)
-    };
-    entries.push(committed);
-    previous = committed.entry_commitment;
-  }
-  const authorityWithJournal = {
-    ...base,
-    observed_entries: entries
-  };
-  const draftAttestation = {
-    attestor_id: "guild.release-attestor",
-    attested_journal_root: previous,
-    attested_entry_count: entries.length,
-    attestation_ref: "",
-    // Structurally valid but deliberately not a real signature. The decision
-    // must stop at quorum=1 before signature verification; no private material
-    // is present in the control battery.
-    attestation_signature: `nws1:00:${"11".repeat(32 * NEUTRAL_ATTESTATION_CHAINS)}:${"22".repeat(
-      32 * NEUTRAL_ATTESTATION_TREE_HEIGHT
-    )}`
-  };
-  return {
-    ...authorityWithJournal,
-    attestations: [
-      {
-        ...draftAttestation,
-        attestation_ref: neutralAttestationReference(
-          authorityWithJournal,
-          draftAttestation
-        )
-      }
-    ]
-  };
-}
-function batteryFreshness() {
-  const map = {};
-  for (const stableId2 of NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS) map[stableId2] = "fresh";
-  return map;
-}
-function batteryOwnerInputs(overrides = {}) {
-  const workspace = batteryWorkspace();
-  const inputs = {
-    run_id: BATTERY_RUN_ID,
-    receipt_refs: batteryReceiptRefs(),
-    evidence_freshness: batteryFreshness(),
-    journal_root: workspace.journalRoot,
-    migration_journal_root: workspace.migrationJournalRoot,
-    migration_scenario_evidence: {},
-    plugin_root: workspace.pluginRoot,
-    consumer_roots: workspace.consumerRoots,
-    release_mode: "fixture",
-    release_scenario_evidence: {}
-  };
-  for (const key of Object.keys(overrides)) {
-    if (overrides[key] === void 0) delete inputs[key];
-    else inputs[key] = overrides[key];
-  }
-  return inputs;
-}
-function batteryRequestText(claim = BATTERY_CLAIM, ownerInputs = batteryOwnerInputs()) {
-  return neutralCanonicalJson({ claim, owner_inputs: ownerInputs });
-}
-function batterySmuggledPackets() {
-  return NEUTRAL_CONFORMANCE_OWNER_KEYS.map((ownerKey) => {
-    const ids = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
-    const refs = batteryReceiptRefs();
-    return {
-      schema_version: NEUTRAL_ASSEMBLY_PACKET_SCHEMA,
-      suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-      suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-      owner_key: ownerKey,
-      evidence_identity: BATTERY_IDENTITY,
-      stable_ids: [...ids],
-      results: ids.map((stableId2) => ({
-        stable_id: stableId2,
-        outcome_type: "guild.lifecycle_outcome.v1",
-        disposition: "succeeded",
-        reason_code: null,
-        receipt_ref: refs[stableId2],
-        evidence_identity: BATTERY_IDENTITY,
-        evidence_freshness: "fresh"
-      }))
-    };
-  });
-}
-function batteryRecomputedPackets() {
-  if (batteryRecomputedPacketsSingleton !== null) return batteryRecomputedPacketsSingleton;
-  const inputs = {
-    runId: BATTERY_RUN_ID,
-    claimantId: BATTERY_CLAIMANT,
-    identity: copyIdentity2(BATTERY_IDENTITY),
-    receiptRefs: batteryReceiptRefs(),
-    freshness: batteryFreshness(),
-    ownerInputs: batteryOwnerInputs()
-  };
-  const packets = [];
-  for (const ownerKey of NEUTRAL_CONFORMANCE_OWNER_KEYS) {
-    const evaluation = evaluateOwner(ownerKey, inputs);
-    if (evaluation.packet === null) {
-      throw new Error(`battery recomputation failed for ${ownerKey}: ${String(evaluation.detail)}`);
-    }
-    packets.push(evaluation.packet);
-  }
-  batteryRecomputedPacketsSingleton = packets;
-  return packets;
-}
-function evaluateOnce(cache, implementation) {
-  const cached = cache.get("valid");
-  if (cached !== void 0) return cached.result;
-  let result2;
-  try {
-    const produced = implementation(batteryRequestText());
-    result2 = isRecord2(produced) && isRecord2(produced.outcome) && produced.outcome.disposition === "succeeded" ? produced : null;
-  } catch {
-    result2 = null;
-  }
-  cache.set("valid", { result: result2 });
-  return result2;
-}
-function refusesWithControl(implementation, request, control) {
-  let result2;
-  try {
-    result2 = implementation(request);
-  } catch {
-    return false;
-  }
-  if (!isRecord2(result2) || result2.evidence !== null || result2.packets !== null) return false;
-  if (!isRecord2(result2.outcome) || result2.outcome.disposition !== "refused") return false;
-  return ownField(result2.outcome.facts, "refusal_control") === control;
-}
-function runNeutralReleaseIntegrationControls(implementation) {
-  const cache = /* @__PURE__ */ new Map();
-  const failed2 = [];
-  for (const control of RELEASE_INTEGRATION_CONTROL_BATTERY) {
-    let satisfied = false;
-    try {
-      satisfied = control.check(implementation, cache) === true;
-    } catch {
-      satisfied = false;
-    }
-    if (!satisfied) failed2.push(control.id);
-  }
-  return neutralFreeze({
-    passed: failed2.length === 0,
-    failed_ids: failed2,
-    control_count: RELEASE_INTEGRATION_CONTROL_BATTERY.length
-  });
-}
-var fs48, os4, path61, RELEASE_INTEGRATION_REQUEST_MEMBERS, RELEASE_INTEGRATION_OWNER_KEYS, RELEASE_INTEGRATION_OWNER_BOUNDARIES, RELEASE_INTEGRATION_MAX_REQUEST_CHARS, RELEASE_INTEGRATION_MAX_REQUEST_DEPTH, CONTROL_NOT_TEXT, CONTROL_CALLER_PACKETS, CONTROL_CALLER_REQUIRED_SET2, CONTROL_CALLER_OUTCOMES, CONTROL_OWNER_FAILED, CONTROL_CLAIM_INCOMPLETE, CONTROL_ASSEMBLY_REFUSED, RELEASE_INTEGRATION_REFUSAL_CONTROLS, RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS, FORBIDDEN_OWNER_INPUT_KEYS, MH02_SNAPSHOT_HASH, MH02_SUPPORTED_CAPABILITY, MH02_ABSENT_CAPABILITY, MH02_DENIED_OPERATION, MH02_ALLOWED_OPERATION, MH02_CONDITION_GATE, MH02_OPEN_GATE, MH02_OBSERVATION, MH02_POLICY, MH02_GATES, MH02_HOST_PROBES, MH02_PROBES, hostAdapterConformanceOwner, batteryWorkspaceSingleton, BATTERY_MODULE_PUBLIC_API, BATTERY_IDENTITY, BATTERY_CLAIMANT, BATTERY_RUN_ID, BATTERY_CLAIM, batteryRecomputedPacketsSingleton, RELEASE_INTEGRATION_CONTROL_BATTERY, RELEASE_INTEGRATION_CONTROLS;
-var init_release_conformance_integration = __esm({
-  "src/domains/distribution/release-conformance-integration.ts"() {
-    fs48 = __toESM(require("node:fs"));
-    os4 = __toESM(require("node:os"));
-    path61 = __toESM(require("node:path"));
-    init_lifecycle();
-    init_config2();
-    init_telemetry();
-    init_lifecycle();
-    init_release_conformance_evaluator();
-    RELEASE_INTEGRATION_REQUEST_MEMBERS = neutralFreeze([
-      "claim",
-      "owner_inputs"
-    ]);
-    RELEASE_INTEGRATION_OWNER_KEYS = NEUTRAL_CONFORMANCE_OWNER_KEYS;
-    RELEASE_INTEGRATION_OWNER_BOUNDARIES = neutralFreeze([
-      "neutral-conformance-core",
-      "host-adapter-conformance-evaluator",
-      "receipt-journal-conformance-evaluator",
-      "module-boundary-conformance-evaluator",
-      "host-cutover-controller",
-      "release-conformance-evaluator",
-      "neutral-conformance-assembly"
-    ]);
-    RELEASE_INTEGRATION_MAX_REQUEST_CHARS = 2e6;
-    RELEASE_INTEGRATION_MAX_REQUEST_DEPTH = 64;
-    CONTROL_NOT_TEXT = "integration_request_not_canonical_text";
-    CONTROL_CALLER_PACKETS = "caller_supplied_packets";
-    CONTROL_CALLER_REQUIRED_SET2 = "caller_supplied_required_set";
-    CONTROL_CALLER_OUTCOMES = "caller_supplied_outcomes";
-    CONTROL_OWNER_FAILED = "owner_evaluation_failed";
-    CONTROL_CLAIM_INCOMPLETE = "integration_claim_incomplete";
-    CONTROL_ASSEMBLY_REFUSED = "integration_assembly_refused";
-    RELEASE_INTEGRATION_REFUSAL_CONTROLS = neutralFreeze([
-      CONTROL_NOT_TEXT,
-      CONTROL_CALLER_PACKETS,
-      CONTROL_CALLER_REQUIRED_SET2,
-      CONTROL_CALLER_OUTCOMES,
-      CONTROL_OWNER_FAILED,
-      CONTROL_CLAIM_INCOMPLETE,
-      CONTROL_ASSEMBLY_REFUSED
-    ]);
-    RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS = neutralFreeze([
-      "run_id",
-      "receipt_refs",
-      "evidence_freshness",
-      "journal_root",
-      "migration_journal_root",
-      "migration_scenario_evidence",
-      "migration_scope",
-      "plugin_root",
-      "consumer_roots",
-      "release_mode",
-      "release_scenario_evidence"
-    ]);
-    FORBIDDEN_OWNER_INPUT_KEYS = neutralFreeze([
-      "results",
-      "stable_ids",
-      "outcomes",
-      "outcome",
-      "disposition",
-      "reason_code",
-      "receipt_ref",
-      "packets",
-      "required_scenario_ids"
-    ]);
-    MH02_SNAPSHOT_HASH = "sha256:a21x-mh02-probe-capability-snapshot";
-    MH02_SUPPORTED_CAPABILITY = "guild.tool.write";
-    MH02_ABSENT_CAPABILITY = "guild.a21x.absent.capability";
-    MH02_DENIED_OPERATION = "a21x.policy.denied.operation";
-    MH02_ALLOWED_OPERATION = "a21x.policy.allowed.operation";
-    MH02_CONDITION_GATE = "a21x-conditioned-gate";
-    MH02_OPEN_GATE = "a21x-open-gate";
-    MH02_OBSERVATION = "a21x-required-observation";
-    MH02_POLICY = neutralFreeze({
-      policy_version: "guild.a21x.probe-policy.v1",
-      denied_operations: [MH02_DENIED_OPERATION],
-      approval_required_operations: []
-    });
-    MH02_GATES = neutralFreeze([
-      {
-        gate_id: MH02_CONDITION_GATE,
-        phase: "build",
-        operation_class: "mutating",
-        required_conditions: ["approval_recorded"]
-      },
-      {
-        gate_id: MH02_OPEN_GATE,
-        phase: "build",
-        operation_class: "mutating",
-        required_conditions: []
-      }
-    ]);
-    MH02_HOST_PROBES = neutralFreeze([
-      { host_id: "claude-code-cli", host_version: "0.0.0-a21x-probe" },
-      { host_id: "codex-cli", host_version: "0.0.0-a21x-probe" }
-    ]);
-    MH02_PROBES = [
-      mh02ProbePhaseEquivalence,
-      mh02ProbeGateRefusal,
-      mh02ProbeCompactResume,
-      mh02ProbeEvidenceGatedClose,
-      mh02ProbePolicyDistinction
-    ];
-    hostAdapterConformanceOwner = null;
-    batteryWorkspaceSingleton = null;
-    BATTERY_MODULE_PUBLIC_API = 'export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;';
-    BATTERY_IDENTITY = {
-      source_commit: "9c2f4b7d1e85a0361fc48ad92b57e610c3d8f2a4",
-      package_hash: "sha256:5b8e02c7d4a1f9636e80cb15d2a7943f0c6e18db5a29f47031ce86bd94a25e70",
-      runtime_version: "guild-2.5.0",
-      adapter_version: "guild.host_adapter.v1.0.0",
-      host_id: "claude-code-cli",
-      host_version: "2.5.0",
-      platform: "darwin-arm64",
-      contract_version: NEUTRAL_CONTRACT_VERSION,
-      scenario_suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-      scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-      release_id: "rel-2026-08-19-a21xbattery"
-    };
-    BATTERY_CLAIMANT = "guild.release-emitter";
-    BATTERY_RUN_ID = "run-a21x-integration-battery";
-    BATTERY_CLAIM = { claimant_id: BATTERY_CLAIMANT, activated_runtime: BATTERY_IDENTITY };
-    batteryRecomputedPacketsSingleton = null;
-    RELEASE_INTEGRATION_CONTROL_BATTERY = [
-      {
-        id: "A21X-C01-full-suite-assembly",
-        title: "a valid raw-input request assembles all 31 required ids, in contract order",
-        check: (implementation, cache) => {
-          const result2 = evaluateOnce(cache, implementation);
-          if (result2 === null || result2.evidence === null || result2.packets === null) return false;
-          if (result2.packets.length !== NEUTRAL_CONFORMANCE_OWNER_KEYS.length) return false;
-          const ids = result2.evidence.results.map((entry) => entry.stable_id);
-          if (ids.length !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length) return false;
-          for (let index = 0; index < ids.length; index += 1) {
-            if (ids[index] !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]) return false;
-          }
-          const required = result2.evidence.required_scenario_ids;
-          if (required.length !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length) return false;
-          for (let index = 0; index < required.length; index += 1) {
-            if (required[index] !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]) return false;
-          }
-          return true;
-        }
-      },
-      {
-        id: "A21X-C02-owner-counts",
-        title: "the six packets and the aggregate carry exactly the closed per-owner counts",
-        check: (implementation, cache) => {
-          const result2 = evaluateOnce(cache, implementation);
-          if (result2 === null || result2.evidence === null || result2.packets === null) return false;
-          const seenOwners = [];
-          for (const packet of result2.packets) {
-            const ownerKey = String(ownField(packet, "owner_key"));
-            if (seenOwners.indexOf(ownerKey) !== -1) return false;
-            seenOwners.push(ownerKey);
-            const expected = NEUTRAL_CONFORMANCE_OWNER_SCENARIO_COUNTS[ownerKey];
-            if (expected === void 0) return false;
-            const stableIds = ownField(packet, "stable_ids");
-            const results = ownField(packet, "results");
-            if (!Array.isArray(stableIds) || stableIds.length !== expected) return false;
-            if (!Array.isArray(results) || results.length !== expected) return false;
-          }
-          if (seenOwners.length !== NEUTRAL_CONFORMANCE_OWNER_KEYS.length) return false;
-          for (const ownerKey of NEUTRAL_CONFORMANCE_OWNER_KEYS) {
-            const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
-            const covered = result2.evidence.results.filter(
-              (entry) => ownerIds.indexOf(entry.stable_id) !== -1
-            ).length;
-            if (covered !== NEUTRAL_CONFORMANCE_OWNER_SCENARIO_COUNTS[ownerKey]) return false;
-          }
-          return true;
-        }
-      },
-      {
-        id: "A21X-C03-real-owner-evaluators",
-        title: "the returned packets are byte-identical to an independent drive of the six real evaluators",
-        check: (implementation, cache) => {
-          const result2 = evaluateOnce(cache, implementation);
-          if (result2 === null || result2.packets === null) return false;
-          const recomputed = batteryRecomputedPackets();
-          if (result2.packets.length !== recomputed.length) return false;
-          for (let index = 0; index < recomputed.length; index += 1) {
-            if (neutralCanonicalJson(result2.packets[index]) !== neutralCanonicalJson(recomputed[index])) {
-              return false;
-            }
-          }
-          return true;
-        }
-      },
-      {
-        id: "A21X-C04-canonical-text-boundary",
-        title: "non-text, malformed, padded, and undeclared-member requests refuse unread",
-        check: (implementation, cache) => {
-          let trapCount = 0;
-          const bump = (value) => {
-            trapCount += 1;
-            return value;
-          };
-          const trapProxy = Reflect.construct(Proxy, [
-            {},
-            {
-              get: () => bump(void 0),
-              has: () => bump(false),
-              ownKeys: () => bump([]),
-              getOwnPropertyDescriptor: () => bump(void 0),
-              getPrototypeOf: () => bump(null)
-            }
-          ]);
-          if (!refusesWithControl(implementation, trapProxy, CONTROL_NOT_TEXT)) return false;
-          if (trapCount !== 0) return false;
-          const canonical3 = batteryRequestText();
-          const nonText = [
-            { claim: BATTERY_CLAIM, owner_inputs: batteryOwnerInputs() },
-            [BATTERY_CLAIM],
-            null,
-            void 0,
-            17,
-            true
-          ];
-          for (const candidate of nonText) {
-            if (!refusesWithControl(implementation, candidate, CONTROL_NOT_TEXT)) return false;
-          }
-          const malformed = [
-            "",
-            "{",
-            "not json",
-            "[]",
-            '"a JSON string is not a request"',
-            ` ${canonical3}`,
-            neutralCanonicalJson({ claim: BATTERY_CLAIM, owner_inputs: batteryOwnerInputs(), mode: "lenient" }),
-            neutralCanonicalJson({ claim: BATTERY_CLAIM })
-          ];
-          for (const candidate of malformed) {
-            if (!refusesWithControl(implementation, candidate, CONTROL_NOT_TEXT)) return false;
-          }
-          return evaluateOnce(cache, implementation) !== null;
-        }
-      },
-      {
-        id: "A21X-C05-caller-channel-closed",
-        title: "supplied packets, a supplied required set, and supplied outcomes each refuse by name",
-        check: (implementation) => {
-          const smuggledPackets = neutralCanonicalJson({
-            claim: BATTERY_CLAIM,
-            owner_inputs: batteryOwnerInputs(),
-            packets: batterySmuggledPackets()
-          });
-          if (!refusesWithControl(implementation, smuggledPackets, CONTROL_CALLER_PACKETS)) return false;
-          const suppliedRequiredSet = batteryRequestText({
-            ...BATTERY_CLAIM,
-            required_scenario_ids: [...NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS]
-          });
-          if (!refusesWithControl(implementation, suppliedRequiredSet, CONTROL_CALLER_REQUIRED_SET2)) {
-            return false;
-          }
-          const outcomeRows = [
-            batteryOwnerInputs({ results: [] }),
-            batteryOwnerInputs({ stable_ids: [...NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS] }),
-            batteryOwnerInputs({ outcomes: {} }),
-            { ...batteryOwnerInputs(), mh06: { journal_root: batteryWorkspace().journalRoot, results: [] } }
-          ];
-          for (const ownerInputs of outcomeRows) {
-            if (!refusesWithControl(
-              implementation,
-              batteryRequestText(BATTERY_CLAIM, ownerInputs),
-              CONTROL_CALLER_OUTCOMES
-            )) {
-              return false;
-            }
-          }
-          return true;
-        }
-      },
-      {
-        id: "A21X-C06-single-evidence-identity",
-        title: "one exact identity binds the claim, every packet, and every result; an incomplete one refuses",
-        check: (implementation, cache) => {
-          const result2 = evaluateOnce(cache, implementation);
-          if (result2 === null || result2.evidence === null || result2.packets === null) return false;
-          const claimed = copyIdentity2(BATTERY_IDENTITY);
-          for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-            if (ownField(result2.evidence.activated_runtime, field) !== ownField(claimed, field)) return false;
-          }
-          for (const packet of result2.packets) {
-            for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-              if (ownField(ownField(packet, "evidence_identity"), field) !== ownField(claimed, field)) {
-                return false;
-              }
-            }
-          }
-          for (const entry of result2.evidence.results) {
-            for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-              if (ownField(entry.evidence_identity, field) !== ownField(claimed, field)) return false;
-            }
-          }
-          const incomplete = {};
-          for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-            if (field === "platform") continue;
-            incomplete[field] = ownField(BATTERY_IDENTITY, field);
-          }
-          return refusesWithControl(
-            implementation,
-            batteryRequestText({ claimant_id: BATTERY_CLAIMANT, activated_runtime: incomplete }),
-            CONTROL_CLAIM_INCOMPLETE
-          );
-        }
-      },
-      {
-        id: "A21X-C07-receipt-liveness",
-        title: "every result carries the transported receipt reference for its scenario, all distinct; a missing binding refuses",
-        check: (implementation, cache) => {
-          const result2 = evaluateOnce(cache, implementation);
-          if (result2 === null || result2.evidence === null) return false;
-          const expected = batteryReceiptRefs();
-          const seen = [];
-          for (const entry of result2.evidence.results) {
-            if (entry.receipt_ref !== expected[entry.stable_id]) return false;
-            if (seen.indexOf(entry.receipt_ref) !== -1) return false;
-            seen.push(entry.receipt_ref);
-          }
-          if (seen.length !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length) return false;
-          const partialRefs = batteryReceiptRefs();
-          delete partialRefs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[0]];
-          return refusesWithControl(
-            implementation,
-            batteryRequestText(BATTERY_CLAIM, batteryOwnerInputs({ receipt_refs: partialRefs })),
-            CONTROL_OWNER_FAILED
-          );
-        }
-      },
-      {
-        id: "A21X-C08-determinism",
-        title: "identical request text yields byte-identical successes and byte-identical refusals",
-        check: (implementation, cache) => {
-          const first = evaluateOnce(cache, implementation);
-          if (first === null || first.evidence === null) return false;
-          let second;
-          try {
-            second = implementation(batteryRequestText());
-          } catch {
-            return false;
-          }
-          if (!isRecord2(second) || second.evidence === null) return false;
-          if (neutralCanonicalJson(first.evidence) !== neutralCanonicalJson(second.evidence)) return false;
-          if (neutralCanonicalJson(first.outcome) !== neutralCanonicalJson(second.outcome)) return false;
-          const refusingText = batteryRequestText({
-            ...BATTERY_CLAIM,
-            required_scenario_ids: [...NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS]
-          });
-          let refusalA;
-          let refusalB;
-          try {
-            refusalA = implementation(refusingText);
-            refusalB = implementation(refusingText);
-          } catch {
-            return false;
-          }
-          return neutralCanonicalJson(refusalA.outcome) === neutralCanonicalJson(refusalB.outcome);
-        }
-      },
-      {
-        id: "A21X-C09-output-immutability",
-        title: "the aggregate, its results, the packet set, and every packet are frozen",
-        check: (implementation, cache) => {
-          const result2 = evaluateOnce(cache, implementation);
-          if (result2 === null || result2.evidence === null || result2.packets === null) return false;
-          if (!Object.isFrozen(result2.evidence)) return false;
-          if (!Object.isFrozen(result2.evidence.results)) return false;
-          if (!Object.isFrozen(result2.evidence.required_scenario_ids)) return false;
-          if (!Object.isFrozen(result2.evidence.activated_runtime)) return false;
-          for (const entry of result2.evidence.results) {
-            if (!Object.isFrozen(entry) || !Object.isFrozen(entry.evidence_identity)) return false;
-          }
-          if (!Object.isFrozen(result2.packets)) return false;
-          for (const packet of result2.packets) {
-            if (!Object.isFrozen(packet)) return false;
-          }
-          return true;
-        }
-      },
-      {
-        id: "A21X-C10-weakened-owner-refuses",
-        title: "a raw-input set that starves one owner refuses closed, naming the owner",
-        check: (implementation) => {
-          const starved = batteryRequestText(BATTERY_CLAIM, batteryOwnerInputs({ journal_root: void 0 }));
-          let result2;
-          try {
-            result2 = implementation(starved);
-          } catch {
-            return false;
-          }
-          if (!isRecord2(result2) || result2.evidence !== null || result2.packets !== null) return false;
-          if (!isRecord2(result2.outcome) || result2.outcome.disposition !== "refused") return false;
-          if (ownField(result2.outcome.facts, "refusal_control") !== CONTROL_OWNER_FAILED) return false;
-          return ownField(result2.outcome.facts, "owner_key") === NEUTRAL_CONFORMANCE_OWNER_KEYS[2];
-        }
-      },
-      {
-        id: "A21X-C11-fixture-provisioning-not-promotable",
-        title: "fixture authority never promotes, while the production owner path executes without bypassing final authority",
-        check: (implementation, cache) => {
-          const result2 = evaluateOnce(cache, implementation);
-          if (result2 === null || result2.evidence === null) return false;
-          const batteryAuthority = batteryAuthorityBelowQuorum(result2.evidence.results);
-          const decision = evaluateTransportedReleaseConformance(result2.evidence, batteryAuthority);
-          if (decision.promotable !== false || decision.stage !== "decision" || decision.outcome?.reason_code !== "scenario_journal_attestation_insufficient") {
-            return false;
-          }
-          const productionText = batteryRequestText(
-            BATTERY_CLAIM,
-            batteryOwnerInputs({ release_mode: "production" })
-          );
-          let production;
-          try {
-            production = implementation(productionText);
-          } catch {
-            return false;
-          }
-          if (production.evidence === null || production.packets === null) return false;
-          const productionAuthority = batteryAuthorityBelowQuorum(production.evidence.results);
-          const productionDecision = evaluateTransportedReleaseConformance(
-            production.evidence,
-            productionAuthority
-          );
-          const productionPasses = productionDecision.promotable === false && productionDecision.stage === "decision" && productionDecision.outcome?.reason_code === "scenario_journal_attestation_insufficient";
-          return productionPasses;
-        }
-      }
-    ];
-    RELEASE_INTEGRATION_CONTROLS = neutralFreeze(
-      RELEASE_INTEGRATION_CONTROL_BATTERY.map((control) => ({ id: control.id, title: control.title }))
-    );
-  }
-});
-
-// src/domains/distribution/review-gate-pass.ts
+// src/domains/review/receipts/review-gate-pass.ts
 function sha256Hex3(bytes) {
   return (0, import_node_crypto2.createHash)("sha256").update(bytes).digest("hex");
 }
@@ -33619,13 +30345,13 @@ function evaluateGatePass(opts) {
 }
 var import_node_crypto2;
 var init_review_gate_pass = __esm({
-  "src/domains/distribution/review-gate-pass.ts"() {
+  "src/domains/review/receipts/review-gate-pass.ts"() {
     import_node_crypto2 = require("node:crypto");
     init_review_result();
   }
 });
 
-// src/domains/distribution/review-invocation.ts
+// src/domains/review/receipts/review-invocation.ts
 function isObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -33653,7 +30379,7 @@ function invocationAdapterMismatch(invocation, adapterExit) {
 }
 var REVIEW_INVOCATION_SCHEMA, STRING_FIELDS, REF_FIELDS, INVOCATION_ADAPTER_JOIN_FIELDS, HEX64;
 var init_review_invocation = __esm({
-  "src/domains/distribution/review-invocation.ts"() {
+  "src/domains/review/receipts/review-invocation.ts"() {
     REVIEW_INVOCATION_SCHEMA = "guild.review_invocation.v1";
     STRING_FIELDS = [
       "invocation_id",
@@ -33684,2374 +30410,306 @@ var init_review_invocation = __esm({
   }
 });
 
-// src/domains/distribution/surface-manifest.ts
-var surface_manifest_exports = {};
-__export(surface_manifest_exports, {
-  SURFACE_KINDS: () => SURFACE_KINDS,
-  SURFACE_MANIFEST_SCHEMA_VERSION: () => SURFACE_MANIFEST_SCHEMA_VERSION,
-  validateSurfaceManifest: () => validateSurfaceManifest
-});
-function isPlainObject8(v) {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
+// src/domains/review/receipts/review-progress.ts
+function isReviewProgressState(value) {
+  return typeof value === "string" && STATE_SET.has(value);
 }
-function isStringArray3(v) {
-  return Array.isArray(v) && v.every((x) => typeof x === "string" && x.length > 0);
-}
-function validateSurfaceManifest(input) {
-  const errors = [];
-  if (!isPlainObject8(input)) {
-    return { ok: false, manifest: null, errors: ["manifest is not an object"] };
-  }
-  if (input.schema_version !== SURFACE_MANIFEST_SCHEMA_VERSION) {
-    errors.push(
-      `schema_version must be "${SURFACE_MANIFEST_SCHEMA_VERSION}" (got ${JSON.stringify(input.schema_version)})`
-    );
-  }
-  if (typeof input.kind !== "string" || !SURFACE_KINDS.includes(input.kind)) {
-    errors.push(`kind must be one of ${SURFACE_KINDS.join("|")} (got ${JSON.stringify(input.kind)})`);
-  }
-  const kind = input.kind;
-  if (typeof input.name !== "string" || input.name.trim() === "") {
-    errors.push("name must be a non-empty string");
-  }
-  if (typeof input.description !== "string" || input.description.trim() === "") {
-    errors.push("description must be a non-empty string");
-  }
-  if (input.when_to_use !== void 0) {
-    if (typeof input.when_to_use !== "string" || input.when_to_use.trim() === "") {
-      errors.push("when_to_use, when present, must be a non-empty string");
-    } else if (kind === "command") {
-      errors.push("commands must not declare when_to_use (use dispatch_targets)");
-    }
-  }
-  if (input.type !== void 0) {
-    if (typeof input.type !== "string" || input.type.trim() === "") {
-      errors.push("type, when present, must be a non-empty string");
-    } else if (kind === "command") {
-      errors.push("commands must not declare type/tier");
-    }
-  }
-  if (input.gates !== void 0 && !isStringArray3(input.gates)) {
-    errors.push("gates, when present, must be a non-empty-string array");
-  }
-  if (input.dispatch_targets !== void 0 && !isStringArray3(input.dispatch_targets)) {
-    errors.push("dispatch_targets, when present, must be a non-empty-string array");
-  }
-  const ALLOWED = /* @__PURE__ */ new Set([
-    "schema_version",
-    "kind",
-    "name",
-    "description",
-    "when_to_use",
-    "type",
-    "gates",
-    "dispatch_targets"
-  ]);
-  for (const k of Object.keys(input)) {
-    if (!ALLOWED.has(k)) errors.push(`unknown manifest key: ${k}`);
-  }
-  if (errors.length > 0) return { ok: false, manifest: null, errors };
-  const manifest = {
-    schema_version: SURFACE_MANIFEST_SCHEMA_VERSION,
-    kind,
-    name: input.name,
-    description: input.description
+function makeReviewProgressEvent(input) {
+  return {
+    schema_version: REVIEW_PROGRESS_SCHEMA,
+    run_id: input.runId,
+    gate: input.gate,
+    round_number: input.roundNumber,
+    author_host: input.authorHost,
+    reviewer_host: input.reviewerHost,
+    independence: input.independence,
+    state: input.state,
+    timestamp: input.timestamp,
+    sequence: input.sequence,
+    message: input.message,
+    artifact_path: input.artifactPath,
+    packet_path: input.packetPath,
+    ...input.resultPath !== void 0 ? { result_path: input.resultPath } : {},
+    ...input.toolName !== void 0 ? { tool_name: input.toolName } : {},
+    ...input.exitCode !== void 0 ? { exit_code: input.exitCode } : {},
+    ...input.stdoutSummary !== void 0 ? { stdout_summary: input.stdoutSummary } : {},
+    ...input.stderrSummary !== void 0 ? { stderr_summary: input.stderrSummary } : {},
+    ...input.errorCode !== void 0 ? { error_code: input.errorCode } : {},
+    ...input.policyReason !== void 0 ? { policy_reason: input.policyReason } : {},
+    ...input.degradationReceipt !== void 0 ? { degradation_receipt: input.degradationReceipt } : {}
   };
-  if (input.when_to_use !== void 0) manifest.when_to_use = input.when_to_use;
-  if (input.type !== void 0) manifest.type = input.type;
-  if (input.gates !== void 0) manifest.gates = input.gates;
-  if (input.dispatch_targets !== void 0) {
-    manifest.dispatch_targets = input.dispatch_targets;
-  }
-  return { ok: true, manifest, errors: [] };
 }
-var SURFACE_MANIFEST_SCHEMA_VERSION, SURFACE_KINDS;
-var init_surface_manifest = __esm({
-  "src/domains/distribution/surface-manifest.ts"() {
-    SURFACE_MANIFEST_SCHEMA_VERSION = "guild.surface_manifest.v1";
-    SURFACE_KINDS = Object.freeze(["skill", "command", "agent"]);
-  }
-});
-
-// src/domains/distribution/verify-host-packages.ts
-function existsFile(abs) {
-  try {
-    return fs49.statSync(abs).isFile();
-  } catch {
-    return false;
-  }
-}
-function readJson3(abs) {
-  return JSON.parse(fs49.readFileSync(abs, "utf8"));
-}
-function requireFile(root, rel3, checks, errors) {
-  const abs = path62.join(root, rel3);
-  if (existsFile(abs)) checks.push(rel3);
-  else errors.push(`missing generated package file: ${rel3}`);
-}
-function verifyTemplateTree(sourceRoot, distRoot, packageName, checks, errors) {
-  const walk = (dir, base) => {
-    if (!fs49.existsSync(dir)) return [];
-    const out = [];
-    for (const e of fs49.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      const abs = path62.join(dir, e.name);
-      if (e.isDirectory()) out.push(...walk(abs, base));
-      else if (e.isFile()) out.push(path62.relative(base, abs).split(path62.sep).join("/"));
-    }
-    return out;
-  };
-  const srcBase = path62.join(sourceRoot, "templates");
-  const pkgBase = path62.join(distRoot, packageName, "templates");
-  const srcFiles = walk(srcBase, srcBase);
-  if (srcFiles.length === 0) {
-    errors.push(`${packageName}: no source templates found under ${srcBase} \u2014 cannot verify`);
-    return;
-  }
-  let mismatches = 0;
-  for (const rel3 of srcFiles) {
-    const pkgFile = path62.join(pkgBase, rel3);
-    if (!existsFile(pkgFile)) {
-      errors.push(`${packageName}: templates/${rel3} missing from package`);
-      mismatches++;
-      continue;
-    }
-    if (!fs49.readFileSync(path62.join(srcBase, rel3)).equals(fs49.readFileSync(pkgFile))) {
-      errors.push(`${packageName}: templates/${rel3} differs from source (stale package render)`);
-      mismatches++;
-    }
-  }
-  const extras = walk(pkgBase, pkgBase).filter((rel3) => !srcFiles.includes(rel3));
-  for (const rel3 of extras) {
-    errors.push(`${packageName}: templates/${rel3} present in package but absent from source`);
-    mismatches++;
-  }
-  if (mismatches === 0) checks.push(`${packageName}:templates/** (${srcFiles.length} files byte-identical)`);
-}
-function requireResolvable(packageRoot, rel3, label, checks, errors) {
-  const abs = path62.join(packageRoot, rel3);
-  if (fs49.existsSync(abs)) {
-    checks.push(`${label} \u2192 ${rel3}`);
-  } else {
-    errors.push(`${label}: reference to "${rel3}" does not resolve in the package tree (${abs})`);
-  }
-}
-function extractHookDistRefs(text) {
-  const out = /* @__PURE__ */ new Set();
-  for (const m of text.matchAll(/hooks\/dist\/[A-Za-z0-9_.-]+\.js/g)) out.add(m[0]);
-  return [...out];
-}
-function verifyCommandHookReferences(distRoot, packageName, checks, errors) {
-  const dir = path62.join(distRoot, packageName, "commands");
-  if (!fs49.existsSync(dir)) return;
-  for (const file of fs49.readdirSync(dir).filter((f) => f.endsWith(".md"))) {
-    const text = fs49.readFileSync(path62.join(dir, file), "utf8");
-    for (const ref of extractHookDistRefs(text)) {
-      requireResolvable(path62.join(distRoot, packageName), ref, `${packageName}/commands/${file}`, checks, errors);
-    }
-  }
-}
-function extractBacktickedAgentsPaths(text) {
-  const out = /* @__PURE__ */ new Set();
-  for (const m of text.matchAll(/`(\.agents\/[^`]+)`/g)) out.add(m[1]);
-  return [...out];
-}
-function verifyAgentsBootstrapReferences(distRoot, packageName, checks, errors) {
-  const agentsMd = path62.join(distRoot, packageName, "AGENTS.md");
-  if (!fs49.existsSync(agentsMd)) return;
-  const text = fs49.readFileSync(agentsMd, "utf8");
-  const packageRoot = path62.join(distRoot, packageName);
-  for (const ref of extractBacktickedAgentsPaths(text)) {
-    const resolvable = ref.endsWith("/**") ? ref.slice(0, -3) : ref;
-    if (resolvable.includes("*")) continue;
-    requireResolvable(packageRoot, resolvable, `${packageName}/AGENTS.md`, checks, errors);
-  }
-}
-function verifyManifestPathResolution(distRoot, packageName, manifestRel, checks, errors) {
-  const abs = path62.join(distRoot, packageName, manifestRel);
-  if (!fs49.existsSync(abs)) return;
-  let manifest;
-  try {
-    manifest = readJson3(abs);
-  } catch {
-    return;
-  }
-  const packageRoot = path62.join(distRoot, packageName);
-  const label = `${packageName}/${manifestRel}`;
-  for (const cmd of manifest.commands ?? []) {
-    if (!cmd.source_path) continue;
-    requireResolvable(packageRoot, cmd.source_path.replace(/^\.\//, ""), `${label}#commands`, checks, errors);
-  }
-  for (const skillDir of manifest.skills ?? []) {
-    const rel3 = skillDir.replace(/^\.\//, "").replace(/\/$/, "");
-    const skillAbs = path62.join(packageRoot, rel3);
-    if (fs49.existsSync(skillAbs) && fs49.statSync(skillAbs).isDirectory() && fs49.readdirSync(skillAbs).length > 0) {
-      checks.push(`${label}#skills \u2192 ${rel3}`);
-    } else {
-      errors.push(`${label}: skills glob "${skillDir}" does not resolve to a non-empty directory (${skillAbs})`);
-    }
-  }
-}
-function verifyControllerChunks(root, distRoot, checks, errors) {
-  for (const chunk of E00_CONTROLLER_CHUNKS) {
-    const source = path62.join(root, "runtime", "scripts", chunk);
-    if (!existsFile(source)) {
-      errors.push(`runtime/scripts/${chunk} is not compiled in the source tree`);
-      continue;
-    }
-    const sourceSha = sha256Of3(fs49.readFileSync(source));
-    for (const pkg of E00_RUNTIME_PACKAGES) {
-      const rel3 = `${pkg}/runtime/scripts/${chunk}`;
-      const abs = path62.join(distRoot, rel3);
-      if (!existsFile(abs)) {
-        errors.push(`missing generated package file: ${rel3}`);
-      } else if (sha256Of3(fs49.readFileSync(abs)) !== sourceSha) {
-        errors.push(`${rel3}: digest differs from the compiled runtime/scripts/${chunk}`);
-      } else {
-        checks.push(`${rel3} (sha256 ${sourceSha.slice(0, 12)})`);
-      }
-    }
-  }
-}
-function sha256Of3(bytes) {
-  return (0, import_node_crypto3.createHash)("sha256").update(bytes).digest("hex");
-}
-function verifyJsonField(root, rel3, field, expected, checks, errors) {
-  const abs = path62.join(root, rel3);
-  if (!existsFile(abs)) return;
-  try {
-    const value = readJson3(abs)[field];
-    if (value === expected) checks.push(`${rel3}:${field}`);
-    else errors.push(`${rel3}: expected ${field}=${JSON.stringify(expected)}, got ${JSON.stringify(value)}`);
-  } catch (err) {
-    errors.push(`${rel3}: invalid JSON (${String(err)})`);
-  }
-}
-function verifyWrapper(distRoot, packageName, expected, checks, errors) {
-  const packageDir = path62.join(distRoot, packageName);
-  const wrapper = path62.join(packageDir, "bin", "guild-run");
-  if (!existsFile(wrapper)) {
-    errors.push(`${packageName}: missing bin/guild-run`);
-    return;
-  }
-  const res = (0, import_node_child_process3.spawnSync)(wrapper, ["--dry-run", "--host", expected.host, "--prompt", `verify ${packageName}`, "--cwd", packageDir], {
-    cwd: packageDir,
-    encoding: "utf8",
-    env: { ...process.env, npm_config_cache: process.env["npm_config_cache"] ?? path62.join(os5.tmpdir(), "guild-npm-cache") },
-    maxBuffer: 10 * 1024 * 1024
-  });
-  if (res.status !== 0) {
-    errors.push(`${packageName}: guild-run dry-run failed (${res.status}): ${res.stderr || res.stdout}`);
-    return;
-  }
-  let plan2;
-  try {
-    plan2 = JSON.parse(res.stdout);
-  } catch (err) {
-    errors.push(`${packageName}: guild-run dry-run did not emit JSON (${String(err)})`);
-    return;
-  }
-  const adapter = plan2["host_adapter"];
-  if (plan2["host"] !== expected.host) errors.push(`${packageName}: plan.host=${JSON.stringify(plan2["host"])}`);
-  if (plan2["command"] !== expected.command) {
-    errors.push(`${packageName}: command=${JSON.stringify(plan2["command"])}, expected ${expected.command}`);
-  }
-  if (adapter?.["host_id"] !== expected.adapter) {
-    errors.push(`${packageName}: adapter host_id=${JSON.stringify(adapter?.["host_id"])}, expected ${expected.adapter}`);
-  }
-  if (!JSON.stringify(plan2).includes(`verify ${packageName}`)) {
-    errors.push(`${packageName}: prompt not present in dry-run plan`);
-  }
-  if (errors.length === 0 || !errors.some((error) => error.startsWith(`${packageName}:`))) {
-    checks.push(`${packageName}:bin/guild-run --dry-run`);
-  }
-}
-function verifyGeneratedHostPackages(options = {}) {
-  const root = options.root ?? PLUGIN_ROOT;
-  const distRoot = options.distRoot ?? path62.join(root, "dist");
-  const checks = [];
+function validateReviewProgressEvent(value) {
   const errors = [];
-  for (const rel3 of [
-    "claude-code/.claude-plugin/plugin.json",
-    "claude-code/.claude-plugin/marketplace.json",
-    "claude-code/bin/guild-run",
-    // The run-trace CLI every shipped phase command's intake invokes
-    // (`node .../hooks/dist/run-trace.js start|phase|status`) — closes the
-    // plugin-implementation-audit-2026-07-12 finding that this bundle was
-    // never copied into generated packages.
-    "claude-code/hooks/dist/run-trace.js",
-    "codex/.codex-plugin/plugin.json",
-    "codex/hooks/codex-hooks.json",
-    "codex/hooks/codex-guild-prompt-bridge.js",
-    "codex/command-src/command-registry.json",
-    "codex/bin/guild-run",
-    // The compiled guild-run CLI the launcher forwards to (KTD11: plain node).
-    "codex/runtime/scripts/guild-run.js",
-    "codex-marketplace/.agents/plugins/marketplace.json",
-    "codex-marketplace/plugins/guild/.codex-plugin/plugin.json",
-    "agents/AGENTS.md",
-    "agents/.agents/skills/guild/meta/using-guild/SKILL.src.md",
-    "agents/bin/guild-run",
-    "pi/pi-manifest.json",
-    "pi/bin/guild-run",
-    "antigravity/antigravity-manifest.json",
-    "antigravity/plugin.json",
-    "antigravity/bin/guild-run",
-    // Template feedstock ships in EVERY installable package (machinery-vs-
-    // template-library ADR): mint (roster-resolve mint <name>) is host-neutral.
-    "claude-code/templates/specialists/architect.md",
-    "codex/templates/specialists/architect.md",
-    "agents/templates/specialists/architect.md",
-    "pi/templates/specialists/architect.md",
-    "antigravity/templates/specialists/architect.md",
-    "claude-code/templates/agents/AGENT.template.md"
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return { valid: false, errors: ["review progress event must be a non-null object"] };
+  }
+  const event2 = value;
+  if (event2["schema_version"] !== REVIEW_PROGRESS_SCHEMA) {
+    errors.push(`schema_version must be ${REVIEW_PROGRESS_SCHEMA}`);
+  }
+  for (const key of [
+    "run_id",
+    "gate",
+    "author_host",
+    "reviewer_host",
+    "independence",
+    "timestamp",
+    "message",
+    "artifact_path",
+    "packet_path"
   ]) {
-    requireFile(distRoot, rel3, checks, errors);
-  }
-  verifyControllerChunks(root, distRoot, checks, errors);
-  verifyJsonField(distRoot, "claude-code/.claude-plugin/plugin.json", "name", "guild", checks, errors);
-  verifyJsonField(distRoot, "codex/.codex-plugin/plugin.json", "name", "guild", checks, errors);
-  verifyJsonField(distRoot, "codex/.codex-plugin/plugin.json", "hooks", "./hooks/codex-hooks.json", checks, errors);
-  verifyJsonField(distRoot, "pi/pi-manifest.json", "schema_version", "pi-manifest.v1", checks, errors);
-  verifyJsonField(
-    distRoot,
-    "antigravity/antigravity-manifest.json",
-    "schema_version",
-    "antigravity-manifest.v1",
-    checks,
-    errors
-  );
-  verifyJsonField(
-    distRoot,
-    "antigravity/plugin.json",
-    "schema_version",
-    "antigravity-manifest.v1",
-    checks,
-    errors
-  );
-  for (const pkg of [
-    "claude-code",
-    "codex",
-    path62.join("codex-marketplace", "plugins", "guild"),
-    "agents",
-    "pi",
-    "antigravity",
-    ...NEW_CLI_HOST_IDS
-  ]) {
-    verifyTemplateTree(root, distRoot, pkg, checks, errors);
-  }
-  verifyWrapper(distRoot, "agents", { host: "agents-file", command: "agents-file", adapter: "agents-file" }, checks, errors);
-  verifyWrapper(distRoot, "codex", { host: "codex", command: "codex", adapter: "codex-cli" }, checks, errors);
-  verifyWrapper(distRoot, "pi", { host: "pi", command: "pi", adapter: "pi-cli" }, checks, errors);
-  verifyWrapper(distRoot, "antigravity", { host: "antigravity", command: "agy", adapter: "antigravity-cli" }, checks, errors);
-  verifyCommandHookReferences(distRoot, "claude-code", checks, errors);
-  verifyAgentsBootstrapReferences(distRoot, "agents", checks, errors);
-  verifyManifestPathResolution(distRoot, "pi", "pi-manifest.json", checks, errors);
-  verifyManifestPathResolution(distRoot, "antigravity", "antigravity-manifest.json", checks, errors);
-  for (const hostId of NEW_CLI_HOST_IDS) {
-    verifyManifestPathResolution(distRoot, hostId, `${hostId}-manifest.json`, checks, errors);
-  }
-  for (const hostId of NEW_CLI_HOST_IDS) {
-    const manifestRel = `${hostId}/${hostId}-manifest.json`;
-    requireFile(distRoot, manifestRel, checks, errors);
-    requireFile(distRoot, `${hostId}/bin/guild-run`, checks, errors);
-    requireFile(distRoot, `${hostId}/.agents/skills/guild/meta/using-guild/SKILL.src.md`, checks, errors);
-    requireFile(distRoot, `${hostId}/runtime/scripts/guild-run.js`, checks, errors);
-    requireFile(distRoot, `${hostId}/templates/specialists/architect.md`, checks, errors);
-    verifyJsonField(distRoot, manifestRel, "schema_version", HOST_REGISTRY_ROWS[hostId].capabilities.package.manifest_format, checks, errors);
-    verifyJsonField(distRoot, manifestRel, "host_id", hostId, checks, errors);
-    verifyJsonField(distRoot, manifestRel, "installability", "target", checks, errors);
-    verifyJsonField(distRoot, manifestRel, "launcher", "bin/guild-run", checks, errors);
-  }
-  return { ok: errors.length === 0, checks, errors };
-}
-function parseVerifyHostPackagesArgs(argv) {
-  let root = PLUGIN_ROOT;
-  let distRoot = "";
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--root" && argv[i + 1] !== void 0) root = path62.resolve(argv[++i]);
-    else if (arg.startsWith("--root=")) root = path62.resolve(arg.slice("--root=".length));
-    else if (arg === "--dist" && argv[i + 1] !== void 0) distRoot = path62.resolve(argv[++i]);
-    else if (arg.startsWith("--dist=")) distRoot = path62.resolve(arg.slice("--dist=".length));
-    else return { error: `unknown argument: ${arg}` };
-  }
-  return { root, ...distRoot ? { distRoot } : {} };
-}
-function runVerifyHostPackagesCli(argv = process.argv.slice(2)) {
-  const parsed = parseVerifyHostPackagesArgs(argv);
-  if ("error" in parsed) {
-    process.stderr.write(`${parsed.error}
-usage: verify-host-packages.ts [--root <pluginRoot>] [--dist <distDir>]
-`);
-    return 1;
-  }
-  const result2 = verifyGeneratedHostPackages(parsed);
-  if (!result2.ok) {
-    process.stderr.write("verify-host-packages: FAIL\n  " + result2.errors.join("\n  ") + "\n");
-    return 2;
-  }
-  process.stdout.write(`verify-host-packages: PASS (${result2.checks.length} checks).
-`);
-  return 0;
-}
-var fs49, os5, path62, import_node_child_process3, import_node_crypto3, NEW_CLI_HOST_IDS, E00_CONTROLLER_CHUNKS, E00_RUNTIME_PACKAGES;
-var init_verify_host_packages = __esm({
-  "src/domains/distribution/verify-host-packages.ts"() {
-    fs49 = __toESM(require("node:fs"));
-    os5 = __toESM(require("node:os"));
-    path62 = __toESM(require("node:path"));
-    import_node_child_process3 = require("node:child_process");
-    import_node_crypto3 = require("node:crypto");
-    init_build_inventory();
-    init_config2();
-    NEW_CLI_HOST_IDS = ["cursor", "github-copilot", "opencode", "rovo-dev"];
-    E00_CONTROLLER_CHUNKS = ["task-cell-controller.js", "task-cell-ack.js", "task-cell-api.js"];
-    E00_RUNTIME_PACKAGES = ["claude-code", "codex"];
-  }
-});
-
-// src/domains/distribution/verify-installer.ts
-function physicalRoot(root) {
-  return canonicalizeRealPath(root);
-}
-function fill(text, tokens) {
-  return text.split("<root>").join(tokens.root).split("<home>").join(tokens.home);
-}
-function verifyInstallerDryRunOutput(host, stdout, tokens = { root: "<root>", home: "<home>" }) {
-  const expectation = INSTALLER_HOST_EXPECTATIONS.find((entry) => entry.host === host);
-  if (!expectation) return [`unsupported installer host expectation: ${host}`];
-  const errors = [];
-  for (const snippet of expectation.snippets) {
-    if (!stdout.includes(fill(snippet, tokens))) {
-      errors.push(`${host}: missing dry-run output snippet: ${snippet}`);
+    if (typeof event2[key] !== "string" || event2[key].trim() === "") {
+      errors.push(`${key} must be a non-empty string`);
     }
   }
-  if (REAL_TIMESTAMP.test(stdout)) {
-    errors.push(`${host}: dry-run emitted a real timestamp`);
+  if (event2["independence"] !== "strong" && event2["independence"] !== "weak") {
+    errors.push("independence must be strong|weak");
   }
-  if (/^\[guild\] (running|copying|editing in place):/m.test(stdout)) {
-    errors.push(`${host}: dry-run performed a write`);
+  if (!isReviewProgressState(event2["state"])) {
+    errors.push(`state must be one of ${REVIEW_PROGRESS_STATES.join("|")}`);
   }
-  return errors;
-}
-function verifyInstallerHostExecutionLog(host, lines, tokens = { root: "<root>", home: "<home>" }) {
-  const expected = INSTALLER_EXECUTION_CALLS[host].map((call) => fill(call, tokens));
-  const errors = [];
-  for (const call of expected) {
-    if (!lines.includes(call)) errors.push(`${host}: missing executed host call: ${call}`);
-  }
-  for (const line of lines) {
-    if (!expected.includes(line)) errors.push(`${host}: unexpected executed host call: ${line}`);
-  }
-  return errors;
-}
-function verifyNoPackageRunnerCalls(host, lines) {
-  return lines.filter((line) => PACKAGE_RUNNERS.includes(line.split("	")[0])).map((line) => `${host}: installer called a package runner: ${line.replace("	", " ")}`);
-}
-function writeFakeHostBinary(binDir, name, logVar) {
-  const abs = path63.join(binDir, name);
-  fs50.writeFileSync(
-    abs,
-    [
-      "#!/usr/bin/env bash",
-      'if [ "$1" = "--version" ]; then echo "$(basename "$0") 0.0.0-fake"; exit 0; fi',
-      'if [ "$(basename "$0")" = "acli" ] && [ "$1" = "rovodev" ]; then exit 0; fi',
-      `printf "%s\\t%s\\n" "$(basename "$0")" "$*" >> "$${logVar}"`,
-      'if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then echo "guild@guild (enabled)"; fi',
-      'if [ "$1" = "extensions" ] && [ "$2" = "list" ]; then echo "guild (3.4.0)" >&2; fi',
-      "exit 0",
-      ""
-    ].join("\n")
-  );
-  fs50.chmodSync(abs, 493);
-}
-function writeRuntimeLink(binDir) {
-  const name = process.versions["bun"] ? "bun" : "node";
-  fs50.symlinkSync(process.execPath, path63.join(binDir, name));
-}
-function isolatedEnv(tmp, pathEnv, extra = {}) {
-  const home = path63.join(tmp, "home");
-  const env = {
-    HOME: home,
-    USERPROFILE: home,
-    XDG_CONFIG_HOME: path63.join(tmp, "config"),
-    XDG_CACHE_HOME: path63.join(tmp, "cache"),
-    XDG_DATA_HOME: path63.join(tmp, "data"),
-    XDG_STATE_HOME: path63.join(tmp, "state"),
-    GUILD_INSTALLER_APP_ROOTS: path63.join(tmp, "Applications"),
-    TMPDIR: os6.tmpdir(),
-    PATH: pathEnv,
-    ...extra
-  };
-  for (const d of [home, env["XDG_CONFIG_HOME"], env["XDG_CACHE_HOME"], env["XDG_DATA_HOME"], env["XDG_STATE_HOME"], env["GUILD_INSTALLER_APP_ROOTS"]]) {
-    fs50.mkdirSync(d, { recursive: true });
-  }
-  return env;
-}
-function readLogLines(logFile) {
-  if (!fs50.existsSync(logFile)) return [];
-  return fs50.readFileSync(logFile, "utf8").split(/\r?\n/).filter(Boolean);
-}
-function hostBinaryFor(host) {
-  switch (host) {
-    case "claude-code-cli":
-    case "claude-code-desktop":
-      return "claude";
-    case "codex-cli":
-      return "codex";
-    case "pi-cli":
-      return "pi";
-    case "antigravity-cli":
-      return "agy";
-    case "github-copilot":
-      return "copilot";
-    case "gemini-cli":
-      return "gemini";
-    case "qwen-code":
-      return "qwen";
-    case "factory-droid":
-      return "droid";
-    // These hosts get a rendered package tree or the universal AGENTS.md
-    // package; none needs a host binary on PATH to complete the install path.
-    case "agents-file":
-    case "cursor":
-    case "opencode":
-    case "rovo-dev":
-    case "kiro":
-    case "qoder":
-    case "trae":
-    case "devin-desktop":
-    case "cline":
-    case "amp":
-    case "goose":
-    case "aider":
-      return null;
-  }
-}
-function executableOnPath(binary, pathEnv) {
-  for (const dir of pathEnv.split(path63.delimiter)) {
-    if (!dir) continue;
-    try {
-      fs50.accessSync(path63.join(dir, binary), fs50.constants.X_OK);
-      return true;
-    } catch {
+  for (const key of ["round_number", "sequence"]) {
+    if (!Number.isInteger(event2[key]) || event2[key] < 0) {
+      errors.push(`${key} must be a non-negative integer`);
     }
   }
-  return false;
-}
-function missingInstaller(installScript) {
-  if (fs50.existsSync(installScript) && fs50.statSync(installScript).isFile()) return null;
-  return { ok: false, checks: [], errors: [`missing installer script: ${installScript}`] };
-}
-function hostErrorsEmpty(errors, host) {
-  return !errors.some((error) => error.startsWith(`${host}:`));
-}
-function expectArtifacts(root, host, errors) {
-  for (const rel3 of INSTALLER_EXECUTION_FILES[host]) {
-    const abs = path63.join(root, rel3);
-    if (!fs50.existsSync(abs) || !fs50.statSync(abs).isFile()) {
-      errors.push(`${host}: expected generated install artifact missing: ${rel3}`);
-    }
+  if (event2["exit_code"] !== void 0 && !Number.isInteger(event2["exit_code"])) {
+    errors.push("exit_code must be an integer when present");
   }
+  return { valid: errors.length === 0, errors };
 }
-function dryRunHostView(stdout, host) {
-  const lines = stdout.split(/\r?\n/);
-  const header = /^\[guild\] .+ \(([a-z0-9-]+)\) — dry-run$/;
-  const kept = [];
-  let section = null;
-  let inTable = false;
-  for (const line of lines) {
-    const m = header.exec(line);
-    if (m) section = m[1];
-    else if (line.startsWith("[guild] result: ")) section = null;
-    if (line === "[guild] plan:") inTable = true;
-    else if (inTable && !line.startsWith("  ")) inTable = false;
-    if (inTable && line !== "[guild] plan:") continue;
-    if (section === null || section === host) kept.push(line);
-  }
-  return kept.join("\n");
-}
-function verifyInstallerDryRuns(options = {}) {
-  const root = options.root ?? PLUGIN_ROOT;
-  const installScript = options.installScript ?? path63.join(root, "install.sh");
-  const missing = missingInstaller(installScript);
-  if (missing) return missing;
-  const checks = [];
-  const errors = [];
-  const all = INSTALLER_HOST_EXPECTATIONS.map((e) => e.host);
-  const groups = [all.filter((h) => h !== "claude-code-desktop"), ["claude-code-desktop"]];
-  const tmp = fs50.mkdtempSync(path63.join(os6.tmpdir(), "guild-installer-dry-"));
-  try {
-    const bin = path63.join(tmp, "bin");
-    fs50.mkdirSync(bin);
-    writeRuntimeLink(bin);
-    const env = isolatedEnv(tmp, `${bin}${path63.delimiter}${options.pathEnv ?? "/usr/bin:/bin"}`);
-    const tokens = { root: physicalRoot(root), home: env["HOME"] };
-    for (const group of groups) {
-      const res = (0, import_node_child_process4.spawnSync)("bash", [installScript, "--dry-run", "--yes", "--hosts", group.join(",")], {
-        cwd: root,
-        encoding: "utf8",
-        input: "",
-        env,
-        maxBuffer: 10 * 1024 * 1024
-      });
-      if (res.status !== 0) {
-        for (const host of group) errors.push(`${host}: install.sh dry-run exited ${res.status}: ${res.stderr || res.stdout}`);
-        continue;
-      }
-      const renders = (res.stdout.match(/^\[guild\] render: /gm) ?? []).length;
-      const wroteHome = fs50.readdirSync(env["HOME"]).length > 0;
-      for (const host of group) {
-        const outputErrors = verifyInstallerDryRunOutput(host, dryRunHostView(res.stdout, host), tokens);
-        if (renders !== 1) outputErrors.push(`${host}: dry-run rendered ${renders} times, not once`);
-        if (wroteHome) outputErrors.push(`${host}: dry-run wrote under the home folder`);
-        errors.push(...outputErrors);
-        if (outputErrors.length === 0) checks.push(`${host}:install.sh --dry-run`);
-      }
-    }
-  } finally {
-    fs50.rmSync(tmp, { recursive: true, force: true });
-  }
-  checks.sort((a, b) => all.indexOf(a.split(":")[0]) - all.indexOf(b.split(":")[0]));
-  return { ok: errors.length === 0, checks, errors };
-}
-function verifyInstallerFixtureExecutions(options = {}) {
-  const root = options.root ?? PLUGIN_ROOT;
-  const installScript = options.installScript ?? path63.join(root, "install.sh");
-  const missing = missingInstaller(installScript);
-  if (missing) return missing;
-  const checks = [];
-  const errors = [];
-  const tmp = fs50.mkdtempSync(path63.join(os6.tmpdir(), "guild-installer-exec-"));
-  try {
-    const fakeBin = path63.join(tmp, "bin");
-    fs50.mkdirSync(fakeBin, { recursive: true });
-    for (const binary of ["claude", "codex", "pi", "agy", "agent", "cursor-agent", "copilot", "opencode", "acli", "gemini", "qwen", "droid", ...PACKAGE_RUNNERS]) {
-      writeFakeHostBinary(fakeBin, binary, "GUILD_INSTALL_FAKE_HOST_LOG");
-    }
-    writeRuntimeLink(fakeBin);
-    let renderedDist;
-    for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
-      const hostTmp = path63.join(tmp, expectation.host);
-      fs50.mkdirSync(hostTmp);
-      const logFile = path63.join(hostTmp, "calls.log");
-      fs50.writeFileSync(logFile, "");
-      const env = isolatedEnv(hostTmp, `${fakeBin}${path63.delimiter}${options.pathEnv ?? "/usr/bin:/bin"}`, {
-        GUILD_INSTALL_FAKE_HOST_LOG: logFile
-      });
-      const tokens = { root: physicalRoot(root), home: env["HOME"] };
-      const res = (0, import_node_child_process4.spawnSync)("bash", [installScript, "--yes", "--host", expectation.host, ...renderedDist ? ["--dist", renderedDist] : []], {
-        cwd: root,
-        encoding: "utf8",
-        input: "",
-        env,
-        maxBuffer: 20 * 1024 * 1024
-      });
-      const lines = readLogLines(logFile);
-      errors.push(...verifyNoPackageRunnerCalls(expectation.host, lines));
-      if (res.status !== 0) {
-        errors.push(`${expectation.host}: install.sh fixture execution exited ${res.status}: ${res.stderr || res.stdout}`);
-        continue;
-      }
-      if (res.stdout.includes("would run:")) {
-        errors.push(`${expectation.host}: fixture execution unexpectedly used dry-run output`);
-      }
-      if (!/^\[guild\] render: /m.test(res.stdout)) {
-        errors.push(`${expectation.host}: fixture execution did not render the host packages`);
-      }
-      if (!renderedDist) {
-        const fresh = res.stdout.match(/^\[guild\] render: (?!using packages).* -> (\S+)$/m);
-        if (fresh) renderedDist = fresh[1];
-        else errors.push(`${expectation.host}: fixture execution did not render the host packages itself`);
-      } else if (!res.stdout.includes(`render: using packages already rendered at ${renderedDist}`)) {
-        errors.push(`${expectation.host}: fixture execution did not reuse the first render`);
-      }
-      if (!res.stdout.includes(`result: ${expectation.host} PASS installed`)) {
-        errors.push(`${expectation.host}: fixture execution did not report PASS installed`);
-      }
-      errors.push(...verifyInstallerHostExecutionLog(expectation.host, lines.filter((l) => !PACKAGE_RUNNERS.includes(l.split("	")[0])), tokens));
-      expectArtifacts(root, expectation.host, errors);
-      if (hostErrorsEmpty(errors, expectation.host)) checks.push(`${expectation.host}:install.sh fixture execution`);
-    }
-  } finally {
-    fs50.rmSync(tmp, { recursive: true, force: true });
-  }
-  return { ok: errors.length === 0, checks, errors };
-}
-function verifyInstallerLiveIsolatedExecutions(options = {}) {
-  const root = options.root ?? PLUGIN_ROOT;
-  const installScript = options.installScript ?? path63.join(root, "install.sh");
-  const pathEnv = options.pathEnv ?? process.env["PATH"] ?? "/usr/bin:/bin";
-  const missing = missingInstaller(installScript);
-  if (missing) return missing;
-  const checks = [];
-  const errors = [];
-  let renderedDist;
-  for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
-    const binary = hostBinaryFor(expectation.host);
-    if (binary && !executableOnPath(binary, pathEnv)) {
-      errors.push(`${expectation.host}: real host binary not found on PATH: ${binary}`);
-      continue;
-    }
-    const tmp = fs50.mkdtempSync(path63.join(os6.tmpdir(), `guild-installer-live-${expectation.host}-`));
-    try {
-      const env = isolatedEnv(tmp, pathEnv);
-      const tokens = { root: physicalRoot(root), home: env["HOME"] };
-      const res = (0, import_node_child_process4.spawnSync)("bash", [installScript, "--yes", "--host", expectation.host, ...renderedDist ? ["--dist", renderedDist] : []], {
-        cwd: root,
-        encoding: "utf8",
-        input: "",
-        env,
-        timeout: 12e4,
-        maxBuffer: 30 * 1024 * 1024
-      });
-      if (res.error) {
-        errors.push(`${expectation.host}: live isolated installer failed to execute: ${res.error.message}`);
-        continue;
-      }
-      if (res.status !== 0) {
-        errors.push(`${expectation.host}: live isolated install.sh exited ${res.status}: ${res.stderr || res.stdout}`);
-        continue;
-      }
-      if (res.stdout.includes("would run:")) {
-        errors.push(`${expectation.host}: live isolated execution unexpectedly used dry-run output`);
-      }
-      if (!/^\[guild\] render: /m.test(res.stdout)) {
-        errors.push(`${expectation.host}: live isolated execution did not render the host packages`);
-      }
-      if (!renderedDist) {
-        const fresh = res.stdout.match(/^\[guild\] render: (?!using packages).* -> (\S+)$/m);
-        if (fresh) renderedDist = fresh[1];
-        else errors.push(`${expectation.host}: live isolated execution did not render the host packages itself`);
-      } else if (!res.stdout.includes(`render: using packages already rendered at ${renderedDist}`)) {
-        errors.push(`${expectation.host}: live isolated execution did not reuse the first render`);
-      }
-      for (const call of INSTALLER_EXECUTION_CALLS[expectation.host]) {
-        const rendered = fill(call, tokens).replace("	", " ");
-        if (!res.stdout.includes(`running: ${rendered}`)) {
-          errors.push(`${expectation.host}: live isolated output missing host command: ${rendered}`);
-        }
-      }
-      expectArtifacts(root, expectation.host, errors);
-      if (hostErrorsEmpty(errors, expectation.host)) checks.push(`${expectation.host}:install.sh live isolated execution`);
-    } finally {
-      fs50.rmSync(tmp, { recursive: true, force: true });
-    }
-  }
-  return { ok: errors.length === 0, checks, errors };
-}
-function parseVerifyInstallerArgs(argv) {
-  let root = PLUGIN_ROOT;
-  let installScript = "";
-  let executeFixtures = false;
-  let executeLiveIsolated = false;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--root" && argv[i + 1] !== void 0) root = path63.resolve(argv[++i]);
-    else if (arg.startsWith("--root=")) root = path63.resolve(arg.slice("--root=".length));
-    else if (arg === "--install-script" && argv[i + 1] !== void 0) installScript = path63.resolve(argv[++i]);
-    else if (arg.startsWith("--install-script=")) {
-      installScript = path63.resolve(arg.slice("--install-script=".length));
-    } else if (arg === "--execute-fixtures") {
-      executeFixtures = true;
-    } else if (arg === "--execute-live-isolated") {
-      executeLiveIsolated = true;
-    } else {
-      return { error: `unknown argument: ${arg}` };
-    }
-  }
-  if (executeFixtures && executeLiveIsolated) {
-    return { error: "--execute-fixtures and --execute-live-isolated are mutually exclusive" };
-  }
-  return { root, executeFixtures, executeLiveIsolated, ...installScript ? { installScript } : {} };
-}
-function runVerifyInstallerCli(argv = process.argv.slice(2)) {
-  const parsed = parseVerifyInstallerArgs(argv);
-  if ("error" in parsed) {
-    process.stderr.write(
-      `${parsed.error}
-usage: verify-installer.ts [--root <pluginRoot>] [--install-script <path>] [--execute-fixtures|--execute-live-isolated]
-`
-    );
-    return 1;
-  }
-  const result2 = parsed.executeFixtures ? verifyInstallerFixtureExecutions(parsed) : parsed.executeLiveIsolated ? verifyInstallerLiveIsolatedExecutions(parsed) : verifyInstallerDryRuns(parsed);
-  if (!result2.ok) {
-    process.stderr.write("verify-installer: FAIL\n  " + result2.errors.join("\n  ") + "\n");
-    return 2;
-  }
-  const label = parsed.executeFixtures ? "fixture execution" : parsed.executeLiveIsolated ? "live isolated execution" : "dry-run";
-  process.stdout.write(
-    `verify-installer: PASS (${result2.checks.length} ${label} checks).
-`
-  );
-  return 0;
-}
-var import_node_child_process4, fs50, os6, path63, DOCUMENTED_HOSTS, SLICE3_HOSTS, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, REAL_TIMESTAMP, CLAUDE_CALLS, INSTALLER_EXECUTION_CALLS, INSTALLER_EXECUTION_FILES, PACKAGE_RUNNERS;
-var init_verify_installer = __esm({
-  "src/domains/distribution/verify-installer.ts"() {
-    import_node_child_process4 = require("node:child_process");
-    init_kernel();
-    fs50 = __toESM(require("node:fs"));
-    os6 = __toESM(require("node:os"));
-    path63 = __toESM(require("node:path"));
-    init_build_inventory();
-    DOCUMENTED_HOSTS = Object.freeze(["kiro", "qoder", "trae"]);
-    SLICE3_HOSTS = Object.freeze([
-      "gemini-cli",
-      "devin-desktop",
-      "factory-droid",
-      "qwen-code",
-      "cline",
-      "amp",
-      "goose",
-      "aider"
-    ]);
-    RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
-    CLAUDE_SNIPPETS = [
-      RENDER_SNIPPET,
-      "would run: claude plugin validate <root>/dist/claude-code",
-      "would run: claude plugin marketplace add <root>/dist/claude-code",
-      "would run: claude plugin marketplace update guild",
-      "would run: claude plugin install guild@guild",
-      "would run: claude plugin list",
-      "Guild Stack installed into Claude Code."
-    ];
-    INSTALLER_HOST_EXPECTATIONS = deepFreeze([
-      { host: "claude-code-cli", snippets: [...CLAUDE_SNIPPETS, "result: claude-code-cli PASS dry-run"] },
-      { host: "claude-code-desktop", snippets: [...CLAUDE_SNIPPETS, "result: claude-code-desktop PASS dry-run"] },
-      {
-        host: "codex-cli",
-        snippets: [
-          RENDER_SNIPPET,
-          "would run: codex plugin marketplace remove guild || true",
-          "would run: codex plugin marketplace add <root>/dist/codex-marketplace",
-          "would run: codex plugin add guild@guild",
-          "would run: codex plugin list",
-          "Package bootstrap: AGENTS.md plus .agents/skills/guild.",
-          "Codex App local plugin link:",
-          "codex://plugins/guild?marketplacePath=<root>/dist/codex-marketplace/.agents/plugins/marketplace.json",
-          "After installing/enabling Guild in Codex App, try /guild:status.",
-          "If the app slash parser rejects /guild before hooks run",
-          "result: codex-cli PASS dry-run"
-        ]
-      },
-      {
-        host: "pi-cli",
-        snippets: [RENDER_SNIPPET, "would run: pi install <root>/dist/pi", "pi-manifest.json", "guild-run --host pi", "result: pi-cli PASS dry-run"]
-      },
-      {
-        host: "antigravity-cli",
-        snippets: [
-          RENDER_SNIPPET,
-          "would run: agy plugin validate <root>/dist/antigravity",
-          "would run: agy plugin install <root>/dist/antigravity",
-          "plugin.json",
-          "antigravity-manifest.json",
-          "guild-run --host antigravity",
-          "result: antigravity-cli PASS dry-run"
-        ]
-      },
-      {
-        host: "agents-file",
-        snippets: [
-          RENDER_SNIPPET,
-          "Universal AGENTS.md package rendered at:",
-          "<root>/dist/agents/AGENTS.md",
-          "<root>/dist/agents/.agents/skills/guild",
-          "result: agents-file PASS dry-run"
-        ]
-      },
-      {
-        host: "opencode",
-        snippets: [
-          RENDER_SNIPPET,
-          "OpenCode (opencode) \u2014 dry-run",
-          "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
-          "opencode/plugins/guild.js",
-          "Guild Stack installed into OpenCode (plugin ",
-          "result: opencode PASS dry-run"
-        ]
-      },
-      {
-        host: "cursor",
-        snippets: [
-          RENDER_SNIPPET,
-          "Cursor (cursor) \u2014 dry-run",
-          "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
-          "would write: <home>/.cursor/hooks.json",
-          "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
-          "result: cursor PASS dry-run"
-        ]
-      },
-      ...["rovo-dev"].map((host) => ({
-        host,
-        snippets: [
-          RENDER_SNIPPET,
-          `would prepare: <root>/dist/${host}`,
-          `Guild Stack package prepared for ${host}.`,
-          `${host}-manifest.json (installability: target).`,
-          `<root>/dist/${host}/bin/guild-run --host ${host} --prompt`,
-          `result: ${host} PASS dry-run`
-        ]
-      })),
-      {
-        host: "github-copilot",
-        snippets: [
-          RENDER_SNIPPET,
-          "GitHub Copilot CLI (github-copilot) \u2014 dry-run",
-          "would copy: <root>/dist/github-copilot -> <home>/.guild/packages/stable/github-copilot",
-          "would run: copilot plugin marketplace remove guild || true",
-          "would run: copilot plugin marketplace add <home>/.guild/packages/stable/github-copilot",
-          "would run: copilot plugin install guild@guild",
-          "Guild Stack installed into GitHub Copilot CLI (plugin guild@guild",
-          "result: github-copilot PASS dry-run"
-        ]
-      },
-      ...["kiro", "qoder", "trae"].map((host) => ({
-        host,
-        snippets: [
-          RENDER_SNIPPET,
-          `Guild Stack package for ${host} is the universal AGENTS.md package (adapter_binding: agents-file):`,
-          "<root>/dist/agents/AGENTS.md",
-          "<root>/dist/agents/.agents/skills/guild",
-          `Copy it into your ${host} project root (marker: .${host}/). ${host} reads root AGENTS.md.`,
-          `result: ${host} PASS dry-run`
-        ]
-      })),
-      {
-        host: "gemini-cli",
-        snippets: [
-          RENDER_SNIPPET,
-          "Gemini CLI (gemini-cli) \u2014 dry-run",
-          "would copy: <root>/dist/gemini -> <home>/.guild/packages/stable/gemini",
-          "would run: gemini extensions uninstall guild || true",
-          "would run: gemini extensions install <home>/.guild/packages/stable/gemini --consent",
-          "would run: gemini extensions list",
-          "Guild Stack installed into Gemini CLI as the extension guild.",
-          "result: gemini-cli PASS dry-run"
-        ]
-      },
-      {
-        host: "qwen-code",
-        snippets: [
-          RENDER_SNIPPET,
-          "Qwen Code (qwen-code) \u2014 dry-run",
-          "would copy: <root>/dist/qwen -> <home>/.guild/packages/stable/qwen",
-          "would run: qwen extensions uninstall guild || true",
-          "would run: qwen extensions install <home>/.guild/packages/stable/qwen --consent",
-          "would run: qwen extensions list",
-          "Guild Stack installed into Qwen Code as the extension guild.",
-          "result: qwen-code PASS dry-run"
-        ]
-      },
-      {
-        host: "devin-desktop",
-        snippets: [
-          RENDER_SNIPPET,
-          "Devin Desktop (devin-desktop) \u2014 dry-run",
-          "would copy: <root>/dist/devin -> <home>/.guild/packages/stable/devin",
-          "would edit in place: <home>/.config/devin/config.json#hooks",
-          "Guild Stack installed into Devin Desktop (hooks in <home>/.config/devin/config.json",
-          "result: devin-desktop PASS dry-run"
-        ]
-      },
-      {
-        host: "factory-droid",
-        snippets: [
-          RENDER_SNIPPET,
-          "Factory Droid (factory-droid) \u2014 dry-run",
-          "would copy: <root>/dist/factory-droid -> <home>/.guild/packages/stable/factory-droid/guild",
-          "would run: droid plugin marketplace remove guild || true",
-          "would run: droid plugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
-          "would run: droid plugin install guild@guild --scope user",
-          "Guild Stack installed into Factory Droid (plugin guild@guild",
-          "result: factory-droid PASS dry-run"
-        ]
-      },
-      {
-        host: "cline",
-        snippets: [
-          RENDER_SNIPPET,
-          "Cline (cline) \u2014 dry-run",
-          "would copy: <root>/dist/cline -> <home>/.guild/packages/stable/cline",
-          "would write: <home>/.cline/plugins/guild.js",
-          "Guild Stack installed into Cline (plugin <home>/.cline/plugins/guild.js",
-          "result: cline PASS dry-run"
-        ]
-      },
-      {
-        host: "amp",
-        snippets: [
-          RENDER_SNIPPET,
-          "Amp (amp) \u2014 dry-run",
-          "would copy: <root>/dist/amp -> <home>/.guild/packages/stable/amp",
-          "amp/plugins/guild.js",
-          "Guild Stack installed into Amp (plugin ",
-          "result: amp PASS dry-run"
-        ]
-      },
-      {
-        host: "goose",
-        snippets: [
-          RENDER_SNIPPET,
-          "Goose (goose) \u2014 dry-run",
-          "would copy: <root>/dist/goose -> <home>/.agents/plugins/guild",
-          "Guild Stack installed into Goose (plugin <home>/.agents/plugins/guild).",
-          "result: goose PASS dry-run"
-        ]
-      },
-      {
-        host: "aider",
-        snippets: [
-          RENDER_SNIPPET,
-          "would prepare: <root>/dist/agents",
-          "Guild Stack package for Aider is the universal AGENTS.md package.",
-          "aider --read <root>/dist/agents/AGENTS.md",
-          "result: aider PASS dry-run"
-        ]
-      }
-    ]);
-    REAL_TIMESTAMP = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/;
-    CLAUDE_CALLS = [
-      "claude	plugin validate <root>/dist/claude-code",
-      "claude	plugin marketplace add <root>/dist/claude-code",
-      "claude	plugin marketplace update guild",
-      "claude	plugin install guild@guild",
-      "claude	plugin list"
-    ];
-    INSTALLER_EXECUTION_CALLS = {
-      "claude-code-cli": CLAUDE_CALLS,
-      "claude-code-desktop": CLAUDE_CALLS,
-      "codex-cli": [
-        "codex	plugin marketplace remove guild",
-        "codex	plugin marketplace add <root>/dist/codex-marketplace",
-        "codex	plugin add guild@guild",
-        "codex	plugin list"
-      ],
-      "agents-file": [],
-      "pi-cli": ["pi	install <root>/dist/pi"],
-      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity", "agy	plugin list"],
-      cursor: [],
-      "github-copilot": [
-        "copilot	plugin marketplace remove guild",
-        "copilot	plugin marketplace add <home>/.guild/packages/stable/github-copilot",
-        "copilot	plugin install guild@guild",
-        "copilot	plugin list"
-      ],
-      opencode: [],
-      "rovo-dev": [],
-      kiro: [],
-      qoder: [],
-      trae: [],
-      "gemini-cli": [
-        "gemini	extensions uninstall guild",
-        "gemini	extensions install <home>/.guild/packages/stable/gemini --consent",
-        "gemini	extensions list"
-      ],
-      "qwen-code": [
-        "qwen	extensions uninstall guild",
-        "qwen	extensions install <home>/.guild/packages/stable/qwen --consent",
-        "qwen	extensions list"
-      ],
-      "factory-droid": [
-        "droid	plugin marketplace remove guild",
-        "droid	plugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
-        "droid	plugin install guild@guild --scope user",
-        "droid	plugin list --scope user"
-      ],
-      "devin-desktop": [],
-      cline: [],
-      amp: [],
-      goose: [],
-      aider: []
-    };
-    INSTALLER_EXECUTION_FILES = {
-      "claude-code-cli": ["dist/claude-code/.claude-plugin/plugin.json"],
-      "claude-code-desktop": ["dist/claude-code/.claude-plugin/plugin.json"],
-      "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
-      "agents-file": ["dist/agents/AGENTS.md", "dist/agents/.agents/skills/guild/meta/using-guild/SKILL.src.md"],
-      "pi-cli": ["dist/pi/pi-manifest.json"],
-      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json", "dist/antigravity/hooks.json", "dist/antigravity/hooks/dist/guild-hook-entry.js"],
-      cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
-      "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
-      opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],
-      "rovo-dev": ["dist/rovo-dev/rovo-dev-manifest.json", "dist/rovo-dev/bin/guild-run"],
-      kiro: ["dist/agents/AGENTS.md"],
-      qoder: ["dist/agents/AGENTS.md"],
-      trae: ["dist/agents/AGENTS.md"],
-      "gemini-cli": ["dist/gemini/gemini-extension.json", "dist/gemini/hooks/hooks.json", "dist/gemini/hooks/dist/guild-hook-entry.js"],
-      "qwen-code": ["dist/qwen/qwen-extension.json", "dist/qwen/hooks/hooks.json", "dist/qwen/hooks/dist/guild-hook-entry.js"],
-      "factory-droid": ["dist/factory-droid/.factory-plugin/plugin.json", "dist/factory-droid/.factory-plugin/marketplace.json", "dist/factory-droid/hooks/hooks.json"],
-      "devin-desktop": ["dist/devin/devin-manifest.json", "dist/devin/hooks/dist/guild-hook-entry.js"],
-      cline: ["dist/cline/cline-manifest.json", "dist/cline/hooks/dist/cline-plugin.js"],
-      amp: ["dist/amp/amp-manifest.json", "dist/amp/hooks/dist/amp-plugin.js"],
-      goose: ["dist/goose/plugin.json", "dist/goose/hooks/hooks.json"],
-      aider: ["dist/agents/AGENTS.md"]
-    };
-    PACKAGE_RUNNERS = deepFreeze(["npx", "tsx", "npm"]);
-  }
-});
-
-// src/domains/distribution/check-command-coverage.ts
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-function isTokenCovered(token, knowledgeText) {
-  const t = escapeRegex(token);
-  const namespaced = new RegExp(`${TOKEN_START}guild:${t}${TOKEN_END}`);
-  const fileRef = new RegExp(`${TOKEN_START}commands/${t}\\.md${TOKEN_END}`);
-  return namespaced.test(knowledgeText) || fileRef.test(knowledgeText);
-}
-function evaluateCommandCoverage(commandTokens, knowledgeText) {
-  const covered = [];
-  const uncovered = [];
-  for (const token of commandTokens) {
-    if (isTokenCovered(token, knowledgeText)) covered.push(token);
-    else uncovered.push(token);
-  }
-  uncovered.sort();
-  return { covered, uncovered };
-}
-function collectCommandTokens(commandsDir) {
-  const entries = fs51.readdirSync(commandsDir, { withFileTypes: true });
-  return entries.filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => e.name.slice(0, -".md".length)).sort();
-}
-function decodeEntities(s) {
-  return s.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z]+));/g, (whole, dec, hex2, name) => {
-    if (dec !== void 0) return safeFromCodePoint(Number(dec), whole);
-    if (hex2 !== void 0) return safeFromCodePoint(parseInt(hex2, 16), whole);
-    const named = NAMED_ENTITIES[String(name)];
-    return named ?? whole;
+function makePolicySkipProgress(ctx) {
+  return makeReviewProgressEvent({
+    ...ctx,
+    state: "skipped",
+    sequence: 1,
+    message: ctx.reason,
+    policyReason: ctx.reason,
+    degradationReceipt: ctx.degradationReceipt
   });
 }
-function safeFromCodePoint(code, fallback) {
-  if (!Number.isFinite(code) || code < 0 || code > 1114111) return fallback;
-  try {
-    return String.fromCodePoint(code);
-  } catch {
-    return fallback;
-  }
-}
-function htmlToText(html) {
-  const out = [];
-  let i = 0;
-  const n = html.length;
-  while (i < n) {
-    const lt = html.indexOf("<", i);
-    if (lt === -1) {
-      out.push(html.slice(i));
-      break;
-    }
-    out.push(html.slice(i, lt));
-    const next = html[lt + 1];
-    if (next === void 0 || !/[a-zA-Z!/?]/.test(next)) {
-      out.push("<");
-      i = lt + 1;
-      continue;
-    }
-    if (html.startsWith("<!--", lt)) {
-      const end = html.indexOf("-->", lt + 4);
-      i = end === -1 ? n : end + 3;
-      out.push(" ");
-      continue;
-    }
-    if (html.startsWith("<![CDATA[", lt)) {
-      const end = html.indexOf("]]>", lt + 9);
-      i = end === -1 ? n : end + 3;
-      out.push(" ");
-      continue;
-    }
-    const raw = /^<(script|style|noscript|iframe|noembed|noframes)(?=[\t\n\f\r />])/i.exec(
-      html.slice(lt, lt + 10)
-    );
-    if (raw) {
-      const close = findRawTextClose(html, scanTagEnd(html, lt), raw[1]);
-      i = close === -1 ? n : close;
-      out.push(" ");
-      continue;
-    }
-    if (/^<template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 10))) {
-      i = skipTemplate(html, lt);
-      out.push(" ");
-      continue;
-    }
-    i = scanTagEnd(html, lt);
-    out.push(" ");
-  }
-  return decodeEntities(out.join(""));
-}
-function findRawTextClose(html, from, name) {
-  const marker = new RegExp(`</${name}(?=[${HTML_SPACE}/>])`, "i");
-  const m = marker.exec(html.slice(from));
-  return m ? scanTagEnd(html, from + m.index) : -1;
-}
-function scanTagEnd(html, start) {
-  let quote = null;
-  for (let j = start + 1; j < html.length; j++) {
-    const c = html[j];
-    if (quote) {
-      if (c === quote) quote = null;
-    } else if (c === '"' || c === "'") {
-      quote = c;
-    } else if (c === ">") {
-      return j + 1;
-    }
-  }
-  return html.length;
-}
-function skipTemplate(html, start) {
-  let depth = 1;
-  let i = scanTagEnd(html, start);
-  while (i < html.length) {
-    const lt = html.indexOf("<", i);
-    if (lt === -1) return html.length;
-    const next = html[lt + 1];
-    if (next === void 0 || !/[a-zA-Z!/?]/.test(next)) {
-      i = lt + 1;
-      continue;
-    }
-    if (html.startsWith("<!--", lt)) {
-      const end2 = html.indexOf("-->", lt + 4);
-      if (end2 === -1) return html.length;
-      i = end2 + 3;
-      continue;
-    }
-    if (/^<plaintext(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 11))) return html.length;
-    const raw = /^<(script|style|textarea|title|iframe|noembed|noframes|noscript|xmp)(?=[\t\n\f\r />])/i.exec(
-      html.slice(lt, lt + 11)
-    );
-    if (raw) {
-      const close = findRawTextClose(html, scanTagEnd(html, lt), raw[1]);
-      if (close === -1) return html.length;
-      i = close;
-      continue;
-    }
-    const end = scanTagEnd(html, lt);
-    if (/^<template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 10))) depth++;
-    else if (/^<\/template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 11)) && --depth === 0) return end;
-    i = end;
-  }
-  return html.length;
-}
-function gatherKnowledgeText(knowledgeDir2) {
-  const parts = [];
-  const walk = (dir) => {
-    for (const e of fs51.readdirSync(dir, { withFileTypes: true })) {
-      const abs = path64.join(dir, e.name);
-      if (e.isDirectory()) {
-        walk(abs);
-        continue;
-      }
-      if (!e.isFile()) continue;
-      const lower = e.name.toLowerCase();
-      if (!KNOWLEDGE_EXTENSIONS.some((ext) => lower.endsWith(ext))) continue;
-      const raw = fs51.readFileSync(abs, "utf8");
-      parts.push(lower.endsWith(".md") ? raw : htmlToText(raw));
-    }
-  };
-  walk(knowledgeDir2);
-  return parts.join("\n");
-}
-function parseArgs5(argv) {
-  let commandsDir;
-  let knowledgeDir2;
-  let warn = false;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--commands-dir" && argv[i + 1]) commandsDir = argv[++i];
-    else if (a.startsWith("--commands-dir=")) commandsDir = a.slice("--commands-dir=".length);
-    else if (a === "--knowledge-dir" && argv[i + 1]) knowledgeDir2 = argv[++i];
-    else if (a.startsWith("--knowledge-dir=")) knowledgeDir2 = a.slice("--knowledge-dir=".length);
-    else if (a === "--warn") warn = true;
-  }
-  return { commandsDir, knowledgeDir: knowledgeDir2, warn };
-}
-function main2(argv) {
-  const { commandsDir, knowledgeDir: knowledgeDir2, warn } = parseArgs5(argv);
-  if (!commandsDir || !knowledgeDir2) {
-    process.stderr.write(
-      "[command-coverage] ERROR: --commands-dir and --knowledge-dir are required\n"
-    );
-    return 2;
-  }
-  if (!fs51.existsSync(commandsDir) || !fs51.statSync(commandsDir).isDirectory()) {
-    process.stderr.write(`[command-coverage] ERROR: commands dir not found: ${commandsDir}
-`);
-    return 2;
-  }
-  if (!fs51.existsSync(knowledgeDir2) || !fs51.statSync(knowledgeDir2).isDirectory()) {
-    process.stderr.write(`[command-coverage] ERROR: knowledge dir not found: ${knowledgeDir2}
-`);
-    return 2;
-  }
-  const tokens = collectCommandTokens(commandsDir);
-  const knowledgeText = gatherKnowledgeText(knowledgeDir2);
-  const { covered, uncovered } = evaluateCommandCoverage(tokens, knowledgeText);
-  if (uncovered.length === 0) {
-    process.stdout.write(
-      `[command-coverage] OK \u2014 all ${covered.length} commands covered in the root reference docs
-`
-    );
-    return 0;
-  }
-  process.stdout.write(
-    `[command-coverage] ${uncovered.length} of ${tokens.length} command(s) NOT covered in the root reference docs:
-` + uncovered.map((t) => `  - guild:${t} (plugin/commands/${t}.md)`).join("\n") + `
-  Rollout-coupling drift: a command shipped without its root reference docs.
-  Fix: document each in a root reference store \u2014 .guild/wiki/ (.md) or docs/v2/ (.html)
-  \u2014 or, if intentional, exclude it explicitly.
-  Canon rule: .guild/wiki/decisions/workspace-knowledge-flow.md Rule 2.
-  NOTE: docs/knowledge/ is RETIRED (2026-06-27) and no longer satisfies this gate.
-`
-  );
-  return warn ? 0 : 1;
-}
-var fs51, path64, TOKEN_START, TOKEN_END, KNOWLEDGE_EXTENSIONS, NAMED_ENTITIES, HTML_SPACE;
-var init_check_command_coverage = __esm({
-  "src/domains/distribution/check-command-coverage.ts"() {
-    fs51 = __toESM(require("fs"));
-    path64 = __toESM(require("path"));
-    TOKEN_START = "(?<![A-Za-z0-9-])";
-    TOKEN_END = "(?![A-Za-z0-9-])";
-    KNOWLEDGE_EXTENSIONS = [".md", ".html", ".htm"];
-    NAMED_ENTITIES = {
-      lt: "<",
-      gt: ">",
-      quot: '"',
-      apos: "'",
-      nbsp: " ",
-      amp: "&",
-      colon: ":",
-      semi: ";",
-      sol: "/",
-      bsol: "\\",
-      period: ".",
-      comma: ",",
-      num: "#",
-      excl: "!",
-      quest: "?",
-      lpar: "(",
-      rpar: ")",
-      lsqb: "[",
-      rsqb: "]",
-      lcub: "{",
-      rcub: "}",
-      commat: "@",
-      ast: "*",
-      plus: "+",
-      equals: "=",
-      verbar: "|",
-      lowbar: "_",
-      grave: "`",
-      tilde: "~",
-      dollar: "$",
-      percnt: "%",
-      // HTML defines these four legacy UPPERCASE forms. They are listed explicitly because the
-      // lookup is case-SENSITIVE — see `decodeEntities`.
-      LT: "<",
-      GT: ">",
-      QUOT: '"',
-      AMP: "&"
-    };
-    HTML_SPACE = "\\t\\n\\f\\r ";
-    if (typeof module !== "undefined" && require.main === module && /^check-command-coverage\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-      process.exit(main2(process.argv.slice(2)));
-    }
+var REVIEW_PROGRESS_SCHEMA, REVIEW_PROGRESS_STATES, STATE_SET;
+var init_review_progress = __esm({
+  "src/domains/review/receipts/review-progress.ts"() {
+    REVIEW_PROGRESS_SCHEMA = "guild.review_progress.v1";
+    REVIEW_PROGRESS_STATES = Object.freeze([
+      "launched",
+      "running",
+      "heartbeat",
+      "activity",
+      "no_output",
+      "reviewer_error",
+      "tool_error",
+      "cancelled",
+      "skipped",
+      "succeeded"
+    ]);
+    STATE_SET = new Set(REVIEW_PROGRESS_STATES);
   }
 });
 
-// src/domains/distribution/check-doc-sync.ts
-function isCommandFile(filePath) {
-  return filePath.startsWith("plugin/commands/") || filePath.startsWith("commands/");
-}
-function isRootDocFile(filePath) {
-  return filePath.startsWith(".guild/wiki/") || filePath.includes("/.guild/wiki/") || filePath.startsWith("docs/v2/") || filePath.includes("/docs/v2/");
-}
-function isUserFacingSkill(_skillMdPath, contents) {
-  return readScalarField(contents, "user_facing")?.toLowerCase() === "true";
-}
-function evaluateDocSync(input) {
-  const { changedFiles, commitMessages, userFacingSkillPaths } = input;
-  const ufSkillSet = new Set(userFacingSkillPaths);
-  const surfaceFiles = changedFiles.filter(
-    (f) => isCommandFile(f) || ufSkillSet.has(f)
-  );
-  const surfaceTouched = surfaceFiles.length > 0;
-  const rootDocsUpdated = changedFiles.some(isRootDocFile);
-  const escape = commitMessages.some((msg) => /docs-sync:\s*n\/a/i.test(msg));
-  const flagged = surfaceTouched && !rootDocsUpdated && !escape;
-  let reason = "";
-  if (flagged) {
-    reason = `User-facing surface changed (${surfaceFiles.length} file(s)) with no docs/v2/ or .guild/wiki/ update and no docs-sync: n/a escape. Surface files: ${surfaceFiles.join(", ")}. To fix: update docs/v2/** or .guild/wiki/** in this changeset, or add "docs-sync: n/a <reason>" to any commit message.`;
-  }
-  return { flagged, reason, surfaceFiles };
-}
-function getChangedFilesResult(range, cwd) {
-  try {
-    const out = (0, import_child_process.execFileSync)("git", ["diff", "--name-only", range], {
-      cwd,
-      encoding: "utf8",
-      stdio: ["pipe", "pipe", "pipe"],
-      timeout: 1e4
-    });
-    const files = out.split("\n").map((l) => l.trim()).filter(Boolean);
-    return { ok: true, value: files };
-  } catch (e) {
-    return { ok: false, error: e.message };
-  }
-}
-function getCommitMessagesResult(range, cwd) {
-  const logRange = range.includes("...") ? range.replace("...", "..") : range;
-  try {
-    const out = (0, import_child_process.execFileSync)("git", ["log", logRange, "--format=%B"], {
-      cwd,
-      encoding: "utf8",
-      stdio: ["pipe", "pipe", "pipe"],
-      timeout: 1e4
-    });
-    const messages = out.split(/\n\n+/).map((m) => m.trim()).filter(Boolean);
-    return { ok: true, value: messages };
-  } catch (e) {
-    return { ok: false, error: e.message };
-  }
-}
-function isOriginMainReachable(cwd) {
-  try {
-    (0, import_child_process.execFileSync)("git", ["rev-parse", "--verify", "origin/main"], {
-      cwd,
-      encoding: "utf8",
-      stdio: ["pipe", "pipe", "pipe"],
-      timeout: 5e3
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-function resolveRangeForRepo(requestedRange, cwd) {
-  let effectiveRange = requestedRange;
-  let filesResult = getChangedFilesResult(requestedRange, cwd);
-  if (!filesResult.ok && requestedRange === "origin/main...HEAD") {
-    if (!isOriginMainReachable(cwd)) {
-      effectiveRange = "HEAD~1..HEAD";
-      filesResult = getChangedFilesResult(effectiveRange, cwd);
-    }
-  }
-  if (!filesResult.ok) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: git diff failed in "${cwd}" (range: ${effectiveRange}): ${filesResult.error ?? ""}
-`
-    );
-    return { range: effectiveRange, files: [], messages: [], fatal: true };
-  }
-  const messagesResult = getCommitMessagesResult(effectiveRange, cwd);
-  const messages = messagesResult.ok ? messagesResult.value ?? [] : [];
-  if (!messagesResult.ok) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: git log failed in "${cwd}" (range: ${effectiveRange}): ${messagesResult.error ?? ""}
-`
-    );
-    return { range: effectiveRange, files: filesResult.value ?? [], messages: [], fatal: true };
-  }
-  return { range: effectiveRange, files: filesResult.value ?? [], messages, fatal: false };
-}
-function resolveUserFacingSkillPaths(changedFiles, cwd) {
-  const skillFiles = changedFiles.filter((f) => f.endsWith("SKILL.md"));
-  const result2 = [];
-  for (const rel3 of skillFiles) {
-    const abs = path65.resolve(cwd, rel3);
-    if (!fs52.existsSync(abs)) continue;
-    try {
-      const contents = fs52.readFileSync(abs, "utf8");
-      if (isUserFacingSkill(rel3, contents)) {
-        result2.push(rel3);
-      }
-    } catch {
-    }
-  }
-  return result2;
-}
-function gatherCrossRepoInputs(opts) {
-  const { pluginRepo, rootRepo, pluginRange, rootRange } = opts;
-  const plugin = resolveRangeForRepo(pluginRange, pluginRepo);
-  const root = resolveRangeForRepo(rootRange, rootRepo);
-  const fatal = plugin.fatal || root.fatal;
-  const allChangedFiles = [.../* @__PURE__ */ new Set([...plugin.files, ...root.files])];
-  const allMessages = [.../* @__PURE__ */ new Set([...plugin.messages, ...root.messages])];
-  const userFacingSkillPaths = resolveUserFacingSkillPaths(plugin.files, pluginRepo);
-  const input = {
-    changedFiles: allChangedFiles,
-    commitMessages: allMessages,
-    userFacingSkillPaths
-  };
-  return { input, fatal };
-}
-function parseArgs6(argv) {
-  const defaultRange = "origin/main...HEAD";
-  let pluginRepo;
-  let rootRepo;
-  let pluginRange = defaultRange;
-  let rootRange;
-  let strict = false;
-  let workspaceRoot2 = process.env["GUILD_CWD"] ?? process.cwd();
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--plugin-repo" && argv[i + 1]) {
-      pluginRepo = argv[++i];
-    } else if (arg.startsWith("--plugin-repo=")) {
-      pluginRepo = arg.slice("--plugin-repo=".length);
-    } else if (arg === "--root-repo" && argv[i + 1]) {
-      rootRepo = argv[++i];
-    } else if (arg.startsWith("--root-repo=")) {
-      rootRepo = arg.slice("--root-repo=".length);
-    } else if (arg === "--plugin-range" && argv[i + 1]) {
-      pluginRange = argv[++i];
-    } else if (arg.startsWith("--plugin-range=")) {
-      pluginRange = arg.slice("--plugin-range=".length);
-    } else if (arg === "--root-range" && argv[i + 1]) {
-      rootRange = argv[++i];
-    } else if (arg.startsWith("--root-range=")) {
-      rootRange = arg.slice("--root-range=".length);
-    } else if (arg === "--range" && argv[i + 1]) {
-      pluginRange = argv[++i];
-    } else if (arg.startsWith("--range=")) {
-      pluginRange = arg.slice("--range=".length);
-    } else if (arg === "--strict") {
-      strict = true;
-    } else if (arg === "--workspace-root" && argv[i + 1]) {
-      workspaceRoot2 = argv[++i];
-    } else if (arg.startsWith("--workspace-root=")) {
-      workspaceRoot2 = arg.slice("--workspace-root=".length);
-    }
-  }
-  return { pluginRepo, rootRepo, pluginRange, rootRange, strict, workspaceRoot: workspaceRoot2 };
-}
-function main3(argv = process.argv.slice(2)) {
-  const args = parseArgs6(argv);
-  const { strict, workspaceRoot: workspaceRoot2 } = args;
-  if (!fs52.existsSync(workspaceRoot2) || !fs52.statSync(workspaceRoot2).isDirectory()) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: --workspace-root "${workspaceRoot2}" is not a directory
-`
-    );
-    process.exit(2);
-  }
-  const pluginRepo = args.pluginRepo ?? path65.join(workspaceRoot2, "plugin");
-  const rootRepo = args.rootRepo ?? workspaceRoot2;
-  const effectiveRootRange = args.rootRange ?? args.pluginRange;
-  const pluginRepoExists = fs52.existsSync(pluginRepo) && fs52.statSync(pluginRepo).isDirectory();
-  const rootRepoExists = fs52.existsSync(rootRepo) && fs52.statSync(rootRepo).isDirectory();
-  if (!rootRepoExists) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: root-repo "${rootRepo}" is not a directory
-`
-    );
-    process.exit(2);
-  }
-  const effectivePluginRepo = pluginRepoExists ? pluginRepo : rootRepo;
-  const { input, fatal } = gatherCrossRepoInputs({
-    pluginRepo: effectivePluginRepo,
-    rootRepo,
-    pluginRange: args.pluginRange,
-    rootRange: effectiveRootRange
+// src/domains/review/receipts/review-pairing.ts
+function event(ctx, sequence, state, message) {
+  return makeReviewProgressEvent({
+    ...ctx,
+    state,
+    sequence,
+    message,
+    ...state === "no_output" ? { errorCode: "reviewer_no_output" } : {},
+    ...state === "reviewer_error" ? { errorCode: "reviewer_error" } : {},
+    ...state === "tool_error" ? { errorCode: "review_tool_error" } : {}
   });
-  if (fatal) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: unexpected git failure in one or more repos \u2014 cannot determine sync status safely. See above errors.
-`
-    );
-    process.exit(2);
+}
+function progressForOutcome(ctx, outcome) {
+  if (outcome === "skipped") {
+    return [makePolicySkipProgress({ ...ctx, reason: "review skipped by policy" })];
   }
-  const result2 = evaluateDocSync(input);
-  if (result2.flagged) {
-    process.stdout.write(
-      `[doc-sync] WARN: surface touched, no root-doc update
-  ${result2.reason}
-  Plugin range: ${args.pluginRange} (in ${effectivePluginRepo})
-  Root range:   ${effectiveRootRange} (in ${rootRepo})
-`
-    );
-    if (strict) {
-      process.exit(1);
-    }
-  } else {
-    process.stdout.write(
-      `[doc-sync] CLEAN (plugin: ${args.pluginRange} | root: ${effectiveRootRange})
-`
-    );
-  }
+  const base = [
+    event(ctx, 1, "launched", "reviewer process launched"),
+    event(ctx, 2, "running", "reviewer process running"),
+    event(ctx, 3, "heartbeat", "reviewer heartbeat observed"),
+    event(ctx, 4, "activity", "reviewer activity observed")
+  ];
+  if (outcome === "succeeded") return [...base, event(ctx, 5, "succeeded", "reviewer completed successfully")];
+  if (outcome === "cancelled") return [...base, event(ctx, 5, "cancelled", "reviewer cancelled")];
+  if (outcome === "reviewer_error") return [...base, event(ctx, 5, "reviewer_error", "reviewer returned an error")];
+  if (outcome === "tool_error") return [...base, event(ctx, 5, "tool_error", "review launch/tooling failed")];
+  return [
+    event(ctx, 1, "launched", "reviewer process launched"),
+    event(ctx, 2, "running", "reviewer process running"),
+    event(ctx, 3, "heartbeat", "reviewer heartbeat observed"),
+    event(ctx, 4, "no_output", "reviewer produced no output within the heartbeat window"),
+    event(ctx, 5, "tool_error", "watchdog reported stale or missing reviewer output")
+  ];
 }
-var fs52, path65, import_child_process;
-var init_check_doc_sync = __esm({
-  "src/domains/distribution/check-doc-sync.ts"() {
-    fs52 = __toESM(require("fs"));
-    path65 = __toESM(require("path"));
-    import_child_process = require("child_process");
-    init_state();
-    if (typeof module !== "undefined" && require.main === module && /^check-doc-sync\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-      main3();
-    }
-  }
-});
-
-// src/domains/distribution/release-package-identity.ts
-function sha2567(content) {
-  return (0, import_node_crypto4.createHash)("sha256").update(content).digest("hex");
-}
-function physicalRoot2(candidate) {
-  if (!path66.isAbsolute(candidate)) throw new Error("release package root is not absolute");
-  const stats = fs53.lstatSync(candidate);
-  if (!stats.isDirectory() || stats.isSymbolicLink()) {
-    throw new Error("release package root is not a physical directory");
-  }
-  return fs53.realpathSync(candidate);
-}
-function readPhysicalFileEntry(filePath, label) {
-  const stats = fs53.lstatSync(filePath);
-  if (!stats.isFile() || stats.isSymbolicLink()) {
-    throw new Error(`${label} is not a physical regular file`);
-  }
-  const descriptor = fs53.openSync(filePath, fs53.constants.O_RDONLY | fs53.constants.O_NOFOLLOW);
-  try {
-    const current = fs53.fstatSync(descriptor);
-    if (!current.isFile()) throw new Error(`${label} changed type`);
-    return { content: fs53.readFileSync(descriptor), mode: current.mode };
-  } finally {
-    fs53.closeSync(descriptor);
-  }
-}
-function readPhysicalFile(filePath, label) {
-  return readPhysicalFileEntry(filePath, label).content;
-}
-function normalizedRelativePath(value) {
-  return value.split(path66.sep).join("/");
-}
-function updateDigestWithFile(digest, relativePath, absolutePath, executableOverride) {
-  const physical = readPhysicalFileEntry(absolutePath, `package file ${relativePath}`);
-  digest.update("file\0");
-  digest.update(normalizedRelativePath(relativePath));
-  digest.update("\0");
-  digest.update(executableOverride ?? (physical.mode & 73) !== 0 ? "1" : "0");
-  digest.update("\0");
-  digest.update(String(physical.content.length));
-  digest.update("\0");
-  digest.update(physical.content);
-  digest.update("\0");
-}
-function isHostManagedPackageMetadata(relativePath) {
-  const normalized = normalizedRelativePath(relativePath);
-  return normalized === ".codex-marketplace-install.json" || normalized === ".in_use" || normalized.startsWith(".in_use/");
-}
-function isDetachedReleaseEvidenceRecord(relativePath) {
-  const normalized = normalizedRelativePath(relativePath);
-  return /^\.guild\/artifacts\/release\/v\d+\.\d+\.\d+\/(?:promotion|conformance|release-basis|scenario-documentation|external-review)\.json$/.test(normalized);
-}
-function assertNoHostManagedMetadataAtEmission(root) {
-  for (const name of [".codex-marketplace-install.json", ".in_use"]) {
-    try {
-      fs53.lstatSync(path66.join(root, name));
-    } catch (error) {
-      if (error.code === "ENOENT") continue;
-      throw error;
-    }
-    throw new Error(`generated package contains reserved host-managed metadata: ${name}`);
-  }
-}
-function computeReleasePackageDigest(packageRoot, options = {}) {
-  const root = physicalRoot2(packageRoot);
-  const digest = (0, import_node_crypto4.createHash)("sha256");
-  const visit = (directory, relativeDirectory) => {
-    const entries = fs53.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
-    for (const entry of entries) {
-      const relativePath = relativeDirectory ? path66.join(relativeDirectory, entry.name) : entry.name;
-      if (relativePath === RELEASE_PACKAGE_IDENTITY_FILE || relativePath === RELEASE_PACKAGE_INSTALL_RECEIPT_FILE || options.ignoreHostManagedMetadata === true && isHostManagedPackageMetadata(relativePath)) continue;
-      const absolutePath = path66.join(directory, entry.name);
-      const stats = fs53.lstatSync(absolutePath);
-      if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
-        throw new Error(`release package contains a symlink: ${normalizedRelativePath(relativePath)}`);
-      }
-      if (entry.isDirectory() && stats.isDirectory()) {
-        visit(absolutePath, relativePath);
-        continue;
-      }
-      if (!entry.isFile() || !stats.isFile()) {
-        throw new Error(`release package contains a non-regular entry: ${normalizedRelativePath(relativePath)}`);
-      }
-      updateDigestWithFile(digest, relativePath, absolutePath);
-    }
+function progressScenariosForPair(ctx) {
+  return {
+    succeeded: progressForOutcome(ctx, "succeeded"),
+    skipped: progressForOutcome(ctx, "skipped"),
+    cancelled: progressForOutcome(ctx, "cancelled"),
+    reviewer_error: progressForOutcome(ctx, "reviewer_error"),
+    tool_error: progressForOutcome(ctx, "tool_error"),
+    no_output: progressForOutcome(ctx, "no_output")
   };
-  visit(root, "");
-  return `sha256:${digest.digest("hex")}`;
 }
-function computeTrackedNativeClaudePayloadDigest(pluginRoot) {
-  const root = physicalRoot2(pluginRoot);
-  const tracked = (0, import_node_child_process5.execFileSync)("git", ["-C", root, "ls-files", "--stage", "-z"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"]
-  }).split("\0").filter(Boolean).map((entry) => {
-    const tab = entry.indexOf("	");
-    const metadata = tab < 0 ? [] : entry.slice(0, tab).split(" ");
-    const relativePath = tab < 0 ? "" : entry.slice(tab + 1);
-    const mode = metadata[0];
-    const stage = metadata[2];
-    if (mode !== "100644" && mode !== "100755" || stage !== "0" || relativePath.length === 0) {
-      throw new Error(`native Claude tracked entry is not a regular stage-0 file: ${entry}`);
-    }
-    return { relativePath, executable: mode === "100755" };
-  }).filter(({ relativePath }) => {
-    const normalized = normalizedRelativePath(relativePath);
-    return normalized !== NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE && !isDetachedReleaseEvidenceRecord(normalized);
-  }).sort((left, right) => left.relativePath < right.relativePath ? -1 : left.relativePath > right.relativePath ? 1 : 0);
-  if (tracked.length === 0) throw new Error("native Claude payload has no tracked files");
-  const digest = (0, import_node_crypto4.createHash)("sha256");
-  for (const { relativePath, executable } of tracked) {
-    if (path66.isAbsolute(relativePath) || relativePath.split(path66.sep).includes("..")) {
-      throw new Error(`native Claude tracked path is unsafe: ${relativePath}`);
-    }
-    updateDigestWithFile(digest, relativePath, path66.join(root, relativePath), executable);
+function planReviewPairing(input) {
+  const author = getRegistryEntry(input.authorHost);
+  const reviewer = getRegistryEntry(input.reviewerHost);
+  const crossFamily = Boolean(author && reviewer && author.family !== reviewer.family);
+  const toFacts = (entry, trust, served) => ({
+    host_family: entry?.family ?? "unknown",
+    host_trust: trust ?? "asserted",
+    served_model: served?.served_model ?? "unknown",
+    served_model_family: served?.served_model_family ?? "unknown",
+    finalized: served?.finalized === true,
+    status: served?.status ?? "unresolved"
+  });
+  const verdict = adjudicateIndependence({
+    producer: toFacts(author, input.authorTrust, input.authorServed),
+    reviewer: toFacts(reviewer, input.reviewerTrust, input.reviewerServed)
+  });
+  const independence = verdict.independence;
+  const ctx = { ...input, independence };
+  if (reviewer && reviewer.result_adapter && input.reviewerAvailable && crossFamily) {
+    return {
+      schema_version: "guild.review_pairing_plan.v1",
+      author_host: input.authorHost,
+      reviewer_host: input.reviewerHost,
+      status: "selected",
+      independence,
+      reason: independence === "strong" ? `different-family reviewer ${input.reviewerHost} is selectable; independence strong (section 7a adjudicated: verified hosts, cross-family served models)` : `different-family reviewer ${input.reviewerHost} is selectable; independence weak (section 7a truth table unsatisfied - strong needs verified trust both sides AND cross-family SERVED-model evidence from finalized receipts)`,
+      progress: progressForOutcome(ctx, input.outcome ?? "succeeded")
+    };
   }
-  return `sha256:${digest.digest("hex")}`;
-}
-function computePhysicalNativeClaudePayloadDigest(packageRoot) {
-  const root = physicalRoot2(packageRoot);
-  const digest = (0, import_node_crypto4.createHash)("sha256");
-  const files = [];
-  const visit = (directory, relativeDirectory) => {
-    const entries = fs53.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
-    for (const entry of entries) {
-      const relativePath = relativeDirectory ? path66.join(relativeDirectory, entry.name) : entry.name;
-      const normalized = normalizedRelativePath(relativePath);
-      if (normalized === NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE || normalized === RELEASE_PACKAGE_INSTALL_RECEIPT_FILE || normalized === ".codex-marketplace-install.json" || normalized === ".in_use" || normalized.startsWith(".in_use/")) continue;
-      const absolutePath = path66.join(directory, entry.name);
-      const stats = fs53.lstatSync(absolutePath);
-      if (isDetachedReleaseEvidenceRecord(normalized)) {
-        if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
-          throw new Error(`detached release-evidence record is a symlink: ${normalized}`);
-        }
-        if (!entry.isFile() || !stats.isFile()) {
-          throw new Error(`detached release-evidence record is not a regular file: ${normalized}`);
-        }
-        const descriptor = fs53.openSync(
-          absolutePath,
-          fs53.constants.O_RDONLY | fs53.constants.O_NOFOLLOW | fs53.constants.O_NONBLOCK
-        );
-        try {
-          if (!fs53.fstatSync(descriptor).isFile()) {
-            throw new Error(`detached release-evidence record is not a regular file: ${normalized}`);
-          }
-        } finally {
-          fs53.closeSync(descriptor);
-        }
-        continue;
-      }
-      if (normalized === ".git") {
-        if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
-          throw new Error("native Claude package root .git metadata is not physical");
-        }
-        if (entry.isDirectory() && stats.isDirectory()) continue;
-        if (entry.isFile() && stats.isFile()) {
-          const pointer = fs53.readFileSync(absolutePath, "utf8").match(/^gitdir:\s*(.+?)\s*$/);
-          if (!pointer) {
-            throw new Error("native Claude package root .git metadata is not a valid worktree pointer");
-          }
-          const pointerPath = path66.resolve(root, pointer[1]);
-          const pointerStats = fs53.lstatSync(pointerPath);
-          if (pointerStats.isSymbolicLink() || !pointerStats.isDirectory()) {
-            throw new Error("native Claude package root .git worktree target is not a physical directory");
-          }
-          continue;
-        }
-        throw new Error("native Claude package root .git metadata is not physical");
-      }
-      if (normalized === "scripts/node_modules") {
-        assertLockedNativeScriptRuntimeClosure(root);
-        continue;
-      }
-      if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
-        throw new Error(`native Claude package contains a symlink: ${normalized}`);
-      }
-      if (entry.isDirectory() && stats.isDirectory()) {
-        visit(absolutePath, relativePath);
-        continue;
-      }
-      if (!entry.isFile() || !stats.isFile()) {
-        throw new Error(`native Claude package contains a non-regular entry: ${normalized}`);
-      }
-      files.push({ relativePath, absolutePath });
-    }
-  };
-  visit(root, "");
-  for (const file of files.sort((left, right) => left.relativePath < right.relativePath ? -1 : left.relativePath > right.relativePath ? 1 : 0)) {
-    updateDigestWithFile(digest, file.relativePath, file.absolutePath);
-  }
-  return `sha256:${digest.digest("hex")}`;
-}
-function parseNativeClaudeIdentity(raw) {
-  const parsed = JSON.parse(raw.toString("utf8"));
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("native Claude package identity is not an object");
-  }
-  const record = parsed;
-  if (JSON.stringify(Object.keys(record).sort()) !== JSON.stringify(["payload_digest", "release_version", "schema_version"]) || record["schema_version"] !== NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA || typeof record["release_version"] !== "string" || record["release_version"].length === 0 || typeof record["payload_digest"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["payload_digest"])) {
-    throw new Error("native Claude package identity has an invalid shape");
+  const reason = !reviewer ? `reviewer ${input.reviewerHost} is not in the host registry` : !reviewer.result_adapter ? `reviewer ${input.reviewerHost} has no result_adapter` : !input.reviewerAvailable ? `reviewer ${input.reviewerHost} is unavailable` : "reviewer is same-family and cannot satisfy strong independence";
+  if (!input.policyAllowsSkip) {
+    return {
+      schema_version: "guild.review_pairing_plan.v1",
+      author_host: input.authorHost,
+      reviewer_host: input.reviewerHost,
+      status: "blocked",
+      independence: "weak",
+      reason: `${reason}; policy forbids skip so caller must block`,
+      progress: [
+        makeReviewProgressEvent({
+          ...ctx,
+          state: "tool_error",
+          sequence: 1,
+          message: `${reason}; policy forbids skip`,
+          errorCode: "reviewer_unavailable",
+          degradationReceipt: resolveRung("semantic_tool", input.authorHost)
+        })
+      ]
+    };
   }
   return {
-    schema_version: NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA,
-    release_version: record["release_version"],
-    payload_digest: record["payload_digest"]
+    schema_version: "guild.review_pairing_plan.v1",
+    author_host: input.authorHost,
+    reviewer_host: input.reviewerHost,
+    status: "skipped",
+    independence: "weak",
+    reason,
+    progress: [
+      makePolicySkipProgress({
+        ...ctx,
+        reason,
+        degradationReceipt: resolveRung("semantic_tool", input.authorHost)
+      })
+    ]
   };
 }
-function writeNativeClaudePackageIdentity(pluginRoot, releaseVersion) {
-  if (releaseVersion.length === 0) throw new Error("native Claude release version is empty");
-  const root = physicalRoot2(pluginRoot);
-  const identity = {
-    schema_version: NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA,
-    release_version: releaseVersion,
-    payload_digest: computeTrackedNativeClaudePayloadDigest(root)
-  };
-  fs53.writeFileSync(
-    path66.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
-    `${JSON.stringify(identity, null, 2)}
-`,
-    { mode: 420 }
-  );
-  return identity;
-}
-function assertNativeClaudePackageIdentityCurrent(pluginRoot, releaseVersion) {
-  const root = physicalRoot2(pluginRoot);
-  const identity = parseNativeClaudeIdentity(readPhysicalFile(
-    path66.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
-    "native Claude package identity"
-  ));
-  if (identity.release_version !== releaseVersion) {
-    throw new Error("native Claude package identity version is stale");
-  }
-  if (identity.payload_digest !== computeTrackedNativeClaudePayloadDigest(root)) {
-    throw new Error("native Claude package identity payload digest is stale");
-  }
-  return identity;
-}
-function readVerifiedNativeClaudePackageIdentity(packageRoot) {
-  const root = physicalRoot2(packageRoot);
-  const identity = parseNativeClaudeIdentity(readPhysicalFile(
-    path66.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
-    "native Claude package identity"
-  ));
-  if (computePhysicalNativeClaudePayloadDigest(root) !== identity.payload_digest) {
-    throw new Error("native Claude complete payload digest differs");
-  }
-  if (manifestVersion(root, "claude-code") !== identity.release_version) {
-    throw new Error("native Claude manifest version does not match package identity");
-  }
-  return identity;
-}
-function assertLockedScriptRuntimeDependencies(pluginRoot) {
-  const root = physicalRoot2(pluginRoot);
-  for (const [dependency, expectedDigest] of Object.entries(LOCKED_SCRIPT_RUNTIME_DIGESTS)) {
-    const dependencyRoot = path66.join(root, "scripts", "node_modules", dependency);
-    let actualDigest;
-    try {
-      actualDigest = computeReleasePackageDigest(dependencyRoot);
-    } catch (error) {
-      throw new Error(`locked script runtime dependency cannot be verified for ${dependency}: ${String(error)}`);
-    }
-    if (actualDigest !== expectedDigest) {
-      throw new Error(`locked script runtime dependency digest differs for ${dependency}`);
-    }
-  }
-}
-function canonicalJson4(value) {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson4).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    return `{${Object.entries(value).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([key, child]) => `${JSON.stringify(key)}:${canonicalJson4(child)}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-function parsePhysicalJson(filePath, label) {
-  let parsed;
-  try {
-    parsed = JSON.parse(readPhysicalFile(filePath, label).toString("utf8"));
-  } catch (error) {
-    throw new Error(`${label} is invalid: ${String(error)}`);
-  }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error(`${label} is not an object`);
-  }
-  return parsed;
-}
-function assertLockedNativeScriptRuntimeClosure(pluginRoot) {
-  const root = physicalRoot2(pluginRoot);
-  const nodeModules = path66.join(root, "scripts", "node_modules");
-  const nodeModulesStats = fs53.lstatSync(nodeModules);
-  if (nodeModulesStats.isSymbolicLink() || !nodeModulesStats.isDirectory()) {
-    throw new Error("locked native script runtime root is not a physical directory");
-  }
-  const expectedRootEntries = [".bin", ".package-lock.json", ...Object.keys(LOCKED_SCRIPT_RUNTIME_DIGESTS)].sort();
-  const actualRootEntries = fs53.readdirSync(nodeModules).sort();
-  if (canonicalJson4(actualRootEntries) !== canonicalJson4(expectedRootEntries)) {
-    throw new Error("locked native script runtime contains an unexpected or missing root entry");
-  }
-  assertLockedScriptRuntimeDependencies(root);
-  const sourceLock = parsePhysicalJson(
-    path66.join(root, "scripts", "package-lock.json"),
-    "tracked scripts package lock"
-  );
-  const installedLock = parsePhysicalJson(
-    path66.join(nodeModules, ".package-lock.json"),
-    "installed scripts package lock"
-  );
-  const expectedLockKeys = ["lockfileVersion", "name", "packages", "requires"].sort();
-  if (canonicalJson4(Object.keys(installedLock).sort()) !== canonicalJson4(expectedLockKeys)) {
-    throw new Error("installed scripts package lock has an invalid shape");
-  }
-  const sourcePackages = sourceLock["packages"];
-  const installedPackages = installedLock["packages"];
-  if (sourceLock["name"] !== installedLock["name"] || sourceLock["lockfileVersion"] !== installedLock["lockfileVersion"] || sourceLock["requires"] !== installedLock["requires"] || sourcePackages === null || typeof sourcePackages !== "object" || Array.isArray(sourcePackages) || installedPackages === null || typeof installedPackages !== "object" || Array.isArray(installedPackages)) {
-    throw new Error("installed scripts package lock differs from the tracked lock metadata");
-  }
-  const expectedPackages = Object.fromEntries(
-    Object.keys(LOCKED_SCRIPT_RUNTIME_DIGESTS).sort().map((dependency) => {
-      const packagePath = `node_modules/${dependency}`;
-      const entry = sourcePackages[packagePath];
-      if (entry === void 0) {
-        throw new Error(`tracked scripts package lock is missing ${dependency}`);
-      }
-      return [packagePath, entry];
-    })
-  );
-  if (canonicalJson4(installedPackages) !== canonicalJson4(expectedPackages)) {
-    throw new Error("installed scripts package lock is not the exact production projection");
-  }
-  const binRoot = path66.join(nodeModules, ".bin");
-  const binStats = fs53.lstatSync(binRoot);
-  if (binStats.isSymbolicLink() || !binStats.isDirectory()) {
-    throw new Error("locked native script runtime .bin is not a physical directory");
-  }
-  const binEntries = fs53.readdirSync(binRoot);
-  if (binEntries.length !== 1 || binEntries[0] !== "js-yaml") {
-    throw new Error("locked native script runtime .bin contains an unexpected or missing entry");
-  }
-  const shimPath = path66.join(binRoot, "js-yaml");
-  const shimStats = fs53.lstatSync(shimPath);
-  if (!shimStats.isSymbolicLink() || fs53.readlinkSync(shimPath) !== "../js-yaml/bin/js-yaml.js") {
-    throw new Error("locked native script runtime js-yaml shim is invalid");
-  }
-  const shimTarget = path66.resolve(binRoot, fs53.readlinkSync(shimPath));
-  const expectedTarget = path66.join(nodeModules, "js-yaml", "bin", "js-yaml.js");
-  if (shimTarget !== expectedTarget) {
-    throw new Error("locked native script runtime js-yaml shim escapes its verified dependency");
-  }
-  readPhysicalFile(expectedTarget, "locked native script runtime js-yaml target");
-}
-function computeReleaseIdentityId(releaseVersion, packageDigests, sourceCommit = null, nativeClaudePayloadDigest = null) {
-  const releaseAnchors = {
-    "claude-code": packageDigests["claude-code"],
-    codex: packageDigests["codex"]
-  };
-  if (!/^sha256:[a-f0-9]{64}$/.test(releaseAnchors["claude-code"] ?? "") || !/^sha256:[a-f0-9]{64}$/.test(releaseAnchors.codex ?? "")) {
-    throw new Error("release identity requires deterministic Claude and Codex anchors");
-  }
-  return `sha256:${sha2567(JSON.stringify({
-    release_version: releaseVersion,
-    release_anchors: releaseAnchors,
-    source_commit: sourceCommit,
-    native_claude_payload_digest: nativeClaudePayloadDigest
-  }))}`;
-}
-function manifestVersion(root, packageName) {
-  const jsonManifestByPackage = {
-    "claude-code": path66.join(".claude-plugin", "plugin.json"),
-    codex: path66.join(".codex-plugin", "plugin.json"),
-    pi: "pi-manifest.json",
-    antigravity: "plugin.json",
-    cursor: "cursor-manifest.json",
-    "github-copilot": "github-copilot-manifest.json",
-    opencode: "opencode-manifest.json",
-    "rovo-dev": "rovo-dev-manifest.json",
-    "claude-code-cloud": path66.join(".claude-plugin", "plugin.json"),
-    gemini: "gemini-extension.json",
-    qwen: "qwen-extension.json",
-    "factory-droid": path66.join(".factory-plugin", "plugin.json"),
-    goose: "plugin.json",
-    cline: "cline-manifest.json",
-    amp: "amp-manifest.json",
-    devin: "devin-manifest.json"
-  };
-  const manifestPath = jsonManifestByPackage[packageName];
-  if (manifestPath !== void 0) {
-    const parsed = JSON.parse(
-      readPhysicalFile(path66.join(root, manifestPath), `${packageName} package manifest`).toString("utf8")
-    );
-    const version = parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed["version"] : void 0;
-    if (typeof version !== "string" || version.length === 0) {
-      throw new Error(`${packageName} package manifest has no version`);
-    }
-    return version;
-  }
-  const agents = readPhysicalFile(path66.join(root, "AGENTS.md"), "agents package manifest").toString("utf8");
-  const matches = [...agents.matchAll(/<!-- rendered_at: [^\n]* · source_version: ([^\s]+) -->/g)];
-  if (matches.length !== 1 || !matches[0][1]) {
-    throw new Error("agents package manifest has no unique source version");
-  }
-  return matches[0][1];
-}
-function assertKnownPackageName(value) {
-  if (!RELEASE_PACKAGE_NAMES.includes(value)) {
-    throw new Error(`unknown release package name: ${value}`);
-  }
-}
-function assertManifestMatchesIdentity(root, packageName, releaseVersion) {
-  if (manifestVersion(root, packageName) !== releaseVersion) {
-    throw new Error(`${packageName} manifest version does not match release identity`);
-  }
-}
-function writeReleasePackageIdentitySet(releaseVersion, packageRoots, sourceCommit = null, nativeClaudePayloadDigest = "") {
-  if (releaseVersion.length === 0) throw new Error("release version is empty");
-  if (sourceCommit !== null && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(sourceCommit)) {
-    throw new Error("release identity source commit is invalid");
-  }
-  if (!/^sha256:[a-f0-9]{64}$/.test(nativeClaudePayloadDigest)) {
-    throw new Error("release identity native Claude payload digest is invalid");
-  }
-  const sortedRoots = Object.entries(packageRoots).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
-  const suppliedNames = sortedRoots.map(([packageName]) => packageName);
-  if (JSON.stringify(suppliedNames) !== JSON.stringify([...RELEASE_PACKAGE_NAMES])) {
-    throw new Error("release identity requires the exact generated package set");
-  }
-  const packageDigests = {};
-  for (const [packageName, packageRoot] of sortedRoots) {
-    assertKnownPackageName(packageName);
-    const root = physicalRoot2(packageRoot);
-    assertManifestMatchesIdentity(root, packageName, releaseVersion);
-    assertNoHostManagedMetadataAtEmission(root);
-    packageDigests[packageName] = computeReleasePackageDigest(root, {
-      ignoreHostManagedMetadata: true
-    });
-  }
-  const releaseId = computeReleaseIdentityId(
-    releaseVersion,
-    packageDigests,
-    sourceCommit,
-    nativeClaudePayloadDigest
-  );
-  const emitted = {};
-  for (const [packageName, packageRoot] of sortedRoots) {
-    assertKnownPackageName(packageName);
-    const identity = {
-      schema_version: RELEASE_PACKAGE_IDENTITY_SCHEMA,
-      release_version: releaseVersion,
-      release_id: releaseId,
-      source_commit: sourceCommit,
-      current_package: packageName,
-      package_digests: packageDigests,
-      native_claude_payload_digest: nativeClaudePayloadDigest
-    };
-    fs53.writeFileSync(
-      path66.join(packageRoot, RELEASE_PACKAGE_IDENTITY_FILE),
-      `${JSON.stringify(identity, null, 2)}
-`,
-      { mode: 420 }
-    );
-    emitted[packageName] = identity;
-  }
-  return emitted;
-}
-function parseIdentity(raw) {
-  const parsed = JSON.parse(raw.toString("utf8"));
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("release package identity is not an object");
-  }
-  const record = parsed;
-  const keys = Object.keys(record).sort();
-  const expectedKeys = [
-    "current_package",
-    "native_claude_payload_digest",
-    "package_digests",
-    "release_id",
-    "release_version",
-    "schema_version",
-    "source_commit"
-  ].sort();
-  if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) {
-    throw new Error("release package identity has an invalid shape");
-  }
-  const currentPackage = record["current_package"];
-  const packageDigests = record["package_digests"];
-  if (record["schema_version"] !== RELEASE_PACKAGE_IDENTITY_SCHEMA || typeof record["release_version"] !== "string" || record["release_version"].length === 0 || typeof record["release_id"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["release_id"]) || !(record["source_commit"] === null || typeof record["source_commit"] === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(record["source_commit"])) || typeof record["native_claude_payload_digest"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["native_claude_payload_digest"]) || typeof currentPackage !== "string" || packageDigests === null || typeof packageDigests !== "object" || Array.isArray(packageDigests)) {
-    throw new Error("release package identity has invalid fields");
-  }
-  assertKnownPackageName(currentPackage);
-  const digests = packageDigests;
-  const normalizedDigests = {};
-  for (const [packageName, digest] of Object.entries(digests)) {
-    assertKnownPackageName(packageName);
-    if (typeof digest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(digest)) {
-      throw new Error(`release package identity has an invalid digest for ${packageName}`);
-    }
-    normalizedDigests[packageName] = digest;
-  }
-  if (JSON.stringify(Object.keys(normalizedDigests).sort()) !== JSON.stringify([...RELEASE_PACKAGE_NAMES])) {
-    throw new Error("release package identity does not bind the exact generated package set");
-  }
-  const identity = {
-    schema_version: RELEASE_PACKAGE_IDENTITY_SCHEMA,
-    release_version: record["release_version"],
-    release_id: record["release_id"],
-    source_commit: record["source_commit"],
-    current_package: currentPackage,
-    package_digests: normalizedDigests,
-    native_claude_payload_digest: record["native_claude_payload_digest"]
-  };
-  if (computeReleaseIdentityId(
-    identity.release_version,
-    identity.package_digests,
-    identity.source_commit,
-    identity.native_claude_payload_digest
-  ) !== identity.release_id) {
-    throw new Error("release package identity digest map does not match release id");
-  }
-  return identity;
-}
-function readVerifiedReleasePackageIdentity(packageRoot) {
-  const root = physicalRoot2(packageRoot);
-  const rawIdentity = readPhysicalFile(
-    path66.join(root, RELEASE_PACKAGE_IDENTITY_FILE),
-    "release package identity"
-  );
-  if (rawIdentity.length > 64 * 1024) {
-    throw new Error("release package identity exceeds 64 KiB");
-  }
-  const identity = parseIdentity(rawIdentity);
-  const expectedDigest = identity.package_digests[identity.current_package];
-  if (computeReleasePackageDigest(root, { ignoreHostManagedMetadata: true }) !== expectedDigest) {
-    throw new Error(`complete package digest differs for ${identity.current_package}`);
-  }
-  assertManifestMatchesIdentity(root, identity.current_package, identity.release_version);
-  return identity;
-}
-var import_node_crypto4, import_node_child_process5, fs53, path66, RELEASE_PACKAGE_IDENTITY_FILE, RELEASE_PACKAGE_IDENTITY_SCHEMA, RELEASE_PACKAGE_INSTALL_RECEIPT_FILE, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE, NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA, RELEASE_PACKAGE_NAMES, LOCKED_SCRIPT_RUNTIME_DIGESTS;
-var init_release_package_identity = __esm({
-  "src/domains/distribution/release-package-identity.ts"() {
-    import_node_crypto4 = require("node:crypto");
-    import_node_child_process5 = require("node:child_process");
-    fs53 = __toESM(require("node:fs"));
-    path66 = __toESM(require("node:path"));
-    RELEASE_PACKAGE_IDENTITY_FILE = ".guild-release-identity.json";
-    RELEASE_PACKAGE_IDENTITY_SCHEMA = "guild.release_package_identity.v1";
-    RELEASE_PACKAGE_INSTALL_RECEIPT_FILE = "guild-install-receipt.json";
-    NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE = ".guild-native-claude-package-identity.json";
-    NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA = "guild.native_claude_package_identity.v1";
-    RELEASE_PACKAGE_NAMES = Object.freeze([
-      "agents",
-      "amp",
-      "antigravity",
-      "claude-code",
-      "claude-code-cloud",
-      "cline",
-      "codex",
-      "cursor",
-      "devin",
-      "factory-droid",
-      "gemini",
-      "github-copilot",
-      "goose",
-      "opencode",
-      "pi",
-      "qwen",
-      "rovo-dev"
-    ]);
-    LOCKED_SCRIPT_RUNTIME_DIGESTS = Object.freeze({
-      "js-yaml": "sha256:e007e4d479d549a08782a6a4e33a5e7ef6b4c6e8bd50a1d5c165eefd8b7a1c7e",
-      argparse: "sha256:0e9075c2cc084f6926b4259cd3d8f0157a78b869d5c38601f21d6dc9ae77d281"
-    });
+var init_review_pairing = __esm({
+  "src/domains/review/receipts/review-pairing.ts"() {
+    init_config2();
+    init_config2();
+    init_review_progress();
   }
 });
 
-// src/domains/distribution/index.ts
-var distribution_exports = {};
-__export(distribution_exports, {
-  ACCEPTED_CONFORMANCE_ARTIFACTS: () => ACCEPTED_CONFORMANCE_ARTIFACTS,
-  ADAPTER_TREE: () => ADAPTER_TREE,
+// src/domains/review/quality/quality-catalog.ts
+function listQualitySkillIds() {
+  return [QUALITY_GATE_SKILL_ID];
+}
+function isQualitySkillId(value) {
+  return value === QUALITY_GATE_SKILL_ID;
+}
+var QUALITY_GATE_SKILL_ID;
+var init_quality_catalog = __esm({
+  "src/domains/review/quality/quality-catalog.ts"() {
+    QUALITY_GATE_SKILL_ID = "guild-quality";
+  }
+});
+
+// src/domains/review/index.ts
+var review_exports = {};
+__export(review_exports, {
+  ADVISORY_BACKENDS: () => ADVISORY_BACKENDS,
+  ADVISORY_CONFIDENCE: () => ADVISORY_CONFIDENCE,
+  ADVISORY_PHASES: () => ADVISORY_PHASES,
+  ADVISORY_RECORD_SCHEMA: () => ADVISORY_RECORD_SCHEMA,
+  ADVISORY_SUBSTRATES: () => ADVISORY_SUBSTRATES,
+  ALLOWED_FINAL_STATUS: () => ALLOWED_FINAL_STATUS,
   ALLOWED_INJECTION_CLEAN_VALUES: () => ALLOWED_INJECTION_CLEAN_VALUES,
-  ALLOWED_INVENTORY_KEYS: () => ALLOWED_INVENTORY_KEYS,
   ALLOWED_TOP_LEVEL_KEYS: () => ALLOWED_TOP_LEVEL_KEYS,
   CONTRACT_VALIDATORS: () => CONTRACT_VALIDATORS,
-  COVERAGE_ENFORCED_CATEGORIES: () => COVERAGE_ENFORCED_CATEGORIES,
+  DEFAULT_ADVISORY_SUBSTRATE: () => DEFAULT_ADVISORY_SUBSTRATE,
   DEFERRED_CONTRACTS: () => DEFERRED_CONTRACTS,
-  DISCOVERY_RULES: () => DISCOVERY_RULES,
-  DOCUMENTED_HOSTS: () => DOCUMENTED_HOSTS,
-  DOMAIN_IDS: () => DOMAIN_IDS,
-  EQUIVALENCE_SURFACES: () => EQUIVALENCE_SURFACES,
   EXISTING_CONTRACTS: () => EXISTING_CONTRACTS,
-  INSTALLER_HOST_EXPECTATIONS: () => INSTALLER_HOST_EXPECTATIONS,
-  INTENTIONAL_EXCLUSIONS: () => INTENTIONAL_EXCLUSIONS,
-  INVENTORY_CATEGORIES: () => INVENTORY_CATEGORIES,
   INVOCATION_ADAPTER_JOIN_FIELDS: () => INVOCATION_ADAPTER_JOIN_FIELDS,
-  InventorySchema: () => inventory_schema_exports,
-  LOCKED_SCRIPT_RUNTIME_DIGESTS: () => LOCKED_SCRIPT_RUNTIME_DIGESTS,
-  MH09_EVALUATOR_VERSION: () => MH09_EVALUATOR_VERSION,
-  MH09_MAX_REQUEST_CHARS: () => MH09_MAX_REQUEST_CHARS,
-  MH09_MAX_REQUEST_DEPTH: () => MH09_MAX_REQUEST_DEPTH,
-  MH09_MODES: () => MH09_MODES,
-  MH09_OWNER_KEY: () => MH09_OWNER_KEY,
-  MH09_REQUEST_MEMBERS: () => MH09_REQUEST_MEMBERS,
-  MH09_STABLE_IDS: () => MH09_STABLE_IDS,
   MODULE_PUBLIC_API_VERSION: () => MODULE_PUBLIC_API_VERSION,
-  MODULE_RESOURCES_SCHEMA_VERSION: () => MODULE_RESOURCES_SCHEMA_VERSION,
-  MODULE_TO_DOMAIN: () => MODULE_TO_DOMAIN,
-  NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE: () => NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE,
-  NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA: () => NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA,
   NOTES_MAX_CHARS: () => NOTES_MAX_CHARS,
-  OPERATION_KINDS: () => OPERATION_KINDS,
-  PACKAGE_RUNNERS: () => PACKAGE_RUNNERS,
   PHASE1_NORMALIZER_TARGETS: () => PHASE1_NORMALIZER_TARGETS,
-  PLUGIN_ROOT: () => PLUGIN_ROOT,
-  PROVENANCE_FIELDS: () => PROVENANCE_FIELDS,
-  PerHostPackaging: () => per_host_packaging_exports,
-  RELEASE_CLAIM_SCHEMA: () => RELEASE_CLAIM_SCHEMA,
-  RELEASE_INTEGRATION_CONTROLS: () => RELEASE_INTEGRATION_CONTROLS,
-  RELEASE_INTEGRATION_MAX_REQUEST_CHARS: () => RELEASE_INTEGRATION_MAX_REQUEST_CHARS,
-  RELEASE_INTEGRATION_MAX_REQUEST_DEPTH: () => RELEASE_INTEGRATION_MAX_REQUEST_DEPTH,
-  RELEASE_INTEGRATION_OWNER_BOUNDARIES: () => RELEASE_INTEGRATION_OWNER_BOUNDARIES,
-  RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS: () => RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS,
-  RELEASE_INTEGRATION_OWNER_KEYS: () => RELEASE_INTEGRATION_OWNER_KEYS,
-  RELEASE_INTEGRATION_REFUSAL_CONTROLS: () => RELEASE_INTEGRATION_REFUSAL_CONTROLS,
-  RELEASE_INTEGRATION_REQUEST_MEMBERS: () => RELEASE_INTEGRATION_REQUEST_MEMBERS,
-  RELEASE_PACKAGE_IDENTITY_FILE: () => RELEASE_PACKAGE_IDENTITY_FILE,
-  RELEASE_PACKAGE_IDENTITY_SCHEMA: () => RELEASE_PACKAGE_IDENTITY_SCHEMA,
-  RELEASE_PACKAGE_INSTALL_RECEIPT_FILE: () => RELEASE_PACKAGE_INSTALL_RECEIPT_FILE,
-  RELEASE_PACKAGE_NAMES: () => RELEASE_PACKAGE_NAMES,
+  QUALITY_GATE_SKILL_ID: () => QUALITY_GATE_SKILL_ID,
   RESULT_CONTRACTS: () => RESULT_CONTRACTS,
   REVIEW_INVOCATION_SCHEMA: () => REVIEW_INVOCATION_SCHEMA,
-  SLICE3_HOSTS: () => SLICE3_HOSTS,
-  SORTED_MANIFEST_ARRAYS: () => SORTED_MANIFEST_ARRAYS,
+  REVIEW_PROGRESS_SCHEMA: () => REVIEW_PROGRESS_SCHEMA,
+  REVIEW_PROGRESS_STATES: () => REVIEW_PROGRESS_STATES,
   SUMMARY_MAX_CHARS: () => SUMMARY_MAX_CHARS,
-  SURFACE_KINDS: () => SURFACE_KINDS,
-  SURFACE_MANIFEST_SCHEMA_VERSION: () => SURFACE_MANIFEST_SCHEMA_VERSION,
-  SurfaceManifestApi: () => surface_manifest_exports,
-  UNSTAMPED_GENERATED_AT: () => UNSTAMPED_GENERATED_AT,
-  assertLockedScriptRuntimeDependencies: () => assertLockedScriptRuntimeDependencies,
-  assertNativeClaudePackageIdentityCurrent: () => assertNativeClaudePackageIdentityCurrent,
-  buildInventory: () => buildInventory,
-  buildModuleResourcePlan: () => buildModuleResourcePlan,
-  buildOperationEvidence: () => buildOperationEvidence,
-  buildReleaseClaim: () => buildReleaseClaim,
-  checkClaudeEquivalence: () => checkClaudeEquivalence,
-  checkCommandCoverageMain: () => main2,
-  checkCoverage: () => checkCoverage,
-  checkDocSyncMain: () => main3,
-  checkDomainBijection: () => checkDomainBijection,
-  checkParity: () => checkParity,
-  checkSubset: () => checkSubset,
-  collectCommandTokens: () => collectCommandTokens,
-  computePhysicalNativeClaudePayloadDigest: () => computePhysicalNativeClaudePayloadDigest,
-  computeReleaseIdentityId: () => computeReleaseIdentityId,
-  computeReleasePackageDigest: () => computeReleasePackageDigest,
-  computeTrackedNativeClaudePayloadDigest: () => computeTrackedNativeClaudePayloadDigest,
-  discoverSurfaces: () => discoverSurfaces,
-  domainTree: () => domainTree,
-  dryRunHostView: () => dryRunHostView,
-  evaluateCommandCoverage: () => evaluateCommandCoverage,
-  evaluateDocSync: () => evaluateDocSync,
+  appendAdvisoryRecord: () => appendAdvisoryRecord,
   evaluateGatePass: () => evaluateGatePass,
-  evaluateReleaseConformance: () => evaluateReleaseConformance,
-  evaluateTransportedReleaseConformance: () => evaluateTransportedReleaseConformance,
+  extractHandoffEnvelope: () => extractHandoffEnvelope,
   findContract: () => findContract,
-  formatDomainOwnership: () => formatDomainOwnership,
-  gatherCrossRepoInputs: () => gatherCrossRepoInputs,
-  gatherKnowledgeText: () => gatherKnowledgeText,
-  getChangedFilesResult: () => getChangedFilesResult,
-  getCommitMessagesResult: () => getCommitMessagesResult,
-  htmlToText: () => htmlToText,
-  installHostAdapterConformanceOwner: () => installHostAdapterConformanceOwner,
   invocationAdapterMismatch: () => invocationAdapterMismatch,
-  isInventoryV1: () => isInventoryV1,
-  isTokenCovered: () => isTokenCovered,
-  isUserFacingSkill: () => isUserFacingSkill,
-  jsonEquivalent: () => jsonEquivalent,
-  main: () => main,
-  normalizeJson: () => normalizeJson,
-  normalizeText: () => normalizeText,
-  parseArgs: () => parseArgs4,
+  isHandoffV2: () => isHandoffV2,
+  isQualitySkillId: () => isQualitySkillId,
+  isReviewProgressState: () => isReviewProgressState,
+  listQualitySkillIds: () => listQualitySkillIds,
+  makeAdvisoryRecord: () => makeAdvisoryRecord,
+  makePolicySkipProgress: () => makePolicySkipProgress,
+  makeReviewProgressEvent: () => makeReviewProgressEvent,
   parseReviewResult: () => parseReviewResult,
-  parseRoot: () => parseRoot,
-  parseVerifyHostPackagesArgs: () => parseVerifyHostPackagesArgs,
-  parseVerifyInstallerArgs: () => parseVerifyInstallerArgs,
-  readVerifiedNativeClaudePackageIdentity: () => readVerifiedNativeClaudePackageIdentity,
-  readVerifiedReleasePackageIdentity: () => readVerifiedReleasePackageIdentity,
-  renderAgentsPackage: () => renderAgentsPackage,
-  renderAntigravityManifest: () => renderAntigravityManifest,
-  renderClaudeMarketplacePackage: () => renderClaudeMarketplacePackage,
-  renderClaudePluginPackage: () => renderClaudePluginPackage,
-  renderCodexGitInstallManifest: () => renderCodexGitInstallManifest,
-  renderCodexPluginJson: () => renderCodexPluginJson,
-  renderPiManifest: () => renderPiManifest,
-  renderWrappedCliPackage: () => renderWrappedCliPackage,
-  resolveUserFacingSkillPaths: () => resolveUserFacingSkillPaths,
-  runDomainOwnershipCheck: () => runDomainOwnershipCheck,
-  runNeutralConformanceReleaseIntegration: () => runNeutralConformanceReleaseIntegration,
-  runNeutralReleaseIntegrationControls: () => runNeutralReleaseIntegrationControls,
-  runVerifyHostPackagesCli: () => runVerifyHostPackagesCli,
-  runVerifyInstallerCli: () => runVerifyInstallerCli,
-  serializeInventory: () => serializeInventory,
-  serializeReleaseClaim: () => serializeReleaseClaim,
+  planReviewPairing: () => planReviewPairing,
+  progressForOutcome: () => progressForOutcome,
+  progressScenariosForPair: () => progressScenariosForPair,
   sha256Hex: () => sha256Hex3,
-  shimDefect: () => shimDefect,
-  textEquivalent: () => textEquivalent,
-  validateDomainOwnership: () => validateDomainOwnership,
+  validateAdvisoryRecord: () => validateAdvisoryRecord,
   validateHandoffV2: () => validateHandoffV2,
-  validateInventoryV1: () => validateInventoryV1,
-  validateManifest: () => validateManifest2,
   validateReviewInvocationV1: () => validateReviewInvocationV1,
+  validateReviewProgressEvent: () => validateReviewProgressEvent,
   validateReviewResultV1Strict: () => validateReviewResultV1Strict,
-  validateSurfaceManifest: () => validateSurfaceManifest,
-  verifyGeneratedHostPackages: () => verifyGeneratedHostPackages,
-  verifyInstallerDryRunOutput: () => verifyInstallerDryRunOutput,
-  verifyInstallerDryRuns: () => verifyInstallerDryRuns,
-  verifyInstallerFixtureExecutions: () => verifyInstallerFixtureExecutions,
-  verifyInstallerHostExecutionLog: () => verifyInstallerHostExecutionLog,
-  verifyInstallerLiveIsolatedExecutions: () => verifyInstallerLiveIsolatedExecutions,
-  verifyNoPackageRunnerCalls: () => verifyNoPackageRunnerCalls,
-  verifyReleaseClaim: () => verifyReleaseClaim,
-  writeNativeClaudePackageIdentity: () => writeNativeClaudePackageIdentity,
-  writeReleasePackageIdentitySet: () => writeReleasePackageIdentitySet
+  verifyCodexReviewTrail: () => verifyCodexReviewTrail
 });
 var MODULE_PUBLIC_API_VERSION;
-var init_distribution = __esm({
-  "src/domains/distribution/index.ts"() {
-    init_build_inventory();
-    init_check_domain_ownership();
-    init_domain_fold();
-    init_equivalence_contract();
+var init_review = __esm({
+  "src/domains/review/index.ts"() {
+    init_advisory_record();
+    init_codex_review_trail();
     init_handoff_v2();
-    init_inventory_schema();
-    init_module_resources();
-    init_parity_contract();
-    init_per_host_packaging();
-    init_release_conformance_evaluator();
-    init_release_conformance_integration();
     init_result_contracts();
-    init_review_result();
     init_review_gate_pass();
     init_review_invocation();
-    init_release_distribution_contract();
-    init_surface_manifest();
-    init_verify_host_packages();
-    init_verify_installer();
-    init_check_command_coverage();
-    init_check_doc_sync();
-    init_inventory_schema();
-    init_per_host_packaging();
-    init_release_package_identity();
-    init_surface_manifest();
+    init_review_pairing();
+    init_review_progress();
+    init_review_result();
+    init_quality_catalog();
     MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   }
 });
 
 // src/domains/lifecycle/run-record-validate.ts
-function distribution() {
-  return init_distribution(), __toCommonJS(distribution_exports);
+function review() {
+  return init_review(), __toCommonJS(review_exports);
 }
 function canonicalLaneReceiptIdentity(content, receiptName) {
   const frontmatter = readReceiptFrontmatter(content);
@@ -36079,7 +30737,7 @@ function canonicalLaneReceiptIdentity(content, receiptName) {
   } catch {
     return null;
   }
-  if (!distribution().validateHandoffV2(envelope).valid) return null;
+  if (!review().validateHandoffV2(envelope).valid) return null;
   if (envelope === null || typeof envelope !== "object" || envelope["task_id"] !== frontmatterTaskId) {
     return null;
   }
@@ -43757,10 +38415,10 @@ function isRfc33392(v) {
   if (m[7] !== void 0 && (Number(m[7]) > 23 || Number(m[8]) > 59)) return false;
   return true;
 }
-var path67, LOGICAL_RUN_SCHEMA, EXECUTION_SEGMENT_SCHEMA, STACK_TASK_ASSIGNMENT_SCHEMA, STACK_TASK_ATTEMPT_SCHEMA, RUN_BINDING_V2_SCHEMA, EXECUTION_LINEAGE_SCHEMA, ID_RE, HASH_RE2, TIME_RE2, REL_PATH_RE2, KINDS, own2, isObj2, fail3, cpLength2, id2, hash2, time2, str3, int02, int1, num02, bool2, konst2, oneOf2, nullable2, relPath2, array2, object2, entity, evidence2, lineage2, pins2, stateAxes, interval2, authority, admission, SHAPES, ATTEMPT_INDEX, EXECUTION_IDENTITY_CAPABILITY;
+var path58, LOGICAL_RUN_SCHEMA, EXECUTION_SEGMENT_SCHEMA, STACK_TASK_ASSIGNMENT_SCHEMA, STACK_TASK_ATTEMPT_SCHEMA, RUN_BINDING_V2_SCHEMA, EXECUTION_LINEAGE_SCHEMA, ID_RE, HASH_RE2, TIME_RE2, REL_PATH_RE2, KINDS, own2, isObj2, fail3, cpLength2, id2, hash2, time2, str3, int02, int1, num02, bool2, konst2, oneOf2, nullable2, relPath2, array2, object2, entity, evidence2, lineage2, pins2, stateAxes, interval2, authority, admission, SHAPES, ATTEMPT_INDEX, EXECUTION_IDENTITY_CAPABILITY;
 var init_execution_identity = __esm({
   "src/domains/lifecycle/execution-identity.ts"() {
-    path67 = __toESM(require("node:path"));
+    path58 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     init_config2();
@@ -43966,7 +38624,7 @@ var init_execution_identity = __esm({
         evidence: array2(evidence2, 100)
       })
     };
-    ATTEMPT_INDEX = path67.join("runs", "_lineage-index", "attempts");
+    ATTEMPT_INDEX = path58.join("runs", "_lineage-index", "attempts");
     EXECUTION_IDENTITY_CAPABILITY = Object.freeze({
       id: "guild.execution_identity",
       version: 1,
@@ -45758,7 +40416,7 @@ var init_lifecycle = __esm({
 
 // src/domains/teams/team-file.ts
 function teamDir(guildRoot) {
-  return path68.join(durableGuildDir(guildRoot), "team");
+  return path59.join(durableGuildDir(guildRoot), "team");
 }
 function teamFilePath(guildRoot, slug, phase) {
   if (!isCanonicalPhase(phase)) {
@@ -45766,13 +40424,13 @@ function teamFilePath(guildRoot, slug, phase) {
       `team-file: non-canonical phase "${phase}" \u2014 must be one of ${CANONICAL_PHASES.join(", ")}`
     );
   }
-  return path68.join(teamDir(guildRoot), `${slug}.${phase}.yaml`);
+  return path59.join(teamDir(guildRoot), `${slug}.${phase}.yaml`);
 }
 function legacyTeamFilePath(guildRoot, slug) {
-  return path68.join(teamDir(guildRoot), `${slug}.yaml`);
+  return path59.join(teamDir(guildRoot), `${slug}.yaml`);
 }
 function slugFromTeamPath(teamPath) {
-  const base = path68.basename(teamPath);
+  const base = path59.basename(teamPath);
   const noYaml = base.replace(/\.ya?ml$/i, "");
   const lastDot = noYaml.lastIndexOf(".");
   if (lastDot > 0 && isCanonicalPhase(noYaml.slice(lastDot + 1))) {
@@ -45781,7 +40439,7 @@ function slugFromTeamPath(teamPath) {
   return noYaml;
 }
 function phaseFromTeamPath(teamPath) {
-  const noYaml = path68.basename(teamPath).replace(/\.ya?ml$/i, "");
+  const noYaml = path59.basename(teamPath).replace(/\.ya?ml$/i, "");
   const lastDot = noYaml.lastIndexOf(".");
   if (lastDot > 0) {
     const candidate = noYaml.slice(lastDot + 1);
@@ -45790,11 +40448,11 @@ function phaseFromTeamPath(teamPath) {
   return null;
 }
 function currentPointerPath(guildRoot, slug) {
-  return path68.join(teamDir(guildRoot), `${slug}.current`);
+  return path59.join(teamDir(guildRoot), `${slug}.current`);
 }
 function readCurrentPhasePointer(guildRoot, slug) {
   try {
-    const raw = fs54.readFileSync(currentPointerPath(guildRoot, slug), "utf8").trim();
+    const raw = fs46.readFileSync(currentPointerPath(guildRoot, slug), "utf8").trim();
     return isCanonicalPhase(raw) ? raw : null;
   } catch {
     return null;
@@ -45807,22 +40465,22 @@ function writeCurrentPhasePointer(guildRoot, slug, phase) {
     );
   }
   const dir = teamDir(guildRoot);
-  fs54.mkdirSync(dir, { recursive: true });
+  fs46.mkdirSync(dir, { recursive: true });
   const finalPath = currentPointerPath(guildRoot, slug);
-  const tmp = path68.join(dir, `.${slug}.current.tmp-${process.pid}`);
-  fs54.writeFileSync(tmp, `${phase}
+  const tmp = path59.join(dir, `.${slug}.current.tmp-${process.pid}`);
+  fs46.writeFileSync(tmp, `${phase}
 `, "utf8");
-  fs54.renameSync(tmp, finalPath);
+  fs46.renameSync(tmp, finalPath);
 }
 function readActivePhase(cwd, runId) {
   try {
     const guildRoot = resolveGuildRoot(cwd);
     const id3 = runId;
     if (!id3) return null;
-    const runYaml = path68.join(durableGuildDir(guildRoot), "runs", id3, "run.yaml");
+    const runYaml = path59.join(durableGuildDir(guildRoot), "runs", id3, "run.yaml");
     let raw;
     try {
-      raw = fs54.readFileSync(runYaml, "utf8");
+      raw = fs46.readFileSync(runYaml, "utf8");
     } catch {
       return null;
     }
@@ -45854,7 +40512,7 @@ function resolveTeamFile(guildRoot, slug, phase) {
 }
 function safeIsFile(p) {
   try {
-    return fs54.statSync(p).isFile();
+    return fs46.statSync(p).isFile();
   } catch {
     return false;
   }
@@ -45879,11 +40537,11 @@ function resolveDeadLaneKeys(guildRoot, slug, specName) {
   const taskIds = readPlanOwnerTaskIds(guildRoot, slug).get(specName);
   return taskIds && taskIds.length > 0 ? taskIds : [specName];
 }
-var fs54, path68;
+var fs46, path59;
 var init_team_file = __esm({
   "src/domains/teams/team-file.ts"() {
-    fs54 = __toESM(require("fs"));
-    path68 = __toESM(require("path"));
+    fs46 = __toESM(require("fs"));
+    path59 = __toESM(require("path"));
     init_lifecycle();
     init_state();
     init_state();
@@ -46133,28 +40791,28 @@ function ownData(o, key) {
   const d = Object.getOwnPropertyDescriptor(o, key);
   return d && Object.prototype.hasOwnProperty.call(d, "value") ? d.value : NOT_OWN_DATA;
 }
-function isPlainObject9(v) {
+function isPlainObject8(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v) && !import_util6.types.isProxy(v);
 }
 function isCompositionTraceV1(v) {
-  if (!isPlainObject9(v)) return false;
+  if (!isPlainObject8(v)) return false;
   const o = v;
   if (ownData(o, "schema_version") !== COMPOSITION_TRACE_SCHEMA) return false;
   const modeRaw = ownData(o, "mode");
   if (typeof modeRaw !== "string" || !CELL_FANOUTS.has(modeRaw)) return false;
   const mode = modeRaw;
-  const fs73 = ownData(o, "fanout_signals");
-  if (!isPlainObject9(fs73)) return false;
-  const independence = ownData(fs73, "independence");
-  const adversarial_value = ownData(fs73, "adversarial_value");
-  const distinct = ownData(fs73, "distinct_discipline_count");
+  const fs68 = ownData(o, "fanout_signals");
+  if (!isPlainObject8(fs68)) return false;
+  const independence = ownData(fs68, "independence");
+  const adversarial_value = ownData(fs68, "adversarial_value");
+  const distinct = ownData(fs68, "distinct_discipline_count");
   if (typeof independence !== "boolean") return false;
   if (typeof adversarial_value !== "boolean") return false;
   if (typeof distinct !== "number" || !Number.isInteger(distinct) || distinct < 0) return false;
   const fired = { independence, adversarial_value, distinct_discipline_count: distinct };
   const scored = scoreFanoutMode(fired);
   const ce = ownData(o, "cost_estimate");
-  if (!isPlainObject9(ce)) return false;
+  if (!isPlainObject8(ce)) return false;
   const band = ownData(ce, "band");
   const workerLanes = ownData(ce, "worker_lanes");
   if (typeof band !== "string" || !COST_BANDS.has(band)) return false;
@@ -46169,7 +40827,7 @@ function isCompositionTraceV1(v) {
   if (ov === null) {
     if (mode !== scored) return false;
   } else {
-    if (!isPlainObject9(ov)) return false;
+    if (!isPlainObject8(ov)) return false;
     if (ownData(ov, "applied") !== true) return false;
     const scoredMode = ownData(ov, "scored_mode");
     const forcedMode = ownData(ov, "forced_mode");
@@ -46537,25 +41195,25 @@ function taskCellPaths(ids, opts = {}) {
     throw new Error(`attempt must be an integer >= 1, got ${JSON.stringify(ids.attempt)}`);
   }
   const guildDir = opts.guildDir ?? ".guild";
-  const run_dir = path69.join(guildDir, "runs", ids.run_id);
-  const cell_dir = path69.join(run_dir, "task-cells", ids.logical_task_id);
-  const attempt_dir = path69.join(cell_dir, "attempts", String(ids.attempt));
-  const instance_dir = path69.join(attempt_dir, "instances", ids.instance_id);
+  const run_dir = path60.join(guildDir, "runs", ids.run_id);
+  const cell_dir = path60.join(run_dir, "task-cells", ids.logical_task_id);
+  const attempt_dir = path60.join(cell_dir, "attempts", String(ids.attempt));
+  const instance_dir = path60.join(attempt_dir, "instances", ids.instance_id);
   const paths = {
     run_dir,
     cell_dir,
     attempt_dir,
     instance_dir,
-    instance_path: path69.join(instance_dir, "instance.json"),
-    attempt_path: path69.join(attempt_dir, "attempt.json"),
-    assignment_path: path69.join(instance_dir, "assignment.json"),
-    handoff_path: path69.join(instance_dir, "handoff.json"),
-    receipt_path: path69.join(instance_dir, "handoff-receipt.md"),
-    heartbeat_path: path69.join(instance_dir, "heartbeat.json"),
-    cancel_channel: path69.join(instance_dir, "cancel"),
-    validation_path: path69.join(instance_dir, "handoff-validation.json"),
-    acceptance_path: path69.join(instance_dir, "handoff-acceptance.json"),
-    terminal_path: path69.join(instance_dir, "terminal.json")
+    instance_path: path60.join(instance_dir, "instance.json"),
+    attempt_path: path60.join(attempt_dir, "attempt.json"),
+    assignment_path: path60.join(instance_dir, "assignment.json"),
+    handoff_path: path60.join(instance_dir, "handoff.json"),
+    receipt_path: path60.join(instance_dir, "handoff-receipt.md"),
+    heartbeat_path: path60.join(instance_dir, "heartbeat.json"),
+    cancel_channel: path60.join(instance_dir, "cancel"),
+    validation_path: path60.join(instance_dir, "handoff-validation.json"),
+    acceptance_path: path60.join(instance_dir, "handoff-acceptance.json"),
+    terminal_path: path60.join(instance_dir, "terminal.json")
   };
   for (const [key, value] of Object.entries(paths)) {
     if (key === "run_dir") continue;
@@ -46564,8 +41222,8 @@ function taskCellPaths(ids, opts = {}) {
   return paths;
 }
 function assertWithinRunTree(runDir3, p, label = "path") {
-  const rel3 = path69.relative(path69.resolve(runDir3), path69.resolve(p));
-  if (rel3 === "" || rel3.startsWith("..") || path69.isAbsolute(rel3)) {
+  const rel3 = path60.relative(path60.resolve(runDir3), path60.resolve(p));
+  if (rel3 === "" || rel3.startsWith("..") || path60.isAbsolute(rel3)) {
     throw new Error(`${label} escapes the run tree ${runDir3}: ${p}`);
   }
 }
@@ -46703,10 +41361,10 @@ function validateTaskAttemptV1(obj2) {
   if (!Number.isInteger(o["reap_attempts"]) || o["reap_attempts"] < 0) return null;
   return o;
 }
-var path69, TASK_CELL_STATES, TERMINAL_STATES, TERMINAL_SET, LEGAL_TRANSITIONS, TASK_ATTEMPT_SCHEMA, TASK_ASSIGNMENT_V2_SCHEMA, SAFE_SEGMENT, isStr2, isStrArr2, TASK_ASSIGNMENT_V2_FIELDS, ACCEPTANCE_AUTHORITIES;
+var path60, TASK_CELL_STATES, TERMINAL_STATES, TERMINAL_SET, LEGAL_TRANSITIONS, TASK_ATTEMPT_SCHEMA, TASK_ASSIGNMENT_V2_SCHEMA, SAFE_SEGMENT, isStr2, isStrArr2, TASK_ASSIGNMENT_V2_FIELDS, ACCEPTANCE_AUTHORITIES;
 var init_task_cell_backend = __esm({
   "src/domains/dispatch/task-cell-backend.ts"() {
-    path69 = __toESM(require("path"));
+    path60 = __toESM(require("path"));
     init_kernel();
     TASK_CELL_STATES = Object.freeze([
       "declared",
@@ -46840,15 +41498,15 @@ function decodeYamlCompatible(raw) {
   }
 }
 function busDir(runDir3) {
-  return path70.join(runDir3, "bus");
+  return path61.join(runDir3, "bus");
 }
 function busLogPath(runDir3) {
-  return path70.join(busDir(runDir3), "log.jsonl");
+  return path61.join(busDir(runDir3), "log.jsonl");
 }
-function casMetaPath(runDir3, sha25611) {
-  return path70.join(busDir(runDir3), "cas", sha25611.slice(0, 2), `${sha25611}.meta.yaml`);
+function casMetaPath(runDir3, sha2569) {
+  return path61.join(busDir(runDir3), "cas", sha2569.slice(0, 2), `${sha2569}.meta.yaml`);
 }
-function sha2568(content) {
+function sha2565(content) {
   return (0, import_crypto.createHash)("sha256").update(content).digest("hex");
 }
 function isValidTopic(topic) {
@@ -46922,14 +41580,14 @@ function sleepMs(ms) {
 }
 function withLock(runDir3, fn) {
   return guardRunWrite(busLogPath(runDir3), () => {
-    const lock = path70.join(busDir(runDir3), ".lock");
-    fs55.mkdirSync(busDir(runDir3), { recursive: true });
+    const lock = path61.join(busDir(runDir3), ".lock");
+    fs47.mkdirSync(busDir(runDir3), { recursive: true });
     const deadline = Date.now() + 5e3;
     let fd = null;
     for (; ; ) {
       try {
-        fd = fs55.openSync(lock, "wx");
-        fs55.writeSync(fd, String(process.pid));
+        fd = fs47.openSync(lock, "wx");
+        fs47.writeSync(fd, String(process.pid));
         break;
       } catch (e) {
         if (e.code !== "EEXIST") throw e;
@@ -46941,15 +41599,15 @@ function withLock(runDir3, fn) {
       return fn();
     } finally {
       try {
-        if (fd !== null) fs55.closeSync(fd);
-        fs55.unlinkSync(lock);
+        if (fd !== null) fs47.closeSync(fd);
+        fs47.unlinkSync(lock);
       } catch {
       }
     }
   });
 }
 function casPut(runDir3, content, meta) {
-  const hash3 = sha2568(content);
+  const hash3 = sha2565(content);
   const out = casMetaPath(runDir3, hash3);
   const record = {
     schema_version: CAS_META_SCHEMA,
@@ -46963,16 +41621,16 @@ function casPut(runDir3, content, meta) {
     ref_count: 1
   };
   guardRunWrite(out, () => {
-    fs55.mkdirSync(path70.dirname(out), { recursive: true });
-    const tmp = `${out}.tmp-${process.pid}-${sha2568(out + record.created_at).slice(0, 8)}`;
-    fs55.writeFileSync(tmp, encodeYamlCompatible(record));
+    fs47.mkdirSync(path61.dirname(out), { recursive: true });
+    const tmp = `${out}.tmp-${process.pid}-${sha2565(out + record.created_at).slice(0, 8)}`;
+    fs47.writeFileSync(tmp, encodeYamlCompatible(record));
     try {
-      fs55.linkSync(tmp, out);
+      fs47.linkSync(tmp, out);
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
     } finally {
       try {
-        fs55.unlinkSync(tmp);
+        fs47.unlinkSync(tmp);
       } catch {
       }
     }
@@ -46981,13 +41639,13 @@ function casPut(runDir3, content, meta) {
 }
 function casGet(runDir3, sha256Hex5) {
   try {
-    return validateCasMetaV1(decodeYamlCompatible(fs55.readFileSync(casMetaPath(runDir3, sha256Hex5), "utf8")));
+    return validateCasMetaV1(decodeYamlCompatible(fs47.readFileSync(casMetaPath(runDir3, sha256Hex5), "utf8")));
   } catch {
     return null;
   }
 }
 function casVerify(runDir3, sha256Hex5, content) {
-  return sha2568(content) === sha256Hex5 && casGet(runDir3, sha256Hex5) !== null;
+  return sha2565(content) === sha256Hex5 && casGet(runDir3, sha256Hex5) !== null;
 }
 function publish(runDir3, input) {
   if (!isValidTopic(input.topic)) return null;
@@ -47005,14 +41663,14 @@ function publish(runDir3, input) {
   }
   lastBusRefusal = null;
   const type = topicType(input.topic);
-  const event = input.event ?? "artifact.published";
-  if (!BUS_EVENT_KINDS.includes(event)) return null;
+  const event2 = input.event ?? "artifact.published";
+  if (!BUS_EVENT_KINDS.includes(event2)) return null;
   if (typeof input.runId !== "string" || input.runId.length === 0) return null;
   if (!input.publisher || typeof input.publisher.host_id !== "string" || typeof input.publisher.role !== "string") {
     return null;
   }
   let hash3 = null;
-  if (input.content !== void 0 && event !== "artifact.retracted") {
+  if (input.content !== void 0 && event2 !== "artifact.retracted") {
     hash3 = casPut(runDir3, input.content, {
       type,
       topic: input.topic,
@@ -47029,7 +41687,7 @@ function publish(runDir3, input) {
         schema_version: BUS_EVENT_SCHEMA,
         seq,
         topic: input.topic,
-        event,
+        event: event2,
         artifact_id: `${input.topic.replace(/\//g, ":")}:${input.runId}`,
         sha256: hash3,
         path: input.artifactPath ?? null,
@@ -47038,8 +41696,8 @@ function publish(runDir3, input) {
         ts: input.now()
       };
       if (!validateBusEventV1(record)) return null;
-      fs55.mkdirSync(busDir(runDir3), { recursive: true });
-      fs55.appendFileSync(busLogPath(runDir3), JSON.stringify(record) + "\n");
+      fs47.mkdirSync(busDir(runDir3), { recursive: true });
+      fs47.appendFileSync(busLogPath(runDir3), JSON.stringify(record) + "\n");
       return record;
     });
   } catch (err) {
@@ -47049,7 +41707,7 @@ function publish(runDir3, input) {
 }
 function readIdentityFacts(runDir3, identity) {
   if (identity.kind === "attempt") {
-    const file = path70.join(
+    const file = path61.join(
       runDir3,
       "task-cells",
       identity.logical_task_id,
@@ -47058,7 +41716,7 @@ function readIdentityFacts(runDir3, identity) {
       "attempt.json"
     );
     try {
-      const parsed = JSON.parse(fs55.readFileSync(file, "utf8"));
+      const parsed = JSON.parse(fs47.readFileSync(file, "utf8"));
       return {
         attempt_instance_id: typeof parsed.instance_id === "string" ? parsed.instance_id : null
       };
@@ -47068,7 +41726,7 @@ function readIdentityFacts(runDir3, identity) {
   }
   try {
     const parsed = JSON.parse(
-      fs55.readFileSync(path70.join(runDir3, "binding.json"), "utf8")
+      fs47.readFileSync(path61.join(runDir3, "binding.json"), "utf8")
     );
     return { run_binding_ref: typeof parsed.binding_ref === "string" ? parsed.binding_ref : null };
   } catch {
@@ -47082,7 +41740,7 @@ function nextSeq(runDir3) {
 function readBusLog(runDir3) {
   let raw;
   try {
-    raw = fs55.readFileSync(busLogPath(runDir3), "utf8");
+    raw = fs47.readFileSync(busLogPath(runDir3), "utf8");
   } catch {
     return [];
   }
@@ -47097,11 +41755,11 @@ function readBusLog(runDir3) {
   }
   return out;
 }
-var fs55, path70, import_crypto, BUS_EVENT_SCHEMA, CAS_META_SCHEMA, TOPIC_TYPES, BUS_EVENT_KINDS, BusLockTimeout, lastBusRefusal;
+var fs47, path61, import_crypto, BUS_EVENT_SCHEMA, CAS_META_SCHEMA, TOPIC_TYPES, BUS_EVENT_KINDS, BusLockTimeout, lastBusRefusal;
 var init_artifact_bus = __esm({
   "src/domains/dispatch/artifact-bus.ts"() {
-    fs55 = __toESM(require("fs"));
-    path70 = __toESM(require("path"));
+    fs47 = __toESM(require("fs"));
+    path61 = __toESM(require("path"));
     import_crypto = require("crypto");
     init_state();
     init_kernel();
@@ -47123,7 +41781,7 @@ var init_artifact_bus = __esm({
     ]);
     BusLockTimeout = class extends Error {
       constructor(runDir3) {
-        super(`artifact-bus: could not acquire ${path70.join(busDir(runDir3), ".lock")} within timeout`);
+        super(`artifact-bus: could not acquire ${path61.join(busDir(runDir3), ".lock")} within timeout`);
         this.name = "BusLockTimeout";
       }
     };
@@ -47487,6 +42145,2823 @@ var init_principal_provider = __esm({
   }
 });
 
+// src/domains/distribution/inventory-schema.ts
+var INVENTORY_CATEGORIES, ALLOWED_INVENTORY_KEYS;
+var init_inventory_schema = __esm({
+  "src/domains/distribution/inventory-schema.ts"() {
+    init_kernel();
+    INVENTORY_CATEGORIES = Object.freeze([
+      "commands",
+      "skills",
+      "agents",
+      "hooks",
+      "mcp_servers",
+      "scripts",
+      "schemas",
+      "docs"
+    ]);
+    ALLOWED_INVENTORY_KEYS = sealSet([
+      "schema_version",
+      "generated_at",
+      "plugin_version",
+      "manifest",
+      ...INVENTORY_CATEGORIES
+    ], "ALLOWED_INVENTORY_KEYS");
+  }
+});
+
+// src/domains/distribution/parity-contract.ts
+var DISCOVERY_RULES, COVERAGE_ENFORCED_CATEGORIES;
+var init_parity_contract = __esm({
+  "src/domains/distribution/parity-contract.ts"() {
+    init_kernel();
+    init_inventory_schema();
+    DISCOVERY_RULES = deepFreeze([
+      {
+        category: "commands",
+        globs: ["commands/*.md"],
+        id_rule: "basename without .md (commands/plan.md \u2192 'plan')",
+        enforced: true
+      },
+      {
+        category: "agents",
+        globs: ["agents/*.md"],
+        id_rule: "basename without .md (agents/architect.md \u2192 'architect')",
+        enforced: true
+      },
+      {
+        category: "skills",
+        globs: ["skills/**/SKILL.md", "skills/**/SKILL.src.md"],
+        id_rule: "the skill's `name:` frontmatter value (e.g. 'guild:review'). SKILL.src.md and its generated SKILL.md share one id (the src is the authored source).",
+        enforced: true,
+        note: "A SKILL.src.md (e.g. using-guild) is the authored source; if both SKILL.src.md and a generated SKILL.md exist they collapse to ONE id \u2014 discovery must dedupe by name, not by file."
+      },
+      {
+        category: "hooks",
+        globs: ["hooks/hooks.json"],
+        id_rule: "one entry per (event, script) binding parsed from hooks.json; id = '<event>:<script-basename>'",
+        enforced: true,
+        note: "Discovery parses hooks.json, it does not glob script files \u2014 the binding (not the script) is the surface."
+      },
+      {
+        category: "mcp_servers",
+        globs: [".mcp.json"],
+        id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-memory')",
+        enforced: true,
+        note: "Discovery parses .mcp.json; MCP is NOT inline in plugin.json (verified)."
+      },
+      {
+        category: "scripts",
+        globs: ["scripts/**/*.ts"],
+        id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts \u2192 'build-inventory'; scripts/lib/x.ts \u2192 'lib/x')",
+        enforced: true,
+        note: "Exclude __tests__/** and *.test.ts (test files are not shipped surfaces). The L6 fail-fixture adds a non-test script and requires failure."
+      },
+      {
+        category: "schemas",
+        globs: [],
+        id_rule: "the curated result-contract registry (result-contracts.ts RESULT_CONTRACTS); id = wire_schema_version",
+        enforced: false,
+        note: "Schemas are a CURATED registry, not a filesystem glob. Coverage here = the inventory's schemas[] equals result-contracts.ts RESULT_CONTRACTS (checked by L6 against the registry, not a scan)."
+      },
+      {
+        category: "docs",
+        globs: ["docs/**/*.md"],
+        id_rule: "doc slug = repo-relative path without .md (unique across the full docs/ tree)",
+        enforced: false,
+        note: "Full docs/ tree is inventoried (FU-5). Still non-enforced: docs are a coverage/curation surface, not a load-bearing package input, so a missing doc is not an SC-7 fail-fixture."
+      }
+    ]);
+    COVERAGE_ENFORCED_CATEGORIES = Object.freeze(DISCOVERY_RULES.filter(
+      (r) => r.enforced
+    ).map((r) => r.category));
+  }
+});
+
+// src/domains/distribution/build-inventory.ts
+var path62, PLUGIN_ROOT;
+var init_build_inventory = __esm({
+  "src/domains/distribution/build-inventory.ts"() {
+    path62 = __toESM(require("node:path"));
+    init_inventory_schema();
+    init_state();
+    init_parity_contract();
+    init_review();
+    init_kernel();
+    PLUGIN_ROOT = findPluginRoot(__dirname) ?? path62.resolve(__dirname, "../../..");
+  }
+});
+
+// src/domains/distribution/domain-fold.ts
+var DOMAIN_IDS, MODULE_TO_DOMAIN;
+var init_domain_fold = __esm({
+  "src/domains/distribution/domain-fold.ts"() {
+    init_kernel();
+    DOMAIN_IDS = frozenList([
+      "config",
+      "dispatch",
+      "distribution",
+      "evolve",
+      "kernel",
+      "knowledge",
+      "lifecycle",
+      "review",
+      "security",
+      "state",
+      "teams",
+      "telemetry"
+    ]);
+    MODULE_TO_DOMAIN = sealMap(
+      [
+        ["kernel", "kernel"],
+        ["state", "state"],
+        ["migrations", "state"],
+        ["workspace", "state"],
+        ["security", "security"],
+        ["config", "config"],
+        ["capability", "config"],
+        ["prompting", "config"],
+        ["lifecycle", "lifecycle"],
+        ["initiatives", "lifecycle"],
+        ["operations", "lifecycle"],
+        ["loops", "lifecycle"],
+        ["intake", "lifecycle"],
+        ["documents", "lifecycle"],
+        ["knowledge", "knowledge"],
+        ["context", "knowledge"],
+        ["learning", "knowledge"],
+        ["teams", "teams"],
+        ["specialists", "teams"],
+        ["templates", "teams"],
+        ["dispatch", "dispatch"],
+        ["communication", "dispatch"],
+        ["review", "review"],
+        ["quality", "review"],
+        ["evolution", "evolve"],
+        ["evals", "evolve"],
+        ["telemetry", "telemetry"],
+        // Manifest-only module: the status dashboard launcher is a producer surface
+        // (KTD66) whose read models belong with run telemetry. T01 proposed it; T12
+        // ratifies it — the module owns host surfaces and no TypeScript of its own.
+        ["dashboard", "telemetry"],
+        ["distribution", "distribution"],
+        ["docs-sync", "distribution"],
+        // Not a domain: the host maps project into src/adapters (KTD1/KTD4). Host
+        // identity (registry, detection, session context, the adapter contracts) is
+        // truth and lives in config; the coverage row follows the declaring file.
+        ["host-runtime", "adapters"]
+      ],
+      "MODULE_TO_DOMAIN"
+    );
+  }
+});
+
+// src/domains/distribution/check-domain-ownership.ts
+var init_check_domain_ownership = __esm({
+  "src/domains/distribution/check-domain-ownership.ts"() {
+    init_build_inventory();
+    init_domain_fold();
+    init_kernel();
+  }
+});
+
+// src/domains/distribution/equivalence-contract.ts
+var EQUIVALENCE_SURFACES, INTENTIONAL_EXCLUSIONS, PROVENANCE_FIELDS, SORTED_MANIFEST_ARRAYS;
+var init_equivalence_contract = __esm({
+  "src/domains/distribution/equivalence-contract.ts"() {
+    init_kernel();
+    EQUIVALENCE_SURFACES = Object.freeze([
+      "manifest",
+      "commands",
+      "skills",
+      "agents",
+      "hooks_json",
+      "bootstrap_sh",
+      "mcp_json",
+      "script_refs"
+    ]);
+    INTENTIONAL_EXCLUSIONS = deepFreeze([
+      {
+        path: "hooks_json.SessionStart (using-guild additionalContext injection)",
+        reason: "L5b deliberately changes Claude SessionStart from bootstrap.sh plain-stdout banners to hookSpecificOutput.additionalContext injection \u2014 a chosen format change, NOT zero-delta (spec SC-8).",
+        verified_by: "L5b golden test (NOT this equivalence check)."
+      },
+      {
+        path: "*._rendered_at, *._source_version, generated_at",
+        reason: "Render-provenance fields are build metadata the committed package does not carry; they are normalized OUT before comparison, never compared.",
+        verified_by: "normalizeJson() strips them (PROVENANCE_FIELDS)."
+      },
+      {
+        path: "manifest.skills, manifest.commands, manifest.agents (glob ordering)",
+        reason: "The generated manifest's skill/command/agent path globs derive from the inventory in a canonical order; ordering is not semantically meaningful.",
+        verified_by: "normalizeJson() sorts arrays of path-strings for these manifest fields (see SORTED_MANIFEST_ARRAYS) so order deltas are not failures."
+      }
+    ]);
+    PROVENANCE_FIELDS = sealSet([
+      "_rendered_at",
+      "_source_version",
+      "generated_at"
+    ], "PROVENANCE_FIELDS");
+    SORTED_MANIFEST_ARRAYS = sealSet(["skills", "commands", "agents"], "SORTED_MANIFEST_ARRAYS");
+  }
+});
+
+// src/domains/distribution/module-resources.ts
+var init_module_resources = __esm({
+  "src/domains/distribution/module-resources.ts"() {
+    init_build_inventory();
+    init_kernel();
+  }
+});
+
+// src/domains/distribution/per-host-packaging.ts
+var init_per_host_packaging = __esm({
+  "src/domains/distribution/per-host-packaging.ts"() {
+  }
+});
+
+// src/domains/distribution/release-distribution-contract.ts
+function sha2566(value) {
+  return crypto14.createHash("sha256").update(value).digest("hex");
+}
+function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+function verifyReleaseClaim(claim, archive) {
+  const errors = [];
+  if (claim.schema_version !== RELEASE_CLAIM_SCHEMA) errors.push("release contract-version mismatch");
+  if (claim.archive_sha256 !== sha2566(archive) || claim.archive_size !== archive.length) {
+    errors.push("archive checksum/size mismatch");
+  }
+  if (claim.manifest_sha256 !== sha2566(stableJson(claim.manifest)) || claim.manifest.entries.length === 0) {
+    errors.push("manifest mismatch");
+  }
+  if (!/^[a-f0-9]{40}$/.test(claim.source_commit) || claim.archive_path !== `release/guild-${claim.source_commit}.tar.gz`) {
+    errors.push("source-commit mismatch");
+  }
+  if (claim.contract_versions.runtime !== "guild.runtime_boundary_contract.v1" || claim.contract_versions.receipt !== "guild.handoff.v2" || claim.contract_versions.artifact !== "guild.artifact.v1") {
+    errors.push("contract-version mismatch");
+  }
+  if (stableJson(claim.conformance_artifacts) !== stableJson(ACCEPTED_CONFORMANCE_ARTIFACTS)) {
+    errors.push("conformance-artifact hash mismatch");
+  }
+  if (claim.operations.length !== OPERATION_KINDS.length || claim.operations.some((row, index) => row.kind !== OPERATION_KINDS[index]) || new Set(claim.operations.map((row) => row.kind)).size !== OPERATION_KINDS.length) {
+    errors.push("operation kinds must be complete and distinct");
+  }
+  for (const row of claim.operations) {
+    if (!row.destination || !row.manager.identity || !row.manager.path.startsWith("/")) {
+      errors.push(`${row.kind}: destination and observed manager identity/path required`);
+    }
+    if (row.outcome === "refused" && !row.refusal_reason) errors.push(`${row.kind}: refusal reason required`);
+    if (row.kind === "activate" && row.evidence_class !== "operator" && row.outcome !== "refused") {
+      errors.push("activation requires operator evidence");
+    }
+  }
+  if (claim.host_support.supported !== false) errors.push("unsupported host cannot be promoted");
+  return errors;
+}
+var crypto14, RELEASE_CLAIM_SCHEMA, OPERATION_KINDS, ACCEPTED_CONFORMANCE_ARTIFACTS;
+var init_release_distribution_contract = __esm({
+  "src/domains/distribution/release-distribution-contract.ts"() {
+    crypto14 = __toESM(require("node:crypto"));
+    RELEASE_CLAIM_SCHEMA = "guild.release_claim.v1";
+    OPERATION_KINDS = Object.freeze(["render", "install", "activate", "update", "uninstall", "verify"]);
+    ACCEPTED_CONFORMANCE_ARTIFACTS = Object.freeze([
+      Object.freeze({ path: "handoffs/tooling-engineer-MH-08.md", sha256: "6168cd3381edd6a8f4cb234e4cb1c714147c65ea11c92cd9210c6429663fcdb1" }),
+      Object.freeze({ path: "validation/mh-08-r12-done-lead-validation.json", sha256: "23dee57b587426ef56fbbc60e38d0008eb8c972890d1ceb3cbe0ddde3bcebb85" }),
+      Object.freeze({ path: "review/G-lane:MH-08/result-12-r2.json", sha256: "5141b2b45caee0e47ca21dd853db22f8d885161935b19049c2392036710d0bd4" }),
+      Object.freeze({ path: "validation/mh-08-r12-review-r2-lead-validation.json", sha256: "0f8054585bd4aeae1780e49c67cf6e65efe7023aeafceeed6fe336090c0fc27e" })
+    ]);
+  }
+});
+
+// src/domains/distribution/release-conformance-evaluator.ts
+function refuseAdmission(detail) {
+  throw new Error(`release-conformance-evaluator: ${detail}`);
+}
+function textBracketDepth(text) {
+  let depth = 0;
+  let max = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text.charAt(index);
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth += 1;
+      if (depth > max) max = depth;
+    } else if (ch === "}" || ch === "]") depth -= 1;
+  }
+  return max;
+}
+function isPlainRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function identityComplete2(value) {
+  if (!isPlainRecord(value)) return false;
+  for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
+    const member = value[field];
+    if (field === "contract_version") {
+      if (typeof member !== "number" || !Number.isFinite(member)) return false;
+      continue;
+    }
+    if (typeof member !== "string" || member.length === 0) return false;
+  }
+  return true;
+}
+function admitRequest(requestText) {
+  if (typeof requestText !== "string") {
+    refuseAdmission("the request must be canonical JSON text, never a live object");
+  }
+  if (requestText.length > MH09_MAX_REQUEST_CHARS) {
+    refuseAdmission(`request text exceeds the ${MH09_MAX_REQUEST_CHARS}-character admission bound`);
+  }
+  if (textBracketDepth(requestText) > MH09_MAX_REQUEST_DEPTH) {
+    refuseAdmission(`request text exceeds the depth-${MH09_MAX_REQUEST_DEPTH} admission bound`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(requestText);
+  } catch {
+    refuseAdmission("request text is not valid JSON");
+  }
+  if (!isPlainRecord(parsed)) {
+    refuseAdmission("request text must decode to a single JSON object");
+  }
+  if (neutralCanonicalJson(parsed) !== requestText) {
+    refuseAdmission("request text is not in canonical form");
+  }
+  for (const key of Object.keys(parsed)) {
+    if (MH09_REQUEST_MEMBERS.indexOf(key) === -1) {
+      refuseAdmission(
+        `request member ${JSON.stringify(key)} is outside the closed vocabulary \u2014 the covered scenario set, trust roots, and packet labels are source-owned, never supplied`
+      );
+    }
+  }
+  const runId = parsed.run_id;
+  const claimantId = parsed.claimant_id;
+  const mode = parsed.mode;
+  if (typeof runId !== "string" || runId.length === 0) refuseAdmission("run_id must be a non-empty string");
+  if (typeof claimantId !== "string" || claimantId.length === 0) {
+    refuseAdmission("claimant_id must be a non-empty string");
+  }
+  if (typeof mode !== "string" || MH09_MODES.indexOf(mode) === -1) {
+    refuseAdmission("mode must be one of the closed evaluation modes");
+  }
+  if (!identityComplete2(parsed.evidence_identity)) {
+    refuseAdmission("evidence_identity must carry every bound identity field");
+  }
+  const receiptRefs = parsed.receipt_refs;
+  if (!isPlainRecord(receiptRefs)) refuseAdmission("receipt_refs must be a record");
+  const freshness = parsed.evidence_freshness;
+  if (!isPlainRecord(freshness)) refuseAdmission("evidence_freshness must be a record");
+  for (const stableId2 of MH09_STABLE_IDS) {
+    const ref = receiptRefs[stableId2];
+    if (typeof ref !== "string" || ref.length === 0) {
+      refuseAdmission(`receipt_refs must bind every owner scenario; ${stableId2} is unbound`);
+    }
+    const verdict = freshness[stableId2];
+    if (NEUTRAL_EVIDENCE_FRESHNESS_VERDICTS.indexOf(verdict) === -1) {
+      refuseAdmission(`evidence_freshness must carry a typed verdict for ${stableId2}`);
+    }
+  }
+  const scenarioEvidence = parsed.scenario_evidence;
+  if (!isPlainRecord(scenarioEvidence)) refuseAdmission("scenario_evidence must be a record");
+  for (const key of Object.keys(scenarioEvidence)) {
+    if (MH09_STABLE_IDS.indexOf(key) === -1) {
+      refuseAdmission(`scenario_evidence names ${JSON.stringify(key)}, which is not an owner scenario`);
+    }
+  }
+  const scenario = parsed.scenario;
+  if (scenario !== void 0 && (typeof scenario !== "string" || MH09_STABLE_IDS.indexOf(scenario) === -1)) {
+    refuseAdmission("scenario, when present, must name one owner scenario");
+  }
+  return parsed;
+}
+function undemonstrated(observed) {
+  return { disposition: "failed", reason_code: "scenario_result_mismatch", observed };
+}
+function stringOf(record, key) {
+  const value = record[key];
+  return typeof value === "string" ? value : null;
+}
+function recordOf(record, key) {
+  const value = record[key];
+  return isPlainRecord(value) ? value : null;
+}
+function operationObserved(value, kind) {
+  if (!isPlainRecord(value)) return false;
+  if (value.kind !== kind || value.outcome !== "succeeded") return false;
+  if (typeof value.destination !== "string" || value.destination.length === 0) return false;
+  const manager = value.manager;
+  if (!isPlainRecord(manager)) return false;
+  return typeof manager.identity === "string" && manager.identity.length > 0 && typeof manager.path === "string" && manager.path.length > 0;
+}
+function releaseClaimVerifies(evidence3, identity) {
+  const claim = evidence3.release_claim;
+  const archiveBase64 = evidence3.release_archive_base64;
+  if (!isPlainRecord(claim) || typeof archiveBase64 !== "string" || archiveBase64.length === 0) {
+    return { ok: false, errors: ["release claim or archive bytes absent"] };
+  }
+  let archive;
+  try {
+    archive = import_node_buffer.Buffer.from(archiveBase64, "base64");
+  } catch {
+    return { ok: false, errors: ["archive bytes are not decodable"] };
+  }
+  let errors;
+  try {
+    errors = verifyReleaseClaim(claim, archive);
+  } catch (error) {
+    return { ok: false, errors: [String(error?.message ?? error)] };
+  }
+  if (errors.length > 0) return { ok: false, errors };
+  const claimRecord = claim;
+  if (`sha256:${String(claimRecord.archive_sha256)}` !== identity.package_hash) {
+    return { ok: false, errors: ["claim archive digest disagrees with the bound package hash"] };
+  }
+  if (claimRecord.source_commit !== identity.source_commit) {
+    return { ok: false, errors: ["claim source commit disagrees with the bound identity"] };
+  }
+  return { ok: true, errors: [] };
+}
+function seededSupport(satisfied) {
+  const record = { ...NEUTRAL_UNEVALUATED_SUPPORT };
+  for (const state of satisfied) record[state] = "satisfied";
+  return record;
+}
+function fromTransition(transition, observed) {
+  return {
+    disposition: transition.outcome.disposition,
+    reason_code: transition.outcome.reason_code,
+    observed: { ...observed, support_record: { ...transition.record } }
+  };
+}
+function deriveSup001(evidence3, identity) {
+  const hostRecognized = evidence3.host_recognized === true && NEUTRAL_RECOGNIZED_HOST_IDS.indexOf(identity.host_id) !== -1;
+  const sourceBound = evidence3.source_commit === identity.source_commit;
+  const noArtifact = evidence3.package_artifact_exists === false;
+  const record = seededSupport(hostRecognized && sourceBound ? ["recognized"] : []);
+  const claim = deriveNeutralSupportClaim(record);
+  const observed = {
+    host_recognized: hostRecognized,
+    source_bound: sourceBound,
+    package_artifact_exists: !noArtifact,
+    proven: [...claim.proven],
+    unproven: [...claim.unproven]
+  };
+  if (hostRecognized && sourceBound && noArtifact && claim.proven.length === 1 && claim.proven[0] === "recognized") {
+    return { disposition: "succeeded", reason_code: null, observed };
+  }
+  return { disposition: "failed", reason_code: "support_operation_failed", observed };
+}
+function deriveSup002(evidence3, identity) {
+  const recognized = evidence3.host_recognized === true && evidence3.source_commit === identity.source_commit && NEUTRAL_RECOGNIZED_HOST_IDS.indexOf(identity.host_id) !== -1;
+  const renderProven = evidence3.package_hash === identity.package_hash && evidence3.manifest_deterministic === true && evidence3.manager_or_destination_mutated === false;
+  const transition = applyNeutralSupportTransition(seededSupport(recognized ? ["recognized"] : []), "render", {
+    satisfied: renderProven
+  });
+  if (transition.outcome.disposition === "succeeded" && transition.record.installed !== "not_evaluated") {
+    return undemonstrated({ render_promoted_beyond_itself: true });
+  }
+  return fromTransition(transition, { recognized, render_proven: renderProven });
+}
+function deriveSup003(evidence3, identity) {
+  const renderBound = evidence3.rendered_package_hash === identity.package_hash;
+  const claimVerdict = releaseClaimVerifies(evidence3, identity);
+  const installObserved = operationObserved(evidence3.install_operation, "install");
+  const postWriteBound = evidence3.post_write_hash === identity.package_hash;
+  const installProven = claimVerdict.ok && installObserved && postWriteBound;
+  const transition = applyNeutralSupportTransition(
+    seededSupport(renderBound ? ["recognized", "rendered"] : ["recognized"]),
+    "install",
+    { satisfied: installProven }
+  );
+  return fromTransition(transition, {
+    rendered_package_bound: renderBound,
+    install_operation_observed: installObserved,
+    post_write_bound: postWriteBound,
+    release_claim_verified: claimVerdict.ok,
+    release_claim_errors: [...claimVerdict.errors]
+  });
+}
+function deriveSup004(evidence3, identity) {
+  const installedBound = evidence3.installed_package_hash === identity.package_hash;
+  const claimVerdict = releaseClaimVerifies(evidence3, identity);
+  const activateOp = evidence3.activate_operation;
+  const activateObserved = operationObserved(activateOp, "activate") && isPlainRecord(activateOp) && activateOp.evidence_class === "operator";
+  const discovery = recordOf(evidence3, "runtime_discovery");
+  const discoveryBound = discovery !== null && discovery.active_version === identity.runtime_version && discovery.active_package_hash === identity.package_hash;
+  const requiredSurfaces = evidence3.required_entry_surfaces;
+  const discoveredSurfaces = discovery === null ? null : discovery.entry_surfaces;
+  const surfacesBound = Array.isArray(requiredSurfaces) && requiredSurfaces.length > 0 && Array.isArray(discoveredSurfaces) && requiredSurfaces.every((surface) => discoveredSurfaces.indexOf(surface) !== -1);
+  const activateProven = claimVerdict.ok && activateObserved && discoveryBound && surfacesBound;
+  const transition = applyNeutralSupportTransition(
+    seededSupport(installedBound ? ["recognized", "rendered", "installed"] : ["recognized", "rendered"]),
+    "activate",
+    { satisfied: activateProven }
+  );
+  return fromTransition(transition, {
+    installed_package_bound: installedBound,
+    activate_operator_observed: activateObserved,
+    runtime_discovery_bound: discoveryBound,
+    entry_surfaces_bound: surfacesBound,
+    release_claim_verified: claimVerdict.ok,
+    release_claim_errors: [...claimVerdict.errors]
+  });
+}
+function deriveSup005(evidence3, identity) {
+  const before = recordOf(evidence3, "before_discovery");
+  const after = recordOf(evidence3, "after_discovery");
+  const beforeObserved = before !== null && typeof before.active_version === "string" && typeof before.active_package_hash === "string";
+  const afterObserved = after !== null && typeof after.active_version === "string" && typeof after.active_package_hash === "string";
+  const changed = beforeObserved && afterObserved && (before?.active_version !== after?.active_version || before?.active_package_hash !== after?.active_package_hash);
+  const afterBound = afterObserved && after?.active_version === identity.runtime_version && after?.active_package_hash === identity.package_hash;
+  const claimVerdict = releaseClaimVerifies(evidence3, identity);
+  const updateObserved = operationObserved(evidence3.update_operation, "update");
+  const destinationStable = evidence3.destination_unchanged === true;
+  const updateProven = beforeObserved && afterObserved && changed && afterBound && claimVerdict.ok && updateObserved && destinationStable;
+  const transition = applyNeutralSupportTransition(
+    seededSupport(beforeObserved ? ["recognized", "rendered", "installed"] : ["recognized", "rendered"]),
+    "update",
+    { satisfied: updateProven }
+  );
+  return fromTransition(transition, {
+    before_discovery_observed: beforeObserved,
+    after_discovery_observed: afterObserved,
+    version_changed: changed,
+    after_bound_to_identity: afterBound,
+    update_operation_observed: updateObserved,
+    destination_unchanged: destinationStable,
+    release_claim_verified: claimVerdict.ok,
+    release_claim_errors: [...claimVerdict.errors]
+  });
+}
+function deriveSup006(evidence3, identity) {
+  const activated = evidence3.activated_identity;
+  const identityExact = identityComplete2(activated) && NEUTRAL_EVIDENCE_IDENTITY_FIELDS.every(
+    (field) => activated[field] === identity[field]
+  );
+  const manifestComplete = evidence3.scenario_verdict_manifest_complete === true;
+  const hashesResolve = evidence3.all_evidence_hashes_resolve === true;
+  const verifyProven = identityExact && manifestComplete && hashesResolve;
+  const transition = applyNeutralSupportTransition(
+    seededSupport(
+      identityExact ? ["recognized", "rendered", "installed", "activated"] : ["recognized", "rendered", "installed"]
+    ),
+    "verify",
+    { satisfied: verifyProven }
+  );
+  return fromTransition(transition, {
+    activated_identity_exact: identityExact,
+    scenario_verdict_manifest_complete: manifestComplete,
+    all_evidence_hashes_resolve: hashesResolve
+  });
+}
+function deriveVer001(evidence3) {
+  const prior = evidence3.prior_verdict_identity;
+  const current = evidence3.current_identity;
+  if (!identityComplete2(prior) || !identityComplete2(current)) {
+    return EVIDENCE_MISSING;
+  }
+  const changed = NEUTRAL_EVIDENCE_IDENTITY_FIELDS.filter(
+    (field) => prior[field] !== current[field]
+  );
+  if (changed.length > 0) {
+    return {
+      disposition: "refused",
+      reason_code: "evidence_version_drift",
+      observed: { changed_fields: changed, field_count: changed.length }
+    };
+  }
+  return undemonstrated({ changed_fields: [], age_ignored: true });
+}
+function deriveVer002(evidence3) {
+  const consumer = evidence3.consumer_pinned_major;
+  const producer = evidence3.producer_contract_major;
+  if (typeof consumer !== "number" || !Number.isInteger(consumer) || typeof producer !== "number" || !Number.isInteger(producer)) {
+    return EVIDENCE_MISSING;
+  }
+  if (consumer !== producer) {
+    return {
+      disposition: "unsupported",
+      reason_code: "contract_major_mismatch",
+      observed: {
+        consumer_pinned_major: consumer,
+        producer_contract_major: producer,
+        bundle_parsed: false,
+        bundle_hash: stringOf(evidence3, "bundle_hash")
+      }
+    };
+  }
+  return undemonstrated({ consumer_pinned_major: consumer, producer_contract_major: producer });
+}
+function deriveVer003(evidence3) {
+  const expected = recordOf(evidence3, "expected");
+  const observedDiscovery = recordOf(evidence3, "observed_runtime_discovery");
+  if (expected === null || observedDiscovery === null) return EVIDENCE_MISSING;
+  const comparisons = [
+    { field: "package_hash", expected: expected.package_hash, observed: observedDiscovery.active_package_hash },
+    { field: "runtime_version", expected: expected.runtime_version, observed: observedDiscovery.active_version },
+    { field: "destination", expected: expected.destination, observed: observedDiscovery.destination }
+  ];
+  const mismatched = comparisons.filter((row) => row.expected !== row.observed);
+  if (mismatched.length > 0) {
+    return {
+      disposition: "failed",
+      reason_code: "package_runtime_mismatch",
+      observed: { mismatched, expected, observed_runtime_discovery: observedDiscovery }
+    };
+  }
+  return undemonstrated({ mismatched: [] });
+}
+function deriveScenario(stableId2, evidence3, identity) {
+  if (!isPlainRecord(evidence3)) return EVIDENCE_MISSING;
+  switch (stableId2) {
+    case "MHRC-SUP-001":
+      return deriveSup001(evidence3, identity);
+    case "MHRC-SUP-002":
+      return deriveSup002(evidence3, identity);
+    case "MHRC-SUP-003":
+      return deriveSup003(evidence3, identity);
+    case "MHRC-SUP-004":
+      return deriveSup004(evidence3, identity);
+    case "MHRC-SUP-005":
+      return deriveSup005(evidence3, identity);
+    case "MHRC-SUP-006":
+      return deriveSup006(evidence3, identity);
+    case "MHRC-VER-001":
+      return deriveVer001(evidence3);
+    case "MHRC-VER-002":
+      return deriveVer002(evidence3);
+    case "MHRC-VER-003":
+      return deriveVer003(evidence3);
+    default:
+      return EVIDENCE_MISSING;
+  }
+}
+function evaluateReleaseConformance(requestText) {
+  const request = admitRequest(requestText);
+  const identity = request.evidence_identity;
+  const derivations = {};
+  for (const stableId2 of MH09_STABLE_IDS) {
+    derivations[stableId2] = deriveScenario(stableId2, request.scenario_evidence[stableId2], identity);
+  }
+  const results = MH09_STABLE_IDS.map((stableId2) => {
+    const derived = derivations[stableId2];
+    return {
+      stable_id: stableId2,
+      outcome_type: MH09_EXPECTED[stableId2].type,
+      disposition: derived.disposition,
+      reason_code: derived.reason_code,
+      receipt_ref: request.receipt_refs[stableId2],
+      evidence_identity: { ...identity },
+      evidence_freshness: request.evidence_freshness[stableId2]
+    };
+  });
+  const matchesExpected = MH09_STABLE_IDS.every((stableId2) => {
+    const derived = derivations[stableId2];
+    const expected = MH09_EXPECTED[stableId2];
+    return derived.disposition === expected.disposition && derived.reason_code === expected.reason_code;
+  });
+  const anyEvidenceIncomplete = MH09_STABLE_IDS.some(
+    (stableId2) => derivations[stableId2].reason_code === "scenario_evidence_incomplete"
+  );
+  const packet = neutralFreeze({
+    schema_version: NEUTRAL_ASSEMBLY_PACKET_SCHEMA,
+    suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+    suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+    owner_key: MH09_OWNER_KEY,
+    evidence_identity: { ...identity },
+    stable_ids: [...MH09_STABLE_IDS],
+    results
+  });
+  const evidenceFacts = MH09_STABLE_IDS.map((stableId2) => ({
+    stable_id: stableId2,
+    disposition: derivations[stableId2].disposition,
+    reason_code: derivations[stableId2].reason_code,
+    observed: derivations[stableId2].observed
+  }));
+  const outcome = neutralOutcome({
+    type: "guild.version_compatibility_outcome.v1",
+    disposition: matchesExpected ? "succeeded" : anyEvidenceIncomplete ? "refused" : "failed",
+    reason_code: matchesExpected ? null : anyEvidenceIncomplete ? "scenario_evidence_incomplete" : "scenario_result_mismatch",
+    assertions: [
+      "each of the nine W5/MH-09 scenarios was evaluated against the real support-state and release-distribution cores",
+      "install/activate/update proofs drive the real verifyReleaseClaim over the bound claim and archive bytes",
+      "version drift is compared over the complete bound identity tuple; age never substitutes for identity",
+      request.mode === "fixture" ? "a fixture-mode packet proves mechanics only and is never promotable" : "a production-mode owner packet still cannot promote without downstream quorum authority"
+    ],
+    binding: { run_id: request.run_id },
+    facts: {
+      owner_key: MH09_OWNER_KEY,
+      suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+      suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+      evaluator_version: MH09_EVALUATOR_VERSION,
+      mode: request.mode,
+      claimant_id: request.claimant_id,
+      focused_scenario: request.scenario ?? null,
+      evidence: evidenceFacts
+    }
+  });
+  return neutralFreeze({
+    outcome,
+    packet,
+    promotable: false,
+    mode: request.mode
+  });
+}
+var import_node_buffer, MH09_OWNER_KEY, MH09_STABLE_IDS, MH09_MODES, MH09_REQUEST_MEMBERS, MH09_EVALUATOR_VERSION, MH09_MAX_REQUEST_CHARS, MH09_MAX_REQUEST_DEPTH, MH09_EXPECTED, EVIDENCE_MISSING;
+var init_release_conformance_evaluator = __esm({
+  "src/domains/distribution/release-conformance-evaluator.ts"() {
+    import_node_buffer = require("node:buffer");
+    init_lifecycle();
+    init_release_distribution_contract();
+    MH09_OWNER_KEY = "W5/MH-09";
+    MH09_STABLE_IDS = neutralFreeze([
+      ...NEUTRAL_OWNER_SCENARIO_IDS[MH09_OWNER_KEY]
+    ]);
+    MH09_MODES = neutralFreeze(["production", "fixture"]);
+    MH09_REQUEST_MEMBERS = neutralFreeze([
+      "run_id",
+      "claimant_id",
+      "mode",
+      "evidence_identity",
+      "receipt_refs",
+      "evidence_freshness",
+      "scenario_evidence",
+      "scenario"
+    ]);
+    MH09_EVALUATOR_VERSION = "guild.release_conformance_evaluator.v1";
+    MH09_MAX_REQUEST_CHARS = 1e6;
+    MH09_MAX_REQUEST_DEPTH = 64;
+    MH09_EXPECTED = neutralFreeze({
+      "MHRC-SUP-001": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
+      "MHRC-SUP-002": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
+      "MHRC-SUP-003": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
+      "MHRC-SUP-004": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
+      "MHRC-SUP-005": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
+      "MHRC-SUP-006": { type: "guild.support_transition_outcome.v1", disposition: "succeeded", reason_code: null },
+      "MHRC-VER-001": { type: "guild.version_compatibility_outcome.v1", disposition: "refused", reason_code: "evidence_version_drift" },
+      "MHRC-VER-002": { type: "guild.version_compatibility_outcome.v1", disposition: "unsupported", reason_code: "contract_major_mismatch" },
+      "MHRC-VER-003": { type: "guild.version_compatibility_outcome.v1", disposition: "failed", reason_code: "package_runtime_mismatch" }
+    });
+    EVIDENCE_MISSING = neutralFreeze({
+      disposition: "refused",
+      reason_code: "scenario_evidence_incomplete",
+      observed: { evidence_present: false }
+    });
+  }
+});
+
+// src/domains/distribution/release-conformance-integration.ts
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function ownField(value, field) {
+  if (!isRecord2(value)) return void 0;
+  if (Object.keys(value).indexOf(field) === -1) return void 0;
+  return value[field];
+}
+function identityIsComplete4(identity) {
+  if (!isRecord2(identity)) return false;
+  for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
+    const value = ownField(identity, field);
+    if (field === "contract_version") {
+      if (typeof value !== "number" || !Number.isFinite(value)) return false;
+      continue;
+    }
+    if (typeof value !== "string" || value.length === 0) return false;
+  }
+  return true;
+}
+function copyIdentity2(identity) {
+  const copy = {};
+  for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) copy[field] = ownField(identity, field);
+  return copy;
+}
+function copyStringMap(value) {
+  const copy = {};
+  if (!isRecord2(value)) return copy;
+  for (const key of Object.keys(value)) {
+    const entry = value[key];
+    if (typeof entry === "string") copy[key] = entry;
+  }
+  return copy;
+}
+function mh02Snapshot(probe) {
+  return freezeNeutralCapabilitySnapshot({
+    snapshot_hash: MH02_SNAPSHOT_HASH,
+    host_id: probe.host_id,
+    host_version: probe.host_version,
+    capabilities: [
+      { capability_id: MH02_SUPPORTED_CAPABILITY, supported: true, authenticated: true }
+    ]
+  });
+}
+function mh02State(probe, runId, overrides = {}) {
+  return neutralInitialLifecycleState({
+    run_id: runId,
+    capability_snapshot_hash: MH02_SNAPSHOT_HASH,
+    phase: "init",
+    required_gate_ids: overrides.required_gate_ids,
+    required_observations: overrides.required_observations,
+    admission_context: { snapshot: mh02Snapshot(probe), policy: MH02_POLICY, gates: MH02_GATES }
+  });
+}
+function mh02Event(probe, name, transitionId, input) {
+  return {
+    name,
+    transition_id: transitionId,
+    capability_snapshot_hash: MH02_SNAPSHOT_HASH,
+    input,
+    host_native: { host_id: probe.host_id, host_version: probe.host_version }
+  };
+}
+function mh02ProbePhaseEquivalence(runId) {
+  const phases = ["ideate", "plan", "build", "qa", "ops"];
+  const finals = [];
+  let lastOutcome = null;
+  for (const probe of MH02_HOST_PROBES) {
+    let state = mh02State(probe, runId);
+    for (const phase of phases) {
+      const transition = applyNeutralLifecycleEvent(
+        state,
+        mh02Event(probe, "prompt.submit", `a21x-lif001-${phase}`, {
+          semantic_intent: "enter_phase",
+          phase
+        })
+      );
+      if (transition.outcome.disposition !== "succeeded") return null;
+      if (transition.outcome.facts?.lifecycle_decision !== "phase_entered") return null;
+      state = transition.state;
+      lastOutcome = transition.outcome;
+    }
+    finals.push(state);
+  }
+  if (finals.length !== 2 || !neutralLifecycleEquivalent(finals[0], finals[1])) return null;
+  if (lastOutcome === null || lastOutcome.type !== "guild.lifecycle_outcome.v1") return null;
+  return { outcome_type: lastOutcome.type, disposition: "succeeded", reason_code: null };
+}
+function mh02ProbeGateRefusal(runId) {
+  const observed = [];
+  for (const probe of MH02_HOST_PROBES) {
+    const state = mh02State(probe, runId);
+    const before = neutralLifecycleFingerprint(state);
+    const transition = applyNeutralLifecycleEvent(
+      state,
+      mh02Event(probe, "tool.before", "a21x-lif002-violation", {
+        gate_id: MH02_CONDITION_GATE,
+        operation: MH02_ALLOWED_OPERATION,
+        required_capability: MH02_SUPPORTED_CAPABILITY,
+        operation_class: "mutating",
+        satisfied_conditions: []
+      })
+    );
+    if (transition.state_changed) return null;
+    if (neutralLifecycleFingerprint(transition.state) !== before) return null;
+    if (transition.outcome.disposition !== "refused") return null;
+    if (transition.outcome.type !== "guild.lifecycle_outcome.v1") return null;
+    observed.push({
+      outcome_type: transition.outcome.type,
+      disposition: transition.outcome.disposition,
+      reason_code: transition.outcome.reason_code ?? null
+    });
+  }
+  if (observed.length !== 2) return null;
+  if (observed[0].reason_code !== observed[1].reason_code) return null;
+  if (observed[0].reason_code !== "gate_unsatisfied") return null;
+  return observed[0];
+}
+function mh02ProbeCompactResume(runId) {
+  const probe = MH02_HOST_PROBES[0];
+  let state = mh02State(probe, runId);
+  const enter = applyNeutralLifecycleEvent(
+    state,
+    mh02Event(probe, "prompt.submit", "a21x-lif003-enter", { semantic_intent: "enter_phase", phase: "plan" })
+  );
+  if (enter.outcome.disposition !== "succeeded") return null;
+  state = enter.state;
+  const compact = applyNeutralLifecycleEvent(
+    state,
+    mh02Event(probe, "context.compact", "a21x-lif003-compact", { then: "run.resume" })
+  );
+  if (compact.outcome.disposition !== "succeeded") return null;
+  const resume = applyNeutralLifecycleEvent(
+    compact.state,
+    mh02Event(probe, "run.resume", "a21x-lif003-resume", {})
+  );
+  if (resume.outcome.disposition !== "succeeded") return null;
+  const resumed = resume.state;
+  if (resumed.run_id !== state.run_id) return null;
+  if (resumed.capability_snapshot_hash !== state.capability_snapshot_hash) return null;
+  if (resumed.phase !== state.phase) return null;
+  if (resumed.checkpoint_sequence !== state.checkpoint_sequence + 2) return null;
+  const replay = applyNeutralLifecycleEvent(
+    resumed,
+    mh02Event(probe, "prompt.submit", "a21x-lif003-enter", { semantic_intent: "enter_phase", phase: "plan" })
+  );
+  if (replay.state_changed || replay.outcome.disposition !== "succeeded") return null;
+  if (replay.outcome.facts?.idempotent_replay !== true) return null;
+  if (resume.outcome.type !== "guild.lifecycle_outcome.v1") return null;
+  return { outcome_type: resume.outcome.type, disposition: "succeeded", reason_code: null };
+}
+function mh02ProbeEvidenceGatedClose(runId) {
+  const terminalOutcomes = [];
+  for (const probe of MH02_HOST_PROBES) {
+    let state = mh02State(probe, runId, {
+      required_gate_ids: [MH02_OPEN_GATE],
+      required_observations: [MH02_OBSERVATION]
+    });
+    const premature = applyNeutralLifecycleEvent(
+      state,
+      mh02Event(probe, "run.stop", "a21x-lif004-premature", { requested_terminal_state: "completed" })
+    );
+    if (premature.state_changed || premature.outcome.disposition !== "refused") return null;
+    if (premature.outcome.reason_code !== "required_observation_missing") return null;
+    const observe = applyNeutralLifecycleEvent(
+      state,
+      mh02Event(probe, "receipt.append", "a21x-lif004-observe", {
+        observation: MH02_OBSERVATION,
+        observation_state: "checked_clean"
+      })
+    );
+    if (observe.outcome.disposition !== "succeeded") return null;
+    state = observe.state;
+    const admit = applyNeutralLifecycleEvent(
+      state,
+      mh02Event(probe, "tool.before", "a21x-lif004-admit", {
+        gate_id: MH02_OPEN_GATE,
+        operation: MH02_ALLOWED_OPERATION,
+        required_capability: MH02_SUPPORTED_CAPABILITY,
+        operation_class: "mutating",
+        satisfied_conditions: []
+      })
+    );
+    if (admit.outcome.disposition !== "succeeded") return null;
+    state = admit.state;
+    const close = applyNeutralLifecycleEvent(
+      state,
+      mh02Event(probe, "run.stop", "a21x-lif004-close", { requested_terminal_state: "completed" })
+    );
+    if (close.outcome.disposition !== "succeeded") return null;
+    if (close.state.status !== "completed") return null;
+    terminalOutcomes.push(close.outcome);
+  }
+  if (terminalOutcomes.length !== 2) return null;
+  if (terminalOutcomes[0].type !== "guild.lifecycle_outcome.v1") return null;
+  if (terminalOutcomes[0].reason_code !== terminalOutcomes[1].reason_code) return null;
+  return { outcome_type: terminalOutcomes[0].type, disposition: "succeeded", reason_code: null };
+}
+function mh02ProbePolicyDistinction(runId) {
+  const probe = MH02_HOST_PROBES[0];
+  const state = mh02State(probe, runId);
+  const denied = applyNeutralLifecycleEvent(
+    state,
+    mh02Event(probe, "tool.before", "a21x-uns002-denied", {
+      gate_id: MH02_OPEN_GATE,
+      operation: MH02_DENIED_OPERATION,
+      required_capability: MH02_SUPPORTED_CAPABILITY,
+      operation_class: "mutating",
+      satisfied_conditions: []
+    })
+  );
+  if (denied.state_changed) return null;
+  if (denied.outcome.type !== "guild.policy_outcome.v1") return null;
+  if (denied.outcome.disposition !== "refused") return null;
+  if (denied.outcome.reason_code !== "policy_denied") return null;
+  if (denied.outcome.facts?.capability_supported !== true) return null;
+  const absent = applyNeutralLifecycleEvent(
+    state,
+    mh02Event(probe, "tool.before", "a21x-uns002-absent", {
+      gate_id: MH02_OPEN_GATE,
+      operation: MH02_ALLOWED_OPERATION,
+      required_capability: MH02_ABSENT_CAPABILITY,
+      operation_class: "mutating",
+      satisfied_conditions: []
+    })
+  );
+  if (absent.outcome.type !== "guild.capability_outcome.v1") return null;
+  if (absent.outcome.disposition !== "unsupported") return null;
+  return {
+    outcome_type: denied.outcome.type,
+    disposition: denied.outcome.disposition,
+    reason_code: denied.outcome.reason_code ?? null
+  };
+}
+function evaluateMh02CoreConformance(runId, identity, receiptRefs, freshness) {
+  const ownerKey = NEUTRAL_CONFORMANCE_OWNER_KEYS[0];
+  const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
+  const registryIds = NEUTRAL_CORE_SCENARIOS.map((scenario) => scenario.stable_id);
+  if (ownerIds.length !== MH02_PROBES.length || registryIds.join("|") !== ownerIds.join("|")) {
+    return { packet: null, detail: "core scenario registry and owner slice disagree" };
+  }
+  const results = [];
+  for (let index = 0; index < ownerIds.length; index += 1) {
+    const stableId2 = ownerIds[index];
+    const expected = NEUTRAL_CORE_SCENARIOS[index].expected_typed_outcome;
+    const receiptRef = receiptRefs[stableId2];
+    const freshnessVerdict = freshness[stableId2];
+    if (typeof receiptRef !== "string" || receiptRef.length === 0) {
+      return { packet: null, detail: "a scenario has no receipt reference binding" };
+    }
+    if (typeof freshnessVerdict !== "string" || freshnessVerdict.length === 0) {
+      return { packet: null, detail: "a scenario has no freshness verdict binding" };
+    }
+    const observed = MH02_PROBES[index](runId);
+    if (observed === null) {
+      return { packet: null, detail: "a core scenario probe did not demonstrate its expected behavior" };
+    }
+    if (observed.outcome_type !== expected.type || observed.disposition !== expected.disposition) {
+      return { packet: null, detail: "a core scenario's observed outcome is not its declared expected outcome" };
+    }
+    results.push({
+      stable_id: stableId2,
+      outcome_type: observed.outcome_type,
+      disposition: observed.disposition,
+      reason_code: observed.reason_code,
+      receipt_ref: receiptRef,
+      evidence_identity: copyIdentity2(identity),
+      evidence_freshness: freshnessVerdict
+    });
+  }
+  const packet = neutralFreeze({
+    schema_version: NEUTRAL_ASSEMBLY_PACKET_SCHEMA,
+    suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+    suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+    owner_key: ownerKey,
+    evidence_identity: copyIdentity2(identity),
+    stable_ids: [...ownerIds],
+    results
+  });
+  return { packet, detail: null };
+}
+function mh03InertAdapterProvider(host) {
+  const adapter = { host: String(host), hostId: String(host) };
+  for (const operation of HOST_ADAPTER_OPERATIONS) {
+    adapter[operation] = () => {
+      throw new Error(`A21-X conformance evaluation must not execute adapter operation ${operation}`);
+    };
+  }
+  return adapter;
+}
+function packetOrDetail(result2, refusedDetail) {
+  const packet = result2.packet;
+  if (!isRecord2(packet)) return { packet: null, detail: refusedDetail };
+  return { packet, detail: null };
+}
+function evaluateOwner(ownerKey, inputs) {
+  const { runId, claimantId, identity, receiptRefs, freshness, ownerInputs } = inputs;
+  try {
+    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[0]) {
+      return evaluateMh02CoreConformance(runId, identity, receiptRefs, freshness);
+    }
+    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[1]) {
+      if (!hostAdapterConformanceOwner) {
+        return { packet: null, detail: "the host-adapter owner is not bound at this composition root" };
+      }
+      const result3 = hostAdapterConformanceOwner({
+        run_id: runId,
+        evidence_identity: identity,
+        receipt_refs: receiptRefs,
+        evidence_freshness: freshness,
+        adapter_provider: mh03InertAdapterProvider
+      });
+      return packetOrDetail(result3, "the host-adapter owner evaluation refused its request");
+    }
+    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[2]) {
+      const journalRoot = ownField(ownerInputs, "journal_root");
+      const result3 = evaluateReceiptJournalConformance({
+        run_id: runId,
+        evidence_identity: identity,
+        receipt_refs: receiptRefs,
+        evidence_freshness: freshness,
+        journal_root: typeof journalRoot === "string" ? journalRoot : ""
+      });
+      return packetOrDetail(result3, "the receipt-journal owner evaluation refused its request");
+    }
+    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[3]) {
+      const pluginRoot = ownField(ownerInputs, "plugin_root");
+      const consumerRoots = ownField(ownerInputs, "consumer_roots");
+      const result3 = evaluateNeutralModuleBoundaries({
+        run_id: runId,
+        plugin_root: typeof pluginRoot === "string" ? pluginRoot : "",
+        consumer_roots: copyStringMap(consumerRoots),
+        evidence_identity: identity,
+        receipt_refs: receiptRefs,
+        evidence_freshness: freshness
+      });
+      return packetOrDetail(
+        result3,
+        "the module-boundary owner evaluation refused its request"
+      );
+    }
+    if (ownerKey === NEUTRAL_CONFORMANCE_OWNER_KEYS[4]) {
+      const migrationRoot = ownField(ownerInputs, "migration_journal_root");
+      const scenarioEvidence = ownField(ownerInputs, "migration_scenario_evidence");
+      const scope = ownField(ownerInputs, "migration_scope");
+      const result3 = evaluateHostCutoverConformance({
+        run_id: runId,
+        journal_root: typeof migrationRoot === "string" ? migrationRoot : "",
+        evidence_identity: identity,
+        receipt_refs: receiptRefs,
+        evidence_freshness: freshness,
+        scenario_evidence: isRecord2(scenarioEvidence) ? scenarioEvidence : {},
+        scope: isRecord2(scope) ? scope : void 0
+      });
+      return packetOrDetail(result3, "the host-cutover owner evaluation refused its request");
+    }
+    const releaseMode = ownField(ownerInputs, "release_mode");
+    const releaseEvidence = ownField(ownerInputs, "release_scenario_evidence");
+    const requestText = neutralCanonicalJson({
+      run_id: runId,
+      claimant_id: claimantId,
+      mode: typeof releaseMode === "string" ? releaseMode : "fixture",
+      evidence_identity: identity,
+      receipt_refs: receiptRefs,
+      evidence_freshness: freshness,
+      scenario_evidence: isRecord2(releaseEvidence) ? releaseEvidence : {}
+    });
+    const result2 = evaluateReleaseConformance(requestText);
+    return packetOrDetail(result2, "the release owner evaluation refused its request");
+  } catch {
+    return { packet: null, detail: "the owner evaluation raised instead of answering" };
+  }
+}
+function transportedRefusal(stage, detail) {
+  return { promotable: false, stage, detail, outcome: null };
+}
+function copyTransportedResult(result2) {
+  const reason = ownField(result2, "reason_code");
+  return {
+    stable_id: ownField(result2, "stable_id"),
+    outcome_type: ownField(result2, "outcome_type"),
+    disposition: ownField(result2, "disposition"),
+    reason_code: reason === void 0 ? null : reason,
+    receipt_ref: ownField(result2, "receipt_ref"),
+    evidence_identity: copyIdentity2(ownField(result2, "evidence_identity")),
+    evidence_freshness: ownField(result2, "evidence_freshness")
+  };
+}
+function evaluateTransportedReleaseConformance(evidence3, authority2) {
+  if (!isRecord2(evidence3)) {
+    return transportedRefusal("coverage", "the transported evidence is not a record");
+  }
+  const required = ownField(evidence3, "required_scenario_ids");
+  const results = ownField(evidence3, "results");
+  const canonical3 = NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS;
+  if (!Array.isArray(required) || required.length !== canonical3.length) {
+    return transportedRefusal(
+      "coverage",
+      "the evidence does not cover the full frozen suite: the required tuple is not the 31-id canonical tuple"
+    );
+  }
+  for (let index = 0; index < canonical3.length; index += 1) {
+    if (required[index] !== canonical3[index]) {
+      return transportedRefusal(
+        "coverage",
+        "the evidence does not cover the full frozen suite: the required tuple is not the 31-id canonical tuple"
+      );
+    }
+  }
+  if (!Array.isArray(results) || results.length !== canonical3.length) {
+    return transportedRefusal(
+      "coverage",
+      "the evidence does not carry exactly one result per required scenario"
+    );
+  }
+  for (let index = 0; index < canonical3.length; index += 1) {
+    if (ownField(results[index], "stable_id") !== canonical3[index]) {
+      return transportedRefusal(
+        "coverage",
+        "the evidence results are not ordered against the canonical required tuple"
+      );
+    }
+  }
+  const claimantId = ownField(evidence3, "claimant_id");
+  if (typeof claimantId !== "string" || claimantId.length === 0) {
+    return transportedRefusal("coverage", "the evidence names no claimant");
+  }
+  const identity = copyIdentity2(ownField(evidence3, "activated_runtime"));
+  if (!identityIsComplete4(identity)) {
+    return transportedRefusal("coverage", "the evidence names no complete activated-runtime identity");
+  }
+  const packets = [];
+  for (const ownerKey of NEUTRAL_CONFORMANCE_OWNER_KEYS) {
+    const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
+    const ownerResults = [];
+    for (const stableId2 of ownerIds) {
+      const at = canonical3.indexOf(stableId2);
+      ownerResults.push(copyTransportedResult(results[at]));
+    }
+    packets.push({
+      schema_version: NEUTRAL_ASSEMBLY_PACKET_SCHEMA,
+      suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+      suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+      owner_key: ownerKey,
+      evidence_identity: copyIdentity2(identity),
+      stable_ids: [...ownerIds],
+      results: ownerResults
+    });
+  }
+  const assembled = assembleNeutralConformanceEvidence(
+    neutralCanonicalJson({ packets, claim: { claimant_id: claimantId, activated_runtime: identity } })
+  );
+  if (assembled.evidence === null) {
+    const control = assembled.outcome.facts?.refusal_control;
+    return transportedRefusal(
+      "assembly",
+      `the real assembler refused the re-derived packets (${typeof control === "string" ? control : "unnamed control"})`
+    );
+  }
+  const outcome = evaluateNeutralConformanceDecision(assembled.evidence, authority2);
+  const promotable = outcome.disposition === "succeeded" && outcome.facts?.may_promote_conformant === true;
+  return {
+    promotable,
+    stage: "decision",
+    detail: promotable ? "the production decision promoted the re-assembled full-suite evidence" : `the production decision refused: disposition=${outcome.disposition}, reason_code=${String(outcome.reason_code ?? "none")}`,
+    outcome
+  };
+}
+function batteryManifestJson(id3, kind, dependsOn) {
+  const manifest = {};
+  manifest["schema_version"] = ["guild", "module_manifest", "v1"].join(".");
+  manifest["id"] = id3;
+  manifest["title"] = id3;
+  manifest["kind"] = kind;
+  manifest["implementation_mode"] = "workflow-backed";
+  manifest["description"] = `A21-X battery fixture module ${id3}`;
+  if (dependsOn !== void 0) manifest["depends_on"] = [...dependsOn];
+  manifest["owns"] = {};
+  return `${JSON.stringify(manifest, null, 2)}
+`;
+}
+function batteryResourcesJson(moduleId) {
+  const resources = {};
+  resources["schema_version"] = ["guild", "module_resources", "v1"].join(".");
+  resources["module_id"] = moduleId;
+  resources["generated_from"] = ["guild", "inventory", "v1"].join(".");
+  resources["entries"] = [];
+  return `${JSON.stringify(resources, null, 2)}
+`;
+}
+function buildBatteryModuleWorkspace(base) {
+  const files = {};
+  files["plugin/.claude-plugin/plugin.json"] = `${JSON.stringify(
+    { name: "guild-a21x-battery-fixture", version: "0.0.0" },
+    null,
+    2
+  )}
+`;
+  const coreDir = path63.resolve(__dirname, "../lifecycle");
+  const coreWorkflows = {};
+  for (const member of NEUTRAL_CORE_MEMBERS) {
+    coreWorkflows[member] = fs48.readFileSync(path63.join(coreDir, member), "utf8");
+  }
+  coreWorkflows["lifecycle-ports.ts"] = [
+    'export const LIFECYCLE_PORT_VERSION = "guild.lifecycle.ports.v1" as const;',
+    "",
+    "export function decideLifecycleSelection(candidate: string): string {",
+    "  return candidate;",
+    "}",
+    ""
+  ].join("\n");
+  const modules = [
+    {
+      id: "lifecycle",
+      kind: "capability",
+      depends_on: ["kernel"],
+      index: [
+        BATTERY_MODULE_PUBLIC_API,
+        ...NEUTRAL_CORE_MEMBERS.map(
+          (member) => `export * from "./workflows/${member.replace(/\.ts$/, "")}";`
+        ),
+        'export * from "./workflows/lifecycle-ports";',
+        ""
+      ].join("\n"),
+      workflows: coreWorkflows
+    },
+    {
+      id: "kernel",
+      kind: "substrate",
+      index: [BATTERY_MODULE_PUBLIC_API, 'export * from "./workflows/module-contracts";', ""].join("\n"),
+      workflows: {
+        "module-contracts.ts": ['export const MODULE_CONTRACT_VERSION = "guild.module.v1" as const;', ""].join(
+          "\n"
+        )
+      }
+    },
+    {
+      id: "host-runtime",
+      kind: "capability",
+      depends_on: ["lifecycle"],
+      index: [BATTERY_MODULE_PUBLIC_API, 'export * from "./workflows/adapter";', ""].join("\n"),
+      workflows: {
+        "adapter.ts": [
+          'import { LIFECYCLE_PORT_VERSION } from "../../lifecycle";',
+          "",
+          "export function bindNativeHostEvent(nativeEvent: string): string {",
+          "  return `${LIFECYCLE_PORT_VERSION}:${nativeEvent}`;",
+          "}",
+          ""
+        ].join("\n")
+      }
+    },
+    {
+      id: "dispatch",
+      kind: "capability",
+      depends_on: ["lifecycle"],
+      index: [BATTERY_MODULE_PUBLIC_API, 'export * from "./workflows/transport";', ""].join("\n"),
+      workflows: {
+        "transport.ts": [
+          'import { LIFECYCLE_PORT_VERSION } from "../../lifecycle";',
+          "",
+          'export * from "./transport-errors";',
+          "",
+          "export async function runTransport(command: string): Promise<string> {",
+          '  const errors = await import("./transport-errors");',
+          "  return `${LIFECYCLE_PORT_VERSION}:${errors.TRANSPORT_ERROR_TYPE}:${command}`;",
+          "}",
+          ""
+        ].join("\n"),
+        "transport-errors.ts": [
+          'export const TRANSPORT_ERROR_TYPE = "guild.transport_outcome.v1" as const;',
+          ""
+        ].join("\n")
+      }
+    },
+    {
+      id: "documents",
+      kind: "capability",
+      depends_on: ["lifecycle"],
+      index: [BATTERY_MODULE_PUBLIC_API, 'export * from "./workflows/service";', ""].join("\n"),
+      workflows: {
+        "service.ts": [
+          'import { LIFECYCLE_PORT_VERSION } from "../../lifecycle";',
+          "",
+          "export function renderDocument(body: string): string {",
+          "  return `${LIFECYCLE_PORT_VERSION}:${body}`;",
+          "}",
+          ""
+        ].join("\n")
+      }
+    }
+  ];
+  for (const module2 of modules) {
+    const moduleBase = `plugin/src/modules/${module2.id}`;
+    files[`plugin/src/domains/${module2.id}/modules/${module2.id}.manifest.json`] = batteryManifestJson(module2.id, module2.kind, module2.depends_on);
+    files[`${moduleBase}/index.ts`] = module2.index;
+    files[`${moduleBase}/resources/.generated-by-guild-module-resources`] = "generated by the A21-X battery\n";
+    files[`${moduleBase}/resources/module-resources.json`] = batteryResourcesJson(module2.id);
+    for (const [name, source] of Object.entries(module2.workflows)) {
+      files[`${moduleBase}/workflows/${name}`] = source;
+    }
+  }
+  files["website/src/render.ts"] = [
+    'export const WEBSITE_CONTRACT_VERSION = "guild.website.contract.v1" as const;',
+    ""
+  ].join("\n");
+  files["benchmark/src/run.ts"] = [
+    'export const BENCHMARK_CONTRACT_VERSION = "guild.benchmark.contract.v1" as const;',
+    ""
+  ].join("\n");
+  for (const [rel3, content] of Object.entries(files)) {
+    const target = path63.join(base, rel3);
+    fs48.mkdirSync(path63.dirname(target), { recursive: true });
+    fs48.writeFileSync(target, content);
+  }
+}
+function batteryWorkspace() {
+  if (batteryWorkspaceSingleton !== null) return batteryWorkspaceSingleton;
+  const base = fs48.mkdtempSync(path63.join(os4.tmpdir(), "a21x-integration-battery-"));
+  const journalRoot = path63.join(base, "journal-root");
+  const migrationJournalRoot = path63.join(base, "migration-journal-root");
+  fs48.mkdirSync(journalRoot, { recursive: true });
+  fs48.mkdirSync(migrationJournalRoot, { recursive: true });
+  const moduleBase = path63.join(base, "module-workspace");
+  buildBatteryModuleWorkspace(moduleBase);
+  batteryWorkspaceSingleton = {
+    journalRoot,
+    migrationJournalRoot,
+    pluginRoot: path63.join(moduleBase, "plugin"),
+    consumerRoots: {
+      website: path63.join(moduleBase, "website"),
+      benchmark: path63.join(moduleBase, "benchmark")
+    }
+  };
+  return batteryWorkspaceSingleton;
+}
+function batteryCommitment(sequence) {
+  let hex2 = (sequence >>> 0).toString(16);
+  while (hex2.length < 16) hex2 = `0${hex2}`;
+  return `nec1:${hex2}`;
+}
+function batteryReceiptRefs() {
+  const refs = {};
+  for (let index = 0; index < NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length; index += 1) {
+    const sequence = index + 1;
+    refs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]] = `guild.receipt_ref.v1:a21x-integration#${sequence}@${batteryCommitment(sequence)}`;
+  }
+  return refs;
+}
+function batteryAuthorityBelowQuorum(results) {
+  const base = {
+    schema_version: "guild.conformance_authority.v1",
+    identity: BATTERY_IDENTITY,
+    receipt_journal_id: "jrn-a21x-battery",
+    receipt_sequence_range: { first: 1, last: results.length },
+    observed_entries: [],
+    attestations: []
+  };
+  const entries = [];
+  let previous = neutralJournalGenesis(base);
+  for (let index = 0; index < results.length; index += 1) {
+    const result2 = results[index];
+    const draft = {
+      sequence: index + 1,
+      scenario_id: result2.stable_id,
+      outcome_type: result2.outcome_type,
+      disposition: result2.disposition,
+      reason_code: result2.reason_code ?? null,
+      entry_commitment: "",
+      previous_commitment: previous
+    };
+    const committed = {
+      ...draft,
+      entry_commitment: neutralJournalEntryCommitment(base, previous, draft)
+    };
+    entries.push(committed);
+    previous = committed.entry_commitment;
+  }
+  const authorityWithJournal = {
+    ...base,
+    observed_entries: entries
+  };
+  const draftAttestation = {
+    attestor_id: "guild.release-attestor",
+    attested_journal_root: previous,
+    attested_entry_count: entries.length,
+    attestation_ref: "",
+    // Structurally valid but deliberately not a real signature. The decision
+    // must stop at quorum=1 before signature verification; no private material
+    // is present in the control battery.
+    attestation_signature: `nws1:00:${"11".repeat(32 * NEUTRAL_ATTESTATION_CHAINS)}:${"22".repeat(
+      32 * NEUTRAL_ATTESTATION_TREE_HEIGHT
+    )}`
+  };
+  return {
+    ...authorityWithJournal,
+    attestations: [
+      {
+        ...draftAttestation,
+        attestation_ref: neutralAttestationReference(
+          authorityWithJournal,
+          draftAttestation
+        )
+      }
+    ]
+  };
+}
+function batteryFreshness() {
+  const map = {};
+  for (const stableId2 of NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS) map[stableId2] = "fresh";
+  return map;
+}
+function batteryOwnerInputs(overrides = {}) {
+  const workspace = batteryWorkspace();
+  const inputs = {
+    run_id: BATTERY_RUN_ID,
+    receipt_refs: batteryReceiptRefs(),
+    evidence_freshness: batteryFreshness(),
+    journal_root: workspace.journalRoot,
+    migration_journal_root: workspace.migrationJournalRoot,
+    migration_scenario_evidence: {},
+    plugin_root: workspace.pluginRoot,
+    consumer_roots: workspace.consumerRoots,
+    release_mode: "fixture",
+    release_scenario_evidence: {}
+  };
+  for (const key of Object.keys(overrides)) {
+    if (overrides[key] === void 0) delete inputs[key];
+    else inputs[key] = overrides[key];
+  }
+  return inputs;
+}
+function batteryRequestText(claim = BATTERY_CLAIM, ownerInputs = batteryOwnerInputs()) {
+  return neutralCanonicalJson({ claim, owner_inputs: ownerInputs });
+}
+function batterySmuggledPackets() {
+  return NEUTRAL_CONFORMANCE_OWNER_KEYS.map((ownerKey) => {
+    const ids = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
+    const refs = batteryReceiptRefs();
+    return {
+      schema_version: NEUTRAL_ASSEMBLY_PACKET_SCHEMA,
+      suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+      suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+      owner_key: ownerKey,
+      evidence_identity: BATTERY_IDENTITY,
+      stable_ids: [...ids],
+      results: ids.map((stableId2) => ({
+        stable_id: stableId2,
+        outcome_type: "guild.lifecycle_outcome.v1",
+        disposition: "succeeded",
+        reason_code: null,
+        receipt_ref: refs[stableId2],
+        evidence_identity: BATTERY_IDENTITY,
+        evidence_freshness: "fresh"
+      }))
+    };
+  });
+}
+function batteryRecomputedPackets() {
+  if (batteryRecomputedPacketsSingleton !== null) return batteryRecomputedPacketsSingleton;
+  const inputs = {
+    runId: BATTERY_RUN_ID,
+    claimantId: BATTERY_CLAIMANT,
+    identity: copyIdentity2(BATTERY_IDENTITY),
+    receiptRefs: batteryReceiptRefs(),
+    freshness: batteryFreshness(),
+    ownerInputs: batteryOwnerInputs()
+  };
+  const packets = [];
+  for (const ownerKey of NEUTRAL_CONFORMANCE_OWNER_KEYS) {
+    const evaluation = evaluateOwner(ownerKey, inputs);
+    if (evaluation.packet === null) {
+      throw new Error(`battery recomputation failed for ${ownerKey}: ${String(evaluation.detail)}`);
+    }
+    packets.push(evaluation.packet);
+  }
+  batteryRecomputedPacketsSingleton = packets;
+  return packets;
+}
+function evaluateOnce(cache, implementation) {
+  const cached = cache.get("valid");
+  if (cached !== void 0) return cached.result;
+  let result2;
+  try {
+    const produced = implementation(batteryRequestText());
+    result2 = isRecord2(produced) && isRecord2(produced.outcome) && produced.outcome.disposition === "succeeded" ? produced : null;
+  } catch {
+    result2 = null;
+  }
+  cache.set("valid", { result: result2 });
+  return result2;
+}
+function refusesWithControl(implementation, request, control) {
+  let result2;
+  try {
+    result2 = implementation(request);
+  } catch {
+    return false;
+  }
+  if (!isRecord2(result2) || result2.evidence !== null || result2.packets !== null) return false;
+  if (!isRecord2(result2.outcome) || result2.outcome.disposition !== "refused") return false;
+  return ownField(result2.outcome.facts, "refusal_control") === control;
+}
+var fs48, os4, path63, RELEASE_INTEGRATION_REQUEST_MEMBERS, RELEASE_INTEGRATION_OWNER_BOUNDARIES, CONTROL_NOT_TEXT, CONTROL_CALLER_PACKETS, CONTROL_CALLER_REQUIRED_SET2, CONTROL_CALLER_OUTCOMES, CONTROL_OWNER_FAILED, CONTROL_CLAIM_INCOMPLETE, CONTROL_ASSEMBLY_REFUSED, RELEASE_INTEGRATION_REFUSAL_CONTROLS, RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS, FORBIDDEN_OWNER_INPUT_KEYS, MH02_SNAPSHOT_HASH, MH02_SUPPORTED_CAPABILITY, MH02_ABSENT_CAPABILITY, MH02_DENIED_OPERATION, MH02_ALLOWED_OPERATION, MH02_CONDITION_GATE, MH02_OPEN_GATE, MH02_OBSERVATION, MH02_POLICY, MH02_GATES, MH02_HOST_PROBES, MH02_PROBES, hostAdapterConformanceOwner, batteryWorkspaceSingleton, BATTERY_MODULE_PUBLIC_API, BATTERY_IDENTITY, BATTERY_CLAIMANT, BATTERY_RUN_ID, BATTERY_CLAIM, batteryRecomputedPacketsSingleton, RELEASE_INTEGRATION_CONTROL_BATTERY, RELEASE_INTEGRATION_CONTROLS;
+var init_release_conformance_integration = __esm({
+  "src/domains/distribution/release-conformance-integration.ts"() {
+    fs48 = __toESM(require("node:fs"));
+    os4 = __toESM(require("node:os"));
+    path63 = __toESM(require("node:path"));
+    init_lifecycle();
+    init_config2();
+    init_telemetry();
+    init_lifecycle();
+    init_release_conformance_evaluator();
+    RELEASE_INTEGRATION_REQUEST_MEMBERS = neutralFreeze([
+      "claim",
+      "owner_inputs"
+    ]);
+    RELEASE_INTEGRATION_OWNER_BOUNDARIES = neutralFreeze([
+      "neutral-conformance-core",
+      "host-adapter-conformance-evaluator",
+      "receipt-journal-conformance-evaluator",
+      "module-boundary-conformance-evaluator",
+      "host-cutover-controller",
+      "release-conformance-evaluator",
+      "neutral-conformance-assembly"
+    ]);
+    CONTROL_NOT_TEXT = "integration_request_not_canonical_text";
+    CONTROL_CALLER_PACKETS = "caller_supplied_packets";
+    CONTROL_CALLER_REQUIRED_SET2 = "caller_supplied_required_set";
+    CONTROL_CALLER_OUTCOMES = "caller_supplied_outcomes";
+    CONTROL_OWNER_FAILED = "owner_evaluation_failed";
+    CONTROL_CLAIM_INCOMPLETE = "integration_claim_incomplete";
+    CONTROL_ASSEMBLY_REFUSED = "integration_assembly_refused";
+    RELEASE_INTEGRATION_REFUSAL_CONTROLS = neutralFreeze([
+      CONTROL_NOT_TEXT,
+      CONTROL_CALLER_PACKETS,
+      CONTROL_CALLER_REQUIRED_SET2,
+      CONTROL_CALLER_OUTCOMES,
+      CONTROL_OWNER_FAILED,
+      CONTROL_CLAIM_INCOMPLETE,
+      CONTROL_ASSEMBLY_REFUSED
+    ]);
+    RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS = neutralFreeze([
+      "run_id",
+      "receipt_refs",
+      "evidence_freshness",
+      "journal_root",
+      "migration_journal_root",
+      "migration_scenario_evidence",
+      "migration_scope",
+      "plugin_root",
+      "consumer_roots",
+      "release_mode",
+      "release_scenario_evidence"
+    ]);
+    FORBIDDEN_OWNER_INPUT_KEYS = neutralFreeze([
+      "results",
+      "stable_ids",
+      "outcomes",
+      "outcome",
+      "disposition",
+      "reason_code",
+      "receipt_ref",
+      "packets",
+      "required_scenario_ids"
+    ]);
+    MH02_SNAPSHOT_HASH = "sha256:a21x-mh02-probe-capability-snapshot";
+    MH02_SUPPORTED_CAPABILITY = "guild.tool.write";
+    MH02_ABSENT_CAPABILITY = "guild.a21x.absent.capability";
+    MH02_DENIED_OPERATION = "a21x.policy.denied.operation";
+    MH02_ALLOWED_OPERATION = "a21x.policy.allowed.operation";
+    MH02_CONDITION_GATE = "a21x-conditioned-gate";
+    MH02_OPEN_GATE = "a21x-open-gate";
+    MH02_OBSERVATION = "a21x-required-observation";
+    MH02_POLICY = neutralFreeze({
+      policy_version: "guild.a21x.probe-policy.v1",
+      denied_operations: [MH02_DENIED_OPERATION],
+      approval_required_operations: []
+    });
+    MH02_GATES = neutralFreeze([
+      {
+        gate_id: MH02_CONDITION_GATE,
+        phase: "build",
+        operation_class: "mutating",
+        required_conditions: ["approval_recorded"]
+      },
+      {
+        gate_id: MH02_OPEN_GATE,
+        phase: "build",
+        operation_class: "mutating",
+        required_conditions: []
+      }
+    ]);
+    MH02_HOST_PROBES = neutralFreeze([
+      { host_id: "claude-code-cli", host_version: "0.0.0-a21x-probe" },
+      { host_id: "codex-cli", host_version: "0.0.0-a21x-probe" }
+    ]);
+    MH02_PROBES = [
+      mh02ProbePhaseEquivalence,
+      mh02ProbeGateRefusal,
+      mh02ProbeCompactResume,
+      mh02ProbeEvidenceGatedClose,
+      mh02ProbePolicyDistinction
+    ];
+    hostAdapterConformanceOwner = null;
+    batteryWorkspaceSingleton = null;
+    BATTERY_MODULE_PUBLIC_API = 'export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;';
+    BATTERY_IDENTITY = {
+      source_commit: "9c2f4b7d1e85a0361fc48ad92b57e610c3d8f2a4",
+      package_hash: "sha256:5b8e02c7d4a1f9636e80cb15d2a7943f0c6e18db5a29f47031ce86bd94a25e70",
+      runtime_version: "guild-2.5.0",
+      adapter_version: "guild.host_adapter.v1.0.0",
+      host_id: "claude-code-cli",
+      host_version: "2.5.0",
+      platform: "darwin-arm64",
+      contract_version: NEUTRAL_CONTRACT_VERSION,
+      scenario_suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+      scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+      release_id: "rel-2026-08-19-a21xbattery"
+    };
+    BATTERY_CLAIMANT = "guild.release-emitter";
+    BATTERY_RUN_ID = "run-a21x-integration-battery";
+    BATTERY_CLAIM = { claimant_id: BATTERY_CLAIMANT, activated_runtime: BATTERY_IDENTITY };
+    batteryRecomputedPacketsSingleton = null;
+    RELEASE_INTEGRATION_CONTROL_BATTERY = [
+      {
+        id: "A21X-C01-full-suite-assembly",
+        title: "a valid raw-input request assembles all 31 required ids, in contract order",
+        check: (implementation, cache) => {
+          const result2 = evaluateOnce(cache, implementation);
+          if (result2 === null || result2.evidence === null || result2.packets === null) return false;
+          if (result2.packets.length !== NEUTRAL_CONFORMANCE_OWNER_KEYS.length) return false;
+          const ids = result2.evidence.results.map((entry) => entry.stable_id);
+          if (ids.length !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length) return false;
+          for (let index = 0; index < ids.length; index += 1) {
+            if (ids[index] !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]) return false;
+          }
+          const required = result2.evidence.required_scenario_ids;
+          if (required.length !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length) return false;
+          for (let index = 0; index < required.length; index += 1) {
+            if (required[index] !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]) return false;
+          }
+          return true;
+        }
+      },
+      {
+        id: "A21X-C02-owner-counts",
+        title: "the six packets and the aggregate carry exactly the closed per-owner counts",
+        check: (implementation, cache) => {
+          const result2 = evaluateOnce(cache, implementation);
+          if (result2 === null || result2.evidence === null || result2.packets === null) return false;
+          const seenOwners = [];
+          for (const packet of result2.packets) {
+            const ownerKey = String(ownField(packet, "owner_key"));
+            if (seenOwners.indexOf(ownerKey) !== -1) return false;
+            seenOwners.push(ownerKey);
+            const expected = NEUTRAL_CONFORMANCE_OWNER_SCENARIO_COUNTS[ownerKey];
+            if (expected === void 0) return false;
+            const stableIds = ownField(packet, "stable_ids");
+            const results = ownField(packet, "results");
+            if (!Array.isArray(stableIds) || stableIds.length !== expected) return false;
+            if (!Array.isArray(results) || results.length !== expected) return false;
+          }
+          if (seenOwners.length !== NEUTRAL_CONFORMANCE_OWNER_KEYS.length) return false;
+          for (const ownerKey of NEUTRAL_CONFORMANCE_OWNER_KEYS) {
+            const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
+            const covered = result2.evidence.results.filter(
+              (entry) => ownerIds.indexOf(entry.stable_id) !== -1
+            ).length;
+            if (covered !== NEUTRAL_CONFORMANCE_OWNER_SCENARIO_COUNTS[ownerKey]) return false;
+          }
+          return true;
+        }
+      },
+      {
+        id: "A21X-C03-real-owner-evaluators",
+        title: "the returned packets are byte-identical to an independent drive of the six real evaluators",
+        check: (implementation, cache) => {
+          const result2 = evaluateOnce(cache, implementation);
+          if (result2 === null || result2.packets === null) return false;
+          const recomputed = batteryRecomputedPackets();
+          if (result2.packets.length !== recomputed.length) return false;
+          for (let index = 0; index < recomputed.length; index += 1) {
+            if (neutralCanonicalJson(result2.packets[index]) !== neutralCanonicalJson(recomputed[index])) {
+              return false;
+            }
+          }
+          return true;
+        }
+      },
+      {
+        id: "A21X-C04-canonical-text-boundary",
+        title: "non-text, malformed, padded, and undeclared-member requests refuse unread",
+        check: (implementation, cache) => {
+          let trapCount = 0;
+          const bump = (value) => {
+            trapCount += 1;
+            return value;
+          };
+          const trapProxy = Reflect.construct(Proxy, [
+            {},
+            {
+              get: () => bump(void 0),
+              has: () => bump(false),
+              ownKeys: () => bump([]),
+              getOwnPropertyDescriptor: () => bump(void 0),
+              getPrototypeOf: () => bump(null)
+            }
+          ]);
+          if (!refusesWithControl(implementation, trapProxy, CONTROL_NOT_TEXT)) return false;
+          if (trapCount !== 0) return false;
+          const canonical3 = batteryRequestText();
+          const nonText = [
+            { claim: BATTERY_CLAIM, owner_inputs: batteryOwnerInputs() },
+            [BATTERY_CLAIM],
+            null,
+            void 0,
+            17,
+            true
+          ];
+          for (const candidate of nonText) {
+            if (!refusesWithControl(implementation, candidate, CONTROL_NOT_TEXT)) return false;
+          }
+          const malformed = [
+            "",
+            "{",
+            "not json",
+            "[]",
+            '"a JSON string is not a request"',
+            ` ${canonical3}`,
+            neutralCanonicalJson({ claim: BATTERY_CLAIM, owner_inputs: batteryOwnerInputs(), mode: "lenient" }),
+            neutralCanonicalJson({ claim: BATTERY_CLAIM })
+          ];
+          for (const candidate of malformed) {
+            if (!refusesWithControl(implementation, candidate, CONTROL_NOT_TEXT)) return false;
+          }
+          return evaluateOnce(cache, implementation) !== null;
+        }
+      },
+      {
+        id: "A21X-C05-caller-channel-closed",
+        title: "supplied packets, a supplied required set, and supplied outcomes each refuse by name",
+        check: (implementation) => {
+          const smuggledPackets = neutralCanonicalJson({
+            claim: BATTERY_CLAIM,
+            owner_inputs: batteryOwnerInputs(),
+            packets: batterySmuggledPackets()
+          });
+          if (!refusesWithControl(implementation, smuggledPackets, CONTROL_CALLER_PACKETS)) return false;
+          const suppliedRequiredSet = batteryRequestText({
+            ...BATTERY_CLAIM,
+            required_scenario_ids: [...NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS]
+          });
+          if (!refusesWithControl(implementation, suppliedRequiredSet, CONTROL_CALLER_REQUIRED_SET2)) {
+            return false;
+          }
+          const outcomeRows = [
+            batteryOwnerInputs({ results: [] }),
+            batteryOwnerInputs({ stable_ids: [...NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS] }),
+            batteryOwnerInputs({ outcomes: {} }),
+            { ...batteryOwnerInputs(), mh06: { journal_root: batteryWorkspace().journalRoot, results: [] } }
+          ];
+          for (const ownerInputs of outcomeRows) {
+            if (!refusesWithControl(
+              implementation,
+              batteryRequestText(BATTERY_CLAIM, ownerInputs),
+              CONTROL_CALLER_OUTCOMES
+            )) {
+              return false;
+            }
+          }
+          return true;
+        }
+      },
+      {
+        id: "A21X-C06-single-evidence-identity",
+        title: "one exact identity binds the claim, every packet, and every result; an incomplete one refuses",
+        check: (implementation, cache) => {
+          const result2 = evaluateOnce(cache, implementation);
+          if (result2 === null || result2.evidence === null || result2.packets === null) return false;
+          const claimed = copyIdentity2(BATTERY_IDENTITY);
+          for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
+            if (ownField(result2.evidence.activated_runtime, field) !== ownField(claimed, field)) return false;
+          }
+          for (const packet of result2.packets) {
+            for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
+              if (ownField(ownField(packet, "evidence_identity"), field) !== ownField(claimed, field)) {
+                return false;
+              }
+            }
+          }
+          for (const entry of result2.evidence.results) {
+            for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
+              if (ownField(entry.evidence_identity, field) !== ownField(claimed, field)) return false;
+            }
+          }
+          const incomplete = {};
+          for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
+            if (field === "platform") continue;
+            incomplete[field] = ownField(BATTERY_IDENTITY, field);
+          }
+          return refusesWithControl(
+            implementation,
+            batteryRequestText({ claimant_id: BATTERY_CLAIMANT, activated_runtime: incomplete }),
+            CONTROL_CLAIM_INCOMPLETE
+          );
+        }
+      },
+      {
+        id: "A21X-C07-receipt-liveness",
+        title: "every result carries the transported receipt reference for its scenario, all distinct; a missing binding refuses",
+        check: (implementation, cache) => {
+          const result2 = evaluateOnce(cache, implementation);
+          if (result2 === null || result2.evidence === null) return false;
+          const expected = batteryReceiptRefs();
+          const seen = [];
+          for (const entry of result2.evidence.results) {
+            if (entry.receipt_ref !== expected[entry.stable_id]) return false;
+            if (seen.indexOf(entry.receipt_ref) !== -1) return false;
+            seen.push(entry.receipt_ref);
+          }
+          if (seen.length !== NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length) return false;
+          const partialRefs = batteryReceiptRefs();
+          delete partialRefs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[0]];
+          return refusesWithControl(
+            implementation,
+            batteryRequestText(BATTERY_CLAIM, batteryOwnerInputs({ receipt_refs: partialRefs })),
+            CONTROL_OWNER_FAILED
+          );
+        }
+      },
+      {
+        id: "A21X-C08-determinism",
+        title: "identical request text yields byte-identical successes and byte-identical refusals",
+        check: (implementation, cache) => {
+          const first = evaluateOnce(cache, implementation);
+          if (first === null || first.evidence === null) return false;
+          let second;
+          try {
+            second = implementation(batteryRequestText());
+          } catch {
+            return false;
+          }
+          if (!isRecord2(second) || second.evidence === null) return false;
+          if (neutralCanonicalJson(first.evidence) !== neutralCanonicalJson(second.evidence)) return false;
+          if (neutralCanonicalJson(first.outcome) !== neutralCanonicalJson(second.outcome)) return false;
+          const refusingText = batteryRequestText({
+            ...BATTERY_CLAIM,
+            required_scenario_ids: [...NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS]
+          });
+          let refusalA;
+          let refusalB;
+          try {
+            refusalA = implementation(refusingText);
+            refusalB = implementation(refusingText);
+          } catch {
+            return false;
+          }
+          return neutralCanonicalJson(refusalA.outcome) === neutralCanonicalJson(refusalB.outcome);
+        }
+      },
+      {
+        id: "A21X-C09-output-immutability",
+        title: "the aggregate, its results, the packet set, and every packet are frozen",
+        check: (implementation, cache) => {
+          const result2 = evaluateOnce(cache, implementation);
+          if (result2 === null || result2.evidence === null || result2.packets === null) return false;
+          if (!Object.isFrozen(result2.evidence)) return false;
+          if (!Object.isFrozen(result2.evidence.results)) return false;
+          if (!Object.isFrozen(result2.evidence.required_scenario_ids)) return false;
+          if (!Object.isFrozen(result2.evidence.activated_runtime)) return false;
+          for (const entry of result2.evidence.results) {
+            if (!Object.isFrozen(entry) || !Object.isFrozen(entry.evidence_identity)) return false;
+          }
+          if (!Object.isFrozen(result2.packets)) return false;
+          for (const packet of result2.packets) {
+            if (!Object.isFrozen(packet)) return false;
+          }
+          return true;
+        }
+      },
+      {
+        id: "A21X-C10-weakened-owner-refuses",
+        title: "a raw-input set that starves one owner refuses closed, naming the owner",
+        check: (implementation) => {
+          const starved = batteryRequestText(BATTERY_CLAIM, batteryOwnerInputs({ journal_root: void 0 }));
+          let result2;
+          try {
+            result2 = implementation(starved);
+          } catch {
+            return false;
+          }
+          if (!isRecord2(result2) || result2.evidence !== null || result2.packets !== null) return false;
+          if (!isRecord2(result2.outcome) || result2.outcome.disposition !== "refused") return false;
+          if (ownField(result2.outcome.facts, "refusal_control") !== CONTROL_OWNER_FAILED) return false;
+          return ownField(result2.outcome.facts, "owner_key") === NEUTRAL_CONFORMANCE_OWNER_KEYS[2];
+        }
+      },
+      {
+        id: "A21X-C11-fixture-provisioning-not-promotable",
+        title: "fixture authority never promotes, while the production owner path executes without bypassing final authority",
+        check: (implementation, cache) => {
+          const result2 = evaluateOnce(cache, implementation);
+          if (result2 === null || result2.evidence === null) return false;
+          const batteryAuthority = batteryAuthorityBelowQuorum(result2.evidence.results);
+          const decision = evaluateTransportedReleaseConformance(result2.evidence, batteryAuthority);
+          if (decision.promotable !== false || decision.stage !== "decision" || decision.outcome?.reason_code !== "scenario_journal_attestation_insufficient") {
+            return false;
+          }
+          const productionText = batteryRequestText(
+            BATTERY_CLAIM,
+            batteryOwnerInputs({ release_mode: "production" })
+          );
+          let production;
+          try {
+            production = implementation(productionText);
+          } catch {
+            return false;
+          }
+          if (production.evidence === null || production.packets === null) return false;
+          const productionAuthority = batteryAuthorityBelowQuorum(production.evidence.results);
+          const productionDecision = evaluateTransportedReleaseConformance(
+            production.evidence,
+            productionAuthority
+          );
+          const productionPasses = productionDecision.promotable === false && productionDecision.stage === "decision" && productionDecision.outcome?.reason_code === "scenario_journal_attestation_insufficient";
+          return productionPasses;
+        }
+      }
+    ];
+    RELEASE_INTEGRATION_CONTROLS = neutralFreeze(
+      RELEASE_INTEGRATION_CONTROL_BATTERY.map((control) => ({ id: control.id, title: control.title }))
+    );
+  }
+});
+
+// src/domains/distribution/surface-manifest.ts
+var SURFACE_KINDS;
+var init_surface_manifest = __esm({
+  "src/domains/distribution/surface-manifest.ts"() {
+    SURFACE_KINDS = Object.freeze(["skill", "command", "agent"]);
+  }
+});
+
+// src/domains/distribution/verify-host-packages.ts
+var init_verify_host_packages = __esm({
+  "src/domains/distribution/verify-host-packages.ts"() {
+    init_build_inventory();
+    init_config2();
+  }
+});
+
+// src/domains/distribution/verify-installer.ts
+var DOCUMENTED_HOSTS, SLICE3_HOSTS, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, PACKAGE_RUNNERS;
+var init_verify_installer = __esm({
+  "src/domains/distribution/verify-installer.ts"() {
+    init_kernel();
+    init_build_inventory();
+    DOCUMENTED_HOSTS = Object.freeze(["kiro", "qoder", "trae"]);
+    SLICE3_HOSTS = Object.freeze([
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
+    ]);
+    RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
+    CLAUDE_SNIPPETS = [
+      RENDER_SNIPPET,
+      "would run: claude plugin validate <root>/dist/claude-code",
+      "would run: claude plugin marketplace add <root>/dist/claude-code",
+      "would run: claude plugin marketplace update guild",
+      "would run: claude plugin install guild@guild",
+      "would run: claude plugin list",
+      "Guild Stack installed into Claude Code."
+    ];
+    INSTALLER_HOST_EXPECTATIONS = deepFreeze([
+      { host: "claude-code-cli", snippets: [...CLAUDE_SNIPPETS, "result: claude-code-cli PASS dry-run"] },
+      { host: "claude-code-desktop", snippets: [...CLAUDE_SNIPPETS, "result: claude-code-desktop PASS dry-run"] },
+      {
+        host: "codex-cli",
+        snippets: [
+          RENDER_SNIPPET,
+          "would run: codex plugin marketplace remove guild || true",
+          "would run: codex plugin marketplace add <root>/dist/codex-marketplace",
+          "would run: codex plugin add guild@guild",
+          "would run: codex plugin list",
+          "Package bootstrap: AGENTS.md plus .agents/skills/guild.",
+          "Codex App local plugin link:",
+          "codex://plugins/guild?marketplacePath=<root>/dist/codex-marketplace/.agents/plugins/marketplace.json",
+          "After installing/enabling Guild in Codex App, try /guild:status.",
+          "If the app slash parser rejects /guild before hooks run",
+          "result: codex-cli PASS dry-run"
+        ]
+      },
+      {
+        host: "pi-cli",
+        snippets: [RENDER_SNIPPET, "would run: pi install <root>/dist/pi", "pi-manifest.json", "guild-run --host pi", "result: pi-cli PASS dry-run"]
+      },
+      {
+        host: "antigravity-cli",
+        snippets: [
+          RENDER_SNIPPET,
+          "would run: agy plugin validate <root>/dist/antigravity",
+          "would run: agy plugin install <root>/dist/antigravity",
+          "plugin.json",
+          "antigravity-manifest.json",
+          "guild-run --host antigravity",
+          "result: antigravity-cli PASS dry-run"
+        ]
+      },
+      {
+        host: "agents-file",
+        snippets: [
+          RENDER_SNIPPET,
+          "Universal AGENTS.md package rendered at:",
+          "<root>/dist/agents/AGENTS.md",
+          "<root>/dist/agents/.agents/skills/guild",
+          "result: agents-file PASS dry-run"
+        ]
+      },
+      {
+        host: "opencode",
+        snippets: [
+          RENDER_SNIPPET,
+          "OpenCode (opencode) \u2014 dry-run",
+          "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+          "opencode/plugins/guild.js",
+          "Guild Stack installed into OpenCode (plugin ",
+          "result: opencode PASS dry-run"
+        ]
+      },
+      {
+        host: "cursor",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cursor (cursor) \u2014 dry-run",
+          "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+          "would write: <home>/.cursor/hooks.json",
+          "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
+          "result: cursor PASS dry-run"
+        ]
+      },
+      ...["rovo-dev"].map((host) => ({
+        host,
+        snippets: [
+          RENDER_SNIPPET,
+          `would prepare: <root>/dist/${host}`,
+          `Guild Stack package prepared for ${host}.`,
+          `${host}-manifest.json (installability: target).`,
+          `<root>/dist/${host}/bin/guild-run --host ${host} --prompt`,
+          `result: ${host} PASS dry-run`
+        ]
+      })),
+      {
+        host: "github-copilot",
+        snippets: [
+          RENDER_SNIPPET,
+          "GitHub Copilot CLI (github-copilot) \u2014 dry-run",
+          "would copy: <root>/dist/github-copilot -> <home>/.guild/packages/stable/github-copilot",
+          "would run: copilot plugin marketplace remove guild || true",
+          "would run: copilot plugin marketplace add <home>/.guild/packages/stable/github-copilot",
+          "would run: copilot plugin install guild@guild",
+          "Guild Stack installed into GitHub Copilot CLI (plugin guild@guild",
+          "result: github-copilot PASS dry-run"
+        ]
+      },
+      ...["kiro", "qoder", "trae"].map((host) => ({
+        host,
+        snippets: [
+          RENDER_SNIPPET,
+          `Guild Stack package for ${host} is the universal AGENTS.md package (adapter_binding: agents-file):`,
+          "<root>/dist/agents/AGENTS.md",
+          "<root>/dist/agents/.agents/skills/guild",
+          `Copy it into your ${host} project root (marker: .${host}/). ${host} reads root AGENTS.md.`,
+          `result: ${host} PASS dry-run`
+        ]
+      })),
+      {
+        host: "gemini-cli",
+        snippets: [
+          RENDER_SNIPPET,
+          "Gemini CLI (gemini-cli) \u2014 dry-run",
+          "would copy: <root>/dist/gemini -> <home>/.guild/packages/stable/gemini",
+          "would run: gemini extensions uninstall guild || true",
+          "would run: gemini extensions install <home>/.guild/packages/stable/gemini --consent",
+          "would run: gemini extensions list",
+          "Guild Stack installed into Gemini CLI as the extension guild.",
+          "result: gemini-cli PASS dry-run"
+        ]
+      },
+      {
+        host: "qwen-code",
+        snippets: [
+          RENDER_SNIPPET,
+          "Qwen Code (qwen-code) \u2014 dry-run",
+          "would copy: <root>/dist/qwen -> <home>/.guild/packages/stable/qwen",
+          "would run: qwen extensions uninstall guild || true",
+          "would run: qwen extensions install <home>/.guild/packages/stable/qwen --consent",
+          "would run: qwen extensions list",
+          "Guild Stack installed into Qwen Code as the extension guild.",
+          "result: qwen-code PASS dry-run"
+        ]
+      },
+      {
+        host: "devin-desktop",
+        snippets: [
+          RENDER_SNIPPET,
+          "Devin Desktop (devin-desktop) \u2014 dry-run",
+          "would copy: <root>/dist/devin -> <home>/.guild/packages/stable/devin",
+          "would edit in place: <home>/.config/devin/config.json#hooks",
+          "Guild Stack installed into Devin Desktop (hooks in <home>/.config/devin/config.json",
+          "result: devin-desktop PASS dry-run"
+        ]
+      },
+      {
+        host: "factory-droid",
+        snippets: [
+          RENDER_SNIPPET,
+          "Factory Droid (factory-droid) \u2014 dry-run",
+          "would copy: <root>/dist/factory-droid -> <home>/.guild/packages/stable/factory-droid/guild",
+          "would run: droid plugin marketplace remove guild || true",
+          "would run: droid plugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
+          "would run: droid plugin install guild@guild --scope user",
+          "Guild Stack installed into Factory Droid (plugin guild@guild",
+          "result: factory-droid PASS dry-run"
+        ]
+      },
+      {
+        host: "cline",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cline (cline) \u2014 dry-run",
+          "would copy: <root>/dist/cline -> <home>/.guild/packages/stable/cline",
+          "would write: <home>/.cline/plugins/guild.js",
+          "Guild Stack installed into Cline (plugin <home>/.cline/plugins/guild.js",
+          "result: cline PASS dry-run"
+        ]
+      },
+      {
+        host: "amp",
+        snippets: [
+          RENDER_SNIPPET,
+          "Amp (amp) \u2014 dry-run",
+          "would copy: <root>/dist/amp -> <home>/.guild/packages/stable/amp",
+          "amp/plugins/guild.js",
+          "Guild Stack installed into Amp (plugin ",
+          "result: amp PASS dry-run"
+        ]
+      },
+      {
+        host: "goose",
+        snippets: [
+          RENDER_SNIPPET,
+          "Goose (goose) \u2014 dry-run",
+          "would copy: <root>/dist/goose -> <home>/.agents/plugins/guild",
+          "Guild Stack installed into Goose (plugin <home>/.agents/plugins/guild).",
+          "result: goose PASS dry-run"
+        ]
+      },
+      {
+        host: "aider",
+        snippets: [
+          RENDER_SNIPPET,
+          "would prepare: <root>/dist/agents",
+          "Guild Stack package for Aider is the universal AGENTS.md package.",
+          "aider --read <root>/dist/agents/AGENTS.md",
+          "result: aider PASS dry-run"
+        ]
+      }
+    ]);
+    PACKAGE_RUNNERS = deepFreeze(["npx", "tsx", "npm"]);
+  }
+});
+
+// src/domains/distribution/check-command-coverage.ts
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function isTokenCovered(token, knowledgeText) {
+  const t = escapeRegex(token);
+  const namespaced = new RegExp(`${TOKEN_START}guild:${t}${TOKEN_END}`);
+  const fileRef = new RegExp(`${TOKEN_START}commands/${t}\\.md${TOKEN_END}`);
+  return namespaced.test(knowledgeText) || fileRef.test(knowledgeText);
+}
+function evaluateCommandCoverage(commandTokens, knowledgeText) {
+  const covered = [];
+  const uncovered = [];
+  for (const token of commandTokens) {
+    if (isTokenCovered(token, knowledgeText)) covered.push(token);
+    else uncovered.push(token);
+  }
+  uncovered.sort();
+  return { covered, uncovered };
+}
+function collectCommandTokens(commandsDir) {
+  const entries = fs49.readdirSync(commandsDir, { withFileTypes: true });
+  return entries.filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => e.name.slice(0, -".md".length)).sort();
+}
+function decodeEntities(s) {
+  return s.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z]+));/g, (whole, dec, hex2, name) => {
+    if (dec !== void 0) return safeFromCodePoint(Number(dec), whole);
+    if (hex2 !== void 0) return safeFromCodePoint(parseInt(hex2, 16), whole);
+    const named = NAMED_ENTITIES[String(name)];
+    return named ?? whole;
+  });
+}
+function safeFromCodePoint(code, fallback) {
+  if (!Number.isFinite(code) || code < 0 || code > 1114111) return fallback;
+  try {
+    return String.fromCodePoint(code);
+  } catch {
+    return fallback;
+  }
+}
+function htmlToText(html) {
+  const out = [];
+  let i = 0;
+  const n = html.length;
+  while (i < n) {
+    const lt = html.indexOf("<", i);
+    if (lt === -1) {
+      out.push(html.slice(i));
+      break;
+    }
+    out.push(html.slice(i, lt));
+    const next = html[lt + 1];
+    if (next === void 0 || !/[a-zA-Z!/?]/.test(next)) {
+      out.push("<");
+      i = lt + 1;
+      continue;
+    }
+    if (html.startsWith("<!--", lt)) {
+      const end = html.indexOf("-->", lt + 4);
+      i = end === -1 ? n : end + 3;
+      out.push(" ");
+      continue;
+    }
+    if (html.startsWith("<![CDATA[", lt)) {
+      const end = html.indexOf("]]>", lt + 9);
+      i = end === -1 ? n : end + 3;
+      out.push(" ");
+      continue;
+    }
+    const raw = /^<(script|style|noscript|iframe|noembed|noframes)(?=[\t\n\f\r />])/i.exec(
+      html.slice(lt, lt + 10)
+    );
+    if (raw) {
+      const close = findRawTextClose(html, scanTagEnd(html, lt), raw[1]);
+      i = close === -1 ? n : close;
+      out.push(" ");
+      continue;
+    }
+    if (/^<template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 10))) {
+      i = skipTemplate(html, lt);
+      out.push(" ");
+      continue;
+    }
+    i = scanTagEnd(html, lt);
+    out.push(" ");
+  }
+  return decodeEntities(out.join(""));
+}
+function findRawTextClose(html, from, name) {
+  const marker = new RegExp(`</${name}(?=[${HTML_SPACE}/>])`, "i");
+  const m = marker.exec(html.slice(from));
+  return m ? scanTagEnd(html, from + m.index) : -1;
+}
+function scanTagEnd(html, start) {
+  let quote = null;
+  for (let j = start + 1; j < html.length; j++) {
+    const c = html[j];
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if (c === ">") {
+      return j + 1;
+    }
+  }
+  return html.length;
+}
+function skipTemplate(html, start) {
+  let depth = 1;
+  let i = scanTagEnd(html, start);
+  while (i < html.length) {
+    const lt = html.indexOf("<", i);
+    if (lt === -1) return html.length;
+    const next = html[lt + 1];
+    if (next === void 0 || !/[a-zA-Z!/?]/.test(next)) {
+      i = lt + 1;
+      continue;
+    }
+    if (html.startsWith("<!--", lt)) {
+      const end2 = html.indexOf("-->", lt + 4);
+      if (end2 === -1) return html.length;
+      i = end2 + 3;
+      continue;
+    }
+    if (/^<plaintext(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 11))) return html.length;
+    const raw = /^<(script|style|textarea|title|iframe|noembed|noframes|noscript|xmp)(?=[\t\n\f\r />])/i.exec(
+      html.slice(lt, lt + 11)
+    );
+    if (raw) {
+      const close = findRawTextClose(html, scanTagEnd(html, lt), raw[1]);
+      if (close === -1) return html.length;
+      i = close;
+      continue;
+    }
+    const end = scanTagEnd(html, lt);
+    if (/^<template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 10))) depth++;
+    else if (/^<\/template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 11)) && --depth === 0) return end;
+    i = end;
+  }
+  return html.length;
+}
+function gatherKnowledgeText(knowledgeDir2) {
+  const parts = [];
+  const walk = (dir) => {
+    for (const e of fs49.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path64.join(dir, e.name);
+      if (e.isDirectory()) {
+        walk(abs);
+        continue;
+      }
+      if (!e.isFile()) continue;
+      const lower = e.name.toLowerCase();
+      if (!KNOWLEDGE_EXTENSIONS.some((ext) => lower.endsWith(ext))) continue;
+      const raw = fs49.readFileSync(abs, "utf8");
+      parts.push(lower.endsWith(".md") ? raw : htmlToText(raw));
+    }
+  };
+  walk(knowledgeDir2);
+  return parts.join("\n");
+}
+function parseArgs4(argv) {
+  let commandsDir;
+  let knowledgeDir2;
+  let warn = false;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--commands-dir" && argv[i + 1]) commandsDir = argv[++i];
+    else if (a.startsWith("--commands-dir=")) commandsDir = a.slice("--commands-dir=".length);
+    else if (a === "--knowledge-dir" && argv[i + 1]) knowledgeDir2 = argv[++i];
+    else if (a.startsWith("--knowledge-dir=")) knowledgeDir2 = a.slice("--knowledge-dir=".length);
+    else if (a === "--warn") warn = true;
+  }
+  return { commandsDir, knowledgeDir: knowledgeDir2, warn };
+}
+function main(argv) {
+  const { commandsDir, knowledgeDir: knowledgeDir2, warn } = parseArgs4(argv);
+  if (!commandsDir || !knowledgeDir2) {
+    process.stderr.write(
+      "[command-coverage] ERROR: --commands-dir and --knowledge-dir are required\n"
+    );
+    return 2;
+  }
+  if (!fs49.existsSync(commandsDir) || !fs49.statSync(commandsDir).isDirectory()) {
+    process.stderr.write(`[command-coverage] ERROR: commands dir not found: ${commandsDir}
+`);
+    return 2;
+  }
+  if (!fs49.existsSync(knowledgeDir2) || !fs49.statSync(knowledgeDir2).isDirectory()) {
+    process.stderr.write(`[command-coverage] ERROR: knowledge dir not found: ${knowledgeDir2}
+`);
+    return 2;
+  }
+  const tokens = collectCommandTokens(commandsDir);
+  const knowledgeText = gatherKnowledgeText(knowledgeDir2);
+  const { covered, uncovered } = evaluateCommandCoverage(tokens, knowledgeText);
+  if (uncovered.length === 0) {
+    process.stdout.write(
+      `[command-coverage] OK \u2014 all ${covered.length} commands covered in the root reference docs
+`
+    );
+    return 0;
+  }
+  process.stdout.write(
+    `[command-coverage] ${uncovered.length} of ${tokens.length} command(s) NOT covered in the root reference docs:
+` + uncovered.map((t) => `  - guild:${t} (plugin/commands/${t}.md)`).join("\n") + `
+  Rollout-coupling drift: a command shipped without its root reference docs.
+  Fix: document each in a root reference store \u2014 .guild/wiki/ (.md) or docs/v2/ (.html)
+  \u2014 or, if intentional, exclude it explicitly.
+  Canon rule: .guild/wiki/decisions/workspace-knowledge-flow.md Rule 2.
+  NOTE: docs/knowledge/ is RETIRED (2026-06-27) and no longer satisfies this gate.
+`
+  );
+  return warn ? 0 : 1;
+}
+var fs49, path64, TOKEN_START, TOKEN_END, KNOWLEDGE_EXTENSIONS, NAMED_ENTITIES, HTML_SPACE;
+var init_check_command_coverage = __esm({
+  "src/domains/distribution/check-command-coverage.ts"() {
+    fs49 = __toESM(require("fs"));
+    path64 = __toESM(require("path"));
+    TOKEN_START = "(?<![A-Za-z0-9-])";
+    TOKEN_END = "(?![A-Za-z0-9-])";
+    KNOWLEDGE_EXTENSIONS = [".md", ".html", ".htm"];
+    NAMED_ENTITIES = {
+      lt: "<",
+      gt: ">",
+      quot: '"',
+      apos: "'",
+      nbsp: " ",
+      amp: "&",
+      colon: ":",
+      semi: ";",
+      sol: "/",
+      bsol: "\\",
+      period: ".",
+      comma: ",",
+      num: "#",
+      excl: "!",
+      quest: "?",
+      lpar: "(",
+      rpar: ")",
+      lsqb: "[",
+      rsqb: "]",
+      lcub: "{",
+      rcub: "}",
+      commat: "@",
+      ast: "*",
+      plus: "+",
+      equals: "=",
+      verbar: "|",
+      lowbar: "_",
+      grave: "`",
+      tilde: "~",
+      dollar: "$",
+      percnt: "%",
+      // HTML defines these four legacy UPPERCASE forms. They are listed explicitly because the
+      // lookup is case-SENSITIVE — see `decodeEntities`.
+      LT: "<",
+      GT: ">",
+      QUOT: '"',
+      AMP: "&"
+    };
+    HTML_SPACE = "\\t\\n\\f\\r ";
+    if (typeof module !== "undefined" && require.main === module && /^check-command-coverage\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+      process.exit(main(process.argv.slice(2)));
+    }
+  }
+});
+
+// src/domains/distribution/check-doc-sync.ts
+function isCommandFile(filePath) {
+  return filePath.startsWith("plugin/commands/") || filePath.startsWith("commands/");
+}
+function isRootDocFile(filePath) {
+  return filePath.startsWith(".guild/wiki/") || filePath.includes("/.guild/wiki/") || filePath.startsWith("docs/v2/") || filePath.includes("/docs/v2/");
+}
+function isUserFacingSkill(_skillMdPath, contents) {
+  return readScalarField(contents, "user_facing")?.toLowerCase() === "true";
+}
+function evaluateDocSync(input) {
+  const { changedFiles, commitMessages, userFacingSkillPaths } = input;
+  const ufSkillSet = new Set(userFacingSkillPaths);
+  const surfaceFiles = changedFiles.filter(
+    (f) => isCommandFile(f) || ufSkillSet.has(f)
+  );
+  const surfaceTouched = surfaceFiles.length > 0;
+  const rootDocsUpdated = changedFiles.some(isRootDocFile);
+  const escape = commitMessages.some((msg) => /docs-sync:\s*n\/a/i.test(msg));
+  const flagged = surfaceTouched && !rootDocsUpdated && !escape;
+  let reason = "";
+  if (flagged) {
+    reason = `User-facing surface changed (${surfaceFiles.length} file(s)) with no docs/v2/ or .guild/wiki/ update and no docs-sync: n/a escape. Surface files: ${surfaceFiles.join(", ")}. To fix: update docs/v2/** or .guild/wiki/** in this changeset, or add "docs-sync: n/a <reason>" to any commit message.`;
+  }
+  return { flagged, reason, surfaceFiles };
+}
+function getChangedFilesResult(range, cwd) {
+  try {
+    const out = (0, import_child_process.execFileSync)("git", ["diff", "--name-only", range], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+      timeout: 1e4
+    });
+    const files = out.split("\n").map((l) => l.trim()).filter(Boolean);
+    return { ok: true, value: files };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+function getCommitMessagesResult(range, cwd) {
+  const logRange = range.includes("...") ? range.replace("...", "..") : range;
+  try {
+    const out = (0, import_child_process.execFileSync)("git", ["log", logRange, "--format=%B"], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+      timeout: 1e4
+    });
+    const messages = out.split(/\n\n+/).map((m) => m.trim()).filter(Boolean);
+    return { ok: true, value: messages };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+function isOriginMainReachable(cwd) {
+  try {
+    (0, import_child_process.execFileSync)("git", ["rev-parse", "--verify", "origin/main"], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+      timeout: 5e3
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+function resolveRangeForRepo(requestedRange, cwd) {
+  let effectiveRange = requestedRange;
+  let filesResult = getChangedFilesResult(requestedRange, cwd);
+  if (!filesResult.ok && requestedRange === "origin/main...HEAD") {
+    if (!isOriginMainReachable(cwd)) {
+      effectiveRange = "HEAD~1..HEAD";
+      filesResult = getChangedFilesResult(effectiveRange, cwd);
+    }
+  }
+  if (!filesResult.ok) {
+    process.stderr.write(
+      `[check-doc-sync] ERROR: git diff failed in "${cwd}" (range: ${effectiveRange}): ${filesResult.error ?? ""}
+`
+    );
+    return { range: effectiveRange, files: [], messages: [], fatal: true };
+  }
+  const messagesResult = getCommitMessagesResult(effectiveRange, cwd);
+  const messages = messagesResult.ok ? messagesResult.value ?? [] : [];
+  if (!messagesResult.ok) {
+    process.stderr.write(
+      `[check-doc-sync] ERROR: git log failed in "${cwd}" (range: ${effectiveRange}): ${messagesResult.error ?? ""}
+`
+    );
+    return { range: effectiveRange, files: filesResult.value ?? [], messages: [], fatal: true };
+  }
+  return { range: effectiveRange, files: filesResult.value ?? [], messages, fatal: false };
+}
+function resolveUserFacingSkillPaths(changedFiles, cwd) {
+  const skillFiles = changedFiles.filter((f) => f.endsWith("SKILL.md"));
+  const result2 = [];
+  for (const rel3 of skillFiles) {
+    const abs = path65.resolve(cwd, rel3);
+    if (!fs50.existsSync(abs)) continue;
+    try {
+      const contents = fs50.readFileSync(abs, "utf8");
+      if (isUserFacingSkill(rel3, contents)) {
+        result2.push(rel3);
+      }
+    } catch {
+    }
+  }
+  return result2;
+}
+function gatherCrossRepoInputs(opts) {
+  const { pluginRepo, rootRepo, pluginRange, rootRange } = opts;
+  const plugin = resolveRangeForRepo(pluginRange, pluginRepo);
+  const root = resolveRangeForRepo(rootRange, rootRepo);
+  const fatal = plugin.fatal || root.fatal;
+  const allChangedFiles = [.../* @__PURE__ */ new Set([...plugin.files, ...root.files])];
+  const allMessages = [.../* @__PURE__ */ new Set([...plugin.messages, ...root.messages])];
+  const userFacingSkillPaths = resolveUserFacingSkillPaths(plugin.files, pluginRepo);
+  const input = {
+    changedFiles: allChangedFiles,
+    commitMessages: allMessages,
+    userFacingSkillPaths
+  };
+  return { input, fatal };
+}
+function parseArgs5(argv) {
+  const defaultRange = "origin/main...HEAD";
+  let pluginRepo;
+  let rootRepo;
+  let pluginRange = defaultRange;
+  let rootRange;
+  let strict = false;
+  let workspaceRoot2 = process.env["GUILD_CWD"] ?? process.cwd();
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--plugin-repo" && argv[i + 1]) {
+      pluginRepo = argv[++i];
+    } else if (arg.startsWith("--plugin-repo=")) {
+      pluginRepo = arg.slice("--plugin-repo=".length);
+    } else if (arg === "--root-repo" && argv[i + 1]) {
+      rootRepo = argv[++i];
+    } else if (arg.startsWith("--root-repo=")) {
+      rootRepo = arg.slice("--root-repo=".length);
+    } else if (arg === "--plugin-range" && argv[i + 1]) {
+      pluginRange = argv[++i];
+    } else if (arg.startsWith("--plugin-range=")) {
+      pluginRange = arg.slice("--plugin-range=".length);
+    } else if (arg === "--root-range" && argv[i + 1]) {
+      rootRange = argv[++i];
+    } else if (arg.startsWith("--root-range=")) {
+      rootRange = arg.slice("--root-range=".length);
+    } else if (arg === "--range" && argv[i + 1]) {
+      pluginRange = argv[++i];
+    } else if (arg.startsWith("--range=")) {
+      pluginRange = arg.slice("--range=".length);
+    } else if (arg === "--strict") {
+      strict = true;
+    } else if (arg === "--workspace-root" && argv[i + 1]) {
+      workspaceRoot2 = argv[++i];
+    } else if (arg.startsWith("--workspace-root=")) {
+      workspaceRoot2 = arg.slice("--workspace-root=".length);
+    }
+  }
+  return { pluginRepo, rootRepo, pluginRange, rootRange, strict, workspaceRoot: workspaceRoot2 };
+}
+function main2(argv = process.argv.slice(2)) {
+  const args = parseArgs5(argv);
+  const { strict, workspaceRoot: workspaceRoot2 } = args;
+  if (!fs50.existsSync(workspaceRoot2) || !fs50.statSync(workspaceRoot2).isDirectory()) {
+    process.stderr.write(
+      `[check-doc-sync] ERROR: --workspace-root "${workspaceRoot2}" is not a directory
+`
+    );
+    process.exit(2);
+  }
+  const pluginRepo = args.pluginRepo ?? path65.join(workspaceRoot2, "plugin");
+  const rootRepo = args.rootRepo ?? workspaceRoot2;
+  const effectiveRootRange = args.rootRange ?? args.pluginRange;
+  const pluginRepoExists = fs50.existsSync(pluginRepo) && fs50.statSync(pluginRepo).isDirectory();
+  const rootRepoExists = fs50.existsSync(rootRepo) && fs50.statSync(rootRepo).isDirectory();
+  if (!rootRepoExists) {
+    process.stderr.write(
+      `[check-doc-sync] ERROR: root-repo "${rootRepo}" is not a directory
+`
+    );
+    process.exit(2);
+  }
+  const effectivePluginRepo = pluginRepoExists ? pluginRepo : rootRepo;
+  const { input, fatal } = gatherCrossRepoInputs({
+    pluginRepo: effectivePluginRepo,
+    rootRepo,
+    pluginRange: args.pluginRange,
+    rootRange: effectiveRootRange
+  });
+  if (fatal) {
+    process.stderr.write(
+      `[check-doc-sync] ERROR: unexpected git failure in one or more repos \u2014 cannot determine sync status safely. See above errors.
+`
+    );
+    process.exit(2);
+  }
+  const result2 = evaluateDocSync(input);
+  if (result2.flagged) {
+    process.stdout.write(
+      `[doc-sync] WARN: surface touched, no root-doc update
+  ${result2.reason}
+  Plugin range: ${args.pluginRange} (in ${effectivePluginRepo})
+  Root range:   ${effectiveRootRange} (in ${rootRepo})
+`
+    );
+    if (strict) {
+      process.exit(1);
+    }
+  } else {
+    process.stdout.write(
+      `[doc-sync] CLEAN (plugin: ${args.pluginRange} | root: ${effectiveRootRange})
+`
+    );
+  }
+}
+var fs50, path65, import_child_process;
+var init_check_doc_sync = __esm({
+  "src/domains/distribution/check-doc-sync.ts"() {
+    fs50 = __toESM(require("fs"));
+    path65 = __toESM(require("path"));
+    import_child_process = require("child_process");
+    init_state();
+    if (typeof module !== "undefined" && require.main === module && /^check-doc-sync\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+      main2();
+    }
+  }
+});
+
+// src/domains/distribution/release-package-identity.ts
+var RELEASE_PACKAGE_NAMES, LOCKED_SCRIPT_RUNTIME_DIGESTS;
+var init_release_package_identity = __esm({
+  "src/domains/distribution/release-package-identity.ts"() {
+    RELEASE_PACKAGE_NAMES = Object.freeze([
+      "agents",
+      "amp",
+      "antigravity",
+      "claude-code",
+      "claude-code-cloud",
+      "cline",
+      "codex",
+      "cursor",
+      "devin",
+      "factory-droid",
+      "gemini",
+      "github-copilot",
+      "goose",
+      "opencode",
+      "pi",
+      "qwen",
+      "rovo-dev"
+    ]);
+    LOCKED_SCRIPT_RUNTIME_DIGESTS = Object.freeze({
+      "js-yaml": "sha256:e007e4d479d549a08782a6a4e33a5e7ef6b4c6e8bd50a1d5c165eefd8b7a1c7e",
+      argparse: "sha256:0e9075c2cc084f6926b4259cd3d8f0157a78b869d5c38601f21d6dc9ae77d281"
+    });
+  }
+});
+
+// src/domains/distribution/index.ts
+var init_distribution = __esm({
+  "src/domains/distribution/index.ts"() {
+    init_build_inventory();
+    init_check_domain_ownership();
+    init_domain_fold();
+    init_equivalence_contract();
+    init_inventory_schema();
+    init_module_resources();
+    init_parity_contract();
+    init_per_host_packaging();
+    init_release_conformance_evaluator();
+    init_release_conformance_integration();
+    init_release_distribution_contract();
+    init_surface_manifest();
+    init_verify_host_packages();
+    init_verify_installer();
+    init_check_command_coverage();
+    init_check_doc_sync();
+    init_inventory_schema();
+    init_per_host_packaging();
+    init_release_package_identity();
+    init_surface_manifest();
+  }
+});
+
 // src/domains/dispatch/task-cell-controller.ts
 var REQUIRED_INDEPENDENCE;
 var init_task_cell_controller = __esm({
@@ -47502,6 +44977,7 @@ var init_task_cell_controller = __esm({
     init_task_cell_runtime();
     init_principal_provider();
     init_distribution();
+    init_review();
     init_config2();
     init_kernel();
     init_lifecycle();
@@ -47595,10 +45071,10 @@ var init_assignment_binding = __esm({
 
 // src/domains/dispatch/comms-format-lint.ts
 function normalisePath(p) {
-  return path71.normalize(p).replace(/\\/g, "/");
+  return path66.normalize(p).replace(/\\/g, "/");
 }
 function loadInventoryAllowList() {
-  const inventoryPath = path71.resolve(
+  const inventoryPath = path66.resolve(
     __dirname,
     // __dirname = <repo>/src/domains/dispatch; three `..` reach the repo root:
     // dispatch → domains → src → <repo>. Overshooting lands on the umbrella
@@ -47608,8 +45084,8 @@ function loadInventoryAllowList() {
     ".guild/initiatives/active/communication-format-standardization/yaml-reader-inventory.json"
   );
   try {
-    if (!fs56.existsSync(inventoryPath)) return /* @__PURE__ */ new Set();
-    const raw = fs56.readFileSync(inventoryPath, "utf8");
+    if (!fs51.existsSync(inventoryPath)) return /* @__PURE__ */ new Set();
+    const raw = fs51.readFileSync(inventoryPath, "utf8");
     const data = JSON.parse(raw);
     const files = /* @__PURE__ */ new Set();
     for (const reader of data.readers ?? []) {
@@ -47795,7 +45271,7 @@ function checkAmbiguousReceipt(filePath, content) {
   return [];
 }
 function checkNewHandRolledYaml(filePath, content, allowList) {
-  const ext = path71.extname(filePath).toLowerCase();
+  const ext = path66.extname(filePath).toLowerCase();
   if (![".ts", ".js", ".tsx", ".jsx"].includes(ext)) return [];
   const normalised = normalisePath(filePath);
   if (SELF_EXEMPT_SUFFIXES.some((s) => normalised.endsWith(s))) return [];
@@ -47857,10 +45333,10 @@ function checkUndeclaredCategory(filePath, content) {
   ];
 }
 function readRunStartedAt(runDir3) {
-  const runYamlPath = path71.join(runDir3, "run.yaml");
+  const runYamlPath = path66.join(runDir3, "run.yaml");
   try {
-    if (!fs56.existsSync(runYamlPath)) return null;
-    const raw = fs56.readFileSync(runYamlPath, "utf8");
+    if (!fs51.existsSync(runYamlPath)) return null;
+    const raw = fs51.readFileSync(runYamlPath, "utf8");
     const m = raw.match(/^started_at:[ \t]*(.*)$/m);
     if (!m || !m[1] || m[1].trim() === "") return null;
     const d = new Date(m[1].trim());
@@ -47881,7 +45357,7 @@ function resolvePathsFromDiffRange(diffRange) {
       encoding: "utf8",
       timeout: 1e4
     });
-    return output.trim().split("\n").filter(Boolean).map((p) => path71.resolve(p));
+    return output.trim().split("\n").filter(Boolean).map((p) => path66.resolve(p));
   } catch {
     return [];
   }
@@ -47900,8 +45376,8 @@ function lintCommsFormat(opts = {}) {
     if (isBuildArtifactExempt(filePath)) continue;
     let content;
     try {
-      if (!fs56.existsSync(filePath)) continue;
-      content = fs56.readFileSync(filePath, "utf8");
+      if (!fs51.existsSync(filePath)) continue;
+      content = fs51.readFileSync(filePath, "utf8");
     } catch {
       continue;
     }
@@ -47913,19 +45389,19 @@ function lintCommsFormat(opts = {}) {
   }
   if (opts.runsDir) {
     try {
-      if (!fs56.existsSync(opts.runsDir)) return findings;
-      const runDirs = fs56.readdirSync(opts.runsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path71.join(opts.runsDir, d.name));
+      if (!fs51.existsSync(opts.runsDir)) return findings;
+      const runDirs = fs51.readdirSync(opts.runsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path66.join(opts.runsDir, d.name));
       for (const runDir3 of runDirs) {
         if (!isRunInScope(runDir3)) continue;
-        const handoffsDir = path71.join(runDir3, "handoffs");
-        if (!fs56.existsSync(handoffsDir)) continue;
-        const receiptFiles = fs56.readdirSync(handoffsDir, { withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith(".md")).map((f) => path71.join(handoffsDir, f.name));
+        const handoffsDir = path66.join(runDir3, "handoffs");
+        if (!fs51.existsSync(handoffsDir)) continue;
+        const receiptFiles = fs51.readdirSync(handoffsDir, { withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith(".md")).map((f) => path66.join(handoffsDir, f.name));
         for (const receiptPath of receiptFiles) {
           if (isLegacyExempt(receiptPath)) continue;
           if (inScopePaths.has(receiptPath)) continue;
           let content;
           try {
-            content = fs56.readFileSync(receiptPath, "utf8");
+            content = fs51.readFileSync(receiptPath, "utf8");
           } catch {
             continue;
           }
@@ -47955,27 +45431,27 @@ function printFindings(findings) {
 [comms-format-lint] ${findings.length} warning(s) \u2014 non-blocking (U5a warn mode)`
   );
 }
-function parseArgs7(args) {
+function parseArgs6(args) {
   const opts = {};
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--paths" && args[i + 1]) {
-      opts.paths = args[++i].split(",").map((p) => path71.resolve(p));
+      opts.paths = args[++i].split(",").map((p) => path66.resolve(p));
     } else if (args[i] === "--diff-range" && args[i + 1]) {
       opts.diffRange = args[++i];
     } else if (args[i] === "--runs-dir" && args[i + 1]) {
-      opts.runsDir = path71.resolve(args[++i]);
+      opts.runsDir = path66.resolve(args[++i]);
     } else if (args[i] === "--enforce") {
       opts.enforce = true;
     }
   }
   return opts;
 }
-var fs56, path71, yaml2, POLICY_EFFECTIVE_DATE, ALLOWED_ENVELOPE_KEYS, VALID_ENVELOPE_TIERS, VALID_ENVELOPE_STATUSES, ENVELOPE_SUMMARY_MAX, ENVELOPE_NOTES_MAX, HAND_ROLLED_PATTERN_SOURCES, HAND_ROLLED_PATTERNS, SELF_EXEMPT_SUFFIXES, COMM_ARTIFACT_TYPES;
+var fs51, path66, yaml2, POLICY_EFFECTIVE_DATE, ALLOWED_ENVELOPE_KEYS, VALID_ENVELOPE_TIERS, VALID_ENVELOPE_STATUSES, ENVELOPE_SUMMARY_MAX, ENVELOPE_NOTES_MAX, HAND_ROLLED_PATTERN_SOURCES, HAND_ROLLED_PATTERNS, SELF_EXEMPT_SUFFIXES, COMM_ARTIFACT_TYPES;
 var init_comms_format_lint = __esm({
   "src/domains/dispatch/comms-format-lint.ts"() {
-    fs56 = __toESM(require("fs"));
-    path71 = __toESM(require("path"));
-    init_distribution();
+    fs51 = __toESM(require("fs"));
+    path66 = __toESM(require("path"));
+    init_review();
     init_kernel();
     yaml2 = loadYamlApi();
     POLICY_EFFECTIVE_DATE = /* @__PURE__ */ new Date("2026-06-03T00:00:00Z");
@@ -48084,7 +45560,7 @@ var init_comms_format_lint = __esm({
 
 // src/domains/dispatch/no-accidental-write.ts
 function normPath(p) {
-  return path72.normalize(p).replace(/\\/g, "/");
+  return path67.normalize(p).replace(/\\/g, "/");
 }
 function isSettingsJson(filePath) {
   const n = normPath(filePath);
@@ -48320,7 +45796,7 @@ function resolvePathsFromDiffRange2(diffRange) {
       encoding: "utf8",
       timeout: 1e4
     });
-    return output.trim().split("\n").filter(Boolean).map((p) => path72.resolve(p));
+    return output.trim().split("\n").filter(Boolean).map((p) => path67.resolve(p));
   } catch {
     return [];
   }
@@ -48328,7 +45804,7 @@ function resolvePathsFromDiffRange2(diffRange) {
 function checkAccidentalWrite(opts = {}) {
   const violations = [];
   const pathSet = new Set(
-    (opts.paths ?? []).map((p) => path72.resolve(p))
+    (opts.paths ?? []).map((p) => path67.resolve(p))
   );
   if (opts.diffRange) {
     for (const p of resolvePathsFromDiffRange2(opts.diffRange)) {
@@ -48339,8 +45815,8 @@ function checkAccidentalWrite(opts = {}) {
     if (isExemptFixture(filePath)) continue;
     let content;
     try {
-      if (!fs57.existsSync(filePath)) continue;
-      content = fs57.readFileSync(filePath, "utf8");
+      if (!fs52.existsSync(filePath)) continue;
+      content = fs52.readFileSync(filePath, "utf8");
     } catch {
       continue;
     }
@@ -48361,11 +45837,11 @@ function checkAccidentalWrite(opts = {}) {
     hasViolations: violations.length > 0
   };
 }
-var fs57, path72, yaml3, SETTINGS_JSON_REQUIRED_KEYS, SETTINGS_JSON_KNOWN_KEYS, WORKSPACE_JSON_REQUIRED_KEYS, PROVENANCE_JSON_REQUIRED_KEYS, TRACE_JSONL_REQUIRED_KEYS, DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS, KNOWN_PROVENANCE_SCHEMA_VERSIONS;
+var fs52, path67, yaml3, SETTINGS_JSON_REQUIRED_KEYS, SETTINGS_JSON_KNOWN_KEYS, WORKSPACE_JSON_REQUIRED_KEYS, PROVENANCE_JSON_REQUIRED_KEYS, TRACE_JSONL_REQUIRED_KEYS, DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS, KNOWN_PROVENANCE_SCHEMA_VERSIONS;
 var init_no_accidental_write = __esm({
   "src/domains/dispatch/no-accidental-write.ts"() {
-    fs57 = __toESM(require("fs"));
-    path72 = __toESM(require("path"));
+    fs52 = __toESM(require("fs"));
+    path67 = __toESM(require("path"));
     init_kernel();
     yaml3 = loadYamlApi();
     SETTINGS_JSON_REQUIRED_KEYS = Object.freeze([
@@ -48433,8 +45909,8 @@ var init_no_accidental_write = __esm({
 });
 
 // src/domains/dispatch/comms-format-lint.cli.ts
-function main4(args = process.argv.slice(2)) {
-  const opts = parseArgs7(args);
+function main3(args = process.argv.slice(2)) {
+  const opts = parseArgs6(args);
   const findings = lintCommsFormat(opts);
   printFindings(findings);
   if (opts.enforce && findings.length > 0) {
@@ -48449,17 +45925,17 @@ var init_comms_format_lint_cli = __esm({
   "src/domains/dispatch/comms-format-lint.cli.ts"() {
     init_comms_format_lint();
     if (typeof module !== "undefined" && require.main === module && /^comms-format-lint\.cli\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-      main4();
+      main3();
     }
   }
 });
 
 // src/domains/dispatch/no-accidental-write.cli.ts
-function parseArgs8(args) {
+function parseArgs7(args) {
   const opts = { paths: [], enforce: false };
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--paths" && args[i + 1]) {
-      opts.paths = args[++i].split(",").map((p) => p.trim()).filter(Boolean).map((p) => path73.resolve(p));
+      opts.paths = args[++i].split(",").map((p) => p.trim()).filter(Boolean).map((p) => path68.resolve(p));
     } else if (args[i] === "--diff-range" && args[i + 1]) {
       opts.diffRange = args[++i];
     } else if (args[i] === "--enforce") {
@@ -48475,8 +45951,8 @@ function printViolation(v, enforce) {
     `[no-accidental-write] ${level} [${v.surface}] ${v.file}${loc}: ${v.message}`
   );
 }
-function main5(args = process.argv.slice(2)) {
-  const opts = parseArgs8(args);
+function main4(args = process.argv.slice(2)) {
+  const opts = parseArgs7(args);
   if (opts.paths.length === 0 && !opts.diffRange) {
     console.log("[no-accidental-write] No paths or diff-range provided \u2014 nothing to check.");
     process.exit(0);
@@ -48508,13 +45984,13 @@ function main5(args = process.argv.slice(2)) {
     process.exit(0);
   }
 }
-var path73;
+var path68;
 var init_no_accidental_write_cli = __esm({
   "src/domains/dispatch/no-accidental-write.cli.ts"() {
-    path73 = __toESM(require("path"));
+    path68 = __toESM(require("path"));
     init_no_accidental_write();
     if (typeof module !== "undefined" && require.main === module && /^no-accidental-write\.cli\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-      main5();
+      main4();
     }
   }
 });
@@ -48652,9 +46128,9 @@ function teamArtifactPath(cwd, runId, kind, station, guildDir = ".guild") {
   if (!isStation(station)) {
     throw new Error(`unknown station "${station}" \u2014 cannot emit a team artifact for it`);
   }
-  const runDir3 = path74.join(cwd, guildDir, "runs", runId);
-  const p = path74.join(runDir3, kind, `${station}.json`);
-  if (!isWithin(path74.resolve(p), path74.resolve(runDir3))) {
+  const runDir3 = path69.join(cwd, guildDir, "runs", runId);
+  const p = path69.join(runDir3, kind, `${station}.json`);
+  if (!isWithin(path69.resolve(p), path69.resolve(runDir3))) {
     throw new Error(`refusing ${kind}/${station}.json \u2014 path escapes the run tree`);
   }
   return p;
@@ -48664,16 +46140,16 @@ function stationTopic(kind, station) {
 }
 function runBindingRef(runDir3) {
   try {
-    const parsed = JSON.parse(fs58.readFileSync(path74.join(runDir3, "binding.json"), "utf8"));
+    const parsed = JSON.parse(fs53.readFileSync(path69.join(runDir3, "binding.json"), "utf8"));
     return typeof parsed.binding_ref === "string" ? parsed.binding_ref : "";
   } catch {
     return "";
   }
 }
 function publishTeamArtifact(cwd, runId, kind, station, filePath, bytes, opts) {
-  const runDir3 = path74.join(cwd, opts.guildDir ?? ".guild", "runs", runId);
-  const relativePath = path74.relative(cwd, filePath);
-  const event = publish(runDir3, {
+  const runDir3 = path69.join(cwd, opts.guildDir ?? ".guild", "runs", runId);
+  const relativePath = path69.relative(cwd, filePath);
+  const event2 = publish(runDir3, {
     runId,
     topic: stationTopic(kind, station),
     content: bytes,
@@ -48682,26 +46158,26 @@ function publishTeamArtifact(cwd, runId, kind, station, filePath, bytes, opts) {
     identity: { kind: "runtime", binding_ref: runBindingRef(runDir3) },
     now: opts.now ?? (() => (/* @__PURE__ */ new Date()).toISOString())
   });
-  if (!event?.sha256) {
+  if (!event2?.sha256) {
     throw new Error(`writeTeamArtifact: canonical bus publish failed for ${kind}/${station}`);
   }
 }
 function teamArtifactMatchesBus(cwd, runId, kind, station, filePath, bytes, opts) {
-  const runDir3 = path74.join(cwd, opts.guildDir ?? ".guild", "runs", runId);
-  const relativePath = path74.relative(cwd, filePath);
-  const event = readBusLog(runDir3).filter((item) => item.topic === stationTopic(kind, station) && item.path === relativePath).at(-1);
+  const runDir3 = path69.join(cwd, opts.guildDir ?? ".guild", "runs", runId);
+  const relativePath = path69.relative(cwd, filePath);
+  const event2 = readBusLog(runDir3).filter((item) => item.topic === stationTopic(kind, station) && item.path === relativePath).at(-1);
   return Boolean(
-    event && event.event !== "artifact.retracted" && event.sha256 && casVerify(runDir3, event.sha256, bytes)
+    event2 && event2.event !== "artifact.retracted" && event2.sha256 && casVerify(runDir3, event2.sha256, bytes)
   );
 }
 function readContainedTeamArtifact(cwd, filePath) {
   try {
-    const stat = fs58.lstatSync(filePath);
+    const stat = fs53.lstatSync(filePath);
     if (!stat.isFile() || stat.isSymbolicLink()) return null;
-    const root = fs58.realpathSync(cwd);
-    const real = fs58.realpathSync(filePath);
-    if (!real.startsWith(root + path74.sep)) return null;
-    return fs58.readFileSync(filePath);
+    const root = fs53.realpathSync(cwd);
+    const real = fs53.realpathSync(filePath);
+    if (!real.startsWith(root + path69.sep)) return null;
+    return fs53.readFileSync(filePath);
   } catch {
     return null;
   }
@@ -48711,12 +46187,12 @@ function prepareEmitDir(cwd, runId, filePath, guildDir, label) {
   if (isRefused(prepared)) {
     throw new Error(`${label}: refusing to write outside the run tree [${prepared.code}]`);
   }
-  const rel3 = path74.relative(path74.join(prepared.realRoot, guildDir, "runs"), prepared.realDir);
-  if (rel3 === "" || rel3.startsWith("..") || path74.isAbsolute(rel3) || rel3.split(path74.sep)[0] !== runId) {
+  const rel3 = path69.relative(path69.join(prepared.realRoot, guildDir, "runs"), prepared.realDir);
+  if (rel3 === "" || rel3.startsWith("..") || path69.isAbsolute(rel3) || rel3.split(path69.sep)[0] !== runId) {
     throw new Error(`${label}: refusing to write outside the run tree (symlinked path)`);
   }
   try {
-    if (fs58.lstatSync(filePath).isSymbolicLink()) {
+    if (fs53.lstatSync(filePath).isSymbolicLink()) {
       throw new Error(`${label}: refusing \u2014 symlinked run path segment: ${filePath}`);
     }
   } catch (err) {
@@ -48732,18 +46208,18 @@ function writeRunArtifact(cwd, runId, kind, filename, content, opts = {}) {
     throw new Error(`writeRunArtifact: unknown artifact kind: ${JSON.stringify(kind)}`);
   }
   const guildDir = opts.guildDir ?? ".guild";
-  const runDir3 = path74.join(cwd, guildDir, "runs", runId);
-  const p = path74.join(runDir3, kind, filename);
-  if (!isWithin(path74.resolve(p), path74.resolve(runDir3))) {
+  const runDir3 = path69.join(cwd, guildDir, "runs", runId);
+  const p = path69.join(runDir3, kind, filename);
+  if (!isWithin(path69.resolve(p), path69.resolve(runDir3))) {
     throw new Error(`writeRunArtifact: refusing ${kind}/${filename} \u2014 path escapes the run tree`);
   }
   prepareEmitDir(cwd, runId, p, guildDir, "writeRunArtifact");
-  if (opts.immutable && fs58.existsSync(p)) {
+  if (opts.immutable && fs53.existsSync(p)) {
     throw new Error(
       `writeRunArtifact: ${kind}/${filename} already exists \u2014 artifacts are immutable (\xA71); write a NEW version instead of editing`
     );
   }
-  fs58.writeFileSync(p, content, "utf8");
+  fs53.writeFileSync(p, content, "utf8");
   return p;
 }
 function writeTeamPlan(cwd, runId, plan2, opts = {}) {
@@ -48755,7 +46231,7 @@ function writeTeamPlan(cwd, runId, plan2, opts = {}) {
   const p = teamArtifactPath(cwd, runId, TEAM_PLAN_DIR, valid.station, guildDir);
   prepareEmitDir(cwd, runId, p, guildDir, "writeTeamPlan");
   const bytes = Buffer.from(JSON.stringify(valid, null, 2) + "\n", "utf8");
-  fs58.writeFileSync(p, bytes);
+  fs53.writeFileSync(p, bytes);
   publishTeamArtifact(cwd, runId, TEAM_PLAN_DIR, valid.station, p, bytes, opts);
   return p;
 }
@@ -48768,7 +46244,7 @@ function writeTeamResult(cwd, runId, result2, opts = {}) {
   const p = teamArtifactPath(cwd, runId, TEAM_RESULT_DIR, valid.station, guildDir);
   prepareEmitDir(cwd, runId, p, guildDir, "writeTeamResult");
   const bytes = Buffer.from(JSON.stringify(valid, null, 2) + "\n", "utf8");
-  fs58.writeFileSync(p, bytes);
+  fs53.writeFileSync(p, bytes);
   publishTeamArtifact(cwd, runId, TEAM_RESULT_DIR, valid.station, p, bytes, opts);
   return p;
 }
@@ -48800,11 +46276,11 @@ function readTeamResult(cwd, runId, station, opts = {}) {
   }
   return validateTeamResultV1(parsed);
 }
-var fs58, path74, STATION_SIGNALS_SCHEMA, STATION_SIGNAL_KEYS, SIGNAL_KEY_SET, TEAM_PLAN_DIR, TEAM_RESULT_DIR, SAFE_SEGMENT2;
+var fs53, path69, STATION_SIGNALS_SCHEMA, STATION_SIGNAL_KEYS, SIGNAL_KEY_SET, TEAM_PLAN_DIR, TEAM_RESULT_DIR, SAFE_SEGMENT2;
 var init_station_signals = __esm({
   "src/domains/teams/station-signals.ts"() {
-    fs58 = __toESM(require("fs"));
-    path74 = __toESM(require("path"));
+    fs53 = __toESM(require("fs"));
+    path69 = __toESM(require("path"));
     init_dispatch();
     init_kernel();
     init_station_composer();
@@ -49115,21 +46591,21 @@ function gateProfileCreation(input) {
   return { ok: true, role: input.role, workflow_class: cls };
 }
 function readMintedProfiles(projectRoot) {
-  const root = path75.resolve(projectRoot);
+  const root = path70.resolve(projectRoot);
   const dir = createGuildStorage(root, { activeRoot: root, profile: "standalone" }).definition("agents");
   let names;
   try {
-    names = fs59.readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
+    names = fs54.readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
   } catch {
     return [];
   }
   const out = [];
   for (const n of names) {
-    const file = path75.join(dir, n);
+    const file = path70.join(dir, n);
     let text;
     try {
-      if (!fs59.lstatSync(file).isFile()) continue;
-      text = fs59.readFileSync(file, "utf8");
+      if (!fs54.lstatSync(file).isFile()) continue;
+      text = fs54.readFileSync(file, "utf8");
     } catch {
       continue;
     }
@@ -49147,11 +46623,11 @@ function sliceMintedRosterForGoal(input) {
     goal: input.goal
   });
 }
-var fs59, path75;
+var fs54, path70;
 var init_profile_create = __esm({
   "src/domains/teams/profile-create.ts"() {
-    fs59 = __toESM(require("node:fs"));
-    path75 = __toESM(require("node:path"));
+    fs54 = __toESM(require("node:fs"));
+    path70 = __toESM(require("node:path"));
     init_state();
     init_compose_scope();
     init_goal_contract();
@@ -50249,12 +47725,12 @@ function parseDecisionVerb(raw) {
 }
 function realTrailFs() {
   return {
-    readdir: (dir) => fs60.existsSync(dir) ? fs60.readdirSync(dir).sort() : [],
-    readFile: (p) => fs60.existsSync(p) ? fs60.readFileSync(p, "utf8") : null
+    readdir: (dir) => fs55.existsSync(dir) ? fs55.readdirSync(dir).sort() : [],
+    readFile: (p) => fs55.existsSync(p) ? fs55.readFileSync(p, "utf8") : null
   };
 }
 function teamPlanDir(cwd, runId, guildDir = ".guild") {
-  return path76.join(cwd, guildDir, "runs", runId, "team-plan");
+  return path71.join(cwd, guildDir, "runs", runId, "team-plan");
 }
 function loadPersistedDecisions(cwd, runId, phase, opts = {}) {
   const f = opts.fs ?? realTrailFs();
@@ -50263,7 +47739,7 @@ function loadPersistedDecisions(cwd, runId, phase, opts = {}) {
   const out = [];
   for (const name of f.readdir(dir)) {
     if (!name.startsWith(prefix) || !name.endsWith(".yaml")) continue;
-    const p = path76.join(dir, name);
+    const p = path71.join(dir, name);
     const raw = f.readFile(p);
     if (raw === null) continue;
     let parsed;
@@ -50295,7 +47771,7 @@ function loadPersistedProposals(cwd, runId, phase, opts = {}) {
   const out = [];
   for (const name of f.readdir(dir)) {
     if (!name.startsWith(prefix) || !name.endsWith(".yaml")) continue;
-    const p = path76.join(dir, name);
+    const p = path71.join(dir, name);
     const raw = f.readFile(p);
     if (raw === null) continue;
     let parsed;
@@ -50800,11 +48276,11 @@ function renderRestructurePlan(plan2) {
   }
   return L.join("\n") + "\n";
 }
-var fs60, path76, DECISION_VOCABULARY, CAP_KEYS, ITERATION_FIELDS;
+var fs55, path71, DECISION_VOCABULARY, CAP_KEYS, ITERATION_FIELDS;
 var init_team_decision_surface = __esm({
   "src/domains/teams/team-decision-surface.ts"() {
-    fs60 = __toESM(require("fs"));
-    path76 = __toESM(require("path"));
+    fs55 = __toESM(require("fs"));
+    path71 = __toESM(require("path"));
     init_state();
     init_kernel();
     init_team_decision();
@@ -50847,8 +48323,8 @@ function resolveApprovalOverride(input) {
 function recordApprovalOverride(input) {
   const guildDir = input.guildDir ?? ".guild";
   const hasRun = input.runId.trim().length > 0;
-  const dir = hasRun ? path77.join(input.cwd, guildDir, "runs", input.runId) : path77.join(input.cwd, guildDir, "artifacts", "audits");
-  const target = path77.join(dir, OVERRIDE_AUDIT_FILE);
+  const dir = hasRun ? path72.join(input.cwd, guildDir, "runs", input.runId) : path72.join(input.cwd, guildDir, "artifacts", "audits");
+  const target = path72.join(dir, OVERRIDE_AUDIT_FILE);
   const record = {};
   record["schema_version"] = OVERRIDE_RECORD_KIND;
   record["recorded_at"] = input.now ?? (/* @__PURE__ */ new Date()).toISOString();
@@ -50861,8 +48337,8 @@ function recordApprovalOverride(input) {
   record["override_reason"] = input.override_reason;
   record["degradation"] = true;
   guardRunWrite(target, () => {
-    fs61.mkdirSync(dir, { recursive: true });
-    fs61.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+    fs56.mkdirSync(dir, { recursive: true });
+    fs56.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
   });
   return target;
 }
@@ -51067,11 +48543,11 @@ function assertDispatchApproved(input) {
     reason: `${gate.reason}; scheduled participant set equals the approved set (${scheduled.size} scheduled, ${approvedWorkers.size} approved worker(s))`
   };
 }
-var fs61, path77, APPROVAL_OVERRIDE_ENV, OVERRIDE_AUDIT_FILE, NON_REASONS, OVERRIDE_RECORD_KIND;
+var fs56, path72, APPROVAL_OVERRIDE_ENV, OVERRIDE_AUDIT_FILE, NON_REASONS, OVERRIDE_RECORD_KIND;
 var init_dispatch_approval = __esm({
   "src/domains/teams/dispatch-approval.ts"() {
-    fs61 = __toESM(require("fs"));
-    path77 = __toESM(require("path"));
+    fs56 = __toESM(require("fs"));
+    path72 = __toESM(require("path"));
     init_state();
     init_team_decision_surface();
     init_team_decision();
@@ -51101,14 +48577,14 @@ function definitionDirs(root) {
 }
 function listDir(dir) {
   try {
-    return fs62.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    return fs57.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   } catch {
     return [];
   }
 }
 function readFm(file) {
   try {
-    return parseFrontmatter(fs62.readFileSync(file, "utf8"));
+    return parseFrontmatter(fs57.readFileSync(file, "utf8"));
   } catch {
     return null;
   }
@@ -51117,7 +48593,7 @@ function readAgents(root, home, dir, warnings) {
   const out = [];
   for (const e of listDir(dir)) {
     if (!e.isFile() || !e.name.endsWith(".md")) continue;
-    const file = path78.join(dir, e.name);
+    const file = path73.join(dir, e.name);
     const fm = readFm(file);
     if (fm === null) {
       warnings.push(`agent definition without frontmatter skipped: ${file}`);
@@ -51126,7 +48602,7 @@ function readAgents(root, home, dir, warnings) {
     const d = definitionDefaults(fm);
     out.push({
       kind: "agent",
-      name: asString2(fm["name"]) ?? path78.basename(e.name, ".md"),
+      name: asString2(fm["name"]) ?? path73.basename(e.name, ".md"),
       home,
       root,
       file,
@@ -51142,8 +48618,8 @@ function readSkills(root, home, dir) {
   const out = [];
   for (const e of listDir(dir)) {
     if (!e.isDirectory() || e.name.startsWith("proposed")) continue;
-    const file = path78.join(dir, e.name, "SKILL.md");
-    if (!fs62.existsSync(file)) continue;
+    const file = path73.join(dir, e.name, "SKILL.md");
+    if (!fs57.existsSync(file)) continue;
     const fm = readFm(file);
     out.push({
       kind: "skill",
@@ -51163,9 +48639,9 @@ function readTools(root, home, dir, warnings) {
   const out = [];
   for (const e of listDir(dir)) {
     if (!e.isDirectory() || e.name.startsWith(PROPOSED_TOOL_PREFIX)) continue;
-    const toolDir = path78.join(dir, e.name);
-    const file = path78.join(toolDir, TOOL_MANIFEST_FILE);
-    if (!fs62.existsSync(file)) continue;
+    const toolDir = path73.join(dir, e.name);
+    const file = path73.join(toolDir, TOOL_MANIFEST_FILE);
+    if (!fs57.existsSync(file)) continue;
     let manifest;
     try {
       manifest = readToolManifest(toolDir);
@@ -51192,9 +48668,9 @@ function readTools(root, home, dir, warnings) {
 function inheritanceRoot(projectRoot) {
   const d = discoverGuild(projectRoot);
   if (d.level === "workspace" || d.workspaceRoot === null) return null;
-  const ws = path78.resolve(d.workspaceRoot);
-  if (ws === path78.resolve(projectRoot)) return null;
-  return fs62.existsSync(createGuildStorage(ws, { activeRoot: ws, profile: "standalone" }).root.durable) ? ws : null;
+  const ws = path73.resolve(d.workspaceRoot);
+  if (ws === path73.resolve(projectRoot)) return null;
+  return fs57.existsSync(createGuildStorage(ws, { activeRoot: ws, profile: "standalone" }).root.durable) ? ws : null;
 }
 function merge(project, workspace, plugin) {
   const byName = /* @__PURE__ */ new Map();
@@ -51209,7 +48685,7 @@ function resolveCapabilities(cwd, opts = {}) {
   const warnings = [];
   const p = definitionDirs(projectRoot);
   const w = wsRoot !== null ? definitionDirs(wsRoot) : null;
-  const machinery = opts.pluginRoot !== void 0 ? readAgents(opts.pluginRoot, "plugin", path78.join(opts.pluginRoot, "agents"), warnings) : [];
+  const machinery = opts.pluginRoot !== void 0 ? readAgents(opts.pluginRoot, "plugin", path73.join(opts.pluginRoot, "agents"), warnings) : [];
   return {
     project_root: projectRoot,
     workspace_root: wsRoot,
@@ -51233,13 +48709,13 @@ function findCapability(cwd, kind, name, opts = {}) {
   return list.find((e) => e.name === name) ?? null;
 }
 function toolDirOf(entry) {
-  return path78.dirname(entry.file);
+  return path73.dirname(entry.file);
 }
-var fs62, path78, CAPABILITY_KINDS;
+var fs57, path73, CAPABILITY_KINDS;
 var init_capability_resolve = __esm({
   "src/domains/teams/capability-resolve.ts"() {
-    fs62 = __toESM(require("node:fs"));
-    path78 = __toESM(require("node:path"));
+    fs57 = __toESM(require("node:fs"));
+    path73 = __toESM(require("node:path"));
     init_security();
     init_state();
     CAPABILITY_KINDS = Object.freeze(["agent", "skill", "tool"]);
@@ -51252,7 +48728,7 @@ function projectionLedgerPath(root, host) {
 }
 function readProjectionLedger(root, host) {
   try {
-    const doc = JSON.parse(fs63.readFileSync(projectionLedgerPath(root, host), "utf8"));
+    const doc = JSON.parse(fs58.readFileSync(projectionLedgerPath(root, host), "utf8"));
     if (doc.schema_version === PROJECTION_LEDGER_SCHEMA && doc.host === host && doc.files && doc.mcp) return doc;
   } catch {
   }
@@ -51260,8 +48736,8 @@ function readProjectionLedger(root, host) {
 }
 function writeLedger(root, ledger) {
   const file = projectionLedgerPath(root, ledger.host);
-  fs63.mkdirSync(path79.dirname(file), { recursive: true });
-  fs63.writeFileSync(file, JSON.stringify(ledger, null, 2) + "\n", "utf8");
+  fs58.mkdirSync(path74.dirname(file), { recursive: true });
+  fs58.writeFileSync(file, JSON.stringify(ledger, null, 2) + "\n", "utf8");
 }
 function projectedAgentText(source) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/.exec(source);
@@ -51284,8 +48760,8 @@ ${kept.join("\n")}
 }
 function listFiles(dir, rel3 = "") {
   const out = [];
-  for (const e of fs63.readdirSync(path79.join(dir, rel3), { withFileTypes: true })) {
-    const r = rel3 === "" ? e.name : path79.join(rel3, e.name);
+  for (const e of fs58.readdirSync(path74.join(dir, rel3), { withFileTypes: true })) {
+    const r = rel3 === "" ? e.name : path74.join(rel3, e.name);
     if (e.isDirectory()) out.push(...listFiles(dir, r));
     else if (e.isFile()) out.push(r);
   }
@@ -51295,35 +48771,35 @@ function desiredFiles(agents, skills) {
   const want = /* @__PURE__ */ new Map();
   for (const a of agents) {
     if (a.home === "plugin") continue;
-    want.set(path79.join(".claude", "agents", `${a.name}.md`), Buffer.from(projectedAgentText(fs63.readFileSync(a.file, "utf8")), "utf8"));
+    want.set(path74.join(".claude", "agents", `${a.name}.md`), Buffer.from(projectedAgentText(fs58.readFileSync(a.file, "utf8")), "utf8"));
   }
   for (const s of skills) {
-    const dir = path79.dirname(s.file);
-    for (const rel3 of listFiles(dir)) want.set(path79.join(".claude", "skills", s.name, rel3), fs63.readFileSync(path79.join(dir, rel3)));
+    const dir = path74.dirname(s.file);
+    for (const rel3 of listFiles(dir)) want.set(path74.join(".claude", "skills", s.name, rel3), fs58.readFileSync(path74.join(dir, rel3)));
   }
   return want;
 }
 function brokerEntry(name, pluginRoot, node) {
-  return { type: "stdio", command: node, args: [path79.join(pluginRoot, "runtime", "guild.js"), "tool", "mcp", name], env: {} };
+  return { type: "stdio", command: node, args: [path74.join(pluginRoot, "runtime", "guild.js"), "tool", "mcp", name], env: {} };
 }
 function readJsonObject2(file) {
   try {
-    const doc = JSON.parse(fs63.readFileSync(file, "utf8"));
+    const doc = JSON.parse(fs58.readFileSync(file, "utf8"));
     return typeof doc === "object" && doc !== null && !Array.isArray(doc) ? doc : null;
   } catch {
     return null;
   }
 }
 function removeEmptyParents(file, stopAt) {
-  let dir = path79.dirname(file);
-  while (dir.startsWith(stopAt + path79.sep) && dir !== stopAt) {
+  let dir = path74.dirname(file);
+  while (dir.startsWith(stopAt + path74.sep) && dir !== stopAt) {
     try {
-      if (fs63.readdirSync(dir).length > 0) return;
-      fs63.rmdirSync(dir);
+      if (fs58.readdirSync(dir).length > 0) return;
+      fs58.rmdirSync(dir);
     } catch {
       return;
     }
-    dir = path79.dirname(dir);
+    dir = path74.dirname(dir);
   }
 }
 function projectionEnabled(root, wsRoot, override) {
@@ -51354,11 +48830,11 @@ function reconcileProjection(opts) {
     for (const t of set.tools) if (t.tool_kind === "mcp") wantMcp.set(`${PROJECTED_MCP_PREFIX}${t.name}`, brokerEntry(t.name, opts.pluginRoot, node));
   }
   for (const [rel3, bytes] of want) {
-    const abs = path79.join(root, rel3);
+    const abs = path74.join(root, rel3);
     const owned = ledger.files[rel3];
-    const exists = fs63.existsSync(abs);
+    const exists = fs58.existsSync(abs);
     if (exists) {
-      const current = sha(fs63.readFileSync(abs));
+      const current = sha(fs58.readFileSync(abs));
       if (owned === void 0) {
         if (current !== sha(bytes)) report.collisions.push(rel3);
         continue;
@@ -51370,27 +48846,27 @@ function reconcileProjection(opts) {
       }
       if (current === sha(bytes)) continue;
     }
-    fs63.mkdirSync(path79.dirname(abs), { recursive: true });
-    fs63.writeFileSync(abs, bytes);
+    fs58.mkdirSync(path74.dirname(abs), { recursive: true });
+    fs58.writeFileSync(abs, bytes);
     ledger.files[rel3] = sha(bytes);
     report.written.push(rel3);
   }
   for (const [rel3, hash3] of Object.entries(ledger.files)) {
     if (want.has(rel3)) continue;
-    const abs = path79.join(root, rel3);
+    const abs = path74.join(root, rel3);
     delete ledger.files[rel3];
-    if (!fs63.existsSync(abs)) continue;
-    if (sha(fs63.readFileSync(abs)) !== hash3) {
+    if (!fs58.existsSync(abs)) continue;
+    if (sha(fs58.readFileSync(abs)) !== hash3) {
       report.released.push(rel3);
       continue;
     }
-    fs63.rmSync(abs);
-    removeEmptyParents(abs, path79.join(root, ".claude"));
+    fs58.rmSync(abs);
+    removeEmptyParents(abs, path74.join(root, ".claude"));
     report.removed.push(rel3);
   }
-  const mcpFile = path79.join(root, ".mcp.json");
+  const mcpFile = path74.join(root, ".mcp.json");
   if (wantMcp.size > 0 || Object.keys(ledger.mcp).length > 0) {
-    const doc = readJsonObject2(mcpFile) ?? (fs63.existsSync(mcpFile) ? null : {});
+    const doc = readJsonObject2(mcpFile) ?? (fs58.existsSync(mcpFile) ? null : {});
     if (doc === null) {
       report.collisions.push(".mcp.json (unreadable; left untouched)");
     } else {
@@ -51432,19 +48908,19 @@ function reconcileProjection(opts) {
       }
       if (changed) {
         doc["mcpServers"] = servers;
-        fs63.writeFileSync(mcpFile, JSON.stringify(doc, null, 2) + "\n", "utf8");
+        fs58.writeFileSync(mcpFile, JSON.stringify(doc, null, 2) + "\n", "utf8");
       }
     }
   }
   writeLedger(root, ledger);
   return report;
 }
-var crypto16, fs63, path79, PROJECTION_LEDGER_SCHEMA, PROJECTION_MARKER, PROJECTION_POLICY_KEY, PROJECTED_MCP_PREFIX, sha;
+var crypto15, fs58, path74, PROJECTION_LEDGER_SCHEMA, PROJECTION_MARKER, PROJECTION_POLICY_KEY, PROJECTED_MCP_PREFIX, sha;
 var init_capability_projection = __esm({
   "src/domains/teams/capability-projection.ts"() {
-    crypto16 = __toESM(require("node:crypto"));
-    fs63 = __toESM(require("node:fs"));
-    path79 = __toESM(require("node:path"));
+    crypto15 = __toESM(require("node:crypto"));
+    fs58 = __toESM(require("node:fs"));
+    path74 = __toESM(require("node:path"));
     init_config2();
     init_state();
     init_capability_resolve();
@@ -51452,7 +48928,7 @@ var init_capability_projection = __esm({
     PROJECTION_MARKER = "generated_by: guild.capability_projection.v1";
     PROJECTION_POLICY_KEY = "capabilities.projection";
     PROJECTED_MCP_PREFIX = "guild-tool-";
-    sha = (data) => crypto16.createHash("sha256").update(data).digest("hex");
+    sha = (data) => crypto15.createHash("sha256").update(data).digest("hex");
   }
 });
 
@@ -51600,17 +49076,17 @@ var init_teams = __esm({
 
 // scripts/lib/state/ensure-storage-layout.ts
 function markerPath(root) {
-  return path80.join(root, ".guild", "storage-layout.json");
+  return path75.join(root, ".guild", "storage-layout.json");
 }
 function detect2(cwd = process.cwd()) {
   const root = resolveGuildRoot(cwd);
   const marker = markerPath(root);
-  if (!fs64.existsSync(path80.join(root, ".guild"))) {
+  if (!fs59.existsSync(path75.join(root, ".guild"))) {
     return { state: "absent", version: null, root, marker };
   }
   let version = null;
   try {
-    const parsed = JSON.parse(fs64.readFileSync(marker, "utf8"));
+    const parsed = JSON.parse(fs59.readFileSync(marker, "utf8"));
     if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
   } catch {
     version = null;
@@ -51622,11 +49098,11 @@ function detect2(cwd = process.cwd()) {
 function upgradeChain() {
   if (upgradeChunk === null) {
     const candidates = [
-      path80.join(__dirname, "upgrade-chain.js"),
-      path80.join(__dirname, "lib", "state", "upgrade-chain"),
-      path80.join(__dirname, "upgrade-chain")
+      path75.join(__dirname, "upgrade-chain.js"),
+      path75.join(__dirname, "lib", "state", "upgrade-chain"),
+      path75.join(__dirname, "upgrade-chain")
     ];
-    const spec = candidates.find((c) => fs64.existsSync(c) || fs64.existsSync(`${c}.ts`)) ?? candidates[2];
+    const spec = candidates.find((c) => fs59.existsSync(c) || fs59.existsSync(`${c}.ts`)) ?? candidates[2];
     upgradeChunk = require(spec);
   }
   return upgradeChunk;
@@ -51657,11 +49133,11 @@ function isProcessEntry() {
   if (typeof entry !== "string" || entry === "") return false;
   return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
 }
-var fs64, path80, CURRENT_LAYOUT_VERSION, upgradeChunk;
+var fs59, path75, CURRENT_LAYOUT_VERSION, upgradeChunk;
 var init_ensure_storage_layout = __esm({
   "scripts/lib/state/ensure-storage-layout.ts"() {
-    fs64 = __toESM(require("node:fs"));
-    path80 = __toESM(require("node:path"));
+    fs59 = __toESM(require("node:fs"));
+    path75 = __toESM(require("node:path"));
     init_guild_root();
     CURRENT_LAYOUT_VERSION = 3;
     upgradeChunk = null;
@@ -51694,7 +49170,7 @@ var config_cli_exports = {};
 __export(config_cli_exports, {
   DEFAULTS: () => DEFAULTS3,
   HELP: () => HELP,
-  __main: () => main6,
+  __main: () => main5,
   coerceCapabilityBlock: () => coerceCapabilityBlock,
   resolveTierModel: () => resolveTierModel,
   scaffold: () => scaffold,
@@ -51716,7 +49192,7 @@ function parseAutoApprove(v) {
   if (v === "" || v === "all") return v === "all" ? ["all"] : ["all"];
   return v.split(",").map((s) => s.trim()).filter((s) => VALID_PHASES.has(s));
 }
-function parseArgs9(argv) {
+function parseArgs8(argv) {
   const flags = {};
   let cwd;
   let mode = "resolve";
@@ -51770,7 +49246,7 @@ function collectKeyPaths2(obj2, prefix = "") {
   for (const [k, v] of Object.entries(obj2)) {
     const full = prefix ? `${prefix}.${k}` : k;
     paths.add(full);
-    if (isPlainObject10(v)) {
+    if (isPlainObject9(v)) {
       for (const sub of collectKeyPaths2(v, full)) {
         paths.add(sub);
       }
@@ -51795,7 +49271,7 @@ function deepMergeLocal(base, local) {
     if (PROTO_POISON_KEYS.has(k)) continue;
     if (Array.isArray(v)) {
       result2[k] = v;
-    } else if (isPlainObject10(v) && isPlainObject10(result2[k])) {
+    } else if (isPlainObject9(v) && isPlainObject9(result2[k])) {
       result2[k] = deepMergeLocal(
         result2[k],
         v
@@ -51807,11 +49283,11 @@ function deepMergeLocal(base, local) {
   return result2;
 }
 function loadLocalOverride(cwd, fileConfig, selfBuild) {
-  const localPath = path81.join(durableGuildDir(cwd), "settings.local.json");
-  if (!fs65.existsSync(localPath)) return fileConfig;
+  const localPath = path76.join(durableGuildDir(cwd), "settings.local.json");
+  if (!fs60.existsSync(localPath)) return fileConfig;
   let localParsed;
   try {
-    localParsed = JSON.parse(fs65.readFileSync(localPath, "utf8"));
+    localParsed = JSON.parse(fs60.readFileSync(localPath, "utf8"));
   } catch (e) {
     process.stderr.write(
       `[read-guild-config] WARN: could not parse .guild/settings.local.json (${e.message}) \u2014 local overrides ignored.
@@ -51832,7 +49308,7 @@ function loadLocalOverride(cwd, fileConfig, selfBuild) {
   );
   return merged;
 }
-function isPlainObject10(v) {
+function isPlainObject9(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 function validateModels2(m) {
@@ -51842,7 +49318,7 @@ function validateModels2(m) {
       rejects.push(`unknown models key "${k}" (closed key set \u2014 check spelling against ADR \xA710)`);
     }
   }
-  if (isPlainObject10(m["tiers"])) {
+  if (isPlainObject9(m["tiers"])) {
     const rt = m["tiers"];
     const VALID_TIER_KEYS = /* @__PURE__ */ new Set(["cheap", "mid", "powerful"]);
     const VALID_TIER_SPEC_KEYS = /* @__PURE__ */ new Set(["model", "effort", "reasoning", "thinking", "verbosity"]);
@@ -51851,7 +49327,7 @@ function validateModels2(m) {
         rejects.push(`unknown models.tiers key "${tk}" (valid: cheap|mid|powerful)`);
         continue;
       }
-      if (!isPlainObject10(rt[tk])) continue;
+      if (!isPlainObject9(rt[tk])) continue;
       const hostMap = rt[tk];
       const seenCanonicalHosts = /* @__PURE__ */ new Map();
       for (const [hk, hv] of Object.entries(hostMap)) {
@@ -51871,7 +49347,7 @@ function validateModels2(m) {
         }
         seenCanonicalHosts.set(canonicalHostId, hk);
         if (hv === null || typeof hv === "string") continue;
-        if (isPlainObject10(hv)) {
+        if (isPlainObject9(hv)) {
           const spec = hv;
           for (const sk of Object.keys(spec)) {
             if (!VALID_TIER_SPEC_KEYS.has(sk)) {
@@ -51905,7 +49381,7 @@ function validateModels2(m) {
       }
     }
   }
-  if (isPlainObject10(m["thresholds"])) {
+  if (isPlainObject9(m["thresholds"])) {
     const t = m["thresholds"];
     for (const tk of Object.keys(t)) {
       if (tk !== "mid" && tk !== "powerful") {
@@ -51913,7 +49389,7 @@ function validateModels2(m) {
       }
     }
   }
-  if (isPlainObject10(m["cacheTTL"])) {
+  if (isPlainObject9(m["cacheTTL"])) {
     const ttl = m["cacheTTL"];
     for (const ck of Object.keys(ttl)) {
       if (ck !== "coordinator" && ck !== "leaf") {
@@ -52002,7 +49478,7 @@ function validateMcp2(m) {
       rejects.push(`unknown mcp key "${k}" (closed key set \u2014 valid: tool_description_hashes, stdio_available, http_available, bridge_package)`);
     }
   }
-  if (m["tool_description_hashes"] !== void 0 && !isPlainObject10(m["tool_description_hashes"])) {
+  if (m["tool_description_hashes"] !== void 0 && !isPlainObject9(m["tool_description_hashes"])) {
     rejects.push(`mcp.tool_description_hashes must be an object (tool-name \u2192 SHA-256 hash)`);
   }
   if (m["stdio_available"] !== void 0 && typeof m["stdio_available"] !== "boolean") {
@@ -52133,13 +49609,13 @@ function validateCrossHostBlock3(ch) {
     rejects.push(`defaults.cross_host.fallback_to_claude must be a boolean (got ${JSON.stringify(ch["fallback_to_claude"])})`);
   }
   if (ch["hosts"] !== void 0) {
-    if (!isPlainObject10(ch["hosts"])) {
+    if (!isPlainObject9(ch["hosts"])) {
       rejects.push(`defaults.cross_host.hosts must be an object { host_id: { address, port?, user? } }`);
     } else {
       const hosts = ch["hosts"];
       const ALLOWED_ENTRY = /* @__PURE__ */ new Set(["address", "port", "user", "login_shell"]);
       for (const [hostId, entry] of Object.entries(hosts)) {
-        if (!isPlainObject10(entry)) {
+        if (!isPlainObject9(entry)) {
           rejects.push(`defaults.cross_host.hosts["${hostId}"] must be an object { address, port?, user? }`);
           continue;
         }
@@ -52186,24 +49662,24 @@ function validateDefaults2(d, selfBuild) {
   }
   if (d["adversarial"] === "off" && selfBuild)
     rejects.push(`defaults.adversarial: off is REJECTED for Guild self-build`);
-  if (isPlainObject10(d["wiki"])) {
+  if (isPlainObject9(d["wiki"])) {
     const autopromote = d["wiki"]["autopromote"];
     if (autopromote !== void 0 && typeof autopromote !== "boolean")
       rejects.push(`defaults.wiki.autopromote must be true or false (got ${JSON.stringify(autopromote)})`);
   }
-  if (isPlainObject10(d["quality"])) {
+  if (isPlainObject9(d["quality"])) {
     const q = d["quality"]["budget"];
-    if (isPlainObject10(q)) {
+    if (isPlainObject9(q)) {
       for (const bk of Object.keys(q)) {
         if (bk !== "per_class_minutes" && bk !== "total_minutes")
           rejects.push(`unknown defaults.quality.budget key "${bk}"`);
       }
     }
   }
-  if (isPlainObject10(d["cross_host"])) {
+  if (isPlainObject9(d["cross_host"])) {
     rejects.push(...validateCrossHostBlock3(d["cross_host"]));
   }
-  if (isPlainObject10(d["retry"])) {
+  if (isPlainObject9(d["retry"])) {
     const retry = d["retry"];
     const VALID_RETRY_KEYS = /* @__PURE__ */ new Set(["max_attempts", "backoff"]);
     for (const rk of Object.keys(retry)) {
@@ -52220,7 +49696,7 @@ function validateDefaults2(d, selfBuild) {
         rejects.push(`defaults.retry.backoff must be "immediate"|"linear"|"exponential" (got ${JSON.stringify(v)})`);
     }
   }
-  if (isPlainObject10(d["resume"])) {
+  if (isPlainObject9(d["resume"])) {
     const res = d["resume"];
     const VALID_RESUME_KEYS = /* @__PURE__ */ new Set(["enabled"]);
     for (const rk of Object.keys(res)) {
@@ -52257,9 +49733,9 @@ function validateDefaults2(d, selfBuild) {
   }
   if (d["allowed_tools"] !== void 0 && !Array.isArray(d["allowed_tools"]))
     rejects.push(`defaults.allowed_tools must be an array of strings`);
-  if (d["lean_lead"] !== void 0 && !isPlainObject10(d["lean_lead"])) {
+  if (d["lean_lead"] !== void 0 && !isPlainObject9(d["lean_lead"])) {
     rejects.push(`defaults.lean_lead must be an object { enabled?, hands_on_edit_threshold? } (got ${JSON.stringify(d["lean_lead"])})`);
-  } else if (isPlainObject10(d["lean_lead"])) {
+  } else if (isPlainObject9(d["lean_lead"])) {
     const ll = d["lean_lead"];
     const VALID_LEAN_LEAD_KEYS = /* @__PURE__ */ new Set(["enabled", "hands_on_edit_threshold"]);
     for (const k of Object.keys(ll)) {
@@ -52273,9 +49749,9 @@ function validateDefaults2(d, selfBuild) {
         rejects.push(`defaults.lean_lead.hands_on_edit_threshold must be a positive integer (got ${JSON.stringify(v)})`);
     }
   }
-  if (d["lifecycle_gate"] !== void 0 && !isPlainObject10(d["lifecycle_gate"])) {
+  if (d["lifecycle_gate"] !== void 0 && !isPlainObject9(d["lifecycle_gate"])) {
     rejects.push(`defaults.lifecycle_gate must be an object { enabled?, adhoc_activity_threshold? } (got ${JSON.stringify(d["lifecycle_gate"])})`);
-  } else if (isPlainObject10(d["lifecycle_gate"])) {
+  } else if (isPlainObject9(d["lifecycle_gate"])) {
     const lg = d["lifecycle_gate"];
     const VALID_LIFECYCLE_GATE_KEYS = /* @__PURE__ */ new Set(["enabled", "adhoc_activity_threshold"]);
     for (const k of Object.keys(lg)) {
@@ -52289,9 +49765,9 @@ function validateDefaults2(d, selfBuild) {
         rejects.push(`defaults.lifecycle_gate.adhoc_activity_threshold must be a positive integer (got ${JSON.stringify(v)})`);
     }
   }
-  if (d["dispatch"] !== void 0 && !isPlainObject10(d["dispatch"])) {
+  if (d["dispatch"] !== void 0 && !isPlainObject9(d["dispatch"])) {
     rejects.push(`defaults.dispatch must be an object { block_unmarked_lanes? } (got ${JSON.stringify(d["dispatch"])})`);
-  } else if (isPlainObject10(d["dispatch"])) {
+  } else if (isPlainObject9(d["dispatch"])) {
     const dp = d["dispatch"];
     const VALID_DISPATCH_KEYS = /* @__PURE__ */ new Set(["block_unmarked_lanes"]);
     for (const k of Object.keys(dp)) {
@@ -52300,7 +49776,7 @@ function validateDefaults2(d, selfBuild) {
     if (dp["block_unmarked_lanes"] !== void 0 && typeof dp["block_unmarked_lanes"] !== "boolean")
       rejects.push(`defaults.dispatch.block_unmarked_lanes must be a boolean (got ${JSON.stringify(dp["block_unmarked_lanes"])})`);
   }
-  if (isPlainObject10(d["index"])) {
+  if (isPlainObject9(d["index"])) {
     const idx = d["index"];
     for (const ik of Object.keys(idx)) {
       if (!VALID_INDEX_KEYS.has(ik)) {
@@ -52328,11 +49804,11 @@ function validateDefaults2(d, selfBuild) {
   return rejects;
 }
 function loadFileConfig(cwd, selfBuild) {
-  const settingsPath = path81.join(durableGuildDir(cwd), "settings.json");
-  if (fs65.existsSync(settingsPath)) {
+  const settingsPath = path76.join(durableGuildDir(cwd), "settings.json");
+  if (fs60.existsSync(settingsPath)) {
     let parsed;
     try {
-      parsed = JSON.parse(fs65.readFileSync(settingsPath, "utf8"));
+      parsed = JSON.parse(fs60.readFileSync(settingsPath, "utf8"));
     } catch (e) {
       process.stderr.write(`[read-guild-config] WARN: could not parse .guild/settings.json (${e.message}) \u2014 using defaults
 `);
@@ -52411,7 +49887,7 @@ function loadFileConfig(cwd, selfBuild) {
         `host_mode must be a string (${HOST_MODES2.join("|")}) or null (got ${JSON.stringify(parsed["host_mode"])})`
       );
     }
-    if (isPlainObject10(parsed["roles"])) {
+    if (isPlainObject9(parsed["roles"])) {
       const rawRoles = parsed["roles"];
       rejects.push(...validateRoles(rawRoles));
       const mergedRoles = { ...DEFAULTS3.roles };
@@ -52426,13 +49902,13 @@ function loadFileConfig(cwd, selfBuild) {
       }
       out.roles = mergedRoles;
     }
-    if (isPlainObject10(parsed["host_profiles"])) {
+    if (isPlainObject9(parsed["host_profiles"])) {
       const rawHp = parsed["host_profiles"];
       rejects.push(...validateHostProfiles(rawHp));
       const mergedHp = {};
       for (const [hostId, entry] of Object.entries(rawHp)) {
         const normalized = normalizeHostId(hostId);
-        if (normalized && isPlainObject10(entry)) {
+        if (normalized && isPlainObject9(entry)) {
           mergedHp[normalized] = entry;
         }
       }
@@ -52460,7 +49936,7 @@ function loadFileConfig(cwd, selfBuild) {
     }
     if (VALID_AGENT_MODE2.has(parsed["agent_mode"]))
       out.agent_mode = parsed["agent_mode"];
-    if (isPlainObject10(parsed["workspace"])) {
+    if (isPlainObject9(parsed["workspace"])) {
       const ws = parsed["workspace"];
       const wsMode = ws["mode"];
       if (wsMode === "auto" || wsMode === "on" || wsMode === "off") {
@@ -52480,16 +49956,16 @@ function loadFileConfig(cwd, selfBuild) {
         }
       }
     }
-    if (isPlainObject10(parsed["models"])) {
+    if (isPlainObject9(parsed["models"])) {
       const rawModels = parsed["models"];
       rejects.push(...validateModels2(rawModels));
       const mergedModels = { ...DEFAULTS3.models };
       if (typeof rawModels["enabled"] === "boolean") mergedModels.enabled = rawModels["enabled"];
-      if (isPlainObject10(rawModels["tiers"])) {
+      if (isPlainObject9(rawModels["tiers"])) {
         const rt = rawModels["tiers"];
         mergedModels.tiers = { ...DEFAULTS3.models.tiers };
         for (const tier of ["cheap", "mid", "powerful"]) {
-          if (isPlainObject10(rt[tier])) {
+          if (isPlainObject9(rt[tier])) {
             const rawHostMap = rt[tier];
             const knownHosts = {};
             for (const hk of Object.keys(rawHostMap)) {
@@ -52502,10 +49978,10 @@ function loadFileConfig(cwd, selfBuild) {
           }
         }
       }
-      if (isPlainObject10(rawModels["scoreWeights"])) {
+      if (isPlainObject9(rawModels["scoreWeights"])) {
         mergedModels.scoreWeights = { ...DEFAULTS3.models.scoreWeights, ...rawModels["scoreWeights"] };
       }
-      if (isPlainObject10(rawModels["thresholds"])) {
+      if (isPlainObject9(rawModels["thresholds"])) {
         mergedModels.thresholds = { ...DEFAULTS3.models.thresholds, ...rawModels["thresholds"] };
       }
       if (typeof rawModels["advisorRounds"] === "number" && rawModels["advisorRounds"] >= 1) {
@@ -52519,7 +49995,7 @@ function loadFileConfig(cwd, selfBuild) {
       if (typeof rawModels["importanceAtIngest"] === "boolean") mergedModels.importanceAtIngest = rawModels["importanceAtIngest"];
       if (typeof rawModels["recallScoreThreshold"] === "number") mergedModels.recallScoreThreshold = rawModels["recallScoreThreshold"];
       if (typeof rawModels["structuredOutputRequired"] === "boolean") mergedModels.structuredOutputRequired = rawModels["structuredOutputRequired"];
-      if (isPlainObject10(rawModels["cacheTTL"])) {
+      if (isPlainObject9(rawModels["cacheTTL"])) {
         const rttl = rawModels["cacheTTL"];
         const newTTL = { ...DEFAULTS3.models.cacheTTL };
         if (VALID_CACHE_TTL2.has(rttl["coordinator"])) newTTL.coordinator = rttl["coordinator"];
@@ -52532,11 +50008,11 @@ function loadFileConfig(cwd, selfBuild) {
       if (typeof rawModels["ingestSimilarityGate"] === "number" && rawModels["ingestSimilarityGate"] >= 0 && rawModels["ingestSimilarityGate"] <= 1) {
         mergedModels.ingestSimilarityGate = rawModels["ingestSimilarityGate"];
       }
-      if (isPlainObject10(rawModels["shortOutputThreshold"])) {
+      if (isPlainObject9(rawModels["shortOutputThreshold"])) {
         const sot = rawModels["shortOutputThreshold"];
         const merged = {};
         for (const taskType of Object.keys(sot)) {
-          if (!isPlainObject10(sot[taskType])) continue;
+          if (!isPlainObject9(sot[taskType])) continue;
           const innerRaw = sot[taskType];
           const innerMerged = {};
           for (const tier of Object.keys(innerRaw)) {
@@ -52548,7 +50024,7 @@ function loadFileConfig(cwd, selfBuild) {
         }
         mergedModels.shortOutputThreshold = merged;
       }
-      if (isPlainObject10(rawModels["knowledge"])) {
+      if (isPlainObject9(rawModels["knowledge"])) {
         const rawK = rawModels["knowledge"];
         const mergedK = { ...DEFAULTS3.models.knowledge };
         if (typeof rawK["maxDepth"] === "number" && rawK["maxDepth"] >= 1)
@@ -52569,7 +50045,7 @@ function loadFileConfig(cwd, selfBuild) {
       }
       out.models = mergedModels;
     }
-    if (isPlainObject10(parsed["security"])) {
+    if (isPlainObject9(parsed["security"])) {
       const rawSec = parsed["security"];
       rejects.push(...validateSecurity2(rawSec));
       const mergedSec = { ...DEFAULTS3.security };
@@ -52577,7 +50053,7 @@ function loadFileConfig(cwd, selfBuild) {
       if (bpp === "deny" || bpp === "audit" || bpp === "allow") mergedSec.bypass_permissions_policy = bpp;
       out.security = mergedSec;
     }
-    if (isPlainObject10(parsed["secrets_policy"])) {
+    if (isPlainObject9(parsed["secrets_policy"])) {
       const rawSp = parsed["secrets_policy"];
       rejects.push(...validateSecretsPolicy2(rawSp));
       const mergedSp = { ...DEFAULTS3.secrets_policy };
@@ -52587,11 +50063,11 @@ function loadFileConfig(cwd, selfBuild) {
       if (rawSp["fail_mode_telemetry"] === "open" || rawSp["fail_mode_telemetry"] === "closed") mergedSp.fail_mode_telemetry = rawSp["fail_mode_telemetry"];
       out.secrets_policy = mergedSp;
     }
-    if (isPlainObject10(parsed["mcp"])) {
+    if (isPlainObject9(parsed["mcp"])) {
       const rawMcp = parsed["mcp"];
       rejects.push(...validateMcp2(rawMcp));
       const mergedMcp = { ...DEFAULTS3.mcp };
-      if (isPlainObject10(rawMcp["tool_description_hashes"])) {
+      if (isPlainObject9(rawMcp["tool_description_hashes"])) {
         mergedMcp.tool_description_hashes = rawMcp["tool_description_hashes"];
       }
       if (typeof rawMcp["stdio_available"] === "boolean") mergedMcp.stdio_available = rawMcp["stdio_available"];
@@ -52601,7 +50077,7 @@ function loadFileConfig(cwd, selfBuild) {
       }
       out.mcp = mergedMcp;
     }
-    if (isPlainObject10(parsed["capability"])) {
+    if (isPlainObject9(parsed["capability"])) {
       const rawCapability = parsed["capability"];
       rejects.push(...validateCapability(rawCapability));
       out.capability = coerceCapabilityBlock(rawCapability);
@@ -52613,7 +50089,7 @@ function loadFileConfig(cwd, selfBuild) {
     if (typeof parsed["adversarial_review_provider"] === "string") {
       out.adversarial_review_provider = parsed["adversarial_review_provider"];
     }
-    if (isPlainObject10(parsed["defaults"])) {
+    if (isPlainObject9(parsed["defaults"])) {
       rejects.push(...validateDefaults2(parsed["defaults"], selfBuild));
       const rawDefaults = parsed["defaults"];
       const knownDefaults = {};
@@ -52621,7 +50097,7 @@ function loadFileConfig(cwd, selfBuild) {
         if (DEFAULTS_ALLOWED_KEYS2.has(k)) knownDefaults[k] = rawDefaults[k];
       }
       const rawCrossHost = knownDefaults["cross_host"];
-      if (rawCrossHost && isPlainObject10(rawCrossHost)) {
+      if (rawCrossHost && isPlainObject9(rawCrossHost)) {
         knownDefaults["cross_host"] = { ...DEFAULTS3.defaults.cross_host, ...rawCrossHost };
       }
       out.defaults = { ...DEFAULTS3.defaults, ...knownDefaults };
@@ -52636,8 +50112,8 @@ function loadFileConfig(cwd, selfBuild) {
 function scaffold() {
   return JSON.stringify({ ...DEFAULTS3, _help: HELP }, null, 2) + "\n";
 }
-function main6() {
-  const { cwd: cwdFlag, mode, selfBuild, modelTier, flags } = parseArgs9(process.argv.slice(2));
+function main5() {
+  const { cwd: cwdFlag, mode, selfBuild, modelTier, flags } = parseArgs8(process.argv.slice(2));
   const cwd = cwdFlag ?? process.env["GUILD_CWD"] ?? process.cwd();
   ensureStorageLayout(cwd, { detectOnly: true });
   if (mode === "scaffold") {
@@ -52672,11 +50148,11 @@ function main6() {
     process.exit(1);
     return;
   }
-  const localPath = path81.join(durableGuildDir(cwd), "settings.local.json");
+  const localPath = path76.join(durableGuildDir(cwd), "settings.local.json");
   let localLoadedKeys = [];
-  if (fs65.existsSync(localPath)) {
+  if (fs60.existsSync(localPath)) {
     try {
-      const rawLocal = JSON.parse(fs65.readFileSync(localPath, "utf8"));
+      const rawLocal = JSON.parse(fs60.readFileSync(localPath, "utf8"));
       localLoadedKeys = Object.keys(rawLocal).filter((k) => !k.startsWith("_"));
       const schemaBase = DEFAULTS3;
       const basePaths = /* @__PURE__ */ new Set();
@@ -52727,11 +50203,11 @@ function main6() {
   }
   process.stdout.write(JSON.stringify(output, null, 2) + "\n");
 }
-var fs65, path81, HOST_MODES2, DEFAULTS3, HELP, VALID_RIGOR2, VALID_REVIEW2, DISPATCH_HOST_IDS2, VALID_PHASES, VALID_AGENT_MODE2, VALID_MODEL_TIER, VALID_CACHE_TTL2, VALID_MODELS_KEYS, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3, VALID_ROLES_KEYS, VALID_SECURITY_KEYS, VALID_SECRETS_POLICY_KEYS, VALID_MCP_KEYS, VALID_INDEX_KEYS, VALID_CAPABILITY_KEYS2, DEFAULTS_ALLOWED_KEYS2;
+var fs60, path76, HOST_MODES2, DEFAULTS3, HELP, VALID_RIGOR2, VALID_REVIEW2, DISPATCH_HOST_IDS2, VALID_PHASES, VALID_AGENT_MODE2, VALID_MODEL_TIER, VALID_CACHE_TTL2, VALID_MODELS_KEYS, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3, VALID_ROLES_KEYS, VALID_SECURITY_KEYS, VALID_SECRETS_POLICY_KEYS, VALID_MCP_KEYS, VALID_INDEX_KEYS, VALID_CAPABILITY_KEYS2, DEFAULTS_ALLOWED_KEYS2;
 var init_config_cli = __esm({
   "scripts/lib/core/config-cli.ts"() {
-    fs65 = __toESM(require("fs"));
-    path81 = __toESM(require("path"));
+    fs60 = __toESM(require("fs"));
+    path76 = __toESM(require("path"));
     init_config2();
     init_config2();
     init_config2();
@@ -52942,16 +50418,16 @@ var init_config_cli = __esm({
 // scripts/capability-adopt.ts
 var capability_adopt_exports = {};
 __export(capability_adopt_exports, {
-  capabilityAdoptMain: () => main7
+  capabilityAdoptMain: () => main6
 });
 module.exports = __toCommonJS(capability_adopt_exports);
-var fs72 = __toESM(require("fs"));
-var path90 = __toESM(require("path"));
+var fs67 = __toESM(require("fs"));
+var path85 = __toESM(require("path"));
 
 // scripts/lib/capability/adoption-migrate.ts
-var crypto18 = __toESM(require("crypto"));
-var fs69 = __toESM(require("fs"));
-var path87 = __toESM(require("path"));
+var crypto17 = __toESM(require("crypto"));
+var fs64 = __toESM(require("fs"));
+var path82 = __toESM(require("path"));
 var import_util9 = require("util");
 
 // scripts/lib/core/contracts/adoption-manifest.ts
@@ -52970,8 +50446,8 @@ var DEFINITION_LAYERS = Object.freeze([
   "umbrella-guild"
 ]);
 var DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
-function layerAgreesWithPath(layer, path91) {
-  const segments = path91.split("/");
+function layerAgreesWithPath(layer, path86) {
+  const segments = path86.split("/");
   const hasClaude = segments.includes(".claude");
   const hasGuild = segments.includes(".guild");
   if (hasClaude && hasGuild) return false;
@@ -53565,7 +51041,7 @@ var ADOPTION_RESOLUTIONS = Object.freeze([
 init_kernel();
 
 // scripts/lib/core/contracts/specialist-identity.ts
-var crypto17 = __toESM(require("crypto"));
+var crypto16 = __toESM(require("crypto"));
 var import_util7 = require("util");
 
 // scripts/lib/roster.ts
@@ -53594,9 +51070,9 @@ var SPECIALIST_TEMPLATE_VERSION = "guild.specialist_template.v1";
 var SPECIALIST_TYPE_SCHEMA = "guild.specialist_type.v2";
 var SPECIALIST_PROFILE_SCHEMA = "guild.specialist_profile.v1";
 var MODEL_TIERS2 = Object.freeze(["cheap", "mid", "powerful"]);
-var MODEL_TIER_SET = new Set(MODEL_TIERS2);
+var MODEL_TIER_SET2 = new Set(MODEL_TIERS2);
 function isModelTier(v) {
-  return typeof v === "string" && MODEL_TIER_SET.has(v);
+  return typeof v === "string" && MODEL_TIER_SET2.has(v);
 }
 function isPlainDataObject5(v) {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
@@ -53810,17 +51286,17 @@ function canonicalize2(value) {
   }
   return out;
 }
-function canonicalJson5(value) {
+function canonicalJson4(value) {
   return JSON.stringify(canonicalize2(value));
 }
 function hashSpecialistType(type) {
-  return sha256Hex4(canonicalJson5(type));
+  return sha256Hex4(canonicalJson4(type));
 }
 function hashSpecialistProfile(profile) {
-  return sha256Hex4(canonicalJson5(profile));
+  return sha256Hex4(canonicalJson4(profile));
 }
 function sha256Hex4(s) {
-  return crypto17.createHash("sha256").update(s, "utf8").digest("hex");
+  return crypto16.createHash("sha256").update(s, "utf8").digest("hex");
 }
 var TOOL_TO_CAPABILITY = Object.freeze({
   Read: "read-files",
@@ -53929,7 +51405,7 @@ function specialistProfileFromAgentFrontmatter(fm, boundType) {
 
 // scripts/lib/config-reconcile.ts
 var nodeFs = __toESM(require("fs"));
-var path82 = __toESM(require("path"));
+var path77 = __toESM(require("path"));
 
 // scripts/lib/config-reconcile-contract.ts
 var RECONCILE_MODES = Object.freeze(["check", "sync", "repair"]);
@@ -53990,11 +51466,11 @@ function isSecuritySensitiveKey(key) {
   key === "defaults.dispatch.block_unmarked_lanes" || // Knowledge egress: which destinations may receive document and query text.
   key === "embeddings.consented_destinations" || key === "remote_store.consented_destinations";
 }
-function isPlainObject11(v) {
+function isPlainObject10(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 function isLeaf(v) {
-  if (!isPlainObject11(v)) return true;
+  if (!isPlainObject10(v)) return true;
   return Object.keys(v).length === 0;
 }
 function flattenSettings(obj2, prefix = "") {
@@ -54012,7 +51488,7 @@ function setDotted(target, dottedKey, value) {
   let node = target;
   for (let i = 0; i < parts.length - 1; i++) {
     const p = parts[i];
-    if (!isPlainObject11(node[p])) node[p] = {};
+    if (!isPlainObject10(node[p])) node[p] = {};
     node = node[p];
   }
   node[parts[parts.length - 1]] = value;
@@ -54110,10 +51586,10 @@ function durableDir(cwd) {
   return createGuildStorage(cwd, { activeRoot: cwd, profile: "standalone" }).root.durable;
 }
 function settingsPathFor(cwd) {
-  return path82.join(durableDir(cwd), "settings.json");
+  return path77.join(durableDir(cwd), "settings.json");
 }
 function provenancePathFor(cwd) {
-  return path82.join(durableDir(cwd), "settings.provenance.json");
+  return path77.join(durableDir(cwd), "settings.provenance.json");
 }
 function parseJsonObject(text) {
   if (text === null) return null;
@@ -54182,7 +51658,7 @@ function applyResolverModeAdvanceOnApproval(opts) {
   const nextProvenanceText = `${JSON.stringify(nextSidecar, null, 2)}
 `;
   try {
-    io.ensureDir(path82.dirname(settingsPath));
+    io.ensureDir(path77.dirname(settingsPath));
     io.writeFileText(settingsPath, nextSettingsText);
     io.writeFileText(provenancePath, nextProvenanceText);
     return done(true, outcome.reason, true);
@@ -54218,9 +51694,9 @@ function applyResolverModeAdvanceOnApproval(opts) {
 init_config2();
 
 // scripts/lib/capability/compatibility-loader.ts
-var fs68 = __toESM(require("node:fs"));
-var path86 = __toESM(require("node:path"));
-var import_node_crypto6 = require("node:crypto");
+var fs63 = __toESM(require("node:fs"));
+var path81 = __toESM(require("node:path"));
+var import_node_crypto4 = require("node:crypto");
 init_telemetry();
 init_config2();
 init_config2();
@@ -54229,11 +51705,11 @@ init_lifecycle();
 init_config2();
 
 // scripts/lib/capability/migration-evidence.ts
-var import_node_child_process6 = require("node:child_process");
-var import_node_crypto5 = require("node:crypto");
-var fs67 = __toESM(require("node:fs"));
-var os7 = __toESM(require("node:os"));
-var path85 = __toESM(require("node:path"));
+var import_node_child_process3 = require("node:child_process");
+var import_node_crypto3 = require("node:crypto");
+var fs62 = __toESM(require("node:fs"));
+var os5 = __toESM(require("node:os"));
+var path80 = __toESM(require("node:path"));
 init_config2();
 init_kernel();
 init_kernel();
@@ -54247,7 +51723,7 @@ var DEFAULT_SUGGESTION_BUDGET = 4;
 var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
 var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
 var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+var CONFIDENCE_SET2 = new Set(CONFIDENCE_GRADES);
 var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
 var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
 var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
@@ -54526,7 +52002,7 @@ function validateDomainFactInner(obj2) {
   if (id3.kind !== "data" || label.kind !== "data") return null;
   if (refs.kind !== "data" || conf.kind !== "data") return null;
   if (!isBoundedNamespacedId(id3.value) || !isBoundedText(label.value, MAX_LABEL_LEN)) return null;
-  if (typeof conf.value !== "string" || !CONFIDENCE_SET.has(conf.value)) return null;
+  if (typeof conf.value !== "string" || !CONFIDENCE_SET2.has(conf.value)) return null;
   const evidence3 = readEvidenceRefArray(refs.value);
   if (evidence3 === null || evidence3.length === 0) return null;
   return {
@@ -54548,7 +52024,7 @@ function validateBoundaryFactInner(obj2) {
   if (refs.kind !== "data" || conf.kind !== "data") return null;
   if (!isBoundedNamespacedId(id3.value) || !isBoundedText(label.value, MAX_LABEL_LEN)) return null;
   if (!isBoundedText(rationale.value, MAX_PROSE_LEN)) return null;
-  if (typeof conf.value !== "string" || !CONFIDENCE_SET.has(conf.value)) return null;
+  if (typeof conf.value !== "string" || !CONFIDENCE_SET2.has(conf.value)) return null;
   const evidence3 = readEvidenceRefArray(refs.value);
   if (evidence3 === null || evidence3.length === 0) return null;
   return {
@@ -54574,7 +52050,7 @@ function validateMethodFactInner(obj2) {
     return null;
   }
   if (count.value > MAX_EVIDENCE_REFS) return null;
-  if (typeof conf.value !== "string" || !CONFIDENCE_SET.has(conf.value)) return null;
+  if (typeof conf.value !== "string" || !CONFIDENCE_SET2.has(conf.value)) return null;
   const evidence3 = readEvidenceRefArray(refs.value, { historicalOnly: true });
   if (evidence3 === null) return null;
   if (evidence3.length !== count.value) return null;
@@ -54667,7 +52143,7 @@ function validateCandidateInner(obj2) {
   if (!isBoundedSlug(owningLayer.value)) return null;
   if (typeof kind.value !== "string" || !CANDIDATE_KIND_SET.has(kind.value)) return null;
   if (typeof action.value !== "string" || !CANDIDATE_ACTION_SET.has(action.value)) return null;
-  if (typeof conf.value !== "string" || !CONFIDENCE_SET.has(conf.value)) return null;
+  if (typeof conf.value !== "string" || !CONFIDENCE_SET2.has(conf.value)) return null;
   const actionValue = action.value;
   const confidence = conf.value;
   const justified = readStrArray(justifiedBy.value, {
@@ -54865,13 +52341,13 @@ function validateProjectCapabilityProfileV1(obj2, opts = {}) {
 // scripts/lib/capability/profile-emit.ts
 init_state();
 var import_crypto2 = require("crypto");
-var fs66 = __toESM(require("fs"));
-var path84 = __toESM(require("path"));
+var fs61 = __toESM(require("fs"));
+var path79 = __toESM(require("path"));
 init_kernel();
 
 // scripts/lib/capability/candidate-surface.ts
-var path83 = __toESM(require("path"));
-var PROFILE_LEAF = path83.join("capability", "profile.json");
+var path78 = __toESM(require("path"));
+var PROFILE_LEAF = path78.join("capability", "profile.json");
 var PROFILE_MAX_BYTES = 256 * 1024;
 var EMPTY_REASONS = Object.freeze([
   "no_runs_directory",
@@ -54975,7 +52451,7 @@ var HASHED_REGISTRIES = Object.freeze([
 var EMPTY_TREE_HASH = (0, import_crypto2.createHash)("sha256").update("").digest("hex");
 function sha256File(abs) {
   try {
-    return (0, import_crypto2.createHash)("sha256").update(fs66.readFileSync(abs)).digest("hex");
+    return (0, import_crypto2.createHash)("sha256").update(fs61.readFileSync(abs)).digest("hex");
   } catch {
     return null;
   }
@@ -54985,7 +52461,7 @@ function listTree(absRoot, rel3 = "", depth = 0) {
   if (depth > MAX_TREE_DEPTH) return null;
   let entries;
   try {
-    entries = fs66.readdirSync(absRoot, { withFileTypes: true });
+    entries = fs61.readdirSync(absRoot, { withFileTypes: true });
   } catch (e) {
     if (e?.code === "ENOENT") return [];
     return null;
@@ -54997,7 +52473,7 @@ function listTree(absRoot, rel3 = "", depth = 0) {
       out.push({ rel: childRel, kind: "symlink" });
     } else if (e.isDirectory()) {
       out.push({ rel: childRel, kind: "dir" });
-      const child = listTree(path84.join(absRoot, e.name), childRel, depth + 1);
+      const child = listTree(path79.join(absRoot, e.name), childRel, depth + 1);
       if (child === null) return null;
       out.push(...child);
     } else if (e.isFile()) {
@@ -55009,9 +52485,9 @@ function listTree(absRoot, rel3 = "", depth = 0) {
   return out.sort((a, b) => a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0);
 }
 function hashTree(projectRoot, relRoot) {
-  const abs = path84.join(projectRoot, relRoot);
+  const abs = path79.join(projectRoot, relRoot);
   try {
-    const st = fs66.lstatSync(abs);
+    const st = fs61.lstatSync(abs);
     if (st.isSymbolicLink()) return null;
     if (!st.isDirectory()) return null;
   } catch (e) {
@@ -55028,7 +52504,7 @@ function hashTree(projectRoot, relRoot) {
 `);
       continue;
     }
-    const fileHash = sha256File(path84.join(abs, e.rel));
+    const fileHash = sha256File(path79.join(abs, e.rel));
     if (fileHash === null) return null;
     h.update(`${e.rel}\0${fileHash}
 `);
@@ -55039,10 +52515,10 @@ function hashFileSet(projectRoot, relPaths) {
   const h = (0, import_crypto2.createHash)("sha256");
   let any = false;
   for (const rel3 of [...relPaths].sort()) {
-    const abs = path84.join(projectRoot, rel3);
+    const abs = path79.join(projectRoot, rel3);
     let exists;
     try {
-      const st = fs66.lstatSync(abs);
+      const st = fs61.lstatSync(abs);
       if (st.isSymbolicLink()) return null;
       exists = st.isFile();
     } catch (e) {
@@ -55060,7 +52536,7 @@ function hashFileSet(projectRoot, relPaths) {
 }
 function baselineBinding(projectRoot) {
   try {
-    return (0, import_crypto2.createHash)("sha256").update(fs66.realpathSync(projectRoot)).digest("hex");
+    return (0, import_crypto2.createHash)("sha256").update(fs61.realpathSync(projectRoot)).digest("hex");
   } catch {
     return null;
   }
@@ -55101,136 +52577,8 @@ var PROFILE_EMITTING_MODES = Object.freeze([
 ]);
 var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
 
-// hooks/lib/handoff-v2.ts
-init_kernel();
-var SUMMARY_MAX_CHARS2 = 600;
-var NOTES_MAX_CHARS2 = 200;
-var ALLOWED_INJECTION_CLEAN_VALUES2 = sealSet([
-  "clean",
-  "flagged",
-  "unverified"
-], "ALLOWED_INJECTION_CLEAN_VALUES");
-var VALID_TIERS2 = /* @__PURE__ */ new Set(["cheap", "mid", "powerful"]);
-var VALID_STATUSES2 = /* @__PURE__ */ new Set(["done", "blocked", "escalate"]);
-var ALLOWED_TOP_LEVEL_KEYS2 = sealSet([
-  "schema_version",
-  "task_id",
-  "tier",
-  "status",
-  "summary",
-  "artifacts",
-  "issues",
-  "escalate_reason",
-  "learnings",
-  "notes",
-  "injection_clean"
-  // HK-08 additive-optional
-], "ALLOWED_TOP_LEVEL_KEYS");
-function validateHandoffV22(value) {
-  const errors = [];
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return { valid: false, errors: ["envelope must be a non-null object"] };
-  }
-  const obj2 = value;
-  for (const k of Object.keys(obj2)) {
-    if (!ALLOWED_TOP_LEVEL_KEYS2.has(k)) {
-      errors.push(
-        `unknown key "${k}" \u2014 strict guild.handoff.v2 rejects extra/misspelled keys`
-      );
-    }
-  }
-  if (obj2["schema_version"] !== "guild.handoff.v2") {
-    errors.push(
-      `schema_version must be "guild.handoff.v2"; got ${JSON.stringify(obj2["schema_version"])}`
-    );
-  }
-  if (typeof obj2["task_id"] !== "string" || obj2["task_id"].trim() === "") {
-    errors.push("task_id must be a non-empty string");
-  }
-  if (typeof obj2["tier"] !== "string" || !VALID_TIERS2.has(obj2["tier"])) {
-    errors.push(`tier must be one of cheap|mid|powerful; got ${JSON.stringify(obj2["tier"])}`);
-  }
-  if (typeof obj2["status"] !== "string" || !VALID_STATUSES2.has(obj2["status"])) {
-    errors.push(
-      `status must be one of done|blocked|escalate; got ${JSON.stringify(obj2["status"])}`
-    );
-  }
-  if (typeof obj2["summary"] !== "string") {
-    errors.push("summary must be a string");
-  } else if (obj2["summary"].trim() === "") {
-    errors.push("summary must not be empty");
-  } else if (obj2["summary"].length > SUMMARY_MAX_CHARS2) {
-    errors.push(
-      `summary exceeds ${SUMMARY_MAX_CHARS2} char cap (bloat rejection SC-7): got ${obj2["summary"].length} chars`
-    );
-  }
-  if (!Array.isArray(obj2["artifacts"])) {
-    errors.push("artifacts must be an array (may be empty)");
-  } else {
-    for (let i = 0; i < obj2["artifacts"].length; i++) {
-      if (typeof obj2["artifacts"][i] !== "string") {
-        errors.push(`artifacts[${i}] must be a string`);
-      }
-    }
-  }
-  if (!Array.isArray(obj2["issues"])) {
-    errors.push("issues must be an array (may be empty)");
-  } else {
-    for (let i = 0; i < obj2["issues"].length; i++) {
-      if (typeof obj2["issues"][i] !== "string") {
-        errors.push(`issues[${i}] must be a string`);
-      }
-    }
-  }
-  if (obj2["status"] === "escalate") {
-    if (obj2["escalate_reason"] === void 0 || obj2["escalate_reason"] === null || typeof obj2["escalate_reason"] === "string" && obj2["escalate_reason"].trim() === "") {
-      errors.push("escalate_reason is required and must be non-empty when status is 'escalate'");
-    }
-  }
-  if (obj2["escalate_reason"] !== void 0 && typeof obj2["escalate_reason"] !== "string") {
-    errors.push("escalate_reason must be a string when provided");
-  }
-  if (obj2["learnings"] !== void 0) {
-    if (!Array.isArray(obj2["learnings"])) {
-      errors.push("learnings must be an array when provided");
-    } else {
-      for (let i = 0; i < obj2["learnings"].length; i++) {
-        if (typeof obj2["learnings"][i] !== "string") {
-          errors.push(`learnings[${i}] must be a string`);
-        }
-      }
-    }
-  }
-  if (obj2["notes"] !== void 0) {
-    if (typeof obj2["notes"] !== "string") {
-      errors.push("notes must be a string when provided");
-    } else if (obj2["notes"].length > NOTES_MAX_CHARS2) {
-      errors.push(
-        `notes exceeds ${NOTES_MAX_CHARS2} char cap (O-4 binding resolution): got ${obj2["notes"].length} chars`
-      );
-    }
-  }
-  if (obj2["injection_clean"] !== void 0) {
-    if (!ALLOWED_INJECTION_CLEAN_VALUES2.has(obj2["injection_clean"])) {
-      errors.push(
-        `injection_clean must be one of clean|flagged|unverified; got ${JSON.stringify(obj2["injection_clean"])}`
-      );
-    }
-  }
-  return { valid: errors.length === 0, errors };
-}
-function extractHandoffEnvelope(content) {
-  const pattern = /```guild\.handoff\.v2\s*\n([\s\S]*?)```/;
-  const match = pattern.exec(content);
-  if (!match || !match[1]) return null;
-  try {
-    return JSON.parse(match[1].trim());
-  } catch {
-    return null;
-  }
-}
-
 // scripts/lib/capability/migration-evidence.ts
+init_review();
 init_lifecycle();
 init_lifecycle();
 init_lifecycle();
@@ -55256,8 +52604,8 @@ function isHandoffReceiptId2(value) {
   if (typeof value !== "string" || !value.startsWith("handoff-sha256:")) return false;
   return SHA256.test(value.slice("handoff-sha256:".length));
 }
-function sha2569(bytes) {
-  return (0, import_node_crypto5.createHash)("sha256").update(bytes).digest("hex");
+function sha2567(bytes) {
+  return (0, import_node_crypto3.createHash)("sha256").update(bytes).digest("hex");
 }
 function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -55282,10 +52630,10 @@ function canonicalInstant(value) {
   return new Date(value).toISOString();
 }
 function boundaryHash(value) {
-  return sha2569(canonical(value));
+  return sha2567(canonical(value));
 }
 function observationHash(value) {
-  return sha2569(canonical(value));
+  return sha2567(canonical(value));
 }
 function validateMigrationRunBaseline(value) {
   const record = plainRecord2(value);
@@ -55319,7 +52667,7 @@ function assertProfileMatchesCurrentCapabilityTrees(projectRoot, profile, label)
   return current;
 }
 function terminalSealOutputHash(profileHash, trees) {
-  return `sha256:${sha2569(canonical({ profile_hash: profileHash, terminal_capability_trees: trees }))}`;
+  return `sha256:${sha2567(canonical({ profile_hash: profileHash, terminal_capability_trees: trees }))}`;
 }
 function migrationRunManifestFacts(bytes, runId, status, snapshotPath = "capability/run-start-snapshot.json") {
   const manifest = plainRecord2(parseYaml2(bytes.toString("utf8")));
@@ -55356,21 +52704,21 @@ function migrationRunCloseFacts(bytes, terminalLogBytes, runId, logRef = `.guild
   if (!startedAt || !closedAt || !terminalAt || closedAt !== terminalAt || Date.parse(closedAt) < Date.parse(startedAt)) return null;
   const matchingEvents = [];
   for (const line of terminalLogBytes.toString("utf8").split("\n").filter((entry) => entry.trim().length > 0)) {
-    let event2 = null;
+    let event3 = null;
     try {
-      event2 = plainRecord2(JSON.parse(line));
+      event3 = plainRecord2(JSON.parse(line));
     } catch {
-      event2 = null;
+      event3 = null;
     }
-    if (event2?.event_id === terminal.event_id) matchingEvents.push(event2);
+    if (event3?.event_id === terminal.event_id) matchingEvents.push(event3);
   }
   if (matchingEvents.length !== 1) return null;
-  const event = matchingEvents[0];
-  if (!exactKeys(event, ["schema_version", "event_id", "event_name", "run_id", "at"]) || event.schema_version !== "guild.trace_event.v1" || event.event_name !== "run_closed" || event.run_id !== runId || canonicalInstant(event.at) !== closedAt) return null;
+  const event2 = matchingEvents[0];
+  if (!exactKeys(event2, ["schema_version", "event_id", "event_name", "run_id", "at"]) || event2.schema_version !== "guild.trace_event.v1" || event2.event_name !== "run_closed" || event2.run_id !== runId || canonicalInstant(event2.at) !== closedAt) return null;
   return Object.freeze({ started_at: startedAt, closed_at: closedAt });
 }
 function migrationRunCloseIdentityHash(runId, facts, provenanceHash, sessionContextHash, projectedProvenanceHash, projectedSessionContextHash) {
-  return `sha256:${sha2569(canonical({
+  return `sha256:${sha2567(canonical({
     schema_version: "guild.provenance.v1",
     run_id: runId,
     started_at: facts.started_at,
@@ -55382,8 +52730,8 @@ function migrationRunCloseIdentityHash(runId, facts, provenanceHash, sessionCont
   }))}`;
 }
 function receiptPaths(projectRoot, runId) {
-  const root = path85.join(durableGuildDir(fs67.realpathSync(projectRoot)), "runs", runId, "receipts");
-  return { journal: path85.join(root, "journal.jsonl"), checkpoint: path85.join(root, "checkpoint.json") };
+  const root = path80.join(durableGuildDir(fs62.realpathSync(projectRoot)), "runs", runId, "receipts");
+  return { journal: path80.join(root, "journal.jsonl"), checkpoint: path80.join(root, "checkpoint.json") };
 }
 function ensureDurableReceipt(paths, runId, operationId, input, matches) {
   const inspect = () => {
@@ -55493,14 +52841,14 @@ function sealMigrationObservationRunUnderExclusion(options) {
     compatibility
   });
   const operationId = `capability-terminal:${options.runId}`;
-  const projectedProvenanceHash = sha2569(projectMigrationEvidenceBytes(
+  const projectedProvenanceHash = sha2567(projectMigrationEvidenceBytes(
     options.projectRoot,
     options.runId,
     `.guild/runs/${options.runId}/provenance.json`,
     `.guild/artifacts/capability/migration-evidence/seal/${options.runId}/provenance.json`,
     provenanceBytes
   ));
-  const projectedSessionContextHash = sha2569(projectMigrationEvidenceBytes(
+  const projectedSessionContextHash = sha2567(projectMigrationEvidenceBytes(
     options.projectRoot,
     options.runId,
     `.guild/runs/${options.runId}/session-context.json`,
@@ -55510,12 +52858,12 @@ function sealMigrationObservationRunUnderExclusion(options) {
   const closeHash = migrationRunCloseIdentityHash(
     options.runId,
     closeFacts,
-    sha2569(provenanceBytes),
-    sha2569(sessionContextBytes),
+    sha2567(provenanceBytes),
+    sha2567(sessionContextBytes),
     projectedProvenanceHash,
     projectedSessionContextHash
   );
-  const profileHash = `sha256:${sha2569(profileBytes)}`;
+  const profileHash = `sha256:${sha2567(profileBytes)}`;
   const sealHash = terminalSealOutputHash(profileHash, terminalTrees);
   const input = makeReceiptInput({
     run_id: options.runId,
@@ -55545,7 +52893,7 @@ function sealMigrationObservationRunUnderExclusion(options) {
   return sealed;
 }
 function canonicalRelativePath(value) {
-  if (typeof value !== "string" || value.length === 0 || value.length > 1024 || value.includes("\\") || path85.posix.isAbsolute(value)) return false;
+  if (typeof value !== "string" || value.length === 0 || value.length > 1024 || value.includes("\\") || path80.posix.isAbsolute(value)) return false;
   const segments = value.split("/");
   return segments.every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
 }
@@ -55587,15 +52935,15 @@ function parseSubstantiveOperation(value) {
   return Object.freeze(record);
 }
 function readEvidenceFile(projectRoot, relativePath) {
-  const root = fs67.realpathSync(projectRoot);
-  const checked = checkContained(root, path85.join(root, relativePath), { policy: "physical", requireRegularFileLeaf: true });
+  const root = fs62.realpathSync(projectRoot);
+  const checked = checkContained(root, path80.join(root, relativePath), { policy: "physical", requireRegularFileLeaf: true });
   if (isRefused(checked)) throw new Error(`migration evidence ref refused [${checked.code}]: ${relativePath}`);
-  const descriptor = fs67.openSync(checked.realPath, fs67.constants.O_RDONLY | fs67.constants.O_NOFOLLOW);
+  const descriptor = fs62.openSync(checked.realPath, fs62.constants.O_RDONLY | fs62.constants.O_NOFOLLOW);
   try {
-    if (!fs67.fstatSync(descriptor).isFile()) throw new Error(`migration evidence is not a regular file: ${relativePath}`);
-    return fs67.readFileSync(descriptor);
+    if (!fs62.fstatSync(descriptor).isFile()) throw new Error(`migration evidence is not a regular file: ${relativePath}`);
+    return fs62.readFileSync(descriptor);
   } finally {
-    fs67.closeSync(descriptor);
+    fs62.closeSync(descriptor);
   }
 }
 function readQualifyingCompatibilityReceipts(projectRoot, runId) {
@@ -55610,11 +52958,11 @@ function readQualifyingCompatibilityReceipts(projectRoot, runId) {
   if (compareCheckpointToJournal(readCheckpointState(paths.checkpoint), scan, runId).length > 0) {
     throw new Error("migration run seal requires an intact checkpoint-bound receipt journal");
   }
-  const payloadDir = path85.join(durableGuildDir(fs67.realpathSync(projectRoot)), "runs", runId, "receipts", "payloads");
+  const payloadDir = path80.join(durableGuildDir(fs62.realpathSync(projectRoot)), "runs", runId, "receipts", "payloads");
   const checked = checkContained(projectRoot, payloadDir, { policy: "physical" });
   if (isRefused(checked)) throw new Error(`migration run seal payload directory refused [${checked.code}]`);
   const payloads = /* @__PURE__ */ new Map();
-  for (const name of fs67.readdirSync(checked.realPath).filter((entry) => entry.endsWith(".compatibility-usage.json"))) {
+  for (const name of fs62.readdirSync(checked.realPath).filter((entry) => entry.endsWith(".compatibility-usage.json"))) {
     const bytes = readEvidenceFile(projectRoot, `.guild/runs/${runId}/receipts/payloads/${name}`);
     let payload = null;
     try {
@@ -55622,7 +52970,7 @@ function readQualifyingCompatibilityReceipts(projectRoot, runId) {
     } catch {
       payload = null;
     }
-    payloads.set(sha2569(bytes), payload);
+    payloads.set(sha2567(bytes), payload);
   }
   const qualifying = compatibilityRecords.flatMap((receipt) => {
     if (receipt.output_hash === null) return [];
@@ -55691,7 +53039,7 @@ function acceptedTaskCellFactFromBytes(options) {
   const evidencePaths = taskCellPaths({ run_id: runId, logical_task_id: taskId, attempt: attemptNumber, instance_id: instanceId });
   const laneReceiptPath = `.guild/runs/${runId}/handoffs/${assignment.worker_role}-${taskId}.md`;
   const canonicalReceiptPointer = pointerPath === laneReceiptPath || pointerPath === evidencePaths.receipt_path;
-  const pointerShapeValid = exactKeys(handoff, expectedHandoffKeys) && pointerPath !== null && canonicalReceiptPointer && handoff.schema_valid === true && isHandoffReceiptId2(receiptId) && (options.projectedReceiptIdentity === true || receiptId === `handoff-sha256:${sha2569(bytes.handoff_receipt)}`) && validateFrozenReceiptDocument(receiptText).status === "parsed" && isCanonicalLaneReceipt(receiptText, pointerPath === laneReceiptPath ? path85.posix.basename(pointerPath) : void 0) && pointerEnvelope !== null && validateHandoffV22(pointerEnvelope).valid && pointerEnvelope.task_id === taskId && pointerEnvelope.status === "done" && receiptIds?.run_id === runId && receiptIds?.task_id === taskId && receiptIds?.task_run_id === assignment.task_run_id && receiptSpecialist === assignment.worker_role && receiptHost?.selected === assignment.host_id && receiptGeneratedAt !== null && Array.isArray(handoff.acceptance_tests_passed) && handoff.acceptance_tests_passed.every((value) => typeof value === "string") && assignment.acceptance_tests.every((test) => handoff.acceptance_tests_passed.includes(test));
+  const pointerShapeValid = exactKeys(handoff, expectedHandoffKeys) && pointerPath !== null && canonicalReceiptPointer && handoff.schema_valid === true && isHandoffReceiptId2(receiptId) && (options.projectedReceiptIdentity === true || receiptId === `handoff-sha256:${sha2567(bytes.handoff_receipt)}`) && validateFrozenReceiptDocument(receiptText).status === "parsed" && isCanonicalLaneReceipt(receiptText, pointerPath === laneReceiptPath ? path80.posix.basename(pointerPath) : void 0) && pointerEnvelope !== null && validateHandoffV2(pointerEnvelope).valid && pointerEnvelope.task_id === taskId && pointerEnvelope.status === "done" && receiptIds?.run_id === runId && receiptIds?.task_id === taskId && receiptIds?.task_run_id === assignment.task_run_id && receiptSpecialist === assignment.worker_role && receiptHost?.selected === assignment.host_id && receiptGeneratedAt !== null && Array.isArray(handoff.acceptance_tests_passed) && handoff.acceptance_tests_passed.every((value) => typeof value === "string") && assignment.acceptance_tests.every((test) => handoff.acceptance_tests_passed.includes(test));
   if (!pointerShapeValid || !scopeValid || typeof receiptId !== "string" || receiptId.length === 0 || !assignmentWrittenAt || !attemptCreatedAt || !validatedAt || !pointerSubmittedAt || !receiptGeneratedAt || assignment.run_id !== runId || assignment.logical_task_id !== taskId || assignment.attempt !== attemptNumber || assignment.instance_id !== instanceId || validation.schema_version !== "guild.handoff_validation.v1" || validation.validation_result_id !== acceptance.validation_result_id || validation.run_id !== runId || validation.cell_id !== assignment.cell_id || validation.logical_task_id !== taskId || validation.task_run_id !== assignment.task_run_id || validation.attempt !== attemptNumber || validation.instance_id !== instanceId || validation.assignment_id !== `${assignment.task_run_id}:${attemptNumber}:${instanceId}` || validation.receipt_id !== receiptId || validation.schema_valid !== true || validation.scope_valid !== true || validation.tests_passed !== true || validation.result !== "passed" || validation.reason !== null || !Array.isArray(validation.out_of_scope_files) || validation.out_of_scope_files.length !== 0 || !Array.isArray(validation.failed_acceptance_tests) || validation.failed_acceptance_tests.length !== 0 || attempt.run_id !== runId || attempt.logical_task_id !== taskId || attempt.attempt !== attemptNumber || attempt.instance_id !== instanceId || assignment.task_run_id !== attempt.task_run_id || assignment.attempt_id !== attempt.attempt_id || attempt.immutable !== true || attempt.terminal_state !== "terminated" || !(attempt.orphaned === false || attempt.orphaned === true && Number.isInteger(attempt.reap_attempts) && attempt.reap_attempts > 0 && (attempt.terminal_reason === "orphan reaped" || attempt.terminal_reason?.startsWith("reaper:") === true)) || !terminatedAt || Date.parse(terminatedAt) > Date.parse(closedAt) || acceptance.schema_version !== "guild.handoff_acceptance.v1" || acceptance.run_id !== runId || acceptance.logical_task_id !== taskId || acceptance.cell_id !== assignment.cell_id || acceptance.task_run_id !== assignment.task_run_id || acceptance.attempt !== attemptNumber || acceptance.instance_id !== instanceId || acceptance.assignment_id !== `${assignment.task_run_id}:${attemptNumber}:${instanceId}` || acceptance.receipt_id !== receiptId || !completedAt || !terminationAuthorizedAt || Date.parse(completedAt) > Date.parse(closedAt) || Date.parse(terminationAuthorizedAt) > Date.parse(closedAt) || Date.parse(assignmentWrittenAt) > Date.parse(attemptCreatedAt) || Date.parse(attemptCreatedAt) > Date.parse(receiptGeneratedAt) || Date.parse(receiptGeneratedAt) > Date.parse(pointerSubmittedAt) || Date.parse(pointerSubmittedAt) > Date.parse(validatedAt) || Date.parse(validatedAt) > Date.parse(completedAt) || Date.parse(validatedAt) > Date.parse(terminationAuthorizedAt) || Date.parse(completedAt) > Date.parse(terminatedAt) || Date.parse(terminationAuthorizedAt) > Date.parse(terminatedAt) || !requiredAuthorities.includes("deterministic_floor") || !requiredAuthorities.includes("team_lead") || requiredAuthorities.some((authority2) => !acceptedAuthorities.has(authority2)) || !acceptedAuthorities.has("deterministic_floor") || !acceptedAuthorities.has("team_lead") || typeof assignment.specialist_profile_id !== "string" || !/^[A-Za-z0-9_.-]+$/.test(assignment.specialist_profile_id) || typeof assignment.host_id !== "string" || !/^[A-Za-z0-9_.-]+$/.test(assignment.host_id)) return null;
   return Object.freeze({
     task_id: taskId,
@@ -55702,16 +53050,16 @@ function acceptedTaskCellFactFromBytes(options) {
     instance_id: instanceId,
     assignment_written_at: assignmentWrittenAt,
     completed_at: completedAt,
-    assignment_sha256: sha2569(bytes.assignment),
-    handoff_sha256: sha2569(bytes.handoff),
-    handoff_receipt_sha256: sha2569(bytes.handoff_receipt),
-    validation_sha256: sha2569(bytes.validation),
-    attempt_sha256: sha2569(bytes.attempt),
-    acceptance_sha256: sha2569(bytes.acceptance)
+    assignment_sha256: sha2567(bytes.assignment),
+    handoff_sha256: sha2567(bytes.handoff),
+    handoff_receipt_sha256: sha2567(bytes.handoff_receipt),
+    validation_sha256: sha2567(bytes.validation),
+    attempt_sha256: sha2567(bytes.attempt),
+    acceptance_sha256: sha2567(bytes.acceptance)
   });
 }
 function acceptedTaskCellFacts(projectRoot, runId, touchedTasks, closedAt) {
-  const root = fs67.realpathSync(projectRoot);
+  const root = fs62.realpathSync(projectRoot);
   const facts = [];
   for (const taskId of [...new Set(touchedTasks)].sort()) {
     let taskRoot;
@@ -55720,24 +53068,24 @@ function acceptedTaskCellFacts(projectRoot, runId, touchedTasks, closedAt) {
     } catch {
       continue;
     }
-    const attemptsPath = path85.join(root, taskRoot, "attempts");
+    const attemptsPath = path80.join(root, taskRoot, "attempts");
     const checkedAttempts = checkContained(root, attemptsPath, { policy: "physical" });
     if (isRefused(checkedAttempts)) continue;
     let attemptNames;
     try {
-      attemptNames = fs67.readdirSync(checkedAttempts.realPath).sort();
+      attemptNames = fs62.readdirSync(checkedAttempts.realPath).sort();
     } catch {
       continue;
     }
     for (const attemptName of attemptNames) {
       const attemptNumber = Number(attemptName);
       if (!Number.isInteger(attemptNumber) || attemptNumber < 1) continue;
-      const instancesPath = path85.join(checkedAttempts.realPath, attemptName, "instances");
+      const instancesPath = path80.join(checkedAttempts.realPath, attemptName, "instances");
       const checkedInstances = checkContained(root, instancesPath, { policy: "physical" });
       if (isRefused(checkedInstances)) continue;
       let instanceIds;
       try {
-        instanceIds = fs67.readdirSync(checkedInstances.realPath).sort();
+        instanceIds = fs62.readdirSync(checkedInstances.realPath).sort();
       } catch {
         continue;
       }
@@ -55787,7 +53135,7 @@ function acceptedTaskCellFacts(projectRoot, runId, touchedTasks, closedAt) {
           bytes: { assignment: assignmentBytes, handoff: handoffBytes, handoff_receipt: handoffReceiptBytes, validation: validationBytes, attempt: attemptBytes, acceptance: acceptanceBytes }
         });
         if (fact2) {
-          const projected = (sourceRel, destinationName, bytes) => sha2569(projectMigrationEvidenceBytes(
+          const projected = (sourceRel, destinationName, bytes) => sha2567(projectMigrationEvidenceBytes(
             projectRoot,
             runId,
             sourceRel,
@@ -55817,7 +53165,7 @@ function substantiveOperationCandidates(options) {
     const expectedCompatibilityOperation = `compatibility-read:task-cell-identity-${task.task_id}-${task.specialist_id}`;
     const linked = options.compatibility.find(({ payload: payload2, receipt }) => payload2.specialist_id === task.specialist_id && receipt.versions.host_id === task.host_id && receipt.operation_id === expectedCompatibilityOperation && Date.parse(receipt.recorded_at) < Date.parse(task.assignment_written_at));
     if (!linked || linked.receipt.output_hash === null) continue;
-    const identity = sha2569(canonical({ ...task, compatibility_operation_id: linked.receipt.operation_id, compatibility_payload_sha256: linked.receipt.output_hash }));
+    const identity = sha2567(canonical({ ...task, compatibility_operation_id: linked.receipt.operation_id, compatibility_payload_sha256: linked.receipt.output_hash }));
     const operationId = `substantive-operation:${options.runId}:${identity.slice(0, 16)}`;
     const payload = Object.freeze({
       schema_version: MIGRATION_SUBSTANTIVE_OPERATION_SCHEMA,
@@ -55849,7 +53197,7 @@ function requirePreexistingSubstantiveOperationReceipts(options) {
     const receipts = scan.records.filter((record) => record.operation_id === payload.operation_id);
     if (receipts.length !== 1) continue;
     const receipt = receipts[0];
-    if (receipt.scenario_id !== "PCL-09" || receipt.event_name !== "task.collect" || receipt.disposition !== "succeeded" || receipt.observation_state !== "checked_clean" || receipt.input_hash !== `sha256:${identity}` || receipt.output_hash !== sha2569(bytes) || receipt.terminal !== false || receipt.observed_at !== payload.completed_at || receipt.causation_id !== linked.receipt.event_id || receipt.correlation_id !== payload.operation_id || canonical(receipt.versions) !== canonical(linked.receipt.versions) || receipt.sequence <= linked.receipt.sequence || Date.parse(receipt.recorded_at) < Date.parse(payload.completed_at) || Date.parse(receipt.recorded_at) > Date.parse(options.closedAt)) continue;
+    if (receipt.scenario_id !== "PCL-09" || receipt.event_name !== "task.collect" || receipt.disposition !== "succeeded" || receipt.observation_state !== "checked_clean" || receipt.input_hash !== `sha256:${identity}` || receipt.output_hash !== sha2567(bytes) || receipt.terminal !== false || receipt.observed_at !== payload.completed_at || receipt.causation_id !== linked.receipt.event_id || receipt.correlation_id !== payload.operation_id || canonical(receipt.versions) !== canonical(linked.receipt.versions) || receipt.sequence <= linked.receipt.sequence || Date.parse(receipt.recorded_at) < Date.parse(payload.completed_at) || Date.parse(receipt.recorded_at) > Date.parse(options.closedAt)) continue;
     accepted.push(payload);
   }
   if (accepted.length === 0) {
@@ -55860,30 +53208,30 @@ function requirePreexistingSubstantiveOperationReceipts(options) {
 function readRegularFileNoFollow(filePath, label) {
   let descriptor = null;
   try {
-    descriptor = fs67.openSync(filePath, fs67.constants.O_RDONLY | fs67.constants.O_NOFOLLOW);
-    if (!fs67.fstatSync(descriptor).isFile()) throw new Error("not a regular file");
-    return fs67.readFileSync(descriptor);
+    descriptor = fs62.openSync(filePath, fs62.constants.O_RDONLY | fs62.constants.O_NOFOLLOW);
+    if (!fs62.fstatSync(descriptor).isFile()) throw new Error("not a regular file");
+    return fs62.readFileSync(descriptor);
   } catch (error) {
     throw new Error(`${label} is unreadable: ${error instanceof Error ? error.message : String(error)}`);
   } finally {
-    if (descriptor !== null) fs67.closeSync(descriptor);
+    if (descriptor !== null) fs62.closeSync(descriptor);
   }
 }
 function snapshotRuntimeFiles(packageRoot) {
-  const root = fs67.realpathSync(packageRoot);
+  const root = fs62.realpathSync(packageRoot);
   const entries = [];
-  const visit = (directory, relative20) => {
-    for (const name of fs67.readdirSync(directory).sort()) {
-      const absolute = path85.join(directory, name);
-      const childRelative = relative20 ? `${relative20}/${name}` : name;
-      const stats = fs67.lstatSync(absolute);
+  const visit = (directory, relative17) => {
+    for (const name of fs62.readdirSync(directory).sort()) {
+      const absolute = path80.join(directory, name);
+      const childRelative = relative17 ? `${relative17}/${name}` : name;
+      const stats = fs62.lstatSync(absolute);
       if (stats.isSymbolicLink()) throw new Error(`runtime package contains a symbolic link: ${childRelative}`);
       if (stats.isDirectory()) {
         visit(absolute, childRelative);
         continue;
       }
       if (!stats.isFile()) throw new Error(`runtime package contains a non-regular entry: ${childRelative}`);
-      entries.push({ path: childRelative, sha256: sha2569(readRegularFileNoFollow(absolute, `runtime package entry ${childRelative}`)) });
+      entries.push({ path: childRelative, sha256: sha2567(readRegularFileNoFollow(absolute, `runtime package entry ${childRelative}`)) });
     }
   };
   visit(root, "");
@@ -55897,35 +53245,35 @@ var COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
 ]);
 var COMPATIBILITY_PRODUCER_BUNDLE = "hooks/dist/guild-hook.js";
 function compatibilityProducerPaths(root) {
-  return fs67.existsSync(path85.join(root, COMPATIBILITY_PRODUCER_BUNDLE)) ? [...COMPATIBILITY_PRODUCER_PATHS, COMPATIBILITY_PRODUCER_BUNDLE] : COMPATIBILITY_PRODUCER_PATHS;
+  return fs62.existsSync(path80.join(root, COMPATIBILITY_PRODUCER_BUNDLE)) ? [...COMPATIBILITY_PRODUCER_PATHS, COMPATIBILITY_PRODUCER_BUNDLE] : COMPATIBILITY_PRODUCER_PATHS;
 }
 function hashCompatibilityRuntimeProducer(packageRoot, hostId) {
-  const root = fs67.realpathSync(packageRoot);
+  const root = fs62.realpathSync(packageRoot);
   const manifestPath = hostId === "claude-code-cli" ? ".claude-plugin/plugin.json" : ".codex-plugin/plugin.json";
   const paths = [manifestPath, ...compatibilityProducerPaths(root)];
   const entries = paths.map((relativePath) => Object.freeze({
     path: relativePath,
-    sha256: sha2569(readRegularFileNoFollow(path85.join(root, relativePath), `${hostId} compatibility producer ${relativePath}`))
+    sha256: sha2567(readRegularFileNoFollow(path80.join(root, relativePath), `${hostId} compatibility producer ${relativePath}`))
   }));
-  return sha2569(canonical(entries));
+  return sha2567(canonical(entries));
 }
 function runtimePackageBinding(packageRoot, hostId, expected) {
   const manifestPath = hostId === "claude-code-cli" ? ".claude-plugin/plugin.json" : ".codex-plugin/plugin.json";
-  const root = fs67.realpathSync(packageRoot);
-  const manifestBytes = readRegularFileNoFollow(path85.join(root, manifestPath), `${hostId} runtime manifest`);
+  const root = fs62.realpathSync(packageRoot);
+  const manifestBytes = readRegularFileNoFollow(path80.join(root, manifestPath), `${hostId} runtime manifest`);
   const files = expected?.install_files ?? snapshotRuntimeFiles(root);
   const actualFiles = files.map((entry) => Object.freeze({
     path: entry.path,
-    sha256: sha2569(readRegularFileNoFollow(path85.join(root, entry.path), `${hostId} attested runtime file ${entry.path}`))
+    sha256: sha2567(readRegularFileNoFollow(path80.join(root, entry.path), `${hostId} attested runtime file ${entry.path}`))
   }));
   if (expected && canonical(actualFiles) !== canonical(expected.install_files)) throw new Error(`runtime package files do not match the attested ${hostId} beta package`);
   return Object.freeze({
     host_id: hostId,
     manifest_path: manifestPath,
-    manifest_sha256: sha2569(manifestBytes),
+    manifest_sha256: sha2567(manifestBytes),
     producer_sha256: hashCompatibilityRuntimeProducer(root, hostId),
-    tree_sha256: expected?.tree_sha256 ?? sha2569(canonical(actualFiles)),
-    install_surface_sha256: sha2569(canonical(actualFiles))
+    tree_sha256: expected?.tree_sha256 ?? sha2567(canonical(actualFiles)),
+    install_surface_sha256: sha2567(canonical(actualFiles))
   });
 }
 function validateRuntimeBinding(value, expectedHost) {
@@ -55951,7 +53299,7 @@ function validateRuntimePackage(value, expectedHost) {
     files.push(Object.freeze({ path: file.path, sha256: file.sha256 }));
   }
   files.sort((left, right) => left.path.localeCompare(right.path));
-  if (sha2569(canonical(files)) !== binding.tree_sha256) return null;
+  if (sha2567(canonical(files)) !== binding.tree_sha256) return null;
   const installFiles = [];
   for (const raw of record.install_files) {
     const file = plainRecord2(raw);
@@ -55961,7 +53309,7 @@ function validateRuntimePackage(value, expectedHost) {
     installFiles.push(Object.freeze({ path: file.path, sha256: file.sha256 }));
   }
   installFiles.sort((left, right) => left.path.localeCompare(right.path));
-  if (sha2569(canonical(installFiles)) !== binding.install_surface_sha256) return null;
+  if (sha2567(canonical(installFiles)) !== binding.install_surface_sha256) return null;
   return Object.freeze({ ...binding, files: Object.freeze(files), install_files: Object.freeze(installFiles) });
 }
 function verifyInstalledMigrationRuntimePackage(packageRoot, expected) {
@@ -55987,21 +53335,21 @@ function loadAttestedMigrationBoundary(boundaryPath, persistProjectRoot) {
   }
   const boundary = validateMigrationBoundary(parsed);
   if (boundary === null) throw new Error("migration boundary is invalid or its hash binding does not verify");
-  const temporaryDirectory = fs67.mkdtempSync(path85.join(os7.tmpdir(), "guild-migration-boundary-"));
-  const snapshotPath = path85.join(temporaryDirectory, path85.basename(boundaryPath));
+  const temporaryDirectory = fs62.mkdtempSync(path80.join(os5.tmpdir(), "guild-migration-boundary-"));
+  const snapshotPath = path80.join(temporaryDirectory, path80.basename(boundaryPath));
   try {
-    const descriptor = fs67.openSync(snapshotPath, "wx", 384);
+    const descriptor = fs62.openSync(snapshotPath, "wx", 384);
     try {
-      fs67.writeFileSync(descriptor, boundaryBytes);
-      fs67.fsyncSync(descriptor);
+      fs62.writeFileSync(descriptor, boundaryBytes);
+      fs62.fsyncSync(descriptor);
     } finally {
-      fs67.closeSync(descriptor);
+      fs62.closeSync(descriptor);
     }
     const verifiedAt = verifyMigrationBoundaryProvenance(snapshotPath, boundary);
     if (persistProjectRoot !== void 0) persistBoundaryArtifact(persistProjectRoot, boundary, boundaryBytes);
     return Object.freeze({ boundary, verified_at: verifiedAt });
   } finally {
-    fs67.rmSync(temporaryDirectory, { recursive: true, force: true });
+    fs62.rmSync(temporaryDirectory, { recursive: true, force: true });
   }
 }
 function persistedBoundaryRelativePath(boundary) {
@@ -56009,7 +53357,7 @@ function persistedBoundaryRelativePath(boundary) {
 }
 function persistBoundaryArtifact(projectRoot, boundary, bytes) {
   const relativePath = persistedBoundaryRelativePath(boundary);
-  const destination = path85.join(fs67.realpathSync(projectRoot), relativePath);
+  const destination = path80.join(fs62.realpathSync(projectRoot), relativePath);
   try {
     const existing = readEvidenceFile(projectRoot, relativePath);
     if (!existing.equals(bytes)) throw new Error(`persisted migration boundary collision: ${boundary.boundary_hash}`);
@@ -56021,7 +53369,7 @@ function persistBoundaryArtifact(projectRoot, boundary, bytes) {
   if (!written.written) throw new Error(`persisted migration boundary refused [${written.code}]: ${boundary.boundary_hash}`);
 }
 function verifyPersistedMigrationBoundary(projectRoot, expected) {
-  const artifactPath = path85.join(fs67.realpathSync(projectRoot), persistedBoundaryRelativePath(expected));
+  const artifactPath = path80.join(fs62.realpathSync(projectRoot), persistedBoundaryRelativePath(expected));
   const actual = loadMigrationBoundary(artifactPath);
   if (canonical(actual) !== canonical(expected)) throw new Error(`persisted migration boundary does not match window state: ${expected.boundary_hash}`);
 }
@@ -56034,10 +53382,10 @@ function verifyMigrationBoundaryProvenance(boundaryPath, boundary) {
   delete ghEnvironment["GH_ENTERPRISE_TOKEN"];
   let output;
   try {
-    output = (0, import_node_child_process6.execFileSync)("gh", [
+    output = (0, import_node_child_process3.execFileSync)("gh", [
       "attestation",
       "verify",
-      path85.resolve(boundaryPath),
+      path80.resolve(boundaryPath),
       "--hostname",
       "github.com",
       "--repo",
@@ -56063,7 +53411,7 @@ function verifyMigrationBoundaryProvenance(boundaryPath, boundary) {
   }
   let runResponse;
   try {
-    runResponse = (0, import_node_child_process6.execFileSync)("gh", ["api", "--hostname", "github.com", "--include", `repos/${PRODUCTION_REPOSITORY}/actions/runs/${boundary.workflow.run_id}`], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 3e4, env: ghEnvironment });
+    runResponse = (0, import_node_child_process3.execFileSync)("gh", ["api", "--hostname", "github.com", "--include", `repos/${PRODUCTION_REPOSITORY}/actions/runs/${boundary.workflow.run_id}`], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 3e4, env: ghEnvironment });
   } catch (error) {
     throw new Error(`migration boundary GitHub run verification failed: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -56208,7 +53556,7 @@ function verifyMigrationObservation(projectRoot, value, stagedSnapshots) {
     for (const ref of [...runManifestRef ? [runManifestRef] : [], ...provenanceRef ? [provenanceRef] : [], ...terminalTraceLogRef ? [terminalTraceLogRef] : [], ...startSnapshotRef ? [startSnapshotRef] : [], ...baselineRef ? [baselineRef] : [], ...sessionContextRef ? [sessionContextRef] : [], run.profile, run.journal, run.checkpoint, ...run.compatibility_payloads, ...substantiveOperationRefs, ...substantiveEvidenceRefs]) {
       if (!ref.path.startsWith(expectedPrefix)) throw new Error(`migration observation evidence path mismatch: ${ref.path}`);
       const bytes = stagedSnapshots?.get(ref.path) ?? readEvidenceFile(projectRoot, ref.path);
-      if (sha2569(bytes) !== ref.sha256) throw new Error(`migration observation evidence hash mismatch: ${ref.path}`);
+      if (sha2567(bytes) !== ref.sha256) throw new Error(`migration observation evidence hash mismatch: ${ref.path}`);
       snapshots.set(ref.path, bytes);
     }
     let rawProfile;
@@ -56282,8 +53630,8 @@ function verifyMigrationObservation(projectRoot, value, stagedSnapshots) {
       retainedTouchedTasks = new Set(touched.tasks);
     }
     profileInstants.push(Date.parse(profile.generated_at));
-    const journalPath2 = path85.join(fs67.realpathSync(projectRoot), run.journal.path);
-    const checkpointPath = path85.join(fs67.realpathSync(projectRoot), run.checkpoint.path);
+    const journalPath2 = path80.join(fs62.realpathSync(projectRoot), run.journal.path);
+    const checkpointPath = path80.join(fs62.realpathSync(projectRoot), run.checkpoint.path);
     const snapshotIo = {
       ...defaultJournalIo,
       readAll: (target) => target === journalPath2 ? snapshots.get(run.journal.path).toString("utf8") : target === checkpointPath ? snapshots.get(run.checkpoint.path).toString("utf8") : null
@@ -56407,7 +53755,7 @@ function verifyMigrationObservation(projectRoot, value, stagedSnapshots) {
         validation_sha256: operation.projected_validation_sha256,
         attempt_sha256: operation.projected_attempt_sha256,
         acceptance_sha256: operation.projected_acceptance_sha256
-      }) || !linked || linked.specialist_id !== operation.specialist_id || linked.payload_sha256 !== operation.compatibility_payload_sha256 || !receipt || receipt.operation_id.startsWith("compatibility-read:") || receipt.scenario_id !== "PCL-09" || receipt.event_name !== "task.collect" || receipt.outcome_type !== "guild.capability_outcome.v1" || receipt.disposition !== "succeeded" || receipt.observation_state !== "checked_clean" || receipt.input_hash !== `sha256:${sha2569(canonical({
+      }) || !linked || linked.specialist_id !== operation.specialist_id || linked.payload_sha256 !== operation.compatibility_payload_sha256 || !receipt || receipt.operation_id.startsWith("compatibility-read:") || receipt.scenario_id !== "PCL-09" || receipt.event_name !== "task.collect" || receipt.outcome_type !== "guild.capability_outcome.v1" || receipt.disposition !== "succeeded" || receipt.observation_state !== "checked_clean" || receipt.input_hash !== `sha256:${sha2567(canonical({
         task_id: operation.task_id,
         specialist_id: operation.specialist_id,
         host_id: operation.host_id,
@@ -56484,10 +53832,10 @@ function verifySubstantiveMigrationObservation(projectRoot, value, stagedSnapsho
   return observation;
 }
 function projectMigrationEvidenceBytes(projectRoot, runId, sourceRel, destinationRel, source, terminalEventId) {
-  const root = fs67.realpathSync(projectRoot);
+  const root = fs62.realpathSync(projectRoot);
   let projected = source.toString("utf8");
   let rootPathReplacements = 0;
-  for (const candidate of /* @__PURE__ */ new Set([projectRoot, path85.resolve(projectRoot), root])) {
+  for (const candidate of /* @__PURE__ */ new Set([projectRoot, path80.resolve(projectRoot), root])) {
     const occurrences = projected.split(candidate).length - 1;
     if (occurrences > 0) {
       rootPathReplacements += occurrences;
@@ -56527,8 +53875,8 @@ function projectMigrationEvidenceBytes(projectRoot, runId, sourceRel, destinatio
     if (!terminalEventId) throw new Error(`migration public projection refuses an unbound terminal trace: ${sourceRel}`);
     const matching = projected.split("\n").filter((line) => line.trim().length > 0).flatMap((line) => {
       try {
-        const event = plainRecord2(JSON.parse(line));
-        return event?.schema_version === "guild.trace_event.v1" && event.event_id === terminalEventId && event.event_name === "run_closed" && event.run_id === runId ? [event] : [];
+        const event2 = plainRecord2(JSON.parse(line));
+        return event2?.schema_version === "guild.trace_event.v1" && event2.event_id === terminalEventId && event2.event_name === "run_closed" && event2.run_id === runId ? [event2] : [];
       } catch {
         return [];
       }
@@ -56548,7 +53896,7 @@ function projectMigrationEvidenceBytes(projectRoot, runId, sourceRel, destinatio
   return Buffer.from(scrubbed.out, "utf8");
 }
 function createMigrationObservation(options) {
-  const boundary = loadMigrationBoundary(path85.resolve(options.boundaryPath));
+  const boundary = loadMigrationBoundary(path80.resolve(options.boundaryPath));
   const expectedRuntime = boundary.packages[options.runtimeHost];
   const runtimePackage = verifyInstalledMigrationRuntimePackage(options.pluginRoot, expectedRuntime);
   if (!/^[a-z0-9][a-z0-9._-]{0,127}$/.test(options.projectId)) throw new Error("migration observation project id is not canonical");
@@ -56569,17 +53917,17 @@ function createMigrationObservation(options) {
   const stage = (sourceRel, destinationRel, terminalEventId) => {
     const source = readEvidenceFile(options.projectRoot, sourceRel);
     sourceSnapshots.set(sourceRel, source);
-    sourceHashes.set(sourceRel, sha2569(source));
+    sourceHashes.set(sourceRel, sha2567(source));
     const bytes = projectMigrationEvidenceBytes(options.projectRoot, options.runIds[0], sourceRel, destinationRel, source, terminalEventId);
     stagedSnapshots.set(destinationRel, bytes);
-    return Object.freeze({ path: destinationRel, sha256: sha2569(bytes) });
+    return Object.freeze({ path: destinationRel, sha256: sha2567(bytes) });
   };
   const runs = options.runIds.map((runId2) => {
     const prefix = `.guild/runs/${runId2}`;
-    const payloadDirectory = path85.join(fs67.realpathSync(options.projectRoot), prefix, "receipts", "payloads");
+    const payloadDirectory = path80.join(fs62.realpathSync(options.projectRoot), prefix, "receipts", "payloads");
     const checkedDirectory = checkContained(options.projectRoot, payloadDirectory, { policy: "physical" });
     if (isRefused(checkedDirectory)) throw new Error(`migration observation payload directory refused [${checkedDirectory.code}]`);
-    const names = fs67.readdirSync(checkedDirectory.realPath).sort();
+    const names = fs62.readdirSync(checkedDirectory.realPath).sort();
     const payloadNames = names.filter((name) => name.endsWith(".compatibility-usage.json"));
     const substantiveNames = names.filter((name) => name.endsWith(".substantive-operation.json"));
     const destinationPrefix = `.guild/artifacts/capability/migration-evidence/${boundary.boundary_hash}/${runId2}`;
@@ -56670,15 +54018,15 @@ function createMigrationObservation(options) {
     verdict: "non_synthetic_runtime"
   };
   const observation = verifySubstantiveMigrationObservation(options.projectRoot, { ...candidate, observation_hash: observationHash(candidate) }, stagedSnapshots);
-  const root = fs67.realpathSync(options.projectRoot);
+  const root = fs62.realpathSync(options.projectRoot);
   const runId = options.runIds[0];
   const finalPrefix = `.guild/artifacts/capability/migration-evidence/${boundary.boundary_hash}/${runId}`;
   const stagePrefix = `.guild/artifacts/capability/migration-evidence/.pending/${observation.observation_hash}/${runId}`;
-  const finalDirectory = path85.join(root, finalPrefix);
-  const stageDirectory = path85.join(root, stagePrefix);
+  const finalDirectory = path80.join(root, finalPrefix);
+  const stageDirectory = path80.join(root, stagePrefix);
   let finalExists = false;
   try {
-    finalExists = fs67.lstatSync(finalDirectory).isDirectory();
+    finalExists = fs62.lstatSync(finalDirectory).isDirectory();
   } catch {
     finalExists = false;
   }
@@ -56687,15 +54035,15 @@ function createMigrationObservation(options) {
   const publicationProfile = validateProjectCapabilityProfileV1(rawProfile);
   if (!publicationProfile) throw new Error("migration observation final profile became invalid before publication");
   assertProfileMatchesCurrentCapabilityTrees(options.projectRoot, publicationProfile, "migration observation publication");
-  const liveJournalPath = path85.join(durableGuildDir(root), "runs", runId, "receipts", "journal.jsonl");
-  const liveCheckpointPath = path85.join(durableGuildDir(root), "runs", runId, "receipts", "checkpoint.json");
+  const liveJournalPath = path80.join(durableGuildDir(root), "runs", runId, "receipts", "journal.jsonl");
+  const liveCheckpointPath = path80.join(durableGuildDir(root), "runs", runId, "receipts", "checkpoint.json");
   const expectedJournal = stagedSnapshots.get(runs[0].journal.path);
   const expectedCheckpoint = stagedSnapshots.get(runs[0].checkpoint.path);
   for (const [relativePath, bytes] of stagedSnapshots) {
     const suffix = relativePath.slice(finalPrefix.length);
     if (!suffix.startsWith("/")) throw new Error(`migration evidence publish path is detached: ${relativePath}`);
     const stageRelativePath = `${stagePrefix}${suffix}`;
-    const destination = path85.join(root, stageRelativePath);
+    const destination = path80.join(root, stageRelativePath);
     try {
       const existing = readEvidenceFile(options.projectRoot, stageRelativePath);
       if (!existing.equals(bytes)) throw new Error(`migration evidence staging collision: ${stageRelativePath}`);
@@ -56722,18 +54070,18 @@ function createMigrationObservation(options) {
         throw new Error("migration evidence terminal seal became stale during recovery");
       }
       assertProfileMatchesCurrentCapabilityTrees(options.projectRoot, publicationProfile, "migration evidence recovery");
-      guardRunWrite(stageDirectory, () => fs67.rmSync(stageDirectory, { recursive: true, force: true }));
+      guardRunWrite(stageDirectory, () => fs62.rmSync(stageDirectory, { recursive: true, force: true }));
     } finally {
       authority2.release();
     }
   } else {
-    guardRunWrite(finalDirectory, () => fs67.mkdirSync(path85.dirname(finalDirectory), { recursive: true }));
+    guardRunWrite(finalDirectory, () => fs62.mkdirSync(path80.dirname(finalDirectory), { recursive: true }));
     const checkedStage = checkContained(root, stageDirectory, { policy: "physical" });
-    const checkedParent = checkContained(root, path85.dirname(finalDirectory), { policy: "physical" });
+    const checkedParent = checkContained(root, path80.dirname(finalDirectory), { policy: "physical" });
     if (isRefused(checkedStage) || isRefused(checkedParent)) throw new Error("migration evidence atomic publish containment refused");
-    const publishedDestination = path85.join(checkedParent.realPath, path85.basename(finalDirectory));
-    const stagedIdentity = fs67.lstatSync(checkedStage.realPath);
-    const parentIdentity = fs67.statSync(checkedParent.realPath);
+    const publishedDestination = path80.join(checkedParent.realPath, path80.basename(finalDirectory));
+    const stagedIdentity = fs62.lstatSync(checkedStage.realPath);
+    const parentIdentity = fs62.statSync(checkedParent.realPath);
     const acquired = acquireJournalAuthority(liveJournalPath, defaultJournalIo, {}, "read", liveCheckpointPath);
     if (!acquired.ok) throw new Error(`migration evidence publication could not lock the live receipt journal [${acquired.failure.code}]`);
     const authority2 = acquired.authority;
@@ -56751,10 +54099,10 @@ function createMigrationObservation(options) {
     };
     try {
       assertLiveCommitState("immediately before migration evidence publication");
-      guardRunWrite(publishedDestination, () => fs67.renameSync(checkedStage.realPath, publishedDestination));
+      guardRunWrite(publishedDestination, () => fs62.renameSync(checkedStage.realPath, publishedDestination));
       published = true;
-      const publishedIdentity = fs67.lstatSync(publishedDestination);
-      const currentParentIdentity = fs67.statSync(checkedParent.realPath);
+      const publishedIdentity = fs62.lstatSync(publishedDestination);
+      const currentParentIdentity = fs62.statSync(checkedParent.realPath);
       const parentStillPinned = currentParentIdentity.dev === parentIdentity.dev && currentParentIdentity.ino === parentIdentity.ino;
       const publishedContainment = checkContained(root, publishedDestination, { policy: "physical" });
       const stagedDirectoryLanded = publishedIdentity.isDirectory() && publishedIdentity.dev === stagedIdentity.dev && publishedIdentity.ino === stagedIdentity.ino;
@@ -56765,9 +54113,9 @@ function createMigrationObservation(options) {
     } catch (error) {
       if (published) {
         try {
-          const landed = fs67.lstatSync(publishedDestination);
+          const landed = fs62.lstatSync(publishedDestination);
           if (landed.dev === stagedIdentity.dev && landed.ino === stagedIdentity.ino) {
-            guardRunWrite(publishedDestination, () => fs67.rmSync(publishedDestination, { recursive: true, force: true }));
+            guardRunWrite(publishedDestination, () => fs62.rmSync(publishedDestination, { recursive: true, force: true }));
           }
         } catch {
         }
@@ -56782,9 +54130,9 @@ function createMigrationObservation(options) {
 function loadMigrationObservation(projectRoot, observationPath) {
   let parsed;
   try {
-    const stats = fs67.lstatSync(observationPath);
+    const stats = fs62.lstatSync(observationPath);
     if (stats.isSymbolicLink() || !stats.isFile()) throw new Error("not a regular file");
-    parsed = JSON.parse(fs67.readFileSync(observationPath, "utf8"));
+    parsed = JSON.parse(fs62.readFileSync(observationPath, "utf8"));
   } catch (error) {
     throw new Error(`migration observation is unreadable: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -56796,9 +54144,9 @@ function migrationObservationFilename(observation) {
 function writeMigrationObservation(outputDirectory, observation) {
   const validated = validateMigrationObservation(observation);
   if (validated === null) throw new Error("refusing to write an invalid migration observation");
-  const directory = path85.resolve(outputDirectory);
-  fs67.mkdirSync(directory, { recursive: true });
-  const target = path85.join(directory, migrationObservationFilename(validated));
+  const directory = path80.resolve(outputDirectory);
+  fs62.mkdirSync(directory, { recursive: true });
+  const target = path80.join(directory, migrationObservationFilename(validated));
   const serialized = `${JSON.stringify(validated, null, 2)}
 `;
   try {
@@ -56809,12 +54157,12 @@ function writeMigrationObservation(outputDirectory, observation) {
     if (error instanceof Error && error.message.includes("collision refuses replacement")) throw error;
     if (!(error instanceof Error) || !/ENOENT|no such file/i.test(error.message)) throw error;
   }
-  const descriptor = fs67.openSync(target, "wx", 384);
+  const descriptor = fs62.openSync(target, "wx", 384);
   try {
-    fs67.writeFileSync(descriptor, serialized);
-    fs67.fsyncSync(descriptor);
+    fs62.writeFileSync(descriptor, serialized);
+    fs62.fsyncSync(descriptor);
   } finally {
-    fs67.closeSync(descriptor);
+    fs62.closeSync(descriptor);
   }
   return target;
 }
@@ -56881,7 +54229,7 @@ var PLUGIN_MANIFEST_CANDIDATES = [
 function readRuntimeVersion(pluginRoot) {
   for (const [dir, file] of PLUGIN_MANIFEST_CANDIDATES) {
     try {
-      const manifest = JSON.parse(fs68.readFileSync(path86.join(pluginRoot, dir, file), "utf8"));
+      const manifest = JSON.parse(fs63.readFileSync(path81.join(pluginRoot, dir, file), "utf8"));
       if (typeof manifest.version === "string" && manifest.version.length > 0) {
         return manifest.version;
       }
@@ -56894,9 +54242,9 @@ function runtimeReceiptIdentity(pluginRoot, runtimeHost) {
   const expectedDirectory = runtimeHost === "claude-code-cli" ? ".claude-plugin" : ".codex-plugin";
   const manifests = PLUGIN_MANIFEST_CANDIDATES.flatMap(([directory, file]) => {
     if (directory !== expectedDirectory) return [];
-    const manifestPath = path86.join(pluginRoot, directory, file);
+    const manifestPath = path81.join(pluginRoot, directory, file);
     try {
-      const value = JSON.parse(fs68.readFileSync(manifestPath, "utf8"));
+      const value = JSON.parse(fs63.readFileSync(manifestPath, "utf8"));
       if (typeof value.version !== "string" || value.version.length === 0) return [];
       const host_id = directory === ".claude-plugin" ? "claude-code-cli" : "codex-cli";
       return [{ host_id, runtime_version: value.version }];
@@ -56916,13 +54264,13 @@ function writeFrozenCompatibilityCatalog(projectRoot, catalog) {
   if (!catalog.census_matches || catalog.entries.length === 0 || catalog.entries.some((entry) => entry.deprecation !== "deprecated" || !entry.deprecated_by)) {
     throw new Error("only a complete, attributed, deprecated compatibility catalog can be frozen");
   }
-  const root = fs68.realpathSync(projectRoot);
-  const target = path86.join(root, FROZEN_COMPATIBILITY_CATALOG_RELPATH);
+  const root = fs63.realpathSync(projectRoot);
+  const target = path81.join(root, FROZEN_COMPATIBILITY_CATALOG_RELPATH);
   const proposed = Buffer.from(`${JSON.stringify(catalog, null, 2)}
 `, "utf8");
-  if (fs68.existsSync(target)) {
-    if (fs68.lstatSync(target).isSymbolicLink() || !fs68.lstatSync(target).isFile()) throw new Error("compatibility catalog target is not a regular file");
-    if (!fs68.readFileSync(target).equals(proposed)) throw new Error("frozen compatibility catalog already exists with different bytes");
+  if (fs63.existsSync(target)) {
+    if (fs63.lstatSync(target).isSymbolicLink() || !fs63.lstatSync(target).isFile()) throw new Error("compatibility catalog target is not a regular file");
+    if (!fs63.readFileSync(target).equals(proposed)) throw new Error("frozen compatibility catalog already exists with different bytes");
     return target;
   }
   const written = writeContainedFile(root, target, proposed, { policy: "physical" });
@@ -56932,8 +54280,8 @@ function writeFrozenCompatibilityCatalog(projectRoot, catalog) {
 function readCompatibilityAsset(options) {
   const entry = readCatalogEntry(options.entry);
   if (!entry) return { status: "refused", detail: "invalid compatibility catalog entry" };
-  const root = fs68.realpathSync(options.pluginRoot);
-  const manifestHosts = PLUGIN_MANIFEST_CANDIDATES.flatMap(([directory, file]) => fs68.existsSync(path86.join(root, directory, file)) ? [directory === ".claude-plugin" ? "claude-code-cli" : "codex-cli"] : []);
+  const root = fs63.realpathSync(options.pluginRoot);
+  const manifestHosts = PLUGIN_MANIFEST_CANDIDATES.flatMap(([directory, file]) => fs63.existsSync(path81.join(root, directory, file)) ? [directory === ".claude-plugin" ? "claude-code-cli" : "codex-cli"] : []);
   const declaredHost = [process.env["GUILD_HOST_ID"], process.env["GUILD_ORCHESTRATOR_HOST"], process.env["GUILD_HOST"]].find((value) => typeof value === "string" && value.trim().length > 0);
   const normalizedHost = declaredHost === void 0 ? null : normalizeHostId(declaredHost);
   const inferredHost = manifestHosts.length === 1 ? manifestHosts[0] : normalizedHost === "codex-cli" || normalizedHost === "claude-code-cli" ? normalizedHost : "claude-code-cli";
@@ -56942,33 +54290,33 @@ function readCompatibilityAsset(options) {
   if (runtimeIdentity === null) {
     return { status: "refused", detail: "compatibility runtime version is not available from a shipped plugin manifest" };
   }
-  const target = path86.join(root, entry.path);
+  const target = path81.join(root, entry.path);
   try {
     return withRunBindingExclusion(options.projectRoot, options.runId, () => {
       assertWritableBinding({ root: options.projectRoot, run_id: options.runId, binding_ref: options.bindingRef });
       const contained = checkContained(root, target, { policy: "physical", requireRegularFileLeaf: true });
       if (isRefused(contained)) return { status: "refused", detail: `compatibility asset refused [${contained.code}]` };
-      const bytes = fs68.readFileSync(contained.realPath);
-      const actual = (0, import_node_crypto6.createHash)("sha256").update(bytes).digest("hex");
+      const bytes = fs63.readFileSync(contained.realPath);
+      const actual = (0, import_node_crypto4.createHash)("sha256").update(bytes).digest("hex");
       if (actual !== entry.content_hash) return { status: "refused", detail: "compatibility asset bytes do not match the catalog" };
       const emitted = compatibilityUsageForRead({ entry, mode: options.mode, intent: options.intent, synthetic: options.synthetic, specialist_id: options.specialistId });
       if (emitted.status !== "ok") return { status: "refused", detail: emitted.detail };
       const payloadBytes = Buffer.from(`${JSON.stringify(emitted.payload, null, 2)}
 `, "utf8");
-      const payloadHash2 = (0, import_node_crypto6.createHash)("sha256").update(payloadBytes).digest("hex");
-      const receipts = path86.join(durableGuildDir(path86.resolve(options.projectRoot)), "runs", options.runId, "receipts");
+      const payloadHash2 = (0, import_node_crypto4.createHash)("sha256").update(payloadBytes).digest("hex");
+      const receipts = path81.join(durableGuildDir(path81.resolve(options.projectRoot)), "runs", options.runId, "receipts");
       const safeOperation = options.operationId.replace(/[^a-zA-Z0-9._-]/g, "-");
       if (!safeOperation || safeOperation.length > 160) return { status: "refused", detail: "operationId is not a bounded identity" };
-      const payloadRel = path86.posix.join("payloads", `${safeOperation}-${payloadHash2.slice(0, 16)}.compatibility-usage.json`);
-      const payloadPath = path86.join(receipts, payloadRel);
-      if (fs68.existsSync(payloadPath)) {
-        if (!fs68.lstatSync(payloadPath).isFile() || !fs68.readFileSync(payloadPath).equals(payloadBytes)) return { status: "refused", detail: "compatibility payload identity collision" };
+      const payloadRel = path81.posix.join("payloads", `${safeOperation}-${payloadHash2.slice(0, 16)}.compatibility-usage.json`);
+      const payloadPath = path81.join(receipts, payloadRel);
+      if (fs63.existsSync(payloadPath)) {
+        if (!fs63.lstatSync(payloadPath).isFile() || !fs63.readFileSync(payloadPath).equals(payloadBytes)) return { status: "refused", detail: "compatibility payload identity collision" };
       } else {
         const written = guardRunWrite(payloadPath, () => writeContainedFile(options.projectRoot, payloadPath, payloadBytes, { policy: "physical" }));
         if (!written.written) return { status: "refused", detail: `compatibility payload write refused [${written.code}]: ${written.detail}` };
       }
-      const journalPath2 = path86.join(receipts, "journal.jsonl");
-      const checkpointPath = path86.join(receipts, "checkpoint.json");
+      const journalPath2 = path81.join(receipts, "journal.jsonl");
+      const checkpointPath = path81.join(receipts, "checkpoint.json");
       const operationId = `compatibility-read:${options.operationId}`;
       const eventId = `${operationId}:${payloadHash2.slice(0, 12)}`;
       const versions = { host_id: runtimeIdentity.host_id, host_version: "unknown", runtime_version: runtimeIdentity.runtime_version, source_version: runtimeIdentity.package_tree, contract_version: "guild.observability.v1" };
@@ -57008,7 +54356,7 @@ function readCompatibilityAsset(options) {
       );
       if (!appended.durable || appended.sequence === null) {
         try {
-          guardRunWrite(payloadPath, () => fs68.rmSync(payloadPath, { force: true }));
+          guardRunWrite(payloadPath, () => fs63.rmSync(payloadPath, { force: true }));
         } catch {
         }
         return { status: "refused", detail: appended.failure?.message ?? "compatibility receipt was not durable" };
@@ -57026,20 +54374,20 @@ function collectCompatibilityUsageWindow(options) {
     if (!/^run-[a-zA-Z0-9._-]+$/.test(runId)) {
       return rollupCompatibilityUsage({ window_start_release: options.windowStartRelease, window_end_release: options.windowEndRelease, known_asset_ids: options.knownAssetIds, records: [], unreadable: 1 });
     }
-    const receipts = path86.join(durableGuildDir(path86.resolve(options.projectRoot)), "runs", runId, "receipts");
-    const scan = scanReceiptJournal(path86.join(receipts, "journal.jsonl"));
+    const receipts = path81.join(durableGuildDir(path81.resolve(options.projectRoot)), "runs", runId, "receipts");
+    const scan = scanReceiptJournal(path81.join(receipts, "journal.jsonl"));
     unreadable += scan.rejected.length + (scan.blocks_clean_close && scan.integrity !== "absent" ? 1 : 0);
     for (const receipt of scan.records) {
       if (receipt.scenario_id !== "PCL-09" || !receipt.operation_id.startsWith("compatibility-read:")) continue;
-      const payloadDir = path86.join(receipts, "payloads");
+      const payloadDir = path81.join(receipts, "payloads");
       let matched = false;
       try {
-        for (const name of fs68.readdirSync(payloadDir)) {
+        for (const name of fs63.readdirSync(payloadDir)) {
           if (!name.endsWith(".compatibility-usage.json")) continue;
-          const candidate = path86.join(payloadDir, name);
-          if (fs68.lstatSync(candidate).isSymbolicLink() || !fs68.lstatSync(candidate).isFile()) continue;
-          const bytes = fs68.readFileSync(candidate);
-          if ((0, import_node_crypto6.createHash)("sha256").update(bytes).digest("hex") !== receipt.output_hash) continue;
+          const candidate = path81.join(payloadDir, name);
+          if (fs63.lstatSync(candidate).isSymbolicLink() || !fs63.lstatSync(candidate).isFile()) continue;
+          const bytes = fs63.readFileSync(candidate);
+          if ((0, import_node_crypto4.createHash)("sha256").update(bytes).digest("hex") !== receipt.output_hash) continue;
           const parsed = parseCompatibilityUsageV1(JSON.parse(bytes.toString("utf8")));
           if (parsed) records.push(parsed);
           else unreadable += 1;
@@ -57079,10 +54427,10 @@ var ADOPTION_REPORT_SCHEMA = "guild.adoption_report.v1";
 var ADOPTION_MANIFEST_RELPATH = ".guild/adoption-manifest.json";
 var ADOPTION_COMMITMENT_ROOT_RELPATH = ".guild/artifacts/capability/adoption-manifest-receipts";
 function adoptionCommitmentJournalRelpath(runId) {
-  return path87.posix.join(ADOPTION_COMMITMENT_ROOT_RELPATH, runId, "journal.jsonl");
+  return path82.posix.join(ADOPTION_COMMITMENT_ROOT_RELPATH, runId, "journal.jsonl");
 }
 function adoptionCommitmentCheckpointRelpath(runId) {
-  return path87.posix.join(ADOPTION_COMMITMENT_ROOT_RELPATH, runId, "checkpoint.json");
+  return path82.posix.join(ADOPTION_COMMITMENT_ROOT_RELPATH, runId, "checkpoint.json");
 }
 var ADOPTION_DISPOSITIONS = Object.freeze([
   "adopt_as_is",
@@ -57178,17 +54526,17 @@ function readArray4(value) {
   return out;
 }
 function sha256Prefixed(bytes) {
-  return `sha256:${crypto18.createHash("sha256").update(bytes).digest("hex")}`;
+  return `sha256:${crypto17.createHash("sha256").update(bytes).digest("hex")}`;
 }
 function toPosixRel(abs, root) {
-  const rel3 = path87.relative(root, abs);
-  if (rel3.length === 0 || rel3.startsWith("..") || path87.isAbsolute(rel3)) return null;
-  const posix8 = rel3.split(path87.sep).join("/");
-  if (posix8.length > MAX_SCALAR_LEN4 || CONTROL_CHARS6.test(posix8)) return null;
-  for (const seg of posix8.split("/")) {
+  const rel3 = path82.relative(root, abs);
+  if (rel3.length === 0 || rel3.startsWith("..") || path82.isAbsolute(rel3)) return null;
+  const posix7 = rel3.split(path82.sep).join("/");
+  if (posix7.length > MAX_SCALAR_LEN4 || CONTROL_CHARS6.test(posix7)) return null;
+  for (const seg of posix7.split("/")) {
     if (seg.length === 0 || seg === "." || seg === "..") return null;
   }
-  return posix8;
+  return posix7;
 }
 function escapesProjectRoot(abs, root) {
   const containment = checkContained(root, abs);
@@ -57199,23 +54547,23 @@ function escapesProjectRoot(abs, root) {
 }
 function readRegularFile(abs) {
   try {
-    const st = fs69.lstatSync(abs);
+    const st = fs64.lstatSync(abs);
     if (st.isSymbolicLink() || !st.isFile()) return null;
-    return fs69.readFileSync(abs);
+    return fs64.readFileSync(abs);
   } catch {
     return null;
   }
 }
 function listFiles2(dir, filter) {
   try {
-    return fs69.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && filter(e.name)).map((e) => path87.join(dir, e.name)).sort();
+    return fs64.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && filter(e.name)).map((e) => path82.join(dir, e.name)).sort();
   } catch {
     return [];
   }
 }
-function listDirs2(dir) {
+function listDirs(dir) {
   try {
-    return fs69.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path87.join(dir, e.name)).sort();
+    return fs64.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path82.join(dir, e.name)).sort();
   } catch {
     return [];
   }
@@ -57290,8 +54638,8 @@ function buildAdoptionReport(opts) {
   if (typeof projectRoot !== "string" || projectRoot.length === 0 || CONTROL_CHARS6.test(projectRoot)) {
     return emptyReport(projectId, "projectRoot must be a non-empty, control-character-free path");
   }
-  const pRoot = path87.resolve(pluginRoot);
-  const projRoot = path87.resolve(projectRoot);
+  const pRoot = path82.resolve(pluginRoot);
+  const projRoot = path82.resolve(projectRoot);
   let catalogSnap;
   const suppliedCatalog = o["catalog"];
   if (suppliedCatalog === void 0 || suppliedCatalog === null) {
@@ -57354,17 +54702,17 @@ function buildAdoptionReport(opts) {
     }
   };
   const guild = durableGuildDir(projRoot);
-  scan(listFiles2(path87.join(guild, "team"), (n) => n.endsWith(".yaml")), "team_file");
-  scan(listFiles2(path87.join(guild, "plan"), (n) => n.endsWith(".md")), "plan_file");
-  scan(listFiles2(path87.join(guild, "agents"), (n) => n.endsWith(".md")), "project_agent_frontmatter");
-  for (const skillDir of listDirs2(path87.join(guild, "skills"))) {
-    scan([path87.join(skillDir, "SKILL.md")], "project_skill_frontmatter");
+  scan(listFiles2(path82.join(guild, "team"), (n) => n.endsWith(".yaml")), "team_file");
+  scan(listFiles2(path82.join(guild, "plan"), (n) => n.endsWith(".md")), "plan_file");
+  scan(listFiles2(path82.join(guild, "agents"), (n) => n.endsWith(".md")), "project_agent_frontmatter");
+  for (const skillDir of listDirs(path82.join(guild, "skills"))) {
+    scan([path82.join(skillDir, "SKILL.md")], "project_skill_frontmatter");
   }
-  for (const runDir3 of listDirs2(path87.join(guild, "runs"))) {
-    scan(listFiles2(path87.join(runDir3, "handoffs"), (n) => n.endsWith(".md")), "handoff_receipt");
+  for (const runDir3 of listDirs(path82.join(guild, "runs"))) {
+    scan(listFiles2(path82.join(runDir3, "handoffs"), (n) => n.endsWith(".md")), "handoff_receipt");
   }
-  const localAgent = (id3) => path87.join(guild, "agents", `${id3}.md`);
-  const localSkill = (id3) => path87.join(guild, "skills", id3, "SKILL.md");
+  const localAgent = (id3) => path82.join(guild, "agents", `${id3}.md`);
+  const localSkill = (id3) => path82.join(guild, "skills", id3, "SKILL.md");
   const existingManifest = readAdoptionManifest(projRoot);
   const adoptedIds = /* @__PURE__ */ new Set();
   if (existingManifest !== null) {
@@ -57383,7 +54731,7 @@ function buildAdoptionReport(opts) {
     }
     const kind = entry.kind === "shipped_template" ? "agent" : "skill";
     const conflicts = [];
-    const srcAbs = path87.join(pRoot, entry.path);
+    const srcAbs = path82.join(pRoot, entry.path);
     const srcBytes = readRegularFile(srcAbs);
     let sourceHash = null;
     if (srcBytes === null) conflicts.push("legacy_asset_unreadable");
@@ -57440,7 +54788,7 @@ function buildAdoptionReport(opts) {
   });
 }
 function readAdoptionManifest(projectRoot) {
-  const abs = path87.join(path87.resolve(projectRoot), ADOPTION_MANIFEST_RELPATH);
+  const abs = path82.join(path82.resolve(projectRoot), ADOPTION_MANIFEST_RELPATH);
   const bytes = readRegularFile(abs);
   if (bytes === null) return null;
   try {
@@ -57449,7 +54797,7 @@ function readAdoptionManifest(projectRoot) {
     return null;
   }
 }
-function commitAdoptionManifest(projectRoot, manifest, eventName, runtimeRoot = path87.resolve(__dirname, "../../..")) {
+function commitAdoptionManifest(projectRoot, manifest, eventName, runtimeRoot = path82.resolve(__dirname, "../../..")) {
   const commitment = manifestCommitment(manifest);
   const last = manifest.entries[manifest.entries.length - 1];
   if (!commitment.ok || commitment.digest === null || last === void 0) return null;
@@ -57458,8 +54806,8 @@ function commitAdoptionManifest(projectRoot, manifest, eventName, runtimeRoot = 
   const operation = `adoption-manifest:${manifest.entries.length}`;
   return appendReceipt(
     {
-      journal: path87.join(path87.resolve(projectRoot), adoptionCommitmentJournalRelpath(last.run_id)),
-      checkpoint: path87.join(path87.resolve(projectRoot), adoptionCommitmentCheckpointRelpath(last.run_id))
+      journal: path82.join(path82.resolve(projectRoot), adoptionCommitmentJournalRelpath(last.run_id)),
+      checkpoint: path82.join(path82.resolve(projectRoot), adoptionCommitmentCheckpointRelpath(last.run_id))
     },
     makeReceiptInput({
       run_id: last.run_id,
@@ -57554,8 +54902,8 @@ function applyAdoptionPlan(opts) {
   if (typeof projectRoot !== "string" || projectRoot.length === 0) {
     return { status: "refused", reason: "projectRoot is required" };
   }
-  const pRoot = path87.resolve(pluginRoot);
-  const projRoot = path87.resolve(projectRoot);
+  const pRoot = path82.resolve(pluginRoot);
+  const projRoot = path82.resolve(projectRoot);
   const runId = o["runId"];
   if (!isToken(runId)) return { status: "refused", reason: "runId is not a token" };
   const authorizedBy = o["authorizedBy"];
@@ -57678,7 +55026,7 @@ function applyAdoptionPlan(opts) {
         if (!isCanonicalId3(subIdRaw)) return { status: "refused", reason: `substitute_id for "${id3}" is not canonical` };
         successorId = subIdRaw;
       }
-      const abs = path87.join(projRoot, subPath);
+      const abs = path82.join(projRoot, subPath);
       const bytes = readRegularFile(abs);
       if (bytes === null) {
         return { status: "refused", reason: `substitute target for "${id3}" is not a readable regular file: ${subPath}` };
@@ -57687,7 +55035,7 @@ function applyAdoptionPlan(opts) {
       successorBytes = bytes;
       reason = successorId === id3 ? "rehomed" : "renamed";
     } else {
-      const srcBytes = readRegularFile(path87.join(pRoot, item.source_path));
+      const srcBytes = readRegularFile(path82.join(pRoot, item.source_path));
       if (srcBytes === null) {
         return { status: "refused", reason: `shipped source for "${id3}" became unreadable` };
       }
@@ -57716,7 +55064,7 @@ function applyAdoptionPlan(opts) {
       }
       successorBytes = Buffer.from(stamped, "utf8");
       reason = "migrated";
-      const absTarget = path87.join(projRoot, successorRelPath);
+      const absTarget = path82.join(projRoot, successorRelPath);
       const existing2 = readRegularFile(absTarget);
       if (existing2 !== null && !existing2.equals(successorBytes)) {
         return {
@@ -57776,7 +55124,7 @@ function applyAdoptionPlan(opts) {
         id: id3,
         // S3 requires an ABSOLUTE historical path — it cites what old records
         // literally wrote, and those are absolute.
-        historical_path: path87.join(pRoot, item.source_path),
+        historical_path: path82.join(pRoot, item.source_path),
         content_hash: item.source_hash,
         home
       },
@@ -57791,8 +55139,8 @@ function applyAdoptionPlan(opts) {
   }
   const undecidedIds = () => [...itemById.entries()].filter(([k]) => !seenDecisions.has(k)).map(([, item]) => item.id).sort();
   const existing = readAdoptionManifest(projRoot);
-  const manifestAbs = path87.join(projRoot, ADOPTION_MANIFEST_RELPATH);
-  if (existing === null && fs69.existsSync(manifestAbs)) {
+  const manifestAbs = path82.join(projRoot, ADOPTION_MANIFEST_RELPATH);
+  if (existing === null && fs64.existsSync(manifestAbs)) {
     return { status: "refused", reason: `${ADOPTION_MANIFEST_RELPATH} exists but is not a valid guild.adoption_manifest.v1` };
   }
   if (existing !== null && existing.project_id !== projectId) {
@@ -57863,10 +55211,10 @@ function applyAdoptionPlan(opts) {
     if (loaded.status !== "loaded") return { status: "refused", reason: `compatibility read was not durably instrumented: ${loaded.detail}` };
   }
   const done = [];
-  const priorManifestBytes = fs69.existsSync(manifestAbs) ? fs69.readFileSync(manifestAbs) : null;
+  const priorManifestBytes = fs64.existsSync(manifestAbs) ? fs64.readFileSync(manifestAbs) : null;
   try {
     for (const w of writes) {
-      const st = fs69.existsSync(w.absTarget) ? fs69.lstatSync(w.absTarget) : null;
+      const st = fs64.existsSync(w.absTarget) ? fs64.lstatSync(w.absTarget) : null;
       if (st !== null && !st.isFile()) {
         throw new Error(
           `${w.relTarget} exists and is not a regular file (${st.isSymbolicLink() ? "symlink" : "special file"}); refusing to write through it`
@@ -57874,12 +55222,12 @@ function applyAdoptionPlan(opts) {
       }
       const escape = escapesProjectRoot(w.absTarget, projRoot);
       if (escape !== null) throw new Error(`refusing to write ${w.relTarget}: ${escape}`);
-      fs69.mkdirSync(path87.dirname(w.absTarget), { recursive: true });
-      fs69.writeFileSync(w.absTarget, w.bytes, { flag: "w" });
+      fs64.mkdirSync(path82.dirname(w.absTarget), { recursive: true });
+      fs64.writeFileSync(w.absTarget, w.bytes, { flag: "w" });
       done.push(w);
     }
-    fs69.mkdirSync(path87.dirname(manifestAbs), { recursive: true });
-    fs69.writeFileSync(manifestAbs, `${JSON.stringify(validated, null, 2)}
+    fs64.mkdirSync(path82.dirname(manifestAbs), { recursive: true });
+    fs64.writeFileSync(manifestAbs, `${JSON.stringify(validated, null, 2)}
 `, "utf8");
     const receipt = pendingEntries.length === 0 ? void 0 : commitAdoptionManifest(projRoot, validated, "migration.cutover");
     if (pendingEntries.length > 0 && (receipt === null || receipt?.durable !== true || receipt.disposition !== "succeeded")) {
@@ -57889,13 +55237,13 @@ function applyAdoptionPlan(opts) {
     for (const w of [...done].reverse()) {
       if (w.preExisting) continue;
       try {
-        fs69.rmSync(w.absTarget);
+        fs64.rmSync(w.absTarget);
       } catch {
       }
     }
     try {
-      if (priorManifestBytes === null) fs69.rmSync(manifestAbs, { force: true });
-      else fs69.writeFileSync(manifestAbs, priorManifestBytes);
+      if (priorManifestBytes === null) fs64.rmSync(manifestAbs, { force: true });
+      else fs64.writeFileSync(manifestAbs, priorManifestBytes);
     } catch {
     }
     return {
@@ -57945,7 +55293,7 @@ function buildProjectDefinitionRef(args) {
   let profileHash = null;
   let typeHash = null;
   if (args.kind === "agent") {
-    const templateAbs = path87.join(args.pluginRoot, "templates", "specialists", `${args.legacyId}.md`);
+    const templateAbs = path82.join(args.pluginRoot, "templates", "specialists", `${args.legacyId}.md`);
     const templateBytes = readRegularFile(templateAbs);
     if (templateBytes === null) return null;
     const templateFm = parseFrontmatter2(templateBytes.toString("utf8"));
@@ -57995,12 +55343,12 @@ function rollbackAdoption(opts) {
   if (typeof projectRoot !== "string" || projectRoot.length === 0) {
     return { status: "refused", reason: "projectRoot is required" };
   }
-  const projRoot = path87.resolve(projectRoot);
+  const projRoot = path82.resolve(projectRoot);
   const pluginRoot = o["pluginRoot"];
   if (typeof pluginRoot !== "string" || pluginRoot.length === 0) {
     return { status: "refused", reason: "pluginRoot is required \u2014 a reversal must rebuild the original identity" };
   }
-  const pRoot = path87.resolve(pluginRoot);
+  const pRoot = path82.resolve(pluginRoot);
   const projectId = o["projectId"];
   if (!isToken(projectId)) return { status: "refused", reason: "projectId is not a token" };
   const runId = o["runId"];
@@ -58062,7 +55410,7 @@ function rollbackAdoption(opts) {
       };
     }
     if (target.reason === "migrated") {
-      const abs = path87.join(projRoot, target.to.relative_path);
+      const abs = path82.join(projRoot, target.to.relative_path);
       const bytes = readRegularFile(abs);
       if (bytes !== null) {
         if (sha256Prefixed(bytes) === target.to.content_hash) {
@@ -58125,7 +55473,7 @@ function rollbackAdoption(opts) {
         // pop the era it names.
         project_id: target.to.project_id,
         id: target.to.id,
-        historical_path: path87.join(projRoot, target.to.relative_path),
+        historical_path: path82.join(projRoot, target.to.relative_path),
         content_hash: target.to.content_hash,
         home: target.to.layer
       },
@@ -58160,15 +55508,15 @@ function rollbackAdoption(opts) {
   const removed = [];
   const removalFailed = [];
   if (!dryRun) {
-    const manifestAbs = path87.join(projRoot, ADOPTION_MANIFEST_RELPATH);
-    const priorManifestBytes = fs69.readFileSync(manifestAbs);
+    const manifestAbs = path82.join(projRoot, ADOPTION_MANIFEST_RELPATH);
+    const priorManifestBytes = fs64.readFileSync(manifestAbs);
     try {
-      fs69.mkdirSync(path87.dirname(manifestAbs), { recursive: true });
-      fs69.writeFileSync(manifestAbs, `${JSON.stringify(validated, null, 2)}
+      fs64.mkdirSync(path82.dirname(manifestAbs), { recursive: true });
+      fs64.writeFileSync(manifestAbs, `${JSON.stringify(validated, null, 2)}
 `, "utf8");
       const receipt = commitAdoptionManifest(projRoot, validated, "migration.rollback");
       if (receipt === null || receipt.durable !== true || receipt.disposition !== "succeeded") {
-        fs69.writeFileSync(manifestAbs, priorManifestBytes);
+        fs64.writeFileSync(manifestAbs, priorManifestBytes);
         return {
           status: "refused",
           reason: `rollback manifest commitment was not durable${receipt?.failure ? `: ${receipt.failure.message}` : ""}; nothing was removed`
@@ -58176,7 +55524,7 @@ function rollbackAdoption(opts) {
       }
     } catch (err) {
       try {
-        fs69.writeFileSync(manifestAbs, priorManifestBytes);
+        fs64.writeFileSync(manifestAbs, priorManifestBytes);
       } catch {
       }
       return {
@@ -58186,16 +55534,16 @@ function rollbackAdoption(opts) {
     }
     for (const r of removals) {
       try {
-        fs69.rmSync(r.abs);
-        if (fs69.existsSync(r.abs)) {
+        fs64.rmSync(r.abs);
+        if (fs64.existsSync(r.abs)) {
           removalFailed.push({ path: r.rel, reason: "still present after removal" });
           continue;
         }
         removed.push(r.rel);
-        const dir = path87.dirname(r.abs);
-        if (dir !== projRoot && fs69.readdirSync(dir).length === 0) fs69.rmdirSync(dir);
+        const dir = path82.dirname(r.abs);
+        if (dir !== projRoot && fs64.readdirSync(dir).length === 0) fs64.rmdirSync(dir);
       } catch (err) {
-        if (!fs69.existsSync(r.abs)) removed.push(r.rel);
+        if (!fs64.existsSync(r.abs)) removed.push(r.rel);
         else removalFailed.push({ path: r.rel, reason: err.message });
       }
     }
@@ -58220,15 +55568,15 @@ init_config2();
 init_config2();
 
 // scripts/lib/capability/migration-window.ts
-var import_node_crypto7 = require("node:crypto");
-var fs71 = __toESM(require("node:fs"));
-var path89 = __toESM(require("node:path"));
+var import_node_crypto5 = require("node:crypto");
+var fs66 = __toESM(require("node:fs"));
+var path84 = __toESM(require("node:path"));
 init_config2();
 init_kernel();
 
 // scripts/lib/capability/strangler-control.ts
-var fs70 = __toESM(require("node:fs"));
-var path88 = __toESM(require("node:path"));
+var fs65 = __toESM(require("node:fs"));
+var path83 = __toESM(require("node:path"));
 init_kernel();
 init_config2();
 var FEATURE_GATE_REGISTRY_SCHEMA = "guild.capability_feature_gates.v1";
@@ -58250,7 +55598,7 @@ function validateFeatureGateRegistry(value) {
 }
 function readFeatureGateRegistry(projectRoot) {
   try {
-    return validateFeatureGateRegistry(JSON.parse(fs70.readFileSync(path88.join(path88.resolve(projectRoot), FEATURE_GATE_RELPATH), "utf8")));
+    return validateFeatureGateRegistry(JSON.parse(fs65.readFileSync(path83.join(path83.resolve(projectRoot), FEATURE_GATE_RELPATH), "utf8")));
   } catch {
     return null;
   }
@@ -58258,8 +55606,8 @@ function readFeatureGateRegistry(projectRoot) {
 function writeFeatureGateRegistry(projectRoot, registry) {
   const valid = validateFeatureGateRegistry(registry);
   if (!valid) throw new Error("invalid capability feature-gate registry");
-  const root = fs70.realpathSync(projectRoot);
-  const target = path88.join(root, FEATURE_GATE_RELPATH);
+  const root = fs65.realpathSync(projectRoot);
+  const target = path83.join(root, FEATURE_GATE_RELPATH);
   const written = writeContainedFile(root, target, Buffer.from(`${JSON.stringify(valid, null, 2)}
 `, "utf8"), { policy: "physical" });
   if (!written.written) throw new Error(`feature-gate registry write refused [${written.code}]: ${written.detail}`);
@@ -58287,8 +55635,8 @@ function canonical2(value) {
   }
   return JSON.stringify(value);
 }
-function sha25610(value) {
-  return (0, import_node_crypto7.createHash)("sha256").update(value).digest("hex");
+function sha2568(value) {
+  return (0, import_node_crypto5.createHash)("sha256").update(value).digest("hex");
 }
 function migrationRestartReason(restartHash2) {
   return `${MIGRATION_RESTART_REASON_PREFIX} [restart_hash=${restartHash2}]`;
@@ -58302,22 +55650,22 @@ function canonicalInstant2(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) && new Date(value).toISOString() === value;
 }
 function readOptionalStateFile(projectRoot, relativePath, label) {
-  const root = fs71.realpathSync(projectRoot);
-  const target = path89.join(root, relativePath);
+  const root = fs66.realpathSync(projectRoot);
+  const target = path84.join(root, relativePath);
   try {
-    fs71.lstatSync(target);
+    fs66.lstatSync(target);
   } catch (error) {
     if (error.code === "ENOENT") return null;
     throw error;
   }
   const checked = checkContained(root, target, { policy: "physical", requireRegularFileLeaf: true });
   if (isRefused(checked)) throw new Error(`${label} refused [${checked.code}]`);
-  const descriptor = fs71.openSync(checked.realPath, fs71.constants.O_RDONLY | fs71.constants.O_NOFOLLOW);
+  const descriptor = fs66.openSync(checked.realPath, fs66.constants.O_RDONLY | fs66.constants.O_NOFOLLOW);
   try {
-    if (!fs71.fstatSync(descriptor).isFile()) throw new Error(`${label} is not a regular file`);
-    return fs71.readFileSync(descriptor, "utf8");
+    if (!fs66.fstatSync(descriptor).isFile()) throw new Error(`${label} is not a regular file`);
+    return fs66.readFileSync(descriptor, "utf8");
   } finally {
-    fs71.closeSync(descriptor);
+    fs66.closeSync(descriptor);
   }
 }
 function betaOrder(value) {
@@ -58421,7 +55769,7 @@ function validateMigrationWindow(value) {
   return Object.freeze({ schema_version: MIGRATION_WINDOW_SCHEMA, project_id: record.project_id, mode, entered_at: record.entered_at, entry_boundary: entryBoundary, ...series, completed_phases: Object.freeze(completed), actor: record.actor, ...restartHistory ? { restart_history: restartHistory } : {} });
 }
 function transitionHash(value) {
-  return sha25610(canonical2(value));
+  return sha2568(canonical2(value));
 }
 function withoutRestartHistory(value) {
   const { restart_history: _restartHistory, ...base } = value;
@@ -58444,7 +55792,7 @@ function validateTransitionIntent(value) {
   if (!legacy && (record.restart_record !== null && !restartRecord || record.operation === "restart" !== (restartRecord !== null))) return null;
   const operation = record.operation;
   const candidate = legacy ? { schema_version: MIGRATION_TRANSITION_SCHEMA_V1, operation, prior_window: priorWindow, prior_gates: priorGates, next_window: nextWindow, next_gates: nextGates } : { schema_version: MIGRATION_TRANSITION_SCHEMA, operation, prior_window: priorWindow, prior_gates: priorGates, next_window: nextWindow, next_gates: nextGates, restart_record: restartRecord };
-  if (record.intent_hash !== sha25610(canonical2(candidate))) return null;
+  if (record.intent_hash !== sha2568(canonical2(candidate))) return null;
   return Object.freeze({ ...candidate, restart_record: restartRecord, intent_hash: record.intent_hash });
 }
 function verifyWindowEvidence(projectRoot, value) {
@@ -58540,12 +55888,12 @@ function verifyTransitionSemantics(projectRoot, intent) {
   verifyWindowEvidence(projectRoot, intent.next_window);
 }
 function transitionPath(projectRoot) {
-  return path89.join(fs71.realpathSync(projectRoot), MIGRATION_TRANSITION_RELPATH);
+  return path84.join(fs66.realpathSync(projectRoot), MIGRATION_TRANSITION_RELPATH);
 }
 function writeTransitionIntent(projectRoot, operation, priorWindow, priorGates, nextWindow, nextGates, restartRecord = null) {
   const target = transitionPath(projectRoot);
   try {
-    fs71.lstatSync(target);
+    fs66.lstatSync(target);
     throw new Error("a migration transition is already pending");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
@@ -58565,7 +55913,7 @@ function listGuildFiles(root) {
     const rel3 = stack.pop();
     let entries;
     try {
-      entries = fs71.readdirSync(path89.join(root, rel3), { withFileTypes: true });
+      entries = fs66.readdirSync(path84.join(root, rel3), { withFileTypes: true });
     } catch (error) {
       if (error.code === "ENOENT") continue;
       throw error;
@@ -58580,7 +55928,7 @@ function listGuildFiles(root) {
 }
 function readTargetBytes(root, relativePath) {
   try {
-    return fs71.readFileSync(path89.join(root, relativePath));
+    return fs66.readFileSync(path84.join(root, relativePath));
   } catch (error) {
     if (error.code === "ENOENT") return null;
     throw error;
@@ -58588,7 +55936,7 @@ function readTargetBytes(root, relativePath) {
 }
 function applyMigrationTransition(projectRoot, intent) {
   verifyTransitionSemantics(projectRoot, intent);
-  const root = fs71.realpathSync(projectRoot);
+  const root = fs66.realpathSync(projectRoot);
   const restartRel = intent.restart_record ? `${MIGRATION_RESTART_HISTORY_RELPATH}/${intent.restart_record.restart_hash}.json` : null;
   const targets = [MIGRATION_WINDOW_RELPATH, FEATURE_GATE_RELPATH, ...restartRel ? [restartRel] : []];
   const snapshot = new Map(targets.map((rel3) => [rel3, readTargetBytes(root, rel3)]));
@@ -58614,9 +55962,9 @@ function applyMigrationTransition(projectRoot, intent) {
   const foreign = [...listGuildFiles(root)].filter((rel3) => !before.has(rel3) && !owned.has(rel3)).sort();
   if (mismatched.length > 0) {
     for (const [rel3, bytes] of snapshot) {
-      const target = path89.join(root, rel3);
+      const target = path84.join(root, rel3);
       if (bytes === null) {
-        fs71.rmSync(target, { force: true });
+        fs66.rmSync(target, { force: true });
         continue;
       }
       const written = writeContainedFile(root, target, bytes, { policy: "physical" });
@@ -58629,10 +55977,10 @@ function applyMigrationTransition(projectRoot, intent) {
     if (unrestored.length > 0) {
       throw new Error(`migration transition postimage mismatch (${mismatched.join(", ")}); rollback did not restore ${unrestored.join(", ")}; intent retained for recovery`);
     }
-    fs71.unlinkSync(transitionPath(projectRoot));
+    fs66.unlinkSync(transitionPath(projectRoot));
     throw new Error(`migration transition postimage mismatch (${mismatched.join(", ")}); rolled back to the snapshot; foreign .guild writes kept: ${foreign.length > 0 ? foreign.join(", ") : "(none)"}`);
   }
-  fs71.unlinkSync(transitionPath(projectRoot));
+  fs66.unlinkSync(transitionPath(projectRoot));
   return Object.freeze({ targets: Object.freeze(targets), foreign_guild_writes: Object.freeze(foreign) });
 }
 function recoverMigrationTransition(projectRoot) {
@@ -58662,10 +56010,10 @@ function recoverMigrationTransition(projectRoot) {
     throw new Error("current migration window is invalid during transition recovery");
   }
   if (windowExists && !currentWindow) throw new Error("current migration window is invalid during transition recovery");
-  const gatePath = path89.join(fs71.realpathSync(projectRoot), FEATURE_GATE_RELPATH);
+  const gatePath = path84.join(fs66.realpathSync(projectRoot), FEATURE_GATE_RELPATH);
   let gateExists = false;
   try {
-    fs71.lstatSync(gatePath);
+    fs66.lstatSync(gatePath);
     gateExists = true;
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
@@ -58683,13 +56031,13 @@ function recoverMigrationTransition(projectRoot) {
   const gatesChanged = !same(intent.prior_gates, intent.next_gates);
   const anyTargetLanded = windowChanged && windowAtNext || gatesChanged && gatesAtNext;
   if (windowAtPrior && gatesAtPrior && !anyTargetLanded) {
-    fs71.unlinkSync(transitionPath(projectRoot));
+    fs66.unlinkSync(transitionPath(projectRoot));
     return false;
   }
   writeMigrationWindow(projectRoot, intent.next_window);
   writeFeatureGateRegistry(projectRoot, intent.next_gates);
   if (intent.restart_record) writeMigrationRestartRecord(projectRoot, intent.restart_record);
-  fs71.unlinkSync(transitionPath(projectRoot));
+  fs66.unlinkSync(transitionPath(projectRoot));
   return true;
 }
 function readMigrationWindowVerified(projectRoot) {
@@ -58725,8 +56073,8 @@ function inspectMigrationWindow(projectRoot) {
 function writeMigrationWindow(projectRoot, value) {
   const valid = validateMigrationWindow(value);
   if (!valid) throw new Error("invalid migration window");
-  const root = fs71.realpathSync(projectRoot);
-  const target = path89.join(root, MIGRATION_WINDOW_RELPATH);
+  const root = fs66.realpathSync(projectRoot);
+  const target = path84.join(root, MIGRATION_WINDOW_RELPATH);
   const written = writeContainedFile(root, target, Buffer.from(`${JSON.stringify(valid, null, 2)}
 `), { policy: "physical" });
   if (!written.written) throw new Error(`migration window write refused [${written.code}]: ${written.detail}`);
@@ -58734,22 +56082,22 @@ function writeMigrationWindow(projectRoot, value) {
 function startMigrationWindow(options) {
   recoverMigrationTransition(options.projectRoot);
   if (options.mode !== "observe") throw new Error("a migration window must enter at observe; later modes require evidence-bound advance");
-  const root = fs71.realpathSync(options.projectRoot);
-  const windowPath = path89.join(root, MIGRATION_WINDOW_RELPATH);
+  const root = fs66.realpathSync(options.projectRoot);
+  const windowPath = path84.join(root, MIGRATION_WINDOW_RELPATH);
   try {
-    fs71.lstatSync(windowPath);
+    fs66.lstatSync(windowPath);
     throw new Error("migration window already exists or is invalid");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const attested = loadAttestedMigrationBoundary(path89.resolve(options.boundaryPath), options.projectRoot);
+  const attested = loadAttestedMigrationBoundary(path84.resolve(options.boundaryPath), options.projectRoot);
   const enteredAt = new Date(Math.max(Date.parse(attested.boundary.merged_at), Date.parse(attested.verified_at))).toISOString();
   const value = validateMigrationWindow({ schema_version: MIGRATION_WINDOW_SCHEMA, project_id: options.projectId, mode: "observe", entered_at: enteredAt, entry_boundary: attested.boundary, releases: [], observations: [], completed_phases: [], actor: options.actor });
   if (!value) throw new Error("invalid migration-window start");
-  const gatePath = path89.join(root, FEATURE_GATE_RELPATH);
+  const gatePath = path84.join(root, FEATURE_GATE_RELPATH);
   let gateExists = false;
   try {
-    fs71.lstatSync(gatePath);
+    fs66.lstatSync(gatePath);
     gateExists = true;
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
@@ -58763,7 +56111,7 @@ function startMigrationWindow(options) {
   return value;
 }
 function restartHash(value) {
-  return sha25610(canonical2(value));
+  return sha2568(canonical2(value));
 }
 function validateMigrationRestartRecord(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -58790,7 +56138,7 @@ function writeMigrationRestartRecord(projectRoot, record) {
   const valid = validateMigrationRestartRecord(record);
   if (!valid) throw new Error("invalid migration restart record");
   const relativePath = `${MIGRATION_RESTART_HISTORY_RELPATH}/${valid.restart_hash}.json`;
-  const target = path89.join(fs71.realpathSync(projectRoot), relativePath);
+  const target = path84.join(fs66.realpathSync(projectRoot), relativePath);
   const bytes = Buffer.from(`${JSON.stringify(valid, null, 2)}
 `);
   const prior = readOptionalStateFile(projectRoot, relativePath, "migration restart history");
@@ -58840,7 +56188,7 @@ function restartMigrationWindow(options) {
   }
   if (!options.reason.trim() || options.reason.length > 1024) throw new Error("migration restart requires a bounded non-empty reason");
   if (!options.actor.trim() || options.actor.length > 256) throw new Error("migration restart requires a bounded non-empty actor");
-  const attested = loadAttestedMigrationBoundary(path89.resolve(options.boundaryPath), options.projectRoot);
+  const attested = loadAttestedMigrationBoundary(path84.resolve(options.boundaryPath), options.projectRoot);
   const previous = lastKnownBoundary(current);
   if (!previous || !strictlyNewerBeta(previous.release, attested.boundary.release) || Date.parse(attested.boundary.merged_at) <= Date.parse(previous.merged_at)) {
     throw new Error("migration restart requires a strictly newer beta with a later GitHub push instant");
@@ -58894,8 +56242,8 @@ function recordMigrationRelease(options) {
   const current = readMigrationWindowVerified(options.projectRoot);
   if (!current) throw new Error("migration window is absent");
   if (current.mode !== "observe" && current.mode !== "shadow") throw new Error(`mode ${current.mode} does not collect migration observations`);
-  const boundary = loadAttestedMigrationBoundary(path89.resolve(options.boundaryPath), options.projectRoot).boundary;
-  const observation = loadMigrationObservation(options.projectRoot, path89.resolve(options.observationPath));
+  const boundary = loadAttestedMigrationBoundary(path84.resolve(options.boundaryPath), options.projectRoot).boundary;
+  const observation = loadMigrationObservation(options.projectRoot, path84.resolve(options.observationPath));
   if (observation.schema_version !== MIGRATION_OBSERVATION_SCHEMA) throw new Error("migration release requires a baseline-bound v2 observation");
   if (observation.runs.some((run) => !("session_context" in run) || !("source_provenance_sha256" in run) || !("source_session_context_sha256" in run))) throw new Error("migration release requires a scrub-clean session-bound public projection");
   if (current.observations.some((entry) => entry.schema_version !== MIGRATION_OBSERVATION_SCHEMA)) throw new Error("migration window contains legacy observations; restart at a newer attested beta before recording v2 evidence");
@@ -58971,7 +56319,7 @@ function advanceMigrationWindow(options) {
   }
   const gates = readFeatureGateRegistry(options.projectRoot);
   if (!current || !gates || current.mode !== gates.resolver_mode) return { status: "refused", blockers: ["migration-window and feature-gate state are absent or disagree"] };
-  const attested = loadAttestedMigrationBoundary(path89.resolve(options.boundaryPath), options.projectRoot);
+  const attested = loadAttestedMigrationBoundary(path84.resolve(options.boundaryPath), options.projectRoot);
   const boundary = attested.boundary;
   const verdict = evaluateMigrationAdvance(current, options.to, boundary);
   if (!verdict.passed) return { status: "refused", blockers: verdict.blockers };
@@ -59033,7 +56381,7 @@ Dispositions: ${ADOPTION_DISPOSITIONS.join(" | ")}
 
 \`report\` and \`catalog\` are READ-ONLY and never write to the project.
 `.trim();
-function parseArgs10(argv) {
+function parseArgs9(argv) {
   const out = /* @__PURE__ */ Object.create(null);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -59062,7 +56410,7 @@ function fail4(message, code) {
 `);
   process.exit(code);
 }
-function main7(argv) {
+function main6(argv) {
   ensureStorageLayout(process.cwd(), { detectOnly: true });
   const verb = argv[0] ?? "report";
   if (verb === "--help" || verb === "-h" || verb === "help") {
@@ -59070,10 +56418,10 @@ function main7(argv) {
 `);
     return 0;
   }
-  const args = parseArgs10(argv.slice(1));
+  const args = parseArgs9(argv.slice(1));
   const json = args["json"] === true;
-  const pluginRoot = path90.resolve(str4(args, "plugin-root") ?? ownPluginRoot(__dirname));
-  const projectRoot = path90.resolve(str4(args, "project-root") ?? process.cwd());
+  const pluginRoot = path85.resolve(str4(args, "plugin-root") ?? ownPluginRoot(__dirname));
+  const projectRoot = path85.resolve(str4(args, "project-root") ?? process.cwd());
   if (verb === "catalog") {
     const deprecation = str4(args, "deprecation") ?? "deprecated";
     const deprecatedBy = str4(args, "deprecated-by") ?? "cap-loc-D03";
@@ -59125,7 +56473,7 @@ function main7(argv) {
     }
     let windows;
     try {
-      windows = JSON.parse(fs72.readFileSync(path90.resolve(windowsPath), "utf8"))?.windows;
+      windows = JSON.parse(fs67.readFileSync(path85.resolve(windowsPath), "utf8"))?.windows;
     } catch (error) {
       fail4(`could not read windows file: ${error.message}`, 1);
     }
@@ -59165,7 +56513,7 @@ function main7(argv) {
   }
   if (verb === "window") {
     const action = argv[1] ?? "status";
-    const windowArgs = parseArgs10(argv.slice(2));
+    const windowArgs = parseArgs9(argv.slice(2));
     const allowedByAction = {
       status: ["project-root", "json"],
       "seal-run": ["project-root", "run-id", "json"],
@@ -59209,9 +56557,9 @@ function main7(argv) {
       const observationPath2 = str4(windowArgs, "observation");
       if (!observationPath2) fail4("window verify requires --observation <guild.capability_migration_observation.v2.json>", 1);
       try {
-        const raw = fs72.readFileSync(path90.resolve(observationPath2), "utf8");
-        const verified = verifySubstantiveMigrationObservation(projectRoot, JSON.parse(raw));
-        process.stdout.write(`${JSON.stringify(verified, null, 2)}
+        const raw = fs67.readFileSync(path85.resolve(observationPath2), "utf8");
+        const verified2 = verifySubstantiveMigrationObservation(projectRoot, JSON.parse(raw));
+        process.stdout.write(`${JSON.stringify(verified2, null, 2)}
 `);
         return 0;
       } catch (error) {
@@ -59230,7 +56578,7 @@ function main7(argv) {
       if (!projectId2 || runtimeHost !== "claude-code-cli" && runtimeHost !== "codex-cli" || mode !== "observe" && mode !== "shadow" || runIds.length !== 1) fail4(`window ${action} requires --project-id <id> --runtime-host <claude-code-cli|codex-cli> --mode <observe|shadow> --run-ids <exactly-one-id>`, 1);
       try {
         const observation = createMigrationObservation({ pluginRoot, runtimeHost, projectRoot, boundaryPath, projectId: projectId2, mode, runIds });
-        const out = writeMigrationObservation(str4(windowArgs, "out-dir") ?? path90.join(projectRoot, ".guild/artifacts/capability/observations"), observation);
+        const out = writeMigrationObservation(str4(windowArgs, "out-dir") ?? path85.join(projectRoot, ".guild/artifacts/capability/observations"), observation);
         if (action === "publish") {
           const window = recordMigrationRelease({ projectRoot, boundaryPath, observationPath: out });
           process.stdout.write(`${JSON.stringify({ status: "published", path: out, observation, window }, null, 2)}
@@ -59327,7 +56675,7 @@ function main7(argv) {
     if (adoptedAt === null) fail4("--adopted-at <rfc3339> is required (the contract has no clock)", 1);
     let decisions;
     try {
-      decisions = JSON.parse(fs72.readFileSync(path90.resolve(decisionsPath), "utf8"))?.decisions;
+      decisions = JSON.parse(fs67.readFileSync(path85.resolve(decisionsPath), "utf8"))?.decisions;
     } catch (err) {
       fail4(`could not read decisions file: ${err.message}`, 1);
     }
@@ -59419,7 +56767,7 @@ commitment: ${outcome.manifest_digest}
   return 1;
 }
 if (require.main === module) {
-  process.exit(main7(process.argv.slice(2)));
+  process.exit(main6(process.argv.slice(2)));
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

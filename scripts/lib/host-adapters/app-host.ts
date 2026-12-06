@@ -21,7 +21,7 @@ import {
 } from "../../../src/domains/config/index";
 import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../../../src/domains/config/index";
 import { queryGuildMemory, type MemoryCapabilities } from "../../../src/domains/knowledge";
-import { progressScenariosForPair } from "../review-pairing";
+import { progressScenariosForPair } from "../../../src/domains/review";
 
 export type AppSupportState = "verified" | "unavailable" | "enqueue_only" | "manual_instruction";
 

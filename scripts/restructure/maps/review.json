@@ -1,0 +1,85 @@
+{
+  "domain": "review",
+  "moves": [
+    {
+      "from": "src/domains/review/advisory-contract.ts",
+      "to": "src/domains/review/receipts/advisory-contract.ts"
+    },
+    {
+      "from": "src/domains/review/advisory-record.ts",
+      "to": "src/domains/review/receipts/advisory-record.ts"
+    },
+    {
+      "from": "src/domains/review/advisory-record.test.ts",
+      "to": "src/domains/review/receipts/advisory-record.test.ts"
+    },
+    {
+      "from": "src/domains/review/assurance-ledger.ts",
+      "to": "src/domains/review/receipts/assurance-ledger.ts"
+    },
+    {
+      "from": "src/domains/review/assurance-ledger.test.ts",
+      "to": "src/domains/review/receipts/assurance-ledger.test.ts"
+    },
+    {
+      "from": "src/domains/review/review-pairing.ts",
+      "to": "src/domains/review/receipts/review-pairing.ts"
+    },
+    {
+      "from": "src/domains/review/review-progress.ts",
+      "to": "src/domains/review/receipts/review-progress.ts"
+    },
+    {
+      "from": "src/domains/review/quality-catalog.ts",
+      "to": "src/domains/review/quality/quality-catalog.ts"
+    },
+    {
+      "from": "src/domains/distribution/handoff-v2.ts",
+      "to": "src/domains/review/receipts/handoff-v2.ts"
+    },
+    {
+      "from": "src/domains/distribution/result-contracts.ts",
+      "to": "src/domains/review/receipts/result-contracts.ts"
+    },
+    {
+      "from": "src/domains/distribution/result-contracts-v2.ts",
+      "to": "src/domains/review/receipts/result-contracts-v2.ts"
+    },
+    {
+      "from": "src/domains/distribution/review-gate-pass.ts",
+      "to": "src/domains/review/receipts/review-gate-pass.ts"
+    },
+    {
+      "from": "src/domains/distribution/review-invocation.ts",
+      "to": "src/domains/review/receipts/review-invocation.ts"
+    },
+    {
+      "from": "src/domains/distribution/review-result.ts",
+      "to": "src/domains/review/receipts/review-result.ts"
+    },
+    {
+      "from": "src/domains/distribution/schemas/review_result.v1.schema.json",
+      "to": "src/domains/review/schemas/review_result.v1.schema.json"
+    },
+    {
+      "from": "hooks/lib/handoff-v2.ts",
+      "to": "src/domains/review/receipts/handoff-v2.ts"
+    },
+    {
+      "from": "hooks/__tests__/handoff-v2.test.ts",
+      "to": "src/domains/review/receipts/handoff-v2.test.ts"
+    },
+    {
+      "from": "scripts/verify-codex-review-trail.ts",
+      "to": "src/domains/review/broker/codex-review-trail.ts"
+    },
+    {
+      "from": "scripts/verify-codex-review-trail.test.ts",
+      "to": "src/domains/review/broker/codex-review-trail.test.ts"
+    },
+    {
+      "from": "scripts/advisory-record-example.ts",
+      "to": "src/runtime/cli/advisory-record-example.ts"
+    }
+  ]
+}

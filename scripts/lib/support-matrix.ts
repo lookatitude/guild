@@ -11,7 +11,7 @@ import {
   makeReviewProgressEvent,
   validateReviewProgressEvent,
   type ReviewProgressEvent,
-} from "./review-progress";
+} from "../../src/domains/review";
 import {
   DISPLAY_SUPPORT,
   HOST_EXPECTED_STATE,
@@ -228,7 +228,7 @@ function reviewCell(events: ReviewProgressEvent[]): SupportCell {
     invalid.length === 0
       ? `all ${events.length} canonical review_progress.v1 states validate`
       : `invalid review progress events: ${invalid.join("; ")}`,
-    ["scripts/lib/review-progress.ts"],
+    ["src/domains/review/receipts/review-progress.ts"],
     {
       schema_version: "guild.review_progress_coverage.v1",
       states: events.map((event) => event.state),

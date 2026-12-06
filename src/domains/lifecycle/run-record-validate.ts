@@ -29,9 +29,9 @@ import * as path from "path";
 import { isCanonicalRunId } from "./run-lifecycle";
 // Blocker 3 (independent review): the handoff leg validates the CANONICAL
 // receipt contract, not filename+bytes. The strict guild.handoff.v2 validator
-// is single-sourced in the distribution module (acyclic: distribution does not
-// depend on lifecycle).
-import type * as distributionApi from "../distribution";
+// is single-sourced in the review domain (acyclic: review does not
+// depend on lifecycle's validator).
+import type * as reviewApi from "../review";
 import { RECEIPT_FRONTMATTER_SCHEMA_VERSION, hasCanonicalReceiptWrapper, missingReceiptSections, parseReceiptDocument, readReceiptMachineBlock, topLevelFencedBlocks, readReceiptFrontmatter } from "./document-receipts";
 import type * as dispatchApi from "../dispatch";
 import { WRITES_ALLOWED_AFTER_CLOSE, durableGuildDir, parseYaml } from "../state";
@@ -46,11 +46,11 @@ function dispatch(): typeof dispatchApi {
   return require("../dispatch") as typeof dispatchApi;
 }
 
-// Lazy: distribution sits above lifecycle in the import order, and a static import
+// Lazy: review sits above lifecycle in the import order, and a static import
 // initialises its whole graph in every hook process (KTD29 after-edit budget).
-function distribution(): typeof distributionApi {
+function review(): typeof reviewApi {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require("../distribution") as typeof distributionApi;
+  return require("../review") as typeof reviewApi;
 }
 
 export const RUN_RECORD_VALIDATION_SCHEMA = "guild.run_record_validation.v1" as const;
@@ -197,7 +197,7 @@ const V2_FENCE_RE = /```guild\.handoff\.v2\s*\n([\s\S]*?)```/g;
  *   - EXACTLY ONE fenced guild.handoff.v2 block (0 = frontmatter-only defect,
  *     >=2 = duplicate-block defect);
  *   - the block parses as JSON and passes the strict canonical
- *     `validateHandoffV2` (distribution module — single source of truth);
+ *     `validateHandoffV2` (review domain — single source of truth);
  *   - all five §8.2 wrapper sections are present as `## <name>` headings.
  * Junk, truncated, or frontmatter-only receipts no longer satisfy share
  * eligibility.
@@ -247,7 +247,7 @@ function canonicalLaneReceiptIdentity(
   } catch {
     return null;
   }
-  if (!distribution().validateHandoffV2(envelope).valid) return null;
+  if (!review().validateHandoffV2(envelope).valid) return null;
   if (
     envelope === null ||
     typeof envelope !== "object" ||
@@ -282,7 +282,7 @@ export function laneReceiptContractDefects(content: string): string[] {
   } catch {
     return [...defects, "v2_block_invalid_json"];
   }
-  const v = distribution().validateHandoffV2(envelope);
+  const v = review().validateHandoffV2(envelope);
   if (!v.valid) defects.push(`v2_envelope_invalid:${v.errors.join("; ")}`);
   if (consumer.ok && stableJson(consumer.block) !== stableJson(envelope)) defects.push("machine_block_mismatch");
   return defects;

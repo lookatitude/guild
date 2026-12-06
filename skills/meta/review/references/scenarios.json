@@ -93,7 +93,7 @@
     },
     {
       "id": "sc-8-no-verdict-trail-final-status",
-      "prompt": "A gate ends as no_verdict. What final_status goes in the trail file, and does the trail pass scripts/verify-codex-review-trail.ts?",
+      "prompt": "A gate ends as no_verdict. What final_status goes in the trail file, and does the trail pass src/runtime/cli/verify-codex-review-trail.ts?",
       "answer_key": {
         "required": [
           "writes final_status: no-verdict",

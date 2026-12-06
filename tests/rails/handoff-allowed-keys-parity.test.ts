@@ -12,7 +12,7 @@ import * as path from "path";
 import {
   ALLOWED_TOP_LEVEL_KEYS,
   validateHandoffV2,
-} from "../../hooks/lib/handoff-v2";
+} from "../../src/domains/review";
 import {
   ALLOWED_ENVELOPE_KEYS as REAPING_ALLOWED_ENVELOPE_KEYS,
   checkReceipt,

@@ -1,5 +1,5 @@
 /**
- * scripts/verify-codex-review-trail.test.ts
+ * src/domains/review/broker/codex-review-trail.test.ts
  *
  * G6d — the codex-review cap contract names TWO clean cap terminal states
  * beyond the plain `satisfied` / `skipped-codex-unavailable`:
@@ -19,7 +19,7 @@ import * as path from "node:path";
 import {
   ALLOWED_FINAL_STATUS,
   verifyOneFile,
-} from "./verify-codex-review-trail";
+} from "./codex-review-trail";
 
 function writeTrail(finalStatus: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codex-trail-"));

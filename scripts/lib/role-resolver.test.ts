@@ -14,7 +14,7 @@ import {
   advisorySubstrateFromRoles,
 } from "../../src/domains/config/index";
 import { resolveRoles } from "../../src/domains/config/index";
-import { makeAdvisoryRecord, validateAdvisoryRecord } from "./advisory-record";
+import { makeAdvisoryRecord, validateAdvisoryRecord } from "../../src/domains/review";
 import type { DetectionResult, DetectedProvider } from "../../src/domains/config/index";
 
 function host(): DetectedProvider {

@@ -41,7 +41,7 @@ import {
   ADVISORY_SUBSTRATES,
   DEFAULT_ADVISORY_SUBSTRATE,
   type AdvisoryRecord,
-} from "../../scripts/lib/advisory-record";
+} from "../../src/domains/review";
 
 const CLAUDE = HOST_REGISTRY_ROWS["claude-code-cli"];
 const CODEX = HOST_REGISTRY_ROWS["codex-cli"];

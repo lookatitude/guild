@@ -1,5 +1,5 @@
 /**
- * src/domains/distribution/review-invocation.ts
+ * src/domains/review/receipts/review-invocation.ts
  *
  * Verifier for the broker invocation record (guild.review_invocation.v1, CD12 c).
  * Root's broker path PRODUCES the record; the plugin only verifies it. The record
