@@ -15,7 +15,7 @@
 import { describe, test, expect } from "bun:test";
 import { spawnSync } from "child_process";
 import * as path from "path";
-import { classifyProposal } from "./classify-proposal";
+import { classifyProposal } from "../src/runtime/cli/classify-proposal";
 
 const SCRIPT = path.resolve(__dirname, "classify-proposal.ts");
 const ENV = { ...process.env, NODE_NO_WARNINGS: "1" } as NodeJS.ProcessEnv;

@@ -18,7 +18,7 @@ import { writeKnowledgeLinks } from "../write-knowledge-links";
 import { detect } from "../../dot-guild/convert/detect";
 import { realFs } from "../../dot-guild/convert/seams";
 import { writeInitiativesRegistry } from "../../registry-rollup";
-import { loadOrCreateFingerprintSalt } from "../../../src/domains/config";
+import { loadOrCreateFingerprintSalt } from "../../../src/domains/lifecycle";
 
 const TMP: string[] = [];
 const savedCache = process.env.GUILD_CACHE_HOME;

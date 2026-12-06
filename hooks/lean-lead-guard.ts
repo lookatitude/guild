@@ -16,7 +16,7 @@
  *          ADVISORY, NOT A HARD BLOCK — it never denies a tool call and
  *          never forces a specific corrective action, unlike a PreToolUse
  *          deny. It emits `hookSpecificOutput.additionalContext` (the same
- *          envelope `hooks/lib/reanchor.ts` uses for the PreCompact/
+ *          envelope `src/runtime/hooks/reanchor.ts` uses for the PreCompact/
  *          SessionStart re-anchor). Per Claude Code's Stop-hook contract,
  *          `additionalContext` on Stop IS non-error, model-visible feedback
  *          that continues the conversation for one more turn so the lead can
@@ -43,7 +43,7 @@
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { evaluateLeanLeadGuard } from "./lib/lean-lead-guard.js";
-import { buildAdditionalContextEnvelope, resolveActiveRunId } from "./lib/reanchor.js";
+import { buildAdditionalContextEnvelope, resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 
 interface StopPayload {
   cwd?: string;

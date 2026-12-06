@@ -62,7 +62,7 @@ import { buildSecurityEvent, appendSecurityEvent } from "../src/domains/security
 import { readSecurityConfig, type SecretsPolicy } from "../src/domains/security";
 import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
 // G-9 (SC-5): structured heartbeat WRITE side — backend-agnostic liveness.
-import type * as HeartbeatWrite from "./lib/heartbeat-write.js";
+import type * as HeartbeatWrite from "../src/runtime/hooks/heartbeat-write.js";
 // T10 (KTD23/R45): a hook is a write-capable entry, so it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
@@ -77,7 +77,7 @@ import {
 import { truncateToolResultForParent } from "./lib/tool-result-truncate.js";
 // T10 rework (KTD28 P2): a skip-recorded compaction rung has no PreCompact, so
 // the tool path keeps its disk snapshot current on a bounded cadence.
-import type * as CompactionRehydrate from "./lib/compaction-rehydrate.js";
+import type * as CompactionRehydrate from "../src/runtime/hooks/compaction-rehydrate.js";
 // L5a: host-neutral hook payload + Claude emitter. PostToolUsePayload is now the
 // shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so the
 // PostToolUse behavior is preserved byte-for-byte.
@@ -94,7 +94,7 @@ import { createGuildStorage, durableGuildDir, withCloseWrites } from "../src/dom
 import type * as KnowledgeApi from "../src/domains/knowledge";
 // T16I (KTD33/KTD43): the lead session drains the T0 write queue from its own tool result.
 import { drainT0Queue } from "./lib/t0-drain.js";
-import type * as HookBinding from "./lib/hook-binding.js";
+import type * as HookBinding from "../src/runtime/hooks/hook-binding.js";
 import type * as LifecycleApi from "../src/domains/lifecycle";
 
 // Lazy: the after-edit check child starts before these load, so their module
@@ -102,10 +102,10 @@ import type * as LifecycleApi from "../src/domains/lifecycle";
 /* eslint-disable @typescript-eslint/no-require-imports */
 const logJsonl = (): typeof LogJsonl => require("./lib/v1.4/log-jsonl.js") as typeof LogJsonl;
 const compaction = (): typeof CompactionRehydrate =>
-  require("./lib/compaction-rehydrate.js") as typeof CompactionRehydrate;
+  require("../src/runtime/hooks/compaction-rehydrate.js") as typeof CompactionRehydrate;
 const telemetry = (): typeof TelemetryApi => require("../src/domains/telemetry/index.js") as typeof TelemetryApi;
 const traceV2Api = (): typeof TraceV2 => require("./lib/trace-v2.js") as typeof TraceV2;
-const heartbeatWrite = (): typeof HeartbeatWrite => require("./lib/heartbeat-write.js") as typeof HeartbeatWrite;
+const heartbeatWrite = (): typeof HeartbeatWrite => require("../src/runtime/hooks/heartbeat-write.js") as typeof HeartbeatWrite;
 const knowledge = (): typeof KnowledgeApi => require("../src/domains/knowledge") as typeof KnowledgeApi;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -509,7 +509,7 @@ function resolveRunId(): string | undefined {
 function sessionRunId(guildRoot: string): string | undefined {
   // Loaded only off the hot path: a launched run has GUILD_RUN_ID.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { authorizeHookWrite } = require("./lib/hook-binding.js") as typeof HookBinding;
+  const { authorizeHookWrite } = require("../src/runtime/hooks/hook-binding.js") as typeof HookBinding;
   const auth = authorizeHookWrite(guildRoot);
   if (!auth.ok) return undefined;
   // eslint-disable-next-line @typescript-eslint/no-require-imports

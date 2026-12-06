@@ -8,7 +8,7 @@
  *     (hooks/lib/run-state.ts — schema_version, run_id, plan_slug, program_id,
  *     wave_index, lanes keyed by task-id with status/attempt/depends_on/
  *     receipt_ref/updated_at).
- *   - in-progress/<specialist>.json heartbeats mirror hooks/lib/heartbeat.ts
+ *   - in-progress/<specialist>.json heartbeats mirror src/domains/lifecycle/runs/record/heartbeat.ts
  *     ({timestamp, step, pct_complete?, last_action}).
  *   - handoffs/<specialist>-<task-id>.md receipts mirror the real
  *     guild.handoff.v2 receipts under .guild/runs/<id>/handoffs/.
@@ -84,7 +84,7 @@ function writeRunState(runDir: string, lanes: Record<string, unknown>): void {
   );
 }
 
-/** Real-shape structured heartbeat (hooks/lib/heartbeat.ts writer shape). */
+/** Real-shape structured heartbeat (src/domains/lifecycle/runs/record/heartbeat.ts writer shape). */
 function writeHeartbeat(
   runDir: string,
   specialist: string,

@@ -6370,6 +6370,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path11 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path11.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // src/domains/security/policy/authorization.ts
 var ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
 var OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
@@ -7110,7 +7113,7 @@ var DEFAULTS = deepFreeze({
      */
     lean_lead: { enabled: true, hands_on_edit_threshold: 8 },
     /**
-     * rf-wi-01 (G1) — registers the guard hooks/lib/lifecycle-gate.ts already reads
+     * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lifecycle-gate.ts already reads
      * tolerantly. enabled: master toggle. adhoc_activity_threshold: ad-hoc (non-skill)
      * activity count before the lifecycle gate advisory fires.
      */

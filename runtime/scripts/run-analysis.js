@@ -5410,6 +5410,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path14 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path14.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // src/domains/telemetry/capture/receipt-journal-authority.ts
 var UNPINNED_FD = -1;
 var JournalAuthorityDetachedError = class extends Error {
@@ -6064,12 +6067,12 @@ function makeReceiptInput(input) {
     affected_event_range: input.affected_event_range ?? null
   };
 }
-function canonicalJson(value) {
+function canonicalJson2(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map(canonicalJson2).join(",")}]`;
   const obj = value;
   const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson2(obj[k])}`).join(",")}}`;
 }
 function sha2562(text) {
   return `sha256:${crypto4.createHash("sha256").update(text, "utf8").digest("hex")}`;
@@ -6080,11 +6083,11 @@ function sealReceiptRecord(input) {
     schema_version: "guild.receipt_record.v1",
     sequence: input.sequence
   };
-  return { ...body, record_hash: sha2562(canonicalJson(body)) };
+  return { ...body, record_hash: sha2562(canonicalJson2(body)) };
 }
 function verifyReceiptRecord(record) {
   const { record_hash, ...body } = record;
-  return typeof record_hash === "string" && sha2562(canonicalJson(body)) === record_hash;
+  return typeof record_hash === "string" && sha2562(canonicalJson2(body)) === record_hash;
 }
 function isValidCheckpointShape(value) {
   if (!value || typeof value !== "object") return false;
@@ -9310,10 +9313,10 @@ var SIDECAR_VALIDATORS = Object.freeze({
   "guild.prompt_context.v1": (v) => hasOnlyKeys(v, keysOf("prompt_hash", "context_hash", "retry_authorized")) && nonEmptyString(v["prompt_hash"]) && hashRef(v["context_hash"]) && typeof v["retry_authorized"] === "boolean",
   "guild.phase_cursor.v1": (v) => hasOnlyKeys(v, keysOf("visited_phases", "bypassed_phases")) && arrayOf(v["visited_phases"], nonEmptyString) && arrayOf(v["bypassed_phases"], nonEmptyString)
 });
-function canonicalJson2(value) {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson2).join(",")}]`;
+function canonicalJson3(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson3).join(",")}]`;
   if (value !== null && typeof value === "object") {
-    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson2(value[key])}`).join(",")}}`;
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson3(value[key])}`).join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
 }
@@ -9601,7 +9604,7 @@ function detectRedundantPrompt(ctx) {
       unkeyed++;
       continue;
     }
-    const key = sha2563(canonicalJson2([promptHash, task, phase, context.value["context_hash"]])).slice(0, 16);
+    const key = sha2563(canonicalJson3([promptHash, task, phase, context.value["context_hash"]])).slice(0, 16);
     const prior = last.get(key);
     last.set(key, group);
     if (!prior || context.value["retry_authorized"] === true) continue;
@@ -9901,11 +9904,11 @@ function analysisCohort(manifest, provenanceRaw, configSnapshot, events) {
     run_class: scalar(manifest, "run_class"),
     model: modelSources.length > 0 ? knownIdentity(modelSources) : null,
     provider: knownIdentity([scalar(provenance, "provider")]),
-    config_hash: configSnapshot ? `sha256:${sha2563(canonicalJson2({ effective: configSnapshot["effective"], plugin: configSnapshot["plugin"] }))}` : null
+    config_hash: configSnapshot ? `sha256:${sha2563(canonicalJson3({ effective: configSnapshot["effective"], plugin: configSnapshot["plugin"] }))}` : null
   };
 }
 function inputManifestHash(entries) {
-  return `sha256:${sha2563(canonicalJson2(entries))}`;
+  return `sha256:${sha2563(canonicalJson3(entries))}`;
 }
 var RUNAWAY_MAX_UNIT = 60;
 var RUNAWAY_MIN_REPEATS = 10;
@@ -10041,7 +10044,7 @@ ${raw}`;
   const declarations = sidecars.filter((item) => item.schema === "guild.analysis_declaration.v1");
   let declaration = null;
   let declarationReason = null;
-  if (new Set(declarations.map((item) => canonicalJson2(item.value))).size > 1) declarationReason = "conflicting_instruction_declarations";
+  if (new Set(declarations.map((item) => canonicalJson3(item.value))).size > 1) declarationReason = "conflicting_instruction_declarations";
   else if (declarations.length > 0) {
     const assessed = readAdditiveInput(store, dir, runId, declarations[0].value["assessed_input_ref"]);
     if (assessed.bytes !== null && assessed.entry.sha256 === declarations[0].value["assessed_input_hash"]) declaration = declarations[0];
@@ -10372,7 +10375,7 @@ function inspectRunArtifact(root, runId, base, raw) {
   return { ...withInput, state: "current", eligible: true, reason: null };
 }
 function comparisonRunsHash(runs) {
-  return `sha256:${sha2563(canonicalJson2(runs.map(({ run_id, source_hash, input_hash }) => ({ run_id, source_hash, input_hash }))))}`;
+  return `sha256:${sha2563(canonicalJson3(runs.map(({ run_id, source_hash, input_hash }) => ({ run_id, source_hash, input_hash }))))}`;
 }
 function inspectComparisonArtifact(root, comparisonId, base, raw) {
   let cached;
@@ -10673,7 +10676,7 @@ function compareUsageOutlier(sorted) {
       complete[analysis.run_id] = metricTotal(analysis, metric);
       const cohort = analysis.diagnostics?.cohort;
       if (!analysis.eligible || !cohort || Object.values(cohort).some((value) => value === null)) continue;
-      const key = canonicalJson2(cohort);
+      const key = canonicalJson3(cohort);
       cohorts.set(key, [...cohorts.get(key) ?? [], analysis]);
     }
     const evaluated = [...cohorts.entries()].filter(([, runs]) => runs.length >= OUTLIER_MIN_COHORT).map(([key, runs]) => {
@@ -11634,6 +11637,10 @@ var SIDECAR_MAX_BYTES2 = 16 * 1024;
 
 // src/domains/telemetry/trace/event-log-writer.ts
 var ROTATION_THRESHOLD_BYTES = 10 * 1024 * 1024;
+
+// src/domains/telemetry/trace/event-log-sidecar.ts
+var SIDECAR_MAX_BYTES3 = 1024 * 1024;
+var renameWait = new Int32Array(new SharedArrayBuffer(4));
 
 // scripts/run-analysis.ts
 function usage2(message) {

@@ -26,7 +26,7 @@ import {
   runCli,
   verifyBackup,
   type Consumer,
-} from "./lib/stack-migration";
+} from "../src/domains/lifecycle/stack/stack-migration";
 
 const OLD_AND_NEW: Consumer[] = [
   { name: "benchmark-ui", protocol_majors: [1] },

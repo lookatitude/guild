@@ -110,6 +110,21 @@ export {
 } from "./ports/package-identity";
 export { provideRungEnvPort, rungEnvFor } from "./ports/rung-env";
 export {
+  evolveApplyPort,
+  provideEvolveApplyPort,
+  type EvolveApplyOutcome,
+  type EvolveApplyPort,
+  type EvolveApplyRequest,
+} from "./ports/evolve-apply";
+export {
+  provideTeamApprovalPort,
+  teamApprovalPort,
+  type TeamApprovalPort,
+  type TeamGateVerdict,
+  type TeamProposalVerdict,
+  type TeamProposalView,
+} from "./ports/team-approval";
+export {
   findPluginRoot,
   ownPluginRoot,
   PLUGIN_ROOT_MARKER,

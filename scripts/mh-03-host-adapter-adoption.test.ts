@@ -31,7 +31,7 @@ import {
   hostAdapterRuntimeReceipt,
   parseArgs,
   type CliArgs,
-} from "./guild-run";
+} from "../src/runtime/cli/guild-run";
 import { buildModuleResourcePlan } from "../src/domains/distribution";
 import { buildInventory } from "./build-inventory";
 import { writeClaudeTree } from "./build-host-packages";
@@ -167,7 +167,7 @@ describe("acceptance 1: the shipped guild-run caller routes through the public b
     const live = fs.readFileSync(LIVE_GUILD_RUN);
     const entry = buildModuleResourcePlan(REPO_ROOT)
       .flatMap((plan) => plan.entries)
-      .find((e) => e.source_path === "scripts/guild-run.ts");
+      .find((e) => e.source_path === "src/runtime/cli/guild-run.ts");
     expect(entry).toBeDefined();
     expect(entry!.sha256).toBe(crypto.createHash("sha256").update(live).digest("hex"));
     const pkg = shippedGuildRun();

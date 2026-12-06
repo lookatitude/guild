@@ -33,7 +33,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { upsertLane } from "../../hooks/lib/run-state";
+import { upsertLane } from "../../src/domains/lifecycle";
 import { findBoundAdjudications, loadWrittenAdjudications, persistIndependenceAdjudication } from "../../src/domains/config";
 import { validateWrittenAdjudication } from "../../src/domains/config";
 import { persistInspectionReport } from "../../src/domains/config";

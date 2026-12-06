@@ -12,13 +12,13 @@ import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { startRunOnly, recordPhase } from "../lib/run-trace";
+import { startRunOnly, recordPhase } from "../../src/runtime/hooks/run-trace";
 // Rework F1: writers require the caller-presented pair; the test IS the
 // mint-origin caller (its startRunOnly minted the binding), so it reads the
 // nonce back to present it (the guard itself never does this).
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { loadRunBinding } = require("../../scripts/lib/run-binding") as
-  typeof import("../../scripts/lib/run-binding");
+const { loadRunBinding } = require("../../src/domains/lifecycle") as
+  typeof import("../../src/domains/lifecycle");
 const refOf = (r: string, id: string): string =>
   loadRunBinding({ root: r, run_id: id })!.binding_ref;
 

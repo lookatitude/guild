@@ -15,7 +15,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { extractHandoffEnvelope, validateHandoffV2 } from "./handoff-v2";
+import { extractHandoffEnvelope, validateHandoffV2 } from "../../lifecycle";
 import { upsertLane, type LaneStatus } from "../../lifecycle/index";
 
 export const LANE_RECEIPT_WAIT_SCHEMA = "guild.lane_receipt_wait.v1";

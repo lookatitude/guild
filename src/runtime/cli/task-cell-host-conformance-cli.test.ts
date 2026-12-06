@@ -2,7 +2,7 @@ import { describe, it, expect } from "bun:test";
 import * as path from "node:path";
 
 import { parseArgs } from "./task-cell-host-conformance-cli";
-import { repairRoundPrompt, streamedHostOutput } from "../../../scripts/guild-run";
+import { repairRoundPrompt, streamedHostOutput } from "./guild-run";
 
 describe("task-cell-host-conformance CLI", () => {
   it("accepts a deduplicated host matrix and deterministic output path", () => {

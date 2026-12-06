@@ -28,7 +28,6 @@
       "lib/isolated-host-install",
       "lib/mixed-host-contracts",
       "lib/pane-adapter",
-      "lib/session-context",
       "lib/result-normalizer",
       "lib/support-matrix",
       "host-smoke",

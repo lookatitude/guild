@@ -88,6 +88,7 @@ export {
   type GuildStorage,
   hostCapabilityCacheDir,
   hostCapabilityCacheFile,
+  inheritanceRoot,
   modelCatalogCacheHome,
   POLICY_CONFIG_FILES,
   type RootProfile,
@@ -216,15 +217,6 @@ export {
   assertNotUnderPluginInstall,
 } from "./storage/plugin-install-guard";
 
-export {
-  stackContained,
-  StackError,
-  stackHash,
-  stackId,
-  stackRead,
-  StackScope,
-  type StackSource,
-} from "./storage/stack-scope";
 
 // ── the stable lock, process liveness and the run-write guard (authority channel) ──
 export {
@@ -266,3 +258,15 @@ export {
   RUN_KIND_FILE,
   RunKindConflictError,
 } from "./storage/run-kind";
+
+// ── contained write-once records (follow-up transfer, work closure) ──
+export {
+  DurableOnceError,
+  MAX_RECORD_BYTES,
+  canonicalJson,
+  hashOf,
+  listOnce,
+  publishOnce,
+  readOnce,
+  sha256Hex,
+} from "./storage/durable-once";

@@ -22,7 +22,7 @@ import * as fs from "fs";
 import * as os from "os";
 import { buildTaskCell, writeTaskCell, type TaskCellDispatchInput } from "../../domains/dispatch/index";
 import { taskCellPaths } from "../../domains/state";
-import { readTaskRunCapReqs } from "../../../scripts/write-task-run";
+import { readTaskRunCapReqs } from "../../domains/lifecycle";
 // T3 F3: descriptor writers fail closed without the run's minted binding.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const launcherTestBinding = require("../../domains/lifecycle") as

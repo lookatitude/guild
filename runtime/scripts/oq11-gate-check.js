@@ -18,7 +18,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// scripts/oq11-gate-check.ts
+// src/runtime/cli/oq11-gate-check.ts
 var oq11_gate_check_exports = {};
 __export(oq11_gate_check_exports, {
   checkGate: () => checkGate,

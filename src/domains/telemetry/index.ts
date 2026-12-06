@@ -337,3 +337,21 @@ export {
 // MHRC-MOD-004: this domain binds host-facing contracts (the lifecycle public
 // index), so it states the public-API contract version it was built against.
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
+
+// ── the tool-call sidecar (pre/post pairing and orphan sweep) ──
+export {
+  appendSidecarPre,
+  buildOrphanedToolCall,
+  buildToolCallFromPair,
+  buildToolCallFromPostOnly,
+  consumeSidecarPre,
+  ORPHAN_LATENCY_MS,
+  ORPHAN_RESULT_EXCERPT,
+  type OrphanSweepResult,
+  SIDECAR_MAX_BYTES as EVENT_LOG_SIDECAR_MAX_BYTES,
+  type SidecarAppendOptions,
+  type SidecarMatchKey,
+  type SidecarPreEntry,
+  sweepOrphanedSidecar,
+  sweepOrphanedSidecarFull,
+} from "./trace/event-log-sidecar";

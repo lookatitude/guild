@@ -5419,6 +5419,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path13 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path13.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // src/domains/knowledge/publish/source-basis.ts
 var import_node_child_process = require("node:child_process");
 var fs9 = __toESM(require("node:fs"));

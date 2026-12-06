@@ -1,7 +1,7 @@
 /**
  * scripts/resume-lanes.test.ts
  *
- * TDD suite for scripts/resume-lanes.ts (R-016 resume READ seam).
+ * TDD suite for src/runtime/cli/resume-lanes.ts (R-016 resume READ seam).
  *
  * Closes the writer-without-reader gap: markLaneDead WRITES resume.json checkpoints;
  * this CLI READS them (version-guarded + resume.enabled-filtered + tier-joined) so

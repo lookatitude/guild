@@ -5548,27 +5548,30 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path14 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path14.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // src/domains/knowledge/publish/source-basis.ts
 var crypto3 = __toESM(require("node:crypto"));
 var import_node_child_process = require("node:child_process");
 var fs10 = __toESM(require("node:fs"));
 var path15 = __toESM(require("node:path"));
-function canonicalJson(value) {
+function canonicalJson2(value) {
   if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new Error("canonicalJson: non-finite number");
     return JSON.stringify(value);
   }
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map(canonicalJson2).join(",")}]`;
   if (typeof value === "object") {
     const obj = value;
     const keys = Object.keys(obj).filter((k) => obj[k] !== void 0).sort();
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson2(obj[k])}`).join(",")}}`;
   }
   throw new Error(`canonicalJson: unsupported ${typeof value}`);
 }
 function basisDigest(value) {
-  return `sha256:${crypto3.createHash("sha256").update(canonicalJson(value), "utf8").digest("hex")}`;
+  return `sha256:${crypto3.createHash("sha256").update(canonicalJson2(value), "utf8").digest("hex")}`;
 }
 function bytesDigest(bytes) {
   return `sha256:${crypto3.createHash("sha256").update(bytes).digest("hex")}`;
@@ -6752,7 +6755,7 @@ function decisionPublicationRefs(guildDir, now) {
       state: r.project_memory.state,
       reason: memStateReason,
       // Every dependent binding (its revision, pinned decisions and state) is in the digest.
-      digest: sha2(canonicalJson(r.dependents.map((d) => [d.dependent, d.state, d.pinned])))
+      digest: sha2(canonicalJson2(r.dependents.map((d) => [d.dependent, d.state, d.pinned])))
     }
   };
 }
@@ -6870,7 +6873,7 @@ function publicationStatus(input) {
   };
 }
 function decisionView(r) {
-  return canonicalJson(r ? { decision_refs: r.decision_refs, replan_required: r.replan_required, memory: r.project_memory.state, bindings: r.project_memory.digest } : null);
+  return canonicalJson2(r ? { decision_refs: r.decision_refs, replan_required: r.replan_required, memory: r.project_memory.state, bindings: r.project_memory.digest } : null);
 }
 function liveDecisions(indexesDir, guildDir, published) {
   let live;

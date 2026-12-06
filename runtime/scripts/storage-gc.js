@@ -5832,6 +5832,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path16 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path16.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // scripts/lib/state/storage-gc.ts
 if (require.main === module) {
   const argv = process.argv.slice(2);

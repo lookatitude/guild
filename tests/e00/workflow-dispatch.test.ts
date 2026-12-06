@@ -35,7 +35,7 @@ import {
   type WorkflowClass,
   type WorkflowGraph,
 } from "../../src/domains/lifecycle";
-import { runWorkLoop } from "../../scripts/work-loop";
+import { runWorkLoop } from "../../src/runtime/cli/work-loop";
 import { approveTeam, gateInputs, writeQualityReport, type EvidenceRun } from "./support/gate-evidence";
 import { buildLayout3Fixture, type Layout3Fixture } from "../fixtures/layout-3-capabilities";
 import {

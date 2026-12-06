@@ -1,7 +1,7 @@
 /**
  * scripts/retry-lane.test.ts
  *
- * TDD suite for scripts/retry-lane.ts (R-016a — the retry executor).
+ * TDD suite for src/domains/lifecycle/loops/retry-lane.ts (R-016a — the retry executor).
  *
  * Coverage map:
  *  - calcDelayMs: immediate=0 always; linear=base*attempt; exponential=base*2^(attempt-1).
@@ -27,7 +27,7 @@ import {
   type RetryOpts,
   type ExhaustionSignal,
   type BackoffStrategy,
-} from "./retry-lane";
+} from "../src/domains/lifecycle";
 
 // ---------------------------------------------------------------------------
 // Helpers

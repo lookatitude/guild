@@ -187,7 +187,7 @@ describe("task-completed.ts — context-assemble compliance (real path)", () => 
         "",
         "- backend-task-001 · tier mid · inlined working set:",
         "  - hooks/agent-team/task-completed.ts",
-        "  - hooks/lib/context-compliance.ts",
+        "  - src/domains/lifecycle/runs/record/context-compliance.ts",
         "",
       ].join("\n"),
     );

@@ -187,7 +187,7 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  * the §"Close requires review + verify-done" contract — a build run must pass
  * guild:review + guild:verify-done before close, resuming is not a shortcut
  * past a skipped gate — plus the code-not-prose enforcement pointer at the new
- * `hooks/lib/lifecycle-gate.ts` (the active UserPromptSubmit gate and the
+ * `src/runtime/hooks/lifecycle-gate.ts` (the active UserPromptSubmit gate and the
  * close-time Stop backstop), their override/threshold semantics, and the two
  * honestly-stated known gaps. `skill-src/skill-registry.json` re-extracted in
  * the SAME commit (all 5 wave-2 skills round-trip byte-identical).

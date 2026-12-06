@@ -56,9 +56,9 @@
 
 import { defineHook, hookExit } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
-import { resolveRunIdForTrace } from "./lib/run-trace.js";
+import { resolveRunIdForTrace } from "../src/runtime/hooks/run-trace.js";
 // #277: the close path is shared with the `run-trace close` CLI.
-import { closeAtTurnEnd } from "./lib/run-close.js";
+import { closeAtTurnEnd } from "../src/runtime/hooks/run-close.js";
 // L5a: host-neutral hook payload + Claude emitter. The local HookPayload is now
 // the shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so
 // the run_closed trace behavior is preserved byte-for-byte.
@@ -76,7 +76,7 @@ export {
   findActiveWork,
   findTerminalCheckpoint,
   recoverPrematureClose,
-} from "./lib/run-close.js";
+} from "../src/runtime/hooks/run-close.js";
 
 async function main(): Promise<void> {
   const raw = await readHookStdin();

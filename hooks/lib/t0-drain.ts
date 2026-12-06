@@ -2,7 +2,7 @@
  * hooks/lib/t0-drain.ts — the lead session drains the T0 write queue (KTD33 / KTD43).
  *
  * `work-loop redirect` and `evolve-loop --apply` only enqueue a request and print a
- * `guild.t0_request.v1` receipt (src/domains/lifecycle/t0-queue.ts). This is the one
+ * `guild.t0_request.v1` receipt (src/domains/lifecycle/runs/queue/t0-queue.ts). This is the one
  * place the request is run through its gated writer, and it runs only when THIS tool
  * call was the lead's own enqueue invocation:
  *

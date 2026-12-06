@@ -5589,6 +5589,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path15 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path15.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // src/runtime/cli/workspace-promote-upstream.ts
 function parseArgs(argv) {
   let workspaceRoot;

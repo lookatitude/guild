@@ -45,9 +45,9 @@ import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
 import { resolveGuildRoot } from "../lib/guild-root.js";
-import { markLaneInProgress } from "../lib/run-state.js";
+import { markLaneInProgress } from "../../src/domains/lifecycle/index.js";
 import { emitBusEvent } from "../lib/bus-emit.js";
-import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
+import { authorizeHookWrite, formatBindingRejected } from "../../src/runtime/hooks/hook-binding.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "../lib/ensure-layout.js";
 import { durableGuildDir } from "../../src/domains/state";

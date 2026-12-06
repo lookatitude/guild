@@ -47,8 +47,8 @@ describe("moved-domain failing mode", () => {
 
   test("the same import from a domain not yet moved is reported, not failed", () => {
     const root = tree({
-      "src/domains/lifecycle/a.ts": 'import { b } from "../distribution";\nexport const a = b;\n',
-      "src/domains/distribution/index.ts": "export const b = 1;\n",
+      "src/domains/distribution/a.ts": 'import { b } from "../../adapters";\nexport const a = b;\n',
+      "src/adapters/index.ts": "export const b = 1;\n",
     });
     const r = lint(root, "domain-import-direction");
     expect(r.status).toBe(0);
@@ -234,6 +234,25 @@ describe("moved-domain failing mode", () => {
       "src/domains/dispatch/index.ts": 'export * from "./taskcell/a";\n',
       "src/domains/dispatch/taskcell/a.ts": "export const a = process.env.X;\n",
       "src/domains/dispatch/backends/b.ts": 'export const b = ".guild/runs/x/tasks/y.json";\n',
+    });
+    expect(lint(root, "index-named-exports").status).toBe(1);
+    expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
+
+  test("an upward import from lifecycle fails the run", () => {
+    const root = tree({
+      "src/domains/lifecycle/runs/record/a.ts": 'import { b } from "../../../teams";\nexport const a = b;\n',
+      "src/domains/teams/index.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("export * in the lifecycle index, process.env and a .guild path in lifecycle fail the run", () => {
+    const root = tree({
+      "src/domains/lifecycle/index.ts": 'export * from "./runs/record/a";\n',
+      "src/domains/lifecycle/runs/record/a.ts": "export const a = process.env.X;\n",
+      "src/domains/lifecycle/stack/b.ts": 'export const b = ".guild/runs/x/run.yaml";\n',
     });
     expect(lint(root, "index-named-exports").status).toBe(1);
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);

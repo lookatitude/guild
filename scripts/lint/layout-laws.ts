@@ -172,7 +172,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config", "knowledge", "review", "evolve", "teams", "dispatch"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config", "knowledge", "review", "evolve", "teams", "dispatch", "lifecycle"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
@@ -1055,7 +1055,7 @@ const GUILD_JOIN_ALLOWLIST = [
   // T12 folded `migrations` into the state domain, so the exemption is now the
   // migration files by name rather than a whole module directory.
   "src/domains/knowledge/index/wiki-importance.ts",
-  "src/domains/lifecycle/host-cutover-controller.ts",
+  "src/domains/lifecycle/runs/controller/host-cutover-controller.ts",
   "scripts/dot-guild/",
 ];
 
@@ -1938,7 +1938,6 @@ const SKILL_VERSIONS_DELETER = "src/domains/state/migrations/upgrade-steps.ts";
  */
 const LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"] as const;
 const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
-  ["scripts/lib/retention.ts", ["state/storage/guild-root"]],
   ["scripts/lib/state/ensure-storage-layout.ts", ["state/storage/guild-root"]],
   // The capability-profile CLI reads two config defaults; the config index adds ~100 KB.
   ["scripts/capability-profile.ts", ["config/settings/config-defaults"]],
@@ -1962,12 +1961,15 @@ const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<strin
   // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
   // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
   // free of it for the same reason.
-  ["scripts/stack-operations.ts", ["lifecycle/stack-contract-reader", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
-  ["scripts/lib/stack-contract-reader-validator.ts", ["lifecycle/stack-contracts.v2.generated.json"]],
-  ["scripts/lib/stack-contract-reader.test.ts", ["lifecycle/stack-contract-reader", "lifecycle/stack-contracts.v2.generated.json"]],
+  // Author-plane v1→v2 migration tooling stays off the lifecycle barrel for the same reason.
+  ["src/runtime/cli/stack-migration.ts", ["lifecycle/stack/stack-migration"]],
+  ["scripts/stack-migration.test.ts", ["lifecycle/stack/stack-migration"]],
+  ["src/runtime/cli/stack-operations.ts", ["lifecycle/stack/stack-contract-reader", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
+  ["scripts/lib/stack-contract-reader-validator.ts", ["lifecycle/stack/stack-contracts.v2.generated.json"]],
+  ["scripts/lib/stack-contract-reader.test.ts", ["lifecycle/stack/stack-contract-reader", "lifecycle/stack/stack-contracts.v2.generated.json"]],
   // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the
   // trace capture, which stays off the telemetry index until activation.
-  ["src/domains/lifecycle/trace-capture.test.ts", ["telemetry/capture/trace-capture-v3"]],
+  ["src/domains/lifecycle/runs/controller/trace-capture.test.ts", ["telemetry/capture/trace-capture-v3"]],
 ]);
 
 const CHECKS: Check[] = [
@@ -2050,7 +2052,9 @@ const CHECKS: Check[] = [
     title: "no TypeScript workflows/ directory under src/",
     run(ctx) {
       return ctx.dirs
-        .filter((d) => d.startsWith("src/") && path.basename(d) === "workflows")
+        // The architecture places lifecycle's Class graphs and components in
+        // src/domains/lifecycle/workflows/{graphs,components}; that one home is allowed.
+        .filter((d) => d.startsWith("src/") && path.basename(d) === "workflows" && d !== "src/domains/lifecycle/workflows")
         .map((d) => ({ check: "no-ts-workflows-dir", path: d, detail: "workflows/ directory name is retired" }));
     },
   },

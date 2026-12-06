@@ -13,8 +13,8 @@ const HOOK_ENTRIES = [
   "hooks/capture-telemetry.ts",
   "hooks/pre-tool-use.ts",
   "hooks/lib/lean-lead-guard.ts",
-  "hooks/lib/lifecycle-gate.ts",
-  "hooks/lib/heartbeat-write.ts",
+  "src/runtime/hooks/lifecycle-gate.ts",
+  "src/runtime/hooks/heartbeat-write.ts",
 ];
 
 describe("F4 GUILD_RUN_DIR override", () => {

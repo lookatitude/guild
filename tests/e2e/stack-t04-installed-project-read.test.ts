@@ -152,7 +152,7 @@ describe("T04 · installed complete project read", () => {
 
   it("vendored v2 read schemas equal the frozen A02 contract (mandatory when T04_REQUIRE_A02=1)", () => {
     if (!A02_PRESENT) { expect(REQUIRE).toBe(false); return; }
-    const vendored = JSON.parse(fs.readFileSync(path.join(PLUGIN, "src/domains/lifecycle/stack-contracts.v2.generated.json"), "utf8")).schemas;
+    const vendored = JSON.parse(fs.readFileSync(path.join(PLUGIN, "src/domains/lifecycle/stack/stack-contracts.v2.generated.json"), "utf8")).schemas;
     for (const name of ["common", "read-request", "metric-series", "metric-drilldown", "refusal"]) {
       const frozen = JSON.parse(fs.readFileSync(path.join(A02_ROOT, "schemas", `${name}.schema.json`), "utf8"));
       expect(vendored[`${name}.schema.json`]).toEqual(frozen);

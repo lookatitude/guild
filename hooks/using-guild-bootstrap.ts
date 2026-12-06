@@ -58,13 +58,13 @@ import {
 } from "./lib/guild-hook-event.js";
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
 import { detect as detectLayout } from "../scripts/lib/state/ensure-storage-layout.js";
-import { resolveActiveRunId } from "./lib/reanchor.js";
+import { resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 import {
   PromptRejectedError,
-  bindSession,
   composeSessionPrompt,
   detectSession,
 } from "../src/domains/config";
+import { bindSession } from "../src/domains/lifecycle";
 import { projectSurfaces, rungKeyForSession } from "../src/adapters";
 import { createGuildStorage } from "../src/domains/state";
 import { runtimeFloorViolation, type RuntimeVersions } from "../src/domains/kernel";

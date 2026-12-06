@@ -1139,7 +1139,7 @@ export function renderAgentsPackage(
     ``,
     `## Run the Guild CLI`,
     `A \`guild-run\` launcher is bundled at \`bin/guild-run\` (forwards to the bundled`,
-    "`scripts/guild-run.ts`).",
+    "`src/runtime/cli/guild-run.ts`).",
     ``,
     `## Update check (once per session)`,
     // File-surface hosts have no hook events, so the staleness signal cannot

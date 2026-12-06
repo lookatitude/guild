@@ -216092,6 +216092,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path12 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path12.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // scripts/learn/k-stage-staleness.ts
 var fs12 = __toESM(require("fs"));
 var path17 = __toESM(require("path"));

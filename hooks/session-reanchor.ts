@@ -51,7 +51,7 @@ import {
   REANCHOR_SESSION_SOURCES,
   buildReanchorHeader,
   buildAdditionalContextEnvelope,
-} from "./lib/reanchor.js";
+} from "../src/runtime/hooks/reanchor.js";
 
 interface SessionStartPayload {
   source?: string;

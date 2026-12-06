@@ -9,7 +9,7 @@
  *
  *          The run is the session's own, found through its binding. For a
  *          marked run the report is judged by the strict per-report
- *          predicate (src/domains/lifecycle/gate-verdict.ts) together with
+ *          predicate (src/domains/lifecycle/phases/gate-verdict.ts) together with
  *          its cited input manifest, under the run's write authority, and the
  *          outcome (passed, failed or invalidated) is appended as a gate
  *          record to the transition journal and mirrored into run.yaml. The
@@ -30,7 +30,7 @@ import { defineHook, hookExit, kernelStdin, rememberStandalonePayload } from "./
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveGuildRoot } from "./lib/guild-root.js";
-import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
+import { authorizeHookWrite, resolveHookRunId } from "../src/runtime/hooks/hook-binding.js";
 import { appendGateOutcome, isMarkedRun, recordReportGate, reportGateOf, withRunWrite } from "../src/domains/lifecycle";
 import { evaluateProseContent, readSecurityConfig } from "../src/domains/security";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.

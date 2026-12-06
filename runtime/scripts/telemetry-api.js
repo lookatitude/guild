@@ -3082,6 +3082,7 @@ var index_exports = {};
 __export(index_exports, {
   ANALYSIS_EVENT_CLASSES: () => ANALYSIS_EVENT_CLASSES,
   DEBUG_BUNDLE_SECTION_KINDS: () => DEBUG_BUNDLE_SECTION_KINDS,
+  EVENT_LOG_SIDECAR_MAX_BYTES: () => SIDECAR_MAX_BYTES3,
   EVENT_TYPES: () => EVENT_TYPES,
   GUILD_TRACE_SCHEMA_VERSIONS: () => GUILD_TRACE_SCHEMA_VERSIONS,
   HOOK_EVENT_NAMES: () => HOOK_EVENT_NAMES,
@@ -3098,6 +3099,8 @@ __export(index_exports, {
   MH06_SCENARIO_IDS: () => MH06_SCENARIO_IDS,
   MODULE_PUBLIC_API_VERSION: () => MODULE_PUBLIC_API_VERSION,
   OBSERVATION_STATES: () => OBSERVATION_STATES,
+  ORPHAN_LATENCY_MS: () => ORPHAN_LATENCY_MS,
+  ORPHAN_RESULT_EXCERPT: () => ORPHAN_RESULT_EXCERPT,
   RECEIPT_CONTRACT_VERSION: () => RECEIPT_CONTRACT_VERSION,
   RECEIPT_DISPOSITIONS: () => RECEIPT_DISPOSITIONS,
   RECEIPT_EVENT_NAMES: () => RECEIPT_EVENT_NAMES,
@@ -3117,17 +3120,22 @@ __export(index_exports, {
   analyzeRun: () => analyzeRun,
   appendEvent: () => appendEvent,
   appendReceipt: () => appendReceipt,
+  appendSidecarPre: () => appendSidecarPre,
   appendTaskCellLifecycleEvent: () => appendTaskCellLifecycleEvent,
   archiveDir: () => archiveDir,
   archivePath: () => archivePath,
   assertSafeLaneId: () => assertSafeLaneId,
   assertSafeRunId: () => assertSafeRunId,
   buildDebugBundle: () => buildDebugBundle,
+  buildOrphanedToolCall: () => buildOrphanedToolCall,
+  buildToolCallFromPair: () => buildToolCallFromPair,
+  buildToolCallFromPostOnly: () => buildToolCallFromPostOnly,
   canonicalJournalPath: () => canonicalJournalPath,
   checkpointsIdentical: () => checkpointsIdentical,
   collapseSpanTwins: () => collapseSpanTwins,
   compareCheckpointToJournal: () => compareCheckpointToJournal,
   compareRuns: () => compareRuns,
+  consumeSidecarPre: () => consumeSidecarPre,
   decideRecommendation: () => decideRecommendation,
   defaultJournalIo: () => defaultJournalIo,
   emitTraceEvent: () => emitTraceEvent,
@@ -3193,6 +3201,8 @@ __export(index_exports, {
   snapshotLiveLog: () => snapshotLiveLog,
   summarizeTaskCellTelemetry: () => summarizeTaskCellTelemetry,
   summaryPath: () => summaryPath,
+  sweepOrphanedSidecar: () => sweepOrphanedSidecar,
+  sweepOrphanedSidecarFull: () => sweepOrphanedSidecarFull,
   toolActionSignature: () => toolActionSignature,
   toolDenialSignature: () => toolDenialSignature,
   traceStringIsUnsafe: () => traceStringIsUnsafe,
@@ -6100,6 +6110,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path16 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path16.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // src/domains/telemetry/capture/receipt-journal-authority.ts
 var UNPINNED_FD = -1;
 var JournalAuthorityDetachedError = class extends Error {
@@ -6754,12 +6767,12 @@ function makeReceiptInput(input) {
     affected_event_range: input.affected_event_range ?? null
   };
 }
-function canonicalJson(value) {
+function canonicalJson2(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map(canonicalJson2).join(",")}]`;
   const obj = value;
   const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson2(obj[k])}`).join(",")}}`;
 }
 function sha2562(text) {
   return `sha256:${crypto5.createHash("sha256").update(text, "utf8").digest("hex")}`;
@@ -6770,11 +6783,11 @@ function sealReceiptRecord(input) {
     schema_version: "guild.receipt_record.v1",
     sequence: input.sequence
   };
-  return { ...body, record_hash: sha2562(canonicalJson(body)) };
+  return { ...body, record_hash: sha2562(canonicalJson2(body)) };
 }
 function verifyReceiptRecord(record) {
   const { record_hash, ...body } = record;
-  return typeof record_hash === "string" && sha2562(canonicalJson(body)) === record_hash;
+  return typeof record_hash === "string" && sha2562(canonicalJson2(body)) === record_hash;
 }
 function isValidCheckpointShape(value) {
   if (!value || typeof value !== "object") return false;
@@ -11001,10 +11014,10 @@ var SIDECAR_VALIDATORS = Object.freeze({
   "guild.prompt_context.v1": (v) => hasOnlyKeys(v, keysOf("prompt_hash", "context_hash", "retry_authorized")) && nonEmptyString(v["prompt_hash"]) && hashRef(v["context_hash"]) && typeof v["retry_authorized"] === "boolean",
   "guild.phase_cursor.v1": (v) => hasOnlyKeys(v, keysOf("visited_phases", "bypassed_phases")) && arrayOf(v["visited_phases"], nonEmptyString) && arrayOf(v["bypassed_phases"], nonEmptyString)
 });
-function canonicalJson2(value) {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson2).join(",")}]`;
+function canonicalJson3(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson3).join(",")}]`;
   if (value !== null && typeof value === "object") {
-    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson2(value[key])}`).join(",")}}`;
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson3(value[key])}`).join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
 }
@@ -11292,7 +11305,7 @@ function detectRedundantPrompt(ctx) {
       unkeyed++;
       continue;
     }
-    const key = sha2564(canonicalJson2([promptHash, task, phase, context.value["context_hash"]])).slice(0, 16);
+    const key = sha2564(canonicalJson3([promptHash, task, phase, context.value["context_hash"]])).slice(0, 16);
     const prior = last.get(key);
     last.set(key, group);
     if (!prior || context.value["retry_authorized"] === true) continue;
@@ -11592,11 +11605,11 @@ function analysisCohort(manifest, provenanceRaw, configSnapshot, events) {
     run_class: scalar(manifest, "run_class"),
     model: modelSources.length > 0 ? knownIdentity(modelSources) : null,
     provider: knownIdentity([scalar(provenance, "provider")]),
-    config_hash: configSnapshot ? `sha256:${sha2564(canonicalJson2({ effective: configSnapshot["effective"], plugin: configSnapshot["plugin"] }))}` : null
+    config_hash: configSnapshot ? `sha256:${sha2564(canonicalJson3({ effective: configSnapshot["effective"], plugin: configSnapshot["plugin"] }))}` : null
   };
 }
 function inputManifestHash(entries) {
-  return `sha256:${sha2564(canonicalJson2(entries))}`;
+  return `sha256:${sha2564(canonicalJson3(entries))}`;
 }
 var RUNAWAY_MAX_UNIT = 60;
 var RUNAWAY_MIN_REPEATS = 10;
@@ -11732,7 +11745,7 @@ ${raw}`;
   const declarations = sidecars.filter((item) => item.schema === "guild.analysis_declaration.v1");
   let declaration = null;
   let declarationReason = null;
-  if (new Set(declarations.map((item) => canonicalJson2(item.value))).size > 1) declarationReason = "conflicting_instruction_declarations";
+  if (new Set(declarations.map((item) => canonicalJson3(item.value))).size > 1) declarationReason = "conflicting_instruction_declarations";
   else if (declarations.length > 0) {
     const assessed = readAdditiveInput(store, dir, runId, declarations[0].value["assessed_input_ref"]);
     if (assessed.bytes !== null && assessed.entry.sha256 === declarations[0].value["assessed_input_hash"]) declaration = declarations[0];
@@ -12063,7 +12076,7 @@ function inspectRunArtifact(root, runId, base, raw) {
   return { ...withInput, state: "current", eligible: true, reason: null };
 }
 function comparisonRunsHash(runs) {
-  return `sha256:${sha2564(canonicalJson2(runs.map(({ run_id, source_hash, input_hash }) => ({ run_id, source_hash, input_hash }))))}`;
+  return `sha256:${sha2564(canonicalJson3(runs.map(({ run_id, source_hash, input_hash }) => ({ run_id, source_hash, input_hash }))))}`;
 }
 function inspectComparisonArtifact(root, comparisonId, base, raw) {
   let cached;
@@ -12364,7 +12377,7 @@ function compareUsageOutlier(sorted) {
       complete[analysis.run_id] = metricTotal(analysis, metric);
       const cohort = analysis.diagnostics?.cohort;
       if (!analysis.eligible || !cohort || Object.values(cohort).some((value) => value === null)) continue;
-      const key = canonicalJson2(cohort);
+      const key = canonicalJson3(cohort);
       cohorts.set(key, [...cohorts.get(key) ?? [], analysis]);
     }
     const evaluated = [...cohorts.entries()].filter(([, runs]) => runs.length >= OUTLIER_MIN_COHORT).map(([key, runs]) => {
@@ -14291,12 +14304,239 @@ function lockfileSize(runDir2) {
   return (0, import_node_fs2.statSync)(path28).size;
 }
 
+// src/domains/telemetry/trace/event-log-sidecar.ts
+var crypto10 = __toESM(require("node:crypto"));
+var import_node_fs3 = require("node:fs");
+var import_node_path3 = require("node:path");
+var SIDECAR_MAX_BYTES3 = 1024 * 1024;
+function validateSidecarEntry(entry) {
+  assertSafeRunId(entry.run_id);
+  if (entry.lane_id !== void 0) assertSafeLaneId(entry.lane_id);
+}
+function capSidecarText(existing, incomingLine, maxBytes) {
+  if (!Number.isInteger(maxBytes) || maxBytes <= 0) {
+    throw new Error(`log-jsonl: sidecar maxBytes must be positive; got ${maxBytes}`);
+  }
+  const combined = existing + incomingLine;
+  if (Buffer.byteLength(combined, "utf8") <= maxBytes) return combined;
+  const lines = combined.split("\n").filter((line) => line.length > 0);
+  const kept = [];
+  let total = 0;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (line === void 0) continue;
+    const bytes = Buffer.byteLength(line + "\n", "utf8");
+    if (kept.length > 0 && total + bytes > maxBytes) break;
+    if (bytes > maxBytes) {
+      return "";
+    }
+    kept.unshift(line);
+    total += bytes;
+  }
+  return kept.length === 0 ? "" : kept.join("\n") + "\n";
+}
+function sidecarKeyMatches(entry, key) {
+  if (entry.run_id !== key.run_id) return false;
+  if (entry.tool !== key.tool) return false;
+  if ((entry.lane_id ?? void 0) !== (key.lane_id ?? void 0)) return false;
+  if (key.post_ts !== void 0) {
+    const preMs = Date.parse(entry.ts_pre);
+    const postMs = Date.parse(key.post_ts);
+    if (Number.isFinite(preMs) && Number.isFinite(postMs) && preMs >= postMs) {
+      return false;
+    }
+  }
+  return true;
+}
+var RENAME_RETRY_CODES = /* @__PURE__ */ new Set(["EPERM", "EACCES", "EBUSY"]);
+var renameWait = new Int32Array(new SharedArrayBuffer(4));
+function renameIntoPlace(tmp, path28) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      (0, import_node_fs3.renameSync)(tmp, path28);
+      return;
+    } catch (err) {
+      const code = err.code ?? "";
+      if (attempt >= 20 || !RENAME_RETRY_CODES.has(code)) throw err;
+      Atomics.wait(renameWait, 0, 0, 10);
+    }
+  }
+}
+function mutateSidecar(runDir2, mutate, faults = {}) {
+  const path28 = sidecarPath(runDir2);
+  return guardRunWrite(path28, () => {
+    (0, import_node_fs3.mkdirSync)((0, import_node_path3.dirname)(path28), { recursive: true });
+    const text = (0, import_node_fs3.existsSync)(path28) ? (0, import_node_fs3.readFileSync)(path28, "utf8") : "";
+    const { next, result: result2 } = mutate(text);
+    if (next === null) return result2;
+    const tmp = `${path28}.${process.pid}.${crypto10.randomBytes(6).toString("hex")}.tmp`;
+    const fd = (0, import_node_fs3.openSync)(tmp, "wx", 384);
+    try {
+      (0, import_node_fs3.writeSync)(fd, next);
+    } finally {
+      (0, import_node_fs3.closeSync)(fd);
+    }
+    try {
+      faults.beforeRename?.();
+      renameIntoPlace(tmp, path28);
+    } catch (err) {
+      try {
+        (0, import_node_fs3.unlinkSync)(tmp);
+      } catch {
+      }
+      throw err;
+    }
+    faults.afterRename?.();
+    return result2;
+  });
+}
+function appendSidecarPre(runDir2, entry, opts = {}) {
+  validateSidecarEntry(entry);
+  const redacted = redactEventFields(entry, opts.fieldCap);
+  const line = JSON.stringify(redacted) + "\n";
+  const maxBytes = opts.maxBytes ?? SIDECAR_MAX_BYTES3;
+  mutateSidecar(runDir2, (existing) => ({ next: capSidecarText(existing, line, maxBytes), result: void 0 }), opts.faults);
+}
+function consumeSidecarPre(runDir2, matchOrCallId, faults = {}) {
+  const path28 = sidecarPath(runDir2);
+  if (!(0, import_node_fs3.existsSync)(path28)) return null;
+  const apply = (text) => {
+    const lines = text.split("\n");
+    const parsedLines = [];
+    for (const raw of lines) {
+      if (raw.length === 0) continue;
+      try {
+        parsedLines.push({ raw, parsed: JSON.parse(raw) });
+      } catch {
+        parsedLines.push({ raw, parsed: null });
+      }
+    }
+    let pickIdx = -1;
+    let pickTs = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < parsedLines.length; i++) {
+      const p = parsedLines[i];
+      if (!p || p.parsed === null) continue;
+      const eligible = typeof matchOrCallId === "string" ? p.parsed.call_id === matchOrCallId : sidecarKeyMatches(p.parsed, matchOrCallId);
+      if (!eligible) continue;
+      const ts = Date.parse(p.parsed.ts_pre);
+      const tsForSort = Number.isFinite(ts) ? ts : Number.POSITIVE_INFINITY;
+      if (tsForSort < pickTs) {
+        pickTs = tsForSort;
+        pickIdx = i;
+      }
+    }
+    let match = null;
+    const remainingLines = [];
+    for (let i = 0; i < parsedLines.length; i++) {
+      const p = parsedLines[i];
+      if (!p) continue;
+      if (i === pickIdx && p.parsed !== null) {
+        match = p.parsed;
+        continue;
+      }
+      remainingLines.push(p.raw);
+    }
+    const rest = remainingLines.length === 0 ? "" : remainingLines.join("\n") + "\n";
+    return { match, rest };
+  };
+  return mutateSidecar(runDir2, (text) => {
+    const { match, rest } = apply(text);
+    return { next: match === null ? null : rest, result: match };
+  }, faults);
+}
+function buildToolCallFromPair(pre, post) {
+  const tsPostMs = Date.parse(post.ts_post);
+  const tsPreMs = Date.parse(pre.ts_pre);
+  const latency = Number.isFinite(tsPostMs) && Number.isFinite(tsPreMs) ? Math.max(0, tsPostMs - tsPreMs) : 0;
+  const out = {
+    ts: post.ts_post,
+    event: "tool_call",
+    run_id: post.run_id,
+    tool: pre.tool,
+    command_redacted: pre.command_redacted,
+    status: post.status,
+    latency_ms: latency,
+    result_excerpt_redacted: post.result_excerpt_redacted
+  };
+  if (pre.lane_id !== void 0) out.lane_id = pre.lane_id;
+  if (post.tokens_in !== void 0) out.tokens_in = post.tokens_in;
+  if (post.tokens_out !== void 0) out.tokens_out = post.tokens_out;
+  return out;
+}
+var ORPHAN_RESULT_EXCERPT = "<orphaned \u2014 pre/post pairing failed>";
+var ORPHAN_LATENCY_MS = -1;
+function buildOrphanedToolCall(pre) {
+  const out = {
+    ts: pre.ts_pre,
+    event: "tool_call",
+    run_id: pre.run_id,
+    tool: pre.tool,
+    command_redacted: pre.command_redacted,
+    status: "err",
+    latency_ms: ORPHAN_LATENCY_MS,
+    result_excerpt_redacted: ORPHAN_RESULT_EXCERPT
+  };
+  if (pre.lane_id !== void 0) out.lane_id = pre.lane_id;
+  return out;
+}
+function buildToolCallFromPostOnly(opts) {
+  const out = {
+    ts: opts.ts_post,
+    event: "tool_call",
+    run_id: opts.run_id,
+    tool: opts.tool,
+    command_redacted: "",
+    status: "ok",
+    latency_ms: typeof opts.latency_ms_override === "number" ? opts.latency_ms_override : 0,
+    result_excerpt_redacted: opts.result_excerpt_redacted
+  };
+  if (opts.lane_id !== void 0) out.lane_id = opts.lane_id;
+  if (opts.tokens_in !== void 0) out.tokens_in = opts.tokens_in;
+  if (opts.tokens_out !== void 0) out.tokens_out = opts.tokens_out;
+  return out;
+}
+function sweepOrphanedSidecar(runDir2, nowMs = Date.now(), maxAgeMs = 5 * 60 * 1e3) {
+  return sweepOrphanedSidecarFull(runDir2, nowMs, maxAgeMs).orphans;
+}
+function sweepOrphanedSidecarFull(runDir2, nowMs = Date.now(), maxAgeMs = 5 * 60 * 1e3, faults = {}) {
+  const path28 = sidecarPath(runDir2);
+  if (!(0, import_node_fs3.existsSync)(path28)) return { orphans: [], events: [] };
+  const apply = (text) => {
+    const lines = text.split("\n");
+    const orphans2 = [];
+    const kept = [];
+    for (const raw of lines) {
+      if (raw.length === 0) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        const tsMs = Date.parse(parsed.ts_pre);
+        if (Number.isFinite(tsMs) && nowMs - tsMs > maxAgeMs) {
+          orphans2.push(parsed);
+          continue;
+        }
+        kept.push(raw);
+      } catch {
+        continue;
+      }
+    }
+    const rest = kept.length === 0 ? "" : kept.join("\n") + "\n";
+    return { orphans: orphans2, rest };
+  };
+  const orphans = mutateSidecar(runDir2, (text) => {
+    const out = apply(text);
+    return { next: out.rest === text ? null : out.rest, result: out.orphans };
+  }, faults);
+  const events = orphans.map(buildOrphanedToolCall);
+  return { orphans, events };
+}
+
 // src/domains/telemetry/index.ts
 var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   ANALYSIS_EVENT_CLASSES,
   DEBUG_BUNDLE_SECTION_KINDS,
+  EVENT_LOG_SIDECAR_MAX_BYTES,
   EVENT_TYPES,
   GUILD_TRACE_SCHEMA_VERSIONS,
   HOOK_EVENT_NAMES,
@@ -14313,6 +14553,8 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   MH06_SCENARIO_IDS,
   MODULE_PUBLIC_API_VERSION,
   OBSERVATION_STATES,
+  ORPHAN_LATENCY_MS,
+  ORPHAN_RESULT_EXCERPT,
   RECEIPT_CONTRACT_VERSION,
   RECEIPT_DISPOSITIONS,
   RECEIPT_EVENT_NAMES,
@@ -14332,17 +14574,22 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   analyzeRun,
   appendEvent,
   appendReceipt,
+  appendSidecarPre,
   appendTaskCellLifecycleEvent,
   archiveDir,
   archivePath,
   assertSafeLaneId,
   assertSafeRunId,
   buildDebugBundle,
+  buildOrphanedToolCall,
+  buildToolCallFromPair,
+  buildToolCallFromPostOnly,
   canonicalJournalPath,
   checkpointsIdentical,
   collapseSpanTwins,
   compareCheckpointToJournal,
   compareRuns,
+  consumeSidecarPre,
   decideRecommendation,
   defaultJournalIo,
   emitTraceEvent,
@@ -14408,6 +14655,8 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   snapshotLiveLog,
   summarizeTaskCellTelemetry,
   summaryPath,
+  sweepOrphanedSidecar,
+  sweepOrphanedSidecarFull,
   toolActionSignature,
   toolDenialSignature,
   traceStringIsUnsafe,

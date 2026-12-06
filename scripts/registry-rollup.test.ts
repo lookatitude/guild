@@ -10,7 +10,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { buildInitiativesRegistry, writeInitiativesRegistry, REGISTRY_SCHEMA } from "./registry-rollup";
-import { d8CloseGate } from "./lib/initiative";
+import { d8CloseGate } from "../src/domains/lifecycle";
 
 function mkGuild(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "guild-registry-"));

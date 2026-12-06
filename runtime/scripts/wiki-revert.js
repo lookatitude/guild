@@ -3418,6 +3418,18 @@ var init_rung_env = __esm({
   }
 });
 
+// src/domains/kernel/ports/evolve-apply.ts
+var init_evolve_apply = __esm({
+  "src/domains/kernel/ports/evolve-apply.ts"() {
+  }
+});
+
+// src/domains/kernel/ports/team-approval.ts
+var init_team_approval = __esm({
+  "src/domains/kernel/ports/team-approval.ts"() {
+  }
+});
+
 // src/domains/kernel/ids/safe-ids.ts
 var init_safe_ids = __esm({
   "src/domains/kernel/ids/safe-ids.ts"() {
@@ -3586,6 +3598,8 @@ var init_kernel = __esm({
     init_run_binding();
     init_package_identity();
     init_rung_env();
+    init_evolve_apply();
+    init_team_approval();
     init_plugin_root();
     init_safe_ids();
     init_canonical_hash();
@@ -6050,15 +6064,6 @@ var init_write_manifest = __esm({
   }
 });
 
-// src/domains/state/storage/stack-scope.ts
-var init_stack_scope = __esm({
-  "src/domains/state/storage/stack-scope.ts"() {
-    init_kernel();
-    init_frontmatter();
-    init_storage_roots();
-  }
-});
-
 // src/domains/state/io/process-liveness.ts
 function currentHost() {
   return os2.hostname();
@@ -6557,6 +6562,15 @@ var init_run_kind = __esm({
   }
 });
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES;
+var init_durable_once = __esm({
+  "src/domains/state/storage/durable-once.ts"() {
+    init_kernel();
+    MAX_RECORD_BYTES = 1 << 20;
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -6586,7 +6600,6 @@ var init_state = __esm({
     init_promote_upstream();
     init_write_manifest();
     init_plugin_install_guard();
-    init_stack_scope();
     init_stable_lock();
     init_process_liveness();
     init_env();
@@ -6594,6 +6607,7 @@ var init_state = __esm({
     init_run_locator();
     init_runtime_tree_guard();
     init_run_kind();
+    init_durable_once();
   }
 });
 
@@ -9294,11 +9308,41 @@ var init_provider_detect = __esm({
   }
 });
 
-// src/domains/config/session-context.ts
-var init_session_context = __esm({
-  "src/domains/config/session-context.ts"() {
-    init_provider_detect();
+// src/domains/config/models/session-identity.ts
+var HOST_TO_MODEL_FAMILY, ENV_SIGNALS, KNOWN_FAMILIES, SESSION_BINDING_V1_FIELDS;
+var init_session_identity = __esm({
+  "src/domains/config/models/session-identity.ts"() {
+    init_kernel();
     init_state();
+    HOST_TO_MODEL_FAMILY = Object.freeze({
+      claude: "anthropic",
+      codex: "openai",
+      copilot: "openai",
+      cursor: "openai",
+      gemini: "google",
+      antigravity: "google"
+    });
+    ENV_SIGNALS = Object.freeze([
+      { env: "GUILD_HOST_FAMILY", fromValue: true },
+      { env: "CLAUDE_PLUGIN_ROOT", family: "claude" },
+      { env: "CLAUDECODE", family: "claude" },
+      { env: "CODEX_HOME", family: "codex" },
+      { env: "CODEX_SANDBOX", family: "codex" },
+      { env: "CURSOR_TRACE_ID", family: "cursor" },
+      { env: "GEMINI_CLI", family: "gemini" }
+    ]);
+    KNOWN_FAMILIES = /* @__PURE__ */ new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "zed", "aider", "windsurf", "pi"]);
+    SESSION_BINDING_V1_FIELDS = Object.freeze([
+      "schema_version",
+      "run_id",
+      "host_family",
+      "surface",
+      "detected_at",
+      "models",
+      "model_family",
+      "prompt_compose",
+      "evidence"
+    ]);
   }
 });
 
@@ -9306,7 +9350,7 @@ var init_session_context = __esm({
 var FAILURE_REASONS;
 var init_model_discovery_contract = __esm({
   "src/domains/config/models/model-discovery-contract.ts"() {
-    init_session_context();
+    init_session_identity();
     FAILURE_REASONS = Object.freeze([
       "timeout_budget_exceeded",
       "parse_rejected",
@@ -9328,7 +9372,7 @@ var init_native_config_parser = __esm({
 });
 
 // src/domains/config/settings/config-defaults.ts
-var DEFAULT_ESCALATION_MARKERS, NON_INHERITABLE_KEYS, LOG_ROTATION_THRESHOLD_BYTES, SIDECAR_MAX_BYTES3, CAPABILITY_RESOLVER_MODES, CAPABILITY_AUTO_CREATE_POLICIES, CAPABILITY_RESOLVER_MODE_AFTER_F7, CAPABILITY_RESOLVER_MODE_DEFAULT, DEFAULTS;
+var DEFAULT_ESCALATION_MARKERS, NON_INHERITABLE_KEYS, LOG_ROTATION_THRESHOLD_BYTES, SIDECAR_MAX_BYTES4, CAPABILITY_RESOLVER_MODES, CAPABILITY_AUTO_CREATE_POLICIES, CAPABILITY_RESOLVER_MODE_AFTER_F7, CAPABILITY_RESOLVER_MODE_DEFAULT, DEFAULTS;
 var init_config_defaults = __esm({
   "src/domains/config/settings/config-defaults.ts"() {
     init_kernel();
@@ -9348,7 +9392,7 @@ var init_config_defaults = __esm({
       // workspace.mode is root-detection-only
     ], "NON_INHERITABLE_KEYS");
     LOG_ROTATION_THRESHOLD_BYTES = 10 * 1024 * 1024;
-    SIDECAR_MAX_BYTES3 = 1024 * 1024;
+    SIDECAR_MAX_BYTES4 = 1024 * 1024;
     CAPABILITY_RESOLVER_MODES = Object.freeze([
       "legacy",
       "observe",
@@ -9581,7 +9625,7 @@ var init_config_defaults = __esm({
          */
         lean_lead: { enabled: true, hands_on_edit_threshold: 8 },
         /**
-         * rf-wi-01 (G1) — registers the guard hooks/lib/lifecycle-gate.ts already reads
+         * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lifecycle-gate.ts already reads
          * tolerantly. enabled: master toggle. adhoc_activity_threshold: ad-hoc (non-skill)
          * activity count before the lifecycle gate advisory fires.
          */
@@ -9815,44 +9859,6 @@ var init_policy_resolver = __esm({
       }
       return m;
     })();
-  }
-});
-
-// src/domains/config/session-binding.ts
-var HOST_TO_MODEL_FAMILY, ENV_SIGNALS, KNOWN_FAMILIES, SESSION_BINDING_V1_FIELDS;
-var init_session_binding = __esm({
-  "src/domains/config/session-binding.ts"() {
-    init_kernel();
-    init_state();
-    HOST_TO_MODEL_FAMILY = Object.freeze({
-      claude: "anthropic",
-      codex: "openai",
-      copilot: "openai",
-      cursor: "openai",
-      gemini: "google",
-      antigravity: "google"
-    });
-    ENV_SIGNALS = Object.freeze([
-      { env: "GUILD_HOST_FAMILY", fromValue: true },
-      { env: "CLAUDE_PLUGIN_ROOT", family: "claude" },
-      { env: "CLAUDECODE", family: "claude" },
-      { env: "CODEX_HOME", family: "codex" },
-      { env: "CODEX_SANDBOX", family: "codex" },
-      { env: "CURSOR_TRACE_ID", family: "cursor" },
-      { env: "GEMINI_CLI", family: "gemini" }
-    ]);
-    KNOWN_FAMILIES = /* @__PURE__ */ new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "zed", "aider", "windsurf", "pi"]);
-    SESSION_BINDING_V1_FIELDS = Object.freeze([
-      "schema_version",
-      "run_id",
-      "host_family",
-      "surface",
-      "detected_at",
-      "models",
-      "model_family",
-      "prompt_compose",
-      "evidence"
-    ]);
   }
 });
 
@@ -10616,11 +10622,11 @@ var init_routing_rollout = __esm({
 var MODELS_COMMAND_USAGE;
 var init_models_command = __esm({
   "src/domains/config/models/models-command.ts"() {
-    init_session_context();
+    init_session_identity();
     init_security();
     init_catalog_cache();
     init_model_inspect();
-    init_session_binding();
+    init_session_identity();
     init_routing_rollout();
     init_state();
     init_state();
@@ -11096,7 +11102,7 @@ var init_tool_host_gate = __esm({
   "src/domains/config/tool-host-gate.ts"() {
     init_host_registry();
     init_host_id_namespace();
-    init_session_binding();
+    init_session_identity();
     init_state();
   }
 });
@@ -11208,13 +11214,12 @@ var init_config2 = __esm({
     init_host_registry_schema();
     init_host_adapter_contract();
     init_provider_detect();
-    init_session_context();
+    init_session_identity();
     init_model_discovery_contract();
     init_native_config_parser();
     init_config_defaults();
     init_policy_keys();
     init_policy_resolver();
-    init_session_binding();
     init_config_validation();
     init_settings_resolver();
     init_workspace_mode();
@@ -12016,12 +12021,12 @@ function makeReceiptInput(input) {
     affected_event_range: input.affected_event_range ?? null
   };
 }
-function canonicalJson(value) {
+function canonicalJson2(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map(canonicalJson2).join(",")}]`;
   const obj = value;
   const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson2(obj[k])}`).join(",")}}`;
 }
 function sha2562(text) {
   return `sha256:${crypto5.createHash("sha256").update(text, "utf8").digest("hex")}`;
@@ -12032,11 +12037,11 @@ function sealReceiptRecord(input) {
     schema_version: "guild.receipt_record.v1",
     sequence: input.sequence
   };
-  return { ...body, record_hash: sha2562(canonicalJson(body)) };
+  return { ...body, record_hash: sha2562(canonicalJson2(body)) };
 }
 function verifyReceiptRecord(record) {
   const { record_hash, ...body } = record;
-  return typeof record_hash === "string" && sha2562(canonicalJson(body)) === record_hash;
+  return typeof record_hash === "string" && sha2562(canonicalJson2(body)) === record_hash;
 }
 function isValidCheckpointShape(value) {
   if (!value || typeof value !== "object") return false;
@@ -14072,6 +14077,12 @@ var SIDECAR_MAX_BYTES2 = 16 * 1024;
 // src/domains/telemetry/trace/event-log-writer.ts
 var ROTATION_THRESHOLD_BYTES = 10 * 1024 * 1024;
 
+// src/domains/telemetry/trace/event-log-sidecar.ts
+init_security();
+init_state();
+var SIDECAR_MAX_BYTES3 = 1024 * 1024;
+var renameWait = new Int32Array(new SharedArrayBuffer(4));
+
 // src/domains/knowledge/write/harvest.ts
 init_security();
 
@@ -14302,22 +14313,22 @@ init_kernel();
 
 // src/domains/knowledge/publish/source-basis.ts
 var crypto8 = __toESM(require("node:crypto"));
-function canonicalJson3(value) {
+function canonicalJson4(value) {
   if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new Error("canonicalJson: non-finite number");
     return JSON.stringify(value);
   }
-  if (Array.isArray(value)) return `[${value.map(canonicalJson3).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map(canonicalJson4).join(",")}]`;
   if (typeof value === "object") {
     const obj = value;
     const keys = Object.keys(obj).filter((k) => obj[k] !== void 0).sort();
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson3(obj[k])}`).join(",")}}`;
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson4(obj[k])}`).join(",")}}`;
   }
   throw new Error(`canonicalJson: unsupported ${typeof value}`);
 }
 function basisDigest(value) {
-  return `sha256:${crypto8.createHash("sha256").update(canonicalJson3(value), "utf8").digest("hex")}`;
+  return `sha256:${crypto8.createHash("sha256").update(canonicalJson4(value), "utf8").digest("hex")}`;
 }
 
 // src/domains/knowledge/publish/publication.ts
@@ -14815,7 +14826,7 @@ var fs25 = __toESM(require("node:fs"));
 var path33 = __toESM(require("node:path"));
 init_state();
 var CHUNKER_VERSION = "1";
-function sha256Hex2(data) {
+function sha256Hex3(data) {
   return crypto10.createHash("sha256").update(data).digest("hex");
 }
 var posix2 = (p) => p.split(path33.sep).join("/");
@@ -14833,7 +14844,7 @@ function walkFiles(dir, accept, base = dir, out = []) {
   }
   return out;
 }
-function readOnce(ctx, files) {
+function readOnce2(ctx, files) {
   const out = [];
   for (const abs of files) {
     let bytes;
@@ -14843,14 +14854,14 @@ function readOnce(ctx, files) {
       continue;
     }
     ctx.onFileRead?.(abs);
-    out.push({ abs, rel: posix2(path33.relative(ctx.root, abs)), bytes, sha256: sha256Hex2(bytes) });
+    out.push({ abs, rel: posix2(path33.relative(ctx.root, abs)), bytes, sha256: sha256Hex3(bytes) });
   }
   return out;
 }
 function digestOf(inputs) {
   if (inputs.length === 0) return null;
   const sorted = [...inputs].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-  return sha256Hex2(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
+  return sha256Hex3(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
 }
 function strings(v) {
   const list = Array.isArray(v) ? v : v === void 0 || v === null ? [] : [v];
@@ -14883,7 +14894,7 @@ function chunkText(itemId, sourcePath, sourceSha, text, bodyOffset, body) {
     if (t !== "") {
       const normalized = t.replace(/\s+/g, " ");
       chunks.push({
-        chunk_sha256: sha256Hex2(`${itemId}\0${path_}\0${normalized}`),
+        chunk_sha256: sha256Hex3(`${itemId}\0${path_}\0${normalized}`),
         item_id: itemId,
         source_path: sourcePath,
         source_sha256: sourceSha,
@@ -14982,7 +14993,7 @@ var WIKI_SOURCE = Object.freeze({
   read(ctx) {
     const wiki = wikiDirOf(ctx.storage);
     const files = wiki ? walkFiles(wiki, (rel3) => rel3.endsWith(".md")) : [];
-    const read = readOnce(ctx, files);
+    const read = readOnce2(ctx, files);
     const items = [];
     const chunks = [];
     const edges = [];
@@ -15006,7 +15017,7 @@ var MEMORY_SOURCE = Object.freeze({
   read(ctx) {
     const dir = path33.join(durableGuildDir(ctx.root), "memory");
     const files = walkFiles(dir, (rel3) => !rel3.startsWith("_archive/") && (rel3.startsWith("summaries/") || rel3.startsWith("lessons/")) && /\.(md|json)$/.test(rel3));
-    const read = readOnce(ctx, files);
+    const read = readOnce2(ctx, files);
     const items = [];
     const chunks = [];
     for (const f of read) {
@@ -15039,7 +15050,7 @@ var CANDIDATES_SOURCE = Object.freeze({
   version: "1",
   read(ctx) {
     const dir = candidatesDir(ctx.root);
-    const read = readOnce(ctx, walkFiles(dir, (rel3) => rel3.endsWith(".md")));
+    const read = readOnce2(ctx, walkFiles(dir, (rel3) => rel3.endsWith(".md")));
     const items = [];
     const chunks = [];
     for (const f of read) {
@@ -15076,7 +15087,7 @@ var GRAPH_SOURCE = Object.freeze({
       } catch {
         doc = {};
       }
-      const sha2 = sha256Hex2(bytes);
+      const sha2 = sha256Hex3(bytes);
       for (const n of doc.nodes ?? []) {
         const nid = typeof n["id"] === "string" ? n["id"] : null;
         if (!nid) continue;
@@ -15099,7 +15110,7 @@ var GRAPH_SOURCE = Object.freeze({
           frontmatter_text: "",
           metadata: { applies_to: [], sensitivity: "internal", confidence: str2(n["confidence"]), importance: null, author: null, updated_at: null, source_refs: file ? [file] : [] }
         });
-        chunks.push({ chunk_sha256: sha256Hex2(`${id2}\0\0${text.replace(/\s+/g, " ")}`), item_id: id2, source_path: file, source_sha256: sha2, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
+        chunks.push({ chunk_sha256: sha256Hex3(`${id2}\0\0${text.replace(/\s+/g, " ")}`), item_id: id2, source_path: file, source_sha256: sha2, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
       }
       for (const e of doc.edges ?? []) {
         const s = str2(e["source"]) ?? str2(e["from"]);
@@ -15113,7 +15124,7 @@ var GRAPH_SOURCE = Object.freeze({
     return {
       id: "graph",
       version: "1",
-      digest: sha256Hex2(`${gen}\0${pub}`),
+      digest: sha256Hex3(`${gen}\0${pub}`),
       inputs: [{ path: `k03:${gen}`, sha256: pub }],
       items,
       chunks,
@@ -15138,7 +15149,7 @@ var EDGES_SOURCE = Object.freeze({
       return { id: "edges", version: "1", digest: null, inputs: [], items: [], chunks: [], edges: [] };
     }
     ctx.onFileRead?.(file);
-    const sha2 = sha256Hex2(bytes);
+    const sha2 = sha256Hex3(bytes);
     const edges = [];
     try {
       const doc = JSON.parse(bytes.toString("utf8"));

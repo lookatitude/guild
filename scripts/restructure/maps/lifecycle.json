@@ -1,0 +1,717 @@
+{
+  "domain": "lifecycle",
+  "moves": [
+    {
+      "from": "src/domains/lifecycle/run-lifecycle.ts",
+      "to": "src/domains/lifecycle/runs/record/run-lifecycle.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-state.ts",
+      "to": "src/domains/lifecycle/runs/record/run-state.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/runstart-preflight.ts",
+      "to": "src/domains/lifecycle/runs/record/runstart-preflight.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-manifest-wiring.ts",
+      "to": "src/domains/lifecycle/runs/record/run-manifest-wiring.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-record-validate.ts",
+      "to": "src/domains/lifecycle/runs/record/run-record-validate.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/write-run-manifest.ts",
+      "to": "src/domains/lifecycle/runs/record/write-run-manifest.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/write-task-run.ts",
+      "to": "src/domains/lifecycle/runs/record/write-task-run.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/mark-lane-dead.ts",
+      "to": "src/domains/lifecycle/runs/record/mark-lane-dead.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/resume-lanes.ts",
+      "to": "src/domains/lifecycle/runs/record/resume-lanes.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-meta.ts",
+      "to": "src/domains/lifecycle/runs/record/run-meta.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-write.ts",
+      "to": "src/domains/lifecycle/runs/record/run-write.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-share.ts",
+      "to": "src/domains/lifecycle/runs/record/run-share.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-view.ts",
+      "to": "src/domains/lifecycle/runs/record/run-view.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-index.ts",
+      "to": "src/domains/lifecycle/runs/record/run-index.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-activity.ts",
+      "to": "src/domains/lifecycle/runs/record/run-activity.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-continuation.ts",
+      "to": "src/domains/lifecycle/runs/record/run-continuation.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/current-run.ts",
+      "to": "src/domains/lifecycle/runs/record/current-run.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/cell-records.ts",
+      "to": "src/domains/lifecycle/runs/record/cell-records.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/close-facts.ts",
+      "to": "src/domains/lifecycle/runs/record/close-facts.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/close-sequence.ts",
+      "to": "src/domains/lifecycle/runs/record/close-sequence.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/session-run.ts",
+      "to": "src/domains/lifecycle/runs/record/session-run.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/session-run.test.ts",
+      "to": "src/domains/lifecycle/runs/record/session-run.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/session-run.multiprocess.test.ts",
+      "to": "src/domains/lifecycle/runs/record/session-run.multiprocess.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-lifecycle-staged.test.ts",
+      "to": "src/domains/lifecycle/runs/record/run-lifecycle-staged.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/h2-snapshot-digest.test.ts",
+      "to": "src/domains/lifecycle/runs/record/h2-snapshot-digest.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/read-workspace-knowledge-config.test.ts",
+      "to": "src/domains/lifecycle/runs/record/read-workspace-knowledge-config.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/operations-catalog.ts",
+      "to": "src/domains/lifecycle/phases/operations-catalog.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/gate-evaluators.ts",
+      "to": "src/domains/lifecycle/phases/gate-evaluators.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/gate-evidence.ts",
+      "to": "src/domains/lifecycle/phases/gate-evidence.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/gate-inputs.ts",
+      "to": "src/domains/lifecycle/phases/gate-inputs.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/gate-verdict.ts",
+      "to": "src/domains/lifecycle/phases/gate-verdict.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/execution-identity.ts",
+      "to": "src/domains/lifecycle/runs/controller/execution-identity.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/execution-identity.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/execution-identity.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/followup-transfer.ts",
+      "to": "src/domains/lifecycle/runs/controller/followup-transfer.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/followup-transfer.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/followup-transfer.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/host-cutover-controller.ts",
+      "to": "src/domains/lifecycle/runs/controller/host-cutover-controller.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/managed-run.ts",
+      "to": "src/domains/lifecycle/runs/controller/managed-run.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/managed-run.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/managed-run.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/managed-segment.ts",
+      "to": "src/domains/lifecycle/runs/controller/managed-segment.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/managed-segment.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/managed-segment.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-binding-fields.ts",
+      "to": "src/domains/lifecycle/runs/controller/run-binding-fields.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-binding.ts",
+      "to": "src/domains/lifecycle/runs/controller/run-binding.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-binding.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/run-binding.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-controller.ts",
+      "to": "src/domains/lifecycle/runs/controller/run-controller.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/run-controller.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/run-controller.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/work-closure.ts",
+      "to": "src/domains/lifecycle/runs/controller/work-closure.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/work-closure.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/work-closure.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/worker-ingress.ts",
+      "to": "src/domains/lifecycle/runs/controller/worker-ingress.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/worker-ingress.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/worker-ingress.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/worker-claims.ts",
+      "to": "src/domains/lifecycle/runs/controller/worker-claims.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/trace-authority.ts",
+      "to": "src/domains/lifecycle/runs/controller/trace-authority.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/trace-capture.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/trace-capture.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/frozen-dispatch-authority.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/frozen-dispatch-authority.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/task-cell-trace-attribution.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/task-cell-trace-attribution.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/lifetime-sweep.ts",
+      "to": "src/domains/lifecycle/runs/lifetime/lifetime-sweep.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/memory-lifetime.ts",
+      "to": "src/domains/lifecycle/runs/lifetime/memory-lifetime.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/t0-queue.ts",
+      "to": "src/domains/lifecycle/runs/queue/t0-queue.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/classify-intake.ts",
+      "to": "src/domains/lifecycle/intake/classify-intake.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/work-class.ts",
+      "to": "src/domains/lifecycle/intake/work-class.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/session-intake.ts",
+      "to": "src/domains/lifecycle/intake/session-intake.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/t09-intake-six-way.test.ts",
+      "to": "src/domains/lifecycle/intake/t09-intake-six-way.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/classify-proposal.ts",
+      "to": "src/domains/lifecycle/initiatives/classify-proposal.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/initiative.ts",
+      "to": "src/domains/lifecycle/initiatives/initiative.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/initiative-activity.ts",
+      "to": "src/domains/lifecycle/initiatives/initiative-activity.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/initiative-evidence.ts",
+      "to": "src/domains/lifecycle/initiatives/initiative-evidence.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/initiative-lineage.ts",
+      "to": "src/domains/lifecycle/initiatives/initiative-lineage.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/initiative-workitems.ts",
+      "to": "src/domains/lifecycle/initiatives/initiative-workitems.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/initiative-workitems.test.ts",
+      "to": "src/domains/lifecycle/initiatives/initiative-workitems.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/initiative-manifest.test.ts",
+      "to": "src/domains/lifecycle/initiatives/initiative-manifest.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-decisions.ts",
+      "to": "src/domains/lifecycle/documents/document-decisions.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-hash.ts",
+      "to": "src/domains/lifecycle/documents/document-hash.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-html.ts",
+      "to": "src/domains/lifecycle/documents/document-html.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-legacy-import.ts",
+      "to": "src/domains/lifecycle/documents/document-legacy-import.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-projection.ts",
+      "to": "src/domains/lifecycle/documents/document-projection.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-receipts.ts",
+      "to": "src/domains/lifecycle/documents/document-receipts.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-records.ts",
+      "to": "src/domains/lifecycle/documents/document-records.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-safe.ts",
+      "to": "src/domains/lifecycle/documents/document-safe.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-service-boundary.ts",
+      "to": "src/domains/lifecycle/documents/document-service-boundary.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-versioning.ts",
+      "to": "src/domains/lifecycle/documents/document-versioning.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/document-contracts.test.ts",
+      "to": "src/domains/lifecycle/documents/document-contracts.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/plan-lanes.ts",
+      "to": "src/domains/lifecycle/documents/plan-lanes.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/emit-loop-event.ts",
+      "to": "src/domains/lifecycle/loops/emit-loop-event.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/learning-checkpoint-5.ts",
+      "to": "src/domains/lifecycle/loops/learning-checkpoint-5.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/owner-architect-loop.ts",
+      "to": "src/domains/lifecycle/loops/owner-architect-loop.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/retry-lane.ts",
+      "to": "src/domains/lifecycle/loops/retry-lane.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-graph-load.ts",
+      "to": "src/domains/lifecycle/workflows/graphs/workflow-graph-load.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-graph-overlay.ts",
+      "to": "src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-graph-overlay.test.ts",
+      "to": "src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-router.ts",
+      "to": "src/domains/lifecycle/workflows/graphs/workflow-router.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/transition-journal.ts",
+      "to": "src/domains/lifecycle/workflows/graphs/transition-journal.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/t09-workflow-router.test.ts",
+      "to": "src/domains/lifecycle/workflows/graphs/t09-workflow-router.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/phase-composition.ts",
+      "to": "src/domains/lifecycle/workflows/components/phase-composition.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/phase-composition.test.ts",
+      "to": "src/domains/lifecycle/workflows/components/phase-composition.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-component-compiler.ts",
+      "to": "src/domains/lifecycle/workflows/components/workflow-component-compiler.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-component-compiler.test.ts",
+      "to": "src/domains/lifecycle/workflows/components/workflow-component-compiler.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-invocation-state.ts",
+      "to": "src/domains/lifecycle/workflows/components/workflow-invocation-state.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-invocation-state.test.ts",
+      "to": "src/domains/lifecycle/workflows/components/workflow-invocation-state.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-protected-paths.ts",
+      "to": "src/domains/lifecycle/workflows/components/workflow-protected-paths.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-protected-paths.test.ts",
+      "to": "src/domains/lifecycle/workflows/components/workflow-protected-paths.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/workflow-dispatch.ts",
+      "to": "src/domains/lifecycle/workflows/components/workflow-dispatch.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/stack-contract-reader.ts",
+      "to": "src/domains/lifecycle/stack/stack-contract-reader.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/stack-operations.ts",
+      "to": "src/domains/lifecycle/stack/stack-operations.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/stack-p05.ts",
+      "to": "src/domains/lifecycle/stack/stack-p05.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/execution-identity.a02-cases.json",
+      "to": "src/domains/lifecycle/runs/controller/execution-identity.a02-cases.json"
+    },
+    {
+      "from": "src/domains/lifecycle/followup-transfer.a02-cases.json",
+      "to": "src/domains/lifecycle/runs/controller/followup-transfer.a02-cases.json"
+    },
+    {
+      "from": "src/domains/lifecycle/managed-run.schemas.json",
+      "to": "src/domains/lifecycle/runs/controller/managed-run.schemas.json"
+    },
+    {
+      "from": "src/domains/lifecycle/stack-contracts.generated.json",
+      "to": "src/domains/lifecycle/stack/stack-contracts.generated.json"
+    },
+    {
+      "from": "src/domains/lifecycle/stack-contracts.v2.generated.json",
+      "to": "src/domains/lifecycle/stack/stack-contracts.v2.generated.json"
+    },
+    {
+      "from": "src/domains/lifecycle/stack-p05.schemas.json",
+      "to": "src/domains/lifecycle/stack/stack-p05.schemas.json"
+    },
+    {
+      "from": "src/domains/lifecycle/__fixtures__/binding-worker.ts",
+      "to": "src/domains/lifecycle/runs/controller/__fixtures__/binding-worker.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/__fixtures__/invocation-worker.ts",
+      "to": "src/domains/lifecycle/workflows/components/__fixtures__/invocation-worker.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/__fixtures__/session-worker.ts",
+      "to": "src/domains/lifecycle/runs/record/__fixtures__/session-worker.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/__fixtures__/sidecar-worker.ts",
+      "to": "src/domains/telemetry/trace/__fixtures__/sidecar-worker.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/event-log.ts",
+      "to": "src/domains/telemetry/trace/event-log.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/event-log-sidecar.ts",
+      "to": "src/domains/telemetry/trace/event-log-sidecar.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/event-log-sidecar.test.ts",
+      "to": "src/domains/telemetry/trace/event-log-sidecar.test.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/durable-once.ts",
+      "to": "src/domains/state/storage/durable-once.ts"
+    },
+    {
+      "from": "src/domains/dispatch/communication/handoff-v2.ts",
+      "to": "src/domains/lifecycle/documents/handoff-v2.ts"
+    },
+    {
+      "from": "src/domains/dispatch/communication/handoff-v2.test.ts",
+      "to": "src/domains/lifecycle/documents/handoff-v2.test.ts"
+    },
+    {
+      "from": "src/domains/state/storage/stack-scope.ts",
+      "to": "src/domains/lifecycle/stack/stack-scope.ts"
+    },
+    {
+      "from": "src/domains/config/session-binding.ts",
+      "to": "src/domains/lifecycle/intake/session-binding.ts"
+    },
+    {
+      "from": "src/domains/config/session-context.ts",
+      "to": "src/domains/lifecycle/intake/session-context.ts"
+    },
+    {
+      "from": "scripts/lib/ideation-min-build.ts",
+      "to": "src/domains/lifecycle/documents/ideation-min-build.ts"
+    },
+    {
+      "from": "scripts/lib/ideation-min-build.test.ts",
+      "to": "src/domains/lifecycle/documents/ideation-min-build.test.ts"
+    },
+    {
+      "from": "scripts/lib/retention.ts",
+      "to": "src/domains/lifecycle/runs/lifetime/retention.ts"
+    },
+    {
+      "from": "scripts/lib/retention-guild-root-anchor.test.ts",
+      "to": "src/domains/lifecycle/runs/lifetime/retention-guild-root-anchor.test.ts"
+    },
+    {
+      "from": "scripts/lib/initiative-activity-retention.test.ts",
+      "to": "src/domains/lifecycle/runs/lifetime/initiative-activity-retention.test.ts"
+    },
+    {
+      "from": "scripts/lib/stack-migration.ts",
+      "to": "src/domains/lifecycle/stack/stack-migration.ts"
+    },
+    {
+      "from": "scripts/lib/session-verbs.ts",
+      "to": "src/runtime/cli/session-verbs.ts"
+    },
+    {
+      "from": "scripts/lib/owner-architect-loop.test.ts",
+      "to": "src/domains/lifecycle/loops/owner-architect-loop.test.ts"
+    },
+    {
+      "from": "scripts/lib/run-binding-session-context.test.ts",
+      "to": "src/domains/lifecycle/runs/controller/run-binding-session-context.test.ts"
+    },
+    {
+      "from": "scripts/lib/runstart-preflight.test.ts",
+      "to": "src/domains/lifecycle/runs/record/runstart-preflight.test.ts"
+    },
+    {
+      "from": "scripts/lib/u6-run-provenance.test.ts",
+      "to": "src/domains/lifecycle/runs/record/u6-run-provenance.test.ts"
+    },
+    {
+      "from": "scripts/lib/run-lifecycle.test.ts",
+      "to": "src/domains/lifecycle/runs/record/run-lifecycle.test.ts"
+    },
+    {
+      "from": "scripts/lib/run-manifest-wiring.test.ts",
+      "to": "src/domains/lifecycle/runs/record/run-manifest-wiring.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/run-record-validate.test.ts",
+      "to": "src/domains/lifecycle/runs/record/run-record-validate.test.ts"
+    },
+    {
+      "from": "hooks/lib/heartbeat.ts",
+      "to": "src/domains/lifecycle/runs/record/heartbeat.ts"
+    },
+    {
+      "from": "hooks/lib/__tests__/heartbeat.test.ts",
+      "to": "src/domains/lifecycle/runs/record/heartbeat.test.ts"
+    },
+    {
+      "from": "hooks/lib/run-date.ts",
+      "to": "src/domains/lifecycle/runs/record/run-date.ts"
+    },
+    {
+      "from": "hooks/lib/__tests__/run-date.test.ts",
+      "to": "src/domains/lifecycle/runs/record/run-date.test.ts"
+    },
+    {
+      "from": "hooks/lib/__tests__/run-state.test.ts",
+      "to": "src/domains/lifecycle/runs/record/run-state.test.ts"
+    },
+    {
+      "from": "hooks/lib/loop-events.ts",
+      "to": "src/domains/lifecycle/loops/loop-events.ts"
+    },
+    {
+      "from": "hooks/lib/context-compliance.ts",
+      "to": "src/domains/lifecycle/runs/record/context-compliance.ts"
+    },
+    {
+      "from": "hooks/lib/__tests__/context-compliance.test.ts",
+      "to": "src/domains/lifecycle/runs/record/context-compliance.test.ts"
+    },
+    {
+      "from": "hooks/lib/context-compliance.FOLLOWUPS.md",
+      "to": "src/domains/lifecycle/runs/record/context-compliance.FOLLOWUPS.md"
+    },
+    {
+      "from": "hooks/lib/hook-binding.ts",
+      "to": "src/runtime/hooks/hook-binding.ts"
+    },
+    {
+      "from": "hooks/lib/heartbeat-write.ts",
+      "to": "src/runtime/hooks/heartbeat-write.ts"
+    },
+    {
+      "from": "hooks/lib/reanchor.ts",
+      "to": "src/runtime/hooks/reanchor.ts"
+    },
+    {
+      "from": "hooks/lib/run-close.ts",
+      "to": "src/runtime/hooks/run-close.ts"
+    },
+    {
+      "from": "hooks/lib/run-trace.ts",
+      "to": "src/runtime/hooks/run-trace.ts"
+    },
+    {
+      "from": "hooks/lib/compaction-rehydrate.ts",
+      "to": "src/runtime/hooks/compaction-rehydrate.ts"
+    },
+    {
+      "from": "hooks/lib/lifecycle-gate.ts",
+      "to": "src/runtime/hooks/lifecycle-gate.ts"
+    },
+    {
+      "from": "hooks/lib/__tests__/lifecycle-gate.test.ts",
+      "to": "src/runtime/hooks/lifecycle-gate.test.ts"
+    },
+    {
+      "from": "hooks/lib/__tests__/lifecycle-gate-lock.test.ts",
+      "to": "src/runtime/hooks/lifecycle-gate-lock.test.ts"
+    },
+    {
+      "from": "hooks/__tests__/heartbeat-write.test.ts",
+      "to": "src/runtime/hooks/heartbeat-write.test.ts"
+    },
+    {
+      "from": "hooks/__tests__/hook-binding.test.ts",
+      "to": "src/runtime/hooks/hook-binding.test.ts"
+    },
+    {
+      "from": "hooks/__tests__/reanchor.test.ts",
+      "to": "src/runtime/hooks/reanchor.test.ts"
+    },
+    {
+      "from": "hooks/__tests__/heartbeat-tier-timeout.test.ts",
+      "to": "src/runtime/hooks/heartbeat-tier-timeout.test.ts"
+    },
+    {
+      "from": "scripts/classify-proposal.ts",
+      "to": "src/runtime/cli/classify-proposal.ts"
+    },
+    {
+      "from": "scripts/emit-loop-event.ts",
+      "to": "src/runtime/cli/emit-loop-event.ts"
+    },
+    {
+      "from": "scripts/guild-gate.ts",
+      "to": "src/runtime/cli/guild-gate.ts"
+    },
+    {
+      "from": "scripts/guild-run.ts",
+      "to": "src/runtime/cli/guild-run.ts"
+    },
+    {
+      "from": "scripts/ideation-min-build-cli.ts",
+      "to": "src/runtime/cli/ideation-min-build-cli.ts"
+    },
+    {
+      "from": "scripts/initiative-gate.ts",
+      "to": "src/runtime/cli/initiative-gate.ts"
+    },
+    {
+      "from": "scripts/mark-lane-dead.ts",
+      "to": "src/runtime/cli/mark-lane-dead.ts"
+    },
+    {
+      "from": "scripts/oq11-gate-check.ts",
+      "to": "src/runtime/cli/oq11-gate-check.ts"
+    },
+    {
+      "from": "scripts/resume-lanes.ts",
+      "to": "src/runtime/cli/resume-lanes.ts"
+    },
+    {
+      "from": "scripts/retry-lane.ts",
+      "to": "src/runtime/cli/retry-lane.ts"
+    },
+    {
+      "from": "scripts/run-lock.ts",
+      "to": "src/runtime/cli/run-lock.ts"
+    },
+    {
+      "from": "scripts/stack-migration.ts",
+      "to": "src/runtime/cli/stack-migration.ts"
+    },
+    {
+      "from": "scripts/stack-operations.ts",
+      "to": "src/runtime/cli/stack-operations.ts"
+    },
+    {
+      "from": "scripts/stack-qualify-host.ts",
+      "to": "src/runtime/cli/stack-qualify-host.ts"
+    },
+    {
+      "from": "scripts/stack-run-worker.ts",
+      "to": "src/runtime/cli/stack-run-worker.ts"
+    },
+    {
+      "from": "scripts/validate-run-record.ts",
+      "to": "src/runtime/cli/validate-run-record.ts"
+    },
+    {
+      "from": "scripts/verify-gate-pass.ts",
+      "to": "src/runtime/cli/verify-gate-pass.ts"
+    },
+    {
+      "from": "scripts/work-loop.ts",
+      "to": "src/runtime/cli/work-loop.ts"
+    },
+    {
+      "from": "scripts/write-run-manifest.ts",
+      "to": "src/runtime/cli/write-run-manifest.ts"
+    },
+    {
+      "from": "scripts/write-task-run.ts",
+      "to": "src/runtime/cli/write-task-run.ts"
+    }
+  ]
+}

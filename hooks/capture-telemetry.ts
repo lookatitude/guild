@@ -112,7 +112,7 @@ import {
 // in telemetry (the UserPromptSubmit prompt) through the built-in redaction +
 // the operator's secrets_policy.redaction_patterns, honoring fail_mode_telemetry.
 // Schema/settings bound BY POINTER — see lib/security/* headers.
-import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
+import { authorizeHookWrite, formatBindingRejected } from "../src/runtime/hooks/hook-binding.js";
 import { readSecurityConfig } from "../src/domains/security";
 import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
 import { appendSecurityEvent, buildSecurityEvent, resolveRunDir } from "../src/domains/security";

@@ -221,7 +221,7 @@ describe("Claude HostAdapter concrete parity", () => {
     const offenders = res.stdout
       .split(/\r?\n/)
       .filter(Boolean)
-      .filter((line) => !line.startsWith("scripts/guild-run.ts:"))
+      .filter((line) => !line.startsWith("src/runtime/cli/guild-run.ts:"))
       .filter((line) => !line.startsWith("scripts/lib/support-matrix.ts:"))
       .filter((line) => !line.startsWith("scripts/lib/host-adapter-factory.ts:"))
       .filter((line) => !line.includes("/__tests__/") && !/^[^:]+\.test\.ts:/.test(line));

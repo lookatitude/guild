@@ -117,9 +117,9 @@ const AGENT_TEAM_IDS = ["task-created", "task-completed", "teammate-idle"];
  * bundle or a domain function, never through `npx tsx`.
  */
 const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
-  { id: "stack-operations", entry: "scripts/stack-operations.ts" },
-  { id: "stack-run-worker", entry: "scripts/stack-run-worker.ts" },
-  { id: "stack-qualify-host", entry: "scripts/stack-qualify-host.ts" },
+  { id: "stack-operations", entry: "src/runtime/cli/stack-operations.ts" },
+  { id: "stack-run-worker", entry: "src/runtime/cli/stack-run-worker.ts" },
+  { id: "stack-qualify-host", entry: "src/runtime/cli/stack-qualify-host.ts" },
   // SessionStart, from hooks/bootstrap.sh — was `npx --yes tsx`, the single
   // slowest thing on the start path and the last tsx spawn a user could hit.
   { id: "write-host-capability", entry: "scripts/write-host-capability.ts" },
@@ -133,7 +133,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "upgrade-chain", entry: "scripts/lib/state/upgrade-chain.ts" },
   // Product-loop intake router, named by using-guild. Compiled here so T03 can
   // repoint the skill body at `node` without a second build.
-  { id: "classify-intake", entry: "scripts/lib/classify-intake.ts" },
+  { id: "classify-intake", entry: "src/runtime/cli/classify-intake.ts" },
   // Stop / SubagentStop: hooks/maybe-reflect.ts spawns this. Was `npx tsx`.
   { id: "trace-summarize", entry: "scripts/trace-summarize.ts" },
   // `/guild:maintain wiki revert <harvest_id>` — the guild.harvest_journal.v1
@@ -156,7 +156,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // T0's work loop (KTD33/KTD41-44/KTD49/KTD53): bind the class cursor, route a
   // workflow decision, route an operator redirect (harvest on the third), write
   // the research packet. Named by the `/guild` command body.
-  { id: "work-loop", entry: "scripts/work-loop.ts" },
+  { id: "work-loop", entry: "src/runtime/cli/work-loop.ts" },
   // 3.4.0 Capabilities: `guild tool run|mcp|dry-run|approve|list|verify`.
   { id: "tool", entry: "src/runtime/cli/tool.ts" },
   // 3.4.0 Knowledge core: `guild knowledge query|get|neighbors|propose|status|sweep`.
@@ -175,14 +175,14 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "config-cmd", entry: "scripts/config-cmd.ts" },
   { id: "dashboard-launch", entry: "scripts/dashboard-launch.ts" },
   { id: "migrate-guild", entry: "scripts/dot-guild/migrate-guild.ts" },
-  { id: "initiative-gate", entry: "scripts/initiative-gate.ts" },
+  { id: "initiative-gate", entry: "src/runtime/cli/initiative-gate.ts" },
   { id: "config-ui-metadata", entry: "scripts/lib/config-ui-metadata.ts" },
-  { id: "runstart-preflight", entry: "scripts/lib/runstart-preflight.ts" },
+  { id: "runstart-preflight", entry: "src/domains/lifecycle/runs/record/runstart-preflight.ts" },
   { id: "settings-resolver", entry: "src/domains/config/settings/settings-resolver.ts" },
   { id: "models-cmd", entry: "scripts/models-cmd.ts" },
-  { id: "oq11-gate-check", entry: "scripts/oq11-gate-check.ts" },
+  { id: "oq11-gate-check", entry: "src/runtime/cli/oq11-gate-check.ts" },
   { id: "read-guild-config", entry: "scripts/read-guild-config.ts" },
-  { id: "resume-lanes", entry: "scripts/resume-lanes.ts" },
+  { id: "resume-lanes", entry: "src/runtime/cli/resume-lanes.ts" },
   { id: "team-decide", entry: "src/runtime/cli/team-decide.ts" },
   // T14 (KTD11/KTD28): every script a shipped surface spawns runs as compiled
   // Node, so a package ships these bundles and no domain TypeScript. Two are
@@ -200,12 +200,12 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "definition-ref-for-dispatch", entry: "src/runtime/cli/definition-ref-for-dispatch.ts" },
   { id: "derive-domain", entry: "scripts/learn/derive-domain.ts" },
   { id: "diff-learn", entry: "scripts/learn/diff-learn.ts" },
-  { id: "emit-loop-event", entry: "scripts/emit-loop-event.ts" },
+  { id: "emit-loop-event", entry: "src/runtime/cli/emit-loop-event.ts" },
   { id: "explore-schema", entry: "src/domains/lifecycle/documents/explore-schema.ts" },
   { id: "feedback-triage", entry: "scripts/feedback-triage.ts" },
-  { id: "guild-gate", entry: "scripts/guild-gate.ts" },
-  { id: "guild-run", entry: "scripts/guild-run.ts" },
-  { id: "ideation-min-build-cli", entry: "scripts/ideation-min-build-cli.ts" },
+  { id: "guild-gate", entry: "src/runtime/cli/guild-gate.ts" },
+  { id: "guild-run", entry: "src/runtime/cli/guild-run.ts" },
+  { id: "ideation-min-build-cli", entry: "src/runtime/cli/ideation-min-build-cli.ts" },
   { id: "ingest-similarity", entry: "scripts/lib/ingest-similarity.ts" },
   { id: "instantiate-template", entry: "src/runtime/cli/instantiate-template.ts" },
   { id: "k-stage-staleness", entry: "scripts/learn/k-stage-staleness.ts" },
@@ -217,20 +217,20 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "learn-scan", entry: "scripts/learn/scan.ts" },
   { id: "learn-staleness", entry: "scripts/learn/staleness.ts" },
   { id: "lint-context-bundle", entry: "scripts/lint-context-bundle.ts" },
-  { id: "mark-lane-dead", entry: "scripts/mark-lane-dead.ts" },
+  { id: "mark-lane-dead", entry: "src/runtime/cli/mark-lane-dead.ts" },
   { id: "lane-receipt-wait", entry: "src/runtime/cli/lane-receipt-wait.ts" },
   { id: "pane-send", entry: "src/runtime/cli/pane-send.ts" },
   { id: "pane-dispatch-trace", entry: "src/runtime/cli/pane-dispatch-trace.ts" },
   { id: "recall", entry: "src/runtime/cli/recall.ts" },
   { id: "registry-rollup", entry: "scripts/registry-rollup.ts" },
   { id: "resolve-specialist-capability-scope", entry: "scripts/resolve-specialist-capability-scope.ts" },
-  { id: "retention", entry: "scripts/lib/retention.ts" },
+  { id: "retention", entry: "src/runtime/cli/retention.ts" },
   { id: "roster-resolve", entry: "src/runtime/cli/roster-resolve.ts" },
   // `/guild:maintain analyze` (C-CLI): the run-analysis CLI ships as compiled
   // Node at runtime/scripts/run-analysis.js — never tsx on the user path.
   { id: "run-analysis", entry: "scripts/run-analysis.ts" },
   // The operator command that shows and clears a reported run lock.
-  { id: "run-lock", entry: "scripts/run-lock.ts" },
+  { id: "run-lock", entry: "src/runtime/cli/run-lock.ts" },
   // NOT CLIs. The lazy domain-barrel chunks (C04/KTD29): the cheap bundles reach
   // lifecycle / telemetry / adapters only through non-analyzable requires that
   // resolve these compiled siblings at run time, so the heavy graphs stay OUT of
@@ -239,7 +239,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "lifecycle-api", entry: "src/domains/lifecycle/index.ts" },
   { id: "telemetry-api", entry: "src/domains/telemetry/index.ts" },
   { id: "adapters-api", entry: "src/adapters/index.ts" },
-  { id: "run-lifecycle", entry: "scripts/lib/run-lifecycle.ts" },
+  { id: "run-lifecycle", entry: "src/domains/lifecycle/runs/record/run-lifecycle.ts" },
   { id: "score-tier", entry: "scripts/score-tier.ts" },
   { id: "stamp-recall-importance", entry: "scripts/stamp-recall-importance.ts" },
   { id: "station-compose", entry: "src/runtime/cli/station-compose.ts" },
@@ -251,14 +251,14 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "task-cell-api", entry: "src/runtime/cli/task-cell-api.ts" },
   { id: "task-cell-team-result", entry: "src/runtime/cli/task-cell-team-result.ts" },
   { id: "validate-graph", entry: "scripts/learn/validate-graph.ts" },
-  { id: "verify-gate-pass", entry: "scripts/verify-gate-pass.ts" },
+  { id: "verify-gate-pass", entry: "src/runtime/cli/verify-gate-pass.ts" },
   { id: "wiki-lint-checks", entry: "src/runtime/cli/wiki-lint-checks.ts" },
   { id: "workspace-detect", entry: "src/runtime/cli/workspace-detect.ts" },
   { id: "workspace-federated-query", entry: "src/runtime/cli/workspace-federated-query.ts" },
   { id: "workspace-promote-upstream", entry: "src/runtime/cli/workspace-promote-upstream.ts" },
   { id: "workspace-write-manifest", entry: "src/runtime/cli/workspace-write-manifest.ts" },
   { id: "write-knowledge-links", entry: "scripts/learn/write-knowledge-links.ts" },
-  { id: "write-task-run", entry: "scripts/write-task-run.ts" },
+  { id: "write-task-run", entry: "src/runtime/cli/write-task-run.ts" },
 ];
 
 /**

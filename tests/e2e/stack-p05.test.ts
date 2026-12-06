@@ -224,7 +224,7 @@ test("host capability remains unavailable without actual installed proof and enf
 });
 
 test("P01 raw schema and operation catalog pins remain frozen", f => {
-  const generated = JSON.parse(fs.readFileSync(path.join(import.meta.dir, "../../src/domains/lifecycle/stack-contracts.generated.json"), "utf8"));
+  const generated = JSON.parse(fs.readFileSync(path.join(import.meta.dir, "../../src/domains/lifecycle/stack/stack-contracts.generated.json"), "utf8"));
   const bundle = generated.contract_bundle;
   for (const record of bundle.contracts) expect(hash(bytes(generated.schemas[path.basename(record.file)]))).toBe(record.sha256);
   expect(hash(bytes(generated.catalog))).toBe(bundle.operation_catalog_sha256);

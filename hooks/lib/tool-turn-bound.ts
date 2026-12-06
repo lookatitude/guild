@@ -4,7 +4,7 @@
  * G5(d) — PreToolUse per-tool lifecycle bound (v23x-deferred-followups
  * rf-wi-05, origin oir-wi-59).
  *
- * The existing UserPromptSubmit gate (hooks/lib/lifecycle-gate.ts) bounds the
+ * The existing UserPromptSubmit gate (src/runtime/hooks/lifecycle-gate.ts) bounds the
  * LEAD's ad-hoc edit activity ACROSS turns (a running count of Bash/Edit/
  * Write/NotebookEdit calls since the last lifecycle touch). Nothing bounds
  * how many tool calls a SINGLE agentic turn can make before it returns

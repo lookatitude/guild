@@ -9,8 +9,8 @@ import { appendEvent } from ".";
 import {
   markLaneDead,
   type RunStateV1,
-} from "./run-state";
-import { mintRunBinding } from "./run-binding";
+} from "./runs/record/run-state";
+import { mintRunBinding } from "./runs/controller/run-binding";
 import { scrubbedWrite } from "../security";
 
 function tempRoot(prefix: string): string {
@@ -85,7 +85,7 @@ describe("MH-07 module behavioral parity", () => {
       roots.push(root);
       const runDir = path.join(root, ".guild", "runs", "run-parity");
       const worker = `
-        import { appendEvent } from "./src/domains/lifecycle/event-log.ts";
+        import { appendEvent } from "./src/domains/telemetry/trace/event-log.ts";
         for (let n = 0; n < 20; n++) appendEvent(process.env.MH07_RUN_DIR!, {
           ts: new Date().toISOString(), event: "loop_round_start",
           run_id: "run-parity", lane_id: process.env.MH07_LANE!,
@@ -166,7 +166,7 @@ describe("MH-07 module behavioral parity", () => {
       roots.push(root);
       const runDir = path.join(root, ".guild", "runs", "run-parity");
       const worker = `
-        import { upsertLane } from "./src/domains/lifecycle/run-state.ts";
+        import { upsertLane } from "./src/domains/lifecycle/runs/record/run-state.ts";
         upsertLane(process.env.MH07_RUN_DIR!, { runId: "run-parity" }, process.env.MH07_LANE!, {
           status: "done", attempt: 1, tier: "mid"
         });

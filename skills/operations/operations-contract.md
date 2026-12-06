@@ -125,8 +125,8 @@ automation `[v2.x]` — the ops phase supplies the **contract join only**, no
 automation task (DH-2 / GR-7). **No cloud-build task** (GR-7).
 
 **Code source of truth for the docs-reconciled close criterion:**
-`src/domains/lifecycle/initiative-workitems.ts` (thin re-export shim
-`scripts/lib/initiative-workitems.ts`), `populateReleaseDocsWorkItems` — the
+`src/domains/lifecycle/initiatives/initiative-workitems.ts` (thin re-export shim
+`src/domains/lifecycle/initiatives/initiative-workitems.ts`), `populateReleaseDocsWorkItems` — the
 auto-populated D8 work items carry the acceptance criteria, including
 `docs/v2 design set reconciled in the same rollout (or 'docs/v2: n/a <reason>'
 recorded …)` on the docs leg and `release_status = released (or a documented

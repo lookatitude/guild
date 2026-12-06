@@ -33,7 +33,7 @@ export function isLaneWorker(env: NodeJS.ProcessEnv): boolean {
   });
 }
 
-/** The work-loop entry, compiled (`runtime/scripts/work-loop.js`) or source (`scripts/work-loop.ts`). */
+/** The work-loop entry, compiled (`runtime/scripts/work-loop.js`) or source (`src/runtime/cli/work-loop.ts`). */
 const WORK_LOOP_ENTRY = /(^|[\\/])work-loop(\.[cm]?[jt]s)?$/;
 /** The names the entry can be spelled as, for matching a glob word (`work-loo?.js`). */
 const WORK_LOOP_NAMES = ["work-loop", "work-loop.js", "work-loop.cjs", "work-loop.mjs", "work-loop.ts"];

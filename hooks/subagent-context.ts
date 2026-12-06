@@ -15,7 +15,7 @@
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
-import { buildAdditionalContextEnvelope } from "./lib/reanchor.js";
+import { buildAdditionalContextEnvelope } from "../src/runtime/hooks/reanchor.js";
 import { takeLaneDelivery } from "../src/domains/lifecycle";
 
 async function readStdin(): Promise<string> {

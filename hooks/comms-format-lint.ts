@@ -46,8 +46,8 @@
  *   Bad stdin / missing file / lint throw → exit 0. The hook NEVER blocks on
  *   its own errors. Conservative: when in doubt, advise and let the write through.
  *
- * Imports from scripts: the pattern is established by hooks/lib/run-trace.ts
- *   which imports from ../../scripts/lib/run-lifecycle.js. From hooks/ root,
+ * Imports from scripts: the pattern is established by src/runtime/hooks/run-trace.ts
+ *   which imports from ../../src/domains/lifecycle/runs/record/run-lifecycle.ts. From hooks/ root,
  *   the scripts package is one level up at ../scripts/.
  *
  * Stdin:   JSON — Claude Code PostToolUse hook payload.

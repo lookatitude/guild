@@ -78,7 +78,7 @@
  * Run-id handling: the caller-supplied `runId` is validated (`validateRunId`
  * — path-traversal safety — AND `safeIdent` — render safety, since the id is
  * interpolated into the advisory the model reads) before it touches the
- * filesystem or the rendered text, mirroring `hooks/lib/reanchor.ts`'s
+ * filesystem or the rendered text, mirroring `src/runtime/hooks/reanchor.ts`'s
  * untrusted-workspace-state discipline. `GUILD_RUN_DIR` is honored when set
  * (matching `post-tool-use.ts`'s own resolution), and every trace event is
  * additionally filtered to `event.run_id === runId` — defense in depth
@@ -110,11 +110,11 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { loadRunState } from "./run-state.js";
+import { loadRunState } from "../../src/domains/lifecycle/index.js";
 import { readAllEvents, ORPHAN_RESULT_EXCERPT } from "./v1.4/log-jsonl.js";
-import { safeIdent } from "./reanchor.js";
+import { safeIdent } from "../../src/runtime/hooks/reanchor.js";
 import { isWorkerInvocation } from "./lane-attribution.js";
-import { validateRunId } from "../../scripts/lib/run-lifecycle.js";
+import { validateRunId } from "../../src/domains/lifecycle";
 // rf-wi-01 (v23x-deferred-followups G1): the canonical `defaults.lean_lead.*` default
 // values (single source of truth — scripts/lib/config-schema.ts CONFIG_SCHEMA derives
 // from this SAME tree), so this guard's fallback can never drift from what
@@ -425,7 +425,7 @@ export async function evaluateLeanLeadGuard(
   // trust it into a path or into model-visible text unvalidated. validateRunId
   // guards path-traversal; safeIdent additionally guards render safety (no
   // newlines/control chars a malicious sentinel could use to inject
-  // instructions into the advisory), mirroring hooks/lib/reanchor.ts.
+  // instructions into the advisory), mirroring src/runtime/hooks/reanchor.ts.
   if (!validateRunId(runId)) return { advisory: null };
   const safeRunId = safeIdent(runId);
   if (safeRunId === null) return { advisory: null };

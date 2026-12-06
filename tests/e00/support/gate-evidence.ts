@@ -10,7 +10,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { composeProposal, recordDecision, writeDecision, writeProposal } from "../../../src/domains/teams";
-import { runGateCommand } from "../../../scripts/guild-gate";
+import { runGateCommand } from "../../../src/runtime/cli/guild-gate";
 
 export interface EvidenceRun {
   readonly root: string;

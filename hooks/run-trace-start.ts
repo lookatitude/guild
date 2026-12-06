@@ -28,7 +28,7 @@
 
 import { defineHook, hookExit } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
-import { emitRunStarted, resolveRunIdForTrace } from "./lib/run-trace.js";
+import { emitRunStarted, resolveRunIdForTrace } from "../src/runtime/hooks/run-trace.js";
 // L5a: host-neutral hook payload + Claude emitter. The local HookPayload is now
 // the shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so
 // the run_started trace behavior is preserved byte-for-byte.

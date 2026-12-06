@@ -30,10 +30,10 @@ import {
   runRecordExists,
   snapshotIsStale,
   writeRehydrateHeartbeat,
-} from "../lib/compaction-rehydrate";
+} from "../../src/runtime/hooks/compaction-rehydrate";
 import { KTD26_TOKEN_CAP, estimateTokens } from "../lib/token-cap";
 import { truncateToolResultForParent } from "../lib/tool-result-truncate";
-import { emitLoopEvent, LOOP_EVENT_KINDS } from "../lib/loop-events";
+import { emitLoopEvent, LOOP_EVENT_KINDS } from "../../src/domains/lifecycle";
 import { readVerifyCheck, resolveVerifyRung } from "../lib/verify-after-edit";
 // Top-level, like hooks/__tests__/emit-learning-checkpoint.test.ts: a lazy
 // `require()` of this module inside a test body aborts the test with an empty

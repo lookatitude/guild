@@ -22,7 +22,7 @@ import * as os from "os";
 import * as path from "path";
 import { execFileSync, spawnSync } from "child_process";
 
-import { upsertLane } from "../run-state";
+import { upsertLane } from "../../../src/domains/lifecycle";
 import { appendEvent, ORPHAN_RESULT_EXCERPT, appendSidecarPre } from "../v1.4/log-jsonl";
 import type { ToolCallEvent, HookEvent } from "../v1.4/log-jsonl";
 import {

@@ -1,7 +1,7 @@
 /**
  * scripts/mark-lane-dead.test.ts
  *
- * TDD suite for scripts/mark-lane-dead.ts (R-016 bridge-seam CLI).
+ * TDD suite for src/runtime/cli/mark-lane-dead.ts (R-016 bridge-seam CLI).
  *
  * This thin CLI wraps hooks' markLaneDead so the InProcess/subagent PROSE retry
  * path (where the orchestrator can't call a TS function) can write the SAME

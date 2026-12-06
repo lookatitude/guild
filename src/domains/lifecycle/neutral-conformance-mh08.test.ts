@@ -3,7 +3,7 @@
  *
  * FIC-140 / A21-8 (RED-FIRST) — the executable contract for the not-yet-written
  * production module
- * `src/domains/lifecycle/host-cutover-controller.ts`, exported
+ * `src/domains/lifecycle/runs/controller/host-cutover-controller.ts`, exported
  * through the lifecycle domain's public index.
  *
  * WHAT THIS BINDS

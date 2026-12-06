@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRunLifecycle, createRealEnv, claimManagedAttempt, managedLaunchHash, readManagedAttempt, runManagedWorker, type ManagedLaunchSpec } from "../../src/domains/lifecycle";
-import { StackScope } from "../../src/domains/state";
+import { StackScope } from "../../src/domains/lifecycle";
 import { ManagedNodeProcessPort, ManagedLocalControlPort, requestManagedControl } from "../../src/adapters/managed-node-process";
 function fixture(script:string,duration=3000) {
   const home=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),"guild-managed-real-"))),root=path.join(home,"project"),runtime=path.join(home,"runtime");

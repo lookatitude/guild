@@ -10,8 +10,6 @@
     "review"
   ],
   "owns": {
-    "scripts": [
-      "lib/owner-architect-loop"
-    ]
+    "scripts": []
   }
 }

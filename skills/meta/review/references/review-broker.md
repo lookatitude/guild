@@ -535,7 +535,7 @@ separate skill-author pass.
 ## Telemetry
 
 Emit one round event per round to the run's JSONL audit log via the shared
-`scripts/emit-loop-event.ts` helper. The broker round-event type is owned by the
+`src/runtime/cli/emit-loop-event.ts` helper. The broker round-event type is owned by the
 benchmark JSONL schema (bind by pointer; do not append rows directly). Until a
 dedicated `review_broker_round` type is registered, reuse the Codex adapter's
 `codex_review_round` event when the reviewer host is Codex, tagging the

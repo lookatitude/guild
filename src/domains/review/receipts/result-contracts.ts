@@ -28,7 +28,7 @@
  *     strings in `wire_schema_version` below — never the prose label.
  *
  *  2. THE LENIENT READER PATH.
- *     review_result.v1's reader lives at `plugin/scripts/verify-gate-pass.ts`
+ *     review_result.v1's reader lives at `plugin/src/runtime/cli/verify-gate-pass.ts`
  *     (function `parseReviewResult`), NOT under `scripts/lib/` as some spec prose
  *     loosely says. `source_path` below is the verified location.
  *
@@ -92,7 +92,7 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     wire_schema_version: "guild.handoff.v2",
     status: "exists",
     validator_kind: "strict",
-    source_path: "plugin/src/domains/dispatch/communication/handoff-v2.ts",
+    source_path: "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
     purpose: "Specialist lane result (dispatch envelope).",
     live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" },
   },
@@ -100,7 +100,7 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     wire_schema_version: "review_result.v1", // NOTE: no `guild.` prefix (correction #1).
     status: "exists",
     validator_kind: "lenient",
-    source_path: "plugin/scripts/verify-gate-pass.ts", // correction #2.
+    source_path: "plugin/src/runtime/cli/verify-gate-pass.ts", // correction #2.
     purpose: "Advisory/adversarial review result (gate-pass binding).",
     live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" },
   },

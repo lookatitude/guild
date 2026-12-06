@@ -63,7 +63,7 @@
  *
  * All seams (fs/spawn/fetch/port/sleep) are injectable so tests run without
  * network or processes; `createRealEnv()` is the real adapter (same pattern as
- * scripts/lib/run-lifecycle.ts). Run-dir discovery additionally has a
+ * src/domains/lifecycle/runs/record/run-lifecycle.ts). Run-dir discovery additionally has a
  * real-path test on a temp fixture tree (injected-seam tests mask real-path
  * misses — this repo's #1 recurring defect class).
  */

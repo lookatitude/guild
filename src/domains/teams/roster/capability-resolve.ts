@@ -19,7 +19,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { readToolApproval, readToolManifest, PROPOSED_TOOL_PREFIX, TOOL_MANIFEST_FILE, type ToolManifest } from "../../security";
-import { createGuildStorage, discoverGuild, parseFrontmatter } from "../../state";
+import { createGuildStorage, discoverGuild, inheritanceRoot, parseFrontmatter } from "../../state";
+
+// The workspace-inheritance root moved down to state storage; re-exported for the teams surface.
+export { inheritanceRoot };
 
 export type CapabilityKind = "agent" | "skill" | "tool";
 export const CAPABILITY_KINDS: readonly CapabilityKind[] = Object.freeze(["agent", "skill", "tool"]);
@@ -173,15 +176,6 @@ function readTools(root: string, home: CapabilityHome, dir: string, warnings: st
     });
   }
   return out;
-}
-
-/** The workspace root a project inherits from, or null (a workspace root inherits from nobody). */
-export function inheritanceRoot(projectRoot: string): string | null {
-  const d = discoverGuild(projectRoot);
-  if (d.level === "workspace" || d.workspaceRoot === null) return null;
-  const ws = path.resolve(d.workspaceRoot);
-  if (ws === path.resolve(projectRoot)) return null;
-  return fs.existsSync(createGuildStorage(ws, { activeRoot: ws, profile: "standalone" }).root.durable) ? ws : null;
 }
 
 function merge(project: CapabilityEntry[], workspace: CapabilityEntry[], plugin: CapabilityEntry[]): CapabilityEntry[] {

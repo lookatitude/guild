@@ -6,7 +6,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { readTraceLines } from "../lib/run-trace";
+import { readTraceLines } from "../../src/runtime/hooks/run-trace";
 
 function logWith(text: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "run-trace-reader-"));

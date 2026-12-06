@@ -44,9 +44,9 @@ import {
   type WorkflowClass,
 } from "../../src/domains/lifecycle";
 import { readLifetimePolicy } from "../../src/domains/config";
-import { startRunOnly } from "../../hooks/lib/run-trace";
-import { runSessionVerb } from "../../scripts/lib/session-verbs";
-import { runWorkLoop } from "../../scripts/work-loop";
+import { startRunOnly } from "../../src/runtime/hooks/run-trace";
+import { runSessionVerb } from "../../src/runtime/cli/session-verbs";
+import { runWorkLoop } from "../../src/runtime/cli/work-loop";
 import { checkRunReceipts } from "../../src/runtime/cli/check-handoff-receipts";
 import { COMMANDS, admitCommand } from "../../src/runtime/cli/guild";
 import { stackValidator } from "../../scripts/lib/stack-contract-validator";

@@ -112,7 +112,7 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
    * delegates to `hooks/dist/lifecycle-gate.js`. These tests pin the SHELL
    * wiring (delegation happens, the block envelope is the only stdout, the
    * nudge is short-circuited, absence degrades to silence). The gate's own
-   * detection logic is covered in `hooks/lib/__tests__/lifecycle-gate.test.ts`.
+   * detection logic is covered in `src/runtime/hooks/lifecycle-gate.test.ts`.
    */
   describe("lifecycle-gate delegation (issue #59)", () => {
     let workRoot: string;
@@ -142,7 +142,7 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
       );
       // Real v1.4 trace lines, written in the on-disk format post-tool-use.ts emits.
       // Timestamps must be RECENT: the gate only blocks on CURRENT drift
-      // (hooks/lib/lifecycle-gate.ts isDriftCurrent), so a fixed historical
+      // (src/runtime/hooks/lifecycle-gate.ts isDriftCurrent), so a fixed historical
       // epoch would make this fixture look like an abandoned run.
       const base = Date.now() - 60_000;
       const lines: string[] = [];

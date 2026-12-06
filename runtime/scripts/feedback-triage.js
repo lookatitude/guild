@@ -5599,6 +5599,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path14 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path14.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // scripts/lib/frontmatter.ts
 var parseFrontmatter2 = parseFrontmatter;
 

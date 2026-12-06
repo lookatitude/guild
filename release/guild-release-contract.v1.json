@@ -989,11 +989,11 @@
         "sha256": "f0dc947386c98d2a78517ba630b05a6f510f208e7b4765d935c8753c1ea969b1"
       },
       {
-        "path": "hooks/__tests__/heartbeat-tier-timeout.test.ts",
+        "path": "src/runtime/hooks/heartbeat-tier-timeout.test.ts",
         "sha256": "507844541ab09ef7ef90c311e7bfd238418c5861f505bde59a37a3b7a0c93509"
       },
       {
-        "path": "hooks/__tests__/heartbeat-write.test.ts",
+        "path": "src/runtime/hooks/heartbeat-write.test.ts",
         "sha256": "6b7024c7a84f5eff988bcb932daa8d2653a092b479b1a1d8466263bcaf3f5c86"
       },
       {
@@ -1281,7 +1281,7 @@
         "sha256": "8845487aceb251d13fd215fa9aafa89b51e2bd1cb8b87cd05da2c8a1da3fc003"
       },
       {
-        "path": "hooks/lib/__tests__/context-compliance.test.ts",
+        "path": "src/domains/lifecycle/runs/record/context-compliance.test.ts",
         "sha256": "c5beef27ae29f395e511703677f01ff98ca4e43f63ac6ff9a6633cb9c49c9e87"
       },
       {
@@ -1289,15 +1289,15 @@
         "sha256": "9221c9d01a5a76b36f9e000f3d989088130d9458c304b6d0442d750c7f96f5f8"
       },
       {
-        "path": "hooks/lib/__tests__/heartbeat.test.ts",
+        "path": "src/domains/lifecycle/runs/record/heartbeat.test.ts",
         "sha256": "fd4263206337ea24d8edd355d91c6466cc0938ec4e9d00933a58cd5304b72297"
       },
       {
-        "path": "hooks/lib/__tests__/run-date.test.ts",
+        "path": "src/domains/lifecycle/runs/record/run-date.test.ts",
         "sha256": "40ec58fda24e99b08a7c082f51c25351e4ce6e6d3fe9318ba8b21c52b9c013b9"
       },
       {
-        "path": "hooks/lib/__tests__/run-state.test.ts",
+        "path": "src/domains/lifecycle/runs/record/run-state.test.ts",
         "sha256": "62fce2aec95c3069490fb07e197252ed9d278e88d49176a6035cc934b922b1e1"
       },
       {
@@ -1313,11 +1313,11 @@
         "sha256": "f346f813abe24ad8bcda74dd5930deb6236d33a420c58fb8be9972095cfceb35"
       },
       {
-        "path": "hooks/lib/context-compliance.FOLLOWUPS.md",
+        "path": "src/domains/lifecycle/runs/record/context-compliance.FOLLOWUPS.md",
         "sha256": "5b797462240cd893a7a24e23eb67dbd8594154a98be7f2842670fea159ba8a40"
       },
       {
-        "path": "hooks/lib/context-compliance.ts",
+        "path": "src/domains/lifecycle/runs/record/context-compliance.ts",
         "sha256": "e381a8d99b28010390410b712d9b58a061201a71a547b879270dd5746310e8e6"
       },
       {
@@ -1333,11 +1333,11 @@
         "sha256": "15e58be625acf6a266216667be01d4446722d4990daf125c9afdc6278a8a8b71"
       },
       {
-        "path": "hooks/lib/heartbeat-write.ts",
+        "path": "src/runtime/hooks/heartbeat-write.ts",
         "sha256": "832e3439013398e2f3c3feccad57cc6c80468e05c2420aeb797845a85671b134"
       },
       {
-        "path": "hooks/lib/heartbeat.ts",
+        "path": "src/domains/lifecycle/runs/record/heartbeat.ts",
         "sha256": "e4b51e302bc47cc04e0ee93d74f22e10ec8fe366c79755c0c6ef4eca11e5125c"
       },
       {
@@ -1345,7 +1345,7 @@
         "sha256": "5848e12e9c13d4106b4e79c71ead5e6602fe7c8312adac924507d5554afb82ef"
       },
       {
-        "path": "hooks/lib/run-date.ts",
+        "path": "src/domains/lifecycle/runs/record/run-date.ts",
         "sha256": "9099ad24336c357b7dc0e31843fcfd1fa050805c8f5673cf40f83edb096b6670"
       },
       {
@@ -1353,7 +1353,7 @@
         "sha256": "bf45d6e0cce6e283634d62f69e30c756e77997424bb3adfdf1bc7db1dc6b6118"
       },
       {
-        "path": "hooks/lib/run-trace.ts",
+        "path": "src/runtime/hooks/run-trace.ts",
         "sha256": "f7ac5739bef74d075141f95f17471aa1f9bcbea0dcd5ebd8de6634c2310c5e5b"
       },
       {
@@ -2653,7 +2653,7 @@
         "sha256": "3e2e5b66618439079791dd0ad5472053f1326d1ca8dec05488daf2e1a6197e57"
       },
       {
-        "path": "scripts/classify-proposal.ts",
+        "path": "src/runtime/cli/classify-proposal.ts",
         "sha256": "a9d39c6da10e86e7206b079c0a7987031385635b6639750c2a54ebb3e933ed20"
       },
       {
@@ -2769,7 +2769,7 @@
         "sha256": "8a768767bee857c18547c4bcdaba929ec68a5f036804ac419c20b483d71662af"
       },
       {
-        "path": "scripts/emit-loop-event.ts",
+        "path": "src/runtime/cli/emit-loop-event.ts",
         "sha256": "8aa5c41be5ef4b102cde59df63691016b80c4800d4cdbeb389f4f47460a4c7f9"
       },
       {
@@ -2913,7 +2913,7 @@
         "sha256": "d5b088d4a7d9d38b243dbea1e9c824631afb3d930dff01ea48760c1f9fb6b507"
       },
       {
-        "path": "scripts/guild-run.ts",
+        "path": "src/runtime/cli/guild-run.ts",
         "sha256": "fed5d7448ad625a099a017d101ee44bc13544e93f70a420e9796ee93de766ba7"
       },
       {
@@ -2921,7 +2921,7 @@
         "sha256": "9af917d5d8b3dada9e09a500119b242eda144339ff3d881d0e8d64384dc05257"
       },
       {
-        "path": "scripts/ideation-min-build-cli.ts",
+        "path": "src/runtime/cli/ideation-min-build-cli.ts",
         "sha256": "8ab568c3a817fd531c376e5d94aadf272452ebb79ed0e5baa2774769eec72748"
       },
       {
@@ -2929,7 +2929,7 @@
         "sha256": "c411ecc41d82902f2440cff385f27c8c9a73a7649bed3df12dc9060ba9cb305e"
       },
       {
-        "path": "scripts/initiative-gate.ts",
+        "path": "src/runtime/cli/initiative-gate.ts",
         "sha256": "d2924ce7380080f6529e6c6a4c21ac718c3c2c1922a78220248dec497ff184b0"
       },
       {
@@ -3525,7 +3525,7 @@
         "sha256": "c1e8e7fb5ff5fe7d3c9eef082e0f30e15f711a567b89ae912c2db6156ce087fc"
       },
       {
-        "path": "scripts/lib/ideation-min-build.ts",
+        "path": "src/domains/lifecycle/documents/ideation-min-build.ts",
         "sha256": "0ed216506ecc506e0ff25099250d85e273940e19ab298c9e9c26c2420abcc5dc"
       },
       {
@@ -3641,7 +3641,7 @@
         "sha256": "34a4dcb7aca28ba47cadc99afdbefaffdb759ca1eda4ef5e69ac488c10439f1f"
       },
       {
-        "path": "scripts/lib/retention.ts",
+        "path": "src/domains/lifecycle/runs/lifetime/retention.ts",
         "sha256": "95722cffdb7a4e12cc2aeb395316e12345619fcd0bad0bba03ca6919ef1f9458"
       },
       {
@@ -3769,11 +3769,11 @@
         "sha256": "931616e7490ae068fdb6a2ff64fc8994509d56cf45e2130cff6ca786792d6d9f"
       },
       {
-        "path": "scripts/mark-lane-dead.ts",
+        "path": "src/runtime/cli/mark-lane-dead.ts",
         "sha256": "fae20cec7792b0582c1b901fd640e99947903e1664d14c78482009d91839fb1a"
       },
       {
-        "path": "scripts/oq11-gate-check.ts",
+        "path": "src/runtime/cli/oq11-gate-check.ts",
         "sha256": "e6a6a145af733d94b662f8730c45cc2aa771c0831e026ae7d27bbb29c2a84a02"
       },
       {
@@ -3805,11 +3805,11 @@
         "sha256": "787f2fe373d8c57df5bd7ebcefb8c6c8fc4e1c578e0ca9262ffa1d96a814cb90"
       },
       {
-        "path": "scripts/resume-lanes.ts",
+        "path": "src/runtime/cli/resume-lanes.ts",
         "sha256": "004a626dbc937d8422b78d538338ccf7eb8318a1e821e2caf4f189bdcabd10b6"
       },
       {
-        "path": "scripts/retry-lane.ts",
+        "path": "src/runtime/cli/retry-lane.ts",
         "sha256": "ea24e018a111feef9bde91f08a462e107513e7f353c0ab1c229e3ce119ccd3ac"
       },
       {
@@ -3873,7 +3873,7 @@
         "sha256": "8e1f2e780d6ef0865db155b198162364e356530ca3f847188152a74ace1347da"
       },
       {
-        "path": "scripts/verify-gate-pass.ts",
+        "path": "src/runtime/cli/verify-gate-pass.ts",
         "sha256": "8a0893edeeebeca57ac962490881cde14a388df60daf752ca380b98c676b814d"
       },
       {
@@ -3921,11 +3921,11 @@
         "sha256": "eb5e91b7a1b39ff48c9963f4bcadd013f3511c863504b17c1dabcb79dfc71587"
       },
       {
-        "path": "scripts/write-run-manifest.ts",
+        "path": "src/runtime/cli/write-run-manifest.ts",
         "sha256": "dc3336ee1ae63e557669ad746b1c280c94176d5324bf1b6fdfd83892811ea589"
       },
       {
-        "path": "scripts/write-task-run.ts",
+        "path": "src/runtime/cli/write-task-run.ts",
         "sha256": "d558e01a45a09bf7f0e5debe10e18e4bfb8c83df91605d897525ab0722e14200"
       },
       {
@@ -5845,7 +5845,7 @@
         "sha256": "d5b088d4a7d9d38b243dbea1e9c824631afb3d930dff01ea48760c1f9fb6b507"
       },
       {
-        "path": "src/modules/host-runtime/resources/scripts/guild-run.ts",
+        "path": "src/modules/host-runtime/resources/src/runtime/cli/guild-run.ts",
         "sha256": "fed5d7448ad625a099a017d101ee44bc13544e93f70a420e9796ee93de766ba7"
       },
       {
@@ -6585,19 +6585,19 @@
         "sha256": "fd19772daf8bffe29750985f94390e3455e2d7915ce69ba189c9a8a996c816c0"
       },
       {
-        "path": "src/modules/initiatives/resources/scripts/classify-proposal.ts",
+        "path": "src/modules/initiatives/resources/src/runtime/cli/classify-proposal.ts",
         "sha256": "a9d39c6da10e86e7206b079c0a7987031385635b6639750c2a54ebb3e933ed20"
       },
       {
-        "path": "src/modules/initiatives/resources/scripts/ideation-min-build-cli.ts",
+        "path": "src/modules/initiatives/resources/src/runtime/cli/ideation-min-build-cli.ts",
         "sha256": "8ab568c3a817fd531c376e5d94aadf272452ebb79ed0e5baa2774769eec72748"
       },
       {
-        "path": "src/modules/initiatives/resources/scripts/initiative-gate.ts",
+        "path": "src/modules/initiatives/resources/src/runtime/cli/initiative-gate.ts",
         "sha256": "d2924ce7380080f6529e6c6a4c21ac718c3c2c1922a78220248dec497ff184b0"
       },
       {
-        "path": "src/modules/initiatives/resources/scripts/lib/ideation-min-build.ts",
+        "path": "src/modules/initiatives/resources/src/domains/lifecycle/documents/ideation-min-build.ts",
         "sha256": "0ed216506ecc506e0ff25099250d85e273940e19ab298c9e9c26c2420abcc5dc"
       },
       {
@@ -7149,7 +7149,7 @@
         "sha256": "dd53d5fd3912bfb13ac567b6bdf5b791d9d0d352e238026eef28ffdd784afcd3"
       },
       {
-        "path": "src/modules/lifecycle/resources/scripts/emit-loop-event.ts",
+        "path": "src/modules/lifecycle/resources/src/runtime/cli/emit-loop-event.ts",
         "sha256": "8aa5c41be5ef4b102cde59df63691016b80c4800d4cdbeb389f4f47460a4c7f9"
       },
       {
@@ -7165,23 +7165,23 @@
         "sha256": "740854e73fd883fc5c3d1331a293863b39a28a0343788b558ded1e5af54c9457"
       },
       {
-        "path": "src/modules/lifecycle/resources/scripts/mark-lane-dead.ts",
+        "path": "src/modules/lifecycle/resources/src/runtime/cli/mark-lane-dead.ts",
         "sha256": "fae20cec7792b0582c1b901fd640e99947903e1664d14c78482009d91839fb1a"
       },
       {
-        "path": "src/modules/lifecycle/resources/scripts/resume-lanes.ts",
+        "path": "src/modules/lifecycle/resources/src/runtime/cli/resume-lanes.ts",
         "sha256": "004a626dbc937d8422b78d538338ccf7eb8318a1e821e2caf4f189bdcabd10b6"
       },
       {
-        "path": "src/modules/lifecycle/resources/scripts/retry-lane.ts",
+        "path": "src/modules/lifecycle/resources/src/runtime/cli/retry-lane.ts",
         "sha256": "ea24e018a111feef9bde91f08a462e107513e7f353c0ab1c229e3ce119ccd3ac"
       },
       {
-        "path": "src/modules/lifecycle/resources/scripts/write-run-manifest.ts",
+        "path": "src/modules/lifecycle/resources/src/runtime/cli/write-run-manifest.ts",
         "sha256": "dc3336ee1ae63e557669ad746b1c280c94176d5324bf1b6fdfd83892811ea589"
       },
       {
-        "path": "src/modules/lifecycle/resources/scripts/write-task-run.ts",
+        "path": "src/modules/lifecycle/resources/src/runtime/cli/write-task-run.ts",
         "sha256": "d558e01a45a09bf7f0e5debe10e18e4bfb8c83df91605d897525ab0722e14200"
       },
       {
@@ -7605,7 +7605,7 @@
         "sha256": "4b0e0d6d656e6391f087174402136df93d0a7d97d890a72b4adc87c06d145e57"
       },
       {
-        "path": "src/modules/review/resources/scripts/oq11-gate-check.ts",
+        "path": "src/modules/review/resources/src/runtime/cli/oq11-gate-check.ts",
         "sha256": "e6a6a145af733d94b662f8730c45cc2aa771c0831e026ae7d27bbb29c2a84a02"
       },
       {
@@ -7613,7 +7613,7 @@
         "sha256": "38f61338e95f2433e804776d6380c929f124c1856891907592ad3c3600586ab1"
       },
       {
-        "path": "src/modules/review/resources/scripts/verify-gate-pass.ts",
+        "path": "src/modules/review/resources/src/runtime/cli/verify-gate-pass.ts",
         "sha256": "8a0893edeeebeca57ac962490881cde14a388df60daf752ca380b98c676b814d"
       },
       {
@@ -8113,7 +8113,7 @@
         "sha256": "a378fe7cd762a790b073e426a1afeab007ca958fd7dbea123fcd03c22a90e52b"
       },
       {
-        "path": "src/modules/state/resources/scripts/lib/retention.ts",
+        "path": "src/modules/state/resources/src/domains/lifecycle/runs/lifetime/retention.ts",
         "sha256": "95722cffdb7a4e12cc2aeb395316e12345619fcd0bad0bba03ca6919ef1f9458"
       },
       {

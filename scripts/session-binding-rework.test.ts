@@ -23,11 +23,12 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { bindSession, detectSession, readSessionBinding, sessionBindingPath } from "../src/domains/config";
+import { detectSession, readSessionBinding, sessionBindingPath } from "../src/domains/config";
+import { bindSession } from "../src/domains/lifecycle";
 import { POLICY_KEYS, scanHostIdentity } from "../src/domains/config";
 import { policyOverlayFile, policyValue, resolvePolicy } from "../src/domains/config";
 import { composeSessionPrompt, loadPromptExtensions, promptIdentityIn, PromptRejectedError } from "../src/domains/config";
-import { createRunLifecycle, type RunLifecycleEnv, type StartRunOpts } from "./lib/run-lifecycle";
+import { createRunLifecycle, type RunLifecycleEnv, type StartRunOpts } from "../src/domains/lifecycle";
 
 /**
  * Every env var `detectSession` reads. The test runner IS a Claude Code session,

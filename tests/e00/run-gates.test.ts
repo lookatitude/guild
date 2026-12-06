@@ -35,9 +35,9 @@ import {
   type WorkflowClass,
   type WorkflowGraph,
 } from "../../src/domains/lifecycle";
-import { closeAtTurnEnd } from "../../hooks/lib/run-close";
-import { runWorkLoop } from "../../scripts/work-loop";
-import { runGateCommand } from "../../scripts/guild-gate";
+import { closeAtTurnEnd } from "../../src/runtime/hooks/run-close";
+import { runWorkLoop } from "../../src/runtime/cli/work-loop";
+import { runGateCommand } from "../../src/runtime/cli/guild-gate";
 import { approveTeam, gateInputs, writeOpsConsent, writeQualityReport } from "./support/gate-evidence";
 
 const PLUGIN = path.resolve(__dirname, "..", "..");

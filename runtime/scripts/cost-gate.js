@@ -5413,6 +5413,9 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path13 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path13.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES = 1 << 20;
+
 // src/domains/knowledge/publish/source-basis.ts
 var fs9 = __toESM(require("node:fs"));
 var path14 = __toESM(require("node:path"));
@@ -6816,6 +6819,37 @@ var PROVIDER_REGISTRY = [
   { id: "antigravity", kind: "cli", family: "antigravity", bin: "agy", hasAdapter: resultAdapterForFamily("antigravity"), requiresAuth: false }
 ];
 
+// src/domains/config/models/session-identity.ts
+var HOST_TO_MODEL_FAMILY = Object.freeze({
+  claude: "anthropic",
+  codex: "openai",
+  copilot: "openai",
+  cursor: "openai",
+  gemini: "google",
+  antigravity: "google"
+});
+var ENV_SIGNALS = Object.freeze([
+  { env: "GUILD_HOST_FAMILY", fromValue: true },
+  { env: "CLAUDE_PLUGIN_ROOT", family: "claude" },
+  { env: "CLAUDECODE", family: "claude" },
+  { env: "CODEX_HOME", family: "codex" },
+  { env: "CODEX_SANDBOX", family: "codex" },
+  { env: "CURSOR_TRACE_ID", family: "cursor" },
+  { env: "GEMINI_CLI", family: "gemini" }
+]);
+var KNOWN_FAMILIES = /* @__PURE__ */ new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "zed", "aider", "windsurf", "pi"]);
+var SESSION_BINDING_V1_FIELDS = Object.freeze([
+  "schema_version",
+  "run_id",
+  "host_family",
+  "surface",
+  "detected_at",
+  "models",
+  "model_family",
+  "prompt_compose",
+  "evidence"
+]);
+
 // src/domains/config/models/model-discovery-contract.ts
 var FAILURE_REASONS = Object.freeze([
   "timeout_budget_exceeded",
@@ -7571,7 +7605,7 @@ var DEFAULTS = deepFreeze({
      */
     lean_lead: { enabled: true, hands_on_edit_threshold: 8 },
     /**
-     * rf-wi-01 (G1) — registers the guard hooks/lib/lifecycle-gate.ts already reads
+     * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lifecycle-gate.ts already reads
      * tolerantly. enabled: master toggle. adhoc_activity_threshold: ad-hoc (non-skill)
      * activity count before the lifecycle gate advisory fires.
      */
@@ -7792,37 +7826,6 @@ var ALIASES_BY_CANONICAL = (() => {
   }
   return m;
 })();
-
-// src/domains/config/session-binding.ts
-var HOST_TO_MODEL_FAMILY = Object.freeze({
-  claude: "anthropic",
-  codex: "openai",
-  copilot: "openai",
-  cursor: "openai",
-  gemini: "google",
-  antigravity: "google"
-});
-var ENV_SIGNALS = Object.freeze([
-  { env: "GUILD_HOST_FAMILY", fromValue: true },
-  { env: "CLAUDE_PLUGIN_ROOT", family: "claude" },
-  { env: "CLAUDECODE", family: "claude" },
-  { env: "CODEX_HOME", family: "codex" },
-  { env: "CODEX_SANDBOX", family: "codex" },
-  { env: "CURSOR_TRACE_ID", family: "cursor" },
-  { env: "GEMINI_CLI", family: "gemini" }
-]);
-var KNOWN_FAMILIES = /* @__PURE__ */ new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "zed", "aider", "windsurf", "pi"]);
-var SESSION_BINDING_V1_FIELDS = Object.freeze([
-  "schema_version",
-  "run_id",
-  "host_family",
-  "surface",
-  "detected_at",
-  "models",
-  "model_family",
-  "prompt_compose",
-  "evidence"
-]);
 
 // src/domains/config/settings/settings-resolver.ts
 var fs14 = __toESM(require("fs"));

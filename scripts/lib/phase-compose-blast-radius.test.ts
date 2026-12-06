@@ -37,9 +37,9 @@ import {
 } from "../../src/domains/teams";
 import { CANONICAL_PHASES } from "../../src/domains/lifecycle";
 import { buildPrompt } from "../../src/domains/dispatch/index";
-import { appendPhase } from "./run-lifecycle";
+import { appendPhase } from "../../src/domains/lifecycle";
 
-// T0 NOTE: the phase commands call `recordPhase` (hooks/lib/run-trace.ts), a thin
+// T0 NOTE: the phase commands call `recordPhase` (src/runtime/hooks/run-trace.ts), a thin
 // wrapper that resolves runId from the current-run-id sentinel then delegates to
 // `appendPhase`. run-trace.ts cannot be imported under ts-jest (it uses `.js`-suffixed
 // imports the CommonJS resolver can't remap — the same quirk team-file.ts documents),

@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 
 import "../../../src/domains/distribution/index";
 import { continueParkedRun } from "../../../src/domains/lifecycle/index";
-import { defaultResolveHost, startReservedContinuation } from "../../../hooks/lib/run-trace";
+import { defaultResolveHost, startReservedContinuation } from "../../../src/runtime/hooks/run-trace";
 
 const [root, token, parked, at] = process.argv.slice(2) as [string, string, string, string];
 const die = (): never => {

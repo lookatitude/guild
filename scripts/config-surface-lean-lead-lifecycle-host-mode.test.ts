@@ -6,7 +6,7 @@
  * canonical closed config schema, so they were invisible to `config validate/set/
  * resolve/show --sources` and undiscoverable:
  *   - defaults.lean_lead.*      (hooks/lib/lean-lead-guard.ts)
- *   - defaults.lifecycle_gate.* (hooks/lib/lifecycle-gate.ts)
+ *   - defaults.lifecycle_gate.* (src/runtime/hooks/lifecycle-gate.ts)
  *   - host_mode                 (src/domains/config/policy/permission-policy.ts RuntimePermissionConfig)
  *
  * RED-FIRST EVIDENCE (captured before implementation, see rf-wi-01 handoff receipt):

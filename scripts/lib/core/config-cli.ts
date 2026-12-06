@@ -117,7 +117,7 @@ interface DefaultsBlock {
   resume: { enabled: boolean };
   /**
    * R-017: Heartbeat staleness threshold in milliseconds.
-   * hooks/lib/heartbeat.ts:153 reads this via a tolerant reader; absent → DEFAULT_HEARTBEAT_TIMEOUT_MS (600000 ms).
+   * src/domains/lifecycle/runs/record/heartbeat.ts:153 reads this via a tolerant reader; absent → DEFAULT_HEARTBEAT_TIMEOUT_MS (600000 ms).
    * Adding to the closed-key set lets `config validate` accept it and `config set` write it.
    */
   heartbeat_timeout_ms: number;
@@ -146,7 +146,7 @@ interface DefaultsBlock {
    */
   lean_lead: { enabled: boolean; hands_on_edit_threshold: number };
   /**
-   * rf-wi-01 (G1): registers hooks/lib/lifecycle-gate.ts's already-live tolerant
+   * rf-wi-01 (G1): registers src/runtime/hooks/lifecycle-gate.ts's already-live tolerant
    * reader (readLifecycleGateConfig). enabled: master toggle.
    * adhoc_activity_threshold: ad-hoc (non-skill) activity count before the
    * lifecycle-gate advisory fires.
@@ -668,7 +668,7 @@ export const HELP: Record<string, string> = {
   // ── R-017: defaults.heartbeat_timeout_ms
   "defaults.heartbeat_timeout_ms":
     "int > 0 (default 600000 ms = 10 min) — staleness threshold for the heartbeat sentinel. " +
-    "hooks/lib/heartbeat.ts:153 reads this via tolerant reader (fallback = DEFAULT_HEARTBEAT_TIMEOUT_MS). " +
+    "src/domains/lifecycle/runs/record/heartbeat.ts:153 reads this via tolerant reader (fallback = DEFAULT_HEARTBEAT_TIMEOUT_MS). " +
     "Adding to the closed-key set lets config validate accept it and config set write it.",
   // ── R-018: defaults.capability_manifest_ttl_s
   "defaults.capability_manifest_ttl_s":
@@ -700,7 +700,7 @@ export const HELP: Record<string, string> = {
     "advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
   "defaults.lifecycle_gate.enabled":
     "bool (default true) — master toggle for the lifecycle-gate ad-hoc-activity advisory " +
-    "(hooks/lib/lifecycle-gate.ts).",
+    "(src/runtime/hooks/lifecycle-gate.ts).",
   "defaults.lifecycle_gate.adhoc_activity_threshold":
     "int >= 1 (default 20) — ad-hoc (non-skill) activity count before the lifecycle-gate " +
     "advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
@@ -1447,7 +1447,7 @@ const DEFAULTS_ALLOWED_KEYS = new Set([
   "cross_host",   // CR-1/CH-1: cross-host SSH endpoint config (R-015 adds fallback_to_claude)
   "retry",        // R-016: { max_attempts: int, backoff: "immediate"|"linear"|"exponential" }
   "resume",       // R-016: { enabled: bool }
-  "heartbeat_timeout_ms",    // R-017: int ms (hooks/lib/heartbeat.ts tolerant reader)
+  "heartbeat_timeout_ms",    // R-017: int ms (src/domains/lifecycle/runs/record/heartbeat.ts tolerant reader)
   "capability_manifest_ttl_s", // R-018: number s (host-router.ts CR-5 manifest freshness)
   "update",       // plugin-update-lifecycle AC-6: { mode: "auto"|"notify"|"off", cadence_hours: number }
   "allowed_tools",           // R-020: string[] (boundary-config-and-tracking Decision F)

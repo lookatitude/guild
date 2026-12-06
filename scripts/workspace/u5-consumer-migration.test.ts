@@ -9,7 +9,7 @@
  *
  * Consumers under test:
  *   - scripts/workspace/detect.ts       (workspace.mode — NON-inheritable, OD-1 caveat)
- *   - scripts/lib/run-lifecycle.ts      (record_status_runs — inherits)
+ *   - src/domains/lifecycle/runs/record/run-lifecycle.ts      (record_status_runs — inherits)
  *   - src/runtime/cli/agent-team-launcher.ts    (defaults.cross_host — inherits)
  *   - scripts/score-tier.ts            (models.scoreWeights/thresholds/tiers — inherits)
  *
@@ -72,7 +72,7 @@ function writeWorkspaceManifest(dir: string): void {
 // ── Import the consumers that CAN be directly imported ───────────────────────
 
 // run-lifecycle exports readRecordStatusRuns
-import { readRecordStatusRuns } from "../lib/run-lifecycle";
+import { readRecordStatusRuns } from "../../src/domains/lifecycle";
 
 // score-tier exports scoreTier (pure function)
 import { scoreTier } from "../score-tier";
