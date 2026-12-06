@@ -14916,7 +14916,7 @@ var init_upgrade_steps_v3 = __esm({
         if (removed.length === 0) {
           return { status: "skipped", detail: kept.length > 0 ? `kept: ${kept.join(", ")}` : "no init stub left", paths: [] };
         }
-        return { status: "completed", detail: `removed ${removed.join(", ")}${kept.length > 0 ? `; kept ${kept.join(", ")}` : ""}`, paths: removed };
+        return { status: "completed", detail: `${ctx.dryRun ? "would remove" : "removed"} ${removed.join(", ")}${kept.length > 0 ? `; kept ${kept.join(", ")}` : ""}`, paths: removed };
       }
     };
     RUN_SENTINELS = Object.freeze(["current-run-id", "runs/current-run-id"]);
@@ -14956,7 +14956,7 @@ var init_upgrade_steps_v3 = __esm({
         const abs = path20.join(ctx.guildDir, "tools");
         if (lstatSafe(abs)?.isDirectory()) return { status: "skipped", detail: "tools/ exists", paths: [] };
         if (!ctx.dryRun) fs16.mkdirSync(abs, { recursive: true });
-        return { status: "completed", detail: "created tools/", paths: [rel(ctx, abs)] };
+        return { status: "completed", detail: ctx.dryRun ? "would create tools/" : "created tools/", paths: [rel(ctx, abs)] };
       }
     };
     wikiTypes = {
@@ -14975,7 +14975,7 @@ var init_upgrade_steps_v3 = __esm({
           fs16.writeFileSync(file, `${JSON.stringify({ schema_version: WIKI_TYPE_MAP_SCHEMA, folders }, null, 2)}
 `, "utf8");
         }
-        return { status: "completed", detail: `recorded wiki folder(s) ${missing.join(", ")} in the type map; nothing moved`, paths: [rel(ctx, file)] };
+        return { status: "completed", detail: `${ctx.dryRun ? "would record" : "recorded"} wiki folder(s) ${missing.join(", ")} in the type map; nothing moved`, paths: [rel(ctx, file)] };
       }
     };
     policyBlocks = {
@@ -15007,7 +15007,7 @@ var init_upgrade_steps_v3 = __esm({
           fs16.writeFileSync(file, `${JSON.stringify(next, null, 2)}
 `, "utf8");
         }
-        return { status: "completed", detail: `added policy block(s) ${added.join(", ")} with defaults`, paths: [rel(ctx, file)] };
+        return { status: "completed", detail: `${ctx.dryRun ? "would add" : "added"} policy block(s) ${added.join(", ")} with defaults`, paths: [rel(ctx, file)] };
       }
     };
     validate = {
