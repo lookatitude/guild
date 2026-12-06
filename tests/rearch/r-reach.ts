@@ -90,7 +90,7 @@ function isCorpusFile(name: string): boolean {
 // ── Allowlist ─────────────────────────────────────────────────────────────────
 
 export interface AllowlistEntry {
-  /** Path relative to the plugin repo root, e.g. "scripts/evolve-loop.ts". */
+  /** Path relative to the plugin repo root, e.g. "src/runtime/cli/evolve-loop.ts". */
   path: string;
   /** Why this file is legitimately dormant right now (not "TODO" / "leave it"). */
   reason: string;

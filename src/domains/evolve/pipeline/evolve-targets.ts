@@ -37,7 +37,8 @@
  * (span replace) and `compact-history.ts` (inverse record + rollback).
  */
 
-import { frozenList, sealMap, sealSet } from "../kernel";
+import { frozenList, sealMap, sealSet } from "../../kernel";
+import { GUILD_DIR_NAME } from "../../state";
 
 export const EVOLVE_DELTA_SCHEMA = "guild.evolve_delta.v1" as const;
 
@@ -156,7 +157,7 @@ export function classifyAutoPath(target: EvolveTarget): AutoPathVerdict {
       `compile + D5 + adapter-matrix tests (R74)`
     : home === "plugin"
       ? `'${target}' is plugin machinery: the auto path may only write a candidate under ` +
-        `the plugin's own .guild/evolve/, never the install tree (KTD18)`
+        `the plugin's own ${GUILD_DIR_NAME}/evolve/, never the install tree (KTD18)`
       : `'${target}' is not on the cheap curator's auto path (${[...AUTO_PATH_TARGETS].join(", ")})`;
   return { allowed: false, target, home, next_need: "operator", reason };
 }
@@ -201,7 +202,7 @@ export {
   type BlockUnit,
   type PermissionContentReason,
   type PermissionContentVerdict,
-} from "../security";
+} from "../../security";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // File class beats the target token (codex G-lane r1 #2)

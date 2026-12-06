@@ -1,5 +1,5 @@
 /**
- * scripts/rollback-walker.test.ts
+ * src/runtime/cli/rollback-walker.test.ts
  *
  * The compact-history walker (KTD48 / R60). The suite it replaces seeded
  * `v1/v2/v3` snapshot dirs and asserted a whole-file restore proposal; that tree is
@@ -20,12 +20,12 @@ import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
 
-import { createGuildStorage } from "../src/domains/state";
-import { applyEvolveDelta } from "../src/domains/evolve";
-import { projectTargetRoot } from "../src/domains/evolve";
-import { sha256, type EvolveDelta } from "../src/domains/evolve";
-import { compactHistoryPath } from "../src/domains/evolve";
-import { locatePlaybookSpan } from "../src/domains/knowledge";
+import { createGuildStorage } from "../../domains/state";
+import { applyEvolveDelta } from "../../domains/evolve";
+import { projectTargetRoot } from "../../domains/evolve";
+import { sha256, type EvolveDelta } from "../../domains/evolve";
+import { compactHistoryPath } from "../../domains/evolve";
+import { locatePlaybookSpan } from "../../domains/knowledge";
 
 const SCRIPT = path.resolve(__dirname, "rollback-walker.ts");
 

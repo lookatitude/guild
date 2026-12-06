@@ -182,4 +182,23 @@ describe("moved-domain failing mode", () => {
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
     expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
   });
+
+  test("an upward import from evolve fails the run", () => {
+    const root = tree({
+      "src/domains/evolve/pipeline/a.ts": 'import { b } from "../../distribution";\nexport const a = b;\n',
+      "src/domains/distribution/index.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("export * in the evolve index, process.env and a .guild path in evolve fail the run", () => {
+    const root = tree({
+      "src/domains/evolve/index.ts": 'export * from "./reflect/a";\n',
+      "src/domains/evolve/reflect/a.ts": "export const a = process.env.X;\n",
+      "src/domains/evolve/evals/b.ts": 'export const b = ".guild/evolve";\n',
+    });
+    expect(lint(root, "index-named-exports").status).toBe(1);
+    expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
 });

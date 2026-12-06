@@ -11,8 +11,8 @@ import { describe, it, expect } from "bun:test";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 import { classifyIntake } from "../../scripts/lib/classify-intake";
-import { validateExploreV1, EXPLORE_V1_EXAMPLE } from "../../scripts/lib/explore-schema";
-import { validateDefineV1, DEFINE_V1_EXAMPLE } from "../../scripts/lib/define-schema";
+import { validateExploreV1, EXPLORE_V1_EXAMPLE } from "../../src/domains/lifecycle";
+import { validateDefineV1, DEFINE_V1_EXAMPLE } from "../../src/domains/lifecycle";
 
 describe("SC-W1-9 — additive pure surfaces are deterministic (A/B)", () => {
   it("classifyIntake: same prompt ⇒ byte-identical result", () => {

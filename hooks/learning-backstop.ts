@@ -9,7 +9,7 @@
  *          exists for EVERY phase recorded in run.yaml's `phases_log`, even
  *          when the model forgot to emit one at the phase boundary. The
  *          emitted record is the no-op all-`none` 12-target verdict, marked
- *          `backstop: true` (see hooks/lib/learning-backstop.ts for the
+ *          `backstop: true` (see src/domains/evolve/reflect/learning-backstop.ts for the
  *          sweep + phase-token mapping).
  *
  * Only fires when:
@@ -32,7 +32,7 @@ import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "./lib/guild-root.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
-import { runLearningBackstop } from "./lib/learning-backstop.js";
+import { runLearningBackstop } from "../src/domains/evolve/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
 

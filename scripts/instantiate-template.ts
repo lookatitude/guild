@@ -38,8 +38,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { instantiateTemplate, type InstantiateResult } from "./lib/template-schema";
-import { validateExploreV1 } from "./lib/explore-schema";
-import { validateDefineV1 } from "./lib/define-schema";
+import { validateExploreV1 } from "../src/domains/lifecycle";
+import { validateDefineV1 } from "../src/domains/lifecycle";
 import { resolvePluginRoot } from "../src/domains/kernel";
 import {
   RUNTIME_SUBTREE_SEGMENTS,

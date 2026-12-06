@@ -1,7 +1,7 @@
 /**
- * scripts/lib/define-test-matrix.test.ts
+ * src/domains/evolve/evals/define-test-matrix.test.ts
  *
- * Anti-vacuous TDD suite for scripts/lib/define-test-matrix.ts — the LW2-5
+ * Anti-vacuous TDD suite for src/domains/evolve/evals/define-test-matrix.ts — the LW2-5
  * contract-driven test-matrix generator (spec SC-W2-4 / ADR AC32 step 17).
  *
  * Wave context (BY POINTER): .guild/spec/universal-host-p2-wave2.md — SC-W2-4 (F-3).
@@ -30,7 +30,7 @@ import {
 // Named-import contract proof (SC-W2-4): the matrix is built ON these Wave-1
 // exports — importing them here is the compile-time guard that they exist with
 // these names/shapes. A type-only use keeps it a pure compile-time assertion.
-import { acceptanceCriterionIds } from "./define-schema";
+import { acceptanceCriterionIds } from "../../lifecycle";
 import {
   checkTraceability,
   type TraceabilityReport,

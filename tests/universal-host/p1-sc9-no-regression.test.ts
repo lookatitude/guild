@@ -42,7 +42,7 @@ import {
   PHASES,
 } from "../../scripts/lib/permission-policy-schema";
 import { resolveRung } from "../../src/domains/config/index";
-import { deepEqualCanonical, canonicalJSON } from "../../scripts/lib/routing-ab-contract";
+import { deepEqualCanonical, canonicalJSON } from "../../src/domains/evolve";
 import {
   makeAdvisoryRecord,
   validateAdvisoryRecord,

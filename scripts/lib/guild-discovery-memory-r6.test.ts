@@ -14,7 +14,7 @@ import {
   assertProjectCreatedArtifactPath,
   resolveGuildArtifactPath,
 } from "./guild-artifact-paths";
-import { collectBenchmarkGuildArtifacts } from "./benchmark-guild-artifacts";
+import { collectBenchmarkGuildArtifacts } from "../../src/domains/evolve";
 import { anchorFreeTempBase } from "../../tests/support/temp-base";
 
 function mkTmp(): string {

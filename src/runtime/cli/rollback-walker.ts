@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
 /**
- * scripts/rollback-walker.ts
+ * src/runtime/cli/rollback-walker.ts
  *
  * `maintain rollback <skill> [n]` — the compact-history walker (KTD48 / R60).
  *
@@ -21,7 +21,7 @@
  *                 file in a state no entry describes.
  *
  * Usage:
- *   scripts/rollback-walker.ts --skill <slug> [--steps <n>] [--apply] [--cwd <path>]
+ *   src/runtime/cli/rollback-walker.ts --skill <slug> [--steps <n>] [--apply] [--cwd <path>]
  *
  * Reads:  the compact history for <slug> (runtime storage class, off the repo).
  * Writes: NOTHING without --apply; with it, only the named spans.
@@ -36,8 +36,8 @@
 
 import * as path from "path";
 
-import { readCompactHistory, rollbackEvolve, type EvolveHistoryEntry } from "../src/domains/evolve";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { readCompactHistory, rollbackEvolve, type EvolveHistoryEntry } from "../../domains/evolve";
+import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
 
 // ── CLI parsing ────────────────────────────────────────────────────────────
 

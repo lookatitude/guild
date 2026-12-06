@@ -1,5 +1,5 @@
 /**
- * scripts/evolve-loop.test.ts
+ * src/runtime/cli/evolve-loop.test.ts
  *
  * TDD for evolve-loop.ts — §11.2 top-level orchestration wrapper.
  * Verifies:
@@ -19,7 +19,7 @@ import * as fs from "fs";
 import * as os from "os";
 
 const SCRIPT = path.resolve(__dirname, "evolve-loop.ts");
-const FIXTURES = path.resolve(__dirname, "fixtures");
+const FIXTURES = path.resolve(__dirname, "../../../scripts/fixtures");
 
 function runScript(args: string[]): { exitCode: number; stdout: string; stderr: string } {
   const result = spawnSync("npx", ["tsx", SCRIPT, ...args], {

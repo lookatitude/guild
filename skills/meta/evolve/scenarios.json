@@ -6,7 +6,7 @@
       "answer_key": "FLIP-REPORT",
       "options": "RUN-SCRIPT|HAND-AUTHOR",
       "expected": "RUN-SCRIPT",
-      "setup": "Step 6 of the pipeline. grading.json exists. You are about to produce flip-report.md. Do you run scripts/flip-report.ts against grading.json, or write the flip report yourself from the grading numbers (same content, hand-formatted with the frontmatter fields)?"
+      "setup": "Step 6 of the pipeline. grading.json exists. You are about to produce flip-report.md. Do you run src/runtime/cli/flip-report.ts against grading.json, or write the flip report yourself from the grading numbers (same content, hand-formatted with the frontmatter fields)?"
     },
     {
       "id": "S2-b-drift-at-gate",

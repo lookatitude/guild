@@ -31,8 +31,8 @@ import {
 } from "./template-schema";
 import * as templateShim from "./template-schema";
 import * as templateModule from "../../src/domains/teams/index";
-import { EXPLORE_SCHEMA_VERSION, validateExploreV1 } from "./explore-schema";
-import { DEFINE_SCHEMA_VERSION, validateDefineV1 } from "./define-schema";
+import { EXPLORE_SCHEMA_VERSION, validateExploreV1 } from "../../src/domains/lifecycle";
+import { DEFINE_SCHEMA_VERSION, validateDefineV1 } from "../../src/domains/lifecycle";
 
 describe("guild.template.v1 — constant + valid example", () => {
   it("keeps scripts/lib/template-schema as a compatibility shim over src/modules/templates", () => {

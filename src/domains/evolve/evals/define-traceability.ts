@@ -1,5 +1,5 @@
 /**
- * scripts/lib/define-traceability.ts
+ * src/domains/evolve/evals/define-traceability.ts
  *
  * LW1-5 of universal-host P2 Wave 1 (spec SC-W1-3 / ADR AC32) — the AC-id
  * TRACEABILITY CHECKER. Given a `guild.define.v1` artifact and a downstream chain
@@ -33,7 +33,8 @@
  *    orphans AND the define declares at least one AC id.
  */
 
-import { acceptanceCriterionIds } from "./define-schema";
+import { deepFreeze } from "../../kernel";
+import { acceptanceCriterionIds } from "../../lifecycle";
 
 // ---------------------------------------------------------------------------
 // Stages — the fixed, ordered chain (declaration order = report order)
@@ -233,12 +234,12 @@ export function checkTraceability(define: unknown, chain: unknown): Traceability
  * A fully-traced chain over the DEFINE_V1_EXAMPLE ids ("AC-1", "AC-2"). Frozen,
  * deterministic — no clock/random. LW1-8 builds the authoritative fixtures.
  */
-export const TRACE_CHAIN_EXAMPLE: TraceChain = {
+export const TRACE_CHAIN_EXAMPLE: TraceChain = deepFreeze({
   plan: { resolved_ids: ["AC-1", "AC-2"] },
   build_receipt: { resolved_ids: ["AC-1", "AC-2"] },
   qa: { resolved_ids: ["AC-1", "AC-2"] },
   release_gate: { resolved_ids: ["AC-1", "AC-2"] },
-};
+});
 
 /**
  * Deterministic smoke check. Returns `{ pass, details }`; NO process IO, never exits.
