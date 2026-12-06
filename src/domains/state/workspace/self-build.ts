@@ -1,5 +1,5 @@
 /**
- * hooks/lib/self-build.ts
+ * src/domains/state/workspace/self-build.ts
  *
  * Single shared predicate for "is this session working on the Guild plugin
  * itself" (self-build context). Consumed by:

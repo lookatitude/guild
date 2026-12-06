@@ -1,5 +1,5 @@
 /**
- * hooks/lib/__tests__/self-build.test.ts
+ * src/domains/state/workspace/self-build.test.ts
  *
  * Pins the self-build marker contract against REAL files, not fixtures —
  * the whole point of this module is that the marker previously drifted
@@ -14,10 +14,10 @@ import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 
-import { SELF_BUILD_MARKER, detectSelfBuild } from "../self-build.js";
+import { SELF_BUILD_MARKER, detectSelfBuild } from "./self-build.js";
 
 // hooks/lib/__tests__ → hooks/lib → hooks → plugin (the real plugin repo root).
-const PLUGIN_ROOT = path.resolve(__dirname, "..", "..", "..");
+const PLUGIN_ROOT = path.resolve(__dirname, "..", "..", "..", "..");
 
 describe("self-build.ts — SELF_BUILD_MARKER against the REAL repo", () => {
   it("plugin/AGENTS.md on disk still contains the marker", () => {
@@ -106,7 +106,7 @@ describe("self-build.ts — the session banner uses the one detector", () => {
   // how the two drifted once. Its TypeScript port imports the detector instead.
   it("session-banner.ts calls detectSelfBuild and holds no marker literal of its own", () => {
     const content = fs.readFileSync(path.join(PLUGIN_ROOT, "hooks", "session-banner.ts"), "utf8");
-    expect(content).toContain('import { detectSelfBuild } from "./lib/self-build.js";');
+    expect(content).toContain('import { detectSelfBuild } from "../src/domains/state/index.js";');
     expect(content).toContain("detectSelfBuild(cwd)");
     expect(content).not.toContain(SELF_BUILD_MARKER);
   });

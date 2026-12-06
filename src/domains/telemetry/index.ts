@@ -344,3 +344,7 @@ export {
 export {
   emitReadbackDegradation,
 } from "./capture/emit-readback-degradation";
+export {
+  isWorkerInvocation,
+  resolveLaneAttribution,
+} from "./capture/lane-attribution";

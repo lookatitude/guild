@@ -183,7 +183,7 @@ import {
   toolDenialSignature,
   type ToolDenialCause,
 } from "../src/domains/telemetry/index.js";
-import { resolveLaneAttribution } from "./lib/lane-attribution.js";
+import { resolveLaneAttribution } from "../src/domains/telemetry/capture/lane-attribution.js";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 

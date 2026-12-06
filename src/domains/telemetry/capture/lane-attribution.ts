@@ -1,5 +1,5 @@
 /**
- * hooks/lib/lane-attribution.ts
+ * src/domains/telemetry/capture/lane-attribution.ts
  *
  * Single-source-of-truth "is this invocation a dispatched lane worker's own
  * session?" resolution — oir-wi-57 round-5 fix.
@@ -28,7 +28,8 @@
  *     lead's own by hooks/lib/lean-lead-guard.ts.
  */
 
-import { isSafeLaneId } from "../../src/domains/kernel";
+import { isSafeLaneId } from "../../kernel";
+import { processEnv } from "../../state";
 
 /** Fixed sentinel stamped only when a worker is identified but neither of
  * its own id candidates is safely stampable — guarantees an identified
@@ -38,7 +39,7 @@ export const UNATTRIBUTED_WORKER_LANE_ID = "unattributed-worker";
 /** True iff THIS invocation's own env identifies it as a dispatched lane
  * worker's session — presence only, regardless of whether either value is
  * safe to stamp. Empty-string values do not count as "present". */
-export function isWorkerInvocation(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isWorkerInvocation(env: NodeJS.ProcessEnv = processEnv()): boolean {
   const laneId = env["GUILD_LANE_ID"];
   const taskId = env["GUILD_TASK_ID"];
   return (
@@ -57,7 +58,7 @@ export function isWorkerInvocation(env: NodeJS.ProcessEnv = process.env): boolea
  * stampable, and `undefined` only when this is genuinely not a worker
  * invocation at all.
  */
-export function resolveLaneAttribution(env: NodeJS.ProcessEnv = process.env): string | undefined {
+export function resolveLaneAttribution(env: NodeJS.ProcessEnv = processEnv()): string | undefined {
   for (const candidate of [env["GUILD_LANE_ID"], env["GUILD_TASK_ID"]]) {
     if (typeof candidate === "string" && candidate.length > 0 && isSafeLaneId(candidate)) {
       return candidate;

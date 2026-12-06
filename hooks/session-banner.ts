@@ -23,7 +23,7 @@ import { defineHook, hookExit } from "./lib/hook-io.js";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { detectSelfBuild } from "./lib/self-build.js";
+import { detectSelfBuild } from "../src/domains/state/index.js";
 import { ensureStorageLayout } from "../src/domains/state/index.js";
 import { writeHostCapability } from "../scripts/write-host-capability.js";
 import { ownPluginRoot } from "../src/domains/kernel";

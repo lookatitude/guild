@@ -7272,6 +7272,12 @@ var init_benchmark_guild_artifacts = __esm({
   }
 });
 
+// src/domains/state/workspace/self-build.ts
+var init_self_build = __esm({
+  "src/domains/state/workspace/self-build.ts"() {
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -7320,6 +7326,7 @@ var init_state = __esm({
     init_workspace_manifest();
     init_guild_artifact_paths();
     init_benchmark_guild_artifacts();
+    init_self_build();
   }
 });
 
@@ -25168,6 +25175,36 @@ var init_config_ui_surface = __esm({
   }
 });
 
+// src/domains/config/capability/routing-ab-contract.ts
+function canonicalJSON(value) {
+  return JSON.stringify(canonicalize2(value));
+}
+function canonicalize2(value) {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(canonicalize2);
+  const obj = value;
+  const out = {};
+  for (const key of Object.keys(obj).sort()) {
+    const v = obj[key];
+    if (v === void 0) continue;
+    out[key] = canonicalize2(v);
+  }
+  return out;
+}
+function deepEqualCanonical(a, b) {
+  return canonicalJSON(a) === canonicalJSON(b);
+}
+function compareRoutingAb(expected, actual) {
+  const e = canonicalJSON(expected);
+  const a = canonicalJSON(actual);
+  if (e === a) return { equal: true };
+  return { equal: false, expected_canonical: e, actual_canonical: a };
+}
+var init_routing_ab_contract = __esm({
+  "src/domains/config/capability/routing-ab-contract.ts"() {
+  }
+});
+
 // src/domains/config/index.ts
 var config_exports = {};
 __export(config_exports, {
@@ -25333,6 +25370,7 @@ __export(config_exports, {
   buildModelInspection: () => buildModelInspection,
   buildPrompt: () => buildPrompt,
   buildSessionContext: () => buildSessionContext,
+  canonicalJSON: () => canonicalJSON,
   canonicalPolicyKey: () => canonicalPolicyKey,
   canonicalYamlFlat: () => canonicalYamlFlat,
   claimPrompt: () => claimPrompt,
@@ -25342,6 +25380,7 @@ __export(config_exports, {
   claudeConfigRoots: () => claudeConfigRoots,
   codexConfigHome: () => codexConfigHome,
   coerceCapabilityBlock: () => coerceCapabilityBlock,
+  compareRoutingAb: () => compareRoutingAb,
   compareVersions: () => compareVersions,
   compatibilityUsageForRead: () => compatibilityUsageForRead,
   composePrompt: () => composePrompt,
@@ -25354,6 +25393,7 @@ __export(config_exports, {
   createRunLocalState: () => createRunLocalState,
   createStore: () => createStore,
   decisionFor: () => decisionFor,
+  deepEqualCanonical: () => deepEqualCanonical,
   deepMerge: () => deepMerge,
   defaultEvidenceStateForTarget: () => defaultEvidenceStateForTarget,
   defaultIsValidValue: () => defaultIsValidValue,
@@ -25665,6 +25705,7 @@ var init_config2 = __esm({
     init_config_ui_surface();
     init_adoption_manifest();
     init_project_definition_ref();
+    init_routing_ab_contract();
     MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   }
 });
@@ -29303,6 +29344,10 @@ var path30 = __toESM(require("path"));
 var CANONICAL_EVENTS_RELPATH = path30.join("logs", "v1.4-events.jsonl");
 
 // src/domains/telemetry/capture/emit-readback-degradation.ts
+init_state();
+
+// src/domains/telemetry/capture/lane-attribution.ts
+init_kernel();
 init_state();
 
 // src/domains/knowledge/write/harvest.ts

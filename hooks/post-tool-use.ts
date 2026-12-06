@@ -37,7 +37,7 @@ import { isSafeLaneId, isSafeRunId } from "../src/domains/kernel";
 import type { TraceTokens } from "../src/domains/lifecycle/index.js";
 import type * as TraceV2 from "../src/domains/lifecycle/index.js";
 import { resolveDispatchAttribution } from "./lib/dispatch-attribution.js";
-import { resolveLaneAttribution } from "./lib/lane-attribution.js";
+import { resolveLaneAttribution } from "../src/domains/telemetry/capture/lane-attribution.js";
 // HK-06: durable-surface (wiki/review/handoffs/provenance) PostToolUse scrub-in-place (D-SECRETS).
 import {
   scrubbedWrite,

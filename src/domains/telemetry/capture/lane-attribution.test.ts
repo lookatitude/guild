@@ -1,5 +1,5 @@
 /**
- * hooks/lib/__tests__/lane-attribution.test.ts
+ * src/domains/telemetry/capture/lane-attribution.test.ts
  *
  * oir-wi-57 round-5 fix: `isWorkerInvocation` / `resolveLaneAttribution`
  * replace the ad-hoc `GUILD_LANE_ID ?? GUILD_TASK_ID` pattern that was
@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect } from "bun:test";
-import { isWorkerInvocation, resolveLaneAttribution, UNATTRIBUTED_WORKER_LANE_ID } from "../lane-attribution";
+import { isWorkerInvocation, resolveLaneAttribution, UNATTRIBUTED_WORKER_LANE_ID } from "./lane-attribution";
 
 describe("lane-attribution — isWorkerInvocation", () => {
   it("is false when neither var is set", () => {

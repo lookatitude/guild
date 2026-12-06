@@ -7807,6 +7807,12 @@ var init_benchmark_guild_artifacts = __esm({
   }
 });
 
+// src/domains/state/workspace/self-build.ts
+var init_self_build = __esm({
+  "src/domains/state/workspace/self-build.ts"() {
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -7855,6 +7861,7 @@ var init_state = __esm({
     init_workspace_manifest();
     init_guild_artifact_paths();
     init_benchmark_guild_artifacts();
+    init_self_build();
   }
 });
 
@@ -12888,6 +12895,14 @@ var init_emit_readback_degradation = __esm({
   }
 });
 
+// src/domains/telemetry/capture/lane-attribution.ts
+var init_lane_attribution = __esm({
+  "src/domains/telemetry/capture/lane-attribution.ts"() {
+    init_kernel();
+    init_state();
+  }
+});
+
 // src/domains/telemetry/index.ts
 var init_telemetry = __esm({
   "src/domains/telemetry/index.ts"() {
@@ -12908,6 +12923,7 @@ var init_telemetry = __esm({
     init_trace_v2();
     init_run_events();
     init_emit_readback_degradation();
+    init_lane_attribution();
   }
 });
 
@@ -25612,6 +25628,12 @@ var init_config_ui_surface = __esm({
   }
 });
 
+// src/domains/config/capability/routing-ab-contract.ts
+var init_routing_ab_contract = __esm({
+  "src/domains/config/capability/routing-ab-contract.ts"() {
+  }
+});
+
 // src/domains/config/index.ts
 var init_config2 = __esm({
   "src/domains/config/index.ts"() {
@@ -25692,6 +25714,7 @@ var init_config2 = __esm({
     init_config_ui_surface();
     init_adoption_manifest();
     init_project_definition_ref();
+    init_routing_ab_contract();
   }
 });
 

@@ -822,3 +822,8 @@ export {
   MAX_RELATIVE_PATH,
   MAX_SKILLS,
 } from "./capability/project-definition-ref";
+export {
+  canonicalJSON,
+  compareRoutingAb,
+  deepEqualCanonical,
+} from "./capability/routing-ab-contract";

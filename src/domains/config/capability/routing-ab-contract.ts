@@ -1,5 +1,5 @@
 /**
- * scripts/lib/routing-ab-contract.ts
+ * src/domains/config/capability/routing-ab-contract.ts
  *
  * P1-L0 FOUNDATION — C4: the **routing A/B compare contract**. The decision surfaces
  * were CLOSED at G-spec; this module restates them and ships the canonical-JSON
@@ -26,8 +26,8 @@
  */
 
 // Re-export the two surface SHAPES so L7/Ltest import them from one contract module.
-export type { RoutingDecision } from "../../src/domains/config/index";
-export type { SelectResult } from "../../src/domains/config/index";
+export type { RoutingDecision } from "../index";
+export type { SelectResult } from "../index";
 
 // ---------------------------------------------------------------------------
 // Canonical JSON (recursively sorted keys)

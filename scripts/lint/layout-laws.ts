@@ -1938,8 +1938,11 @@ const LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"] as const;
 const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
   ["scripts/lib/retention.ts", ["state/storage/guild-root", "state/storage/ensure-storage-layout"]],
   ["src/runtime/cli/ensure-storage-layout.ts", ["state/storage/ensure-storage-layout"]],
-  // The PreToolUse hot path reads one write classifier; the config index would bloat it.
-  ["hooks/pre-tool-use.ts", ["config/capability/context-manager-contract"]],
+  // Tool-use hot paths read a write classifier and lane attribution; the full indexes would be evaluated per call.
+  ["hooks/pre-tool-use.ts", ["config/capability/context-manager-contract", "telemetry/capture/lane-attribution"]],
+  ["hooks/post-tool-use.ts", ["telemetry/capture/lane-attribution"]],
+  ["hooks/lib/lean-lead-guard.ts", ["telemetry/capture/lane-attribution"]],
+  ["hooks/lib/lifecycle-gate.ts", ["telemetry/capture/lane-attribution"]],
   // The capability-profile CLI reads two config defaults; the config index adds ~100 KB.
   ["scripts/capability-profile.ts", ["config/settings/config-defaults", "config/capability/candidate-surface", "config/capability/profile-emit", "config/capability/project-capability-profile", "state/storage/ensure-storage-layout"]],
   // K01 (CW-13): avoids pulling recall/harvest into learn runtime bundles.

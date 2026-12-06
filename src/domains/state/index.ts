@@ -301,3 +301,6 @@ export { assertProjectCreatedArtifactPath, resolveGuildArtifactPath } from "./st
 export {
   collectBenchmarkGuildArtifacts,
 } from "./storage/benchmark-guild-artifacts";
+export {
+  detectSelfBuild,
+} from "./workspace/self-build";

@@ -113,7 +113,7 @@ import {
   safeIdent,
   safePhase,
 } from "./reanchor.js";
-import { isWorkerInvocation } from "./lane-attribution.js";
+import { isWorkerInvocation } from "../../src/domains/telemetry/capture/lane-attribution.js";
 import { extractHandoffEnvelope, validateHandoffV2 } from "../../src/domains/review/index.js";
 import { validateRunId } from "../../scripts/lib/run-lifecycle.js";
 import { validateEvent } from "../../scripts/v1.4-log-validator.js";

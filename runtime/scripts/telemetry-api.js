@@ -3145,6 +3145,7 @@ __export(index_exports, {
   isSafeRunId: () => isSafeRunId,
   isValidCheckpointShape: () => isValidCheckpointShape,
   isValidReceiptRecordShape: () => isValidReceiptRecordShape,
+  isWorkerInvocation: () => isWorkerInvocation,
   journalIdentityDrift: () => journalIdentityDrift,
   journalLockPath: () => journalLockPath,
   laneFallbackPath: () => laneFallbackPath,
@@ -3183,6 +3184,7 @@ __export(index_exports, {
   repairTornTail: () => repairTornTail,
   resolveComparisonTarget: () => resolveComparisonTarget,
   resolveJournalIdentity: () => resolveJournalIdentity,
+  resolveLaneAttribution: () => resolveLaneAttribution,
   resolveTraceV2Fields: () => resolveTraceV2Fields,
   rotate: () => rotate,
   routeRecommendation: () => routeRecommendation,
@@ -14476,6 +14478,22 @@ function emitReadbackDegradation(cwd, runId, taskId, specialist, out = (msg) => 
   }
 }
 
+// src/domains/telemetry/capture/lane-attribution.ts
+var UNATTRIBUTED_WORKER_LANE_ID = "unattributed-worker";
+function isWorkerInvocation(env = processEnv()) {
+  const laneId = env["GUILD_LANE_ID"];
+  const taskId = env["GUILD_TASK_ID"];
+  return typeof laneId === "string" && laneId.length > 0 || typeof taskId === "string" && taskId.length > 0;
+}
+function resolveLaneAttribution(env = processEnv()) {
+  for (const candidate of [env["GUILD_LANE_ID"], env["GUILD_TASK_ID"]]) {
+    if (typeof candidate === "string" && candidate.length > 0 && isSafeLaneId(candidate)) {
+      return candidate;
+    }
+  }
+  return isWorkerInvocation(env) ? UNATTRIBUTED_WORKER_LANE_ID : void 0;
+}
+
 // src/domains/telemetry/index.ts
 var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
 // Annotate the CommonJS export names for ESM import in node:
@@ -14545,6 +14563,7 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   isSafeRunId,
   isValidCheckpointShape,
   isValidReceiptRecordShape,
+  isWorkerInvocation,
   journalIdentityDrift,
   journalLockPath,
   laneFallbackPath,
@@ -14583,6 +14602,7 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   repairTornTail,
   resolveComparisonTarget,
   resolveJournalIdentity,
+  resolveLaneAttribution,
   resolveTraceV2Fields,
   rotate,
   routeRecommendation,

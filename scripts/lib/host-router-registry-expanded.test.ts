@@ -31,7 +31,7 @@ import {
 import { binaryForHostKind } from "./team-backend";
 import type { HostKind } from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../write-host-capability";
-import { canonicalJSON } from "./routing-ab-contract";
+import { canonicalJSON } from "../../src/domains/config/index";
 
 const NOW = Date.parse("2026-06-15T12:00:00Z");
 const FRESH = "2026-06-15T11:59:00Z";

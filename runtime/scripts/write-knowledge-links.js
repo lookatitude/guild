@@ -6531,6 +6531,12 @@ var init_benchmark_guild_artifacts = __esm({
   }
 });
 
+// src/domains/state/workspace/self-build.ts
+var init_self_build = __esm({
+  "src/domains/state/workspace/self-build.ts"() {
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -6579,6 +6585,7 @@ var init_state = __esm({
     init_workspace_manifest();
     init_guild_artifact_paths();
     init_benchmark_guild_artifacts();
+    init_self_build();
   }
 });
 
@@ -11349,6 +11356,12 @@ var init_config_ui_surface = __esm({
   }
 });
 
+// src/domains/config/capability/routing-ab-contract.ts
+var init_routing_ab_contract = __esm({
+  "src/domains/config/capability/routing-ab-contract.ts"() {
+  }
+});
+
 // src/domains/config/index.ts
 var init_config2 = __esm({
   "src/domains/config/index.ts"() {
@@ -11429,6 +11442,7 @@ var init_config2 = __esm({
     init_config_ui_surface();
     init_adoption_manifest();
     init_project_definition_ref();
+    init_routing_ab_contract();
   }
 });
 
@@ -14331,6 +14345,10 @@ var path25 = __toESM(require("path"));
 var CANONICAL_EVENTS_RELPATH = path25.join("logs", "v1.4-events.jsonl");
 
 // src/domains/telemetry/capture/emit-readback-degradation.ts
+init_state();
+
+// src/domains/telemetry/capture/lane-attribution.ts
+init_kernel();
 init_state();
 
 // src/domains/knowledge/write/harvest.ts

@@ -113,7 +113,7 @@ import * as path from "node:path";
 import { loadRunState } from "./run-state.js";
 import { readAllEvents, ORPHAN_RESULT_EXCERPT } from "../../src/domains/lifecycle/index.js";
 import { safeIdent } from "./reanchor.js";
-import { isWorkerInvocation } from "./lane-attribution.js";
+import { isWorkerInvocation } from "../../src/domains/telemetry/capture/lane-attribution.js";
 import { validateRunId } from "../../scripts/lib/run-lifecycle.js";
 // rf-wi-01 (v23x-deferred-followups G1): the canonical `defaults.lean_lead.*` default
 // values (single source of truth — src/domains/config/settings/config-schema.ts CONFIG_SCHEMA derives

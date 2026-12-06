@@ -41,7 +41,7 @@ import {
   canonicalJSON,
   deepEqualCanonical,
   compareRoutingAb,
-} from "../../scripts/lib/routing-ab-contract";
+} from "../../src/domains/config/index";
 import {
   routingAbCases,
   runRoutingCase,
