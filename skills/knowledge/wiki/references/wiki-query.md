@@ -35,7 +35,7 @@ Check page count first (`§10.5`); over ~200 with no MCP, queries still run via 
 
 ## MCP-availability gate (R-019)
 
-Implements the MCP degradation contract (FDC-13; resolved key `mcp.stdio_available`, default `true`). **Before any guild-memory MCP call** — the >200-page BM25 `search` above AND the federated `wiki_search`/`wiki_get`/`wiki_list` fan-out — read `mcp.stdio_available` from the resolved settings (`read-guild-config.ts`). When it is **false**, skip the MCP entirely and recall via the filesystem scanner `fsScan` (`scripts/lib/fs-scanner.ts`):
+Implements the MCP degradation contract (FDC-13; resolved key `mcp.stdio_available`, default `true`). **Before any guild-memory MCP call** — the >200-page BM25 `search` above AND the federated `wiki_search`/`wiki_get`/`wiki_list` fan-out — read `mcp.stdio_available` from the resolved settings (`read-guild-config.ts`). When it is **false**, skip the MCP entirely and recall via the filesystem scanner `fsScan` (`src/domains/knowledge/sources/wiki/fs-scanner.ts`):
 
 **Consume contract (do not violate):**
 - Signature: `fsScan(query: string, guildRoot: string, opts?: { limit?, dirs?, extensions? }): FsScanResult | null`. `guildRoot` is the repo root (`.guild/` is resolved from it); default `dirs` are `["wiki","runs"]`.

@@ -156,7 +156,7 @@ const MODULE_HEADER = /^\/\/ (\S+)$/gm;
 const OWN_PACKAGE_NODE_MODULES = [
   "node_modules/",                  // build cwd === hooks/ (historical)
   "hooks/node_modules/",            // build cwd === plugin root (compile step)
-  "mcp-servers/guild-memory/node_modules/",
+  "src/runtime/mcp/knowledge/node_modules/",
   "src/runtime/mcp/telemetry/node_modules/",
   "scripts/node_modules/",          // runtime/scripts/* bundles resolve from scripts/
 ];

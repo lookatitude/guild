@@ -47,13 +47,6 @@ export {
   main as checkDocSyncMain,
   resolveUserFacingSkillPaths,
 } from "./check-doc-sync";
-export {
-  DEFAULT_CONCERN_ENUM,
-  type LabelTaxonomy,
-  lintWiki,
-  main as wikiLintChecksMain,
-  readLabelTaxonomy,
-} from "./wiki-lint-checks";
 
 // ── consumed outside the domain (T16: every importer goes through this index) ──
 export {

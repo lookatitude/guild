@@ -9,7 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { stampWikiTree } from "./stamp-recall-importance";
-import { parseRecallImportance } from "./lib/ingest-importance";
+import { parseRecallImportance } from "../src/domains/knowledge";
 
 function mkWiki(pages: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "guild-stamp-"));

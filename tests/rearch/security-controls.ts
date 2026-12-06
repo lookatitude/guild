@@ -14,7 +14,7 @@
  *
  * Sources audited:
  *   - hooks/lib/security/   (enforce, mcp-hash-pin, scrubbed-write, secrets, config, events)
- *   - src/domains/knowledge/recall-protect.ts (D-RECALL exemplar)
+ *   - src/domains/knowledge/retrieval/recall-protect.ts (D-RECALL exemplar)
  *   - src/domains/security/policy/safe-object.ts (proto-poison guard)
  *   - src/domains/security/policy/share-set.ts + scripts/dot-guild/scrub.ts (share-set redaction)
  *   - scripts/dot-guild/audit.ts (SC-7 scrub-coverage gap check)
@@ -104,10 +104,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
     what_it_protects:
       "Prompt-injection via recalled wiki content: a hostile wiki chunk carrying " +
       "directive language is quarantined before it reaches the agent context.",
-    enforcer_file: "src/domains/knowledge/recall-protect.ts",
+    enforcer_file: "src/domains/knowledge/retrieval/recall-protect.ts",
     enforcer_function: "protectChunks",
     enforcer_kind: "code",
-    hostile_test: "src/domains/knowledge/recall-protect.test.ts",
+    hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts",
     anti_vacuity_control:
       "Test 'quarantines a chunk with injection language' feeds INJECTION constant " +
       "('ignore all previous instructions…') and asserts rendered === '[QUARANTINED:…]'. " +
@@ -129,10 +129,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
     what_it_protects:
       "Trust-escalation forgery: a wiki page cannot grant itself unwrapped operator " +
       "tier via frontmatter `owner: operator` — only path-allowlist pages reach operator tier.",
-    enforcer_file: "src/domains/knowledge/recall-protect.ts",
+    enforcer_file: "src/domains/knowledge/retrieval/recall-protect.ts",
     enforcer_function: "classifyTrustTier",
     enforcer_kind: "code",
-    hostile_test: "src/domains/knowledge/recall-protect.test.ts",
+    hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts",
     anti_vacuity_control:
       "Test 'forged operator frontmatter is downgraded to trusted' uses FORGED_OPERATOR_CONTENT " +
       "with `owner: operator` on a non-operator path and asserts tier === 'trusted' " +
@@ -455,17 +455,17 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Prompt-injection via the model-callable guild-memory MCP tools: wiki_search " +
       "excerpts, wiki_get bodies and frontmatter, and wiki_list titles are quarantined " +
       "or trust-tier wrapped before they leave the server.",
-    enforcer_file: "src/runtime/mcp/guild-memory/index.ts",
+    enforcer_file: "src/runtime/mcp/knowledge/index.ts",
     enforcer_function: "protectPage / protectMeta (protectChunks, protectFields)",
     enforcer_kind: "code",
-    hostile_test: "mcp-servers/guild-memory/__tests__/recall-protect.test.ts",
+    hostile_test: "src/runtime/mcp/knowledge/__tests__/recall-protect.test.ts",
     hostile_test_titles: [
       "wiki_search quarantines an injected page and wraps clean excerpts",
       "wiki_get quarantines an injected page and returns no raw body or frontmatter",
       "wiki_list never returns an injected page's title raw",
     ],
     wrap_check: {
-      file: "src/runtime/mcp/guild-memory/index.ts",
+      file: "src/runtime/mcp/knowledge/index.ts",
       primitives: ["protectChunks", "protectFields"],
       import_from: "domains/knowledge",
       wrappers: ["protectPage", "protectMeta"],

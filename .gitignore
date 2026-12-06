@@ -187,11 +187,11 @@ node_modules/
 # blanket rule: the exemption was vacuous for any newly-added fixture file — only
 # looked correct because the existing fixture files were already tracked, and git
 # never re-applies ignore rules to already-tracked paths. Discovered while adding new
-# guild-memory/guild-telemetry MCP fixtures; see mcp-servers/**/fixtures*/.guild/**.)
+# guild-memory/guild-telemetry MCP fixtures; see src/runtime/mcp/*/fixtures*/.guild/**.)
 !benchmark/fixtures/**/.guild/
 !benchmark/fixtures/**/.guild/**
-!mcp-servers/guild-memory/fixtures/**/.guild/
-!mcp-servers/guild-memory/fixtures/**/.guild/**
+!src/runtime/mcp/knowledge/fixtures/**/.guild/
+!src/runtime/mcp/knowledge/fixtures/**/.guild/**
 !src/runtime/mcp/telemetry/fixtures/**/.guild/
 !src/runtime/mcp/telemetry/fixtures/**/.guild/**
 !src/runtime/mcp/telemetry/fixtures-v14/**/.guild/
@@ -251,7 +251,7 @@ node_modules/
 # OS
 .DS_Store
 
-# Accidental root lockfile (scripts/, hooks/, mcp-servers/ have their own)
+# Accidental root lockfile (scripts/, hooks/, src/runtime/mcp/* have their own)
 /package-lock.json
 
 # Benchmark factory runtime artifacts (benchmark/ has its own package.json)

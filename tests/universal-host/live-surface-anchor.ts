@@ -792,7 +792,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
   // Re-ratified 2026-12-05 (3.4.0 run lineage): team-compose lists the plan as an input of
   // the team approval, which `team-decide record` records with the plan's and team plan's digests.
-  skills: "7e86ed2d665063f2198b609178777bf96e208d65",
+  // Re-ratified 2026-12-06 (3.4 knowledge move): recall, fs-scanner and the dispatch
+  // table name the src/runtime/cli and src/runtime/mcp/knowledge paths.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "5c290cee8b3f440dceb319268be233f1043dc3d7",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

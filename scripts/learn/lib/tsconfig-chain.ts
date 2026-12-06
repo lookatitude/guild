@@ -10,7 +10,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { readContainedFile } from "../../../src/domains/knowledge/source-basis";
+import { readContainedFile } from "../../../src/domains/knowledge/publish/source-basis";
 
 export const TSCONFIG_MAX_DEPTH = 8;
 

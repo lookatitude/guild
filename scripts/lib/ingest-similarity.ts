@@ -21,7 +21,7 @@
  * same always-ask channel the similarity gate uses. Code, not model prose.
  *
  * Contract:
- *  - Same BM25 algorithm as src/runtime/mcp/guild-memory/index.ts (k1=1.5, b=0.75,
+ *  - Same BM25 algorithm as src/runtime/mcp/knowledge/index.ts (k1=1.5, b=0.75,
  *    tokenize = /[A-Za-z0-9]+/g lowercase, length>1) — no re-implementation;
  *    these ARE the same constants and formula.
  *  - Category-scoped: only pages under .guild/wiki/<category>/ are compared.
@@ -101,8 +101,8 @@ export interface IngestSimilarityResult {
 // identical to guild-memory's search path). Re-exported here so this module's
 // historical export surface (tokenize/bm25Score) is unchanged for callers and
 // tests. The former verbatim copy was deleted to enforce the single-source floor.
-export { tokenize, bm25Score } from "./shared/bm25";
-import { tokenize, bm25Score } from "./shared/bm25";
+export { tokenize, bm25Score } from "../../src/domains/knowledge";
+import { tokenize, bm25Score } from "../../src/domains/knowledge";
 import { durableGuildDir } from "../../src/domains/state";
 
 // ── Config reader ─────────────────────────────────────────────────────────────

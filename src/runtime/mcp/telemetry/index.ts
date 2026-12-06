@@ -38,9 +38,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "js-yaml";
-import { z } from "zod";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, StdioServerTransport, z } from "../sdk";
 import { ensureStorageLayout } from "../../../../scripts/lib/state/ensure-storage-layout";
 import { durableGuildDir, listRunDirs, locateRunDir } from "../../../domains/state";
 import { runStateOf } from "../../../domains/lifecycle";

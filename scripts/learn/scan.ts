@@ -24,7 +24,7 @@ import { analyzeSource } from "./lib/extract";
 import { buildImportMap } from "./lib/import-map";
 import { generateStarterIgnoreFile } from "./lib/ignore";
 import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
-import { readContainedFile } from "../../src/domains/knowledge/source-basis";
+import { readContainedFile } from "../../src/domains/knowledge/publish/source-basis";
 
 function main(): void {
   const argv = process.argv.slice(2);

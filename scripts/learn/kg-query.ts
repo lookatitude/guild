@@ -58,8 +58,8 @@ export {
   scoreNode,
   buildProximityBonuses,
   rankKgNodes,
-} from "../lib/shared/graph-scoring";
-import { rankKgNodes } from "../lib/shared/graph-scoring";
+} from "../../src/domains/knowledge";
+import { rankKgNodes } from "../../src/domains/knowledge";
 import type { GraphEdge } from "./lib/schema";
 
 // ---------------------------------------------------------------------------

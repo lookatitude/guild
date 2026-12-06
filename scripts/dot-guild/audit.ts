@@ -408,7 +408,7 @@ export function findPackageReceiptLeaks(repoPath: string, trackedOnlyMode = fals
 // can assert directly against the SAME array — no hand-copied mirror to drift.
 export const FIXTURE_EXEMPT_PATTERNS = deepFreeze([
   /\/benchmark\/fixtures\/(?:[^/]+\/)*\.guild(\/|$)/,
-  /\/mcp-servers\/guild-memory\/fixtures\/(?:[^/]+\/)*\.guild(\/|$)/,
+  /\/src\/runtime\/mcp\/knowledge\/fixtures\/(?:[^/]+\/)*\.guild(\/|$)/,
   /\/src\/runtime\/mcp\/telemetry\/fixtures(?:-v14|-alt-cwd)?\/(?:[^/]+\/)*\.guild(\/|$)/,
   // `/plugin` is OPTIONAL: matches both the workspace layout (.../plugin/tests/...)
   // and the plugin-repo-root CI checkout (.../tests/..., no /plugin/ segment) — the

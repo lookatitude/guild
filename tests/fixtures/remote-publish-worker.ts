@@ -7,9 +7,9 @@
  * way a CI runner dies, leaving whatever the job wrote in place.
  */
 
-import { createLocalEndpointEmbedder } from "../../src/domains/knowledge/embedder";
-import { createRemoteStore } from "../../src/domains/knowledge/remote-factory";
-import { publishRepo } from "../../src/domains/knowledge/remote-publisher";
+import { createLocalEndpointEmbedder } from "../../src/domains/knowledge/embed/embedder";
+import { createRemoteStore } from "../../src/domains/knowledge/remote/remote-factory";
+import { publishRepo } from "../../src/domains/knowledge/remote/remote-publisher";
 import { createKnowledgeEgressGate } from "../../src/domains/security";
 import { FAKE_ENDPOINT, fakeEmbedFetch } from "./fake-embed";
 

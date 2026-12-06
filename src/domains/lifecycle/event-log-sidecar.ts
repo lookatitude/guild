@@ -40,8 +40,8 @@ import {
   type ToolCallEvent,
   assertSafeRunId,
   assertSafeLaneId,
-} from "./event-log-schema.js";
-import { sidecarPath } from "./event-log-writer.js";
+} from "../telemetry";
+import { sidecarPath } from "../telemetry";
 
 // ──────────────────────────────────────────────────────────────────────────
 // Sidecar entry shape

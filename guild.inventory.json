@@ -1199,11 +1199,6 @@
       "kind": "cli"
     },
     {
-      "id": "learn/lib/graph-query",
-      "source_path": "scripts/learn/lib/graph-query.ts",
-      "kind": "cli"
-    },
-    {
       "id": "learn/lib/ignore",
       "source_path": "scripts/learn/lib/ignore.ts",
       "kind": "cli"
@@ -1316,11 +1311,6 @@
     {
       "id": "learn/wiki-index",
       "source_path": "scripts/learn/wiki-index.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "learn/wiki-lint-knowledge",
-      "source_path": "scripts/learn/wiki-lint-knowledge.ts",
       "kind": "cli"
     },
     {
@@ -1554,11 +1544,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/fs-scanner",
-      "source_path": "scripts/lib/fs-scanner.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/guild-artifact-paths",
       "source_path": "scripts/lib/guild-artifact-paths.ts",
       "kind": "lib"
@@ -1719,11 +1704,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/ingest-importance",
-      "source_path": "scripts/lib/ingest-importance.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/ingest-similarity",
       "source_path": "scripts/lib/ingest-similarity.ts",
       "kind": "lib"
@@ -1774,11 +1754,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/memory-adapter",
-      "source_path": "scripts/lib/memory-adapter.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/mixed-host-contracts",
       "source_path": "scripts/lib/mixed-host-contracts.ts",
       "kind": "lib"
@@ -1819,23 +1794,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/protect-chunks",
-      "source_path": "scripts/lib/protect-chunks.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/reaping",
       "source_path": "scripts/lib/reaping.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/recall",
-      "source_path": "scripts/lib/recall.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/recall-protect",
-      "source_path": "scripts/lib/recall-protect.ts",
       "kind": "lib"
     },
     {
@@ -1926,16 +1886,6 @@
     {
       "id": "lib/session-verbs",
       "source_path": "scripts/lib/session-verbs.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/bm25",
-      "source_path": "scripts/lib/shared/bm25.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/graph-scoring",
-      "source_path": "scripts/lib/shared/graph-scoring.ts",
       "kind": "lib"
     },
     {

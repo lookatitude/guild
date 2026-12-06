@@ -37,7 +37,7 @@ Rules: categories map roles to the relevant wiki subdirectory; under ~200 pages 
 
 ## Above ~200 pages — guild-memory MCP (optional, P6)
 
-If the guild-memory MCP server is available (see `mcp-servers/guild-memory/` in
+If the guild-memory MCP server is available (see `src/runtime/mcp/knowledge/` in
 later phases), delegate to its BM25 search:
 
 1. Call the MCP `search` tool with `{query, filters}`.

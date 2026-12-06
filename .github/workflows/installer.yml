@@ -48,7 +48,7 @@ jobs:
       - name: Install test inputs
         shell: bash
         run: |
-          for dir in scripts hooks hooks/agent-team mcp-servers/guild-memory src/runtime/mcp/telemetry tests; do
+          for dir in scripts hooks hooks/agent-team src/runtime/mcp/knowledge src/runtime/mcp/telemetry tests; do
             (cd "$dir" && (npm ci --prefer-offline 2>/dev/null || npm install --prefer-offline))
           done
 

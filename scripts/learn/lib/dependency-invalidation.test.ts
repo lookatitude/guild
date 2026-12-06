@@ -34,13 +34,13 @@ import {
   type DependencyManifest,
 } from "./dependency-manifest";
 import { computeLearnSourceBasis } from "./paths";
-import { computeSourceBasis } from "../../../src/domains/knowledge/source-basis";
+import { computeSourceBasis } from "../../../src/domains/knowledge/publish/source-basis";
 import {
   admitCritical,
   planBackgroundRefresh,
   reconcileBoundary,
   BACKGROUND_STRUCTURAL_POLICY,
-} from "../../../src/domains/knowledge/freshness-boundary";
+} from "../../../src/domains/knowledge/publish/freshness-boundary";
 
 let tmp: string;
 beforeEach(() => {

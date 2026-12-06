@@ -36,7 +36,7 @@ jobs:
           - hooks
           - hooks/agent-team
           - tests
-          - mcp-servers/guild-memory
+          - src/runtime/mcp/knowledge
           - src/runtime/mcp/telemetry
     steps:
       - name: Checkout

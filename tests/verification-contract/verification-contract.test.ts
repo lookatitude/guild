@@ -24,7 +24,7 @@ import * as path from "node:path";
 import { measure } from "../../scripts/lint/description-budget";
 import { policyKeySpec } from "../../src/domains/config";
 import { CELL_LAST_FAILURES } from "../../src/domains/dispatch";
-import { DEFAULT_CONCERN_ENUM } from "../../src/domains/distribution";
+import { DEFAULT_CONCERN_ENUM } from "../../src/domains/knowledge";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..");
 const SCRIPTS = path.join(PLUGIN_ROOT, "scripts");
@@ -670,7 +670,7 @@ const DISPATCH_COMMANDS = [
   "maintain", "ops", "plan", "qa", "status", "wiki",
 ].map((c) => `commands/${c}.md`);
 const USING_GUILD = "skills/meta/using-guild/SKILL.src.md";
-const MCP_READMES = ["mcp-servers/guild-memory/README.md", "src/runtime/mcp/telemetry/README.md"];
+const MCP_READMES = ["src/runtime/mcp/knowledge/README.md", "src/runtime/mcp/telemetry/README.md"];
 /** Every plugin-local doc this D8 owns: README, AGENTS.md, CLAUDE.md, using-guild, command help, MCP READMEs. */
 const D8_DOCS = [
   "README.md", "AGENTS.md", "CLAUDE.md", USING_GUILD, ...MCP_READMES,
@@ -787,7 +787,7 @@ const R28_RULES: DocRule[] = [
   {
     id: "mcp-source-home",
     files: MCP_READMES,
-    locked: [/The source lives at `src\/runtime\/mcp\/(guild-memory|telemetry)\/`/, /bun test --isolate/],
+    locked: [/The source lives at `src\/runtime\/mcp\/(knowledge|telemetry)\/`/, /bun test --isolate/],
   },
   {
     id: "retired-layout",

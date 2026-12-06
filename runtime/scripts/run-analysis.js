@@ -3409,85 +3409,6 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
 var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
 var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
 
-// src/domains/state/storage/dependency-graph-schema.ts
-var DEPENDENCY_GRAPH_SCHEMA_VERSION = "guild.dependency_graph.v1";
-var DEPENDENCY_GRAPH_V1_EXAMPLE = deepFreeze({
-  schema_version: DEPENDENCY_GRAPH_SCHEMA_VERSION,
-  nodes: [
-    { id: "guild-plugin", path: "plugin" },
-    { id: "guild-website", path: "website" },
-    { id: "guild-benchmark", path: "benchmark" }
-  ],
-  edges: [
-    { from: "guild-website", to: "guild-plugin", reason: "docs the plugin surface" },
-    { from: "guild-benchmark", to: "guild-plugin", reason: "evals the plugin behavior" }
-  ]
-});
-
-// src/domains/state/storage/storage-roots.ts
-var crypto2 = __toESM(require("node:crypto"));
-var os = __toESM(require("node:os"));
-var path5 = __toESM(require("node:path"));
-var OVERRIDE_KEYS = {
-  state: "GUILD_STATE_HOME",
-  cache: "GUILD_CACHE_HOME",
-  worktrees: "GUILD_WORKTREE_HOME",
-  temp: "GUILD_TEMP_HOME"
-};
-var GUILD_NAMESPACE = "guild";
-function platformStateRoot(platform, env, home) {
-  if (platform === "win32") {
-    const local = env.LOCALAPPDATA;
-    return local ? path5.join(local, "Guild", "state") : path5.join(home, "AppData", "Local", "Guild", "state");
-  }
-  if (platform === "darwin") {
-    return path5.join(home, "Library", "Application Support", "Guild", "state");
-  }
-  const xdg = env.XDG_STATE_HOME;
-  return xdg ? path5.join(xdg, GUILD_NAMESPACE) : path5.join(home, ".local", "state", GUILD_NAMESPACE);
-}
-function platformCacheRoot(platform, env, home) {
-  if (platform === "win32") {
-    const local = env.LOCALAPPDATA;
-    return local ? path5.join(local, "Guild", "cache") : path5.join(home, "AppData", "Local", "Guild", "cache");
-  }
-  if (platform === "darwin") {
-    return path5.join(home, "Library", "Caches", "Guild");
-  }
-  const xdg = env.XDG_CACHE_HOME;
-  return xdg ? path5.join(xdg, GUILD_NAMESPACE) : path5.join(home, ".cache", GUILD_NAMESPACE);
-}
-function guildRootId(activeRoot) {
-  const abs = path5.resolve(activeRoot);
-  const digest = crypto2.createHash("sha256").update(abs).digest("hex").slice(0, 12);
-  const base = path5.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
-  return `${base}-${digest}`;
-}
-var GUILD_DIR_NAME = ".guild";
-function durableGuildDir(activeRoot) {
-  return path5.join(activeRoot, ".guild");
-}
-function resolveStorageRoots(opts) {
-  const env = opts.env ?? processEnv();
-  const platform = opts.platform ?? process.platform;
-  const home = opts.homedir ?? os.homedir();
-  const tmp = opts.tmpdir ?? os.tmpdir();
-  const activeRoot = path5.resolve(opts.activeRoot);
-  const override = (key) => {
-    const raw = env[OVERRIDE_KEYS[key]];
-    return raw && raw.trim() ? path5.resolve(raw.trim()) : null;
-  };
-  const state = override("state") ?? platformStateRoot(platform, env, home);
-  const cache = override("cache") ?? platformCacheRoot(platform, env, home);
-  return {
-    durable: durableGuildDir(activeRoot),
-    state,
-    cache,
-    worktrees: override("worktrees") ?? path5.join(cache, "worktrees"),
-    temp: override("temp") ?? path5.join(tmp, GUILD_NAMESPACE)
-  };
-}
-
 // src/domains/state/storage/frontmatter.ts
 var loadedYaml = null;
 function yamlApi() {
@@ -3509,7 +3430,7 @@ var fs4 = __toESM(require("node:fs"));
 var path8 = __toESM(require("node:path"));
 
 // src/domains/state/storage/storage-policy.ts
-var path6 = __toESM(require("node:path"));
+var path5 = __toESM(require("node:path"));
 var NON_DURABLE_CLASSES = sealSet(
   ["runtime", "cache", "managed-resource", "temporary"],
   "NON_DURABLE_CLASSES"
@@ -3535,8 +3456,8 @@ var KTD16_FROZEN_PREFIXES = deepFreeze([
   "recommendations"
 ]);
 function isUnderDurable(abs, guildDir) {
-  const rel3 = path6.relative(path6.resolve(guildDir), path6.resolve(abs));
-  return rel3 === "" || !rel3.startsWith("..") && !path6.isAbsolute(rel3);
+  const rel3 = path5.relative(path5.resolve(guildDir), path5.resolve(abs));
+  return rel3 === "" || !rel3.startsWith("..") && !path5.isAbsolute(rel3);
 }
 var StoragePlacementError = class extends Error {
   constructor(storageClass, resolvedPath, detail) {
@@ -3578,7 +3499,7 @@ var DURABLE_SUBTREES = deepFreeze({
    * `definition("sources", id)` — the one logical name that maps elsewhere, onto
    * the durable sources tree that already exists, so R59 does not invent a third home.
    */
-  sources: path6.join("knowledge", "sources"),
+  sources: path5.join("knowledge", "sources"),
   initiatives: "initiatives",
   /** KTD16 freeze. */
   runs: "runs",
@@ -3586,9 +3507,73 @@ var DURABLE_SUBTREES = deepFreeze({
 });
 
 // src/domains/state/storage/storage-root-cache.ts
-var path7 = __toESM(require("node:path"));
+var path6 = __toESM(require("node:path"));
 function guildRootCacheBase(roots, rootId) {
-  return path7.join(roots.cache, "roots", rootId);
+  return path6.join(roots.cache, "roots", rootId);
+}
+
+// src/domains/state/storage/storage-roots.ts
+var crypto2 = __toESM(require("node:crypto"));
+var os = __toESM(require("node:os"));
+var path7 = __toESM(require("node:path"));
+var OVERRIDE_KEYS = {
+  state: "GUILD_STATE_HOME",
+  cache: "GUILD_CACHE_HOME",
+  worktrees: "GUILD_WORKTREE_HOME",
+  temp: "GUILD_TEMP_HOME"
+};
+var GUILD_NAMESPACE = "guild";
+function platformStateRoot(platform, env, home) {
+  if (platform === "win32") {
+    const local = env.LOCALAPPDATA;
+    return local ? path7.join(local, "Guild", "state") : path7.join(home, "AppData", "Local", "Guild", "state");
+  }
+  if (platform === "darwin") {
+    return path7.join(home, "Library", "Application Support", "Guild", "state");
+  }
+  const xdg = env.XDG_STATE_HOME;
+  return xdg ? path7.join(xdg, GUILD_NAMESPACE) : path7.join(home, ".local", "state", GUILD_NAMESPACE);
+}
+function platformCacheRoot(platform, env, home) {
+  if (platform === "win32") {
+    const local = env.LOCALAPPDATA;
+    return local ? path7.join(local, "Guild", "cache") : path7.join(home, "AppData", "Local", "Guild", "cache");
+  }
+  if (platform === "darwin") {
+    return path7.join(home, "Library", "Caches", "Guild");
+  }
+  const xdg = env.XDG_CACHE_HOME;
+  return xdg ? path7.join(xdg, GUILD_NAMESPACE) : path7.join(home, ".cache", GUILD_NAMESPACE);
+}
+function guildRootId(activeRoot) {
+  const abs = path7.resolve(activeRoot);
+  const digest = crypto2.createHash("sha256").update(abs).digest("hex").slice(0, 12);
+  const base = path7.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
+  return `${base}-${digest}`;
+}
+var GUILD_DIR_NAME = ".guild";
+function durableGuildDir(activeRoot) {
+  return path7.join(activeRoot, ".guild");
+}
+function resolveStorageRoots(opts) {
+  const env = opts.env ?? processEnv();
+  const platform = opts.platform ?? process.platform;
+  const home = opts.homedir ?? os.homedir();
+  const tmp = opts.tmpdir ?? os.tmpdir();
+  const activeRoot = path7.resolve(opts.activeRoot);
+  const override = (key) => {
+    const raw = env[OVERRIDE_KEYS[key]];
+    return raw && raw.trim() ? path7.resolve(raw.trim()) : null;
+  };
+  const state = override("state") ?? platformStateRoot(platform, env, home);
+  const cache = override("cache") ?? platformCacheRoot(platform, env, home);
+  return {
+    durable: durableGuildDir(activeRoot),
+    state,
+    cache,
+    worktrees: override("worktrees") ?? path7.join(cache, "worktrees"),
+    temp: override("temp") ?? path7.join(tmp, GUILD_NAMESPACE)
+  };
 }
 
 // src/domains/state/storage/storage-indexes.ts
@@ -5236,15 +5221,6 @@ var UPGRADE_STEPS = deepFreeze([
 ]);
 var UPGRADE_STEP_IDS = Object.freeze(UPGRADE_STEPS.map((s) => s.id));
 
-// src/domains/state/migrations/wiki-importance.ts
-var STRUCTURAL_BASENAMES = sealSet([
-  "index.md",
-  "readme.md",
-  "log.md",
-  "query.md",
-  "transfer-manifest.md"
-], "STRUCTURAL_BASENAMES");
-
 // src/domains/state/io/process-liveness.ts
 var PROCESS_STARTED_AT = Math.round(Date.now() - process.uptime() * 1e3);
 
@@ -5341,8 +5317,8 @@ var JournalAuthorityDetachedError = class extends Error {
   }
 };
 var ACTIVE_LOCK_PUBLICATION = null;
-function openLockPublication(lockPath) {
-  const frame = { lockPath, outer: ACTIVE_LOCK_PUBLICATION, grant: null, open: true };
+function openLockPublication(lockPath2) {
+  const frame = { lockPath: lockPath2, outer: ACTIVE_LOCK_PUBLICATION, grant: null, open: true };
   ACTIVE_LOCK_PUBLICATION = frame;
   return frame;
 }
@@ -5427,32 +5403,32 @@ var defaultJournalIo = {
   // directory or fails EEXIST, with no window in between. `open(O_CREAT|O_EXCL)`
   // has the same guarantee locally but is famously unreliable over NFS, and
   // Guild journals can live on a shared volume.
-  acquireLock(lockPath) {
-    fs10.mkdirSync(path15.dirname(lockPath), { recursive: true });
+  acquireLock(lockPath2) {
+    fs10.mkdirSync(path15.dirname(lockPath2), { recursive: true });
     try {
-      fs10.mkdirSync(lockPath);
+      fs10.mkdirSync(lockPath2);
     } catch (err) {
       if (err.code === "EEXIST") return false;
       throw err;
     }
     let fd = null;
     try {
-      fd = fs10.openSync(lockPath, "r");
+      fd = fs10.openSync(lockPath2, "r");
     } catch {
       fd = null;
     }
-    const stat = fd !== null ? fstatOrNull(fd) : lstatOrNull(lockPath);
+    const stat = fd !== null ? fstatOrNull(fd) : lstatOrNull(lockPath2);
     if (stat === null || !stat.isDirectory()) {
       if (fd !== null) closeQuietly(fd);
       throw new Error(
-        `journal lock at ${lockPath} could not be identified immediately after it was created \u2014 refusing to hold an exclusion this writer cannot name`
+        `journal lock at ${lockPath2} could not be identified immediately after it was created \u2014 refusing to hold an exclusion this writer cannot name`
       );
     }
-    return publishLockGrant({ path: lockPath, device: stat.dev, inode: stat.ino, fd });
+    return publishLockGrant({ path: lockPath2, device: stat.dev, inode: stat.ino, fd });
   },
-  releaseLock(lockPath) {
+  releaseLock(lockPath2) {
     try {
-      fs10.rmdirSync(lockPath);
+      fs10.rmdirSync(lockPath2);
     } catch {
     }
   }
@@ -5572,10 +5548,10 @@ function discardLockGrant(grant) {
 function lockRefusal(code, message) {
   return { grant: null, failure: { code, message } };
 }
-function asLockGrant(value, lockPath) {
+function asLockGrant(value, lockPath2) {
   if (typeof value !== "object" || value === null) return null;
   const claim = value;
-  if (claim.path !== lockPath) return null;
+  if (claim.path !== lockPath2) return null;
   if (typeof claim.device !== "number" || !Number.isFinite(claim.device)) return null;
   if (typeof claim.inode !== "number" || !Number.isFinite(claim.inode)) return null;
   if (claim.fd !== null && (typeof claim.fd !== "number" || !Number.isInteger(claim.fd) || claim.fd < 0)) return null;
@@ -5593,32 +5569,32 @@ function discardDuplicateGrant(candidate, retained) {
   if (candidate === null || candidate === retained) return;
   if (candidate.fd !== null && candidate.fd !== retained.fd) closeQuietly(candidate.fd);
 }
-function acquireJournalLockHeld(lockPath, io, options) {
+function acquireJournalLockHeld(lockPath2, io, options) {
   const acquire = io.acquireLock ?? defaultJournalIo.acquireLock;
   const attempts = Math.max(1, options.lock_max_attempts ?? JOURNAL_LOCK_MAX_ATTEMPTS);
   const wait = Math.max(0, options.lock_wait_ms ?? JOURNAL_LOCK_WAIT_MS);
   for (let i = 0; i < attempts; i += 1) {
-    const publication = openLockPublication(lockPath);
+    const publication = openLockPublication(lockPath2);
     let got;
     try {
-      got = acquire(lockPath);
+      got = acquire(lockPath2);
     } catch (err) {
       discardLockGrant(closeLockPublication(publication));
       return lockRefusal(
         "journal_lock_failed",
-        `journal lock could not be evaluated at ${lockPath}: ${err instanceof Error ? err.message : String(err)}`
+        `journal lock could not be evaluated at ${lockPath2}: ${err instanceof Error ? err.message : String(err)}`
       );
     }
     const published = closeLockPublication(publication);
     if (got) {
-      const returned = asLockGrant(got, lockPath);
+      const returned = asLockGrant(got, lockPath2);
       if (published !== null) {
         if (returned !== null && !sameLockObject(returned, published)) {
           discardDuplicateGrant(returned, published);
           discardLockGrant(published);
           return lockRefusal(
             "journal_lock_failed",
-            `the acquisition of the journal lock at ${lockPath} returned a lock object that is not the one its own primitive created for this call \u2014 refusing to hold an exclusion whose identity the acquisition disputes`
+            `the acquisition of the journal lock at ${lockPath2} returned a lock object that is not the one its own primitive created for this call \u2014 refusing to hold an exclusion whose identity the acquisition disputes`
           );
         }
         discardDuplicateGrant(returned, published);
@@ -5627,7 +5603,7 @@ function acquireJournalLockHeld(lockPath, io, options) {
       if (returned !== null) return { grant: returned, failure: null };
       return lockRefusal(
         "journal_lock_failed",
-        `the journal lock at ${lockPath} was reported as taken by an acquisition that named no lock object \u2014 refusing to mutate under an exclusion this writer cannot identify, and leaving that lock in place rather than deleting an object it cannot recognise as its own`
+        `the journal lock at ${lockPath2} was reported as taken by an acquisition that named no lock object \u2014 refusing to mutate under an exclusion this writer cannot identify, and leaving that lock in place rather than deleting an object it cannot recognise as its own`
       );
     }
     discardLockGrant(published);
@@ -5635,18 +5611,18 @@ function acquireJournalLockHeld(lockPath, io, options) {
   }
   return lockRefusal(
     "journal_lock_unavailable",
-    `journal lock at ${lockPath} is held by another writer after ${attempts} attempts \u2014 refusing to append without exclusive access (remove the lock only after confirming no writer is live)`
+    `journal lock at ${lockPath2} is held by another writer after ${attempts} attempts \u2014 refusing to append without exclusive access (remove the lock only after confirming no writer is live)`
   );
 }
-function acquireJournalLock(lockPath, io = defaultJournalIo, options = {}) {
-  const held = acquireJournalLockHeld(lockPath, io, options);
+function acquireJournalLock(lockPath2, io = defaultJournalIo, options = {}) {
+  const held = acquireJournalLockHeld(lockPath2, io, options);
   discardLockGrant(held.grant);
   return held.failure;
 }
-function releaseJournalLock(lockPath, io = defaultJournalIo) {
+function releaseJournalLock(lockPath2, io = defaultJournalIo) {
   const release = io.releaseLock ?? defaultJournalIo.releaseLock;
   try {
-    release(lockPath);
+    release(lockPath2);
   } catch {
   }
 }
@@ -7137,8 +7113,8 @@ function probeAppendOrder(port, workspace, identity, runId) {
       })
     )
   );
-  const lockPath = port.journalLockPath(paths);
-  const lockFailure = port.acquireJournalLock(lockPath, port.defaultJournalIo, {
+  const lockPath2 = port.journalLockPath(paths);
+  const lockFailure = port.acquireJournalLock(lockPath2, port.defaultJournalIo, {
     lock_max_attempts: 1,
     lock_wait_ms: 0
   });
@@ -7158,7 +7134,7 @@ function probeAppendOrder(port, workspace, identity, runId) {
       );
       return { contended: attempted, underContention: port.scanReceiptJournal(paths.journal) };
     } finally {
-      if (lockFailure === null) port.releaseJournalLock(lockPath, port.defaultJournalIo);
+      if (lockFailure === null) port.releaseJournalLock(lockPath2, port.defaultJournalIo);
     }
   })();
   const contended = contention.contended;
@@ -11381,6 +11357,65 @@ var USAGE_FAMILY_BY_HOST = Object.freeze({
   claude: "anthropic_messages",
   codex: "openai_responses"
 });
+
+// src/domains/telemetry/trace/event-log-schema.ts
+var TOOL_CALL_TOOL_VALUES = Object.freeze([
+  "Read",
+  "Write",
+  "Edit",
+  "Grep",
+  "Glob",
+  "Bash",
+  "Agent",
+  "Skill",
+  "AskUserQuestion",
+  "TaskCreate",
+  "TaskUpdate",
+  "TaskList",
+  "WebFetch",
+  "WebSearch",
+  "NotebookEdit",
+  "BashOutput",
+  "KillShell"
+]);
+var HOOK_EVENT_NAMES = Object.freeze([
+  "SessionStart",
+  "SessionEnd",
+  "UserPromptSubmit",
+  "PreToolUse",
+  "PostToolUse",
+  "Notification",
+  "Stop",
+  "SubagentStop",
+  "PreCompact",
+  "TaskCreated",
+  "TaskCompleted",
+  "TeammateIdle"
+]);
+var EVENT_TYPES = sealSet([
+  "phase_start",
+  "phase_end",
+  "specialist_dispatch",
+  "specialist_receipt",
+  "loop_round_start",
+  "loop_round_end",
+  "tool_call",
+  "hook_event",
+  "gate_decision",
+  "assumption_logged",
+  "escalation",
+  "codex_review_round",
+  "harvest_event",
+  "redirect_event",
+  "cas_event",
+  "curator_event"
+], "EVENT_TYPES");
+
+// src/domains/telemetry/trace/trace-v2.ts
+var SIDECAR_MAX_BYTES2 = 16 * 1024;
+
+// src/domains/telemetry/trace/event-log-writer.ts
+var ROTATION_THRESHOLD_BYTES = 10 * 1024 * 1024;
 
 // scripts/run-analysis.ts
 function usage2(message) {

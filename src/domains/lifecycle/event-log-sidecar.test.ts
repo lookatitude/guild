@@ -9,7 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { appendSidecarPre, consumeSidecarPre, sweepOrphanedSidecarFull } from "./event-log-sidecar";
-import { sidecarPath } from "./event-log-writer";
+import { sidecarPath } from "../telemetry";
 import { exclusionSentinelPath } from "../state";
 
 const FIXTURE = path.join(__dirname, "__fixtures__", "sidecar-worker.ts");

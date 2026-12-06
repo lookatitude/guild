@@ -70,7 +70,7 @@ const HOOKS_DIR = join(PLUGIN_ROOT, "hooks");
 const MCP_SERVERS = Object.freeze(["guild-memory", "guild-telemetry"]);
 /** Each server's npm home: the folder holding its package.json and `build` script. */
 const MCP_HOMES: Readonly<Record<string, string>> = Object.freeze({
-  "guild-memory": join(PLUGIN_ROOT, "mcp-servers", "guild-memory"),
+  "guild-memory": join(PLUGIN_ROOT, "src", "runtime", "mcp", "knowledge"),
   "guild-telemetry": join(PLUGIN_ROOT, "src", "runtime", "mcp", "telemetry"),
 });
 
