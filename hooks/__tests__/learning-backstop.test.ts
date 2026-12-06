@@ -2,7 +2,7 @@
  * hooks/__tests__/learning-backstop.test.ts
  *
  * G-7 (SC-3) — Stop-hook learning-checkpoint backstop
- * (hooks/lib/learning-backstop.ts + the hooks/learning-backstop.ts entry).
+ * (src/domains/evolve/reflect/learning-backstop.ts + the hooks/learning-backstop.ts entry).
  *
  * Covers:
  *  - phases_log with 2 phases + 1 existing learning file → EXACTLY 1
@@ -29,14 +29,14 @@ import {
   parsePhasesLogPhases,
   runLearningBackstop,
   PHASE_TOKEN_TO_CHECKPOINT,
-} from "../lib/learning-backstop";
+} from "../../src/domains/evolve";
 // T3b (session_context §5): the Stop entry's checkpoint writes are binding-
 // gated; real-path fixtures mint the run's binding so authorized writes pass.
 import { mintTestBinding } from "../test-support/mint-binding";
 import {
   writeCheckpoint,
   DECISION_TARGETS,
-} from "../emit-learning-checkpoint";
+} from "../../src/domains/evolve";
 // Shared js-yaml frontmatter parser (OD-3 compliant) — parse the checkpoint and
 // read the nested decision verdicts instead of a hand-rolled dynamic RegExp.
 import { parseYaml } from "../../scripts/lib/frontmatter";

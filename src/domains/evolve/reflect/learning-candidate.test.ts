@@ -1,5 +1,5 @@
 /**
- * src/domains/evolve/learning-candidate.test.ts
+ * src/domains/evolve/reflect/learning-candidate.test.ts
  *
  * Typed learning_candidate shape (docs/v2/knowledge-memory.html §Candidate
  * queue; deferred item 9): closed 7-value type, the promotion policy

@@ -5,7 +5,7 @@
  *
  * The per-phase learning checkpoint is supposed to leave a
  * `learning/<phase>-<runId>.yaml` for EVERY phase a run recorded in its
- * run.yaml `phases_log`. The Stop-hook backstop (hooks/lib/learning-backstop.ts)
+ * run.yaml `phases_log`. The Stop-hook backstop (src/domains/evolve/reflect/learning-backstop.ts)
  * is the deterministic guarantee. This file is the COVERAGE AUDIT that proves the
  * guarantee holds AND that a silently-dropped phase cannot pass unnoticed.
  *
@@ -22,7 +22,7 @@
  *
  * Source of truth under test:
  *   - parsePhasesLogPhases / PHASE_TOKEN_TO_CHECKPOINT / runLearningBackstop
- *     (hooks/lib/learning-backstop.ts)
+ *     (src/domains/evolve/reflect/learning-backstop.ts)
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
@@ -35,8 +35,8 @@ import {
   runLearningBackstop,
   PHASE_TOKEN_TO_CHECKPOINT,
   type BackstopResult,
-} from "../lib/learning-backstop";
-import { writeCheckpoint, type CheckpointPhase } from "../emit-learning-checkpoint";
+} from "../../src/domains/evolve";
+import { writeCheckpoint, type CheckpointPhase } from "../../src/domains/evolve";
 
 const RUN_ID = "run-cov-2026-06-21";
 

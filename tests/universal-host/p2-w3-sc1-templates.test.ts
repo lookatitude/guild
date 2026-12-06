@@ -25,8 +25,8 @@ import {
   instantiateTemplate,
   TEMPLATE_V1_EXAMPLE,
 } from "../../src/domains/teams";
-import { validateExploreV1 } from "../../scripts/lib/explore-schema";
-import { validateDefineV1 } from "../../scripts/lib/define-schema";
+import { validateExploreV1 } from "../../src/domains/lifecycle";
+import { validateDefineV1 } from "../../src/domains/lifecycle";
 import {
   produceSkeletons,
   produceFromTemplateFile,

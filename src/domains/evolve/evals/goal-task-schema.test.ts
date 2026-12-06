@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { GOAL_V1_EXAMPLE, TASK_GROUP_V1_EXAMPLE, selectGoalSurface, validateGoalV1, validateTaskGroupV1 } from ".";
+import { GOAL_V1_EXAMPLE, TASK_GROUP_V1_EXAMPLE, selectGoalSurface, validateGoalV1, validateTaskGroupV1 } from "..";
 
 describe("guild.goal.v1", () => {
   test("accepts the P.O.V.E.R. goal example", () => {

@@ -1,5 +1,5 @@
 /**
- * scripts/lib/define-test-matrix.ts
+ * src/domains/evolve/evals/define-test-matrix.ts
  *
  * LW2-5 of universal-host P2 Wave 2 (spec SC-W2-4 / ADR AC32 step 17) — the
  * CONTRACT-DRIVEN TEST-MATRIX GENERATOR. Given a `guild.define.v1` acceptance
@@ -45,7 +45,7 @@
  * authored by LW2-6 (eval-engineer). This module ships the generator + a smoke check.
  */
 
-import { acceptanceCriterionIds } from "./define-schema";
+import { acceptanceCriterionIds } from "../../lifecycle";
 import {
   checkTraceability,
   type TraceChain,

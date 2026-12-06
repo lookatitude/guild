@@ -44,7 +44,7 @@ import { parseYaml } from "../agent-team-launcher";
 import { resolveMintScope } from "../../src/domains/teams";
 import { createExactClaudePluginFixture } from "../../tests/fixtures/exact-claude-plugin-fixture";
 
-const EVOLVE_LOOP = path.resolve(__dirname, "../evolve-loop.ts");
+const EVOLVE_LOOP = path.resolve(__dirname, "../../src/runtime/cli/evolve-loop.ts");
 const FIXTURES = path.resolve(__dirname, "../fixtures");
 const EXACT_CLAUDE_PLUGIN_ROOT = createExactClaudePluginFixture();
 const LAUNCHER = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "scripts", "agent-team-launcher.ts");

@@ -23,7 +23,6 @@
     ],
     "scripts": [
       "check-handoff-receipts",
-      "flip-report",
       "oq11-gate-check",
       "verify-gate-pass"
     ]

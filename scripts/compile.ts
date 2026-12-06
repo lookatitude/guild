@@ -149,10 +149,10 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // `/guild:maintain rollback <skill> [n]` — the compact-history walker (KTD48/R60).
   // Compiled for the same reason as wiki-revert: an operator reaches for rollback
   // exactly when something went wrong, which is the worst moment to need a working tsx.
-  { id: "rollback-walker", entry: "scripts/rollback-walker.ts" },
+  { id: "rollback-walker", entry: "src/runtime/cli/rollback-walker.ts" },
   // `/guild:maintain evolve <id>` step 1 — records the pre-edit baseline hash and the
   // 10-step pipeline plan. No version tree is written (KTD48).
-  { id: "evolve-loop", entry: "scripts/evolve-loop.ts" },
+  { id: "evolve-loop", entry: "src/runtime/cli/evolve-loop.ts" },
   // T0's work loop (KTD33/KTD41-44/KTD49/KTD53): bind the class cursor, route a
   // workflow decision, route an operator redirect (harvest on the third), write
   // the research packet. Named by the `/guild` command body.
@@ -196,12 +196,12 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "check-handoff-receipts", entry: "scripts/check-handoff-receipts.ts" },
   { id: "check-lane-liveness", entry: "scripts/check-lane-liveness.ts" },
   { id: "cost-gate", entry: "scripts/learn/cost-gate.ts" },
-  { id: "define-schema", entry: "scripts/lib/define-schema.ts" },
+  { id: "define-schema", entry: "src/domains/lifecycle/documents/define-schema.ts" },
   { id: "definition-ref-for-dispatch", entry: "scripts/definition-ref-for-dispatch.ts" },
   { id: "derive-domain", entry: "scripts/learn/derive-domain.ts" },
   { id: "diff-learn", entry: "scripts/learn/diff-learn.ts" },
   { id: "emit-loop-event", entry: "scripts/emit-loop-event.ts" },
-  { id: "explore-schema", entry: "scripts/lib/explore-schema.ts" },
+  { id: "explore-schema", entry: "src/domains/lifecycle/documents/explore-schema.ts" },
   { id: "feedback-triage", entry: "scripts/feedback-triage.ts" },
   { id: "guild-gate", entry: "scripts/guild-gate.ts" },
   { id: "guild-run", entry: "scripts/guild-run.ts" },

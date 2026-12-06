@@ -4,7 +4,7 @@
  *
  * Stable CLI shim for the REUSABLE pre-dispatch team-decision interaction
  * (lane T6b). Implementation:
- * src/domains/teams/team-decision-surface.ts.
+ * src/domains/teams/compose/team-decision-surface.ts.
  *
  * Every phase that can dispatch runs `gate` FIRST and stops on a non-zero exit:
  *

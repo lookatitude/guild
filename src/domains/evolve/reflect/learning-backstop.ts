@@ -1,5 +1,5 @@
 /**
- * hooks/lib/learning-backstop.ts
+ * src/domains/evolve/reflect/learning-backstop.ts
  *
  * G-7 (SC-3) — Stop-hook learning-checkpoint BACKSTOP.
  *
@@ -43,8 +43,8 @@ import * as path from "node:path";
 import {
   writeCheckpoint,
   type CheckpointPhase,
-} from "../emit-learning-checkpoint.js";
-import { durableGuildDir } from "../../src/domains/state";
+} from "./learning-checkpoint.js";
+import { durableGuildDir } from "../../state";
 
 // ── Phase-token mapping ─────────────────────────────────────────────────────
 

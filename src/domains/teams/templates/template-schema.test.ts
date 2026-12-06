@@ -29,8 +29,8 @@ import {
   instantiateTemplate,
   runSelfCheck,
 } from "./template-schema";
-import { EXPLORE_SCHEMA_VERSION, validateExploreV1 } from "../../evolve";
-import { DEFINE_SCHEMA_VERSION, validateDefineV1 } from "../../evolve";
+import { EXPLORE_SCHEMA_VERSION, validateExploreV1 } from "../../lifecycle";
+import { DEFINE_SCHEMA_VERSION, validateDefineV1 } from "../../lifecycle";
 
 describe("guild.template.v1 — constant + valid example", () => {
   it("exposes the frozen schema constant", () => {

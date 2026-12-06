@@ -1,5 +1,5 @@
 /**
- * scripts/flip-report.test.ts
+ * src/runtime/cli/flip-report.test.ts
  *
  * TDD for flip-report.ts — §11.2 step 6.
  * Verifies:
@@ -17,7 +17,7 @@ import * as fs from "fs";
 import * as os from "os";
 
 const SCRIPT = path.resolve(__dirname, "flip-report.ts");
-const FIXTURES = path.resolve(__dirname, "fixtures");
+const FIXTURES = path.resolve(__dirname, "../../../scripts/fixtures");
 
 function runScript(args: string[]): { exitCode: number; stdout: string; stderr: string } {
   const result = spawnSync("npx", ["tsx", SCRIPT, ...args], {

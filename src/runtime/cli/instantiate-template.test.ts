@@ -22,8 +22,8 @@ import {
   assertNotRuntimeTree,
   writeSkeletonPair,
 } from "./instantiate-template";
-import { validateExploreV1, EXPLORE_SCHEMA_VERSION } from "../../../scripts/lib/explore-schema";
-import { validateDefineV1, DEFINE_SCHEMA_VERSION } from "../../../scripts/lib/define-schema";
+import { validateExploreV1, EXPLORE_SCHEMA_VERSION } from "../../domains/lifecycle";
+import { validateDefineV1, DEFINE_SCHEMA_VERSION } from "../../domains/lifecycle";
 import { TEMPLATE_V1_EXAMPLE } from "../../domains/teams";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..", "..");

@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3866
+  module_export: 3899
   eval: 228
-  total: 4223
+  total: 4256
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -39,7 +39,7 @@ domains:
   - id: "evolve"
     tree: "src/domains/evolve"
     modules: ["evals", "evolution"]
-    exports: 123
+    exports: 141
     orphans: []
   - id: "kernel"
     tree: "src/domains/kernel"
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 982
+    exports: 997
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -5145,39 +5145,39 @@ entries:
     disposition: domain-fold
   - id: "module:evals#AcceptanceCriterion"
     kind: module_export
-    target: "domain:evolve#AcceptanceCriterion"
+    target: "domain:lifecycle#AcceptanceCriterion"
     disposition: domain-fold
   - id: "module:evals#DEFINE_SCHEMA_VERSION"
     kind: module_export
-    target: "domain:evolve#DEFINE_SCHEMA_VERSION"
+    target: "domain:lifecycle#DEFINE_SCHEMA_VERSION"
     disposition: domain-fold
   - id: "module:evals#DEFINE_V1_EXAMPLE"
     kind: module_export
-    target: "domain:evolve#DEFINE_V1_EXAMPLE"
+    target: "domain:lifecycle#DEFINE_V1_EXAMPLE"
     disposition: domain-fold
   - id: "module:evals#DefineV1"
     kind: module_export
-    target: "domain:evolve#DefineV1"
+    target: "domain:lifecycle#DefineV1"
     disposition: domain-fold
   - id: "module:evals#DefineValidationResult"
     kind: module_export
-    target: "domain:evolve#DefineValidationResult"
+    target: "domain:lifecycle#DefineValidationResult"
     disposition: domain-fold
   - id: "module:evals#EXPLORE_SCHEMA_VERSION"
     kind: module_export
-    target: "domain:evolve#EXPLORE_SCHEMA_VERSION"
+    target: "domain:lifecycle#EXPLORE_SCHEMA_VERSION"
     disposition: domain-fold
   - id: "module:evals#EXPLORE_V1_EXAMPLE"
     kind: module_export
-    target: "domain:evolve#EXPLORE_V1_EXAMPLE"
+    target: "domain:lifecycle#EXPLORE_V1_EXAMPLE"
     disposition: domain-fold
   - id: "module:evals#ExploreV1"
     kind: module_export
-    target: "domain:evolve#ExploreV1"
+    target: "domain:lifecycle#ExploreV1"
     disposition: domain-fold
   - id: "module:evals#ExploreValidationResult"
     kind: module_export
-    target: "domain:evolve#ExploreValidationResult"
+    target: "domain:lifecycle#ExploreValidationResult"
     disposition: domain-fold
   - id: "module:evals#GOAL_SCHEMA_VERSION"
     kind: module_export
@@ -5237,7 +5237,7 @@ entries:
     disposition: domain-fold
   - id: "module:evals#acceptanceCriterionIds"
     kind: module_export
-    target: "domain:evolve#acceptanceCriterionIds"
+    target: "domain:lifecycle#acceptanceCriterionIds"
     disposition: domain-fold
   - id: "module:evals#evaluateTaskCellPolicyPromotion"
     kind: module_export
@@ -5245,11 +5245,11 @@ entries:
     disposition: domain-fold
   - id: "module:evals#isDefineV1"
     kind: module_export
-    target: "domain:evolve#isDefineV1"
+    target: "domain:lifecycle#isDefineV1"
     disposition: domain-fold
   - id: "module:evals#isExploreV1"
     kind: module_export
-    target: "domain:evolve#isExploreV1"
+    target: "domain:lifecycle#isExploreV1"
     disposition: domain-fold
   - id: "module:evals#isGoalV1"
     kind: module_export
@@ -5261,7 +5261,7 @@ entries:
     disposition: domain-fold
   - id: "module:evals#runExploreSelfCheck"
     kind: module_export
-    target: "domain:evolve#runExploreSelfCheck"
+    target: "domain:lifecycle#runExploreSelfCheck"
     disposition: domain-fold
   - id: "module:evals#selectGoalSurface"
     kind: module_export
@@ -5269,11 +5269,11 @@ entries:
     disposition: domain-fold
   - id: "module:evals#validateDefineV1"
     kind: module_export
-    target: "domain:evolve#validateDefineV1"
+    target: "domain:lifecycle#validateDefineV1"
     disposition: domain-fold
   - id: "module:evals#validateExploreV1"
     kind: module_export
-    target: "domain:evolve#validateExploreV1"
+    target: "domain:lifecycle#validateExploreV1"
     disposition: domain-fold
   - id: "module:evals#validateGoalV1"
     kind: module_export
@@ -14077,16 +14077,181 @@ entries:
     target: "domain:distribution#writeReleasePackageIdentitySet"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+  - id: "export:evolve#ALLOWED_NODE_PREFIXES"
+    kind: module_export
+    target: "domain:evolve#ALLOWED_NODE_PREFIXES"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#ALL_NONE_DECISIONS"
+    kind: module_export
+    target: "domain:evolve#ALL_NONE_DECISIONS"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#BackstopResult"
+    kind: module_export
+    target: "domain:evolve#BackstopResult"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/phase-checkpoint-coverage.test.ts"
+  - id: "export:evolve#CheckpointDecisions"
+    kind: module_export
+    target: "domain:evolve#CheckpointDecisions"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#CheckpointPhase"
+    kind: module_export
+    target: "domain:evolve#CheckpointPhase"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#DECISION_TARGETS"
+    kind: module_export
+    target: "domain:evolve#DECISION_TARGETS"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#FORBIDDEN_NODE_PREFIXES"
+    kind: module_export
+    target: "domain:evolve#FORBIDDEN_NODE_PREFIXES"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#Grading"
+    kind: module_export
+    target: "domain:evolve#Grading"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/flip-report.ts"
+  - id: "export:evolve#KnowledgeLink"
+    kind: module_export
+    target: "domain:evolve#KnowledgeLink"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
   - id: "export:evolve#MODULE_PUBLIC_API_VERSION"
     kind: module_export
     target: "domain:evolve#MODULE_PUBLIC_API_VERSION"
     disposition: domain-export
     note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
-  - id: "export:evolve#runDefineSelfCheck"
+  - id: "export:evolve#PHASE_TOKEN_TO_CHECKPOINT"
     kind: module_export
-    target: "domain:evolve#runDefineSelfCheck"
+    target: "domain:evolve#PHASE_TOKEN_TO_CHECKPOINT"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/define-schema.ts"
+    note: "imported outside the domain by hooks/__tests__/learning-backstop.test.ts"
+  - id: "export:evolve#TRACE_CHAIN_EXAMPLE"
+    kind: module_export
+    target: "domain:evolve#TRACE_CHAIN_EXAMPLE"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w1-sc3-define-traceability.test.ts"
+  - id: "export:evolve#TRACE_STAGES"
+    kind: module_export
+    target: "domain:evolve#TRACE_STAGES"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w1-sc3-define-traceability.test.ts"
+  - id: "export:evolve#TestMatrixReport"
+    kind: module_export
+    target: "domain:evolve#TestMatrixReport"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc4-test-matrix-anti-vacuous.test.ts"
+  - id: "export:evolve#TraceChain"
+    kind: module_export
+    target: "domain:evolve#TraceChain"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc4-test-matrix-anti-vacuous.test.ts"
+  - id: "export:evolve#TraceOrphan"
+    kind: module_export
+    target: "domain:evolve#TraceOrphan"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc4-test-matrix-anti-vacuous.test.ts"
+  - id: "export:evolve#TraceUnmet"
+    kind: module_export
+    target: "domain:evolve#TraceUnmet"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc4-test-matrix-anti-vacuous.test.ts"
+  - id: "export:evolve#TraceabilityReport"
+    kind: module_export
+    target: "domain:evolve#TraceabilityReport"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc4-test-matrix-anti-vacuous.test.ts"
+  - id: "export:evolve#VALID_EDGE_TYPES"
+    kind: module_export
+    target: "domain:evolve#VALID_EDGE_TYPES"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#VALID_PHASES"
+    kind: module_export
+    target: "domain:evolve#VALID_PHASES"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#baselineHash"
+    kind: module_export
+    target: "domain:evolve#baselineHash"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/evolve-loop.ts"
+  - id: "export:evolve#buildFlipReport"
+    kind: module_export
+    target: "domain:evolve#buildFlipReport"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/flip-report.ts"
+  - id: "export:evolve#buildPipelineMd"
+    kind: module_export
+    target: "domain:evolve#buildPipelineMd"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/evolve-loop.ts"
+  - id: "export:evolve#canonicalJSON"
+    kind: module_export
+    target: "domain:evolve#canonicalJSON"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/host-registry-ab.test.ts"
+  - id: "export:evolve#checkTraceability"
+    kind: module_export
+    target: "domain:evolve#checkTraceability"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w1-sc3-define-traceability.test.ts"
+  - id: "export:evolve#collectBenchmarkGuildArtifacts"
+    kind: module_export
+    target: "domain:evolve#collectBenchmarkGuildArtifacts"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/guild-discovery-memory-r6.test.ts"
+  - id: "export:evolve#compareRoutingAb"
+    kind: module_export
+    target: "domain:evolve#compareRoutingAb"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/host-registry-ab.test.ts"
+  - id: "export:evolve#deepEqualCanonical"
+    kind: module_export
+    target: "domain:evolve#deepEqualCanonical"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/lib/host-registry-ab.test.ts"
+  - id: "export:evolve#findLiveSkillDir"
+    kind: module_export
+    target: "domain:evolve#findLiveSkillDir"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/evolve-loop.ts"
+  - id: "export:evolve#generateTestMatrix"
+    kind: module_export
+    target: "domain:evolve#generateTestMatrix"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc4-test-matrix-anti-vacuous.test.ts"
+  - id: "export:evolve#parsePhasesLogPhases"
+    kind: module_export
+    target: "domain:evolve#parsePhasesLogPhases"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/learning-backstop.test.ts"
+  - id: "export:evolve#runLearningBackstop"
+    kind: module_export
+    target: "domain:evolve#runLearningBackstop"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/learning-backstop.test.ts"
+  - id: "export:evolve#runTraceabilitySelfCheck"
+    kind: module_export
+    target: "domain:evolve#runTraceabilitySelfCheck"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/p2-w1-sc3-define-traceability.test.ts"
+  - id: "export:evolve#validateGrading"
+    kind: module_export
+    target: "domain:evolve#validateGrading"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/flip-report.ts"
+  - id: "export:evolve#writeCheckpoint"
+    kind: module_export
+    target: "domain:evolve#writeCheckpoint"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
   - id: "export:kernel#LANE_ID_RE"
     kind: module_export
     target: "domain:kernel#LANE_ID_RE"
@@ -14256,7 +14421,7 @@ entries:
     kind: module_export
     target: "domain:knowledge#mutateEdgeDocument"
     disposition: domain-export
-    note: "imported outside the domain by scripts/learn/lib/knowledge-links-io.ts"
+    note: "imported outside the domain by src/domains/evolve/reflect/learning-checkpoint.ts"
   - id: "export:knowledge#parseLearnArgs"
     kind: module_export
     target: "domain:knowledge#parseLearnArgs"
@@ -14971,7 +15136,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#enqueueT0Request"
     disposition: domain-export
-    note: "imported outside the domain by scripts/evolve-loop.ts"
+    note: "imported outside the domain by src/runtime/cli/evolve-loop.ts"
   - id: "export:lifecycle#ensureSessionRun"
     kind: module_export
     target: "domain:lifecycle#ensureSessionRun"
@@ -15866,7 +16031,7 @@ entries:
     kind: module_export
     target: "domain:security#readSecurityConfig"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/evolve/evolve-apply.ts"
+    note: "imported outside the domain by src/domains/evolve/pipeline/evolve-apply.ts"
   - id: "export:security#readToolApproval"
     kind: module_export
     target: "domain:security#readToolApproval"
@@ -16661,7 +16826,7 @@ entries:
     kind: module_export
     target: "domain:telemetry#JsonlEvent"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/event-log.ts"
+    note: "imported outside the domain by src/domains/evolve/reflect/learning-checkpoint.ts"
   - id: "export:telemetry#LANE_ID_RE"
     kind: module_export
     target: "domain:telemetry#LANE_ID_RE"
@@ -16801,7 +16966,7 @@ entries:
     kind: module_export
     target: "domain:telemetry#appendEvent"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/knowledge/write/harvest.ts"
+    note: "imported outside the domain by src/domains/evolve/reflect/learning-checkpoint.ts"
   - id: "export:telemetry#archiveDir"
     kind: module_export
     target: "domain:telemetry#archiveDir"

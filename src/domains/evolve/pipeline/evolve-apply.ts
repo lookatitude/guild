@@ -31,15 +31,15 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { createGuildStorage, guardRunWrite, type GuildStorage, assertNotRuntimeTree } from "../state";
-import { checkContained, isRefused } from "../kernel";
+import { createGuildStorage, guardRunWrite, type GuildStorage, assertNotRuntimeTree, GUILD_DIR_NAME } from "../../state";
+import { checkContained, isRefused } from "../../kernel";
 import {
   SCRUBBED_WRITER_BRAND,
   assertScrubbedWriter,
   containsRecallTag,
   locatePlaybookSpan,
   type WikiWriter,
-} from "../knowledge";
+} from "../../knowledge";
 import {
   appendSecurityEvent,
   applySecretsPolicy,
@@ -47,8 +47,8 @@ import {
   readSecurityConfig,
   sanitizeForInjection,
   scrubbedWrite,
-} from "../security";
-import { gateProfileCreation } from "../teams";
+} from "../../security";
+import { gateProfileCreation } from "../../teams";
 import {
   assertCheapCurator,
   planEvolveDelta,
@@ -238,7 +238,7 @@ export function assertProjectHome(
   const contained = checkContained(root, path.resolve(absTarget), { policy: "resolve" });
   if (contained === null || isRefused(contained)) {
     throw new EvolveTargetRefusal(
-      `project RSI writes under this repo's own .guild/ only; '${path.resolve(absTarget)}' is ` +
+      `project RSI writes under this repo's own ${GUILD_DIR_NAME}/ only; '${path.resolve(absTarget)}' is ` +
         `outside '${root}'${contained && isRefused(contained) ? ` [${contained.code}]` : ""} (DH-3/R32)`,
       "scope",
     );

@@ -1,0 +1,109 @@
+{
+  "domain": "evolve",
+  "moves": [
+    {
+      "from": "src/domains/evolve/compact-history.ts",
+      "to": "src/domains/evolve/pipeline/compact-history.ts"
+    },
+    {
+      "from": "src/domains/evolve/evolve-apply.ts",
+      "to": "src/domains/evolve/pipeline/evolve-apply.ts"
+    },
+    {
+      "from": "src/domains/evolve/evolve-delta.ts",
+      "to": "src/domains/evolve/pipeline/evolve-delta.ts"
+    },
+    {
+      "from": "src/domains/evolve/evolve-targets.ts",
+      "to": "src/domains/evolve/pipeline/evolve-targets.ts"
+    },
+    {
+      "from": "scripts/evolve-loop.ts",
+      "to": "src/domains/evolve/pipeline/evolve-loop.ts"
+    },
+    {
+      "from": "src/domains/evolve/goal-task-schema.ts",
+      "to": "src/domains/evolve/evals/goal-task-schema.ts"
+    },
+    {
+      "from": "src/domains/evolve/goal-task-schema.test.ts",
+      "to": "src/domains/evolve/evals/goal-task-schema.test.ts"
+    },
+    {
+      "from": "src/domains/evolve/task-cell-policy-eval.ts",
+      "to": "src/domains/evolve/evals/task-cell-policy-eval.ts"
+    },
+    {
+      "from": "src/domains/evolve/task-cell-policy-eval.test.ts",
+      "to": "src/domains/evolve/evals/task-cell-policy-eval.test.ts"
+    },
+    {
+      "from": "scripts/lib/define-test-matrix.ts",
+      "to": "src/domains/evolve/evals/define-test-matrix.ts"
+    },
+    {
+      "from": "scripts/lib/define-traceability.ts",
+      "to": "src/domains/evolve/evals/define-traceability.ts"
+    },
+    {
+      "from": "scripts/lib/routing-ab-contract.ts",
+      "to": "src/domains/evolve/evals/routing-ab-contract.ts"
+    },
+    {
+      "from": "scripts/lib/benchmark-guild-artifacts.ts",
+      "to": "src/domains/evolve/evals/benchmark-guild-artifacts.ts"
+    },
+    {
+      "from": "scripts/lib/define-test-matrix.test.ts",
+      "to": "src/domains/evolve/evals/define-test-matrix.test.ts"
+    },
+    {
+      "from": "src/domains/evolve/learning-candidate.ts",
+      "to": "src/domains/evolve/reflect/learning-candidate.ts"
+    },
+    {
+      "from": "src/domains/evolve/learning-candidate.test.ts",
+      "to": "src/domains/evolve/reflect/learning-candidate.test.ts"
+    },
+    {
+      "from": "src/domains/evolve/learning-signatures.ts",
+      "to": "src/domains/evolve/reflect/learning-signatures.ts"
+    },
+    {
+      "from": "src/domains/evolve/learning-signatures.test.ts",
+      "to": "src/domains/evolve/reflect/learning-signatures.test.ts"
+    },
+    {
+      "from": "hooks/lib/learning-backstop.ts",
+      "to": "src/domains/evolve/reflect/learning-backstop.ts"
+    },
+    {
+      "from": "hooks/emit-learning-checkpoint.ts",
+      "to": "src/domains/evolve/reflect/learning-checkpoint.ts"
+    },
+    {
+      "from": "src/domains/evolve/define-schema.ts",
+      "to": "src/domains/lifecycle/documents/define-schema.ts"
+    },
+    {
+      "from": "src/domains/evolve/explore-schema.ts",
+      "to": "src/domains/lifecycle/documents/explore-schema.ts"
+    },
+    {
+      "from": "scripts/task-cell-policy-eval.ts",
+      "to": "src/runtime/cli/task-cell-policy-eval.ts"
+    },
+    {
+      "from": "scripts/rollback-walker.ts",
+      "to": "src/runtime/cli/rollback-walker.ts"
+    },
+    {
+      "from": "scripts/rollback-walker.test.ts",
+      "to": "src/runtime/cli/rollback-walker.test.ts"
+    },
+    {
+      "from": "scripts/evolve-loop.test.ts",
+      "to": "src/runtime/cli/evolve-loop.test.ts"
+    }
+  ]
+}

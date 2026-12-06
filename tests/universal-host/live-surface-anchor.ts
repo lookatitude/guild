@@ -798,10 +798,13 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-06 (3.4 review move): the codex-review reference and its
   // scenarios name src/runtime/cli/verify-codex-review-trail.ts.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  // Re-ratified 2026-12-06 (3.4 evolve move): evolve, plan and the explore/define chapters
+  // name the src/domains/evolve subfolders, src/domains/lifecycle/documents and src/runtime/cli.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
   // Re-ratified 2026-12-06 (3.4 teams move): team-compose, execute-plan, plan, quality and
   // operations name the src/domains/teams and src/runtime/cli paths.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "3280e94d2d037472d3a77db2604e91865950bc40",
+  skills: "309167554bc175968b472a93e77d36a64ac16378",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

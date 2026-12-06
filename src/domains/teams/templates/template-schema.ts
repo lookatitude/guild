@@ -39,13 +39,13 @@ import {
   EXPLORE_SCHEMA_VERSION,
   validateExploreV1,
   type ExploreV1,
-} from "../../evolve";
+} from "../../lifecycle";
 import {
   DEFINE_SCHEMA_VERSION,
   validateDefineV1,
   type AcceptanceCriterion,
   type DefineV1,
-} from "../../evolve";
+} from "../../lifecycle";
 
 // ---------------------------------------------------------------------------
 // Schema constant + result shape

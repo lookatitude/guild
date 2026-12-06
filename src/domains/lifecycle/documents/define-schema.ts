@@ -1,5 +1,5 @@
 /**
- * src/domains/evolve/define-schema.ts
+ * src/domains/lifecycle/documents/define-schema.ts
  *
  * P2-Wave-1 ADDITIVE CONTRACT — `guild.define.v1`: the typed `define` artifact that
  * turns an explored idea into a traceable PRD nucleus (ADR migration step 12 / AC32,
@@ -34,7 +34,7 @@
 // Schema constant + result shape
 // ---------------------------------------------------------------------------
 
-import { deepFreeze } from "../kernel";
+import { deepFreeze } from "../../kernel";
 
 export const DEFINE_SCHEMA_VERSION = "guild.define.v1" as const;
 
