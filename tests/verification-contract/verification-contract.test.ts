@@ -787,7 +787,7 @@ const R28_RULES: DocRule[] = [
   {
     id: "mcp-source-home",
     files: MCP_READMES,
-    locked: [/The source lives at `src\/runtime\/mcp\/(guild-memory|telemetry)\/`/, /bun test --isolate/],
+    locked: [/The source lives at `src\/runtime\/mcp\/(knowledge|telemetry)\/`/, /bun test --isolate/],
   },
   {
     id: "retired-layout",
