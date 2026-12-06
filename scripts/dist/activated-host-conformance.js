@@ -19366,20 +19366,20 @@ function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectab
     models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
   };
 }
-function documentedHost(host_id, family, surface_kind, bin, marker) {
-  const capabilities = inferredCaps(host_id, family, surface_kind, false);
+function hostRow3_4(host_id, family, surface_kind, bin, marker) {
+  const dispatch_selectable = surface_kind === "cli";
+  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
   capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
   return {
     schema_version: "guild.host_registry.v1",
     host_id,
     family,
-    // A file surface takes the universal AGENTS.md package, like Kiro, Qoder and Trae.
-    adapter_binding: surface_kind === "file" ? "agents-file" : "self",
+    adapter_binding: "self",
     surface_kind,
     detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
     installability: "target",
     result_adapter: false,
-    dispatch_selectable: false,
+    dispatch_selectable,
     capabilities,
     provenance: "inferred"
   };
@@ -19925,14 +19925,14 @@ var init_host_registry_schema = __esm({
       capabilities: inferredCaps("trae", "trae", "file"),
       provenance: "inferred"
     };
-    GEMINI_CLI_ENTRY = documentedHost("gemini-cli", "gemini", "cli", "gemini", null);
-    DEVIN_DESKTOP_ENTRY = documentedHost("devin-desktop", "devin", "file", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
-    FACTORY_DROID_ENTRY = documentedHost("factory-droid", "factory", "cli", "droid", null);
-    QWEN_CODE_ENTRY = documentedHost("qwen-code", "qwen", "cli", "qwen", null);
-    CLINE_ENTRY = documentedHost("cline", "cline", "file", null, { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
-    AMP_ENTRY = documentedHost("amp", "amp", "cli", "amp", null);
-    GOOSE_ENTRY = documentedHost("goose", "goose", "cli", "goose", null);
-    AIDER_ENTRY = documentedHost("aider", "aider", "cli", "aider", null);
+    GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
+    DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+    FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
+    QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
+    CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+    AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
+    GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
+    AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
     HOST_REGISTRY_ROWS = deepFreeze({
       "claude-code-cli": CLAUDE_ENTRY,
       "codex-cli": CODEX_ENTRY,
@@ -20015,6 +20015,15 @@ function registryIdToCanonicalHostKind(id3) {
       return "opencode";
     case "rovo-dev":
       return "rovo-dev";
+    // 3.4.0 CLI hosts: identity mapping.
+    case "gemini-cli":
+    case "qwen-code":
+    case "goose":
+    case "cline":
+    case "factory-droid":
+    case "amp":
+    case "aider":
+      return id3;
     case "agents-file":
     case "kiro":
     case "qoder":
@@ -20048,7 +20057,15 @@ var init_host_id_namespace = __esm({
       cursor: "cursor",
       "github-copilot": "github-copilot",
       opencode: "opencode",
-      "rovo-dev": "rovo-dev"
+      "rovo-dev": "rovo-dev",
+      // 3.4.0 CLI hosts: identity mapping, as above.
+      "gemini-cli": "gemini-cli",
+      "qwen-code": "qwen-code",
+      goose: "goose",
+      cline: "cline",
+      "factory-droid": "factory-droid",
+      amp: "amp",
+      aider: "aider"
     };
     HOST_ID_SET2 = new Set(HOST_IDS);
     LEGACY_HOST_ALIASES2 = {
@@ -20177,15 +20194,15 @@ var init_adapter_fallback_ladders = __esm({
         kiro: "bridged",
         qoder: "bridged",
         trae: "bridged",
-        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
-        "gemini-cli": "bridged",
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+        "gemini-cli": "wrapped",
         "devin-desktop": "bridged",
-        "factory-droid": "bridged",
-        "qwen-code": "bridged",
-        "cline": "bridged",
-        "amp": "bridged",
-        "goose": "bridged",
-        "aider": "bridged"
+        "factory-droid": "wrapped",
+        "qwen-code": "wrapped",
+        "cline": "wrapped",
+        "amp": "wrapped",
+        "goose": "wrapped",
+        "aider": "wrapped"
       },
       session: {
         "claude-code-cli": "native",
@@ -20211,7 +20228,7 @@ var init_adapter_fallback_ladders = __esm({
         kiro: "emulated",
         qoder: "emulated",
         trae: "emulated",
-        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
         "gemini-cli": "emulated",
         "devin-desktop": "emulated",
         "factory-droid": "emulated",
@@ -20244,7 +20261,7 @@ var init_adapter_fallback_ladders = __esm({
         kiro: "bridged",
         qoder: "bridged",
         trae: "bridged",
-        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
         "gemini-cli": "bridged",
         "devin-desktop": "bridged",
         "factory-droid": "bridged",
@@ -20278,7 +20295,7 @@ var init_adapter_fallback_ladders = __esm({
         kiro: "degraded",
         qoder: "degraded",
         trae: "degraded",
-        // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+        // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
         "gemini-cli": "degraded",
         "devin-desktop": "degraded",
         "factory-droid": "degraded",
@@ -20305,7 +20322,7 @@ var init_adapter_fallback_ladders = __esm({
       "kiro",
       "qoder",
       "trae",
-      // added in 3.4.0 at the documented level.
+      // added in 3.4.0 (rungs not yet live-verified).
       "gemini-cli",
       "devin-desktop",
       "factory-droid",
@@ -39495,15 +39512,13 @@ var init_verify_host_packages = __esm({
 });
 
 // ../src/domains/distribution/verify-installer.ts
-var DOCUMENTED_HOSTS, NEW_DOCUMENTED_HOSTS, DOCUMENTED_INSTRUCTIONS, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, CLAUDE_CALLS, INSTALLER_EXECUTION_CALLS, INSTALLER_EXECUTION_FILES, PACKAGE_RUNNERS;
+var DOCUMENTED_HOSTS, SLICE3_HOSTS, RENDER_SNIPPET, CLAUDE_SNIPPETS, INSTALLER_HOST_EXPECTATIONS, PACKAGE_RUNNERS;
 var init_verify_installer = __esm({
   "../src/domains/distribution/verify-installer.ts"() {
     init_kernel();
     init_build_inventory();
-    DOCUMENTED_HOSTS = Object.freeze([
-      "kiro",
-      "qoder",
-      "trae",
+    DOCUMENTED_HOSTS = Object.freeze(["kiro", "qoder", "trae"]);
+    SLICE3_HOSTS = Object.freeze([
       "gemini-cli",
       "devin-desktop",
       "factory-droid",
@@ -39513,13 +39528,6 @@ var init_verify_installer = __esm({
       "goose",
       "aider"
     ]);
-    NEW_DOCUMENTED_HOSTS = ["gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"];
-    DOCUMENTED_INSTRUCTIONS = Object.freeze({
-      "gemini-cli": "GEMINI.md",
-      "qwen-code": "QWEN.md",
-      cline: ".clinerules/",
-      aider: "CONVENTIONS.md (aider --read)"
-    });
     RENDER_SNIPPET = "[guild] render: <root> (channel stable, ref main) -> <root>/dist (dry-run: rendered to a temporary folder)";
     CLAUDE_SNIPPETS = [
       RENDER_SNIPPET,
@@ -39632,67 +39640,99 @@ var init_verify_installer = __esm({
           `result: ${host} PASS dry-run`
         ]
       })),
-      ...NEW_DOCUMENTED_HOSTS.map((host) => ({
-        host,
+      {
+        host: "gemini-cli",
         snippets: [
           RENDER_SNIPPET,
-          `Guild Stack package for ${host} is the universal AGENTS.md package; Guild registers no hooks with ${host} yet:`,
-          "<root>/dist/agents/AGENTS.md",
-          "<root>/dist/agents/.agents/skills/guild",
-          `Copy it into your ${host} project root. ${host} reads its instructions from ${DOCUMENTED_INSTRUCTIONS[host] ?? "AGENTS.md"}.`,
-          `result: ${host} PASS dry-run`
+          "Gemini CLI (gemini-cli) \u2014 dry-run",
+          "would copy: <root>/dist/gemini -> <home>/.guild/packages/stable/gemini",
+          "would run: gemini extensions uninstall guild || true",
+          "would run: gemini extensions install <home>/.guild/packages/stable/gemini --consent",
+          "would run: gemini extensions list",
+          "Guild Stack installed into Gemini CLI as the extension guild.",
+          "result: gemini-cli PASS dry-run"
         ]
-      }))
+      },
+      {
+        host: "qwen-code",
+        snippets: [
+          RENDER_SNIPPET,
+          "Qwen Code (qwen-code) \u2014 dry-run",
+          "would copy: <root>/dist/qwen -> <home>/.guild/packages/stable/qwen",
+          "would run: qwen extensions uninstall guild || true",
+          "would run: qwen extensions install <home>/.guild/packages/stable/qwen --consent",
+          "would run: qwen extensions list",
+          "Guild Stack installed into Qwen Code as the extension guild.",
+          "result: qwen-code PASS dry-run"
+        ]
+      },
+      {
+        host: "devin-desktop",
+        snippets: [
+          RENDER_SNIPPET,
+          "Devin Desktop (devin-desktop) \u2014 dry-run",
+          "would copy: <root>/dist/devin -> <home>/.guild/packages/stable/devin",
+          "would edit in place: <home>/.config/devin/config.json#hooks",
+          "Guild Stack installed into Devin Desktop (hooks in <home>/.config/devin/config.json",
+          "result: devin-desktop PASS dry-run"
+        ]
+      },
+      {
+        host: "factory-droid",
+        snippets: [
+          RENDER_SNIPPET,
+          "Factory Droid (factory-droid) \u2014 dry-run",
+          "would copy: <root>/dist/factory-droid -> <home>/.guild/packages/stable/factory-droid/guild",
+          "would run: droid plugin marketplace remove guild || true",
+          "would run: droid plugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
+          "would run: droid plugin install guild@guild --scope user",
+          "Guild Stack installed into Factory Droid (plugin guild@guild",
+          "result: factory-droid PASS dry-run"
+        ]
+      },
+      {
+        host: "cline",
+        snippets: [
+          RENDER_SNIPPET,
+          "Cline (cline) \u2014 dry-run",
+          "would copy: <root>/dist/cline -> <home>/.guild/packages/stable/cline",
+          "would write: <home>/.cline/plugins/guild.js",
+          "Guild Stack installed into Cline (plugin <home>/.cline/plugins/guild.js",
+          "result: cline PASS dry-run"
+        ]
+      },
+      {
+        host: "amp",
+        snippets: [
+          RENDER_SNIPPET,
+          "Amp (amp) \u2014 dry-run",
+          "would copy: <root>/dist/amp -> <home>/.guild/packages/stable/amp",
+          "amp/plugins/guild.js",
+          "Guild Stack installed into Amp (plugin ",
+          "result: amp PASS dry-run"
+        ]
+      },
+      {
+        host: "goose",
+        snippets: [
+          RENDER_SNIPPET,
+          "Goose (goose) \u2014 dry-run",
+          "would copy: <root>/dist/goose -> <home>/.agents/plugins/guild",
+          "Guild Stack installed into Goose (plugin <home>/.agents/plugins/guild).",
+          "result: goose PASS dry-run"
+        ]
+      },
+      {
+        host: "aider",
+        snippets: [
+          RENDER_SNIPPET,
+          "would prepare: <root>/dist/agents",
+          "Guild Stack package for Aider is the universal AGENTS.md package.",
+          "aider --read <root>/dist/agents/AGENTS.md",
+          "result: aider PASS dry-run"
+        ]
+      }
     ]);
-    CLAUDE_CALLS = [
-      "claude	plugin validate <root>/dist/claude-code",
-      "claude	plugin marketplace add <root>/dist/claude-code",
-      "claude	plugin marketplace update guild",
-      "claude	plugin install guild@guild",
-      "claude	plugin list"
-    ];
-    INSTALLER_EXECUTION_CALLS = {
-      "claude-code-cli": CLAUDE_CALLS,
-      "claude-code-desktop": CLAUDE_CALLS,
-      "codex-cli": [
-        "codex	plugin marketplace remove guild",
-        "codex	plugin marketplace add <root>/dist/codex-marketplace",
-        "codex	plugin add guild@guild",
-        "codex	plugin list"
-      ],
-      "agents-file": [],
-      "pi-cli": ["pi	install <root>/dist/pi"],
-      "antigravity-cli": ["agy	plugin validate <root>/dist/antigravity", "agy	plugin install <root>/dist/antigravity", "agy	plugin list"],
-      cursor: [],
-      "github-copilot": [
-        "copilot	plugin marketplace remove guild",
-        "copilot	plugin marketplace add <home>/.guild/packages/stable/github-copilot",
-        "copilot	plugin install guild@guild",
-        "copilot	plugin list"
-      ],
-      opencode: [],
-      "rovo-dev": [],
-      kiro: [],
-      qoder: [],
-      trae: [],
-      ...Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, []]))
-    };
-    INSTALLER_EXECUTION_FILES = {
-      "claude-code-cli": ["dist/claude-code/.claude-plugin/plugin.json"],
-      "claude-code-desktop": ["dist/claude-code/.claude-plugin/plugin.json"],
-      "codex-cli": ["dist/codex-marketplace/.agents/plugins/marketplace.json"],
-      "agents-file": ["dist/agents/AGENTS.md", "dist/agents/.agents/skills/guild/meta/using-guild/SKILL.src.md"],
-      "pi-cli": ["dist/pi/pi-manifest.json"],
-      "antigravity-cli": ["dist/antigravity/antigravity-manifest.json", "dist/antigravity/plugin.json", "dist/antigravity/hooks.json", "dist/antigravity/hooks/dist/guild-hook-entry.js"],
-      cursor: ["dist/cursor/cursor-manifest.json", "dist/cursor/bin/guild-run"],
-      "github-copilot": ["dist/github-copilot/plugin.json", "dist/github-copilot/hooks/copilot-hooks.json", "dist/github-copilot/bin/guild-run"],
-      opencode: ["dist/opencode/opencode-manifest.json", "dist/opencode/bin/guild-run"],
-      "rovo-dev": ["dist/rovo-dev/rovo-dev-manifest.json", "dist/rovo-dev/bin/guild-run"],
-      kiro: ["dist/agents/AGENTS.md"],
-      qoder: ["dist/agents/AGENTS.md"],
-      trae: ["dist/agents/AGENTS.md"],
-      ...Object.fromEntries(NEW_DOCUMENTED_HOSTS.map((h) => [h, ["dist/agents/AGENTS.md"]]))
-    };
     PACKAGE_RUNNERS = deepFreeze(["npx", "tsx", "npm"]);
   }
 });
@@ -45878,13 +45918,21 @@ var init_release_package_identity = __esm({
   "../src/domains/distribution/release-package-identity.ts"() {
     RELEASE_PACKAGE_NAMES = Object.freeze([
       "agents",
+      "amp",
       "antigravity",
       "claude-code",
+      "claude-code-cloud",
+      "cline",
       "codex",
       "cursor",
+      "devin",
+      "factory-droid",
+      "gemini",
       "github-copilot",
+      "goose",
       "opencode",
       "pi",
+      "qwen",
       "rovo-dev"
     ]);
     LOCKED_SCRIPT_RUNTIME_DIGESTS = Object.freeze({
@@ -64555,9 +64603,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "native",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json (Gemini CLI 0.71.1, darwin-arm64)"
         },
         skills: {
           rung: "bridged",
@@ -64588,9 +64636,79 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "gemini-cli",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.71.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.71.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.71.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.71.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.71.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          host_id: "gemini-cli",
           pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.71.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.71.1",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          host_id: "gemini-cli",
+          pair: "PreToolUse:ask",
           level: "documented",
-          proof: "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          proof: "Gemini CLI has no ask decision; Guild sends deny (docs/hooks/reference.md, read 2026-12-04)",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -64619,16 +64737,6 @@ var adapter_lock_default = {
         {
           host_id: "gemini-cli",
           pair: "PostToolUse:context",
-          level: "documented",
-          proof: "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
-          host_version_range: null,
-          surface: "cli",
-          platform: null,
-          adapter_digest: null
-        },
-        {
-          host_id: "gemini-cli",
-          pair: "SessionStart:context",
           level: "documented",
           proof: "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
           host_version_range: null,
@@ -64779,8 +64887,78 @@ var adapter_lock_default = {
         {
           host_id: "factory-droid",
           pair: "PreToolUse:deny",
-          level: "declared",
-          proof: "design table read 2026-11-29 (Claude-style); docs.factory.ai hooks page 404 on 2026-12-04",
+          level: "documented",
+          proof: "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "factory-droid",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "factory-droid",
+          pair: "PreToolUse:input_patch",
+          level: "documented",
+          proof: "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "factory-droid",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "factory-droid",
+          pair: "UserPromptSubmit:block",
+          level: "documented",
+          proof: "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "factory-droid",
+          pair: "SessionStart:context",
+          level: "documented",
+          proof: "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "factory-droid",
+          pair: "PostToolUse:context",
+          level: "documented",
+          proof: "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "factory-droid",
+          pair: "Stop:block",
+          level: "documented",
+          proof: "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
           host_version_range: null,
           surface: "cli",
           platform: null,
@@ -64800,9 +64978,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "native",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json (Qwen Code 0.29.4, darwin-arm64)"
         },
         skills: {
           rung: "bridged",
@@ -64833,7 +65011,87 @@ var adapter_lock_default = {
       evidence: [
         {
           host_id: "qwen-code",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.29.4",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          host_id: "qwen-code",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.29.4",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          host_id: "qwen-code",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.29.4",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          host_id: "qwen-code",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.29.4",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          host_id: "qwen-code",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.29.4",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          host_id: "qwen-code",
           pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.29.4",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          host_id: "qwen-code",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          host_version_range: "0.29.4",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          host_id: "qwen-code",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "qwen-code",
+          pair: "PreToolUse:input_patch",
           level: "documented",
           proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
           host_version_range: null,
@@ -64854,16 +65112,6 @@ var adapter_lock_default = {
         {
           host_id: "qwen-code",
           pair: "UserPromptSubmit:block",
-          level: "documented",
-          proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
-          host_version_range: null,
-          surface: "cli",
-          platform: null,
-          adapter_digest: null
-        },
-        {
-          host_id: "qwen-code",
-          pair: "SessionStart:context",
           level: "documented",
           proof: "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
           host_version_range: null,
@@ -64895,9 +65143,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "wrapped",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json (Cline CLI 3.0.76, darwin-arm64)"
         },
         skills: {
           rung: "bridged",
@@ -64925,7 +65173,98 @@ var adapter_lock_default = {
           verified_by: null
         }
       },
-      evidence: []
+      evidence: [
+        {
+          host_id: "cline",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          host_version_range: "3.0.76",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          host_id: "cline",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          host_version_range: "3.0.76",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          host_id: "cline",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          host_version_range: "3.0.76",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          host_id: "cline",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          host_version_range: "3.0.76",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          host_id: "cline",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          host_version_range: "3.0.76",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          host_id: "cline",
+          pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          host_version_range: "3.0.76",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          host_id: "cline",
+          pair: "SessionStart:context",
+          level: "verified",
+          proof: "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          host_version_range: "3.0.76",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          host_id: "cline",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "Guild shim: Cline has no ask; Guild skips the tool, as for deny",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        },
+        {
+          host_id: "cline",
+          pair: "UserPromptSubmit:context",
+          level: "documented",
+          proof: "Cline 3.0.76 AgentPlugin beforeRun: appendContext (plugin API, probe 2026-12-05)",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
     },
     amp: {
       host_ids: [
@@ -64994,9 +65333,9 @@ var adapter_lock_default = {
           verified_by: null
         },
         hooks: {
-          rung: "missing",
-          evidence: "inferred",
-          verified_by: null
+          rung: "native",
+          evidence: "verified",
+          verified_by: "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json (Goose 1.62.0, darwin-arm64)"
         },
         skills: {
           rung: "bridged",
@@ -65024,7 +65363,88 @@ var adapter_lock_default = {
           verified_by: null
         }
       },
-      evidence: []
+      evidence: [
+        {
+          host_id: "goose",
+          pair: "SessionStart:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          host_version_range: "1.62.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          host_id: "goose",
+          pair: "UserPromptSubmit:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          host_version_range: "1.62.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          host_id: "goose",
+          pair: "PreToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          host_version_range: "1.62.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          host_id: "goose",
+          pair: "PostToolUse:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          host_version_range: "1.62.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          host_id: "goose",
+          pair: "Stop:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          host_version_range: "1.62.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          host_id: "goose",
+          pair: "SessionEnd:observe",
+          level: "verified",
+          proof: "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          host_version_range: "1.62.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          host_id: "goose",
+          pair: "PreToolUse:deny",
+          level: "verified",
+          proof: "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          host_version_range: "1.62.0",
+          surface: "cli",
+          platform: "darwin-arm64",
+          adapter_digest: "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          host_id: "goose",
+          pair: "PreToolUse:ask",
+          level: "documented",
+          proof: "Guild codec: Goose has no ask; Guild sends decision=block, as for deny",
+          host_version_range: null,
+          surface: "cli",
+          platform: null,
+          adapter_digest: null
+        }
+      ]
     },
     aider: {
       host_ids: [
@@ -65903,7 +66323,7 @@ var map_default2 = {
   rungs: "src/adapters/adapter.lock.json#/families/aider",
   register: "none",
   codec: null,
-  hooks_config: null,
+  hooks_config: "none: Aider has no hook, MCP or skill mechanism; it reads conventions files given with --read",
   events: {
     SessionStart: null,
     UserPromptSubmit: null,
@@ -65945,10 +66365,11 @@ var map_default3 = {
     "amp"
   ],
   package_trees: [
-    "agents"
+    "amp"
   ],
   projects: {
-    manifest: "AGENTS.md",
+    manifest: "amp-manifest.json",
+    shim: "hooks/dist/amp-plugin.js",
     instructions: ".agents/skills/guild/"
   },
   runtime: [
@@ -65959,17 +66380,20 @@ var map_default3 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/amp",
-  register: "none",
-  codec: null,
-  hooks_config: ".amp/plugins/ (TypeScript plugin API)",
+  register: "module-shim",
+  codec: {
+    id: "amp",
+    revision: 1
+  },
+  hooks_config: "<XDG config>/amp/plugins/guild.js (Guild-owned) loads hooks/dist/amp-plugin.js (Plugin API)",
   events: {
     SessionStart: "session.start",
-    UserPromptSubmit: null,
+    UserPromptSubmit: "agent.start",
     PreToolUse: "tool.call",
     PostToolUse: "tool.result",
     PreCompact: null,
     SubagentStop: null,
-    Stop: null,
+    Stop: "agent.end",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
@@ -65977,17 +66401,30 @@ var map_default3 = {
     SubagentStart: null
   },
   decode: {
-    session_key: null,
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    session_key: "threadId",
+    cwd: "cwd",
+    tool: "tool",
+    input: "input",
+    result: "output",
+    call_id: "toolUseId",
     agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "message"
+    },
+    UserPromptSubmit: {
+      context: "message"
+    },
     PreToolUse: {
-      deny: "reject-and-continue"
+      deny: "action=reject-and-continue",
+      ask: "action=reject-and-continue"
+    },
+    PostToolUse: {
+      context: "stderr"
+    },
+    Stop: {
+      block: "stderr"
     }
   },
   surfaces: {
@@ -66204,10 +66641,11 @@ var map_default6 = {
     "cline"
   ],
   package_trees: [
-    "agents"
+    "cline"
   ],
   projects: {
-    manifest: "AGENTS.md",
+    manifest: "cline-manifest.json",
+    shim: "hooks/dist/cline-plugin.js",
     instructions: ".agents/skills/guild/"
   },
   runtime: [
@@ -66218,17 +66656,20 @@ var map_default6 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/cline",
-  register: "none",
-  codec: null,
-  hooks_config: "TypeScript AgentPlugin hooks (beforeTool, afterTool, ...), not shell hooks",
+  register: "module-shim",
+  codec: {
+    id: "cline",
+    revision: 1
+  },
+  hooks_config: "~/.cline/plugins/guild.js (Guild-owned) loads hooks/dist/cline-plugin.js (AgentPlugin hooks)",
   events: {
-    SessionStart: null,
-    UserPromptSubmit: null,
-    PreToolUse: null,
-    PostToolUse: null,
+    SessionStart: "beforeRun",
+    UserPromptSubmit: "beforeRun",
+    PreToolUse: "beforeTool",
+    PostToolUse: "afterTool",
     PreCompact: null,
     SubagentStop: null,
-    Stop: null,
+    Stop: "afterRun",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
@@ -66236,15 +66677,32 @@ var map_default6 = {
     SubagentStart: null
   },
   decode: {
-    session_key: null,
-    cwd: null,
-    tool: null,
-    input: null,
-    result: null,
-    call_id: null,
+    session_key: "conversationId",
+    cwd: "cwd",
+    tool: "tool",
+    input: "input",
+    result: "result",
+    call_id: "toolCallId",
     agent_id: null
   },
-  encode: {},
+  encode: {
+    SessionStart: {
+      context: "appendContext"
+    },
+    UserPromptSubmit: {
+      context: "appendContext"
+    },
+    PreToolUse: {
+      deny: "skip=true",
+      ask: "skip=true"
+    },
+    PostToolUse: {
+      context: "stderr"
+    },
+    Stop: {
+      block: "stderr"
+    }
+  },
   surfaces: {
     mcp: null,
     skills: ".cline/skills/",
@@ -66539,10 +66997,10 @@ var map_default10 = {
     "devin-desktop"
   ],
   package_trees: [
-    "agents"
+    "devin"
   ],
   projects: {
-    manifest: "AGENTS.md",
+    manifest: "devin-manifest.json",
     instructions: ".agents/skills/guild/"
   },
   runtime: [
@@ -66553,9 +67011,12 @@ var map_default10 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/devin",
-  register: "none",
-  codec: null,
-  hooks_config: ".devin/hooks.v1.json; .devin/config.json#hooks; ~/.config/devin/config.json#hooks",
+  register: "json-hooks-file",
+  codec: {
+    id: "devin",
+    revision: 1
+  },
+  hooks_config: "~/.config/devin/config.json#hooks (user, in-place) or .devin/hooks.v1.json (project, Guild-owned)",
   events: {
     SessionStart: "SessionStart",
     UserPromptSubmit: "UserPromptSubmit",
@@ -66580,19 +67041,25 @@ var map_default10 = {
     agent_id: null
   },
   encode: {
-    PreToolUse: {
-      deny: "decision=block",
-      input_patch: "hookSpecificOutput.updatedInput"
-    },
-    UserPromptSubmit: {
-      context: "hookSpecificOutput.additionalContext"
-    },
     SessionStart: {
       context: "hookSpecificOutput.additionalContext"
     },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
+    PreToolUse: {
+      deny: "decision=block",
+      ask: "decision=block",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
     PostToolUse: {
       context: "hookSpecificOutput.additionalContext"
-    }
+    },
+    Stop: {
+      block: "decision=block"
+    },
+    SessionEnd: {}
   },
   surfaces: {
     mcp: ".devin/mcp_config.json",
@@ -66611,11 +67078,13 @@ var map_default11 = {
     "factory-droid"
   ],
   package_trees: [
-    "agents"
+    "factory-droid"
   ],
   projects: {
-    manifest: "AGENTS.md",
-    instructions: ".agents/skills/guild/"
+    manifest: ".factory-plugin/plugin.json",
+    hooks: "hooks/hooks.json",
+    mcp: "mcp.json",
+    skills: "skills/"
   },
   runtime: [
     "runtime/",
@@ -66625,9 +67094,12 @@ var map_default11 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/factory",
-  register: "none",
-  codec: null,
-  hooks_config: ".factory/settings.json#hooks",
+  register: "plugin-manifest",
+  codec: {
+    id: "factory",
+    revision: 1
+  },
+  hooks_config: "hooks/hooks.json in the plugin (droid plugin install guild@guild), commands on ${DROID_PLUGIN_ROOT}; also .factory/settings.json#hooks",
   events: {
     SessionStart: "SessionStart",
     UserPromptSubmit: "UserPromptSubmit",
@@ -66648,17 +67120,35 @@ var map_default11 = {
     tool: "tool_name",
     input: "tool_input",
     result: "tool_response",
-    call_id: "tool_use_id",
-    agent_id: "agent_id"
+    call_id: null,
+    agent_id: null
   },
   encode: {
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext",
+      banner: "systemMessage"
+    },
+    UserPromptSubmit: {
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=block"
+    },
     PreToolUse: {
-      deny: "hookSpecificOutput.permissionDecision=deny"
-    }
+      deny: "hookSpecificOutput.permissionDecision=deny",
+      ask: "hookSpecificOutput.permissionDecision=ask",
+      input_patch: "hookSpecificOutput.updatedInput"
+    },
+    PostToolUse: {
+      context: "hookSpecificOutput.additionalContext"
+    },
+    Stop: {
+      block: "decision=block"
+    },
+    PreCompact: {},
+    SessionEnd: {}
   },
   surfaces: {
-    mcp: ".factory/mcp.json",
-    skills: ".factory/skills/",
+    mcp: "mcp.json",
+    skills: "skills/",
     agents: null,
     commands: null,
     instructions: "AGENTS.md"
@@ -66673,11 +67163,13 @@ var map_default12 = {
     "gemini-cli"
   ],
   package_trees: [
-    "agents"
+    "gemini"
   ],
   projects: {
-    manifest: "AGENTS.md",
-    instructions: ".agents/skills/guild/"
+    manifest: "gemini-extension.json",
+    hooks: "hooks/hooks.json",
+    instructions: "GEMINI.md",
+    skills: "skills/"
   },
   runtime: [
     "runtime/",
@@ -66687,9 +67179,12 @@ var map_default12 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/gemini",
-  register: "none",
-  codec: null,
-  hooks_config: ".gemini/settings.json#hooks; ~/.gemini/settings.json#hooks",
+  register: "plugin-manifest",
+  codec: {
+    id: "gemini",
+    revision: 1
+  },
+  hooks_config: "hooks/hooks.json in the extension (gemini extensions install <dir>), commands on ${extensionPath}",
   events: {
     SessionStart: "SessionStart",
     UserPromptSubmit: "BeforeAgent",
@@ -66714,23 +67209,30 @@ var map_default12 = {
     agent_id: null
   },
   encode: {
-    PreToolUse: {
-      deny: "decision=deny",
-      input_patch: "hookSpecificOutput.tool_input"
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext",
+      banner: "systemMessage"
     },
     UserPromptSubmit: {
-      context: "hookSpecificOutput.additionalContext"
+      context: "hookSpecificOutput.additionalContext",
+      block: "decision=deny"
+    },
+    PreToolUse: {
+      deny: "decision=deny",
+      ask: "decision=deny",
+      input_patch: "hookSpecificOutput.tool_input"
     },
     PostToolUse: {
       context: "hookSpecificOutput.additionalContext"
     },
-    SessionStart: {
-      context: "hookSpecificOutput.additionalContext"
-    }
+    Stop: {
+      block: "decision=deny"
+    },
+    SessionEnd: {}
   },
   surfaces: {
-    mcp: ".gemini/settings.json#mcpServers",
-    skills: ".gemini/skills/",
+    mcp: "gemini-extension.json#mcpServers",
+    skills: "skills/",
     agents: null,
     commands: null,
     instructions: "GEMINI.md"
@@ -66745,10 +67247,11 @@ var map_default13 = {
     "goose"
   ],
   package_trees: [
-    "agents"
+    "goose"
   ],
   projects: {
-    manifest: "AGENTS.md",
+    manifest: "plugin.json",
+    hooks: "hooks/hooks.json",
     instructions: ".agents/skills/guild/"
   },
   runtime: [
@@ -66759,33 +67262,54 @@ var map_default13 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/goose",
-  register: "none",
-  codec: null,
-  hooks_config: null,
+  register: "json-hooks-file",
+  codec: {
+    id: "goose",
+    revision: 1
+  },
+  hooks_config: "~/.agents/plugins/guild/hooks/hooks.json (Open Plugins folder, Guild-owned), commands on ${PLUGIN_ROOT}",
   events: {
-    SessionStart: null,
-    UserPromptSubmit: null,
-    PreToolUse: null,
-    PostToolUse: null,
+    SessionStart: "SessionStart",
+    UserPromptSubmit: "UserPromptSubmit",
+    PreToolUse: "PreToolUse",
+    PostToolUse: "PostToolUse",
     PreCompact: null,
     SubagentStop: null,
-    Stop: null,
+    Stop: "Stop",
     TaskCreated: null,
     TaskCompleted: null,
     TeammateIdle: null,
-    SessionEnd: null,
+    SessionEnd: "SessionEnd",
     SubagentStart: null
   },
   decode: {
-    session_key: null,
-    cwd: null,
-    tool: null,
-    input: null,
+    session_key: "session_id",
+    cwd: "working_dir",
+    tool: "tool_name",
+    input: "tool_input",
     result: null,
-    call_id: null,
+    call_id: "tool_call_id",
     agent_id: null
   },
-  encode: {},
+  encode: {
+    PreToolUse: {
+      deny: "decision=block",
+      ask: "decision=block"
+    },
+    Stop: {
+      block: "decision=block"
+    },
+    SessionStart: {
+      context: "stderr"
+    },
+    UserPromptSubmit: {
+      context: "stderr"
+    },
+    PostToolUse: {
+      context: "stderr"
+    },
+    SessionEnd: {}
+  },
   surfaces: {
     mcp: null,
     skills: ".agents/skills/",
@@ -67155,11 +67679,13 @@ var map_default18 = {
     "qwen-code"
   ],
   package_trees: [
-    "agents"
+    "qwen"
   ],
   projects: {
-    manifest: "AGENTS.md",
-    instructions: ".agents/skills/guild/"
+    manifest: "qwen-extension.json",
+    hooks: "hooks/hooks.json",
+    instructions: "QWEN.md",
+    skills: "skills/"
   },
   runtime: [
     "runtime/",
@@ -67169,9 +67695,12 @@ var map_default18 = {
     "src/domains/**/*.ts"
   ],
   rungs: "src/adapters/adapter.lock.json#/families/qwen",
-  register: "none",
-  codec: null,
-  hooks_config: ".qwen/settings.json#hooks",
+  register: "plugin-manifest",
+  codec: {
+    id: "qwen",
+    revision: 1
+  },
+  hooks_config: "hooks/hooks.json in the extension (qwen extensions install <dir>), commands on ${CLAUDE_PLUGIN_ROOT} (the only variable Qwen substitutes in hooks); also .qwen/settings.json#hooks",
   events: {
     SessionStart: "SessionStart",
     UserPromptSubmit: "UserPromptSubmit",
@@ -67196,23 +67725,31 @@ var map_default18 = {
     agent_id: "agent_id"
   },
   encode: {
-    PreToolUse: {
-      deny: "hookSpecificOutput.permissionDecision=deny"
+    SessionStart: {
+      context: "hookSpecificOutput.additionalContext",
+      banner: "systemMessage"
     },
     UserPromptSubmit: {
       context: "hookSpecificOutput.additionalContext",
       block: "decision=block"
     },
-    SessionStart: {
-      context: "hookSpecificOutput.additionalContext"
+    PreToolUse: {
+      deny: "hookSpecificOutput.permissionDecision=deny",
+      ask: "hookSpecificOutput.permissionDecision=ask",
+      input_patch: "hookSpecificOutput.updatedInput"
     },
     PostToolUse: {
       context: "hookSpecificOutput.additionalContext"
-    }
+    },
+    Stop: {
+      block: "decision=block"
+    },
+    PreCompact: {},
+    SessionEnd: {}
   },
   surfaces: {
-    mcp: ".qwen/settings.json#mcpServers",
-    skills: ".qwen/skills/",
+    mcp: "qwen-extension.json#mcpServers",
+    skills: "skills/",
     agents: null,
     commands: null,
     instructions: "QWEN.md"

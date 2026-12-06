@@ -23,6 +23,7 @@
       "lib/guild-run-wrapper",
       "lib/host-adapter-contract",
       "lib/host-adapter-factory",
+      "lib/host-headless-argv",
       "lib/host-capabilities-schema",
       "lib/host-id-namespace",
       "lib/host-profiles-validate",

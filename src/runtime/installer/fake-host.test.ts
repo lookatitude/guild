@@ -13,7 +13,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { makeSandbox, readCalls, removeSandbox, type HostCall, type Sandbox } from "./fixtures/fake-hosts";
+import { makeSandbox, readCalls, removeSandbox, SLICE3_FAKE_BINARIES, type HostCall, type Sandbox } from "./fixtures/fake-hosts";
 
 const REPO = path.resolve(__dirname, "..", "..", "..");
 const CORE = path.join(REPO, "installer", "dist", "guild-installer.js");
@@ -407,6 +407,120 @@ describe("hook registration files (OpenCode plugin, Cursor hooks.json)", () => {
     expect(fs.readFileSync(cursorHooks(s), "utf8")).toBe(mine);
     expect(r.stdout).toContain("Guild did not write it, so Guild left it alone");
     expect(r.stdout).toContain("--host cursor");
+  }, T);
+});
+
+describe("3.4.0 slice 3 hosts: Gemini CLI, Qwen Code, Factory Droid, Devin Desktop, Cline, Amp, Goose, Aider", () => {
+  const HOSTS = ["gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"];
+  const slice3 = (): Sandbox => {
+    const s = sandbox({ fakes: [...SLICE3_FAKE_BINARIES] });
+    // Devin Desktop has no CLI; it is found by its config folder.
+    fs.mkdirSync(path.join(s.home, ".config", "devin"), { recursive: true });
+    fs.writeFileSync(path.join(s.home, ".config", "devin", "config.json"), '{"theme":"dark"}\n');
+    return s;
+  };
+  const pkg = (s: Sandbox, dir: string) => path.join(s.home, ".guild", "packages", "stable", dir);
+  const devinConfig = (s: Sandbox) => path.join(s.home, ".config", "devin", "config.json");
+  const clinePlugin = (s: Sandbox) => path.join(s.home, ".cline", "plugins", "guild.js");
+  const ampPlugin = (s: Sandbox) => path.join(s.home, ".config", "amp", "plugins", "guild.js");
+  const goosePlugin = (s: Sandbox) => path.join(s.home, ".agents", "plugins", "guild");
+
+  it("auto-detects each host, installs through its own surface, verifies, and writes a v2 receipt per host", () => {
+    const s = slice3();
+    const r = install(s, ["--yes", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    const res = results(r.stdout);
+    for (const h of HOSTS) {
+      expect(res[h]).toBe("PASS installed");
+      expect(r.stdout).toContain(`[guild] detected: ${h}:`);
+    }
+    // Host commands first: Gemini, Qwen and Droid install through their own add commands.
+    expect(calls(s).map(line)).toEqual([
+      "gemini extensions uninstall guild",
+      `gemini extensions install ${pkg(s, "gemini")} --consent`,
+      "gemini extensions list",
+      "droid plugin marketplace remove guild",
+      `droid plugin marketplace add ${path.join(pkg(s, "factory-droid"), "guild")}`,
+      "droid plugin install guild@guild --scope user",
+      "droid plugin list --scope user",
+      "qwen extensions uninstall guild",
+      `qwen extensions install ${pkg(s, "qwen")} --consent`,
+      "qwen extensions list",
+    ]);
+    expect(fs.existsSync(s.tripwire)).toBe(false);
+
+    // A Guild-owned file second: Cline and Amp plugin files load the shim from the package; Goose gets its own plugin folder.
+    expect(fs.readFileSync(clinePlugin(s), "utf8")).toContain(`require(${JSON.stringify(path.join(pkg(s, "cline"), "hooks", "dist", "cline-plugin.js"))})`);
+    expect(fs.readFileSync(ampPlugin(s), "utf8")).toContain(`require(${JSON.stringify(path.join(pkg(s, "amp"), "hooks", "dist", "amp-plugin.js"))})`);
+    const gooseHooks = JSON.parse(fs.readFileSync(path.join(goosePlugin(s), "hooks", "hooks.json"), "utf8")) as { hooks: Record<string, unknown> };
+    expect(Object.keys(gooseHooks.hooks).sort()).toEqual(["PostToolUse", "PreToolUse", "SessionEnd", "SessionStart", "Stop", "UserPromptSubmit"]);
+
+    // In place only where neither exists: Devin's user hooks live in the hooks key of its config file.
+    const devin = JSON.parse(fs.readFileSync(devinConfig(s), "utf8")) as { theme: string; hooks: Record<string, Array<{ hooks: Array<{ command: string }> }>> };
+    expect(devin.theme).toBe("dark");
+    const entry = path.join(pkg(s, "devin"), "hooks", "dist", "guild-hook-entry.js");
+    expect(devin.hooks["PreToolUse"]![0]!.hooks[0]!.command).toBe(`node ${JSON.stringify(entry)} PreToolUse --host devin`);
+
+    const recs = receipts(path.join(s.home, ".guild", "receipts"));
+    expect(recs.map((x) => x["host"]).sort()).toEqual([...HOSTS].sort());
+    for (const rec of recs) {
+      expect(rec["schema_version"]).toBe("guild.install_receipt.v2");
+      expect(rec["status"]).toBe("installed");
+    }
+    expect(r.stdout).toContain(`aider --read ${path.join(DIST, "agents", "AGENTS.md")}`);
+  }, T);
+
+  it("uninstall leaves no Guild entry and keeps the user's own Devin settings", () => {
+    const s = slice3();
+    expect(install(s, ["--yes", ...DIST_ARGS()]).status).toBe(0);
+    const before = calls(s).length;
+    const u = install(s, ["--uninstall", "--yes"]);
+    expect(u.status).toBe(0);
+    for (const h of HOSTS) expect(results(u.stdout)[h]).toBe("PASS uninstalled");
+    expect(calls(s).slice(before).map(line)).toEqual([
+      "droid plugin uninstall guild@guild --scope user",
+      "droid plugin marketplace remove guild",
+      "gemini extensions uninstall guild",
+      "qwen extensions uninstall guild",
+    ]);
+    expect(JSON.parse(fs.readFileSync(devinConfig(s), "utf8"))).toEqual({ theme: "dark" });
+    for (const f of [clinePlugin(s), ampPlugin(s), goosePlugin(s), pkg(s, "gemini"), pkg(s, "qwen"), pkg(s, "factory-droid"), pkg(s, "cline"), pkg(s, "amp"), pkg(s, "devin")]) {
+      expect([f, fs.existsSync(f)]).toEqual([f, false]);
+    }
+    for (const host of ["gemini", "qwen"]) {
+      const reg = JSON.parse(fs.readFileSync(path.join(s.home, `.${host}`, "extensions", "fake-registry.json"), "utf8")) as { extensions: string[] };
+      expect(reg.extensions).toEqual([]);
+    }
+  }, T);
+
+  it("Devin Desktop: hooks the user keeps in config.json are not replaced; project scope writes .devin/hooks.v1.json", () => {
+    const s = slice3();
+    const mine = '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]}}\n';
+    fs.writeFileSync(devinConfig(s), mine);
+    const r = install(s, ["--yes", "--host", "devin-desktop", ...DIST_ARGS()]);
+    expect(r.status).toBe(5);
+    expect(fs.readFileSync(devinConfig(s), "utf8")).toBe(mine);
+
+    const p = install(s, ["--yes", "--project", "--host", "devin-desktop", ...DIST_ARGS()]);
+    expect(p.status).toBe(0);
+    // hooks.v1.json holds the event map at its top level.
+    const projectHooks = JSON.parse(fs.readFileSync(path.join(s.project, ".devin", "hooks.v1.json"), "utf8")) as Record<string, Array<{ hooks: Array<{ command: string }> }>>;
+    expect(projectHooks["PreToolUse"]![0]!.hooks[0]!.command).toContain("PreToolUse --host devin");
+    expect(fs.readFileSync(devinConfig(s), "utf8")).toBe(mine);
+    expect(install(s, ["--uninstall", "--project", "--host", "devin-desktop"]).status).toBe(0);
+    expect(fs.existsSync(path.join(s.project, ".devin", "hooks.v1.json"))).toBe(false);
+  }, T);
+
+  it("refuses to replace a Cline or Amp plugin file Guild did not write", () => {
+    const s = slice3();
+    for (const f of [clinePlugin(s), ampPlugin(s)]) {
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, "// mine\n");
+    }
+    const r = install(s, ["--yes", "--hosts", "cline,amp", ...DIST_ARGS()]);
+    expect(r.status).toBe(5);
+    expect(r.stderr + r.stdout).toContain("exists and Guild did not write it");
+    for (const f of [clinePlugin(s), ampPlugin(s)]) expect(fs.readFileSync(f, "utf8")).toBe("// mine\n");
   }, T);
 });
 

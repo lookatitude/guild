@@ -1,0 +1,20 @@
+{
+  "session_id": "b2478ab1-f225-4c6f-b5e6-ca91573d403b",
+  "transcript_path": "/home/user/.qwen/projects/-work-proj/chats/b2478ab1-f225-4c6f-b5e6-ca91573d403b.jsonl",
+  "cwd": "/work/proj",
+  "hook_event_name": "PostToolUse",
+  "timestamp": "2026-12-05T03:20:11.604Z",
+  "permission_mode": "yolo",
+  "prompt_id": "b2478ab1-f225-4c6f-b5e6-ca91573d403b########0",
+  "tool_name": "run_shell_command",
+  "tool_input": {
+    "command": "echo hi > a.txt"
+  },
+  "tool_response": {
+    "llmContent": "Command: echo hi > a.txt\nDirectory: (root)\nOutput (stdout and stderr combined): (empty)\nExecution Error: (none)\nExit Code: 0\nSignal: (none)\nProcess Group PGID: (none)\n\nIf this command created or rewrote a deliverable file (csv, html, sql, py, md, json, notebook, image, pdf, or an office document), call record_artifact for each one. workspacePath is relative to the current execution directory, and title is required. Do not call it for files already recorded by write_file, edit, or notebook_edit.",
+    "returnDisplay": ""
+  },
+  "tool_use_id": "toolu_1796440811536_jkjgsjafr",
+  "tool_call_id": "call_1",
+  "duration_ms": 10
+}

@@ -1,0 +1,16 @@
+{
+  "session_id": "b2478ab1-f225-4c6f-b5e6-ca91573d403b",
+  "transcript_path": "/home/user/.qwen/projects/-work-proj/chats/b2478ab1-f225-4c6f-b5e6-ca91573d403b.jsonl",
+  "cwd": "/work/proj",
+  "hook_event_name": "Stop",
+  "timestamp": "2026-12-05T03:20:11.768Z",
+  "permission_mode": "yolo",
+  "prompt_id": "b2478ab1-f225-4c6f-b5e6-ca91573d403b########0",
+  "stop_hook_active": false,
+  "last_assistant_message": "done",
+  "background_tasks": [],
+  "crons": [],
+  "context_usage": 5e-06,
+  "context_limit": 200000,
+  "input_tokens": 1
+}

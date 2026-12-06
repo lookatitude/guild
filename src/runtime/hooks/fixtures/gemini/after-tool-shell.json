@@ -1,0 +1,15 @@
+{
+  "session_id": "f28e17ea-977a-46f4-a356-61e90d854db9",
+  "transcript_path": "/home/user/.gemini/tmp/proj/chats/session-2026-12-05T03-19-f28e17ea.jsonl",
+  "cwd": "/work/proj",
+  "hook_event_name": "AfterTool",
+  "timestamp": "2026-12-05T03:19:52.473Z",
+  "tool_name": "run_shell_command",
+  "tool_input": {
+    "command": "echo hi > a.txt"
+  },
+  "tool_response": {
+    "llmContent": "<untrusted_context>\nOutput: (empty)\nProcess Group PGID: 23744\n</untrusted_context>",
+    "returnDisplay": ""
+  }
+}

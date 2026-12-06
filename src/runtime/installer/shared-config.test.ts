@@ -46,8 +46,9 @@ describe("write strategy order: host command, then a Guild-owned file, then in p
         if (s === "in-place") inPlace++;
       }
     }
-    // Trae's project .trae/mcp.json and Rovo Dev's ~/.rovodev/mcp.json are the in-place targets today.
-    expect(inPlace).toBe(4);
+    // Trae's project .trae/mcp.json, Rovo Dev's ~/.rovodev/mcp.json and Devin Desktop's user
+    // ~/.config/devin/config.json#hooks (Devin has no add command and no user hook folder).
+    expect(inPlace).toBe(5);
   });
 });
 

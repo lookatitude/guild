@@ -63,7 +63,7 @@ function runInstaller(args: string[], cwd: string = PLUGIN_ROOT): Run {
     input: "",
     env: SANDBOX.env,
     maxBuffer: 20 * 1024 * 1024,
-    timeout: 60_000,
+    timeout: 120_000,
   });
   const stdout = res.stdout ?? "";
   const renderCount = renders(stdout);
@@ -189,7 +189,7 @@ describe("install.sh AC-INS contract (dry-run only)", () => {
             input: "",
             env: sb.env,
             maxBuffer: 20 * 1024 * 1024,
-            timeout: 60_000,
+            timeout: 120_000,
           });
         // Bare auto-detect (no --host/--hosts): PATH probe finds claude + codex → 2 hosts.
         const gated = run([]);

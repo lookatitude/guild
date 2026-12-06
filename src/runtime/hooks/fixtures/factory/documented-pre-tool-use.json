@@ -1,0 +1,11 @@
+{
+  "session_id": "droid-session-1",
+  "transcript_path": "/home/user/.factory/sessions/droid-session-1.jsonl",
+  "cwd": "/work/proj",
+  "permission_mode": "default",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Execute",
+  "tool_input": {
+    "command": "echo probe > .guild/wiki/probe.md"
+  }
+}

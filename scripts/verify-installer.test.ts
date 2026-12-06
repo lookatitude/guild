@@ -34,8 +34,8 @@ describe("verify installer dry-runs", () => {
     expect(result.checks).toEqual(
       INSTALLER_HOST_EXPECTATIONS.map((entry) => `${entry.host}:install.sh fixture execution`)
     );
-    // Runs every host's install.sh for real; Bun times out sync tests, Jest never did.
-  }, 300_000);
+    // Runs every host's install.sh for real (21 hosts, about 170 s locally and twice that on CI).
+  }, 600_000);
 
   it("executes the live-isolated installer rail against PATH host binaries without dry-run", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guild-installer-live-test-"));
@@ -44,8 +44,8 @@ describe("verify installer dry-runs", () => {
       fs.mkdirSync(fakeBin, { recursive: true });
       for (const binary of ["claude", "codex", "pi", "agy", "copilot", "gemini", "droid", "qwen", "amp", "goose", "aider"]) {
         const abs = path.join(fakeBin, binary);
-        // The installer's verify step reads `plugin list` for the plugin id.
-        fs.writeFileSync(abs, '#!/usr/bin/env bash\n[ "$1 $2" = "plugin list" ] && echo "guild@guild"\nexit 0\n');
+        // The installer's verify step reads `plugin list` (or `extensions list`, on stderr) for the plugin id.
+        fs.writeFileSync(abs, '#!/usr/bin/env bash\n[ "$1 $2" = "plugin list" ] && echo "guild@guild"\n[ "$1 $2" = "extensions list" ] && echo "guild (fake)" >&2\nexit 0\n');
         fs.chmodSync(abs, 0o755);
       }
 

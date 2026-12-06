@@ -1,5 +1,5 @@
 /**
- * The installer against the REAL Pi, Antigravity and Codex CLIs, isolated: HOME and
+ * The installer against the REAL Pi, Antigravity, Codex, Gemini, Qwen and Factory Droid CLIs, isolated: HOME and
  * config roots are a temp folder, and PATH holds only the host's own folder
  * plus the runtime shim. Each case runs only where its CLI is installed; CI
  * runners have none, so there they are skipped and the fake-host suite covers
@@ -31,8 +31,8 @@ afterAll(() => {
   for (const c of cleanups) c();
 });
 
-function liveSandbox(folder: string): { s: Sandbox; dist: string } {
-  const s = makeSandbox({ fakes: [], extraPath: [folder] });
+function liveSandbox(folder: string, more: string[] = []): { s: Sandbox; dist: string } {
+  const s = makeSandbox({ fakes: [], extraPath: [folder, ...more] });
   const dist = path.join(s.root, "dist");
   cleanups.push(() => removeSandbox(s));
   const r = spawnSync(process.execPath, [CORE, "--render-only", "--out", dist], { encoding: "utf8", timeout: T });
@@ -59,6 +59,11 @@ function host(s: Sandbox, bin: string, args: string[], extra: Record<string, str
 const PI = realHostFolder("pi");
 const AGY = realHostFolder("agy");
 const CODEX = realHostFolder("codex");
+const GEMINI = realHostFolder("gemini");
+const QWEN = realHostFolder("qwen");
+const DROID = realHostFolder("droid");
+// Gemini and Qwen are Node programs (`#!/usr/bin/env node`); under Bun the sandbox has no node of its own.
+const NODE = realHostFolder("node");
 // Pi's startup network checks are off; they do not touch the package registry.
 const PI_ENV = { PI_OFFLINE: "1" };
 
@@ -112,5 +117,38 @@ describe("live isolated uninstall leaves no Guild entry", () => {
     expect(fs.existsSync(path.join(codexHome, "plugins", "cache", "guild"))).toBe(false);
     expect(fs.existsSync(path.join(codexHome, "plugins", "cache"))).toBe(true);
     expect(fs.readdirSync(path.join(s.home, ".guild", "receipts")).filter((n) => n.endsWith(".json"))).toEqual([]);
+  }, T);
+
+  for (const [label, folder, hostId, bin] of [["Gemini CLI", GEMINI, "gemini-cli", "gemini"], ["Qwen Code", QWEN, "qwen-code", "qwen"]] as const) {
+    it.skipIf(!folder || !NODE)(`${label}: extensions install lists guild, uninstall exits 0 and the list is empty`, () => {
+      const { s, dist } = liveSandbox(folder as string, [NODE as string]);
+      const i = run(s, ["--yes", "--host", hostId, "--dist", dist]);
+      expect(i.out).not.toContain("FAIL");
+      expect(i.status).toBe(0);
+      expect(host(s, bin, ["extensions", "list"])).toMatch(/guild \(/);
+      expect(fs.existsSync(path.join(s.home, `.${bin}`, "extensions", "guild", "hooks", "hooks.json"))).toBe(true);
+
+      const u = run(s, ["--uninstall", "--yes"]);
+      expect(u.out).not.toContain("FAIL");
+      expect(u.status).toBe(0);
+      expect(host(s, bin, ["extensions", "list"])).toContain("No extensions installed.");
+      expect(fs.existsSync(path.join(s.home, ".guild", "packages", "stable", bin))).toBe(false);
+      expect(fs.readdirSync(path.join(s.home, ".guild", "receipts")).filter((n) => n.endsWith(".json"))).toEqual([]);
+    }, T);
+  }
+
+  it.skipIf(!DROID)("Factory Droid: plugin install needs no login; uninstall leaves no plugin and no marketplace", () => {
+    const { s, dist } = liveSandbox(DROID as string);
+    const i = run(s, ["--yes", "--host", "factory-droid", "--dist", dist]);
+    expect(i.out).not.toContain("FAIL");
+    expect(i.status).toBe(0);
+    expect(host(s, "droid", ["plugin", "list", "--scope", "user"])).toMatch(/guild@guild\s+Enabled/);
+
+    const u = run(s, ["--uninstall", "--yes"]);
+    expect(u.out).not.toContain("FAIL");
+    expect(u.status).toBe(0);
+    expect(host(s, "droid", ["plugin", "list", "--scope", "user"])).toContain("No plugins installed");
+    expect(host(s, "droid", ["plugin", "marketplace", "list"])).toContain("No marketplaces registered");
+    expect(fs.existsSync(path.join(s.home, ".guild", "packages", "stable", "factory-droid"))).toBe(false);
   }, T);
 });

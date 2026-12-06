@@ -1,0 +1,20 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "amp",
+ "host_version": "0.0.1796428855",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-05",
+ "package": "dist/amp, installed with the Guild installer into an isolated HOME and XDG_CONFIG_HOME: package copied to <packages>/stable/amp and <XDG_CONFIG_HOME>/amp/plugins/guild.js written; uninstalled with the installer, which removed guild.js and the package folder",
+ "adapter_digest": "sha256:38c5241be96e098147ccb18a066fac60cb8dfc2b4362a02d01139fbc6e87301e",
+ "findings": [
+  "Amp CLI 0.0.1796428855 (@ampcode/cli) starts a device login before any thread runs, so no hook fires without the user's account; every pair stays documented.",
+  "The written guild.js loads under node and registers session.start, agent.start, tool.call, tool.result and agent.end on the plugin API object."
+ ],
+ "pairs": [
+  {
+   "pair": "PreToolUse:deny",
+   "level": "documented",
+   "proof": "https://ampcode.com/docs/plugin-api (read 2026-12-04)"
+  }
+ ]
+}

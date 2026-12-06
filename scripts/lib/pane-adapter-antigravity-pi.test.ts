@@ -34,16 +34,23 @@ describe("registry — antigravity-2 + pi registered, gemini discarded", () => {
   // WrappedCliPaneAdapter for every dispatch_selectable "self"-bound CLI registry
   // row with no bespoke class — cursor/github-copilot/opencode/rovo-dev. This is
   // the fix, not a regression: those 4 hosts previously had NO adapter at all.
-  it("buildAdapters serves claude/codex/antigravity-2/pi + the 4 generic wrapped-CLI hosts (no gemini)", () => {
+  it("buildAdapters serves claude/codex/antigravity-2/pi + the 11 generic wrapped-CLI hosts (no bare gemini)", () => {
     const a = buildAdapters();
     expect(Object.keys(a).sort()).toEqual([
+      "aider",
+      "amp",
       "antigravity-2",
       "claude",
+      "cline",
       "codex",
       "cursor",
+      "factory-droid",
+      "gemini-cli",
       "github-copilot",
+      "goose",
       "opencode",
       "pi",
+      "qwen-code",
       "rovo-dev",
     ]);
     // gemini was discarded (no longer a HostKind) — cast to probe the discarded key.

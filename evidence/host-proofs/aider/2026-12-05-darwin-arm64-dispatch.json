@@ -1,0 +1,26 @@
+{
+  "schema_version": "guild.host_dispatch_proof.v1",
+  "host_id": "aider",
+  "host_version": "0.86.2",
+  "platform": "darwin-arm64",
+  "captured_at": "2026-12-05",
+  "level": "live",
+  "invocation": "npx tsx scripts/guild-run.ts --host aider --cwd <tmp project> --bootstrap-file <marker file> --prompt 'Reply with the dispatch token.' --record <file>",
+  "spawned": {
+    "command": "aider",
+    "args": [
+      "--read",
+      "AGENTS.md",
+      "--message",
+      "Reply with the dispatch token."
+    ]
+  },
+  "model": "local scripted OpenAI/Gemini-compatible server, no account: AIDER_MODEL=openai/stub, OPENAI_API_BASE, OPENAI_API_KEY (a stub value, not a key), AIDER_YES_ALWAYS, AIDER_GIT=false",
+  "results": {
+    "guild_run_exit": 0,
+    "token_in_host_stdout": true,
+    "bootstrap_method": "instruction_file",
+    "instruction_file": "AGENTS.md (passed with --read)",
+    "bootstrap_marker_reached_model": true
+  }
+}

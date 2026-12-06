@@ -1,0 +1,24 @@
+{
+  "schema_version": "guild.host_dispatch_proof.v1",
+  "host_id": "qwen-code",
+  "host_version": "0.29.4",
+  "platform": "darwin-arm64",
+  "captured_at": "2026-12-05",
+  "level": "live",
+  "invocation": "npx tsx scripts/guild-run.ts --host qwen-code --cwd <tmp project> --bootstrap-file <marker file> --prompt 'Reply with the dispatch token.' --record <file>",
+  "spawned": {
+    "command": "qwen",
+    "args": [
+      "-p",
+      "Reply with the dispatch token."
+    ]
+  },
+  "model": "local scripted OpenAI/Gemini-compatible server, no account: settings security.auth.selectedType openai; OPENAI_BASE_URL, OPENAI_MODEL=stub, OPENAI_API_KEY (a stub value, not a key)",
+  "results": {
+    "guild_run_exit": 0,
+    "token_in_host_stdout": true,
+    "bootstrap_method": "instruction_file",
+    "instruction_file": "QWEN.md",
+    "bootstrap_marker_reached_model": true
+  }
+}

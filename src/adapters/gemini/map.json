@@ -5,11 +5,13 @@
     "gemini-cli"
   ],
   "package_trees": [
-    "agents"
+    "gemini"
   ],
   "projects": {
-    "manifest": "AGENTS.md",
-    "instructions": ".agents/skills/guild/"
+    "manifest": "gemini-extension.json",
+    "hooks": "hooks/hooks.json",
+    "instructions": "GEMINI.md",
+    "skills": "skills/"
   },
   "runtime": [
     "runtime/",
@@ -19,9 +21,12 @@
     "src/domains/**/*.ts"
   ],
   "rungs": "src/adapters/adapter.lock.json#/families/gemini",
-  "register": "none",
-  "codec": null,
-  "hooks_config": ".gemini/settings.json#hooks; ~/.gemini/settings.json#hooks",
+  "register": "plugin-manifest",
+  "codec": {
+    "id": "gemini",
+    "revision": 1
+  },
+  "hooks_config": "hooks/hooks.json in the extension (gemini extensions install <dir>), commands on ${extensionPath}",
   "events": {
     "SessionStart": "SessionStart",
     "UserPromptSubmit": "BeforeAgent",
@@ -46,23 +51,30 @@
     "agent_id": null
   },
   "encode": {
-    "PreToolUse": {
-      "deny": "decision=deny",
-      "input_patch": "hookSpecificOutput.tool_input"
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext",
+      "banner": "systemMessage"
     },
     "UserPromptSubmit": {
-      "context": "hookSpecificOutput.additionalContext"
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=deny"
+    },
+    "PreToolUse": {
+      "deny": "decision=deny",
+      "ask": "decision=deny",
+      "input_patch": "hookSpecificOutput.tool_input"
     },
     "PostToolUse": {
       "context": "hookSpecificOutput.additionalContext"
     },
-    "SessionStart": {
-      "context": "hookSpecificOutput.additionalContext"
-    }
+    "Stop": {
+      "block": "decision=deny"
+    },
+    "SessionEnd": {}
   },
   "surfaces": {
-    "mcp": ".gemini/settings.json#mcpServers",
-    "skills": ".gemini/skills/",
+    "mcp": "gemini-extension.json#mcpServers",
+    "skills": "skills/",
     "agents": null,
     "commands": null,
     "instructions": "GEMINI.md"

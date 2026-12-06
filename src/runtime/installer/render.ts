@@ -44,7 +44,7 @@ export function sourceCommit(source: string, env: Env): string | null {
 }
 
 export function packageVersion(dir: string): string | null {
-  for (const rel of [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "plugin.json", "plugins/guild/.codex-plugin/plugin.json"]) {
+  for (const rel of [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "plugin.json", "plugins/guild/.codex-plugin/plugin.json", "gemini-extension.json", "qwen-extension.json", ".factory-plugin/plugin.json"]) {
     try {
       const v = (JSON.parse(fs.readFileSync(path.join(dir, rel), "utf8")) as { version?: unknown }).version;
       if (typeof v === "string" && v) return v;
@@ -110,6 +110,23 @@ export function packageRegistrations(dist: string, host: string, scope: "user" |
       add("mcp", keysOf(readJson(path.join(pkg, ".mcp.json"))?.["mcpServers"]));
       break;
     }
+    case "gemini-cli":
+    case "qwen-code": {
+      const pkg = path.join(dist, hostSpec(host).distDir);
+      hooksOf(path.join(pkg, "hooks", "hooks.json"));
+      add("mcp", keysOf(readJson(path.join(pkg, host === "gemini-cli" ? "gemini-extension.json" : "qwen-extension.json"))?.["mcpServers"]));
+      break;
+    }
+    case "factory-droid": {
+      const pkg = path.join(dist, "factory-droid");
+      hooksOf(path.join(pkg, "hooks", "hooks.json"));
+      add("mcp", keysOf(readJson(path.join(pkg, "mcp.json"))?.["mcpServers"]));
+      break;
+    }
+    case "goose":
+      hooksOf(path.join(dist, "goose", "hooks", "hooks.json"));
+      for (const reg of hostSpec(host).registrations) if (reg.scope === scope) out.add(reg.id);
+      break;
     default:
       for (const reg of hostSpec(host).registrations) if (reg.scope === scope) out.add(reg.id);
   }

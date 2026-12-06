@@ -310,11 +310,13 @@ export function targets(): Target[] {
     group: "hooks",
     shim: hookEventEntry(`./${HOOK_KERNEL_ID}.js`),
   });
-  // The module shims Pi and OpenCode load in-process. Each spawns guild-hook-entry.js
+  // The module shims Pi, OpenCode, Cline and Amp load in-process. Each spawns guild-hook-entry.js
   // beside it, so both must ship in the same hooks/dist/ folder.
   for (const [id, entry] of [
     ["pi-extension", "src/runtime/shims/pi-extension.ts"],
     ["opencode-plugin", "src/runtime/shims/opencode-plugin.ts"],
+    ["cline-plugin", "src/runtime/shims/cline-plugin.ts"],
+    ["amp-plugin", "src/runtime/shims/amp-plugin.ts"],
   ] as const) {
     t.push({ id: `hooks/${id}`, entry, out: `hooks/dist/${id}.js`, yamlFrom: "hooks", group: "hooks" });
   }

@@ -5,10 +5,10 @@
     "devin-desktop"
   ],
   "package_trees": [
-    "agents"
+    "devin"
   ],
   "projects": {
-    "manifest": "AGENTS.md",
+    "manifest": "devin-manifest.json",
     "instructions": ".agents/skills/guild/"
   },
   "runtime": [
@@ -19,9 +19,12 @@
     "src/domains/**/*.ts"
   ],
   "rungs": "src/adapters/adapter.lock.json#/families/devin",
-  "register": "none",
-  "codec": null,
-  "hooks_config": ".devin/hooks.v1.json; .devin/config.json#hooks; ~/.config/devin/config.json#hooks",
+  "register": "json-hooks-file",
+  "codec": {
+    "id": "devin",
+    "revision": 1
+  },
+  "hooks_config": "~/.config/devin/config.json#hooks (user, in-place) or .devin/hooks.v1.json (project, Guild-owned)",
   "events": {
     "SessionStart": "SessionStart",
     "UserPromptSubmit": "UserPromptSubmit",
@@ -46,19 +49,25 @@
     "agent_id": null
   },
   "encode": {
-    "PreToolUse": {
-      "deny": "decision=block",
-      "input_patch": "hookSpecificOutput.updatedInput"
-    },
-    "UserPromptSubmit": {
-      "context": "hookSpecificOutput.additionalContext"
-    },
     "SessionStart": {
       "context": "hookSpecificOutput.additionalContext"
     },
+    "UserPromptSubmit": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block"
+    },
+    "PreToolUse": {
+      "deny": "decision=block",
+      "ask": "decision=block",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
     "PostToolUse": {
       "context": "hookSpecificOutput.additionalContext"
-    }
+    },
+    "Stop": {
+      "block": "decision=block"
+    },
+    "SessionEnd": {}
   },
   "surfaces": {
     "mcp": ".devin/mcp_config.json",

@@ -64,15 +64,15 @@ export const FALLBACK_LADDER_TABLE: Record<AdapterSurface, Record<HostId, Rung>>
     kiro: "bridged",
     qoder: "bridged",
     trae: "bridged",
-    // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
-    "gemini-cli": "bridged",
+    // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+    "gemini-cli": "wrapped",
     "devin-desktop": "bridged",
-    "factory-droid": "bridged",
-    "qwen-code": "bridged",
-    "cline": "bridged",
-    "amp": "bridged",
-    "goose": "bridged",
-    "aider": "bridged",
+    "factory-droid": "wrapped",
+    "qwen-code": "wrapped",
+    "cline": "wrapped",
+    "amp": "wrapped",
+    "goose": "wrapped",
+    "aider": "wrapped",
   },
   session: {
     "claude-code-cli": "native", // session id/resume
@@ -93,7 +93,7 @@ export const FALLBACK_LADDER_TABLE: Record<AdapterSurface, Record<HostId, Rung>>
     kiro: "emulated",
     qoder: "emulated",
     trae: "emulated",
-    // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+    // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
     "gemini-cli": "emulated",
     "devin-desktop": "emulated",
     "factory-droid": "emulated",
@@ -122,7 +122,7 @@ export const FALLBACK_LADDER_TABLE: Record<AdapterSurface, Record<HostId, Rung>>
     kiro: "bridged",
     qoder: "bridged",
     trae: "bridged",
-    // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+    // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
     "gemini-cli": "bridged",
     "devin-desktop": "bridged",
     "factory-droid": "bridged",
@@ -151,7 +151,7 @@ export const FALLBACK_LADDER_TABLE: Record<AdapterSurface, Record<HostId, Rung>>
     kiro: "degraded",
     qoder: "degraded",
     trae: "degraded",
-    // added in 3.4.0 (INFERRED, documented level only) — instruction-file posture
+    // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
     "gemini-cli": "degraded",
     "devin-desktop": "degraded",
     "factory-droid": "degraded",
@@ -183,7 +183,7 @@ export const INFERRED_HOSTS = sealSet([
   "kiro",
   "qoder",
   "trae",
-  // added in 3.4.0 at the documented level.
+  // added in 3.4.0 (rungs not yet live-verified).
   "gemini-cli",
   "devin-desktop",
   "factory-droid",

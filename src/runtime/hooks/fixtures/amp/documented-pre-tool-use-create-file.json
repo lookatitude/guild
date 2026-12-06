@@ -1,0 +1,12 @@
+{
+  "cwd": "/work/proj",
+  "host_event": "tool.call",
+  "threadId": "T-0000-0001",
+  "tool": "create_file",
+  "toolUseId": "toolu_2",
+  "input": {
+    "path": "/work/proj/notes/ok.txt",
+    "content": "ok\n"
+  },
+  "hook_event_name": "PreToolUse"
+}

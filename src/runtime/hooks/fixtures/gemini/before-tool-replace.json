@@ -1,0 +1,14 @@
+{
+  "session_id": "f28e17ea-977a-46f4-a356-61e90d854db9",
+  "transcript_path": "/home/user/.gemini/tmp/proj/chats/session-2026-12-05T03-19-f28e17ea.jsonl",
+  "cwd": "/work/proj",
+  "hook_event_name": "BeforeTool",
+  "timestamp": "2026-12-05T03:19:52.565Z",
+  "tool_name": "replace",
+  "tool_input": {
+    "file_path": "/work/proj/notes/ok.txt",
+    "old_string": "ok",
+    "new_string": "ok2",
+    "instruction": "x"
+  }
+}

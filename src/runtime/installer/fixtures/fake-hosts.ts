@@ -20,6 +20,9 @@ import { canonicalizeRealPath } from "../../../domains/kernel";
 
 export const FAKE_HOST_BINARIES: readonly string[] = Object.freeze(["claude", "codex", "copilot", "pi", "agy", "agent", "opencode", "acli", "kiro-cli", "qoder"]);
 
+/** The 3.4.0 slice 3 host CLIs (Devin Desktop is found by its config folder). */
+export const SLICE3_FAKE_BINARIES: readonly string[] = Object.freeze(["gemini", "qwen", "droid", "cline", "amp", "goose", "aider"]);
+
 const FAKE_HOST_JS = `
 const fs = require("fs"), path = require("path");
 const [name, ...args] = process.argv.slice(2);
@@ -57,6 +60,21 @@ if (name === "agy" && args[0] === "plugin" && ["install", "uninstall", "list"].i
   }
   if (args[1] === "uninstall") reg.write(have.filter((p) => p.name !== args[2]));
   if (args[1] === "list") console.log(have.length ? JSON.stringify({ imports: have }) : "No imported plugins.");
+  process.exit(0);
+}
+// gemini and qwen keep their extensions under HOME and list them on stderr, as the real CLIs do.
+if ((name === "gemini" || name === "qwen") && args[0] === "extensions" && ["install", "uninstall", "list"].includes(args[1])) {
+  const reg = registry(path.join(home, "." + name, "extensions", "fake-registry.json"), "extensions");
+  const have = reg.read();
+  if (args[1] === "install") {
+    const manifest = JSON.parse(fs.readFileSync(path.join(args[2], name + "-extension.json"), "utf8"));
+    reg.write([...have.filter((e) => e !== manifest.name), manifest.name]);
+  }
+  if (args[1] === "uninstall") {
+    if (!have.includes(args[2])) { console.error("Extension not found: " + args[2]); process.exit(1); }
+    reg.write(have.filter((e) => e !== args[2]));
+  }
+  if (args[1] === "list") console.error(have.length ? have.map((e) => "\\u2713 " + e + " (9.9.9)").join("\\n") : "No extensions installed.");
   process.exit(0);
 }
 if (args[0] === "plugin" && args[1] === "list") { console.log("guild@guild (enabled)"); process.exit(0); }

@@ -7,7 +7,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { HOST_IDS, HOST_REGISTRY_ROWS } from "../domains/config";
-import { DOCUMENTED_HOSTS, INSTALLER_HOST_EXPECTATIONS } from "../domains/distribution";
+import { DOCUMENTED_HOSTS, INSTALLER_HOST_EXPECTATIONS, SLICE3_HOSTS } from "../domains/distribution";
 import { INSTALLER_HOSTS, INSTALLER_HOST_IDS, REFUSED_SURFACES } from "../runtime/installer/hosts";
 import { ADAPTER_LOCK, ADAPTER_MAPS } from "./maps";
 
@@ -66,18 +66,30 @@ describe("host membership: registry, adapter lock and installer name the same ho
     for (const source of INSTALLER_HOST_LISTS) expect(sorted(source.refused)).toEqual(REFUSED);
   });
 
-  it("the eight 3.4.0 hosts plus Kiro, Qoder and Trae are the documented installer hosts, each on its own adapter", () => {
-    expect(sorted(DOCUMENTED_HOSTS)).toEqual(
-      sorted(["kiro", "qoder", "trae", "gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"]),
-    );
+  it("Kiro, Qoder and Trae are the documented installer hosts, each on its own adapter with no hooks registered", () => {
+    expect(sorted(DOCUMENTED_HOSTS)).toEqual(sorted(["kiro", "qoder", "trae"]));
     for (const host of DOCUMENTED_HOSTS) {
       const row = ROWS.find((r) => r.host_id === host)!;
       // Its own adapter map; a file surface still takes the AGENTS.md package at runtime.
       expect(row.family).not.toBe("agents");
       expect(row.adapter_binding).toBe(row.surface_kind === "file" ? "agents-file" : "self");
       expect(ADAPTER_MAPS[row.family]!.register).toBe("none");
-      const lock = ADAPTER_LOCK.families[row.family]!;
-      expect(lock.evidence.every((e) => e.level !== "verified")).toBe(true);
+      expect(ADAPTER_LOCK.families[row.family]!.evidence.every((e) => e.level !== "verified")).toBe(true);
+    }
+  });
+
+  it("the eight hosts added in 3.4.0 are in the registry, the lock and the installer, each on its own adapter and package", () => {
+    expect(sorted(SLICE3_HOSTS)).toEqual(sorted(["gemini-cli", "devin-desktop", "factory-droid", "qwen-code", "cline", "amp", "goose", "aider"]));
+    for (const host of SLICE3_HOSTS) {
+      const row = ROWS.find((r) => r.host_id === host)!;
+      expect(row.family).not.toBe("agents");
+      expect(ADAPTER_LOCK.families[row.family]!.host_ids).toContain(host);
+      expect(INSTALLER_HOST_IDS).toContain(host);
+      expect(INSTALLER_HOST_EXPECTATIONS.map((e) => e.host)).toContain(host);
+      // Aider has no hooks; every other host registers Guild's hooks through its own mechanism.
+      expect(ADAPTER_MAPS[row.family]!.register === "none").toBe(host === "aider");
+      const dist = INSTALLER_HOSTS.find((h) => h.id === host)!.distDir;
+      expect(host === "aider" ? dist === "agents" : ADAPTER_MAPS[row.family]!.package_trees.includes(dist)).toBe(true);
     }
   });
 
@@ -88,8 +100,8 @@ describe("host membership: registry, adapter lock and installer name the same ho
     }
   });
 
-  it("every documented CLI host is detected by its registry binary", () => {
-    for (const host of DOCUMENTED_HOSTS) {
+  it("every documented and 3.4.0 CLI host is detected by its registry binary", () => {
+    for (const host of [...DOCUMENTED_HOSTS, ...SLICE3_HOSTS]) {
       const bin = ROWS.find((r) => r.host_id === host)!.detection.bin;
       if (bin === null) continue;
       expect(INSTALLER_HOSTS.find((h) => h.id === host)!.detect.binaries).toContain(bin);

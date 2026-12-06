@@ -1,6 +1,7 @@
 /**
- * The compiled Pi extension and OpenCode plugin, driven through fake host APIs
- * shaped as pi 0.80.10 and opencode 2.4.1 call them (evidence/host-proofs/).
+ * The compiled Pi extension, OpenCode, Cline and Amp plugins, driven through
+ * fake host APIs shaped as pi 0.80.10, opencode 2.4.1, cline 3.0.76 and the Amp
+ * plugin API call them (evidence/host-proofs/).
  * Each event really spawns hooks/dist/guild-hook-entry.js.
  */
 
@@ -121,6 +122,97 @@ describe("OpenCode plugin", () => {
     const other = { sessionID: "unknown", system: [] as unknown[] };
     await session.get("context")!(other);
     expect(other.system).toEqual([]);
+  }, T);
+});
+
+type ClineHooks = Record<"beforeRun" | "beforeTool" | "afterTool" | "afterRun", (ctx: Record<string, unknown>) => Promise<unknown>>;
+
+function loadCline(): { name: string; manifest: { capabilities: string[] }; hooks: ClineHooks } {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return require(path.join(DIST, "cline-plugin.js")) as { name: string; manifest: { capabilities: string[] }; hooks: ClineHooks };
+}
+
+async function inDir<T>(fn: () => Promise<T>): Promise<T> {
+  const prior = process.cwd();
+  process.chdir(dir);
+  try {
+    return await fn();
+  } finally {
+    process.chdir(prior);
+  }
+}
+
+const clineTool = (conversationId: string, toolName: string, input: Record<string, unknown>) => ({
+  tool: { name: toolName },
+  toolCall: { toolCallId: "c1", toolName, input },
+  input,
+  snapshot: { conversationId },
+});
+
+describe("Cline plugin", () => {
+  test("is an AgentPlugin with the hooks capability", () => {
+    const plugin = loadCline();
+    expect(plugin.name).toBe("guild");
+    expect(plugin.manifest.capabilities).toEqual(["hooks"]);
+    expect(Object.keys(plugin.hooks).sort()).toEqual(["afterRun", "afterTool", "beforeRun", "beforeTool"]);
+  });
+
+  test("a lane worker's run_commands into the wiki is skipped; an editor write passes", async () => {
+    const { hooks } = loadCline();
+    const skipped = (await inDir(() => hooks.beforeTool(clineTool("cl-1", "run_commands", { commands: ["echo x > .guild/wiki/p.md"] })))) as { skip: boolean; reason: string };
+    expect(skipped.skip).toBe(true);
+    expect(skipped.reason).toContain("wiki");
+    expect(await inDir(() => hooks.beforeTool(clineTool("cl-1", "editor", { path: "notes/ok.txt", new_text: "ok" })))).toBeUndefined();
+  }, T);
+
+  test("the first run of a conversation appends the SessionStart context, once", async () => {
+    const { hooks } = loadCline();
+    const snapshot = { conversationId: "cl-2", messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }] };
+    const first = (await inDir(() => hooks.beforeRun({ snapshot }))) as { appendContext: string };
+    expect(first.appendContext).toContain("using-guild");
+    const second = (await inDir(() => hooks.beforeRun({ snapshot }))) as { appendContext?: string } | undefined;
+    expect(second?.appendContext ?? "").not.toContain("using-guild");
+  }, T);
+
+  test("a tool call is skipped when the hook entry cannot run", async () => {
+    setEnv("GUILD_NODE", path.join(dir, "no-such-runtime"));
+    try {
+      const out = (await inDir(() => loadCline().hooks.beforeTool(clineTool("cl-3", "editor", { path: "a", new_text: "b" })))) as { skip: boolean; reason: string };
+      expect(out.skip).toBe(true);
+      expect(out.reason).toContain("cannot run");
+    } finally {
+      setEnv("GUILD_NODE", process.execPath);
+    }
+  }, T);
+});
+
+function loadAmp(): Map<string, Handler> {
+  const handlers = new Map<string, Handler>();
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const plugin = require(path.join(DIST, "amp-plugin.js")) as (amp: { on(e: string, h: Handler): void }) => void;
+  plugin({ on: (e, h) => void handlers.set(e, h) });
+  return handlers;
+}
+
+describe("Amp plugin", () => {
+  test("registers the five Amp events Guild maps", () => {
+    expect([...loadAmp().keys()].sort()).toEqual(["agent.end", "agent.start", "session.start", "tool.call", "tool.result"]);
+  });
+
+  test("Amp's deny is documented, not verified, so a wiki write is observed and allowed", async () => {
+    const out = (await inDir(async () => loadAmp().get("tool.call")!({ tool: "Bash", toolUseId: "t1", input: { cmd: "echo x > .guild/wiki/p.md" }, thread: { id: "T-1" } }, {}))) as { action: string };
+    expect(out.action).toBe("allow");
+  }, T);
+
+  test("a tool call is rejected when the hook entry cannot run", async () => {
+    setEnv("GUILD_NODE", path.join(dir, "no-such-runtime"));
+    try {
+      const out = (await inDir(async () => loadAmp().get("tool.call")!({ tool: "create_file", input: { path: "a", content: "b" } }, {}))) as { action: string; message: string };
+      expect(out.action).toBe("reject-and-continue");
+      expect(out.message).toContain("cannot run");
+    } finally {
+      setEnv("GUILD_NODE", process.execPath);
+    }
   }, T);
 });
 
