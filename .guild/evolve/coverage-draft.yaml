@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3879
+  module_export: 3882
   eval: 228
-  total: 4236
+  total: 4239
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -39,7 +39,7 @@ domains:
   - id: "evolve"
     tree: "src/domains/evolve"
     modules: ["evals", "evolution"]
-    exports: 138
+    exports: 141
     orphans: []
   - id: "kernel"
     tree: "src/domains/kernel"
@@ -14177,6 +14177,11 @@ entries:
     target: "domain:evolve#FORBIDDEN_NODE_PREFIXES"
     disposition: domain-export
     note: "imported outside the domain by hooks/__tests__/emit-learning-checkpoint.test.ts"
+  - id: "export:evolve#Grading"
+    kind: module_export
+    target: "domain:evolve#Grading"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/flip-report.ts"
   - id: "export:evolve#KnowledgeLink"
     kind: module_export
     target: "domain:evolve#KnowledgeLink"
@@ -14242,6 +14247,11 @@ entries:
     target: "domain:evolve#baselineHash"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/evolve-loop.ts"
+  - id: "export:evolve#buildFlipReport"
+    kind: module_export
+    target: "domain:evolve#buildFlipReport"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/flip-report.ts"
   - id: "export:evolve#buildPipelineMd"
     kind: module_export
     target: "domain:evolve#buildPipelineMd"
@@ -14297,6 +14307,11 @@ entries:
     target: "domain:evolve#runTraceabilitySelfCheck"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/p2-w1-sc3-define-traceability.test.ts"
+  - id: "export:evolve#validateGrading"
+    kind: module_export
+    target: "domain:evolve#validateGrading"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/flip-report.ts"
   - id: "export:evolve#writeCheckpoint"
     kind: module_export
     target: "domain:evolve#writeCheckpoint"

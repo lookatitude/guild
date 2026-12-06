@@ -42184,7 +42184,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
             effect: "read",
             approval: "none",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42206,7 +42206,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
             effect: "read",
             approval: "none",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42228,7 +42228,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42250,7 +42250,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "host_execution",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42272,7 +42272,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "host_execution",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42294,7 +42294,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42316,7 +42316,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42338,7 +42338,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42360,7 +42360,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42382,7 +42382,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -42404,7 +42404,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [

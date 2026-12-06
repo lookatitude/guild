@@ -51,6 +51,11 @@ export {
 export {
   collectBenchmarkGuildArtifacts,
 } from "./evals/benchmark-guild-artifacts";
+export {
+  buildReport as buildFlipReport,
+  validateGrading,
+  type Grading,
+} from "./evals/flip-report";
 
 // ── pipeline — evolve targets, delta, apply, compact history, run plan ──
 export {

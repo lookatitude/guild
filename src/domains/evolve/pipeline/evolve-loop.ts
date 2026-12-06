@@ -151,7 +151,7 @@ export function buildPipelineMd(params: {
     "5. **Grader evaluates.** Reads `runs/{A,B}/` + `assertions.json`. Output: `grading.json`."
   );
   lines.push(
-    `6. **Benchmark + flip report.** Call: \`npx tsx scripts/flip-report.ts --run-id ${runId} --cwd ${cwd}\`. Output: \`.guild/evolve/${runId}/flip-report.md\`.`
+    `6. **Benchmark + flip report.** Call: \`npx tsx src/runtime/cli/flip-report.ts --run-id ${runId} --cwd ${cwd}\`. Output: \`.guild/evolve/${runId}/flip-report.md\`.`
   );
   if (proposedEdit) {
     lines.push(

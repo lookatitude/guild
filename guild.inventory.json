@@ -1029,11 +1029,6 @@
       "kind": "cli"
     },
     {
-      "id": "flip-report",
-      "source_path": "scripts/flip-report.ts",
-      "kind": "cli"
-    },
-    {
       "id": "generate-support-matrix",
       "source_path": "scripts/generate-support-matrix.ts",
       "kind": "cli"

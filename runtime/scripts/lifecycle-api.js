@@ -53663,9 +53663,9 @@ function ledgerBoundToAssignment(ledger, assignment) {
       pending: []
     };
   }
-  const fmt = (xs) => xs.map((x) => `${x.id}:${x.oracle}`).sort();
-  const want = fmt(declared2.items);
-  const have = fmt(ledger.items);
+  const fmt2 = (xs) => xs.map((x) => `${x.id}:${x.oracle}`).sort();
+  const want = fmt2(declared2.items);
+  const have = fmt2(ledger.items);
   if (want.length !== have.length || want.some((x, i) => x !== have[i])) {
     return {
       ok: false,
@@ -78250,7 +78250,7 @@ function reportLines(content) {
   }
   return out;
 }
-function verdictOf(content, fmt) {
+function verdictOf(content, fmt2) {
   const lines = reportLines(content);
   const cites = lines.filter((l) => /^[^A-Za-z0-9]*gate\s+inputs\b/i.test(l.text));
   let inputs = null;
@@ -78260,16 +78260,16 @@ function verdictOf(content, fmt) {
     if (m === null || cites[0].quoted) return { reason: "the Gate inputs line is not exactly `Gate inputs: sha256:<hex>`", inputs };
     inputs = m[1];
   }
-  const labelled = lines.filter((l) => labelRe(fmt.label).test(l.text));
-  if (labelled.length === 0) return { reason: `no ${fmt.label}: line`, inputs };
-  if (labelled.length > 1) return { reason: `more than one ${fmt.label} line`, inputs };
+  const labelled = lines.filter((l) => labelRe(fmt2.label).test(l.text));
+  if (labelled.length === 0) return { reason: `no ${fmt2.label}: line`, inputs };
+  if (labelled.length > 1) return { reason: `more than one ${fmt2.label} line`, inputs };
   const line = labelled[0];
-  if (line.quoted) return { reason: `the ${fmt.label} line is inside a quotation or code example`, inputs };
-  const exact = new RegExp(`^${fmt.label}: (${fmt.words.join("|")})$`).exec(line.text);
-  if (exact === null) return { reason: `the ${fmt.label} line is not exactly \`${fmt.label}: ${fmt.words.join("|")}\``, inputs };
+  if (line.quoted) return { reason: `the ${fmt2.label} line is inside a quotation or code example`, inputs };
+  const exact = new RegExp(`^${fmt2.label}: (${fmt2.words.join("|")})$`).exec(line.text);
+  if (exact === null) return { reason: `the ${fmt2.label} line is not exactly \`${fmt2.label}: ${fmt2.words.join("|")}\``, inputs };
   const unquoted = lines.filter((l) => !(l.quoted && /^(```|~~~)/.test(l.text)));
-  const at = fmt.position === "second" ? unquoted[1] : unquoted[unquoted.length - 1];
-  if (at !== line) return { reason: `the ${fmt.label} line is not the ${fmt.position} line`, inputs };
+  const at = fmt2.position === "second" ? unquoted[1] : unquoted[unquoted.length - 1];
+  if (at !== line) return { reason: `the ${fmt2.label} line is not the ${fmt2.position} line`, inputs };
   return { word: exact[1], inputs, lines };
 }
 function cellResult(cell) {
@@ -79973,14 +79973,15 @@ function runSelfCheck3() {
 var TRACE_STAGES, TRACE_CHAIN_EXAMPLE;
 var init_define_traceability = __esm({
   "src/domains/evolve/evals/define-traceability.ts"() {
+    init_kernel();
     init_index();
     TRACE_STAGES = Object.freeze(["plan", "build_receipt", "qa", "release_gate"]);
-    TRACE_CHAIN_EXAMPLE = {
+    TRACE_CHAIN_EXAMPLE = deepFreeze({
       plan: { resolved_ids: ["AC-1", "AC-2"] },
       build_receipt: { resolved_ids: ["AC-1", "AC-2"] },
       qa: { resolved_ids: ["AC-1", "AC-2"] },
       release_gate: { resolved_ids: ["AC-1", "AC-2"] }
-    };
+    });
   }
 });
 
@@ -80188,6 +80189,200 @@ var init_benchmark_guild_artifacts = __esm({
     fs152 = __toESM(require("node:fs"));
     path166 = __toESM(require("node:path"));
     init_state();
+  }
+});
+
+// src/domains/evolve/evals/flip-report.ts
+function validateGrading(raw) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.current) || !Array.isArray(raw.proposed)) {
+    throw new Error(
+      "grading.json must be an object with 'current' and 'proposed' arrays"
+    );
+  }
+  for (const arr of [raw.current, raw.proposed]) {
+    for (const r of arr) {
+      if (typeof r !== "object" || typeof r.case_id !== "string" || typeof r.passed !== "boolean" || typeof r.ms !== "number" || typeof r.tokens !== "number") {
+        throw new Error(
+          "each case must be {case_id:string, passed:bool, ms:number, tokens:number}"
+        );
+      }
+    }
+  }
+  return raw;
+}
+function mean2(xs) {
+  if (xs.length === 0) return 0;
+  return xs.reduce((a, b) => a + b, 0) / xs.length;
+}
+function stddev(xs) {
+  if (xs.length === 0) return 0;
+  const m = mean2(xs);
+  const variance = mean2(xs.map((x) => (x - m) ** 2));
+  return Math.sqrt(variance);
+}
+function aggregate(cases) {
+  const n = cases.length;
+  const passes = cases.filter((c) => c.passed).length;
+  const ms = cases.map((c) => c.ms);
+  const tokens2 = cases.map((c) => c.tokens);
+  return {
+    n,
+    passRate: n > 0 ? passes / n : 0,
+    durationMean: mean2(ms),
+    durationStddev: stddev(ms),
+    tokensTotal: tokens2.reduce((a, b) => a + b, 0),
+    tokensMean: mean2(tokens2),
+    tokensStddev: stddev(tokens2)
+  };
+}
+function computeFlips(grading) {
+  const byCurrent = /* @__PURE__ */ new Map();
+  for (const c of grading.current) byCurrent.set(c.case_id, c);
+  const byProposed = /* @__PURE__ */ new Map();
+  for (const c of grading.proposed) byProposed.set(c.case_id, c);
+  const allIds = /* @__PURE__ */ new Set([
+    ...byCurrent.keys(),
+    ...byProposed.keys()
+  ]);
+  const pairs = [];
+  for (const id3 of Array.from(allIds).sort()) {
+    const cur = byCurrent.get(id3) ?? null;
+    const prop = byProposed.get(id3) ?? null;
+    let kind;
+    if (!cur || !prop) kind = "missing";
+    else if (cur.passed && prop.passed) kind = "P\u2192P";
+    else if (cur.passed && !prop.passed) kind = "P\u2192F";
+    else if (!cur.passed && prop.passed) kind = "F\u2192P";
+    else kind = "F\u2192F";
+    pairs.push({ case_id: id3, current: cur, proposed: prop, kind });
+  }
+  return pairs;
+}
+function fmt(n, digits = 2) {
+  if (!Number.isFinite(n)) return "n/a";
+  return n.toFixed(digits);
+}
+function deltaPct(before, after) {
+  if (!Number.isFinite(before) || !Number.isFinite(after)) return "n/a";
+  if (before === 0) {
+    if (after === 0) return "0.0%";
+    return "n/a";
+  }
+  const d = (after - before) / Math.abs(before);
+  const sign = d >= 0 ? "+" : "";
+  return `${sign}${(d * 100).toFixed(1)}%`;
+}
+function buildReport(runId, grading) {
+  const cur = aggregate(grading.current);
+  const prop = aggregate(grading.proposed);
+  const flips = computeFlips(grading);
+  const regressions = flips.filter((f) => f.kind === "P\u2192F");
+  const fixes = flips.filter((f) => f.kind === "F\u2192P");
+  const stablePass = flips.filter((f) => f.kind === "P\u2192P");
+  const stableFail = flips.filter((f) => f.kind === "F\u2192F");
+  const missing = flips.filter((f) => f.kind === "missing");
+  const lines = [];
+  lines.push("---");
+  lines.push(`run_id: ${runId}`);
+  lines.push(`n_cases_current: ${cur.n}`);
+  lines.push(`n_cases_proposed: ${prop.n}`);
+  lines.push(`regressions: ${regressions.length}`);
+  lines.push(`fixes: ${fixes.length}`);
+  lines.push(`stable_pass: ${stablePass.length}`);
+  lines.push(`stable_fail: ${stableFail.length}`);
+  lines.push(`missing_pairs: ${missing.length}`);
+  lines.push(`pass_rate_current: ${fmt(cur.passRate, 3)}`);
+  lines.push(`pass_rate_proposed: ${fmt(prop.passRate, 3)}`);
+  lines.push(`pass_rate_delta: ${deltaPct(cur.passRate, prop.passRate)}`);
+  lines.push(`duration_ms_current_mean: ${fmt(cur.durationMean, 1)}`);
+  lines.push(`duration_ms_proposed_mean: ${fmt(prop.durationMean, 1)}`);
+  lines.push(`duration_ms_delta: ${deltaPct(cur.durationMean, prop.durationMean)}`);
+  lines.push(`tokens_total_current: ${cur.tokensTotal}`);
+  lines.push(`tokens_total_proposed: ${prop.tokensTotal}`);
+  lines.push(`tokens_total_delta: ${deltaPct(cur.tokensTotal, prop.tokensTotal)}`);
+  lines.push("---");
+  lines.push("");
+  lines.push(`# Flip report \u2014 run ${runId}`);
+  lines.push("");
+  lines.push("## Summary");
+  lines.push("");
+  lines.push(`- regressions (P\u2192F): **${regressions.length}**`);
+  lines.push(`- fixes (F\u2192P): **${fixes.length}**`);
+  lines.push(`- stable pass (P\u2192P): ${stablePass.length}`);
+  lines.push(`- stable fail (F\u2192F): ${stableFail.length}`);
+  if (missing.length > 0) {
+    lines.push(`- missing pairs: ${missing.length} (case present in only one run)`);
+  }
+  lines.push("");
+  lines.push("## Aggregates");
+  lines.push("");
+  lines.push("| metric | current | proposed | delta |");
+  lines.push("|---|---|---|---|");
+  lines.push(
+    `| pass_rate | ${fmt(cur.passRate, 3)} | ${fmt(prop.passRate, 3)} | ${deltaPct(cur.passRate, prop.passRate)} |`
+  );
+  lines.push(
+    `| duration_ms_mean | ${fmt(cur.durationMean, 1)} | ${fmt(prop.durationMean, 1)} | ${deltaPct(cur.durationMean, prop.durationMean)} |`
+  );
+  lines.push(
+    `| duration_ms_stddev | ${fmt(cur.durationStddev, 1)} | ${fmt(prop.durationStddev, 1)} | \u2014 |`
+  );
+  lines.push(
+    `| tokens_total | ${cur.tokensTotal} | ${prop.tokensTotal} | ${deltaPct(cur.tokensTotal, prop.tokensTotal)} |`
+  );
+  lines.push(
+    `| tokens_mean | ${fmt(cur.tokensMean, 1)} | ${fmt(prop.tokensMean, 1)} | ${deltaPct(cur.tokensMean, prop.tokensMean)} |`
+  );
+  lines.push(
+    `| tokens_stddev | ${fmt(cur.tokensStddev, 1)} | ${fmt(prop.tokensStddev, 1)} | \u2014 |`
+  );
+  lines.push("");
+  lines.push("## Regressions (P\u2192F)");
+  lines.push("");
+  if (regressions.length === 0) {
+    lines.push("_None._");
+  } else {
+    lines.push("| case_id | current ms | proposed ms | current tokens | proposed tokens |");
+    lines.push("|---|---|---|---|---|");
+    for (const r of regressions) {
+      lines.push(
+        `| ${r.case_id} | ${r.current?.ms ?? "-"} | ${r.proposed?.ms ?? "-"} | ${r.current?.tokens ?? "-"} | ${r.proposed?.tokens ?? "-"} |`
+      );
+    }
+  }
+  lines.push("");
+  lines.push("## Fixes (F\u2192P)");
+  lines.push("");
+  if (fixes.length === 0) {
+    lines.push("_None._");
+  } else {
+    lines.push("| case_id | current ms | proposed ms | current tokens | proposed tokens |");
+    lines.push("|---|---|---|---|---|");
+    for (const f of fixes) {
+      lines.push(
+        `| ${f.case_id} | ${f.current?.ms ?? "-"} | ${f.proposed?.ms ?? "-"} | ${f.current?.tokens ?? "-"} | ${f.proposed?.tokens ?? "-"} |`
+      );
+    }
+  }
+  lines.push("");
+  lines.push("## Per-case flip table");
+  lines.push("");
+  if (flips.length === 0) {
+    lines.push("_No cases._");
+  } else {
+    lines.push("| case_id | kind | current | proposed |");
+    lines.push("|---|---|---|---|");
+    for (const f of flips) {
+      const cStr = f.current ? f.current.passed ? "PASS" : "FAIL" : "\u2014";
+      const pStr = f.proposed ? f.proposed.passed ? "PASS" : "FAIL" : "\u2014";
+      lines.push(`| ${f.case_id} | ${f.kind} | ${cStr} | ${pStr} |`);
+    }
+  }
+  lines.push("");
+  return lines.join("\n");
+}
+var init_flip_report = __esm({
+  "src/domains/evolve/evals/flip-report.ts"() {
   }
 });
 
@@ -81108,7 +81303,7 @@ function buildPipelineMd(params) {
     "5. **Grader evaluates.** Reads `runs/{A,B}/` + `assertions.json`. Output: `grading.json`."
   );
   lines.push(
-    `6. **Benchmark + flip report.** Call: \`npx tsx scripts/flip-report.ts --run-id ${runId} --cwd ${cwd}\`. Output: \`.guild/evolve/${runId}/flip-report.md\`.`
+    `6. **Benchmark + flip report.** Call: \`npx tsx src/runtime/cli/flip-report.ts --run-id ${runId} --cwd ${cwd}\`. Output: \`.guild/evolve/${runId}/flip-report.md\`.`
   );
   if (proposedEdit) {
     lines.push(
@@ -81920,6 +82115,7 @@ __export(evolve_exports, {
   assertProjectHome: () => assertProjectHome,
   baselineHash: () => baselineHash,
   blockUnits: () => blockUnits,
+  buildFlipReport: () => buildReport,
   buildPipelineMd: () => buildPipelineMd,
   candidatePath: () => candidatePath,
   canonicalJSON: () => canonicalJSON,
@@ -81974,6 +82170,7 @@ __export(evolve_exports, {
   sentences: () => sentences,
   sha256: () => sha25611,
   validateGoalV1: () => validateGoalV12,
+  validateGrading: () => validateGrading,
   validateTaskGroupV1: () => validateTaskGroupV1,
   writeCheckpoint: () => writeCheckpoint
 });
@@ -81986,6 +82183,7 @@ var init_evolve = __esm({
     init_define_traceability();
     init_routing_ab_contract();
     init_benchmark_guild_artifacts();
+    init_flip_report();
     init_evolve_targets();
     init_evolve_delta();
     init_compact_history();
@@ -90868,7 +91066,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
             effect: "read",
             approval: "none",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -90890,7 +91088,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
             effect: "read",
             approval: "none",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -90912,7 +91110,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -90934,7 +91132,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "host_execution",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -90956,7 +91154,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "host_execution",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -90978,7 +91176,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -91000,7 +91198,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -91022,7 +91220,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -91044,7 +91242,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -91066,7 +91264,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
@@ -91088,7 +91286,7 @@ var init_stack_contracts_generated = __esm({
             output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
             effect: "canonical_write",
             approval: "required",
-            source_anchor: "plugin/src/domains/evolve/pipeline/evolve-apply.ts",
+            source_anchor: "plugin/src/domains/evolve/evolve-apply.ts",
             owner_package: "P08",
             reason: "Domain source exists; packaged management operation and contract integration required.",
             target_kinds: [
