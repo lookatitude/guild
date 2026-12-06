@@ -64,7 +64,7 @@ const EMIT_POINTS: EmitPoint[] = [
   },
   {
     event: "guild.trace.config_resolution.v1",
-    file: "src/domains/config/settings-resolver.ts",
+    file: "src/domains/config/settings/settings-resolver.ts",
     line_hint: "~45",
     description: "emitted by resolveSettings() wrapper in the config module (not pure reader), captures rigor/layers/fingerprint",
   },

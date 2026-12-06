@@ -42,12 +42,12 @@ describe("team prompt module compatibility", () => {
   test("only the prompting module defines buildPrompt", () => {
     const repoRoot = path.resolve(__dirname, "../..");
     const tmuxBackend = fs.readFileSync(path.join(repoRoot, "scripts/lib/host/tmux-backend.ts"), "utf8");
-    const moduleFile = fs.readFileSync(path.join(repoRoot, "src/domains/config/team-prompt.ts"), "utf8");
+    const moduleFile = fs.readFileSync(path.join(repoRoot, "src/domains/config/prompting/team-prompt.ts"), "utf8");
 
     expect(tmuxBackend).toMatch(/src\/domains\/config\/index/);
     expect(tmuxBackend).not.toMatch(/export\s+function\s+buildPrompt/);
     expect(moduleFile).toMatch(/export\s+function\s+buildPrompt/);
-    expect(moduleFile).toMatch(/from\s+["']\.\/host-id-namespace["']/);
+    expect(moduleFile).toMatch(/from\s+["']\.\.\/host-id-namespace["']/);
     expect(moduleFile).not.toMatch(/src\/adapters|\.\.\/\.\.\/adapters/);
     expect(moduleFile).not.toMatch(/adapters\/host-registry/);
   });

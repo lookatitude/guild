@@ -18,7 +18,7 @@ function resolveUnderNode(pkg: string, fromDir: string): string {
   return r.stdout.trim();
 }
 import { createClaudeCodeCliAdapter } from "./host-adapters/claude-code-cli";
-import { HOST_REGISTRY_ROWS } from "./host-registry-schema";
+import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
 import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../build-inventory";
 import {
   checkClaudeInstallSurface,
@@ -224,7 +224,6 @@ describe("Claude HostAdapter concrete parity", () => {
       .filter((line) => !line.startsWith("scripts/guild-run.ts:"))
       .filter((line) => !line.startsWith("scripts/lib/support-matrix.ts:"))
       .filter((line) => !line.startsWith("scripts/lib/host-adapter-factory.ts:"))
-      .filter((line) => !line.startsWith("scripts/lib/host-adapter-contract.ts:"))
       .filter((line) => !line.includes("/__tests__/") && !/^[^:]+\.test\.ts:/.test(line));
     expect(offenders).toEqual([]);
   });

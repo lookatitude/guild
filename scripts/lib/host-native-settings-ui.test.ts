@@ -29,9 +29,9 @@ import * as path from "path";
 
 import { cmdUiSet, type UiSetDeps } from "../config-cmd";
 import { buildHostConfigUiSurface } from "./config-ui-surface";
-import { resolveSettings } from "./settings-resolver";
-import { CLI_NATIVE_HOSTS, hostOpenPreflight } from "./host-open-preflight";
-import { HOST_IDS } from "./host-registry-schema";
+import { resolveSettings } from "../../src/domains/config/index";
+import { CLI_NATIVE_HOSTS, hostOpenPreflight } from "../../src/domains/config/index";
+import { HOST_IDS } from "../../src/domains/config/index";
 
 const NOW = "2026-06-26T00:00:00.000Z";
 const NATIVE_HOSTS = ["claude-code-cli", "codex-cli", "pi-cli", "antigravity-cli", "agents-file"];

@@ -3,9 +3,9 @@
  *
  * Public entrypoint preserved for backward compatibility per public-entrypoints.txt.
  * All implementation has moved to:
- *   scripts/lib/capability/router.ts   — route(), planTeamRouting(), types
- *   scripts/lib/capability/rank.ts     — affinityBoost(), backendForMode(), getDefaultModelTierMap()
- *   scripts/lib/capability/tiebreak.ts — hostKindRank()
+ *   src/domains/config/settings/router.ts   — route(), planTeamRouting(), types
+ *   src/domains/config/settings/rank.ts     — affinityBoost(), backendForMode(), getDefaultModelTierMap()
+ *   src/domains/config/policy/tiebreak.ts — hostKindRank()
  *
  * Importers of this path continue to resolve unchanged.
  */
@@ -27,6 +27,6 @@ export type {
   SpecialistBackend,
   SpecialistRoute,
   PlanTeamRoutingOpts,
-} from "./capability/router";
-export { RouteError, resolveModel, resolveModelParams, route, planTeamRouting } from "./capability/router";
-export { getDefaultModelTierMap, backendForMode, affinityBoost } from "./capability/rank";
+} from "../../src/domains/config/index";
+export { RouteError, resolveModel, resolveModelParams, route, planTeamRouting } from "../../src/domains/config/index";
+export { getDefaultModelTierMap, backendForMode, affinityBoost } from "../../src/domains/config/index";

@@ -27,7 +27,7 @@
 
 // Re-export the two surface SHAPES so L7/Ltest import them from one contract module.
 export type { RoutingDecision } from "./host-router";
-export type { SelectResult } from "./provider-detect";
+export type { SelectResult } from "../../src/domains/config/index";
 
 // ---------------------------------------------------------------------------
 // Canonical JSON (recursively sorted keys)

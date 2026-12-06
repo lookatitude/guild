@@ -24,7 +24,7 @@ import {
   CLAUDE_CAPABILITIES,
   CODEX_CAPABILITIES,
   validateHostCapabilitiesV1,
-} from "../../scripts/lib/host-capabilities-schema";
+} from "../../src/domains/config/index";
 import { CONTRACT_VALIDATORS } from "../../scripts/lib/result-contracts";
 import { normalizeJson } from "../../scripts/lib/equivalence-contract";
 import { normalizeResult } from "../../scripts/lib/result-normalizer";

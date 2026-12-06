@@ -38,7 +38,7 @@ import * as path from "path";
 import { splitFrontmatter, readScalarField } from "./frontmatter";
 import { validateSurfaceManifest } from "./surface-manifest";
 import { frontmatterValue } from "../../tests/rearch/r-decl";
-import { CLAUDE_TIER_FALLBACK } from "./capability/tier-defaults";
+import { CLAUDE_TIER_FALLBACK } from "../../src/domains/config/index";
 import * as yaml from "js-yaml";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");

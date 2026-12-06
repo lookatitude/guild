@@ -29,7 +29,7 @@ import {
   type WorkType,
 } from "./host-router";
 import { binaryForHostKind } from "./team-backend";
-import type { HostKind } from "./host-types";
+import type { HostKind } from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../write-host-capability";
 import { canonicalJSON } from "./routing-ab-contract";
 

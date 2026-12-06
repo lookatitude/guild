@@ -21,7 +21,7 @@ import {
   type HostSmokeReceipt,
   SMOKE_RECEIPT_SCHEMA,
 } from "./host-public-state";
-import { HOST_IDS, type HostId } from "./host-registry-schema";
+import { HOST_IDS, type HostId } from "../../src/domains/config/index";
 import { redact } from "../../src/domains/security";
 
 /** The committed evidence root, relative to the plugin repo root. */

@@ -32,8 +32,6 @@
       "self-build-canonicalize",
       "workspace-role-localize",
       "lib/core/contracts/project-capability-profile",
-      "lib/role-model-schema",
-      "lib/role-resolver",
       "score-tier"
     ],
     "script_id_prefixes": [

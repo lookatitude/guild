@@ -47,7 +47,7 @@
  *
  * Bundle-weight note: `pre-tool-use.js` runs on EVERY tool call in every
  * session, so this module reads `.guild/settings.json` with `fs` + `JSON.parse`
- * instead of importing `scripts/lib/settings-resolver.ts` (whose graph would pull
+ * instead of importing `src/domains/config/settings/settings-resolver.ts` (whose graph would pull
  * the whole config layer into the hook bundle). The Claude tier ladder is
  * imported from the config domain: `pre-tool-use.js` already bundles the host
  * registry it pulls, so a restated copy saved nothing and could drift.
@@ -94,7 +94,7 @@ export type Tier = "cheap" | "mid" | "powerful";
 const TIERS: readonly Tier[] = ["cheap", "mid", "powerful"];
 
 /**
- * The Claude tier ladder (`src/domains/config/tier-defaults.ts`). Used ONLY as
+ * The Claude tier ladder (`src/domains/config/models/tier-defaults.ts`). Used ONLY as
  * the fallback when the project has no `models.tiers` config AND the host is a
  * Claude host — see `readConfiguredTierModels` for why the fallback is host-gated.
  */
@@ -292,7 +292,7 @@ function unpackTierHostValue(v: unknown): string | null {
  * false deny:
  *
  *   - It reads the project-local settings file only — it does not replay the
- *     5-layer inheritance chain `scripts/lib/settings-resolver.ts` owns (bundle
+ *     5-layer inheritance chain `src/domains/config/settings/settings-resolver.ts` owns (bundle
  *     weight; module header). A workspace-level `models.tiers` override is
  *     therefore invisible here, which yields the built-in map. That is safe
  *     because an UNRECOGNIZED dispatched model is graded `tier_unverifiable`

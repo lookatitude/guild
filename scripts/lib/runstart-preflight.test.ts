@@ -43,7 +43,7 @@ import {
   type PreflightResult,
   type ResolvedSettingsSnapshot,
 } from "./runstart-preflight";
-import type { ProbeEnv } from "./provider-detect";
+import type { ProbeEnv } from "../../src/domains/config/index";
 
 // ---------------------------------------------------------------------------
 // Helpers — tmp fixture directories

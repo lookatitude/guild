@@ -6592,7 +6592,7 @@ var HOST_ADAPTER_OPERATIONS = Object.freeze([
   "memory"
 ]);
 
-// src/domains/config/provider-detect.ts
+// src/domains/config/models/provider-detect.ts
 var PROVIDER_REGISTRY = [
   // The author host itself — always "detected on the host", never a cross reviewer
   // for a same-family author (the AC-8 guard handles that).
@@ -6607,7 +6607,7 @@ var PROVIDER_REGISTRY = [
   { id: "antigravity", kind: "cli", family: "antigravity", bin: "agy", hasAdapter: resultAdapterForFamily("antigravity"), requiresAuth: false }
 ];
 
-// src/domains/config/model-discovery-contract.ts
+// src/domains/config/models/model-discovery-contract.ts
 var FAILURE_REASONS = Object.freeze([
   "timeout_budget_exceeded",
   "parse_rejected",
@@ -6987,7 +6987,7 @@ var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 // src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
-// src/domains/config/config-defaults.ts
+// src/domains/config/settings/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
   "I'm not sure",
   "unclear",
@@ -7281,7 +7281,7 @@ var DEFAULTS = deepFreeze({
   }
 });
 
-// src/domains/config/policy-keys.ts
+// src/domains/config/policy/policy-keys.ts
 var POLICY_KEYS = deepFreeze([
   // Tier SELECTORS — which tier a lane starts at, never which model serves it.
   {
@@ -7455,7 +7455,7 @@ var INVENTORY_KEY_PATTERNS = Object.freeze([
   /^defaults\.cross_host(\.|$)/
 ]);
 
-// src/domains/config/policy-resolver.ts
+// src/domains/config/policy/policy-resolver.ts
 var POLICY_FILES = Object.freeze({
   project: "config/project.json",
   projectLocal: "config/project.local.json",
@@ -7501,16 +7501,16 @@ var SESSION_BINDING_V1_FIELDS = Object.freeze([
   "evidence"
 ]);
 
-// src/domains/config/settings-resolver.ts
+// src/domains/config/settings/settings-resolver.ts
 var fs14 = __toESM(require("fs"));
 var path20 = __toESM(require("path"));
 var crypto4 = __toESM(require("crypto"));
 
-// src/domains/config/settings-reader.ts
+// src/domains/config/settings/settings-reader.ts
 var fs13 = __toESM(require("fs"));
 var path19 = __toESM(require("path"));
 
-// src/domains/config/model-policy.ts
+// src/domains/config/models/model-policy.ts
 var POLICY_PURPOSES = Object.freeze([
   "general",
   "implementation",
@@ -8055,7 +8055,7 @@ function discoverWorkspace(startDir) {
   return null;
 }
 
-// src/domains/config/settings-reader.ts
+// src/domains/config/settings/settings-reader.ts
 var yaml = loadYamlApi();
 var HOST_MODES = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
 var DEFAULTS2 = DEFAULTS;
@@ -8477,7 +8477,7 @@ function assembleLayers(layers, flagsLayer) {
   return accumulated;
 }
 function crossHostAvailable() {
-  const v = process.env["GUILD_CROSS_HOST_AVAILABLE"];
+  const v = envVar("GUILD_CROSS_HOST_AVAILABLE");
   if (v === void 0) return true;
   const s = v.trim().toLowerCase();
   return !(s === "0" || s === "false" || s === "no" || s === "off");
@@ -8725,12 +8725,12 @@ function resolveSettings(opts) {
   return { config: assembled, sources };
 }
 
-// src/domains/config/settings-resolver.ts
+// src/domains/config/settings/settings-resolver.ts
 var _telemetryApi = null;
 function telemetryApi() {
   if (_telemetryApi !== null) return _telemetryApi;
   if (__filename.endsWith(".ts")) {
-    const sourceBarrel = path20.join(__dirname, "..", "telemetry");
+    const sourceBarrel = path20.join(__dirname, "..", "..", "telemetry");
     _telemetryApi = require(sourceBarrel);
     return _telemetryApi;
   }
@@ -8763,7 +8763,7 @@ function resolveSettings2(opts) {
   const t0 = Date.now();
   const result = resolveSettings(opts);
   const { cwd, flags = {} } = opts;
-  const _traceRunId = process.env["GUILD_RUN_ID"] ?? "";
+  const _traceRunId = envVar("GUILD_RUN_ID") ?? "";
   const _traceRunDir = _traceRunId && cwd ? path20.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
   const _telemetry = _traceRunDir ? telemetryApi() : null;
   try {
@@ -8775,7 +8775,7 @@ function resolveSettings2(opts) {
         _telemetry.makeConfigResolutionEvent({
           ts: (/* @__PURE__ */ new Date()).toISOString(),
           run_id: _traceRunId,
-          lane_id: process.env["GUILD_LANE_ID"] ?? "",
+          lane_id: envVar("GUILD_LANE_ID") ?? "",
           rigor: String(assembled.rigor ?? "standard"),
           agent_mode: String(assembled.agent_mode ?? "default"),
           layers: {
@@ -8806,9 +8806,9 @@ function resolveWorkspaceMode(root) {
   }
 }
 
-// src/domains/config/catalog-cache.ts
+// src/domains/config/capability/catalog-cache.ts
 var MODEL_CATALOG_CACHE_DIRNAME = "model-catalog";
-var MODEL_CATALOG_CACHE_REL_SEGMENTS = Object.freeze([".guild", "indexes", MODEL_CATALOG_CACHE_DIRNAME]);
+var MODEL_CATALOG_CACHE_REL_SEGMENTS = Object.freeze([GUILD_DIR_NAME, "indexes", MODEL_CATALOG_CACHE_DIRNAME]);
 var MODEL_CATALOG_CACHE_REL = MODEL_CATALOG_CACHE_REL_SEGMENTS.join("/");
 var CACHE_KEY_COMPONENTS = Object.freeze([
   "target_id",
@@ -8825,7 +8825,7 @@ var CACHE_KEY_COMPONENTS = Object.freeze([
   "run_scope"
 ]);
 
-// src/domains/config/compatibility-usage.ts
+// src/domains/config/capability/compatibility-usage.ts
 var COMPATIBILITY_ASSET_KINDS = Object.freeze([
   "shipped_template",
   "shipped_domain_skill"
@@ -8848,7 +8848,7 @@ var READ_REASON_SET = new Set(COMPATIBILITY_READ_REASONS);
 var ASSET_KIND_SET = new Set(COMPATIBILITY_ASSET_KINDS);
 var RESOLVER_MODE_SET = new Set(CAPABILITY_RESOLVER_MODES);
 
-// src/domains/config/resolver-mode.ts
+// src/domains/config/capability/resolver-mode.ts
 var RESOLVER_AUTHORITIES = Object.freeze(["legacy", "project-local"]);
 var CAPABILITY_RESOLUTION_INTENTS = Object.freeze([
   /** A live lane needs this definition to run. */
@@ -8996,7 +8996,7 @@ var RESOLVER_MODE_FAILURES = Object.freeze([
 var RESOLVER_MODE_FAILURE_SET = new Set(RESOLVER_MODE_FAILURES);
 var MODE_TRANSITION_DIRECTIONS = Object.freeze(["advance", "regress"]);
 
-// src/domains/config/compatibility-catalog.ts
+// src/domains/config/capability/compatibility-catalog.ts
 var SHIPPED_TEMPLATE_COUNT = 15;
 var SHIPPED_DOMAIN_SKILL_IDS = Object.freeze([
   "architect-adr-writer",
@@ -9071,7 +9071,7 @@ var COMPATIBILITY_DEPRECATION_STATES = Object.freeze([
 ]);
 var DEPRECATION_STATE_SET = new Set(COMPATIBILITY_DEPRECATION_STATES);
 
-// src/domains/config/confirmation-arbiter.ts
+// src/domains/config/policy/confirmation-arbiter.ts
 var CONFIRMATION_KEY_COMPONENTS = Object.freeze([
   "run_id",
   "purpose",
@@ -9081,7 +9081,7 @@ var CONFIRMATION_KEY_COMPONENTS = Object.freeze([
   "fallback_hash"
 ]);
 
-// src/domains/config/model-catalog.ts
+// src/domains/config/models/model-catalog.ts
 var EVIDENCE_STATES = Object.freeze(["available", "advertised", "unknown", "unavailable"]);
 var NO_LISTING_GROUNDING = Object.freeze({
   ceiling: "advertised",
@@ -9119,7 +9119,7 @@ var LEGAL_EVIDENCE_TRANSITIONS = sealSet([
   "unavailable->unknown"
 ]);
 
-// src/domains/config/model-resolver.ts
+// src/domains/config/models/model-resolver.ts
 var FALLBACK_FAILURE_TAXONOMY = Object.freeze({
   model_overloaded: true,
   model_unavailable: true,
@@ -9140,7 +9140,7 @@ var RESOLUTION_STATUSES = Object.freeze([
   "interrupted"
 ]);
 
-// src/domains/config/routing-rollout.ts
+// src/domains/config/capability/routing-rollout.ts
 var ROUTING_FLAG_KEYS = Object.freeze([
   "model_routing.identity_v2",
   "model_routing.binding_enforce",
@@ -9171,7 +9171,7 @@ var FLAG_GROUPS = Object.freeze({
   teams: ["proposal_v2"]
 });
 
-// src/domains/config/models-command.ts
+// src/domains/config/models/models-command.ts
 var MODELS_COMMAND_USAGE = [
   "usage: guild models inspect [--cwd <repo-root>] [--run-id <id>] [--json]",
   "",
@@ -9179,15 +9179,15 @@ var MODELS_COMMAND_USAGE = [
   "            evidence, catalog age, policy path, selection, fallbacks, actual",
   "            model, independence and degradation - with honest unknowns.",
   "",
-  "  --cwd     repo root that owns .guild/ (default: process cwd)",
+  `  --cwd     repo root that owns ${GUILD_DIR_NAME}/ (default: process cwd)`,
   "  --run-id  inspect this run (default: the intake candidate run, labeled)",
   "  --json    emit the same view model as JSON instead of text"
 ].join("\n");
 
-// src/domains/config/policy-migration.ts
+// src/domains/config/policy/policy-migration.ts
 var LEGACY_FILLABLE_PURPOSES = Object.freeze(["general", "implementation"]);
 
-// src/domains/config/purpose-provenance.ts
+// src/domains/config/policy/purpose-provenance.ts
 var AUTHORITATIVE_PURPOSE_SOURCES = Object.freeze([
   "skill_metadata",
   "registry_metadata",
@@ -9195,14 +9195,14 @@ var AUTHORITATIVE_PURPOSE_SOURCES = Object.freeze([
   "broker_gate"
 ]);
 
-// src/domains/config/role-model-schema.ts
+// src/domains/config/models/role-model-schema.ts
 var ROLES = Object.freeze(["host", "advisory", "adversarial"]);
 var ROLE_STRENGTHS = Object.freeze(["strong", "weak"]);
 var ROLE_SET = new Set(ROLES);
 var STRENGTH_SET = new Set(ROLE_STRENGTHS);
 var HOST_ID_SET3 = new Set(HOST_IDS);
 
-// src/domains/config/role-resolver.ts
+// src/domains/config/models/role-resolver.ts
 var ADVISORY_SUBSTRATES = Object.freeze([
   "claude-code-cli",
   "codex-cli",
@@ -9221,7 +9221,7 @@ var ADVISORY_SUBSTRATES = Object.freeze([
   "antigravity"
 ]);
 
-// src/domains/config/compose-prompt.ts
+// src/domains/config/prompting/compose-prompt.ts
 var MODEL_FAMILIES = Object.freeze(["anthropic", "openai", "google"]);
 var HOST_FAMILY_TOKENS_PROMPT = Object.freeze([
   "claude",
@@ -9251,7 +9251,7 @@ var USING_GUILD_BASE_RELS = Object.freeze([
 // src/domains/config/init-scaffold-manifest.ts
 var STANDARD_ROOT_FLOOR = deepFreeze([
   {
-    path: ".guild/guild.yaml",
+    path: `${GUILD_DIR_NAME}/guild.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -9260,7 +9260,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Guild root identity and kind (workspace or project)."
   },
   {
-    path: ".guild/init/",
+    path: `${GUILD_DIR_NAME}/init/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9269,7 +9269,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
   },
   {
-    path: ".guild/wiki/index.md",
+    path: `${GUILD_DIR_NAME}/wiki/index.md`,
     kind: "file",
     source: "template",
     clobber: "never",
@@ -9279,7 +9279,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Wiki entrypoint; user-authored knowledge accretes here."
   },
   {
-    path: ".guild/knowledge/sources/",
+    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9288,7 +9288,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
   },
   {
-    path: ".guild/config/project.json",
+    path: `${GUILD_DIR_NAME}/config/project.json`,
     kind: "file",
     source: "generated",
     clobber: "reconcile-only",
@@ -9297,7 +9297,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
   },
   {
-    path: ".guild/settings.json",
+    path: `${GUILD_DIR_NAME}/settings.json`,
     kind: "file",
     source: "generated",
     clobber: "reconcile-only",
@@ -9306,7 +9306,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
   },
   {
-    path: ".guild/knowledge/candidates/",
+    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9315,7 +9315,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Human-gated knowledge promotion candidates."
   },
   {
-    path: ".guild/memory/summaries/",
+    path: `${GUILD_DIR_NAME}/memory/summaries/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9324,7 +9324,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Durable summarized memory promoted from runs."
   },
   {
-    path: ".guild/memory/lessons/",
+    path: `${GUILD_DIR_NAME}/memory/lessons/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9333,7 +9333,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Reusable lessons promoted from reflections and run analysis."
   },
   {
-    path: ".guild/initiatives/active/",
+    path: `${GUILD_DIR_NAME}/initiatives/active/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9342,7 +9342,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Active initiative records."
   },
   {
-    path: ".guild/initiatives/archived/",
+    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9351,7 +9351,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Archived initiative records."
   },
   {
-    path: ".guild/initiatives/registry.yaml",
+    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -9361,7 +9361,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Initiative registry for this Guild root."
   },
   {
-    path: ".guild/runs/",
+    path: `${GUILD_DIR_NAME}/runs/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9370,7 +9370,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Run records and replay evidence."
   },
   {
-    path: ".guild/teams/registry.yaml",
+    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -9380,7 +9380,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Reusable team composition registry."
   },
   {
-    path: ".guild/artifacts/reports/",
+    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9389,7 +9389,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Shared reports not yet promoted to wiki/memory."
   },
   {
-    path: ".guild/artifacts/audits/",
+    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9398,7 +9398,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Shared audit outputs."
   },
   {
-    path: ".guild/artifacts/handoffs/",
+    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9407,7 +9407,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Shared handoff artifacts."
   },
   {
-    path: ".guild/artifacts/generated/",
+    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9416,7 +9416,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Generated artifacts reviewed for sharing."
   },
   {
-    path: ".guild/workspace/",
+    path: `${GUILD_DIR_NAME}/workspace/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9425,7 +9425,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Workspace relationship files; inert for standalone projects."
   },
   {
-    path: ".guild/tools/",
+    path: `${GUILD_DIR_NAME}/tools/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9434,7 +9434,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
     description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
   },
   {
-    path: ".guild/programs/",
+    path: `${GUILD_DIR_NAME}/programs/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9445,7 +9445,7 @@ var STANDARD_ROOT_FLOOR = deepFreeze([
 ]);
 var WORKSPACE_EXTRAS = deepFreeze([
   {
-    path: ".guild/config/workspace.json",
+    path: `${GUILD_DIR_NAME}/config/workspace.json`,
     kind: "file",
     source: "generated",
     clobber: "reconcile-only",
@@ -9454,7 +9454,7 @@ var WORKSPACE_EXTRAS = deepFreeze([
     description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
   },
   {
-    path: ".guild/workspace.json",
+    path: `${GUILD_DIR_NAME}/workspace.json`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -9463,7 +9463,7 @@ var WORKSPACE_EXTRAS = deepFreeze([
     description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
   },
   {
-    path: ".guild/workspace/workspace.yaml",
+    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -9472,7 +9472,7 @@ var WORKSPACE_EXTRAS = deepFreeze([
     description: "Human-readable workspace root descriptor."
   },
   {
-    path: ".guild/workspace/children.yaml",
+    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -9482,7 +9482,7 @@ var WORKSPACE_EXTRAS = deepFreeze([
     description: "Workspace child project registry."
   },
   {
-    path: ".guild/workspace/relationships.yaml",
+    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -9492,7 +9492,7 @@ var WORKSPACE_EXTRAS = deepFreeze([
     description: "Cross-project relationship and release-coupling registry."
   },
   {
-    path: ".guild/workspace-knowledge/",
+    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -9534,22 +9534,22 @@ var CLI_NATIVE_HOSTS = sealSet([
   "aider"
 ], "CLI_NATIVE_HOSTS");
 
-// src/domains/config/lifetime-policy.ts
+// src/domains/config/policy/lifetime-policy.ts
 var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
 
-// src/domains/config/embeddings-policy.ts
+// src/domains/config/policy/embeddings-policy.ts
 var DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
   ...DEFAULTS.embeddings,
   consented_destinations: Object.freeze([...DEFAULTS.embeddings.consented_destinations])
 });
 
-// src/domains/config/knowledge-policy.ts
+// src/domains/config/policy/knowledge-policy.ts
 var DEFAULT_KNOWLEDGE_POLICY = Object.freeze({ ...DEFAULTS.knowledge });
 
-// src/domains/config/runtime-policy.ts
+// src/domains/config/policy/runtime-policy.ts
 var DEFAULT_RUNTIME_POLICY = Object.freeze({ ...DEFAULTS.runtime });
 
-// src/domains/config/remote-store-policy.ts
+// src/domains/config/policy/remote-store-policy.ts
 var DEFAULT_REMOTE_STORE_POLICY = Object.freeze({
   ...DEFAULTS.remote_store,
   consented_destinations: Object.freeze([...DEFAULTS.remote_store.consented_destinations])

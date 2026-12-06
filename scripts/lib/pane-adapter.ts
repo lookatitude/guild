@@ -55,8 +55,8 @@ import {
   DISPATCH_PRODUCER_ENV,
   DISPATCH_PRODUCER_TOKEN,
 } from "./core/contracts/team-backend";
-import { HOST_IDS, HOST_REGISTRY_ROWS, type HostRegistryEntry } from "./host-registry-schema";
-import { registryIdToCanonicalHostKind } from "./host-id-namespace";
+import { HOST_IDS, HOST_REGISTRY_ROWS, type HostRegistryEntry } from "../../src/domains/config/index";
+import { registryIdToCanonicalHostKind } from "../../src/domains/config/index";
 import { assertLaneInstanceExported } from "../../src/domains/dispatch";
 import { spawnSync } from "child_process";
 import * as nodefs from "fs";

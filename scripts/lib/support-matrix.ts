@@ -1,11 +1,11 @@
-import { resolveRung, type DegradationReceipt } from "./adapter-fallback-ladders";
+import { resolveRung, type DegradationReceipt } from "../../src/domains/config/index";
 import {
   HOST_ADAPTER_OPERATIONS,
   type HostAdapterResult,
   type HostAdapterStatus,
-} from "./host-adapter-contract";
+} from "../../src/domains/config/index";
 import { createHostAdapter } from "./host-adapter-factory";
-import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "./host-registry-schema";
+import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "../../src/domains/config/index";
 import {
   REVIEW_PROGRESS_STATES,
   makeReviewProgressEvent,

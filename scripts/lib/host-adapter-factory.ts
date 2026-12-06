@@ -1,9 +1,9 @@
 import {
   createHostAdapter as createDefaultHostAdapter,
   type HostAdapter,
-} from "./host-adapter-contract";
-import { normalizeHostId } from "./host-id-namespace";
-import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "./host-registry-schema";
+} from "../../src/domains/config/index";
+import { normalizeHostId } from "../../src/domains/config/index";
+import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "../../src/domains/config/index";
 import { createAgentsFileAdapter } from "./host-adapters/agents-file";
 import { APP_HOSTS, createAppHostAdapter, type AppHostId } from "./host-adapters/app-host";
 import { createAntigravityCliAdapter } from "./host-adapters/antigravity-cli";

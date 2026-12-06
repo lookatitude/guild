@@ -20,19 +20,15 @@
 import * as crypto from "crypto";
 import * as fsReal from "fs";
 import * as path from "path";
-import { reservedIdentityFieldsIn, writeContainedFile } from "../kernel";
+import { reservedIdentityFieldsIn, writeContainedFile, type RunBindingReadResult, type RunBindingRecord } from "../kernel";
 import { RUN_BINDING_V1_FIELDS } from "./run-binding-fields";
 import { durableGuildDir, initStableLockfile, withStableLock, RUN_KIND_FILE, assertRunKindAllows, parseRunKind, claimRunKind } from "../state";
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 
-export interface RunBindingRecord {
-  schema_version: "guild.run_binding.v1";
-  run_id: string;
-  /** Unforgeable nonce reference minted at run start (§5). */
-  binding_ref: string;
-  state: "open" | "closed";
-}
+// The record shape and the read result live on the kernel run-binding port, so
+// config can gate on a binding without importing lifecycle.
+export type { RunBindingReadResult, RunBindingRecord };
 
 /** Reasons a write-authorization check refuses (all map to `binding_rejected`). */
 export type BindingRejectReason =
@@ -297,11 +293,6 @@ export function validateRunBindingRecord(
   };
 }
 
-/** Tri-state read used by the verifier: absent vs malformed vs a valid record. */
-export type RunBindingReadResult =
-  | { status: "absent" }
-  | { status: "malformed" }
-  | { status: "ok"; record: RunBindingRecord };
 
 /**
  * Read + fully validate the run's persisted binding record. A record that

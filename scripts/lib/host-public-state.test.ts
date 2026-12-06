@@ -34,7 +34,7 @@ import {
 } from "./host-public-state";
 import { loadCommittedReceipts, readGuildSourceVersion } from "./host-smoke-store";
 import { generateSupportMatrix, validateSupportMatrix } from "./support-matrix";
-import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "./host-registry-schema";
+import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "../../src/domains/config/index";
 
 const GENERATED_AT = "2026-07-04T00:00:00Z";
 const CURRENT_VERSION = readGuildSourceVersion();

@@ -14,11 +14,11 @@ import * as os from "os";
 import * as path from "path";
 import { planWrapperInvocation } from "./guild-run-wrapper";
 import { WrappedCliPaneAdapter, buildAdapters } from "./pane-adapter";
-import { HOST_REGISTRY_ROWS } from "./host-registry";
-import { registryIdToCanonicalHostKind, hostKindToRegistryId } from "./host-id-namespace";
+import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
+import { registryIdToCanonicalHostKind, hostKindToRegistryId } from "../../src/domains/config/index";
 import { createHostAdapter } from "./host-adapter-factory";
 import { headlessPromptArgs, hasHeadlessArgv } from "./host-headless-argv";
-import type { HostKind } from "./host-types";
+import type { HostKind } from "../../src/domains/config/index";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { createExactClaudePluginFixture } from "../../tests/fixtures/exact-claude-plugin-fixture";
 

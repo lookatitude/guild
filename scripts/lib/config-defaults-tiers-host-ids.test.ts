@@ -12,8 +12,8 @@
  */
 
 import { describe, it, test, expect } from "bun:test";
-import { DEFAULTS } from "./shared/config-defaults";
-import { HOST_IDS } from "./host-registry-schema";
+import { DEFAULTS } from "../../src/domains/config/index";
+import { HOST_IDS } from "../../src/domains/config/index";
 
 describe("config-defaults DEFAULTS.models.tiers — every registry HOST_ID has a slot", () => {
   const expectedKeys = [...HOST_IDS].sort();

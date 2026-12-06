@@ -23,7 +23,7 @@ import {
   type ConfigSource,
 } from "./config-render";
 import { resolveBaselineGolden } from "./permission-policy-schema";
-import { HOST_IDS } from "./host-registry-schema";
+import { HOST_IDS } from "../../src/domains/config/index";
 
 const NOW = "2026-06-17T00:00:00Z";
 const GOLDEN_PATH = path.join(__dirname, "../fixtures/p2-w1-sc8-render-golden.json");

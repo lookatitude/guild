@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 3818
+  module_export: 3769
   eval: 228
-  total: 4175
+  total: 4126
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -24,7 +24,7 @@ domains:
   - id: "config"
     tree: "src/domains/config"
     modules: ["capability", "config", "prompting"]
-    exports: 623
+    exports: 571
     orphans: []
   - id: "dispatch"
     tree: "src/domains/dispatch"
@@ -44,7 +44,7 @@ domains:
   - id: "kernel"
     tree: "src/domains/kernel"
     modules: ["kernel"]
-    exports: 99
+    exports: 102
     orphans: []
   - id: "knowledge"
     tree: "src/domains/knowledge"
@@ -12847,67 +12847,37 @@ entries:
     kind: module_export
     target: "domain:config#ADAPTER_SURFACES"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:config#ADVISORY_SUBSTRATES"
     kind: module_export
     target: "domain:config#ADVISORY_SUBSTRATES"
     disposition: domain-export
     note: "imported outside the domain by src/domains/review/advisory-record.ts"
-  - id: "export:config#AGENTS_FILE_CAPABILITIES"
-    kind: module_export
-    target: "domain:config#AGENTS_FILE_CAPABILITIES"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema-shim.test.ts"
-  - id: "export:config#AUTH_PROBES"
-    kind: module_export
-    target: "domain:config#AUTH_PROBES"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-schema.ts"
   - id: "export:config#AdapterSurface"
     kind: module_export
     target: "domain:config#AdapterSurface"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders.ts"
+    note: "imported outside the domain by scripts/lib/host-adapters/agents-file.ts"
   - id: "export:config#AdvisorySubstrate"
     kind: module_export
     target: "domain:config#AdvisorySubstrate"
     disposition: domain-export
     note: "imported outside the domain by src/domains/review/advisory-record.ts"
-  - id: "export:config#AgentsCaps"
-    kind: module_export
-    target: "domain:config#AgentsCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#ArtifactsCaps"
-    kind: module_export
-    target: "domain:config#ArtifactsCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#BootstrapCaps"
-    kind: module_export
-    target: "domain:config#BootstrapCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
   - id: "export:config#CLAUDE_CAPABILITIES"
     kind: module_export
     target: "domain:config#CLAUDE_CAPABILITIES"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/sc5-wrapper-path-parity.test.ts"
   - id: "export:config#CLI_NATIVE_HOSTS"
     kind: module_export
     target: "domain:config#CLI_NATIVE_HOSTS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
+    note: "imported outside the domain by scripts/config-cmd.ts"
   - id: "export:config#CODEX_CAPABILITIES"
     kind: module_export
     target: "domain:config#CODEX_CAPABILITIES"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema-shim.test.ts"
-  - id: "export:config#CommandsCaps"
-    kind: module_export
-    target: "domain:config#CommandsCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+    note: "imported outside the domain by scripts/codex-pretooluse-enforcement.test.ts"
   - id: "export:config#DEFAULT_KNOWLEDGE_POLICY"
     kind: module_export
     target: "domain:config#DEFAULT_KNOWLEDGE_POLICY"
@@ -12932,12 +12902,7 @@ entries:
     kind: module_export
     target: "domain:config#DERIVED_HOST_CAPABILITY_ROWS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry.ts"
-  - id: "export:config#DispatchCaps"
-    kind: module_export
-    target: "domain:config#DispatchCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+    note: "imported outside the domain by scripts/lib/g4b-host-reachability-contract.test.ts"
   - id: "export:config#EmbeddingsPolicy"
     kind: module_export
     target: "domain:config#EmbeddingsPolicy"
@@ -12947,187 +12912,52 @@ entries:
     kind: module_export
     target: "domain:config#FALLBACK_LADDER_TABLE"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
-  - id: "export:config#GUILD_STATE_SCHEMA_VERSION"
-    kind: module_export
-    target: "domain:config#GUILD_STATE_SCHEMA_VERSION"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:config#GuildHostCapabilitiesV1"
     kind: module_export
     target: "domain:config#GuildHostCapabilitiesV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#GuildState"
-    kind: module_export
-    target: "domain:config#GuildState"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#GuildStateEvidence"
-    kind: module_export
-    target: "domain:config#GuildStateEvidence"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#GuildStateProblem"
-    kind: module_export
-    target: "domain:config#GuildStateProblem"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#GuildStateResult"
-    kind: module_export
-    target: "domain:config#GuildStateResult"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#HOST_OPEN_PREFLIGHT_SCHEMA_VERSION"
-    kind: module_export
-    target: "domain:config#HOST_OPEN_PREFLIGHT_SCHEMA_VERSION"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#HooksCaps"
-    kind: module_export
-    target: "domain:config#HooksCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#HostCapabilitiesValidationResult"
-    kind: module_export
-    target: "domain:config#HostCapabilitiesValidationResult"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#HostDetection"
-    kind: module_export
-    target: "domain:config#HostDetection"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-schema.ts"
-  - id: "export:config#HostMarker"
-    kind: module_export
-    target: "domain:config#HostMarker"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-schema.ts"
-  - id: "export:config#HostOpenPreflightResult"
-    kind: module_export
-    target: "domain:config#HostOpenPreflightResult"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#HostRegistryValidationResult"
-    kind: module_export
-    target: "domain:config#HostRegistryValidationResult"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-schema.ts"
+    note: "imported outside the domain by scripts/lib/guild-run-wrapper.ts"
   - id: "export:config#INFERRED_HOSTS"
     kind: module_export
     target: "domain:config#INFERRED_HOSTS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:config#INJECTION_SUPPORT"
     kind: module_export
     target: "domain:config#INJECTION_SUPPORT"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#InitMode"
-    kind: module_export
-    target: "domain:config#InitMode"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#InitPromptData"
-    kind: module_export
-    target: "domain:config#InitPromptData"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#InjectionCaps"
-    kind: module_export
-    target: "domain:config#InjectionCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#InjectionSupport"
-    kind: module_export
-    target: "domain:config#InjectionSupport"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#InteractionCaps"
-    kind: module_export
-    target: "domain:config#InteractionCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
   - id: "export:config#KnowledgePolicy"
     kind: module_export
     target: "domain:config#KnowledgePolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/store-recall.ts"
-  - id: "export:config#LEGACY_HOST_ALIASES"
-    kind: module_export
-    target: "domain:config#LEGACY_HOST_ALIASES"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-id-namespace-shim.test.ts"
-  - id: "export:config#LadderValidationResult"
-    kind: module_export
-    target: "domain:config#LadderValidationResult"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders.ts"
   - id: "export:config#LifetimePolicy"
     kind: module_export
     target: "domain:config#LifetimePolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
-  - id: "export:config#McpCaps"
-    kind: module_export
-    target: "domain:config#McpCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#ModelTierEntry"
-    kind: module_export
-    target: "domain:config#ModelTierEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#ModelsCaps"
-    kind: module_export
-    target: "domain:config#ModelsCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
   - id: "export:config#NativeConfigParseError"
     kind: module_export
     target: "domain:config#NativeConfigParseError"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/update-check.test.ts"
-  - id: "export:config#PROBE_RECEIPT_PATH_RE"
-    kind: module_export
-    target: "domain:config#PROBE_RECEIPT_PATH_RE"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#PackageCaps"
-    kind: module_export
-    target: "domain:config#PackageCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
   - id: "export:config#PermissionMode"
     kind: module_export
     target: "domain:config#PermissionMode"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#PermissionsCaps"
-    kind: module_export
-    target: "domain:config#PermissionsCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#PreflightAction"
-    kind: module_export
-    target: "domain:config#PreflightAction"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#PreflightAdvisory"
-    kind: module_export
-    target: "domain:config#PreflightAdvisory"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
+    note: "imported outside the domain by scripts/guild-run.ts"
   - id: "export:config#REQUIRED_HOOK_EVENTS"
     kind: module_export
     target: "domain:config#REQUIRED_HOOK_EVENTS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema-shim.test.ts"
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
   - id: "export:config#RUNGS"
     kind: module_export
     target: "domain:config#RUNGS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:config#RemoteStoreConfigError"
     kind: module_export
     target: "domain:config#RemoteStoreConfigError"
@@ -13138,71 +12968,36 @@ entries:
     target: "domain:config#RemoteStorePolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/knowledge/remote-pg-tls.test.ts"
-  - id: "export:config#RootKind"
-    kind: module_export
-    target: "domain:config#RootKind"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
   - id: "export:config#Rung"
     kind: module_export
     target: "domain:config#Rung"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:config#SESSION_BINDING_V1_FIELDS"
     kind: module_export
     target: "domain:config#SESSION_BINDING_V1_FIELDS"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/execution-identity.test.ts"
-  - id: "export:config#SessionsCaps"
+  - id: "export:config#SpecialistDispatchContract"
     kind: module_export
-    target: "domain:config#SessionsCaps"
+    target: "domain:config#SpecialistDispatchContract"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#SkillsCaps"
+    note: "imported outside the domain by src/domains/dispatch/index.ts"
+  - id: "export:config#SpecialistModelProvenance"
     kind: module_export
-    target: "domain:config#SkillsCaps"
+    target: "domain:config#SpecialistModelProvenance"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#StructuredOutputCaps"
-    kind: module_export
-    target: "domain:config#StructuredOutputCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#ToolStrength"
-    kind: module_export
-    target: "domain:config#ToolStrength"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#ToolsCaps"
-    kind: module_export
-    target: "domain:config#ToolsCaps"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+    note: "imported outside the domain by src/domains/dispatch/index.ts"
   - id: "export:config#UPDATE_COMMANDS"
     kind: module_export
     target: "domain:config#UPDATE_COMMANDS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
+    note: "imported outside the domain by scripts/lib/update-capability-rows.test.ts"
   - id: "export:config#UpdateCaps"
     kind: module_export
     target: "domain:config#UpdateCaps"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema.ts"
-  - id: "export:config#VALID_HOST_PROFILE_ENTRY_KEYS"
-    kind: module_export
-    target: "domain:config#VALID_HOST_PROFILE_ENTRY_KEYS"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-profiles-validate-shim.test.ts"
-  - id: "export:config#VALID_HOST_PROFILE_MODEL_KEYS"
-    kind: module_export
-    target: "domain:config#VALID_HOST_PROFILE_MODEL_KEYS"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-profiles-validate-shim.test.ts"
-  - id: "export:config#WorkspaceSuggestion"
-    kind: module_export
-    target: "domain:config#WorkspaceSuggestion"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
+    note: "imported outside the domain by scripts/lib/update-check.ts"
   - id: "export:config#claudeConfigRoots"
     kind: module_export
     target: "domain:config#claudeConfigRoots"
@@ -13213,36 +13008,11 @@ entries:
     target: "domain:config#codexConfigHome"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/update-check.ts"
-  - id: "export:config#createAllHostAdapters"
-    kind: module_export
-    target: "domain:config#createAllHostAdapters"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapter-contract-shim.test.ts"
   - id: "export:config#createHostAdapter"
     kind: module_export
     target: "domain:config#createHostAdapter"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapter-contract-shim.test.ts"
-  - id: "export:config#deriveCapabilityRow"
-    kind: module_export
-    target: "domain:config#deriveCapabilityRow"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry.ts"
-  - id: "export:config#detectChildGitRepos"
-    kind: module_export
-    target: "domain:config#detectChildGitRepos"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#detectGuildState"
-    kind: module_export
-    target: "domain:config#detectGuildState"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#dispatchSelectableForHostId"
-    kind: module_export
-    target: "domain:config#dispatchSelectableForHostId"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-shim.test.ts"
+    note: "imported outside the domain by scripts/lib/host-adapter-factory.ts"
   - id: "export:config#eagerEntriesFor"
     kind: module_export
     target: "domain:config#eagerEntriesFor"
@@ -13252,37 +13022,22 @@ entries:
     kind: module_export
     target: "domain:config#getRegistryEntryForHostKind"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-shim.test.ts"
+    note: "imported outside the domain by scripts/lib/guild-run-wrapper.ts"
   - id: "export:config#hostOpenPreflight"
     kind: module_export
     target: "domain:config#hostOpenPreflight"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
-  - id: "export:config#installabilityForHostId"
-    kind: module_export
-    target: "domain:config#installabilityForHostId"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-shim.test.ts"
-  - id: "export:config#isDroppedHostKind"
-    kind: module_export
-    target: "domain:config#isDroppedHostKind"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-id-namespace-shim.test.ts"
-  - id: "export:config#isHostCapabilitiesV1"
-    kind: module_export
-    target: "domain:config#isHostCapabilitiesV1"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema-shim.test.ts"
+    note: "imported outside the domain by scripts/lib/host-native-settings-ui.test.ts"
   - id: "export:config#isHostInferred"
     kind: module_export
     target: "domain:config#isHostInferred"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:config#isHostRegistryEntry"
     kind: module_export
     target: "domain:config#isHostRegistryEntry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-schema-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc1-2-registry-parity.test.ts"
   - id: "export:config#lazyEntriesFor"
     kind: module_export
     target: "domain:config#lazyEntriesFor"
@@ -13332,7 +13087,7 @@ entries:
     kind: module_export
     target: "domain:config#registryIdToCanonicalHostKind"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-id-namespace-shim.test.ts"
+    note: "imported outside the domain by scripts/agent-team-launcher.ts"
   - id: "export:config#remoteStorePolicyFrom"
     kind: module_export
     target: "domain:config#remoteStorePolicyFrom"
@@ -13352,7 +13107,7 @@ entries:
     kind: module_export
     target: "domain:config#resolveSettingsUntraced"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/core/settings-reader.ts"
+    note: "imported outside the domain by scripts/lib/permission-policy.ts"
   - id: "export:config#resolveWorkspaceMode"
     kind: module_export
     target: "domain:config#resolveWorkspaceMode"
@@ -13362,17 +13117,7 @@ entries:
     kind: module_export
     target: "domain:config#resultAdapterForFamily"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-shim.test.ts"
-  - id: "export:config#resultAdapterForHostId"
-    kind: module_export
-    target: "domain:config#resultAdapterForHostId"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-shim.test.ts"
-  - id: "export:config#resultAdapterForHostKind"
-    kind: module_export
-    target: "domain:config#resultAdapterForHostKind"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-shim.test.ts"
+    note: "imported outside the domain by scripts/lib/host-registry-ab.test.ts"
   - id: "export:config#runModelsCommand"
     kind: module_export
     target: "domain:config#runModelsCommand"
@@ -13382,7 +13127,7 @@ entries:
     kind: module_export
     target: "domain:config#rungLoss"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:config#scaffoldFor"
     kind: module_export
     target: "domain:config#scaffoldFor"
@@ -13393,11 +13138,6 @@ entries:
     target: "domain:config#selectCodexMarketplaceIdentity"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/update-check.test.ts"
-  - id: "export:config#suggestWorkspaceMode"
-    kind: module_export
-    target: "domain:config#suggestWorkspaceMode"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-open-preflight.ts"
   - id: "export:config#tierForModel"
     kind: module_export
     target: "domain:config#tierForModel"
@@ -13417,27 +13157,27 @@ entries:
     kind: module_export
     target: "domain:config#validateDegradationReceipt"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:config#validateHostCapabilitiesV1"
     kind: module_export
     target: "domain:config#validateHostCapabilitiesV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-capabilities-schema-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/sc5-wrapper-path-parity.test.ts"
   - id: "export:config#validateHostProfiles"
     kind: module_export
     target: "domain:config#validateHostProfiles"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-profiles-validate-shim.test.ts"
+    note: "imported outside the domain by scripts/lib/core/config-cli.ts"
   - id: "export:config#validateHostRegistryEntry"
     kind: module_export
     target: "domain:config#validateHostRegistryEntry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-registry-schema-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc1-2-registry-parity.test.ts"
   - id: "export:config#validateLadderTableComplete"
     kind: module_export
     target: "domain:config#validateLadderTableComplete"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/adapter-fallback-ladders-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
   - id: "export:dispatch#AcceptanceRecordOracleTarget"
     kind: module_export
     target: "domain:dispatch#AcceptanceRecordOracleTarget"
@@ -14428,6 +14168,21 @@ entries:
     target: "domain:kernel#RUN_ID_RE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/event-log-schema.ts"
+  - id: "export:kernel#RunBindingPort"
+    kind: module_export
+    target: "domain:kernel#RunBindingPort"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/config/capability/routing-rollout.ts"
+  - id: "export:kernel#RunBindingReadResult"
+    kind: module_export
+    target: "domain:kernel#RunBindingReadResult"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/run-binding.ts"
+  - id: "export:kernel#RunBindingRecord"
+    kind: module_export
+    target: "domain:kernel#RunBindingRecord"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/config/session-context.ts"
   - id: "export:kernel#RuntimeVersions"
     kind: module_export
     target: "domain:kernel#RuntimeVersions"
@@ -14437,7 +14192,7 @@ entries:
     kind: module_export
     target: "domain:kernel#canonicalYaml"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/model-resolver.ts"
+    note: "imported outside the domain by src/domains/config/models/model-resolver.ts"
   - id: "export:kernel#cloneArtifact"
     kind: module_export
     target: "domain:kernel#cloneArtifact"
@@ -14447,7 +14202,7 @@ entries:
     kind: module_export
     target: "domain:kernel#codePointCompare"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/model-resolver.ts"
+    note: "imported outside the domain by src/domains/config/models/model-resolver.ts"
   - id: "export:kernel#doubleQuoted"
     kind: module_export
     target: "domain:kernel#doubleQuoted"
@@ -14497,12 +14252,12 @@ entries:
     kind: module_export
     target: "domain:kernel#selfReferentialHash"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/model-resolver.ts"
+    note: "imported outside the domain by src/domains/config/capability/routing-rollout.ts"
   - id: "export:kernel#sha256Hex"
     kind: module_export
     target: "domain:kernel#sha256Hex"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/model-resolver.ts"
+    note: "imported outside the domain by src/domains/config/models/model-resolver.ts"
   - id: "export:knowledge#KnowledgeItemKind"
     kind: module_export
     target: "domain:knowledge#KnowledgeItemKind"
@@ -16192,7 +15947,7 @@ entries:
     kind: module_export
     target: "domain:state#GUILD_DIR_NAME"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/security/scrub/prose-scrub.ts"
+    note: "imported outside the domain by src/domains/config/capability/catalog-cache.ts"
   - id: "export:state#LAYOUT_3_ACTIVATION"
     kind: module_export
     target: "domain:state#LAYOUT_3_ACTIVATION"
@@ -16357,12 +16112,12 @@ entries:
     kind: module_export
     target: "domain:state#durableGuildDir"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/embeddings-policy.ts"
+    note: "imported outside the domain by src/domains/config/capability/routing-rollout.ts"
   - id: "export:state#envVar"
     kind: module_export
     target: "domain:state#envVar"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/security/tools/tool-sandbox.ts"
+    note: "imported outside the domain by src/domains/config/models/provider-detect.ts"
   - id: "export:state#exclusionSentinelPath"
     kind: module_export
     target: "domain:state#exclusionSentinelPath"
@@ -16372,7 +16127,7 @@ entries:
     kind: module_export
     target: "domain:state#guardRunWrite"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/independence-record.ts"
+    note: "imported outside the domain by src/domains/config/models/inspection-persist.ts"
   - id: "export:state#holderLiveness"
     kind: module_export
     target: "domain:state#holderLiveness"
@@ -16462,7 +16217,7 @@ entries:
     kind: module_export
     target: "domain:state#processEnv"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/security/events/events.ts"
+    note: "imported outside the domain by src/domains/config/session-binding.ts"
   - id: "export:state#readRunKind"
     kind: module_export
     target: "domain:state#readRunKind"

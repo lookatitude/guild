@@ -24,8 +24,8 @@ import * as crypto from "crypto";
 import * as fsReal from "fs";
 import * as path from "path";
 
-import { resolveAuthorHost, type HostFamily } from "./provider-detect";
-import type { RunBindingRecord } from "../lifecycle";
+import { resolveAuthorHost, type HostFamily } from "./models/provider-detect";
+import type { RunBindingRecord } from "../kernel";
 import { durableGuildDir, independentIndexReadPath, knowledgeIndexesDir } from "../state";
 
 // ── Closed enums (§1) ────────────────────────────────────────────────────────

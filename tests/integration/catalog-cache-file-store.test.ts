@@ -294,7 +294,7 @@ describe("sealed cache-key surface (T4-R2-002 encapsulation, permanent reviewer 
   });
 
   test("the module's public runtime surface is exactly the sealed export set (no bypass symbols)", () => {
-    expect(valueExportsOf("src/domains/config/catalog-cache.ts").sort()).toEqual([
+    expect(valueExportsOf("src/domains/config/capability/catalog-cache.ts").sort()).toEqual([
       "CACHED_INSPECTION_BUDGET_MS",
       "CACHE_KEY_COMPONENTS",
       "DEFAULT_CATALOG_TTL_SECONDS",

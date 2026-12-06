@@ -24,7 +24,7 @@ import {
   parseWorkspaceManifest,
 } from "./workspace-manifest";
 import { advisoryMessage } from "./init-config-copy";
-import { durableGuildDir } from "../state";
+import { durableGuildDir, GUILD_DIR_NAME } from "../state";
 
 // ===========================================================================
 // detectGuildState — install-state + workspace-mode detection from cwd
@@ -360,7 +360,7 @@ export interface WorkspaceSuggestion {
 }
 
 /** Dir names never descended into during the child-repo walk (noise / non-source). */
-const CHILD_SCAN_SKIP_DIRS = new Set([".git", ".guild", "node_modules", ".hg", ".svn"]);
+const CHILD_SCAN_SKIP_DIRS = new Set([".git", GUILD_DIR_NAME, "node_modules", ".hg", ".svn"]);
 /** Bound the descent so a pathological deep tree can't stall detection (immediate + nested). */
 const CHILD_SCAN_MAX_DEPTH = 6;
 

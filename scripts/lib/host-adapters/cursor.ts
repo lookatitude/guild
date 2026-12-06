@@ -6,8 +6,8 @@
  * from HOST_REGISTRY_ROWS["cursor"]. No host facts are re-declared here.
  */
 import { createWrappedCliAdapter } from "./wrapped-cli-base";
-import type { HostAdapter, HostAdapterResult, PreflightRequest } from "../host-adapter-contract";
-import type { HostRegistryEntry } from "../host-registry-schema";
+import type { HostAdapter, HostAdapterResult, PreflightRequest } from "../../../src/domains/config/index";
+import type { HostRegistryEntry } from "../../../src/domains/config/index";
 
 export function createCursorAdapter(entry?: HostRegistryEntry): HostAdapter {
   const base = createWrappedCliAdapter({ hostId: "cursor", label: "Cursor", entry });

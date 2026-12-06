@@ -191,7 +191,7 @@ describe("P1 SC-4 — post-registry B-side A/B (L7 registry unification)", () =>
   // by the registry. The behavior-preserving contract: the registry-backed decision
   // canonicalizes byte-identically to the committed A-side golden. host-registry.ts
   // having landed is a HARD precondition of this gate — asserted, not assumed.
-  const REGISTRY_MARKER = path.resolve(__dirname, "../../scripts/lib/host-registry.ts");
+  const REGISTRY_MARKER = path.resolve(__dirname, "../../src/domains/config/host-registry.ts");
 
   it("L7 host-registry.ts has landed (the cut-over precondition this gate requires)", () => {
     expect(fs.existsSync(REGISTRY_MARKER)).toBe(true);

@@ -6,7 +6,7 @@
  * `detect` takes this reader by injection, because config sits above state.
  */
 
-import { resolveSettings } from "./settings-resolver";
+import { resolveSettings } from "./settings/settings-resolver";
 
 /** "auto" when the settings cannot be resolved. */
 export function resolveWorkspaceMode(root: string): "auto" | "on" | "off" {

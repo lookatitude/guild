@@ -15,7 +15,7 @@ import * as path from "node:path";
 
 import { spawnSync } from "node:child_process";
 import { checkHostMcpClaims, advisoryProseWarnings, readHostBlock, type McpRows } from "./check-host-mcp-claims";
-import { HOST_REGISTRY_ROWS } from "./lib/host-registry-schema";
+import { HOST_REGISTRY_ROWS } from "../src/domains/config/index";
 
 const ENTITIES = path.resolve(__dirname, "..", ".guild", "wiki", "entities");
 

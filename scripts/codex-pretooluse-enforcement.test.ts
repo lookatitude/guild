@@ -58,8 +58,8 @@ import * as path from "node:path";
 
 import { buildHostPackages, CODEX_HOOK_EVENTS, codexEntryCommand } from "./build-host-packages";
 import { PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "./build-inventory";
-import { CODEX_CAPABILITIES } from "./lib/host-capabilities-schema";
-import { HOST_REGISTRY_ROWS } from "./lib/host-registry-schema";
+import { CODEX_CAPABILITIES } from "../src/domains/config/index";
+import { HOST_REGISTRY_ROWS } from "../src/domains/config/index";
 import {
   composeTmuxCommands,
   resolveCodexTeamLaunchArgs,

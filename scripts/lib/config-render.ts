@@ -41,7 +41,7 @@ import {
   HOST_IDS,
   HostRegistryEntry,
   HOST_REGISTRY_ROWS,
-} from "./host-registry-schema";
+} from "../../src/domains/config/index";
 import { PermissionDecision } from "./permission-policy-schema";
 
 // Canonical secret patterns — the SoT lives in docs-hygiene/scan.ts; do NOT re-spell the

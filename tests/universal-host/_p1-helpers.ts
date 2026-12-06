@@ -37,8 +37,8 @@ import type {
   DetectionResult,
   ResolvedReview,
   SelectResult,
-} from "../../scripts/lib/provider-detect";
-import { detectProviders, selectReviewer } from "../../scripts/lib/provider-detect";
+} from "../../src/domains/config/index";
+import { detectProviders, selectReviewer } from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../../scripts/write-host-capability";
 
 // ── Fixed clock so route() freshness math is deterministic across runs ──────────

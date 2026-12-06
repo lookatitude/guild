@@ -5,7 +5,7 @@
  *
  * Real-path wiring (not an injected seam): imports through the SHIPPED shim
  * scripts/lib/per-host-packaging.ts and grounds every host fact in the REAL L1
- * registry rows (scripts/lib/host-registry-schema.ts). Proves:
+ * registry rows (src/domains/config/host-registry-schema.ts). Proves:
  *   - ONE shared renderer (renderWrappedCliPackage) emits all 4 new-CLI packages,
  *     each self-identifying via the registry row's manifest_format (no copy-paste),
  *   - R1: a rendered manifest is never support — installability "target",
@@ -20,7 +20,7 @@ import {
   renderWrappedCliPackage,
   type GuildPluginManifest,
 } from "../../scripts/lib/per-host-packaging";
-import { HOST_REGISTRY_ROWS } from "../../scripts/lib/host-registry-schema";
+import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
 
 const NEW_CLI_HOST_IDS = ["cursor", "github-copilot", "opencode", "rovo-dev"] as const;
 const IDE_HOST_IDS = ["kiro", "qoder", "trae"] as const;

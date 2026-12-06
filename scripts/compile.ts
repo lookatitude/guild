@@ -178,7 +178,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "initiative-gate", entry: "scripts/initiative-gate.ts" },
   { id: "config-ui-metadata", entry: "scripts/lib/config-ui-metadata.ts" },
   { id: "runstart-preflight", entry: "scripts/lib/runstart-preflight.ts" },
-  { id: "settings-resolver", entry: "scripts/lib/settings-resolver.ts" },
+  { id: "settings-resolver", entry: "src/domains/config/settings/settings-resolver.ts" },
   { id: "models-cmd", entry: "scripts/models-cmd.ts" },
   { id: "oq11-gate-check", entry: "scripts/oq11-gate-check.ts" },
   { id: "read-guild-config", entry: "scripts/read-guild-config.ts" },

@@ -13,7 +13,7 @@ import * as path from "node:path";
 import {
   buildCompatibilityCatalog,
   SHIPPED_DOMAIN_SKILL_IDS,
-} from "../../scripts/lib/capability/compatibility-catalog";
+} from "../../src/domains/config/index";
 import { scanReceiptJournal } from "../../src/domains/telemetry";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 

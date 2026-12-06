@@ -106,4 +106,23 @@ describe("moved-domain failing mode", () => {
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
     expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
   });
+
+  test("an upward import from config fails the run", () => {
+    const root = tree({
+      "src/domains/config/models/a.ts": 'import { b } from "../../lifecycle";\nexport const a = b;\n',
+      "src/domains/lifecycle/index.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("export * in the config index, process.env and a .guild path in config fail the run", () => {
+    const root = tree({
+      "src/domains/config/index.ts": 'export * from "./settings/a";\n',
+      "src/domains/config/settings/a.ts": "export const a = process.env.X;\n",
+      "src/domains/config/models/b.ts": 'export const b = ".guild/settings.json";\n',
+    });
+    expect(lint(root, "index-named-exports").status).toBe(1);
+    expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
 });

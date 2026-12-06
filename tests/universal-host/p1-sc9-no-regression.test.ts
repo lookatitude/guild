@@ -27,8 +27,8 @@ import {
   HOST_REGISTRY_ROWS,
   HOST_IDS,
   validateHostRegistryEntry,
-} from "../../scripts/lib/host-registry-schema";
-import { resolveRoles, validateRoleResolutionSet } from "../../scripts/lib/role-model-schema";
+} from "../../src/domains/config/index";
+import { resolveRoles, validateRoleResolutionSet } from "../../src/domains/config/index";
 import {
   mayReconcileWrite,
   reconcile,
@@ -41,7 +41,7 @@ import {
   GATE_TYPES,
   PHASES,
 } from "../../scripts/lib/permission-policy-schema";
-import { resolveRung } from "../../scripts/lib/adapter-fallback-ladders";
+import { resolveRung } from "../../src/domains/config/index";
 import { deepEqualCanonical, canonicalJSON } from "../../scripts/lib/routing-ab-contract";
 import {
   makeAdvisoryRecord,
@@ -155,7 +155,7 @@ describe("P1 SC-9 — L0 contract surfaces BEHAVE (not just exist) after L7–L1
 // ── (2) the real route()/selectReviewer() surfaces the SC-4 A/B depends on ───
 
 import { route } from "../../scripts/lib/host-router";
-import { selectReviewer, detectProviders } from "../../scripts/lib/provider-detect";
+import { selectReviewer, detectProviders } from "../../src/domains/config/index";
 import { claudeHost, codexHost, NOW, makeProbe } from "./_p1-helpers";
 
 describe("P1 SC-9 — the routing surfaces the SC-4 A/B pins BEHAVE", () => {

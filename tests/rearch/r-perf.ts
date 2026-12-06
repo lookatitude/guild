@@ -110,7 +110,7 @@ function measureRecallCold(iterations = ITERATIONS): number {
  * Measure resolveSettings() config resolution.
  */
 function measureConfigResolution(iterations = ITERATIONS): number {
-  const { resolveSettings } = require(path.join(REPO, "scripts/lib/settings-resolver")) as {
+  const { resolveSettings } = require(path.join(REPO, "src/domains/config")) as {
     resolveSettings: (o: { cwd: string }) => unknown;
   };
   const samples: number[] = [];

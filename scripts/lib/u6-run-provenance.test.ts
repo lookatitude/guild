@@ -29,7 +29,7 @@ import {
   type RunLifecycleEnv,
   type StartRunOpts,
 } from "./run-lifecycle";
-import type { HostKind } from "./host-types";
+import type { HostKind } from "../../src/domains/config/index";
 import type { ResolvedSettingsSnapshot } from "./runstart-preflight";
 
 // ── In-memory fs seam (same pattern as run-lifecycle.test.ts) ────────────────

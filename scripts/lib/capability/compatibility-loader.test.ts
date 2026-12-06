@@ -2,7 +2,7 @@ import { describe, it, expect, jest } from "bun:test";
 import { mkdtempSync, rmSync, readdirSync, existsSync, readFileSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { buildCompatibilityCatalog } from "./compatibility-catalog";
+import { buildCompatibilityCatalog } from "../../../src/domains/config/index";
 import { collectCompatibilityUsageWindow, readCompatibilityAsset, writeFrozenCompatibilityCatalog } from "./compatibility-loader";
 import { scanReceiptJournal } from "../../../src/domains/telemetry";
 import { closeRunBinding, mintRunBinding } from "../../../src/domains/lifecycle";

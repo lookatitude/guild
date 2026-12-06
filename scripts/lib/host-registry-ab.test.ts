@@ -24,7 +24,7 @@ import {
   selectReviewer,
   type ProbeEnv,
   type ResolvedReview,
-} from "./provider-detect";
+} from "../../src/domains/config/index";
 import {
   route,
   type RoutableHost,
@@ -39,7 +39,7 @@ import {
   compareRoutingAb,
   deepEqualCanonical,
 } from "./routing-ab-contract";
-import { resultAdapterForFamily } from "./host-registry";
+import { resultAdapterForFamily } from "../../src/domains/config/index";
 
 // ── Fixed clock (route freshness math) ────────────────────────────────────────
 const NOW = Date.parse("2026-06-15T12:00:00Z");

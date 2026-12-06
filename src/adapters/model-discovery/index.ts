@@ -4,7 +4,7 @@
  * Per-target discovery adapter registry — one adapter per session_context §2
  * target row, bound to the seams the T0 evidence matrix actually evidenced
  * (catalog §6). Normalization into guild.model_catalog.v1 and all evidence
- * semantics live in src/domains/config/model-catalog.ts
+ * semantics live in src/domains/config/models/model-catalog.ts
  * (capability depends on host-runtime; never the reverse).
  */
 

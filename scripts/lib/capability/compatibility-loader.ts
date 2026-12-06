@@ -17,7 +17,7 @@ import {
   assertWritableBinding,
   withRunBindingExclusion,
 } from "../../../src/domains/lifecycle/index";
-import { normalizeHostId } from "../host-id-namespace";
+import { normalizeHostId } from "../../../src/domains/config/index";
 import { hashCompatibilityRuntimeProducer, type MigrationRuntimeHost } from "./migration-evidence";
 import { durableGuildDir, guardRunWrite } from "../../../src/domains/state";
 

@@ -30,8 +30,8 @@ import * as hostRouterExports from "./host-router";
 // hostKindRank moved to capability/tiebreak during the W3 split. The codex G-lane caught a real
 // behavior drift here (it had been re-inlined as a registry-prefix check instead of isClaudeHost),
 // which the original happy-path parity assertions missed — so this test pins the TIEBREAK ORDERING.
-import { hostKindRank } from "./capability/tiebreak";
-import { isClaudeHost } from "./capability/rank";
+import { hostKindRank } from "../../src/domains/config/index";
+import { isClaudeHost } from "../../src/domains/config/index";
 
 // Fixed clock
 const NOW = Date.parse("2026-05-26T12:00:00Z");

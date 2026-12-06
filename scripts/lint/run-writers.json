@@ -178,17 +178,17 @@
       "kind": "run_start"
     },
     {
-      "file": "src/domains/config/independence-record.ts",
+      "file": "src/domains/config/policy/independence-record.ts",
       "function": "persistIndependenceAdjudication",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/config/inspection-persist.ts",
+      "file": "src/domains/config/models/inspection-persist.ts",
       "function": "persistInspectionReport",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/config/model-resolver.ts",
+      "file": "src/domains/config/models/model-resolver.ts",
       "function": "persistResolutionReceipt",
       "kind": "binding_writer"
     },

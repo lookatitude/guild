@@ -19,7 +19,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { reservedIdentityFieldsIn } from "../kernel";
-import { assertRunKindAllows, claimRunKind, readRunKind } from "../state";
+import { assertRunKindAllows, claimRunKind, readRunKind, processEnv } from "../state";
 
 /** The binding file inside a run record. */
 export const SESSION_BINDING_FILE = "session-binding.json";
@@ -100,7 +100,7 @@ const KNOWN_FAMILIES = new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "
  * Detect the host family of the T0 process. Pure over `env`, so a fixture can pin
  * a Claude session and a Codex continuation without spawning either.
  */
-export function detectSession(env: NodeJS.ProcessEnv = process.env): DetectedSession {
+export function detectSession(env: NodeJS.ProcessEnv = processEnv()): DetectedSession {
   for (const sig of ENV_SIGNALS) {
     const raw = env[sig.env];
     if (raw === undefined || raw === "") continue;
@@ -318,7 +318,7 @@ export interface BindForRunOptions {
 }
 
 export function bindSessionForRun(opts: BindForRunOptions): BindResult {
-  const detected = detectSession(opts.env ?? process.env);
+  const detected = detectSession(opts.env ?? processEnv());
   const promptCompose: PromptComposeRef =
     opts.promptCompose ?? { dialect_id: "dialect:none", overlay_ids: [], hash: "" };
   const seam = opts.fs;

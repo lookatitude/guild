@@ -44,9 +44,9 @@ import {
   defaultTierModels,
   defaultTiersMap,
   CLAUDE_TIER_FALLBACK,
-} from "./capability/tier-defaults";
-import { HOST_REGISTRY_ROWS } from "./host-registry-schema";
-import type { HostRegistryEntry } from "./host-registry-schema";
+} from "../../src/domains/config/index";
+import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
+import type { HostRegistryEntry } from "../../src/domains/config/index";
 
 // ── Prior literal values (the baselines we're replacing) ─────────────────────
 

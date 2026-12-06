@@ -61,9 +61,9 @@ export type {
 // Both sites gate on a CLI-NATIVE capability (in-process independent agents, native PreToolUse
 // ask) that the claude desktop/web/app variants do NOT share — so they use the EXACT isClaudeCli,
 // NOT the family-wide isClaudeHost (which would wrongly enable claude-code-desktop/web/app).
-import { isClaudeCli } from "./lib/capability/rank";
+import { isClaudeCli } from "../src/domains/config/index";
 // W4 D2: runtime tier defaults from the registry (kills DEFAULT_TIER_MODELS hand-typed literal).
-import { defaultTierModels } from "./lib/capability/tier-defaults";
+import { defaultTierModels } from "../src/domains/config/index";
 import { durableGuildDir } from "../src/domains/state";
 
 // Built-in tier ladder — W4 D2: runtime-from-registry via defaultTierModels().
