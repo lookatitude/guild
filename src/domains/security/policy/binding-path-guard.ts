@@ -14,7 +14,8 @@
  * recursive Grep/Glob whose filters do not name the file, and tools other than these six.
  */
 import { isLaneWorker } from "./lane-wiki-guard.js";
-import { sealSet } from "../../../src/domains/kernel/index";
+import { sealSet } from "../../kernel/index";
+import { GUILD_DIR_NAME } from "../../state";
 
 /** Exactly the six native tools the frozen contract names; no projection widening. */
 export const BINDING_GUARDED_TOOLS: ReadonlySet<string> = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
@@ -27,7 +28,7 @@ export const BINDING_GUARD_LIMITS =
 const BINDING_PATH = /(^|[\\/\s"'=:])\.guild[\\/]runs[\\/][^\\/\s"']+[\\/]binding\.json(?![\w.-])/;
 
 /** `.guild/runs/<run>/binding.json`; `null` is the run slot (any single segment). */
-const TARGET: ReadonlyArray<string | null> = [".guild", "runs", null, "binding.json"];
+const TARGET: ReadonlyArray<string | null> = [GUILD_DIR_NAME, "runs", null, "binding.json"];
 const MAX_BRACE_EXPANSIONS = 256;
 
 /** Expand `{a,b}` sets; past the bound every remaining set becomes `*` (a superset). */
@@ -174,7 +175,7 @@ function bashCanNameBinding(command: string): boolean {
   const runsWord = (w: string) =>
     expandBraces(w).some((e) => {
       const s = segments(e, true);
-      return s.some((g, i) => (g === "**" || segmentCanBe(g, ".guild")) && i + 1 < s.length && (s[i + 1] === "**" || segmentCanBe(s[i + 1]!, "runs")));
+      return s.some((g, i) => (g === "**" || segmentCanBe(g, GUILD_DIR_NAME)) && i + 1 < s.length && (s[i + 1] === "**" || segmentCanBe(s[i + 1]!, "runs")));
     });
   const bindingWord = (w: string) =>
     expandBraces(w).some((e) => {

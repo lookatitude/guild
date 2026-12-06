@@ -337,3 +337,7 @@ export {
 // MHRC-MOD-004: this domain binds host-facing contracts (the lifecycle public
 // index), so it states the public-API contract version it was built against.
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
+export {
+  loadRunEvents,
+  type RunEvent,
+} from "./trace/run-events";

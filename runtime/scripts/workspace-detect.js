@@ -7131,6 +7131,56 @@ var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 // src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS = Object.freeze([
+  "guild-knowledge",
+  "guild-memory",
+  "guild-telemetry",
+  "wiki",
+  "trace",
+  "plugin_guild_guild-knowledge",
+  "plugin_guild_guild-memory",
+  "plugin_guild_guild-telemetry"
+]);
+
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
+
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+var HOST_MODE_SET = new Set(HOST_MODES);
+var GUILD_GATE_SET = new Set(GUILD_GATES);
+var BYPASS_SET = new Set(BYPASS_POLICIES);
+
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+var ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+var EXPECTED_OUTPUT_KINDS = Object.freeze([
+  "handoff_receipt",
+  "pr_or_patch",
+  "evidence"
+]);
+var HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+var QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+var CANONICAL_EXCLUDED_PATHS = Object.freeze([
+  `${GUILD_DIR_NAME}/runs/*/logs/`,
+  `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+  `${GUILD_DIR_NAME}/.lock`,
+  `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+  ".env",
+  "**/*secret*",
+  "**/.git/**"
+]);
+var ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+var EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+var QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
+
 // src/domains/config/settings/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
   "I'm not sure",
@@ -8160,7 +8210,7 @@ var OPERATOR_BASELINE_POLICY = deepFreeze({
 
 // src/domains/config/settings/settings-reader.ts
 var yaml = loadYamlApi();
-var HOST_MODES = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+var HOST_MODES2 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
 var DEFAULTS2 = DEFAULTS;
 var VALID_TIER_HOST_KEYS = new Set(HOST_IDS);
 var KNOWN_HOST_IDS2 = new Set(HOST_IDS);
@@ -8417,7 +8467,7 @@ function parseSettingsFile_fromParsed(parsed) {
     if (normalized) out.host = normalized;
   }
   if (parsed["host_mode"] === null) out.host_mode = null;
-  else if (typeof parsed["host_mode"] === "string" && HOST_MODES.includes(parsed["host_mode"]))
+  else if (typeof parsed["host_mode"] === "string" && HOST_MODES2.includes(parsed["host_mode"]))
     out.host_mode = parsed["host_mode"];
   if (isPlainObject4(parsed["roles"]))
     out.roles = sparseRoles(parsed["roles"]);

@@ -297,3 +297,4 @@ export {
   discoverWorkspace,
   parseWorkspaceManifest,
 } from "./workspace/workspace-manifest";
+export { assertProjectCreatedArtifactPath, resolveGuildArtifactPath } from "./storage/guild-artifact-paths";

@@ -1,5 +1,5 @@
 /**
- * hooks/lib/security/lane-wiki-guard.ts
+ * src/domains/security/policy/lane-wiki-guard.ts
  *
  * KTD35 "specialists never Write wiki", as code (plr-wi-15-3). A lane worker —
  * a session with GUILD_TASK_ID, GUILD_LANE_ID or GUILD_TASK_CELL_INSTANCE_ID set — may not write under this

@@ -1,5 +1,5 @@
 /**
- * src/domains/config/init-config-copy.ts
+ * src/domains/state/storage/init-config-copy.ts
  *
  * Centralized host-open / init advisory copy (spec init-config-goal line 83). The
  * preflight contract carries an advisory `{code, message}`; the message text lives

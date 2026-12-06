@@ -1,5 +1,5 @@
 /**
- * src/domains/config/init-scaffold-manifest.ts
+ * src/domains/state/storage/init-scaffold-manifest.ts
  *
  * Versioned init scaffold manifest — the SINGLE scaffold contract consumed by
  * `/guild:init`, host-open init, and `repairGuildInstall` (spec init-config-goal

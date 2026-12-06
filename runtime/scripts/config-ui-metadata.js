@@ -7137,6 +7137,14 @@ var init_workspace_manifest = __esm({
   }
 });
 
+// src/domains/state/storage/guild-artifact-paths.ts
+var init_guild_artifact_paths = __esm({
+  "src/domains/state/storage/guild-artifact-paths.ts"() {
+    init_guild_discovery();
+    init_plugin_install_guard();
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -7183,6 +7191,7 @@ var init_state = __esm({
     init_init_config_copy();
     init_init_scaffold_manifest();
     init_workspace_manifest();
+    init_guild_artifact_paths();
   }
 });
 
@@ -7741,6 +7750,109 @@ var init_knowledge_egress = __esm({
   }
 });
 
+// src/domains/security/egress/sanitized-run-export.ts
+var init_sanitized_run_export = __esm({
+  "src/domains/security/egress/sanitized-run-export.ts"() {
+    init_state();
+    init_secret_patterns();
+  }
+});
+
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS;
+var init_mcp_hash_pin = __esm({
+  "src/domains/security/mcp/mcp-hash-pin.ts"() {
+    GUILD_MCP_SERVER_IDS = Object.freeze([
+      "guild-knowledge",
+      "guild-memory",
+      "guild-telemetry",
+      "wiki",
+      "trace",
+      "plugin_guild_guild-knowledge",
+      "plugin_guild_guild-memory",
+      "plugin_guild_guild-telemetry"
+    ]);
+  }
+});
+
+// src/domains/security/policy/lane-wiki-guard.ts
+var init_lane_wiki_guard = __esm({
+  "src/domains/security/policy/lane-wiki-guard.ts"() {
+  }
+});
+
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS;
+var init_binding_path_guard = __esm({
+  "src/domains/security/policy/binding-path-guard.ts"() {
+    init_lane_wiki_guard();
+    init_kernel();
+    init_state();
+    BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
+  }
+});
+
+// src/domains/security/policy/closed-run-guard.ts
+var init_closed_run_guard = __esm({
+  "src/domains/security/policy/closed-run-guard.ts"() {
+    init_state();
+    init_lane_wiki_guard();
+  }
+});
+
+// src/domains/security/policy/enforce.ts
+var init_enforce = __esm({
+  "src/domains/security/policy/enforce.ts"() {
+  }
+});
+
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES, GUILD_GATES, PHASES, GATE_TYPES, BYPASS_POLICIES, NEVER_AUTONOMOUS_GATES, ALWAYS_ASK_HARD_SET, HOST_MODE_SET, GUILD_GATE_SET, BYPASS_SET;
+var init_permission_policy_schema = __esm({
+  "src/domains/security/policy/permission-policy-schema.ts"() {
+    init_kernel();
+    HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+    GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+    PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+    GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+    BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+    NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+    ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+    HOST_MODE_SET = new Set(HOST_MODES);
+    GUILD_GATE_SET = new Set(GUILD_GATES);
+    BYPASS_SET = new Set(BYPASS_POLICIES);
+  }
+});
+
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS, ISOLATION_KINDS, EXPECTED_OUTPUT_KINDS, HANDOFF_RECEIPT_MODES, QUARANTINE_KINDS, CANONICAL_EXCLUDED_PATHS, ORIGIN_HOST_SET, EXPECTED_OUTPUT_SET, QUARANTINE_KIND_SET;
+var init_cloud_task_packet = __esm({
+  "src/domains/security/egress/cloud-task-packet.ts"() {
+    init_state();
+    ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+    ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+    EXPECTED_OUTPUT_KINDS = Object.freeze([
+      "handoff_receipt",
+      "pr_or_patch",
+      "evidence"
+    ]);
+    HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+    QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+    CANONICAL_EXCLUDED_PATHS = Object.freeze([
+      `${GUILD_DIR_NAME}/runs/*/logs/`,
+      `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+      `${GUILD_DIR_NAME}/.lock`,
+      `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+      ".env",
+      "**/*secret*",
+      "**/.git/**"
+    ]);
+    ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+    EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+    QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
+  }
+});
+
 // src/domains/security/index.ts
 var init_security = __esm({
   "src/domains/security/index.ts"() {
@@ -7764,6 +7876,14 @@ var init_security = __esm({
     init_tool_sandbox();
     init_tool_guard();
     init_knowledge_egress();
+    init_sanitized_run_export();
+    init_mcp_hash_pin();
+    init_binding_path_guard();
+    init_closed_run_guard();
+    init_enforce();
+    init_lane_wiki_guard();
+    init_permission_policy_schema();
+    init_cloud_task_packet();
   }
 });
 
@@ -9001,7 +9121,7 @@ function parseSettingsFile_fromParsed(parsed) {
     if (normalized) out.host = normalized;
   }
   if (parsed["host_mode"] === null) out.host_mode = null;
-  else if (typeof parsed["host_mode"] === "string" && HOST_MODES.includes(parsed["host_mode"]))
+  else if (typeof parsed["host_mode"] === "string" && HOST_MODES2.includes(parsed["host_mode"]))
     out.host_mode = parsed["host_mode"];
   if (isPlainObject4(parsed["roles"]))
     out.roles = sparseRoles(parsed["roles"]);
@@ -9411,7 +9531,7 @@ function resolveSettings(opts) {
   }
   return { config: assembled, sources };
 }
-var fs11, path17, yaml, HOST_MODES, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
+var fs11, path17, yaml, HOST_MODES2, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
 var init_settings_reader = __esm({
   "src/domains/config/settings/settings-reader.ts"() {
     fs11 = __toESM(require("fs"));
@@ -9426,7 +9546,7 @@ var init_settings_reader = __esm({
     init_state();
     init_state();
     yaml = loadYamlApi();
-    HOST_MODES = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+    HOST_MODES2 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
     DEFAULTS2 = DEFAULTS;
     VALID_TIER_HOST_KEYS = new Set(HOST_IDS);
     KNOWN_HOST_IDS2 = new Set(HOST_IDS);
@@ -11141,16 +11261,16 @@ function loadFileConfig(cwd, selfBuild) {
     if (parsed["host_mode"] === null) {
       out.host_mode = null;
     } else if (typeof parsed["host_mode"] === "string") {
-      if (HOST_MODES2.includes(parsed["host_mode"])) {
+      if (HOST_MODES3.includes(parsed["host_mode"])) {
         out.host_mode = parsed["host_mode"];
       } else {
         rejects.push(
-          `host_mode "${parsed["host_mode"]}" is invalid \u2014 valid: ${HOST_MODES2.join("|")} or null`
+          `host_mode "${parsed["host_mode"]}" is invalid \u2014 valid: ${HOST_MODES3.join("|")} or null`
         );
       }
     } else if (parsed["host_mode"] !== void 0) {
       rejects.push(
-        `host_mode must be a string (${HOST_MODES2.join("|")}) or null (got ${JSON.stringify(parsed["host_mode"])})`
+        `host_mode must be a string (${HOST_MODES3.join("|")}) or null (got ${JSON.stringify(parsed["host_mode"])})`
       );
     }
     if (isPlainObject5(parsed["roles"])) {
@@ -11469,7 +11589,7 @@ function main() {
   }
   process.stdout.write(JSON.stringify(output, null, 2) + "\n");
 }
-var fs13, path19, HOST_MODES2, DEFAULTS3, HELP, VALID_RIGOR2, VALID_REVIEW2, DISPATCH_HOST_IDS2, VALID_PHASES, VALID_AGENT_MODE2, VALID_MODEL_TIER, VALID_CACHE_TTL2, VALID_MODELS_KEYS, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3, VALID_ROLES_KEYS, VALID_SECURITY_KEYS, VALID_SECRETS_POLICY_KEYS, VALID_MCP_KEYS, VALID_INDEX_KEYS, VALID_CAPABILITY_KEYS2, DEFAULTS_ALLOWED_KEYS2;
+var fs13, path19, HOST_MODES3, DEFAULTS3, HELP, VALID_RIGOR2, VALID_REVIEW2, DISPATCH_HOST_IDS2, VALID_PHASES, VALID_AGENT_MODE2, VALID_MODEL_TIER, VALID_CACHE_TTL2, VALID_MODELS_KEYS, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3, VALID_ROLES_KEYS, VALID_SECURITY_KEYS, VALID_SECRETS_POLICY_KEYS, VALID_MCP_KEYS, VALID_INDEX_KEYS, VALID_CAPABILITY_KEYS2, DEFAULTS_ALLOWED_KEYS2;
 var init_config_cli = __esm({
   "scripts/lib/core/config-cli.ts"() {
     fs13 = __toESM(require("fs"));
@@ -11484,7 +11604,7 @@ var init_config_cli = __esm({
     init_config2();
     init_state();
     init_state();
-    HOST_MODES2 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+    HOST_MODES3 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
     DEFAULTS3 = DEFAULTS;
     HELP = {
       rigor: "quick | standard | deep \u2014 profile knob; expands loops/caps/review depth",
@@ -11540,7 +11660,7 @@ var init_config_cli = __esm({
       "secrets_policy.fail_mode_durable": '"closed" | "open" (default "closed") \u2014 on scrub failure for durable shared-git artifacts (handoff, provenance, wiki, review): closed = block the write + surface always-ask; open = warn + proceed.',
       "secrets_policy.fail_mode_telemetry": '"open" | "closed" (default "open") \u2014 on scrub failure for local gitignored telemetry writes (runs/<id>/logs/*.jsonl): open = warn + security event + proceed; closed = block.',
       // ── mcp: block (v2-security-and-untrusted-content ADR — D-MCP)
-      "mcp.tool_description_hashes": "object (default {}) \u2014 map of MCP tool-name \u2192 SHA-256 hash of the tool description string (description only; see hooks/lib/security/mcp-hash-pin.ts hashDescription), pinned at /guild:config init time (D-MCP PI-6). PreToolUse compares the live hash per call. Drift triggers a warn+gate-on-approval. Re-pin via /guild:config update-mcp-hashes.",
+      "mcp.tool_description_hashes": "object (default {}) \u2014 map of MCP tool-name \u2192 SHA-256 hash of the tool description string (description only; see src/domains/security/mcp/mcp-hash-pin.ts hashDescription), pinned at /guild:config init time (D-MCP PI-6). PreToolUse compares the live hash per call. Drift triggers a warn+gate-on-approval. Re-pin via /guild:config update-mcp-hashes.",
       // ── defaults.index: block — retired in 3.4.0; the keys stay accepted so old settings validate.
       "defaults.index.enabled": "bool \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
       "defaults.index.kg_node_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
@@ -11702,7 +11822,7 @@ if (require.main === module && /^read-guild-config\.[cm]?[jt]s$/.test((process.a
 // scripts/lib/config-schema.ts
 init_kernel();
 init_config2();
-var HOST_MODES3 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+var HOST_MODES4 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
 function isSecuritySensitiveKey(key) {
   return key === "auto_approve" || key === "defaults.gates.auto_approve" || key === "codex_skip_enforcement" || key.startsWith("security.") || key.startsWith("secrets_policy.") || key.startsWith("defaults.cross_host") || key === "mcp.tool_description_hashes" || // rf-wi-01 (G1): host_mode governs P1-L10 host autonomy (bypass_all can disable a
   // host's native tool-permission prompt) — the sanctioned, schema-registered
@@ -11762,7 +11882,7 @@ var SECURITY_MOST_RESTRICTIVE_NONENUM = {
   "defaults.gates.auto_approve": []
 };
 var NULLABLE_ENUM_OVERRIDES = {
-  host_mode: { enum_values: HOST_MODES3, most_restrictive: "read_only" }
+  host_mode: { enum_values: HOST_MODES4, most_restrictive: "read_only" }
 };
 var PLAIN_ENUM_OVERRIDES = {
   "capability.resolver_mode": { enum_values: CAPABILITY_RESOLVER_MODES },

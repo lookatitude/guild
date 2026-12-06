@@ -33,7 +33,7 @@ import {
 } from "./lib/config-reconcile-contract";
 import { CONFIG_UI_METADATA } from "./lib/config-ui-metadata";
 import { renderAllHostConfigs } from "./lib/config-render";
-import { resolveBaselineGolden } from "./lib/permission-policy-schema";
+import { resolveBaselineGolden } from "../src/domains/security/index";
 import { resolveSettings } from "../src/domains/config/index";
 import * as fs from "node:fs";
 import * as os from "node:os";

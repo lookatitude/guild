@@ -65,7 +65,7 @@ import {
 } from "../src/domains/lifecycle";
 import { writeResearchPacket } from "../src/domains/knowledge";
 import { ensureStorageLayout } from "../src/domains/state/index";
-import { isLaneWorker } from "../hooks/lib/security/lane-wiki-guard";
+import { isLaneWorker } from "../src/domains/security/index";
 
 const USAGE =
   "usage: work-loop <bind|route|component|redirect|research-packet> --run-id <id> [--cwd <dir>]\n" +

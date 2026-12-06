@@ -1,5 +1,5 @@
 /**
- * scripts/lib/cloud-task-packet.ts
+ * src/domains/security/egress/cloud-task-packet.ts
  *
  * guild.cloud_task_packet.v1 — typed shape, builder, and validator.
  *
@@ -34,6 +34,9 @@
  *
  * Owned by tooling-engineer.
  */
+
+import * as path from "node:path";
+import { durableGuildDir, GUILD_DIR_NAME } from "../../state";
 
 // ── Schema version ─────────────────────────────────────────────────────────────
 
@@ -264,10 +267,10 @@ export interface CloudTaskPacketParams {
  * in a way that would end a block comment (they use "**" only).
  */
 export const CANONICAL_EXCLUDED_PATHS: readonly string[] = Object.freeze([
-  ".guild/runs/*/logs/",
-  ".guild/runs/*/events.ndjson",
-  ".guild/.lock",
-  ".guild/runs/*/cloud-packets/",
+  `${GUILD_DIR_NAME}/runs/*/logs/`,
+  `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+  `${GUILD_DIR_NAME}/.lock`,
+  `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
   ".env",
   "**/*secret*",
   "**/.git/**",
@@ -612,8 +615,6 @@ export function cloudTaskPacketPath(
   runId: string,
   taskRunId: string
 ): string {
-  const path = require("path") as typeof import("path");
-  const { durableGuildDir } = require("../../src/domains/state") as typeof import("../../src/domains/state");
   return path.join(
     durableGuildDir(repoRoot),
     "runs",
@@ -621,47 +622,4 @@ export function cloudTaskPacketPath(
     "cloud-packets",
     `${taskRunId}.yaml`
   );
-}
-
-// ── CLI harness (ad-hoc inspection only — never imported) ─────────────────────
-
-if (require.main === module) {
-  // KTD23: this CLI only reads stdin; detect so a future layout fails closed.
-  const { ensureStorageLayout } = require("../../src/domains/state");
-  ensureStorageLayout(process.cwd(), { detectOnly: true });
-  // Ad-hoc inspection: validate a packet file passed on stdin.
-  // Uses Date.now() for the timestamp prefix — isolated to CLI-only block.
-  const readline = require("readline") as typeof import("readline");
-  const rl = readline.createInterface({ input: process.stdin });
-  const lines: string[] = [];
-  rl.on("line", (l: string) => lines.push(l));
-  rl.on("close", () => {
-    const raw = lines.join("\n");
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      try {
-        const yaml = require("js-yaml") as typeof import("js-yaml");
-        parsed = yaml.load(raw);
-      } catch {
-        process.stderr.write("Failed to parse stdin as JSON or YAML\n");
-        process.exit(1);
-      }
-    }
-    const result = validateCloudTaskPacket(parsed);
-    if (result.valid) {
-      process.stdout.write(`[${new Date().toISOString()}] valid guild.cloud_task_packet.v1\n`);
-      process.exit(0);
-    } else {
-      process.stderr.write(
-        `[${new Date().toISOString()}] INVALID guild.cloud_task_packet.v1:\n` +
-          (result as { valid: false; errors: string[] }).errors
-            .map((e) => `  - ${e}`)
-            .join("\n") +
-          "\n"
-      );
-      process.exit(1);
-    }
-  });
 }

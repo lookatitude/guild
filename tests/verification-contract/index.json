@@ -974,7 +974,7 @@
           "title": "D-PROBE directive-probe gate (fail-closed)"
         },
         {
-          "test": "hooks/__tests__/security-mcp-hash-pin.test.ts",
+          "test": "src/domains/security/mcp/mcp-hash-pin.test.ts",
           "title": "verifyMcpDescription"
         }
       ]

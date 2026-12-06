@@ -17,9 +17,7 @@
       "Stop:lifecycle-gate.js"
     ],
     "scripts": [
-      "lib/run-events",
-      "lib/retention",
-      "lib/sanitized-run-export"
+      "lib/retention"
     ]
   }
 }

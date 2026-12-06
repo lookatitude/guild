@@ -673,7 +673,7 @@ function sha256(text: string): string {
 
 /**
  * Run the freshly built binary's `--describe` and hash each description with the
- * same function PreToolUse uses (hooks/lib/security/mcp-hash-pin.ts hashDescription).
+ * same function PreToolUse uses (src/domains/security/mcp/mcp-hash-pin.ts hashDescription).
  * Keys are the bare tool name: the host prefix (`mcp__guild-memory__`,
  * `mcp__plugin_guild_guild-memory__`, …) varies by host and install shape, and the
  * bare names are unique across Guild's two servers.

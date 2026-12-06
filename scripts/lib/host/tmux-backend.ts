@@ -55,7 +55,7 @@ import {
   readRuntimePermissionConfig,
   type RuntimePermissionConfig,
 } from "../permission-policy";
-import type { HostMode } from "../permission-policy-schema";
+import type { HostMode } from "../../../src/domains/security/index";
 import { ownPluginRoot } from "../../../src/domains/kernel";
 import {
   claimIsolatedLaunches,

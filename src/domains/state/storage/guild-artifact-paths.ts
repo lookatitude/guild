@@ -1,5 +1,5 @@
 /**
- * scripts/lib/guild-artifact-paths.ts
+ * src/domains/state/storage/guild-artifact-paths.ts
  *
  * R6 write-location helper for project-created Guild artifacts. Runtime writes
  * go under the consuming repo's active `.guild/`, never the plugin install dir

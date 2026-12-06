@@ -34,7 +34,7 @@ import {
   ALWAYS_ASK_HARD_SET,
   type HostMode,
   type GateType,
-} from "../../scripts/lib/permission-policy-schema";
+} from "../../src/domains/security/index";
 
 import {
   resolvePermissionPolicy,

@@ -598,7 +598,7 @@ export const HELP: Record<string, string> = {
   // ── mcp: block (v2-security-and-untrusted-content ADR — D-MCP)
   "mcp.tool_description_hashes":
     "object (default {}) — map of MCP tool-name → SHA-256 hash of the tool description string " +
-    "(description only; see hooks/lib/security/mcp-hash-pin.ts hashDescription), " +
+    "(description only; see src/domains/security/mcp/mcp-hash-pin.ts hashDescription), " +
     "pinned at /guild:config init time (D-MCP PI-6). PreToolUse compares the live hash per call. " +
     "Drift triggers a warn+gate-on-approval. Re-pin via /guild:config update-mcp-hashes.",
   // ── defaults.index: block — retired in 3.4.0; the keys stay accepted so old settings validate.

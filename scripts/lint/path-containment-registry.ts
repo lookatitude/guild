@@ -227,7 +227,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "WAIVER: the analyzer intentionally owns a stricter transactional containment layer: symlink-refusing input walks, O_EXCL temporary files, atomic rename, inode-owned locks, and a validated multi-file recovery journal. Replacing it with the single-file primitive would discard transaction and lock guarantees; adversarial analyzer tests pin escape, symlink, journal, and recovery behavior.",
   }),
   Object.freeze({
-    path: "hooks/lib/security/lane-wiki-guard.ts",
+    path: "src/domains/security/policy/lane-wiki-guard.ts",
     status: "waived",
     note: "WAIVER: the PreToolUse lane wiki guard CLASSIFIES whether a lane worker's tool target lands under .guild/wiki; it performs no write. It walks raw segments physically (realpath before each `..`, dangling links followed) so an alias fails closed, which checkContained's parent-traversal refusal cannot express for a verdict. Tests pin alias, `..hidden`, backslash, `~` and spaced-literal cases.",
   }),

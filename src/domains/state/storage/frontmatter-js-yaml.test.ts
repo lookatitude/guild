@@ -1,5 +1,5 @@
 /**
- * Tests for the shared js-yaml frontmatter parser (scripts/lib/frontmatter.ts).
+ * Tests for the shared js-yaml frontmatter parser (src/domains/state/storage/frontmatter.ts).
  *
  * Pins the behavior-preservation contract the comms-format-yaml-migration relies
  * on: the helpers must reproduce what the old hand-rolled readers returned —

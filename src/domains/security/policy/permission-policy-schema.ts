@@ -1,5 +1,5 @@
 /**
- * scripts/lib/permission-policy-schema.ts
+ * src/domains/security/policy/permission-policy-schema.ts
  *
  * P1-L0 FOUNDATION — the **permission model**: `host_mode` × `guild_gates`,
  * the load-bearing ORTHOGONALITY INVARIANT predicate, the 4 safety rails, and the
@@ -33,7 +33,7 @@
 // ---------------------------------------------------------------------------
 
 /** Host autonomy modes (host tool/edit/sandbox). Mirrors PermissionMode in host-capabilities-schema. */
-import { sealSet } from "../../src/domains/kernel/index";
+import { sealSet } from "../../kernel/index";
 
 export const HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"] as const);
 export type HostMode = (typeof HOST_MODES)[number];

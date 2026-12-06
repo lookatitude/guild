@@ -53,7 +53,7 @@ import {
   type RenderConfigLike,
   type ConfigSource,
 } from "./config-render";
-import type { PermissionDecision } from "./permission-policy-schema";
+import type { PermissionDecision } from "../../src/domains/security/index";
 
 // ---------------------------------------------------------------------------
 // Deterministic group ordering for the rendered panels

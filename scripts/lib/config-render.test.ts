@@ -27,7 +27,7 @@ import {
   RenderConfigInput,
 } from "./config-render";
 import { HOST_IDS } from "../../src/domains/config/index";
-import { resolveBaselineGolden } from "./permission-policy-schema";
+import { resolveBaselineGolden } from "../../src/domains/security/index";
 
 const NOW = "2026-06-17T00:00:00Z";
 

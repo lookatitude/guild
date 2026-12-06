@@ -1,5 +1,5 @@
 /**
- * scripts/lib/cloud-consent-gate.ts
+ * src/domains/security/egress/cloud-consent-gate.ts
  *
  * Cloud-reviewer consent egress gate (ITEM 25, v2.x).
  *
@@ -42,6 +42,8 @@
  * Owned by tooling-engineer (scripts/ scope). Security event emission for egress
  * decisions is [v2.x] — see docs/v2/security.html (guild.security_event.v1).
  */
+
+import { GUILD_DIR_NAME } from "../../state";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -198,7 +200,7 @@ export function cloudConsentGate(input: ConsentGateInput): ConsentGateResult {
       allowed: false,
       reason:
         `cloud-consent-gate DENY: cloud_opt_in is not set (or is false) for cloud reviewer` +
-        ` '${trimmedHost}'. Dispatching to a cloud reviewer exports .guild/ artifacts past` +
+        ` '${trimmedHost}'. Dispatching to a cloud reviewer exports ${GUILD_DIR_NAME}/ artifacts past` +
         ` the filesystem boundary — explicit per-run human-approved consent is required,` +
         ` regardless of --auto-approve. Broker must degrade to local/weak path.${ctx}`,
       evaluatedHost: trimmedHost,

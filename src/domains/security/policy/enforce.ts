@@ -1,5 +1,5 @@
 /**
- * hooks/lib/security/enforce.ts
+ * src/domains/security/policy/enforce.ts
  *
  * PreToolUse capability-scope enforcement core (priority 1 of the v2 security
  * ADR hook-side work). Decision logic (readScopeContext / resolveScopeDecision /
@@ -52,8 +52,8 @@
  */
 
 import * as fs from "node:fs";
-import type { AutonomyMode, BypassPolicy } from "../../../src/domains/security";
-import type { SecurityEventType, SecurityDecision } from "../../../src/domains/security";
+import type { AutonomyMode, BypassPolicy } from "./config";
+import type { SecurityEventType, SecurityDecision } from "../events/events";
 
 // ── D-BYPASS autonomy-mode forcing ──────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 /**
- * src/domains/config/workspace-manifest.ts
+ * src/domains/state/workspace/workspace-manifest.ts
  *
  * The ONE shared workspace-manifest parser + ancestor-discovery walk (extracted
  * from settings-reader.ts on lane L2 of init-config-goal, §E3/§E8). BOTH the

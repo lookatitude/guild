@@ -1,8 +1,8 @@
 /**
- * hooks/__tests__/security-enforce.test.ts
+ * src/domains/security/policy/enforce.test.ts
  *
  * Unit tests for the capability-scope enforcement core
- * (hooks/lib/security/enforce.ts). Covers rule matching, the AND-mask, the
+ * (src/domains/security/policy/enforce.ts). Covers rule matching, the AND-mask, the
  * scope-context env parsing (incl. fail-closed on malformed JSON), and the
  * bypass-policy decision resolver.
  */
@@ -17,7 +17,7 @@ import {
   ruleMatches,
   toolArgString,
   type ScopeContext,
-} from "../lib/security/enforce";
+} from "./enforce";
 
 describe("globToRegExp", () => {
   it("treats * as any run of chars and anchors the rest", () => {

@@ -60,7 +60,7 @@ import {
 import { readSecurityConfig, resolveRunAutonomyMode } from "../src/domains/security";
 // HK-06: bus surface — approval_request writes go through scrubbedWrite.
 import { scrubbedWrite } from "../src/domains/security";
-import { closedRunWriteTarget, type ClosedRunWrite } from "./lib/security/closed-run-guard.js";
+import { closedRunWriteTarget, type ClosedRunWrite } from "../src/domains/security/index.js";
 import {
   appendSecurityEvent,
   buildSecurityEvent,
@@ -88,7 +88,7 @@ import {
   readScopeContext,
   readScopeFile,
   resolveScopeDecision,
-} from "./lib/security/enforce.js";
+} from "../src/domains/security/index.js";
 import * as crypto from "node:crypto";
 import {
   isMcpTool,
@@ -100,7 +100,7 @@ import {
   binaryVouchesForDescription,
   type ShippedMcpPins,
   type ShippedPinFailure,
-} from "./lib/security/mcp-hash-pin.js";
+} from "../src/domains/security/index.js";
 import {
   describeViolation,
   dispatchViolations,
@@ -159,8 +159,8 @@ import {
 } from "./lib/guild-hook-event.js";
 import { evaluateCompatibilitySkillUse } from "./lib/compatibility-skill-guard.js";
 import { runDirOverride } from "../src/domains/state/index.js";
-import { laneWikiWriteTarget, wikiDirectWriteTarget } from "./lib/security/lane-wiki-guard.js";
-import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "./lib/security/binding-path-guard.js";
+import { laneWikiWriteTarget, wikiDirectWriteTarget } from "../src/domains/security/index.js";
+import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "../src/domains/security/index.js";
 import { createGuildStorage } from "../src/domains/state";
 import {
   describeProseRefusal,

@@ -1,5 +1,5 @@
 /**
- * scripts/lib/cloud-task-packet.test.ts
+ * src/domains/security/egress/cloud-task-packet.test.ts
  *
  * guild.cloud_task_packet.v1 — focused test suite.
  *

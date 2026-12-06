@@ -58,7 +58,7 @@ full disposition enum.
   reason) in the quality report.
 - `task_run` permission envelope + the immutable always-ask hard set
   (`./quality-contract.md §"task_run envelope & always-ask hard set"`, which
-  cites `scripts/lib/permission-policy-schema.ts`).
+  cites `src/domains/security/policy/permission-policy-schema.ts`).
 - Canonical budget `defaults.quality.budget` **by pointer to
   `./quality-contract.md §Budget`** (numbers never restated).
 - Signal rules `./quality-contract.md §selection`; frozen

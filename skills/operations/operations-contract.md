@@ -92,7 +92,7 @@ unmapped, 0 double-mapped). **All 5 `== true` is the rails-satisfied predicate.*
 **Allowlist reject:** `op_class_allowlist` may **NEVER** contain a hard-set class
 (destructive / network / spend) — **plan-validate, exit 2** (one validator, two
 callers). The always-ask hard set itself is code-owned:
-`scripts/lib/permission-policy-schema.ts` (`ALWAYS_ASK_HARD_SET =
+`src/domains/security/policy/permission-policy-schema.ts` (`ALWAYS_ASK_HARD_SET =
 { release, security, ops, destructive }`; `NEVER_AUTONOMOUS_GATES =
 { ops, destructive }`).
 

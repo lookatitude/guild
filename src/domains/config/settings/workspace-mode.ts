@@ -1,5 +1,5 @@
 /**
- * src/domains/config/workspace-mode.ts
+ * src/domains/config/settings/workspace-mode.ts
  *
  * workspace.mode for a root through the full (traced) settings resolver:
  * project settings < local < flags, never inherited. State's workspace

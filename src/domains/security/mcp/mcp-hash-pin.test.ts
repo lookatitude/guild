@@ -1,7 +1,7 @@
 /**
- * hooks/__tests__/security-mcp-hash-pin.test.ts
+ * src/domains/security/mcp/mcp-hash-pin.test.ts
  *
- * Unit tests for MCP tool-description hash pinning (hooks/lib/security/mcp-hash-pin.ts).
+ * Unit tests for MCP tool-description hash pinning (src/domains/security/mcp/mcp-hash-pin.ts).
  */
 
 import { describe, it, expect } from "bun:test";
@@ -9,7 +9,7 @@ import {
   hashDescription,
   isMcpTool,
   verifyMcpDescription,
-} from "../lib/security/mcp-hash-pin";
+} from "./mcp-hash-pin";
 
 describe("isMcpTool", () => {
   it("recognizes mcp__-prefixed tool names", () => {

@@ -1,5 +1,5 @@
 /**
- * scripts/lib/sanitized-run-export.ts
+ * src/domains/security/egress/sanitized-run-export.ts
  *
  * R7 replayable sanitized run export. This module turns a `.guild/runs/<id>/`
  * directory into a shareable JSON artifact: same replay shape, scrubbed content,
@@ -9,8 +9,8 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { assembleReplayManifest, type ReplayManifest } from "../../src/domains/state/index";
-import { SECRET_PATTERNS } from "../docs-hygiene/scan";
+import { assembleReplayManifest, type ReplayManifest } from "../../state/index";
+import { SECRET_PATTERNS } from "../scrub/secret-patterns";
 
 export const RUN_EXPORT_SCRUBBER_VERSION = "guild.run_export_scrubber.v1";
 

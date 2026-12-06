@@ -184,3 +184,63 @@ export {
   type EgressText,
   type KnowledgeEgressGate,
 } from "./egress/knowledge-egress";
+export {
+  redactRunString,
+  type RunExportPolicy,
+} from "./egress/sanitized-run-export";
+export {
+  binaryVouchesForDescription,
+  effectivePins,
+  GUILD_MCP_SERVER_IDS,
+  isMcpTool,
+  isWellFormedShippedPins,
+  type ShippedMcpPins,
+  type ShippedPinFailure,
+  shippedPinFor,
+  verifyMcpDescription,
+} from "./mcp/mcp-hash-pin";
+export {
+  BINDING_GUARD_LIMITS,
+  laneBindingPathTarget,
+} from "./policy/binding-path-guard";
+export {
+  type ClosedRunWrite,
+  closedRunWriteTarget,
+} from "./policy/closed-run-guard";
+export {
+  effectiveBypassPolicy,
+  readScopeContext,
+  readScopeFile,
+  resolveScopeDecision,
+} from "./policy/enforce";
+export {
+  bashWikiPath,
+  bashWords,
+  isLaneWorker,
+  isWithin,
+  laneWikiWriteTarget,
+  resolvesUnderWiki,
+  wikiDirectWriteTarget,
+} from "./policy/lane-wiki-guard";
+export {
+  ALWAYS_ASK_HARD_SET,
+  type BaselineConfig,
+  cellKey,
+  evaluateSafetyRails,
+  GATE_TYPES,
+  gateRequired,
+  gatesPermittedToSkip,
+  type GateType,
+  GUILD_GATES,
+  type GuildGate,
+  HOST_MODES,
+  type HostMode,
+  NEVER_AUTONOMOUS_GATES,
+  type PermissionDecision,
+  type Phase,
+  PHASES,
+  resolveBaselineGolden,
+  type SafetyRailEvaluation,
+  validateBaselineGoldenTable,
+} from "./policy/permission-policy-schema";
+export { validateCloudTaskPacket } from "./egress/cloud-task-packet";

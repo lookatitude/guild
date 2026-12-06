@@ -155,14 +155,14 @@ Review/critic work folds into this advisor pass + the existing `guild:review`/`q
 
 ## Capability-scope env injection
 
-Implements the dispatch-side of the v2 security ADR (bound by pointer). This is a **real orchestrator step, not aspirational scoping**: the scope IS published for the lane, the PreToolUse hook (`hooks/lib/security/enforce.ts`) reads it, and an out-of-scope tool call is **blocked**.
+Implements the dispatch-side of the v2 security ADR (bound by pointer). This is a **real orchestrator step, not aspirational scoping**: the scope IS published for the lane, the PreToolUse hook (`src/domains/security/policy/enforce.ts`) reads it, and an out-of-scope tool call is **blocked**.
 
 **Environment-only delivery on code-backed transports.** Cmux, tmux, and remote backends inject the resolved scope into the real spawned process environment. They do not publish a pathname fallback: the shared writer documents a same-user ancestor-swap race, and raw writes can follow a planted scope symlink. The direct `Agent()` rungs are **unavailable for every scoped lane** until the host capability contract ships and verifies child-env carriage. The launcher enforces that refusal in code before emitting a production agent/subagent signal.
 
 First, the **env vars**, injected **on the spawned lane agent only** (never the orchestrator process):
 
 - **`GUILD_CAPABILITY_SCOPE`** = the resolver's `JSON.stringify(capability_scope)`. An explicit team value wins; when a canonical role omits the field, the source-owned role default is materialized. Only an unknown/project role with no explicit scope retains the legacy unscoped behavior.
-- **`GUILD_AUTONOMY_CONTRACT`** = a JSON string array of tool-permission rules derived from the plan lane's `autonomy-policy` `may act without asking` entries, in Claude Code permission-rule grammar (e.g. `"Bash"`, `"Write"`, `"Read(*)"` — syntax per `hooks/lib/security/enforce.ts`). **Omit when no machine-readable rules can be derived** (absent ⇒ no additional AND-masking).
+- **`GUILD_AUTONOMY_CONTRACT`** = a JSON string array of tool-permission rules derived from the plan lane's `autonomy-policy` `may act without asking` entries, in Claude Code permission-rule grammar (e.g. `"Bash"`, `"Write"`, `"Read(*)"` — syntax per `src/domains/security/policy/enforce.ts`). **Omit when no machine-readable rules can be derived** (absent ⇒ no additional AND-masking).
 
 **Per-backend injection (concrete, code-backed):**
 

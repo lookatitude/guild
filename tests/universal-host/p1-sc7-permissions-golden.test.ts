@@ -43,7 +43,7 @@ import {
   NEVER_AUTONOMOUS_GATES,
   type GateType,
   type HostMode,
-} from "../../scripts/lib/permission-policy-schema";
+} from "../../src/domains/security/index";
 
 const FIX = path.resolve(__dirname, "fixtures");
 const BASELINE = JSON.parse(

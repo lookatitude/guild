@@ -42,7 +42,7 @@ import {
   HostRegistryEntry,
   HOST_REGISTRY_ROWS,
 } from "../../src/domains/config/index";
-import { PermissionDecision } from "./permission-policy-schema";
+import { PermissionDecision } from "../../src/domains/security/index";
 
 // Canonical secret patterns — the SoT lives in docs-hygiene/scan.ts; do NOT re-spell the
 // regexes (mirrors dot-guild/scrub.ts Decision H.3). The `require.main === module` guard

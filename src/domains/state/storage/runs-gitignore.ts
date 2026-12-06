@@ -1,5 +1,5 @@
 /**
- * hooks/lib/runs-gitignore.ts — #219: init scaffolds the ignore rule for
+ * src/domains/state/storage/runs-gitignore.ts — #219: init scaffolds the ignore rule for
  * run-local state.
  *
  * `.guild/runs/` is per-machine telemetry (current-run-id, logs, every new run

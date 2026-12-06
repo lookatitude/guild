@@ -187,7 +187,7 @@ export interface WorkspaceRosterScopeCheck {
 }
 
 // ── Frontmatter ────────────────────────────────────────────────────────────
-// Parsing is delegated to the shared reader (scripts/lib/frontmatter.ts):
+// Parsing is delegated to the shared reader (src/domains/state/storage/frontmatter.ts):
 // parseFrontmatter(content) → object | null (no block / empty / non-object).
 
 function asString(v: unknown): string | null {

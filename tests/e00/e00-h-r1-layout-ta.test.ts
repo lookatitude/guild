@@ -2,7 +2,7 @@
  * E00-T0 · supplement to the frozen H r1 reds (implementation/e00/h-r1-scope-decisions.json Q2), the same
  * F1 readback; not a new formal finding. The frozen 27-case file is unchanged.
  *
- * The real TaskCompleted hook runs ensureStorageLayout (hooks/lib/ensure-layout.ts) BEFORE the unbound E00
+ * The real TaskCompleted hook runs ensureStorageLayout (src/runtime/hooks/ensure-layout.ts) BEFORE the unbound E00
  * branch. Per the canonical detect(): no marker or an unparseable marker is "unmarked", a lower version is
  * "stale" (both run the write-capable upgrade chain), a higher version is "future" (refused, no writes), and
  * CURRENT_LAYOUT_VERSION is "current". An unbound E00 callback on an unmarked, malformed or stale root must

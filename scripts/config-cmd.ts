@@ -92,7 +92,7 @@ import {
   type BypassPolicy,
   type PermissionDecision,
   type HostMode,
-} from "./lib/permission-policy-schema";
+} from "../src/domains/security/index";
 // rf-wi-01 (G1): resolvePermissionPolicy overlays the now-registered `host_mode` config
 // key onto the C2 baseline golden (host_mode ⊥ guild_gates orthogonality invariant) —
 // resolveBaselineGolden alone ignores host_mode entirely.
@@ -2518,7 +2518,7 @@ export function cmdProvidersDetect(cwd: string, probe?: ProbeEnv): number {
  * Use --replace to overwrite the entire hash map from the input.
  *
  * READ-ONLY: the hash map is written to settings.json only — never to live Claude Code.
- * The PreToolUse hook (hooks/pre-tool-use.ts → hooks/lib/security/mcp-hash-pin.ts)
+ * The PreToolUse hook (hooks/pre-tool-use.ts → src/domains/security/mcp/mcp-hash-pin.ts)
  * reads the persisted hashes and compares them at tool-call time.
  *
  * Exit codes: 0 success; 1 bad input / IO error; 2 bad --cwd.

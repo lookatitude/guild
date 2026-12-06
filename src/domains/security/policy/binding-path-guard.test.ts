@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "bun:test";
 
-import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "../lib/security/binding-path-guard";
+import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "./binding-path-guard";
 
 const LANE = { GUILD_TASK_ID: "T1" } as NodeJS.ProcessEnv;
 const ROOT = "/repo";

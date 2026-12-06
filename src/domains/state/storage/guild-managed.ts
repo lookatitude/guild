@@ -1,5 +1,5 @@
 /**
- * hooks/lib/guild-managed.ts
+ * src/domains/state/storage/guild-managed.ts
  *
  * True when `absPath` lies inside a Guild-managed root: under `pluginRoot`, or under a
  * directory that holds a `.guild/` directory. Anything else (scratch dirs, home config,

@@ -40,7 +40,7 @@ import {
   HOST_MODES,
   GATE_TYPES,
   PHASES,
-} from "../../scripts/lib/permission-policy-schema";
+} from "../../src/domains/security/index";
 import { resolveRung } from "../../src/domains/config/index";
 import { deepEqualCanonical, canonicalJSON } from "../../scripts/lib/routing-ab-contract";
 import {

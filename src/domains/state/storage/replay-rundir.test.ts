@@ -1,5 +1,5 @@
 /**
- * scripts/lib/replay-rundir.test.ts
+ * src/domains/state/storage/replay-rundir.test.ts
  *
  * ITEM-30 — Replay-facing run-dir completeness.
  *

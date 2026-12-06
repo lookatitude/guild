@@ -1,5 +1,5 @@
 /**
- * scripts/lib/run-events.ts
+ * src/domains/telemetry/trace/run-events.ts
  *
  * ONE shared run-event reader for `.guild/runs/<run-id>/`.
  *
@@ -52,12 +52,11 @@
  *   const { events, source, parseErrors } = loadRunEvents(runDir);
  *
  * Usage (CLI — diagnostics only):
- *   npx tsx scripts/lib/run-events.ts <runDir>
+ *   npx tsx src/domains/telemetry/trace/run-events.ts <runDir>
  */
 
 import * as fs from "fs";
 import * as path from "path";
-import { ensureStorageLayout } from "../../src/domains/state/index";
 
 // ── Event shape ──────────────────────────────────────────────────────────────
 
@@ -171,20 +170,4 @@ export function loadRunEvents(runDir: string): LoadRunEventsResult {
   }
   const { events, parseErrors } = parseRunEventsJsonl(filePath);
   return { events, source, filePath, parseErrors };
-}
-
-// ── CLI (diagnostics only; never called from lib consumers) ──────────────────
-
-// Gate on the entry basename: esbuild inlines this module into other bundles,
-// where `require.main === module` is true for every inlined module (#274).
-if (require.main === module && /^run-events\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  ensureStorageLayout(process.cwd(), { detectOnly: true });
-  const runDir = process.argv[2];
-  if (!runDir) {
-    process.stderr.write("Usage: npx tsx scripts/lib/run-events.ts <runDir>\n");
-    process.exit(1);
-  }
-  const result = loadRunEvents(path.resolve(runDir));
-  process.stdout.write(JSON.stringify(result, null, 2) + "\n");
-  process.exit(result.source === "none" ? 1 : 0);
 }

@@ -6,7 +6,7 @@
  * INVARIANT, and the 4 safety rails — built on the L0 contract and the L3 wrapper.
  *
  * Contract authority (SoT — consumed, NEVER re-spelled):
- *   scripts/lib/permission-policy-schema.ts (P1-L0) — the model + predicates:
+ *   src/domains/security/policy/permission-policy-schema.ts (P1-L0) — the model + predicates:
  *     resolveBaselineGolden / gateRequired / gatesPermittedToSkip /
  *     evaluateSafetyRails / ALWAYS_ASK_HARD_SET.  (C2 baseline golden.)
  *   scripts/lib/guild-run-wrapper.ts (P1-L3) — resolveLaunchMode (AC20 minimum-loss
@@ -69,7 +69,7 @@ import {
   GATE_TYPES,
   ALWAYS_ASK_HARD_SET,
   HOST_MODES,
-} from "./permission-policy-schema";
+} from "../../src/domains/security/index";
 
 import {
   resolveLaunchMode,

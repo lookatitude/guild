@@ -1,5 +1,5 @@
 /**
- * hooks/lib/security/mcp-hash-pin.ts
+ * src/domains/security/mcp/mcp-hash-pin.ts
  *
  * MCP tool-description hash pinning (priority 3 / D-MCP / PI-6 in the v2
  * security ADR). Threat: a malicious or compromised MCP server silently mutates

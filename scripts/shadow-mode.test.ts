@@ -43,7 +43,7 @@ function seedHistoricalRuns(tmpDir: string): void {
 
 /** Seeds a run dir's CANONICAL v1.4 event log (logs/v1.4-events.jsonl) from a
  *  legacy-shaped fixture file, proving the canonical-first read path
- *  (scripts/lib/run-events.ts). */
+ *  (src/domains/telemetry/trace/run-events.ts). */
 function seedCanonicalHistoricalRun(tmpDir: string, runId: string, fixtureRel: string): void {
   const logsDir = path.join(tmpDir, ".guild", "runs", runId, "logs");
   fs.mkdirSync(logsDir, { recursive: true });

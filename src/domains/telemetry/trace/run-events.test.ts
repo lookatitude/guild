@@ -1,7 +1,7 @@
 /**
- * scripts/lib/run-events.test.ts
+ * src/domains/telemetry/trace/run-events.test.ts
  *
- * TDD for scripts/lib/run-events.ts — the shared canonical-first/legacy-
+ * TDD for src/domains/telemetry/trace/run-events.ts — the shared canonical-first/legacy-
  * fallback run-event reader (audit: plugin-implementation-audit-2026-07-12).
  *
  * Fixtures use the REAL shapes found in a live .guild/runs/<id>/ tree:

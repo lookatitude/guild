@@ -1245,14 +1245,14 @@ var require_loader = __commonJS({
       state.result = snapshot.result;
     }
     var directiveHandlers = {
-      YAML: function handleYamlDirective(state, name, args2) {
+      YAML: function handleYamlDirective(state, name, args) {
         if (state.version !== null) {
           throwError(state, "duplication of %YAML directive");
         }
-        if (args2.length !== 1) {
+        if (args.length !== 1) {
           throwError(state, "YAML directive accepts exactly one argument");
         }
-        const match = /^([0-9]+)\.([0-9]+)$/.exec(args2[0]);
+        const match = /^([0-9]+)\.([0-9]+)$/.exec(args[0]);
         if (match === null) {
           throwError(state, "ill-formed argument of the YAML directive");
         }
@@ -1261,19 +1261,19 @@ var require_loader = __commonJS({
         if (major !== 1) {
           throwError(state, "unacceptable YAML version of the document");
         }
-        state.version = args2[0];
+        state.version = args[0];
         state.checkLineBreaks = minor < 2;
         if (minor !== 1 && minor !== 2) {
           throwWarning(state, "unsupported YAML version of the document");
         }
       },
-      TAG: function handleTagDirective(state, name, args2) {
+      TAG: function handleTagDirective(state, name, args) {
         let prefix;
-        if (args2.length !== 2) {
+        if (args.length !== 2) {
           throwError(state, "TAG directive accepts exactly two arguments");
         }
-        const handle = args2[0];
-        prefix = args2[1];
+        const handle = args[0];
+        prefix = args[1];
         if (!PATTERN_TAG_HANDLE.test(handle)) {
           throwError(state, "ill-formed tag handle (first argument) of the TAG directive");
         }
@@ -3090,17 +3090,9 @@ __export(feedback_triage_exports, {
   runTriage: () => runTriage
 });
 module.exports = __toCommonJS(feedback_triage_exports);
-var fs11 = __toESM(require("fs"));
-var path17 = __toESM(require("path"));
+var fs10 = __toESM(require("fs"));
+var path16 = __toESM(require("path"));
 var import_child_process = require("child_process");
-
-// src/domains/state/io/env.ts
-function processEnv() {
-  return process.env;
-}
-function envVar(name) {
-  return process.env[name];
-}
 
 // src/domains/kernel/module-registry/module-manifest.ts
 var OWNED_INVENTORY_CATEGORIES = Object.freeze([
@@ -3356,39 +3348,15 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
 var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
 var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
 
-// src/domains/state/storage/frontmatter.ts
-var loadedYaml = null;
-function yamlApi() {
-  if (loadedYaml === null) loadedYaml = loadYamlApi();
-  return loadedYaml;
+// src/domains/security/policy/safe-object.ts
+var PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
+
+// src/domains/state/io/env.ts
+function processEnv() {
+  return process.env;
 }
-var OPEN_FENCE = /^---[ \t]*\r?\n/;
-var CLOSE_FENCE = /\r?\n---[ \t]*(?:\r?\n|$)/;
-function splitFrontmatter(content) {
-  if (!OPEN_FENCE.test(content)) return { frontmatter: null, body: content };
-  const firstNl = content.indexOf("\n");
-  const rest = content.slice(firstNl + 1);
-  const close = CLOSE_FENCE.exec(rest);
-  if (!close) return { frontmatter: null, body: content };
-  const frontmatter = rest.slice(0, close.index);
-  const body = rest.slice(close.index + close[0].length);
-  return { frontmatter, body };
-}
-function parseYaml(text, opts = {}) {
-  try {
-    const yaml = yamlApi();
-    const value = yaml.load(text, { schema: opts.schema ?? yaml.JSON_SCHEMA });
-    return value === void 0 ? null : value;
-  } catch {
-    return null;
-  }
-}
-function parseFrontmatter(content, opts = {}) {
-  const { frontmatter } = splitFrontmatter(content);
-  if (frontmatter === null || frontmatter.trim() === "") return null;
-  const value = parseYaml(frontmatter, opts);
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  return value;
+function envVar(name) {
+  return process.env[name];
 }
 
 // src/domains/state/storage/guild-root.ts
@@ -5070,25 +5038,25 @@ var registryYamlRetire = {
   affects: [`${GUILD_DIR_NAME}/loops`, `${GUILD_DIR_NAME}/workflows`, `${GUILD_DIR_NAME}/agents/registry.yaml`, `${GUILD_DIR_NAME}/skills/registry.yaml`],
   apply(ctx) {
     const changed = [];
-    for (const relPath2 of DERIVED_REGISTRIES) {
-      const abs = path11.join(ctx.guildDir, relPath2);
+    for (const relPath of DERIVED_REGISTRIES) {
+      const abs = path11.join(ctx.guildDir, relPath);
       if (!lstatSafe(abs)) continue;
-      if (classifyPath(relPath2) !== "derived") continue;
+      if (classifyPath(relPath) !== "derived") continue;
       if (!ctx.dryRun) fs7.rmSync(abs, { force: true });
       changed.push(rel2(ctx, abs));
     }
-    for (const relPath2 of AUTHORED_REGISTRIES) {
-      const abs = path11.join(ctx.guildDir, relPath2);
+    for (const relPath of AUTHORED_REGISTRIES) {
+      const abs = path11.join(ctx.guildDir, relPath);
       const text = readIfFile2(abs);
       if (text === null) continue;
-      const target = path11.join(ctx.guildDir, "artifacts", "legacy", relPath2.replace("/", "-"));
+      const target = path11.join(ctx.guildDir, "artifacts", "legacy", relPath.replace("/", "-"));
       if (lstatSafe(target)) {
         if (readIfFile2(target) !== text) {
           return {
             status: "blocked_confirm",
-            detail: `${GUILD_DIR_NAME}/${relPath2} differs from its preserved copy ${rel2(ctx, target)}`,
+            detail: `${GUILD_DIR_NAME}/${relPath} differs from its preserved copy ${rel2(ctx, target)}`,
             paths: [rel2(ctx, abs), rel2(ctx, target)],
-            question: `registry-yaml-retire found ${GUILD_DIR_NAME}/${relPath2} and a different preserved copy at ${rel2(ctx, target)}. Keep which one?`
+            question: `registry-yaml-retire found ${GUILD_DIR_NAME}/${relPath} and a different preserved copy at ${rel2(ctx, target)}. Keep which one?`
           };
         }
         if (!ctx.dryRun) fs7.rmSync(abs, { force: true });
@@ -5146,8 +5114,8 @@ var v3RetiredTrees = {
           dropped += 1;
           continue;
         }
-        const relPath2 = path11.relative(t.abs, abs).split(path11.sep).join("-");
-        const to = path11.join(ctx.guildDir, "artifacts", "legacy", `${t.name}-${relPath2}`);
+        const relPath = path11.relative(t.abs, abs).split(path11.sep).join("-");
+        const to = path11.join(ctx.guildDir, "artifacts", "legacy", `${t.name}-${relPath}`);
         const existing = readIfFile2(to);
         if (existing !== null && existing !== text) {
           return {
@@ -5569,13 +5537,6 @@ var repairRequired = Object.freeze(
   STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
 );
 
-// scripts/docs-hygiene/scan.ts
-var fs10 = __toESM(require("fs"));
-var path16 = __toESM(require("path"));
-
-// src/domains/security/policy/safe-object.ts
-var PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
-
 // src/domains/security/policy/authorization.ts
 var ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
 var OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
@@ -5918,17 +5879,17 @@ function bubblewrapUsable() {
   return bwrapUsable;
 }
 function bubblewrapArgs(spec) {
-  const args2 = ["--unshare-all", "--die-with-parent", "--new-session"];
-  if (spec.network === "allow") args2.push("--share-net");
-  for (const p of LINUX_RUNTIME_READ) args2.push("--ro-bind-try", p, p);
-  args2.push("--proc", "/proc", "--dev", "/dev");
+  const args = ["--unshare-all", "--die-with-parent", "--new-session"];
+  if (spec.network === "allow") args.push("--share-net");
+  for (const p of LINUX_RUNTIME_READ) args.push("--ro-bind-try", p, p);
+  args.push("--proc", "/proc", "--dev", "/dev");
   const prefix = interpreterPrefix(spec.argv);
-  if (prefix) args2.push("--ro-bind-try", prefix, prefix);
-  for (const p of spec.readPaths.map(realAbsolute)) args2.push("--ro-bind-try", p, p);
-  for (const p of spec.writePaths.map(realAbsolute)) args2.push("--bind-try", p, p);
+  if (prefix) args.push("--ro-bind-try", prefix, prefix);
+  for (const p of spec.readPaths.map(realAbsolute)) args.push("--ro-bind-try", p, p);
+  for (const p of spec.writePaths.map(realAbsolute)) args.push("--bind-try", p, p);
   const cwd = realAbsolute(spec.cwd);
-  args2.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
-  return args2;
+  args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
+  return args;
 }
 var bubblewrapProvider = Object.freeze({
   id: "bubblewrap",
@@ -5941,603 +5902,7 @@ var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 // src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
-// scripts/docs-hygiene/scan.ts
-var args = process.argv.slice(2);
-var workspaceArg = args.find((a) => a.startsWith("--workspace="));
-var WORKSPACE = workspaceArg ? workspaceArg.split("=")[1] : path16.resolve(__dirname, "../../..");
-var DOCS_KNOWLEDGE = path16.join(WORKSPACE, "docs/knowledge");
-var UMBRELLA_WIKI = path16.join(WORKSPACE, ".guild/wiki");
-var PLUGIN_WIKI = path16.join(WORKSPACE, "plugin/.guild/wiki");
-var PLUGIN_DOCS = path16.join(WORKSPACE, "plugin/docs");
-var MIGRATION_MD = path16.join(WORKSPACE, "MIGRATION.md");
-var AGENTS_MD = path16.join(WORKSPACE, "AGENTS.md");
-var ROOT_README = path16.join(WORKSPACE, "README.md");
-var PLUGIN_README = path16.join(WORKSPACE, "plugin/README.md");
-var PLUGIN_CLAUDE = path16.join(WORKSPACE, "plugin/CLAUDE.md");
-var outputArg = args.find((a) => a.startsWith("--output="));
-var OUTPUT_PATH = outputArg ? path16.resolve(outputArg.split("=")[1]) : path16.resolve(__dirname, ".last-scan.md");
-var OUTPUT_DIR = path16.dirname(OUTPUT_PATH);
-var LANDING_FILE_NAMES = /* @__PURE__ */ new Set([
-  "README.md",
-  "index.md",
-  "QUERY.md",
-  "TRANSFER-MANIFEST.md",
-  "MIGRATION.md"
-]);
-function relPath(p) {
-  return p.startsWith(WORKSPACE) ? p.slice(WORKSPACE.length + 1) : p;
-}
-function walkFiles(dir, filter = /\.md$/) {
-  if (!fs10.existsSync(dir)) return [];
-  const results = [];
-  for (const entry of fs10.readdirSync(dir, { withFileTypes: true })) {
-    const full = path16.join(dir, entry.name);
-    if (entry.isDirectory() && entry.name === "_archive") continue;
-    if (entry.isDirectory()) {
-      results.push(...walkFiles(full, filter));
-    } else if (entry.isFile() && filter.test(entry.name)) {
-      results.push(full);
-    }
-  }
-  return results;
-}
-function readFile(p) {
-  try {
-    return fs10.readFileSync(p, "utf8");
-  } catch {
-    return "";
-  }
-}
-function parseFrontmatter2(content) {
-  const obj = parseFrontmatter(content);
-  if (obj === null) return null;
-  const fm = {};
-  for (const [k, v] of Object.entries(obj)) {
-    fm[k] = v === null || v === void 0 ? "" : String(v);
-  }
-  return fm;
-}
-var flags = [];
-function addFlag(f) {
-  flags.push(f);
-}
-var DRIFT_PATTERNS = [
-  // v1 command prefix in user-visible text (not in quoted code that's documenting v1→v2 migration)
-  [/\/guild-(?:wiki|init|ideate|plan|build|qa|ops|evolve|rollback|stats|audit|fix|status|resume|config|initiative|learn)\b/, "v1 /guild-* command reference"],
-  // Single-repo assumption: assuming plugin/ IS the entire repo
-  [/\bsingle.?repo\b/i, "single-repo assumption"],
-  // Pre-v2 path assumptions (commands/guild-*.md references outside provenance docs)
-  [/commands\/guild-(?:wiki|evolve|rollback|stats|audit|init|plan|ideate|build|ops|qa|fix|status|resume|config|initiative|learn)\.md/, "v1 commands/ file path"]
-];
-function isSupersessionBookkeeping(line) {
-  const t = line.trim();
-  if (/^(?:supersedes):\s/.test(t)) return true;
-  if (/^(?:source_refs):\s/.test(t)) return true;
-  if (/^\s*-\s+/.test(t) && /supersedes|source_refs/.test(t)) return true;
-  if (/\bsupersedes\b/.test(t)) return true;
-  return false;
-}
-function isWorkspaceAwareLine(line) {
-  const t = line.trim();
-  if (/\bis_workspace\b/i.test(t)) return true;
-  if (/\bworkspace\b/i.test(t)) return true;
-  return false;
-}
-var LINEAGE_MARKERS = [
-  /\bfrozen v1\b/i,
-  /\bv1 record\b/i,
-  /\bv1 name:\s*/i,
-  /\bv1 path\b/i,
-  /\bv1 7-step\b/i,
-  /\bv2 note:/i,
-  /\bbanner only\b/i,
-  /\bv1[→>-]v2\b/i,
-  /\bsuperseded by\b/i,
-  /\bfrozen as\b/i,
-  /\b(?:is|are|stays?) frozen\b/i,
-  /architecture-draft record/i
-];
-function isExplicitLineageReference(line) {
-  const t = line.trim();
-  return LINEAGE_MARKERS.some((m) => m.test(t));
-}
-function hasLineagePrior(contentLines, idx, lookback = 3) {
-  for (let k = Math.max(0, idx - lookback); k < idx; k++) {
-    if (isExplicitLineageReference(contentLines[k])) return true;
-  }
-  return false;
-}
-function isFrozenV1Doc(content) {
-  const lines = content.split("\n");
-  let i = 0;
-  if (lines[0]?.slice(0, 3) === "---") {
-    i = 1;
-    while (i < lines.length && lines[i].trim() !== "---") i++;
-    i++;
-  }
-  const head = lines.slice(i, i + 60).join("\n");
-  if (/\bv2 note:/i.test(head)) return true;
-  if (/\bfrozen v1 record\b/i.test(head)) return true;
-  if (/\barchitecture-draft record\b/i.test(head)) return true;
-  return false;
-}
-function isProvenanceDoc(rel3) {
-  if (rel3.includes("/research/") || rel3.includes("/ideation/")) return true;
-  if (rel3.includes("implementation/phases/")) return true;
-  if (rel3.includes("plugin/docs/superpowers/")) return true;
-  if (rel3.includes("plugin/docs/phase-gates/")) return true;
-  if (rel3.includes("plugin/docs/audit/")) return true;
-  return false;
-}
-function scanDrift(corpus, excludeResearch = true) {
-  for (const fpath of corpus) {
-    const rel3 = relPath(fpath);
-    if (isProvenanceDoc(rel3)) continue;
-    if (excludeResearch && (rel3.includes("/research/") || rel3.includes("/ideation/"))) continue;
-    const content = readFile(fpath);
-    if (isFrozenV1Doc(content)) continue;
-    const contentLines = content.split("\n");
-    let inFrontmatter = false;
-    let fmEnded = false;
-    if (content.slice(0, 3) === "---") {
-      inFrontmatter = true;
-    }
-    let fmEndLine = -1;
-    for (let i = 1; i < contentLines.length; i++) {
-      if (inFrontmatter && contentLines[i].trim() === "---") {
-        fmEndLine = i;
-        inFrontmatter = false;
-        fmEnded = true;
-        break;
-      }
-    }
-    for (const [pattern, label] of DRIFT_PATTERNS) {
-      for (let i = 0; i < contentLines.length; i++) {
-        const lineIdx = i;
-        if (fmEnded && lineIdx <= fmEndLine) continue;
-        if (!fmEnded && inFrontmatter) continue;
-        const line = contentLines[i];
-        if (!pattern.test(line)) continue;
-        if (isSupersessionBookkeeping(line)) continue;
-        if (isExplicitLineageReference(line)) continue;
-        if (hasLineagePrior(contentLines, i, 3)) continue;
-        if (label === "single-repo assumption" && isWorkspaceAwareLine(line)) continue;
-        addFlag({
-          category: "drift",
-          file: rel3,
-          lines: `L${i + 1}`,
-          pattern: label,
-          match: line.trim().slice(0, 120)
-        });
-      }
-    }
-  }
-}
-function hasProgressCoOccurrence(line) {
-  if (/\b20\d\d-\d\d(-\d\d)?\b/.test(line)) return true;
-  if (/\b(TODO|WIP)\b/.test(line)) return true;
-  if (/\b(we then|previously we|we did|then we|after that|next batch|coming next)\b/i.test(line)) return true;
-  if (/\b(Wave-?\d+|Sprint\s+\d+)\b.{0,50}\b(done|complete|finished|started|in progress|blocked|shipped)\b/i.test(line)) return true;
-  if (/\bin this (wave|sprint|session|initiative)\b/i.test(line)) return true;
-  return false;
-}
-var PROGRESS_PATTERNS = [
-  // C.3-pattern-1: phase/session status narrative — only flagged with co-occurrence signal
-  [/\b(as of|we then|previously we|coming next|next batch)\b/i, "C.3-pattern-1: session/changelog narrative (strong signal)"],
-  // C.3-pattern-2: progress emoji — only flagged with co-occurrence (❌/✅/🚧 are used in architecture tables too)
-  [/[✅🚧⬜]/, "C.3-pattern-2: progress emoji (verify: task-board vs architecture table)"],
-  // C.3-pattern-3: wave/phase/gate — ONLY if accompanied by a session-status signal (not bare architectural vocab)
-  [/\bWave-?\d+\b/, "C.3-pattern-3: wave ordinal \u2014 check if sprint-status or architectural reference"]
-];
-function scanProgressMsg(corpus) {
-  for (const fpath of corpus) {
-    const rel3 = relPath(fpath);
-    if (rel3.includes("/research/") || rel3.includes("/ideation/")) continue;
-    if (isProvenanceDoc(rel3)) continue;
-    const bname = path16.basename(fpath);
-    if (LANDING_FILE_NAMES.has(bname)) continue;
-    const content = readFile(fpath);
-    const contentLines = content.split("\n");
-    let fmEndLine = -1;
-    if (content.slice(0, 3) === "---") {
-      for (let i = 1; i < contentLines.length; i++) {
-        if (contentLines[i].trim() === "---") {
-          fmEndLine = i;
-          break;
-        }
-      }
-    }
-    const bnameLower = bname.toLowerCase();
-    if (bnameLower.includes("roadmap")) continue;
-    for (const [pattern, label] of PROGRESS_PATTERNS) {
-      for (let i = 0; i < contentLines.length; i++) {
-        if (fmEndLine >= 0 && i <= fmEndLine) continue;
-        const line = contentLines[i];
-        if (!pattern.test(line)) continue;
-        const trimmed = line.trim();
-        if (rel3.includes("knowledge-base-hygiene-and-grading")) continue;
-        if (trimmed.startsWith("```") || trimmed.startsWith("    ")) continue;
-        if (/\bAccepted\s*\(/.test(line)) continue;
-        if (/\boperator-ratified\b/i.test(line)) continue;
-        if (/\bratified\s+20\d\d/i.test(line)) continue;
-        if (/`[0-9a-f]{7,12}`\s*\([^)]*Wave-?\d+/.test(line)) continue;
-        const isWeakPattern = label.includes("C.3-pattern-2") || label.includes("C.3-pattern-3");
-        if (isWeakPattern && !hasProgressCoOccurrence(line)) continue;
-        if (label.includes("C.3-pattern-1")) {
-        }
-        addFlag({
-          category: "progress-msg",
-          file: rel3,
-          lines: `L${i + 1}`,
-          pattern: label,
-          match: trimmed.slice(0, 120)
-        });
-      }
-    }
-  }
-}
-function buildSlugSet() {
-  const slugs = /* @__PURE__ */ new Set();
-  for (const fpath of [
-    ...walkFiles(DOCS_KNOWLEDGE),
-    ...walkFiles(UMBRELLA_WIKI),
-    ...walkFiles(PLUGIN_WIKI)
-  ]) {
-    const slug = path16.basename(fpath, ".md");
-    slugs.add(slug);
-  }
-  return slugs;
-}
-function scanDanglingRelated(corpus, slugSet) {
-  for (const fpath of corpus) {
-    const rel3 = relPath(fpath);
-    if (rel3.includes("/research/") || rel3.includes("/ideation/")) continue;
-    const content = readFile(fpath);
-    const contentLines = content.split("\n");
-    if (content.slice(0, 3) !== "---") continue;
-    const fmEnd = content.indexOf("---", 3);
-    if (fmEnd < 0) continue;
-    const fmLines = content.slice(3, fmEnd).split("\n");
-    let inRelated = false;
-    let startLineOffset = 1;
-    let fmLineIdx = 0;
-    for (const fmLine of fmLines) {
-      fmLineIdx++;
-      const fileLineNo = fmLineIdx + 1;
-      if (fmLine.startsWith("related:")) {
-        inRelated = true;
-        const inlineMatch = fmLine.match(/:\s*\[([^\]]*)\]/);
-        if (inlineMatch) {
-          for (const s of inlineMatch[1].split(",")) {
-            const t = s.trim().replace(/#.*$/, "").trim();
-            if (t && t !== "<slugs>" && !slugSet.has(t)) {
-              addFlag({
-                category: "dangling-related",
-                file: rel3,
-                lines: `L${fileLineNo}`,
-                pattern: "related: slug not found as page",
-                match: `related slug: ${t}`
-              });
-            }
-          }
-          inRelated = false;
-        }
-        continue;
-      }
-      if (inRelated) {
-        if (fmLine.startsWith("  ") || fmLine.startsWith("	")) {
-          const m = fmLine.match(/^\s+-\s+(.+)/);
-          if (m) {
-            const t = m[1].trim().replace(/#.*$/, "").trim();
-            if (t && t !== "<slugs>" && !slugSet.has(t)) {
-              addFlag({
-                category: "dangling-related",
-                file: rel3,
-                lines: `L${fileLineNo}`,
-                pattern: "related: slug not found as page",
-                match: `related slug: ${t}`
-              });
-            }
-          }
-        } else {
-          inRelated = false;
-        }
-      }
-    }
-  }
-}
-function scanDanglingSourceRefs(corpus) {
-  const pathLike = /^[./]|\/|\.(md|ts|js|json|yaml|yml)($|\s)/;
-  for (const fpath of corpus) {
-    const rel3 = relPath(fpath);
-    if (rel3.includes("/research/") || rel3.includes("/ideation/")) continue;
-    const content = readFile(fpath);
-    if (content.slice(0, 3) !== "---") continue;
-    const fmEnd = content.indexOf("---", 3);
-    if (fmEnd < 0) continue;
-    const fmText = content.slice(3, fmEnd);
-    const fmLines = fmText.split("\n");
-    let inSourceRefs = false;
-    let fmLineIdx = 0;
-    for (const fmLine of fmLines) {
-      fmLineIdx++;
-      const fileLineNo = fmLineIdx + 1;
-      if (fmLine.startsWith("source_refs:")) {
-        inSourceRefs = true;
-        const inlineMatch = fmLine.match(/:\s*\[([^\]]*)\]/);
-        if (inlineMatch) {
-          for (const s of inlineMatch[1].split(",")) {
-            const t = s.trim().replace(/"'/g, "").replace(/#.*$/, "").trim();
-            checkSourceRef(t, rel3, `L${fileLineNo}`);
-          }
-          inSourceRefs = false;
-        }
-        continue;
-      }
-      if (inSourceRefs) {
-        if (fmLine.startsWith("  ") || fmLine.startsWith("	")) {
-          const m = fmLine.match(/^\s+-\s+"?([^"#\n]+)"?\s*(?:#.*)?$/);
-          if (m) {
-            const t = m[1].trim();
-            if (pathLike.test(t)) {
-              checkSourceRef(t, rel3, `L${fileLineNo}`);
-            }
-          }
-        } else if (!fmLine.match(/^\s*$/)) {
-          inSourceRefs = false;
-        }
-      }
-    }
-  }
-}
-function checkSourceRef(ref, sourceFile, lineLabel) {
-  if (!ref || ref === "[]" || ref === "null") return;
-  const clean = ref.replace(/#.*$/, "").trim().replace(/^["']|["']$/g, "");
-  if (!clean || !clean.includes("/")) return;
-  if (clean.startsWith(".guild/") && !clean.startsWith(".guild/wiki/")) return;
-  if (clean.includes("/.guild/") && !clean.includes("/.guild/wiki/")) return;
-  let checkPath;
-  if (clean.startsWith("/")) {
-    checkPath = clean;
-  } else if (clean.startsWith("docs/") || clean.startsWith("plugin/") || clean.startsWith("benchmark/") || clean.startsWith("mcp-servers/") || clean.startsWith("website/") || clean.startsWith("scripts/") || clean.startsWith("hooks/")) {
-    checkPath = path16.join(WORKSPACE, clean);
-  } else if (clean.startsWith("external-input/")) {
-    return;
-  } else {
-    checkPath = path16.join(WORKSPACE, path16.dirname(sourceFile), clean);
-  }
-  const withoutSection = checkPath.split(" ")[0];
-  if (!fs10.existsSync(withoutSection)) {
-    addFlag({
-      category: "dangling-source-refs",
-      file: sourceFile,
-      lines: lineLabel,
-      pattern: "source_refs: path not found on disk",
-      match: `source_ref: ${clean.slice(0, 100)}`
-    });
-  }
-}
-function isCanonicalPage(fpath) {
-  const rel3 = relPath(fpath);
-  if (!rel3.startsWith("docs/knowledge/") && !rel3.includes(".guild/wiki/")) return false;
-  if (rel3.includes("/_archive/")) return false;
-  if (rel3.includes("/research/")) return false;
-  if (rel3.includes("/ideation/")) return false;
-  const bname = path16.basename(fpath);
-  if (LANDING_FILE_NAMES.has(bname)) return false;
-  return true;
-}
-function scanMissingImportance(corpus) {
-  for (const fpath of corpus) {
-    if (!isCanonicalPage(fpath)) continue;
-    const content = readFile(fpath);
-    const fm = parseFrontmatter2(content);
-    if (!fm) {
-      addFlag({
-        category: "missing-importance",
-        file: relPath(fpath),
-        lines: "L1",
-        pattern: "canonical page has no frontmatter",
-        match: path16.basename(fpath)
-      });
-      continue;
-    }
-    if (!fm["importance"]) {
-      addFlag({
-        category: "missing-importance",
-        file: relPath(fpath),
-        lines: "L1",
-        pattern: "importance: field absent on canonical page",
-        match: `type:${fm["type"] || "??"} confidence:${fm["confidence"] || "??"}`
-      });
-    } else {
-      const valid = ["critical", "high", "medium", "low"];
-      if (!valid.includes(fm["importance"])) {
-        addFlag({
-          category: "missing-importance",
-          file: relPath(fpath),
-          lines: "L1",
-          pattern: "importance: value not in enum (critical|high|medium|low)",
-          match: `importance: ${fm["importance"]}`
-        });
-      }
-    }
-  }
-}
-function scanPendingGradeReview(corpus) {
-  for (const fpath of corpus) {
-    const content = readFile(fpath);
-    const fm = parseFrontmatter2(content);
-    if (!fm) continue;
-    if (fm["importance_draft"] === "true") {
-      addFlag({
-        category: "pending-grade-review",
-        file: relPath(fpath),
-        lines: "L1",
-        pattern: "importance_draft: true \u2014 migration-drafted grade awaiting operator review",
-        match: `importance: ${fm["importance"] || "??"} graded_by: ${fm["graded_by"] || "??"}`
-      });
-    }
-  }
-}
-function scanSecrets(corpus) {
-  for (const fpath of corpus) {
-    const rel3 = relPath(fpath);
-    const content = readFile(fpath);
-    const contentLines = content.split("\n");
-    for (const [pattern, label] of SECRET_PATTERNS) {
-      for (let i = 0; i < contentLines.length; i++) {
-        if (pattern.test(contentLines[i])) {
-          if (label === "high-entropy hex string (potential secret)") {
-            const line = contentLines[i];
-            if (/\b(commit|sha|HEAD|merge|tag|heads?)\b/i.test(line)) continue;
-            if (line.trim().startsWith("```") || line.trim().startsWith("#")) continue;
-          }
-          addFlag({
-            category: "secrets",
-            file: rel3,
-            lines: `L${i + 1}`,
-            pattern: label,
-            match: contentLines[i].trim().slice(0, 80).replace(/[^\x20-\x7E]/g, "?")
-          });
-        }
-      }
-    }
-  }
-}
-if (require.main === module && /^scan\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  let renderSection = function(category, title) {
-    const section = flags.filter((f) => f.category === category);
-    if (section.length === 0) return `
-## ${title}
-
-No findings.
-`;
-    let out = `
-## ${title} (${section.length} flags)
-
-`;
-    out += "| File | Lines | Pattern | Match |\n";
-    out += "|---|---|---|---|\n";
-    for (const f of section) {
-      const matchSafe = f.match.replace(/\|/g, "\\|");
-      out += `| \`${f.file}\` | ${f.lines} | ${f.pattern} | \`${matchSafe}\` |
-`;
-    }
-    return out;
-  };
-  ensureStorageLayout(process.cwd(), { detectOnly: true });
-  const docsKnowledgeFiles = walkFiles(DOCS_KNOWLEDGE);
-  const umbrellaWikiFiles = walkFiles(UMBRELLA_WIKI);
-  const pluginWikiFiles = walkFiles(PLUGIN_WIKI);
-  const pluginDocsFiles = walkFiles(PLUGIN_DOCS);
-  const rootFiles = [MIGRATION_MD, AGENTS_MD, ROOT_README, PLUGIN_README, PLUGIN_CLAUDE].filter(
-    fs10.existsSync
-  );
-  const allCorpus = [
-    ...docsKnowledgeFiles,
-    ...umbrellaWikiFiles,
-    ...pluginWikiFiles,
-    ...pluginDocsFiles,
-    ...rootFiles
-  ];
-  const canonicalCorpus = [...docsKnowledgeFiles, ...umbrellaWikiFiles].filter(
-    (f) => isCanonicalPage(f)
-  );
-  console.error("Running drift scan...");
-  scanDrift(allCorpus, false);
-  console.error("Running progress-messaging scan...");
-  scanProgressMsg(allCorpus);
-  console.error("Building slug set...");
-  const slugSet = buildSlugSet();
-  console.error("Running dangling-related scan...");
-  scanDanglingRelated(allCorpus, slugSet);
-  console.error("Running dangling-source-refs scan...");
-  scanDanglingSourceRefs(allCorpus);
-  console.error("Running missing-importance scan...");
-  scanMissingImportance(canonicalCorpus);
-  console.error("Running secrets scan...");
-  scanSecrets(allCorpus);
-  console.error("Running pending-grade-review scan...");
-  scanPendingGradeReview(allCorpus);
-  const counts = {
-    drift: 0,
-    "progress-msg": 0,
-    "dangling-related": 0,
-    "dangling-source-refs": 0,
-    "missing-importance": 0,
-    secrets: 0,
-    "pending-grade-review": 0
-  };
-  for (const f of flags) counts[f.category]++;
-  const now = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-  const totalFlags = flags.length;
-  let output = `---
-type: artifact
-initiative: docs-clean-up
-task: D-build
-owner: eval-engineer
-created_at: ${now}
----
-
-# Scan flag list \u2014 docs-clean-up hygiene scan
-
-Generated by \`plugin/scripts/docs-hygiene/scan.ts\` on ${now}.
-Lane C consumes this as its worklist. **Flags are candidates, not auto-deletes** \u2014 Lane C reviews each against the ADR rules (see \`ADR: knowledge-base-hygiene-and-grading (workspace wiki)\`).
-
-## Summary
-
-| Category | Count |
-|---|---|
-| Drift markers (v1/single-repo) | ${counts["drift"]} |
-| Progress messaging (C.3 patterns) | ${counts["progress-msg"]} |
-| Dangling related: slugs | ${counts["dangling-related"]} |
-| Dangling source_refs: paths | ${counts["dangling-source-refs"]} |
-| Missing importance: on canonical page | ${counts["missing-importance"]} |
-| Secrets grep | ${counts["secrets"]} |
-| Pending grade review (importance_draft) | ${counts["pending-grade-review"]} |
-| **Total** | **${totalFlags}** |
-
-`;
-  output += renderSection("drift", "1. Drift markers (v1/single-repo)");
-  output += renderSection("progress-msg", "2. Progress messaging (C.3 patterns)");
-  output += renderSection("dangling-related", "3. Dangling related: slugs");
-  output += renderSection("dangling-source-refs", "4. Dangling source_refs: paths");
-  output += renderSection("missing-importance", "5. Missing importance: on canonical pages");
-  output += renderSection("secrets", "6. Secrets grep");
-  output += renderSection("pending-grade-review", "7. Pending grade review (migration draft grades)");
-  output += `
----
-
-## How to use this list
-
-1. For each **drift** flag: replace the v1 reference with its v2 equivalent per \`MIGRATION.md\`.
-2. For each **progress-msg** flag: apply the C.2 keep-vs-delete test; DELETE outright if it is status/session narrative; KEEP if it is load-bearing rationale. **Escalate borderline cases to the gate.**
-3. For each **dangling-related** flag: either correct the slug to match an existing page, or remove the stale entry.
-4. For each **dangling-source-refs** flag: verify the path is still at the declared location; correct or remove.
-5. For each **missing-importance** flag: apply the A.2 level definitions to assign \`importance: critical|high|medium|low\`. Marquee features default to \`critical\`.
-6. For each **secrets** flag: investigate; if genuine secret, rotate + remove immediately.
-7. For each **pending-grade-review** flag: the page carries a migration-drafted \`importance:\` grade (\`importance_draft: true\`). Review/edit the grade, then accept with \`npx tsx plugin/scripts/dot-guild/migrate-guild.ts --accept-grades --root=<repo>\` (see \`MIGRATION.md\`).
-
----
-
-_Run: \`npx tsx plugin/scripts/docs-hygiene/scan.ts\` from the workspace root._
-`;
-  fs10.mkdirSync(OUTPUT_DIR, { recursive: true });
-  fs10.writeFileSync(OUTPUT_PATH, output, "utf8");
-  console.log(OUTPUT_PATH);
-  console.error(`
-Scan complete \u2014 ${totalFlags} total flags written to ${OUTPUT_PATH}`);
-  console.error(`  drift:             ${counts["drift"]}`);
-  console.error(`  progress-msg:      ${counts["progress-msg"]}`);
-  console.error(`  dangling-related:  ${counts["dangling-related"]}`);
-  console.error(`  dangling-source-refs: ${counts["dangling-source-refs"]}`);
-  console.error(`  missing-importance: ${counts["missing-importance"]}`);
-  console.error(`  secrets:           ${counts["secrets"]}`);
-  console.error(`  pending-grade-review: ${counts["pending-grade-review"]}`);
-}
-
-// scripts/lib/sanitized-run-export.ts
+// src/domains/security/egress/sanitized-run-export.ts
 function addHit(acc, kind, count) {
   if (count <= 0) return;
   acc.hits.set(kind, (acc.hits.get(kind) ?? 0) + count);
@@ -6586,11 +5951,61 @@ function redactRunString(input, policy = {}, acc = { hits: /* @__PURE__ */ new M
   out = replaceAndCount(out, /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "<redacted:email>", "email", acc);
   out = replaceAndCount(out, /\b(cus|customer|user|usr)_[A-Za-z0-9]{6,}\b/g, "<redacted:customer-id>", "customer-id", acc);
   for (const [re, label] of SECRET_PATTERNS) {
-    const flags2 = re.flags.includes("g") ? re.flags : `${re.flags}g`;
-    out = replaceAndCount(out, new RegExp(re.source, flags2), `<redacted:${label}>`, "canonical-secret", acc);
+    const flags = re.flags.includes("g") ? re.flags : `${re.flags}g`;
+    out = replaceAndCount(out, new RegExp(re.source, flags), `<redacted:${label}>`, "canonical-secret", acc);
   }
   return out;
 }
+
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS = Object.freeze([
+  "guild-knowledge",
+  "guild-memory",
+  "guild-telemetry",
+  "wiki",
+  "trace",
+  "plugin_guild_guild-knowledge",
+  "plugin_guild_guild-memory",
+  "plugin_guild_guild-telemetry"
+]);
+
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
+
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+var HOST_MODE_SET = new Set(HOST_MODES);
+var GUILD_GATE_SET = new Set(GUILD_GATES);
+var BYPASS_SET = new Set(BYPASS_POLICIES);
+
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+var ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+var EXPECTED_OUTPUT_KINDS = Object.freeze([
+  "handoff_receipt",
+  "pr_or_patch",
+  "evidence"
+]);
+var HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+var QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+var CANONICAL_EXCLUDED_PATHS = Object.freeze([
+  `${GUILD_DIR_NAME}/runs/*/logs/`,
+  `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+  `${GUILD_DIR_NAME}/.lock`,
+  `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+  ".env",
+  "**/*secret*",
+  "**/.git/**"
+]);
+var ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+var EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+var QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
 
 // scripts/lib/run-learning-classifier.ts
 var RUN_LEARNING_CLASSIFIER_SCHEMA = "guild.run_learning_classification.v1";
@@ -6839,10 +6254,10 @@ function assertSafeId(kind, value) {
 }
 function feedbackDir(cwd, runId) {
   assertSafeId("run id", runId);
-  return path17.join(durableGuildDir(cwd), "feedback", runId);
+  return path16.join(durableGuildDir(cwd), "feedback", runId);
 }
 function runTriage(opts) {
-  const fsi = opts.fsi ?? fs11;
+  const fsi = opts.fsi ?? fs10;
   const log = opts.log ?? ((l) => process.stderr.write(`[feedback-triage] ${l}
 `));
   const dir = feedbackDir(opts.cwd, opts.runId);
@@ -6859,14 +6274,14 @@ function runTriage(opts) {
     })
   };
   fsi.writeFileSync(
-    path17.join(dir, "triage.json"),
+    path16.join(dir, "triage.json"),
     JSON.stringify(record, null, 2) + "\n",
     "utf8"
   );
   for (const f of record.findings) {
     if (!f.draft) continue;
     fsi.writeFileSync(
-      path17.join(dir, `${f.finding.id}.draft.md`),
+      path16.join(dir, `${f.finding.id}.draft.md`),
       `<!-- ${f.draft.schema_version} \xB7 sanitized \xB7 approval_required -->
 # ${f.draft.title}
 
@@ -6891,13 +6306,13 @@ ${f.draft.body}
   return record;
 }
 function runFile(opts) {
-  const fsi = opts.fsi ?? fs11;
+  const fsi = opts.fsi ?? fs10;
   const log = opts.log ?? ((l) => process.stderr.write(`[feedback-triage] ${l}
 `));
-  const gh = opts.gh ?? ((args2) => (0, import_child_process.execFileSync)("gh", args2, { encoding: "utf8" }).trim());
+  const gh = opts.gh ?? ((args) => (0, import_child_process.execFileSync)("gh", args, { encoding: "utf8" }).trim());
   assertSafeId("finding id", opts.findingId);
   const dir = feedbackDir(opts.cwd, opts.runId);
-  const triagePath = path17.join(dir, "triage.json");
+  const triagePath = path16.join(dir, "triage.json");
   let record;
   try {
     record = JSON.parse(fsi.readFileSync(triagePath, "utf8"));
@@ -6916,7 +6331,7 @@ function runFile(opts) {
     approved_at: (opts.now ?? /* @__PURE__ */ new Date()).toISOString()
   } : opts.deny ? { approved: false, reason: opts.denyReason ?? "operator denied" } : void 0;
   const decision = decideGitHubIssueFiling(entry.draft, approval);
-  const filedPath = path17.join(dir, "filed.json");
+  const filedPath = path16.join(dir, "filed.json");
   const filed = (() => {
     try {
       return JSON.parse(fsi.readFileSync(filedPath, "utf8"));
@@ -6949,7 +6364,7 @@ function runFile(opts) {
     log(`dry-run: would file to ${repo}: "${draft.title}" (labels: ${draft.labels.join(", ")})`);
     return 0;
   }
-  const bodyFile = path17.join(dir, `${opts.findingId}.filed-body.md`);
+  const bodyFile = path16.join(dir, `${opts.findingId}.filed-body.md`);
   fsi.writeFileSync(bodyFile, draft.body, "utf8");
   const url = gh([
     "issue",
@@ -6994,7 +6409,7 @@ function main() {
     else if (a === "--deny") {
       deny2 = true;
       if (argv[i + 1] && !argv[i + 1].startsWith("--")) denyReason = argv[++i];
-    } else if (a === "--cwd" && argv[i + 1]) cwd = path17.resolve(argv[++i]);
+    } else if (a === "--cwd" && argv[i + 1]) cwd = path16.resolve(argv[++i]);
     else if (a === "--dry-run") dryRun = true;
     else {
       process.stderr.write(`[feedback-triage] unknown argument: ${a}
@@ -7011,7 +6426,7 @@ function main() {
       process.stderr.write("[feedback-triage] triage requires --findings <findings.json>\n");
       return 1;
     }
-    const findings = JSON.parse(fs11.readFileSync(findingsPath, "utf8"));
+    const findings = JSON.parse(fs10.readFileSync(findingsPath, "utf8"));
     if (!Array.isArray(findings)) {
       process.stderr.write("[feedback-triage] findings file must be a JSON array of RunLearningFinding\n");
       return 1;

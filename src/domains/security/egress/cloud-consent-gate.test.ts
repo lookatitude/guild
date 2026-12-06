@@ -1,7 +1,7 @@
 /**
- * scripts/lib/cloud-consent-gate.test.ts
+ * src/domains/security/egress/cloud-consent-gate.test.ts
  *
- * TDD suite for scripts/lib/cloud-consent-gate.ts (ITEM 25 — Cloud-reviewer
+ * TDD suite for src/domains/security/egress/cloud-consent-gate.ts (ITEM 25 — Cloud-reviewer
  * consent egress gate, v2.x).
  *
  * Contract under test:

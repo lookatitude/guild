@@ -16,7 +16,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
 import { buildServerWithCapabilities } from "../index";
 import { describeMcp } from "../../../mcp";
-import { GUILD_MCP_SERVER_IDS, shippedPinFor, type ShippedMcpPins } from "../../../../../hooks/lib/security/mcp-hash-pin";
+import { GUILD_MCP_SERVER_IDS, shippedPinFor, type ShippedMcpPins } from "../../../../domains/security";
 import { buildKnowledgeFixture, RELEASED, type KnowledgeFixture } from "../../../../../tests/fixtures/layout-3-knowledge";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..", "..", "..", "..");
