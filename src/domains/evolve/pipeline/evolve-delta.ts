@@ -37,8 +37,8 @@ import {
   locatePlaybookSpan,
   renderPlaybookSpan,
   type PlaybookSpanLocation,
-} from "../knowledge";
-import { frozenList } from "../kernel";
+} from "../../knowledge";
+import { frozenList } from "../../kernel";
 import {
   EVOLVE_DELTA_SCHEMA,
   EvolveTargetRefusal,

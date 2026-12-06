@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 const TELEMETRY = path.resolve(__dirname, "task-cell-telemetry.ts");
-const EVAL = path.resolve(__dirname, "task-cell-policy-eval.ts");
+const EVAL = path.resolve(__dirname, "../src/runtime/cli/task-cell-policy-eval.ts");
 
 describe("TaskCell G11 operator gates", () => {
   it("makes an incomplete telemetry run a non-zero close gate", () => {

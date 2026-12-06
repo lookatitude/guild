@@ -496,7 +496,7 @@ describe("T04 P4 — the goal sub-verb has a real route", () => {
     const src = planSkill();
     expect(src).toContain("guild.goal.v1");
     expect(src).toContain("guild.task_group.v1");
-    expect(src).toContain("src/domains/evolve/goal-task-schema.ts");
+    expect(src).toContain("src/domains/evolve/evals/goal-task-schema.ts");
   });
 
   it("has no module-resource mirror to drift from (T12: one projector, live surface)", () => {
@@ -631,7 +631,7 @@ describe("T04 R2-1 — the plan assembler's goal route is a real section, not fe
     }
     // The route column points at files that exist — a dead pointer is not a route.
     for (const route of [
-      "src/domains/evolve/goal-task-schema.ts",
+      "src/domains/evolve/evals/goal-task-schema.ts",
       "skills/meta/plan/references/product-define.md",
     ]) {
       const rel = route.startsWith("skills/") ? route : route;

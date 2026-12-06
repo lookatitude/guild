@@ -717,8 +717,8 @@ function prove(): void {
   proveAssert(
     unmappedMcpSurfaces(SECURITY_CONTROLS, REPO).length === 0 &&
       unmappedMcpSurfaces(SECURITY_CONTROLS.filter((c) => c.control_id !== "SEC-16"), REPO)
-        .some((v) => v.control_id === "MCP:guild-memory"),
-    "every real MCP server is covered, and dropping SEC-16 un-covers guild-memory",
+        .some((v) => v.control_id === "MCP:knowledge"),
+    "every real MCP server is covered, and dropping SEC-16 un-covers the knowledge server",
   );
 
   console.log("\n  All R-SEC anti-vacuity proofs passed.");

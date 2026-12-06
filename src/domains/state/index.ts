@@ -202,9 +202,7 @@ export {
 } from "./workspace/write-manifest";
 
 // ── consumed outside the domain (T16: every importer goes through this index) ──
-export {
-  assertNotUnderPluginInstall,
-} from "./storage/plugin-install-guard";
+
 
 export {
   stackContained,
@@ -298,9 +296,6 @@ export {
   parseWorkspaceManifest,
 } from "./workspace/workspace-manifest";
 export { assertProjectCreatedArtifactPath, resolveGuildArtifactPath } from "./storage/guild-artifact-paths";
-export {
-  collectBenchmarkGuildArtifacts,
-} from "./storage/benchmark-guild-artifacts";
 export {
   detectSelfBuild,
 } from "./workspace/self-build";

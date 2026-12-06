@@ -18,7 +18,7 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/emit-learning-checkpoint.ts",
+      "file": "src/domains/evolve/reflect/learning-checkpoint.ts",
       "function": "writeCheckpoint",
       "kind": "binding_writer"
     },
@@ -228,7 +228,7 @@
       "kind": "controller"
     },
     {
-      "file": "src/domains/evolve/evolve-apply.ts",
+      "file": "src/domains/evolve/pipeline/evolve-apply.ts",
       "function": "applyEvolveDelta",
       "kind": "binding_writer"
     },

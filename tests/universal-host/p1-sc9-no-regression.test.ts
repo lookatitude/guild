@@ -42,7 +42,7 @@ import {
   PHASES,
 } from "../../src/domains/security/index";
 import { resolveRung } from "../../src/domains/config/index";
-import { deepEqualCanonical, canonicalJSON } from "../../src/domains/config/index";
+import { deepEqualCanonical, canonicalJSON } from "../../src/domains/evolve";
 import {
   makeAdvisoryRecord,
   validateAdvisoryRecord,

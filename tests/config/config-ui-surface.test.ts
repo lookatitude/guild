@@ -31,6 +31,8 @@ import {
   configUiGetByPath as getByPath,
   SECRET_MASK,
   CONFIG_UI_GROUP_ORDER,
+  safeErrorMessage,
+  UNRENDERABLE_ERROR,
 } from "../../src/domains/config";
 import type { ConfigSource } from "../../src/domains/config";
 import { cmdUiSet, type UiSetDeps } from "../../scripts/config-cmd";
@@ -459,7 +461,6 @@ describe("config ui — CLI surface (§E11/§E12)", () => {
 // L4-r2b: the render-guard's error formatter must NEVER re-throw — even on a hostile
 // non-Error thrown value whose String()/toString/Symbol.toPrimitive throws (G-lane MINOR).
 describe("safeErrorMessage — total even on non-coercible thrown values", () => {
-  const { safeErrorMessage, UNRENDERABLE_ERROR } = require("../../src/domains/config");
   it("returns the message for a normal Error", () => {
     expect(safeErrorMessage(new Error("boom"))).toBe("boom");
   });

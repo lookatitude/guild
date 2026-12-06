@@ -41,7 +41,7 @@ import {
   canonicalJSON,
   deepEqualCanonical,
   compareRoutingAb,
-} from "../../src/domains/config/index";
+} from "../../src/domains/evolve";
 import {
   routingAbCases,
   runRoutingCase,

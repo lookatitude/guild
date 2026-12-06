@@ -1,10 +1,11 @@
 /**
- * src/domains/evolve/goal-task-schema.ts
+ * src/domains/evolve/evals/goal-task-schema.ts
  *
  * Versioned contracts for P.O.V.E.R. goals and host-portable task groups.
  */
 
-import { deepFreeze } from "../kernel";
+import { deepFreeze } from "../../kernel";
+import { GUILD_DIR_NAME } from "../../state";
 
 export const GOAL_SCHEMA_VERSION = "guild.goal.v1" as const;
 export const TASK_GROUP_SCHEMA_VERSION = "guild.task_group.v1" as const;
@@ -252,5 +253,5 @@ export const TASK_GROUP_V1_EXAMPLE: TaskGroupV1 = deepFreeze({
   ],
   acceptance_criteria_ids: ["AC-1"],
   project_scope: ["plugin"],
-  team_ref: ".guild/team/prompt-intake.plan.yaml",
+  team_ref: `${GUILD_DIR_NAME}/team/prompt-intake.plan.yaml`,
 });

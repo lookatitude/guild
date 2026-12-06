@@ -1,5 +1,5 @@
 /**
- * src/domains/state/storage/benchmark-guild-artifacts.ts
+ * src/domains/evolve/evals/benchmark-guild-artifacts.ts
  *
  * Host-neutral `.guild/` artifact inventory consumed by benchmark fixtures.
  * This intentionally reads only sanitized/shareable surfaces for R6; raw
@@ -8,7 +8,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { durableGuildDir } from "..";
+import { durableGuildDir } from "../../state";
 
 export type BenchmarkGuildArtifactKind = "agent" | "skill" | "tool" | "wiki" | "initiative" | "sanitized-run-stub";
 

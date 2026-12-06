@@ -1,7 +1,7 @@
 /**
  * tests/evolve/harness.test.ts
  *
- * End-to-end harness tests for scripts/flip-report.ts.
+ * End-to-end harness tests for src/runtime/cli/flip-report.ts.
  * Exercises 4 cross-cutting fixture scenarios (regression-heavy, pure-fixes,
  * neutral, malformed) and asserts promote/reject/error outcomes.
  *
@@ -19,7 +19,7 @@ import * as fs from "fs";
 import * as os from "os";
 import { parseFrontmatter } from "../../src/domains/state/index";
 
-const SCRIPT = path.resolve(__dirname, "../../scripts/flip-report.ts");
+const SCRIPT = path.resolve(__dirname, "../../src/runtime/cli/flip-report.ts");
 const FIXTURES = path.resolve(__dirname, "fixtures");
 
 function runFlipReport(args: string[]): {

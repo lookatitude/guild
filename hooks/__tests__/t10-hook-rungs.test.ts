@@ -38,7 +38,7 @@ import { readVerifyCheck, resolveVerifyRung } from "../lib/verify-after-edit";
 // Top-level, like hooks/__tests__/emit-learning-checkpoint.test.ts: a lazy
 // `require()` of this module inside a test body aborts the test with an empty
 // failure under ts-jest, and the checkpoint enqueue is worth a real assertion.
-import { ALL_NONE_DECISIONS, writeCheckpoint } from "../emit-learning-checkpoint";
+import { ALL_NONE_DECISIONS, writeCheckpoint } from "../../src/domains/evolve";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const POST_TOOL_USE = path.join(ROOT, "hooks", "dist", "post-tool-use.js");

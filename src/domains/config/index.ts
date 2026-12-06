@@ -748,11 +748,9 @@ export {
 } from "./capability/write-back-scored-tier";
 export {
   coerceCapabilityBlock,
-  HELP,
   loadFileConfig,
   loadLocalOverride,
   parseArgs,
-  type ParsedArgs,
   scaffold,
   validateCapability,
   validateCrossHostBlock as validateCliCrossHostBlock,
@@ -828,8 +826,3 @@ export {
   MAX_RELATIVE_PATH,
   MAX_SKILLS,
 } from "./capability/project-definition-ref";
-export {
-  canonicalJSON,
-  compareRoutingAb,
-  deepEqualCanonical,
-} from "./capability/routing-ab-contract";

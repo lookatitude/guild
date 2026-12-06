@@ -112,7 +112,7 @@ describe("no .guild/agents writer bypasses the creation seam (R67 guard)", () =>
     expect(live.gated).toEqual([
       "scripts/lib/capability/adoption-migrate.ts",
       "scripts/lib/roster.ts",
-      "src/domains/evolve/evolve-apply.ts",
+      "src/domains/evolve/pipeline/evolve-apply.ts",
     ]);
   });
 

@@ -18,7 +18,7 @@ import * as os from "os";
 import * as path from "path";
 
 const HOOK = path.resolve(__dirname, "../pre-tool-use.ts");
-const CLI = path.resolve(__dirname, "../../scripts/lib/ingest-similarity.ts");
+const CLI = path.resolve(__dirname, "../../src/runtime/cli/ingest-similarity.ts");
 const RUN = "run-ingest-pause";
 
 let tmp: string;

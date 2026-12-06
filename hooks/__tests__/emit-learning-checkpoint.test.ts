@@ -37,7 +37,7 @@ import {
   type CheckpointPhase,
   type CheckpointDecisions,
   type KnowledgeLink,
-} from "../emit-learning-checkpoint";
+} from "../../src/domains/evolve";
 // Shared js-yaml frontmatter parser (OD-3 compliant) — assert the absence of a
 // top-level field by parsing, not a hand-rolled line-anchored key regex.
 import { parseYaml } from "../../src/domains/state/index";
