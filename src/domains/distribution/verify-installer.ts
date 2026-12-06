@@ -640,6 +640,7 @@ export function verifyInstallerFixtureExecutions(options: VerifyOptions = {}): I
     }
     writeRuntimeLink(fakeBin);
 
+    let renderedDist: string | undefined;
     for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
       const hostTmp = path.join(tmp, expectation.host);
       fs.mkdirSync(hostTmp);
@@ -650,7 +651,9 @@ export function verifyInstallerFixtureExecutions(options: VerifyOptions = {}): I
       });
       const tokens = { root: physicalRoot(root), home: env["HOME"]! };
       // --yes: an in-place shared-config edit (Rovo Dev) asks even for one host.
-      const res = spawnSync("bash", [installScript, "--yes", "--host", expectation.host], {
+      // The first host renders every package; later hosts install from that render
+      // (`--dist`), so the run renders once instead of once per host.
+      const res = spawnSync("bash", [installScript, "--yes", "--host", expectation.host, ...(renderedDist ? ["--dist", renderedDist] : [])], {
         cwd: root,
         encoding: "utf8",
         input: "",
@@ -668,6 +671,14 @@ export function verifyInstallerFixtureExecutions(options: VerifyOptions = {}): I
       }
       if (!/^\[guild\] render: /m.test(res.stdout)) {
         errors.push(`${expectation.host}: fixture execution did not render the host packages`);
+      }
+      if (!renderedDist) {
+        // Only the first host renders; it must render for real, into the folder later hosts reuse.
+        const fresh = res.stdout.match(/^\[guild\] render: (?!using packages).* -> (\S+)$/m);
+        if (fresh) renderedDist = fresh[1];
+        else errors.push(`${expectation.host}: fixture execution did not render the host packages itself`);
+      } else if (!res.stdout.includes(`render: using packages already rendered at ${renderedDist}`)) {
+        errors.push(`${expectation.host}: fixture execution did not reuse the first render`);
       }
       if (!res.stdout.includes(`result: ${expectation.host} PASS installed`)) {
         errors.push(`${expectation.host}: fixture execution did not report PASS installed`);
@@ -695,7 +706,8 @@ export function verifyInstallerLiveIsolatedExecutions(options: VerifyOptions = {
   const checks: string[] = [];
   const errors: string[] = [];
 
-  for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
+  let renderedDist: string | undefined;
+    for (const expectation of INSTALLER_HOST_EXPECTATIONS) {
     const binary = hostBinaryFor(expectation.host);
     if (binary && !executableOnPath(binary, pathEnv)) {
       errors.push(`${expectation.host}: real host binary not found on PATH: ${binary}`);
@@ -707,7 +719,9 @@ export function verifyInstallerLiveIsolatedExecutions(options: VerifyOptions = {
       const env = isolatedEnv(tmp, pathEnv);
       const tokens = { root: physicalRoot(root), home: env["HOME"]! };
       // --yes: an in-place shared-config edit (Rovo Dev) asks even for one host.
-      const res = spawnSync("bash", [installScript, "--yes", "--host", expectation.host], {
+      // The first host renders every package; later hosts install from that render
+      // (`--dist`), so the run renders once instead of once per host.
+      const res = spawnSync("bash", [installScript, "--yes", "--host", expectation.host, ...(renderedDist ? ["--dist", renderedDist] : [])], {
         cwd: root,
         encoding: "utf8",
         input: "",
@@ -729,6 +743,14 @@ export function verifyInstallerLiveIsolatedExecutions(options: VerifyOptions = {
       }
       if (!/^\[guild\] render: /m.test(res.stdout)) {
         errors.push(`${expectation.host}: live isolated execution did not render the host packages`);
+      }
+      if (!renderedDist) {
+        // Only the first host renders; it must render for real, into the folder later hosts reuse.
+        const fresh = res.stdout.match(/^\[guild\] render: (?!using packages).* -> (\S+)$/m);
+        if (fresh) renderedDist = fresh[1];
+        else errors.push(`${expectation.host}: live isolated execution did not render the host packages itself`);
+      } else if (!res.stdout.includes(`render: using packages already rendered at ${renderedDist}`)) {
+        errors.push(`${expectation.host}: live isolated execution did not reuse the first render`);
       }
       for (const call of INSTALLER_EXECUTION_CALLS[expectation.host]) {
         const rendered = fill(call, tokens).replace("\t", " ");
