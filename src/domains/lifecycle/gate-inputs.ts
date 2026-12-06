@@ -21,6 +21,7 @@ import { durableGuildDir, guardRunWrite, locateRunDir, readFrontmatterString } f
 import { redactShareableFile } from "../security";
 import { readPlanTaskIdSet } from "../teams";
 import { loadRunState } from "./run-state";
+import { activationReceiptRefs } from "./workflow-dispatch";
 
 /** The kinds of input a gate row may declare. */
 export type GateInputKind =
@@ -247,7 +248,17 @@ export function currentGateInputs(root: string, runId: string, gate: string, slu
         } catch {
           // no receipts yet
         }
-        for (const n of names) file(kind, path.join(dir, n));
+        // A component node's receipts count for its latest activation only; an
+        // earlier activation's are history and no gate reads them.
+        const activations = activationReceiptRefs(root, runDir, runId);
+        const listed = new Set<string>();
+        for (const n of names) {
+          const abs = path.join(dir, n);
+          if (activations.superseded.has(rel(abs))) continue;
+          listed.add(rel(abs));
+          file(kind, abs);
+        }
+        for (const r of activations.latest) if (!listed.has(r)) file(kind, fileOfRef(root, r));
         // A continuation's inherited lanes: the receipts its gates resolve in the runs that completed them.
         for (const r of inheritedReceiptRefs(runDir)) file(kind, fileOfRef(root, r));
         break;

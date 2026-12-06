@@ -305,15 +305,15 @@ function moduleIdForPath(modulesDir, filePath, moduleIds) {
   return moduleIds.has(moduleId) ? moduleId : null;
 }
 function dependencyTokens(source) {
-  const tokens = [];
+  const tokens2 = [];
   let index = 0;
   let lineBreakBefore = false;
   const push = (kind, value) => {
-    tokens.push({ kind, value, lineBreakBefore });
+    tokens2.push({ kind, value, lineBreakBefore });
     lineBreakBefore = false;
   };
   const regexMayStart = () => {
-    const previous = tokens[tokens.length - 1];
+    const previous = tokens2[tokens2.length - 1];
     if (!previous) return true;
     if (previous.kind === "number" || previous.kind === "string") return false;
     if (previous.kind === "word") {
@@ -433,34 +433,34 @@ function dependencyTokens(source) {
     }
   };
   scanCode(false);
-  return tokens;
+  return tokens2;
 }
 function literalRelativeDependencySpecifiers(source) {
-  const tokens = dependencyTokens(source);
+  const tokens2 = dependencyTokens(source);
   const specifiers = [];
   const addString = (token) => {
     if (token?.kind === "string" && token.value.startsWith(".")) specifiers.push(token.value);
   };
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index];
+  for (let index = 0; index < tokens2.length; index += 1) {
+    const token = tokens2[index];
     if (token.kind !== "word") continue;
-    const previous = tokens[index - 1];
+    const previous = tokens2[index - 1];
     const isMember = previous?.value === "." || previous?.value === "?.";
-    if (token.value === "require" && !isMember && tokens[index + 1]?.value === "(") {
-      addString(tokens[index + 2]);
+    if (token.value === "require" && !isMember && tokens2[index + 1]?.value === "(") {
+      addString(tokens2[index + 2]);
       continue;
     }
     if (token.value !== "import" && token.value !== "export") continue;
-    if (token.value === "import" && !isMember && tokens[index + 1]?.value === "(") {
-      addString(tokens[index + 2]);
+    if (token.value === "import" && !isMember && tokens2[index + 1]?.value === "(") {
+      addString(tokens2[index + 2]);
       continue;
     }
-    if (token.value === "import" && tokens[index + 1]?.kind === "string") {
-      addString(tokens[index + 1]);
+    if (token.value === "import" && tokens2[index + 1]?.kind === "string") {
+      addString(tokens2[index + 1]);
       continue;
     }
-    for (let cursor = index + 1; cursor < tokens.length; cursor += 1) {
-      const candidate = tokens[cursor];
+    for (let cursor = index + 1; cursor < tokens2.length; cursor += 1) {
+      const candidate = tokens2[cursor];
       if (candidate.value === ";") break;
       if (candidate.lineBreakBefore && candidate.kind === "word" && ["const", "let", "var", "function", "class", "return", "throw"].includes(candidate.value)) {
         break;
@@ -469,7 +469,7 @@ function literalRelativeDependencySpecifiers(source) {
         break;
       }
       if (candidate.kind === "word" && candidate.value === "from") {
-        addString(tokens[cursor + 1]);
+        addString(tokens2[cursor + 1]);
         break;
       }
     }
@@ -1402,8 +1402,8 @@ var require_binary = __commonJS({
       return bitlen % 8 === 0;
     }
     function constructYamlBinary(data) {
-      const input = data.replace(/[\r\n=]/g, "");
-      const max = input.length;
+      const input2 = data.replace(/[\r\n=]/g, "");
+      const max = input2.length;
       const map = BASE64_MAP;
       let bits = 0;
       const result2 = [];
@@ -1413,7 +1413,7 @@ var require_binary = __commonJS({
           result2.push(bits >> 8 & 255);
           result2.push(bits & 255);
         }
-        bits = bits << 6 | map.indexOf(input.charAt(idx));
+        bits = bits << 6 | map.indexOf(input2.charAt(idx));
       }
       const tailbits = max % 4 * 6;
       if (tailbits === 0) {
@@ -1730,8 +1730,8 @@ var require_loader = __commonJS({
       simpleEscapeCheck[i] = simpleEscapeSequence(i) ? 1 : 0;
       simpleEscapeMap[i] = simpleEscapeSequence(i);
     }
-    function State(input, options) {
-      this.input = input;
+    function State(input2, options) {
+      this.input = input2;
       this.filename = options["filename"] || null;
       this.schema = options["schema"] || DEFAULT_SCHEMA;
       this.onWarning = options["onWarning"] || null;
@@ -1742,7 +1742,7 @@ var require_loader = __commonJS({
       this.maxTotalMergeKeys = typeof options["maxTotalMergeKeys"] === "number" ? options["maxTotalMergeKeys"] : 1e4;
       this.implicitTypes = this.schema.compiledImplicit;
       this.typeMap = this.schema.compiledTypeMap;
-      this.length = input.length;
+      this.length = input2.length;
       this.position = 0;
       this.line = 0;
       this.lineStart = 0;
@@ -1827,16 +1827,16 @@ var require_loader = __commonJS({
         result: state.result
       };
     }
-    function restoreState(state, snapshot) {
-      state.position = snapshot.position;
-      state.line = snapshot.line;
-      state.lineStart = snapshot.lineStart;
-      state.lineIndent = snapshot.lineIndent;
-      state.firstTabInLine = snapshot.firstTabInLine;
-      state.tag = snapshot.tag;
-      state.anchor = snapshot.anchor;
-      state.kind = snapshot.kind;
-      state.result = snapshot.result;
+    function restoreState(state, snapshot2) {
+      state.position = snapshot2.position;
+      state.line = snapshot2.line;
+      state.lineStart = snapshot2.lineStart;
+      state.lineIndent = snapshot2.lineIndent;
+      state.firstTabInLine = snapshot2.firstTabInLine;
+      state.tag = snapshot2.tag;
+      state.anchor = snapshot2.anchor;
+      state.kind = snapshot2.kind;
+      state.result = snapshot2.result;
     }
     var directiveHandlers = {
       YAML: function handleYamlDirective(state, name, args) {
@@ -2923,19 +2923,19 @@ var require_loader = __commonJS({
         throwError(state, "end of the stream or a document separator is expected");
       }
     }
-    function loadDocuments(input, options) {
-      input = String(input);
+    function loadDocuments(input2, options) {
+      input2 = String(input2);
       options = options || {};
-      if (input.length !== 0) {
-        if (input.charCodeAt(input.length - 1) !== 10 && input.charCodeAt(input.length - 1) !== 13) {
-          input += "\n";
+      if (input2.length !== 0) {
+        if (input2.charCodeAt(input2.length - 1) !== 10 && input2.charCodeAt(input2.length - 1) !== 13) {
+          input2 += "\n";
         }
-        if (input.charCodeAt(0) === 65279) {
-          input = input.slice(1);
+        if (input2.charCodeAt(0) === 65279) {
+          input2 = input2.slice(1);
         }
       }
-      const state = new State(input, options);
-      const nullpos = input.indexOf("\0");
+      const state = new State(input2, options);
+      const nullpos = input2.indexOf("\0");
       if (nullpos !== -1) {
         state.position = nullpos;
         throwError(state, "null byte is not allowed in input");
@@ -2950,12 +2950,12 @@ var require_loader = __commonJS({
       }
       return state.documents;
     }
-    function loadAll(input, iterator, options) {
+    function loadAll(input2, iterator, options) {
       if (iterator !== null && typeof iterator === "object" && typeof options === "undefined") {
         options = iterator;
         iterator = null;
       }
-      const documents = loadDocuments(input, options);
+      const documents = loadDocuments(input2, options);
       if (typeof iterator !== "function") {
         return documents;
       }
@@ -2963,8 +2963,8 @@ var require_loader = __commonJS({
         iterator(documents[index]);
       }
     }
-    function load(input, options) {
-      const documents = loadDocuments(input, options);
+    function load(input2, options) {
+      const documents = loadDocuments(input2, options);
       if (documents.length === 0) {
         return void 0;
       } else if (documents.length === 1) {
@@ -3615,11 +3615,11 @@ var require_dumper = __commonJS({
         }
       }
     }
-    function dump(input, options) {
+    function dump(input2, options) {
       options = options || {};
       const state = new State(options);
-      if (!state.noRefs) getDuplicateReferences(input, state);
-      let value = input;
+      if (!state.noRefs) getDuplicateReferences(input2, state);
+      let value = input2;
       if (state.replacer) {
         value = state.replacer.call({ "": value }, "", value);
       }
@@ -4207,25 +4207,25 @@ function authenticateBusTier(identity, facts) {
   }
   return { ok: true, tier: "T1", subject: "runtime" };
 }
-function checkBusPublish(input) {
-  const toTier = busTierForTopic(input.topic);
+function checkBusPublish(input2) {
+  const toTier = busTierForTopic(input2.topic);
   if (toTier === null) return { ok: true };
-  const auth = input.authenticated;
+  const auth = input2.authenticated;
   if (!auth) {
     return {
       ok: false,
       defect: "unauthenticated_publisher",
-      reason: `publish to the gated topic ${input.topic} carries no runtime-issued identity \u2014 the tier must be proved from the attempt record or the run binding, never taken from the payload (KTD19).`
+      reason: `publish to the gated topic ${input2.topic} carries no runtime-issued identity \u2014 the tier must be proved from the attempt record or the run binding, never taken from the payload (KTD19).`
     };
   }
   if (busAuthFailed(auth)) {
     return { ok: false, defect: "unauthenticated_publisher", reason: auth.reason };
   }
-  if (input.publisher.tier !== void 0 && input.publisher.tier !== auth.tier) {
+  if (input2.publisher.tier !== void 0 && input2.publisher.tier !== auth.tier) {
     return {
       ok: false,
       defect: "tier_spoofed",
-      reason: `publisher declared tier ${input.publisher.tier} but the authenticated identity (${auth.subject}) is ${auth.tier} \u2014 refusing the publish and recording the mismatch.`
+      reason: `publisher declared tier ${input2.publisher.tier} but the authenticated identity (${auth.subject}) is ${auth.tier} \u2014 refusing the publish and recording the mismatch.`
     };
   }
   return checkBusMessage({
@@ -4233,7 +4233,7 @@ function checkBusPublish(input) {
     to_tier: toTier,
     from_id: auth.subject,
     to_id: toTier === "T0" ? "orchestrator" : "team-lead",
-    envelope: input.envelope ?? (toTier === "T0" ? "guild.goal_status.v1" : "guild.handoff.v2")
+    envelope: input2.envelope ?? (toTier === "T0" ? "guild.goal_status.v1" : "guild.handoff.v2")
   });
 }
 var BUS_TIERS, LEAD_ROLE_IDS, TIER_BUS_CONTRACT;
@@ -4398,9 +4398,9 @@ function sha256Hex(text) {
   return crypto2.createHash("sha256").update(text, "utf8").digest("hex");
 }
 function selfReferentialHash(artifact, hashField) {
-  const clone = { ...artifact };
-  delete clone[hashField];
-  return sha256Hex(canonicalYaml(clone));
+  const clone2 = { ...artifact };
+  delete clone2[hashField];
+  return sha256Hex(canonicalYaml(clone2));
 }
 function isSha256Hex(v) {
   return typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
@@ -4752,8 +4752,8 @@ function splitFrontmatter(content) {
   const close = CLOSE_FENCE.exec(rest);
   if (!close) return { frontmatter: null, body: content };
   const frontmatter = rest.slice(0, close.index);
-  const body = rest.slice(close.index + close[0].length);
-  return { frontmatter, body };
+  const body2 = rest.slice(close.index + close[0].length);
+  return { frontmatter, body: body2 };
 }
 function parseYaml(text, opts = {}) {
   try {
@@ -5917,13 +5917,13 @@ var init_upgrade_steps_v3 = __esm({
         }
         if (found.length === 0) return { status: "skipped", detail: "no index, sqlite or hosts copy left under .guild", paths: [] };
         const describe4 = found.map((f) => `.guild/${f.name} (${f.home === null ? "retired" : f.live ? "cache root holds the live data" : "moved to the cache root first"})`).join(", ");
-        const paths = found.map((f) => rel(ctx, f.abs));
-        if (ctx.dryRun) return { status: "completed", detail: `would remove after confirmation: ${describe4}`, paths };
+        const paths2 = found.map((f) => rel(ctx, f.abs));
+        if (ctx.dryRun) return { status: "completed", detail: `would remove after confirmation: ${describe4}`, paths: paths2 };
         if (!(ctx.confirmed ?? []).includes(LEGACY_LEFTOVERS_STEP)) {
           return {
             status: "blocked_confirm",
             detail: `derived copies still under .guild: ${describe4}`,
-            paths,
+            paths: paths2,
             question: `${LEGACY_LEFTOVERS_STEP} will remove ${describe4}. These are rebuildable caches. Confirm with: guild config migrate --mode=migrate --confirm=${LEGACY_LEFTOVERS_STEP}`
           };
         }
@@ -5936,7 +5936,7 @@ var init_upgrade_steps_v3 = __esm({
             fs13.rmSync(f.abs, { force: true });
           }
         }
-        return { status: "completed", detail: `removed ${describe4}`, paths };
+        return { status: "completed", detail: `removed ${describe4}`, paths: paths2 };
       }
     };
     scaffoldPrune = {
@@ -5986,16 +5986,16 @@ var init_upgrade_steps_v3 = __esm({
         if (sentinels.length === 0 && pending.length === 0) {
           return { status: "skipped", detail: provider ? "run index matches the run files; no sentinel" : "no run index provider; no sentinel", paths: [] };
         }
-        const paths = sentinels.map((abs) => rel(ctx, abs));
+        const paths2 = sentinels.map((abs) => rel(ctx, abs));
         if (ctx.dryRun) {
-          return { status: "completed", detail: `would index ${pending.length} run(s) and remove ${sentinels.length} sentinel(s)`, paths };
+          return { status: "completed", detail: `would index ${pending.length} run(s) and remove ${sentinels.length} sentinel(s)`, paths: paths2 };
         }
         const result2 = provider ? provider.rebuild(ctx.root) : { written: [], legacy: [] };
         for (const abs of sentinels) fs13.rmSync(abs, { force: true });
         return {
           status: "completed",
           detail: `indexed ${result2.written.length} run(s), ${result2.legacy.length} record-less run(s) classed legacy, removed ${sentinels.length} sentinel(s); run files not rewritten`,
-          paths
+          paths: paths2
         };
       }
     };
@@ -6362,16 +6362,16 @@ function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
       deleted.add(node.idx);
       continue;
     }
-    const body = [];
+    const body2 = [];
     for (let k = n + 1; k < scan.length; k += 1) {
       if (scan[k].indent <= node.indent) break;
-      if (scan[k].indent === node.keyCol) body.push(scan[k].idx);
+      if (scan[k].indent === node.keyCol) body2.push(scan[k].idx);
     }
-    if (body.length === 0) {
+    if (body2.length === 0) {
       deleted.add(node.idx);
       continue;
     }
-    const promote = body[0];
+    const promote = body2[0];
     promotedItems.add(node.idx);
     const promoted = lines[promote];
     if (promoted.length - promoted.trimStart().length !== node.keyCol) {
@@ -6534,16 +6534,16 @@ var init_upgrade_steps = __esm({
         const policy = {};
         let dropped = 0;
         for (const [key, value] of Object.entries(flat)) {
-          const canonical2 = cfg.canonicalPolicyKey(key);
-          if (!cfg.isPolicyKey(canonical2)) {
+          const canonical3 = cfg.canonicalPolicyKey(key);
+          if (!cfg.isPolicyKey(canonical3)) {
             dropped += 1;
             continue;
           }
-          if (cfg.findHostIdentity(canonical2, value) !== null) {
+          if (cfg.findHostIdentity(canonical3, value) !== null) {
             dropped += 1;
             continue;
           }
-          setByPath(policy, canonical2, value);
+          setByPath(policy, canonical3, value);
         }
         const targets = [];
         if (ctx.storage.project) targets.push(ctx.storage.project.config());
@@ -7502,11 +7502,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir2) {
-  const path125 = stableLockPath(runDir2);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path125), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path125)) return;
+  const path128 = stableLockPath(runDir2);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path128), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path128)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path125, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path128, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -7544,10 +7544,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path125) {
+function readLockHolder(path128) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path125, "utf8");
+    text = (0, import_node_fs.readFileSync)(path128, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -7572,18 +7572,18 @@ function describeReason(reason, holder) {
       return `a break file was left by ${who}, which is not alive.`;
   }
 }
-function createWithIdentity(path125, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path125), { recursive: true });
-  const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path125}.${holder.pid}.${holder.token}.tmp`;
+function createWithIdentity(path128, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path128), { recursive: true });
+  const body2 = JSON.stringify(holder) + "\n";
+  const tmp = `${path128}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
-    (0, import_node_fs.writeSync)(fd, body);
+    (0, import_node_fs.writeSync)(fd, body2);
   } finally {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path125);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path128);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -7597,23 +7597,23 @@ function createWithIdentity(path125, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path125, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path128, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
   }
   try {
-    (0, import_node_fs.writeSync)(fd2, body);
+    (0, import_node_fs.writeSync)(fd2, body2);
   } finally {
     (0, import_node_fs.closeSync)(fd2);
   }
   return true;
 }
-function removeIfToken(path125, token) {
-  const read = readLockHolder(path125);
+function removeIfToken(path128, token) {
+  const read = readLockHolder(path128);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path125);
+    (0, import_node_fs.unlinkSync)(path128);
     return true;
   } catch {
     return false;
@@ -7646,8 +7646,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path125, dead, state) {
-  const breakPath = breakFilePath(path125);
+function breakDeadHolder(path128, dead, state) {
+  const breakPath = breakFilePath(path128);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -7657,10 +7657,10 @@ function breakDeadHolder(path125, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path125);
+    const again = readLockHolder(path128);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path125);
+        (0, import_node_fs.unlinkSync)(path128);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -7670,17 +7670,17 @@ function breakDeadHolder(path125, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path125, state) {
+function attemptOnce(path128, state) {
   const me = newHolder();
-  if (createWithIdentity(path125, me, state.faults)) return { kind: "held", handle: { path: path125, holder: me } };
-  const read = readLockHolder(path125);
+  if (createWithIdentity(path128, me, state.faults)) return { kind: "held", handle: { path: path128, holder: me } };
+  const read = readLockHolder(path128);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path125, read.holder, state);
+  return breakDeadHolder(path128, read.holder, state);
 }
 function plan(opts) {
   return {
@@ -7689,48 +7689,48 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path125, timeoutMs, last) {
+function timeoutError(path128, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path125, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path125) : null);
+  return new StableLockTimeoutError(path128, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path128) : null);
 }
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path125, opts = {}) {
+function acquireExclusion(path128, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path125, state);
+    const r = attemptOnce(path128, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path125, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path128, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
-function holdsExclusionSync(path125) {
-  return (HELD_SYNC.get(path125) ?? 0) > 0;
+function holdsExclusionSync(path128) {
+  return (HELD_SYNC.get(path128) ?? 0) > 0;
 }
-function withExclusion(path125, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path125) ?? 0;
+function withExclusion(path128, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path128) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path125, depth + 1);
+    HELD_SYNC.set(path128, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path125, depth);
+      HELD_SYNC.set(path128, depth);
     }
   }
-  const handle = acquireExclusion(path125, opts);
-  HELD_SYNC.set(path125, 1);
+  const handle = acquireExclusion(path128, opts);
+  HELD_SYNC.set(path128, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path125);
+    HELD_SYNC.delete(path128);
     releaseExclusion(handle);
   }
 }
@@ -7753,11 +7753,11 @@ var init_stable_lock = __esm({
       "stuck-breaker"
     ]);
     StableLockTimeoutError = class extends Error {
-      constructor(path125, timeoutMs, reason, holder, clearCommand) {
+      constructor(path128, timeoutMs, reason, holder, clearCommand) {
         super(
-          `v1.4-lock: timed out waiting for ${path125} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+          `v1.4-lock: timed out waiting for ${path128} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
         );
-        this.path = path125;
+        this.path = path128;
         this.timeoutMs = timeoutMs;
         this.reason = reason;
         this.holder = holder;
@@ -7966,10 +7966,10 @@ function neutralCanonicalJson(value) {
   }
   return `{${parts.join(",")}}`;
 }
-function fnv1a32(input, seed) {
+function fnv1a32(input2, seed) {
   let hash3 = seed >>> 0;
-  for (let i = 0; i < input.length; i += 1) {
-    hash3 = (hash3 ^ input.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < input2.length; i += 1) {
+    hash3 = (hash3 ^ input2.charCodeAt(i)) >>> 0;
     hash3 = (hash3 << 1 >>> 0) + (hash3 << 4 >>> 0) + (hash3 << 7 >>> 0) + (hash3 << 8 >>> 0) + (hash3 << 24 >>> 0) + hash3 >>> 0;
   }
   return hash3 >>> 0;
@@ -7980,18 +7980,18 @@ function hex8(value) {
   return out;
 }
 function neutralFingerprint(value) {
-  const canonical2 = neutralCanonicalJson(value);
-  return `nfp1:${hex8(fnv1a32(canonical2, 2166136261))}${hex8(fnv1a32(canonical2, 16777619))}`;
+  const canonical3 = neutralCanonicalJson(value);
+  return `nfp1:${hex8(fnv1a32(canonical3, 2166136261))}${hex8(fnv1a32(canonical3, 16777619))}`;
 }
 function rotr32(value, bits) {
   return (value >>> bits | value << 32 - bits) >>> 0;
 }
-function utf8Bytes(input) {
+function utf8Bytes(input2) {
   const bytes = [];
-  for (let index = 0; index < input.length; index += 1) {
-    let code = input.charCodeAt(index);
-    if (code >= 55296 && code <= 56319 && index + 1 < input.length) {
-      const low = input.charCodeAt(index + 1);
+  for (let index = 0; index < input2.length; index += 1) {
+    let code = input2.charCodeAt(index);
+    if (code >= 55296 && code <= 56319 && index + 1 < input2.length) {
+      const low = input2.charCodeAt(index + 1);
       if (low >= 56320 && low <= 57343) {
         code = 65536 + (code - 55296) * 1024 + (low - 56320);
         index += 1;
@@ -8014,8 +8014,8 @@ function utf8Bytes(input) {
   }
   return bytes;
 }
-function neutralSha256Hex(input) {
-  const bytes = utf8Bytes(input);
+function neutralSha256Hex(input2) {
+  const bytes = utf8Bytes(input2);
   const bitLength = bytes.length * 8;
   bytes.push(128);
   while (bytes.length % 64 !== 56) bytes.push(0);
@@ -8104,15 +8104,15 @@ function neutralFreeze(value) {
   walk(value);
   return value;
 }
-function neutralOutcome(input) {
-  if (!isNeutralOutcomeType(input.type)) {
-    throw new Error(`neutralOutcome: unknown outcome type ${JSON.stringify(input.type)}`);
+function neutralOutcome(input2) {
+  if (!isNeutralOutcomeType(input2.type)) {
+    throw new Error(`neutralOutcome: unknown outcome type ${JSON.stringify(input2.type)}`);
   }
-  if (!isNeutralDisposition(input.disposition)) {
-    throw new Error(`neutralOutcome: unknown disposition ${JSON.stringify(input.disposition)}`);
+  if (!isNeutralDisposition(input2.disposition)) {
+    throw new Error(`neutralOutcome: unknown disposition ${JSON.stringify(input2.disposition)}`);
   }
-  const reason = input.reason_code === void 0 ? null : input.reason_code;
-  if (input.disposition === "succeeded") {
+  const reason = input2.reason_code === void 0 ? null : input2.reason_code;
+  if (input2.disposition === "succeeded") {
     if (reason !== null) {
       throw new Error(
         `neutralOutcome: disposition "succeeded" must not carry a reason_code (got ${JSON.stringify(reason)})`
@@ -8121,7 +8121,7 @@ function neutralOutcome(input) {
   } else {
     if (reason === null) {
       throw new Error(
-        `neutralOutcome: disposition ${JSON.stringify(input.disposition)} requires a reason_code`
+        `neutralOutcome: disposition ${JSON.stringify(input2.disposition)} requires a reason_code`
       );
     }
     if (!isNeutralReasonCode(reason)) {
@@ -8130,15 +8130,15 @@ function neutralOutcome(input) {
   }
   return neutralFreeze({
     schema_version: NEUTRAL_CONTRACTS_SCHEMA_VERSION,
-    type: input.type,
-    disposition: input.disposition,
+    type: input2.type,
+    disposition: input2.disposition,
     reason_code: reason,
-    assertions: [...input.assertions ?? []],
+    assertions: [...input2.assertions ?? []],
     binding: {
-      ...input.binding ?? {},
-      contract_version: input.binding?.contract_version ?? NEUTRAL_CONTRACT_VERSION
+      ...input2.binding ?? {},
+      contract_version: input2.binding?.contract_version ?? NEUTRAL_CONTRACT_VERSION
     },
-    facts: { ...input.facts ?? {} }
+    facts: { ...input2.facts ?? {} }
   });
 }
 function mapLegacyNeutralEventName(name) {
@@ -8572,44 +8572,44 @@ var init_neutral_runtime_contracts = __esm({
 });
 
 // src/domains/lifecycle/neutral-gate-policy.ts
-function freezeNeutralCapabilitySnapshot(input) {
-  if (!input.snapshot_hash) throw new Error("capability snapshot requires a snapshot_hash");
-  if (!input.host_id) throw new Error("capability snapshot requires a host_id");
+function freezeNeutralCapabilitySnapshot(input2) {
+  if (!input2.snapshot_hash) throw new Error("capability snapshot requires a snapshot_hash");
+  if (!input2.host_id) throw new Error("capability snapshot requires a host_id");
   return neutralFreeze({
     schema_version: "guild.host_capability_snapshot.v1",
-    snapshot_hash: input.snapshot_hash,
-    host_id: input.host_id,
-    host_version: input.host_version,
-    capabilities: input.capabilities.map((fact2) => ({
+    snapshot_hash: input2.snapshot_hash,
+    host_id: input2.host_id,
+    host_version: input2.host_version,
+    capabilities: input2.capabilities.map((fact2) => ({
       capability_id: fact2.capability_id,
       supported: fact2.supported,
       authenticated: fact2.authenticated
     }))
   });
 }
-function neutralCapabilitySnapshotHash(snapshot) {
-  const semantic = snapshot.capabilities.map((fact2) => ({
+function neutralCapabilitySnapshotHash(snapshot2) {
+  const semantic = snapshot2.capabilities.map((fact2) => ({
     capability_id: fact2.capability_id,
     supported: fact2.supported,
     authenticated: fact2.authenticated
   })).sort((a, b) => a.capability_id < b.capability_id ? -1 : a.capability_id > b.capability_id ? 1 : 0);
   return neutralFingerprint(semantic);
 }
-function findFact(snapshot, capabilityId) {
-  return snapshot.capabilities.find((fact2) => fact2.capability_id === capabilityId);
+function findFact(snapshot2, capabilityId) {
+  return snapshot2.capabilities.find((fact2) => fact2.capability_id === capabilityId);
 }
-function bindingFor(request, snapshot) {
+function bindingFor(request, snapshot2) {
   return {
     operation_id: request.operation_id,
-    host_id: snapshot?.host_id,
-    host_version: snapshot?.host_version,
-    capability_snapshot_hash: snapshot?.snapshot_hash,
+    host_id: snapshot2?.host_id,
+    host_version: snapshot2?.host_version,
+    capability_snapshot_hash: snapshot2?.snapshot_hash,
     contract_version: NEUTRAL_CONTRACT_VERSION
   };
 }
-function evaluateNeutralCapability(request, snapshot) {
-  const fact2 = findFact(snapshot, request.required_capability);
-  const binding = bindingFor(request, snapshot);
+function evaluateNeutralCapability(request, snapshot2) {
+  const fact2 = findFact(snapshot2, request.required_capability);
+  const binding = bindingFor(request, snapshot2);
   if (fact2 === void 0 || !fact2.supported) {
     return neutralOutcome({
       type: "guild.capability_outcome.v1",
@@ -8660,8 +8660,8 @@ function evaluateNeutralCapability(request, snapshot) {
     }
   });
 }
-function evaluateNeutralPolicy(request, policy, snapshot) {
-  const binding = bindingFor(request, snapshot);
+function evaluateNeutralPolicy(request, policy, snapshot2) {
+  const binding = bindingFor(request, snapshot2);
   const decisionInputs = {
     operation: request.operation,
     operation_class: request.operation_class,
@@ -8715,8 +8715,8 @@ function evaluateNeutralPolicy(request, policy, snapshot) {
     }
   });
 }
-function evaluateNeutralGate(gate, request, snapshot) {
-  const binding = bindingFor(request, snapshot);
+function evaluateNeutralGate(gate, request, snapshot2) {
+  const binding = bindingFor(request, snapshot2);
   const unsatisfied = gate.required_conditions.filter(
     (condition) => request.satisfied_conditions.indexOf(condition) === -1
   );
@@ -8752,10 +8752,10 @@ function evaluateNeutralGate(gate, request, snapshot) {
     }
   });
 }
-function evaluateNeutralAdmission(input) {
-  const capability2 = evaluateNeutralCapability(input.request, input.snapshot);
+function evaluateNeutralAdmission(input2) {
+  const capability2 = evaluateNeutralCapability(input2.request, input2.snapshot);
   if (capability2.disposition !== "succeeded") return capability2;
-  const policy = evaluateNeutralPolicy(input.request, input.policy, input.snapshot);
+  const policy = evaluateNeutralPolicy(input2.request, input2.policy, input2.snapshot);
   if (policy.disposition !== "succeeded") {
     return neutralOutcome({
       type: policy.type,
@@ -8766,7 +8766,7 @@ function evaluateNeutralAdmission(input) {
       facts: { ...policy.facts, capability_supported: true }
     });
   }
-  return evaluateNeutralGate(input.gate, input.request, input.snapshot);
+  return evaluateNeutralGate(input2.gate, input2.request, input2.snapshot);
 }
 var init_neutral_gate_policy = __esm({
   "src/domains/lifecycle/neutral-gate-policy.ts"() {
@@ -8779,49 +8779,49 @@ function neutralAdmissionContextSnapshotHash(context) {
   const carried = context?.snapshot?.snapshot_hash;
   return typeof carried === "string" && carried.length > 0 ? carried : void 0;
 }
-function neutralInitialLifecycleState(input) {
-  if (!input.run_id) {
+function neutralInitialLifecycleState(input2) {
+  if (!input2.run_id) {
     throw new Error("neutralInitialLifecycleState: run_id must be a non-empty string");
   }
-  if (!input.capability_snapshot_hash) {
+  if (!input2.capability_snapshot_hash) {
     throw new Error(
       "neutralInitialLifecycleState: capability_snapshot_hash must be a non-empty string"
     );
   }
-  if (!isNeutralLifecyclePhase(input.phase)) {
+  if (!isNeutralLifecyclePhase(input2.phase)) {
     throw new Error(
-      `neutralInitialLifecycleState: unknown lifecycle phase ${JSON.stringify(input.phase)}`
+      `neutralInitialLifecycleState: unknown lifecycle phase ${JSON.stringify(input2.phase)}`
     );
   }
-  for (const rule of input.not_applicable_rules ?? []) {
+  for (const rule of input2.not_applicable_rules ?? []) {
     if (!rule.rule_id || !rule.applies_to_observation) {
       throw new Error(
         "neutralInitialLifecycleState: every not_applicable rule needs a rule_id and an applies_to_observation"
       );
     }
   }
-  if (input.admission_context !== void 0) {
-    const contextHash = neutralAdmissionContextSnapshotHash(input.admission_context);
-    if (contextHash !== input.capability_snapshot_hash) {
+  if (input2.admission_context !== void 0) {
+    const contextHash = neutralAdmissionContextSnapshotHash(input2.admission_context);
+    if (contextHash !== input2.capability_snapshot_hash) {
       throw new Error(
-        `neutralInitialLifecycleState: admission_context.snapshot.snapshot_hash ${JSON.stringify(contextHash ?? null)} must equal capability_snapshot_hash ${JSON.stringify(input.capability_snapshot_hash)} \u2014 exactly one snapshot binds a run`
+        `neutralInitialLifecycleState: admission_context.snapshot.snapshot_hash ${JSON.stringify(contextHash ?? null)} must equal capability_snapshot_hash ${JSON.stringify(input2.capability_snapshot_hash)} \u2014 exactly one snapshot binds a run`
       );
     }
   }
   return neutralFreeze({
     schema_version: "guild.lifecycle_state.v1",
-    run_id: input.run_id,
-    capability_snapshot_hash: input.capability_snapshot_hash,
-    phase: input.phase,
+    run_id: input2.run_id,
+    capability_snapshot_hash: input2.capability_snapshot_hash,
+    phase: input2.phase,
     status: "open",
     applied_transitions: [],
     checkpoint_sequence: 0,
     gate_outcomes: {},
     observations: {},
-    required_gate_ids: [...input.required_gate_ids ?? []],
-    required_observations: [...input.required_observations ?? []],
-    admission_context: input.admission_context ?? null,
-    not_applicable_rules: [...input.not_applicable_rules ?? []]
+    required_gate_ids: [...input2.required_gate_ids ?? []],
+    required_observations: [...input2.required_observations ?? []],
+    admission_context: input2.admission_context ?? null,
+    not_applicable_rules: [...input2.not_applicable_rules ?? []]
   });
 }
 function neutralLifecycleSemanticView(state) {
@@ -9543,19 +9543,19 @@ function unrecognizedNeutralHostFields(identity) {
   return offenders;
 }
 function neutralJournalGenesis(authority2) {
-  const canonical2 = {
+  const canonical3 = {
     schema: NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA,
     anchor: "journal_genesis",
     journal: authority2.receipt_journal_id,
     first_sequence: authority2.receipt_sequence_range?.first ?? null
   };
   for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    canonical2[field] = authority2.identity[field] ?? null;
+    canonical3[field] = authority2.identity[field] ?? null;
   }
-  return `nec1:${neutralFingerprint(canonical2).slice("nfp1:".length)}`;
+  return `nec1:${neutralFingerprint(canonical3).slice("nfp1:".length)}`;
 }
 function neutralJournalEntryCommitment(authority2, previous, entry) {
-  const canonical2 = {
+  const canonical3 = {
     schema: NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA,
     anchor: "journal_entry",
     journal: authority2.receipt_journal_id,
@@ -9567,12 +9567,12 @@ function neutralJournalEntryCommitment(authority2, previous, entry) {
     reason_code: entry.reason_code ?? null
   };
   for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    canonical2[field] = authority2.identity[field] ?? null;
+    canonical3[field] = authority2.identity[field] ?? null;
   }
-  return `nec1:${neutralFingerprint(canonical2).slice("nfp1:".length)}`;
+  return `nec1:${neutralFingerprint(canonical3).slice("nfp1:".length)}`;
 }
 function neutralAttestationDigest(authority2, attestation) {
-  const canonical2 = {
+  const canonical3 = {
     schema: NEUTRAL_ATTESTATION_REF_SCHEMA,
     attestor: attestation.attestor_id,
     journal: authority2.receipt_journal_id,
@@ -9582,9 +9582,9 @@ function neutralAttestationDigest(authority2, attestation) {
     last_sequence: authority2.receipt_sequence_range?.last ?? null
   };
   for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    canonical2[field] = authority2.identity[field] ?? null;
+    canonical3[field] = authority2.identity[field] ?? null;
   }
-  return `nad1:${neutralCanonicalDigest(canonical2)}`;
+  return `nad1:${neutralCanonicalDigest(canonical3)}`;
 }
 function neutralAttestationReference(authority2, attestation) {
   return `${NEUTRAL_ATTESTATION_REF_SCHEMA}:${attestation.attestor_id}@${neutralAttestationDigest(authority2, attestation)}`;
@@ -10980,7 +10980,7 @@ function tokenizeNeutralSource(source) {
   return tokenizeNeutralSourceWithDiagnostics(source).tokens;
 }
 function tokenizeNeutralSourceWithDiagnostics(source) {
-  const tokens = [];
+  const tokens2 = [];
   const ambiguities = [];
   const templateDepths = [];
   let braceDepth = 0;
@@ -11002,7 +11002,7 @@ function tokenizeNeutralSourceWithDiagnostics(source) {
       continue;
     }
     if (ch === "/") {
-      const reading = readSlashAs(tokens[tokens.length - 1], tokens[tokens.length - 2]);
+      const reading = readSlashAs(tokens2[tokens2.length - 1], tokens2[tokens2.length - 2]);
       if (reading === "regex") {
         const scan = scanRegexLiteral(source, i);
         if (scan.closed) {
@@ -11024,30 +11024,30 @@ function tokenizeNeutralSourceWithDiagnostics(source) {
     }
     if (ch === '"' || ch === "'") {
       let j = i + 1;
-      let body = "";
+      let body2 = "";
       while (j < source.length) {
         const c = source.charAt(j);
         if (c === "\\") {
-          body += source.charAt(j + 1);
+          body2 += source.charAt(j + 1);
           j += 2;
           continue;
         }
         if (c === ch || c === "\n") break;
-        body += c;
+        body2 += c;
         j += 1;
       }
-      tokens.push({ kind: "string", value: body });
+      tokens2.push({ kind: "string", value: body2 });
       i = j + 1;
       continue;
     }
     if (ch === "`") {
       let j = i + 1;
-      let body = "";
+      let body2 = "";
       let opened = false;
       while (j < source.length) {
         const c = source.charAt(j);
         if (c === "\\") {
-          body += source.charAt(j + 1);
+          body2 += source.charAt(j + 1);
           j += 2;
           continue;
         }
@@ -11056,14 +11056,14 @@ function tokenizeNeutralSourceWithDiagnostics(source) {
           break;
         }
         if (c === "`") break;
-        body += c;
+        body2 += c;
         j += 1;
       }
-      tokens.push({ kind: "string", value: body });
+      tokens2.push({ kind: "string", value: body2 });
       if (opened) {
         templateDepths.push(braceDepth);
         braceDepth += 1;
-        tokens.push({ kind: "punct", value: "{" });
+        tokens2.push({ kind: "punct", value: "{" });
         i = j + 2;
       } else {
         i = j + 1;
@@ -11094,7 +11094,7 @@ function tokenizeNeutralSourceWithDiagnostics(source) {
           hidden_text: `${source.slice(i, j)} decodes to ${value}`
         });
       }
-      tokens.push({ kind: "ident", value });
+      tokens2.push({ kind: "ident", value });
       i = j;
       continue;
     }
@@ -11103,14 +11103,14 @@ function tokenizeNeutralSourceWithDiagnostics(source) {
         kind: "undecodable_escape",
         hidden_text: source.slice(i, Math.min(i + 12, source.length))
       });
-      tokens.push({ kind: "punct", value: ch });
+      tokens2.push({ kind: "punct", value: ch });
       i += 1;
       continue;
     }
     if (ch >= "0" && ch <= "9") {
       let j = i;
       while (j < source.length && (isIdentPart(source.charAt(j)) || source.charAt(j) === ".")) j += 1;
-      tokens.push({ kind: "ident", value: "0" });
+      tokens2.push({ kind: "ident", value: "0" });
       i = j;
       continue;
     }
@@ -11119,14 +11119,14 @@ function tokenizeNeutralSourceWithDiagnostics(source) {
       braceDepth -= 1;
       if (templateDepths.length > 0 && templateDepths[templateDepths.length - 1] === braceDepth) {
         templateDepths.pop();
-        tokens.push({ kind: "punct", value: "}" });
+        tokens2.push({ kind: "punct", value: "}" });
         let j = i + 1;
-        let body = "";
+        let body2 = "";
         let reopened = false;
         while (j < source.length) {
           const c = source.charAt(j);
           if (c === "\\") {
-            body += source.charAt(j + 1);
+            body2 += source.charAt(j + 1);
             j += 2;
             continue;
           }
@@ -11135,14 +11135,14 @@ function tokenizeNeutralSourceWithDiagnostics(source) {
             break;
           }
           if (c === "`") break;
-          body += c;
+          body2 += c;
           j += 1;
         }
-        tokens.push({ kind: "string", value: body });
+        tokens2.push({ kind: "string", value: body2 });
         if (reopened) {
           templateDepths.push(braceDepth);
           braceDepth += 1;
-          tokens.push({ kind: "punct", value: "{" });
+          tokens2.push({ kind: "punct", value: "{" });
           i = j + 2;
         } else {
           i = j + 1;
@@ -11150,10 +11150,10 @@ function tokenizeNeutralSourceWithDiagnostics(source) {
         continue;
       }
     }
-    tokens.push({ kind: "punct", value: ch });
+    tokens2.push({ kind: "punct", value: ch });
     i += 1;
   }
-  return { tokens, ambiguities };
+  return { tokens: tokens2, ambiguities };
 }
 function bracketDelta(token) {
   if (token.kind !== "punct") return 0;
@@ -11161,11 +11161,11 @@ function bracketDelta(token) {
   if (CLOSERS.indexOf(token.value) !== -1) return -1;
   return 0;
 }
-function firstArgumentTokens(tokens, openIndex) {
+function firstArgumentTokens(tokens2, openIndex) {
   const collected = [];
   let depth = 1;
-  for (let j = openIndex + 1; j < tokens.length; j += 1) {
-    const token = tokens[j];
+  for (let j = openIndex + 1; j < tokens2.length; j += 1) {
+    const token = tokens2[j];
     const delta = bracketDelta(token);
     if (delta > 0) depth += 1;
     else if (delta < 0) {
@@ -11177,11 +11177,11 @@ function firstArgumentTokens(tokens, openIndex) {
   }
   return void 0;
 }
-function typedImportCastSpecifier(tokens, openIndex) {
+function typedImportCastSpecifier(tokens2, openIndex) {
   let depth = 0;
   let close = -1;
-  for (let i = openIndex; i < tokens.length; i += 1) {
-    const delta = bracketDelta(tokens[i]);
+  for (let i = openIndex; i < tokens2.length; i += 1) {
+    const delta = bracketDelta(tokens2[i]);
     depth += delta;
     if (depth === 0 && delta < 0) {
       close = i;
@@ -11189,15 +11189,15 @@ function typedImportCastSpecifier(tokens, openIndex) {
     }
   }
   if (close === -1) return void 0;
-  const [asTok, typeofTok, importTok, open, spec, end] = tokens.slice(close + 1, close + 7);
+  const [asTok, typeofTok, importTok, open, spec, end] = tokens2.slice(close + 1, close + 7);
   return asTok?.kind === "ident" && asTok.value === "as" && typeofTok?.kind === "ident" && typeofTok.value === "typeof" && importTok?.kind === "ident" && importTok.value === "import" && open?.kind === "punct" && open.value === "(" && spec?.kind === "string" && spec.value.length > 0 && end?.kind === "punct" && end.value === ")" ? spec.value : void 0;
 }
-function describeTokens(tokens) {
-  const rendered = tokens.map((token) => token.kind === "string" ? `"${token.value}"` : token.value).join(" ");
+function describeTokens(tokens2) {
+  const rendered = tokens2.map((token) => token.kind === "string" ? `"${token.value}"` : token.value).join(" ");
   return rendered.length > 80 ? `${rendered.slice(0, 77)}...` : rendered;
 }
 function extractNeutralImportEdges(source) {
-  const tokens = tokenizeNeutralSource(source);
+  const tokens2 = tokenizeNeutralSource(source);
   const edges = [];
   const seen = [];
   const push = (edge) => {
@@ -11210,25 +11210,25 @@ function extractNeutralImportEdges(source) {
     if (specifier.length > 0) push({ kind: "resolved", specifier, form });
     else push({ kind: "unresolved", form, detail: "empty specifier" });
   };
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index];
+  for (let index = 0; index < tokens2.length; index += 1) {
+    const token = tokens2[index];
     if (token.kind !== "ident") continue;
     const isImport = token.value === "import";
     const isExport = token.value === "export";
     const isRequire = token.value === "require";
     if (!isImport && !isExport && !isRequire) continue;
-    const next = tokens[index + 1];
+    const next = tokens2[index + 1];
     if (next === void 0) {
       if (isRequire) push({ kind: "unresolved", form: "require", detail: "require used as a value" });
       continue;
     }
-    const optional = next.kind === "punct" && next.value === "?" && tokens[index + 2]?.kind === "punct" && tokens[index + 2]?.value === "." && tokens[index + 3]?.kind === "punct" && tokens[index + 3]?.value === "(";
+    const optional = next.kind === "punct" && next.value === "?" && tokens2[index + 2]?.kind === "punct" && tokens2[index + 2]?.value === "." && tokens2[index + 3]?.kind === "punct" && tokens2[index + 3]?.value === "(";
     const plainCall = next.kind === "punct" && next.value === "(";
     if ((isImport || isRequire) && (plainCall || optional)) {
       const callee = isImport ? "import" : "require";
       const form = optional ? `${callee}${OPTIONAL_CALL}` : `${callee}()`;
       const openIndex = optional ? index + 3 : index + 1;
-      const argument = firstArgumentTokens(tokens, openIndex);
+      const argument = firstArgumentTokens(tokens2, openIndex);
       if (argument === void 0) {
         push({ kind: "unresolved", form, detail: "unterminated call" });
       } else if (argument.length === 0) {
@@ -11236,7 +11236,7 @@ function extractNeutralImportEdges(source) {
       } else if (argument.length === 1 && argument[0].kind === "string") {
         add(argument[0].value, form);
       } else {
-        const cast = typedImportCastSpecifier(tokens, openIndex);
+        const cast = typedImportCastSpecifier(tokens2, openIndex);
         if (cast !== void 0) {
           add(cast, form);
         } else {
@@ -11263,8 +11263,8 @@ function extractNeutralImportEdges(source) {
       continue;
     }
     let depth = 0;
-    for (let j = index + 1; j < tokens.length; j += 1) {
-      const candidate = tokens[j];
+    for (let j = index + 1; j < tokens2.length; j += 1) {
+      const candidate = tokens2[j];
       const delta = bracketDelta(candidate);
       if (delta < 0 && depth === 0) break;
       depth += delta;
@@ -11274,7 +11274,7 @@ function extractNeutralImportEdges(source) {
         break;
       }
       if (candidate.kind === "ident" && candidate.value === "from") {
-        const specifier = tokens[j + 1];
+        const specifier = tokens2[j + 1];
         if (specifier !== void 0 && specifier.kind === "string") {
           add(specifier.value, isExport ? "export from" : "import from");
         }
@@ -11291,18 +11291,18 @@ function isNumericToken(token) {
   const first = token.value.charAt(0);
   return first >= "0" && first <= "9";
 }
-function isTypeDeclarationHead(tokens, index) {
-  const token = tokens[index];
+function isTypeDeclarationHead(tokens2, index) {
+  const token = tokens2[index];
   if (token === void 0 || token.kind !== "ident" || token.value !== "module") return false;
-  const previous = tokens[index - 1];
+  const previous = tokens2[index - 1];
   if (previous !== void 0 && previous.kind === "ident" && previous.value === "declare") return true;
-  const next = tokens[index + 1];
+  const next = tokens2[index + 1];
   return next !== void 0 && next.kind === "string";
 }
-function matchingCloseIndex(tokens, openIndex) {
+function matchingCloseIndex(tokens2, openIndex) {
   let depth = 0;
-  for (let j = openIndex; j < tokens.length; j += 1) {
-    const delta = bracketDelta(tokens[j]);
+  for (let j = openIndex; j < tokens2.length; j += 1) {
+    const delta = bracketDelta(tokens2[j]);
     if (delta > 0) depth += 1;
     else if (delta < 0) {
       depth -= 1;
@@ -11314,28 +11314,28 @@ function matchingCloseIndex(tokens, openIndex) {
 function isPunct(token, value) {
   return token !== void 0 && token.kind === "punct" && token.value === value;
 }
-function isParameterList(tokens, openIndex) {
-  const close = matchingCloseIndex(tokens, openIndex);
+function isParameterList(tokens2, openIndex) {
+  const close = matchingCloseIndex(tokens2, openIndex);
   if (close === -1) return false;
-  const previous = tokens[openIndex - 1];
-  const beforePrevious = tokens[openIndex - 2];
+  const previous = tokens2[openIndex - 1];
+  const beforePrevious = tokens2[openIndex - 2];
   if (previous !== void 0 && previous.kind === "ident" && previous.value === "function") return true;
   if (previous !== void 0 && previous.kind === "ident" && beforePrevious !== void 0 && beforePrevious.kind === "ident" && beforePrevious.value === "function") {
     return true;
   }
   const atValueStart = previous === void 0 || previous.kind === "punct" && NEUTRAL_VALUE_START_PUNCT.indexOf(previous.value) !== -1;
   if (!atValueStart) return false;
-  const arrow = isPunct(tokens[close + 1], "=") && isPunct(tokens[close + 2], ">");
-  const annotated = isPunct(tokens[close + 1], ":");
+  const arrow = isPunct(tokens2[close + 1], "=") && isPunct(tokens2[close + 2], ">");
+  const annotated = isPunct(tokens2[close + 1], ":");
   return arrow || annotated;
 }
 function pushUnique(list, value) {
   if (value.length > 0 && list.indexOf(value) === -1) list.push(value);
 }
-function collectParameterNames(tokens, openIndex, close, into) {
+function collectParameterNames(tokens2, openIndex, close, into) {
   let expectBinding = true;
   for (let j = openIndex + 1; j < close; j += 1) {
-    const token = tokens[j];
+    const token = tokens2[j];
     if (token.kind === "punct") {
       if (token.value === ",") expectBinding = true;
       else if (token.value === ":" || token.value === "=" || token.value === ".") expectBinding = false;
@@ -11351,11 +11351,11 @@ function collectParameterNames(tokens, openIndex, close, into) {
     }
   }
 }
-function collectTypeParameterNames(tokens, openIndex, into) {
+function collectTypeParameterNames(tokens2, openIndex, into) {
   let depth = 0;
   let expectBinding = true;
-  for (let j = openIndex; j < tokens.length; j += 1) {
-    const token = tokens[j];
+  for (let j = openIndex; j < tokens2.length; j += 1) {
+    const token = tokens2[j];
     if (token.kind === "punct") {
       if (token.value === "<") depth += 1;
       else if (token.value === ">") {
@@ -11372,9 +11372,9 @@ function collectTypeParameterNames(tokens, openIndex, into) {
     }
   }
 }
-function collectImportBindings(tokens, importIndex, into) {
-  for (let j = importIndex + 1; j < tokens.length; j += 1) {
-    const token = tokens[j];
+function collectImportBindings(tokens2, importIndex, into) {
+  for (let j = importIndex + 1; j < tokens2.length; j += 1) {
+    const token = tokens2[j];
     if (token.kind === "string") return;
     if (token.kind === "punct" && (token.value === ";" || token.value === "(")) return;
     if (token.kind !== "ident") continue;
@@ -11382,11 +11382,11 @@ function collectImportBindings(tokens, importIndex, into) {
     if (!isNeutralLanguageWord(token.value)) pushUnique(into, token.value);
   }
 }
-function collectDeclaratorNames(tokens, keywordIndex, into) {
+function collectDeclaratorNames(tokens2, keywordIndex, into) {
   let depth = 0;
   let annotating = false;
-  for (let j = keywordIndex + 1; j < tokens.length; j += 1) {
-    const token = tokens[j];
+  for (let j = keywordIndex + 1; j < tokens2.length; j += 1) {
+    const token = tokens2[j];
     const delta = bracketDelta(token);
     if (delta < 0 && depth === 0) return;
     if (token.kind === "punct") {
@@ -11401,52 +11401,52 @@ function collectDeclaratorNames(tokens, keywordIndex, into) {
     if (!annotating && !isNeutralLanguageWord(token.value)) pushUnique(into, token.value);
   }
 }
-function collectNeutralBoundNames(tokens) {
+function collectNeutralBoundNames(tokens2) {
   const bound = [];
-  for (let i = 0; i < tokens.length; i += 1) {
-    const token = tokens[i];
+  for (let i = 0; i < tokens2.length; i += 1) {
+    const token = tokens2[i];
     if (token.kind === "punct") {
-      if (token.value === "(" && isParameterList(tokens, i)) {
-        collectParameterNames(tokens, i, matchingCloseIndex(tokens, i), bound);
+      if (token.value === "(" && isParameterList(tokens2, i)) {
+        collectParameterNames(tokens2, i, matchingCloseIndex(tokens2, i), bound);
       }
       continue;
     }
     if (token.kind !== "ident") continue;
-    if (isPunct(tokens[i + 1], "=") && isPunct(tokens[i + 2], ">") && !isNeutralLanguageWord(token.value)) {
+    if (isPunct(tokens2[i + 1], "=") && isPunct(tokens2[i + 2], ">") && !isNeutralLanguageWord(token.value)) {
       pushUnique(bound, token.value);
     }
     if (token.value === "import") {
-      collectImportBindings(tokens, i, bound);
+      collectImportBindings(tokens2, i, bound);
       continue;
     }
     if (token.value === "function" || token.value === "class" || token.value === "interface" || token.value === "type" || token.value === "enum" || token.value === "namespace") {
-      const name = tokens[i + 1];
+      const name = tokens2[i + 1];
       if (name !== void 0 && name.kind === "ident") {
         pushUnique(bound, name.value);
-        if (isPunct(tokens[i + 2], "<")) collectTypeParameterNames(tokens, i + 2, bound);
+        if (isPunct(tokens2[i + 2], "<")) collectTypeParameterNames(tokens2, i + 2, bound);
       }
       continue;
     }
-    if (token.value === "catch" && isPunct(tokens[i + 1], "(")) {
-      const binding = tokens[i + 2];
+    if (token.value === "catch" && isPunct(tokens2[i + 1], "(")) {
+      const binding = tokens2[i + 2];
       if (binding !== void 0 && binding.kind === "ident") pushUnique(bound, binding.value);
       continue;
     }
     if (token.value === "const" || token.value === "let" || token.value === "var") {
-      collectDeclaratorNames(tokens, i, bound);
+      collectDeclaratorNames(tokens2, i, bound);
       continue;
     }
   }
   return bound;
 }
-function describeCallee(tokens, openIndex) {
+function describeCallee(tokens2, openIndex) {
   const from = openIndex - 6 < 0 ? 0 : openIndex - 6;
-  return describeTokens(tokens.slice(from, openIndex + 1));
+  return describeTokens(tokens2.slice(from, openIndex + 1));
 }
-function matchingOpenIndex(tokens, closeIndex) {
+function matchingOpenIndex(tokens2, closeIndex) {
   let depth = 0;
   for (let j = closeIndex; j >= 0; j -= 1) {
-    const delta = bracketDelta(tokens[j]);
+    const delta = bracketDelta(tokens2[j]);
     if (delta < 0) depth += 1;
     else if (delta > 0) {
       depth -= 1;
@@ -11455,33 +11455,33 @@ function matchingOpenIndex(tokens, closeIndex) {
   }
   return -1;
 }
-function isMemberAccessBracket(tokens, openIndex) {
-  if (isPunct(tokens[openIndex + 1], "]")) return false;
-  const previous = tokens[openIndex - 1];
+function isMemberAccessBracket(tokens2, openIndex) {
+  if (isPunct(tokens2[openIndex + 1], "]")) return false;
+  const previous = tokens2[openIndex - 1];
   if (previous === void 0) return false;
   if (previous.kind === "string") return true;
   if (previous.kind === "punct") {
     if (previous.value === "]" || previous.value === ")") return true;
-    return previous.value === "." && isPunct(tokens[openIndex - 2], "?");
+    return previous.value === "." && isPunct(tokens2[openIndex - 2], "?");
   }
   return !isNeutralLanguageWord(previous.value);
 }
-function baseEndIndex(tokens, at) {
-  if (isPunct(tokens[at - 1], ".") && isPunct(tokens[at - 2], "?")) return at - 3;
+function baseEndIndex(tokens2, at) {
+  if (isPunct(tokens2[at - 1], ".") && isPunct(tokens2[at - 2], "?")) return at - 3;
   return at - 1;
 }
-function resolveBaseRoot(tokens, endIndex, classify) {
+function resolveBaseRoot(tokens2, endIndex, classify) {
   if (endIndex < 0) return { kind: "unresolvable", detail: "no base expression" };
-  const token = tokens[endIndex];
+  const token = tokens2[endIndex];
   if (token === void 0) return { kind: "unresolvable", detail: "no base expression" };
   if (token.kind === "string") {
     return { kind: "unresolvable", detail: "string literal base" };
   }
   if (token.kind === "ident") {
     if (isNumericToken(token)) return { kind: "unresolvable", detail: "numeric literal base" };
-    if (isPunct(tokens[endIndex - 1], ".")) {
-      const objectEnd = isPunct(tokens[endIndex - 2], "?") ? endIndex - 3 : endIndex - 2;
-      return resolveBaseRoot(tokens, objectEnd, classify);
+    if (isPunct(tokens2[endIndex - 1], ".")) {
+      const objectEnd = isPunct(tokens2[endIndex - 2], "?") ? endIndex - 3 : endIndex - 2;
+      return resolveBaseRoot(tokens2, objectEnd, classify);
     }
     if (isNeutralLanguageWord(token.value)) {
       return { kind: "unresolvable", detail: `keyword base ${token.value}` };
@@ -11489,24 +11489,24 @@ function resolveBaseRoot(tokens, endIndex, classify) {
     return classify(token.value);
   }
   if (token.value === "]") {
-    const open = matchingOpenIndex(tokens, endIndex);
+    const open = matchingOpenIndex(tokens2, endIndex);
     if (open <= 0) return { kind: "unresolvable", detail: "unbalanced bracket base" };
-    if (isMemberAccessBracket(tokens, open)) {
-      return resolveBaseRoot(tokens, baseEndIndex(tokens, open), classify);
+    if (isMemberAccessBracket(tokens2, open)) {
+      return resolveBaseRoot(tokens2, baseEndIndex(tokens2, open), classify);
     }
     return { kind: "unresolvable", detail: "array literal base" };
   }
   if (token.value === ")") {
-    const open = matchingOpenIndex(tokens, endIndex);
+    const open = matchingOpenIndex(tokens2, endIndex);
     if (open <= 0) return { kind: "unresolvable", detail: "unbalanced parenthesis base" };
-    const before = tokens[open - 1];
+    const before = tokens2[open - 1];
     if (before !== void 0 && before.kind === "ident" && !isNumericToken(before) && NEUTRAL_NON_CALLEE_WORDS.indexOf(before.value) === -1 && !isNeutralLanguageWord(before.value)) {
-      return resolveBaseRoot(tokens, open - 1, classify);
+      return resolveBaseRoot(tokens2, open - 1, classify);
     }
     if (before !== void 0 && before.kind === "punct" && (before.value === ")" || before.value === "]")) {
       return { kind: "unresolvable", detail: "call on an unresolvable callee" };
     }
-    const first = tokens[open + 1];
+    const first = tokens2[open + 1];
     if (first === void 0) return { kind: "unresolvable", detail: "empty group base" };
     if (first.kind === "ident" && first.value === "typeof") return { kind: "type_position" };
     if (first.kind === "ident" && first.value === "new") {
@@ -11519,67 +11519,67 @@ function resolveBaseRoot(tokens, endIndex, classify) {
   }
   return { kind: "unresolvable", detail: `base token ${token.value}` };
 }
-function usageAt(tokens, index) {
-  const next = tokens[index + 1];
+function usageAt(tokens2, index) {
+  const next = tokens2[index + 1];
   if (next === void 0 || next.kind !== "punct") return "reference";
   if (next.value === "(") return "call";
   if (next.value === ".") return "member";
   if (next.value === "[") return "computed_member";
-  if (next.value === "?" && (isPunct(tokens[index + 2], ".") || isPunct(tokens[index + 2], "("))) {
+  if (next.value === "?" && (isPunct(tokens2[index + 2], ".") || isPunct(tokens2[index + 2], "("))) {
     return "optional_member";
   }
   return "reference";
 }
-function isAssignmentEquals(tokens, index) {
-  const token = tokens[index];
+function isAssignmentEquals(tokens2, index) {
+  const token = tokens2[index];
   if (token === void 0 || token.kind !== "punct" || token.value !== "=") return false;
-  if (isPunct(tokens[index + 1], "=") || isPunct(tokens[index + 1], ">")) return false;
-  const previous = tokens[index - 1];
+  if (isPunct(tokens2[index + 1], "=") || isPunct(tokens2[index + 1], ">")) return false;
+  const previous = tokens2[index - 1];
   if (previous !== void 0 && previous.kind === "punct") {
     return "=!<>+-*/%&|^".indexOf(previous.value) === -1;
   }
   return true;
 }
-function findAssignmentEquals(tokens, start) {
+function findAssignmentEquals(tokens2, start) {
   let depth = 0;
-  for (let j = start; j < tokens.length; j += 1) {
-    const delta = bracketDelta(tokens[j]);
+  for (let j = start; j < tokens2.length; j += 1) {
+    const delta = bracketDelta(tokens2[j]);
     if (delta < 0 && depth === 0) return -1;
     depth += delta;
     if (depth !== 0) continue;
-    if (isPunct(tokens[j], ";")) return -1;
-    if (isAssignmentEquals(tokens, j)) return j;
+    if (isPunct(tokens2[j], ";")) return -1;
+    if (isAssignmentEquals(tokens2, j)) return j;
   }
   return -1;
 }
-function statementEnd(tokens, start) {
+function statementEnd(tokens2, start) {
   let depth = 0;
-  for (let j = start; j < tokens.length; j += 1) {
-    const delta = bracketDelta(tokens[j]);
+  for (let j = start; j < tokens2.length; j += 1) {
+    const delta = bracketDelta(tokens2[j]);
     if (delta < 0 && depth === 0) return j;
     depth += delta;
-    if (depth === 0 && isPunct(tokens[j], ";")) return j;
+    if (depth === 0 && isPunct(tokens2[j], ";")) return j;
   }
-  return tokens.length;
+  return tokens2.length;
 }
-function findFunctionBodyOpen(tokens, start) {
+function findFunctionBodyOpen(tokens2, start) {
   let j = start;
-  while (j < tokens.length) {
-    if (isPunct(tokens[j], ";")) return -1;
-    if (isPunct(tokens[j], "(")) {
-      const close = matchingCloseIndex(tokens, j);
+  while (j < tokens2.length) {
+    if (isPunct(tokens2[j], ";")) return -1;
+    if (isPunct(tokens2[j], "(")) {
+      const close = matchingCloseIndex(tokens2, j);
       if (close === -1) return -1;
       j = close + 1;
       break;
     }
     j += 1;
   }
-  while (j < tokens.length) {
-    if (isPunct(tokens[j], ";")) return -1;
-    if (isPunct(tokens[j], "{")) {
-      const close = matchingCloseIndex(tokens, j);
+  while (j < tokens2.length) {
+    if (isPunct(tokens2[j], ";")) return -1;
+    if (isPunct(tokens2[j], "{")) {
+      const close = matchingCloseIndex(tokens2, j);
       if (close === -1) return -1;
-      const after = tokens[close + 1];
+      const after = tokens2[close + 1];
       const annotation = after !== void 0 && after.kind === "punct" && (after.value === "{" || after.value === "|" || after.value === "&");
       if (!annotation) return j;
       j = close + 1;
@@ -11589,53 +11589,53 @@ function findFunctionBodyOpen(tokens, start) {
   }
   return -1;
 }
-function collectBindingInitializers(tokens) {
+function collectBindingInitializers(tokens2) {
   const out = [];
-  for (let i = 0; i < tokens.length; i += 1) {
-    const token = tokens[i];
+  for (let i = 0; i < tokens2.length; i += 1) {
+    const token = tokens2[i];
     if (token.kind !== "ident") continue;
     if (token.value === "const" || token.value === "let" || token.value === "var") {
       const names = [];
-      collectDeclaratorNames(tokens, i, names);
-      const equals = findAssignmentEquals(tokens, i + 1);
+      collectDeclaratorNames(tokens2, i, names);
+      const equals = findAssignmentEquals(tokens2, i + 1);
       if (equals !== -1 && names.length > 0) {
-        out.push({ names, from: equals + 1, to: statementEnd(tokens, equals + 1) });
+        out.push({ names, from: equals + 1, to: statementEnd(tokens2, equals + 1) });
       }
       continue;
     }
     if (token.value === "function") {
-      const name = tokens[i + 1];
+      const name = tokens2[i + 1];
       if (name !== void 0 && name.kind === "ident" && !isNeutralLanguageWord(name.value)) {
-        const open = findFunctionBodyOpen(tokens, i + 2);
-        const close = open === -1 ? -1 : matchingCloseIndex(tokens, open);
+        const open = findFunctionBodyOpen(tokens2, i + 2);
+        const close = open === -1 ? -1 : matchingCloseIndex(tokens2, open);
         if (open !== -1 && close !== -1) out.push({ names: [name.value], from: open + 1, to: close });
       }
       continue;
     }
     if (isNeutralLanguageWord(token.value) || isNumericToken(token)) continue;
-    if (isPunct(tokens[i - 1], ".")) continue;
-    if (!isAssignmentEquals(tokens, i + 1)) continue;
-    out.push({ names: [token.value], from: i + 2, to: statementEnd(tokens, i + 2) });
+    if (isPunct(tokens2[i - 1], ".")) continue;
+    if (!isAssignmentEquals(tokens2, i + 1)) continue;
+    out.push({ names: [token.value], from: i + 2, to: statementEnd(tokens2, i + 2) });
   }
   return out;
 }
-function rangeReferencesDerived(tokens, from, to, derived) {
-  for (let j = from; j < to && j < tokens.length; j += 1) {
-    const token = tokens[j];
+function rangeReferencesDerived(tokens2, from, to, derived) {
+  for (let j = from; j < to && j < tokens2.length; j += 1) {
+    const token = tokens2[j];
     if (token.kind !== "ident") continue;
-    if (isPunct(tokens[j - 1], ".")) continue;
-    if (isPunct(tokens[j + 1], ":")) continue;
+    if (isPunct(tokens2[j - 1], ".")) continue;
+    if (isPunct(tokens2[j + 1], ":")) continue;
     if (derived.indexOf(token.value) !== -1) return token.value;
   }
   return void 0;
 }
-function capabilityOrigins(tokens, bound, classify) {
+function capabilityOrigins(tokens2, bound, classify) {
   const origins = [];
-  for (let i = 0; i < tokens.length; i += 1) {
-    const token = tokens[i];
-    if (token.kind === "punct" && token.value === "(" && !isParameterList(tokens, i)) {
-      const optional = isPunct(tokens[i - 1], ".") && isPunct(tokens[i - 2], "?");
-      const previous = optional ? tokens[i - 3] : tokens[i - 1];
+  for (let i = 0; i < tokens2.length; i += 1) {
+    const token = tokens2[i];
+    if (token.kind === "punct" && token.value === "(" && !isParameterList(tokens2, i)) {
+      const optional = isPunct(tokens2[i - 1], ".") && isPunct(tokens2[i - 2], "?");
+      const previous = optional ? tokens2[i - 3] : tokens2[i - 1];
       if (previous !== void 0) {
         const form = previous.kind === "punct" && previous.value === "]" ? "computed_member_call" : previous.kind === "punct" && previous.value === ")" ? "call_result_call" : previous.kind === "string" ? "literal_call" : "";
         if (form.length > 0) {
@@ -11643,55 +11643,55 @@ function capabilityOrigins(tokens, bound, classify) {
             index: i,
             kind: "indirect",
             form,
-            detail: describeCallee(tokens, i),
+            detail: describeCallee(tokens2, i),
             name: form,
             usage: "call"
           });
         }
       }
     }
-    if (token.kind === "punct" && token.value === "[" && isMemberAccessBracket(tokens, i)) {
-      const root = resolveBaseRoot(tokens, baseEndIndex(tokens, i), classify);
+    if (token.kind === "punct" && token.value === "[" && isMemberAccessBracket(tokens2, i)) {
+      const root = resolveBaseRoot(tokens2, baseEndIndex(tokens2, i), classify);
       if (root.kind === "unresolvable") {
         origins.push({
           index: i,
           kind: "reach",
           form: "computed_member_reach",
-          detail: `${describeCallee(tokens, i)} \u2014 ${root.detail}`,
+          detail: `${describeCallee(tokens2, i)} \u2014 ${root.detail}`,
           name: root.detail,
           usage: "computed_member"
         });
       }
     }
     if (token.kind !== "ident") continue;
-    if (isPunct(tokens[i - 1], ".") && NEUTRAL_PROTOTYPE_CHAIN_PROPERTIES.indexOf(token.value) !== -1) {
+    if (isPunct(tokens2[i - 1], ".") && NEUTRAL_PROTOTYPE_CHAIN_PROPERTIES.indexOf(token.value) !== -1) {
       origins.push({
         index: i,
         kind: "reach",
         form: "prototype_chain_reach",
-        detail: describeCallee(tokens, i),
+        detail: describeCallee(tokens2, i),
         name: token.value,
         usage: "member"
       });
       continue;
     }
-    if (NEUTRAL_REFLECTION_METHOD_NAMES.indexOf(token.value) !== -1 && isPunct(tokens[i + 1], "(")) {
+    if (NEUTRAL_REFLECTION_METHOD_NAMES.indexOf(token.value) !== -1 && isPunct(tokens2[i + 1], "(")) {
       origins.push({
         index: i,
         kind: "reach",
         form: "reflection_call_reach",
-        detail: describeCallee(tokens, i + 1),
+        detail: describeCallee(tokens2, i + 1),
         name: token.value,
         usage: "call"
       });
       continue;
     }
-    if (isPunct(tokens[i - 1], ".")) continue;
-    if (isPunct(tokens[i + 1], ":")) continue;
-    if (isPunct(tokens[i + 1], "?") && isPunct(tokens[i + 2], ":")) continue;
+    if (isPunct(tokens2[i - 1], ".")) continue;
+    if (isPunct(tokens2[i + 1], ":")) continue;
+    if (isPunct(tokens2[i + 1], "?") && isPunct(tokens2[i + 2], ":")) continue;
     if (isNumericToken(token)) continue;
     if (isNeutralLanguageWord(token.value)) continue;
-    if (isTypeDeclarationHead(tokens, i)) continue;
+    if (isTypeDeclarationHead(tokens2, i)) continue;
     if (NEUTRAL_PURE_INTRINSIC_ROOTS.indexOf(token.value) !== -1) continue;
     if (bound.indexOf(token.value) !== -1) continue;
     origins.push({
@@ -11700,15 +11700,15 @@ function capabilityOrigins(tokens, bound, classify) {
       form: "ambient_reference",
       detail: token.value,
       name: token.value,
-      usage: usageAt(tokens, i)
+      usage: usageAt(tokens2, i)
     });
   }
   return origins;
 }
 function analyzeNeutralCapabilityUse(source) {
-  const tokens = tokenizeNeutralSource(source);
-  const bound = collectNeutralBoundNames(tokens);
-  const initializers = collectBindingInitializers(tokens);
+  const tokens2 = tokenizeNeutralSource(source);
+  const bound = collectNeutralBoundNames(tokens2);
+  const initializers = collectBindingInitializers(tokens2);
   const derived = [];
   const classify = (name) => {
     if (derived.indexOf(name) !== -1) {
@@ -11719,14 +11719,14 @@ function analyzeNeutralCapabilityUse(source) {
     return { kind: "unresolvable", detail: `ambient binding ${name}` };
   };
   const originOf = [];
-  let origins = capabilityOrigins(tokens, bound, classify);
+  let origins = capabilityOrigins(tokens2, bound, classify);
   for (let pass = 0; pass <= initializers.length; pass += 1) {
     let changed = false;
     for (const initializer of initializers) {
       const carried = origins.find(
         (origin) => origin.index >= initializer.from && origin.index < initializer.to
       );
-      const alias = rangeReferencesDerived(tokens, initializer.from, initializer.to, derived);
+      const alias = rangeReferencesDerived(tokens2, initializer.from, initializer.to, derived);
       if (carried === void 0 && alias === void 0) continue;
       const reason = carried !== void 0 ? `${carried.form}: ${carried.detail}` : `alias of ${alias ?? ""}`;
       for (const name of initializer.names) {
@@ -11737,7 +11737,7 @@ function analyzeNeutralCapabilityUse(source) {
       }
     }
     if (!changed) break;
-    origins = capabilityOrigins(tokens, bound, classify);
+    origins = capabilityOrigins(tokens2, bound, classify);
   }
   const indirect = [];
   const ambient = [];
@@ -11757,14 +11757,14 @@ function analyzeNeutralCapabilityUse(source) {
   }
   const aliases = [];
   const seenAlias = [];
-  for (let i = 0; i < tokens.length; i += 1) {
-    const token = tokens[i];
+  for (let i = 0; i < tokens2.length; i += 1) {
+    const token = tokens2[i];
     if (token.kind !== "ident") continue;
-    if (isPunct(tokens[i - 1], ".")) continue;
-    if (isPunct(tokens[i + 1], ":")) continue;
+    if (isPunct(tokens2[i - 1], ".")) continue;
+    if (isPunct(tokens2[i + 1], ":")) continue;
     const at = derived.indexOf(token.value);
     if (at === -1) continue;
-    const usage2 = usageAt(tokens, i);
+    const usage2 = usageAt(tokens2, i);
     if (usage2 === "reference") continue;
     const key = `${token.value}|${usage2}`;
     if (seenAlias.indexOf(key) !== -1) continue;
@@ -13392,7 +13392,7 @@ var init_neutral_conformance_assembly = __esm({
           for (const candidate of nonText) {
             if (!refusesRawWith(implementation, candidate, CONTROL_REQUEST_NOT_TEXT)) return false;
           }
-          const canonical2 = controlRequestText(controlPackets(), CONTROL_CLAIM);
+          const canonical3 = controlRequestText(controlPackets(), CONTROL_CLAIM);
           const malformed = [
             "",
             "{",
@@ -13404,7 +13404,7 @@ var init_neutral_conformance_assembly = __esm({
             `{"packets":[],"claim":{}}`,
             // The canonical text with insignificant padding — same decode, different
             // bytes.
-            ` ${canonical2}`,
+            ` ${canonical3}`,
             // An undeclared top-level member is a channel this contract does not have.
             neutralCanonicalJson({ packets: controlPackets(), claim: CONTROL_CLAIM, mode: "lenient" }),
             // The packet set must be a JSON array, not an object holding packets.
@@ -13681,23 +13681,23 @@ function mh07ScanDependencyGraph(root, extract = extractNeutralImportEdges, modu
   });
 }
 function declaredExportNames(source, tokenize3) {
-  const tokens = tokenize3(source);
+  const tokens2 = tokenize3(source);
   const names = [];
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index];
+  for (let index = 0; index < tokens2.length; index += 1) {
+    const token = tokens2[index];
     if (token.kind !== "ident" || token.value !== "export") continue;
     let cursor = index + 1;
-    while (cursor < tokens.length && tokens[cursor].kind === "ident" && DECLARATION_HEADS.indexOf(tokens[cursor].value) !== -1) {
+    while (cursor < tokens2.length && tokens2[cursor].kind === "ident" && DECLARATION_HEADS.indexOf(tokens2[cursor].value) !== -1) {
       cursor += 1;
     }
-    const candidate = tokens[cursor];
+    const candidate = tokens2[cursor];
     if (candidate !== void 0 && candidate.kind === "ident" && names.indexOf(candidate.value) === -1) {
       names.push(candidate.value);
     }
-    const next = tokens[index + 1];
+    const next = tokens2[index + 1];
     if (next !== void 0 && next.kind === "punct" && next.value === "{") {
-      for (let scan = index + 2; scan < tokens.length; scan += 1) {
-        const entry = tokens[scan];
+      for (let scan = index + 2; scan < tokens2.length; scan += 1) {
+        const entry = tokens2[scan];
         if (entry.kind === "punct" && entry.value === "}") break;
         if (entry.kind === "ident" && names.indexOf(entry.value) === -1) names.push(entry.value);
       }
@@ -13706,11 +13706,11 @@ function declaredExportNames(source, tokenize3) {
   return names;
 }
 function branchesOnHostId(source, tokenize3) {
-  const tokens = tokenize3(source);
+  const tokens2 = tokenize3(source);
   const found = [];
-  for (let index = 0; index < tokens.length - 1; index += 1) {
-    const token = tokens[index];
-    const next = tokens[index + 1];
+  for (let index = 0; index < tokens2.length - 1; index += 1) {
+    const token = tokens2[index];
+    const next = tokens2[index + 1];
     if (token.kind !== "ident" || token.value !== "case") continue;
     if (next.kind !== "string") continue;
     if (NEUTRAL_RECOGNIZED_HOST_IDS.indexOf(next.value) !== -1 && found.indexOf(next.value) === -1) {
@@ -14144,12 +14144,12 @@ function evaluateNeutralModuleBoundaries(request) {
   }));
   const results = MH07_SCENARIO_IDS.map((stableId) => {
     const expected = MH07_EXPECTED_OUTCOME[stableId];
-    const satisfied = satisfaction[stableId];
+    const satisfied2 = satisfaction[stableId];
     return {
       stable_id: stableId,
       outcome_type: expected.type,
-      disposition: satisfied ? expected.disposition : "failed",
-      reason_code: satisfied ? expected.reason_code : "scenario_result_mismatch",
+      disposition: satisfied2 ? expected.disposition : "failed",
+      reason_code: satisfied2 ? expected.reason_code : "scenario_result_mismatch",
       receipt_ref: request.receipt_refs[stableId],
       evidence_identity: { ...identity },
       evidence_freshness: request.evidence_freshness[stableId]
@@ -14586,10 +14586,10 @@ function assertBoundedComparisonComplexity(text, label) {
 function parseCanonicalComparisonText(text, label) {
   assertBoundedComparisonComplexity(text, label);
   let parsed;
-  let canonical2;
+  let canonical3;
   try {
     parsed = JSON.parse(text);
-    canonical2 = neutralCanonicalJson(parsed);
+    canonical3 = neutralCanonicalJson(parsed);
   } catch (error) {
     if (error instanceof RangeError) {
       throw new Error(
@@ -14598,7 +14598,7 @@ function parseCanonicalComparisonText(text, label) {
     }
     throw new Error(`compareMigrationOutcomes: ${label} is not valid JSON (malformed comparison text refused)`);
   }
-  if (canonical2 !== text) {
+  if (canonical3 !== text) {
     throw new Error(
       `compareMigrationOutcomes: ${label} is not canonical JSON text (must exact-round-trip through the neutral canonical encoder)`
     );
@@ -14717,8 +14717,8 @@ function openMigrationJournal(root) {
   AUTHENTICATED_JOURNAL_HANDLES.add(handle);
   return handle;
 }
-function computeRecordHash(input) {
-  return `sha256:${crypto7.createHash("sha256").update(neutralCanonicalJson(input)).digest("hex")}`;
+function computeRecordHash(input2) {
+  return `sha256:${crypto7.createHash("sha256").update(neutralCanonicalJson(input2)).digest("hex")}`;
 }
 function readMigrationJournal(handle) {
   authenticateJournalHandle(handle);
@@ -14782,11 +14782,11 @@ function readMigrationJournal(handle) {
   }
   return neutralFreeze(records);
 }
-function appendMigrationDecision(handle, input) {
+function appendMigrationDecision(handle, input2) {
   authenticateJournalHandle(handle);
-  if (MH08_MODES.indexOf(input.mode) === -1) {
+  if (MH08_MODES.indexOf(input2.mode) === -1) {
     throw new Error(
-      `appendMigrationDecision: mode ${JSON.stringify(input.mode)} is not in the closed vocabulary legacy | shadow | current | rollback`
+      `appendMigrationDecision: mode ${JSON.stringify(input2.mode)} is not in the closed vocabulary legacy | shadow | current | rollback`
     );
   }
   const file = journalPath(handle.root);
@@ -14801,27 +14801,27 @@ function appendMigrationDecision(handle, input) {
   }
   try {
     const existing = readMigrationJournal(handle);
-    const reasonCode = input.reason_code ?? null;
-    const comparison = input.comparison ?? null;
-    const prior = existing.find((record2) => record2.operation_id === input.operation_id);
+    const reasonCode = input2.reason_code ?? null;
+    const comparison = input2.comparison ?? null;
+    const prior = existing.find((record2) => record2.operation_id === input2.operation_id);
     if (prior !== void 0) {
-      const sameEffect = prior.mode === input.mode && prior.disposition === input.disposition && prior.reason_code === reasonCode && neutralCanonicalJson(prior.scope) === neutralCanonicalJson(input.scope) && neutralCanonicalJson(prior.comparison) === neutralCanonicalJson(comparison);
+      const sameEffect = prior.mode === input2.mode && prior.disposition === input2.disposition && prior.reason_code === reasonCode && neutralCanonicalJson(prior.scope) === neutralCanonicalJson(input2.scope) && neutralCanonicalJson(prior.comparison) === neutralCanonicalJson(comparison);
       if (!sameEffect) {
         throw new Error(
-          `appendMigrationDecision: operation id ${input.operation_id} reused with divergent content`
+          `appendMigrationDecision: operation id ${input2.operation_id} reused with divergent content`
         );
       }
       return prior;
     }
     const previousHash = existing.length > 0 ? existing[existing.length - 1].record_hash : "sha256:genesis";
     const sequence = existing.length + 1;
-    const scope = { host_id: input.scope.host_id, capability_id: input.scope.capability_id, host_version: input.scope.host_version };
+    const scope = { host_id: input2.scope.host_id, capability_id: input2.scope.capability_id, host_version: input2.scope.host_version };
     const base = {
       sequence,
-      operation_id: input.operation_id,
-      mode: input.mode,
+      operation_id: input2.operation_id,
+      mode: input2.mode,
       scope,
-      disposition: input.disposition,
+      disposition: input2.disposition,
       reason_code: reasonCode,
       comparison,
       previous_hash: previousHash
@@ -15151,12 +15151,12 @@ function safeArrayLength(value) {
 function isObjectLike(value) {
   return typeof value === "object" && value !== null && !safeIsArray(value);
 }
-function issue(path125, code, message) {
-  return { path: path125, code, message: `${DOCUMENTS_ERROR_NAMESPACE}: ${message}` };
+function issue(path128, code, message) {
+  return { path: path128, code, message: `${DOCUMENTS_ERROR_NAMESPACE}: ${message}` };
 }
-function pushIssue(issues, path125, code, message) {
+function pushIssue(issues, path128, code, message) {
   if (issues.length >= MAX_ISSUES) return;
-  issues.push(issue(path125, code, message));
+  issues.push(issue(path128, code, message));
 }
 function sortIssues(issues) {
   return [...issues].sort(
@@ -15167,15 +15167,15 @@ function canonicalDocumentJson(value) {
   const errors = [];
   const active = /* @__PURE__ */ new Set();
   let nodes = 0;
-  const walk = (node, path125, depth) => {
+  const walk = (node, path128, depth) => {
     if (errors.length >= MAX_ISSUES) return null;
     if (depth > MAX_CANONICAL_DEPTH) {
-      pushIssue(errors, path125, "depth_exceeded", `value nests deeper than ${MAX_CANONICAL_DEPTH}`);
+      pushIssue(errors, path128, "depth_exceeded", `value nests deeper than ${MAX_CANONICAL_DEPTH}`);
       return null;
     }
     nodes += 1;
     if (nodes > MAX_CANONICAL_NODES) {
-      pushIssue(errors, path125, "size_exceeded", `value exceeds ${MAX_CANONICAL_NODES} nodes`);
+      pushIssue(errors, path128, "size_exceeded", `value exceeds ${MAX_CANONICAL_NODES} nodes`);
       return null;
     }
     if (node === null) return "null";
@@ -15184,7 +15184,7 @@ function canonicalDocumentJson(value) {
     if (kind === "string") {
       const text = node;
       if (text.length > MAX_STRING_LENGTH) {
-        pushIssue(errors, path125, "string_too_long", `string exceeds ${MAX_STRING_LENGTH} characters`);
+        pushIssue(errors, path128, "string_too_long", `string exceeds ${MAX_STRING_LENGTH} characters`);
         return null;
       }
       return JSON.stringify(text);
@@ -15192,17 +15192,17 @@ function canonicalDocumentJson(value) {
     if (kind === "number") {
       const num = node;
       if (!Number.isFinite(num)) {
-        pushIssue(errors, path125, "non_finite_number", "numbers must be finite");
+        pushIssue(errors, path128, "non_finite_number", "numbers must be finite");
         return null;
       }
       return Object.is(num, -0) ? "0" : String(num);
     }
     if (kind !== "object") {
-      pushIssue(errors, path125, "unsupported_type", `${kind} has no canonical JSON form`);
+      pushIssue(errors, path128, "unsupported_type", `${kind} has no canonical JSON form`);
       return null;
     }
     if (active.has(node)) {
-      pushIssue(errors, path125, "cycle_detected", "value contains a cycle");
+      pushIssue(errors, path128, "cycle_detected", "value contains a cycle");
       return null;
     }
     active.add(node);
@@ -15210,26 +15210,26 @@ function canonicalDocumentJson(value) {
       if (safeIsArray(node)) {
         const length = safeArrayLength(node);
         if (length.ok === false) {
-          pushIssue(errors, path125, "array_length_unreadable", length.reason);
+          pushIssue(errors, path128, "array_length_unreadable", length.reason);
           return null;
         }
         if (length.length > MAX_ARRAY_ITEMS) {
-          pushIssue(errors, path125, "array_too_long", `array exceeds ${MAX_ARRAY_ITEMS} items`);
+          pushIssue(errors, path128, "array_too_long", `array exceeds ${MAX_ARRAY_ITEMS} items`);
           return null;
         }
         const parts2 = [];
         for (let index = 0; index < length.length; index += 1) {
           const key = String(index);
           if (!safeHasOwn(node, key)) {
-            pushIssue(errors, `${path125}[${index}]`, "sparse_array_hole", "array holes have no canonical JSON form");
+            pushIssue(errors, `${path128}[${index}]`, "sparse_array_hole", "array holes have no canonical JSON form");
             return null;
           }
           const read = safeGet(node, key);
           if (read.ok === false) {
-            pushIssue(errors, `${path125}[${index}]`, "property_read_threw", read.reason);
+            pushIssue(errors, `${path128}[${index}]`, "property_read_threw", read.reason);
             return null;
           }
-          const encoded = walk(read.value, `${path125}[${index}]`, depth + 1);
+          const encoded = walk(read.value, `${path128}[${index}]`, depth + 1);
           if (encoded === null) return null;
           parts2.push(encoded);
         }
@@ -15237,11 +15237,11 @@ function canonicalDocumentJson(value) {
       }
       const keys = safeOwnKeys(node);
       if (keys.ok === false) {
-        pushIssue(errors, path125, "own_keys_threw", keys.reason);
+        pushIssue(errors, path128, "own_keys_threw", keys.reason);
         return null;
       }
       if (keys.keys.length > MAX_OBJECT_KEYS) {
-        pushIssue(errors, path125, "object_too_wide", `object exceeds ${MAX_OBJECT_KEYS} keys`);
+        pushIssue(errors, path128, "object_too_wide", `object exceeds ${MAX_OBJECT_KEYS} keys`);
         return null;
       }
       const sorted = [...keys.keys].sort();
@@ -15249,14 +15249,14 @@ function canonicalDocumentJson(value) {
       for (const key of sorted) {
         const read = safeGet(node, key);
         if (read.ok === false) {
-          pushIssue(errors, `${path125}.${key}`, "property_read_threw", read.reason);
+          pushIssue(errors, `${path128}.${key}`, "property_read_threw", read.reason);
           return null;
         }
         if (read.value === void 0) {
-          pushIssue(errors, `${path125}.${key}`, "undefined_value", "undefined has no canonical JSON form");
+          pushIssue(errors, `${path128}.${key}`, "undefined_value", "undefined has no canonical JSON form");
           return null;
         }
-        const encoded = walk(read.value, `${path125}.${key}`, depth + 1);
+        const encoded = walk(read.value, `${path128}.${key}`, depth + 1);
         if (encoded === null) return null;
         parts.push(`${JSON.stringify(key)}:${encoded}`);
       }
@@ -15284,9 +15284,9 @@ function sha256Of(text) {
   return `sha256:${(0, import_node_crypto.createHash)("sha256").update(text, "utf8").digest("hex")}`;
 }
 function hashCanonicalValue(value) {
-  const canonical2 = canonicalDocumentJson(value);
-  if (canonical2.ok === false) return { ok: false, errors: canonical2.errors };
-  return { ok: true, hash: sha256Of(canonical2.json) };
+  const canonical3 = canonicalDocumentJson(value);
+  if (canonical3.ok === false) return { ok: false, errors: canonical3.errors };
+  return { ok: true, hash: sha256Of(canonical3.json) };
 }
 function deepFreeze2(value) {
   if (typeof value !== "object" || value === null) return value;
@@ -15312,38 +15312,38 @@ var init_document_safe = __esm({
 });
 
 // src/domains/lifecycle/document-records.ts
-function readShape(issues, value, path125, allowed) {
+function readShape(issues, value, path128, allowed) {
   if (value === null || typeof value !== "object") {
-    pushIssue(issues, path125, "not_an_object", `${path125} must be an object`);
+    pushIssue(issues, path128, "not_an_object", `${path128} must be an object`);
     return false;
   }
   if (safeIsArray(value)) {
-    pushIssue(issues, path125, "not_an_object", `${path125} must be an object, not an array`);
+    pushIssue(issues, path128, "not_an_object", `${path128} must be an object, not an array`);
     return false;
   }
   const keys = safeOwnKeys(value);
   if (keys.ok === false) {
-    pushIssue(issues, path125, "own_keys_threw", `${path125}: ${keys.reason}`);
+    pushIssue(issues, path128, "own_keys_threw", `${path128}: ${keys.reason}`);
     return false;
   }
   const allowedSet = new Set(allowed);
   let ok = true;
   for (const key of [...keys.keys].sort()) {
     if (!allowedSet.has(key)) {
-      pushIssue(issues, `${path125}.${key}`, "unexpected_key", `${path125}.${key} is not part of the closed schema`);
+      pushIssue(issues, `${path128}.${key}`, "unexpected_key", `${path128}.${key} is not part of the closed schema`);
       ok = false;
     }
   }
   for (const key of allowed) {
     if (!safeHasOwn(value, key)) {
-      pushIssue(issues, `${path125}.${key}`, "missing_field", `${path125}.${key} is required`);
+      pushIssue(issues, `${path128}.${key}`, "missing_field", `${path128}.${key} is required`);
       ok = false;
     }
   }
   return ok;
 }
-function readString(issues, parent, path125, key, options = {}) {
-  const fieldPath = `${path125}.${key}`;
+function readString(issues, parent, path128, key, options = {}) {
+  const fieldPath = `${path128}.${key}`;
   const read = safeGet(parent, key);
   if (read.ok === false) {
     pushIssue(issues, fieldPath, "property_read_threw", `${fieldPath}: property read threw`);
@@ -15378,8 +15378,8 @@ function readString(issues, parent, path125, key, options = {}) {
   }
   return value;
 }
-function readArray(issues, parent, path125, key, options = {}) {
-  const fieldPath = `${path125}.${key}`;
+function readArray(issues, parent, path128, key, options = {}) {
+  const fieldPath = `${path128}.${key}`;
   const read = safeGet(parent, key);
   if (read.ok === false) {
     pushIssue(issues, fieldPath, "property_read_threw", `${fieldPath}: property read threw`);
@@ -15422,10 +15422,10 @@ function readArray(issues, parent, path125, key, options = {}) {
   }
   return ok ? items : null;
 }
-function readStringArray(issues, parent, path125, key, options = {}) {
-  const items = readArray(issues, parent, path125, key, options);
+function readStringArray(issues, parent, path128, key, options = {}) {
+  const items = readArray(issues, parent, path128, key, options);
   if (items === null) return null;
-  const fieldPath = `${path125}.${key}`;
+  const fieldPath = `${path128}.${key}`;
   const out = [];
   let ok = true;
   for (let index = 0; index < items.length; index += 1) {
@@ -15451,10 +15451,10 @@ function readStringArray(issues, parent, path125, key, options = {}) {
   }
   return ok ? out : null;
 }
-function readItemArray(issues, parent, path125, key, options, readItem) {
-  const items = readArray(issues, parent, path125, key, options);
+function readItemArray(issues, parent, path128, key, options, readItem) {
+  const items = readArray(issues, parent, path128, key, options);
   if (items === null) return null;
-  const fieldPath = `${path125}.${key}`;
+  const fieldPath = `${path128}.${key}`;
   const out = [];
   const firstIndexById = /* @__PURE__ */ new Map();
   let ok = true;
@@ -15481,13 +15481,13 @@ function readItemArray(issues, parent, path125, key, options, readItem) {
   }
   return ok ? out : null;
 }
-function readProvenance(issues, parent, path125) {
+function readProvenance(issues, parent, path128) {
   const read = safeGet(parent, "provenance");
   if (read.ok === false) {
-    pushIssue(issues, `${path125}.provenance`, "property_read_threw", `${path125}.provenance: property read threw`);
+    pushIssue(issues, `${path128}.provenance`, "property_read_threw", `${path128}.provenance: property read threw`);
     return null;
   }
-  const provenancePath = `${path125}.provenance`;
+  const provenancePath = `${path128}.provenance`;
   if (!readShape(issues, read.value, provenancePath, PROVENANCE_KEYS)) return null;
   const source = read.value;
   const authorId = readString(issues, source, provenancePath, "author_id", {
@@ -15528,10 +15528,10 @@ function readProvenance(issues, parent, path125) {
     source: provenanceSource
   };
 }
-function readPlanBody(issues, body, path125) {
-  if (!readShape(issues, body, path125, ["objectives", "steps"])) return null;
-  const objectives = readStringArray(issues, body, path125, "objectives", { min: 1, max: 64, itemMaxLength: 500 });
-  const steps = readItemArray(issues, body, path125, "steps", { min: 1, max: 256 }, (itemIssues, item, itemPath) => {
+function readPlanBody(issues, body2, path128) {
+  if (!readShape(issues, body2, path128, ["objectives", "steps"])) return null;
+  const objectives = readStringArray(issues, body2, path128, "objectives", { min: 1, max: 64, itemMaxLength: 500 });
+  const steps = readItemArray(issues, body2, path128, "steps", { min: 1, max: 256 }, (itemIssues, item, itemPath) => {
     if (!readShape(itemIssues, item, itemPath, ["id", "title", "status"])) return null;
     const id3 = readString(itemIssues, item, itemPath, "id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
     const title = readString(itemIssues, item, itemPath, "title", { maxLength: 500 });
@@ -15542,12 +15542,12 @@ function readPlanBody(issues, body, path125) {
   if (objectives === null || steps === null) return null;
   return { objectives, steps };
 }
-function readSpecBody(issues, body, path125) {
-  if (!readShape(issues, body, path125, ["requirements"])) return null;
+function readSpecBody(issues, body2, path128) {
+  if (!readShape(issues, body2, path128, ["requirements"])) return null;
   const requirements = readItemArray(
     issues,
-    body,
-    path125,
+    body2,
+    path128,
     "requirements",
     { min: 1, max: 256 },
     (itemIssues, item, itemPath) => {
@@ -15564,22 +15564,22 @@ function readSpecBody(issues, body, path125) {
   if (requirements === null) return null;
   return { requirements };
 }
-function readHandoffBody(issues, body, path125) {
-  if (!readShape(issues, body, path125, ["task_id", "status", "artifacts", "issues"])) return null;
-  const taskId = readString(issues, body, path125, "task_id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
-  const status = readString(issues, body, path125, "status", { enumOf: HANDOFF_STATUSES });
-  const artifacts = readStringArray(issues, body, path125, "artifacts", { max: 256, itemMaxLength: 1e3 });
-  const handoffIssues = readStringArray(issues, body, path125, "issues", { max: 256, itemMaxLength: 1e3 });
+function readHandoffBody(issues, body2, path128) {
+  if (!readShape(issues, body2, path128, ["task_id", "status", "artifacts", "issues"])) return null;
+  const taskId = readString(issues, body2, path128, "task_id", { pattern: DOCUMENT_ITEM_ID_PATTERN });
+  const status = readString(issues, body2, path128, "status", { enumOf: HANDOFF_STATUSES });
+  const artifacts = readStringArray(issues, body2, path128, "artifacts", { max: 256, itemMaxLength: 1e3 });
+  const handoffIssues = readStringArray(issues, body2, path128, "issues", { max: 256, itemMaxLength: 1e3 });
   if (taskId === null || status === null || artifacts === null || handoffIssues === null) return null;
   return { task_id: taskId, status, artifacts, issues: handoffIssues };
 }
-function readReviewBody(issues, body, path125) {
-  if (!readShape(issues, body, path125, ["verdict", "findings"])) return null;
-  const verdict = readString(issues, body, path125, "verdict", { enumOf: REVIEW_VERDICTS });
+function readReviewBody(issues, body2, path128) {
+  if (!readShape(issues, body2, path128, ["verdict", "findings"])) return null;
+  const verdict = readString(issues, body2, path128, "verdict", { enumOf: REVIEW_VERDICTS });
   const findings = readItemArray(
     issues,
-    body,
-    path125,
+    body2,
+    path128,
     "findings",
     { max: 256 },
     (itemIssues, item, itemPath) => {
@@ -15594,13 +15594,13 @@ function readReviewBody(issues, body, path125) {
   if (verdict === null || findings === null) return null;
   return { verdict, findings };
 }
-function readVerifyBody(issues, body, path125) {
-  if (!readShape(issues, body, path125, ["outcome", "checks"])) return null;
-  const outcome = readString(issues, body, path125, "outcome", { enumOf: VERIFY_OUTCOMES });
+function readVerifyBody(issues, body2, path128) {
+  if (!readShape(issues, body2, path128, ["outcome", "checks"])) return null;
+  const outcome = readString(issues, body2, path128, "outcome", { enumOf: VERIFY_OUTCOMES });
   const checks = readItemArray(
     issues,
-    body,
-    path125,
+    body2,
+    path128,
     "checks",
     { min: 1, max: 256 },
     (itemIssues, item, itemPath) => {
@@ -15618,22 +15618,22 @@ function readVerifyBody(issues, body, path125) {
 function failure(errors) {
   return { valid: false, errors: sortIssues(errors), record: null };
 }
-function validateDocumentRecord(input) {
+function validateDocumentRecord(input2) {
   const errors = [];
   try {
-    if (!isObjectLike(input)) {
+    if (!isObjectLike(input2)) {
       pushIssue(errors, "$", "not_an_object", "document record must be an object");
       return failure(errors);
     }
-    if (!readShape(errors, input, "$", TOP_LEVEL_KEYS)) return failure(errors);
-    const schemaVersion = readString(errors, input, "$", "schema_version", {
+    if (!readShape(errors, input2, "$", TOP_LEVEL_KEYS)) return failure(errors);
+    const schemaVersion = readString(errors, input2, "$", "schema_version", {
       enumOf: [DOCUMENT_SCHEMA_VERSION]
     });
-    const kind = readString(errors, input, "$", "kind", { enumOf: DOCUMENT_KINDS });
-    const id3 = readString(errors, input, "$", "id", { pattern: DOCUMENT_ID_PATTERN });
-    const title = readString(errors, input, "$", "title", { maxLength: 500 });
-    const provenance = readProvenance(errors, input, "$");
-    const bodyRead = safeGet(input, "body");
+    const kind = readString(errors, input2, "$", "kind", { enumOf: DOCUMENT_KINDS });
+    const id3 = readString(errors, input2, "$", "id", { pattern: DOCUMENT_ID_PATTERN });
+    const title = readString(errors, input2, "$", "title", { maxLength: 500 });
+    const provenance = readProvenance(errors, input2, "$");
+    const bodyRead = safeGet(input2, "body");
     if (bodyRead.ok === false) {
       pushIssue(errors, "$.body", "property_read_threw", "$.body: property read threw");
       return failure(errors);
@@ -15644,20 +15644,20 @@ function validateDocumentRecord(input) {
     const base = { schema_version: DOCUMENT_SCHEMA_VERSION, id: id3, title, provenance };
     let record = null;
     if (kind === "plan") {
-      const body = readPlanBody(errors, bodyRead.value, "$.body");
-      if (body !== null) record = { ...base, kind: "plan", body };
+      const body2 = readPlanBody(errors, bodyRead.value, "$.body");
+      if (body2 !== null) record = { ...base, kind: "plan", body: body2 };
     } else if (kind === "spec") {
-      const body = readSpecBody(errors, bodyRead.value, "$.body");
-      if (body !== null) record = { ...base, kind: "spec", body };
+      const body2 = readSpecBody(errors, bodyRead.value, "$.body");
+      if (body2 !== null) record = { ...base, kind: "spec", body: body2 };
     } else if (kind === "handoff") {
-      const body = readHandoffBody(errors, bodyRead.value, "$.body");
-      if (body !== null) record = { ...base, kind: "handoff", body };
+      const body2 = readHandoffBody(errors, bodyRead.value, "$.body");
+      if (body2 !== null) record = { ...base, kind: "handoff", body: body2 };
     } else if (kind === "review") {
-      const body = readReviewBody(errors, bodyRead.value, "$.body");
-      if (body !== null) record = { ...base, kind: "review", body };
+      const body2 = readReviewBody(errors, bodyRead.value, "$.body");
+      if (body2 !== null) record = { ...base, kind: "review", body: body2 };
     } else if (kind === "verify") {
-      const body = readVerifyBody(errors, bodyRead.value, "$.body");
-      if (body !== null) record = { ...base, kind: "verify", body };
+      const body2 = readVerifyBody(errors, bodyRead.value, "$.body");
+      if (body2 !== null) record = { ...base, kind: "verify", body: body2 };
     }
     if (record === null || errors.length > 0) return failure(errors);
     return { valid: true, errors: [], record: deepFreeze2(record) };
@@ -15805,14 +15805,14 @@ function projectValidatedRecord(record) {
   };
   return deepFreeze2({ ...core, binding: bindingFor3(core) });
 }
-function validateDocumentProjection(input) {
+function validateDocumentProjection(input2) {
   const errors = [];
   try {
-    if (!isObjectLike(input)) {
+    if (!isObjectLike(input2)) {
       pushIssue(errors, "$", "not_an_object", "projection must be an object");
       return { valid: false, errors: sortIssues(errors) };
     }
-    const asRecord3 = input;
+    const asRecord3 = input2;
     for (const key of PROJECTION_KEYS) {
       let value;
       try {
@@ -16111,10 +16111,10 @@ function requiredRecord(errors, parent, key) {
   }
   return value;
 }
-function requiredString(errors, parent, path125, key) {
+function requiredString(errors, parent, path128, key) {
   const value = parent[key];
   if (typeof value !== "string" || value.length === 0) {
-    pushIssue(errors, `${path125}.${key}`, "missing_field", `${key} must be a non-empty string`);
+    pushIssue(errors, `${path128}.${key}`, "missing_field", `${key} must be a non-empty string`);
     return null;
   }
   return value;
@@ -16127,23 +16127,23 @@ function requiredArray(errors, parent, key) {
   }
   return value;
 }
-function validateStringArray(errors, values, path125) {
+function validateStringArray(errors, values, path128) {
   if (values === null) return;
   values.forEach((value, index) => {
     if (typeof value !== "string" || value.length === 0) {
-      pushIssue(errors, `${path125}[${index}]`, "wrong_type", `${path125} entries must be non-empty strings`);
+      pushIssue(errors, `${path128}[${index}]`, "wrong_type", `${path128} entries must be non-empty strings`);
     }
   });
 }
-function canonicalReceiptInstant(errors, value, path125) {
+function canonicalReceiptInstant(errors, value, path128) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) {
-    pushIssue(errors, path125, "invalid_timestamp", `${path125} must be an ISO-8601 timestamp`);
+    pushIssue(errors, path128, "invalid_timestamp", `${path128} must be an ISO-8601 timestamp`);
     return null;
   }
   const parsed = Date.parse(value);
   const expectedCanonical = value.includes(".") ? value : value.replace(/Z$/, ".000Z");
   if (!Number.isFinite(parsed) || new Date(parsed).toISOString() !== expectedCanonical) {
-    pushIssue(errors, path125, "invalid_timestamp", `${path125} must name a real UTC calendar instant`);
+    pushIssue(errors, path128, "invalid_timestamp", `${path128} must name a real UTC calendar instant`);
     return null;
   }
   return expectedCanonical;
@@ -16283,23 +16283,23 @@ function receiptProvenance(document, fields, errors) {
     status
   };
 }
-function parseReceiptDocumentInternal(input, requireFrozen) {
+function parseReceiptDocumentInternal(input2, requireFrozen) {
   const errors = [];
   try {
-    if (typeof input !== "string") {
+    if (typeof input2 !== "string") {
       pushIssue(errors, "$", "not_a_string", "receipt document must be a string");
       return { status: "unparsable", record: null, errors: sortIssues(errors) };
     }
-    if (input.length > RECEIPT_PARSE_BOUNDS.max_characters) {
+    if (input2.length > RECEIPT_PARSE_BOUNDS.max_characters) {
       pushIssue(errors, "$", "receipt_too_large", "receipt exceeds the parse bound");
       return { status: "unparsable", record: null, errors: sortIssues(errors) };
     }
-    const frontmatter = readReceiptFrontmatter(input);
+    const frontmatter = readReceiptFrontmatter(input2);
     if (frontmatter.ok === false) {
       pushIssue(errors, "$.frontmatter", "frontmatter_unreadable", frontmatter.reason);
       return { status: "unparsable", record: null, errors: sortIssues(errors) };
     }
-    const block = readReceiptMachineBlock(input);
+    const block = readReceiptMachineBlock(input2);
     if (block.ok === false) {
       pushIssue(errors, "$.machine_block", "machine_block_unreadable", block.reason);
       return { status: "unparsable", record: null, errors: sortIssues(errors) };
@@ -16401,11 +16401,11 @@ function parseReceiptDocumentInternal(input, requireFrozen) {
     return { status: "unparsable", record: null, errors: sortIssues(errors) };
   }
 }
-function parseReceiptDocument(input) {
-  return parseReceiptDocumentInternal(input, false);
+function parseReceiptDocument(input2) {
+  return parseReceiptDocumentInternal(input2, false);
 }
-function decideFromReceiptDocument(input) {
-  const parsed = parseReceiptDocument(input);
+function decideFromReceiptDocument(input2) {
+  const parsed = parseReceiptDocument(input2);
   if (parsed.status !== "parsed" || parsed.record === null) {
     const refusals = /* @__PURE__ */ new Set(["receipt_not_structured"]);
     for (const error of parsed.errors) {
@@ -16791,6 +16791,9 @@ var init_event_log_schema = __esm({
 });
 
 // src/domains/security/safe-object.ts
+function isProtoPoisonKey(key) {
+  return PROTO_POISON_KEYS.has(key);
+}
 var PROTO_POISON_KEYS;
 var init_safe_object = __esm({
   "src/domains/security/safe-object.ts"() {
@@ -16985,22 +16988,22 @@ var init_authorization = __esm({
 });
 
 // src/domains/security/redact-log.ts
-function redactTokenShapes(input) {
-  let out = input;
+function redactTokenShapes(input2) {
+  let out = input2;
   for (const re of TOKEN_SHAPE_PATTERNS) {
     out = out.replace(new RegExp(re.source, re.flags), TOKEN_REDACTED);
   }
   return out;
 }
-function redactHomeDirPaths(input) {
-  return input.replace(HOME_DIR_PATTERN, (_match, root, dir) => {
+function redactHomeDirPaths(input2) {
+  return input2.replace(HOME_DIR_PATTERN, (_match, root, dir) => {
     return `${root}/${dir}/${PATH_REDACTED}`;
   });
 }
-function redactKeyValueSecrets(input) {
-  return input.replace(
+function redactKeyValueSecrets(input2) {
+  return input2.replace(
     KV_SECRET_PATTERN,
-    (_match, key, sep33) => `${key}${sep33}${KV_REDACTED}`
+    (_match, key, sep34) => `${key}${sep34}${KV_REDACTED}`
   );
 }
 function allWordsWordish(words) {
@@ -17092,25 +17095,25 @@ function isWhitelistedHighEntropy(candidate, fullInput, matchIndex) {
   }
   return false;
 }
-function redactHighEntropy(input) {
-  return input.replace(HIGH_ENTROPY_PATTERN, (match, offset) => {
-    if (isWhitelistedHighEntropy(match, input, offset)) {
+function redactHighEntropy(input2) {
+  return input2.replace(HIGH_ENTROPY_PATTERN, (match, offset) => {
+    if (isWhitelistedHighEntropy(match, input2, offset)) {
       return match;
     }
     return HIGH_ENTROPY_REDACTED;
   });
 }
-function truncateToCap(input, cap = FIELD_SIZE_CAP_BYTES) {
-  const byteLen = Buffer.byteLength(input, "utf8");
-  if (byteLen <= cap) return input;
-  const buf = Buffer.from(input, "utf8");
+function truncateToCap(input2, cap = FIELD_SIZE_CAP_BYTES) {
+  const byteLen = Buffer.byteLength(input2, "utf8");
+  if (byteLen <= cap) return input2;
+  const buf = Buffer.from(input2, "utf8");
   const truncated = buf.slice(0, cap).toString("utf8");
   const cleaned = truncated.replace(/\uFFFD+$/u, "");
   return cleaned + TRUNCATION_SUFFIX;
 }
-function redactField(input, cap = FIELD_SIZE_CAP_BYTES) {
-  if (typeof input !== "string") return input;
-  let out = redactTokenShapes(input);
+function redactField(input2, cap = FIELD_SIZE_CAP_BYTES) {
+  if (typeof input2 !== "string") return input2;
+  let out = redactTokenShapes(input2);
   out = redactHomeDirPaths(out);
   out = redactKeyValueSecrets(out);
   out = redactHighEntropy(out);
@@ -17349,24 +17352,24 @@ function resolveHostResolution(env) {
 function resolveHostId() {
   return resolveHostResolution(process.env).id;
 }
-function buildSecurityEvent(input) {
+function buildSecurityEvent(input2) {
   const rec = {
     schema_version: SECURITY_EVENT_SCHEMA_VERSION,
     ts: (/* @__PURE__ */ new Date()).toISOString(),
-    run_id: input.run_id,
-    event_type: input.event_type,
-    decision: input.decision,
-    tool: input.tool,
-    detail: redactField(input.detail ?? ""),
-    host: typeof input.host === "string" && input.host.length > 0 ? input.host : resolveHostId()
+    run_id: input2.run_id,
+    event_type: input2.event_type,
+    decision: input2.decision,
+    tool: input2.tool,
+    detail: redactField(input2.detail ?? ""),
+    host: typeof input2.host === "string" && input2.host.length > 0 ? input2.host : resolveHostId()
   };
-  if (typeof input.lane_id === "string" && input.lane_id.length > 0) rec.lane_id = input.lane_id;
-  if (input.policy !== void 0) rec.policy = input.policy;
-  if (typeof input.permission_mode === "string" && input.permission_mode.length > 0) {
-    rec.permission_mode = input.permission_mode;
+  if (typeof input2.lane_id === "string" && input2.lane_id.length > 0) rec.lane_id = input2.lane_id;
+  if (input2.policy !== void 0) rec.policy = input2.policy;
+  if (typeof input2.permission_mode === "string" && input2.permission_mode.length > 0) {
+    rec.permission_mode = input2.permission_mode;
   }
-  if (typeof input.dispatch_rung === "string" && input.dispatch_rung.length > 0) {
-    rec.dispatch_rung = input.dispatch_rung;
+  if (typeof input2.dispatch_rung === "string" && input2.dispatch_rung.length > 0) {
+    rec.dispatch_rung = input2.dispatch_rung;
   }
   return rec;
 }
@@ -17602,7 +17605,7 @@ function approvedHashPath(schema, pathParts) {
   return schema.startsWith("guild.trace.") && pathParts.length === 1 && SHA256_FIELDS.has(pathParts[0]);
 }
 function protectSchemaBoundSha256Occurrences(content, rel3) {
-  const tokens = [];
+  const tokens2 = [];
   let tokenIndex = 0;
   const uniqueToken = () => {
     let token = `<GUILD-SHA256-${tokenIndex++}>`;
@@ -17620,10 +17623,10 @@ function protectSchemaBoundSha256Occurrences(content, rel3) {
     const schema = recognizedHashDocument(parsed) ? String(parsed.schema_version) : submittedHandoffDocument(parsed, normalizedRel) ? SUBMITTED_HANDOFF_SCHEMA : null;
     if (schema === null) return documentContent;
     const trailingNewline = documentContent.endsWith("\n");
-    const body = trailingNewline ? documentContent.slice(0, -1) : documentContent;
+    const body2 = trailingNewline ? documentContent.slice(0, -1) : documentContent;
     const compact = JSON.stringify(parsed);
     const pretty = JSON.stringify(parsed, null, 2);
-    const indent = body === compact ? void 0 : body === pretty ? 2 : null;
+    const indent = body2 === compact ? void 0 : body2 === pretty ? 2 : null;
     if (indent === null) return documentContent;
     const protect = (value, pathParts) => {
       if (Array.isArray(value)) {
@@ -17636,7 +17639,7 @@ function protectSchemaBoundSha256Occurrences(content, rel3) {
         const approvedValue = SHA256_VALUE.test(String(entry)) || (schema === SUBMITTED_HANDOFF_SCHEMA || schema === "guild.handoff_validation.v1" || schema === "guild.handoff_acceptance.v1") && isHandoffReceiptId(entry) || schema === "guild.session_context.v1" && /^fp-[0-9a-f]{64}$/.test(String(entry)) || schema === "guild.project_capability_profile.v1" && childPath.join("/") === "source_commit" && /^[0-9a-f]{40}$/.test(String(entry));
         if (typeof entry === "string" && approvedValue && approvedHashPath(schema, childPath)) {
           const token = uniqueToken();
-          tokens.push({ value: entry, token });
+          tokens2.push({ value: entry, token });
           value[key] = token;
         } else {
           protect(entry, childPath);
@@ -17648,9 +17651,9 @@ function protectSchemaBoundSha256Occurrences(content, rel3) {
     return `${serialized}${trailingNewline ? "\n" : ""}`;
   };
   if (normalizedRel.endsWith(".jsonl")) {
-    return { content: content.split("\n").map((line) => line.trim().length === 0 ? line : protectDocument(line)).join("\n"), tokens };
+    return { content: content.split("\n").map((line) => line.trim().length === 0 ? line : protectDocument(line)).join("\n"), tokens: tokens2 };
   }
-  if (normalizedRel.endsWith(".json")) return { content: protectDocument(content), tokens };
+  if (normalizedRel.endsWith(".json")) return { content: protectDocument(content), tokens: tokens2 };
   if (normalizedRel.endsWith("handoff-receipt.md") || /(?:^|\/)handoffs\/[^/]+\.md$/.test(normalizedRel)) {
     const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(content);
     let frontmatter = null;
@@ -17677,10 +17680,10 @@ function protectSchemaBoundSha256Occurrences(content, rel3) {
         const totalCount = content.split(value).length - 1;
         if (totalCount !== approvedCount) continue;
         const token = uniqueToken();
-        tokens.push({ value, token });
+        tokens2.push({ value, token });
         protectedFrontmatter = protectedFrontmatter.split(value).join(token);
       }
-      return { content: `${protectedFrontmatter}${content.slice(match[0].length)}`, tokens };
+      return { content: `${protectedFrontmatter}${content.slice(match[0].length)}`, tokens: tokens2 };
     }
   }
   if (normalizedRel.endsWith("run.yaml")) {
@@ -17697,11 +17700,11 @@ function protectSchemaBoundSha256Occurrences(content, rel3) {
     const reviewedHash = document?.schema_version === "guild.run.v1" && reviewedSnapshotPath && typeof ref?.sha256 === "string" && SHA256_VALUE.test(ref.sha256) ? ref.sha256 : null;
     if (reviewedHash && content.split(reviewedHash).length - 1 === 1) {
       const token = uniqueToken();
-      tokens.push({ value: reviewedHash, token });
-      return { content: content.replace(reviewedHash, token), tokens };
+      tokens2.push({ value: reviewedHash, token });
+      return { content: content.replace(reviewedHash, token), tokens: tokens2 };
     }
   }
-  return { content, tokens };
+  return { content, tokens: tokens2 };
 }
 function redact(content) {
   let opPaths = 0;
@@ -17838,7 +17841,7 @@ function locate(starts, offset) {
   }
   return { line: lo + 1, column: offset - starts[lo] + 1 };
 }
-function collect(content, source, flags, category, hits, starts) {
+function collect(content, source, flags, category, hits2, starts) {
   const re = new RegExp(source, flags.includes("g") ? flags : flags + "g");
   let m;
   while ((m = re.exec(content)) !== null) {
@@ -17846,13 +17849,13 @@ function collect(content, source, flags, category, hits, starts) {
       re.lastIndex++;
       continue;
     }
-    if (!hits.has(m.index)) hits.set(m.index, { ...locate(starts, m.index), length: m[0].length, category });
+    if (!hits2.has(m.index)) hits2.set(m.index, { ...locate(starts, m.index), length: m[0].length, category });
   }
 }
 function evaluateProseContent(content, policy) {
   const starts = lineStarts(content);
-  const hits = /* @__PURE__ */ new Map();
-  for (const [re, label] of PROSE_CREDENTIAL_PATTERNS) collect(content, re.source, re.flags, label, hits, starts);
+  const hits2 = /* @__PURE__ */ new Map();
+  for (const [re, label] of PROSE_CREDENTIAL_PATTERNS) collect(content, re.source, re.flags, label, hits2, starts);
   const failures = [];
   policy.redaction_patterns.forEach((pat, i) => {
     try {
@@ -17861,9 +17864,9 @@ function evaluateProseContent(content, policy) {
       failures.push(`redaction_patterns[${i}] is not a valid regular expression`);
       return;
     }
-    collect(content, pat, "g", `secrets_policy.redaction_patterns[${i}]`, hits, starts);
+    collect(content, pat, "g", `secrets_policy.redaction_patterns[${i}]`, hits2, starts);
   });
-  const spans = [...hits.entries()].sort((a, b) => a[0] - b[0]).map(([, s]) => s);
+  const spans = [...hits2.entries()].sort((a, b) => a[0] - b[0]).map(([, s]) => s);
   return { ok: spans.length === 0 && failures.length === 0, spans, failures };
 }
 function describeProseRefusal(verdict, fileLabel) {
@@ -18113,6 +18116,23 @@ var init_ingest_pause = __esm({
 });
 
 // src/domains/security/privileged-actions.ts
+function tokens(value) {
+  return value.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+function hits(value, roots, whole) {
+  const flat = value.toLowerCase();
+  return roots.some((r) => flat.includes(r)) || tokens(value).some((t) => whole.includes(t));
+}
+function classifyActionTokens(values) {
+  const release = /* @__PURE__ */ new Set();
+  const privileged = /* @__PURE__ */ new Set();
+  for (const v of values) {
+    if (typeof v !== "string") continue;
+    if (hits(v, RELEASE_LIKE_ROOTS, RELEASE_LIKE_TOKENS)) release.add(v);
+    if (hits(v, PRIVILEGED_ROOTS, PRIVILEGED_TOKENS)) privileged.add(v);
+  }
+  return { release: [...release].sort(), privileged: [...privileged].sort() };
+}
 var RELEASE_LIKE_ROOTS, RELEASE_LIKE_TOKENS, PRIVILEGED_ROOTS, PRIVILEGED_TOKENS;
 var init_privileged_actions = __esm({
   "src/domains/security/privileged-actions.ts"() {
@@ -18590,10 +18610,10 @@ function appendEvent(runDir2, event, opts = {}) {
   const line = JSON.stringify(withV2) + "\n";
   if (opts.forceFallback || process.platform === "win32") {
     const laneId2 = opts.laneId ?? "global";
-    const path125 = laneFallbackPath(runDir2, laneId2);
-    guardRunWrite(path125, () => {
-      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path125), { recursive: true });
-      const fd = (0, import_node_fs2.openSync)(path125, "a");
+    const path128 = laneFallbackPath(runDir2, laneId2);
+    guardRunWrite(path128, () => {
+      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path128), { recursive: true });
+      const fd = (0, import_node_fs2.openSync)(path128, "a");
       try {
         (0, import_node_fs2.writeSync)(fd, line);
       } finally {
@@ -21054,9 +21074,9 @@ var init_provider_detect = __esm({
 });
 
 // src/domains/config/session-context.ts
-function buildSessionContext(input) {
-  const asserted = input.envelope_host !== void 0 && input.envelope_host !== "" ? { value: input.envelope_host, source: "invocation_envelope" } : input.env?.["GUILD_HOST_ID"] ? { value: input.env["GUILD_HOST_ID"], source: "env_guild_host_id" } : null;
-  const verified2 = input.native_adapter ? { id: input.native_adapter, source: "native_adapter" } : input.handshake ? { id: input.handshake, source: "host_handshake" } : null;
+function buildSessionContext(input2) {
+  const asserted = input2.envelope_host !== void 0 && input2.envelope_host !== "" ? { value: input2.envelope_host, source: "invocation_envelope" } : input2.env?.["GUILD_HOST_ID"] ? { value: input2.env["GUILD_HOST_ID"], source: "env_guild_host_id" } : null;
+  const verified2 = input2.native_adapter ? { id: input2.native_adapter, source: "native_adapter" } : input2.handshake ? { id: input2.handshake, source: "host_handshake" } : null;
   let host;
   let identity;
   if (asserted) {
@@ -21110,13 +21130,13 @@ function buildSessionContext(input) {
   }
   return {
     schema_version: "guild.session_context.v1",
-    run_id: input.run_id,
-    started_at: input.started_at,
+    run_id: input2.run_id,
+    started_at: input2.started_at,
     host,
     identity,
-    execution_target: { ...UNKNOWN_TARGET, ...input.execution_target ?? {} },
-    active_model: input.active_model ?? null,
-    run_binding: { ...input.run_binding }
+    execution_target: { ...UNKNOWN_TARGET, ...input2.execution_target ?? {} },
+    active_model: input2.active_model ?? null,
+    run_binding: { ...input2.run_binding }
   };
 }
 function blockFromVerified(id3) {
@@ -21152,8 +21172,8 @@ function realFs() {
 function sessionContextPath(root, runId) {
   return path35.join(durableGuildDir(root), "runs", runId, "session-context.json");
 }
-function writeSessionContext(root, ctx, fs108) {
-  const f = fs108 ?? realFs();
+function writeSessionContext(root, ctx, fs111) {
+  const f = fs111 ?? realFs();
   const p = sessionContextPath(root, ctx.run_id);
   const serialized = JSON.stringify(ctx, null, 2) + "\n";
   const existing = f.readFile(p);
@@ -21166,8 +21186,8 @@ function writeSessionContext(root, ctx, fs108) {
   f.mkdirp(path35.dirname(p));
   f.writeFile(p, serialized);
 }
-function loadSessionContext(root, runId, fs108) {
-  const f = fs108 ?? realFs();
+function loadSessionContext(root, runId, fs111) {
+  const f = fs111 ?? realFs();
   const raw = f.readFile(sessionContextPath(root, runId));
   if (raw === null) return null;
   try {
@@ -21179,8 +21199,8 @@ function loadSessionContext(root, runId, fs108) {
     return null;
   }
 }
-function restoreSessionContext(root, runId, fs108) {
-  const ctx = loadSessionContext(root, runId, fs108);
+function restoreSessionContext(root, runId, fs111) {
+  const ctx = loadSessionContext(root, runId, fs111);
   if (ctx === null) {
     throw new Error(
       `session-context: no frozen record for ${runId} \u2014 resume restores the run's own snapshot; it never re-detects into an existing run`
@@ -21530,12 +21550,12 @@ function parseValue(c, ctx) {
       const value = parseValue(c, ctx);
       assignKey(table2, keyPath, value, ctx, { insideClosed: true });
       skipInlineWs(c);
-      const sep33 = c.next();
-      if (sep33 === ",") {
+      const sep34 = c.next();
+      if (sep34 === ",") {
         skipInlineWs(c);
         continue;
       }
-      if (sep33 === "}") return table2;
+      if (sep34 === "}") return table2;
       c.fail("expected ',' or '}' in inline table");
     }
   }
@@ -21665,17 +21685,17 @@ function parseNativeToml(raw) {
   }
 }
 function claudeConfigRoots(opts) {
-  const join116 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join119 = opts.joiner ?? ((...parts) => parts.join("/"));
   const roots = [];
   const override = opts.claudeConfigDir?.trim();
   if (override) roots.push(override);
-  roots.push(join116(opts.homedir, ".claude"), join116(opts.homedir, ".config", "claude"));
+  roots.push(join119(opts.homedir, ".claude"), join119(opts.homedir, ".config", "claude"));
   return roots;
 }
 function codexConfigHome(opts) {
-  const join116 = opts.joiner ?? ((...parts) => parts.join("/"));
+  const join119 = opts.joiner ?? ((...parts) => parts.join("/"));
   const override = opts.codexHome?.trim();
-  return override ? override : join116(opts.homedir, ".codex");
+  return override ? override : join119(opts.homedir, ".codex");
 }
 function classifyEntry(alias, entry) {
   let present2 = 0;
@@ -22222,8 +22242,8 @@ function assertPolicyWrite(key, value, opts = {}) {
   const where = opts.where ?? "config set";
   const hit = findHostIdentity(key, value, opts.knownHostIds ?? []);
   if (hit) throw new PolicyRejectedError(hit.kind, key, identityMessage(hit, where));
-  const canonical2 = canonicalPolicyKey(key);
-  const spec = BY_KEY2.get(canonical2);
+  const canonical3 = canonicalPolicyKey(key);
+  const spec = BY_KEY2.get(canonical3);
   if (!spec) {
     throw new PolicyRejectedError(
       "not-policy",
@@ -22233,7 +22253,7 @@ function assertPolicyWrite(key, value, opts = {}) {
   }
   const valueErr = validatePolicyValue(spec, value);
   if (valueErr) throw new PolicyRejectedError("not-policy", key, `${where}: ${valueErr}`);
-  return canonical2;
+  return canonical3;
 }
 function validatePolicyValue(spec, value) {
   if (value === null) {
@@ -22522,13 +22542,13 @@ function readLayer(file, layer, knownHostIds) {
   const out = /* @__PURE__ */ new Map();
   const aliases = [];
   for (const spec of POLICY_KEYS) {
-    const canonical2 = getByPath2(parsed, spec.key);
-    if (canonical2 !== void 0) {
-      const err = validatePolicyValue(spec, canonical2);
+    const canonical3 = getByPath2(parsed, spec.key);
+    if (canonical3 !== void 0) {
+      const err = validatePolicyValue(spec, canonical3);
       if (err) {
         throw new PolicyRejectedError("not-policy", spec.key, `policy config (${layer}, ${file}): ${err}`);
       }
-      out.set(spec.key, canonical2);
+      out.set(spec.key, canonical3);
     }
     for (const legacy of aliasesFor(spec.key)) {
       const v = getByPath2(parsed, legacy);
@@ -22566,8 +22586,8 @@ function readLayer(file, layer, knownHostIds) {
   }
   return { values: out, aliases };
 }
-function aliasesFor(canonical2) {
-  return ALIASES_BY_CANONICAL.get(canonical2) ?? [];
+function aliasesFor(canonical3) {
+  return ALIASES_BY_CANONICAL.get(canonical3) ?? [];
 }
 function leafPaths(obj, prefix = "", out = []) {
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
@@ -22640,11 +22660,11 @@ function resolvePolicy(opts) {
   }
   for (const [key, value] of Object.entries(opts.flags ?? {})) {
     if (value === void 0) continue;
-    const canonical2 = canonicalPolicyKey(key);
-    const spec = policyKeySpec(canonical2);
+    const canonical3 = canonicalPolicyKey(key);
+    const spec = policyKeySpec(canonical3);
     if (!spec) continue;
     const err = validatePolicyValue(spec, value);
-    if (err) throw new PolicyRejectedError("not-policy", canonical2, `policy config (cli): ${err}`);
+    if (err) throw new PolicyRejectedError("not-policy", canonical3, `policy config (cli): ${err}`);
     setByPath2(policy, spec.key, value);
     sources[spec.key] = "cli";
   }
@@ -22654,11 +22674,11 @@ function policyValue(resolved, dotted) {
   return getByPath2(resolved.policy, canonicalPolicyKey(dotted));
 }
 function writePolicyOverlay(overlayFile, key, value, knownHostIds = []) {
-  const canonical2 = assertPolicyWrite(key, value, { where: "policy overlay", knownHostIds });
+  const canonical3 = assertPolicyWrite(key, value, { where: "policy overlay", knownHostIds });
   let existing = {};
   const parsed = readJsonFile(overlayFile);
   if (parsed !== null) existing = parsed;
-  setByPath2(existing, canonical2, value);
+  setByPath2(existing, canonical3, value);
   fs30.mkdirSync(path36.dirname(overlayFile), { recursive: true });
   const tmp = `${overlayFile}.tmp`;
   fs30.writeFileSync(tmp, `${JSON.stringify(existing, null, 2)}
@@ -22905,21 +22925,21 @@ function validateModels(models) {
         continue;
       }
       if (!object(rawHosts)) continue;
-      const canonical2 = /* @__PURE__ */ new Map();
+      const canonical3 = /* @__PURE__ */ new Map();
       for (const [host, value] of Object.entries(rawHosts)) {
         const hostId = normalizeHostId(host);
         if (!hostId) {
           rejects.push(`unknown models.tiers.${tier} host key "${host}" (closed key set)`);
           continue;
         }
-        const prior = canonical2.get(hostId);
+        const prior = canonical3.get(hostId);
         if (prior && prior !== host) {
           rejects.push(
             `duplicate models.tiers.${tier} host keys "${prior}" and "${host}" both normalize to "${hostId}"`
           );
           continue;
         }
-        canonical2.set(hostId, host);
+        canonical3.set(hostId, host);
         if (value === null || typeof value === "string") continue;
         if (!object(value)) {
           rejects.push(
@@ -23207,10 +23227,10 @@ function parseSelector(raw) {
     return { form: "alias", alias };
   }
   if (raw.startsWith("expr:")) {
-    const body = raw.slice(5);
-    if (!body) throw new Error(`selector_malformed: "expr:" needs conjuncts (got "${raw}")`);
+    const body2 = raw.slice(5);
+    if (!body2) throw new Error(`selector_malformed: "expr:" needs conjuncts (got "${raw}")`);
     const out = {};
-    for (const conjunct of body.split(";")) {
+    for (const conjunct of body2.split(";")) {
       const eq = conjunct.indexOf("=");
       if (eq <= 0) throw new Error(`selector_malformed: bad conjunct "${conjunct}" in "${raw}"`);
       const key = conjunct.slice(0, eq);
@@ -23294,19 +23314,19 @@ function validateSelectorEntry(entry, where, rejects) {
     }
   }
 }
-function validateModelPolicy(input, opts) {
+function validateModelPolicy(input2, opts) {
   const rejects = [];
-  if (!isPlainObject6(input)) {
+  if (!isPlainObject6(input2)) {
     return [`model_policy: must be an object (guild.model_policy.v2)`];
   }
-  rejectUnknownKeys(input, ["version", "allow_advertised_attempt", "purposes"], "model_policy", rejects);
-  if (input["version"] !== 2) {
-    rejects.push(`model_policy.version: must be 2 (got ${JSON.stringify(input["version"])})`);
+  rejectUnknownKeys(input2, ["version", "allow_advertised_attempt", "purposes"], "model_policy", rejects);
+  if (input2["version"] !== 2) {
+    rejects.push(`model_policy.version: must be 2 (got ${JSON.stringify(input2["version"])})`);
   }
-  if (input["allow_advertised_attempt"] !== void 0 && typeof input["allow_advertised_attempt"] !== "boolean") {
+  if (input2["allow_advertised_attempt"] !== void 0 && typeof input2["allow_advertised_attempt"] !== "boolean") {
     rejects.push(`model_policy.allow_advertised_attempt: must be a boolean (default false)`);
   }
-  const purposes = input["purposes"];
+  const purposes = input2["purposes"];
   if (!isPlainObject6(purposes)) {
     rejects.push(`model_policy.purposes: must be an object keyed by the closed purpose enum`);
     return rejects;
@@ -23842,18 +23862,18 @@ function stampLayer(sources, obj, layer, prefix = "") {
   }
 }
 function collectKeyPaths(obj, prefix = "") {
-  const paths = /* @__PURE__ */ new Set();
+  const paths2 = /* @__PURE__ */ new Set();
   for (const [k, v] of Object.entries(obj)) {
     if (PROTO_POISON_KEYS.has(k)) continue;
     const full = prefix ? `${prefix}.${k}` : k;
-    paths.add(full);
+    paths2.add(full);
     if (isPlainObject7(v)) {
       for (const sub of collectKeyPaths(v, full)) {
-        paths.add(sub);
+        paths2.add(sub);
       }
     }
   }
-  return paths;
+  return paths2;
 }
 function validateLocalKeysOrThrow(localObj, baseObj) {
   const basePaths = collectKeyPaths(baseObj);
@@ -24559,8 +24579,8 @@ function resolveTierModel(tiers, tier, host) {
   if (typeof entry === "string") return normalizeTierValue(entry);
   if (typeof entry !== "object" || Array.isArray(entry)) return { model: null };
   const hostMap = entry;
-  const canonical2 = normalizeHostId(host);
-  if (canonical2 && canonical2 in hostMap) return normalizeTierValue(hostMap[canonical2]);
+  const canonical3 = normalizeHostId(host);
+  if (canonical3 && canonical3 in hostMap) return normalizeTierValue(hostMap[canonical3]);
   return normalizeTierValue(hostMap[host]);
 }
 var init_tier_model = __esm({
@@ -24602,8 +24622,8 @@ function canonicalYamlFlat(map) {
 function sha256Hex2(text) {
   return crypto11.createHash("sha256").update(text, "utf8").digest("hex");
 }
-function runScopeFor(input) {
-  if (orgIsUnknown(input.org_fingerprint ?? void 0)) return input.run_id;
+function runScopeFor(input2) {
+  if (orgIsUnknown(input2.org_fingerprint ?? void 0)) return input2.run_id;
   return "shared";
 }
 function orgIsUnknown(org) {
@@ -24646,10 +24666,10 @@ function snapshotIdentity(identity) {
   }
   return Object.freeze(snap);
 }
-function hashKeyTuple(snapshot, runScope) {
+function hashKeyTuple(snapshot2, runScope) {
   const hashed = { v: MODEL_CATALOG_SCHEMA_VERSION };
   for (const component of CACHE_KEY_COMPONENTS) {
-    hashed[component] = component === "run_scope" ? runScope : snapshot[component];
+    hashed[component] = component === "run_scope" ? runScope : snapshot2[component];
   }
   return sha256Hex2(canonicalYamlFlat(hashed));
 }
@@ -24662,14 +24682,14 @@ function createCacheKey(identity, runId) {
       );
     }
   }
-  const snapshot = snapshotIdentity(identity);
-  if (snapshot.org_fingerprint === "unknown") {
+  const snapshot2 = snapshotIdentity(identity);
+  if (snapshot2.org_fingerprint === "unknown") {
     if (runId == null || runId === "") {
       throw new UnknownOrgQuarantineViolation("an unknown-org identity requires a non-empty run_id");
     }
     const key2 = Object.freeze({
       kind: "run_local",
-      hash: hashKeyTuple(snapshot, runId),
+      hash: hashKeyTuple(snapshot2, runId),
       run_scope: runId,
       [CATALOG_CACHE_KEY_BRAND]: true
     });
@@ -24678,7 +24698,7 @@ function createCacheKey(identity, runId) {
   }
   const key = Object.freeze({
     kind: "reusable",
-    hash: hashKeyTuple(snapshot, "shared"),
+    hash: hashKeyTuple(snapshot2, "shared"),
     run_scope: "shared",
     [CATALOG_CACHE_KEY_BRAND]: true
   });
@@ -24688,13 +24708,13 @@ function createCacheKey(identity, runId) {
 function createStore(rootDir, opts) {
   return rootDir ? new FileStore(rootDir, opts) : new MemoryStore();
 }
-function stampScope(key, snapshot) {
-  const meta = snapshot.cache_meta;
-  return { ...snapshot, cache_meta: { ...meta ?? {}, run_scope: key.run_scope } };
+function stampScope(key, snapshot2) {
+  const meta = snapshot2.cache_meta;
+  return { ...snapshot2, cache_meta: { ...meta ?? {}, run_scope: key.run_scope } };
 }
-function publishSnapshot(store, key, snapshot) {
+function publishSnapshot(store, key, snapshot2) {
   assertMintedKey(key);
-  return store.casPublish(key.hash, stampScope(key, snapshot));
+  return store.casPublish(key.hash, stampScope(key, snapshot2));
 }
 function readSnapshot(store, key) {
   assertMintedKey(key);
@@ -24753,12 +24773,12 @@ async function singleflightDiscover(store, key, discover, opts = {}) {
     if (published) return { snapshot: published, role: "coalesced", discovery_ran: false };
     const discovered = await discover();
     const current = store.read(hash3);
-    const snapshot = stampScope(key, {
+    const snapshot2 = stampScope(key, {
       ...discovered,
       generation: (current?.generation ?? 0) + 1
     });
-    store.casPublish(hash3, snapshot);
-    const shared = store.read(hash3) ?? snapshot;
+    store.casPublish(hash3, snapshot2);
+    const shared = store.read(hash3) ?? snapshot2;
     return { snapshot: shared, role: "winner", discovery_ran: true };
   } finally {
     store.unlock(hash3);
@@ -24773,13 +24793,13 @@ function readUnderLockTimeout(store, key) {
   assertMintedKey(key);
   return degradedRead(store, key.hash);
 }
-function isSnapshotStale(snapshot, nowIso) {
-  const at = snapshot.discovery?.discovered_at;
+function isSnapshotStale(snapshot2, nowIso) {
+  const at = snapshot2.discovery?.discovered_at;
   if (!at) return true;
   const discoveredMs = Date.parse(at);
   const nowMs = Date.parse(nowIso);
   if (!Number.isFinite(discoveredMs) || !Number.isFinite(nowMs)) return true;
-  const ttl = (snapshot.discovery?.ttl_seconds ?? DEFAULT_CATALOG_TTL_SECONDS) * 1e3;
+  const ttl = (snapshot2.discovery?.ttl_seconds ?? DEFAULT_CATALOG_TTL_SECONDS) * 1e3;
   return nowMs - discoveredMs > ttl;
 }
 function invalidateKey(store, key) {
@@ -24847,15 +24867,15 @@ var init_catalog_cache = __esm({
       read(key) {
         return this.entries.get(key) ?? null;
       }
-      casPublish(key, snapshot) {
-        if (typeof snapshot?.generation !== "number" || !Number.isFinite(snapshot.generation)) {
+      casPublish(key, snapshot2) {
+        if (typeof snapshot2?.generation !== "number" || !Number.isFinite(snapshot2.generation)) {
           return { published: false, reason: "invalid_snapshot" };
         }
         const current = this.entries.get(key);
-        if (current && current.generation >= snapshot.generation) {
+        if (current && current.generation >= snapshot2.generation) {
           return { published: false, reason: "stale_writer" };
         }
-        this.entries.set(key, snapshot);
+        this.entries.set(key, snapshot2);
         return { published: true };
       }
       remove(key) {
@@ -24941,20 +24961,20 @@ var init_catalog_cache = __esm({
           return null;
         }
       }
-      casPublish(key, snapshot) {
-        if (typeof snapshot?.generation !== "number" || !Number.isFinite(snapshot.generation)) {
+      casPublish(key, snapshot2) {
+        if (typeof snapshot2?.generation !== "number" || !Number.isFinite(snapshot2.generation)) {
           return { published: false, reason: "invalid_snapshot" };
         }
         const alreadyHeld = this.held.has(key);
         if (!alreadyHeld && !this.tryLock(key)) return { published: false, reason: "lock_timeout" };
         try {
           const current = this.read(key);
-          if (current && current.generation >= snapshot.generation) {
+          if (current && current.generation >= snapshot2.generation) {
             return { published: false, reason: "stale_writer" };
           }
           tmpSequence += 1;
           const tmp = path41.join(this.rootDir, `.tmp-${process.pid}-${tmpSequence}-${key}`);
-          fs35.writeFileSync(tmp, `${JSON.stringify(snapshot, null, 2)}
+          fs35.writeFileSync(tmp, `${JSON.stringify(snapshot2, null, 2)}
 `, "utf8");
           fs35.renameSync(tmp, this.entryPath(key));
           return { published: true };
@@ -24976,7 +24996,7 @@ var init_catalog_cache = __esm({
         }
       }
     };
-    defaultSleep = (ms) => new Promise((resolve51) => setTimeout(resolve51, ms));
+    defaultSleep = (ms) => new Promise((resolve52) => setTimeout(resolve52, ms));
   }
 });
 
@@ -25105,8 +25125,8 @@ function unusableRollup(reason) {
     unusable_reason: reason
   });
 }
-function rollupCompatibilityUsage(input) {
-  const opts = readOptions(input, ROLLUP_INPUT_KEYS);
+function rollupCompatibilityUsage(input2) {
+  const opts = readOptions(input2, ROLLUP_INPUT_KEYS);
   if (opts === null) return unusableRollup("options object rejected (proxy/accessor/unknown key)");
   const startRelease = opts["window_start_release"];
   const endRelease = opts["window_end_release"];
@@ -25148,10 +25168,10 @@ function rollupCompatibilityUsage(input) {
     unreadable
   });
 }
-function evaluateG5(input) {
+function evaluateG5(input2) {
   const blockers = [];
   const blocked = (reason) => Object.freeze({ passed: false, blockers: Object.freeze([reason]), removable: Object.freeze([]) });
-  const opts = readOptions(input, G5_INPUT_KEYS);
+  const opts = readOptions(input2, G5_INPUT_KEYS);
   if (opts === null) return blocked("G5 input rejected (proxy/accessor/unknown key)");
   const requiredRaw = readArray2(opts["required_asset_ids"]);
   if (requiredRaw === null) return blocked("required_asset_ids must be a dense plain array");
@@ -26448,9 +26468,9 @@ function boundActual(p) {
 function verified(p) {
   return p.host_trust === "verified";
 }
-function adjudicateIndependence(input) {
-  const p = input?.producer ?? {};
-  const r = input?.reviewer ?? {};
+function adjudicateIndependence(input2) {
+  const p = input2?.producer ?? {};
+  const r = input2?.reviewer ?? {};
   const terms = [
     { name: "bound_actual(producer)", pass: boundActual(p) },
     { name: "bound_actual(reviewer)", pass: boundActual(r) },
@@ -26504,21 +26524,21 @@ function validateWrittenAdjudication(v) {
   if (typeof predicate_trace !== "string" || predicate_trace.length === 0) return null;
   return { producer_ref, reviewer_ref, independence, predicate_trace };
 }
-function buildIndependenceAdjudication(input) {
-  if (!input.producer.finalized || !input.reviewer.finalized) {
+function buildIndependenceAdjudication(input2) {
+  if (!input2.producer.finalized || !input2.reviewer.finalized) {
     throw new Error(
       "adjudication_premature: the \xA77a block is written ONLY after BOTH receipts are finalized"
     );
   }
-  const verdict = adjudicateIndependence({ producer: input.producer, reviewer: input.reviewer });
+  const verdict = adjudicateIndependence({ producer: input2.producer, reviewer: input2.reviewer });
   return {
-    producer_ref: input.producer_ref,
-    reviewer_ref: input.reviewer_ref,
+    producer_ref: input2.producer_ref,
+    reviewer_ref: input2.reviewer_ref,
     producer_served_model: verdict.producer_served_model,
     reviewer_served_model: verdict.reviewer_served_model,
     producer_model_family: verdict.producer_model_family,
     reviewer_model_family: verdict.reviewer_model_family,
-    requested_independence: input.requested_independence,
+    requested_independence: input2.requested_independence,
     independence: verdict.independence,
     predicate_trace: verdict.predicate_trace
   };
@@ -26630,17 +26650,17 @@ function assertPersistableIndependence(runDir2, independence, context, binding) 
     );
   }
 }
-function persistIndependenceAdjudication(input) {
-  const { root, binding, label } = input;
+function persistIndependenceAdjudication(input2) {
+  const { root, binding, label } = input2;
   if (!SAFE_LABEL.test(label)) {
     throw new Error(`adjudication label "${label}" is not a safe path segment \u2014 refusing`);
   }
   const block = buildIndependenceAdjudication({
-    producer_ref: input.producer_ref,
-    reviewer_ref: input.reviewer_ref,
-    producer: input.producer,
-    reviewer: input.reviewer,
-    requested_independence: input.requested_independence
+    producer_ref: input2.producer_ref,
+    reviewer_ref: input2.reviewer_ref,
+    producer: input2.producer,
+    reviewer: input2.reviewer,
+    requested_independence: input2.requested_independence
   });
   const validated = validateWrittenAdjudication(block);
   if (!validated) {
@@ -26687,10 +26707,10 @@ function purposeClassFor(purpose) {
   }
   return "general";
 }
-function eligibleForPurpose(input) {
-  if (input.evidence_state === "available") return true;
-  if (input.evidence_state === "advertised") {
-    return purposeClassFor(input.purpose_class) === "general" && input.allow_advertised_attempt === true;
+function eligibleForPurpose(input2) {
+  if (input2.evidence_state === "available") return true;
+  if (input2.evidence_state === "advertised") {
+    return purposeClassFor(input2.purpose_class) === "general" && input2.allow_advertised_attempt === true;
   }
   return false;
 }
@@ -26701,32 +26721,32 @@ function listingAuthorityFor(targetId) {
 function isPresent(value) {
   return typeof value === "string" && value.length > 0;
 }
-function listingCanGroundAvailable(input) {
-  const grounding = listingAuthorityFor(input.target_id).available_grounding;
+function listingCanGroundAvailable(input2) {
+  const grounding = listingAuthorityFor(input2.target_id).available_grounding;
   if (!grounding) return false;
-  return grounding.source === input.source && grounding.adapter_id === input.adapter_id;
+  return grounding.source === input2.source && grounding.adapter_id === input2.adapter_id;
 }
-function evidenceStateForListing(input) {
-  if (!isPresent(input.source) || !isPresent(input.target_id) || !isPresent(input.adapter_id)) {
+function evidenceStateForListing(input2) {
+  if (!isPresent(input2.source) || !isPresent(input2.target_id) || !isPresent(input2.adapter_id)) {
     throw new Error(
       "model-catalog: evidenceStateForListing requires the complete (target_id, adapter_id, source) authority triple \u2014 the bare source-only form was removed (T4-R2-001)"
     );
   }
-  if (METADATA_ONLY_SOURCES.has(input.source)) return "advertised";
-  if (!AUTHENTICATED_LISTING_SOURCES.has(input.source)) return "advertised";
-  if (input.contract_states_availability !== true) return "advertised";
+  if (METADATA_ONLY_SOURCES.has(input2.source)) return "advertised";
+  if (!AUTHENTICATED_LISTING_SOURCES.has(input2.source)) return "advertised";
+  if (input2.contract_states_availability !== true) return "advertised";
   return listingCanGroundAvailable({
-    target_id: input.target_id,
-    adapter_id: input.adapter_id,
-    source: input.source
+    target_id: input2.target_id,
+    adapter_id: input2.adapter_id,
+    source: input2.source
   }) ? "available" : "advertised";
 }
 function confidenceForListing(source) {
   return AUTHENTICATED_LISTING_SOURCES.has(source) ? "high" : "low";
 }
-function dispatchUpgrade(input) {
-  const served = input.actual_model;
-  if (input.result !== "served" || served == null || served === "" || served === "unknown") {
+function dispatchUpgrade(input2) {
+  const served = input2.actual_model;
+  if (input2.result !== "served" || served == null || served === "" || served === "unknown") {
     return { upgrades: false, model: null };
   }
   return { upgrades: true, model: served };
@@ -26740,10 +26760,10 @@ function deepFreeze3(value) {
   }
   return value;
 }
-function freezeSnapshot(snapshot) {
+function freezeSnapshot(snapshot2) {
   const log = [];
-  const frozen = { ...snapshot, target_log: log };
-  for (const key of Object.keys(snapshot)) {
+  const frozen = { ...snapshot2, target_log: log };
+  for (const key of Object.keys(snapshot2)) {
     deepFreeze3(frozen[key]);
   }
   Object.freeze(frozen);
@@ -26784,8 +26804,8 @@ function appendEvidenceEvent(log, event) {
   log.push(event);
   return log;
 }
-function projectionAllowed(input) {
-  return input.from_target === input.to_target;
+function projectionAllowed(input2) {
+  return input2.from_target === input2.to_target;
 }
 function defaultEvidenceStateForTarget(_targetId) {
   return "unknown";
@@ -26961,15 +26981,15 @@ function evaluateCondition(condition, producerModelFamily) {
   }
   return false;
 }
-function selectRoute(input) {
+function selectRoute(input2) {
   const evaluations = [];
-  const conditionInput = input.producer_model_family === void 0 ? null : input.producer_model_family;
-  for (let i = 0; i < input.routes.length; i++) {
-    const row = input.routes[i];
-    const complexityMatch = row.complexity === "any" || row.complexity === input.effective_complexity;
+  const conditionInput = input2.producer_model_family === void 0 ? null : input2.producer_model_family;
+  for (let i = 0; i < input2.routes.length; i++) {
+    const row = input2.routes[i];
+    const complexityMatch = row.complexity === "any" || row.complexity === input2.effective_complexity;
     const conditionResult = evaluateCondition(
       row.condition,
-      input.producer_model_family
+      input2.producer_model_family
     );
     evaluations.push({ index: i, complexity_match: complexityMatch, condition_result: conditionResult });
     if (complexityMatch && conditionResult) {
@@ -26977,7 +26997,7 @@ function selectRoute(input) {
     }
   }
   throw new Error(
-    `route_unbound: no route row matches effective_complexity "${input.effective_complexity}" (fail closed \u2014 a validator-accepted policy cannot reach this; contract violation)`
+    `route_unbound: no route row matches effective_complexity "${input2.effective_complexity}" (fail closed \u2014 a validator-accepted policy cannot reach this; contract violation)`
   );
 }
 function simulateCatalogChange(change) {
@@ -26987,10 +27007,10 @@ function simulateCatalogChange(change) {
 function fallbackHash(fallbacks) {
   return sha256Hex(canonicalYaml(fallbacks));
 }
-function freezeChain(input) {
-  const frozenFallbacks = JSON.parse(JSON.stringify(input.fallbacks ?? []));
+function freezeChain(input2) {
+  const frozenFallbacks = JSON.parse(JSON.stringify(input2.fallbacks ?? []));
   const receipt2 = {
-    ...input,
+    ...input2,
     fallbacks: frozenFallbacks,
     fallback_hash: fallbackHash(frozenFallbacks),
     outcome: { attempted: [] },
@@ -27086,26 +27106,26 @@ function recordAttempt(receipt2, attempt) {
   receipt2.outcome.attempted.push(entry);
   return receipt2;
 }
-function classifyServedAttempt(input) {
-  const reported = input.provider_reported_model;
+function classifyServedAttempt(input2) {
+  const reported = input2.provider_reported_model;
   if (reported === null || reported === void 0 || reported === "") {
     return {
-      requested_model: input.requested_model,
+      requested_model: input2.requested_model,
       substitution_class: "provider_silent",
       actual_model: "unknown"
     };
   }
-  if (reported === input.requested_model) {
-    return { requested_model: input.requested_model, substitution_class: "none", actual_model: reported };
+  if (reported === input2.requested_model) {
+    return { requested_model: input2.requested_model, substitution_class: "none", actual_model: reported };
   }
-  const mechanism = input.mechanism ?? "";
+  const mechanism = input2.mechanism ?? "";
   const cls = mechanism === "content_classifier" ? "provider_content_fallback" : mechanism === "fallbacks_param" || mechanism === "server_fallback" ? "provider_server_fallback" : (
     // A reported substitution with no stated mechanism is still a
     // provider-side substitution; classify by the conservative content
     // class so it is never masked as `none`.
     "provider_content_fallback"
   );
-  return { requested_model: input.requested_model, substitution_class: cls, actual_model: reported };
+  return { requested_model: input2.requested_model, substitution_class: cls, actual_model: reported };
 }
 function finalizeReceipt(receipt2, opts) {
   if (receipt2.finalized_at) {
@@ -27524,10 +27544,10 @@ function parseRfc3339Seconds(s) {
   const ms = Date.parse(s);
   return Number.isFinite(ms) ? Math.floor(ms / 1e3) : null;
 }
-function buildModelInspection(input) {
+function buildModelInspection(input2) {
   const unknowns = [];
-  const flags = { ...input.flags };
-  const sc = asRecord(input.session_context) ?? {};
+  const flags = { ...input2.flags };
+  const sc = asRecord(input2.session_context) ?? {};
   const runId = str(sc["run_id"], "unknown");
   if (runId === "unknown") unknowns.push("run_id");
   const hostBlock = asRecord(sc["host"]);
@@ -27557,7 +27577,7 @@ function buildModelInspection(input) {
     return deepFreeze4({
       schema_version: MODEL_INSPECTION_SCHEMA,
       state: "inspect_disabled",
-      generated_at: input.now,
+      generated_at: input2.now,
       run_id: runId,
       host,
       identity,
@@ -27587,7 +27607,7 @@ function buildModelInspection(input) {
     });
   }
   let catalog;
-  const snapshot = asRecord(input.catalog_snapshot);
+  const snapshot2 = asRecord(input2.catalog_snapshot);
   if (flags["model_routing.discovery"] !== "on") {
     catalog = {
       state: "discovery_disabled",
@@ -27600,7 +27620,7 @@ function buildModelInspection(input) {
       models: null
     };
     unknowns.push("catalog");
-  } else if (!snapshot) {
+  } else if (!snapshot2) {
     catalog = {
       state: "absent",
       target_id: null,
@@ -27613,14 +27633,14 @@ function buildModelInspection(input) {
     };
     unknowns.push("catalog");
   } else {
-    const discovery = asRecord(snapshot["discovery"]);
+    const discovery = asRecord(snapshot2["discovery"]);
     const discoveredAt = typeof discovery?.["discovered_at"] === "string" ? discovery["discovered_at"] : null;
     const ttl = typeof discovery?.["ttl_seconds"] === "number" ? discovery["ttl_seconds"] : null;
-    const nowS = parseRfc3339Seconds(input.now);
+    const nowS = parseRfc3339Seconds(input2.now);
     const thenS = parseRfc3339Seconds(discoveredAt);
     const age = nowS !== null && thenS !== null ? nowS - thenS : null;
     if (age === null) unknowns.push("catalog_age");
-    const models = Array.isArray(snapshot["models"]) ? snapshot["models"].map((m) => {
+    const models = Array.isArray(snapshot2["models"]) ? snapshot2["models"].map((m) => {
       const row = asRecord(m) ?? {};
       const evidence3 = asRecord(row["evidence"]);
       return {
@@ -27631,20 +27651,20 @@ function buildModelInspection(input) {
     }) : null;
     catalog = {
       state: "ok",
-      target_id: str(asRecord(snapshot["target"])?.["target_id"], "unknown"),
+      target_id: str(asRecord(snapshot2["target"])?.["target_id"], "unknown"),
       discovered_at: discoveredAt,
       age_seconds: age,
       ttl_seconds: ttl,
       stale: age !== null && ttl !== null ? age > ttl : null,
-      generation: typeof snapshot["generation"] === "number" ? snapshot["generation"] : null,
+      generation: typeof snapshot2["generation"] === "number" ? snapshot2["generation"] : null,
       models
     };
   }
   let receipt2 = null;
   let receiptFinalized = false;
   let verifiedReceiptHash = null;
-  if (input.receipt !== null && input.receipt !== void 0) {
-    const verdict = verifyResolutionReceipt(input.receipt);
+  if (input2.receipt !== null && input2.receipt !== void 0) {
+    const verdict = verifyResolutionReceipt(input2.receipt);
     if (verdict.ok === true) {
       receipt2 = verdict.receipt;
       receiptFinalized = verdict.finalized;
@@ -27656,7 +27676,7 @@ function buildModelInspection(input) {
   }
   const refs = asRecord(receipt2?.["refs"]);
   const policyRef = asRecord(refs?.["policy"]);
-  const policyPresent = input.policy !== null && input.policy !== void 0;
+  const policyPresent = input2.policy !== null && input2.policy !== void 0;
   const policy = {
     present: policyPresent,
     policy_hash: str(policyRef?.["sha256"], "") || null,
@@ -27678,9 +27698,9 @@ function buildModelInspection(input) {
     actual_model: str(outcomeBlock?.["actual_model"], "unknown")
   } : { finalized: false, status: "pending", actual_model: "unknown" };
   if (outcome.actual_model === "unknown") unknowns.push("actual_model");
-  const adjudicationBlock = validateAdjudicationBlock(input.adjudication);
+  const adjudicationBlock = validateAdjudicationBlock(input2.adjudication);
   let independence;
-  if (input.adjudication === null || input.adjudication === void 0) {
+  if (input2.adjudication === null || input2.adjudication === void 0) {
     independence = {
       adjudicated: false,
       independence: null,
@@ -27717,7 +27737,7 @@ function buildModelInspection(input) {
   return deepFreeze4({
     schema_version: MODEL_INSPECTION_SCHEMA,
     state: "ok",
-    generated_at: input.now,
+    generated_at: input2.now,
     run_id: runId,
     host,
     identity,
@@ -27769,8 +27789,8 @@ function lifecycleApi2() {
     `guild: no package root found above ${__dirname} for lifecycle-api.js (KTD10 fail-closed)`
   );
 }
-function persistInspectionReport(input) {
-  const { root, report, binding, label } = input;
+function persistInspectionReport(input2) {
+  const { root, report, binding, label } = input2;
   if (report.schema_version !== MODEL_INSPECTION_SCHEMA) {
     throw new Error(
       "refusing to persist a non-guild.model_inspection.v1 object as inspection evidence"
@@ -28142,12 +28162,12 @@ function loadVerifiedSources(root, runId) {
       "no verified guild.session_context.v1 record for this run - identity, host and target are honest unknowns"
     );
   }
-  const { snapshot, note } = loadVerifiedCatalogSnapshot(root, runId, session_context);
+  const { snapshot: snapshot2, note } = loadVerifiedCatalogSnapshot(root, runId, session_context);
   if (note !== null) notes.push(note);
   notes.push(
     "policy / resolution receipt / \xA77a adjudication have no verified reader in this module yet - they are rendered as honest unknowns rather than copied from a persisted report"
   );
-  return { session_context, catalog_snapshot: snapshot, notes };
+  return { session_context, catalog_snapshot: snapshot2, notes };
 }
 function loadRoutingFlags(root) {
   const p = path47.join(durableGuildDir(root), "settings.json");
@@ -28562,9 +28582,9 @@ var init_models_command = __esm({
 });
 
 // src/domains/config/inspection-record.ts
-function recordRunInspectionEvidence(input) {
-  const { root, binding, now: now2 } = input;
-  const label = input.label ?? DEFAULT_INSPECTION_LABEL;
+function recordRunInspectionEvidence(input2) {
+  const { root, binding, now: now2 } = input2;
+  const label = input2.label ?? DEFAULT_INSPECTION_LABEL;
   const { flags } = loadRoutingFlags(root);
   const v2OptedIn = flags["model_routing.shadow"] === "on" || flags["model_routing.enabled"] === "on";
   if (!v2OptedIn) {
@@ -28654,13 +28674,13 @@ function findRoute(policy, purpose, complexity) {
   }
   return null;
 }
-function resolveWithLegacy(input) {
-  const { purpose, effective_complexity } = input;
+function resolveWithLegacy(input2) {
+  const { purpose, effective_complexity } = input2;
   const tier = tierForComplexity(effective_complexity);
-  const legacyModel = legacyModelFor(input.legacy_tiers, tier);
+  const legacyModel = legacyModelFor(input2.legacy_tiers, tier);
   const conflicts = [];
   const guidance = [];
-  const v2Route = findRoute(input.v2_policy, purpose, effective_complexity);
+  const v2Route = findRoute(input2.v2_policy, purpose, effective_complexity);
   if (v2Route) {
     if (legacyModel) {
       conflicts.push({
@@ -28701,8 +28721,8 @@ function resolveWithLegacy(input) {
   const baselineRoute = findRoute(OPERATOR_BASELINE_POLICY, purpose, effective_complexity);
   return { source: "baseline_default", route: baselineRoute, conflicts, guidance };
 }
-function migrationPreview(input) {
-  const settingsPath = path48.join(durableGuildDir(input.root), "settings.json");
+function migrationPreview(input2) {
+  const settingsPath = path48.join(durableGuildDir(input2.root), "settings.json");
   let parsed = {};
   if (fs42.existsSync(settingsPath)) {
     try {
@@ -28769,8 +28789,8 @@ function isComplexity(v) {
 function purposeForWorkClass(workClass) {
   return POLICY_PURPOSES.includes(workClass) ? workClass : null;
 }
-function resolveEffectivePurpose(input) {
-  const events = input?.events;
+function resolveEffectivePurpose(input2) {
+  const events = input2?.events;
   if (!Array.isArray(events) || events.length === 0) {
     throw new Error("purpose_unbound: empty dispatch chain \u2014 no authoritative purpose metadata");
   }
@@ -29002,8 +29022,8 @@ var init_rank = __esm({
 function isHostCapable(e) {
   return e.installability !== "none" && e.dispatch_selectable;
 }
-function resolveRoles(input) {
-  const avail = input.available;
+function resolveRoles(input2) {
+  const avail = input2.available;
   const hostEntry = avail.find(isHostCapable) ?? null;
   const host = hostEntry ? {
     role: "host",
@@ -29511,30 +29531,30 @@ function assertNoModelName(file, text) {
     `prompt extension ${file} ${what}. Prompt overlays and dialects key on a model FAMILY (${MODEL_FAMILIES.join(" \xB7 ")}) and never name a host or a product \u2014 host and model are bound per session on the run record (KTD22/KTD31).`
   );
 }
-function composeSessionPrompt(input) {
+function composeSessionPrompt(input2) {
   let base = "";
-  if (input.pluginRoot) {
+  if (input2.pluginRoot) {
     for (const rel3 of USING_GUILD_BASE_RELS) {
-      const text = readIfFile3(path49.join(input.pluginRoot, rel3));
+      const text = readIfFile3(path49.join(input2.pluginRoot, rel3));
       if (text !== null) {
         base = text;
         break;
       }
     }
   }
-  const project = input.guildDir ? loadPromptExtensions(input.guildDir, input.model_family) : null;
+  const project = input2.guildDir ? loadPromptExtensions(input2.guildDir, input2.model_family) : null;
   let dialect = project?.dialect ?? null;
-  if (dialect === null && input.pluginRoot && MODEL_FAMILIES.includes(input.model_family)) {
+  if (dialect === null && input2.pluginRoot && MODEL_FAMILIES.includes(input2.model_family)) {
     const shipped = readIfFile3(
-      path49.join(input.pluginRoot, PLUGIN_DIALECTS_REL, `${input.model_family}.md`)
+      path49.join(input2.pluginRoot, PLUGIN_DIALECTS_REL, `${input2.model_family}.md`)
     );
-    if (shipped !== null) dialect = { id: `dialect:${input.model_family}`, text: shipped };
+    if (shipped !== null) dialect = { id: `dialect:${input2.model_family}`, text: shipped };
   }
   return composePrompt(
     base,
     { project: project?.overlays ?? [], dialect },
-    input.host_family,
-    input.model_family
+    input2.host_family,
+    input2.model_family
   );
 }
 var crypto14, fs43, path49, DIALECT_TOKEN_BUDGET, MODEL_NAME_RE, MODEL_FAMILIES, HOST_FAMILY_TOKENS_PROMPT, HOST_FAMILY_RE, YOU_ARE_HOST_RE, PromptRejectedError, PROMPTS_DIRNAME, USING_GUILD_OVERLAY, DIALECTS_DIRNAME, USING_GUILD_BASE_RELS, PLUGIN_DIALECTS_REL;
@@ -31182,10 +31202,10 @@ function validateRunBindingRecord(parsed, expectedRunId) {
   };
 }
 function readRunBindingRecord(opts) {
-  const fs108 = opts.fs ?? realBindingFs();
-  const raw = fs108.readFile(runBindingPath(opts.root, opts.run_id));
+  const fs111 = opts.fs ?? realBindingFs();
+  const raw = fs111.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
-  const kindRaw = fs108.readFile(path60.join(path60.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kindRaw = fs111.readFile(path60.join(path60.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
   const kind = parseRunKind(kindRaw);
   if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed;
@@ -31202,20 +31222,20 @@ function loadRunBinding(opts) {
   const read = readRunBindingRecord(opts);
   return read.status === "ok" ? read.record : null;
 }
-function verifyRunBinding(input) {
+function verifyRunBinding(input2) {
   const reject2 = (reason) => ({
     ok: false,
     diagnostic: "binding_rejected",
     reason
   });
-  if (!input.run_id || !input.binding_ref) return reject2("binding_absent");
-  if (!input.root) return reject2("binding_unverifiable");
-  const read = readRunBindingRecord({ root: input.root, run_id: input.run_id, fs: input.fs });
+  if (!input2.run_id || !input2.binding_ref) return reject2("binding_absent");
+  if (!input2.root) return reject2("binding_unverifiable");
+  const read = readRunBindingRecord({ root: input2.root, run_id: input2.run_id, fs: input2.fs });
   if (read.status === "absent") return reject2("binding_not_minted");
   if (read.status === "malformed") return reject2("binding_malformed");
   const record = read.record;
   if (record.state === "closed") return reject2("binding_closed");
-  if (record.binding_ref !== input.binding_ref || record.run_id !== input.run_id) {
+  if (record.binding_ref !== input2.binding_ref || record.run_id !== input2.run_id) {
     return reject2("binding_mismatch");
   }
   return { ok: true, binding: record };
@@ -31324,25 +31344,25 @@ var init_worker_claims = __esm({
 });
 
 // src/domains/telemetry/receipt-journal.ts
-function makeReceiptInput(input) {
+function makeReceiptInput(input2) {
   return {
-    run_id: input.run_id,
-    operation_id: input.operation_id,
-    correlation_id: input.correlation_id,
-    event_id: input.event_id,
-    causation_id: input.causation_id ?? null,
-    scenario_id: input.scenario_id ?? null,
-    event_name: input.event_name,
-    outcome_type: input.outcome_type,
-    disposition: input.disposition,
-    observation_state: input.observation_state,
-    input_hash: input.input_hash,
-    output_hash: input.output_hash ?? null,
-    terminal: input.terminal,
-    recorded_at: input.recorded_at,
-    observed_at: input.observed_at ?? null,
-    versions: input.versions,
-    affected_event_range: input.affected_event_range ?? null
+    run_id: input2.run_id,
+    operation_id: input2.operation_id,
+    correlation_id: input2.correlation_id,
+    event_id: input2.event_id,
+    causation_id: input2.causation_id ?? null,
+    scenario_id: input2.scenario_id ?? null,
+    event_name: input2.event_name,
+    outcome_type: input2.outcome_type,
+    disposition: input2.disposition,
+    observation_state: input2.observation_state,
+    input_hash: input2.input_hash,
+    output_hash: input2.output_hash ?? null,
+    terminal: input2.terminal,
+    recorded_at: input2.recorded_at,
+    observed_at: input2.observed_at ?? null,
+    versions: input2.versions,
+    affected_event_range: input2.affected_event_range ?? null
   };
 }
 function canonicalJson(value) {
@@ -31355,17 +31375,17 @@ function canonicalJson(value) {
 function sha2562(text) {
   return `sha256:${crypto15.createHash("sha256").update(text, "utf8").digest("hex")}`;
 }
-function sealReceiptRecord(input) {
-  const body = {
-    ...makeReceiptInput(input),
+function sealReceiptRecord(input2) {
+  const body2 = {
+    ...makeReceiptInput(input2),
     schema_version: "guild.receipt_record.v1",
-    sequence: input.sequence
+    sequence: input2.sequence
   };
-  return { ...body, record_hash: sha2562(canonicalJson(body)) };
+  return { ...body2, record_hash: sha2562(canonicalJson(body2)) };
 }
 function verifyReceiptRecord(record) {
-  const { record_hash, ...body } = record;
-  return typeof record_hash === "string" && sha2562(canonicalJson(body)) === record_hash;
+  const { record_hash, ...body2 } = record;
+  return typeof record_hash === "string" && sha2562(canonicalJson(body2)) === record_hash;
 }
 function isValidCheckpointShape(value) {
   if (!value || typeof value !== "object") return false;
@@ -31508,43 +31528,43 @@ function lstatOrNull2(target) {
   }
 }
 function resolveJournalIdentity(journalPath2) {
-  const refuse5 = (code, message) => ({
+  const refuse7 = (code, message) => ({
     ok: false,
     identity: null,
     failure: { code, message }
   });
-  const canonical2 = canonicalJournalPath(journalPath2);
-  if (canonicalJournalPath(canonical2) !== canonical2) {
-    return refuse5(
+  const canonical3 = canonicalJournalPath(journalPath2);
+  if (canonicalJournalPath(canonical3) !== canonical3) {
+    return refuse7(
       "journal_identity_unstable",
-      `journal path "${journalPath2}" canonicalizes to "${canonical2}", which itself resolves further \u2014 the name is moving and cannot be bound to a lock`
+      `journal path "${journalPath2}" canonicalizes to "${canonical3}", which itself resolves further \u2014 the name is moving and cannot be bound to a lock`
     );
   }
-  const stat = lstatOrNull2(canonical2);
+  const stat = lstatOrNull2(canonical3);
   if (stat === null) {
-    return { ok: true, identity: { path: canonical2, lock: `${canonical2}.lock`, device: null, inode: null, links: null }, failure: null };
+    return { ok: true, identity: { path: canonical3, lock: `${canonical3}.lock`, device: null, inode: null, links: null }, failure: null };
   }
   if (stat.isSymbolicLink()) {
-    return refuse5(
+    return refuse7(
       "journal_identity_unstable",
-      `a symlink appeared at the canonical journal name "${canonical2}" after it was resolved`
+      `a symlink appeared at the canonical journal name "${canonical3}" after it was resolved`
     );
   }
   if (!stat.isFile()) {
-    return refuse5(
+    return refuse7(
       "journal_identity_unstable",
-      `canonical journal name "${canonical2}" does not name a regular file`
+      `canonical journal name "${canonical3}" does not name a regular file`
     );
   }
   if (stat.nlink > 1) {
-    return refuse5(
+    return refuse7(
       "journal_identity_ambiguous",
-      `journal at "${canonical2}" is one physical file with ${stat.nlink} names (hard links) \u2014 a path-keyed lock cannot serialise writers that name it differently, so this operation is refused (remove the extra link, or give each producer its own journal)`
+      `journal at "${canonical3}" is one physical file with ${stat.nlink} names (hard links) \u2014 a path-keyed lock cannot serialise writers that name it differently, so this operation is refused (remove the extra link, or give each producer its own journal)`
     );
   }
   return {
     ok: true,
-    identity: { path: canonical2, lock: `${canonical2}.lock`, device: stat.dev, inode: stat.ino, links: stat.nlink },
+    identity: { path: canonical3, lock: `${canonical3}.lock`, device: stat.dev, inode: stat.ino, links: stat.nlink },
     failure: null
   };
 }
@@ -31557,8 +31577,8 @@ function journalIdentityDrift(locked, current) {
   }
   return null;
 }
-function journalLockPath(paths) {
-  const resolved = resolveJournalIdentity(paths.journal);
+function journalLockPath(paths2) {
+  const resolved = resolveJournalIdentity(paths2.journal);
   if (!resolved.ok) throw new JournalIdentityError(resolved.failure);
   return resolved.identity.lock;
 }
@@ -31790,8 +31810,8 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
       }
     }
     if (grant.fd !== null) {
-      const heldLock = fstatOrNull(grant.fd);
-      if (heldLock === null || heldLock.dev !== grant.device || heldLock.ino !== grant.inode) {
+      const heldLock2 = fstatOrNull(grant.fd);
+      if (heldLock2 === null || heldLock2.dev !== grant.device || heldLock2.ino !== grant.inode) {
         return unstable(
           `the lock object this writer acquired at "${identity.lock}" can no longer be inspected ${stage}`
         );
@@ -32080,28 +32100,28 @@ function scanReceiptJournal(journalPath2, io = defaultJournalIo) {
     run_ids: analysis.run_ids
   };
 }
-function validateInput(input) {
+function validateInput(input2) {
   for (const f of REQUIRED_STRING_FIELDS) {
-    const v = input[f];
+    const v = input2[f];
     if (typeof v !== "string" || v.length === 0) return `missing or empty field: ${f}`;
   }
-  if (!RECEIPT_DISPOSITIONS.includes(input.disposition)) return `disposition outside closed vocabulary: ${String(input.disposition)}`;
-  if (!OBSERVATION_STATES.includes(input.observation_state)) return `observation_state outside closed vocabulary: ${String(input.observation_state)}`;
-  if (!RECEIPT_EVENT_NAMES.includes(input.event_name)) return `event_name outside closed vocabulary: ${String(input.event_name)}`;
-  if (!RECEIPT_OUTCOME_TYPES.includes(input.outcome_type)) return `outcome_type outside closed vocabulary: ${String(input.outcome_type)}`;
-  if (!input.versions || typeof input.versions !== "object") return "missing versions";
+  if (!RECEIPT_DISPOSITIONS.includes(input2.disposition)) return `disposition outside closed vocabulary: ${String(input2.disposition)}`;
+  if (!OBSERVATION_STATES.includes(input2.observation_state)) return `observation_state outside closed vocabulary: ${String(input2.observation_state)}`;
+  if (!RECEIPT_EVENT_NAMES.includes(input2.event_name)) return `event_name outside closed vocabulary: ${String(input2.event_name)}`;
+  if (!RECEIPT_OUTCOME_TYPES.includes(input2.outcome_type)) return `outcome_type outside closed vocabulary: ${String(input2.outcome_type)}`;
+  if (!input2.versions || typeof input2.versions !== "object") return "missing versions";
   for (const f of ["host_id", "host_version", "runtime_version", "source_version", "contract_version"]) {
-    if (typeof input.versions[f] !== "string" || input.versions[f].length === 0) return `missing or empty versions.${f}`;
+    if (typeof input2.versions[f] !== "string" || input2.versions[f].length === 0) return `missing or empty versions.${f}`;
   }
   return null;
 }
-function failed(input, code, message, disposition = "failed") {
+function failed(input2, code, message, disposition = "failed") {
   return {
     schema_version: "guild.receipt_outcome.v1",
     type: "guild.receipt_outcome.v1",
     disposition,
-    event_id: input.event_id,
-    operation_id: input.operation_id,
+    event_id: input2.event_id,
+    operation_id: input2.operation_id,
     sequence: null,
     observation_state: "observation_failed",
     durable: false,
@@ -32111,89 +32131,89 @@ function failed(input, code, message, disposition = "failed") {
     failure: { code, message }
   };
 }
-function appendReceipt(paths, input, io = defaultJournalIo, lockOptions = {}, options = {}) {
-  const invalid = validateInput(input);
-  if (invalid) return failed(input, "invalid_record", invalid);
-  const acquired = acquireJournalAuthority(paths.journal, io, lockOptions, "append", paths.checkpoint);
-  if (!acquired.ok) return failed(input, acquired.failure.code, acquired.failure.message);
+function appendReceipt(paths2, input2, io = defaultJournalIo, lockOptions = {}, options = {}) {
+  const invalid2 = validateInput(input2);
+  if (invalid2) return failed(input2, "invalid_record", invalid2);
+  const acquired = acquireJournalAuthority(paths2.journal, io, lockOptions, "append", paths2.checkpoint);
+  if (!acquired.ok) return failed(input2, acquired.failure.code, acquired.failure.message);
   const authority2 = acquired.authority;
   try {
-    return appendLocked({ journal: authority2.identity.path, checkpoint: paths.checkpoint }, input, io, authority2, options);
+    return appendLocked({ journal: authority2.identity.path, checkpoint: paths2.checkpoint }, input2, io, authority2, options);
   } finally {
     authority2.release();
   }
 }
-function appendLocked(paths, input, io, authority2, options) {
+function appendLocked(paths2, input2, io, authority2, options) {
   const bound = authority2.bind(io);
-  const scan = scanReceiptJournal(paths.journal, bound);
+  const scan = scanReceiptJournal(paths2.journal, bound);
   if (scan.integrity !== "intact" && scan.integrity !== "absent") {
     return failed(
-      input,
+      input2,
       "journal_not_reconciled",
       `journal integrity is "${scan.integrity}" \u2014 reconcile before appending`
     );
   }
-  if (scan.records.some((r) => r.event_id === input.event_id)) {
+  if (scan.records.some((r) => r.event_id === input2.event_id)) {
     return {
-      ...failed(input, "duplicate_event_id", `event_id already present: ${input.event_id}`, "refused"),
-      observation_state: input.observation_state,
+      ...failed(input2, "duplicate_event_id", `event_id already present: ${input2.event_id}`, "refused"),
+      observation_state: input2.observation_state,
       blocks_dependent_completion: false
     };
   }
-  if (options.uniqueOperation && scan.records.some((r) => r.operation_id === input.operation_id)) {
+  if (options.uniqueOperation && scan.records.some((r) => r.operation_id === input2.operation_id)) {
     return {
-      ...failed(input, "duplicate_operation_id", `operation_id already present: ${input.operation_id}`, "refused"),
-      observation_state: input.observation_state,
+      ...failed(input2, "duplicate_operation_id", `operation_id already present: ${input2.operation_id}`, "refused"),
+      observation_state: input2.observation_state,
       blocks_dependent_completion: false
     };
   }
-  if (input.causation_id && !scan.records.some((r) => r.event_id === input.causation_id)) {
-    return failed(input, "unknown_causation", `causation_id not present in journal: ${input.causation_id}`);
+  if (input2.causation_id && !scan.records.some((r) => r.event_id === input2.causation_id)) {
+    return failed(input2, "unknown_causation", `causation_id not present in journal: ${input2.causation_id}`);
   }
-  const foreignRun = scan.records.find((r) => r.run_id !== input.run_id);
+  const foreignRun = scan.records.find((r) => r.run_id !== input2.run_id);
   if (foreignRun) {
     return failed(
-      input,
+      input2,
       "foreign_run_id",
-      `journal belongs to run "${foreignRun.run_id}" \u2014 refusing to append run "${input.run_id}"`
+      `journal belongs to run "${foreignRun.run_id}" \u2014 refusing to append run "${input2.run_id}"`
     );
   }
   const otherOperation = scan.records.find(
-    (r) => r.correlation_id === input.correlation_id && r.operation_id !== input.operation_id
+    (r) => r.correlation_id === input2.correlation_id && r.operation_id !== input2.operation_id
   );
   if (otherOperation) {
     return failed(
-      input,
+      input2,
       "correlation_lineage_split",
-      `correlation_id "${input.correlation_id}" already resolves to operation "${otherOperation.operation_id}" \u2014 refusing to split it across "${input.operation_id}"`
+      `correlation_id "${input2.correlation_id}" already resolves to operation "${otherOperation.operation_id}" \u2014 refusing to split it across "${input2.operation_id}"`
     );
   }
-  const record = sealReceiptRecord({ ...input, sequence: scan.last_sequence + 1 });
+  const record = sealReceiptRecord({ ...input2, sequence: scan.last_sequence + 1 });
   const beforeAppend = authority2.verify("before the append");
-  if (beforeAppend) return failed(input, beforeAppend.code, beforeAppend.message);
+  if (beforeAppend) return failed(input2, beforeAppend.code, beforeAppend.message);
   try {
-    bound.appendLine(paths.journal, `${JSON.stringify(record)}
+    bound.appendLine(paths2.journal, `${JSON.stringify(record)}
 `);
   } catch (err) {
     if (err instanceof JournalAuthorityDetachedError) {
-      return failed(input, err.failure.code, err.failure.message);
+      return failed(input2, err.failure.code, err.failure.message);
     }
-    return failed(input, "journal_append_failed", err instanceof Error ? err.message : String(err));
+    return failed(input2, "journal_append_failed", err instanceof Error ? err.message : String(err));
   }
   const afterAppend = authority2.adopt("after the append");
-  if (afterAppend) return failed(input, afterAppend.code, afterAppend.message);
-  const after = scanReceiptJournal(paths.journal, bound);
+  if (afterAppend) return failed(input2, afterAppend.code, afterAppend.message);
+  const after = scanReceiptJournal(paths2.journal, bound);
   const landed = after.records.find((r) => r.sequence === record.sequence && r.event_id === record.event_id);
   if (!landed || landed.record_hash !== record.record_hash) {
     return failed(
-      input,
+      input2,
       "journal_append_unverified",
       `journal does not hold the sealed record for sequence ${record.sequence} after the append`
     );
   }
   if (after.integrity !== "intact" || after.record_count !== scan.record_count + 1) {
     return failed(
-      input,
+      input2,
       "journal_append_unverified",
       `journal reads "${after.integrity}" with ${after.record_count} records after appending sequence ${record.sequence} (expected "intact" with ${scan.record_count + 1})`
     );
@@ -32208,31 +32228,31 @@ function appendLocked(paths, input, io, authority2, options) {
     contract_version: RECEIPT_CONTRACT_VERSION
   };
   const beforeCheckpoint = authority2.verify("before the checkpoint replacement");
-  if (beforeCheckpoint) return failed(input, beforeCheckpoint.code, beforeCheckpoint.message);
+  if (beforeCheckpoint) return failed(input2, beforeCheckpoint.code, beforeCheckpoint.message);
   try {
-    bound.writeCheckpoint(paths.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
+    bound.writeCheckpoint(paths2.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
 `);
   } catch (err) {
     if (err instanceof JournalAuthorityDetachedError) {
-      return failed(input, err.failure.code, err.failure.message);
+      return failed(input2, err.failure.code, err.failure.message);
     }
-    return failed(input, "checkpoint_write_failed", err instanceof Error ? err.message : String(err));
+    return failed(input2, "checkpoint_write_failed", err instanceof Error ? err.message : String(err));
   }
-  const persisted = readCheckpointState(paths.checkpoint, io);
+  const persisted = readCheckpointState(paths2.checkpoint, io);
   if (persisted.state !== "present" || !checkpointsIdentical(persisted.checkpoint, checkpoint)) {
     return failed(
-      input,
+      input2,
       "checkpoint_write_unverified",
       `checkpoint on disk reads "${persisted.state}" and does not match the checkpoint written for sequence ${record.sequence}`
     );
   }
   const beforeClaim = authority2.verify("before the durable claim");
-  if (beforeClaim) return failed(input, beforeClaim.code, beforeClaim.message);
-  const blocked = input.observation_state === "not_observed" || input.observation_state === "observation_failed";
+  if (beforeClaim) return failed(input2, beforeClaim.code, beforeClaim.message);
+  const blocked = input2.observation_state === "not_observed" || input2.observation_state === "observation_failed";
   return {
     schema_version: "guild.receipt_outcome.v1",
     type: "guild.receipt_outcome.v1",
-    disposition: input.disposition,
+    disposition: input2.disposition,
     event_id: record.event_id,
     operation_id: record.operation_id,
     sequence: record.sequence,
@@ -32864,22 +32884,22 @@ function freezeDeep(value) {
   walk(value);
   return value;
 }
-function evaluationOutcome(input) {
-  const reason = input.reason_code === void 0 ? null : input.reason_code;
-  if (input.disposition === "succeeded" && reason !== null) {
+function evaluationOutcome(input2) {
+  const reason = input2.reason_code === void 0 ? null : input2.reason_code;
+  if (input2.disposition === "succeeded" && reason !== null) {
     throw new Error('MH-06 evaluator: disposition "succeeded" must not carry a reason code');
   }
-  if (input.disposition !== "succeeded" && reason === null) {
-    throw new Error(`MH-06 evaluator: disposition "${input.disposition}" requires a reason code`);
+  if (input2.disposition !== "succeeded" && reason === null) {
+    throw new Error(`MH-06 evaluator: disposition "${input2.disposition}" requires a reason code`);
   }
   return freezeDeep({
     schema_version: OUTCOME_ENVELOPE_SCHEMA,
-    type: input.type,
-    disposition: input.disposition,
+    type: input2.type,
+    disposition: input2.disposition,
     reason_code: reason,
-    assertions: [...input.assertions],
+    assertions: [...input2.assertions],
     binding: { contract_version: OUTCOME_CONTRACT_VERSION },
-    facts: { ...input.facts }
+    facts: { ...input2.facts }
   });
 }
 function defineScenario(stableId, title, eventName2, preconditions, outcomeAssertions, evidenceAssertions) {
@@ -32958,8 +32978,8 @@ function tornAppendIo(realIo, cutAfterBytes) {
     }
   };
 }
-function layDownSealedJournal(port, paths, records, runId) {
-  fs55.writeFileSync(paths.journal, `${records.map((record) => JSON.stringify(record)).join("\n")}
+function layDownSealedJournal(port, paths2, records, runId) {
+  fs55.writeFileSync(paths2.journal, `${records.map((record) => JSON.stringify(record)).join("\n")}
 `, "utf8");
   const last = records[records.length - 1];
   const checkpoint = {};
@@ -32970,9 +32990,9 @@ function layDownSealedJournal(port, paths, records, runId) {
   checkpoint["record_count"] = records.length;
   checkpoint["updated_at"] = last.recorded_at;
   checkpoint["contract_version"] = RECEIPT_CONTRACT_VERSION;
-  fs55.writeFileSync(paths.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
+  fs55.writeFileSync(paths2.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
 `, "utf8");
-  const read = port.readCheckpointState(paths.checkpoint);
+  const read = port.readCheckpointState(paths2.checkpoint);
   if (read.state !== "present") {
     throw new Error(`the laid-down checkpoint reads "${read.state}" through the production reader`);
   }
@@ -32992,10 +33012,10 @@ function allDistinct(values) {
   return true;
 }
 function probeAppendOrder(port, workspace, identity, runId) {
-  const paths = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-001"]);
+  const paths2 = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-001"]);
   const appends = [1, 2, 3].map(
     (n) => port.appendReceipt(
-      paths,
+      paths2,
       probeInput(identity, runId, {
         scenario_id: "MHRC-RCT-001",
         operation_id: `op-${n}`,
@@ -33005,7 +33025,7 @@ function probeAppendOrder(port, workspace, identity, runId) {
       })
     )
   );
-  const lockPath2 = port.journalLockPath(paths);
+  const lockPath2 = port.journalLockPath(paths2);
   const lockFailure = port.acquireJournalLock(lockPath2, port.defaultJournalIo, {
     lock_max_attempts: 1,
     lock_wait_ms: 0
@@ -33013,7 +33033,7 @@ function probeAppendOrder(port, workspace, identity, runId) {
   const contention = (() => {
     try {
       const attempted = port.appendReceipt(
-        paths,
+        paths2,
         probeInput(identity, runId, {
           scenario_id: "MHRC-RCT-001",
           operation_id: "op-4",
@@ -33024,13 +33044,13 @@ function probeAppendOrder(port, workspace, identity, runId) {
         port.defaultJournalIo,
         { lock_max_attempts: 2, lock_wait_ms: 0 }
       );
-      return { contended: attempted, underContention: port.scanReceiptJournal(paths.journal) };
+      return { contended: attempted, underContention: port.scanReceiptJournal(paths2.journal) };
     } finally {
       if (lockFailure === null) port.releaseJournalLock(lockPath2, port.defaultJournalIo);
     }
   })();
   const contended = contention.contended;
-  const scan = port.scanReceiptJournal(paths.journal);
+  const scan = port.scanReceiptJournal(paths2.journal);
   const firstSequenceOf = {};
   for (const record of scan.records) {
     if (firstSequenceOf[record.event_id] === void 0) firstSequenceOf[record.event_id] = record.sequence;
@@ -33073,15 +33093,15 @@ function probeAppendOrder(port, workspace, identity, runId) {
     },
     record_count_after_contention: contention.underContention.record_count
   };
-  const satisfied = sequences.length >= 3 && sequences[0] === 1 && strictlyIncreasing(sequences) && allDistinct(operations) && scan.duplicate_sequences.length === 0 && scan.regressing_sequences.length === 0 && scan.order_violations.length === 0 && scan.integrity === "intact" && scan.split_lineages.length === 0 && scan.run_ids.length === 1 && lockFailure === null && contended.disposition !== "succeeded" && contended.durable === false && contended.sequence === null && contended.failure !== null && contention.underContention.record_count === scan.record_count && causalOrder.every(
+  const satisfied2 = sequences.length >= 3 && sequences[0] === 1 && strictlyIncreasing(sequences) && allDistinct(operations) && scan.duplicate_sequences.length === 0 && scan.regressing_sequences.length === 0 && scan.order_violations.length === 0 && scan.integrity === "intact" && scan.split_lineages.length === 0 && scan.run_ids.length === 1 && lockFailure === null && contended.disposition !== "succeeded" && contended.durable === false && contended.sequence === null && contended.failure !== null && contention.underContention.record_count === scan.record_count && causalOrder.every(
     (entry) => entry.causation_id === null || entry.cause_sequence !== null && entry.cause_sequence < entry.sequence
   );
-  return { satisfied, observed };
+  return { satisfied: satisfied2, observed };
 }
 function probeInterruptedAppend(port, workspace, identity, runId) {
-  const paths = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-002"]);
+  const paths2 = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-002"]);
   const prior = port.appendReceipt(
-    paths,
+    paths2,
     probeInput(identity, runId, {
       scenario_id: "MHRC-RCT-002",
       operation_id: "op-1",
@@ -33090,7 +33110,7 @@ function probeInterruptedAppend(port, workspace, identity, runId) {
     })
   );
   const interrupted = port.appendReceipt(
-    paths,
+    paths2,
     probeInput(identity, runId, {
       scenario_id: "MHRC-RCT-002",
       operation_id: "op-2",
@@ -33100,10 +33120,10 @@ function probeInterruptedAppend(port, workspace, identity, runId) {
     }),
     tornAppendIo(port.defaultJournalIo, TORN_APPEND_CUT_BYTES)
   );
-  const post = port.scanReceiptJournal(paths.journal);
-  const checkpoint = port.readCheckpointState(paths.checkpoint);
+  const post = port.scanReceiptJournal(paths2.journal);
+  const checkpoint = port.readCheckpointState(paths2.checkpoint);
   const subsequent = port.appendReceipt(
-    paths,
+    paths2,
     probeInput(identity, runId, {
       scenario_id: "MHRC-RCT-002",
       operation_id: "op-3",
@@ -33148,14 +33168,14 @@ function probeInterruptedAppend(port, workspace, identity, runId) {
       failure_code: subsequent.failure === null ? null : subsequent.failure.code
     }
   };
-  const satisfied = prior.durable === true && interrupted.disposition !== "succeeded" && interrupted.durable === false && interrupted.sequence === null && interrupted.failure !== null && post.record_count === 1 && post.last_sequence === prior.sequence && post.rejected.length >= 1 && post.integrity !== "intact" && post.blocks_clean_close === true && checkpoint.state === "present" && checkpoint.checkpoint !== null && checkpoint.checkpoint.last_sequence === prior.sequence && checkpoint.checkpoint.record_count === 1 && subsequent.disposition !== "succeeded" && subsequent.durable === false;
-  return { satisfied, observed };
+  const satisfied2 = prior.durable === true && interrupted.disposition !== "succeeded" && interrupted.durable === false && interrupted.sequence === null && interrupted.failure !== null && post.record_count === 1 && post.last_sequence === prior.sequence && post.rejected.length >= 1 && post.integrity !== "intact" && post.blocks_clean_close === true && checkpoint.state === "present" && checkpoint.checkpoint !== null && checkpoint.checkpoint.last_sequence === prior.sequence && checkpoint.checkpoint.record_count === 1 && subsequent.disposition !== "succeeded" && subsequent.durable === false;
+  return { satisfied: satisfied2, observed };
 }
 function probeObservationLoss(port, workspace, identity, runId) {
-  const paths = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-003"]);
-  const absent2 = port.scanReceiptJournal(paths.journal);
+  const paths2 = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-003"]);
+  const absent2 = port.scanReceiptJournal(paths2.journal);
   const recorded = port.appendReceipt(
-    paths,
+    paths2,
     probeInput(identity, runId, {
       scenario_id: "MHRC-RCT-003",
       operation_id: "op-observation-loss",
@@ -33168,7 +33188,7 @@ function probeObservationLoss(port, workspace, identity, runId) {
       observed_at: null
     })
   );
-  const post = port.scanReceiptJournal(paths.journal);
+  const post = port.scanReceiptJournal(paths2.journal);
   const record = recorded.record;
   const observed = {
     ...evidenceBindings(identity, runId, "MHRC-RCT-003", {
@@ -33198,11 +33218,11 @@ function probeObservationLoss(port, workspace, identity, runId) {
     }
   };
   const range = record === null ? null : record.affected_event_range;
-  const satisfied = absent2.observation_state === "not_observed" && absent2.blocks_clean_close === true && recorded.durable === true && recorded.disposition !== "succeeded" && recorded.observation_state === "observation_failed" && recorded.blocks_dependent_completion === true && range !== null && Number.isInteger(range.from) && Number.isInteger(range.to) && range.from >= 1 && range.from <= range.to && post.observation_state === "observation_failed" && post.blocks_clean_close === true;
-  return { satisfied, observed };
+  const satisfied2 = absent2.observation_state === "not_observed" && absent2.blocks_clean_close === true && recorded.durable === true && recorded.disposition !== "succeeded" && recorded.observation_state === "observation_failed" && recorded.blocks_dependent_completion === true && range !== null && Number.isInteger(range.from) && Number.isInteger(range.to) && range.from >= 1 && range.from <= range.to && post.observation_state === "observation_failed" && post.blocks_clean_close === true;
+  return { satisfied: satisfied2, observed };
 }
 function probeSequenceGaps(port, workspace, identity, runId) {
-  const paths = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-004"]);
+  const paths2 = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-004"]);
   const seal = (sequence) => port.sealReceiptRecord({
     ...probeInput(identity, runId, {
       scenario_id: "MHRC-RCT-004",
@@ -33212,11 +33232,11 @@ function probeSequenceGaps(port, workspace, identity, runId) {
     }),
     sequence
   });
-  layDownSealedJournal(port, paths, [seal(1), seal(3), seal(5)], runId);
+  layDownSealedJournal(port, paths2, [seal(1), seal(3), seal(5)], runId);
   const offered = seal(2);
   const out = port.reconcileReceiptJournal({
-    journalPath: paths.journal,
-    checkpointPath: paths.checkpoint,
+    journalPath: paths2.journal,
+    checkpointPath: paths2.checkpoint,
     run_id: runId,
     producerCheckpoint: { last_sequence: 5, record_count: 5 },
     reconciled_at: PROBE_RECONCILED_AT,
@@ -33280,13 +33300,13 @@ function probeSequenceGaps(port, workspace, identity, runId) {
     merged_integrity: out.merged_integrity
   };
   const inGap = (sequence, recovered) => out.gaps.some((gap) => gap.recovered === recovered && sequence >= gap.from && sequence <= gap.to);
-  const satisfied = out.disposition === "degraded" && out.gaps.length >= 1 && out.gaps.every((gap) => Number.isInteger(gap.from) && Number.isInteger(gap.to) && gap.from <= gap.to) && out.gaps.every((gap) => gap.recovered === true || gap.observation_state === "not_observed") && out.recovered_sequences.length >= 1 && out.unresolved_sequences.length >= 1 && out.recovered_sequences.every((sequence) => out.unresolved_sequences.indexOf(sequence) === -1) && out.recovered_sequences.every((sequence) => inGap(sequence, true)) && out.unresolved_sequences.every((sequence) => inGap(sequence, false)) && out.rejected_recoveries.length === 0 && strictlyIncreasing(out.reconciled_order.map((entry) => entry.sequence)) && out.recovered_sequences.every(
+  const satisfied2 = out.disposition === "degraded" && out.gaps.length >= 1 && out.gaps.every((gap) => Number.isInteger(gap.from) && Number.isInteger(gap.to) && gap.from <= gap.to) && out.gaps.every((gap) => gap.recovered === true || gap.observation_state === "not_observed") && out.recovered_sequences.length >= 1 && out.unresolved_sequences.length >= 1 && out.recovered_sequences.every((sequence) => out.unresolved_sequences.indexOf(sequence) === -1) && out.recovered_sequences.every((sequence) => inGap(sequence, true)) && out.unresolved_sequences.every((sequence) => inGap(sequence, false)) && out.rejected_recoveries.length === 0 && strictlyIncreasing(out.reconciled_order.map((entry) => entry.sequence)) && out.recovered_sequences.every(
     (sequence) => out.reconciled_order.some((entry) => entry.sequence === sequence)
   ) && recoveredIdentity !== null && recoveredIdentity.event_id === offeredIdentity.event_id && recoveredIdentity.sequence === offeredIdentity.sequence && recoveredIdentity.operation_id === offeredIdentity.operation_id && recoveredIdentity.correlation_id === offeredIdentity.correlation_id && out.checkpoint_before_state === "present" && out.checkpoint_before !== null && out.checkpoint_after.record_count > out.checkpoint_before.record_count && out.blocks_clean_close === true;
-  return { satisfied, observed };
+  return { satisfied: satisfied2, observed };
 }
 function probeDuplicateDelivery(port, workspace, identity, runId) {
-  const paths = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-005"]);
+  const paths2 = makeProbePaths(workspace, PROBE_DIRS["MHRC-RCT-005"]);
   const seal = (sequence, eventId, over = {}) => port.sealReceiptRecord({
     ...probeInput(identity, runId, {
       scenario_id: "MHRC-RCT-005",
@@ -33299,15 +33319,15 @@ function probeDuplicateDelivery(port, workspace, identity, runId) {
   });
   const first = seal(1, "evt-delivery-a");
   const second = seal(2, "evt-delivery-b");
-  layDownSealedJournal(port, paths, [first, second], runId);
+  layDownSealedJournal(port, paths2, [first, second], runId);
   const out = port.reconcileReceiptJournal({
-    journalPath: paths.journal,
-    checkpointPath: paths.checkpoint,
+    journalPath: paths2.journal,
+    checkpointPath: paths2.checkpoint,
     run_id: runId,
     producerCheckpoint: { last_sequence: 2, record_count: 2 },
     reconciled_at: PROBE_RECONCILED_AT
   });
-  const mismatchPaths = makeProbePaths(paths.dir, "payload-mismatch");
+  const mismatchPaths = makeProbePaths(paths2.dir, "payload-mismatch");
   const conflicting = seal(2, "evt-delivery-c", { input_hash: `sha256:${"3".repeat(64)}` });
   layDownSealedJournal(port, mismatchPaths, [first, conflicting], runId);
   const mismatch = port.reconcileReceiptJournal({
@@ -33354,12 +33374,12 @@ function probeDuplicateDelivery(port, workspace, identity, runId) {
       blocks_clean_close: mismatch.blocks_clean_close
     }
   };
-  const satisfied = out.disposition === "succeeded" && out.duplicates.length === 1 && out.duplicates.every(
+  const satisfied2 = out.disposition === "succeeded" && out.duplicates.length === 1 && out.duplicates.every(
     (group) => group.operation_id.length > 0 && group.payload_hash.length > 0 && group.event_ids.length >= 2 && allDistinct(group.event_ids) && group.event_ids.indexOf(group.authoritative_event_id) !== -1 && group.effects_applied === 1
   ) && out.authoritative_effect_count === 1 && out.conflicts.length === 0 && out.event_identity_conflicts.length === 0 && out.blocks_clean_close === false && mismatch.disposition !== "succeeded" && mismatch.conflicts.length >= 1 && mismatch.conflicts.every(
     (group) => group.reason === "payload_hash_mismatch" && group.payload_hashes.length >= 2 && allDistinct(group.payload_hashes)
   ) && mismatch.blocks_clean_close === true;
-  return { satisfied, observed };
+  return { satisfied: satisfied2, observed };
 }
 function refuseEvaluation(control, reasonCode, assertions) {
   return {
@@ -33470,12 +33490,12 @@ function evaluateReceiptJournalConformance(request) {
   }));
   const results = MH06_SCENARIO_IDS.map((stableId) => {
     const expected = MH06_EXPECTED_OUTCOMES[stableId];
-    const satisfied = verdicts[stableId].satisfied;
+    const satisfied2 = verdicts[stableId].satisfied;
     return {
       stable_id: stableId,
       outcome_type: expected.type,
-      disposition: satisfied ? expected.disposition : "failed",
-      reason_code: satisfied ? expected.reason_code : SCENARIO_RESULT_MISMATCH,
+      disposition: satisfied2 ? expected.disposition : "failed",
+      reason_code: satisfied2 ? expected.reason_code : SCENARIO_RESULT_MISMATCH,
       receipt_ref: request.receipt_refs[stableId],
       evidence_identity: { ...identity },
       evidence_freshness: request.evidence_freshness[stableId]
@@ -34960,8 +34980,8 @@ function resolveSessionToken(root, token) {
   const file = path67.join(dir, name);
   const record = readRecordAt(file, rootId);
   if (record === null || !record.token_sha256.includes(hash3)) return null;
-  const paths = { dir, file, lock: file.replace(/\.json$/, ".lock"), name, root_id: rootId };
-  return { loc_name: name, record, paths };
+  const paths2 = { dir, file, lock: file.replace(/\.json$/, ".lock"), name, root_id: rootId };
+  return { loc_name: name, record, paths: paths2 };
 }
 function closeIfNamesRunAt(root, p, runId, now2, opts = {}) {
   fs57.mkdirSync(path67.dirname(p.lock), { recursive: true, mode: 448 });
@@ -35899,11 +35919,11 @@ function isCompositionTraceV1(v) {
   const modeRaw = ownData(o, "mode");
   if (typeof modeRaw !== "string" || !CELL_FANOUTS.has(modeRaw)) return false;
   const mode = modeRaw;
-  const fs108 = ownData(o, "fanout_signals");
-  if (!isPlainObject8(fs108)) return false;
-  const independence = ownData(fs108, "independence");
-  const adversarial_value = ownData(fs108, "adversarial_value");
-  const distinct = ownData(fs108, "distinct_discipline_count");
+  const fs111 = ownData(o, "fanout_signals");
+  if (!isPlainObject8(fs111)) return false;
+  const independence = ownData(fs111, "independence");
+  const adversarial_value = ownData(fs111, "adversarial_value");
+  const distinct = ownData(fs111, "distinct_discipline_count");
   if (typeof independence !== "boolean") return false;
   if (typeof adversarial_value !== "boolean") return false;
   if (typeof distinct !== "number" || !Number.isInteger(distinct) || distinct < 0) return false;
@@ -36532,14 +36552,14 @@ function casGet(runDir2, sha256Hex4) {
 function casVerify(runDir2, sha256Hex4, content) {
   return sha2564(content) === sha256Hex4 && casGet(runDir2, sha256Hex4) !== null;
 }
-function publish(runDir2, input) {
-  if (!isValidTopic(input.topic)) return null;
-  if (input.publisher) {
+function publish(runDir2, input2) {
+  if (!isValidTopic(input2.topic)) return null;
+  if (input2.publisher) {
     const tier = checkBusPublish({
-      topic: input.topic,
-      publisher: { role: input.publisher.role, tier: input.publisher.tier },
-      envelope: input.envelope,
-      authenticated: input.identity === void 0 ? void 0 : authenticateBusTier(input.identity, readIdentityFacts(runDir2, input.identity))
+      topic: input2.topic,
+      publisher: { role: input2.publisher.role, tier: input2.publisher.tier },
+      envelope: input2.envelope,
+      authenticated: input2.identity === void 0 ? void 0 : authenticateBusTier(input2.identity, readIdentityFacts(runDir2, input2.identity))
     });
     if (busRefused(tier)) {
       lastBusRefusal = tier.reason;
@@ -36547,22 +36567,22 @@ function publish(runDir2, input) {
     }
   }
   lastBusRefusal = null;
-  const type = topicType(input.topic);
-  const event = input.event ?? "artifact.published";
+  const type = topicType(input2.topic);
+  const event = input2.event ?? "artifact.published";
   if (!BUS_EVENT_KINDS.includes(event)) return null;
-  if (typeof input.runId !== "string" || input.runId.length === 0) return null;
-  if (!input.publisher || typeof input.publisher.host_id !== "string" || typeof input.publisher.role !== "string") {
+  if (typeof input2.runId !== "string" || input2.runId.length === 0) return null;
+  if (!input2.publisher || typeof input2.publisher.host_id !== "string" || typeof input2.publisher.role !== "string") {
     return null;
   }
   let hash3 = null;
-  if (input.content !== void 0 && event !== "artifact.retracted") {
-    hash3 = casPut(runDir2, input.content, {
+  if (input2.content !== void 0 && event !== "artifact.retracted") {
+    hash3 = casPut(runDir2, input2.content, {
       type,
-      topic: input.topic,
-      runId: input.runId,
-      writer: input.publisher,
-      path: input.artifactPath ?? null,
-      now: input.now
+      topic: input2.topic,
+      runId: input2.runId,
+      writer: input2.publisher,
+      path: input2.artifactPath ?? null,
+      now: input2.now
     });
   }
   try {
@@ -36571,14 +36591,14 @@ function publish(runDir2, input) {
       const record = {
         schema_version: BUS_EVENT_SCHEMA,
         seq,
-        topic: input.topic,
+        topic: input2.topic,
         event,
-        artifact_id: `${input.topic.replace(/\//g, ":")}:${input.runId}`,
+        artifact_id: `${input2.topic.replace(/\//g, ":")}:${input2.runId}`,
         sha256: hash3,
-        path: input.artifactPath ?? null,
-        byte_offset: input.byteOffset ?? null,
-        publisher: input.publisher,
-        ts: input.now()
+        path: input2.artifactPath ?? null,
+        byte_offset: input2.byteOffset ?? null,
+        publisher: input2.publisher,
+        ts: input2.now()
       };
       if (!validateBusEventV1(record)) return null;
       fs61.mkdirSync(busDir(runDir2), { recursive: true });
@@ -37586,9 +37606,9 @@ function releaseClaimVerifies(evidence3, identity) {
   }
   return { ok: true, errors: [] };
 }
-function seededSupport(satisfied) {
+function seededSupport(satisfied2) {
   const record = { ...NEUTRAL_UNEVALUATED_SUPPORT };
-  for (const state of satisfied) record[state] = "satisfied";
+  for (const state of satisfied2) record[state] = "satisfied";
   return record;
 }
 function fromTransition(transition, observed) {
@@ -37970,12 +37990,12 @@ function mh02State(probe, runId, overrides = {}) {
     admission_context: { snapshot: mh02Snapshot(probe), policy: MH02_POLICY, gates: MH02_GATES }
   });
 }
-function mh02Event(probe, name, transitionId, input) {
+function mh02Event(probe, name, transitionId, input2) {
   return {
     name,
     transition_id: transitionId,
     capability_snapshot_hash: MH02_SNAPSHOT_HASH,
-    input,
+    input: input2,
     host_native: { host_id: probe.host_id, host_version: probe.host_version }
   };
 }
@@ -38310,29 +38330,29 @@ function evaluateTransportedReleaseConformance(evidence3, authority2) {
   }
   const required2 = ownField(evidence3, "required_scenario_ids");
   const results = ownField(evidence3, "results");
-  const canonical2 = NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS;
-  if (!Array.isArray(required2) || required2.length !== canonical2.length) {
+  const canonical3 = NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS;
+  if (!Array.isArray(required2) || required2.length !== canonical3.length) {
     return transportedRefusal(
       "coverage",
       "the evidence does not cover the full frozen suite: the required tuple is not the 31-id canonical tuple"
     );
   }
-  for (let index = 0; index < canonical2.length; index += 1) {
-    if (required2[index] !== canonical2[index]) {
+  for (let index = 0; index < canonical3.length; index += 1) {
+    if (required2[index] !== canonical3[index]) {
       return transportedRefusal(
         "coverage",
         "the evidence does not cover the full frozen suite: the required tuple is not the 31-id canonical tuple"
       );
     }
   }
-  if (!Array.isArray(results) || results.length !== canonical2.length) {
+  if (!Array.isArray(results) || results.length !== canonical3.length) {
     return transportedRefusal(
       "coverage",
       "the evidence does not carry exactly one result per required scenario"
     );
   }
-  for (let index = 0; index < canonical2.length; index += 1) {
-    if (ownField(results[index], "stable_id") !== canonical2[index]) {
+  for (let index = 0; index < canonical3.length; index += 1) {
+    if (ownField(results[index], "stable_id") !== canonical3[index]) {
       return transportedRefusal(
         "coverage",
         "the evidence results are not ordered against the canonical required tuple"
@@ -38352,7 +38372,7 @@ function evaluateTransportedReleaseConformance(evidence3, authority2) {
     const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
     const ownerResults = [];
     for (const stableId of ownerIds) {
-      const at = canonical2.indexOf(stableId);
+      const at = canonical3.indexOf(stableId);
       ownerResults.push(copyTransportedResult(results[at]));
     }
     packets.push({
@@ -38928,7 +38948,7 @@ var init_release_conformance_integration = __esm({
           ]);
           if (!refusesWithControl(implementation, trapProxy, CONTROL_NOT_TEXT)) return false;
           if (trapCount !== 0) return false;
-          const canonical2 = batteryRequestText();
+          const canonical3 = batteryRequestText();
           const nonText = [
             { claim: BATTERY_CLAIM, owner_inputs: batteryOwnerInputs() },
             [BATTERY_CLAIM],
@@ -38946,7 +38966,7 @@ var init_release_conformance_integration = __esm({
             "not json",
             "[]",
             '"a JSON string is not a request"',
-            ` ${canonical2}`,
+            ` ${canonical3}`,
             neutralCanonicalJson({ claim: BATTERY_CLAIM, owner_inputs: batteryOwnerInputs(), mode: "lenient" }),
             neutralCanonicalJson({ claim: BATTERY_CLAIM })
           ];
@@ -39587,9 +39607,9 @@ function main(argv) {
 `);
     return 2;
   }
-  const tokens = collectCommandTokens(commandsDir);
+  const tokens2 = collectCommandTokens(commandsDir);
   const knowledgeText = gatherKnowledgeText(knowledgeDir2);
-  const { covered, uncovered } = evaluateCommandCoverage(tokens, knowledgeText);
+  const { covered, uncovered } = evaluateCommandCoverage(tokens2, knowledgeText);
   if (uncovered.length === 0) {
     process.stdout.write(
       `[command-coverage] OK \u2014 all ${covered.length} commands covered in the root reference docs
@@ -39598,7 +39618,7 @@ function main(argv) {
     return 0;
   }
   process.stdout.write(
-    `[command-coverage] ${uncovered.length} of ${tokens.length} command(s) NOT covered in the root reference docs:
+    `[command-coverage] ${uncovered.length} of ${tokens2.length} command(s) NOT covered in the root reference docs:
 ` + uncovered.map((t) => `  - guild:${t} (plugin/commands/${t}.md)`).join("\n") + `
   Rollout-coupling drift: a command shipped without its root reference docs.
   Fix: document each in a root reference store \u2014 .guild/wiki/ (.md) or docs/v2/ (.html)
@@ -39673,8 +39693,8 @@ function isRootDocFile(filePath) {
 function isUserFacingSkill(_skillMdPath, contents) {
   return readScalarField(contents, "user_facing")?.toLowerCase() === "true";
 }
-function evaluateDocSync(input) {
-  const { changedFiles, commitMessages, userFacingSkillPaths } = input;
+function evaluateDocSync(input2) {
+  const { changedFiles, commitMessages, userFacingSkillPaths } = input2;
   const ufSkillSet = new Set(userFacingSkillPaths);
   const surfaceFiles = changedFiles.filter(
     (f) => isCommandFile(f) || ufSkillSet.has(f)
@@ -39782,12 +39802,12 @@ function gatherCrossRepoInputs(opts) {
   const allChangedFiles = [.../* @__PURE__ */ new Set([...plugin.files, ...root.files])];
   const allMessages = [.../* @__PURE__ */ new Set([...plugin.messages, ...root.messages])];
   const userFacingSkillPaths = resolveUserFacingSkillPaths(plugin.files, pluginRepo);
-  const input = {
+  const input2 = {
     changedFiles: allChangedFiles,
     commitMessages: allMessages,
     userFacingSkillPaths
   };
-  return { input, fatal };
+  return { input: input2, fatal };
 }
 function parseArgs5(argv) {
   const defaultRange = "origin/main...HEAD";
@@ -39852,7 +39872,7 @@ function main2(argv = process.argv.slice(2)) {
     process.exit(2);
   }
   const effectivePluginRepo = pluginRepoExists ? pluginRepo : rootRepo;
-  const { input, fatal } = gatherCrossRepoInputs({
+  const { input: input2, fatal } = gatherCrossRepoInputs({
     pluginRepo: effectivePluginRepo,
     rootRepo,
     pluginRange: args.pluginRange,
@@ -39865,7 +39885,7 @@ function main2(argv = process.argv.slice(2)) {
     );
     process.exit(2);
   }
-  const result2 = evaluateDocSync(input);
+  const result2 = evaluateDocSync(input2);
   if (result2.flagged) {
     process.stdout.write(
       `[doc-sync] WARN: surface touched, no root-doc update
@@ -40156,19 +40176,19 @@ function parseGlossary(text) {
       );
     }
   }
-  const body = fm ? text.slice(fm[0].length) : text;
+  const body2 = fm ? text.slice(fm[0].length) : text;
   const bulletRe = /^\s*[-*]\s+\*\*(.+?)\*\*\s*(?:—|--|–|:)\s*(.+)$/gm;
   let b;
-  while ((b = bulletRe.exec(body)) !== null) push(b[1], b[2]);
+  while ((b = bulletRe.exec(body2)) !== null) push(b[1], b[2]);
   return { schema_version: GLOSSARY_SCHEMA, terms };
 }
 function unquote(s) {
   return s.trim().replace(/^["']|["']$/g, "").trim();
 }
 function readGlossaryAt(storage, scope) {
-  const paths = scope === "project" ? storage.project : storage.workspace;
-  if (!paths) return { ...EMPTY, terms: [] };
-  const file = paths.knowledge("glossary.md");
+  const paths2 = scope === "project" ? storage.project : storage.workspace;
+  if (!paths2) return { ...EMPTY, terms: [] };
+  const file = paths2.knowledge("glossary.md");
   try {
     if (!fs65.existsSync(file)) return { ...EMPTY, terms: [] };
     const g = parseGlossary(fs65.readFileSync(file, "utf8"));
@@ -40196,21 +40216,21 @@ function termMatches(text, t) {
 }
 function matchTerms(assignmentText, glossary, cap = GLOSSARY_TERM_TOKEN_CAP) {
   const text = typeof assignmentText === "string" ? assignmentText.toLowerCase() : "";
-  const hits = glossary.terms.filter((t) => termMatches(text, t)).sort((a, b) => b.term.length - a.term.length || a.term.localeCompare(b.term));
+  const hits2 = glossary.terms.filter((t) => termMatches(text, t)).sort((a, b) => b.term.length - a.term.length || a.term.localeCompare(b.term));
   const out = [];
   const dropped = [];
-  let tokens = 0;
-  for (const t of hits) {
+  let tokens2 = 0;
+  for (const t of hits2) {
     const entry = { term: t.term, definition: t.definition };
     const cost = Math.ceil(`${t.term}: ${t.definition}`.length / 4);
-    if (tokens + cost > cap) {
+    if (tokens2 + cost > cap) {
       dropped.push(t.term);
       continue;
     }
-    tokens += cost;
+    tokens2 += cost;
     out.push(entry);
   }
-  return { terms: out, tokens, dropped };
+  return { terms: out, tokens: tokens2, dropped };
 }
 var fs65, GLOSSARY_SCHEMA, GLOSSARY_TERM_TOKEN_CAP, EMPTY;
 var init_glossary = __esm({
@@ -40291,9 +40311,9 @@ function foldForTagScan(text) {
     let end = i + ch.length;
     const entity2 = /^&(#x[0-9a-f]+|#[0-9]+|[a-z]+);?/i.exec(text.slice(i, i + 12));
     if (entity2) {
-      const body = entity2[1].toLowerCase();
-      const code = body.startsWith("#x") ? parseInt(body.slice(2), 16) : body.startsWith("#") ? parseInt(body.slice(1), 10) : NaN;
-      const decoded = Number.isNaN(code) ? NAMED_ENTITIES2[body] : code <= 1114111 ? String.fromCodePoint(code) : void 0;
+      const body2 = entity2[1].toLowerCase();
+      const code = body2.startsWith("#x") ? parseInt(body2.slice(2), 16) : body2.startsWith("#") ? parseInt(body2.slice(1), 10) : NaN;
+      const decoded = Number.isNaN(code) ? NAMED_ENTITIES2[body2] : code <= 1114111 ? String.fromCodePoint(code) : void 0;
       if (decoded !== void 0) {
         ch = decoded;
         end = i + entity2[0].length;
@@ -41059,8 +41079,8 @@ function hashOpenQuestions(ids) {
   return crypto21.createHash("sha256").update(sorted.join("\n"), "utf8").digest("hex").slice(0, 32);
 }
 function hashCardInputs(o) {
-  const body = JSON.stringify([o.phase ?? "", o.run_id ?? "", o.task_id ?? "", [...o.pinned_decision_ids ?? []], o.learn_stamp ?? ""]);
-  return crypto21.createHash("sha256").update(body, "utf8").digest("hex").slice(0, 32);
+  const body2 = JSON.stringify([o.phase ?? "", o.run_id ?? "", o.task_id ?? "", [...o.pinned_decision_ids ?? []], o.learn_stamp ?? ""]);
+  return crypto21.createHash("sha256").update(body2, "utf8").digest("hex").slice(0, 32);
 }
 function storageFor2(opts) {
   return opts.storage ?? createGuildStorage(opts.cwd ?? process.cwd());
@@ -41104,37 +41124,37 @@ function writeWorkingSet(storage, card) {
   fs70.renameSync(tmp, p);
   return p;
 }
-function loadWorkingSet(input) {
-  const storage = storageFor2(input);
+function loadWorkingSet(input2) {
+  const storage = storageFor2(input2);
   const fingerprint2 = computeFingerprint({
     storage,
-    open_question_ids: input.open_question_ids ?? [],
-    pinned_decision_ids: input.pinned_decision_ids ?? [],
-    phase: input.phase,
-    run_id: input.run_id,
-    task_id: input.task_id,
-    learn_stamp: input.learn_stamp
+    open_question_ids: input2.open_question_ids ?? [],
+    pinned_decision_ids: input2.pinned_decision_ids ?? [],
+    phase: input2.phase,
+    run_id: input2.run_id,
+    task_id: input2.task_id,
+    learn_stamp: input2.learn_stamp
   });
-  const cached = readWorkingSet(storage, input.phase, input);
+  const cached = readWorkingSet(storage, input2.phase, input2);
   if (cached && fingerprintsMatch(cached.fingerprint, fingerprint2)) {
-    return { card: cached, fresh: true, path: workingSetCardPath(storage, input.phase, input) };
+    return { card: cached, fresh: true, path: workingSetCardPath(storage, input2.phase, input2) };
   }
-  const card = buildWorkingSetCard({ ...input, fingerprint: fingerprint2 });
+  const card = buildWorkingSetCard({ ...input2, fingerprint: fingerprint2 });
   const p = writeWorkingSet(storage, card);
   return { card, fresh: false, path: p };
 }
-function buildWorkingSetCard(input) {
+function buildWorkingSetCard(input2) {
   const card = {
     schema_version: WORKING_SET_SCHEMA,
-    fingerprint: input.fingerprint,
-    phase: input.phase,
-    ...input.run_id ? { run_id: input.run_id } : {},
-    ...input.task_id ? { task_id: input.task_id } : {},
-    pinned_decision_ids: [...input.pinned_decision_ids ?? []],
-    open_question_ids: [...input.open_question_ids ?? []],
+    fingerprint: input2.fingerprint,
+    phase: input2.phase,
+    ...input2.run_id ? { run_id: input2.run_id } : {},
+    ...input2.task_id ? { task_id: input2.task_id } : {},
+    pinned_decision_ids: [...input2.pinned_decision_ids ?? []],
+    open_question_ids: [...input2.open_question_ids ?? []],
     card_tokens: 0
   };
-  if (input.learn_stamp) card.learn_stamp = input.learn_stamp;
+  if (input2.learn_stamp) card.learn_stamp = input2.learn_stamp;
   card.card_tokens = estimateTokens(JSON.stringify(card));
   while (card.card_tokens > WORKING_SET_TOKEN_CAP) {
     if (card.open_question_ids.length > 0) card.open_question_ids.pop();
@@ -41174,16 +41194,16 @@ function bundleTokens(b) {
   const termText = b.terms.map((t) => `${t.term}: ${t.definition}`).join("\n");
   return b.working_set.card_tokens + estimateTokens(hitText) + estimateTokens(termText);
 }
-function buildLaneBundle(input) {
-  const fingerprint2 = fingerprintOf(input.working_set);
-  const matched = input.matched_terms ?? (input.glossary ? matchTerms(input.assignment_text ?? "", input.glossary, GLOSSARY_TERM_TOKEN_CAP) : { terms: [], tokens: 0, dropped: [] });
+function buildLaneBundle(input2) {
+  const fingerprint2 = fingerprintOf(input2.working_set);
+  const matched = input2.matched_terms ?? (input2.glossary ? matchTerms(input2.assignment_text ?? "", input2.glossary, GLOSSARY_TERM_TOKEN_CAP) : { terms: [], tokens: 0, dropped: [] });
   const bundle = {
     schema_version: LANE_BUNDLE_SCHEMA,
-    bundle_id: bundleId(input.cell_id, fingerprint2),
-    cell_id: input.cell_id,
+    bundle_id: bundleId(input2.cell_id, fingerprint2),
+    cell_id: input2.cell_id,
     fingerprint: fingerprint2,
-    working_set: input.working_set,
-    hits: [...input.hits].sort((a, b) => b.score - a.score),
+    working_set: input2.working_set,
+    hits: [...input2.hits].sort((a, b) => b.score - a.score),
     terms: matched.terms,
     card_tokens: 0
   };
@@ -41312,8 +41332,8 @@ function strings(v) {
 function str6(v) {
   return typeof v === "string" && v.trim() !== "" ? v.trim() : v instanceof Date ? v.toISOString() : null;
 }
-function chunkText(itemId, sourcePath, sourceSha, text, bodyOffset, body) {
-  const lines = body.split("\n");
+function chunkText(itemId, sourcePath, sourceSha, text, bodyOffset, body2) {
+  const lines = body2.split("\n");
   const chunks = [];
   const headings = [];
   let start = 0;
@@ -41351,14 +41371,14 @@ function chunkText(itemId, sourcePath, sourceSha, text, bodyOffset, body) {
     buf.push(line);
     cursor += line.length + 1;
   }
-  flush(Math.min(cursor, body.length));
+  flush(Math.min(cursor, body2.length));
   void text;
   return chunks;
 }
-function titleFrom(fm, body, rel3) {
+function titleFrom(fm, body2, rel3) {
   const t = str6(fm["title"]);
   if (t) return t;
-  const h = /^#\s+(.+)$/m.exec(body);
+  const h = /^#\s+(.+)$/m.exec(body2);
   return h ? h[1].trim() : path85.basename(rel3, path85.extname(rel3));
 }
 function importanceOf(content, category) {
@@ -41372,13 +41392,13 @@ function markdownItem(ctx, f, opts) {
   const content = f.bytes.toString("utf8");
   let fm = {};
   let frontmatterText = "";
-  let body = content;
+  let body2 = content;
   let bodyOffset = 0;
   try {
     const split = splitFrontmatter(content);
     if (split.frontmatter !== null) {
       frontmatterText = content.slice(0, content.length - split.body.length);
-      body = split.body;
+      body2 = split.body;
       bodyOffset = content.length - split.body.length;
       fm = parseFrontmatter(content) ?? {};
     }
@@ -41397,7 +41417,7 @@ function markdownItem(ctx, f, opts) {
     channel: opts.channel,
     source_path: f.rel,
     source_sha256: f.sha256,
-    title: titleFrom(fm, body, f.rel),
+    title: titleFrom(fm, body2, f.rel),
     frontmatter_text: frontmatterText,
     metadata: {
       applies_to: strings(fm["applies_to"]),
@@ -41409,7 +41429,7 @@ function markdownItem(ctx, f, opts) {
       source_refs: strings(fm["source_refs"])
     }
   };
-  return { item, chunks: chunkText(opts.id, f.rel, f.sha256, content, bodyOffset, body) };
+  return { item, chunks: chunkText(opts.id, f.rel, f.sha256, content, bodyOffset, body2) };
 }
 function wikiDirOf(storage) {
   const scope = storage.project ?? storage.workspace;
@@ -41548,7 +41568,7 @@ ${f.bytes.toString("utf8")}`) };
           } catch {
             doc = {};
           }
-          const sha6 = sha256Hex3(bytes);
+          const sha7 = sha256Hex3(bytes);
           for (const n of doc.nodes ?? []) {
             const nid = typeof n["id"] === "string" ? n["id"] : null;
             if (!nid) continue;
@@ -41566,12 +41586,12 @@ ${f.bytes.toString("utf8")}`) };
               supersedes: [],
               channel: "graph",
               source_path: file,
-              source_sha256: sha6,
+              source_sha256: sha7,
               title: name,
               frontmatter_text: "",
               metadata: { applies_to: [], sensitivity: "internal", confidence: str6(n["confidence"]), importance: null, author: null, updated_at: null, source_refs: file ? [file] : [] }
             });
-            chunks.push({ chunk_sha256: sha256Hex3(`${id3}\0\0${text.replace(/\s+/g, " ")}`), item_id: id3, source_path: file, source_sha256: sha6, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
+            chunks.push({ chunk_sha256: sha256Hex3(`${id3}\0\0${text.replace(/\s+/g, " ")}`), item_id: id3, source_path: file, source_sha256: sha7, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
           }
           for (const e of doc.edges ?? []) {
             const s = str6(e["source"]) ?? str6(e["from"]);
@@ -41606,7 +41626,7 @@ ${f.bytes.toString("utf8")}`) };
           return { id: "edges", version: "1", digest: null, inputs: [], items: [], chunks: [], edges: [] };
         }
         ctx.onFileRead?.(file);
-        const sha6 = sha256Hex3(bytes);
+        const sha7 = sha256Hex3(bytes);
         const edges = [];
         try {
           const doc = JSON.parse(bytes.toString("utf8"));
@@ -41618,7 +41638,7 @@ ${f.bytes.toString("utf8")}`) };
           }
         } catch {
         }
-        return { id: "edges", version: "1", digest: sha6, inputs: [{ path: "cache:knowledge-links.json", sha256: sha6 }], items: [], chunks: [], edges };
+        return { id: "edges", version: "1", digest: sha7, inputs: [{ path: "cache:knowledge-links.json", sha256: sha7 }], items: [], chunks: [], edges };
       }
     });
     BUILT_IN = Object.freeze([WIKI_SOURCE, MEMORY_SOURCE, CANDIDATES_SOURCE, GRAPH_SOURCE, EDGES_SOURCE]);
@@ -42012,20 +42032,20 @@ function inventoryDrift(a, b) {
   for (const p of after.keys()) if (!before.has(p)) out.add(p);
   return [...out].sort();
 }
-function reconcileBoundary(input) {
+function reconcileBoundary(input2) {
   const verdict = (state2, verified2, reason2, drift2 = []) => {
-    const hinted = new Set(input.hints);
+    const hinted = new Set(input2.hints);
     return { state: state2, verified: verified2, reason: reason2, drift: drift2, hints_missed: drift2.filter((p) => !hinted.has(p)) };
   };
-  if (!hasBasis(input.marker)) return verdict("unknown", false, "marker carries no source basis; its claims are not evidence");
-  const { files, bytes } = input.estimate;
-  const { max_files, max_bytes } = input.budget;
+  if (!hasBasis(input2.marker)) return verdict("unknown", false, "marker carries no source basis; its claims are not evidence");
+  const { files, bytes } = input2.estimate;
+  const { max_files, max_bytes } = input2.budget;
   if (!(Number.isFinite(files) && Number.isFinite(bytes)) || files > max_files || bytes > max_bytes) {
     return verdict("pending", false, `verification (${files} files, ${bytes} bytes) exceeds budget (${max_files} files, ${max_bytes} bytes)`);
   }
-  const observed = input.observe();
-  const state = freshnessFor(input.marker.source_basis, observed);
-  const drift = state === "stale" ? inventoryDrift(input.marker.source_basis.inventory, observed.inventory) : [];
+  const observed = input2.observe();
+  const state = freshnessFor(input2.marker.source_basis, observed);
+  const drift = state === "stale" ? inventoryDrift(input2.marker.source_basis.inventory, observed.inventory) : [];
   const reason = state === "current_for_basis" ? "observed basis equals published basis" : state === "stale" ? "observed basis differs from published basis" : "basis from another worktree or with unresolved resolver inputs";
   return verdict(state, true, reason, drift);
 }
@@ -42038,13 +42058,13 @@ function planBackgroundRefresh(hints, policy = BACKGROUND_STRUCTURAL_POLICY) {
   if (!intOk(policy.max_jobs, BACKGROUND_HARD_LIMITS.max_jobs) || !intOk(policy.max_paths_per_job, BACKGROUND_HARD_LIMITS.max_paths_per_job)) {
     throw new Error(`background policy out of bound (max_jobs<=${BACKGROUND_HARD_LIMITS.max_jobs}, max_paths_per_job<=${BACKGROUND_HARD_LIMITS.max_paths_per_job})`);
   }
-  const paths = [...new Set(hints.filter((h) => typeof h === "string" && h !== ""))].sort();
+  const paths2 = [...new Set(hints.filter((h) => typeof h === "string" && h !== ""))].sort();
   const cap = policy.max_jobs * policy.max_paths_per_job;
   const jobs = [];
-  for (let i = 0; i < Math.min(paths.length, cap); i += policy.max_paths_per_job) {
-    jobs.push({ channel: "structural_graph", paths: paths.slice(i, Math.min(i + policy.max_paths_per_job, cap)) });
+  for (let i = 0; i < Math.min(paths2.length, cap); i += policy.max_paths_per_job) {
+    jobs.push({ channel: "structural_graph", paths: paths2.slice(i, Math.min(i + policy.max_paths_per_job, cap)) });
   }
-  return { jobs, deferred: paths.slice(cap), state: "pending" };
+  return { jobs, deferred: paths2.slice(cap), state: "pending" };
 }
 var BACKGROUND_STRUCTURAL_POLICY, BACKGROUND_HARD_LIMITS;
 var init_freshness_boundary = __esm({
@@ -42089,29 +42109,29 @@ function readVerification(file) {
     return null;
   }
 }
-function publicationStatus(input) {
-  const cur = readPublicationRecord(input.indexesDir);
+function publicationStatus(input2) {
+  const cur = readPublicationRecord(input2.indexesDir);
   if (!cur) return null;
   const gen = cur.pointer.generation;
-  const hintFile = publicationSidecarPath(input.indexesDir, "hints", gen, ".jsonl");
-  const verFile = publicationSidecarPath(input.indexesDir, "verifications", gen, ".json");
+  const hintFile = publicationSidecarPath(input2.indexesDir, "hints", gen, ".jsonl");
+  const verFile = publicationSidecarPath(input2.indexesDir, "verifications", gen, ".json");
   const hints = readHints(hintFile);
   let verification = readVerification(verFile);
   let verdict = null;
-  if (input.observe) {
+  if (input2.observe) {
     const inv = cur.manifest.source_basis.inventory ?? [];
     verdict = reconcileBoundary({
       marker: { source_basis: { basis: cur.record.basis, source_basis_hash: cur.record.source_basis_hash, inventory: inv } },
       hints: hints.paths,
-      estimate: { files: inv.length, bytes: input.estimateBytes ?? 0 },
-      budget: input.budget ?? { max_files: Number.MAX_SAFE_INTEGER, max_bytes: Number.MAX_SAFE_INTEGER },
-      observe: input.observe
+      estimate: { files: inv.length, bytes: input2.estimateBytes ?? 0 },
+      budget: input2.budget ?? { max_files: Number.MAX_SAFE_INTEGER, max_bytes: Number.MAX_SAFE_INTEGER },
+      observe: input2.observe
     });
     if (verdict.verified) {
       verification = {
         schema_version: "guild.knowledge_publication_verification.v1",
         generation: gen,
-        at: (input.now ?? (() => (/* @__PURE__ */ new Date()).toISOString()))(),
+        at: (input2.now ?? (() => (/* @__PURE__ */ new Date()).toISOString()))(),
         hint_lines: hints.lines,
         state: verdict.state,
         verified: true,
@@ -42125,7 +42145,7 @@ function publicationStatus(input) {
     }
   }
   const newHints = hints.lines > (verification?.hint_lines ?? 0);
-  const decisions = liveDecisions(input.indexesDir, input.guildDir, cur.manifest.decisions ?? null);
+  const decisions = liveDecisions(input2.indexesDir, input2.guildDir, cur.manifest.decisions ?? null);
   const channels = cur.record.channels.map((c) => {
     let state = c.state;
     let reason = c.reason;
@@ -42153,7 +42173,7 @@ function publicationStatus(input) {
   let bytesVerified = false;
   if (verdict && admitCritical(verdict) && !newHints && allCurrent && decisions.state === "current") {
     try {
-      bytesVerified = readPublication(input.indexesDir)?.pointer.generation === gen;
+      bytesVerified = readPublication(input2.indexesDir)?.pointer.generation === gen;
     } catch {
       bytesVerified = false;
     }
@@ -42230,25 +42250,25 @@ function clamp01(n) {
   const v = typeof n === "number" && Number.isFinite(n) ? n : 0;
   return Math.min(1, Math.max(0, v));
 }
-function buildResearchPacket(input) {
+function buildResearchPacket(input2) {
   const packet = {
     schema_version: RESEARCH_PACKET_SCHEMA,
-    run_id: input.run_id,
-    packet_id: input.packet_id,
-    questions: [...input.questions ?? []].slice(0, MAX_QUESTIONS),
-    evidence: [...input.evidence ?? []],
-    conclusions: [...input.conclusions ?? []].slice(0, MAX_CONCLUSIONS),
-    confidence: clamp01(input.confidence),
-    stale_risk: input.stale_risk ?? "medium",
-    experiment_oracle: input.experiment_oracle ?? "n/a"
+    run_id: input2.run_id,
+    packet_id: input2.packet_id,
+    questions: [...input2.questions ?? []].slice(0, MAX_QUESTIONS),
+    evidence: [...input2.evidence ?? []],
+    conclusions: [...input2.conclusions ?? []].slice(0, MAX_CONCLUSIONS),
+    confidence: clamp01(input2.confidence),
+    stale_risk: input2.stale_risk ?? "medium",
+    experiment_oracle: input2.experiment_oracle ?? "n/a"
   };
-  if (input.working_dir) packet.working_dir = input.working_dir;
+  if (input2.working_dir) packet.working_dir = input2.working_dir;
   return packet;
 }
-function writeResearchPacket(input, opts = {}) {
+function writeResearchPacket(input2, opts = {}) {
   const storage = storageFor3(opts);
-  const packet = buildResearchPacket(input);
-  const p = researchPacketPath(storage, input.run_id, input.packet_id);
+  const packet = buildResearchPacket(input2);
+  const p = researchPacketPath(storage, input2.run_id, input2.packet_id);
   storage.ensureDir(path88.dirname(p));
   fs74.writeFileSync(p, JSON.stringify(packet, null, 2) + "\n", "utf8");
   return { packet, path: p };
@@ -42295,8 +42315,8 @@ function listMarkdown(root) {
   walk(root, "");
   return out.sort();
 }
-function titleOf(rel3, body) {
-  const h = /^#\s+(.+)$/m.exec(body);
+function titleOf(rel3, body2) {
+  const h = /^#\s+(.+)$/m.exec(body2);
   return h ? h[1].trim() : path89.basename(rel3, ".md");
 }
 function rankWikiDocuments(docs, query, opts) {
@@ -42311,13 +42331,13 @@ ${d.body}`) })));
 function readWikiDocs(root) {
   const docs = [];
   for (const rel3 of listMarkdown(root)) {
-    let body;
+    let body2;
     try {
-      body = fs75.readFileSync(path89.join(root, rel3), "utf8");
+      body2 = fs75.readFileSync(path89.join(root, rel3), "utf8");
     } catch {
       continue;
     }
-    docs.push({ rel: rel3, title: titleOf(rel3, body), body });
+    docs.push({ rel: rel3, title: titleOf(rel3, body2), body: body2 });
   }
   return docs;
 }
@@ -42398,7 +42418,7 @@ function supersededWikiPages(wikiDir2) {
     const slug = path90.basename(abs, ".md");
     bySlug.set(slug, [...bySlug.get(slug) ?? [], abs]);
   }
-  const resolve51 = (ref) => {
+  const resolve52 = (ref) => {
     let r = ref.replace(/\\/g, "/");
     if (r.startsWith("decision:")) r = r.slice("decision:".length);
     if (r.startsWith("./")) r = r.slice(2);
@@ -42422,7 +42442,7 @@ function supersededWikiPages(wikiDir2) {
       superseded.add(abs);
     }
     for (const ref of refsOf(fm["supersedes"])) {
-      const target = resolve51(ref);
+      const target = resolve52(ref);
       if (target && target !== abs) superseded.add(target);
     }
   }
@@ -42548,12 +42568,12 @@ function fsScan(query, guildRoot, opts = {}) {
     if (b._score !== a._score) return b._score - a._score;
     return a.path.localeCompare(b.path);
   });
-  const hits = scored.slice(0, limit).map((s) => ({
+  const hits2 = scored.slice(0, limit).map((s) => ({
     path: s.path,
     title: s.title,
     snippet: s.snippet
   }));
-  return { source: "fs-scanner", hits, scannedDirs: existingDirs };
+  return { source: "fs-scanner", hits: hits2, scannedDirs: existingDirs };
 }
 function runFsScannerCli() {
   const argv = process.argv.slice(2);
@@ -42680,11 +42700,11 @@ function buildUndirectedAdjacency(edges) {
 function resolveSeeds(graph, query) {
   const byId = new Set(graph.nodes.map((n) => n.id));
   if (byId.has(query)) return [query];
-  const hits = /* @__PURE__ */ new Set();
+  const hits2 = /* @__PURE__ */ new Set();
   for (const n of graph.nodes) {
-    if (simpleName(n.id) === query || n.name === query) hits.add(n.id);
+    if (simpleName(n.id) === query || n.name === query) hits2.add(n.id);
   }
-  return [...hits].sort();
+  return [...hits2].sort();
 }
 function toEvidence(node, depth) {
   const refs = lineRefs(node.source_refs);
@@ -43053,13 +43073,13 @@ var init_embedding_store = __esm({
 });
 
 // src/domains/knowledge/wiki-render.ts
-function renderWikiPage(frontmatter, body) {
+function renderWikiPage(frontmatter, body2) {
   const keys = Object.keys(frontmatter);
   const block = keys.length === 0 ? "" : `---
 ${loadYamlApi().dump(frontmatter, { indent: 2, lineWidth: -1, sortKeys: false, noRefs: true })}---
 
 `;
-  const text = body.replace(/^(?:[ \t]*\r?\n)+/, "").replace(/\s+$/, "");
+  const text = body2.replace(/^(?:[ \t]*\r?\n)+/, "").replace(/\s+$/, "");
   return `${block}${text}
 `;
 }
@@ -43077,8 +43097,8 @@ function dot(a, b) {
   return s;
 }
 function ftsMatchExpression(text) {
-  const tokens = [...new Set((text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []).filter((t) => t.length > 1))].slice(0, 32);
-  return tokens.map((t) => `"${t.replace(/"/g, "")}"`).join(" OR ");
+  const tokens2 = [...new Set((text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []).filter((t) => t.length > 1))].slice(0, 32);
+  return tokens2.map((t) => `"${t.replace(/"/g, "")}"`).join(" OR ");
 }
 function rowToItem(r) {
   return {
@@ -43339,15 +43359,15 @@ var init_store_local = __esm({
           let graph = null;
           const freshness = (ch) => ch === "graph" ? graph ??= this.graphState() : "current_for_basis";
           const vec = vectors ? vectors(snap) : null;
-          const hits = querySnapshot(snap.db, q, { composite: this.composite(), freshness, now: this.now(), ...vec ? { vectors: vec.list } : {} });
-          const state = hits.some((h) => h.channel === "graph") ? graph ?? "unknown" : "current_for_basis";
+          const hits2 = querySnapshot(snap.db, q, { composite: this.composite(), freshness, now: this.now(), ...vec ? { vectors: vec.list } : {} });
+          const state = hits2.some((h) => h.channel === "graph") ? graph ?? "unknown" : "current_for_basis";
           const reason = degraded ?? (vec && vec.coverage === 0 ? `no vectors for ${vec.model} yet; run guild knowledge embed` : null);
           return {
-            hits,
+            hits: hits2,
             snapshot_key: snap.key,
             verified: true,
             cache_age_s: this.ageOf(snap),
-            directive: hits.some((h) => !h.quarantined && h.trust_tier !== "operator") ? RECALL_INTEGRITY_DIRECTIVE : null,
+            directive: hits2.some((h) => !h.quarantined && h.trust_tier !== "operator") ? RECALL_INTEGRITY_DIRECTIVE : null,
             sources: [this.sourceRecord(snap, state, vec ? { model: vec.model, coverage: vec.coverage } : null)],
             backend: vec ? "hybrid" : "bm25",
             degraded_reason: reason
@@ -43379,13 +43399,13 @@ var init_store_local = __esm({
         const snap = acquireCurrent(this.storage, { faults: this.opts.faults, loader: this.opts.loader });
         if (!snap) return { hits: [], snapshot_key: null, verified: false, cache_age_s: 0, directive: null, sources: [], backend: "bm25", degraded_reason: null };
         try {
-          const hits = querySnapshot(snap.db, q, { composite: this.composite(), freshness: () => "pending", now: this.now() });
+          const hits2 = querySnapshot(snap.db, q, { composite: this.composite(), freshness: () => "pending", now: this.now() });
           return {
-            hits,
+            hits: hits2,
             snapshot_key: snap.key,
             verified: false,
             cache_age_s: this.ageOf(snap),
-            directive: hits.some((h) => !h.quarantined && h.trust_tier !== "operator") ? RECALL_INTEGRITY_DIRECTIVE : null,
+            directive: hits2.some((h) => !h.quarantined && h.trust_tier !== "operator") ? RECALL_INTEGRITY_DIRECTIVE : null,
             sources: [this.sourceRecord(snap, "pending")],
             backend: "bm25",
             degraded_reason: this.backend() === "hybrid" ? "a hook caller never embeds; keyword and graph results only" : null
@@ -43569,9 +43589,9 @@ function securePath(dir) {
     if (path95.dirname(d) === d) return noDarwinAcl(chain);
   }
 }
-function noDarwinAcl(paths) {
+function noDarwinAcl(paths2) {
   if (process.platform !== "darwin") return true;
-  const r = (0, import_node_child_process3.spawnSync)("/bin/ls", ["-lde", "--", ...paths], { encoding: "utf8", timeout: 5e3 });
+  const r = (0, import_node_child_process3.spawnSync)("/bin/ls", ["-lde", "--", ...paths2], { encoding: "utf8", timeout: 5e3 });
   return r.status === 0 && !/^\s*\d+: /m.test(r.stdout);
 }
 function readKey(file) {
@@ -43938,9 +43958,9 @@ function instrumentRetrieval(query, ctx, producer, toItems = (r) => r, evidenceO
 function useIdOf(queryId, ordinal, kind, id3) {
   return `u-${crypto29.createHash("sha256").update(JSON.stringify([queryId, ordinal, kind, id3])).digest("hex").slice(0, 32)}`;
 }
-function recordKnowledgeUse(input) {
-  const { runDir: runDir2, query_id, ordinal, consumer } = input;
-  if (typeof runDir2 !== "string" || !path96.isAbsolute(runDir2) || !safeQid(query_id, input.private_literals) || !Number.isInteger(ordinal) || ordinal < 0 || !consumer || !CONSUMER_KINDS.includes(consumer.kind) || !safeId(consumer.id, input.private_literals)) {
+function recordKnowledgeUse(input2) {
+  const { runDir: runDir2, query_id, ordinal, consumer } = input2;
+  if (typeof runDir2 !== "string" || !path96.isAbsolute(runDir2) || !safeQid(query_id, input2.private_literals) || !Number.isInteger(ordinal) || ordinal < 0 || !consumer || !CONSUMER_KINDS.includes(consumer.kind) || !safeId(consumer.id, input2.private_literals)) {
     return { ok: false, code: "invalid", detail: "query id, ordinal or consumer is not a safe identifier" };
   }
   const loaded = loadRecord(runDir2, query_id);
@@ -43974,7 +43994,7 @@ function recordKnowledgeUse(input) {
     retrieval_sha256: sha2569,
     result: { ordinal, ref_sha256: result2.ref_sha256 },
     consumer: { kind: consumer.kind, id: consumer.id },
-    recorded_at: (input.clock ?? SYSTEM_CLOCK).wall()
+    recorded_at: (input2.clock ?? SYSTEM_CLOCK).wall()
   };
   const out = writeOnce(runDir2, target, Buffer.from(JSON.stringify(use)));
   if (out === "written") return { ok: true, use_id, written: true };
@@ -44219,7 +44239,7 @@ function readRetrievalLedger(runDir2) {
     const originals = inGen.filter((r) => !verifiedMirror(r));
     const completed = originals.filter((r) => r.outcome.status !== "error");
     const errors = originals.length - completed.length;
-    const hits = completed.filter((r) => r.outcome.status === "hit").length;
+    const hits2 = completed.filter((r) => r.outcome.status === "hit").length;
     const lat = completed.map((r) => r.clock.duration_ms).sort((a, b) => a - b);
     const latSum = lat.reduce((a, b) => a + b, 0);
     const lossReason = "queries started or recorded without a verifiable record";
@@ -44239,7 +44259,7 @@ function readRetrievalLedger(runDir2) {
         query_count: count(completed.length, qCov),
         duplicate_count: count(mirrors.length, dCov),
         error_count: count(errors, eCov),
-        retrieval_hit_ratio: ratio(hits, completed.length, hCov),
+        retrieval_hit_ratio: ratio(hits2, completed.length, hCov),
         retrieval_latency_mean_ms: completed.length === 0 ? ratio(0, 0, hCov) : { value: latSum / completed.length, numerator: latSum, denominator: completed.length, coverage: hCov, reason: hCov.reason },
         retrieval_latency_p50_ms: p(nearestRank(lat, 0.5)),
         retrieval_latency_p95_ms: p(nearestRank(lat, 0.95)),
@@ -44391,12 +44411,12 @@ function phaseStartRecall(query, opts) {
     for (const h of res.hits) {
       if (h.quarantined && !h.unapproved) storeQuarantined.push({ source_path: storeHitPath(h), content: pageText(storage, storeHitPath(h)) });
     }
-    const hits = res.hits.filter((h) => !h.unapproved && !h.quarantined).map((h) => {
+    const hits2 = res.hits.filter((h) => !h.unapproved && !h.quarantined).map((h) => {
       const rel3 = storeHitPath(h);
       storeTexts.set(rel3, h.text);
       return { rel: rel3, title: h.title, score: h.score };
     });
-    return { hits, backend: "bm25", ...policy.backend === "hybrid" ? { degraded_reason: res.degraded_reason ?? "a synchronous caller cannot embed the query; keyword and graph results only" } : {}, built_index: false };
+    return { hits: hits2, backend: "bm25", ...policy.backend === "hybrid" ? { degraded_reason: res.degraded_reason ?? "a synchronous caller cannot embed the query; keyword and graph results only" } : {}, built_index: false };
   }
   const recordDir = opts.runDir ?? (opts.runId ? (storage.project ?? storage.workspace)?.runRecord(opts.runId) : void 0);
   const search = recordDir ? instrumentRetrieval(query, {
@@ -47090,10 +47110,10 @@ function collectStringLeaves(value) {
   }
   return out;
 }
-function lintOrchestratorContext(input) {
+function lintOrchestratorContext(input2) {
   const findings = [];
-  const names = (input.specialist_names ?? []).filter((n) => n.length > 2);
-  input.envelopes.forEach((raw, index) => {
+  const names = (input2.specialist_names ?? []).filter((n) => n.length > 2);
+  input2.envelopes.forEach((raw, index) => {
     const at = `envelope[${index}]`;
     const nested = findNestedForbiddenSchema(raw);
     if (nested !== null) {
@@ -47199,24 +47219,24 @@ var init_goal_contract = __esm({
 function classMaysMintDeliveryRoster(cls) {
   return MINTING_CLASSES.includes(cls);
 }
-function resolveMintScope(input) {
-  if (classMaysMintDeliveryRoster(input.workflow_class)) return { ok: true, may_mint: true };
+function resolveMintScope(input2) {
+  if (classMaysMintDeliveryRoster(input2.workflow_class)) return { ok: true, may_mint: true };
   return {
     ok: true,
     may_mint: false,
-    fallback: input.requires_existing_profile ? "already_minted_profiles" : "lead_only",
-    reason: `class '${input.workflow_class}' does not mint a delivery roster (R67) \u2014 it runs lead_only or reuses profiles this project already minted.`
+    fallback: input2.requires_existing_profile ? "already_minted_profiles" : "lead_only",
+    reason: `class '${input2.workflow_class}' does not mint a delivery roster (R67) \u2014 it runs lead_only or reuses profiles this project already minted.`
   };
 }
-function sliceRosterForGoal(input) {
-  if (input.scope === "phase") {
-    return { ok: true, scope: "phase", roster: [...input.phase_roster] };
+function sliceRosterForGoal(input2) {
+  if (input2.scope === "phase") {
+    return { ok: true, scope: "phase", roster: [...input2.phase_roster] };
   }
-  const wanted = input.goal?.roster_role_ids ?? [];
+  const wanted = input2.goal?.roster_role_ids ?? [];
   if (wanted.length === 0) {
-    const minted = input.phase_roster.filter((m) => m.source === "project");
+    const minted = input2.phase_roster.filter((m) => m.source === "project");
     if (minted.length === 0) {
-      const offered = input.phase_roster.map((m) => `${m.name} (${m.source})`);
+      const offered = input2.phase_roster.map((m) => `${m.name} (${m.source})`);
       return {
         ok: false,
         scope: "goal",
@@ -47229,7 +47249,7 @@ function sliceRosterForGoal(input) {
     }
     return { ok: true, scope: "goal", roster: [...minted] };
   }
-  const byName = new Map(input.phase_roster.map((m) => [m.name, m]));
+  const byName = new Map(input2.phase_roster.map((m) => [m.name, m]));
   const unknown = [];
   const unminted = [];
   const roster = [];
@@ -47277,21 +47297,21 @@ var init_compose_scope = __esm({
 });
 
 // src/domains/teams/profile-create.ts
-function gateProfileCreation(input) {
-  const cls = input.workflow_class;
+function gateProfileCreation(input2) {
+  const cls = input2.workflow_class;
   if (typeof cls !== "string" || !WORKFLOW_CLASSES.includes(cls)) {
     return {
       ok: false,
-      role: input.role,
+      role: input2.role,
       next_need: "operator",
-      reason: `${input.writer}: no workflow class bound${cls ? ` ('${String(cls)}' is not a class)` : ""} \u2014 creating .guild/agents/${input.role}.md is class-scoped (R67)`
+      reason: `${input2.writer}: no workflow class bound${cls ? ` ('${String(cls)}' is not a class)` : ""} \u2014 creating .guild/agents/${input2.role}.md is class-scoped (R67)`
     };
   }
   const scope = resolveMintScope({ workflow_class: cls });
   if (!scope.may_mint) {
-    return { ok: false, role: input.role, next_need: "operator", reason: `${input.writer}: ${scope.reason}` };
+    return { ok: false, role: input2.role, next_need: "operator", reason: `${input2.writer}: ${scope.reason}` };
   }
-  return { ok: true, role: input.role, workflow_class: cls };
+  return { ok: true, role: input2.role, workflow_class: cls };
 }
 function readMintedProfiles(projectRoot) {
   const root = path105.resolve(projectRoot);
@@ -47319,11 +47339,11 @@ function readMintedProfiles(projectRoot) {
   }
   return out;
 }
-function sliceMintedRosterForGoal(input) {
+function sliceMintedRosterForGoal(input2) {
   return sliceRosterForGoal({
     scope: "goal",
-    phase_roster: readMintedProfiles(input.projectRoot),
-    goal: input.goal
+    phase_roster: readMintedProfiles(input2.projectRoot),
+    goal: input2.goal
   });
 }
 var fs90, path105;
@@ -48050,11 +48070,11 @@ function validateProposal(obj) {
   if (o["proposal_hash_algorithm"] !== PROPOSAL_HASH_ALGORITHM) {
     reasons.push(`proposal_hash_algorithm is required and must be "${PROPOSAL_HASH_ALGORITHM}"`);
   }
-  for (const refKey of ["spec_ref", "plan_ref"]) {
-    const ref = o[refKey];
+  for (const refKey2 of ["spec_ref", "plan_ref"]) {
+    const ref = o[refKey2];
     if (ref === void 0) continue;
     if (ref === null || typeof ref !== "object" || Array.isArray(ref) || !isNonEmptyStr2(ref["path"]) || !isSha256Hex(ref["sha256"]) || Object.keys(ref).some((k) => k !== "path" && k !== "sha256")) {
-      reasons.push(`${refKey} must be {path: non-empty string, sha256: sha256 hex} (closed shape)`);
+      reasons.push(`${refKey2} must be {path: non-empty string, sha256: sha256 hex} (closed shape)`);
     }
   }
   if (o["provenance"] !== void 0 && !isNonEmptyStr2(o["provenance"])) {
@@ -48229,22 +48249,22 @@ function validateProposal(obj) {
   }
   return { valid: reasons.length === 0, reasons };
 }
-function composeProposal(input) {
+function composeProposal(input2) {
   const proposal = {
     schema_version: TEAM_PROPOSAL_SCHEMA,
-    run_id: input.run_id,
-    phase: input.phase,
-    proposal_version: input.proposal_version ?? 1,
-    parent_proposal_hash: input.parent_proposal_hash ?? null,
+    run_id: input2.run_id,
+    phase: input2.phase,
+    proposal_version: input2.proposal_version ?? 1,
+    parent_proposal_hash: input2.parent_proposal_hash ?? null,
     proposal_hash_algorithm: PROPOSAL_HASH_ALGORITHM,
     proposal_hash_scope: PROPOSAL_HASH_SCOPE,
-    participants: cloneArtifact(input.participants),
-    obligations: cloneArtifact(input.obligations),
-    excluded_roles: cloneArtifact(input.excluded_roles ?? []),
-    ...input.spec_ref ? { spec_ref: cloneArtifact(input.spec_ref) } : {},
-    ...input.plan_ref ? { plan_ref: cloneArtifact(input.plan_ref) } : {},
-    ...input.backend_capacity_evidence ? { backend_capacity_evidence: cloneArtifact(input.backend_capacity_evidence) } : {},
-    ...input.provenance ? { provenance: input.provenance } : {}
+    participants: cloneArtifact(input2.participants),
+    obligations: cloneArtifact(input2.obligations),
+    excluded_roles: cloneArtifact(input2.excluded_roles ?? []),
+    ...input2.spec_ref ? { spec_ref: cloneArtifact(input2.spec_ref) } : {},
+    ...input2.plan_ref ? { plan_ref: cloneArtifact(input2.plan_ref) } : {},
+    ...input2.backend_capacity_evidence ? { backend_capacity_evidence: cloneArtifact(input2.backend_capacity_evidence) } : {},
+    ...input2.provenance ? { provenance: input2.provenance } : {}
   };
   proposal.proposed_schedule = { waves: dependencyWaves(proposal.participants) };
   proposal.proposal_hash = selfReferentialHash(
@@ -48478,31 +48498,31 @@ function validateDecision(obj) {
   }
   return { valid: reasons.length === 0, reasons };
 }
-function recordDecision2(proposal, input) {
+function recordDecision2(proposal, input2) {
   const proposalVerdict = validateProposal(proposal);
   if (!proposalVerdict.valid) {
     throw new Error(
       `recordDecision: refusing to record a decision over an invalid guild.team_proposal.v2 \u2014 ${proposalVerdict.reasons.join("; ")}`
     );
   }
-  const actorVerdict = validateDecisionActor(input.decided_by);
+  const actorVerdict = validateDecisionActor(input2.decided_by);
   if (!actorVerdict.valid) {
     throw new Error(
-      `recordDecision: decided_by ${JSON.stringify(input.decided_by)} is not an allowed user/operator actor \u2014 ${actorVerdict.reasons.join("; ")} (\xA74 user-actor allowlist: approval is a USER act; an agent identity can never decide)`
+      `recordDecision: decided_by ${JSON.stringify(input2.decided_by)} is not an allowed user/operator actor \u2014 ${actorVerdict.reasons.join("; ")} (\xA74 user-actor allowlist: approval is a USER act; an agent identity can never decide)`
     );
   }
-  if (typeof input.decision_channel !== "string" || !CHANNEL_SET.has(input.decision_channel)) {
+  if (typeof input2.decision_channel !== "string" || !CHANNEL_SET.has(input2.decision_channel)) {
     throw new Error(
       `recordDecision: decision_channel is required and must be one of {${DECISION_CHANNELS.join(", ")}} \u2014 a decision without user-confirmation provenance is never recorded (\xA74 user-actor allowlist)`
     );
   }
-  if (input.decision !== "approve" && input.decision !== "restructure") {
+  if (input2.decision !== "approve" && input2.decision !== "restructure") {
     throw new Error('recordDecision: decision must be "approve" or "restructure"');
   }
-  if (input.decision === "restructure" && !input.restructure_edits?.length) {
+  if (input2.decision === "restructure" && !input2.restructure_edits?.length) {
     throw new Error("recordDecision: a restructure decision requires restructure_edits");
   }
-  if (input.decided_at !== void 0 && !RFC3339_RE.test(input.decided_at)) {
+  if (input2.decided_at !== void 0 && !RFC3339_RE.test(input2.decided_at)) {
     throw new Error("recordDecision: decided_at must be an RFC3339 timestamp");
   }
   const p = proposal;
@@ -48511,10 +48531,10 @@ function recordDecision2(proposal, input) {
     run_id: typeof p.run_id === "string" ? p.run_id : "",
     phase: typeof p.phase === "string" ? p.phase : "",
     proposal_hash: proposalHashOf(proposal),
-    decision: input.decision,
-    decided_by: formatDecidedBy(input.decided_by, input.decision_channel),
-    decided_at: input.decided_at ?? (/* @__PURE__ */ new Date()).toISOString(),
-    ...input.decision === "restructure" ? { restructure_edits: cloneArtifact(input.restructure_edits ?? []) } : {},
+    decision: input2.decision,
+    decided_by: formatDecidedBy(input2.decided_by, input2.decision_channel),
+    decided_at: input2.decided_at ?? (/* @__PURE__ */ new Date()).toISOString(),
+    ...input2.decision === "restructure" ? { restructure_edits: cloneArtifact(input2.restructure_edits ?? []) } : {},
     resulting_proposal: null,
     decision_hash_algorithm: DECISION_HASH_ALGORITHM,
     decision_hash_scope: DECISION_HASH_SCOPE
@@ -48571,17 +48591,17 @@ function dispatchGate(proposal, decision) {
   }
   return { allowed: true, reason: "current approve decision matches the recomputed proposal hash" };
 }
-function applyRestructure(proposal, input) {
-  if (input.decision !== "restructure") {
+function applyRestructure(proposal, input2) {
+  if (input2.decision !== "restructure") {
     throw new Error('applyRestructure: input.decision must be "restructure"');
   }
-  const edits = input.restructure_edits ?? [];
+  const edits = input2.restructure_edits ?? [];
   if (edits.length === 0) {
     throw new Error("applyRestructure: restructure requires at least one edit");
   }
   const original = proposal;
   const parentHash = proposalHashOf(proposal);
-  const restructure_decision = recordDecision2(proposal, input);
+  const restructure_decision = recordDecision2(proposal, input2);
   const next = cloneArtifact(original);
   for (const edit of edits) {
     if ("add" in edit) {
@@ -48924,13 +48944,13 @@ function preDispatchGate(proposal, decisions) {
     };
   }
   const currentHash = proposalHashOf(proposal);
-  const invalid = [];
+  const invalid2 = [];
   const current = [];
   let sawNonApprove = false;
   let sawMismatch = false;
   for (const candidate of decisions) {
     if (!candidate.valid) {
-      invalid.push(candidate);
+      invalid2.push(candidate);
       considered.push({
         source_path: candidate.source_path,
         verdict: "INVALID artifact - " + candidate.reasons.join("; ")
@@ -48952,11 +48972,11 @@ function preDispatchGate(proposal, decisions) {
     if (candidate.decision?.decision !== "approve") sawNonApprove = true;
     else sawMismatch = true;
   }
-  if (invalid.length > 0) {
+  if (invalid2.length > 0) {
     return {
       allowed: false,
       refusal: "invalid_decision_artifact",
-      reason: invalid.length + " artifact(s) in this run/phase decision trail are invalid (" + invalid.map((c) => c.source_path).join(", ") + ") - the WHOLE trail fails closed. A valid approve elsewhere in the trail does not excuse a corrupt or tampered decision file; repair or remove it and re-approve.",
+      reason: invalid2.length + " artifact(s) in this run/phase decision trail are invalid (" + invalid2.map((c) => c.source_path).join(", ") + ") - the WHOLE trail fails closed. A valid approve elsewhere in the trail does not excuse a corrupt or tampered decision file; repair or remove it and re-approve.",
       approved_by: null,
       considered,
       kind_coverage
@@ -49037,8 +49057,8 @@ function citedIds(edits) {
   }
   return { added, removed };
 }
-function planRestructure(proposal, input) {
-  const edits = input.restructure_edits ?? [];
+function planRestructure(proposal, input2) {
+  const edits = input2.restructure_edits ?? [];
   const parent = proposal;
   const parentIds = idsOf(parent);
   const no_op_edits = [];
@@ -49065,7 +49085,7 @@ function planRestructure(proposal, input) {
   if (edits.length === 0) {
     return convergedPlan(parent, ["no edits supplied - nothing to apply"]);
   }
-  const result2 = applyRestructure(proposal, input);
+  const result2 = applyRestructure(proposal, input2);
   if (contentEquivalent(parent, result2.new_proposal)) {
     return convergedPlan(
       parent,
@@ -49126,8 +49146,8 @@ function shortHash2(h) {
 function scopeLabel(scope) {
   return scope === null || scope === void 0 ? "unscoped" : scope.join(",") || "unscoped";
 }
-function buildProposalReview(input) {
-  const p = input.proposal;
+function buildProposalReview(input2) {
+  const p = input2.proposal;
   const participants = p.participants ?? [];
   const obligations = p.obligations ?? [];
   const ids = new Set(participants.map((x) => x.participant_id));
@@ -49143,10 +49163,10 @@ function buildProposalReview(input) {
     else unowned.push(ob.obligation_id);
   }
   let edits = null;
-  if (input.previous) {
-    const prevIds = new Set((input.previous.participants ?? []).map((x) => x.participant_id));
+  if (input2.previous) {
+    const prevIds = new Set((input2.previous.participants ?? []).map((x) => x.participant_id));
     const prevById = new Map(
-      (input.previous.participants ?? []).map((x) => [x.participant_id, x])
+      (input2.previous.participants ?? []).map((x) => [x.participant_id, x])
     );
     const added = [...ids].filter((id3) => !prevIds.has(id3)).sort();
     const removed = [...prevIds].filter((id3) => !ids.has(id3)).sort();
@@ -49155,22 +49175,22 @@ function buildProposalReview(input) {
       return before !== void 0 && JSON.stringify(before) !== JSON.stringify(x);
     }).map((x) => x.participant_id).sort();
     edits = {
-      parent_version: input.previous.proposal_version ?? 1,
-      parent_hash_short: shortHash2(input.previous.proposal_hash),
+      parent_version: input2.previous.proposal_version ?? 1,
+      parent_hash_short: shortHash2(input2.previous.proposal_hash),
       added,
       removed,
       changed,
-      obligations_lost: [...input.lost_obligations ?? []].sort()
+      obligations_lost: [...input2.lost_obligations ?? []].sort()
     };
   }
-  const gate = input.gate ?? null;
-  const state = gate?.allowed ? "approved" : input.decision?.decision === "restructure" ? "restructured" : gate === null ? "pending" : "refused";
+  const gate = input2.gate ?? null;
+  const state = gate?.allowed ? "approved" : input2.decision?.decision === "restructure" ? "restructured" : gate === null ? "pending" : "refused";
   let schedule = null;
-  if (input.schedule) {
-    const s = input.schedule;
+  if (input2.schedule) {
+    const s = input2.schedule;
     let invariants = "not checked (no approve decision supplied)";
-    if (input.decision) {
-      const verdict = validateScheduleSets(p, s, input.decision);
+    if (input2.decision) {
+      const verdict = validateScheduleSets(p, s, input2.decision);
       invariants = verdict.valid ? "approved set = wave union = receipt ids = terminal ids (set equality holds)" : "VIOLATION - " + (verdict.reason ?? "unspecified");
     }
     schedule = {
@@ -49387,9 +49407,9 @@ var init_team_decision_surface = __esm({
 });
 
 // src/domains/teams/dispatch-approval.ts
-function resolveApprovalOverride(input) {
-  const env = input.env ?? process.env;
-  const raw = (input.overrideReason ?? env[APPROVAL_OVERRIDE_ENV] ?? "").trim();
+function resolveApprovalOverride(input2) {
+  const env = input2.env ?? process.env;
+  const raw = (input2.overrideReason ?? env[APPROVAL_OVERRIDE_ENV] ?? "").trim();
   if (raw.length === 0) return null;
   if (NON_REASONS.has(raw.toLowerCase())) {
     throw new Error(
@@ -49398,21 +49418,21 @@ function resolveApprovalOverride(input) {
   }
   return raw;
 }
-function recordApprovalOverride(input) {
-  const guildDir = input.guildDir ?? ".guild";
-  const hasRun = input.runId.trim().length > 0;
-  const dir = hasRun ? path107.join(input.cwd, guildDir, "runs", input.runId) : path107.join(input.cwd, guildDir, "artifacts", "audits");
+function recordApprovalOverride(input2) {
+  const guildDir = input2.guildDir ?? ".guild";
+  const hasRun = input2.runId.trim().length > 0;
+  const dir = hasRun ? path107.join(input2.cwd, guildDir, "runs", input2.runId) : path107.join(input2.cwd, guildDir, "artifacts", "audits");
   const target = path107.join(dir, OVERRIDE_AUDIT_FILE);
   const record = {};
   record["schema_version"] = OVERRIDE_RECORD_KIND;
-  record["recorded_at"] = input.now ?? (/* @__PURE__ */ new Date()).toISOString();
-  record["run_id"] = hasRun ? input.runId : null;
-  record["phase"] = input.phase;
-  record["team_path"] = input.teamPath;
-  record["scheduled_participants"] = [...input.scheduledParticipants].sort();
-  record["refusal"] = input.refusal;
-  record["refusal_reason"] = input.refusal_reason;
-  record["override_reason"] = input.override_reason;
+  record["recorded_at"] = input2.now ?? (/* @__PURE__ */ new Date()).toISOString();
+  record["run_id"] = hasRun ? input2.runId : null;
+  record["phase"] = input2.phase;
+  record["team_path"] = input2.teamPath;
+  record["scheduled_participants"] = [...input2.scheduledParticipants].sort();
+  record["refusal"] = input2.refusal;
+  record["refusal_reason"] = input2.refusal_reason;
+  record["override_reason"] = input2.override_reason;
   record["degradation"] = true;
   guardRunWrite(target, () => {
     fs92.mkdirSync(dir, { recursive: true });
@@ -49430,13 +49450,13 @@ function selectCurrentProposal(loaded) {
       }
     };
   }
-  const invalid = loaded.filter((p) => !p.valid);
-  if (invalid.length > 0) {
+  const invalid2 = loaded.filter((p) => !p.valid);
+  if (invalid2.length > 0) {
     return {
       chosen: null,
       refusal: {
         refusal: "invalid_proposal_artifact",
-        reason: `${invalid.length} proposal artifact(s) in this trail are invalid (` + invalid.map((p) => p.source_path).join(", ") + ") \u2014 the WHOLE trail fails closed; a valid proposal elsewhere does not excuse a corrupt one."
+        reason: `${invalid2.length} proposal artifact(s) in this trail are invalid (` + invalid2.map((p) => p.source_path).join(", ") + ") \u2014 the WHOLE trail fails closed; a valid proposal elsewhere does not excuse a corrupt one."
       }
     };
   }
@@ -49453,8 +49473,8 @@ function selectCurrentProposal(loaded) {
   }
   return { chosen: top[0], refusal: null };
 }
-function assertDispatchApproved(input) {
-  const guildDir = input.guildDir ?? ".guild";
+function assertDispatchApproved(input2) {
+  const guildDir = input2.guildDir ?? ".guild";
   const base = {
     allowed: false,
     mode: "enforced",
@@ -49474,23 +49494,23 @@ function assertDispatchApproved(input) {
     gate: null
   };
   const overrideReason = resolveApprovalOverride({
-    env: input.env,
-    overrideReason: input.overrideReason
+    env: input2.env,
+    overrideReason: input2.overrideReason
   });
   const settle = (refused) => {
     if (overrideReason === null) return refused;
     let auditPath;
     try {
       auditPath = recordApprovalOverride({
-        cwd: input.cwd,
-        runId: input.runId,
-        phase: input.phase,
-        teamPath: input.teamPath,
+        cwd: input2.cwd,
+        runId: input2.runId,
+        phase: input2.phase,
+        teamPath: input2.teamPath,
         guildDir,
         override_reason: overrideReason,
         refusal: refused.refusal ?? "refused",
         refusal_reason: refused.reason,
-        scheduledParticipants: input.scheduledParticipants
+        scheduledParticipants: input2.scheduledParticipants
       });
     } catch (err) {
       return {
@@ -49509,26 +49529,26 @@ function assertDispatchApproved(input) {
       mode_reason: `OPERATOR OVERRIDE (${APPROVAL_OVERRIDE_ENV} / --approval-override): dispatch is NOT approval-verified and proceeds as a RECORDED DEGRADATION \u2014 "${overrideReason}"`
     };
   };
-  if (input.runId.trim().length === 0) {
+  if (input2.runId.trim().length === 0) {
     return settle({
       ...base,
       refusal: "no_run_id",
       reason: "dispatch was requested with no --run-id, so there is no run whose team-plan trail could be consulted \u2014 approval can never be verified for this call and is therefore refused. Pass --run-id <id> for the run whose proposal+decision authorize this roster."
     });
   }
-  const proposals = loadPersistedProposals(input.cwd, input.runId, input.phase, { guildDir });
+  const proposals = loadPersistedProposals(input2.cwd, input2.runId, input2.phase, { guildDir });
   const picked = selectCurrentProposal(proposals);
   if (picked.refusal) {
     return settle({
       ...base,
       refusal: picked.refusal.refusal,
-      reason: `${picked.refusal.reason} (looked under ${teamPlanDir(input.cwd, input.runId, guildDir)} for phase "${input.phase}")`
+      reason: `${picked.refusal.reason} (looked under ${teamPlanDir(input2.cwd, input2.runId, guildDir)} for phase "${input2.phase}")`
     });
   }
   const chosen = picked.chosen;
   const gate = preDispatchGate(
     chosen.proposal,
-    loadPersistedDecisions(input.cwd, input.runId, input.phase, { guildDir })
+    loadPersistedDecisions(input2.cwd, input2.runId, input2.phase, { guildDir })
   );
   if (!gate.allowed) {
     return settle({
@@ -49544,11 +49564,11 @@ function assertDispatchApproved(input) {
     participants.filter((p) => p.participation_kind === "worker").map((p) => p.participant_id)
   );
   const scheduledCounts = /* @__PURE__ */ new Map();
-  for (const id3 of input.scheduledParticipants) {
+  for (const id3 of input2.scheduledParticipants) {
     scheduledCounts.set(id3, (scheduledCounts.get(id3) ?? 0) + 1);
   }
   const duplicate_scheduled_participants = [...scheduledCounts.entries()].filter(([, count2]) => count2 > 1).map(([id3]) => id3).sort();
-  const scheduled = new Set(input.scheduledParticipants);
+  const scheduled = new Set(input2.scheduledParticipants);
   const scheduled_not_approved = [...scheduled].filter((id3) => !approvedWorkers.has(id3)).sort();
   const approved_not_scheduled = [...approvedWorkers].filter((id3) => !scheduled.has(id3)).sort();
   const approvedWorkerById = new Map(
@@ -49557,12 +49577,12 @@ function assertDispatchApproved(input) {
   const role_ref_mismatches = [...scheduled].filter((id3) => {
     const approved = approvedWorkerById.get(id3);
     if (!approved) return false;
-    return input.scheduledRoleRefs[id3] !== approved.role_ref;
+    return input2.scheduledRoleRefs[id3] !== approved.role_ref;
   }).sort();
   const capability_scope_mismatches = [...scheduled].filter((id3) => {
     const approved = approvedWorkerById.get(id3);
     if (!approved) return false;
-    const scheduledScope = input.scheduledCapabilityScopes[id3] ?? null;
+    const scheduledScope = input2.scheduledCapabilityScopes[id3] ?? null;
     return JSON.stringify(scheduledScope) !== JSON.stringify(approved.capability_scope ?? null);
   }).sort();
   const withSets = {
@@ -51275,12 +51295,7 @@ function endViolations(defaultGraph, defaultIds, overlayNodes, present2, mergedE
   return out;
 }
 function applyWorkflowGraphOverlay(pluginDefault, overlay) {
-  const merged = overlay ? {
-    ...pluginDefault,
-    ...overlay,
-    nodes: overlay.nodes ? mergeNodeList(pluginDefault.nodes ?? [], overlay.nodes) : pluginDefault.nodes,
-    edges: overlay.edges ?? pluginDefault.edges
-  } : { ...pluginDefault };
+  const merged = mergeWorkflowGraphOverlay(pluginDefault, overlay);
   const result2 = validateWorkflowGraphOverlay(pluginDefault, merged);
   if (!result2.ok) {
     throw new Error(
@@ -51288,6 +51303,14 @@ function applyWorkflowGraphOverlay(pluginDefault, overlay) {
     );
   }
   return merged;
+}
+function mergeWorkflowGraphOverlay(base, overlay) {
+  return overlay ? {
+    ...base,
+    ...overlay,
+    nodes: overlay.nodes ? mergeNodeList(base.nodes ?? [], overlay.nodes) : base.nodes,
+    edges: overlay.edges ?? base.edges
+  } : { ...base };
 }
 function validateWorkflowGraphDocument(doc) {
   const violations = [];
@@ -51305,6 +51328,13 @@ function validateWorkflowGraphDocument(doc) {
   }
   if (typeof g.entry !== "string" || !ids.has(g.entry)) {
     violations.push({ rule: "unknown-edge-endpoint", detail: `entry '${String(g.entry)}' is not a declared node` });
+  }
+  for (const n of nodes) {
+    const c = n?.component;
+    if (c === void 0) continue;
+    const ok2 = !!c && typeof c === "object" && !Array.isArray(c) && Object.keys(c).sort().join(",") === "id,version" && typeof c.id === "string" && c.id !== "" && typeof c.version === "string" && c.version !== "";
+    if (!ok2) violations.push({ rule: "invalid-component-ref", detail: `node '${String(n?.id)}' component must be {id, version}` });
+    if (n?.id === END_NODE_ID) violations.push({ rule: "invalid-component-ref", detail: `node '${END_NODE_ID}' cannot run a component` });
   }
   for (const e of g.edges ?? []) {
     if (e && e.from === END_NODE_ID) {
@@ -51379,245 +51409,33 @@ var init_workflow_graph_overlay = __esm({
   }
 });
 
-// src/domains/lifecycle/workflow-protected-paths.ts
-var PROTECTED_PATHS_VERSION, GATE_ORDER, CLASS_REQUIRED_GATE_ROLES, RELEASE_CLASS_GATE_ROLES, QA_ASSURANCE_KINDS;
-var init_workflow_protected_paths = __esm({
-  "src/domains/lifecycle/workflow-protected-paths.ts"() {
-    init_security();
-    init_workflow_graph_overlay();
-    PROTECTED_PATHS_VERSION = "guild.protected_paths.v1";
-    GATE_ORDER = Object.freeze(["d5", "qa", "ops", "d8"]);
-    CLASS_REQUIRED_GATE_ROLES = Object.freeze({ product: ["d5", "qa", "d8"] });
-    RELEASE_CLASS_GATE_ROLES = Object.freeze({ ops: ["ops"] });
-    QA_ASSURANCE_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux"]);
-  }
-});
-
-// src/domains/lifecycle/workflow-component-compiler.ts
-function canonicalJson3(value) {
-  if (value === null || typeof value === "boolean") return JSON.stringify(value);
-  if (typeof value === "string") return JSON.stringify(value);
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new Error("non-finite number in canonical JSON");
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) return `[${value.map(canonicalJson3).join(",")}]`;
-  if (isPlain(value)) {
-    const keys = Object.keys(value).filter((k) => value[k] !== void 0).sort();
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson3(value[k])}`).join(",")}}`;
-  }
-  throw new Error(`value of type ${typeof value} is not canonical JSON`);
-}
-function sha256Of2(value) {
-  return `sha256:${crypto32.createHash("sha256").update(canonicalJson3(value), "utf8").digest("hex")}`;
-}
-function isPlain(v) {
-  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
-  const proto = Object.getPrototypeOf(v);
-  return proto === Object.prototype || proto === null;
-}
-var crypto32, WORKFLOW_COMPILER_ID, WORKFLOW_COMPILER_VERSION, COMPILER_LIMITS, COMPONENT_EFFECTS, COMPONENT_GATE_ROLES, COMPONENT_CONDITION_KINDS, COMPONENT_STEP_KINDS, CLASS_REQUIRED_GATE_ROLES2, RELEASE_CLASS_GATE_ROLES2, COMPILER_HASH;
-var init_workflow_component_compiler = __esm({
-  "src/domains/lifecycle/workflow-component-compiler.ts"() {
-    crypto32 = __toESM(require("node:crypto"));
-    init_kernel();
-    init_state();
-    init_workflow_graph_overlay();
-    init_workflow_protected_paths();
-    WORKFLOW_COMPILER_ID = "guild.workflow_compiler";
-    WORKFLOW_COMPILER_VERSION = "1";
-    COMPILER_LIMITS = Object.freeze({
-      maxNodes: 1e3,
-      maxEdges: 5e3,
-      maxComponents: 100,
-      maxProtectedGates: 10,
-      maxCallDepth: 8,
-      maxStepNesting: 16,
-      maxSteps: 100,
-      maxRepeatRounds: 10,
-      maxTotalRounds: 100,
-      maxPorts: 50,
-      maxCapabilities: 50,
-      maxConditionTerms: 8,
-      maxPathStates: 1e4
-    });
-    COMPONENT_EFFECTS = Object.freeze(["read", "write", "review", "gate", "privileged_operation", "release"]);
-    COMPONENT_GATE_ROLES = Object.freeze(["d5", "qa", "ops", "d8"]);
-    COMPONENT_CONDITION_KINDS = Object.freeze(["outcome", "no_unresolved_questions", "obligations_accepted", "artifact_present", "all_of", "any_of"]);
-    COMPONENT_STEP_KINDS = Object.freeze(["task", "sequence", "repeat", "call"]);
-    CLASS_REQUIRED_GATE_ROLES2 = Object.freeze({ product: ["d5", "qa", "d8"] });
-    RELEASE_CLASS_GATE_ROLES2 = Object.freeze({ ops: ["ops"] });
-    COMPILER_HASH = sha256Of2({
-      id: WORKFLOW_COMPILER_ID,
-      version: WORKFLOW_COMPILER_VERSION,
-      limits: COMPILER_LIMITS,
-      step_kinds: COMPONENT_STEP_KINDS,
-      condition_kinds: COMPONENT_CONDITION_KINDS,
-      edge_outcomes: ["next", "repeat"],
-      protected_paths: PROTECTED_PATHS_VERSION
-    });
-  }
-});
-
-// src/domains/lifecycle/phase-composition.ts
-var QA_POLICY_KINDS, MAX_INPUT_FILE_BYTES;
-var init_phase_composition = __esm({
-  "src/domains/lifecycle/phase-composition.ts"() {
-    init_kernel();
-    init_security();
-    init_workflow_component_compiler();
-    QA_POLICY_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux", "quality", "project_specific"]);
-    MAX_INPUT_FILE_BYTES = 1024 * 1024;
-  }
-});
-
-// src/domains/lifecycle/learning-checkpoint-5.ts
-var CHECKPOINT_VERDICTS, VERDICT_ROUTE;
-var init_learning_checkpoint_5 = __esm({
-  "src/domains/lifecycle/learning-checkpoint-5.ts"() {
-    CHECKPOINT_VERDICTS = Object.freeze([
-      "decision",
-      "playbook_span",
-      "skill_def",
-      "reflect",
-      "none"
-    ]);
-    VERDICT_ROUTE = Object.freeze({
-      decision: "harvest",
-      playbook_span: "curator",
-      skill_def: "curator",
-      reflect: "human-queue",
-      none: "no-op"
-    });
-  }
-});
-
-// src/domains/lifecycle/workflow-graph-load.ts
-function pluginRootFor(explicit) {
-  return explicit ? explicit : resolvePluginRoot(__dirname);
-}
-function readYamlGraph(file) {
-  let text;
-  try {
-    text = fs97.readFileSync(file, "utf8");
-  } catch (err) {
-    throw new WorkflowGraphLoadError(`cannot read class graph at ${file}: ${err.message}`);
-  }
-  let parsed;
-  try {
-    parsed = loadYamlApi().load(text);
-  } catch (err) {
-    throw new WorkflowGraphLoadError(`class graph at ${file} is not valid YAML: ${err.message}`);
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new WorkflowGraphLoadError(`class graph at ${file} is not a mapping`);
-  }
-  return parsed;
-}
-function pluginGraphPath(klass, pluginRoot) {
-  const root = pluginRootFor(pluginRoot);
-  for (const dir of PLUGIN_GRAPH_DIRS) {
-    for (const ext of [".yaml", ".yml"]) {
-      const p = path113.join(root, dir, `${klass}${ext}`);
-      if (fs97.existsSync(p)) return p;
-    }
-  }
-  return null;
-}
-function overlayGraphPath(klass, opts = {}) {
-  let storage;
-  try {
-    storage = opts.storage ?? createGuildStorage(opts.cwd ?? process.cwd());
-  } catch {
-    return null;
-  }
-  for (const ext of [".yaml", ".yml"]) {
-    const p = storage.definition(OVERLAY_GRAPH_SEGMENT, `${klass}${ext}`);
-    if (fs97.existsSync(p)) return p;
-  }
-  return null;
-}
-function loadClassGraph(klass, opts = {}) {
-  if (!WORKFLOW_CLASSES2.includes(klass)) {
-    throw new WorkflowGraphLoadError(`'${klass}' is not one of the five closed classes`);
-  }
-  const defaultPath = pluginGraphPath(klass, opts.pluginRoot);
-  if (!defaultPath) {
-    throw new WorkflowGraphLoadError(`plugin ships no default graph for class '${klass}'`);
-  }
-  const pluginDefault = readYamlGraph(defaultPath);
-  const docCheck = validateWorkflowGraphDocument(pluginDefault);
-  if (!docCheck.ok) {
-    throw new WorkflowGraphLoadError(
-      `plugin default graph ${defaultPath} is invalid: ${docCheck.violations.map((v) => v.detail).join("; ")}`
-    );
-  }
-  const overlayPath = opts.ignoreOverlay ? null : overlayGraphPath(klass, opts);
-  if (!overlayPath) {
-    return { class: klass, graph: pluginDefault, defaultPath, overlayPath: null };
-  }
-  const overlay = readYamlGraph(overlayPath);
-  const merged = applyWorkflowGraphOverlay(pluginDefault, overlay);
-  const mergedDoc = validateWorkflowGraphDocument(merged);
-  if (!mergedDoc.ok) {
-    throw new WorkflowGraphLoadError(
-      `merged graph for '${klass}' is invalid: ${mergedDoc.violations.map((v) => v.detail).join("; ")}`
-    );
-  }
-  return { class: klass, graph: merged, defaultPath, overlayPath };
-}
-function loadAllClassGraphs(opts = {}) {
-  const out = {};
-  for (const klass of WORKFLOW_CLASSES2) {
-    out[klass] = loadClassGraph(klass, opts).graph;
-  }
-  return out;
-}
-var fs97, path113, PLUGIN_GRAPH_DIRS, OVERLAY_GRAPH_SEGMENT, WorkflowGraphLoadError;
-var init_workflow_graph_load = __esm({
-  "src/domains/lifecycle/workflow-graph-load.ts"() {
-    fs97 = __toESM(require("node:fs"));
-    path113 = __toESM(require("node:path"));
-    init_kernel();
-    init_state();
-    init_workflow_graph_overlay();
-    PLUGIN_GRAPH_DIRS = Object.freeze([
-      path113.join("src", "surfaces", "graphs"),
-      "graphs"
-    ]);
-    OVERLAY_GRAPH_SEGMENT = "graphs";
-    WorkflowGraphLoadError = class extends Error {
-    };
-  }
-});
-
 // src/domains/lifecycle/workflow-router.ts
 function workflowCursorPath(runDir2) {
-  return path114.join(runDir2, "workflow-cursor.json");
+  return path113.join(runDir2, "workflow-cursor.json");
 }
 function readWorkflowCursor(runDir2) {
   const p = workflowCursorPath(runDir2);
   try {
-    if (!fs98.existsSync(p)) return null;
-    const parsed = JSON.parse(fs98.readFileSync(p, "utf8"));
+    if (!fs97.existsSync(p)) return null;
+    const parsed = JSON.parse(fs97.readFileSync(p, "utf8"));
     return parsed && parsed.schema_version === WORKFLOW_CURSOR_SCHEMA ? parsed : null;
   } catch {
     return null;
   }
 }
 function writeWorkflowCursor(runDir2, cursor) {
-  fs98.mkdirSync(runDir2, { recursive: true });
-  fs98.writeFileSync(workflowCursorPath(runDir2), JSON.stringify(cursor, null, 2) + "\n", "utf8");
+  fs97.mkdirSync(runDir2, { recursive: true });
+  fs97.writeFileSync(workflowCursorPath(runDir2), JSON.stringify(cursor, null, 2) + "\n", "utf8");
 }
-function bindWorkflowCursor(input) {
-  const entry = typeof input.graph.entry === "string" && input.graph.entry !== "" ? input.graph.entry : CLASS_DEFAULT_ENTRIES[input.class];
+function bindWorkflowCursor(input2) {
+  const entry = typeof input2.graph.entry === "string" && input2.graph.entry !== "" ? input2.graph.entry : CLASS_DEFAULT_ENTRIES[input2.class];
   return {
     schema_version: WORKFLOW_CURSOR_SCHEMA,
-    run_id: input.run_id,
-    class: input.class,
-    graph_id: typeof input.graph.graph_id === "string" ? input.graph.graph_id : `${input.class}.default`,
+    run_id: input2.run_id,
+    class: input2.class,
+    graph_id: typeof input2.graph.graph_id === "string" ? input2.graph.graph_id : `${input2.class}.default`,
     node_id: entry,
-    bound_from: input.bound_from
+    bound_from: input2.bound_from
   };
 }
 function normalizeWorkflowDecision(raw, fallbackRunId = "") {
@@ -51647,15 +51465,15 @@ function nodeIds(graph) {
 function edgesFrom(graph, node, outcome) {
   return (graph.edges ?? []).filter((e) => e && e.from === node && e.on === outcome);
 }
-function routeWorkflowDecision(input) {
-  const decision = normalizeWorkflowDecision(input.decision, input.cursor.run_id);
+function routeWorkflowDecision(input2) {
+  const decision = normalizeWorkflowDecision(input2.decision, input2.cursor.run_id);
   const parked = (rejection, detail) => ({
-    cursor: { ...input.cursor, last_decision: decision },
+    cursor: { ...input2.cursor, last_decision: decision },
     escalated: true,
     rejection,
     detail
   });
-  const from = input.cursor.node_id;
+  const from = input2.cursor.node_id;
   if (decision.node_id !== "" && decision.node_id !== from) {
     return parked(
       "source-cursor-mismatch",
@@ -51669,20 +51487,20 @@ function routeWorkflowDecision(input) {
       decision.reason ?? "decision outcome is escalate"
     );
   }
-  const validation = validateWorkflowGraphOverlay(input.graph, void 0, input.classGraphs);
-  const invalid = () => parked(
+  const validation = validateWorkflowGraphOverlay(input2.graph, void 0, input2.classGraphs);
+  const invalid2 = () => parked(
     "graph-invalid",
-    `graph '${input.cursor.graph_id}' fails overlay validation: ` + validation.violations.map((v) => `${v.rule}: ${v.detail}`).join("; ")
+    `graph '${input2.cursor.graph_id}' fails overlay validation: ` + validation.violations.map((v) => `${v.rule}: ${v.detail}`).join("; ")
   );
-  const ids = nodeIds(input.graph);
+  const ids = nodeIds(input2.graph);
   if (!ids.has(from)) {
-    return parked("unknown-node", `cursor sits on node '${from}', which is not in graph '${input.cursor.graph_id}'`);
+    return parked("unknown-node", `cursor sits on node '${from}', which is not in graph '${input2.cursor.graph_id}'`);
   }
-  const candidates = edgesFrom(input.graph, from, decision.outcome);
+  const candidates = edgesFrom(input2.graph, from, decision.outcome);
   if (candidates.length === 0) {
     return parked(
       "no-edge-for-outcome",
-      `graph '${input.cursor.graph_id}' has no '${decision.outcome}' edge from '${from}'`
+      `graph '${input2.cursor.graph_id}' has no '${decision.outcome}' edge from '${from}'`
     );
   }
   if (decision.outcome === "change_class") {
@@ -51698,7 +51516,7 @@ function routeWorkflowDecision(input) {
         `no authored change_class edge from '${from}' to '${decision.to_class}'`
       );
     }
-    const destGraph = input.classGraphs?.[decision.to_class];
+    const destGraph = input2.classGraphs?.[decision.to_class];
     const legitimateEntry = (destGraph && typeof destGraph.entry === "string" ? destGraph.entry : void 0) ?? CLASS_DEFAULT_ENTRIES[decision.to_class];
     const declared = typeof edge2.to === "object" && edge2.to !== null && typeof edge2.to.entry === "string" ? edge2.to.entry : legitimateEntry;
     if (declared !== legitimateEntry) {
@@ -51707,10 +51525,10 @@ function routeWorkflowDecision(input) {
         `change_class edge enters '${decision.to_class}' at '${declared}', not its entry '${legitimateEntry}'`
       );
     }
-    if (!validation.valid) return invalid();
+    if (!validation.valid) return invalid2();
     return {
       cursor: {
-        ...input.cursor,
+        ...input2.cursor,
         class: decision.to_class,
         graph_id: destGraph && typeof destGraph.graph_id === "string" ? destGraph.graph_id : `${decision.to_class}.default`,
         node_id: legitimateEntry,
@@ -51728,37 +51546,37 @@ function routeWorkflowDecision(input) {
     );
   }
   if (!ids.has(edge.to)) {
-    return parked("unknown-node", `edge target '${edge.to}' is not a node of '${input.cursor.graph_id}'`);
+    return parked("unknown-node", `edge target '${edge.to}' is not a node of '${input2.cursor.graph_id}'`);
   }
-  if (!validation.valid) return invalid();
+  if (!validation.valid) return invalid2();
   return {
-    cursor: { ...input.cursor, node_id: edge.to, last_decision: decision },
+    cursor: { ...input2.cursor, node_id: edge.to, last_decision: decision },
     escalated: false
   };
 }
-function entryCursor(input, runId) {
-  const cls = input.cursor?.class ?? WORKFLOW_CLASSES2.find((c) => c === input.graph?.class) ?? "product";
-  const entry = typeof input.graph?.entry === "string" && input.graph.entry !== "" ? input.graph.entry : CLASS_DEFAULT_ENTRIES[cls];
+function entryCursor(input2, runId) {
+  const cls = input2.cursor?.class ?? WORKFLOW_CLASSES2.find((c) => c === input2.graph?.class) ?? "product";
+  const entry = typeof input2.graph?.entry === "string" && input2.graph.entry !== "" ? input2.graph.entry : CLASS_DEFAULT_ENTRIES[cls];
   return {
     schema_version: WORKFLOW_CURSOR_SCHEMA,
     run_id: runId,
     class: cls,
-    graph_id: typeof input.graph?.graph_id === "string" ? input.graph.graph_id : `${cls}.default`,
+    graph_id: typeof input2.graph?.graph_id === "string" ? input2.graph.graph_id : `${cls}.default`,
     node_id: entry,
-    bound_from: input.cursor?.bound_from ?? "intake"
+    bound_from: input2.cursor?.bound_from ?? "intake"
   };
 }
-function routeWorkflowDecisionAtRun(runDir2, input) {
-  const persisted = readWorkflowCursor(runDir2) ?? entryCursor(input, normalizeWorkflowDecision(input.decision, input.cursor?.run_id ?? "").run_id);
-  const result2 = routeWorkflowDecision({ ...input, cursor: persisted });
+function routeWorkflowDecisionAtRun(runDir2, input2) {
+  const persisted = readWorkflowCursor(runDir2) ?? entryCursor(input2, normalizeWorkflowDecision(input2.decision, input2.cursor?.run_id ?? "").run_id);
+  const result2 = routeWorkflowDecision({ ...input2, cursor: persisted });
   writeWorkflowCursor(runDir2, result2.cursor);
   return result2;
 }
-var fs98, path114, WORKFLOW_CURSOR_SCHEMA, WORKFLOW_DECISION_SCHEMA;
+var fs97, path113, WORKFLOW_CURSOR_SCHEMA, WORKFLOW_DECISION_SCHEMA;
 var init_workflow_router = __esm({
   "src/domains/lifecycle/workflow-router.ts"() {
-    fs98 = __toESM(require("node:fs"));
-    path114 = __toESM(require("node:path"));
+    fs97 = __toESM(require("node:fs"));
+    path113 = __toESM(require("node:path"));
     init_workflow_graph_overlay();
     WORKFLOW_CURSOR_SCHEMA = "guild.workflow_cursor.v1";
     WORKFLOW_DECISION_SCHEMA = "guild.workflow_decision.v1";
@@ -51767,12 +51585,12 @@ var init_workflow_router = __esm({
 
 // src/domains/lifecycle/transition-journal.ts
 function transitionJournalPath(runDir2) {
-  return path115.join(runDir2, TRANSITION_JOURNAL_FILE);
+  return path114.join(runDir2, TRANSITION_JOURNAL_FILE);
 }
 function readTransitionJournal(runDir2) {
   let text;
   try {
-    text = fs99.readFileSync(transitionJournalPath(runDir2), "utf8");
+    text = fs98.readFileSync(transitionJournalPath(runDir2), "utf8");
   } catch {
     return [];
   }
@@ -51794,6 +51612,16 @@ function lastRoutingRecord(runDir2) {
   const routing = routingOf(readTransitionJournal(runDir2));
   return routing.length === 0 ? null : routing[routing.length - 1];
 }
+function nodeActivation(runDir2, nodeId) {
+  const routing = routingOf(readTransitionJournal(runDir2));
+  const last = routing[routing.length - 1];
+  if (last === void 0 || last.cursor_after.node_id !== nodeId) return null;
+  for (let i = routing.length - 1; i >= 0; i--) {
+    const r = routing[i];
+    if (r.entered && r.cursor_after.node_id === nodeId) return r.seq;
+  }
+  return null;
+}
 function canonical(v) {
   if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
   if (v !== null && typeof v === "object") {
@@ -51803,7 +51631,7 @@ function canonical(v) {
   return JSON.stringify(v);
 }
 function workflowGraphHash(graph) {
-  return `sha256:${crypto33.createHash("sha256").update(canonical(graph), "utf8").digest("hex")}`;
+  return `sha256:${crypto32.createHash("sha256").update(canonical(graph), "utf8").digest("hex")}`;
 }
 function nextSeq2(records) {
   return records.reduce((m, r) => Math.max(m, r.seq), -1) + 1;
@@ -51813,28 +51641,28 @@ function append(runDir2, record) {
   guardRunWrite(file, () => {
     let lead = "";
     try {
-      const size = fs99.statSync(file).size;
+      const size = fs98.statSync(file).size;
       if (size > 0) {
-        const fd = fs99.openSync(file, "r");
+        const fd = fs98.openSync(file, "r");
         try {
           const b = Buffer.alloc(1);
-          fs99.readSync(fd, b, 0, 1, size - 1);
+          fs98.readSync(fd, b, 0, 1, size - 1);
           if (b.toString("utf8") !== "\n") lead = "\n";
         } finally {
-          fs99.closeSync(fd);
+          fs98.closeSync(fd);
         }
       }
     } catch {
     }
-    fs99.appendFileSync(file, lead + JSON.stringify(record) + "\n", "utf8");
+    fs98.appendFileSync(file, lead + JSON.stringify(record) + "\n", "utf8");
   });
 }
 function replaceCursor(runDir2, cursor) {
   const target = workflowCursorPath(runDir2);
   guardRunWrite(target, () => {
-    const tmp = `${target}.${process.pid}.${crypto33.randomBytes(4).toString("hex")}.tmp`;
-    fs99.writeFileSync(tmp, JSON.stringify(cursor, null, 2) + "\n", "utf8");
-    fs99.renameSync(tmp, target);
+    const tmp = `${target}.${process.pid}.${crypto32.randomBytes(4).toString("hex")}.tmp`;
+    fs98.writeFileSync(tmp, JSON.stringify(cursor, null, 2) + "\n", "utf8");
+    fs98.renameSync(tmp, target);
   });
 }
 function sameCursor(a, b) {
@@ -51865,7 +51693,7 @@ function bindingRecord(runId, cursor, graph, seq = 0) {
     recorded_at: now()
   };
 }
-function bindJournaled(runDir2, input) {
+function bindJournaled(runDir2, input2) {
   return withStableLock(runDir2, () => {
     const last = lastRoutingRecord(runDir2);
     if (last !== null) {
@@ -51874,18 +51702,18 @@ function bindJournaled(runDir2, input) {
     }
     const existing = readWorkflowCursor(runDir2);
     if (existing !== null) {
-      append(runDir2, bindingRecord(input.run_id, existing, input.loadGraph(existing.class)));
+      append(runDir2, bindingRecord(input2.run_id, existing, input2.loadGraph(existing.class)));
       return { bound: false, cursor: existing, recovered: false };
     }
-    const parked = input.parkedRunDir ? routingOf(readTransitionJournal(input.parkedRunDir)) : [];
-    const klass = parked[0]?.class ?? (input.parkedRunDir ? readWorkflowCursor(input.parkedRunDir)?.class : void 0) ?? input.class;
-    const graph = input.loadGraph(klass);
-    const cursor = bindWorkflowCursor({ run_id: input.run_id, class: klass, graph, bound_from: input.bound_from });
-    append(runDir2, bindingRecord(input.run_id, cursor, graph));
-    input.faults?.afterJournalAppend?.();
+    const parked = input2.parkedRunDir ? routingOf(readTransitionJournal(input2.parkedRunDir)) : [];
+    const klass = parked[0]?.class ?? (input2.parkedRunDir ? readWorkflowCursor(input2.parkedRunDir)?.class : void 0) ?? input2.class;
+    const graph = input2.loadGraph(klass);
+    const cursor = bindWorkflowCursor({ run_id: input2.run_id, class: klass, graph, bound_from: input2.bound_from });
+    append(runDir2, bindingRecord(input2.run_id, cursor, graph));
+    input2.faults?.afterJournalAppend?.();
     replaceCursor(runDir2, cursor);
     if (parked.length === 0) return { bound: true, cursor, recovered: false };
-    const replay = replayParked(runDir2, input.run_id, cursor, input.parkedRunDir, input.loadGraph, input.gateHolds);
+    const replay = replayParked(runDir2, input2.run_id, cursor, input2.parkedRunDir, input2.loadGraph, input2.gateHolds);
     return { bound: true, cursor: replay.cursor, recovered: false, replay };
   });
 }
@@ -51913,7 +51741,7 @@ function classGraphsOf(loadGraph) {
 }
 function replayParked(runDir2, runId, start, parkedRunDir, loadGraph, gateHolds) {
   const parked = readTransitionJournal(parkedRunDir);
-  const parkedRunId = routingOf(parked)[0]?.run_id ?? path115.basename(parkedRunDir);
+  const parkedRunId = routingOf(parked)[0]?.run_id ?? path114.basename(parkedRunDir);
   const { checkpoint, gates } = invalidGateCheckpoint(parked, gateHolds);
   let cursor = start;
   const replayed = [];
@@ -51970,7 +51798,7 @@ function replayParked(runDir2, runId, start, parkedRunDir, loadGraph, gateHolds)
   if (stopped === "journal-end" && checkpoint !== null) stopped = "checkpoint";
   return { cursor, replayed, stopped, checkpoint, invalid_gates: gates };
 }
-function routeJournaled(runDir2, input) {
+function routeJournaled(runDir2, input2) {
   return withStableLock(runDir2, () => {
     let records = readTransitionJournal(runDir2);
     let last = routingOf(records).at(-1) ?? null;
@@ -51979,7 +51807,7 @@ function routeJournaled(runDir2, input) {
       if (at === null) {
         throw new Error("the run has no workflow cursor; bind a class first");
       }
-      append(runDir2, bindingRecord(at.run_id, at, input.loadGraph(at.class), nextSeq2(records)));
+      append(runDir2, bindingRecord(at.run_id, at, input2.loadGraph(at.class), nextSeq2(records)));
       records = readTransitionJournal(runDir2);
       last = routingOf(records).at(-1);
     }
@@ -51988,10 +51816,10 @@ function routeJournaled(runDir2, input) {
     }
     const recovered = recoverCursor(runDir2, last);
     const before = last.cursor_after;
-    const graph = input.loadGraph(before.class);
-    const result2 = routeWorkflowDecision({ cursor: before, graph, decision: input.decision, ...input.classGraphs ? { classGraphs: input.classGraphs } : {} });
-    if (!result2.escalated && result2.cursor.node_id === END_NODE_ID && input.evaluateGates) {
-      const blocked = input.evaluateGates({ root: input.root, run_id: before.run_id, run_dir: runDir2, status: "closed" });
+    const graph = input2.loadGraph(before.class);
+    const result2 = routeWorkflowDecision({ cursor: before, graph, decision: input2.decision, ...input2.classGraphs ? { classGraphs: input2.classGraphs } : {} });
+    if (!result2.escalated && result2.cursor.node_id === END_NODE_ID && input2.evaluateGates) {
+      const blocked = input2.evaluateGates({ root: input2.root, run_id: before.run_id, run_dir: runDir2, status: "closed" });
       if (blocked.length > 0) {
         return {
           cursor: before,
@@ -52014,24 +51842,24 @@ function routeJournaled(runDir2, input) {
       class: before.class,
       graph_id: before.graph_id,
       graph_hash: workflowGraphHash(graph),
-      decision: result2.cursor.last_decision ?? normalizeWorkflowDecision(input.decision, before.run_id),
+      decision: result2.cursor.last_decision ?? normalizeWorkflowDecision(input2.decision, before.run_id),
       cursor_before: before,
       cursor_after: result2.cursor,
       entered: !result2.escalated,
       validation: result2.escalated ? { ok: false, ...result2.rejection ? { rejection: result2.rejection } : {}, ...result2.detail ? { detail: result2.detail } : {} } : { ok: true },
       recorded_at: now()
     });
-    input.faults?.afterJournalAppend?.();
+    input2.faults?.afterJournalAppend?.();
     replaceCursor(runDir2, result2.cursor);
     return { ...result2, seq, completed: !result2.escalated && result2.cursor.node_id === END_NODE_ID, absorbed: false, recovered };
   });
 }
-var crypto33, fs99, path115, TRANSITION_JOURNAL_FILE, TRANSITION_RECORD_SCHEMA;
+var crypto32, fs98, path114, TRANSITION_JOURNAL_FILE, TRANSITION_RECORD_SCHEMA;
 var init_transition_journal = __esm({
   "src/domains/lifecycle/transition-journal.ts"() {
-    crypto33 = __toESM(require("node:crypto"));
-    fs99 = __toESM(require("node:fs"));
-    path115 = __toESM(require("node:path"));
+    crypto32 = __toESM(require("node:crypto"));
+    fs98 = __toESM(require("node:fs"));
+    path114 = __toESM(require("node:path"));
     init_state();
     init_run_meta();
     init_workflow_graph_overlay();
@@ -52041,12 +51869,2851 @@ var init_transition_journal = __esm({
   }
 });
 
+// src/domains/lifecycle/workflow-protected-paths.ts
+function snapshot(value) {
+  let budget = LIMITS.values;
+  const walk = (v, depth, at) => {
+    if (--budget < 0) invalid(`projection holds more than ${LIMITS.values} values`);
+    if (depth > LIMITS.depth) invalid(`${at} nests too deep`);
+    if (v === null || typeof v === "string" || typeof v === "boolean") return v;
+    if (typeof v === "number") return Number.isFinite(v) ? v : invalid(`${at} is not finite`);
+    if (typeof v !== "object") return invalid(`${at} holds a ${typeof v}`);
+    const isArr = Array.isArray(v);
+    const proto = Object.getPrototypeOf(v);
+    if (isArr ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) invalid(`${at} is not plain data`);
+    const keys = Reflect.ownKeys(v);
+    if (isArr && keys.length !== v.length + 1) invalid(`${at} is a sparse or decorated array`);
+    const out = isArr ? [] : {};
+    for (const k of keys) {
+      if (typeof k === "symbol") invalid(`${at} carries a symbol key`);
+      if (isArr && k === "length") continue;
+      if (k === "toJSON" || k === "__proto__") invalid(`${at} carries reserved key '${show4(k)}'`);
+      const d = Object.getOwnPropertyDescriptor(v, k);
+      if (!("value" in d) || !d.enumerable) invalid(`${at}.${show4(k)} is an accessor or hidden property`);
+      if (isArr && !/^(0|[1-9][0-9]*)$/.test(k)) invalid(`${at} is a decorated array`);
+      out[k] = walk(d.value, depth + 1, `${at}.${show4(k)}`);
+    }
+    return out;
+  };
+  return walk(value, 0, "projection");
+}
+function idList(v, max, at) {
+  if (!Array.isArray(v) || v.length > max || !v.every((x) => typeof x === "string" && ID.test(x))) invalid(`${at} must be at most ${max} ids`);
+  return v;
+}
+function parse3(raw) {
+  const p = snapshot(raw);
+  if (!isObj4(p)) return invalid("projection is not a mapping");
+  if (!WORKFLOW_CLASSES2.includes(p.class)) invalid(`class '${show4(p.class)}' is not one of the five classes`);
+  if (!Array.isArray(p.nodes) || p.nodes.length === 0 || p.nodes.length > LIMITS.nodes) invalid(`nodes must hold 1..${LIMITS.nodes} entries`);
+  const nodes = p.nodes.map((n, i) => {
+    if (!isObj4(n)) return invalid(`nodes[${i}] is not a mapping`);
+    if (typeof n.id !== "string" || !ID.test(n.id)) invalid(`nodes[${i}].id is not an id`);
+    if (!EFFECTS.includes(n.effect)) invalid(`node ${show4(n.id)} effect '${show4(n.effect)}' is not a C8 effect`);
+    if (n.gate_role !== null && !isRole(n.gate_role)) invalid(`node ${show4(n.id)} gate_role is not a gate role`);
+    if (n.within_gate !== null && !isRole(n.within_gate)) invalid(`node ${show4(n.id)} within_gate is not a gate role`);
+    if (typeof n.required !== "boolean") invalid(`node ${show4(n.id)} required must be boolean`);
+    if (typeof n.role !== "string" || !ID.test(n.role)) invalid(`node ${show4(n.id)} role is not an id`);
+    const outputs = n.outputs;
+    if (!Array.isArray(outputs) || outputs.length > LIMITS.list || !outputs.every((o) => isObj4(o) && typeof o.type === "string")) invalid(`node ${show4(n.id)} outputs must be typed ports`);
+    return {
+      id: n.id,
+      effect: n.effect,
+      gate_role: n.gate_role,
+      within_gate: n.within_gate,
+      required: n.required,
+      role: n.role,
+      capabilities: idList(n.capabilities, LIMITS.list, `node ${show4(n.id)} capabilities`),
+      outputTypes: outputs.map((o) => o.type)
+    };
+  });
+  const ids = new Set(nodes.map((n) => n.id));
+  if (ids.size !== nodes.length) invalid("duplicate expanded node id");
+  if (!Array.isArray(p.edges) || p.edges.length > LIMITS.edges) invalid(`edges must hold at most ${LIMITS.edges} entries`);
+  const edges = p.edges.map((e, i) => {
+    if (!isObj4(e) || typeof e.from !== "string" || typeof e.to !== "string") return invalid(`edges[${i}] is not {from, to, on}`);
+    if (!ids.has(e.from) || !ids.has(e.to)) invalid(`edge ${e.from} -> ${e.to} names an unknown node`);
+    return { from: e.from, to: e.to };
+  });
+  if (typeof p.entry !== "string" || !ids.has(p.entry)) invalid(`entry '${show4(p.entry)}' is not a node`);
+  const protectedGates = idList(p.protected_gates, LIMITS.gates, "protected_gates");
+  if (new Set(protectedGates).size !== protectedGates.length) invalid("protected_gates repeats an entry");
+  const rawObs = p.obligations ?? [];
+  if (!Array.isArray(rawObs) || rawObs.length > LIMITS.obligations) invalid(`obligations must hold at most ${LIMITS.obligations} entries`);
+  const obligations = rawObs.map((o, i) => {
+    if (!isObj4(o) || typeof o.id !== "string" || typeof o.kind !== "string" || typeof o.node_id !== "string" || typeof o.invocation_id !== "string") return invalid(`obligations[${i}] lacks id/kind/node_id/invocation_id`);
+    return { id: o.id, kind: o.kind, node_id: o.node_id, invocation_id: o.invocation_id };
+  });
+  const rawInvs = p.invocations ?? [];
+  if (!Array.isArray(rawInvs) || rawInvs.length > LIMITS.obligations) invalid(`invocations must hold at most ${LIMITS.obligations} entries`);
+  const invocations = /* @__PURE__ */ new Map();
+  for (const [i, v] of rawInvs.entries()) {
+    if (!isObj4(v) || typeof v.id !== "string" || typeof v.node_id !== "string") invalid(`invocations[${i}] lacks id/node_id`);
+    const inv = v;
+    if (invocations.has(inv.id)) invalid(`invocation ${inv.id} is declared twice`);
+    invocations.set(inv.id, inv.node_id);
+  }
+  return { cls: p.class, nodes, edges, entry: p.entry, protectedGates, obligations, invocations };
+}
+function verifyProtectedPaths(raw) {
+  let g;
+  try {
+    g = parse3(raw);
+  } catch (err) {
+    if (err instanceof Invalid) return { ok: false, violations: [{ rule: "invalid-projection", detail: err.message }] };
+    throw err;
+  }
+  const found = /* @__PURE__ */ new Map();
+  const flag2 = (rule, detail) => found.set(`${rule}\0${detail}`, { rule, detail });
+  const byId = new Map(g.nodes.map((n) => [n.id, n]));
+  const succ = /* @__PURE__ */ new Map();
+  for (const e of g.edges) succ.set(e.from, [...succ.get(e.from) ?? [], e.to]);
+  const reachFrom = (start, without) => {
+    const seen = /* @__PURE__ */ new Set();
+    if (start === without) return seen;
+    const stack = [start];
+    while (stack.length) {
+      const id3 = stack.pop();
+      if (seen.has(id3)) continue;
+      seen.add(id3);
+      for (const to of succ.get(id3) ?? []) if (to !== without && !seen.has(to)) stack.push(to);
+    }
+    return seen;
+  };
+  const reach = reachFrom(g.entry, null);
+  const withoutCache = /* @__PURE__ */ new Map();
+  const reachWithout = (id3) => {
+    let s = withoutCache.get(id3);
+    if (!s) withoutCache.set(id3, s = reachFrom(g.entry, id3));
+    return s;
+  };
+  const dominates2 = (d, target) => d === target || !reachWithout(d).has(target);
+  const gateOf = /* @__PURE__ */ new Map();
+  for (const n of g.nodes) {
+    if (n.effect === "gate" && n.gate_role === null) flag2("gate-not-protected", `gate node ${n.id} has no gate_role`);
+    if (n.gate_role === null) continue;
+    if (n.effect !== "gate") flag2("gate-not-protected", `node ${n.id} holds gate role ${n.gate_role} without a gate effect`);
+    if (!n.required) flag2("gate-not-protected", `gate ${n.id} cannot be made skippable (required=false)`);
+    if (!g.protectedGates.includes(n.id)) flag2("gate-not-protected", `gate ${n.id} (${n.gate_role}) is missing from protected_gates`);
+    if (gateOf.has(n.gate_role)) flag2("gate-not-protected", `gate role ${n.gate_role} is held by both ${gateOf.get(n.gate_role)} and ${n.id}`);
+    else gateOf.set(n.gate_role, n.id);
+  }
+  for (const id3 of g.protectedGates) {
+    const n = byId.get(id3);
+    if (!n || n.gate_role === null) flag2("gate-not-protected", `protected gate ${id3} is not a gate-role node`);
+  }
+  const missingClass = (CLASS_REQUIRED_GATE_ROLES[g.cls] ?? []).filter((r) => !gateOf.has(r));
+  if (missingClass.length) flag2("class-gate-missing", `${g.cls} requires gate roles ${missingClass.join(", ")}`);
+  const releases = g.nodes.filter((n) => n.effect === "release");
+  if (releases.length) {
+    const missing = [...RELEASE_REQUIRED_GATE_ROLES, ...RELEASE_CLASS_GATE_ROLES[g.cls] ?? []].filter((r) => !gateOf.has(r));
+    if (missing.length) flag2("class-gate-missing", `release work requires gate roles ${missing.join(", ")}`);
+  }
+  const gateNodes = g.nodes.filter((n) => n.gate_role !== null).map((n) => n.id);
+  for (const id3 of gateNodes) if (!reach.has(id3)) flag2("gate-unreachable", `protected gate ${id3} is not reachable from entry ${g.entry}`);
+  for (const n of g.nodes) {
+    const c = classifyActionTokens([...n.capabilities, n.role, ...n.outputTypes]);
+    if (c.release.length && n.effect !== "release") flag2("disguised-release", `node ${n.id} carries release-like ${c.release.join(", ")} under effect '${n.effect}'`);
+    if (c.privileged.length && n.effect !== "privileged_operation" && n.effect !== "release") {
+      flag2("disguised-privileged", `node ${n.id} carries privileged ${c.privileged.join(", ")} under effect '${n.effect}'`);
+    }
+  }
+  for (const r of releases) {
+    if (!reach.has(r.id)) {
+      flag2("release-unreachable", `release node ${r.id} is not reachable from entry ${g.entry}; its gating cannot be proven`);
+      continue;
+    }
+    const skipped = gateNodes.filter((gid) => !dominates2(gid, r.id));
+    if (skipped.length) flag2("release-bypasses-gate", `release node ${r.id} is reachable without passing ${skipped.join(", ")}`);
+  }
+  const rank = (r) => GATE_ORDER.indexOf(r);
+  const present2 = [...gateOf.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+  for (let i = 0; i < present2.length; i++) {
+    for (let j = i + 1; j < present2.length; j++) {
+      const [ra, a] = present2[i], [rb, b] = present2[j];
+      if (reach.has(b) && !dominates2(a, b)) flag2("gate-order", `gate ${b} (${rb}) is reachable without passing ${a} (${ra}); order is ${GATE_ORDER.join(" -> ")}`);
+    }
+  }
+  const d5 = gateOf.get("d5");
+  for (const n of g.nodes) {
+    if (n.effect !== "privileged_operation") continue;
+    if (!d5) flag2("privileged-ungated", `privileged operation ${n.id} needs a D5 gate and the graph has none`);
+    else if (!dominates2(d5, n.id)) flag2("privileged-ungated", `privileged operation ${n.id} is reachable without passing D5 gate ${d5}`);
+  }
+  for (const n of g.nodes) {
+    if (n.within_gate === null) continue;
+    const owner = gateOf.get(n.within_gate);
+    if (n.gate_role !== null || !owner || ["release", "privileged_operation", "gate"].includes(n.effect)) {
+      flag2("invalid-gate-scope", `node ${n.id} cannot scope into gate role ${n.within_gate}`);
+      continue;
+    }
+    for (const [r, gid] of present2) {
+      if (rank(r) < rank(n.within_gate) && !dominates2(gid, n.id)) flag2("assurance-outside-gate", `${n.id} (in ${n.within_gate}) can run before gate ${gid} (${r})`);
+    }
+    if (!reachFrom(n.id, null).has(owner) || reach.has(n.id) && dominates2(owner, n.id)) {
+      flag2("assurance-outside-gate", `${n.id} (in ${n.within_gate}) does not run before its gate ${owner}`);
+    }
+    if (n.required && reach.has(owner) && !dominates2(n.id, owner)) flag2("assurance-outside-gate", `required ${n.id} can be skipped on a path to its gate ${owner}`);
+  }
+  const inQa = (id3) => {
+    const n = id3 === void 0 ? void 0 : byId.get(id3);
+    return !!n && (n.gate_role === "qa" || n.within_gate === "qa");
+  };
+  for (const o of g.obligations) {
+    const invNode = g.invocations.get(o.invocation_id);
+    if (!byId.has(o.node_id)) flag2("assurance-unbound", `obligation ${o.id} names unknown node ${o.node_id}`);
+    if (invNode === void 0) flag2("assurance-unbound", `obligation ${o.id} names unknown invocation ${o.invocation_id}`);
+    else if (invNode !== o.node_id) flag2("assurance-unbound", `obligation ${o.id} is at ${o.node_id} but its invocation ${o.invocation_id} ran at ${invNode}`);
+    if (QA_ASSURANCE_KINDS.includes(o.kind) && (!inQa(o.node_id) || invNode !== void 0 && !inQa(invNode))) {
+      flag2("assurance-outside-gate", `${o.kind} obligation ${o.id} is bound outside the QA gate scope`);
+    }
+  }
+  if (!found.size) return { ok: true };
+  const violations = [...found.entries()].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(([, v]) => v);
+  return { ok: false, violations };
+}
+var PROTECTED_PATHS_VERSION, GATE_ORDER, EFFECTS, CLASS_REQUIRED_GATE_ROLES, RELEASE_REQUIRED_GATE_ROLES, RELEASE_CLASS_GATE_ROLES, QA_ASSURANCE_KINDS, LIMITS, ID, show4, Invalid, invalid, isObj4, isRole;
+var init_workflow_protected_paths = __esm({
+  "src/domains/lifecycle/workflow-protected-paths.ts"() {
+    init_security();
+    init_workflow_graph_overlay();
+    PROTECTED_PATHS_VERSION = "guild.protected_paths.v1";
+    GATE_ORDER = Object.freeze(["d5", "qa", "ops", "d8"]);
+    EFFECTS = ["read", "write", "review", "gate", "privileged_operation", "release"];
+    CLASS_REQUIRED_GATE_ROLES = Object.freeze({ product: ["d5", "qa", "d8"] });
+    RELEASE_REQUIRED_GATE_ROLES = ["d5", "qa", "d8"];
+    RELEASE_CLASS_GATE_ROLES = Object.freeze({ ops: ["ops"] });
+    QA_ASSURANCE_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux"]);
+    LIMITS = { nodes: 1e3, edges: 5e3, gates: 10, list: 50, obligations: 200, values: 2e5, depth: 32 };
+    ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+    show4 = (v) => typeof v === "string" ? v.slice(0, 80) : typeof v === "number" || typeof v === "boolean" || v === null ? `${v}` : typeof v;
+    Invalid = class extends Error {
+    };
+    invalid = (why) => {
+      throw new Invalid(why);
+    };
+    isObj4 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+    isRole = (v) => GATE_ORDER.includes(v);
+  }
+});
+
+// src/domains/lifecycle/workflow-component-compiler.ts
+function componentExitOutcome(doc) {
+  return doc.exit ?? "next";
+}
+function canonicalJson3(value) {
+  if (value === null || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "string") return JSON.stringify(value);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("non-finite number in canonical JSON");
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) return `[${value.map(canonicalJson3).join(",")}]`;
+  if (isPlain(value)) {
+    const keys = Object.keys(value).filter((k) => value[k] !== void 0).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson3(value[k])}`).join(",")}}`;
+  }
+  throw new Error(`value of type ${typeof value} is not canonical JSON`);
+}
+function sha256Of2(value) {
+  return `sha256:${crypto33.createHash("sha256").update(canonicalJson3(value), "utf8").digest("hex")}`;
+}
+function isPlain(v) {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+function exactKeys(v, required2, optional = []) {
+  for (const k of required2) if (!(k in v)) return `missing '${k}'`;
+  for (const k of Object.keys(v)) if (!required2.includes(k) && !optional.includes(k)) return `unknown key '${k}'`;
+  return null;
+}
+function fail3(rule, detail) {
+  throw new Abort({ rule, detail });
+}
+function detach(value, rule, where) {
+  let budget = DETACH_MAX_VALUES;
+  const walk = (v, depth, at) => {
+    if (--budget < 0) fail3("unbounded-expansion", `${where} holds more than ${DETACH_MAX_VALUES} values`);
+    if (depth > DETACH_MAX_DEPTH) fail3(rule, `${at} nests deeper than ${DETACH_MAX_DEPTH}`);
+    if (v === null || typeof v === "string" || typeof v === "boolean") return v;
+    if (typeof v === "number") {
+      if (!Number.isFinite(v)) fail3(rule, `${at} holds a non-finite number`);
+      return v;
+    }
+    if (typeof v !== "object") fail3(rule, `${at} holds a ${typeof v}, which is not JSON data`);
+    const isArr = Array.isArray(v);
+    const proto = Object.getPrototypeOf(v);
+    if (isArr ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) fail3(rule, `${at} is not a plain object or array`);
+    const keys = Reflect.ownKeys(v);
+    const len = isArr ? v.length : 0;
+    if (isArr && keys.length !== len + 1) fail3(rule, `${at} is a sparse or decorated array`);
+    const out = isArr ? new Array(len) : {};
+    for (const k of keys) {
+      if (typeof k === "symbol") fail3(rule, `${at} carries a symbol key`);
+      if (isArr && k === "length") continue;
+      if (k === "toJSON" || k === "__proto__") fail3(rule, `${at} carries a reserved key '${k}'`);
+      const d = Object.getOwnPropertyDescriptor(v, k);
+      if (!("value" in d) || !d.enumerable) fail3(rule, `${at}.${k} is an accessor or hidden property`);
+      if (isArr && !/^(0|[1-9][0-9]*)$/.test(k)) fail3(rule, `${at} is a decorated array`);
+      out[k] = walk(d.value, depth + 1, `${at}.${k}`);
+    }
+    return out;
+  };
+  return walk(value, 0, where);
+}
+function refKey(ref) {
+  return `${ref.id}@${ref.version}`;
+}
+function checkPorts(v, where) {
+  if (!Array.isArray(v) || v.length > COMPILER_LIMITS.maxPorts) fail3("invalid-component", `${where} must be an array of at most ${COMPILER_LIMITS.maxPorts} ports`);
+  const names = /* @__PURE__ */ new Set();
+  for (const p of v) {
+    if (!isPlain(p) || exactKeys(p, ["name", "type"]) !== null) fail3("invalid-component", `${where} port must be exactly {name, type}`);
+    if (typeof p.name !== "string" || !ID2.test(p.name)) fail3("invalid-component", `${where} port name '${show5(p.name)}' is not an id`);
+    if (typeof p.type !== "string" || !PORT_TYPE.test(p.type)) fail3("invalid-component", `${where} port type '${show5(p.type)}' is not a typed artifact`);
+    if (names.has(p.name)) fail3("invalid-component", `${where} declares port '${p.name}' twice`);
+    names.add(p.name);
+  }
+}
+function checkIdList(v, max, where) {
+  if (!Array.isArray(v) || v.length > max) fail3("invalid-component", `${where} must be an array of at most ${max} ids`);
+  if (new Set(v).size !== v.length) fail3("invalid-component", `${where} repeats an entry`);
+  for (const x of v) if (typeof x !== "string" || !ID2.test(x)) fail3("invalid-component", `${where} entry '${show5(x)}' is not an id`);
+}
+function checkGateRole(v, where) {
+  if (v !== void 0 && v !== null && !COMPONENT_GATE_ROLES.includes(v)) fail3("invalid-component", `${where} '${show5(v)}' is not a gate role`);
+}
+function checkCondition(c, depth, where) {
+  if (!isPlain(c) || typeof c.kind !== "string") fail3("bad-condition", `${where} must be a declarative condition object, not ${typeof c}`);
+  const bad = (why) => fail3("bad-condition", `${where}: ${why}`);
+  switch (c.kind) {
+    case "outcome":
+      if (exactKeys(c, ["kind", "equals"]) !== null) bad("outcome takes exactly {kind, equals}");
+      if (typeof c.equals !== "string" || !ID2.test(c.equals)) bad("outcome 'equals' must be an id");
+      return;
+    case "no_unresolved_questions":
+    case "obligations_accepted":
+      if (exactKeys(c, ["kind"]) !== null) bad(`${c.kind} takes no arguments`);
+      return;
+    case "artifact_present":
+      if (exactKeys(c, ["kind", "name"]) !== null) bad("artifact_present takes exactly {kind, name}");
+      if (typeof c.name !== "string" || !ID2.test(c.name)) bad("artifact_present 'name' must be an id");
+      return;
+    case "all_of":
+    case "any_of": {
+      if (depth > 0) bad("combinators do not nest");
+      if (exactKeys(c, ["kind", "conditions"]) !== null) bad(`${c.kind} takes exactly {kind, conditions}`);
+      const terms = c.conditions;
+      if (!Array.isArray(terms) || terms.length === 0 || terms.length > COMPILER_LIMITS.maxConditionTerms) bad(`${c.kind} needs 1..${COMPILER_LIMITS.maxConditionTerms} terms`);
+      for (const t of terms) checkCondition(t, depth + 1, where);
+      return;
+    }
+    default:
+      bad(`unknown condition kind '${c.kind}'`);
+  }
+}
+function checkStep(s, depth, ids, where) {
+  if (depth > COMPILER_LIMITS.maxStepNesting) fail3("depth-exceeded", `${where} nests steps deeper than ${COMPILER_LIMITS.maxStepNesting}`);
+  if (!isPlain(s) || typeof s.kind !== "string") fail3("invalid-component", `${where} step must be an object with a kind`);
+  if (s.kind === "parallel") fail3("parallel-join-unsupported", `${where}: parallel joins are excluded from the first release`);
+  if (!COMPONENT_STEP_KINDS.includes(s.kind)) fail3("unknown-step-kind", `${where}: step kind '${s.kind}' is not one of ${COMPONENT_STEP_KINDS.join(", ")}`);
+  if (typeof s.id !== "string" || !STEP_ID.test(s.id)) fail3("invalid-component", `${where}: step id '${show5(s.id)}' must match ${STEP_ID}`);
+  if (s.id === END_NODE_ID) fail3("reserved-id", `${where}: step id '${END_NODE_ID}' is reserved for the class graph's end node`);
+  if (ids.has(s.id)) fail3("duplicate-step-id", `${where}: step id '${s.id}' is declared twice in one component`);
+  ids.add(s.id);
+  const at = `${where}/${s.id}`;
+  switch (s.kind) {
+    case "task": {
+      const k = exactKeys(s, ["kind", "id", "effect", "role", "capabilities", "inputs", "outputs"], ["required", "gate_role", "within_gate"]);
+      if (k) fail3("invalid-component", `${at}: ${k}`);
+      if (!COMPONENT_EFFECTS.includes(s.effect)) fail3("invalid-component", `${at}: effect '${show5(s.effect)}' is not one of ${COMPONENT_EFFECTS.join(", ")}`);
+      if (typeof s.role !== "string" || !ID2.test(s.role)) fail3("invalid-component", `${at}: role must be an id`);
+      checkIdList(s.capabilities, COMPILER_LIMITS.maxCapabilities, `${at} capabilities`);
+      checkPorts(s.inputs, `${at} inputs`);
+      checkPorts(s.outputs, `${at} outputs`);
+      if (s.required !== void 0 && typeof s.required !== "boolean") fail3("invalid-component", `${at}: required must be boolean`);
+      checkGateRole(s.gate_role, `${at} gate_role`);
+      checkGateRole(s.within_gate, `${at} within_gate`);
+      return;
+    }
+    case "sequence": {
+      const k = exactKeys(s, ["kind", "id", "steps"]);
+      if (k) fail3("invalid-component", `${at}: ${k}`);
+      if (!Array.isArray(s.steps) || s.steps.length === 0 || s.steps.length > COMPILER_LIMITS.maxSteps) fail3("invalid-component", `${at}: sequence needs 1..${COMPILER_LIMITS.maxSteps} steps`);
+      for (const c of s.steps) checkStep(c, depth + 1, ids, at);
+      return;
+    }
+    case "repeat": {
+      const k = exactKeys(s, ["kind", "id", "body"], ["max_rounds", "until"]);
+      if (k) fail3("invalid-component", `${at}: ${k}`);
+      const m = s.max_rounds;
+      if (typeof m !== "number" || !Number.isInteger(m) || m < 1 || m > COMPILER_LIMITS.maxRepeatRounds) {
+        fail3("unbounded-repeat", `${at}: max_rounds must be an integer in 1..${COMPILER_LIMITS.maxRepeatRounds}, got ${show5(m)}`);
+      }
+      if (s.until === void 0) fail3("bad-condition", `${at}: repeat needs an 'until' condition`);
+      checkCondition(s.until, 0, `${at} until`);
+      checkStep(s.body, depth + 1, ids, at);
+      return;
+    }
+    case "call": {
+      const k = exactKeys(s, ["kind", "id", "component"]);
+      if (k) fail3("invalid-component", `${at}: ${k}`);
+      const ref = s.component;
+      if (!isPlain(ref) || exactKeys(ref, ["id", "version"]) !== null || typeof ref.id !== "string" || !ID2.test(ref.id) || typeof ref.version !== "string" || !VERSION.test(ref.version)) {
+        fail3("invalid-component", `${at}: component must be a typed reference {id, version}`);
+      }
+      if (ref.id === END_NODE_ID) fail3("reserved-id", `${at}: a component may not target '${END_NODE_ID}'`);
+      return;
+    }
+  }
+}
+function checkComponent(raw) {
+  try {
+    const doc = detach(raw, "invalid-component", "component");
+    if (!isPlain(doc)) fail3("invalid-component", "component is not a mapping");
+    const k = exactKeys(doc, ["schema_version", "id", "version", "effects", "inputs", "outputs", "body"], ["exit"]);
+    if (k) fail3("invalid-component", `component: ${k}`);
+    if (doc.schema_version !== WORKFLOW_COMPONENT_SCHEMA_VERSION) fail3("invalid-component", `schema_version '${show5(doc.schema_version)}' is not ${WORKFLOW_COMPONENT_SCHEMA_VERSION}`);
+    if (typeof doc.id !== "string" || !ID2.test(doc.id)) fail3("invalid-component", `component id '${show5(doc.id)}' is not an id`);
+    if (typeof doc.version !== "string" || !VERSION.test(doc.version)) fail3("invalid-component", `component version '${show5(doc.version)}' is invalid`);
+    if (doc.id === END_NODE_ID) fail3("reserved-id", `component id '${END_NODE_ID}' is reserved for the class graph's end node`);
+    const where = `${doc.id}@${doc.version}`;
+    if (!Array.isArray(doc.effects) || doc.effects.length === 0 || new Set(doc.effects).size !== doc.effects.length || !doc.effects.every((e) => COMPONENT_EFFECTS.includes(e))) {
+      fail3("invalid-component", `${where}: effects must be a non-empty unique subset of ${COMPONENT_EFFECTS.join(", ")}`);
+    }
+    checkPorts(doc.inputs, `${where} inputs`);
+    checkPorts(doc.outputs, `${where} outputs`);
+    checkStep(doc.body, 0, /* @__PURE__ */ new Set(), where);
+    if (doc.exit !== void 0 && !WORKFLOW_EDGE_OUTCOMES.includes(doc.exit)) {
+      fail3("invalid-component", `${where}: exit '${show5(doc.exit)}' is not one of ${WORKFLOW_EDGE_OUTCOMES.join(", ")}`);
+    }
+    if (doc.exit === "complete") fail3("reserved-id", `${where}: exit 'complete' completes the run, which only the class graph's end edge may`);
+    return { doc, violations: [] };
+  } catch (err) {
+    if (err instanceof Abort) return { violations: [err.violation] };
+    throw err;
+  }
+}
+function registryEntries(registry) {
+  const entries = typeof registry === "object" && registry !== null ? REGISTRY_ENTRIES.get(registry) : void 0;
+  if (!entries) fail3("invalid-request", "registry must come from createComponentRegistry");
+  return entries;
+}
+function deepFreeze5(v) {
+  if (v && typeof v === "object") {
+    for (const x of Object.values(v)) deepFreeze5(x);
+    Object.freeze(v);
+  }
+  return v;
+}
+function createComponentRegistry(docs, labels = []) {
+  const violations = [];
+  const entries = /* @__PURE__ */ new Map();
+  docs.forEach((raw, i) => {
+    const label = labels[i] ?? `component[${i}]`;
+    const checked = checkComponent(raw);
+    if (!checked.doc) {
+      for (const v of checked.violations) violations.push({ rule: v.rule, detail: `${label}: ${v.detail}` });
+      return;
+    }
+    const doc = deepFreeze5(checked.doc);
+    const key = refKey(doc);
+    if (entries.has(key)) {
+      violations.push({ rule: "duplicate-component", detail: `${label}: ${key} is registered twice` });
+      return;
+    }
+    entries.set(key, { doc, sha256: sha256Of2(doc) });
+  });
+  if (violations.length) return { ok: false, violations };
+  return { ok: true, registry: new WorkflowComponentRegistry(REGISTRY_FACTORY, entries) };
+}
+function readComponentDir(dir, docs, labels, violations) {
+  if (!fs99.existsSync(dir)) return;
+  for (const f of fs99.readdirSync(dir).filter((x) => /\.ya?ml$/.test(x)).sort()) {
+    const file = path115.join(dir, f);
+    try {
+      docs.push(loadYamlApi().load(fs99.readFileSync(file, "utf8")));
+      labels.push(file);
+    } catch (err) {
+      violations.push({ rule: "invalid-component", detail: `${file}: ${err.message}` });
+    }
+  }
+}
+function loadComponentRegistry(opts = {}) {
+  const cwd = opts.cwd ?? process.cwd();
+  const storage = opts.storage ?? createGuildStorage(cwd);
+  let wsRoot = null;
+  if (opts.workspaceRoot !== void 0) wsRoot = opts.workspaceRoot;
+  else if (!opts.storage) {
+    try {
+      wsRoot = inheritanceRoot(cwd);
+    } catch {
+      wsRoot = null;
+    }
+  }
+  const violations = [];
+  const pDocs = [], pLabels = [];
+  readComponentDir(storage.definition(COMPONENT_DEFINITION_SEGMENT), pDocs, pLabels, violations);
+  const wDocs = [], wLabels = [];
+  if (wsRoot !== null) {
+    readComponentDir(createGuildStorage(wsRoot, { activeRoot: wsRoot, profile: "standalone" }).definition(COMPONENT_DEFINITION_SEGMENT), wDocs, wLabels, violations);
+  }
+  if (violations.length) return { ok: false, violations };
+  const idOf = (d) => isPlain(d) && typeof d.id === "string" ? d.id : null;
+  const verOf = (d) => isPlain(d) && typeof d.version === "string" ? d.version : "?";
+  const projectIds = new Set(pDocs.map(idOf).filter((x) => x !== null));
+  const shadowedIds = /* @__PURE__ */ new Map();
+  const docs = [], labels = [];
+  const levelOf = [];
+  wDocs.forEach((d, i) => {
+    const id3 = idOf(d);
+    if (id3 !== null && projectIds.has(id3)) {
+      const s = shadowedIds.get(id3) ?? { id: id3, project_versions: [], workspace_versions: [] };
+      s.workspace_versions.push(verOf(d));
+      shadowedIds.set(id3, s);
+      return;
+    }
+    docs.push(d);
+    labels.push(wLabels[i]);
+    levelOf.push("workspace");
+  });
+  pDocs.forEach((d, i) => {
+    const id3 = idOf(d);
+    if (id3 !== null && shadowedIds.has(id3)) shadowedIds.get(id3).project_versions.push(verOf(d));
+    docs.push(d);
+    labels.push(pLabels[i]);
+    levelOf.push("project");
+  });
+  const r = createComponentRegistry(docs, labels);
+  if (!r.ok) return r;
+  const levels = {};
+  docs.forEach((d, i) => {
+    if (isPlain(d) && typeof d.id === "string" && typeof d.version === "string") levels[`${d.id}@${d.version}`] = levelOf[i];
+  });
+  const shadowed = [...shadowedIds.values()].map((s) => ({ id: s.id, project_versions: [...s.project_versions].sort(), workspace_versions: [...s.workspace_versions].sort() })).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return { ok: true, registry: r.registry, shadowed, levels, workspace_root: wsRoot };
+}
+function walkSteps(s, visit) {
+  visit(s);
+  if (s.kind === "sequence") for (const c of s.steps) walkSteps(c, visit);
+  else if (s.kind === "repeat") walkSteps(s.body, visit);
+}
+function normalisePolicy(policy) {
+  if (!isPlain(policy) || exactKeys(policy, ["roles"]) !== null || !isPlain(policy.roles)) fail3("invalid-request", "policy must be exactly {roles: {role: [capability]}}");
+  const out = /* @__PURE__ */ new Map();
+  for (const role of Object.keys(policy.roles).sort()) {
+    if (!ID2.test(role)) fail3("invalid-request", `policy role '${role}' is not an id`);
+    const caps = policy.roles[role];
+    if (!Array.isArray(caps) || caps.length > COMPILER_LIMITS.maxCapabilities || !caps.every((c) => typeof c === "string" && ID2.test(c))) {
+      fail3("invalid-request", `policy role '${role}' capabilities must be ids`);
+    }
+    out.set(role, [...new Set(caps)].sort());
+  }
+  return out;
+}
+function resolveClosure(registry, root) {
+  const entries = /* @__PURE__ */ new Map();
+  const state = /* @__PURE__ */ new Map();
+  const depth = /* @__PURE__ */ new Map();
+  const nodes = /* @__PURE__ */ new Map();
+  const rounds = /* @__PURE__ */ new Map();
+  const cap = (n, max) => Math.min(n, max + 1);
+  const visit = (ref, stack) => {
+    const key = refKey(ref);
+    if (state.get(key) === "active") {
+      fail3("recursive-composition", `component cycle ${[...stack.slice(stack.indexOf(key)), key].join(" -> ")}`);
+    }
+    if (state.get(key) === "done") return;
+    const entry = registry.get(key);
+    if (!entry) fail3("unknown-component", `${stack.length ? stack[stack.length - 1] : "request"} references ${key}, which is not registered`);
+    if (sha256Of2(entry.doc) !== entry.sha256) fail3("invalid-component", `${key} no longer matches the hash it was registered under`);
+    state.set(key, "active");
+    entries.set(key, entry);
+    if (entries.size > COMPILER_LIMITS.maxComponents) fail3("unbounded-expansion", `composition references more than ${COMPILER_LIMITS.maxComponents} components`);
+    const measure = (s) => {
+      switch (s.kind) {
+        case "task":
+          return { n: 1, r: 1, d: 0 };
+        case "call": {
+          const ck = refKey(s.component);
+          visit(s.component, [...stack, key]);
+          return { n: nodes.get(ck), r: rounds.get(ck), d: depth.get(ck) + 1 };
+        }
+        case "sequence": {
+          let n = 0, r = 1, d = 0;
+          for (const c of s.steps) {
+            const m2 = measure(c);
+            n = cap(n + m2.n, COMPILER_LIMITS.maxNodes);
+            r = Math.max(r, m2.r);
+            d = Math.max(d, m2.d);
+          }
+          return { n, r, d };
+        }
+        case "repeat": {
+          const m2 = measure(s.body);
+          return { n: m2.n, r: cap(m2.r * s.max_rounds, COMPILER_LIMITS.maxTotalRounds), d: m2.d };
+        }
+      }
+    };
+    const m = measure(entry.doc.body);
+    if (m.d > COMPILER_LIMITS.maxCallDepth) fail3("depth-exceeded", `${key} nests calls ${m.d} deep; the cap is ${COMPILER_LIMITS.maxCallDepth}`);
+    if (m.n > COMPILER_LIMITS.maxNodes) fail3("unbounded-expansion", `${key} expands past ${COMPILER_LIMITS.maxNodes} nodes`);
+    if (m.r > COMPILER_LIMITS.maxTotalRounds) fail3("unbounded-expansion", `${key} nests repeats past ${COMPILER_LIMITS.maxTotalRounds} total rounds`);
+    depth.set(key, m.d);
+    nodes.set(key, m.n);
+    rounds.set(key, m.r);
+    state.set(key, "done");
+  };
+  visit(root, []);
+  const order = [...entries.keys()].sort((a, b) => {
+    const ea = entries.get(a).doc, eb = entries.get(b).doc;
+    return ea.id < eb.id ? -1 : ea.id > eb.id ? 1 : ea.version < eb.version ? -1 : ea.version > eb.version ? 1 : 0;
+  });
+  return { order, entries };
+}
+function checkEffects(closure) {
+  for (const key of closure.order) {
+    const doc = closure.entries.get(key).doc;
+    walkSteps(doc.body, (s) => {
+      if (s.kind === "task" && !doc.effects.includes(s.effect)) fail3("undeclared-effect", `${key} task '${s.id}' has effect '${s.effect}' outside its declared effects`);
+      if (s.kind === "call") {
+        const callee = closure.entries.get(refKey(s.component)).doc;
+        const hidden = callee.effects.filter((e) => !doc.effects.includes(e));
+        if (hidden.length) fail3("undeclared-effect", `${key} calls ${refKey(s.component)}, which can ${hidden.join(", ")} outside ${key}'s declared effects`);
+      }
+    });
+  }
+}
+function expand(closure, rootKey, roles) {
+  const out = { nodes: [], edges: [], namespace: [], loops: [] };
+  const ns = (callPath, id3) => {
+    const full = [...callPath, id3].join(".");
+    if (!ID2.test(full)) fail3("namespace-overflow", `namespaced id '${full}' exceeds the C8 id pattern`);
+    return full;
+  };
+  const provide = (avail2, ports, where) => {
+    for (const p of ports) {
+      const prior = avail2.get(p.name);
+      if (prior !== void 0 && prior !== p.type) fail3("incompatible-artifact", `${where} produces '${p.name}' as ${p.type}, already ${prior}`);
+      avail2.set(p.name, p.type);
+    }
+  };
+  const consume = (avail2, ports, where) => {
+    for (const p of ports) {
+      const have = avail2.get(p.name);
+      if (have === void 0) fail3("unsatisfied-input", `${where} needs '${p.name}' (${p.type}), which nothing earlier produces`);
+      if (have !== p.type) fail3("incompatible-artifact", `${where} needs '${p.name}' as ${p.type}, but it is ${have}`);
+    }
+  };
+  const run = (s, key, callPath, compPath, avail2) => {
+    const entry = closure.entries.get(key);
+    switch (s.kind) {
+      case "task": {
+        const id3 = ns(callPath, s.id);
+        consume(avail2, s.inputs, `node ${id3}`);
+        const granted = roles.get(s.role);
+        if (!granted) fail3("incompatible-role", `node ${id3} needs role '${s.role}', which the phase team does not have`);
+        const missing = s.capabilities.filter((c) => !granted.includes(c));
+        if (missing.length) fail3("incompatible-role", `node ${id3} needs ${missing.join(", ")} from role '${s.role}', which grants only [${granted.join(", ")}]`);
+        out.nodes.push({
+          id: id3,
+          component_id: entry.doc.id,
+          component_hash: entry.sha256,
+          effect: s.effect,
+          gate_role: s.gate_role ?? null,
+          within_gate: s.within_gate ?? null,
+          role: s.role,
+          capabilities: [...s.capabilities],
+          inputs: s.inputs.map((p) => ({ name: p.name, type: p.type })),
+          outputs: s.outputs.map((p) => ({ name: p.name, type: p.type })),
+          required: s.required ?? true
+        });
+        out.namespace.push({ node_id: id3, call_path: [...callPath], component_path: [...compPath], step_id: s.id });
+        provide(avail2, s.outputs, `node ${id3}`);
+        return { entry: id3, exit: id3 };
+      }
+      case "sequence": {
+        let first = null;
+        let prev = null;
+        for (const c of s.steps) {
+          const f2 = run(c, key, callPath, compPath, avail2);
+          if (prev) out.edges.push({ from: prev.exit, to: f2.entry, on: "next" });
+          first ??= f2;
+          prev = f2;
+        }
+        return { entry: first.entry, exit: prev.exit };
+      }
+      case "repeat": {
+        const f2 = run(s.body, key, callPath, compPath, avail2);
+        out.edges.push({ from: f2.exit, to: f2.entry, on: "repeat" });
+        out.loops.push({ id: ns(callPath, s.id), entry: f2.entry, exit: f2.exit, max_rounds: s.max_rounds, until: JSON.parse(JSON.stringify(s.until)) });
+        return f2;
+      }
+      case "call": {
+        const ck = refKey(s.component);
+        const callee = closure.entries.get(ck).doc;
+        const at = `call ${ns(callPath, s.id)} -> ${ck}`;
+        consume(avail2, callee.inputs, at);
+        const inner = new Map(callee.inputs.map((p) => [p.name, p.type]));
+        const f2 = run(callee.body, ck, [...callPath, s.id], [...compPath, ck], inner);
+        checkOutputs(callee, inner, ck);
+        provide(avail2, callee.outputs, at);
+        return f2;
+      }
+    }
+  };
+  const checkOutputs = (doc, avail2, key) => {
+    for (const p of doc.outputs) {
+      const have = avail2.get(p.name);
+      if (have === void 0) fail3("unsatisfied-output", `${key} declares output '${p.name}' that its body never produces`);
+      if (have !== p.type) fail3("incompatible-artifact", `${key} declares output '${p.name}' as ${p.type}, but its body produces ${have}`);
+    }
+  };
+  const root = closure.entries.get(rootKey).doc;
+  const avail = new Map(root.inputs.map((p) => [p.name, p.type]));
+  const f = run(root.body, rootKey, [], [rootKey], avail);
+  checkOutputs(root, avail, rootKey);
+  const seenIds = /* @__PURE__ */ new Set();
+  for (const n of out.nodes) {
+    if (seenIds.has(n.id)) fail3("duplicate-step-id", `expanded node id '${n.id}' is not unique`);
+    seenIds.add(n.id);
+  }
+  if (out.edges.length > COMPILER_LIMITS.maxEdges) fail3("unbounded-expansion", `expansion has ${out.edges.length} edges; the cap is ${COMPILER_LIMITS.maxEdges}`);
+  return { ...out, entry: f.entry, exitNode: f.exit };
+}
+function checkGates(cls, x) {
+  const roleOwner = /* @__PURE__ */ new Map();
+  for (const n of x.nodes) {
+    if (n.effect === "gate" && n.gate_role === null) fail3("gate-not-protected", `gate node ${n.id} has no gate_role`);
+    if (n.gate_role !== null) {
+      if (n.effect !== "gate") fail3("gate-not-protected", `node ${n.id} holds gate role ${n.gate_role} without a gate effect`);
+      if (!n.required) fail3("gate-not-protected", `gate ${n.id} cannot be made skippable (required=false)`);
+      if (roleOwner.has(n.gate_role)) fail3("gate-not-protected", `gate role ${n.gate_role} is held by both ${roleOwner.get(n.gate_role)} and ${n.id}`);
+      roleOwner.set(n.gate_role, n.id);
+    }
+  }
+  for (const n of x.nodes) {
+    if (n.within_gate === null) continue;
+    if (n.gate_role !== null || !roleOwner.has(n.within_gate)) fail3("invalid-gate-scope", `node ${n.id} scopes into gate role ${n.within_gate}, which no gate holds`);
+    if (["release", "privileged_operation", "gate"].includes(n.effect)) fail3("invalid-gate-scope", `node ${n.id} cannot hold a ${n.effect} effect inside a gate scope`);
+  }
+  const protectedGates = x.nodes.filter((n) => n.gate_role !== null).map((n) => n.id);
+  if (protectedGates.length > COMPILER_LIMITS.maxProtectedGates) fail3("unbounded-expansion", `more than ${COMPILER_LIMITS.maxProtectedGates} protected gates`);
+  const missingClass = (CLASS_REQUIRED_GATE_ROLES2[cls] ?? []).filter((r) => !roleOwner.has(r));
+  if (missingClass.length) fail3("class-gate-missing", `${cls} compositions require gate roles ${missingClass.join(", ")}`);
+  if (x.nodes.some((n) => n.effect === "release")) {
+    const missing = [...RELEASE_REQUIRED_GATE_ROLES2, ...RELEASE_CLASS_GATE_ROLES2[cls] ?? []].filter((r) => !roleOwner.has(r));
+    if (missing.length) fail3("class-gate-missing", `release work requires gate roles ${missing.join(", ")}`);
+  }
+  const byId = new Map(x.nodes.map((n) => [n.id, n]));
+  const out = /* @__PURE__ */ new Map();
+  for (const e of x.edges) out.set(e.from, [...out.get(e.from) ?? [], e.to]);
+  const gates = new Set(protectedGates);
+  const pending = [[x.entry, /* @__PURE__ */ new Set()]];
+  const seen = /* @__PURE__ */ new Set();
+  while (pending.length) {
+    const [id3, before] = pending.pop();
+    const passed = new Set(before);
+    if (gates.has(id3)) passed.add(id3);
+    const stateKey = `${id3}|${[...passed].sort().join(",")}`;
+    if (seen.has(stateKey)) continue;
+    seen.add(stateKey);
+    if (seen.size > COMPILER_LIMITS.maxPathStates) fail3("unbounded-expansion", "gate path proof exceeded its state budget");
+    if (byId.get(id3).effect === "release") {
+      const skipped = protectedGates.filter((g) => !passed.has(g));
+      if (skipped.length) fail3("release-bypasses-gate", `release node ${id3} is reachable without passing ${skipped.join(", ")}`);
+    }
+    for (const to of out.get(id3) ?? []) pending.push([to, passed]);
+  }
+  return protectedGates;
+}
+function compileWorkflow(registry, rawRequest) {
+  try {
+    const entries = registryEntries(registry);
+    const request = detach(rawRequest, "invalid-request", "request");
+    if (!isPlain(request)) fail3("invalid-request", "request is not a mapping");
+    if (!WORKFLOW_CLASSES2.includes(request.class)) fail3("unknown-class", `'${show5(request.class)}' is not one of the five classes`);
+    const wf = request.workflow;
+    if (!isPlain(wf) || typeof wf.source_id !== "string" || !ID2.test(wf.source_id) || typeof wf.id !== "string" || !ID2.test(wf.id)) {
+      fail3("invalid-request", "workflow must be {source_id, id} ids");
+    }
+    const root = request.root;
+    if (!isPlain(root) || exactKeys(root, ["id", "version"]) !== null || typeof root.id !== "string" || typeof root.version !== "string") {
+      fail3("invalid-component", "root must be a typed reference {id, version}");
+    }
+    const roles = normalisePolicy(request.policy);
+    const closure = resolveClosure(entries, root);
+    checkEffects(closure);
+    const rootKey = refKey(root);
+    const x = expand(closure, rootKey, roles);
+    for (const n of x.nodes) if (n.id === END_NODE_ID) fail3("reserved-id", `node '${END_NODE_ID}' is reserved for the class graph`);
+    for (const e of x.edges) if (e.to === END_NODE_ID) fail3("reserved-id", `edge ${e.from} targets '${END_NODE_ID}', which only the class graph may`);
+    if (x.entry === END_NODE_ID) fail3("reserved-id", `entry '${END_NODE_ID}' is reserved for the class graph`);
+    const protectedGates = checkGates(request.class, x);
+    const components = closure.order.map((k) => {
+      const e = closure.entries.get(k);
+      return { id: e.doc.id, version: e.doc.version, sha256: e.sha256 };
+    });
+    const definition_hash = sha256Of2({ class: request.class, root: { id: root.id, version: root.version }, components });
+    const policy_hash = sha256Of2({ roles: Object.fromEntries(roles) });
+    const expanded_hash = sha256Of2({ nodes: x.nodes, edges: x.edges, entry: x.entry, protected_gates: protectedGates });
+    const projection = {
+      schema_version: WORKFLOW_PROJECTION_V2_SCHEMA_VERSION,
+      workflow: { source_id: wf.source_id, kind: "workflow", id: wf.id, revision: definition_hash },
+      class: request.class,
+      definition_hash,
+      compiler_hash: COMPILER_HASH,
+      policy_hash,
+      expanded_hash,
+      components,
+      nodes: x.nodes,
+      edges: x.edges,
+      entry: x.entry,
+      protected_gates: protectedGates,
+      obligations: [],
+      invocations: []
+    };
+    const verified2 = verifyProtectedPaths(projection);
+    if (!verified2.ok) return { ok: false, violations: verified2.violations };
+    const manifest = {
+      schema_version: WORKFLOW_COMPILE_MANIFEST_SCHEMA_VERSION,
+      compiler: { id: WORKFLOW_COMPILER_ID, version: WORKFLOW_COMPILER_VERSION, hash: COMPILER_HASH },
+      class: request.class,
+      workflow: { source_id: wf.source_id, id: wf.id },
+      root: { id: root.id, version: root.version },
+      definition_hash,
+      policy_hash,
+      expanded_hash,
+      components: components.map((c) => ({ ...c })),
+      namespace_map: x.namespace,
+      loops: x.loops
+    };
+    return { ok: true, projection, manifest };
+  } catch (err) {
+    if (err instanceof Abort) return { ok: false, violations: [err.violation] };
+    throw err;
+  }
+}
+function isComponentRef(v) {
+  return isPlain(v) && exactKeys(v, ["id", "version"]) === null && typeof v.id === "string" && ID2.test(v.id) && typeof v.version === "string" && VERSION.test(v.version);
+}
+function nodeComponentRef(node) {
+  const c = node?.component;
+  return isComponentRef(c) ? { id: c.id, version: c.version } : null;
+}
+function compileAttachedComponent(registry, rawRequest) {
+  try {
+    const entries = registryEntries(registry);
+    if (!isPlain(rawRequest)) fail3("invalid-request", "request is not a mapping");
+    const graph = detach(rawRequest.graph, "invalid-attachment", "graph");
+    const request = detach({ ...rawRequest, graph: null }, "invalid-request", "request");
+    if (!WORKFLOW_CLASSES2.includes(request.class)) fail3("unknown-class", `'${show5(request.class)}' is not one of the five classes`);
+    const wf = request.workflow;
+    if (!isPlain(wf) || typeof wf.source_id !== "string" || !ID2.test(wf.source_id) || typeof wf.id !== "string" || !ID2.test(wf.id)) fail3("invalid-request", "workflow must be {source_id, id} ids");
+    if (!isPlain(graph) || graph.class !== request.class || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) fail3("invalid-attachment", `graph is not the ${show5(request.class)} class graph`);
+    const nodeId = request.node_id;
+    if (typeof nodeId !== "string" || nodeId === END_NODE_ID) fail3("reserved-id", `a component cannot be attached to '${END_NODE_ID}'`);
+    const node = graph.nodes.find((n) => n && n.id === nodeId);
+    if (!node) fail3("invalid-attachment", `node '${show5(nodeId)}' is not in the ${request.class} class graph`);
+    if (PROTECTED_NODE_IDS.includes(nodeId)) fail3("attached-gate-declared", `node '${nodeId}' is a protected gate; a component cannot replace it`);
+    const root = nodeComponentRef(node);
+    if (!root) fail3("invalid-attachment", `node '${nodeId}' names no component {id, version}`);
+    const roles = normalisePolicy(request.policy);
+    const closure = resolveClosure(entries, root);
+    checkEffects(closure);
+    const rootKey = refKey(root);
+    const rootDoc = closure.entries.get(rootKey).doc;
+    const x = expand(closure, rootKey, roles);
+    for (const n of x.nodes) if (n.id === END_NODE_ID) fail3("reserved-id", `node '${END_NODE_ID}' is reserved for the class graph`);
+    for (const n of x.nodes) {
+      if (n.gate_role !== null || n.effect === "gate") fail3("attached-gate-declared", `step ${n.id} of ${rootKey} declares a protected gate; a node-attached component uses the class graph's gates`);
+    }
+    const exit = componentExitOutcome(rootDoc);
+    const exitEdges = graph.edges.filter((e) => e && e.from === nodeId && e.on === exit);
+    if (!exitEdges.length) {
+      const outs = [...new Set(graph.edges.filter((e) => e && e.from === nodeId).map((e) => e.on))].sort();
+      fail3("exit-outcome-unknown", `${rootKey} exits on '${exit}', which is not an outcome of node ${nodeId}'s edges (${outs.join(", ") || "none"})`);
+    }
+    for (const e of exitEdges) {
+      const to = typeof e.to === "string" ? e.to : e.to?.entry;
+      if (to === END_NODE_ID) fail3("reserved-id", `${rootKey} exits on '${exit}', whose edge from ${nodeId} targets '${END_NODE_ID}'; only the class graph completes a run`);
+    }
+    const graphHash = workflowGraphHash(graph);
+    const components = closure.order.map((k) => {
+      const e = closure.entries.get(k);
+      return { id: e.doc.id, version: e.doc.version, sha256: e.sha256 };
+    });
+    const definition_hash = sha256Of2({ class: request.class, root: { id: root.id, version: root.version }, components });
+    const policy_hash = sha256Of2({ roles: Object.fromEntries(roles) });
+    const expanded_hash = sha256Of2({ nodes: x.nodes, edges: x.edges, entry: x.entry, protected_gates: [] });
+    const execution = {
+      schema_version: WORKFLOW_PROJECTION_V2_SCHEMA_VERSION,
+      workflow: { source_id: wf.source_id, kind: "workflow", id: wf.id, revision: definition_hash },
+      class: request.class,
+      definition_hash,
+      compiler_hash: COMPILER_HASH,
+      policy_hash,
+      expanded_hash,
+      components,
+      nodes: x.nodes,
+      edges: x.edges,
+      entry: x.entry,
+      protected_gates: [],
+      obligations: [],
+      invocations: []
+    };
+    const pre = (id3) => `${nodeId}:${id3}`;
+    const vNodes = [];
+    for (const n of graph.nodes) {
+      if (!n || typeof n.id !== "string" || n.id === END_NODE_ID || n.id === nodeId) continue;
+      const gateRole = n.required === true ? CLASS_GATE_ROLES[n.id] ?? null : null;
+      const effect = gateRole !== null ? "gate" : request.class === "product" && isReleaseShaped(n) ? "release" : "write";
+      vNodes.push({ id: n.id, component_id: "class-graph", component_hash: graphHash, effect, gate_role: gateRole, within_gate: null, role: "class-node", capabilities: [], inputs: [], outputs: [], required: gateRole !== null || n.required === true });
+    }
+    for (const n of x.nodes) vNodes.push({ ...n, id: pre(n.id), inputs: n.inputs.map((p) => ({ ...p })), outputs: n.outputs.map((p) => ({ ...p })), capabilities: [...n.capabilities] });
+    const vEdges = [];
+    for (const e of graph.edges) {
+      if (!e || typeof e.to !== "string" || e.to === END_NODE_ID || e.from === END_NODE_ID) continue;
+      const from = e.from === nodeId ? pre(x.exitNode) : e.from;
+      const to = e.to === nodeId ? pre(x.entry) : e.to;
+      vEdges.push({ from, to, on: e.on });
+    }
+    for (const e of x.edges) vEdges.push({ from: pre(e.from), to: pre(e.to), on: e.on });
+    const vEntry = graph.entry === nodeId ? pre(x.entry) : String(graph.entry);
+    const vGates = vNodes.filter((n) => n.gate_role !== null).map((n) => n.id);
+    const vDefinition = sha256Of2({ definition_hash, attachment: { class: request.class, node_id: nodeId, graph_hash: graphHash } });
+    const verification = {
+      ...execution,
+      workflow: { ...execution.workflow, revision: vDefinition },
+      definition_hash: vDefinition,
+      expanded_hash: sha256Of2({ nodes: vNodes, edges: vEdges, entry: vEntry, protected_gates: vGates }),
+      nodes: vNodes,
+      edges: vEdges,
+      entry: vEntry,
+      protected_gates: vGates
+    };
+    const verified2 = verifyProtectedPaths(verification);
+    if (!verified2.ok) return { ok: false, violations: verified2.violations };
+    const manifest = {
+      schema_version: WORKFLOW_COMPILE_MANIFEST_SCHEMA_VERSION,
+      compiler: { id: WORKFLOW_COMPILER_ID, version: WORKFLOW_COMPILER_VERSION, hash: COMPILER_HASH },
+      class: request.class,
+      workflow: { source_id: wf.source_id, id: wf.id },
+      root: { id: root.id, version: root.version },
+      definition_hash,
+      policy_hash,
+      expanded_hash,
+      components: components.map((c) => ({ ...c })),
+      namespace_map: x.namespace,
+      loops: x.loops
+    };
+    const attachment = { class: request.class, node_id: nodeId, graph_hash: graphHash, component: { id: root.id, version: root.version }, exit };
+    return { ok: true, execution, verification, manifest, attachment };
+  } catch (err) {
+    if (err instanceof Abort) return { ok: false, violations: [err.violation] };
+    throw err;
+  }
+}
+var crypto33, fs99, path115, WORKFLOW_COMPONENT_SCHEMA_VERSION, WORKFLOW_COMPILE_MANIFEST_SCHEMA_VERSION, WORKFLOW_PROJECTION_V2_SCHEMA_VERSION, WORKFLOW_COMPILER_ID, WORKFLOW_COMPILER_VERSION, COMPONENT_DEFINITION_SEGMENT, COMPILER_LIMITS, COMPONENT_EFFECTS, COMPONENT_GATE_ROLES, COMPONENT_CONDITION_KINDS, COMPONENT_STEP_KINDS, CLASS_REQUIRED_GATE_ROLES2, RELEASE_REQUIRED_GATE_ROLES2, RELEASE_CLASS_GATE_ROLES2, ID2, STEP_ID, VERSION, PORT_TYPE, COMPILER_HASH, show5, Abort, DETACH_MAX_VALUES, DETACH_MAX_DEPTH, REGISTRY_FACTORY, REGISTRY_ENTRIES, WorkflowComponentRegistry, CLASS_GATE_ROLES;
+var init_workflow_component_compiler = __esm({
+  "src/domains/lifecycle/workflow-component-compiler.ts"() {
+    crypto33 = __toESM(require("node:crypto"));
+    fs99 = __toESM(require("node:fs"));
+    path115 = __toESM(require("node:path"));
+    init_kernel();
+    init_state();
+    init_teams();
+    init_transition_journal();
+    init_workflow_graph_overlay();
+    init_workflow_protected_paths();
+    WORKFLOW_COMPONENT_SCHEMA_VERSION = "guild.workflow_component.v1";
+    WORKFLOW_COMPILE_MANIFEST_SCHEMA_VERSION = "guild.workflow_compile_manifest.v1";
+    WORKFLOW_PROJECTION_V2_SCHEMA_VERSION = "guild.stack.workflow-projection.v2";
+    WORKFLOW_COMPILER_ID = "guild.workflow_compiler";
+    WORKFLOW_COMPILER_VERSION = "1";
+    COMPONENT_DEFINITION_SEGMENT = "components";
+    COMPILER_LIMITS = Object.freeze({
+      maxNodes: 1e3,
+      maxEdges: 5e3,
+      maxComponents: 100,
+      maxProtectedGates: 10,
+      maxCallDepth: 8,
+      maxStepNesting: 16,
+      maxSteps: 100,
+      maxRepeatRounds: 10,
+      maxTotalRounds: 100,
+      maxPorts: 50,
+      maxCapabilities: 50,
+      maxConditionTerms: 8,
+      maxPathStates: 1e4
+    });
+    COMPONENT_EFFECTS = Object.freeze(["read", "write", "review", "gate", "privileged_operation", "release"]);
+    COMPONENT_GATE_ROLES = Object.freeze(["d5", "qa", "ops", "d8"]);
+    COMPONENT_CONDITION_KINDS = Object.freeze(["outcome", "no_unresolved_questions", "obligations_accepted", "artifact_present", "all_of", "any_of"]);
+    COMPONENT_STEP_KINDS = Object.freeze(["task", "sequence", "repeat", "call"]);
+    CLASS_REQUIRED_GATE_ROLES2 = Object.freeze({ product: ["d5", "qa", "d8"] });
+    RELEASE_REQUIRED_GATE_ROLES2 = ["d5", "qa", "d8"];
+    RELEASE_CLASS_GATE_ROLES2 = Object.freeze({ ops: ["ops"] });
+    ID2 = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+    STEP_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/;
+    VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+    PORT_TYPE = /^[a-z][a-z0-9_.:-]{0,127}$/;
+    COMPILER_HASH = sha256Of2({
+      id: WORKFLOW_COMPILER_ID,
+      version: WORKFLOW_COMPILER_VERSION,
+      limits: COMPILER_LIMITS,
+      step_kinds: COMPONENT_STEP_KINDS,
+      condition_kinds: COMPONENT_CONDITION_KINDS,
+      edge_outcomes: ["next", "repeat"],
+      protected_paths: PROTECTED_PATHS_VERSION
+    });
+    show5 = (v) => typeof v === "string" ? v.slice(0, 80) : typeof v === "number" || typeof v === "boolean" || v === null ? `${v}` : typeof v;
+    Abort = class extends Error {
+      constructor(violation) {
+        super(violation.detail);
+        this.violation = violation;
+      }
+      violation;
+    };
+    DETACH_MAX_VALUES = 2e5;
+    DETACH_MAX_DEPTH = 64;
+    REGISTRY_FACTORY = /* @__PURE__ */ Symbol("createComponentRegistry");
+    REGISTRY_ENTRIES = /* @__PURE__ */ new WeakMap();
+    WorkflowComponentRegistry = class {
+      constructor(token, entries) {
+        if (token !== REGISTRY_FACTORY) throw new TypeError("WorkflowComponentRegistry is built by createComponentRegistry, which validates every document");
+        REGISTRY_ENTRIES.set(this, new Map([...entries].map(([k, e]) => [k, Object.freeze({ doc: e.doc, sha256: e.sha256 })])));
+        Object.freeze(this);
+      }
+      /** A frozen entry: the document and the hash it was registered under cannot be separated. */
+      get(ref) {
+        return registryEntries(this).get(refKey(ref));
+      }
+      /** Sorted `id@version` keys. */
+      keys() {
+        return [...registryEntries(this).keys()].sort();
+      }
+    };
+    CLASS_GATE_ROLES = Object.freeze({ d5: "d5", "product.qa": "qa", "ops.first-run": "ops", d8: "d8" });
+  }
+});
+
+// src/domains/lifecycle/phase-composition.ts
+function teams2() {
+  return init_teams(), __toCommonJS(teams_exports);
+}
+function fail4(rule, detail) {
+  throw new Abort2({ rule, detail });
+}
+function canonicalJson4(value) {
+  if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("non-finite number in canonical JSON");
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) return `[${value.map(canonicalJson4).join(",")}]`;
+  const obj = value;
+  const keys = Object.keys(obj).filter((k) => obj[k] !== void 0).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson4(obj[k])}`).join(",")}}`;
+}
+function sha256Of3(value) {
+  return `sha256:${crypto34.createHash("sha256").update(canonicalJson4(value), "utf8").digest("hex")}`;
+}
+function detach2(value, label, rule) {
+  let count2 = 0;
+  const stack = /* @__PURE__ */ new Set();
+  const walk = (v, at, depth) => {
+    if (++count2 > DETACH_LIMITS.values) fail4(rule, `${label} exceeds ${DETACH_LIMITS.values} values`);
+    if (depth > DETACH_LIMITS.depth) fail4(rule, `${label} nests deeper than ${DETACH_LIMITS.depth}`);
+    if (v === null || typeof v === "string" || typeof v === "boolean") return v;
+    if (typeof v === "number") {
+      if (!Number.isFinite(v)) fail4(rule, `${at} is not a finite number`);
+      return v;
+    }
+    if (typeof v !== "object") fail4(rule, `${at} is a ${typeof v}, not data`);
+    if (stack.has(v)) fail4(rule, `${at} is cyclic`);
+    const proto = Object.getPrototypeOf(v);
+    const isArr = Array.isArray(v);
+    if (isArr ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) fail4(rule, `${at} is not a plain value`);
+    stack.add(v);
+    const keys = Reflect.ownKeys(v);
+    const out = isArr ? [] : {};
+    for (const k of keys) {
+      if (typeof k === "symbol") fail4(rule, `${at} has a symbol key`);
+      if (isArr && k === "length") continue;
+      const d = Object.getOwnPropertyDescriptor(v, k);
+      if (!("value" in d)) fail4(rule, `${at}.${k} is an accessor`);
+      if (isArr && !/^(0|[1-9][0-9]*)$/.test(k)) fail4(rule, `${at} has a non-index key '${k}'`);
+      if (!isArr && isProtoPoisonKey(k)) fail4(rule, `${at} has a forbidden key '${k}'`);
+      const child = walk(d.value, `${at}.${k}`, depth + 1);
+      if (isArr) out[Number(k)] = child;
+      else out[k] = child;
+    }
+    stack.delete(v);
+    if (isArr && out.length !== v.length) fail4(rule, `${at} is a sparse array`);
+    return out;
+  };
+  return walk(value, label, 0);
+}
+function isPlain2(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+function exactKeys2(v, keys) {
+  const extra = Object.keys(v).filter((k) => !keys.includes(k));
+  if (extra.length) return `unknown key(s) ${extra.sort().join(", ")}`;
+  const missing = keys.filter((k) => !(k in v));
+  return missing.length ? `missing key(s) ${missing.join(", ")}` : null;
+}
+function show6(v) {
+  if (typeof v === "string") return JSON.stringify(v.slice(0, 64));
+  if (v === null || typeof v === "number" || typeof v === "boolean") return String(v);
+  return Array.isArray(v) ? "a list" : `a ${typeof v}`;
+}
+function checkPlan(raw) {
+  if (!isPlain2(raw) || exactKeys2(raw, ["path", "sha256"]) !== null) fail4("invalid-request", "plan must be exactly {path, sha256}");
+  const p = raw.path;
+  if (typeof p !== "string" || p.length === 0 || p.length > 4096 || p.includes("\0")) fail4("invalid-request", "plan.path must be a non-empty path");
+  if (typeof raw.sha256 !== "string" || !SHA_HEX.test(raw.sha256)) fail4("invalid-request", "plan.sha256 must be 64 lowercase hex characters");
+  return { path: p, sha256: raw.sha256 };
+}
+function checkQaPolicy(raw) {
+  if (!isPlain2(raw) || exactKeys2(raw, ["schema_version", "required"]) !== null) {
+    fail4("invalid-qa-policy", `QA policy must be exactly {schema_version, required}; it names assurance kinds and cannot declare gates or nodes`);
+  }
+  if (raw.schema_version !== QA_POLICY_SCHEMA_VERSION) fail4("invalid-qa-policy", `QA policy schema_version must be ${QA_POLICY_SCHEMA_VERSION}`);
+  const req = raw.required;
+  if (!Array.isArray(req) || req.length > QA_POLICY_KINDS.length) fail4("invalid-qa-policy", "QA policy required must be a list of assurance kinds");
+  const seen = /* @__PURE__ */ new Set();
+  for (const k of req) {
+    if (typeof k !== "string" || !QA_POLICY_KINDS.includes(k)) {
+      fail4("invalid-qa-policy", `${show6(k)} is not an assurance kind (${QA_POLICY_KINDS.join(", ")})`);
+    }
+    if (seen.has(k)) fail4("invalid-qa-policy", `assurance kind '${k}' is listed twice`);
+    seen.add(k);
+  }
+  return { schema_version: QA_POLICY_SCHEMA_VERSION, required: sortStr(seen) };
+}
+function checkProposal(raw, phase) {
+  const teamsApi = teams2();
+  let verdict;
+  try {
+    verdict = teamsApi.validateProposal(raw);
+  } catch (err) {
+    fail4("invalid-team", `team proposal could not be validated: ${err.message.split("\n")[0].slice(0, 200)}`);
+  }
+  if (!verdict.valid) fail4("invalid-team", `team proposal is not a valid guild.team_proposal.v2: ${verdict.reasons.slice(0, 5).join("; ")}`);
+  const p = raw;
+  if (p.phase !== phase) fail4("team-phase-mismatch", `team was proposed for phase ${show6(p.phase)}, not '${phase}'`);
+  for (const part of p.participants) {
+    for (const cap of part.capability_scope ?? []) {
+      const tokens2 = cap.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      const claimed = tokens2.find((t) => RESERVED_CAPABILITY_TOKENS.has(t));
+      if (claimed) {
+        fail4("role-claims-authority", `participant ${part.participant_id} (role ${part.role_ref}) lists capability '${cap}'; '${claimed}' is gate, release or approval authority, which no role grant carries`);
+      }
+    }
+  }
+  return p;
+}
+function composeInner(registry, rawInput, bindingOnly) {
+  if (!isPlain2(rawInput)) fail4("invalid-request", "input is not a mapping");
+  const proposal = detach2(rawInput.proposal, "proposal", "invalid-team");
+  const qaRaw = detach2(rawInput.qa_policy, "qa_policy", "invalid-qa-policy");
+  const attachRaw = rawInput.attachment;
+  const rest = detach2({ ...rawInput, proposal: null, qa_policy: null, attachment: null }, "input", "invalid-request");
+  if (attachRaw === void 0) delete rest.attachment;
+  const keyErr = exactKeys2(rest, attachRaw === void 0 ? ["phase", "class", "workflow", "root", "proposal", "plan", "qa_policy"] : ["phase", "class", "workflow", "root", "proposal", "plan", "qa_policy", "attachment"]);
+  if (keyErr) fail4("invalid-request", `input: ${keyErr}`);
+  const phase = rest.phase;
+  if (typeof phase !== "string" || !PHASE.test(phase)) fail4("invalid-request", "phase must be a lowercase phase id");
+  const plan2 = checkPlan(rest.plan);
+  const qaPolicy = checkQaPolicy(qaRaw);
+  const team = checkProposal(proposal, phase);
+  const roleCaps = /* @__PURE__ */ new Map();
+  const roleMembers = /* @__PURE__ */ new Map();
+  const scopeOf = /* @__PURE__ */ new Map();
+  for (const part of team.participants) {
+    const caps = roleCaps.get(part.role_ref) ?? /* @__PURE__ */ new Set();
+    for (const c of part.capability_scope ?? []) caps.add(c);
+    roleCaps.set(part.role_ref, caps);
+    scopeOf.set(part.participant_id, new Set(part.capability_scope ?? []));
+    roleMembers.set(part.role_ref, [...roleMembers.get(part.role_ref) ?? [], part.participant_id]);
+  }
+  const roles = {};
+  for (const r of sortStr(roleCaps.keys())) Object.defineProperty(roles, r, { value: sortStr(roleCaps.get(r)), enumerable: true, writable: true, configurable: true });
+  let projection;
+  let manifest;
+  let attachment;
+  let verification;
+  if (attachRaw !== void 0) {
+    if (!isPlain2(attachRaw) || exactKeys2(attachRaw, ["graph", "node_id"]) !== null) fail4("invalid-request", "attachment must be exactly {graph, node_id}");
+    const att = compileAttachedComponent(registry, {
+      class: rest.class,
+      workflow: rest.workflow,
+      graph: attachRaw.graph,
+      node_id: attachRaw.node_id,
+      policy: { roles }
+    });
+    if (!att.ok) return { ok: false, violations: att.violations };
+    const root = rest.root;
+    if (!isPlain2(root) || root.id !== att.attachment.component.id || root.version !== att.attachment.component.version) {
+      fail4("invalid-request", `root ${show6(isPlain2(root) ? `${String(root.id)}@${String(root.version)}` : root)} is not the component node ${att.attachment.node_id} names (${att.attachment.component.id}@${att.attachment.component.version})`);
+    }
+    projection = att.execution;
+    manifest = att.manifest;
+    attachment = att.attachment;
+    verification = att.verification;
+  } else {
+    const compiled = compileWorkflow(registry, {
+      class: rest.class,
+      workflow: rest.workflow,
+      root: rest.root,
+      policy: { roles }
+    });
+    if (!compiled.ok) return { ok: false, violations: compiled.violations };
+    projection = compiled.projection;
+    manifest = compiled.manifest;
+  }
+  const pinOf = new Map(projection.components.map((c) => [`${c.id}\0${c.sha256}`, `${c.id}@${c.version}`]));
+  const members = (role) => sortStr(roleMembers.get(role) ?? []);
+  const eligible = /* @__PURE__ */ new Map();
+  for (const n of projection.nodes) {
+    const ids = members(n.role).filter((id3) => n.capabilities.every((c) => scopeOf.get(id3).has(c)));
+    if (!ids.length) fail4("incompatible-role", `node ${n.id} needs [${n.capabilities.join(", ")}] from role '${n.role}', which no single participant's capability scope covers`);
+    eligible.set(n.id, ids);
+  }
+  const roleObligations = [];
+  const boundRoles = /* @__PURE__ */ new Set();
+  for (const role of sortStr(roleCaps.keys())) {
+    const nodes = projection.nodes.filter((n) => n.role === role);
+    if (!nodes.length) continue;
+    boundRoles.add(role);
+    roleObligations.push({
+      role,
+      participants: members(role),
+      granted: roles[role],
+      nodes: nodes.map((n) => ({
+        node_id: n.id,
+        component: pinOf.get(`${n.component_id}\0${n.component_hash}`),
+        component_hash: n.component_hash,
+        effect: n.effect,
+        gate_role: n.gate_role,
+        within_gate: n.within_gate,
+        capabilities: sortStr(n.capabilities),
+        required: n.required,
+        eligible: eligible.get(n.id)
+      })).sort((a, b) => a.node_id < b.node_id ? -1 : a.node_id > b.node_id ? 1 : 0)
+    });
+  }
+  const unbound = sortStr(team.participants.filter((p) => !boundRoles.has(p.role_ref)).map((p) => p.participant_id));
+  const qaNodes = projection.nodes.filter((n) => n.within_gate === "qa" && n.effect === "review" && n.required);
+  const classHasQualityGate = attachment !== void 0 && verification.nodes.some((n) => n.id === CLASS_QUALITY_GATE && n.gate_role === "qa");
+  const qaObligations = qaPolicy.required.map((kind) => {
+    if (attachment !== void 0) {
+      const inComponent = sortStr(projection.nodes.filter((n) => n.effect === "review" && n.capabilities.includes(`assurance:${kind}`)).map((n) => n.id));
+      if (classHasQualityGate) return { kind, node_ids: inComponent, status: inComponent.length ? "component" : "class-gate", gate: CLASS_QUALITY_GATE };
+      return { kind, node_ids: inComponent, status: inComponent.length ? "component" : "not_applicable" };
+    }
+    const ids = sortStr(qaNodes.filter((n) => n.capabilities.includes(`assurance:${kind}`)).map((n) => n.id));
+    if (!ids.length) fail4("qa-obligation-unserved", `QA policy requires '${kind}' assurance, but no required review node inside the QA gate carries capability assurance:${kind}`);
+    return { kind, node_ids: ids };
+  });
+  const AUTHOR_EFFECTS2 = /* @__PURE__ */ new Set(["write", "privileged_operation", "release"]);
+  const authors = sortStr(new Set(projection.nodes.filter((n) => AUTHOR_EFFECTS2.has(n.effect)).flatMap((n) => eligible.get(n.id))));
+  const independence = projection.nodes.filter((n) => n.effect === "review" || n.effect === "gate").map((n) => {
+    const reviewers = eligible.get(n.id);
+    return { node_id: n.id, effect: n.effect, role: n.role, reviewers, authors, independent: reviewers.length > 0 && reviewers.every((r) => !authors.includes(r)) };
+  }).sort((a, b) => a.node_id < b.node_id ? -1 : a.node_id > b.node_id ? 1 : 0);
+  const dependent = independence.filter((r) => !r.independent);
+  if (dependent.length) {
+    fail4("review-not-independent", `review/gate node(s) ${dependent.map((r) => `${r.node_id} (role ${r.role})`).join(", ")} are served only by participants who also author the work`);
+  }
+  const qaPolicyHash = sha256Of3(qaPolicy);
+  const binding = PHASE_BINDING_PREFIX + sha256Of3({
+    phase,
+    class: projection.class,
+    workflow: { source_id: projection.workflow.source_id, id: projection.workflow.id },
+    definition_hash: projection.definition_hash,
+    compiler_hash: projection.compiler_hash,
+    expanded_hash: projection.expanded_hash,
+    qa_policy_hash: qaPolicyHash,
+    plan: plan2,
+    ...attachment !== void 0 ? { attachment } : {}
+  }).slice("sha256:".length);
+  if (bindingOnly) return { ok: "binding", binding, plan: plan2 };
+  const planRef = team.plan_ref;
+  if (!planRef || planRef.path !== plan2.path || planRef.sha256 !== plan2.sha256) {
+    fail4("team-not-bound", "team proposal plan_ref does not name this plan; recompose the proposal with the current plan and renew approval");
+  }
+  if (team.provenance !== binding) {
+    fail4("team-not-bound", "team proposal provenance does not carry this phase binding (workflow, QA policy, plan); recompose the proposal and renew approval");
+  }
+  const proposalHash = teams2().proposalHashOf(team);
+  const participants = sortStr(team.participants.map((p) => p.participant_id));
+  const body2 = {
+    schema_version: PHASE_COMPOSITION_SCHEMA_VERSION,
+    phase,
+    class: projection.class,
+    workflow: {
+      source_id: projection.workflow.source_id,
+      id: projection.workflow.id,
+      root: `${manifest.root.id}@${manifest.root.version}`,
+      definition_hash: projection.definition_hash,
+      compiler_hash: projection.compiler_hash,
+      policy_hash: projection.policy_hash,
+      expanded_hash: projection.expanded_hash,
+      components: [...projection.components].map((c) => ({ ...c })).sort((a, b) => canonicalJson4(a) < canonicalJson4(b) ? -1 : 1),
+      entry: projection.entry,
+      protected_gates: [...projection.protected_gates],
+      loops: manifest.loops.map((l) => ({ id: l.id, max_rounds: l.max_rounds })).sort((a, b) => a.id < b.id ? -1 : 1)
+    },
+    team: { run_id: team.run_id, proposal_version: team.proposal_version, proposal_hash: proposalHash, participants },
+    plan: plan2,
+    binding,
+    qa_policy_hash: qaPolicyHash,
+    qa_obligations: qaObligations,
+    role_obligations: roleObligations,
+    unbound_participants: unbound,
+    review_independence: independence,
+    approval: { required: true, via: "guild.team_decision.v1", proposal_hash: proposalHash, participants },
+    ...attachment !== void 0 ? { attachment } : {}
+  };
+  const composition = { ...body2, composition_hash: sha256Of3(body2) };
+  return { ok: true, composition, projection, manifest, ...verification !== void 0 ? { verification } : {} };
+}
+function composePhase(registry, input2) {
+  try {
+    return composeInner(registry, input2, false);
+  } catch (err) {
+    if (err instanceof Abort2) return { ok: false, violations: [err.violation] };
+    throw err;
+  }
+}
+function verifyPhaseComposition(registry, input2, stored) {
+  const fresh = composePhase(registry, input2);
+  if (!fresh.ok) return { current: false, changed: ["recompose-failed"], violations: fresh.violations };
+  let prior;
+  try {
+    const d = detach2(stored, "composition", "invalid-input");
+    if (!isPlain2(d)) return { current: false, changed: ["composition"] };
+    prior = d;
+  } catch (err) {
+    if (err instanceof Abort2) return { current: false, changed: ["composition"] };
+    throw err;
+  }
+  const now2 = fresh.composition;
+  const known2 = new Set(SECTIONS.flatMap(([, ks]) => ks).concat("composition_hash"));
+  if (Object.keys(prior).some((k) => !known2.has(k))) return { current: false, changed: ["composition"] };
+  const changed = SECTIONS.filter(([, ks]) => ks.some((k) => canonicalJson4(prior[k] ?? null) !== canonicalJson4(now2[k] ?? null))).map(([s]) => s);
+  if (!changed.length && prior.composition_hash !== now2.composition_hash) changed.push("composition");
+  return { current: changed.length === 0, changed };
+}
+function phaseDispatchGate(registry, input2, stored, decision) {
+  const currency = verifyPhaseComposition(registry, input2, stored);
+  if (!currency.current) {
+    const why = currency.violations?.length ? `: ${currency.violations.map((v) => v.rule).join(", ")}` : "";
+    return { allowed: false, reason: `phase composition is not current (${currency.changed.join(", ")}${why}) \u2014 recompose and renew team approval` };
+  }
+  let proposal;
+  let decided;
+  try {
+    proposal = detach2(input2.proposal, "proposal", "invalid-team");
+    decided = decision == null ? decision : detach2(decision, "decision", "invalid-input");
+  } catch (err) {
+    if (err instanceof Abort2) return { allowed: false, reason: err.violation.detail };
+    throw err;
+  }
+  return teams2().dispatchGate(proposal, decided);
+}
+var crypto34, CLASS_QUALITY_GATE, PHASE_COMPOSITION_SCHEMA_VERSION, QA_POLICY_SCHEMA_VERSION, PHASE_BINDING_PREFIX, QA_POLICY_KINDS, RESERVED_CAPABILITY_TOKENS, PHASE, SHA_HEX, MAX_INPUT_FILE_BYTES, DETACH_LIMITS, Abort2, sortStr, SECTIONS;
+var init_phase_composition = __esm({
+  "src/domains/lifecycle/phase-composition.ts"() {
+    crypto34 = __toESM(require("node:crypto"));
+    init_kernel();
+    init_security();
+    init_workflow_component_compiler();
+    CLASS_QUALITY_GATE = "product.qa";
+    PHASE_COMPOSITION_SCHEMA_VERSION = "guild.phase_composition.v1";
+    QA_POLICY_SCHEMA_VERSION = "guild.qa_policy.v1";
+    PHASE_BINDING_PREFIX = "guild.phase_binding.v1:";
+    QA_POLICY_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux", "quality", "project_specific"]);
+    RESERVED_CAPABILITY_TOKENS = /* @__PURE__ */ new Set([
+      "d5",
+      "qa",
+      "ops",
+      "d8",
+      "gate",
+      "release",
+      "approve",
+      "approval",
+      "approved",
+      "approver",
+      "privileged",
+      "bypass",
+      "override"
+    ]);
+    PHASE = /^[a-z][a-z0-9-]{0,31}$/;
+    SHA_HEX = /^[0-9a-f]{64}$/;
+    MAX_INPUT_FILE_BYTES = 1024 * 1024;
+    DETACH_LIMITS = { depth: 32, values: 1e5 };
+    Abort2 = class extends Error {
+      constructor(violation) {
+        super(violation.detail);
+        this.violation = violation;
+      }
+      violation;
+    };
+    sortStr = (xs) => [...xs].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+    SECTIONS = [
+      ["workflow", ["schema_version", "phase", "class", "workflow", "role_obligations", "review_independence", "attachment"]],
+      ["team", ["team", "approval", "unbound_participants"]],
+      ["plan", ["plan"]],
+      ["binding", ["binding"]],
+      ["qa_policy", ["qa_policy_hash", "qa_obligations"]]
+    ];
+  }
+});
+
+// src/domains/lifecycle/learning-checkpoint-5.ts
+var CHECKPOINT_VERDICTS, VERDICT_ROUTE;
+var init_learning_checkpoint_5 = __esm({
+  "src/domains/lifecycle/learning-checkpoint-5.ts"() {
+    CHECKPOINT_VERDICTS = Object.freeze([
+      "decision",
+      "playbook_span",
+      "skill_def",
+      "reflect",
+      "none"
+    ]);
+    VERDICT_ROUTE = Object.freeze({
+      decision: "harvest",
+      playbook_span: "curator",
+      skill_def: "curator",
+      reflect: "human-queue",
+      none: "no-op"
+    });
+  }
+});
+
+// src/domains/lifecycle/workflow-graph-load.ts
+function pluginRootFor(explicit) {
+  return explicit ? explicit : resolvePluginRoot(__dirname);
+}
+function readYamlGraph(file) {
+  let text;
+  try {
+    text = fs100.readFileSync(file, "utf8");
+  } catch (err) {
+    throw new WorkflowGraphLoadError(`cannot read class graph at ${file}: ${err.message}`);
+  }
+  let parsed;
+  try {
+    parsed = loadYamlApi().load(text);
+  } catch (err) {
+    throw new WorkflowGraphLoadError(`class graph at ${file} is not valid YAML: ${err.message}`);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new WorkflowGraphLoadError(`class graph at ${file} is not a mapping`);
+  }
+  return parsed;
+}
+function pluginGraphPath(klass, pluginRoot) {
+  const root = pluginRootFor(pluginRoot);
+  for (const dir of PLUGIN_GRAPH_DIRS) {
+    for (const ext of [".yaml", ".yml"]) {
+      const p = path116.join(root, dir, `${klass}${ext}`);
+      if (fs100.existsSync(p)) return p;
+    }
+  }
+  return null;
+}
+function overlayGraphPath(klass, opts = {}) {
+  let storage;
+  try {
+    storage = opts.storage ?? createGuildStorage(opts.cwd ?? process.cwd());
+  } catch {
+    return null;
+  }
+  for (const ext of [".yaml", ".yml"]) {
+    const p = storage.definition(OVERLAY_GRAPH_SEGMENT, `${klass}${ext}`);
+    if (fs100.existsSync(p)) return p;
+  }
+  return null;
+}
+function graphWorkspaceRoot(opts = {}) {
+  if (opts.workspaceRoot !== void 0) return opts.workspaceRoot;
+  if (opts.storage && opts.cwd === void 0) return null;
+  try {
+    return inheritanceRoot(opts.cwd ?? process.cwd());
+  } catch {
+    return null;
+  }
+}
+function loadClassGraph(klass, opts = {}) {
+  if (!WORKFLOW_CLASSES2.includes(klass)) {
+    throw new WorkflowGraphLoadError(`'${klass}' is not one of the five closed classes`);
+  }
+  const defaultPath = pluginGraphPath(klass, opts.pluginRoot);
+  if (!defaultPath) {
+    throw new WorkflowGraphLoadError(`plugin ships no default graph for class '${klass}'`);
+  }
+  const pluginDefault = readYamlGraph(defaultPath);
+  const docCheck = validateWorkflowGraphDocument(pluginDefault);
+  if (!docCheck.ok) {
+    throw new WorkflowGraphLoadError(
+      `plugin default graph ${defaultPath} is invalid: ${docCheck.violations.map((v) => v.detail).join("; ")}`
+    );
+  }
+  const overlayPath = opts.ignoreOverlay ? null : overlayGraphPath(klass, opts);
+  const wsRoot = opts.ignoreOverlay ? null : graphWorkspaceRoot(opts);
+  const workspaceOverlayPath = wsRoot === null ? null : overlayGraphPath(klass, { storage: createGuildStorage(wsRoot, { activeRoot: wsRoot, profile: "standalone" }) });
+  if (!overlayPath && !workspaceOverlayPath) {
+    return { class: klass, graph: pluginDefault, defaultPath, overlayPath: null, workspaceOverlayPath: null };
+  }
+  const layer = (base, file) => {
+    try {
+      return applyWorkflowGraphOverlay(base, readYamlGraph(file));
+    } catch (err) {
+      throw new WorkflowGraphLoadError(err.message.replace(/^guild\.workflow_graph\.v1 overlay rejected/, `guild.workflow_graph.v1 overlay rejected (${file})`));
+    }
+  };
+  let merged = pluginDefault;
+  if (workspaceOverlayPath) merged = layer(merged, workspaceOverlayPath);
+  if (overlayPath) merged = layer(merged, overlayPath);
+  const floor = validateWorkflowGraphOverlay(pluginDefault, merged);
+  if (!floor.ok) {
+    const from = [workspaceOverlayPath, overlayPath].filter(Boolean).join(" + ");
+    throw new WorkflowGraphLoadError(
+      `guild.workflow_graph.v1 overlay rejected (${from}): ${floor.violations.map((v) => v.detail).join("; ")}`
+    );
+  }
+  const mergedDoc = validateWorkflowGraphDocument(merged);
+  if (!mergedDoc.ok) {
+    throw new WorkflowGraphLoadError(
+      `merged graph for '${klass}' is invalid: ${mergedDoc.violations.map((v) => v.detail).join("; ")}`
+    );
+  }
+  checkComponentRefs(klass, merged, opts, wsRoot);
+  return { class: klass, graph: merged, defaultPath, overlayPath, workspaceOverlayPath };
+}
+function checkComponentRefs(klass, graph, opts, wsRoot) {
+  const refs = (graph.nodes ?? []).map((n) => ({ node: n?.id, ref: nodeComponentRef(n) })).filter((r) => r.ref !== null);
+  if (!refs.length) return;
+  const loaded = loadComponentRegistry({ ...opts.cwd !== void 0 ? { cwd: opts.cwd } : {}, ...opts.storage ? { storage: opts.storage } : {}, workspaceRoot: wsRoot });
+  if (!loaded.ok) {
+    throw new WorkflowGraphLoadError(`components for '${klass}' cannot be loaded: ${loaded.violations.map((v) => v.detail).join("; ")}`);
+  }
+  for (const { node, ref } of refs) {
+    if (!loaded.registry.get(ref)) {
+      const known2 = loaded.registry.keys().filter((k) => k.startsWith(`${ref.id}@`));
+      throw new WorkflowGraphLoadError(
+        `node '${String(node)}' of '${klass}' names component ${ref.id}@${ref.version}, which does not exist` + (known2.length ? ` (available: ${known2.join(", ")})` : "")
+      );
+    }
+  }
+}
+function loadAllClassGraphs(opts = {}) {
+  const out = {};
+  for (const klass of WORKFLOW_CLASSES2) {
+    out[klass] = loadClassGraph(klass, opts).graph;
+  }
+  return out;
+}
+var fs100, path116, PLUGIN_GRAPH_DIRS, OVERLAY_GRAPH_SEGMENT, WorkflowGraphLoadError;
+var init_workflow_graph_load = __esm({
+  "src/domains/lifecycle/workflow-graph-load.ts"() {
+    fs100 = __toESM(require("node:fs"));
+    path116 = __toESM(require("node:path"));
+    init_kernel();
+    init_state();
+    init_teams();
+    init_workflow_component_compiler();
+    init_workflow_graph_overlay();
+    PLUGIN_GRAPH_DIRS = Object.freeze([
+      path116.join("src", "surfaces", "graphs"),
+      "graphs"
+    ]);
+    OVERLAY_GRAPH_SEGMENT = "graphs";
+    WorkflowGraphLoadError = class extends Error {
+    };
+  }
+});
+
+// src/domains/lifecycle/workflow-invocation-state.ts
+function positionDirName(pos) {
+  return `${pos.node_id.replace(/:/g, "_")}@${pos.activation}`;
+}
+function refuse5(rule, detail) {
+  throw new Refusal(rule, detail);
+}
+function guard(fn) {
+  try {
+    return { ok: true, value: fn() };
+  } catch (err) {
+    if (err instanceof Refusal) return { ok: false, rule: err.rule, detail: err.detail };
+    throw err;
+  }
+}
+function isPlain3(v) {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+  const p = Object.getPrototypeOf(v);
+  return p === Object.prototype || p === null;
+}
+function detach3(v, rule, where, depth = 0, budget = { left: LIMITS2.inputNodes }) {
+  if (depth > LIMITS2.depth) refuse5(rule, `${where} nests too deeply`);
+  if (--budget.left < 0) refuse5(rule, `${where}: input exceeds ${LIMITS2.inputNodes} values`);
+  if (v === null || typeof v === "string" || typeof v === "boolean") return v;
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) refuse5(rule, `${where} holds a non-finite number`);
+    return v;
+  }
+  if (Array.isArray(v)) {
+    if (Object.getPrototypeOf(v) !== Array.prototype) refuse5(rule, `${where} is not a plain array`);
+    if (v.length > budget.left) refuse5(rule, `${where}: input exceeds ${LIMITS2.inputNodes} values`);
+    const out2 = [];
+    for (let i = 0; i < v.length; i++) {
+      const d = Object.getOwnPropertyDescriptor(v, i);
+      if (!d || !("value" in d)) refuse5(rule, `${where}[${i}] is an accessor or hole`);
+      out2.push(detach3(d.value, rule, `${where}[${i}]`, depth + 1, budget));
+    }
+    return out2;
+  }
+  if (!isPlain3(v)) refuse5(rule, `${where} is not a plain object`);
+  if (Object.getOwnPropertySymbols(v).length) refuse5(rule, `${where} carries symbol keys`);
+  const out = {};
+  for (const k of Object.keys(v)) {
+    const d = Object.getOwnPropertyDescriptor(v, k);
+    if (!("value" in d)) refuse5(rule, `${where}.${k} is an accessor`);
+    if (d.value === void 0) continue;
+    out[k] = detach3(d.value, rule, `${where}.${k}`, depth + 1, budget);
+  }
+  return out;
+}
+function exactKeys3(o, keys, rule, where) {
+  const have = Object.keys(o).sort();
+  const want = [...keys].sort();
+  if (have.length !== want.length || have.some((k, i) => k !== want[i])) refuse5(rule, `${where} keys [${have.join(",")}] != [${want.join(",")}]`);
+}
+function canonicalJson5(value) {
+  if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("non-finite number in canonical JSON");
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) return `[${value.map(canonicalJson5).join(",")}]`;
+  if (isPlain3(value)) {
+    const keys = Object.keys(value).filter((k) => value[k] !== void 0).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson5(value[k])}`).join(",")}}`;
+  }
+  throw new Error(`value of type ${typeof value} is not canonical JSON`);
+}
+function sha256Of4(value) {
+  return `sha256:${crypto35.createHash("sha256").update(canonicalJson5(value), "utf8").digest("hex")}`;
+}
+function invocationStateHash(state) {
+  const { state_hash: _ignored, ...rest } = state;
+  return sha256Of4(rest);
+}
+function idList2(v, max, rule, where) {
+  if (!Array.isArray(v) || v.length > max || !v.every(isId)) refuse5(rule, `${where} must be at most ${max} ids`);
+  const sorted = [...new Set(v)].sort();
+  if (sorted.length !== v.length) refuse5(rule, `${where} repeats an id`);
+  return sorted;
+}
+function evidenceList(v, rule, where) {
+  if (!Array.isArray(v) || v.length > LIMITS2.evidence) refuse5(rule, `${where} must be at most ${LIMITS2.evidence} evidence refs`);
+  const out = v.map((e, i) => {
+    if (!isPlain3(e)) refuse5(rule, `${where}[${i}] is not {name, sha256}`);
+    exactKeys3(e, ["name", "sha256"], rule, `${where}[${i}]`);
+    if (!isId(e.name) || !isHash(e.sha256)) refuse5(rule, `${where}[${i}] needs an id name and a sha256:<hex> digest`);
+    return { name: e.name, sha256: e.sha256 };
+  });
+  const sorted = [...out].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0);
+  if (new Set(sorted.map((e) => e.name)).size !== sorted.length) refuse5(rule, `${where} repeats an evidence name`);
+  return sorted;
+}
+function loopBody(p, entry, exit) {
+  const fwd = /* @__PURE__ */ new Map();
+  const rev = /* @__PURE__ */ new Map();
+  for (const e of p.edges) {
+    if (e.on === "repeat") continue;
+    fwd.set(e.from, [...fwd.get(e.from) ?? [], e.to]);
+    rev.set(e.to, [...rev.get(e.to) ?? [], e.from]);
+  }
+  const reach = (start, g) => {
+    const seen = /* @__PURE__ */ new Set([start]);
+    const todo = [start];
+    while (todo.length) for (const n of g.get(todo.pop()) ?? []) if (!seen.has(n)) seen.add(n), todo.push(n);
+    return seen;
+  };
+  const a = reach(entry, fwd);
+  const b = reach(exit, rev);
+  return [...a].filter((n) => b.has(n)).sort();
+}
+function basisOf(raw) {
+  const b = detach3(raw, "invalid-input", "basis", 0, { left: LIMITS2.fileNodes });
+  const p = b?.projection;
+  const m = b?.manifest;
+  if (!isPlain3(p) || !isPlain3(m)) refuse5("invalid-input", "basis must carry a compiled projection and manifest");
+  if (p.schema_version !== "guild.stack.workflow-projection.v2" || m.schema_version !== "guild.workflow_compile_manifest.v1") refuse5("invalid-input", "basis is not a W01 compile result");
+  for (const k of ["definition_hash", "policy_hash", "expanded_hash"]) {
+    if (!isHash(p[k]) || p[k] !== m[k]) refuse5("invalid-input", `projection and manifest disagree on ${k}`);
+  }
+  if (!isHash(p.compiler_hash) || !isPlain3(m.compiler) || m.compiler.hash !== p.compiler_hash) refuse5("invalid-input", "projection and manifest disagree on compiler_hash");
+  if (!Array.isArray(p.nodes) || !Array.isArray(p.edges) || !Array.isArray(m.loops)) refuse5("invalid-input", "basis lacks nodes, edges or loops");
+  const expanded = sha256Of4({ nodes: p.nodes, edges: p.edges, entry: p.entry, protected_gates: p.protected_gates });
+  if (expanded !== p.expanded_hash) refuse5("invalid-input", "projection graph does not match its expanded_hash");
+  const nodeIds2 = new Set(p.nodes.map((n) => n.id));
+  const loops = m.loops.map((l) => {
+    if (!isId(l.id) || !nodeIds2.has(l.entry) || !nodeIds2.has(l.exit) || !isInt(l.max_rounds, 1)) refuse5("invalid-input", `manifest loop ${String(l?.id)} is malformed`);
+    return { id: l.id, entry: l.entry, exit: l.exit, max_rounds: l.max_rounds, until: l.until, body: loopBody(p, l.entry, l.exit), parent: null };
+  });
+  if (new Set(loops.map((l) => l.id)).size !== loops.length) refuse5("invalid-input", "manifest repeats a loop id");
+  loops.forEach((b2, i) => {
+    let best = null;
+    loops.forEach((a, j) => {
+      if (j === i || !b2.body.every((n) => a.body.includes(n))) return;
+      if (a.body.length === b2.body.length && j < i) return;
+      if (!best || a.body.length < best.size || a.body.length === best.size && j < best.j) best = { j, size: a.body.length };
+    });
+    b2.parent = best ? loops[best.j].id : null;
+  });
+  return {
+    workflow: { source_id: p.workflow.source_id, id: p.workflow.id },
+    class: p.class,
+    definition_hash: p.definition_hash,
+    compiler_hash: p.compiler_hash,
+    policy_hash: p.policy_hash,
+    expanded_hash: p.expanded_hash,
+    loops: loops.sort((x, y) => x.id < y.id ? -1 : 1)
+  };
+}
+function satisfied(c, r) {
+  switch (c.kind) {
+    case "outcome":
+      return r.outcome === c.equals;
+    case "no_unresolved_questions":
+      return r.unresolved_questions.length === 0;
+    case "obligations_accepted":
+      return r.obligations_accepted;
+    case "artifact_present":
+      return r.artifacts.includes(c.name);
+    case "all_of":
+      return c.conditions.every((x) => satisfied(x, r));
+    case "any_of":
+      return c.conditions.some((x) => satisfied(x, r));
+    default:
+      return false;
+  }
+}
+function derive(inv, loop) {
+  if (inv.cancel_reason !== null) return { state: "cancelled", escalation: null };
+  const last = inv.rounds[inv.rounds.length - 1];
+  if (!last || last.status === "started") return { state: "active", escalation: null };
+  if (last.unresolved_questions.length === 0 && satisfied(loop.until, last)) return { state: "accepted", escalation: null };
+  if (inv.rounds.length >= inv.max_rounds) {
+    return { state: "blocked", escalation: { kind: "budget-exhausted", round: last.round, unresolved_questions: [...last.unresolved_questions] } };
+  }
+  return { state: "active", escalation: null };
+}
+function invocationIdFor(loopId, parent) {
+  return `inv:${crypto35.createHash("sha256").update(canonicalJson5({ loop: loopId, parent }), "utf8").digest("hex").slice(0, 32)}`;
+}
+function checkRound(r, n, last, where) {
+  if (!isPlain3(r)) refuse5(C, `${where} is not an object`);
+  exactKeys3(r, ROUND_KEYS, C, where);
+  if (r.round !== n) refuse5(C, `${where} is round ${String(r.round)}, expected ${n}`);
+  if (r.status !== "started" && r.status !== "completed") refuse5(C, `${where} has status ${String(r.status)}`);
+  if (r.status === "started" && !last) refuse5(C, `${where} is still started but a later round exists`);
+  const q = idList2(r.unresolved_questions, LIMITS2.questions, C, `${where}.unresolved_questions`);
+  const ev = evidenceList(r.evidence, C, `${where}.evidence`);
+  const art = idList2(r.artifacts, LIMITS2.artifacts, C, `${where}.artifacts`);
+  if (typeof r.obligations_accepted !== "boolean") refuse5(C, `${where}.obligations_accepted is not boolean`);
+  if (r.status === "started") {
+    if (r.outcome !== null || q.length || ev.length || art.length || r.obligations_accepted) refuse5(C, `${where} is started but carries results`);
+  } else if (!isId(r.outcome)) refuse5(C, `${where} has no outcome id`);
+  if (canonicalJson5(q) !== canonicalJson5(r.unresolved_questions) || canonicalJson5(ev) !== canonicalJson5(r.evidence) || canonicalJson5(art) !== canonicalJson5(r.artifacts)) {
+    refuse5(C, `${where} lists are not in canonical order`);
+  }
+  return r;
+}
+function checkSteps(s, position) {
+  const has = POSITION_KEYS.filter((k) => k in s);
+  if (position === void 0) {
+    if (has.length) refuse5(C, "a run-level snapshot carries node-attached fields");
+    return;
+  }
+  if (has.length !== POSITION_KEYS.length) refuse5(C, "a node-attached snapshot lacks its position, steps or carried_from");
+  if (!isPlain3(s.position) || s.position.node_id !== position.node_id || s.position.activation !== position.activation) {
+    refuse5(C, `snapshot is not for node ${position.node_id} activation ${position.activation}`);
+  }
+  if (s.carried_from !== null && (!isPlain3(s.carried_from) || !isId(s.carried_from.run_id) || !isInt(s.carried_from.activation, 0))) refuse5(C, "carried_from malformed");
+  if (!Array.isArray(s.steps) || s.steps.length > LIMITS2.invocations) refuse5(C, "steps malformed");
+  const seen = /* @__PURE__ */ new Set();
+  let inFlight = 0;
+  s.steps.forEach((st, i) => {
+    const where = `steps[${i}]`;
+    if (!isPlain3(st)) refuse5(C, `${where} is not an object`);
+    exactKeys3(st, STEP_KEYS, C, where);
+    if (!isId(st.node_id) || typeof st.iteration !== "string" || !ITERATION.test(st.iteration)) refuse5(C, `${where} key malformed`);
+    const key = `${st.node_id}|${st.iteration}`;
+    if (seen.has(key)) refuse5(C, `${where} repeats step ${key}`);
+    seen.add(key);
+    if (st.status === "started") {
+      inFlight++;
+      if (st.outcome !== null || st.receipt !== null) refuse5(C, `${where} is started but carries results`);
+    } else if (st.status !== "completed" || !isId(st.outcome)) refuse5(C, `${where} status or outcome malformed`);
+    if (st.receipt !== null && (!isPlain3(st.receipt) || typeof st.receipt.path !== "string" || !isHash(st.receipt.sha256))) refuse5(C, `${where} receipt malformed`);
+    if (st.carried_from !== null && (!isPlain3(st.carried_from) || !isId(st.carried_from.run_id) || !isInt(st.carried_from.activation, 0))) refuse5(C, `${where} carried_from malformed`);
+  });
+  if (inFlight > 1) refuse5(C, "more than one step is in flight");
+}
+function checkState(raw, runId, position) {
+  if (!isPlain3(raw)) refuse5(C, "snapshot is not an object");
+  const optional = position === void 0 ? [] : POSITION_KEYS;
+  exactKeys3(Object.fromEntries(Object.entries(raw).filter(([k]) => !optional.includes(k))), STATE_KEYS, C, "snapshot");
+  const s = raw;
+  if (s.schema_version !== WORKFLOW_INVOCATION_STATE_SCHEMA) refuse5(C, `schema ${String(s.schema_version)}`);
+  if (s.run_id !== runId) refuse5(C, `snapshot belongs to run ${String(s.run_id)}`);
+  if (!isInt(s.seq, 1)) refuse5(C, "seq must be a positive integer");
+  if (s.prev_state_hash !== null && !isHash(s.prev_state_hash)) refuse5(C, "prev_state_hash malformed");
+  checkSteps(s, position);
+  if (s.seq === 1 !== (s.prev_state_hash === null)) refuse5(C, "only the first snapshot has no predecessor");
+  if (!isHash(s.state_hash) || s.state_hash !== invocationStateHash(s)) refuse5(C, "self-hash does not match the snapshot");
+  if (!isPlain3(s.basis) || s.basis_hash !== sha256Of4(s.basis)) refuse5(C, "basis_hash does not match the basis");
+  if (!Array.isArray(s.basis.loops)) refuse5(C, "basis has no loop table");
+  const loops = new Map(s.basis.loops.map((l) => [l.id, l]));
+  if (s.previous !== null) {
+    if (!isPlain3(s.previous)) refuse5(C, "previous is malformed");
+    exactKeys3(s.previous, ["definition_hash", "basis_hash", "state_hash", "reason", "open_questions", "cancelled_invocations"], C, "previous");
+  }
+  if (!Array.isArray(s.invocations) || s.invocations.length > LIMITS2.invocations) refuse5(C, "invocations malformed");
+  const byId = /* @__PURE__ */ new Map();
+  s.invocations.forEach((inv, i) => {
+    const where = `invocations[${i}]`;
+    if (!isPlain3(inv)) refuse5(C, `${where} is not an object`);
+    exactKeys3(inv, INV_KEYS, C, where);
+    const loop = loops.get(inv.loop_id);
+    if (!loop) refuse5(C, `${where} names unknown loop ${String(inv.loop_id)}`);
+    if (inv.node_id !== loop.entry) refuse5(C, `${where} node is not the loop entry`);
+    if (inv.max_rounds !== loop.max_rounds) refuse5(C, `${where} max_rounds ${String(inv.max_rounds)} differs from the pinned ${loop.max_rounds}`);
+    if (inv.definition_hash !== s.basis.definition_hash) refuse5(C, `${where} started under another definition`);
+    if (!isHash(inv.subject_hash)) refuse5(C, `${where} subject_hash malformed`);
+    if (inv.parent !== null) {
+      if (!isPlain3(inv.parent) || !isId(inv.parent.invocation_id) || !isInt(inv.parent.round, 1)) refuse5(C, `${where} parent malformed`);
+      exactKeys3(inv.parent, ["invocation_id", "round"], C, `${where}.parent`);
+    }
+    if (inv.id !== invocationIdFor(inv.loop_id, inv.parent)) refuse5(C, `${where} id is not derived from its loop and parent`);
+    if (byId.has(inv.id)) refuse5(C, `${where} repeats id ${inv.id}`);
+    if (inv.cancel_reason !== null && (typeof inv.cancel_reason !== "string" || inv.cancel_reason.length === 0 || inv.cancel_reason.length > LIMITS2.reason)) refuse5(C, `${where} cancel_reason malformed`);
+    if (!Array.isArray(inv.rounds) || inv.rounds.length > inv.max_rounds) refuse5(C, `${where} has more rounds than its bound`);
+    inv.rounds.forEach((r, k) => checkRound(r, k + 1, k === inv.rounds.length - 1, `${where}.rounds[${k}]`));
+    const d = derive(inv, loop);
+    if (inv.state !== d.state || canonicalJson5(inv.escalation) !== canonicalJson5(d.escalation)) refuse5(C, `${where} records ${String(inv.state)} but its rounds say ${d.state}`);
+    if (inv.parent === null && loop.parent !== null) refuse5(C, `${where} opens nested loop ${loop.id} without a parent`);
+    if (inv.parent !== null) {
+      const parent = byId.get(inv.parent.invocation_id);
+      if (!parent) refuse5(C, `${where} parent ${inv.parent.invocation_id} is not an earlier invocation`);
+      if (inv.parent.round > parent.rounds.length) refuse5(C, `${where} parent round was never begun`);
+      if (loop.parent !== parent.loop_id) refuse5(C, `${where} loop's structural parent is ${String(loop.parent)}, not ${parent.loop_id}`);
+    }
+    byId.set(inv.id, inv);
+  });
+  if (!Array.isArray(s.stack) || !s.stack.every(isId) || new Set(s.stack).size !== s.stack.length) refuse5(C, "stack malformed");
+  const open = s.invocations.filter((i) => i.state === "active" || i.state === "blocked").map((i) => i.id).sort();
+  if (canonicalJson5([...s.stack].sort()) !== canonicalJson5(open)) refuse5(C, "stack does not hold exactly the open invocations");
+  s.stack.forEach((id3, k) => {
+    const inv = byId.get(id3);
+    if (k === 0) {
+      if (inv.parent !== null) refuse5(C, "stack bottom has a parent");
+      return;
+    }
+    const below = byId.get(s.stack[k - 1]);
+    const lastBelow = below.rounds[below.rounds.length - 1];
+    if (inv.parent?.invocation_id !== below.id || !lastBelow || lastBelow.status !== "started" || lastBelow.round !== inv.parent.round) {
+      refuse5(C, `stack entry ${id3} is not running inside the in-flight round of ${below.id}`);
+    }
+    if (below.state !== "active") refuse5(C, `stack entry ${id3} sits on a non-active parent`);
+  });
+  return s;
+}
+function paths(ctx) {
+  if (!isPlain3(ctx) || typeof ctx.root !== "string" || typeof ctx.runDir !== "string" || !isId(ctx.run_id)) refuse5("invalid-input", "context needs root, runDir and an id run_id");
+  if (!path117.isAbsolute(ctx.root) || !path117.isAbsolute(ctx.runDir)) refuse5("invalid-input", "root and runDir must be absolute");
+  const runRel = path117.relative(ctx.root, ctx.runDir);
+  if (runRel === "" || runRel.startsWith("..") || path117.isAbsolute(runRel)) refuse5("path-not-contained", `run dir ${ctx.runDir} is not inside ${ctx.root}`);
+  const c = checkContained(ctx.root, runRel);
+  if (isRefused(c)) refuse5("path-not-contained", `run dir ${ctx.runDir} [${c.code}]`);
+  let rel3 = runRel;
+  if (ctx.position !== void 0) {
+    const pos = ctx.position;
+    if (!isPlain3(pos) || !isId(pos.node_id) || !isInt(pos.activation, 0)) refuse5("invalid-input", "position needs an id node_id and a non-negative activation");
+    rel3 = path117.join(runRel, INVOCATION_COMPONENTS_DIR, positionDirName(pos));
+  }
+  return { snap: path117.join(rel3, INVOCATION_STATE_FILE), head: path117.join(rel3, INVOCATION_HEAD_FILE), lock: path117.join(rel3, INVOCATION_LOCK_FILE) };
+}
+function readContained2(root, rel3, max) {
+  const c = checkContained(root, rel3, { requireRegularFileLeaf: true });
+  if (isRefused(c)) refuse5("path-not-contained", `${rel3} [${c.code}]`);
+  let st;
+  try {
+    st = fs101.lstatSync(c.realPath);
+  } catch {
+    return null;
+  }
+  if (!st.isFile()) refuse5("path-not-contained", `${rel3} is not a regular file`);
+  if (st.size > max) refuse5(C, `${rel3} exceeds ${max} bytes`);
+  let fd;
+  try {
+    fd = fs101.openSync(c.realPath, fs101.constants.O_RDONLY | fs101.constants.O_NOFOLLOW);
+  } catch {
+    refuse5("path-not-contained", `${rel3} could not be opened without following a link`);
+  }
+  try {
+    const fst = fs101.fstatSync(fd);
+    if (!fst.isFile() || fst.ino !== st.ino || fst.dev !== st.dev) refuse5("path-not-contained", `${rel3} changed while it was read`);
+    if (fst.size > max) refuse5(C, `${rel3} exceeds ${max} bytes`);
+    return fs101.readFileSync(fd, "utf8");
+  } finally {
+    fs101.closeSync(fd);
+  }
+}
+function parseJson(text, what) {
+  try {
+    return detach3(JSON.parse(text), C, what, 0, { left: LIMITS2.fileNodes });
+  } catch (err) {
+    if (err instanceof Refusal) throw err;
+    refuse5(C, `${what} is not JSON`);
+  }
+}
+function readState(ctx, settle = false) {
+  const p = paths(ctx);
+  const headText = readContained2(ctx.root, p.head, LIMITS2.headBytes);
+  const snapText = readContained2(ctx.root, p.snap, LIMITS2.fileBytes);
+  if (snapText === null && headText === null) return null;
+  if (headText === null) refuse5("state-missing", "the head file is gone; refusing to trust an unanchored snapshot");
+  const h = parseJson(headText, "head");
+  if (!isPlain3(h)) refuse5(C, "head is not an object");
+  exactKeys3(h, ["schema_version", "run_id", "seq", "state_hash", "prev_state_hash", "phase"], C, "head");
+  if (h.phase !== "pending" && h.phase !== "committed") refuse5(C, "head phase malformed");
+  if (h.schema_version !== WORKFLOW_INVOCATION_HEAD_SCHEMA || h.run_id !== ctx.run_id || !isInt(h.seq, 1) || !isHash(h.state_hash)) refuse5(C, "head malformed");
+  if (h.prev_state_hash !== null && !isHash(h.prev_state_hash)) refuse5(C, "head malformed");
+  if (h.seq === 1 !== (h.prev_state_hash === null)) refuse5(C, "only the first head has no predecessor");
+  if (snapText === null) {
+    if (h.seq === 1 && h.phase === "pending") return null;
+    refuse5("state-missing", "the head names a snapshot that is gone; refusing to restart the loop budget");
+  }
+  const state = checkState(parseJson(snapText, "snapshot"), ctx.run_id, ctx.position);
+  const exact = h.seq === state.seq && h.state_hash === state.state_hash && h.prev_state_hash === state.prev_state_hash;
+  const predecessor = h.phase === "pending" && h.seq === state.seq + 1 && h.prev_state_hash === state.state_hash;
+  if (exact || predecessor) {
+    if (settle && h.phase === "pending") writeHead(ctx, state, "committed");
+    return state;
+  }
+  refuse5("state-stale", `snapshot seq ${state.seq} is not the one the head (seq ${String(h.seq)}) names`);
+}
+function writeHead(ctx, st, phase) {
+  assertLockHeld(ctx);
+  const h = { schema_version: WORKFLOW_INVOCATION_HEAD_SCHEMA, run_id: ctx.run_id, seq: st.seq, state_hash: st.state_hash, prev_state_hash: st.prev_state_hash, phase };
+  const w = writeContainedFile(ctx.root, paths(ctx).head, Buffer.from(JSON.stringify(h, null, 2) + "\n", "utf8"));
+  if (!w.written) refuse5(w.code === "write-failed" ? "write-failed" : "path-not-contained", `head: ${w.detail ?? w.code}`);
+}
+function persist(ctx, prev, next, opts) {
+  const p = paths(ctx);
+  const full = { ...next, seq: (prev?.seq ?? 0) + 1, prev_state_hash: prev?.state_hash ?? null, state_hash: "" };
+  full.state_hash = invocationStateHash(full);
+  checkState(JSON.parse(JSON.stringify(full)), ctx.run_id, ctx.position);
+  const bytes = Buffer.from(JSON.stringify(full, null, 2) + "\n", "utf8");
+  const cap = Math.min(LIMITS2.fileBytes, isInt(opts.maxStateBytes, 1) ? opts.maxStateBytes : LIMITS2.fileBytes);
+  if (bytes.length > cap) refuse5("capacity-exceeded", `the next snapshot is ${bytes.length} bytes; the cap is ${cap}. Nothing was written \u2014 escalate or replan`);
+  const head = (phase) => Buffer.from(JSON.stringify({ schema_version: WORKFLOW_INVOCATION_HEAD_SCHEMA, run_id: ctx.run_id, seq: full.seq, state_hash: full.state_hash, prev_state_hash: full.prev_state_hash, phase }, null, 2) + "\n", "utf8");
+  const write = (rel3, b, what) => {
+    assertLockHeld(ctx);
+    const w = writeContainedFile(ctx.root, rel3, b);
+    if (!w.written) refuse5(w.code === "write-failed" ? "write-failed" : "path-not-contained", `${what}: ${w.detail ?? w.code}`);
+  };
+  write(p.head, head("pending"), "head");
+  opts.faults?.afterHead?.();
+  write(p.snap, bytes, "snapshot");
+  opts.faults?.afterSnapshot?.();
+  write(p.head, head("committed"), "head commit");
+  return full;
+}
+function assertLockHeld(ctx) {
+  const lock = paths(ctx).lock;
+  let text = null;
+  try {
+    text = readContained2(ctx.root, lock, LIMITS2.lockBytes);
+  } catch {
+    text = null;
+  }
+  const holder = text === null ? null : parseLockHolder(text);
+  if (!heldLock || holder === null || holder.token !== heldLock.holder.token) refuse5("state-locked", `run ${ctx.run_id} lock is not held by this controller`);
+}
+function withLock2(ctx, fn, opts = {}) {
+  const p = paths(ctx);
+  const prep = prepareContainedWrite(ctx.root, p.lock, { requireRegularFileLeaf: true });
+  if (isRefused(prep)) refuse5("path-not-contained", `lock: [${prep.code}]`);
+  let handle;
+  try {
+    const seen = opts.faults?.afterDeadLockHolderSeen;
+    handle = acquireExclusion(prep.realPath, { timeoutMs: 0, ...seen ? { faults: { afterDeadHolderSeen: () => seen() } } : {} });
+  } catch (err) {
+    if (err instanceof StableLockTimeoutError) {
+      const who = err.holder ? ` by ${err.holder.pid === process.pid ? "this process" : `controller pid ${err.holder.pid}`}` : "";
+      refuse5("state-locked", `run ${ctx.run_id} is held${who} (${err.reason})${err.clearCommand ? `; ${err.clearCommand}` : ""}`);
+    }
+    refuse5("write-failed", `lock: ${err.message}`);
+  }
+  const outer = heldLock;
+  heldLock = handle;
+  try {
+    assertLockHeld(ctx);
+    return fn();
+  } finally {
+    heldLock = outer;
+    releaseExclusion(handle);
+  }
+}
+function loadBound(ctx, raw, settle = false) {
+  const basis = basisOf(raw);
+  const state = readState(ctx, settle);
+  if (!state) refuse5("no-state", "no invocation state on this run; call initInvocationState first");
+  if (state.basis_hash !== sha256Of4(basis)) {
+    refuse5("replan-required", `run state is bound to definition ${state.basis.definition_hash}; the current basis is ${basis.definition_hash} \u2014 replan explicitly`);
+  }
+  return { state, basis };
+}
+function body(s) {
+  const pos = s.position !== void 0 ? { position: s.position, steps: s.steps ?? [], carried_from: s.carried_from ?? null } : {};
+  return clone({ schema_version: s.schema_version, run_id: s.run_id, basis: s.basis, basis_hash: s.basis_hash, stack: s.stack, invocations: s.invocations, previous: s.previous, ...pos });
+}
+function positionFields(ctx) {
+  return ctx.position !== void 0 ? { position: { node_id: ctx.position.node_id, activation: ctx.position.activation }, steps: [], carried_from: null } : {};
+}
+function findInv(s, id3) {
+  if (!isId(id3)) refuse5("invalid-input", "invocation_id must be an id");
+  const inv = s.invocations.find((i) => i.id === id3);
+  if (!inv) refuse5("unknown-invocation", `no invocation ${id3}`);
+  return inv;
+}
+function loopOf(basis, id3) {
+  const l = basis.loops.find((x) => x.id === id3);
+  if (!l) refuse5("unknown-loop", `the compiled workflow has no loop ${id3}`);
+  return l;
+}
+function requireTop(s, id3) {
+  if (s.stack[s.stack.length - 1] !== id3) refuse5("not-top-of-stack", `${id3} is not the innermost open invocation (top is ${s.stack[s.stack.length - 1] ?? "none"})`);
+}
+function input(raw, keys, optional = []) {
+  const v = detach3(raw, "invalid-input", "input");
+  if (!isPlain3(v)) refuse5("invalid-input", "input is not an object");
+  const extra = Object.keys(v).filter((k) => !keys.includes(k) && !optional.includes(k));
+  const missing = keys.filter((k) => !(k in v));
+  if (extra.length || missing.length) refuse5("invalid-input", `input keys: missing [${missing.join(",")}], unknown [${extra.join(",")}]`);
+  return v;
+}
+function initInvocationState(ctx, raw, opts = {}) {
+  return guard(() => withLock2(ctx, () => {
+    const basis = basisOf(raw);
+    const existing = readState(ctx, true);
+    if (existing) {
+      if (existing.basis_hash !== sha256Of4(basis)) refuse5("replan-required", "the run already holds state for another definition");
+      refuse5("state-exists", "the run already holds invocation state; resume it");
+    }
+    return persist(ctx, null, { schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA, run_id: ctx.run_id, basis, basis_hash: sha256Of4(basis), stack: [], invocations: [], previous: null, ...positionFields(ctx) }, opts);
+  }, opts));
+}
+function loadInvocationState(ctx, raw) {
+  return guard(() => loadBound(ctx, raw).state);
+}
+function openInvocation(ctx, raw, rawIn, opts = {}) {
+  return guard(() => withLock2(ctx, () => {
+    const { state } = loadBound(ctx, raw, true);
+    const inp = input(rawIn, ["loop_id", "subject_hash"], ["parent"]);
+    if (!isId(inp.loop_id) || !isHash(inp.subject_hash)) refuse5("invalid-input", "loop_id must be an id and subject_hash a sha256:<hex> digest");
+    const loop = loopOf(state.basis, inp.loop_id);
+    let parent = null;
+    if (inp.parent !== void 0) {
+      if (!isPlain3(inp.parent)) refuse5("invalid-input", "parent must be {invocation_id, round}");
+      exactKeys3(inp.parent, ["invocation_id", "round"], "invalid-input", "parent");
+      if (!isInt(inp.parent.round, 1)) refuse5("invalid-input", "parent.round must be a positive integer");
+      parent = { invocation_id: findInv(state, inp.parent.invocation_id).id, round: inp.parent.round };
+    }
+    const id3 = invocationIdFor(loop.id, parent);
+    if (!ID3.test(id3)) refuse5("invalid-input", `invocation id ${id3} exceeds the C8 id pattern`);
+    const existing = state.invocations.find((i) => i.id === id3);
+    if (existing) {
+      if (existing.subject_hash !== inp.subject_hash) refuse5("invocation-conflict", `${id3} already runs on subject ${existing.subject_hash}`);
+      return existing;
+    }
+    if (parent === null) {
+      if (state.stack.length) refuse5("parent-required", `${loop.id} opens inside ${state.stack[state.stack.length - 1]}; name it as parent`);
+      if (loop.parent !== null) refuse5("parent-required", `${loop.id} sits inside loop ${loop.parent}`);
+    } else {
+      const p = findInv(state, parent.invocation_id);
+      if (loop.parent !== p.loop_id) refuse5("invalid-input", `${loop.id} is not directly inside loop ${p.loop_id}`);
+      requireTop(state, p.id);
+      const last = p.rounds[p.rounds.length - 1];
+      if (p.state !== "active" || !last || last.status !== "started" || last.round !== parent.round) refuse5("no-round-in-flight", `${p.id} round ${parent.round} is not in flight`);
+    }
+    if (state.invocations.length >= LIMITS2.invocations) refuse5("invalid-input", "invocation limit reached");
+    const inv = {
+      id: id3,
+      loop_id: loop.id,
+      node_id: loop.entry,
+      parent,
+      max_rounds: loop.max_rounds,
+      definition_hash: state.basis.definition_hash,
+      subject_hash: inp.subject_hash,
+      state: "active",
+      escalation: null,
+      cancel_reason: null,
+      rounds: []
+    };
+    const next = body(state);
+    next.invocations.push(inv);
+    next.stack.push(id3);
+    persist(ctx, state, next, opts);
+    return inv;
+  }, opts));
+}
+function beginRound(ctx, raw, rawIn, opts = {}) {
+  return guard(() => withLock2(ctx, () => {
+    const { state } = loadBound(ctx, raw, true);
+    const inp = input(rawIn, ["invocation_id", "expected_round"]);
+    if (!isInt(inp.expected_round, 1)) refuse5("invalid-input", "expected_round must be a positive integer");
+    const inv = findInv(state, inp.invocation_id);
+    if (inv.state === "accepted" || inv.state === "cancelled") refuse5("invocation-closed", `${inv.id} is ${inv.state}`);
+    if (inv.state === "blocked") refuse5("budget-exhausted", `${inv.id} spent ${inv.max_rounds} of ${inv.max_rounds} rounds with unresolved questions; escalate, cancel or replan`);
+    const last = inv.rounds[inv.rounds.length - 1];
+    if (last && last.status === "started") refuse5("round-in-flight", `${inv.id} round ${last.round} is already in flight; await it, never re-run it`);
+    requireTop(state, inv.id);
+    const n = inv.rounds.length + 1;
+    if (inp.expected_round !== n) refuse5("round-mismatch", `${inv.id} would begin round ${n}, caller expected ${String(inp.expected_round)}`);
+    if (n > inv.max_rounds) refuse5("budget-exhausted", `${inv.id} has no rounds left`);
+    const next = body(state);
+    const target = findInv(next, inv.id);
+    target.rounds.push({ round: n, status: "started", outcome: null, unresolved_questions: [], evidence: [], obligations_accepted: false, artifacts: [] });
+    persist(ctx, state, next, opts);
+    return { invocation_id: inv.id, round: n };
+  }, opts));
+}
+function completeRound(ctx, raw, rawIn, opts = {}) {
+  return guard(() => withLock2(ctx, () => {
+    const { state } = loadBound(ctx, raw, true);
+    const inp = input(rawIn, ["invocation_id", "round", "outcome", "unresolved_questions", "evidence"], ["obligations_accepted", "artifacts"]);
+    if (!isInt(inp.round, 1) || !isId(inp.outcome)) refuse5("invalid-input", "round must be a positive integer and outcome an id");
+    if (inp.obligations_accepted !== void 0 && typeof inp.obligations_accepted !== "boolean") refuse5("invalid-input", "obligations_accepted must be boolean");
+    const record = {
+      round: inp.round,
+      status: "completed",
+      outcome: inp.outcome,
+      unresolved_questions: idList2(inp.unresolved_questions, LIMITS2.questions, "invalid-input", "unresolved_questions"),
+      evidence: evidenceList(inp.evidence, "invalid-input", "evidence"),
+      obligations_accepted: inp.obligations_accepted === true,
+      artifacts: idList2(inp.artifacts ?? [], LIMITS2.artifacts, "invalid-input", "artifacts")
+    };
+    const inv = findInv(state, inp.invocation_id);
+    const prior = inv.rounds[inp.round - 1];
+    if (prior && prior.status === "completed") {
+      if (canonicalJson5(prior) === canonicalJson5(record)) return { state: inv.state, escalation: inv.escalation, replayed: true };
+      refuse5("round-already-completed", `${inv.id} round ${inp.round} already completed with a different result`);
+    }
+    if (inv.state !== "active") refuse5("invocation-closed", `${inv.id} is ${inv.state}`);
+    const last = inv.rounds[inv.rounds.length - 1];
+    if (!last || last.status !== "started" || last.round !== inp.round) refuse5("no-round-in-flight", `${inv.id} round ${inp.round} is not in flight`);
+    requireTop(state, inv.id);
+    const next = body(state);
+    const target = findInv(next, inv.id);
+    target.rounds[inp.round - 1] = record;
+    const d = derive(target, loopOf(next.basis, target.loop_id));
+    target.state = d.state;
+    target.escalation = d.escalation;
+    if (d.state === "accepted") next.stack.pop();
+    persist(ctx, state, next, opts);
+    return { state: d.state, escalation: d.escalation, replayed: false };
+  }, opts));
+}
+function replanInvocationState(ctx, raw, rawIn, opts = {}) {
+  return guard(() => withLock2(ctx, () => {
+    const basis = basisOf(raw);
+    const inp = input(rawIn, ["reason"]);
+    if (typeof inp.reason !== "string" || inp.reason.trim() === "" || inp.reason.length > LIMITS2.reason) refuse5("invalid-input", `reason must be 1..${LIMITS2.reason} chars`);
+    const old = readState(ctx, true);
+    if (!old) refuse5("no-state", "nothing to replan; initialise instead");
+    const basisHash = sha256Of4(basis);
+    if (old.basis_hash === basisHash) refuse5("replan-unchanged", "the basis is unchanged; resume the existing invocations");
+    const openInv = old.invocations.filter((i) => i.state === "active" || i.state === "blocked");
+    const questions = /* @__PURE__ */ new Set();
+    for (const i of openInv) for (const q of lastCompleted(i)) questions.add(q);
+    const previous = {
+      definition_hash: old.basis.definition_hash,
+      basis_hash: old.basis_hash,
+      state_hash: old.state_hash,
+      reason: inp.reason,
+      open_questions: [...questions].sort(),
+      cancelled_invocations: openInv.map((i) => i.id).sort()
+    };
+    return persist(ctx, old, { schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA, run_id: ctx.run_id, basis, basis_hash: basisHash, stack: [], invocations: [], previous, ...positionFields(ctx) }, opts);
+  }, opts));
+}
+function lastCompleted(inv) {
+  for (let k = inv.rounds.length - 1; k >= 0; k--) if (inv.rounds[k].status === "completed") return inv.rounds[k].unresolved_questions;
+  return [];
+}
+function stepKeyOf(raw) {
+  const inp = input(raw, ["node_id", "iteration"]);
+  if (!isId(inp.node_id) || typeof inp.iteration !== "string" || !ITERATION.test(inp.iteration)) refuse5("invalid-input", "step needs an id node_id and an iteration key");
+  return { node_id: inp.node_id, iteration: inp.iteration };
+}
+function requirePosition(ctx) {
+  if (ctx.position === void 0) refuse5("invalid-input", "step records belong to a node-attached component; the context names no position");
+}
+function beginStep(ctx, raw, rawIn, opts = {}) {
+  return guard(() => withLock2(ctx, () => {
+    requirePosition(ctx);
+    const { state, basis } = loadBound(ctx, raw, true);
+    const key = stepKeyOf(rawIn);
+    const nodeIds2 = new Set((raw.projection.nodes ?? []).map((n) => n.id));
+    if (!nodeIds2.has(key.node_id)) refuse5("unknown-step", `the component has no step ${key.node_id}`);
+    void basis;
+    const steps = state.steps ?? [];
+    const prior = steps.find((s) => s.node_id === key.node_id && s.iteration === key.iteration);
+    if (prior?.status === "completed") refuse5("step-completed", `step ${key.node_id} (${key.iteration || "top"}) is already complete`);
+    if (prior?.status === "started") refuse5("step-in-flight", `step ${key.node_id} is already in flight; resume it`);
+    const other = steps.find((s) => s.status === "started");
+    if (other) refuse5("step-in-flight", `step ${other.node_id} is in flight; complete it first`);
+    const rec = { node_id: key.node_id, iteration: key.iteration, status: "started", outcome: null, receipt: null, carried_from: null };
+    const next = body(state);
+    next.steps = [...next.steps ?? [], rec];
+    persist(ctx, state, next, opts);
+    return rec;
+  }, opts));
+}
+function completeStep(ctx, raw, rawIn, opts = {}) {
+  return guard(() => withLock2(ctx, () => {
+    requirePosition(ctx);
+    const { state } = loadBound(ctx, raw, true);
+    const inp = input(rawIn, ["node_id", "iteration", "outcome", "receipt"]);
+    const key = stepKeyOf({ node_id: inp.node_id, iteration: inp.iteration });
+    if (!isId(inp.outcome)) refuse5("invalid-input", "outcome must be an id");
+    const receipt2 = inp.receipt;
+    if (receipt2 !== null && (!isPlain3(receipt2) || typeof receipt2.path !== "string" || receipt2.path === "" || !isHash(receipt2.sha256))) refuse5("invalid-input", "receipt must be {path, sha256}");
+    const steps = state.steps ?? [];
+    const idx = steps.findIndex((s) => s.node_id === key.node_id && s.iteration === key.iteration);
+    const prior = idx < 0 ? void 0 : steps[idx];
+    const rec = { node_id: key.node_id, iteration: key.iteration, status: "completed", outcome: inp.outcome, receipt: receipt2 === null ? null : { path: receipt2.path, sha256: receipt2.sha256 }, carried_from: null };
+    if (prior?.status === "completed") {
+      if (canonicalJson5({ ...prior, carried_from: null }) === canonicalJson5(rec)) return prior;
+      refuse5("step-completed", `step ${key.node_id} already completed with a different result`);
+    }
+    if (prior?.status !== "started") refuse5("no-step-in-flight", `step ${key.node_id} (${key.iteration || "top"}) was never begun`);
+    const next = body(state);
+    next.steps[idx] = rec;
+    persist(ctx, state, next, opts);
+    return rec;
+  }, opts));
+}
+function initContinuedInvocationState(ctx, raw, seed, opts = {}) {
+  return guard(() => withLock2(ctx, () => {
+    requirePosition(ctx);
+    const basis = basisOf(raw);
+    if (readState(ctx, true)) refuse5("state-exists", "the activation already holds state; resume it");
+    const from = { run_id: seed.from.run_id, activation: seed.from.activation };
+    const steps = seed.steps.filter((s) => s.status === "completed").map((s) => ({ ...clone(s), carried_from: s.carried_from ?? from }));
+    return persist(ctx, null, {
+      schema_version: WORKFLOW_INVOCATION_STATE_SCHEMA,
+      run_id: ctx.run_id,
+      basis,
+      basis_hash: sha256Of4(basis),
+      stack: [...seed.stack],
+      invocations: clone([...seed.invocations]),
+      previous: null,
+      position: { node_id: ctx.position.node_id, activation: ctx.position.activation },
+      steps,
+      carried_from: from
+    }, opts);
+  }, opts));
+}
+function readPositionState(ctx) {
+  return guard(() => {
+    requirePosition(ctx);
+    return readState(ctx);
+  });
+}
+var crypto35, fs101, path117, WORKFLOW_INVOCATION_STATE_SCHEMA, WORKFLOW_INVOCATION_HEAD_SCHEMA, INVOCATION_STATE_FILE, INVOCATION_HEAD_FILE, INVOCATION_LOCK_FILE, INVOCATION_COMPONENTS_DIR, LIMITS2, ID3, HASH, Refusal, isId, isHash, isInt, STATE_KEYS, POSITION_KEYS, STEP_KEYS, ITERATION, INV_KEYS, ROUND_KEYS, C, heldLock, clone;
+var init_workflow_invocation_state = __esm({
+  "src/domains/lifecycle/workflow-invocation-state.ts"() {
+    crypto35 = __toESM(require("node:crypto"));
+    fs101 = __toESM(require("node:fs"));
+    path117 = __toESM(require("node:path"));
+    init_kernel();
+    init_state();
+    WORKFLOW_INVOCATION_STATE_SCHEMA = "guild.workflow_invocation_state.v1";
+    WORKFLOW_INVOCATION_HEAD_SCHEMA = "guild.workflow_invocation_head.v1";
+    INVOCATION_STATE_FILE = "workflow-invocations.json";
+    INVOCATION_HEAD_FILE = "workflow-invocations.head.json";
+    INVOCATION_LOCK_FILE = "workflow-invocations.lock";
+    INVOCATION_COMPONENTS_DIR = "components";
+    LIMITS2 = Object.freeze({ inputNodes: 4096, fileNodes: 4 << 20, fileBytes: 4 << 20, headBytes: 4096, lockBytes: 4096, invocations: 1e3, questions: 64, evidence: 64, artifacts: 64, reason: 500, depth: 16 });
+    ID3 = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+    HASH = /^sha256:[a-f0-9]{64}$/;
+    Refusal = class extends Error {
+      constructor(rule, detail) {
+        super(`${rule}: ${detail}`);
+        this.rule = rule;
+        this.detail = detail;
+      }
+      rule;
+      detail;
+    };
+    isId = (v) => typeof v === "string" && ID3.test(v);
+    isHash = (v) => typeof v === "string" && HASH.test(v);
+    isInt = (v, min) => typeof v === "number" && Number.isInteger(v) && v >= min;
+    STATE_KEYS = ["schema_version", "run_id", "seq", "prev_state_hash", "basis", "basis_hash", "stack", "invocations", "previous", "state_hash"];
+    POSITION_KEYS = ["position", "steps", "carried_from"];
+    STEP_KEYS = ["node_id", "iteration", "status", "outcome", "receipt", "carried_from"];
+    ITERATION = /^[A-Za-z0-9:#/._-]{0,1024}$/;
+    INV_KEYS = ["id", "loop_id", "node_id", "parent", "max_rounds", "definition_hash", "subject_hash", "state", "escalation", "cancel_reason", "rounds"];
+    ROUND_KEYS = ["round", "status", "outcome", "unresolved_questions", "evidence", "obligations_accepted", "artifacts"];
+    C = "state-corrupt";
+    heldLock = null;
+    clone = (v) => JSON.parse(JSON.stringify(v));
+  }
+});
+
+// src/domains/lifecycle/workflow-dispatch.ts
+function refuse6(code, detail) {
+  throw new ComponentDispatchError(code, detail);
+}
+function canonical2(v) {
+  if (Array.isArray(v)) return `[${v.map(canonical2).join(",")}]`;
+  if (v !== null && typeof v === "object") {
+    const o = v;
+    return `{${Object.keys(o).filter((k) => o[k] !== void 0).sort().map((k) => `${JSON.stringify(k)}:${canonical2(o[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(v);
+}
+function readJson4(file) {
+  try {
+    return JSON.parse(fs102.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function writeRunFile(file, bytes, flag2 = "w") {
+  guardRunWrite(file, () => {
+    fs102.mkdirSync(path118.dirname(file), { recursive: true });
+    if (flag2 === "wx") {
+      fs102.writeFileSync(file, bytes, { encoding: "utf8", flag: "wx" });
+      return;
+    }
+    const tmp = `${file}.${process.pid}.${crypto36.randomBytes(4).toString("hex")}.tmp`;
+    fs102.writeFileSync(tmp, bytes, "utf8");
+    fs102.renameSync(tmp, file);
+  });
+}
+function appendRunLine(file, record) {
+  guardRunWrite(file, () => {
+    fs102.mkdirSync(path118.dirname(file), { recursive: true });
+    fs102.appendFileSync(file, JSON.stringify(record) + "\n", "utf8");
+  });
+}
+function attachedWorkflowId(klass, nodeId) {
+  return { source_id: "project", id: `${klass}.${nodeId}`.replace(/[^A-Za-z0-9._:-]/g, "-") };
+}
+function attachedPhaseInput(req) {
+  const node = (req.graph.nodes ?? []).find((n) => n?.id === req.node_id);
+  const ref = nodeComponentRef(node);
+  if (!ref) refuse6("no-component", `node '${req.node_id}' of '${req.class}' names no component`);
+  return {
+    phase: req.phase,
+    class: req.class,
+    workflow: req.workflow ?? attachedWorkflowId(req.class, req.node_id),
+    root: ref,
+    proposal: req.proposal,
+    plan: req.plan,
+    qa_policy: req.qa_policy,
+    attachment: { graph: req.graph, node_id: req.node_id }
+  };
+}
+function runCursor(runDir2) {
+  return lastRoutingRecord(runDir2)?.cursor_after ?? readWorkflowCursor(runDir2);
+}
+function componentAtCursor(runDir2, loadGraph) {
+  const cursor = runCursor(runDir2);
+  if (!cursor) return null;
+  const graph = loadGraph(cursor.class);
+  const ref = nodeComponentRef((graph.nodes ?? []).find((n) => n?.id === cursor.node_id));
+  return ref ? { cursor, graph, ref } : null;
+}
+function admitComponent(ctx) {
+  const at = componentAtCursor(ctx.runDir, ctx.loadGraph);
+  if (!at) {
+    const c = runCursor(ctx.runDir);
+    if (!c) refuse6("no-cursor", "the run has no workflow cursor; bind a class first");
+    refuse6("no-component", `node '${c.node_id}' names no component`);
+  }
+  const activation = nodeActivation(ctx.runDir, at.cursor.node_id);
+  if (activation === null) refuse6("not-journaled", "a component runs only in a journaled run, whose routing record names the activation");
+  const input2 = attachedPhaseInput({
+    phase: ctx.phase.phase,
+    class: at.cursor.class,
+    graph: at.graph,
+    node_id: at.cursor.node_id,
+    proposal: ctx.phase.proposal,
+    plan: ctx.phase.plan,
+    qa_policy: ctx.phase.qa_policy,
+    ...ctx.phase.workflow ? { workflow: ctx.phase.workflow } : {}
+  });
+  const verdict = phaseDispatchGate(ctx.registry, input2, ctx.phase.approved, ctx.phase.decision);
+  if (!verdict.allowed) refuse6("dispatch-refused", verdict.reason ?? "phase dispatch gate refused");
+  const composed = composePhase(ctx.registry, input2);
+  if (!composed.ok || !composed.composition.attachment) {
+    refuse6("compose-failed", composed.ok ? "composition carries no attachment" : composed.violations.map((v) => `${v.rule}: ${v.detail}`).join("; "));
+  }
+  return {
+    cursor: at.cursor,
+    graph: at.graph,
+    position: { node_id: at.cursor.node_id, activation },
+    attachment: composed.composition.attachment,
+    composition: composed.composition,
+    execution: composed.projection,
+    manifest: composed.manifest,
+    basis: { projection: composed.projection, manifest: composed.manifest }
+  };
+}
+function storeCtx(ctx, position) {
+  return { root: ctx.root, runDir: ctx.runDir, run_id: ctx.run_id, position };
+}
+function positionDir(runDir2, position) {
+  return path118.join(runDir2, INVOCATION_COMPONENTS_DIR, positionDirName(position));
+}
+function nodeActivations(runDir2, nodeId) {
+  const prefix = `${nodeId.replace(/:/g, "_")}@`;
+  let names;
+  try {
+    names = fs102.readdirSync(path118.join(runDir2, INVOCATION_COMPONENTS_DIR));
+  } catch {
+    return [];
+  }
+  return names.filter((n) => n.startsWith(prefix) && /^\d+$/.test(n.slice(prefix.length))).map((n) => Number(n.slice(prefix.length))).sort((a, b) => a - b);
+}
+function nextComponentAction(state, projection, manifest, exit) {
+  const byId = new Map(projection.nodes.map((n) => [n.id, n]));
+  const nextOf = new Map(projection.edges.filter((e) => e.on === "next").map((e) => [e.from, e.to]));
+  const loops = state.basis.loops;
+  const sizeOf = (id3) => loops.find((l) => l.id === id3).body.length;
+  const steps = state.steps ?? [];
+  const ctxStack = [];
+  let cur = projection.entry;
+  let guard2 = 0;
+  while (cur !== void 0) {
+    if (++guard2 > 1e4) return { kind: "blocked", invocation_id: "", detail: "position walk did not terminate" };
+    const entering = loops.filter((l) => l.entry === cur && !ctxStack.some((f) => f.loop === l.id)).sort((a, b) => sizeOf(b.id) - sizeOf(a.id));
+    let skipped = false;
+    for (const l of entering) {
+      const top = ctxStack[ctxStack.length - 1];
+      const parent = top ? { invocation_id: top.inv, round: top.round } : null;
+      const id3 = invocationIdFor(l.id, parent);
+      const inv = state.invocations.find((i) => i.id === id3);
+      if (!inv) return { kind: "open-loop", loop_id: l.id, parent };
+      if (inv.state === "accepted") {
+        cur = nextOf.get(l.exit);
+        skipped = true;
+        break;
+      }
+      if (inv.state === "blocked" || inv.state === "cancelled") return { kind: "blocked", invocation_id: inv.id, detail: `loop ${l.id} is ${inv.state}` };
+      const last = inv.rounds[inv.rounds.length - 1];
+      if (!last || last.status === "completed") return { kind: "begin-round", invocation_id: inv.id, round: inv.rounds.length + 1 };
+      ctxStack.push({ loop: l.id, exit: l.exit, inv: inv.id, round: last.round });
+    }
+    if (skipped) continue;
+    const node = byId.get(cur);
+    if (!node) return { kind: "blocked", invocation_id: "", detail: `step ${String(cur)} is not in the component` };
+    const iteration = ctxStack.map((f) => `${f.inv}#${f.round}`).join("/");
+    const step = steps.find((s) => s.node_id === cur && s.iteration === iteration);
+    if (!step) return { kind: "begin-step", node_id: node.id, iteration, effect: node.effect, role: node.role };
+    if (step.status === "started") return { kind: "resume-step", node_id: node.id, iteration, effect: node.effect, role: node.role };
+    let leftLoop = false;
+    while (ctxStack.length && ctxStack[ctxStack.length - 1].exit === cur) {
+      const f = ctxStack[ctxStack.length - 1];
+      const inv = state.invocations.find((i) => i.id === f.inv);
+      const round = inv.rounds[f.round - 1];
+      if (round && round.status === "started") return { kind: "complete-round", invocation_id: inv.id, round: f.round };
+      if (inv.state === "blocked" || inv.state === "cancelled") return { kind: "blocked", invocation_id: inv.id, detail: `loop ${f.loop} is ${inv.state}` };
+      if (inv.state === "active") return { kind: "begin-round", invocation_id: inv.id, round: inv.rounds.length + 1 };
+      ctxStack.pop();
+      leftLoop = true;
+    }
+    void leftLoop;
+    cur = nextOf.get(cur);
+  }
+  void manifest;
+  return { kind: "exit", outcome: exit };
+}
+function subjectHash(ctx, position, loopId) {
+  return sha5(canonical2({ run: ctx.run_id, node: position.node_id, activation: position.activation, loop: loopId }));
+}
+function must(r) {
+  if (!r.ok) refuse6("state-refused", `${r.rule}: ${r.detail}`);
+  return r.value;
+}
+function parkedRunOf(root, runDir2) {
+  const id3 = readRunMeta(runDir2)?.continues ?? null;
+  if (id3 === null) return null;
+  const loc = locateRunDir(root, id3);
+  return loc ? { run_id: id3, dir: loc.dir } : null;
+}
+function runLineage(root, runDir2, runId) {
+  const out = [{ run_id: runId, dir: runDir2 }];
+  const seen = /* @__PURE__ */ new Set([runId]);
+  let at = runDir2;
+  for (let i = 0; i < 64; i++) {
+    const p = parkedRunOf(root, at);
+    if (!p || seen.has(p.run_id)) break;
+    out.push(p);
+    seen.add(p.run_id);
+    at = p.dir;
+  }
+  return out;
+}
+function receiptCurrent(root, s) {
+  if (s.receipt === null) return true;
+  try {
+    return sha5(fs102.readFileSync(path118.resolve(root, s.receipt.path))) === s.receipt.sha256;
+  } catch {
+    return false;
+  }
+}
+function initPosition(ctx, adm) {
+  const sctx = storeCtx(ctx, adm.position);
+  const fresh = (reason) => {
+    must(initInvocationState(sctx, adm.basis));
+    return { carried: false, from: null, reason };
+  };
+  const earlier = nodeActivations(ctx.runDir, adm.position.node_id).filter((a) => a !== adm.position.activation);
+  if (earlier.length) return fresh("a later entry into the node starts a new activation");
+  const parked = parkedRunOf(ctx.root, ctx.runDir);
+  if (!parked) return fresh("the run continues no parked run");
+  const acts = nodeActivations(parked.dir, adm.position.node_id);
+  const last = acts[acts.length - 1];
+  if (last === void 0) return fresh(`the parked run never entered ${adm.position.node_id}`);
+  const from = { run_id: parked.run_id, activation: last };
+  const prior = readPositionState({ root: ctx.root, runDir: parked.dir, run_id: parked.run_id, position: { node_id: adm.position.node_id, activation: last } });
+  if (!prior.ok || prior.value === null) return fresh(`the parked state cannot be read${prior.ok ? "" : `: ${prior.detail}`}`);
+  const p = prior.value;
+  if (p.basis.definition_hash !== adm.execution.definition_hash || p.basis.expanded_hash !== adm.execution.expanded_hash) {
+    return fresh(`the component changed since ${parked.run_id} (projection ${p.basis.expanded_hash} \u2192 ${adm.execution.expanded_hash})`);
+  }
+  const steps = (p.steps ?? []).filter((s) => s.status === "completed" && receiptCurrent(ctx.root, s));
+  must(initContinuedInvocationState(sctx, adm.basis, { from, steps, invocations: p.invocations, stack: p.stack }));
+  return { carried: true, from, reason: `carried from ${parked.run_id} activation ${last}` };
+}
+function writeAttachmentRecord(ctx, adm, carry) {
+  const rec = {
+    schema_version: COMPONENT_ATTACHMENT_RECORD_SCHEMA,
+    run_id: ctx.run_id,
+    phase: ctx.phase.phase,
+    position: adm.position,
+    attachment: adm.attachment,
+    composition_hash: adm.composition.composition_hash,
+    definition_hash: adm.execution.definition_hash,
+    expanded_hash: adm.execution.expanded_hash,
+    qa_obligations: adm.composition.qa_obligations,
+    carry
+  };
+  writeRunFile(path118.join(positionDir(ctx.runDir, adm.position), ATTACHMENT_RECORD_FILE), JSON.stringify(rec, null, 2) + "\n");
+  return rec;
+}
+function readAttachmentRecords(runDir2) {
+  let names;
+  try {
+    names = fs102.readdirSync(path118.join(runDir2, INVOCATION_COMPONENTS_DIR)).sort();
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const n of names) {
+    const r = readJson4(path118.join(runDir2, INVOCATION_COMPONENTS_DIR, n, ATTACHMENT_RECORD_FILE));
+    if (r && r.schema_version === COMPONENT_ATTACHMENT_RECORD_SCHEMA) out.push(r);
+  }
+  return out.sort((a, b) => a.position.activation - b.position.activation);
+}
+function enterComponent(ctx) {
+  const adm = admitComponent(ctx);
+  const sctx = storeCtx(ctx, adm.position);
+  let carry = null;
+  const existing = readPositionState(sctx);
+  if (!existing.ok) refuse6("state-refused", `${existing.rule}: ${existing.detail}`);
+  if (existing.value === null) {
+    carry = initPosition(ctx, adm);
+    writeAttachmentRecord(ctx, adm, carry);
+  } else if (existing.value.basis.definition_hash !== adm.execution.definition_hash || existing.value.basis.expanded_hash !== adm.execution.expanded_hash) {
+    must(replanInvocationState(sctx, adm.basis, { reason: `approved composition ${adm.composition.composition_hash} changed the component (${existing.value.basis.expanded_hash} -> ${adm.execution.expanded_hash})` }));
+    carry = { carried: false, from: null, reason: "the component changed under a new approval; it starts from its first step" };
+    writeAttachmentRecord(ctx, adm, carry);
+  }
+  for (let i = 0; i < 64; i++) {
+    const state = must(loadInvocationState(sctx, adm.basis));
+    const next = nextComponentAction(state, adm.execution, adm.manifest, adm.attachment.exit);
+    if (next.kind === "open-loop") {
+      must(openInvocation(sctx, adm.basis, { loop_id: next.loop_id, subject_hash: subjectHash(ctx, adm.position, next.loop_id), ...next.parent ? { parent: next.parent } : {} }));
+      continue;
+    }
+    if (next.kind === "begin-round") {
+      must(beginRound(sctx, adm.basis, { invocation_id: next.invocation_id, expected_round: next.round }));
+      continue;
+    }
+    return { admission: adm, state, next, carry };
+  }
+  refuse6("state-refused", "loop bookkeeping did not settle");
+}
+function beginComponentStep(ctx, input2) {
+  const st = enterComponent(ctx);
+  const next = st.next;
+  if (next.kind !== "begin-step" && next.kind !== "resume-step" || next.node_id !== input2.node_id || next.iteration !== input2.iteration) {
+    refuse6("not-next-step", `the component's next action is ${canonical2(next)}, not step ${input2.node_id}`);
+  }
+  const obligation = st.admission.composition.role_obligations.flatMap((r) => r.nodes).find((n) => n.node_id === input2.node_id);
+  if (!obligation || !obligation.eligible.includes(input2.participant)) {
+    refuse6("participant-not-eligible", `${input2.participant} is not eligible for step ${input2.node_id} (eligible: ${obligation?.eligible.join(", ") ?? "none"})`);
+  }
+  if (JUDGE_EFFECTS.has(next.effect)) {
+    const conflict = reviewerConflicts(ctx.root, ctx.runDir, ctx.run_id, input2.participant, input2.subjects ?? []);
+    if (conflict.length) refuse6("reviewer-is-author", `${input2.participant} authored ${conflict.map((c) => `${c.lane} (${c.run_id} ${c.node}@${c.activation})`).join(", ")}; a reviewer cannot judge its own work`);
+  }
+  if (next.kind === "begin-step") must(beginStep(storeCtx(ctx, st.admission.position), st.admission.basis, { node_id: input2.node_id, iteration: input2.iteration }));
+  if (input2.delivery) stageLaneDelivery(ctx.runDir, { ...input2.delivery, run_id: ctx.run_id });
+  return enterComponent(ctx);
+}
+function completeComponentStep(ctx, input2) {
+  const st = enterComponent(ctx);
+  const next = st.next;
+  if (next.kind !== "resume-step" || next.node_id !== input2.node_id || next.iteration !== input2.iteration) {
+    refuse6("not-next-step", `step ${input2.node_id} is not in flight (next: ${canonical2(next)})`);
+  }
+  if (!SAFE.test(input2.lane) || !input2.authors.length || !input2.authors.every((a) => SAFE.test(a))) refuse6("invalid-input", "lane and authors must be ids");
+  const abs = path118.resolve(ctx.root, input2.receipt);
+  const rel3 = path118.relative(ctx.root, abs);
+  if (rel3.startsWith("..") || path118.isAbsolute(rel3)) refuse6("invalid-input", `receipt ${input2.receipt} is outside the project`);
+  let bytes;
+  try {
+    bytes = fs102.readFileSync(abs);
+  } catch {
+    refuse6("receipt-missing", `receipt ${input2.receipt} does not exist`);
+  }
+  const receipt2 = { path: rel3.split(path118.sep).join("/"), sha256: sha5(bytes) };
+  must(completeStep(storeCtx(ctx, st.admission.position), st.admission.basis, { node_id: input2.node_id, iteration: input2.iteration, outcome: input2.outcome, receipt: receipt2 }));
+  appendRunLine(path118.join(ctx.runDir, AUTHORSHIP_FILE), {
+    schema_version: AUTHORSHIP_RECORD_SCHEMA,
+    run_id: ctx.run_id,
+    lane: input2.lane,
+    receipt: receipt2,
+    authors: [...new Set(input2.authors)].sort(),
+    authoring: AUTHOR_EFFECTS.has(next.effect),
+    effect: next.effect,
+    node: st.admission.position.node_id,
+    activation: st.admission.position.activation,
+    step: input2.node_id,
+    iteration: input2.iteration,
+    component: st.admission.attachment.component,
+    recorded_at: (/* @__PURE__ */ new Date()).toISOString()
+  });
+  return enterComponent(ctx);
+}
+function completeComponentRound(ctx, input2) {
+  const st = enterComponent(ctx);
+  if (st.next.kind !== "complete-round") refuse6("not-next-step", `no loop round awaits completion (next: ${canonical2(st.next)})`);
+  must(completeRound(storeCtx(ctx, st.admission.position), st.admission.basis, {
+    invocation_id: st.next.invocation_id,
+    round: st.next.round,
+    outcome: input2.outcome,
+    unresolved_questions: input2.unresolved_questions ?? [],
+    evidence: [],
+    ...input2.obligations_accepted !== void 0 ? { obligations_accepted: input2.obligations_accepted } : {}
+  }));
+  return enterComponent(ctx);
+}
+function exitComponent(ctx) {
+  const st = enterComponent(ctx);
+  if (st.next.kind !== "exit") refuse6("component-in-progress", `the component has not finished (next: ${canonical2(st.next)})`);
+  return routeJournaled(ctx.runDir, {
+    root: ctx.root,
+    decision: { outcome: st.next.outcome, node_id: st.admission.position.node_id, reason: `component ${st.admission.attachment.component.id}@${st.admission.attachment.component.version} exited` },
+    loadGraph: ctx.loadGraph,
+    classGraphs: classGraphsOf2(ctx.loadGraph)
+  });
+}
+function classGraphsOf2(loadGraph) {
+  const out = {};
+  for (const k of WORKFLOW_CLASSES2) {
+    try {
+      out[k] = loadGraph(k);
+    } catch {
+    }
+  }
+  return out;
+}
+function latestActivationReceipts(root, runDir2, runId, nodeId) {
+  const acts = nodeActivations(runDir2, nodeId);
+  const last = acts[acts.length - 1];
+  if (last === void 0) return [];
+  const r = readPositionState({ root, runDir: runDir2, run_id: runId, position: { node_id: nodeId, activation: last } });
+  if (!r.ok || r.value === null) return [];
+  return (r.value.steps ?? []).filter((s) => s.status === "completed" && s.receipt !== null).map((s) => ({ node: nodeId, activation: last, step: s.node_id, iteration: s.iteration, receipt: s.receipt, carried_from: s.carried_from }));
+}
+function activationReceiptRefs(root, runDir2, runId) {
+  const nodes = [...new Set(readAttachmentRecords(runDir2).map((r) => r.position.node_id))].sort();
+  const latest = /* @__PURE__ */ new Set();
+  const older = /* @__PURE__ */ new Set();
+  for (const node of nodes) {
+    for (const r of latestActivationReceipts(root, runDir2, runId, node)) latest.add(r.receipt.path);
+    const acts = nodeActivations(runDir2, node);
+    for (const a of acts.slice(0, -1)) {
+      const st = readPositionState({ root, runDir: runDir2, run_id: runId, position: { node_id: node, activation: a } });
+      if (!st.ok || st.value === null) continue;
+      for (const s of st.value.steps ?? []) if (s.status === "completed" && s.receipt !== null) older.add(s.receipt.path);
+    }
+  }
+  return { latest: [...latest].sort(), superseded: new Set([...older].filter((p) => !latest.has(p))) };
+}
+function readLineageAuthorship(root, runDir2, runId) {
+  const out = [];
+  for (const r of runLineage(root, runDir2, runId)) {
+    let text = "";
+    try {
+      text = fs102.readFileSync(path118.join(r.dir, AUTHORSHIP_FILE), "utf8");
+    } catch {
+      continue;
+    }
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        const rec = JSON.parse(line);
+        if (rec.schema_version === AUTHORSHIP_RECORD_SCHEMA) out.push(rec);
+      } catch {
+      }
+    }
+  }
+  return out;
+}
+function reviewerConflicts(root, runDir2, runId, reviewer, subjects) {
+  const want = new Set(subjects);
+  return readLineageAuthorship(root, runDir2, runId).filter((r) => r.authoring && r.authors.includes(reviewer) && (want.size === 0 || want.has(r.lane)));
+}
+function acceptAssurance(root, runDir2, runId, input2) {
+  if (!SAFE.test(input2.kind) || !SAFE.test(input2.reviewer)) refuse6("invalid-input", "kind and reviewer must be ids");
+  const conflict = reviewerConflicts(root, runDir2, runId, input2.reviewer, input2.subjects);
+  if (conflict.length) refuse6("reviewer-is-author", `${input2.reviewer} authored ${conflict.map((c) => c.lane).join(", ")}; its ${input2.kind} review cannot be accepted`);
+  let report = null;
+  if (input2.report !== void 0) {
+    try {
+      report = { path: input2.report, sha256: sha5(fs102.readFileSync(path118.resolve(root, input2.report))) };
+    } catch {
+      refuse6("receipt-missing", `assurance report ${input2.report} does not exist`);
+    }
+  }
+  const rec = { schema_version: ASSURANCE_ACCEPTANCE_SCHEMA, run_id: runId, kind: input2.kind, reviewer: input2.reviewer, subjects: [...input2.subjects].sort(), report, accepted_at: (/* @__PURE__ */ new Date()).toISOString() };
+  writeRunFile(path118.join(runDir2, ASSURANCE_DIR, `${input2.kind}.json`), JSON.stringify(rec, null, 2) + "\n");
+  return rec;
+}
+function assuranceUnmet(runDir2) {
+  const owed = /* @__PURE__ */ new Set();
+  for (const r of readAttachmentRecords(runDir2)) {
+    for (const o of r.qa_obligations) if (o.status === "class-gate") owed.add(o.kind);
+  }
+  return [...owed].filter((k) => {
+    const a = readJson4(path118.join(runDir2, ASSURANCE_DIR, `${k}.json`));
+    return !(a && a.schema_version === ASSURANCE_ACCEPTANCE_SCHEMA && a.kind === k);
+  }).sort();
+}
+function componentRouteGuard(input2) {
+  const cursor = runCursor(input2.runDir);
+  if (!cursor) return null;
+  const outcome = String(input2.decision?.outcome ?? "");
+  let graph;
+  try {
+    graph = input2.loadGraph(cursor.class);
+  } catch {
+    return null;
+  }
+  const node = (graph.nodes ?? []).find((n) => n?.id === cursor.node_id);
+  const ref = nodeComponentRef(node);
+  if (ref) {
+    const records = readAttachmentRecords(input2.runDir).filter((r) => r.position.node_id === cursor.node_id);
+    const activation = nodeActivation(input2.runDir, cursor.node_id);
+    const rec = records.find((r) => r.position.activation === activation);
+    const exit = rec?.attachment.exit ?? "next";
+    if (outcome === exit) {
+      return {
+        refusal: "component-in-progress",
+        detail: `node ${cursor.node_id} runs component ${ref.id}@${ref.version}; it leaves on '${exit}' only through the component's exit`
+      };
+    }
+  }
+  if (cursor.node_id === CLASS_QUALITY_GATE && (outcome === "next" || outcome === "skip")) {
+    const unmet = assuranceUnmet(input2.runDir);
+    if (unmet.length) {
+      return { refusal: "assurance-missing", detail: `${CLASS_QUALITY_GATE} cannot pass: no accepted ${unmet.join(", ")} review for this run's components` };
+    }
+  }
+  return null;
+}
+function stageLaneDelivery(runDir2, input2) {
+  if (!SAFE.test(input2.agent) || !SAFE.test(input2.lane_id)) refuse6("invalid-input", "agent and lane_id must be ids");
+  const rec = { schema_version: LANE_DELIVERY_SCHEMA, run_id: input2.run_id, agent: input2.agent, lane_id: input2.lane_id, bundle: input2.bundle, staged_at: (/* @__PURE__ */ new Date()).toISOString() };
+  const name = `${Date.now().toString().padStart(15, "0")}-${crypto36.randomBytes(3).toString("hex")}.${input2.agent}.json`;
+  const file = path118.join(runDir2, DELIVERY_DIR, name);
+  writeRunFile(file, JSON.stringify(rec, null, 2) + "\n", "wx");
+  return file;
+}
+var crypto36, fs102, path118, COMPONENT_ATTACHMENT_RECORD_SCHEMA, AUTHORSHIP_RECORD_SCHEMA, ASSURANCE_ACCEPTANCE_SCHEMA, LANE_DELIVERY_SCHEMA, ATTACHMENT_RECORD_FILE, AUTHORSHIP_FILE, ASSURANCE_DIR, DELIVERY_DIR, AUTHOR_EFFECTS, JUDGE_EFFECTS, LANE_DELIVERY_MAX_BYTES, SAFE, ComponentDispatchError, sha5;
+var init_workflow_dispatch = __esm({
+  "src/domains/lifecycle/workflow-dispatch.ts"() {
+    crypto36 = __toESM(require("node:crypto"));
+    fs102 = __toESM(require("node:fs"));
+    path118 = __toESM(require("node:path"));
+    init_state();
+    init_phase_composition();
+    init_run_meta();
+    init_transition_journal();
+    init_workflow_component_compiler();
+    init_workflow_graph_overlay();
+    init_workflow_invocation_state();
+    init_workflow_router();
+    COMPONENT_ATTACHMENT_RECORD_SCHEMA = "guild.component_attachment.v1";
+    AUTHORSHIP_RECORD_SCHEMA = "guild.authorship.v1";
+    ASSURANCE_ACCEPTANCE_SCHEMA = "guild.assurance_acceptance.v1";
+    LANE_DELIVERY_SCHEMA = "guild.lane_delivery.v1";
+    ATTACHMENT_RECORD_FILE = "attachment.json";
+    AUTHORSHIP_FILE = "authorship.jsonl";
+    ASSURANCE_DIR = "assurance";
+    DELIVERY_DIR = "deliveries";
+    AUTHOR_EFFECTS = /* @__PURE__ */ new Set(["write", "privileged_operation", "release"]);
+    JUDGE_EFFECTS = /* @__PURE__ */ new Set(["review", "gate"]);
+    LANE_DELIVERY_MAX_BYTES = 6 * 1024;
+    SAFE = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$/;
+    ComponentDispatchError = class extends Error {
+      constructor(code, detail) {
+        super(`${code}: ${detail}`);
+        this.code = code;
+        this.name = "ComponentDispatchError";
+      }
+      code;
+    };
+    sha5 = (v) => `sha256:${crypto36.createHash("sha256").update(v).digest("hex")}`;
+  }
+});
+
 // src/domains/lifecycle/plan-lanes.ts
 function readPlanLaneEntries(guildRoot, slug) {
   const map = /* @__PURE__ */ new Map();
   let raw;
   try {
-    raw = fs100.readFileSync(path116.join(durableGuildDir(guildRoot), "plan", `${slug}.md`), "utf8");
+    raw = fs103.readFileSync(path119.join(durableGuildDir(guildRoot), "plan", `${slug}.md`), "utf8");
   } catch {
     return map;
   }
@@ -52087,11 +54754,11 @@ function readPlanLaneEntries(guildRoot, slug) {
   }
   return map;
 }
-var fs100, path116;
+var fs103, path119;
 var init_plan_lanes = __esm({
   "src/domains/lifecycle/plan-lanes.ts"() {
-    fs100 = __toESM(require("node:fs"));
-    path116 = __toESM(require("node:path"));
+    fs103 = __toESM(require("node:fs"));
+    path119 = __toESM(require("node:path"));
     init_state();
   }
 });
@@ -52261,18 +54928,18 @@ function gateInstanceId(gate, phase) {
   return phase === void 0 ? gate : `${gate}@${phase}`;
 }
 function refOf(root, abs) {
-  const runs = posix5(path117.relative(root, path117.join(durableGuildDir(root), "runs")));
-  const r = posix5(path117.relative(root, abs));
+  const runs = posix5(path120.relative(root, path120.join(durableGuildDir(root), "runs")));
+  const r = posix5(path120.relative(root, abs));
   return r.startsWith(`${runs}/_archive/`) ? `${runs}/${r.slice(runs.length + "/_archive/".length)}` : r;
 }
 function fileOfRef(root, ref) {
-  const runs = posix5(path117.relative(root, path117.join(durableGuildDir(root), "runs")));
+  const runs = posix5(path120.relative(root, path120.join(durableGuildDir(root), "runs")));
   if (ref.startsWith(`${runs}/`)) {
     const [id3, ...rest] = ref.slice(runs.length + 1).split("/");
     const located = id3 === void 0 ? null : locateRunDir(root, id3);
-    if (located !== null) return path117.join(located.dir, ...rest);
+    if (located !== null) return path120.join(located.dir, ...rest);
   }
-  return path117.join(root, ...ref.split("/"));
+  return path120.join(root, ...ref.split("/"));
 }
 function inheritedReceiptRefs(runDir2) {
   const lanes = loadRunState(runDir2)?.lanes ?? {};
@@ -52280,7 +54947,7 @@ function inheritedReceiptRefs(runDir2) {
 }
 function readText(abs) {
   try {
-    return fs101.readFileSync(abs, "utf8");
+    return fs104.readFileSync(abs, "utf8");
   } catch {
     return null;
   }
@@ -52294,7 +54961,7 @@ function plannedLanes(root, slug) {
 function runUsedTaskCells(runDir2) {
   for (const d of ["task-cells", "bus"]) {
     try {
-      if (fs101.readdirSync(path117.join(runDir2, d)).length > 0) return true;
+      if (fs104.readdirSync(path120.join(runDir2, d)).length > 0) return true;
     } catch {
     }
   }
@@ -52311,15 +54978,15 @@ function worktreeIdentity(root) {
   const top = git(root, ["rev-parse", "--show-toplevel"])?.trim() || root;
   let real = top;
   try {
-    real = fs101.realpathSync(top);
+    real = fs104.realpathSync(top);
   } catch {
   }
   const head = git(real, ["rev-parse", "--verify", "-q", "HEAD"])?.trim() || null;
   const status = git(real, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]) ?? "";
-  const tokens = status.split("\0");
+  const tokens2 = status.split("\0");
   const changed = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i];
+  for (let i = 0; i < tokens2.length; i++) {
+    const t = tokens2[i];
     if (t.length < 4) continue;
     const code = t.slice(0, 2);
     const rel3 = t.slice(3);
@@ -52327,25 +54994,25 @@ function worktreeIdentity(root) {
     if (rel3 === ".guild" || rel3.startsWith(".guild/") || rel3.includes("/.guild/")) continue;
     let digest = "absent";
     try {
-      digest = sha5(fs101.readFileSync(path117.join(real, rel3)));
+      digest = sha6(fs104.readFileSync(path120.join(real, rel3)));
     } catch {
     }
     changed.push([rel3, digest]);
   }
   changed.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-  return sha5(JSON.stringify({ worktree: real, head, changed }));
+  return sha6(JSON.stringify({ worktree: real, head, changed }));
 }
 function treeDigest(dir) {
   const files = [];
   const walk = (d) => {
     let entries;
     try {
-      entries = fs101.readdirSync(d, { withFileTypes: true });
+      entries = fs104.readdirSync(d, { withFileTypes: true });
     } catch {
       return;
     }
     for (const e of entries) {
-      const p = path117.join(d, e.name);
+      const p = path120.join(d, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.isFile()) files.push(p);
     }
@@ -52353,12 +55020,12 @@ function treeDigest(dir) {
   walk(dir);
   if (files.length === 0) return null;
   files.sort();
-  return sha5(JSON.stringify(files.map((f) => [posix5(path117.relative(dir, f)), sha5(fs101.readFileSync(f))])));
+  return sha6(JSON.stringify(files.map((f) => [posix5(path120.relative(dir, f)), sha6(fs104.readFileSync(f))])));
 }
 function specRel(root, slug) {
-  const plan2 = readText(path117.join(durableGuildDir(root), "plan", `${slug}.md`));
+  const plan2 = readText(path120.join(durableGuildDir(root), "plan", `${slug}.md`));
   const named = plan2 === null ? void 0 : readFrontmatterString(plan2, "spec");
-  const guild = posix5(path117.relative(root, durableGuildDir(root)));
+  const guild = posix5(path120.relative(root, durableGuildDir(root)));
   return typeof named === "string" && named.length > 0 ? posix5(named) : `${guild}/spec/${slug}.md`;
 }
 function currentGateInputs(root, runId, gate, slug) {
@@ -52372,54 +55039,62 @@ function currentGateInputs(root, runId, gate, slug) {
     const text = readText(abs);
     const r = rel3(abs);
     const withheld = text !== null && redactShareableFile(text, r).out !== text;
-    out.push({ kind, ref: r, digest: text === null ? null : sha5(text), ...withheld ? { withheld: true } : {} });
+    out.push({ kind, ref: r, digest: text === null ? null : sha6(text), ...withheld ? { withheld: true } : {} });
   };
   for (const kind of kinds) {
     switch (kind) {
       case "spec":
-        if (slug !== null) file(kind, path117.join(root, specRel(root, slug)));
+        if (slug !== null) file(kind, path120.join(root, specRel(root, slug)));
         break;
       case "plan":
-        if (slug !== null) file(kind, path117.join(durableGuildDir(root), "plan", `${slug}.md`));
+        if (slug !== null) file(kind, path120.join(durableGuildDir(root), "plan", `${slug}.md`));
         break;
       case "receipts": {
-        const dir = path117.join(runDir2, "handoffs");
+        const dir = path120.join(runDir2, "handoffs");
         let names = [];
         try {
-          names = fs101.readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
+          names = fs104.readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
         } catch {
         }
-        for (const n of names) file(kind, path117.join(dir, n));
+        const activations = activationReceiptRefs(root, runDir2, runId);
+        const listed = /* @__PURE__ */ new Set();
+        for (const n of names) {
+          const abs = path120.join(dir, n);
+          if (activations.superseded.has(rel3(abs))) continue;
+          listed.add(rel3(abs));
+          file(kind, abs);
+        }
+        for (const r of activations.latest) if (!listed.has(r)) file(kind, fileOfRef(root, r));
         for (const r of inheritedReceiptRefs(runDir2)) file(kind, fileOfRef(root, r));
         break;
       }
       case "team-decision": {
         let names = [];
         try {
-          names = fs101.readdirSync(path117.join(runDir2, "team-plan")).filter((n) => phase !== void 0 && (n.startsWith(`${phase}.proposal.`) || n.startsWith(`${phase}.decision.`))).sort();
+          names = fs104.readdirSync(path120.join(runDir2, "team-plan")).filter((n) => phase !== void 0 && (n.startsWith(`${phase}.proposal.`) || n.startsWith(`${phase}.decision.`))).sort();
         } catch {
         }
-        for (const n of names) file(kind, path117.join(runDir2, "team-plan", n));
+        for (const n of names) file(kind, path120.join(runDir2, "team-plan", n));
         break;
       }
       case "review-report":
-        file(kind, path117.join(runDir2, "review.md"));
+        file(kind, path120.join(runDir2, "review.md"));
         break;
       case "verify-report":
-        file(kind, path117.join(runDir2, "verify.md"));
+        file(kind, path120.join(runDir2, "verify.md"));
         break;
       case "assumptions":
-        file(kind, path117.join(runDir2, "assumptions.md"));
+        file(kind, path120.join(runDir2, "assumptions.md"));
         break;
       case "impact":
-        file(kind, path117.join(runDir2, "diff-learn.json"));
+        file(kind, path120.join(runDir2, "diff-learn.json"));
         break;
       case "dispatch-audit":
-        file(kind, path117.join(runDir2, "logs", "backend-degradation.jsonl"));
-        file(kind, path117.join(runDir2, "logs", "tier-dispatch.jsonl"));
+        file(kind, path120.join(runDir2, "logs", "backend-degradation.jsonl"));
+        file(kind, path120.join(runDir2, "logs", "tier-dispatch.jsonl"));
         break;
       case "taskcell-records":
-        out.push({ kind, ref: rel3(path117.join(runDir2, "task-cells")), digest: treeDigest(path117.join(runDir2, "task-cells")) });
+        out.push({ kind, ref: rel3(path120.join(runDir2, "task-cells")), digest: treeDigest(path120.join(runDir2, "task-cells")) });
         break;
       case "worktree":
         out.push({ kind, ref: "worktree", digest: worktreeIdentity(root) });
@@ -52430,11 +55105,11 @@ function currentGateInputs(root, runId, gate, slug) {
 }
 function gateManifestPath(runDir2, gate, digest) {
   const hex3 = digest.startsWith("sha256:") ? digest.slice("sha256:".length) : digest;
-  return path117.join(runDir2, "gates", "inputs", gate, `${hex3}.json`);
+  return path120.join(runDir2, "gates", "inputs", gate, `${hex3}.json`);
 }
 function readGateManifest(runDir2, gate, digest) {
   const bytes = readText(gateManifestPath(runDir2, gate, digest));
-  if (bytes === null || sha5(bytes) !== digest) return null;
+  if (bytes === null || sha6(bytes) !== digest) return null;
   try {
     const m = JSON.parse(bytes);
     return m.schema_version === "guild.gate_inputs.v1" && m.gate === gate ? m : null;
@@ -52450,17 +55125,18 @@ function changedGateInputs(root, m) {
   for (const [ref, d] of now2) if (!then.has(ref) && d !== null) changed.add(ref);
   return [...changed].sort();
 }
-var crypto34, import_node_child_process4, fs101, path117, GATE_INPUT_ROWS, sha5, posix5, runDirOf2, liveRunDir2;
+var crypto37, import_node_child_process4, fs104, path120, GATE_INPUT_ROWS, sha6, posix5, runDirOf2, liveRunDir2;
 var init_gate_inputs = __esm({
   "src/domains/lifecycle/gate-inputs.ts"() {
-    crypto34 = __toESM(require("node:crypto"));
+    crypto37 = __toESM(require("node:crypto"));
     import_node_child_process4 = require("node:child_process");
-    fs101 = __toESM(require("node:fs"));
-    path117 = __toESM(require("node:path"));
+    fs104 = __toESM(require("node:fs"));
+    path120 = __toESM(require("node:path"));
     init_state();
     init_security();
     init_teams();
     init_run_state();
+    init_workflow_dispatch();
     GATE_INPUT_ROWS = Object.freeze({
       review: Object.freeze(["spec", "plan", "receipts"]),
       "verify-done": Object.freeze(["spec", "plan", "receipts", "review-report", "assumptions", "impact", "dispatch-audit", "taskcell-records", "worktree"]),
@@ -52468,10 +55144,10 @@ var init_gate_inputs = __esm({
       // A team approval, per phase: the plan it approved, and the phase's proposal and decision.
       d5: Object.freeze(["plan", "team-decision"])
     });
-    sha5 = (bytes) => `sha256:${crypto34.createHash("sha256").update(bytes).digest("hex")}`;
-    posix5 = (p) => p.split(path117.sep).join("/");
+    sha6 = (bytes) => `sha256:${crypto37.createHash("sha256").update(bytes).digest("hex")}`;
+    posix5 = (p) => p.split(path120.sep).join("/");
     runDirOf2 = (root, runId) => locateRunDir(root, runId)?.dir ?? liveRunDir2(root, runId);
-    liveRunDir2 = (root, runId) => path117.join(durableGuildDir(root), "runs", runId);
+    liveRunDir2 = (root, runId) => path120.join(durableGuildDir(root), "runs", runId);
   }
 });
 
@@ -52524,11 +55200,11 @@ var init_initiative = __esm({
 // src/domains/lifecycle/initiative-evidence.ts
 function loadInitiativeManifest(root, id3) {
   for (const bucket of ["active", "archived"]) {
-    const p = path118.join(durableGuildDir(root), "initiatives", bucket, id3, "initiative.yaml");
-    if (!fs102.existsSync(p)) continue;
+    const p = path121.join(durableGuildDir(root), "initiatives", bucket, id3, "initiative.yaml");
+    if (!fs105.existsSync(p)) continue;
     let text;
     try {
-      text = fs102.readFileSync(p, "utf8");
+      text = fs105.readFileSync(p, "utf8");
     } catch {
       return null;
     }
@@ -52541,11 +55217,11 @@ function loadInitiativeManifest(root, id3) {
   }
   return null;
 }
-function mapStatus(field, raw, canonical2, aliases) {
+function mapStatus(field, raw, canonical3, aliases) {
   if (typeof raw !== "string" || raw.length === 0) {
     return { value: null, warning: `${field}: missing \u2014 leg treated as unresolved` };
   }
-  if (canonical2.includes(raw)) return { value: raw };
+  if (canonical3.includes(raw)) return { value: raw };
   const aliased = aliases[raw];
   if (aliased !== void 0) {
     return {
@@ -52555,7 +55231,7 @@ function mapStatus(field, raw, canonical2, aliases) {
   }
   return {
     value: null,
-    warning: `${field}: unrecognized value "${raw}" (not in ${canonical2.join("|")}) \u2014 leg treated as unresolved`
+    warning: `${field}: unrecognized value "${raw}" (not in ${canonical3.join("|")}) \u2014 leg treated as unresolved`
   };
 }
 function buildD8Input(raw, execVerified) {
@@ -52569,19 +55245,19 @@ function buildD8Input(raw, execVerified) {
     DOCUMENTATION_STATUS_ALIASES
   );
   for (const m of [exec, release, docs]) if (m.warning) warnings.push(m.warning);
-  const input = {
+  const input2 = {
     execVerified,
     execution_status: exec.value ?? "not_started",
     release_status: release.value ?? "not_released",
     documentation_status: docs.value ?? "not_assessed"
   };
-  return { input, warnings };
+  return { input: input2, warnings };
 }
-var fs102, path118, EXECUTION_STATUS_ALIASES, DOCUMENTATION_STATUS_ALIASES, RELEASE_STATUS_ALIASES;
+var fs105, path121, EXECUTION_STATUS_ALIASES, DOCUMENTATION_STATUS_ALIASES, RELEASE_STATUS_ALIASES;
 var init_initiative_evidence = __esm({
   "src/domains/lifecycle/initiative-evidence.ts"() {
-    fs102 = __toESM(require("node:fs"));
-    path118 = __toESM(require("node:path"));
+    fs105 = __toESM(require("node:fs"));
+    path121 = __toESM(require("node:path"));
     init_state();
     init_initiative();
     EXECUTION_STATUS_ALIASES = {
@@ -52608,11 +55284,11 @@ var init_initiative_evidence = __esm({
 
 // src/domains/lifecycle/gate-evaluators.ts
 function reportRelPath(gate, runId) {
-  return gate === "review" ? "review.md" : gate === "verify-done" ? "verify.md" : path119.join("quality", `${runId}.md`);
+  return gate === "review" ? "review.md" : gate === "verify-done" ? "verify.md" : path122.join("quality", `${runId}.md`);
 }
 function readText2(p) {
   try {
-    return fs103.readFileSync(p, "utf8");
+    return fs106.readFileSync(p, "utf8");
   } catch {
     return null;
   }
@@ -52626,13 +55302,13 @@ function inheritedFrom(runDir2, gate) {
   return decidingGateRecords(runDir2).get(gate)?.inherited_from?.run_id ?? null;
 }
 function ownGateEvidence(root, runId, gate) {
-  const prefix = `${path119.relative(root, path119.join(durableGuildDir(root), "runs", runId)).split(path119.sep).join("/")}/`;
+  const prefix = `${path122.relative(root, path122.join(durableGuildDir(root), "runs", runId)).split(path122.sep).join("/")}/`;
   return currentGateInputs(root, runId, gate, runPlanSlug(root, runId)).filter((i) => i.digest !== null && i.ref.startsWith(prefix)).map((i) => i.ref);
 }
 function originDir(runDir2, origin) {
-  const runs = path119.dirname(runDir2);
-  const base = path119.basename(runs) === "_archive" ? path119.dirname(runs) : runs;
-  return runDirOf2(path119.dirname(path119.dirname(base)), origin);
+  const runs = path122.dirname(runDir2);
+  const base = path122.basename(runs) === "_archive" ? path122.dirname(runs) : runs;
+  return runDirOf2(path122.dirname(path122.dirname(base)), origin);
 }
 function inheritedEvaluation(origin, e) {
   return { ...e, reason: `inherited from ${origin}: ${e.reason}` };
@@ -52640,7 +55316,7 @@ function inheritedEvaluation(origin, e) {
 function evaluateReportGate(root, runId, gate) {
   const runDir2 = runDirOf2(root, runId);
   const type = REPORT_GATES[gate];
-  const text = readText2(path119.join(runDir2, reportRelPath(gate, runId)));
+  const text = readText2(path122.join(runDir2, reportRelPath(gate, runId)));
   if (text === null) {
     const origin = inheritedFrom(runDir2, gate);
     if (origin === null) return evaluation(gate, "missing", "no report");
@@ -52660,6 +55336,10 @@ function evaluateReportGate(root, runId, gate) {
   if (manifest === null) return evaluation(gate, "invalidated", `the cited input manifest ${digest} does not exist`, null, digest);
   const changed = changedGateInputs(root, manifest);
   if (changed.length > 0) return evaluation(gate, "invalidated", `inputs changed since the gate was decided: ${changed.join(", ")}`, manifest, digest);
+  if (verdict.decision === "pass" && gate === CLASS_QUALITY_GATE) {
+    const unmet = assuranceUnmet(runDir2);
+    if (unmet.length > 0) return evaluation(gate, "failed", `no accepted ${unmet.join(", ")} assurance review for this run's components`, manifest, digest);
+  }
   return evaluation(gate, verdict.decision === "pass" ? "passed" : "failed", `${REPORT_FORMATS[type].label}: ${verdict.verdict} (${verdict.detail})`, manifest, digest);
 }
 function evaluatorRecordHolds(root, record) {
@@ -52681,7 +55361,7 @@ function evaluatorRecordHolds(root, record) {
 function dispatchingPhases(runDir2) {
   let names = [];
   try {
-    names = fs103.readdirSync(path119.join(runDir2, "team-plan"));
+    names = fs106.readdirSync(path122.join(runDir2, "team-plan"));
   } catch {
     return [];
   }
@@ -52704,15 +55384,15 @@ function readYamlObject(p) {
 }
 function evaluateTeamApproval(runDir2, runId, phase) {
   const gate = gateInstanceId("d5", phase);
-  const dir = path119.join(runDir2, "team-plan");
+  const dir = path122.join(runDir2, "team-plan");
   let names = [];
   try {
-    names = fs103.readdirSync(dir);
+    names = fs106.readdirSync(dir);
   } catch {
     const origin = inheritedFrom(runDir2, gate);
     return origin === null ? evaluation(gate, "missing", "no team plan") : inheritedEvaluation(origin, evaluateTeamApproval(originDir(runDir2, origin), origin, phase));
   }
-  const of = (kind) => names.filter((n) => n.startsWith(`${phase}.${kind}.`)).map((n) => readYamlObject(path119.join(dir, n))).filter((o) => o !== null);
+  const of = (kind) => names.filter((n) => n.startsWith(`${phase}.${kind}.`)).map((n) => readYamlObject(path122.join(dir, n))).filter((o) => o !== null);
   const proposals = of("proposal").sort((a, b) => Number(a["proposal_version"] ?? 0) - Number(b["proposal_version"] ?? 0));
   const decisions = of("decision").sort((a, b) => String(a["decided_at"] ?? "").localeCompare(String(b["decided_at"] ?? "")));
   const proposal = proposals.at(-1);
@@ -52741,7 +55421,7 @@ function teamApprovalGate(root, runId, phase, record) {
   return { ...e, manifest: m, manifest_digest: digest };
 }
 function evaluateInitiativeClose(root, runId) {
-  const manifest = readText2(path119.join(runDirOf2(root, runId), "run.yaml")) ?? "";
+  const manifest = readText2(path122.join(runDirOf2(root, runId), "run.yaml")) ?? "";
   const initiative = readScalarField(manifest, "initiative_attachment");
   if (initiative === void 0 || initiative === "null" || initiative === "") return evaluation("d8", "missing", "the run is not attached to an initiative");
   const loaded = loadInitiativeManifest(root, initiative);
@@ -52751,7 +55431,7 @@ function evaluateInitiativeClose(root, runId) {
   return result2.canClose ? evaluation("d8", "passed", `initiative ${initiative} can close`) : evaluation("d8", "failed", `initiative ${initiative} close check: ${result2.blockers.join("; ")}`);
 }
 function evaluateOpsConsent(runDir2, runId) {
-  const raw = readText2(path119.join(runDir2, "ops", "first-run-consent.json"));
+  const raw = readText2(path122.join(runDir2, "ops", "first-run-consent.json"));
   if (raw === null) {
     const origin = inheritedFrom(runDir2, "ops.first-run");
     return origin === null ? evaluation("ops.first-run", "missing", "no first-run consent record") : inheritedEvaluation(origin, evaluateOpsConsent(originDir(runDir2, origin), origin));
@@ -52768,7 +55448,7 @@ function evaluateOpsConsent(runDir2, runId) {
 }
 function hasReceipts(runDir2) {
   try {
-    return fs103.readdirSync(path119.join(runDir2, "handoffs")).some((n) => n.endsWith(".md"));
+    return fs106.readdirSync(path122.join(runDir2, "handoffs")).some((n) => n.endsWith(".md"));
   } catch {
     return false;
   }
@@ -52804,11 +55484,11 @@ function evaluateApplicableGates(root, runId) {
   if (has("ops.first-run")) out.push(evaluateOpsConsent(runDir2, runId));
   return out;
 }
-var fs103, path119, GATE_EVALUATORS, REPORT_GATES, evaluation, completionBlockers;
+var fs106, path122, GATE_EVALUATORS, REPORT_GATES, evaluation, completionBlockers;
 var init_gate_evaluators = __esm({
   "src/domains/lifecycle/gate-evaluators.ts"() {
-    fs103 = __toESM(require("node:fs"));
-    path119 = __toESM(require("node:path"));
+    fs106 = __toESM(require("node:fs"));
+    path122 = __toESM(require("node:path"));
     init_state();
     init_teams();
     init_gate_verdict();
@@ -52820,6 +55500,8 @@ var init_gate_evaluators = __esm({
     init_run_meta();
     init_initiative_evidence();
     init_initiative();
+    init_phase_composition();
+    init_workflow_dispatch();
     GATE_EVALUATORS = Object.freeze([
       Object.freeze({
         gate: "d5",
@@ -52894,7 +55576,7 @@ var init_gate_evaluators = __esm({
 
 // src/domains/lifecycle/gate-evidence.ts
 function digestBytes(bytes) {
-  return `sha256:${crypto35.createHash("sha256").update(bytes).digest("hex")}`;
+  return `sha256:${crypto38.createHash("sha256").update(bytes).digest("hex")}`;
 }
 function bare(d) {
   return d.startsWith("sha256:") ? d.slice("sha256:".length) : d;
@@ -52903,17 +55585,17 @@ function sameDigest(a, b) {
   return bare(a) === bare(b);
 }
 function resolveEvidencePath(root, key) {
-  if (path120.isAbsolute(key)) return key;
+  if (path123.isAbsolute(key)) return key;
   const parts = key.split("/");
   if (parts[0] === ".guild" && parts[1] === "runs" && parts[2] !== void 0 && RUN_ID4.test(parts[2])) {
     const located = locateRunDir(root, parts[2]);
-    if (located !== null) return path120.join(located.dir, ...parts.slice(3));
+    if (located !== null) return path123.join(located.dir, ...parts.slice(3));
   }
-  return path120.join(root, ...parts);
+  return path123.join(root, ...parts);
 }
 function evidenceDigest(root, key) {
   try {
-    return digestBytes(fs104.readFileSync(resolveEvidencePath(root, key)));
+    return digestBytes(fs107.readFileSync(resolveEvidencePath(root, key)));
   } catch {
     return EVIDENCE_ABSENT;
   }
@@ -52925,12 +55607,12 @@ function gateRecordHolds(root, record) {
   if (record.outcome !== "passed") return false;
   return evaluatorRecordHolds(root, record) ?? changedEvidence(root, record.digests).length === 0;
 }
-var crypto35, fs104, path120, EVIDENCE_ABSENT, RUN_ID4;
+var crypto38, fs107, path123, EVIDENCE_ABSENT, RUN_ID4;
 var init_gate_evidence = __esm({
   "src/domains/lifecycle/gate-evidence.ts"() {
-    crypto35 = __toESM(require("node:crypto"));
-    fs104 = __toESM(require("node:fs"));
-    path120 = __toESM(require("node:path"));
+    crypto38 = __toESM(require("node:crypto"));
+    fs107 = __toESM(require("node:fs"));
+    path123 = __toESM(require("node:path"));
     init_state();
     init_plan_lanes();
     init_run_state();
@@ -52951,7 +55633,7 @@ function requestPath(storage, kind, runId, id3, ext = ".json") {
   return runRecord(storage, runId, "queue", kind, `${id3}${ext}`);
 }
 function sha2568(bytes) {
-  return crypto36.createHash("sha256").update(bytes, "utf8").digest("hex");
+  return crypto39.createHash("sha256").update(bytes, "utf8").digest("hex");
 }
 function assertIds(kind, runId, id3) {
   if (!T0_QUEUE_KINDS.includes(kind)) throw new T0QueueError(`unknown queue '${String(kind)}'`);
@@ -52959,36 +55641,36 @@ function assertIds(kind, runId, id3) {
   if (typeof id3 !== "string" || !SAFE_ID2.test(id3)) throw new T0QueueError("unsafe request id");
 }
 function assertGuildRoot(root) {
-  if (typeof root !== "string" || !path121.isAbsolute(root)) throw new T0QueueError("request root must be absolute");
+  if (typeof root !== "string" || !path124.isAbsolute(root)) throw new T0QueueError("request root must be absolute");
   const resolved = resolveGuildRoot(root);
-  if (path121.resolve(resolved) !== path121.resolve(root)) throw new T0QueueError(`${root} is not a Guild root`);
+  if (path124.resolve(resolved) !== path124.resolve(root)) throw new T0QueueError(`${root} is not a Guild root`);
   return root;
 }
-function enqueueT0Request(input) {
-  const root = assertGuildRoot(input.root);
-  const request_id = `${Date.now().toString(36)}-${crypto36.randomBytes(8).toString("hex")}`;
-  assertIds(input.kind, input.runId, request_id);
-  const storage = input.storage ?? createGuildStorage(root);
+function enqueueT0Request(input2) {
+  const root = assertGuildRoot(input2.root);
+  const request_id = `${Date.now().toString(36)}-${crypto39.randomBytes(8).toString("hex")}`;
+  assertIds(input2.kind, input2.runId, request_id);
+  const storage = input2.storage ?? createGuildStorage(root);
   const req = {
     schema_version: T0_REQUEST_SCHEMA,
-    kind: input.kind,
+    kind: input2.kind,
     request_id,
-    run_id: input.runId,
+    run_id: input2.runId,
     root,
     enqueued_at: (/* @__PURE__ */ new Date()).toISOString(),
-    payload: input.payload
+    payload: input2.payload
   };
   const bytes = `${JSON.stringify(req, null, 2)}
 `;
-  const file = requestPath(storage, input.kind, input.runId, request_id);
-  storage.ensureDir(path121.dirname(file));
-  fs105.writeFileSync(file, bytes, { encoding: "utf8", flag: "wx" });
+  const file = requestPath(storage, input2.kind, input2.runId, request_id);
+  storage.ensureDir(path124.dirname(file));
+  fs108.writeFileSync(file, bytes, { encoding: "utf8", flag: "wx" });
   return {
     t0_queue: T0_REQUEST_SCHEMA,
     queued: true,
-    kind: input.kind,
+    kind: input2.kind,
     request_id,
-    run_id: input.runId,
+    run_id: input2.runId,
     root,
     sha256: sha2568(bytes)
   };
@@ -53024,7 +55706,7 @@ function bindCursorAtRun(runDir2, cwd, runId, klass, source, faults) {
       bound_from: source,
       loadGraph: (k) => loadClassGraph(k, { cwd }).graph,
       // Found live or archived; read in place, never locked or written.
-      parkedRunDir: continues === null ? null : locateRunDir(cwd, continues)?.dir ?? path121.join(path121.dirname(runDir2), continues),
+      parkedRunDir: continues === null ? null : locateRunDir(cwd, continues)?.dir ?? path124.join(path124.dirname(runDir2), continues),
       // A parked gate holds only while it passed and every file it read is unchanged.
       gateHolds: (record) => gateRecordHolds(cwd, record),
       ...faults ? { faults } : {}
@@ -53037,12 +55719,12 @@ function bindCursorAtRun(runDir2, cwd, runId, klass, source, faults) {
   writeWorkflowCursor(runDir2, cursor);
   return { bound: true, cursor, overlay };
 }
-var crypto36, fs105, path121, T0_REQUEST_SCHEMA, T0_QUEUE_KINDS, SAFE_ID2, T0QueueError;
+var crypto39, fs108, path124, T0_REQUEST_SCHEMA, T0_QUEUE_KINDS, SAFE_ID2, T0QueueError;
 var init_t0_queue = __esm({
   "src/domains/lifecycle/t0-queue.ts"() {
-    crypto36 = __toESM(require("node:crypto"));
-    fs105 = __toESM(require("node:fs"));
-    path121 = __toESM(require("node:path"));
+    crypto39 = __toESM(require("node:crypto"));
+    fs108 = __toESM(require("node:fs"));
+    path124 = __toESM(require("node:path"));
     init_state();
     init_workflow_graph_load();
     init_workflow_router();
@@ -53179,11 +55861,11 @@ var init_document_service_boundary = __esm({
 });
 
 // src/domains/lifecycle/classify-proposal.ts
-function classifyProposal(input) {
-  const target = input.target ?? "skill";
-  const subject = input.subject ?? "<skill>";
-  const countGate = input.distinct_subject_count >= 3 || input.distinct_subject_count >= 2 && input.same_run === true;
-  const systemic = countGate && input.same_signature === true && input.user_approved === true;
+function classifyProposal(input2) {
+  const target = input2.target ?? "skill";
+  const subject = input2.subject ?? "<skill>";
+  const countGate = input2.distinct_subject_count >= 3 || input2.distinct_subject_count >= 2 && input2.same_run === true;
+  const systemic = countGate && input2.same_signature === true && input2.user_approved === true;
   const perInstance = `${target}_def: proposal:${subject}`;
   const outputs = [perInstance];
   if (systemic) {
@@ -53550,11 +56232,11 @@ function terminationReached(text) {
   };
 }
 function runOwnerArchitectLoopCli() {
-  let input = "";
+  let input2 = "";
   process.stdin.setEncoding("utf8");
-  process.stdin.on("data", (chunk) => input += chunk);
+  process.stdin.on("data", (chunk) => input2 += chunk);
   process.stdin.on("end", () => {
-    const result2 = terminationReached(input);
+    const result2 = terminationReached(input2);
     process.stdout.write(
       JSON.stringify(
         {
@@ -61274,10 +63956,10 @@ function isRfc33392(v) {
   if (m[7] !== void 0 && (Number(m[7]) > 23 || Number(m[8]) > 59)) return false;
   return true;
 }
-var path122, LOGICAL_RUN_SCHEMA, EXECUTION_SEGMENT_SCHEMA, STACK_TASK_ASSIGNMENT_SCHEMA, STACK_TASK_ATTEMPT_SCHEMA, RUN_BINDING_V2_SCHEMA, EXECUTION_LINEAGE_SCHEMA, ID_RE2, HASH_RE2, TIME_RE2, REL_PATH_RE2, KINDS, own2, isObj4, fail3, cpLength2, id2, hash2, time2, str7, int02, int1, num02, bool2, konst2, oneOf2, nullable2, relPath2, array2, object3, entity, evidence2, lineage2, pins2, stateAxes, interval2, authority, admission, SHAPES, ATTEMPT_INDEX, EXECUTION_IDENTITY_CAPABILITY;
+var path125, LOGICAL_RUN_SCHEMA, EXECUTION_SEGMENT_SCHEMA, STACK_TASK_ASSIGNMENT_SCHEMA, STACK_TASK_ATTEMPT_SCHEMA, RUN_BINDING_V2_SCHEMA, EXECUTION_LINEAGE_SCHEMA, ID_RE2, HASH_RE2, TIME_RE2, REL_PATH_RE2, KINDS, own2, isObj5, fail5, cpLength2, id2, hash2, time2, str7, int02, int1, num02, bool2, konst2, oneOf2, nullable2, relPath2, array2, object3, entity, evidence2, lineage2, pins2, stateAxes, interval2, authority, admission, SHAPES, ATTEMPT_INDEX, EXECUTION_IDENTITY_CAPABILITY;
 var init_execution_identity = __esm({
   "src/domains/lifecycle/execution-identity.ts"() {
-    path122 = __toESM(require("node:path"));
+    path125 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     init_config2();
@@ -61296,62 +63978,62 @@ var init_execution_identity = __esm({
     REL_PATH_RE2 = /^(?!\/)(?!.*(?:^|\/)\.{1,2}(?:\/|$))(?!.*[\\%\x00-\x1f])[^:]+$/u;
     KINDS = /* @__PURE__ */ new Set(["initiative", "run", "execution", "host_session", "goal", "logical_task", "task_attempt", "agent_instance", "request", "operation", "decision", "workflow", "component", "invocation", "obligation", "memory", "knowledge", "candidate", "agent", "skill", "tool", "team", "loop", "config", "evaluation", "report", "benchmark_case", "transfer", "query"]);
     own2 = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-    isObj4 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-    fail3 = (errs, at, msg) => {
+    isObj5 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+    fail5 = (errs, at, msg) => {
       errs.push(`${at}: ${msg}`);
     };
     cpLength2 = (s) => [...s].length;
     id2 = (v, at, e) => {
-      if (typeof v !== "string" || !ID_RE2.test(v)) fail3(e, at, "not an id");
+      if (typeof v !== "string" || !ID_RE2.test(v)) fail5(e, at, "not an id");
     };
     hash2 = (v, at, e) => {
-      if (typeof v !== "string" || !HASH_RE2.test(v)) fail3(e, at, "not a sha256 hash");
+      if (typeof v !== "string" || !HASH_RE2.test(v)) fail5(e, at, "not a sha256 hash");
     };
     time2 = (v, at, e) => {
-      if (typeof v !== "string" || !isRfc33392(v)) fail3(e, at, "not a date-time");
+      if (typeof v !== "string" || !isRfc33392(v)) fail5(e, at, "not a date-time");
     };
     str7 = (v, at, e) => {
-      if (typeof v !== "string" || cpLength2(v) < 1 || cpLength2(v) > 4096) fail3(e, at, "not a bounded string");
+      if (typeof v !== "string" || cpLength2(v) < 1 || cpLength2(v) > 4096) fail5(e, at, "not a bounded string");
     };
     int02 = (v, at, e) => {
-      if (typeof v !== "number" || !Number.isInteger(v) || v < 0) fail3(e, at, "not a non-negative integer");
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 0) fail5(e, at, "not a non-negative integer");
     };
     int1 = (v, at, e) => {
-      if (typeof v !== "number" || !Number.isInteger(v) || v < 1) fail3(e, at, "not a positive integer");
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 1) fail5(e, at, "not a positive integer");
     };
     num02 = (v, at, e) => {
-      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) fail3(e, at, "not a non-negative number");
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) fail5(e, at, "not a non-negative number");
     };
     bool2 = (v, at, e) => {
-      if (typeof v !== "boolean") fail3(e, at, "not a boolean");
+      if (typeof v !== "boolean") fail5(e, at, "not a boolean");
     };
     konst2 = (c) => (v, at, e) => {
-      if (v !== c) fail3(e, at, `must equal ${c}`);
+      if (v !== c) fail5(e, at, `must equal ${c}`);
     };
     oneOf2 = (...vals) => (v, at, e) => {
-      if (typeof v !== "string" || !vals.includes(v)) fail3(e, at, `not one of ${vals.join("|")}`);
+      if (typeof v !== "string" || !vals.includes(v)) fail5(e, at, `not one of ${vals.join("|")}`);
     };
     nullable2 = (c) => (v, at, e) => {
       if (v !== null) c(v, at, e);
     };
     relPath2 = (v, at, e) => {
-      if (typeof v !== "string" || cpLength2(v) < 1 || cpLength2(v) > 1024 || !REL_PATH_RE2.test(v)) fail3(e, at, "not a contained relative path");
+      if (typeof v !== "string" || cpLength2(v) < 1 || cpLength2(v) > 1024 || !REL_PATH_RE2.test(v)) fail5(e, at, "not a contained relative path");
     };
     array2 = (item, max) => (v, at, e) => {
-      if (!Array.isArray(v)) return fail3(e, at, "not an array");
-      if (v.length > max) fail3(e, at, `more than ${max} items`);
+      if (!Array.isArray(v)) return fail5(e, at, "not an array");
+      if (v.length > max) fail5(e, at, `more than ${max} items`);
       for (let i = 0; i < v.length; i++) item(v[i], `${at}[${i}]`, e);
     };
     object3 = (shape2) => (v, at, e) => {
-      if (!isObj4(v)) return fail3(e, at, "not an object");
-      for (const k of Object.keys(v)) if (!own2(shape2, k)) fail3(e, `${at}.${k}`, "unknown field");
+      if (!isObj5(v)) return fail5(e, at, "not an object");
+      for (const k of Object.keys(v)) if (!own2(shape2, k)) fail5(e, `${at}.${k}`, "unknown field");
       for (const k of Object.keys(shape2)) {
-        if (!own2(v, k)) fail3(e, `${at}.${k}`, "required");
+        if (!own2(v, k)) fail5(e, `${at}.${k}`, "required");
         else shape2[k](v[k], `${at}.${k}`, e);
       }
     };
     entity = object3({ source_id: id2, kind: (v, at, e) => {
-      if (typeof v !== "string" || !KINDS.has(v)) fail3(e, at, "unknown kind");
+      if (typeof v !== "string" || !KINDS.has(v)) fail5(e, at, "unknown kind");
     }, id: id2, revision: hash2 });
     evidence2 = object3({
       source_id: id2,
@@ -61483,7 +64165,7 @@ var init_execution_identity = __esm({
         evidence: array2(evidence2, 100)
       })
     };
-    ATTEMPT_INDEX = path122.join("runs", "_lineage-index", "attempts");
+    ATTEMPT_INDEX = path125.join("runs", "_lineage-index", "attempts");
     EXECUTION_IDENTITY_CAPABILITY = Object.freeze({
       id: "guild.execution_identity",
       version: 1,
@@ -63033,6 +65715,7 @@ var init_lifecycle = __esm({
     init_worker_claims();
     init_learning_checkpoint_5();
     init_workflow_graph_load();
+    init_workflow_dispatch();
     init_workflow_router();
     init_t0_queue();
     init_event_log_schema();
@@ -63094,15 +65777,15 @@ __export(work_loop_exports, {
   runWorkLoop: () => runWorkLoop
 });
 module.exports = __toCommonJS(work_loop_exports);
-var fs107 = __toESM(require("node:fs"));
-var path124 = __toESM(require("node:path"));
+var fs110 = __toESM(require("node:fs"));
+var path127 = __toESM(require("node:path"));
 init_state();
 init_lifecycle();
 init_knowledge();
 
 // scripts/lib/state/ensure-storage-layout.ts
-var fs106 = __toESM(require("node:fs"));
-var path123 = __toESM(require("node:path"));
+var fs109 = __toESM(require("node:fs"));
+var path126 = __toESM(require("node:path"));
 
 // scripts/lib/guild-root.ts
 init_guild_root();
@@ -63110,17 +65793,17 @@ init_guild_root();
 // scripts/lib/state/ensure-storage-layout.ts
 var CURRENT_LAYOUT_VERSION = 3;
 function markerPath(root) {
-  return path123.join(root, ".guild", "storage-layout.json");
+  return path126.join(root, ".guild", "storage-layout.json");
 }
 function detect2(cwd = process.cwd()) {
   const root = resolveGuildRoot(cwd);
   const marker = markerPath(root);
-  if (!fs106.existsSync(path123.join(root, ".guild"))) {
+  if (!fs109.existsSync(path126.join(root, ".guild"))) {
     return { state: "absent", version: null, root, marker };
   }
   let version = null;
   try {
-    const parsed = JSON.parse(fs106.readFileSync(marker, "utf8"));
+    const parsed = JSON.parse(fs109.readFileSync(marker, "utf8"));
     if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
   } catch {
     version = null;
@@ -63133,11 +65816,11 @@ var upgradeChunk = null;
 function upgradeChain() {
   if (upgradeChunk === null) {
     const candidates = [
-      path123.join(__dirname, "upgrade-chain.js"),
-      path123.join(__dirname, "lib", "state", "upgrade-chain"),
-      path123.join(__dirname, "upgrade-chain")
+      path126.join(__dirname, "upgrade-chain.js"),
+      path126.join(__dirname, "lib", "state", "upgrade-chain"),
+      path126.join(__dirname, "upgrade-chain")
     ];
-    const spec = candidates.find((c) => fs106.existsSync(c) || fs106.existsSync(`${c}.ts`)) ?? candidates[2];
+    const spec = candidates.find((c) => fs109.existsSync(c) || fs109.existsSync(`${c}.ts`)) ?? candidates[2];
     upgradeChunk = require(spec);
   }
   return upgradeChunk;
@@ -63199,7 +65882,7 @@ function isLaneWorker(env) {
 }
 
 // scripts/work-loop.ts
-var USAGE2 = "usage: work-loop <bind|route|redirect|research-packet> --run-id <id> [--cwd <dir>]\n  bind            --class <product|research|debug|ops|init> [--source intake|typed_verb|class_flag]\n  route           --decision <json|@file>\n  redirect        --input <file>   {agent_id, topic_key, correction, decision:{slug,title,body,reasoning,...}}\n  research-packet --input <file>   {packet_id, questions, evidence, conclusions, confidence, ...}\n";
+var USAGE2 = "usage: work-loop <bind|route|component|redirect|research-packet> --run-id <id> [--cwd <dir>]\n  bind            --class <product|research|debug|ops|init> [--source intake|typed_verb|class_flag]\n  route           --decision <json|@file>\n  component       --input <file>   {action, phase:{phase,proposal,plan,qa_policy,decision,approved}, ...}\n  redirect        --input <file>   {agent_id, topic_key, correction, decision:{slug,title,body,reasoning,...}}\n  research-packet --input <file>   {packet_id, questions, evidence, conclusions, confidence, ...}\n";
 var SAFE_RUN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 var BIND_SOURCES = ["intake", "typed_verb", "class_flag"];
 var UsageError = class extends Error {
@@ -63217,11 +65900,11 @@ function required(argv, name) {
   return v;
 }
 function readJsonArg(raw) {
-  const text = raw.startsWith("@") ? fs107.readFileSync(raw.slice(1), "utf8") : raw;
+  const text = raw.startsWith("@") ? fs110.readFileSync(raw.slice(1), "utf8") : raw;
   return JSON.parse(text);
 }
 function readJsonFile2(file) {
-  const parsed = JSON.parse(fs107.readFileSync(file, "utf8"));
+  const parsed = JSON.parse(fs110.readFileSync(file, "utf8"));
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new UsageError(`${file} must hold a JSON object`);
   }
@@ -63232,17 +65915,53 @@ function runDirOf3(storage, runId) {
   if (!scope) throw new UsageError("this directory is not inside a Guild root");
   return scope.runRecord(runId);
 }
-function redirectPayload(input) {
+function redirectPayload(input2) {
   for (const k of ["agent_id", "topic_key", "correction"]) {
-    if (typeof input[k] !== "string" || input[k] === "") throw new UsageError(`input.${k} must be a non-empty string`);
+    if (typeof input2[k] !== "string" || input2[k] === "") throw new UsageError(`input.${k} must be a non-empty string`);
   }
-  const d = input["decision"];
+  const d = input2["decision"];
   if (!d || typeof d !== "object" || Array.isArray(d)) throw new UsageError("input.decision must be an object");
-  return input;
+  return input2;
+}
+function componentAction(root, runId, runDir2, input2) {
+  const phase = input2["phase"];
+  if (!phase || typeof phase !== "object" || typeof phase.phase !== "string") throw new UsageError("input.phase must carry the phase inputs");
+  const reg = loadComponentRegistry({ cwd: root });
+  if (!reg.ok) return { refused: "registry", violations: reg.violations };
+  const ctx = { root, runDir: runDir2, run_id: runId, loadGraph: (k) => loadClassGraph(k, { cwd: root }).graph, registry: reg.registry, phase };
+  const str8 = (k) => {
+    const v = input2[k];
+    if (typeof v !== "string") throw new UsageError(`input.${k} must be a string`);
+    return v;
+  };
+  const strs = (k) => {
+    const v = input2[k] ?? [];
+    if (!Array.isArray(v) || !v.every((x) => typeof x === "string")) throw new UsageError(`input.${k} must be a list of strings`);
+    return v;
+  };
+  const view = (st) => ({ position: st.admission.position, next: st.next, carry: st.carry });
+  switch (input2["action"]) {
+    case "enter":
+      return view(enterComponent(ctx));
+    case "begin-step": {
+      const delivery = input2["delivery"];
+      return view(beginComponentStep(ctx, { node_id: str8("node_id"), iteration: str8("iteration"), participant: str8("participant"), subjects: strs("subjects"), ...delivery ? { delivery } : {} }));
+    }
+    case "complete-step":
+      return view(completeComponentStep(ctx, { node_id: str8("node_id"), iteration: str8("iteration"), outcome: str8("outcome"), receipt: str8("receipt"), lane: str8("lane"), authors: strs("authors") }));
+    case "complete-round":
+      return view(completeComponentRound(ctx, { outcome: str8("outcome"), unresolved_questions: strs("unresolved_questions") }));
+    case "exit":
+      return exitComponent(ctx);
+    case "accept-assurance":
+      return acceptAssurance(root, runDir2, runId, { kind: str8("kind"), reviewer: str8("reviewer"), subjects: strs("subjects"), ...typeof input2["report"] === "string" ? { report: input2["report"] } : {} });
+    default:
+      throw new UsageError("input.action must be enter | begin-step | complete-step | complete-round | exit | accept-assurance");
+  }
 }
 function runWorkLoop(argv) {
   const verb = argv[0];
-  const cwd = path124.resolve(flag(argv, "cwd") ?? process.env["GUILD_CWD"] ?? process.cwd());
+  const cwd = path127.resolve(flag(argv, "cwd") ?? process.env["GUILD_CWD"] ?? process.cwd());
   const root = resolveGuildRoot(cwd);
   ensureStorageLayout(root, { detectOnly: true });
   const runId = required(argv, "run-id");
@@ -63265,8 +65984,19 @@ function runWorkLoop(argv) {
     if (!at) {
       return { code: 3, out: { escalated: true, detail: "the run has no workflow cursor; bind a class first" } };
     }
+    const guard2 = componentRouteGuard({ runDir: runDir2, loadGraph: (k) => loadClassGraph(k, { cwd: root }).graph, decision });
+    if (guard2) return { code: 3, out: { escalated: true, refused: guard2.refusal, detail: guard2.detail } };
     const result2 = routeAtPersistedCursor(runDir2, root, at.class, decision);
     return { code: result2.escalated ? 3 : 0, out: result2 };
+  }
+  if (verb === "component") {
+    const input2 = readJsonFile2(required(argv, "input"));
+    try {
+      return { code: 0, out: componentAction(root, runId, runDir2, input2) };
+    } catch (err) {
+      if (err instanceof ComponentDispatchError) return { code: 3, out: { refused: err.code, detail: err.message } };
+      throw err;
+    }
   }
   if (verb === "redirect") {
     if (isLaneWorker(process.env)) {
@@ -63283,10 +66013,10 @@ function runWorkLoop(argv) {
     return { code: 0, out: enqueueT0Request({ kind: "harvest", runId, root, payload, storage }) };
   }
   if (verb === "research-packet") {
-    const input = readJsonFile2(required(argv, "input"));
-    const packetId = String(input["packet_id"] ?? "");
+    const input2 = readJsonFile2(required(argv, "input"));
+    const packetId = String(input2["packet_id"] ?? "");
     if (!SAFE_RUN_ID.test(packetId)) throw new UsageError("input.packet_id must be a safe id");
-    const written = writeResearchPacket({ ...input, run_id: runId, packet_id: packetId }, { storage });
+    const written = writeResearchPacket({ ...input2, run_id: runId, packet_id: packetId }, { storage });
     return { code: 0, out: written };
   }
   throw new UsageError(`unknown verb '${verb ?? ""}'`);

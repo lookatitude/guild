@@ -50628,6 +50628,23 @@ var init_workflow_graph_overlay = __esm({
   }
 });
 
+// src/domains/lifecycle/workflow-router.ts
+var init_workflow_router = __esm({
+  "src/domains/lifecycle/workflow-router.ts"() {
+    init_workflow_graph_overlay();
+  }
+});
+
+// src/domains/lifecycle/transition-journal.ts
+var init_transition_journal = __esm({
+  "src/domains/lifecycle/transition-journal.ts"() {
+    init_state();
+    init_run_meta();
+    init_workflow_graph_overlay();
+    init_workflow_router();
+  }
+});
+
 // src/domains/lifecycle/workflow-protected-paths.ts
 var PROTECTED_PATHS_VERSION, GATE_ORDER, CLASS_REQUIRED_GATE_ROLES, RELEASE_CLASS_GATE_ROLES, QA_ASSURANCE_KINDS;
 var init_workflow_protected_paths = __esm({
@@ -50665,12 +50682,14 @@ function isPlain(v) {
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
 }
-var crypto32, WORKFLOW_COMPILER_ID, WORKFLOW_COMPILER_VERSION, COMPILER_LIMITS, COMPONENT_EFFECTS, COMPONENT_GATE_ROLES, COMPONENT_CONDITION_KINDS, COMPONENT_STEP_KINDS, CLASS_REQUIRED_GATE_ROLES2, RELEASE_CLASS_GATE_ROLES2, COMPILER_HASH;
+var crypto32, WORKFLOW_COMPILER_ID, WORKFLOW_COMPILER_VERSION, COMPILER_LIMITS, COMPONENT_EFFECTS, COMPONENT_GATE_ROLES, COMPONENT_CONDITION_KINDS, COMPONENT_STEP_KINDS, CLASS_REQUIRED_GATE_ROLES2, RELEASE_CLASS_GATE_ROLES2, COMPILER_HASH, CLASS_GATE_ROLES;
 var init_workflow_component_compiler = __esm({
   "src/domains/lifecycle/workflow-component-compiler.ts"() {
     crypto32 = __toESM(require("node:crypto"));
     init_kernel();
     init_state();
+    init_teams();
+    init_transition_journal();
     init_workflow_graph_overlay();
     init_workflow_protected_paths();
     WORKFLOW_COMPILER_ID = "guild.workflow_compiler";
@@ -50705,6 +50724,7 @@ var init_workflow_component_compiler = __esm({
       edge_outcomes: ["next", "repeat"],
       protected_paths: PROTECTED_PATHS_VERSION
     });
+    CLASS_GATE_ROLES = Object.freeze({ d5: "d5", "product.qa": "qa", "ops.first-run": "ops", d8: "d8" });
   }
 });
 
@@ -50748,6 +50768,8 @@ var init_workflow_graph_load = __esm({
     path113 = __toESM(require("node:path"));
     init_kernel();
     init_state();
+    init_teams();
+    init_workflow_component_compiler();
     init_workflow_graph_overlay();
     PLUGIN_GRAPH_DIRS = Object.freeze([
       path113.join("src", "surfaces", "graphs"),
@@ -50756,20 +50778,29 @@ var init_workflow_graph_load = __esm({
   }
 });
 
-// src/domains/lifecycle/workflow-router.ts
-var init_workflow_router = __esm({
-  "src/domains/lifecycle/workflow-router.ts"() {
-    init_workflow_graph_overlay();
+// src/domains/lifecycle/workflow-invocation-state.ts
+var LIMITS;
+var init_workflow_invocation_state = __esm({
+  "src/domains/lifecycle/workflow-invocation-state.ts"() {
+    init_kernel();
+    init_state();
+    LIMITS = Object.freeze({ inputNodes: 4096, fileNodes: 4 << 20, fileBytes: 4 << 20, headBytes: 4096, lockBytes: 4096, invocations: 1e3, questions: 64, evidence: 64, artifacts: 64, reason: 500, depth: 16 });
   }
 });
 
-// src/domains/lifecycle/transition-journal.ts
-var init_transition_journal = __esm({
-  "src/domains/lifecycle/transition-journal.ts"() {
+// src/domains/lifecycle/workflow-dispatch.ts
+var LANE_DELIVERY_MAX_BYTES;
+var init_workflow_dispatch = __esm({
+  "src/domains/lifecycle/workflow-dispatch.ts"() {
     init_state();
+    init_phase_composition();
     init_run_meta();
+    init_transition_journal();
+    init_workflow_component_compiler();
     init_workflow_graph_overlay();
+    init_workflow_invocation_state();
     init_workflow_router();
+    LANE_DELIVERY_MAX_BYTES = 6 * 1024;
   }
 });
 
@@ -50857,6 +50888,7 @@ var init_gate_inputs = __esm({
     init_security();
     init_teams();
     init_run_state();
+    init_workflow_dispatch();
     GATE_INPUT_ROWS = Object.freeze({
       review: Object.freeze(["spec", "plan", "receipts"]),
       "verify-done": Object.freeze(["spec", "plan", "receipts", "review-report", "assumptions", "impact", "dispatch-audit", "taskcell-records", "worktree"]),
@@ -50926,6 +50958,8 @@ var init_gate_evaluators = __esm({
     init_run_meta();
     init_initiative_evidence();
     init_initiative();
+    init_phase_composition();
+    init_workflow_dispatch();
     GATE_EVALUATORS = Object.freeze([
       Object.freeze({
         gate: "d5",
@@ -60989,6 +61023,7 @@ var init_lifecycle = __esm({
     init_worker_claims();
     init_learning_checkpoint_5();
     init_workflow_graph_load();
+    init_workflow_dispatch();
     init_workflow_router();
     init_t0_queue();
     init_event_log_schema();

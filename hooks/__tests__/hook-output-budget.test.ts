@@ -52,6 +52,8 @@ const BUDGETS: Readonly<Record<string, Budget>> = {
   // The matched review.md write emits one bounded run-ledger diagnostic.
   "PostToolUse[Write|Edit]:hooks/dist/gate-outcome-writer.js": { stdout: 0, stderr: 256 },
   "PreCompact:hooks/dist/pre-compact.js": { stdout: 0, stderr: 512 },
+  // A staged lane delivery is bounded by the specialist bundle cap (6 KiB) plus its header.
+  "SubagentStart:hooks/dist/subagent-context.js": { stdout: 6656, stderr: 0 },
   "SubagentStop:hooks/dist/capture-telemetry.js": { stdout: 0, stderr: 512 },
   "SubagentStop:hooks/dist/maybe-reflect.js": { stdout: 0, stderr: 512 },
   "Stop:hooks/dist/maybe-reflect.js": { stdout: 0, stderr: 512 },
@@ -105,6 +107,8 @@ function payload(
       };
     case "PreCompact":
       return { ...base, trigger: "manual" };
+    case "SubagentStart":
+      return { ...base, agent_id: "agent-1", agent_type: "backend" };
     case "SubagentStop":
       return { ...base, agent_id: "agent-1", agent_type: "backend", stop_reason: "done" };
     case "Stop":

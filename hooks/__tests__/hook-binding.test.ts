@@ -202,12 +202,12 @@ describe("sentinel demotion (SC-1) — the guard never reads a sentinel", () => 
     expect(second).toEqual(first);
   });
 
-  it("a pointer file names no run: without GUILD_RUN_ID or a session the hook has none", () => {
+  it("run resolution never reads a sentinel: with no envelope and no session, a bound run named by both pointers is not the hook's run", () => {
     mintTestBinding(root, RUN);
-    writeSentinel("b2", RUN);
     writeSentinel("legacy", RUN);
+    writeSentinel("b2", RUN);
     expect(resolveHookRunId(root, {})).toBeUndefined();
-    expect(resolveHookRunId(root, { GUILD_RUN_ID: RUN })).toBe(RUN);
+    expect(resolveHookRunId(root, { GUILD_RUN_ID: "run-hb-other" })).toBe("run-hb-other");
   });
 });
 

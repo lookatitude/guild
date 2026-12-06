@@ -133,6 +133,13 @@
       "fail": "open"
     },
     {
+      "event": "SubagentStart",
+      "handler": "subagent-context",
+      "source": "hooks/subagent-context.ts",
+      "order": 10,
+      "fail": "open"
+    },
+    {
       "event": "Stop",
       "handler": "maybe-reflect",
       "source": "hooks/maybe-reflect.ts",

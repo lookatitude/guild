@@ -48,6 +48,8 @@ import { appendGateOutcome, type CloseGateReconciler } from "./run-lifecycle";
 import { isMarkedRun } from "./run-meta";
 import { buildD8Input, loadInitiativeManifest } from "./initiative-evidence";
 import { d8CloseGate } from "./initiative";
+import { CLASS_QUALITY_GATE } from "./phase-composition";
+import { assuranceUnmet } from "./workflow-dispatch";
 
 export type GateKind = "protected-node" | "report" | "team-approval";
 export type GateOutcomeValue = "passed" | "failed" | "invalidated";
@@ -245,6 +247,11 @@ export function evaluateReportGate(root: string, runId: string, gate: string): G
   if (manifest === null) return evaluation(gate, "invalidated", `the cited input manifest ${digest} does not exist`, null, digest);
   const changed = changedGateInputs(root, manifest);
   if (changed.length > 0) return evaluation(gate, "invalidated", `inputs changed since the gate was decided: ${changed.join(", ")}`, manifest, digest);
+  if (verdict.decision === "pass" && gate === CLASS_QUALITY_GATE) {
+    // Assurance the run's components could not own is carried by the quality gate.
+    const unmet = assuranceUnmet(runDir);
+    if (unmet.length > 0) return evaluation(gate, "failed", `no accepted ${unmet.join(", ")} assurance review for this run's components`, manifest, digest);
+  }
   return evaluation(gate, verdict.decision === "pass" ? "passed" : "failed", `${REPORT_FORMATS[type].label}: ${verdict.verdict} (${verdict.detail})`, manifest, digest);
 }
 
