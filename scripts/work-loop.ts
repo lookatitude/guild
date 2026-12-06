@@ -5,6 +5,15 @@
  * The four things the T0 session (bare `/guild`) does to a run between nodes, as
  * deterministic code rather than prose:
  *
+ *   component       --run-id <id> --input <file>
+ *       Run the component the cursor's node names: {action, phase, ...}, where
+ *       action is enter | begin-step | complete-step | complete-round | exit |
+ *       accept-assurance and phase carries the phase's proposal, plan, QA policy,
+ *       team decision and approved composition. Every action re-admits the
+ *       component through the phase dispatch gate. A route decision that would
+ *       leave a component node on its exit outcome, or leave the quality gate
+ *       with assurance owed, is refused.
+ *
  *   bind            --run-id <id> --class <c> [--source intake|typed_verb|class_flag]
  *       Load the class graph (plugin default + project overlay) and bind
  *       `guild.workflow_cursor.v1` on the run at the graph's entry. A run that
@@ -33,12 +42,24 @@ import * as path from "node:path";
 
 import { createGuildStorage, resolveGuildRoot, type GuildStorage } from "../src/domains/state";
 import {
+  ComponentDispatchError,
   WORKFLOW_CLASSES,
+  acceptAssurance,
+  beginComponentStep,
   bindCursorAtRun,
+  completeComponentRound,
+  completeComponentStep,
+  componentRouteGuard,
+  enterComponent,
+  exitComponent,
+  loadClassGraph,
+  loadComponentRegistry,
   enqueueT0Request,
   lastRoutingRecord,
   readWorkflowCursor,
   routeAtPersistedCursor,
+  type ComponentPhaseInputs,
+  type ComponentRunContext,
   type CursorBindSource,
   type WorkflowClass,
 } from "../src/domains/lifecycle";
@@ -47,9 +68,10 @@ import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 import { isLaneWorker } from "../hooks/lib/security/lane-wiki-guard";
 
 const USAGE =
-  "usage: work-loop <bind|route|redirect|research-packet> --run-id <id> [--cwd <dir>]\n" +
+  "usage: work-loop <bind|route|component|redirect|research-packet> --run-id <id> [--cwd <dir>]\n" +
   "  bind            --class <product|research|debug|ops|init> [--source intake|typed_verb|class_flag]\n" +
   "  route           --decision <json|@file>\n" +
+  "  component       --input <file>   {action, phase:{phase,proposal,plan,qa_policy,decision,approved}, ...}\n" +
   "  redirect        --input <file>   {agent_id, topic_key, correction, decision:{slug,title,body,reasoning,...}}\n" +
   "  research-packet --input <file>   {packet_id, questions, evidence, conclusions, confidence, ...}\n";
 
@@ -102,6 +124,43 @@ function redirectPayload(input: Record<string, unknown>): Record<string, unknown
   return input;
 }
 
+function componentAction(root: string, runId: string, runDir: string, input: Record<string, unknown>): unknown {
+  const phase = input["phase"] as ComponentPhaseInputs | undefined;
+  if (!phase || typeof phase !== "object" || typeof phase.phase !== "string") throw new UsageError("input.phase must carry the phase inputs");
+  const reg = loadComponentRegistry({ cwd: root });
+  if (!reg.ok) return { refused: "registry", violations: reg.violations };
+  const ctx: ComponentRunContext = { root, runDir, run_id: runId, loadGraph: (k) => loadClassGraph(k, { cwd: root }).graph, registry: reg.registry, phase };
+  const str = (k: string): string => {
+    const v = input[k];
+    if (typeof v !== "string") throw new UsageError(`input.${k} must be a string`);
+    return v;
+  };
+  const strs = (k: string): string[] => {
+    const v = input[k] ?? [];
+    if (!Array.isArray(v) || !v.every((x) => typeof x === "string")) throw new UsageError(`input.${k} must be a list of strings`);
+    return v as string[];
+  };
+  const view = (st: ReturnType<typeof enterComponent>) => ({ position: st.admission.position, next: st.next, carry: st.carry });
+  switch (input["action"]) {
+    case "enter":
+      return view(enterComponent(ctx));
+    case "begin-step": {
+      const delivery = input["delivery"] as { agent: string; lane_id: string; bundle: string } | undefined;
+      return view(beginComponentStep(ctx, { node_id: str("node_id"), iteration: str("iteration"), participant: str("participant"), subjects: strs("subjects"), ...(delivery ? { delivery } : {}) }));
+    }
+    case "complete-step":
+      return view(completeComponentStep(ctx, { node_id: str("node_id"), iteration: str("iteration"), outcome: str("outcome"), receipt: str("receipt"), lane: str("lane"), authors: strs("authors") }));
+    case "complete-round":
+      return view(completeComponentRound(ctx, { outcome: str("outcome"), unresolved_questions: strs("unresolved_questions") }));
+    case "exit":
+      return exitComponent(ctx);
+    case "accept-assurance":
+      return acceptAssurance(root, runDir, runId, { kind: str("kind") as never, reviewer: str("reviewer"), subjects: strs("subjects"), ...(typeof input["report"] === "string" ? { report: input["report"] } : {}) });
+    default:
+      throw new UsageError("input.action must be enter | begin-step | complete-step | complete-round | exit | accept-assurance");
+  }
+}
+
 export function runWorkLoop(argv: readonly string[]): { code: number; out: unknown } {
   const verb = argv[0];
   const cwd = path.resolve(flag(argv, "cwd") ?? process.env["GUILD_CWD"] ?? process.cwd());
@@ -130,8 +189,20 @@ export function runWorkLoop(argv: readonly string[]): { code: number; out: unkno
     if (!at) {
       return { code: 3, out: { escalated: true, detail: "the run has no workflow cursor; bind a class first" } };
     }
+    const guard = componentRouteGuard({ runDir, loadGraph: (k) => loadClassGraph(k, { cwd: root }).graph, decision });
+    if (guard) return { code: 3, out: { escalated: true, refused: guard.refusal, detail: guard.detail } };
     const result = routeAtPersistedCursor(runDir, root, at.class, decision);
     return { code: result.escalated ? 3 : 0, out: result };
+  }
+
+  if (verb === "component") {
+    const input = readJsonFile(required(argv, "input"));
+    try {
+      return { code: 0, out: componentAction(root, runId, runDir, input) };
+    } catch (err) {
+      if (err instanceof ComponentDispatchError) return { code: 3, out: { refused: err.code, detail: err.message } };
+      throw err;
+    }
   }
 
   if (verb === "redirect") {
