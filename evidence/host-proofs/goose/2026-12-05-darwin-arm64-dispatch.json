@@ -14,7 +14,7 @@
       "Reply with the dispatch token."
     ]
   },
-  "model": "local scripted OpenAI/Gemini-compatible server, no account: GOOSE_PROVIDER=openai, OPENAI_HOST, GOOSE_MODEL=stub, OPENAI_API_KEY=stub-not-a-key, GOOSE_MODE=auto",
+  "model": "local scripted OpenAI/Gemini-compatible server, no account: GOOSE_PROVIDER=openai, OPENAI_HOST, GOOSE_MODEL=stub, OPENAI_API_KEY (a stub value, not a key), GOOSE_MODE=auto",
   "results": {
     "guild_run_exit": 0,
     "token_in_host_stdout": true,
