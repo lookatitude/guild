@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 4052
+  module_export: 4058
   eval: 228
-  total: 4409
+  total: 4415
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -29,7 +29,7 @@ domains:
   - id: "dispatch"
     tree: "src/domains/dispatch"
     modules: ["communication", "dispatch"]
-    exports: 490
+    exports: 493
     orphans: []
   - id: "distribution"
     tree: "src/domains/distribution"
@@ -59,7 +59,7 @@ domains:
   - id: "review"
     tree: "src/domains/review"
     modules: ["quality", "review"]
-    exports: 78
+    exports: 81
     orphans: []
   - id: "security"
     tree: "src/domains/security"
@@ -10497,6 +10497,18 @@ entries:
     kind: module_export
     target: "domain:review#validateReviewProgressEvent"
     disposition: domain-fold
+  - id: "module:review#invocationAdapterMismatch"
+    kind: module_export
+    target: "domain:review#invocationAdapterMismatch"
+    disposition: domain-fold
+  - id: "module:review#validateReviewInvocationV1"
+    kind: module_export
+    target: "domain:review#validateReviewInvocationV1"
+    disposition: domain-fold
+  - id: "module:review#validateReviewResultV1Strict"
+    kind: module_export
+    target: "domain:review#validateReviewResultV1Strict"
+    disposition: domain-fold
   - id: "module:security#BlockUnit"
     kind: module_export
     target: "domain:security#BlockUnit"
@@ -13983,6 +13995,11 @@ entries:
     target: "domain:dispatch#inspectLaneReceipt"
     disposition: domain-export
     note: "imported outside the domain by tests/dispatch/lane-receipt.test.ts"
+  - id: "export:dispatch#invocationAdapterMismatch"
+    kind: module_export
+    target: "domain:dispatch#invocationAdapterMismatch"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
   - id: "export:dispatch#isHandoffV2"
     kind: module_export
     target: "domain:dispatch#isHandoffV2"
@@ -14343,6 +14360,16 @@ entries:
     target: "domain:dispatch#validateProjectDefinitionRefV1"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+  - id: "export:dispatch#validateReviewInvocationV1"
+    kind: module_export
+    target: "domain:dispatch#validateReviewInvocationV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
+  - id: "export:dispatch#validateReviewResultV1Strict"
+    kind: module_export
+    target: "domain:dispatch#validateReviewResultV1Strict"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/review/index.ts"
   - id: "export:dispatch#validateSpecialistProfileV1"
     kind: module_export
     target: "domain:dispatch#validateSpecialistProfileV1"
