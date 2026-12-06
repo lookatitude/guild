@@ -110,7 +110,7 @@ function makeProject(sb: Sandbox, name: string): string {
  * One run produced only by the packaged producers: run-trace start, then every
  * hook a host fires (prompt, two failing Bash attempts, a denied lane wiki
  * write, a clarification, an Agent dispatch, a typed handoff receipt, a gate
- * round, the subagent stop) and the Stop close.
+ * round, the subagent stop), the Stop turn end and the packaged close.
  */
 function producePackagedRun(sb: Sandbox, root: string, command: string): string {
   const start = node(sb, path.join(sb.pkg, "hooks/dist/run-trace.js"), ["start", `--command=${command}`, "--phase=build", "--cwd", root], { cwd: root });
@@ -152,6 +152,10 @@ function producePackagedRun(sb: Sandbox, root: string, command: string): string 
   hook("capture-telemetry", { hook_event_name: "codex_review_round", loop_gate: "G-lane:T1-developer", loop_round: 1, loop_terminated: true });
   hook("capture-telemetry", { hook_event_name: "SubagentStop" });
   hook("run-trace-close", { hook_event_name: "Stop" });
+  // A 3.4.0 run whose workflow has not reached its end stays open at turn end;
+  // the packaged close CLI closes it through the same close path.
+  const close = node(sb, path.join(sb.pkg, "hooks/dist/run-trace.js"), ["close", "--run-id", runId, "--cwd", root], { cwd: root, env: bound });
+  expect(close.status).toBe(0);
   return runId;
 }
 

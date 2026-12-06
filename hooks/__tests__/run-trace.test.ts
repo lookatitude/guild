@@ -36,7 +36,7 @@ import {
   type SkippedFileEntry,
 } from "../lib/run-trace";
 // T3b §5: sentinel assertions go through the INTAKE surface, never a writer.
-import { locateCandidateRunId } from "../lib/hook-binding";
+import { resolveHookRunId } from "../lib/hook-binding";
 
 // B2's lib — the real spine we wire into.
 import {
@@ -1022,7 +1022,7 @@ describe("run-trace lib (Lane B3)", () => {
       expect(fs.existsSync(runRel(root, prior, "provenance.json"))).toBe(false);
       expect(statusOf(root, next)).toBe("open");
       expect(fs.existsSync(path.join(root, ".guild", "runs", "current-run-id"))).toBe(false);
-      expect(locateCandidateRunId(root)).toBeNull();
+      expect(resolveHookRunId(root, {})).toBeUndefined();
     });
 
     it("the lightweight path records and closes its own run and leaves the previous one open", () => {
