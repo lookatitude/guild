@@ -19,6 +19,7 @@
  */
 
 import { deepFreeze } from "../kernel";
+import { GUILD_DIR_NAME } from "../state";
 
 /** Schema version stamped on this manifest contract. */
 export const INIT_SCAFFOLD_SCHEMA_VERSION = "guild.init_scaffold.v1" as const;
@@ -115,7 +116,7 @@ export interface ScaffoldEntry {
  */
 const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
   {
-    path: ".guild/guild.yaml",
+    path: `${GUILD_DIR_NAME}/guild.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -124,7 +125,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Guild root identity and kind (workspace or project).",
   },
   {
-    path: ".guild/init/",
+    path: `${GUILD_DIR_NAME}/init/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -133,7 +134,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run.",
   },
   {
-    path: ".guild/wiki/index.md",
+    path: `${GUILD_DIR_NAME}/wiki/index.md`,
     kind: "file",
     source: "template",
     clobber: "never",
@@ -143,7 +144,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Wiki entrypoint; user-authored knowledge accretes here.",
   },
   {
-    path: ".guild/knowledge/sources/",
+    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -153,7 +154,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
       "Ingested source blobs — GuildStorage.definition(\"sources\", <id>) (KTD47/R59). Replaces the retired raw tree.",
   },
   {
-    path: ".guild/config/project.json",
+    path: `${GUILD_DIR_NAME}/config/project.json`,
     kind: "file",
     source: "generated",
     clobber: "reconcile-only",
@@ -164,7 +165,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
       "model names are refused here at write AND at read; they are session state on the run record.",
   },
   {
-    path: ".guild/settings.json",
+    path: `${GUILD_DIR_NAME}/settings.json`,
     kind: "file",
     source: "generated",
     clobber: "reconcile-only",
@@ -173,7 +174,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale).",
   },
   {
-    path: ".guild/knowledge/candidates/",
+    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -182,7 +183,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Human-gated knowledge promotion candidates.",
   },
   {
-    path: ".guild/memory/summaries/",
+    path: `${GUILD_DIR_NAME}/memory/summaries/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -191,7 +192,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Durable summarized memory promoted from runs.",
   },
   {
-    path: ".guild/memory/lessons/",
+    path: `${GUILD_DIR_NAME}/memory/lessons/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -200,7 +201,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Reusable lessons promoted from reflections and run analysis.",
   },
   {
-    path: ".guild/initiatives/active/",
+    path: `${GUILD_DIR_NAME}/initiatives/active/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -209,7 +210,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Active initiative records.",
   },
   {
-    path: ".guild/initiatives/archived/",
+    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -218,7 +219,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Archived initiative records.",
   },
   {
-    path: ".guild/initiatives/registry.yaml",
+    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -228,7 +229,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Initiative registry for this Guild root.",
   },
   {
-    path: ".guild/runs/",
+    path: `${GUILD_DIR_NAME}/runs/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -237,7 +238,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Run records and replay evidence.",
   },
   {
-    path: ".guild/teams/registry.yaml",
+    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -247,7 +248,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Reusable team composition registry.",
   },
   {
-    path: ".guild/artifacts/reports/",
+    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -256,7 +257,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Shared reports not yet promoted to wiki/memory.",
   },
   {
-    path: ".guild/artifacts/audits/",
+    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -265,7 +266,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Shared audit outputs.",
   },
   {
-    path: ".guild/artifacts/handoffs/",
+    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -274,7 +275,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Shared handoff artifacts.",
   },
   {
-    path: ".guild/artifacts/generated/",
+    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -283,7 +284,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Generated artifacts reviewed for sharing.",
   },
   {
-    path: ".guild/workspace/",
+    path: `${GUILD_DIR_NAME}/workspace/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -292,7 +293,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Workspace relationship files; inert for standalone projects.",
   },
   {
-    path: ".guild/tools/",
+    path: `${GUILD_DIR_NAME}/tools/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -301,7 +302,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
     description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval.",
   },
   {
-    path: ".guild/programs/",
+    path: `${GUILD_DIR_NAME}/programs/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",
@@ -318,7 +319,7 @@ const STANDARD_ROOT_FLOOR: readonly ScaffoldEntry[] = deepFreeze([
 /** Deep-frozen for the same shared-identity reason as STANDARD_ROOT_FLOOR. */
 const WORKSPACE_EXTRAS: readonly ScaffoldEntry[] = deepFreeze([
   {
-    path: ".guild/config/workspace.json",
+    path: `${GUILD_DIR_NAME}/config/workspace.json`,
     kind: "file",
     source: "generated",
     clobber: "reconcile-only",
@@ -329,7 +330,7 @@ const WORKSPACE_EXTRAS: readonly ScaffoldEntry[] = deepFreeze([
       "Host and model identity are refused here; they are bound per session on the run record.",
   },
   {
-    path: ".guild/workspace.json",
+    path: `${GUILD_DIR_NAME}/workspace.json`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -338,7 +339,7 @@ const WORKSPACE_EXTRAS: readonly ScaffoldEntry[] = deepFreeze([
     description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root.",
   },
   {
-    path: ".guild/workspace/workspace.yaml",
+    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -347,7 +348,7 @@ const WORKSPACE_EXTRAS: readonly ScaffoldEntry[] = deepFreeze([
     description: "Human-readable workspace root descriptor.",
   },
   {
-    path: ".guild/workspace/children.yaml",
+    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -357,7 +358,7 @@ const WORKSPACE_EXTRAS: readonly ScaffoldEntry[] = deepFreeze([
     description: "Workspace child project registry.",
   },
   {
-    path: ".guild/workspace/relationships.yaml",
+    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
     kind: "file",
     source: "generated",
     clobber: "never",
@@ -367,7 +368,7 @@ const WORKSPACE_EXTRAS: readonly ScaffoldEntry[] = deepFreeze([
     description: "Cross-project relationship and release-coupling registry.",
   },
   {
-    path: ".guild/workspace-knowledge/",
+    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
     kind: "dir",
     source: "empty-dir",
     clobber: "never",

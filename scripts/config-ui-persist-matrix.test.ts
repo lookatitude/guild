@@ -30,7 +30,7 @@ import {
   type ConfigUiMeta,
   type ConfirmationStrength,
 } from "./lib/config-ui-metadata";
-import { resolveSettings } from "./lib/settings-resolver";
+import { resolveSettings } from "../src/domains/config/index";
 import { canonicalPolicyKey, isPolicyKey } from "../src/domains/config";
 import { policyValue, resolvePolicy } from "../src/domains/config";
 import { buildHostConfigUiSurface, getByPath } from "./lib/config-ui-surface";

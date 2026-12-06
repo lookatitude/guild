@@ -12,9 +12,10 @@
 import { getRegistryEntry } from "./host-registry";
 import { hostKindToRegistryId } from "./host-id-namespace";
 import { detectSession, isUnknownHost } from "./session-binding";
+import { processEnv } from "../state";
 
 /** The registry host id this process runs under, or null when no host is detected. */
-export function sessionHostId(env: NodeJS.ProcessEnv = process.env): string | null {
+export function sessionHostId(env: NodeJS.ProcessEnv = processEnv()): string | null {
   const detected = detectSession(env);
   if (isUnknownHost(detected)) return null;
   if (getRegistryEntry(detected.surface) !== null) return detected.surface;
@@ -32,7 +33,7 @@ export function denyPairVerified(hostId: string | null | undefined): boolean {
 export type ToolHostVerdict = { ok: true; host: string } | { ok: false; reason: string };
 
 /** The gate every project tool call passes before anything runs. */
-export function toolHostGate(env: NodeJS.ProcessEnv = process.env): ToolHostVerdict {
+export function toolHostGate(env: NodeJS.ProcessEnv = processEnv()): ToolHostVerdict {
   const host = sessionHostId(env);
   if (host === null) return { ok: false, reason: "project tools need a detected host; none was detected (unknown hosts fail closed)" };
   if (!denyPairVerified(host)) {

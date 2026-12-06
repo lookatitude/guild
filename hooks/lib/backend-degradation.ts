@@ -69,7 +69,7 @@ import type { DispatchAttribution } from "./dispatch-attribution.js";
 // here instead — the obvious way to read the key — was measured at 923,345
 // bytes, an 8x regression on the hottest hook Guild ships, which is why
 // `readSnapshotBlockUnmarkedLanes` below reads the frozen run snapshot instead.
-import { DEFAULTS as CONFIG_DEFAULTS } from "../../scripts/lib/shared/config-defaults.js";
+import { DEFAULTS as CONFIG_DEFAULTS } from "../../src/domains/config/index.js";
 import {
   durableGuildDir,
   RESOLVED_SETTINGS_DIGEST_FILE,

@@ -79,7 +79,7 @@ import { scoreTier } from "../score-tier";
 import type { ScorerOpts } from "../score-tier";
 
 // resolveSettings for direct projection tests
-import { resolveSettings } from "../lib/settings-resolver";
+import { resolveSettings } from "../../src/domains/config/index";
 
 // ── detect.ts: workspace.mode pinning (via subprocess) ───────────────────────
 

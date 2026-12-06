@@ -47,7 +47,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, type Dirent } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "./lib/host-registry-schema";
+import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "../src/domains/config/index";
 import {
   bucketForRow,
   computeSmokeDigest,

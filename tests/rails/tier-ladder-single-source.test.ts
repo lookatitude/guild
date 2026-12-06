@@ -19,7 +19,7 @@ import { tierForModel as rosterTierForModel } from "../../scripts/lib/roster";
 import { CLAUDE_TIER_FALLBACK as hookTierFallback } from "../../hooks/lib/tier-dispatch";
 
 const REPO = path.resolve(__dirname, "..", "..");
-const CANONICAL = "src/domains/config/tier-defaults.ts";
+const CANONICAL = "src/domains/config/models/tier-defaults.ts";
 // This file holds the patterns and planted copies; it is not a ladder copy.
 const SELF = "tests/rails/tier-ladder-single-source.test.ts";
 const SCAN_ROOTS = ["src", "scripts", "hooks", "tests"];

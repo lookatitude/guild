@@ -41,8 +41,8 @@ import {
 import {
   buildCompatibilityCatalog,
   requiredAssetIdsForG5,
-} from "./lib/capability/compatibility-catalog";
-import { evaluateG5 } from "./lib/capability/compatibility-usage";
+} from "../src/domains/config/index";
+import { evaluateG5 } from "../src/domains/config/index";
 import { collectCompatibilityUsageWindow, writeFrozenCompatibilityCatalog } from "./lib/capability/compatibility-loader";
 import { createMigrationObservation, sealMigrationObservationRun, verifySubstantiveMigrationObservation, writeMigrationObservation } from "./lib/capability/migration-evidence";
 import { advanceMigrationWindow, inspectMigrationWindow, legacyRemovalEligibility, recordMigrationRelease, restartMigrationWindow, startMigrationWindow } from "./lib/capability/migration-window";

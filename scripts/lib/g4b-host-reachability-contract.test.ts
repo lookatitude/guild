@@ -41,12 +41,12 @@ import {
   HOST_IDS,
   HOST_REGISTRY_ROWS,
   type HostId,
-} from "./host-registry-schema";
-import { normalizeHostId, registryIdToCanonicalHostKind } from "./host-id-namespace";
+} from "../../src/domains/config/index";
+import { normalizeHostId, registryIdToCanonicalHostKind } from "../../src/domains/config/index";
 import { buildAdapters } from "./pane-adapter";
 import { createAgentsFileAdapter } from "./host-adapters/agents-file";
-import { DERIVED_HOST_CAPABILITY_ROWS } from "./host-registry";
-import type { HostKind } from "./host-types";
+import { DERIVED_HOST_CAPABILITY_ROWS } from "../../src/domains/config/index";
+import type { HostKind } from "../../src/domains/config/index";
 import { DOCUMENTED_HOSTS } from "../../src/domains/distribution";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { createExactClaudePluginFixture } from "../../tests/fixtures/exact-claude-plugin-fixture";

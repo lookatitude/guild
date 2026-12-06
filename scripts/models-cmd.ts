@@ -3,7 +3,7 @@
  * scripts/models-cmd.ts
  *
  * Stable CLI shim for the public `guild models inspect` command (lane T6b).
- * The implementation lives in src/domains/config/models-command.ts;
+ * The implementation lives in src/domains/config/models/models-command.ts;
  * this file only threads in the ONE dependency capability may not import
  * directly - lifecycle's intake-only run-id candidate (lifecycle depends on
  * capability, so the reverse import would be a module cycle).

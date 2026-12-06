@@ -102,7 +102,7 @@ import {
   buildCompatibilityCatalog,
   readCatalogEntry,
   type CompatibilityCatalogEntry,
-} from "./compatibility-catalog";
+} from "../../../src/domains/config/index";
 import { readCompatibilityAsset, readRuntimeVersion } from "./compatibility-loader";
 import { assertWritableBinding } from "../../../src/domains/lifecycle/index";
 import { readWorkflowCursor } from "../../../src/domains/lifecycle";

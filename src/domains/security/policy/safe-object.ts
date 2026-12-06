@@ -5,7 +5,7 @@
  * single-source floor). The ONE definition of the dangerous key set used to
  * block prototype pollution during config/settings merges. Consumers:
  *   - scripts/read-guild-config.ts     (deepMergeLocal validate path)
- *   - scripts/lib/settings-resolver.ts (deepMerge at every nesting level)
+ *   - src/domains/config/settings/settings-resolver.ts (deepMerge at every nesting level)
  *   - scripts/config-cmd.ts            (key-path + set validation)
  *
  * These keys must never be merged/assigned from untrusted input (e.g. an

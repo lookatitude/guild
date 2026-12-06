@@ -11,7 +11,7 @@
  *     evaluateSafetyRails / ALWAYS_ASK_HARD_SET.  (C2 baseline golden.)
  *   scripts/lib/guild-run-wrapper.ts (P1-L3) — resolveLaunchMode (AC20 minimum-loss
  *     host launch-flag mapping; degrade-and-record, NEVER escalate).
- *   scripts/lib/host-registry.ts — DERIVED_HOST_CAPABILITY_ROWS (registry-derived,
+ *   src/domains/config/host-registry.ts — DERIVED_HOST_CAPABILITY_ROWS (registry-derived,
  *     one row per registry host id + the legacy HostKind aliases; supersedes the
  *     hand-authored host-capabilities-schema.ts map, which had drifted for
  *     pi/antigravity and never carried the 4 wrapped-CLI hosts) + the P1-L0
@@ -79,7 +79,7 @@ import {
 import {
   type GuildHostCapabilitiesV1,
   type PermissionMode,
-} from "./host-capabilities-schema";
+} from "../../src/domains/config/index";
 
 // Registry-derived capability rows (G4b): a strict superset of the legacy
 // hand-authored map — same rows for the keys this policy historically resolved
@@ -87,7 +87,7 @@ import {
 // the registry's on-host-verified values), plus every registry host id, so e.g.
 // "claude-code-cli" or "cursor" resolves to a real row instead of the
 // unknown-host fallback.
-import { DERIVED_HOST_CAPABILITY_ROWS as HOST_CAPABILITY_ROWS } from "./host-registry";
+import { DERIVED_HOST_CAPABILITY_ROWS as HOST_CAPABILITY_ROWS } from "../../src/domains/config/index";
 
 // ---------------------------------------------------------------------------
 // Runtime config (the REAL config surface this policy is scoped over)
@@ -372,7 +372,7 @@ export function resolveEffectivePolicy(opts: {
  * null` (the old per-field "apply if string" merge had no way to represent
  * "clear"). `resolveSettings()`'s real deepMerge handles both correctly by
  * construction. Imports the PURE resolver directly (settings-reader.ts, not the
- * `scripts/lib/settings-resolver.ts` R-TRACE-emitting wrapper) so this stays a
+ * `src/domains/config/settings/settings-resolver.ts` R-TRACE-emitting wrapper) so this stays a
  * side-effect-free read, matching this function's "never throws, no I/O side
  * effects" contract.
  *

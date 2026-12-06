@@ -33,7 +33,7 @@ import {
   type RunLifecycleEnv,
   type StartRunOpts,
 } from "./run-lifecycle";
-import type { HostKind } from "./host-types";
+import type { HostKind } from "../../src/domains/config/index";
 import { loadRunBinding } from "./run-binding";
 import { parseYaml, readScalarField } from "./frontmatter";
 

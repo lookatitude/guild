@@ -23,12 +23,12 @@
  */
 import { describe, it, expect } from "bun:test";
 import { createHostAdapter } from "./host-adapter-factory";
-import { HOST_REGISTRY_ROWS, type HostId } from "./host-registry-schema";
+import { HOST_REGISTRY_ROWS, type HostId } from "../../src/domains/config/index";
 import {
   createWrappedCliAdapter,
   guildRunWiring,
 } from "./host-adapters/wrapped-cli-base";
-import type { HostAdapterOperation } from "./host-adapter-contract";
+import type { HostAdapterOperation } from "../../src/domains/config/index";
 
 /** The four new-CLI hosts under test, with their row-grounded facts (ADR §2.3). */
 const NEW_CLI_HOSTS = [

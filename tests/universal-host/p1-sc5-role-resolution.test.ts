@@ -30,11 +30,11 @@ import {
   resolveRoles,
   validateRoleResolutionSet,
   type RoleResolutionSet,
-} from "../../scripts/lib/role-model-schema";
+} from "../../src/domains/config/index";
 import {
   HOST_REGISTRY_ROWS,
   type HostRegistryEntry,
-} from "../../scripts/lib/host-registry-schema";
+} from "../../src/domains/config/index";
 import {
   makeAdvisoryRecord,
   validateAdvisoryRecord,

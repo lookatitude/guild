@@ -16,7 +16,7 @@ import * as os from "os";
 import * as path from "path";
 
 import { cmdUiSet } from "./config-cmd";
-import { resolveSettings } from "./lib/settings-resolver";
+import { resolveSettings } from "../src/domains/config/index";
 import { defaultPreflightProbe, runStartPreflight } from "./lib/runstart-preflight";
 
 const CONFIG_CMD = path.resolve(__dirname, "config-cmd.ts");

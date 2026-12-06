@@ -7370,7 +7370,7 @@ function emitCapabilityProfile(opts) {
   }
 }
 
-// src/domains/config/config-defaults.ts
+// src/domains/config/settings/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
   "I'm not sure",
   "unclear",

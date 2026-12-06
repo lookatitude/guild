@@ -42,11 +42,11 @@ import {
   CONFIRMATION_ORDER,
 } from "./config-ui-metadata";
 import { CONFIG_SCHEMA } from "./config-schema";
-import { CLI_NATIVE_HOSTS } from "./host-open-preflight";
+import { CLI_NATIVE_HOSTS } from "../../src/domains/config/index";
 import {
   HOST_REGISTRY_ROWS,
   type HostId,
-} from "./host-registry-schema";
+} from "../../src/domains/config/index";
 import {
   renderHostConfig,
   type HostConfigRender,

@@ -12,10 +12,10 @@ import {
   resolveRolesForRun,
   availableRegistryRows,
   advisorySubstrateFromRoles,
-} from "./role-resolver";
-import { resolveRoles } from "./role-model-schema";
+} from "../../src/domains/config/index";
+import { resolveRoles } from "../../src/domains/config/index";
 import { makeAdvisoryRecord, validateAdvisoryRecord } from "./advisory-record";
-import type { DetectionResult, DetectedProvider } from "./provider-detect";
+import type { DetectionResult, DetectedProvider } from "../../src/domains/config/index";
 
 function host(): DetectedProvider {
   return { id: "claude", kind: "host", detected: true, authed: false, selectable: false, family: "claude", detail: "" };

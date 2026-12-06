@@ -16,12 +16,8 @@
       "lib/config-render",
       "lib/config-schema",
       "lib/core/config-cli",
-      "lib/core/settings-reader",
-      "lib/shared/config-defaults",
-      "lib/settings-resolver",
       "lib/config-ui-metadata",
-      "lib/config-ui-surface",
-      "lib/host-open-preflight"
+      "lib/config-ui-surface"
     ]
   }
 }

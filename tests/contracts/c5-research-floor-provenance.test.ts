@@ -8,7 +8,7 @@
  * generic sub-dispatch. Descendants may RAISE floors, never lower or erase
  * one. Missing authoritative purpose metadata fails closed (purpose_unbound).
  *
- * EXPECTED TO FAIL TODAY: src/domains/config/purpose-provenance.ts
+ * EXPECTED TO FAIL TODAY: src/domains/config/policy/purpose-provenance.ts
  * does not exist (lanes T1b+T5). The work_class pin tests are REAL-path and
  * pass today (T1a/T1b landed the metadata) — they anchor the authoritative
  * source the runtime must read.
@@ -20,7 +20,7 @@ import * as path from "path";
 
 import { requireContractModule, PLUGIN_ROOT } from "./_helpers";
 
-const PROVENANCE_MODULE = "src/domains/config/purpose-provenance";
+const PROVENANCE_MODULE = "src/domains/config/policy/purpose-provenance";
 const LANE = "T5-policy-resolver";
 
 /**
@@ -115,8 +115,8 @@ describe("C5 model_policy §2–§3 — research floor + transitive provenance",
   });
 
   describe("T5-R1-F1 — the research powerful-TIER floor is enforced, not just the complexity label", () => {
-    const POLICY_MODULE = "src/domains/config/model-policy";
-    const RESOLVER_MODULE = "src/domains/config/model-resolver";
+    const POLICY_MODULE = "src/domains/config/models/model-policy";
+    const RESOLVER_MODULE = "src/domains/config/models/model-resolver";
 
     /** Structurally valid research policy preferring a cheap-tier catalog id. */
     const cheapResearchPolicy = () => ({

@@ -13,13 +13,13 @@ import type {
   RenderPackageRequest,
   RenderPermissionDecisionRequest,
   ResolveModelParamsRequest,
-} from "../host-adapter-contract";
+} from "../../../src/domains/config/index";
 import {
   resolveRung,
   type AdapterSurface,
   type DegradationReceipt,
-} from "../adapter-fallback-ladders";
-import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../host-registry-schema";
+} from "../../../src/domains/config/index";
+import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../../../src/domains/config/index";
 
 const HOST_ID: HostId = "agents-file";
 const ENTRY = HOST_REGISTRY_ROWS[HOST_ID];

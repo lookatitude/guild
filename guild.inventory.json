@@ -1329,11 +1329,6 @@
       "kind": "cli"
     },
     {
-      "id": "lib/adapter-fallback-ladders",
-      "source_path": "scripts/lib/adapter-fallback-ladders.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/advisory-record",
       "source_path": "scripts/lib/advisory-record.ts",
       "kind": "lib"
@@ -1369,18 +1364,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/capability/compatibility-catalog",
-      "source_path": "scripts/lib/capability/compatibility-catalog.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/capability/compatibility-loader",
       "source_path": "scripts/lib/capability/compatibility-loader.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/compatibility-usage",
-      "source_path": "scripts/lib/capability/compatibility-usage.ts",
       "kind": "lib"
     },
     {
@@ -1414,21 +1399,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/capability/rank",
-      "source_path": "scripts/lib/capability/rank.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/resolver-mode",
-      "source_path": "scripts/lib/capability/resolver-mode.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/router",
-      "source_path": "scripts/lib/capability/router.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/capability/self-build-canonicalize",
       "source_path": "scripts/lib/capability/self-build-canonicalize.ts",
       "kind": "lib"
@@ -1436,16 +1406,6 @@
     {
       "id": "lib/capability/strangler-control",
       "source_path": "scripts/lib/capability/strangler-control.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/tiebreak",
-      "source_path": "scripts/lib/capability/tiebreak.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/tier-defaults",
-      "source_path": "scripts/lib/capability/tier-defaults.ts",
       "kind": "lib"
     },
     {
@@ -1549,11 +1509,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/core/settings-reader",
-      "source_path": "scripts/lib/core/settings-reader.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/define-schema",
       "source_path": "scripts/lib/define-schema.ts",
       "kind": "lib"
@@ -1621,11 +1576,6 @@
     {
       "id": "lib/guild-run-wrapper",
       "source_path": "scripts/lib/guild-run-wrapper.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapter-contract",
-      "source_path": "scripts/lib/host-adapter-contract.ts",
       "kind": "lib"
     },
     {
@@ -1724,48 +1674,13 @@
       "kind": "lib"
     },
     {
-      "id": "lib/host-capabilities-schema",
-      "source_path": "scripts/lib/host-capabilities-schema.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/host-headless-argv",
       "source_path": "scripts/lib/host-headless-argv.ts",
       "kind": "lib"
     },
     {
-      "id": "lib/host-id-namespace",
-      "source_path": "scripts/lib/host-id-namespace.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-open-preflight",
-      "source_path": "scripts/lib/host-open-preflight.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-profiles-validate",
-      "source_path": "scripts/lib/host-profiles-validate.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/host-public-state",
       "source_path": "scripts/lib/host-public-state.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-registry",
-      "source_path": "scripts/lib/host-registry.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-registry-schema",
-      "source_path": "scripts/lib/host-registry-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-router",
-      "source_path": "scripts/lib/host-router.ts",
       "kind": "lib"
     },
     {
@@ -1776,11 +1691,6 @@
     {
       "id": "lib/host-smoke-store",
       "source_path": "scripts/lib/host-smoke-store.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-types",
-      "source_path": "scripts/lib/host-types.ts",
       "kind": "lib"
     },
     {
@@ -1919,11 +1829,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/provider-detect",
-      "source_path": "scripts/lib/provider-detect.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/reaping",
       "source_path": "scripts/lib/reaping.ts",
       "kind": "lib"
@@ -1976,16 +1881,6 @@
     {
       "id": "lib/review-progress",
       "source_path": "scripts/lib/review-progress.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/role-model-schema",
-      "source_path": "scripts/lib/role-model-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/role-resolver",
-      "source_path": "scripts/lib/role-resolver.ts",
       "kind": "lib"
     },
     {
@@ -2054,18 +1949,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/settings-resolver",
-      "source_path": "scripts/lib/settings-resolver.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/shared/bm25",
       "source_path": "scripts/lib/shared/bm25.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/config-defaults",
-      "source_path": "scripts/lib/shared/config-defaults.ts",
       "kind": "lib"
     },
     {

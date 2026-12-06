@@ -3304,6 +3304,12 @@ var init_tier_bus = __esm({
   }
 });
 
+// src/domains/kernel/ports/run-binding.ts
+var init_run_binding = __esm({
+  "src/domains/kernel/ports/run-binding.ts"() {
+  }
+});
+
 // src/domains/kernel/ids/safe-ids.ts
 var init_safe_ids = __esm({
   "src/domains/kernel/ids/safe-ids.ts"() {
@@ -3407,6 +3413,7 @@ var init_kernel = __esm({
     init_sealed_collections();
     init_path_containment();
     init_tier_bus();
+    init_run_binding();
     init_plugin_root();
     init_safe_ids();
     init_canonical_hash();
@@ -6819,10 +6826,10 @@ var init_state = __esm({
   }
 });
 
-// src/domains/config/provider-detect.ts
+// src/domains/config/models/provider-detect.ts
 var PROVIDER_REGISTRY;
 var init_provider_detect = __esm({
-  "src/domains/config/provider-detect.ts"() {
+  "src/domains/config/models/provider-detect.ts"() {
     init_host_registry();
     init_state();
     PROVIDER_REGISTRY = [
@@ -6849,10 +6856,10 @@ var init_session_context = __esm({
   }
 });
 
-// src/domains/config/model-discovery-contract.ts
+// src/domains/config/models/model-discovery-contract.ts
 var FAILURE_REASONS;
 var init_model_discovery_contract = __esm({
-  "src/domains/config/model-discovery-contract.ts"() {
+  "src/domains/config/models/model-discovery-contract.ts"() {
     init_session_context();
     FAILURE_REASONS = Object.freeze([
       "timeout_budget_exceeded",
@@ -7407,7 +7414,7 @@ var init_native_config_parser = __esm({
   }
 });
 
-// src/domains/config/config-defaults.ts
+// src/domains/config/settings/config-defaults.ts
 function isCanonicalRoleSlug(v) {
   return typeof v === "string" && v.length > 0 && v.length <= CAPABILITY_ROLE_SLUG_MAX_LEN && !CONTROL_CHARS.test(v) && ROLE_SLUG.test(v);
 }
@@ -7416,7 +7423,7 @@ function roleSlugDedupKey(slug) {
 }
 var DEFAULT_ESCALATION_MARKERS, NON_INHERITABLE_KEYS, LOG_ROTATION_THRESHOLD_BYTES, SIDECAR_MAX_BYTES, CAPABILITY_RESOLVER_MODES, CAPABILITY_AUTO_CREATE_POLICIES, CAPABILITY_RESOLVER_MODE_AFTER_F7, CAPABILITY_RESOLVER_MODE_DEFAULT, CAPABILITY_SUGGESTION_BUDGET_MIN, CAPABILITY_SUGGESTION_BUDGET_MAX, CAPABILITY_ROLE_SLUG_MAX_LEN, ROLE_SLUG, CONTROL_CHARS, DEFAULTS;
 var init_config_defaults = __esm({
-  "src/domains/config/config-defaults.ts"() {
+  "src/domains/config/settings/config-defaults.ts"() {
     init_kernel();
     DEFAULT_ESCALATION_MARKERS = Object.freeze([
       "I'm not sure",
@@ -7707,10 +7714,10 @@ var init_config_defaults = __esm({
   }
 });
 
-// src/domains/config/policy-keys.ts
+// src/domains/config/policy/policy-keys.ts
 var POLICY_KEYS, BY_KEY2, POLICY_KEY_ALIASES, HOST_FAMILY_TOKENS, MODEL_FAMILY_TOKENS, MODEL_NAME_PATTERNS, INVENTORY_KEY_PATTERNS;
 var init_policy_keys = __esm({
-  "src/domains/config/policy-keys.ts"() {
+  "src/domains/config/policy/policy-keys.ts"() {
     init_kernel();
     POLICY_KEYS = deepFreeze([
       // Tier SELECTORS — which tier a lane starts at, never which model serves it.
@@ -7887,10 +7894,10 @@ var init_policy_keys = __esm({
   }
 });
 
-// src/domains/config/policy-resolver.ts
+// src/domains/config/policy/policy-resolver.ts
 var POLICY_FILES, ALIASES_BY_CANONICAL;
 var init_policy_resolver = __esm({
-  "src/domains/config/policy-resolver.ts"() {
+  "src/domains/config/policy/policy-resolver.ts"() {
     init_policy_keys();
     init_state();
     POLICY_FILES = Object.freeze({
@@ -7947,14 +7954,14 @@ var init_session_binding = __esm({
   }
 });
 
-// src/domains/config/config-validation.ts
+// src/domains/config/settings/config-validation.ts
 var init_config_validation = __esm({
-  "src/domains/config/config-validation.ts"() {
+  "src/domains/config/settings/config-validation.ts"() {
     init_host_id_namespace();
   }
 });
 
-// src/domains/config/model-policy.ts
+// src/domains/config/models/model-policy.ts
 function isReviewClassPurpose(p) {
   return REVIEW_CLASS_PURPOSES.includes(p);
 }
@@ -8245,7 +8252,7 @@ function validateModelPolicy(input, opts) {
 }
 var POLICY_PURPOSES, REVIEW_CLASS_PURPOSES, COMPLEXITIES, CONDITION_KINDS, INDEPENDENCE_LEVELS, POLICY_TIERS, COMPLEXITY_ORDER, OPERATOR_BASELINE_POLICY;
 var init_model_policy = __esm({
-  "src/domains/config/model-policy.ts"() {
+  "src/domains/config/models/model-policy.ts"() {
     init_kernel();
     POLICY_PURPOSES = Object.freeze([
       "general",
@@ -8511,7 +8518,7 @@ var init_workspace_manifest = __esm({
   }
 });
 
-// src/domains/config/settings-reader.ts
+// src/domains/config/settings/settings-reader.ts
 function sparseRoles(raw) {
   const out = {};
   for (const k of ["host", "advisory", "adversarial"]) {
@@ -8844,7 +8851,7 @@ function assembleLayers(layers, flagsLayer) {
   return accumulated;
 }
 function crossHostAvailable() {
-  const v = process.env["GUILD_CROSS_HOST_AVAILABLE"];
+  const v = envVar("GUILD_CROSS_HOST_AVAILABLE");
   if (v === void 0) return true;
   const s = v.trim().toLowerCase();
   return !(s === "0" || s === "false" || s === "no" || s === "off");
@@ -9093,7 +9100,7 @@ function resolveSettings(opts) {
 }
 var fs10, path16, yaml, HOST_MODES, DEFAULTS2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, VALID_LOOPS, VALID_RIGOR, VALID_REVIEW, DISPATCH_HOST_IDS, VALID_AGENT_MODE, VALID_CACHE_TTL, DEFAULTS_ALLOWED_KEYS, RESOLVER_TIER1_KEYS, VALID_CAPABILITY_KEYS;
 var init_settings_reader = __esm({
-  "src/domains/config/settings-reader.ts"() {
+  "src/domains/config/settings/settings-reader.ts"() {
     fs10 = __toESM(require("fs"));
     path16 = __toESM(require("path"));
     init_host_registry_schema();
@@ -9197,11 +9204,11 @@ var init_settings_reader = __esm({
   }
 });
 
-// src/domains/config/settings-resolver.ts
+// src/domains/config/settings/settings-resolver.ts
 function telemetryApi() {
   if (_telemetryApi !== null) return _telemetryApi;
   if (__filename.endsWith(".ts")) {
-    const sourceBarrel = path17.join(__dirname, "..", "telemetry");
+    const sourceBarrel = path17.join(__dirname, "..", "..", "telemetry");
     _telemetryApi = require(sourceBarrel);
     return _telemetryApi;
   }
@@ -9234,7 +9241,7 @@ function resolveSettings2(opts) {
   const t0 = Date.now();
   const result = resolveSettings(opts);
   const { cwd, flags = {} } = opts;
-  const _traceRunId = process.env["GUILD_RUN_ID"] ?? "";
+  const _traceRunId = envVar("GUILD_RUN_ID") ?? "";
   const _traceRunDir = _traceRunId && cwd ? path17.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
   const _telemetry = _traceRunDir ? telemetryApi() : null;
   try {
@@ -9246,7 +9253,7 @@ function resolveSettings2(opts) {
         _telemetry.makeConfigResolutionEvent({
           ts: (/* @__PURE__ */ new Date()).toISOString(),
           run_id: _traceRunId,
-          lane_id: process.env["GUILD_LANE_ID"] ?? "",
+          lane_id: envVar("GUILD_LANE_ID") ?? "",
           rigor: String(assembled.rigor ?? "standard"),
           agent_mode: String(assembled.agent_mode ?? "default"),
           layers: {
@@ -9269,7 +9276,7 @@ function resolveSettings2(opts) {
 }
 var fs11, path17, crypto3, _telemetryApi;
 var init_settings_resolver = __esm({
-  "src/domains/config/settings-resolver.ts"() {
+  "src/domains/config/settings/settings-resolver.ts"() {
     fs11 = __toESM(require("fs"));
     path17 = __toESM(require("path"));
     crypto3 = __toESM(require("crypto"));
@@ -9287,7 +9294,7 @@ var init_workspace_mode = __esm({
   }
 });
 
-// src/domains/config/tier-model.ts
+// src/domains/config/models/tier-model.ts
 function normalizeTierValue(v) {
   if (typeof v === "string") {
     const t = v.trim();
@@ -9320,18 +9327,18 @@ function resolveTierModel(tiers, tier, host) {
   return normalizeTierValue(hostMap[host]);
 }
 var init_tier_model = __esm({
-  "src/domains/config/tier-model.ts"() {
+  "src/domains/config/models/tier-model.ts"() {
     init_host_id_namespace();
   }
 });
 
-// src/domains/config/catalog-cache.ts
+// src/domains/config/capability/catalog-cache.ts
 var MODEL_CATALOG_CACHE_DIRNAME, MODEL_CATALOG_CACHE_REL_SEGMENTS, MODEL_CATALOG_CACHE_REL, CACHE_KEY_COMPONENTS;
 var init_catalog_cache = __esm({
-  "src/domains/config/catalog-cache.ts"() {
+  "src/domains/config/capability/catalog-cache.ts"() {
     init_state();
     MODEL_CATALOG_CACHE_DIRNAME = "model-catalog";
-    MODEL_CATALOG_CACHE_REL_SEGMENTS = Object.freeze([".guild", "indexes", MODEL_CATALOG_CACHE_DIRNAME]);
+    MODEL_CATALOG_CACHE_REL_SEGMENTS = Object.freeze([GUILD_DIR_NAME, "indexes", MODEL_CATALOG_CACHE_DIRNAME]);
     MODEL_CATALOG_CACHE_REL = MODEL_CATALOG_CACHE_REL_SEGMENTS.join("/");
     CACHE_KEY_COMPONENTS = Object.freeze([
       "target_id",
@@ -9350,10 +9357,10 @@ var init_catalog_cache = __esm({
   }
 });
 
-// src/domains/config/compatibility-usage.ts
+// src/domains/config/capability/compatibility-usage.ts
 var COMPATIBILITY_ASSET_KINDS, COMPATIBILITY_READ_REASONS, BENIGN_COMPATIBILITY_READ_REASONS, DEPENDENCE_COMPATIBILITY_READ_REASONS, BENIGN_REASON_SET, READ_REASON_SET, ASSET_KIND_SET, RESOLVER_MODE_SET;
 var init_compatibility_usage = __esm({
-  "src/domains/config/compatibility-usage.ts"() {
+  "src/domains/config/capability/compatibility-usage.ts"() {
     init_config_defaults();
     COMPATIBILITY_ASSET_KINDS = Object.freeze([
       "shipped_template",
@@ -9379,10 +9386,10 @@ var init_compatibility_usage = __esm({
   }
 });
 
-// src/domains/config/resolver-mode.ts
+// src/domains/config/capability/resolver-mode.ts
 var RESOLVER_AUTHORITIES, CAPABILITY_RESOLUTION_INTENTS, MODE_POLICIES, RESOLVER_MODE_POLICIES, MODE_RANK, RESOLVER_MODE_FAILURES, RESOLVER_MODE_FAILURE_SET, MODE_TRANSITION_DIRECTIONS;
 var init_resolver_mode = __esm({
-  "src/domains/config/resolver-mode.ts"() {
+  "src/domains/config/capability/resolver-mode.ts"() {
     init_compatibility_usage();
     RESOLVER_AUTHORITIES = Object.freeze(["legacy", "project-local"]);
     CAPABILITY_RESOLUTION_INTENTS = Object.freeze([
@@ -9533,10 +9540,10 @@ var init_resolver_mode = __esm({
   }
 });
 
-// src/domains/config/compatibility-catalog.ts
+// src/domains/config/capability/compatibility-catalog.ts
 var SHIPPED_TEMPLATE_COUNT, SHIPPED_DOMAIN_SKILL_IDS, SHIPPED_DOMAIN_SKILL_COUNT, SHIPPED_COMPATIBILITY_ASSET_COUNT, COMPATIBILITY_ASSET_ROOTS, COMPATIBILITY_DEPRECATION_STATES, DEPRECATION_STATE_SET;
 var init_compatibility_catalog = __esm({
-  "src/domains/config/compatibility-catalog.ts"() {
+  "src/domains/config/capability/compatibility-catalog.ts"() {
     init_compatibility_usage();
     init_resolver_mode();
     SHIPPED_TEMPLATE_COUNT = 15;
@@ -9615,10 +9622,10 @@ var init_compatibility_catalog = __esm({
   }
 });
 
-// src/domains/config/confirmation-arbiter.ts
+// src/domains/config/policy/confirmation-arbiter.ts
 var CONFIRMATION_KEY_COMPONENTS;
 var init_confirmation_arbiter = __esm({
-  "src/domains/config/confirmation-arbiter.ts"() {
+  "src/domains/config/policy/confirmation-arbiter.ts"() {
     CONFIRMATION_KEY_COMPONENTS = Object.freeze([
       "run_id",
       "purpose",
@@ -9630,24 +9637,25 @@ var init_confirmation_arbiter = __esm({
   }
 });
 
-// src/domains/config/independence-predicates.ts
+// src/domains/config/policy/independence-predicates.ts
 var init_independence_predicates = __esm({
-  "src/domains/config/independence-predicates.ts"() {
+  "src/domains/config/policy/independence-predicates.ts"() {
   }
 });
 
-// src/domains/config/independence-record.ts
+// src/domains/config/policy/independence-record.ts
 var init_independence_record = __esm({
-  "src/domains/config/independence-record.ts"() {
+  "src/domains/config/policy/independence-record.ts"() {
+    init_kernel();
     init_independence_predicates();
     init_state();
   }
 });
 
-// src/domains/config/model-catalog.ts
+// src/domains/config/models/model-catalog.ts
 var EVIDENCE_STATES, NO_LISTING_GROUNDING, LISTING_AUTHORITY, LEGAL_EVIDENCE_TRANSITIONS;
 var init_model_catalog = __esm({
-  "src/domains/config/model-catalog.ts"() {
+  "src/domains/config/models/model-catalog.ts"() {
     init_catalog_cache();
     init_kernel();
     EVIDENCE_STATES = Object.freeze(["available", "advertised", "unknown", "unavailable"]);
@@ -9689,10 +9697,10 @@ var init_model_catalog = __esm({
   }
 });
 
-// src/domains/config/model-resolver.ts
+// src/domains/config/models/model-resolver.ts
 var FALLBACK_FAILURE_TAXONOMY, RESOLUTION_STATUSES;
 var init_model_resolver = __esm({
-  "src/domains/config/model-resolver.ts"() {
+  "src/domains/config/models/model-resolver.ts"() {
     init_state();
     init_kernel();
     init_model_catalog();
@@ -9719,26 +9727,27 @@ var init_model_resolver = __esm({
   }
 });
 
-// src/domains/config/model-inspect.ts
+// src/domains/config/models/model-inspect.ts
 var init_model_inspect = __esm({
-  "src/domains/config/model-inspect.ts"() {
+  "src/domains/config/models/model-inspect.ts"() {
     init_model_resolver();
     init_independence_predicates();
   }
 });
 
-// src/domains/config/inspection-persist.ts
+// src/domains/config/models/inspection-persist.ts
 var init_inspection_persist = __esm({
-  "src/domains/config/inspection-persist.ts"() {
+  "src/domains/config/models/inspection-persist.ts"() {
+    init_kernel();
     init_model_inspect();
     init_state();
   }
 });
 
-// src/domains/config/routing-rollout.ts
+// src/domains/config/capability/routing-rollout.ts
 var ROUTING_FLAG_KEYS, ROUTING_FLAG_DEFAULTS, FLAG_GROUPS;
 var init_routing_rollout = __esm({
-  "src/domains/config/routing-rollout.ts"() {
+  "src/domains/config/capability/routing-rollout.ts"() {
     init_kernel();
     init_state();
     ROUTING_FLAG_KEYS = Object.freeze([
@@ -9773,10 +9782,10 @@ var init_routing_rollout = __esm({
   }
 });
 
-// src/domains/config/models-command.ts
+// src/domains/config/models/models-command.ts
 var MODELS_COMMAND_USAGE;
 var init_models_command = __esm({
-  "src/domains/config/models-command.ts"() {
+  "src/domains/config/models/models-command.ts"() {
     init_session_context();
     init_security();
     init_catalog_cache();
@@ -9792,36 +9801,36 @@ var init_models_command = __esm({
       "            evidence, catalog age, policy path, selection, fallbacks, actual",
       "            model, independence and degradation - with honest unknowns.",
       "",
-      "  --cwd     repo root that owns .guild/ (default: process cwd)",
+      `  --cwd     repo root that owns ${GUILD_DIR_NAME}/ (default: process cwd)`,
       "  --run-id  inspect this run (default: the intake candidate run, labeled)",
       "  --json    emit the same view model as JSON instead of text"
     ].join("\n");
   }
 });
 
-// src/domains/config/inspection-record.ts
+// src/domains/config/models/inspection-record.ts
 var init_inspection_record = __esm({
-  "src/domains/config/inspection-record.ts"() {
+  "src/domains/config/models/inspection-record.ts"() {
     init_model_inspect();
     init_inspection_persist();
     init_models_command();
   }
 });
 
-// src/domains/config/policy-migration.ts
+// src/domains/config/policy/policy-migration.ts
 var LEGACY_FILLABLE_PURPOSES;
 var init_policy_migration = __esm({
-  "src/domains/config/policy-migration.ts"() {
+  "src/domains/config/policy/policy-migration.ts"() {
     init_model_policy();
     init_state();
     LEGACY_FILLABLE_PURPOSES = Object.freeze(["general", "implementation"]);
   }
 });
 
-// src/domains/config/purpose-provenance.ts
+// src/domains/config/policy/purpose-provenance.ts
 var AUTHORITATIVE_PURPOSE_SOURCES;
 var init_purpose_provenance = __esm({
-  "src/domains/config/purpose-provenance.ts"() {
+  "src/domains/config/policy/purpose-provenance.ts"() {
     init_model_policy();
     AUTHORITATIVE_PURPOSE_SOURCES = Object.freeze([
       "skill_metadata",
@@ -9832,7 +9841,7 @@ var init_purpose_provenance = __esm({
   }
 });
 
-// src/domains/config/tier-defaults.ts
+// src/domains/config/models/tier-defaults.ts
 function defaultTiersMap(descriptors = HOST_REGISTRY_ROWS) {
   const hostMap = Object.entries(HOSTKIND_TO_REGISTRY_ID);
   const tiers = ["cheap", "mid", "powerful"];
@@ -9848,24 +9857,24 @@ function defaultTiersMap(descriptors = HOST_REGISTRY_ROWS) {
   return result;
 }
 var init_tier_defaults = __esm({
-  "src/domains/config/tier-defaults.ts"() {
+  "src/domains/config/models/tier-defaults.ts"() {
     init_host_registry_schema();
     init_host_id_namespace();
   }
 });
 
-// src/domains/config/rank.ts
+// src/domains/config/settings/rank.ts
 var init_rank = __esm({
-  "src/domains/config/rank.ts"() {
+  "src/domains/config/settings/rank.ts"() {
     init_host_id_namespace();
     init_tier_defaults();
   }
 });
 
-// src/domains/config/role-model-schema.ts
+// src/domains/config/models/role-model-schema.ts
 var ROLES, ROLE_STRENGTHS, ROLE_SET, STRENGTH_SET, HOST_ID_SET3;
 var init_role_model_schema = __esm({
-  "src/domains/config/role-model-schema.ts"() {
+  "src/domains/config/models/role-model-schema.ts"() {
     init_host_registry_schema();
     ROLES = Object.freeze(["host", "advisory", "adversarial"]);
     ROLE_STRENGTHS = Object.freeze(["strong", "weak"]);
@@ -9875,10 +9884,10 @@ var init_role_model_schema = __esm({
   }
 });
 
-// src/domains/config/role-resolver.ts
+// src/domains/config/models/role-resolver.ts
 var ADVISORY_SUBSTRATES;
 var init_role_resolver = __esm({
-  "src/domains/config/role-resolver.ts"() {
+  "src/domains/config/models/role-resolver.ts"() {
     init_host_registry_schema();
     init_role_model_schema();
     ADVISORY_SUBSTRATES = Object.freeze([
@@ -9901,26 +9910,26 @@ var init_role_resolver = __esm({
   }
 });
 
-// src/domains/config/tiebreak.ts
+// src/domains/config/policy/tiebreak.ts
 var init_tiebreak = __esm({
-  "src/domains/config/tiebreak.ts"() {
+  "src/domains/config/policy/tiebreak.ts"() {
     init_rank();
   }
 });
 
-// src/domains/config/router.ts
+// src/domains/config/settings/router.ts
 var init_router = __esm({
-  "src/domains/config/router.ts"() {
+  "src/domains/config/settings/router.ts"() {
     init_tier_model();
     init_rank();
     init_tiebreak();
   }
 });
 
-// src/domains/config/compose-prompt.ts
+// src/domains/config/prompting/compose-prompt.ts
 var MODEL_FAMILIES, HOST_FAMILY_TOKENS_PROMPT, HOST_FAMILY_RE, YOU_ARE_HOST_RE, USING_GUILD_BASE_RELS;
 var init_compose_prompt = __esm({
-  "src/domains/config/compose-prompt.ts"() {
+  "src/domains/config/prompting/compose-prompt.ts"() {
     MODEL_FAMILIES = Object.freeze(["anthropic", "openai", "google"]);
     HOST_FAMILY_TOKENS_PROMPT = Object.freeze([
       "claude",
@@ -9949,10 +9958,11 @@ var init_compose_prompt = __esm({
   }
 });
 
-// src/domains/config/team-prompt.ts
+// src/domains/config/prompting/team-prompt.ts
 var init_team_prompt = __esm({
-  "src/domains/config/team-prompt.ts"() {
+  "src/domains/config/prompting/team-prompt.ts"() {
     init_host_id_namespace();
+    init_state();
   }
 });
 
@@ -9961,9 +9971,10 @@ var STANDARD_ROOT_FLOOR, WORKSPACE_EXTRAS, singleProject, workspaceRoot, repairR
 var init_init_scaffold_manifest = __esm({
   "src/domains/config/init-scaffold-manifest.ts"() {
     init_kernel();
+    init_state();
     STANDARD_ROOT_FLOOR = deepFreeze([
       {
-        path: ".guild/guild.yaml",
+        path: `${GUILD_DIR_NAME}/guild.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -9972,7 +9983,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Guild root identity and kind (workspace or project)."
       },
       {
-        path: ".guild/init/",
+        path: `${GUILD_DIR_NAME}/init/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -9981,7 +9992,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
       },
       {
-        path: ".guild/wiki/index.md",
+        path: `${GUILD_DIR_NAME}/wiki/index.md`,
         kind: "file",
         source: "template",
         clobber: "never",
@@ -9991,7 +10002,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Wiki entrypoint; user-authored knowledge accretes here."
       },
       {
-        path: ".guild/knowledge/sources/",
+        path: `${GUILD_DIR_NAME}/knowledge/sources/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10000,7 +10011,7 @@ var init_init_scaffold_manifest = __esm({
         description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
       },
       {
-        path: ".guild/config/project.json",
+        path: `${GUILD_DIR_NAME}/config/project.json`,
         kind: "file",
         source: "generated",
         clobber: "reconcile-only",
@@ -10009,7 +10020,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
       },
       {
-        path: ".guild/settings.json",
+        path: `${GUILD_DIR_NAME}/settings.json`,
         kind: "file",
         source: "generated",
         clobber: "reconcile-only",
@@ -10018,7 +10029,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
       },
       {
-        path: ".guild/knowledge/candidates/",
+        path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10027,7 +10038,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Human-gated knowledge promotion candidates."
       },
       {
-        path: ".guild/memory/summaries/",
+        path: `${GUILD_DIR_NAME}/memory/summaries/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10036,7 +10047,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Durable summarized memory promoted from runs."
       },
       {
-        path: ".guild/memory/lessons/",
+        path: `${GUILD_DIR_NAME}/memory/lessons/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10045,7 +10056,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Reusable lessons promoted from reflections and run analysis."
       },
       {
-        path: ".guild/initiatives/active/",
+        path: `${GUILD_DIR_NAME}/initiatives/active/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10054,7 +10065,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Active initiative records."
       },
       {
-        path: ".guild/initiatives/archived/",
+        path: `${GUILD_DIR_NAME}/initiatives/archived/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10063,7 +10074,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Archived initiative records."
       },
       {
-        path: ".guild/initiatives/registry.yaml",
+        path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -10073,7 +10084,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Initiative registry for this Guild root."
       },
       {
-        path: ".guild/runs/",
+        path: `${GUILD_DIR_NAME}/runs/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10082,7 +10093,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Run records and replay evidence."
       },
       {
-        path: ".guild/teams/registry.yaml",
+        path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -10092,7 +10103,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Reusable team composition registry."
       },
       {
-        path: ".guild/artifacts/reports/",
+        path: `${GUILD_DIR_NAME}/artifacts/reports/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10101,7 +10112,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Shared reports not yet promoted to wiki/memory."
       },
       {
-        path: ".guild/artifacts/audits/",
+        path: `${GUILD_DIR_NAME}/artifacts/audits/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10110,7 +10121,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Shared audit outputs."
       },
       {
-        path: ".guild/artifacts/handoffs/",
+        path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10119,7 +10130,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Shared handoff artifacts."
       },
       {
-        path: ".guild/artifacts/generated/",
+        path: `${GUILD_DIR_NAME}/artifacts/generated/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10128,7 +10139,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Generated artifacts reviewed for sharing."
       },
       {
-        path: ".guild/workspace/",
+        path: `${GUILD_DIR_NAME}/workspace/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10137,7 +10148,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Workspace relationship files; inert for standalone projects."
       },
       {
-        path: ".guild/tools/",
+        path: `${GUILD_DIR_NAME}/tools/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10146,7 +10157,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
       },
       {
-        path: ".guild/programs/",
+        path: `${GUILD_DIR_NAME}/programs/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10157,7 +10168,7 @@ var init_init_scaffold_manifest = __esm({
     ]);
     WORKSPACE_EXTRAS = deepFreeze([
       {
-        path: ".guild/config/workspace.json",
+        path: `${GUILD_DIR_NAME}/config/workspace.json`,
         kind: "file",
         source: "generated",
         clobber: "reconcile-only",
@@ -10166,7 +10177,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
       },
       {
-        path: ".guild/workspace.json",
+        path: `${GUILD_DIR_NAME}/workspace.json`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -10175,7 +10186,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
       },
       {
-        path: ".guild/workspace/workspace.yaml",
+        path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -10184,7 +10195,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Human-readable workspace root descriptor."
       },
       {
-        path: ".guild/workspace/children.yaml",
+        path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -10194,7 +10205,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Workspace child project registry."
       },
       {
-        path: ".guild/workspace/relationships.yaml",
+        path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -10204,7 +10215,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Cross-project relationship and release-coupling registry."
       },
       {
-        path: ".guild/workspace-knowledge/",
+        path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -10270,23 +10281,24 @@ var init_tool_host_gate = __esm({
     init_host_registry();
     init_host_id_namespace();
     init_session_binding();
+    init_state();
   }
 });
 
-// src/domains/config/lifetime-policy.ts
+// src/domains/config/policy/lifetime-policy.ts
 var DEFAULT_LIFETIME_POLICY;
 var init_lifetime_policy = __esm({
-  "src/domains/config/lifetime-policy.ts"() {
+  "src/domains/config/policy/lifetime-policy.ts"() {
     init_state();
     init_config_defaults();
     DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
   }
 });
 
-// src/domains/config/embeddings-policy.ts
+// src/domains/config/policy/embeddings-policy.ts
 var DEFAULT_EMBEDDINGS_POLICY;
 var init_embeddings_policy = __esm({
-  "src/domains/config/embeddings-policy.ts"() {
+  "src/domains/config/policy/embeddings-policy.ts"() {
     init_state();
     init_config_defaults();
     DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
@@ -10296,29 +10308,29 @@ var init_embeddings_policy = __esm({
   }
 });
 
-// src/domains/config/knowledge-policy.ts
+// src/domains/config/policy/knowledge-policy.ts
 var DEFAULT_KNOWLEDGE_POLICY;
 var init_knowledge_policy = __esm({
-  "src/domains/config/knowledge-policy.ts"() {
+  "src/domains/config/policy/knowledge-policy.ts"() {
     init_state();
     init_config_defaults();
     DEFAULT_KNOWLEDGE_POLICY = Object.freeze({ ...DEFAULTS.knowledge });
   }
 });
 
-// src/domains/config/runtime-policy.ts
+// src/domains/config/policy/runtime-policy.ts
 var DEFAULT_RUNTIME_POLICY;
 var init_runtime_policy = __esm({
-  "src/domains/config/runtime-policy.ts"() {
+  "src/domains/config/policy/runtime-policy.ts"() {
     init_config_defaults();
     DEFAULT_RUNTIME_POLICY = Object.freeze({ ...DEFAULTS.runtime });
   }
 });
 
-// src/domains/config/remote-store-policy.ts
+// src/domains/config/policy/remote-store-policy.ts
 var DEFAULT_REMOTE_STORE_POLICY;
 var init_remote_store_policy = __esm({
-  "src/domains/config/remote-store-policy.ts"() {
+  "src/domains/config/policy/remote-store-policy.ts"() {
     init_state();
     init_config_defaults();
     DEFAULT_REMOTE_STORE_POLICY = Object.freeze({
@@ -10390,41 +10402,6 @@ var init_config2 = __esm({
     init_knowledge_policy();
     init_runtime_policy();
     init_remote_store_policy();
-  }
-});
-
-// scripts/lib/settings-resolver.ts
-var init_settings_resolver2 = __esm({
-  "scripts/lib/settings-resolver.ts"() {
-    init_config2();
-  }
-});
-
-// scripts/lib/host-registry-schema.ts
-var init_host_registry_schema2 = __esm({
-  "scripts/lib/host-registry-schema.ts"() {
-    init_config2();
-  }
-});
-
-// scripts/lib/host-id-namespace.ts
-var init_host_id_namespace2 = __esm({
-  "scripts/lib/host-id-namespace.ts"() {
-    init_config2();
-  }
-});
-
-// scripts/lib/host-profiles-validate.ts
-var init_host_profiles_validate2 = __esm({
-  "scripts/lib/host-profiles-validate.ts"() {
-    init_config2();
-  }
-});
-
-// scripts/lib/shared/config-defaults.ts
-var init_config_defaults2 = __esm({
-  "scripts/lib/shared/config-defaults.ts"() {
-    init_config_defaults();
   }
 });
 
@@ -10529,14 +10506,14 @@ __export(config_cli_exports, {
   resolveTierModel: () => resolveTierModel,
   scaffold: () => scaffold,
   validateCapability: () => validateCapability,
-  validateCrossHostBlock: () => validateCrossHostBlock,
-  validateDefaults: () => validateDefaults,
+  validateCrossHostBlock: () => validateCrossHostBlock2,
+  validateDefaults: () => validateDefaults2,
   validateHostProfiles: () => validateHostProfiles,
-  validateMcp: () => validateMcp,
-  validateModels: () => validateModels,
+  validateMcp: () => validateMcp2,
+  validateModels: () => validateModels2,
   validateRoles: () => validateRoles,
-  validateSecretsPolicy: () => validateSecretsPolicy,
-  validateSecurity: () => validateSecurity
+  validateSecretsPolicy: () => validateSecretsPolicy2,
+  validateSecurity: () => validateSecurity2
 });
 function normalizeDispatchHostId2(value) {
   const normalized = normalizeHostId(value);
@@ -10665,7 +10642,7 @@ function loadLocalOverride(cwd, fileConfig, selfBuild) {
 function isPlainObject5(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
-function validateModels(m) {
+function validateModels2(m) {
   const rejects = [];
   for (const k of Object.keys(m)) {
     if (!VALID_MODELS_KEYS.has(k)) {
@@ -10789,7 +10766,7 @@ function validateModels(m) {
   }
   return rejects;
 }
-function validateSecurity(s) {
+function validateSecurity2(s) {
   const rejects = [];
   for (const k of Object.keys(s)) {
     if (!VALID_SECURITY_KEYS.has(k)) {
@@ -10804,7 +10781,7 @@ function validateSecurity(s) {
   }
   return rejects;
 }
-function validateSecretsPolicy(sp) {
+function validateSecretsPolicy2(sp) {
   const rejects = [];
   for (const k of Object.keys(sp)) {
     if (!VALID_SECRETS_POLICY_KEYS.has(k)) {
@@ -10825,7 +10802,7 @@ function validateSecretsPolicy(sp) {
   }
   return rejects;
 }
-function validateMcp(m) {
+function validateMcp2(m) {
   const rejects = [];
   for (const k of Object.keys(m)) {
     if (!VALID_MCP_KEYS.has(k)) {
@@ -10948,7 +10925,7 @@ function validateRoles(r) {
   }
   return rejects;
 }
-function validateCrossHostBlock(ch) {
+function validateCrossHostBlock2(ch) {
   const rejects = [];
   const ALLOWED_CH = /* @__PURE__ */ new Set(["enabled", "hosts", "fallback_to_claude"]);
   for (const k of Object.keys(ch)) {
@@ -11009,7 +10986,7 @@ function validateCrossHostBlock(ch) {
   }
   return rejects;
 }
-function validateDefaults(d, selfBuild) {
+function validateDefaults2(d, selfBuild) {
   const rejects = [];
   for (const k of Object.keys(d)) {
     if (!DEFAULTS_ALLOWED_KEYS2.has(k)) rejects.push(`unknown defaults key "${k}" (closed key set \u2014 a typo must surface)`);
@@ -11031,7 +11008,7 @@ function validateDefaults(d, selfBuild) {
     }
   }
   if (isPlainObject5(d["cross_host"])) {
-    rejects.push(...validateCrossHostBlock(d["cross_host"]));
+    rejects.push(...validateCrossHostBlock2(d["cross_host"]));
   }
   if (isPlainObject5(d["retry"])) {
     const retry = d["retry"];
@@ -11312,7 +11289,7 @@ function loadFileConfig(cwd, selfBuild) {
     }
     if (isPlainObject5(parsed["models"])) {
       const rawModels = parsed["models"];
-      rejects.push(...validateModels(rawModels));
+      rejects.push(...validateModels2(rawModels));
       const mergedModels = { ...DEFAULTS3.models };
       if (typeof rawModels["enabled"] === "boolean") mergedModels.enabled = rawModels["enabled"];
       if (isPlainObject5(rawModels["tiers"])) {
@@ -11401,7 +11378,7 @@ function loadFileConfig(cwd, selfBuild) {
     }
     if (isPlainObject5(parsed["security"])) {
       const rawSec = parsed["security"];
-      rejects.push(...validateSecurity(rawSec));
+      rejects.push(...validateSecurity2(rawSec));
       const mergedSec = { ...DEFAULTS3.security };
       const bpp = rawSec["bypass_permissions_policy"];
       if (bpp === "deny" || bpp === "audit" || bpp === "allow") mergedSec.bypass_permissions_policy = bpp;
@@ -11409,7 +11386,7 @@ function loadFileConfig(cwd, selfBuild) {
     }
     if (isPlainObject5(parsed["secrets_policy"])) {
       const rawSp = parsed["secrets_policy"];
-      rejects.push(...validateSecretsPolicy(rawSp));
+      rejects.push(...validateSecretsPolicy2(rawSp));
       const mergedSp = { ...DEFAULTS3.secrets_policy };
       if (Array.isArray(rawSp["env_allowlist"])) mergedSp.env_allowlist = rawSp["env_allowlist"];
       if (Array.isArray(rawSp["redaction_patterns"])) mergedSp.redaction_patterns = rawSp["redaction_patterns"];
@@ -11419,7 +11396,7 @@ function loadFileConfig(cwd, selfBuild) {
     }
     if (isPlainObject5(parsed["mcp"])) {
       const rawMcp = parsed["mcp"];
-      rejects.push(...validateMcp(rawMcp));
+      rejects.push(...validateMcp2(rawMcp));
       const mergedMcp = { ...DEFAULTS3.mcp };
       if (isPlainObject5(rawMcp["tool_description_hashes"])) {
         mergedMcp.tool_description_hashes = rawMcp["tool_description_hashes"];
@@ -11444,7 +11421,7 @@ function loadFileConfig(cwd, selfBuild) {
       out.adversarial_review_provider = parsed["adversarial_review_provider"];
     }
     if (isPlainObject5(parsed["defaults"])) {
-      rejects.push(...validateDefaults(parsed["defaults"], selfBuild));
+      rejects.push(...validateDefaults2(parsed["defaults"], selfBuild));
       const rawDefaults = parsed["defaults"];
       const knownDefaults = {};
       for (const k of Object.keys(rawDefaults)) {
@@ -11562,12 +11539,12 @@ var init_config_cli = __esm({
   "scripts/lib/core/config-cli.ts"() {
     fs13 = __toESM(require("fs"));
     path19 = __toESM(require("path"));
-    init_settings_resolver2();
-    init_host_registry_schema2();
-    init_host_id_namespace2();
-    init_host_profiles_validate2();
+    init_config2();
+    init_config2();
+    init_config2();
+    init_config2();
     init_security();
-    init_config_defaults2();
+    init_config2();
     init_config2();
     init_config2();
     init_state();
@@ -11775,7 +11752,7 @@ __export(score_tier_exports, {
   scoreTier: () => scoreTier
 });
 module.exports = __toCommonJS(score_tier_exports);
-init_settings_resolver2();
+init_config2();
 
 // scripts/read-guild-config.ts
 init_config_cli();
@@ -11784,10 +11761,8 @@ if (require.main === module && /^read-guild-config\.[cm]?[jt]s$/.test((process.a
   __main();
 }
 
-// scripts/lib/capability/tier-defaults.ts
-init_config2();
-
 // scripts/score-tier.ts
+init_config2();
 init_ensure_storage_layout();
 var DEFAULT_WEIGHTS = {
   workType: 0,

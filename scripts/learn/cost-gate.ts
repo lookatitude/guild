@@ -41,7 +41,7 @@
 
 import { parseCwd, hasFlag } from "./lib/paths";
 import { walkRepo } from "./lib/walk";
-import { resolveSettings } from "../lib/settings-resolver";
+import { resolveSettings } from "../../src/domains/config/index";
 import { KNOWLEDGE_CONFIG_DEFAULTS } from "./lib/schema";
 
 // ---------------------------------------------------------------------------

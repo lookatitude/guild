@@ -49,9 +49,9 @@ import {
 } from "./lib/update-check";
 import { normalizeWithRepair, type BoundedRepairResult } from "./lib/result-normalizer";
 import { parseHostRunEnvelope, sumUsage, type HostRunEnvelope } from "./lib/host-run-envelope";
-import type { PermissionMode } from "./lib/host-capabilities-schema";
+import type { PermissionMode } from "../src/domains/config/index";
 import { createHostAdapter } from "./lib/host-adapter-factory";
-import type { HostAdapterResult } from "./lib/host-adapter-contract";
+import type { HostAdapterResult } from "../src/domains/config/index";
 // MH-03 — this wrapper reaches a host ONLY through the public, versioned
 // host-adapter boundary, so the one-snapshot-per-run and provider-membership
 // guarantees are obtained by production execution instead of being opt-in.
@@ -76,9 +76,9 @@ import {
   normalizeHostId,
 } from "../src/domains/config";
 // W4 D1: registry-bridge predicate replaces `plan.host === "claude"` literal.
-import { isClaudeCli } from "./lib/capability/rank";
+import { isClaudeCli } from "../src/domains/config/index";
 import { isSessionVerb, runSessionVerb } from "./lib/session-verbs";
-import type { HostKind } from "./lib/host-types";
+import type { HostKind } from "../src/domains/config/index";
 import { ownPluginRoot } from "../src/domains/kernel";
 import {
   admitRelaunch,

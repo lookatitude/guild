@@ -31,9 +31,9 @@ import {
   type RoutingDecision,
   type Tier,
   type CapabilityRequirements,
-} from "./host-router";
+} from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../write-host-capability";
-import type { HostKind } from "./host-types";
+import type { HostKind } from "../../src/domains/config/index";
 
 // Fixed clock so freshness math is deterministic.
 const NOW = Date.parse("2026-05-26T12:00:00Z");

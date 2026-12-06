@@ -172,7 +172,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
@@ -1932,8 +1932,7 @@ const SKILL_VERSIONS_DELETER = "src/domains/state/migrations/upgrade-steps.ts";
 /**
  * KTD29 outranks KTD27 for these imports only. T16 (lead decision D1 after the
  * R43 cycle cut): through the domain index, guild-root pulls upgrade steps and
- * js-yaml into the SessionStart bundle, and config-defaults drags telemetry past the
- * blocking status require-graph allowlist. K01: learn scripts import the source
+ * js-yaml into the SessionStart bundle. K01: learn scripts import the source
  * basis directly, because the knowledge index would pull recall/harvest into the
  * learn runtime bundles. Key: importer -> ["<domain>/<file>"].
  */
@@ -1941,7 +1940,8 @@ const LEARN_SOURCE_BASIS = ["knowledge/source-basis"] as const;
 const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
   ["scripts/lib/retention.ts", ["state/storage/guild-root"]],
   ["scripts/lib/state/ensure-storage-layout.ts", ["state/storage/guild-root"]],
-  ["scripts/lib/shared/config-defaults.ts", ["config/config-defaults"]],
+  // The capability-profile CLI reads two config defaults; the config index adds ~100 KB.
+  ["scripts/capability-profile.ts", ["config/settings/config-defaults"]],
   // K01 (CW-13): avoids pulling recall/harvest into learn runtime bundles.
   ["scripts/learn/k-stage-staleness.ts", LEARN_SOURCE_BASIS],
   ["scripts/learn/lib/ignore.ts", LEARN_SOURCE_BASIS],

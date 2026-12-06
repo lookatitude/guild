@@ -10,7 +10,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { resolveSettings } from "./lib/settings-resolver";
+import { resolveSettings } from "../src/domains/config/index";
 import { DEFAULTS } from "./read-guild-config";
 
 function mkRepo(settings?: unknown): string {

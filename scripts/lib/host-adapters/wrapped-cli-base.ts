@@ -36,13 +36,13 @@ import type {
   RenderPackageRequest,
   RenderPermissionDecisionRequest,
   ResolveModelParamsRequest,
-} from "../host-adapter-contract";
+} from "../../../src/domains/config/index";
 import {
   resolveRung,
   type AdapterSurface,
   type DegradationReceipt,
-} from "../adapter-fallback-ladders";
-import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../host-registry-schema";
+} from "../../../src/domains/config/index";
+import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../../../src/domains/config/index";
 import { durableGuildDir } from "../../../src/domains/state";
 
 /** Config for one thin wrapped-CLI instance. Host facts are READ from the registry row. */

@@ -26,7 +26,7 @@ import {
   resolvedSpecialistCapabilityScope,
   specialistDispatchKey,
 } from "../core/contracts/team-backend";
-import type { HostKind } from "../host-types";
+import type { HostKind } from "../../../src/domains/config/index";
 import {
   paneCommand,
   resolveClaudePluginActivation,

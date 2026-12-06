@@ -8,7 +8,7 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { hostKindToRegistryId, getRegistryEntry } from "../host-registry";
+import { hostKindToRegistryId, getRegistryEntry } from "../../../src/domains/config/index";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { buildPrompt } from "../../../src/domains/config/index";
@@ -37,7 +37,7 @@ import {
   resolvedSpecialistCapabilityScope,
   specialistDispatchKey,
 } from "../core/contracts/team-backend";
-import type { HostKind } from "../host-types";
+import type { HostKind } from "../../../src/domains/config/index";
 import {
   readVerifiedNativeClaudePackageIdentity,
   readVerifiedReleasePackageIdentity,

@@ -43,7 +43,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { resolveSettings, Source } from "./lib/settings-resolver";
+import { resolveSettings, Source } from "../src/domains/config/index";
 // Canonical single-source prototype-pollution guard (re-arch WAVE 1).
 import { PROTO_POISON_KEYS } from "../src/domains/security";
 // P1-L9: the config reconciler (`config init` → `reconcile sync`).
@@ -70,18 +70,18 @@ import {
   CAPABILITY_RESOLVER_MODES,
   CAPABILITY_SUGGESTION_BUDGET_MAX,
   CAPABILITY_SUGGESTION_BUDGET_MIN,
-} from "./lib/shared/config-defaults";
+} from "../src/domains/config/index";
 // Closed registry host-id set (single SoT — host-registry-schema.ts HOST_IDS) for
 // validating roles.* / host_profiles.* values written via `config set`.
-import { HOST_IDS } from "./lib/host-registry-schema";
-import { normalizeHostId } from "./lib/host-id-namespace";
+import { HOST_IDS } from "../src/domains/config/index";
+import { normalizeHostId } from "../src/domains/config/index";
 import {
   detectProviders,
   recommendProvider,
   defaultProbeEnv,
   type ProbeEnv,
   type ResolvedReview,
-} from "./lib/provider-detect";
+} from "../src/domains/config/index";
 // LW1-7 (SC-W1-7 role aliases / SC-W1-8 --sources permission layers + per-host render):
 // the P1 permission model (host_mode × guild_gates baseline golden), the per-host config
 // renderer (LW1-6), and the never-clobber provenance type — all consumed READ-ONLY here.
@@ -115,7 +115,7 @@ import {
 } from "./lib/config-ui-surface";
 import type { ConfigScope } from "./lib/config-ui-metadata";
 // CLI/agents-file native-host set — drives the per-host `blocked` decision (app/connector → blocked).
-import { CLI_NATIVE_HOSTS } from "./lib/host-open-preflight";
+import { CLI_NATIVE_HOSTS } from "../src/domains/config/index";
 // U-CFG (KTD22): the closed POLICY key set and the host-identity guard. A policy
 // key writes to `.guild/config/<scope>.json`; inventory is refused outright.
 // Deep imports, not the `src/modules/config` barrel: the barrel re-exports the
@@ -184,15 +184,15 @@ const TIER1_KEYS = new Set([
   // validated by validateCapability (config-cli.ts).
   "capability",
   // Run and memory lifetimes: in DEFAULTS and written by `config init`; a missing
-  // or invalid value reads its default (src/domains/config/lifetime-policy.ts).
+  // or invalid value reads its default (src/domains/config/policy/lifetime-policy.ts).
   "lifetime",
-  // Hybrid-recall embedder and egress consent (src/domains/config/embeddings-policy.ts).
+  // Hybrid-recall embedder and egress consent (src/domains/config/policy/embeddings-policy.ts).
   "embeddings",
-  // Team store and its egress consent (src/domains/config/remote-store-policy.ts).
+  // Team store and its egress consent (src/domains/config/policy/remote-store-policy.ts).
   "remote_store",
-  // Knowledge store query sizes (src/domains/config/knowledge-policy.ts).
+  // Knowledge store query sizes (src/domains/config/policy/knowledge-policy.ts).
   "knowledge",
-  // Hook launcher runtime, read by hooks/guild-hook.sh (src/domains/config/runtime-policy.ts).
+  // Hook launcher runtime, read by hooks/guild-hook.sh (src/domains/config/policy/runtime-policy.ts).
   "runtime",
 ]);
 
