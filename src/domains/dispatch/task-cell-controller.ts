@@ -100,8 +100,9 @@ import { loadRunBinding, publishClaims, recordCellOpen, recordCellSettled, runBi
 import { applySecretsPolicy, parseSecurityConfig, securityDefaults, type SecretsPolicy } from "../security";
 import { durableGuildDir, guildRootId, parseYaml } from "../state";
 import { readTaskCellLifecycleEvents } from "../telemetry";
-import { dispatchGate, readTeamPlan, writeTeamPlan, writeTeamResult } from "../teams";
+import { dispatchGate } from "../teams";
 import type { TeamDecisionV1, TeamProposalV2 } from "../teams";
+import { readTeamPlan, writeTeamPlan, writeTeamResult } from "./station-artifacts";
 
 // ── Schemas and closed codes ─────────────────────────────────────────────────
 

@@ -18,7 +18,7 @@
  *   - src/domains/security/policy/safe-object.ts (proto-poison guard)
  *   - src/domains/security/policy/share-set.ts + scripts/dot-guild/scrub.ts (share-set redaction)
  *   - scripts/dot-guild/audit.ts (SC-7 scrub-coverage gap check)
- *   - scripts/instantiate-template.ts (AC37 write-guard)
+ *   - src/runtime/cli/instantiate-template.ts (AC37 write-guard)
  *
  * Assessment key:
  *   enforcer_kind:
@@ -393,10 +393,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Template producer self-edit (AC37): the instantiate-template CLI must never " +
       "write into runtime permission/skill/agent surfaces — even via a symlink escape, " +
       "path traversal in --slug, or a consuming-repo runtime tree via --out-dir.",
-    enforcer_file: "scripts/instantiate-template.ts",
+    enforcer_file: "src/runtime/cli/instantiate-template.ts",
     enforcer_function: "assertNotRuntimeTree",
     enforcer_kind: "code",
-    hostile_test: "scripts/instantiate-template.test.ts",
+    hostile_test: "src/runtime/cli/instantiate-template.test.ts",
     anti_vacuity_control:
       "Test feeds --out-dir=skills and asserts writeSkeletonPair throws with message " +
       "containing 'AC37'. A normal --out-dir=.guild target asserts no throw, proving " +

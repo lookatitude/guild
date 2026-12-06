@@ -33,11 +33,11 @@ import * as path from "path";
 
 import { requireContractModule, mkTmpWorkspace, selfRefHash } from "./_helpers";
 
-const PROPOSAL_MODULE = "src/domains/teams/team-proposal";
-const DECISION_MODULE = "src/domains/teams/team-decision";
-const SCHEDULE_MODULE = "src/domains/teams/team-schedule";
-const COMPAT_MODULE = "src/domains/teams/team-plan-compat";
-const SIGNALS_MODULE = "src/domains/teams/station-signals";
+const PROPOSAL_MODULE = "src/domains/teams/compose/team-proposal";
+const DECISION_MODULE = "src/domains/teams/compose/team-decision";
+const SCHEDULE_MODULE = "src/domains/teams/compose/team-schedule";
+const COMPAT_MODULE = "src/domains/teams/compose/team-plan-compat";
+const SIGNALS_MODULE = "src/domains/teams/compose/station-signals";
 const LANE = "T2b-unbounded-team-composer";
 
 const proposalMod: any = requireContractModule(PROPOSAL_MODULE, LANE);

@@ -165,10 +165,10 @@ export function bound(root: string, t: string): string {
   test("an ADOPTED file that DROPS the import fails as adopted-without-import", () => {
     seedHome();
     seedAdopted();
-    write("scripts/lib/roster.ts", `export const nothing = 1;\n`);
+    write("src/domains/teams/roster/roster.ts", `export const nothing = 1;\n`);
     const { findings } = scanRepo(scratch);
     expect(
-      findings.filter((x) => x.path === "scripts/lib/roster.ts").map((x) => x.code)
+      findings.filter((x) => x.path === "src/domains/teams/roster/roster.ts").map((x) => x.code)
     ).toEqual(["adopted-without-import"]);
   });
 
@@ -178,7 +178,7 @@ export function bound(root: string, t: string): string {
     // The subtle regression a presence-check cannot see: registration says
     // "adopted", the import is present, and the duplicate is back anyway.
     write(
-      "scripts/lib/roster.ts",
+      "src/domains/teams/roster/roster.ts",
       `import { checkContained } from "../kernel";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -191,7 +191,7 @@ export function again(root: string, t: string): string {
     );
     const { findings } = scanRepo(scratch);
     expect(
-      findings.filter((x) => x.path === "scripts/lib/roster.ts").map((x) => x.code)
+      findings.filter((x) => x.path === "src/domains/teams/roster/roster.ts").map((x) => x.code)
     ).toEqual(["adopted-with-private-climb"]);
   });
 
@@ -202,7 +202,7 @@ export function again(root: string, t: string): string {
     // file that has grown its own climb back, and `status: "adopted"` passed. A
     // registration a dead import satisfies is not a check.
     write(
-      "scripts/lib/roster.ts",
+      "src/domains/teams/roster/roster.ts",
       `import { checkContained } from "../kernel";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -213,7 +213,7 @@ export function again(p: string): string {
 `
     );
     const { findings } = scanRepo(scratch);
-    const codes = findings.filter((x) => x.path === "scripts/lib/roster.ts").map((x) => x.code);
+    const codes = findings.filter((x) => x.path === "src/domains/teams/roster/roster.ts").map((x) => x.code);
     expect(codes).toContain("adopted-without-import");
     expect(codes).toContain("adopted-with-private-climb");
   });
@@ -238,10 +238,10 @@ export function again(p: string): string {
   test("a DELETED registered file fails as stale-registration", () => {
     seedHome();
     seedAdopted();
-    fs.rmSync(path.join(scratch, "scripts/lib/roster.ts"));
+    fs.rmSync(path.join(scratch, "src/domains/teams/roster/roster.ts"));
     const { findings } = scanRepo(scratch);
     expect(
-      findings.filter((x) => x.path === "scripts/lib/roster.ts").map((x) => x.code)
+      findings.filter((x) => x.path === "src/domains/teams/roster/roster.ts").map((x) => x.code)
     ).toEqual(["stale-registration"]);
   });
 
@@ -661,14 +661,14 @@ describe("the real repository", () => {
       "src/domains/kernel/containment/path-containment.ts",
       "scripts/lib/command-registry.ts",
       "scripts/lib/skill-source-transform.ts",
-      // scripts/instantiate-template.ts left this list with T11: its climb
+      // src/runtime/cli/instantiate-template.ts left this list with T11: its climb
       // (`resolveRealTarget`) is gone and every verdict is the kernel
       // `runtime-tree-guard`, so the scanner sees no containment logic there and
       // the rail refuses a registration with nothing to feel it.
       "scripts/learn/extract-structural.ts",
-      "scripts/lib/roster.ts",
+      "src/domains/teams/roster/roster.ts",
       "scripts/learn/lib/similarity.ts",
-      "src/domains/teams/station-signals.ts",
+      "src/domains/teams/compose/station-signals.ts",
     ];
     const registered = new Set(CONTAINMENT_SITES.map((s) => s.path));
     for (const p of MUST_COVER) {
@@ -692,7 +692,7 @@ describe("the real repository", () => {
     const { sites } = scanRepo(REPO);
     const live = sites.filter((s) => !s.mirrorOf).map((s) => s.path);
     expect(live).toContain(CONTAINMENT_HOME);
-    expect(live).toContain("scripts/lib/roster.ts");
+    expect(live).toContain("src/domains/teams/roster/roster.ts");
   });
 
   test("every live site the scanner sees in the real tree is registered", () => {

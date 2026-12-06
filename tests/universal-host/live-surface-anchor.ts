@@ -801,7 +801,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-06 (3.4 evolve move): evolve, plan and the explore/define chapters
   // name the src/domains/evolve subfolders, src/domains/lifecycle/documents and src/runtime/cli.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "3fe3204cce07d21d00815aeb788cd3a35becc18a",
+  // Re-ratified 2026-12-06 (3.4 teams move): team-compose, execute-plan, plan, quality and
+  // operations name the src/domains/teams and src/runtime/cli paths.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "309167554bc175968b472a93e77d36a64ac16378",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

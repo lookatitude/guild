@@ -388,12 +388,12 @@
       "kind": "run_start"
     },
     {
-      "file": "src/domains/teams/dispatch-approval.ts",
+      "file": "src/domains/teams/compose/dispatch-approval.ts",
       "function": "recordApprovalOverride",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/teams/station-signals.ts",
+      "file": "src/domains/teams/compose/station-signals.ts",
       "function": "writeRunArtifact",
       "kind": "controller"
     },

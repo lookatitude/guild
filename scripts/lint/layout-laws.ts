@@ -172,7 +172,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config", "knowledge", "review", "evolve"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config", "knowledge", "review", "evolve", "teams"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {

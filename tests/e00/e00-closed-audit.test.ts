@@ -13,10 +13,11 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { auditTaskCellArtifactJoin, readBusLog, taskCellPaths } from "../../src/domains/dispatch";
-import { composeStationTeam, writeTeamPlan, writeTeamResult } from "../../src/domains/teams";
+import { composeStationTeam } from "../../src/domains/teams";
 import {
   FIXED_NOW, acceptLane, driveLane, makeRuntime, requireExport, sha256, teardownOwned, tempRoot, type TempRoot,
 } from "./support/e00-harness";
+import { writeTeamPlan, writeTeamResult } from "../../src/domains/dispatch";
 
 afterEach(teardownOwned);
 

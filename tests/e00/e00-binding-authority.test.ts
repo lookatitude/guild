@@ -20,11 +20,12 @@ import {
   publishTaskCellFile, readBusLog, sealTerminalAttempt, taskCellPaths,
 } from "../../src/domains/dispatch";
 import { closeRunBinding } from "../../src/domains/lifecycle";
-import { composeStationTeam, writeTeamPlan, writeTeamResult } from "../../src/domains/teams";
+import { composeStationTeam } from "../../src/domains/teams";
 import {
   FIXED_NOW, PLUGIN, acceptLane, bindingPathOf, driveLane, filesContainingNonce, makeRuntime,
   isTypedBindingRejection, isTypedBindingResult, receiptBytes, teardownOwned, tempRoot, type TempRoot,
 } from "./support/e00-harness";
+import { writeTeamPlan, writeTeamResult } from "../../src/domains/dispatch";
 
 afterEach(teardownOwned);
 
