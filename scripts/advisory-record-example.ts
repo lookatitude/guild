@@ -2,7 +2,7 @@
 /**
  * Dedicated advisory-record example CLI.
  *
- * This entrypoint is intentionally separate from lib/advisory-record.ts.
+ * This entrypoint is intentionally separate from src/domains/review/receipts/advisory-record.ts.
  * Hooks import the library, and esbuild must never pull example output into a
  * production hook bundle merely because it needs the record contract.
  */

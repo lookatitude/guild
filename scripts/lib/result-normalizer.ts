@@ -8,7 +8,7 @@
  * FAIL-CLOSES with an explicit schema error. Prose is NEVER accepted as a result.
  *
  * Contract authority (consumed, never redefined):
- *   scripts/lib/result-contracts.ts   — PHASE1_NORMALIZER_TARGETS + CONTRACT_VALIDATORS
+ *   src/domains/review index     — PHASE1_NORMALIZER_TARGETS + CONTRACT_VALIDATORS
  *                                        (binds validateHandoffV2 + parseReviewResult)
  *   hooks/lib/handoff-v2.ts           — extractHandoffEnvelope (the real fence reader)
  *   ADR: guild-inventory-and-parity-contracts (workspace wiki) §Result contracts
