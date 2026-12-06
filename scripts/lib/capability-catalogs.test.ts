@@ -2,7 +2,7 @@ import { describe, it, expect } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 import { parseFrontmatter } from "./frontmatter";
-import { moduleManifestFiles } from "./module-manifest";
+import { moduleManifestFiles } from "../../src/domains/kernel";
 import {
   listOperationsRunbooks,
   listOperationsSkillIds,
