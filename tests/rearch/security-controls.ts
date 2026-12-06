@@ -488,10 +488,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Prompt-injection via the model-callable guild-telemetry MCP tools: run-record " +
       "free text from trace_summary, trace_query, trace_list_runs and trace_cost_rollup " +
       "is quarantined or untrusted-wrapped before it leaves the server.",
-    enforcer_file: "src/runtime/mcp/guild-telemetry/index.ts",
+    enforcer_file: "src/runtime/mcp/telemetry/index.ts",
     enforcer_function: "protectRunValue / summaryResult (protectFields)",
     enforcer_kind: "code",
-    hostile_test: "mcp-servers/guild-telemetry/__tests__/recall-protect.test.ts",
+    hostile_test: "src/runtime/mcp/telemetry/__tests__/recall-protect.test.ts",
     hostile_test_titles: [
       "trace_query quarantines injected free text and wraps clean prompts",
       "trace_summary never returns an injected stored summary raw",
@@ -499,7 +499,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "trace_cost_rollup never returns injected bucket keys raw",
     ],
     wrap_check: {
-      file: "src/runtime/mcp/guild-telemetry/index.ts",
+      file: "src/runtime/mcp/telemetry/index.ts",
       primitives: ["protectFields"],
       import_from: "domains/knowledge",
       wrappers: ["protectRunValue", "summaryResult"],

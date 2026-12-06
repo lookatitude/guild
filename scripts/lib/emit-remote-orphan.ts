@@ -32,8 +32,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { emitTraceEvent } from "./guild-trace-emit";
-import { makeDegradationEvent } from "./guild-trace-events";
+import { emitTraceEvent, makeDegradationEvent } from "../../src/domains/telemetry";
 import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 
 /** Schema version for the orphan event record. */

@@ -25,7 +25,7 @@ import {
 import {
   buildServer as buildTrace,
   runAsEntry as runTrace,
-} from "./mcp/guild-telemetry/index";
+} from "./mcp/telemetry/index";
 
 /** The closed D-MCP id list. A third id is a failed review (KTD3). */
 export const MCP_IDS = Object.freeze(["wiki", "trace"] as const);

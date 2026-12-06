@@ -398,7 +398,7 @@
       "kind": "controller"
     },
     {
-      "file": "src/domains/telemetry/guild-trace-emit.ts",
+      "file": "src/domains/telemetry/capture/guild-trace-emit.ts",
       "function": "emitTraceEvent",
       "kind": "binding_writer"
     }

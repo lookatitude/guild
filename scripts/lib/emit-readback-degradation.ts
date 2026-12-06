@@ -26,8 +26,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 // R-TRACE (Wave 6): additive degradation trace — NEVER changes return value
-import { emitTraceEvent } from "./guild-trace-emit";
-import { makeDegradationEvent } from "./guild-trace-events";
+import { emitTraceEvent, makeDegradationEvent } from "../../src/domains/telemetry";
 import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 
 /** Schema version for the degradation event record. */

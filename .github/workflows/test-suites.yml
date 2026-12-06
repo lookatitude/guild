@@ -37,7 +37,7 @@ jobs:
           - hooks/agent-team
           - tests
           - mcp-servers/guild-memory
-          - mcp-servers/guild-telemetry
+          - src/runtime/mcp/telemetry
     steps:
       - name: Checkout
         uses: actions/checkout@v7

@@ -192,12 +192,12 @@ node_modules/
 !benchmark/fixtures/**/.guild/**
 !mcp-servers/guild-memory/fixtures/**/.guild/
 !mcp-servers/guild-memory/fixtures/**/.guild/**
-!mcp-servers/guild-telemetry/fixtures/**/.guild/
-!mcp-servers/guild-telemetry/fixtures/**/.guild/**
-!mcp-servers/guild-telemetry/fixtures-v14/**/.guild/
-!mcp-servers/guild-telemetry/fixtures-v14/**/.guild/**
-!mcp-servers/guild-telemetry/fixtures-alt-cwd/**/.guild/
-!mcp-servers/guild-telemetry/fixtures-alt-cwd/**/.guild/**
+!src/runtime/mcp/telemetry/fixtures/**/.guild/
+!src/runtime/mcp/telemetry/fixtures/**/.guild/**
+!src/runtime/mcp/telemetry/fixtures-v14/**/.guild/
+!src/runtime/mcp/telemetry/fixtures-v14/**/.guild/**
+!src/runtime/mcp/telemetry/fixtures-alt-cwd/**/.guild/
+!src/runtime/mcp/telemetry/fixtures-alt-cwd/**/.guild/**
 !tests/dot-guild/fixtures/**/.guild/
 !tests/dot-guild/fixtures/**/.guild/**
 # tests/wiki-lint/fixtures/**/.guild/ was declared EXEMPT in FIXTURE_EXEMPT_PATTERNS

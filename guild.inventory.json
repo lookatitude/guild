@@ -1624,16 +1624,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/guild-trace-emit",
-      "source_path": "scripts/lib/guild-trace-emit.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-trace-events",
-      "source_path": "scripts/lib/guild-trace-events.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/host-adapter-contract",
       "source_path": "scripts/lib/host-adapter-contract.ts",
       "kind": "lib"
@@ -2036,11 +2026,6 @@
     {
       "id": "lib/run-record-validate",
       "source_path": "scripts/lib/run-record-validate.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-sinks",
-      "source_path": "scripts/lib/run-sinks.ts",
       "kind": "lib"
     },
     {

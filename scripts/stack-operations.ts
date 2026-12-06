@@ -7,8 +7,8 @@ import { loadManagedClaudeRuntime } from "../src/adapters";
 import { StackError } from "../src/domains/state";
 import { stackValidator } from "./lib/stack-contract-validator";
 import { stackReaderValidator } from "./lib/stack-contract-reader-validator";
-import { openProjectSnapshot, projectQuery, readMetricDrilldown, readMetricSeries, readRequest } from "../src/domains/telemetry/project-read-v2";
-import { SeriesRefusal, refusal, validateReadRequestV2, type GroupBy, type ReadRequestV2 } from "../src/domains/telemetry/metric-series-v2";
+import { openProjectSnapshot, projectQuery, readMetricDrilldown, readMetricSeries, readRequest } from "../src/domains/telemetry/dashboard/project-read-v2";
+import { SeriesRefusal, refusal, validateReadRequestV2, type GroupBy, type ReadRequestV2 } from "../src/domains/telemetry/dashboard/metric-series-v2";
 
 const READER_FIELDS: Record<string, string[]> = { negotiate: ["action", "request_id", "client_supported"], read_contract: ["action", "request_id", "accept", "document"] };
 /** A04 reader-only actions: pure over the request, no session, no writes. Null = not a reader action. */

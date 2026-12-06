@@ -172,7 +172,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
@@ -1962,12 +1962,12 @@ const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<strin
   // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
   // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
   // free of it for the same reason.
-  ["scripts/stack-operations.ts", ["lifecycle/stack-contract-reader", "telemetry/project-read-v2", "telemetry/metric-series-v2"]],
+  ["scripts/stack-operations.ts", ["lifecycle/stack-contract-reader", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
   ["scripts/lib/stack-contract-reader-validator.ts", ["lifecycle/stack-contracts.v2.generated.json"]],
   ["scripts/lib/stack-contract-reader.test.ts", ["lifecycle/stack-contract-reader", "lifecycle/stack-contracts.v2.generated.json"]],
   // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the
   // trace capture, which stays off the telemetry index until activation.
-  ["src/domains/lifecycle/trace-capture.test.ts", ["telemetry/trace-capture-v3"]],
+  ["src/domains/lifecycle/trace-capture.test.ts", ["telemetry/capture/trace-capture-v3"]],
 ]);
 
 const CHECKS: Check[] = [

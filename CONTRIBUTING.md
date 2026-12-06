@@ -20,7 +20,7 @@ guide to getting set up, understanding the repo layout, and submitting changes.
    (cd scripts && npm install)
    (cd tests && npm install)
    (cd mcp-servers/guild-memory && npm install)
-   (cd mcp-servers/guild-telemetry && npm install)
+   (cd src/runtime/mcp/telemetry && npm install)
    ```
 
 3. **Build the hooks bundle.** Hooks run from committed esbuild bundles under
