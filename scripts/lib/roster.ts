@@ -38,7 +38,7 @@ import { layout3Active, type LayoutActivation } from "../../src/domains/state/in
 import * as path from "path";
 // The ONE shared, js-yaml-backed frontmatter/YAML reader (OD-3): all reading
 // goes through it — this file only DUMPS YAML directly.
-import { parseFrontmatter, parseYaml } from "./frontmatter";
+import { parseFrontmatter, parseYaml } from "../../src/domains/state/index";
 import {
   checkContained,
   isRefused,

@@ -60,7 +60,7 @@ import { defineHook, hookExit, kernelStdin } from "../lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
-import { resolveGuildRoot } from "../lib/guild-root.js";
+import { resolveGuildRoot } from "../../src/domains/state/index.js";
 import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
 import { validateHandoffV2, extractHandoffEnvelope, HandoffV2 } from "../../src/domains/review/index.js";
 import {

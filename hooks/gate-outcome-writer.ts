@@ -29,7 +29,7 @@
 import { defineHook, hookExit, kernelStdin, rememberStandalonePayload } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
 import { appendGateOutcome, isMarkedRun, recordReportGate, reportGateOf, withRunWrite } from "../src/domains/lifecycle";
 import { evaluateProseContent, readSecurityConfig } from "../src/domains/security";

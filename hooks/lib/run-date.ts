@@ -45,7 +45,7 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { readScalarField } from "../../scripts/lib/frontmatter";
+import { readScalarField } from "../../src/domains/state/index";
 
 // ── Policy constant ────────────────────────────────────────────────────────
 

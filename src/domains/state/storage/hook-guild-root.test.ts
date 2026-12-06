@@ -1,7 +1,7 @@
 /**
  * hooks/__tests__/guild-root.test.ts
  *
- * Unit tests for resolveGuildRoot (hooks/lib/guild-root.ts).
+ * Unit tests for resolveGuildRoot (src/domains/state/storage/guild-root.ts).
  *
  * Invariant under test: .guild/ must only ever land at a repo root,
  * never in a subdirectory — even when the hook fires with a CWD that
@@ -34,7 +34,7 @@ import { describe, it, test, expect, beforeEach, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { resolveGuildRoot } from "../lib/guild-root";
+import { resolveGuildRoot } from "./guild-root";
 
 // ── helpers ───────────────────────────────────────────────────────────────
 

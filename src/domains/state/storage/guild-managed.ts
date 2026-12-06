@@ -8,7 +8,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { durableGuildDir } from "../../src/domains/state";
+import { durableGuildDir } from "./storage-roots";
 
 export function isUnderGuildManagedRoot(absPath: string, pluginRoot: string | null): boolean {
   const target = path.resolve(absPath);

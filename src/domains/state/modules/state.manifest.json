@@ -17,12 +17,6 @@
       "Stop:lifecycle-gate.js"
     ],
     "scripts": [
-      "lib/frontmatter",
-      "lib/guild-artifact-paths",
-      "lib/guild-discovery",
-      "lib/definition-artifact-resolver",
-      "lib/workspace-project-root",
-      "lib/replay-rundir",
       "lib/run-events",
       "lib/retention",
       "lib/sanitized-run-export",

@@ -8,14 +8,14 @@ import {
   discoverGuild,
   isCanonicalGuildMemoryPath,
   workspaceReadThroughSources,
-} from "./guild-discovery";
-import { queryGuildMemory, selectMemoryTransport } from "../../src/domains/knowledge";
+} from "../index";
+import { queryGuildMemory, selectMemoryTransport } from "../../knowledge";
 import {
   assertProjectCreatedArtifactPath,
   resolveGuildArtifactPath,
 } from "./guild-artifact-paths";
-import { collectBenchmarkGuildArtifacts } from "./benchmark-guild-artifacts";
-import { anchorFreeTempBase } from "../../tests/support/temp-base";
+import { collectBenchmarkGuildArtifacts } from "../../../../scripts/lib/benchmark-guild-artifacts";
+import { anchorFreeTempBase } from "../../../../tests/support/temp-base";
 
 function mkTmp(): string {
   return fs.mkdtempSync(path.join(anchorFreeTempBase(), "guild-r6-"));

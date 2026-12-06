@@ -23,7 +23,7 @@ import * as path from "path";
 import { execSync } from "child_process";
 import { runMigration } from "../../scripts/dot-guild/convert/index";
 import { fixedClock } from "../../scripts/dot-guild/convert/seams";
-import { readFrontmatterString, readFrontmatterField } from "../../scripts/lib/frontmatter";
+import { readFrontmatterString, readFrontmatterField } from "../../src/domains/state/index";
 
 const ISO = "2026-06-11T09:00:00.000Z";
 const STAMP = "20260611T090000Z";

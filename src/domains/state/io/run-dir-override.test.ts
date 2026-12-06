@@ -7,7 +7,7 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { runDirOverride } from "../lib/run-dir-override";
+import { runDirOverride } from "./run-dir-override";
 
 const HOOK_ENTRIES = [
   "hooks/capture-telemetry.ts",
@@ -26,7 +26,7 @@ describe("F4 GUILD_RUN_DIR override", () => {
   });
 
   it("no hook entry reads GUILD_RUN_DIR through a bare ??", () => {
-    const root = path.resolve(__dirname, "../..");
+    const root = path.resolve(__dirname, "../../../..");
     for (const rel of HOOK_ENTRIES) {
       const body = fs.readFileSync(path.join(root, rel), "utf8");
       expect({ rel, bare: /GUILD_RUN_DIR"\]\s*\?\?/.test(body) }).toEqual({ rel, bare: false });

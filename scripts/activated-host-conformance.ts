@@ -40,7 +40,7 @@ import {
   type MigrationRuntimeHost,
   type MigrationRuntimePackageV1,
 } from "./lib/capability/migration-evidence";
-import { readScalarField } from "./lib/frontmatter";
+import { readScalarField } from "../src/domains/state/index";
 import { redactShareableFile } from "../src/domains/security";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 

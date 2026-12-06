@@ -29,7 +29,7 @@
  */
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
 import { runLearningBackstop } from "./lib/learning-backstop.js";

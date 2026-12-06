@@ -103,7 +103,7 @@ import {
   specialistProfileFromAgentFrontmatter,
   specialistTypeFromTemplateFrontmatter,
 } from "./lib/core/contracts/specialist-identity";
-import { parseFrontmatter } from "./lib/frontmatter";
+import { parseFrontmatter } from "../src/domains/state/index";
 import {
   BENIGN_COMPATIBILITY_READ_REASONS,
   COMPATIBILITY_USAGE_SCHEMA,

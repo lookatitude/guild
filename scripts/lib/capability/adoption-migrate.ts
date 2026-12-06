@@ -94,7 +94,7 @@ import {
   specialistTypeFromTemplateFrontmatter,
 } from "../core/contracts/specialist-identity";
 import { applyResolverModeAdvanceOnApproval } from "../config-reconcile";
-import { parseFrontmatter } from "../frontmatter";
+import { parseFrontmatter } from "../../../src/domains/state/index";
 import { AUGMENTING_AGENT_IDS } from "../roster";
 
 import {

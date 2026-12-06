@@ -42,8 +42,8 @@
 import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { readScalarField } from "../scripts/lib/frontmatter";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { readScalarField } from "../src/domains/state/index";
 
 import {
   appendSidecarPre,
@@ -158,7 +158,7 @@ import {
   type GuildHookEvent,
 } from "./lib/guild-hook-event.js";
 import { evaluateCompatibilitySkillUse } from "./lib/compatibility-skill-guard.js";
-import { runDirOverride } from "./lib/run-dir-override.js";
+import { runDirOverride } from "../src/domains/state/index.js";
 import { laneWikiWriteTarget, wikiDirectWriteTarget } from "./lib/security/lane-wiki-guard.js";
 import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "./lib/security/binding-path-guard.js";
 import { createGuildStorage } from "../src/domains/state";

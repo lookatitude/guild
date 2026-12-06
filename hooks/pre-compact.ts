@@ -67,7 +67,7 @@
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as path from "node:path";
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { buildCompactSummaryInstructions } from "./lib/reanchor.js";
 // T10 (KTD23/R45): a hook is a write-capable entry — it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.

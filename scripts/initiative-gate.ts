@@ -64,7 +64,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parseYaml } from "./lib/frontmatter";
+import { parseYaml } from "../src/domains/state/index";
 import {
   d8CloseGate,
   EXECUTION_STATUS,

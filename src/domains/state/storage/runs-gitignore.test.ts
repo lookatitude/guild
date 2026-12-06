@@ -9,7 +9,7 @@ import * as os from "os";
 import * as path from "path";
 import { spawnSync } from "child_process";
 
-import { ensureRunsGitignored } from "../lib/runs-gitignore";
+import { ensureRunsGitignored } from "./runs-gitignore";
 
 const git = (cwd: string, ...args: string[]) =>
   spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" });

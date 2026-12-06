@@ -121,7 +121,7 @@ import { validateRunId } from "../../scripts/lib/run-lifecycle.js";
 // `config validate/resolve/show` report as the documented default. Pure data, zero
 // internal deps (config-defaults.ts's own contract) — safe to bundle into hooks/dist/.
 import { DEFAULTS as CONFIG_DEFAULTS } from "../../src/domains/config/index.js";
-import { runDirOverride } from "./run-dir-override.js";
+import { runDirOverride } from "../../src/domains/state/index.js";
 import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 
 /** Stable marker string — pinned by tests and the dist-grep rail. */

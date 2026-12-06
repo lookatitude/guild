@@ -16,7 +16,7 @@ import {
   shadowCompareCapability,
   writeFeatureGateRegistry,
 } from "./strangler-control";
-import { parseFrontmatter, readScalarField, splitFrontmatter } from "../frontmatter";
+import { parseFrontmatter, readScalarField, splitFrontmatter } from "../../../src/domains/state/index";
 import { durableGuildDir } from "../../../src/domains/state";
 
 export const SELF_BUILD_REFS_SCHEMA = "guild.self_build_definition_refs.v1" as const;

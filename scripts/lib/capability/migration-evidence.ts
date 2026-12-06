@@ -24,7 +24,7 @@ import {
   snapshotTreeHashes,
   type BoundBaseline,
 } from "./profile-emit";
-import { parseFrontmatter, parseYaml } from "../frontmatter";
+import { parseFrontmatter, parseYaml } from "../../../src/domains/state/index";
 import { extractHandoffEnvelope, validateHandoffV2 } from "../../../src/domains/review";
 import {
   CAPABILITY_RUN_START_SNAPSHOT_SCHEMA,

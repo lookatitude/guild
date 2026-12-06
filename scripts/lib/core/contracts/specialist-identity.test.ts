@@ -18,7 +18,7 @@ import { describe, it, test, expect } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 
-import { parseFrontmatter } from "../../frontmatter";
+import { parseFrontmatter } from "../../../../src/domains/state/index";
 import {
   MODEL_TIERS,
   SPECIALIST_PROFILE_SCHEMA,

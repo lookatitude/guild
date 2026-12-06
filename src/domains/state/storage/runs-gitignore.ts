@@ -15,7 +15,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { spawnSync } from "child_process";
-import { durableGuildDir } from "../../src/domains/state";
+import { durableGuildDir } from "./storage-roots";
 
 const RULES =
   "# Run-local Guild state (telemetry, current-run-id). Remove to share runs.\n" +

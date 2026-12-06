@@ -45,7 +45,7 @@ import { knowledgeIndexesDir } from "../src/domains/state";
 import * as fs from "fs";
 import { sealSet } from '../src/domains/kernel';
 import * as path from "path";
-import { readScalarField } from "./lib/frontmatter";
+import { readScalarField } from "../src/domains/state/index";
 import { KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION } from '../src/domains/knowledge';
 import { mutateKnowledgeLinksDoc } from "./learn/lib/knowledge-links-io";
 import { createGuildStorage } from "../src/domains/state";

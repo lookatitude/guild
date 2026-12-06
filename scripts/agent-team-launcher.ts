@@ -98,7 +98,7 @@ import {
   type SpecialistProfileV1,
   type SpecialistTypeV2,
 } from "./lib/core/contracts/specialist-identity";
-import { parseFrontmatter } from "./lib/frontmatter";
+import { parseFrontmatter } from "../src/domains/state/index";
 import { definitionRefForDispatch } from "./lib/capability/definition-ref-for-dispatch";
 import { inlineSpecialistIdentity } from "./lib/capability/inline-specialist-identity";
 import { buildCompatibilityCatalog, type CompatibilityCatalog } from "../src/domains/config/index";

@@ -36,7 +36,7 @@
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as path from "node:path";
 import * as fs from "node:fs";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 
 // ── Inline detect import ──────────────────────────────────────────────────
 // We import detect + realFs directly from the converter. esbuild bundles

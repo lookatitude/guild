@@ -55,7 +55,7 @@
  */
 
 import { defineHook, hookExit } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { resolveRunIdForTrace } from "./lib/run-trace.js";
 // #277: the close path is shared with the `run-trace close` CLI.
 import { closeAtTurnEnd } from "./lib/run-close.js";

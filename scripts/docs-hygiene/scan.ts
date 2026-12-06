@@ -52,7 +52,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
-import { parseFrontmatter as parseSharedFrontmatter } from "../lib/frontmatter";
+import { parseFrontmatter as parseSharedFrontmatter } from "../../src/domains/state/index";
 import { SECRET_PATTERNS } from "../../src/domains/security";
 import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
 

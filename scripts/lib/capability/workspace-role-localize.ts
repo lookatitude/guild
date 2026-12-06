@@ -3,8 +3,8 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tierForModel } from "../../../src/domains/config/index";
-import { parseFrontmatter } from "../frontmatter";
-import { resolveWorkspaceProjectRoot } from "../workspace-project-root";
+import { parseFrontmatter } from "../../../src/domains/state/index";
+import { resolveWorkspaceProjectRoot } from "../../../src/domains/state/index";
 import {
   SPECIALIST_PROFILE_SCHEMA,
   SPECIALIST_TYPE_SCHEMA,

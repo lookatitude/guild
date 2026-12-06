@@ -256,3 +256,22 @@ export {
   RUN_KIND_FILE,
   RunKindConflictError,
 } from "./storage/run-kind";
+export {
+  runDirOverride,
+} from "./io/run-dir-override";
+export {
+  resolveDefinitionArtifact,
+} from "./storage/definition-artifact-resolver";
+export {
+  isUnderGuildManagedRoot,
+} from "./storage/guild-managed";
+export {
+  assembleReplayManifest,
+  type ReplayManifest,
+} from "./storage/replay-rundir";
+export {
+  ensureRunsGitignored,
+} from "./storage/runs-gitignore";
+export {
+  resolveWorkspaceProjectRoot,
+} from "./workspace/workspace-project-root";

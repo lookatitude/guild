@@ -64,7 +64,7 @@ import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as path from "path";
 import { lintCommsFormat, type CommsLintFinding } from "../scripts/comms/comms-format-lint.js";
 import { resolveValidatedPluginRoot } from "../src/domains/kernel";
-import { isUnderGuildManagedRoot } from "./lib/guild-managed.js";
+import { isUnderGuildManagedRoot } from "../src/domains/state/index.js";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

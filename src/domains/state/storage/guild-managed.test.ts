@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { isUnderGuildManagedRoot } from "../lib/guild-managed";
+import { isUnderGuildManagedRoot } from "./guild-managed";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "guild-managed-"));
 

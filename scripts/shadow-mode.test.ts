@@ -13,7 +13,7 @@ import { spawnSync } from "child_process";
 import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
-import { readFrontmatterField } from "./lib/frontmatter";
+import { readFrontmatterField } from "../src/domains/state/index";
 
 const SCRIPT = path.resolve(__dirname, "shadow-mode.ts");
 const FIXTURES = path.resolve(__dirname, "fixtures");

@@ -35,7 +35,7 @@ import {
 } from "./run-lifecycle";
 import type { HostKind } from "../../src/domains/config/index";
 import { loadRunBinding } from "./run-binding";
-import { parseYaml, readScalarField } from "./frontmatter";
+import { parseYaml, readScalarField } from "../../src/domains/state/index";
 
 /**
  * T3 F2: closeRun requires the run's minted binding nonce (fail-closed §5).

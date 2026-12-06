@@ -18,7 +18,7 @@ import {
   readScalarField,
   hasTopLevelKey,
   replaceTopLevelLine,
-} from "./frontmatter";
+} from "../index";
 
 const DOC = ["---", "name: alpha", "model: opus", "created_at: 2026-06-03", "---", "", "body line"].join(
   "\n",

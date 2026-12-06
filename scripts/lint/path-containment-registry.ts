@@ -202,7 +202,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "PCL-08 feature-gate state previously repeated a realpath-prefix write check; it now uses the shared bounded writer.",
   }),
   Object.freeze({
-    path: "scripts/lib/workspace-project-root.ts",
+    path: "src/domains/state/workspace/workspace-project-root.ts",
     status: "waived",
     note: "WAIVER: the private upward walk discovers the nearest workspace manifest and performs no write or containment verdict. The later project-root boundary decision separately delegates to checkContained and fails closed on refusal.",
   }),

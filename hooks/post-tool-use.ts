@@ -27,8 +27,8 @@ import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { readScalarField } from "../scripts/lib/frontmatter";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { readScalarField } from "../src/domains/state/index";
 import type { SidecarMatchKey, ToolCallEvent, ToolCallTool } from "./lib/v1.4/log-jsonl.js";
 import type * as LogJsonl from "./lib/v1.4/log-jsonl.js";
 import { isSafeLaneId, isSafeRunId } from "../src/domains/kernel";

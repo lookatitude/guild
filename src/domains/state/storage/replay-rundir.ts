@@ -1,5 +1,5 @@
 /**
- * scripts/lib/replay-rundir.ts
+ * src/domains/state/storage/replay-rundir.ts
  *
  * ITEM-30 — Replay-facing run-dir completeness checker.
  *
@@ -37,7 +37,6 @@
 
 import * as fsNode from "fs";
 import * as path from "path";
-import { ensureStorageLayout } from "./state/ensure-storage-layout";
 
 // ── Injectable filesystem seam ─────────────────────────────────────────────────
 
@@ -345,29 +344,4 @@ export function isReplayComplete(manifest: ReplayManifest): boolean {
  */
 export function missingRequiredArtifacts(manifest: ReplayManifest): ReplayArtifactEntry[] {
   return manifest.artifacts.filter((a) => a.required && !a.present);
-}
-
-// ── CLI entrypoint (may use Date.now; never called from lib consumers) ────────
-
-// Gate on the exact argv basename: esbuild inlines this module into other
-// bundles, where `require.main === module` is true for every inlined module.
-if (
-  require.main === module &&
-  /^replay-rundir\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")
-) {
-  ensureStorageLayout(process.cwd(), { detectOnly: true });
-  const argv = process.argv.slice(2);
-  const runDir = argv[0];
-  if (!runDir) {
-    process.stderr.write("Usage: npx tsx scripts/lib/replay-rundir.ts <runDir>\n");
-    process.exit(1);
-  }
-  const absRunDir = path.resolve(runDir);
-  const manifest = assembleReplayManifest(absRunDir);
-  // Safe to use Date.now() here — this is the CLI block, not an exported lib fn.
-  const ts = new Date(Date.now()).toISOString();
-  process.stdout.write(
-    JSON.stringify({ ts, ...manifest }, null, 2) + "\n",
-  );
-  process.exit(manifest.complete ? 0 : 1);
 }

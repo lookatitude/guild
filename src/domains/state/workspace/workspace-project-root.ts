@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { checkContained, isRefused } from "../../src/domains/kernel/index";
-import { durableGuildDir } from "../../src/domains/state";
+import { checkContained, isRefused } from "../../kernel/index";
+import { durableGuildDir, GUILD_DIR_NAME } from "../storage/storage-roots";
 
 export type WorkspaceProjectRootResult =
   | { status: "resolved"; root: string; workspace_root: string }
@@ -29,7 +29,7 @@ export function resolveWorkspaceProjectRoot(startRoot: string, projectId: string
       return { status: "invalid_request", detail: "project_id is not a canonical token" };
     }
     const workspaceRoot = nearestWorkspaceRoot(path.resolve(startRoot));
-    if (!workspaceRoot) return { status: "capability_absent", detail: "no enclosing .guild/workspace.json" };
+    if (!workspaceRoot) return { status: "capability_absent", detail: `no enclosing ${GUILD_DIR_NAME}/workspace.json` };
     const manifestPath = path.join(durableGuildDir(workspaceRoot), "workspace.json");
     if (fs.lstatSync(manifestPath).isSymbolicLink()) {
       return { status: "invalid_request", detail: "symlinked workspace manifest is refused" };
