@@ -5430,6 +5430,306 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path15 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path15.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/init-scaffold-manifest.ts
+var STANDARD_ROOT_FLOOR = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/guild.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.root.v1",
+    description: "Guild root identity and kind (workspace or project)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/init/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/wiki/index.md`,
+    kind: "file",
+    source: "template",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.wiki_index.v1",
+    lazy: true,
+    description: "Wiki entrypoint; user-authored knowledge accretes here."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
+  },
+  {
+    path: `${GUILD_DIR_NAME}/config/project.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/settings.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.settings.v2",
+    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Human-gated knowledge promotion candidates."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/summaries/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Durable summarized memory promoted from runs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/lessons/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Reusable lessons promoted from reflections and run analysis."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/active/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Active initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Archived initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.initiatives_registry.v1",
+    lazy: true,
+    description: "Initiative registry for this Guild root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/runs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Run records and replay evidence."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.teams_registry.v1",
+    lazy: true,
+    description: "Reusable team composition registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared reports not yet promoted to wiki/memory."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared audit outputs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared handoff artifacts."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Generated artifacts reviewed for sharing."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Workspace relationship files; inert for standalone projects."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/tools/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/programs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
+  }
+]);
+var WORKSPACE_EXTRAS = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/config/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace.v1",
+    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace_root.v1",
+    description: "Human-readable workspace root descriptor."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_children.v1",
+    lazy: true,
+    description: "Workspace child project registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_relationships.v1",
+    lazy: true,
+    description: "Cross-project relationship and release-coupling registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Cross-project coordination knowledge (workspace-only)."
+  }
+]);
+var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
+var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
+var repairRequired = Object.freeze(
+  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
+);
+
+// src/domains/state/workspace/workspace-manifest.ts
+var fs11 = __toESM(require("fs"));
+var path16 = __toESM(require("path"));
+function parseWorkspaceManifest(manifestPath) {
+  let raw;
+  try {
+    if (!fs11.existsSync(manifestPath)) return { status: "absent" };
+    raw = fs11.readFileSync(manifestPath, "utf8");
+  } catch (e) {
+    return { status: "parse_error", error: e instanceof Error ? e.message : String(e) };
+  }
+  let manifest;
+  try {
+    manifest = JSON.parse(raw);
+  } catch (e) {
+    return { status: "parse_error", error: e instanceof Error ? e.message : String(e) };
+  }
+  if (manifest && manifest.is_workspace === true) {
+    return { status: "workspace", manifest };
+  }
+  return { status: "not_workspace" };
+}
+function discoverWorkspace(startDir) {
+  let current = path16.dirname(startDir);
+  const fsRoot = path16.parse(current).root;
+  while (current !== fsRoot) {
+    const manifestPath = path16.join(durableGuildDir(current), "workspace.json");
+    const parsed = parseWorkspaceManifest(manifestPath);
+    if (parsed.status === "workspace") {
+      return { rootDir: current, manifest: parsed.manifest };
+    }
+    if (parsed.status === "not_workspace") {
+      return null;
+    }
+    const parent = path16.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return null;
+}
+
 // src/domains/config/host-capabilities-schema.ts
 var UPDATE_COMMANDS = {
   marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",
@@ -6812,7 +7112,7 @@ var SECRET_PATTERNS = Object.freeze([
 ]);
 
 // src/domains/security/policy/share-set.ts
-var path16 = __toESM(require("path"));
+var path17 = __toESM(require("path"));
 var SHARED_SCRUBBED_NAMES = sealSet([
   "verify.md",
   "review.md",
@@ -6826,7 +7126,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "transitions.jsonl",
   "assumptions.md"
 ], "SHARED_SCRUBBED_NAMES");
-var CANONICAL_RUN_LOG = path16.join("logs", "v1.4-events.jsonl");
+var CANONICAL_RUN_LOG = path17.join("logs", "v1.4-events.jsonl");
 var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
 
 // src/domains/security/scrub/prose-scrub.ts
@@ -6877,21 +7177,21 @@ var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({})
 
 // src/domains/security/tools/tool-sandbox.ts
 var import_node_child_process = require("node:child_process");
-var fs11 = __toESM(require("node:fs"));
-var path17 = __toESM(require("node:path"));
+var fs12 = __toESM(require("node:fs"));
+var path18 = __toESM(require("node:path"));
 function realAbsolute(p) {
-  const abs = path17.resolve(p);
+  const abs = path18.resolve(p);
   try {
-    return fs11.realpathSync(abs);
+    return fs12.realpathSync(abs);
   } catch {
-    const parent = path17.dirname(abs);
-    return parent === abs ? abs : path17.join(realAbsolute(parent), path17.basename(abs));
+    const parent = path18.dirname(abs);
+    return parent === abs ? abs : path18.join(realAbsolute(parent), path18.basename(abs));
   }
 }
 function interpreterPrefix(argv) {
   const first = argv[0];
-  if (first === void 0 || !path17.isAbsolute(first)) return null;
-  return path17.dirname(path17.dirname(realAbsolute(first)));
+  if (first === void 0 || !path18.isAbsolute(first)) return null;
+  return path18.dirname(path18.dirname(realAbsolute(first)));
 }
 var SEATBELT_BIN = "/usr/bin/sandbox-exec";
 var DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
@@ -6918,15 +7218,15 @@ function seatbeltProfile(spec) {
 }
 var seatbeltProvider = Object.freeze({
   id: "seatbelt",
-  available: () => process.platform === "darwin" && fs11.existsSync(SEATBELT_BIN),
+  available: () => process.platform === "darwin" && fs12.existsSync(SEATBELT_BIN),
   wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
 });
 var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
 function findOnPath(name) {
-  for (const dir of (envVar("PATH") ?? "").split(path17.delimiter).filter(Boolean)) {
-    const p = path17.join(dir, name);
+  for (const dir of (envVar("PATH") ?? "").split(path18.delimiter).filter(Boolean)) {
+    const p = path18.join(dir, name);
     try {
-      if ((fs11.statSync(p).mode & 73) !== 0) return p;
+      if ((fs12.statSync(p).mode & 73) !== 0) return p;
     } catch {
     }
   }
@@ -7990,47 +8290,6 @@ var OPERATOR_BASELINE_POLICY = deepFreeze({
   }
 });
 
-// src/domains/config/workspace-manifest.ts
-var fs12 = __toESM(require("fs"));
-var path18 = __toESM(require("path"));
-function parseWorkspaceManifest(manifestPath) {
-  let raw;
-  try {
-    if (!fs12.existsSync(manifestPath)) return { status: "absent" };
-    raw = fs12.readFileSync(manifestPath, "utf8");
-  } catch (e) {
-    return { status: "parse_error", error: e instanceof Error ? e.message : String(e) };
-  }
-  let manifest;
-  try {
-    manifest = JSON.parse(raw);
-  } catch (e) {
-    return { status: "parse_error", error: e instanceof Error ? e.message : String(e) };
-  }
-  if (manifest && manifest.is_workspace === true) {
-    return { status: "workspace", manifest };
-  }
-  return { status: "not_workspace" };
-}
-function discoverWorkspace(startDir) {
-  let current = path18.dirname(startDir);
-  const fsRoot = path18.parse(current).root;
-  while (current !== fsRoot) {
-    const manifestPath = path18.join(durableGuildDir(current), "workspace.json");
-    const parsed = parseWorkspaceManifest(manifestPath);
-    if (parsed.status === "workspace") {
-      return { rootDir: current, manifest: parsed.manifest };
-    }
-    if (parsed.status === "not_workspace") {
-      return null;
-    }
-    const parent = path18.dirname(current);
-    if (parent === current) break;
-    current = parent;
-  }
-  return null;
-}
-
 // src/domains/config/settings/settings-reader.ts
 var yaml = loadYamlApi();
 var HOST_MODES = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
@@ -8773,7 +9032,7 @@ function resolveSettings2(opts) {
   return result;
 }
 
-// src/domains/config/workspace-mode.ts
+// src/domains/config/settings/workspace-mode.ts
 function resolveWorkspaceMode(root) {
   try {
     return resolveSettings2({ cwd: root }).config.workspace.mode;
@@ -9223,265 +9482,6 @@ var USING_GUILD_BASE_RELS = Object.freeze([
   ".agents/skills/guild/meta/using-guild/SKILL.md",
   ".agents/skills/guild/meta/using-guild/SKILL.src.md"
 ]);
-
-// src/domains/config/init-scaffold-manifest.ts
-var STANDARD_ROOT_FLOOR = deepFreeze([
-  {
-    path: `${GUILD_DIR_NAME}/guild.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.root.v1",
-    description: "Guild root identity and kind (workspace or project)."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/init/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/wiki/index.md`,
-    kind: "file",
-    source: "template",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.wiki_index.v1",
-    lazy: true,
-    description: "Wiki entrypoint; user-authored knowledge accretes here."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
-  },
-  {
-    path: `${GUILD_DIR_NAME}/config/project.json`,
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.policy_config.v1",
-    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/settings.json`,
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.settings.v2",
-    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Human-gated knowledge promotion candidates."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/memory/summaries/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Durable summarized memory promoted from runs."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/memory/lessons/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Reusable lessons promoted from reflections and run analysis."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/initiatives/active/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Active initiative records."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Archived initiative records."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.initiatives_registry.v1",
-    lazy: true,
-    description: "Initiative registry for this Guild root."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/runs/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Run records and replay evidence."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.teams_registry.v1",
-    lazy: true,
-    description: "Reusable team composition registry."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared reports not yet promoted to wiki/memory."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared audit outputs."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared handoff artifacts."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Generated artifacts reviewed for sharing."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Workspace relationship files; inert for standalone projects."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/tools/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/programs/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
-  }
-]);
-var WORKSPACE_EXTRAS = deepFreeze([
-  {
-    path: `${GUILD_DIR_NAME}/config/workspace.json`,
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.policy_config.v1",
-    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace.json`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.workspace.v1",
-    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.workspace_root.v1",
-    description: "Human-readable workspace root descriptor."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.workspace_children.v1",
-    lazy: true,
-    description: "Workspace child project registry."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.workspace_relationships.v1",
-    lazy: true,
-    description: "Cross-project relationship and release-coupling registry."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Cross-project coordination knowledge (workspace-only)."
-  }
-]);
-var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
-var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
-var repairRequired = Object.freeze(
-  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
-);
 
 // src/domains/config/host-open-preflight.ts
 var CLI_NATIVE_HOSTS = sealSet([

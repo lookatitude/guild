@@ -17,7 +17,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { durableGuildDir } from "../state";
+import { durableGuildDir } from "..";
 
 export interface WorkspaceManifest {
   is_workspace: boolean;

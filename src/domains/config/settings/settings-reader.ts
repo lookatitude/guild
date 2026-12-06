@@ -671,7 +671,7 @@ export function rigorProfile(rigor: ResolvedConfig["rigor"]): RigorProfile {
 // sibling module so detection (host-open-preflight) and this resolver bind to ONE
 // classifier (§E3/§E8). Imported (NOT re-exported) to keep the settings-resolver
 // shim surface unchanged (parity guard).
-import { discoverWorkspace } from "../workspace-manifest";
+import { discoverWorkspace } from "../../state/index";
 import { durableGuildDir, independentIndexReadPath, envVar } from "../../state";
 
 // ---------------------------------------------------------------------------

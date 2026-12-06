@@ -283,3 +283,17 @@ export {
   type LayoutStatus,
   markerPath,
 } from "./storage/ensure-storage-layout";
+export {
+  advisoryMessage,
+} from "./storage/init-config-copy";
+export {
+  eagerEntriesFor,
+  lazyEntriesFor,
+  requiredEntriesFor,
+  type ScaffoldEntry,
+  scaffoldFor,
+} from "./storage/init-scaffold-manifest";
+export {
+  discoverWorkspace,
+  parseWorkspaceManifest,
+} from "./workspace/workspace-manifest";

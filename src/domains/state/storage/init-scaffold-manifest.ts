@@ -18,8 +18,8 @@
  * `requiredEntriesFor(mode)` for the "complete enough" gate (V1).
  */
 
-import { deepFreeze } from "../kernel";
-import { GUILD_DIR_NAME } from "../state";
+import { deepFreeze } from "../../kernel";
+import { GUILD_DIR_NAME } from "..";
 
 /** Schema version stamped on this manifest contract. */
 export const INIT_SCAFFOLD_SCHEMA_VERSION = "guild.init_scaffold.v1" as const;

@@ -37,7 +37,7 @@ import {
   lazyEntriesFor,
   requiredEntriesFor,
   scaffoldFor,
-} from "../../src/domains/config/index";
+} from "../../src/domains/state";
 
 const REPO = path.resolve(__dirname, "../..");
 

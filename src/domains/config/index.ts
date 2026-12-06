@@ -232,7 +232,7 @@ export {
 } from "./settings/settings-resolver";
 export {
   resolveWorkspaceMode,
-} from "./workspace-mode";
+} from "./settings/workspace-mode";
 export {
   type ResolvedTierModel,
   resolveTierModel,
@@ -661,12 +661,6 @@ export {
   getRegistryEntryForHostKind,
   resultAdapterForFamily,
 } from "./host-registry";
-export {
-  eagerEntriesFor,
-  lazyEntriesFor,
-  requiredEntriesFor,
-  scaffoldFor,
-} from "./init-scaffold-manifest";
 export {
   parseModelsArgs,
   runModelsCommand,
