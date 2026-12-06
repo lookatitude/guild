@@ -647,7 +647,7 @@ describe("validate --effective — no-drift: uses real read-guild-config validat
  * pass a fake ProbeEnv as the second argument.
  */
 import { CONFIG_SUBCOMMANDS, cmdProvidersDetect } from "./config-cmd";
-import type { ProbeEnv } from "./lib/provider-detect";
+import type { ProbeEnv } from "../src/domains/config/index";
 
 /** Build a deterministic fake ProbeEnv — no binaries ever touched. */
 function makeProbe(world: {

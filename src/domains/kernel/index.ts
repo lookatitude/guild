@@ -98,6 +98,12 @@ export {
   TIER_BUS_CONTRACT,
 } from "./ports/tier-bus";
 export {
+  provideRunBindingPort,
+  runBindingPort,
+  type RunBindingReadResult,
+  type RunBindingRecord,
+} from "./ports/run-binding";
+export {
   findPluginRoot,
   ownPluginRoot,
   PLUGIN_ROOT_MARKER,

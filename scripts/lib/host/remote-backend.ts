@@ -40,7 +40,7 @@ import {
   wrapLoginShell,
   binaryForHostKind,
 } from "./tmux-backend";
-import type { HostKind } from "../host-types";
+import type { HostKind } from "../../../src/domains/config/index";
 import { assertIsolatedLaneAdmitted, claimIsolatedLaunches } from "../../../src/domains/dispatch";
 
 /**

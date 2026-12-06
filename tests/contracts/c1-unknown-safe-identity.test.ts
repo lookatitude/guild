@@ -3,7 +3,7 @@
  *
  * Contract: unset/"auto"/malformed host input resolves family "unknown" —
  * NEVER defaults to claude. This retires:
- *   - src/domains/config/provider-detect.ts:246
+ *   - src/domains/config/models/provider-detect.ts:246
  *     (resolveAuthorHost: "auto"/unset/"" ⇒ "claude")
  *   - hooks/lib/run-trace.ts:204 (defaultResolveHost: unrecognized ⇒ "claude")
  *

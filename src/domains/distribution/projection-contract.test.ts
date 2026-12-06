@@ -146,8 +146,8 @@ it("projects the Claude, Codex, and Pi adapter dependency graph for source-tree 
     fs.writeFileSync(
       mutated,
       original.replace(
-        'from "../host-adapter-contract"',
-        'from "../host-adapter-contract-missing"'
+        'from "../../../src/domains/config/index"',
+        'from "../../../src/domains/config/index-missing"'
       )
     );
     expect(compileStrict(installed, installedInputs).status).not.toBe(0);

@@ -99,7 +99,7 @@ export function stampWikiTree(
 /** Read models.importanceAtIngest (default true) for the gate. Unreadable → true. */
 function importanceAtIngestEnabled(cwd: string): boolean {
   try {
-    const { resolveSettings } = require("./lib/settings-resolver") as typeof import("./lib/settings-resolver");
+    const { resolveSettings } = require("../src/domains/config") as typeof import("../src/domains/config");
     const models = (resolveSettings({ cwd }).config as { models?: { importanceAtIngest?: boolean } }).models;
     return models?.importanceAtIngest !== false;
   } catch { return true; }

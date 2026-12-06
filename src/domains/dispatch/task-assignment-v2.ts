@@ -81,7 +81,7 @@ import {
   previewConfirmation,
   type PreviewConfirmationSession,
 } from "./confirmation-gate";
-import type { SpecialistModelProvenance } from "./specialist-contract";
+import type { SpecialistModelProvenance } from "../config";
 import type { DoneWhenItem } from "./progress-ledger";
 import { isInstanceReservation } from "./instance-cap";
 import { publishTaskCellFile, type TaskCellArtifactKind } from "./task-cell-artifact-join";

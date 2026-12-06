@@ -31,8 +31,8 @@ import {
   validateLadderTableComplete,
   type AdapterSurface,
   type Rung,
-} from "../../scripts/lib/adapter-fallback-ladders";
-import { HOST_IDS, type HostId } from "../../scripts/lib/host-registry-schema";
+} from "../../src/domains/config/index";
+import { HOST_IDS, type HostId } from "../../src/domains/config/index";
 
 // ── Table completeness + verbatim rungs ─────────────────────────────────────
 

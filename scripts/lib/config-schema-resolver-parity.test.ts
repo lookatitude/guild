@@ -31,8 +31,8 @@
 
 import { describe, it, test, expect } from "bun:test";
 import { CONFIG_SCHEMA } from "./config-schema";
-import { RESOLVER_TIER1_KEYS, resolveSettings } from "./settings-resolver";
-import { DEFAULTS } from "./shared/config-defaults";
+import { RESOLVER_TIER1_KEYS, resolveSettings } from "../../src/domains/config/index";
+import { DEFAULTS } from "../../src/domains/config/index";
 import { SETTINGS_JSON_KNOWN_KEYS } from "../comms/no-accidental-write";
 import * as fs from "node:fs";
 import * as os from "node:os";

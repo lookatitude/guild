@@ -9628,6 +9628,17 @@ var init_tier_bus = __esm({
   }
 });
 
+// ../src/domains/kernel/ports/run-binding.ts
+function provideRunBindingPort(port) {
+  provided = port;
+}
+var provided;
+var init_run_binding = __esm({
+  "../src/domains/kernel/ports/run-binding.ts"() {
+    provided = null;
+  }
+});
+
 // ../src/domains/kernel/ids/safe-ids.ts
 function isSafeRunId(id3) {
   return RUN_ID_RE.test(id3) && id3 !== "." && id3 !== "..";
@@ -9923,6 +9934,7 @@ var init_kernel = __esm({
     init_sealed_collections();
     init_path_containment();
     init_tier_bus();
+    init_run_binding();
     init_plugin_root();
     init_safe_ids();
     init_canonical_hash();
@@ -22460,10 +22472,10 @@ var init_host_adapter_contract = __esm({
   }
 });
 
-// ../src/domains/config/provider-detect.ts
+// ../src/domains/config/models/provider-detect.ts
 var PROVIDER_REGISTRY;
 var init_provider_detect = __esm({
-  "../src/domains/config/provider-detect.ts"() {
+  "../src/domains/config/models/provider-detect.ts"() {
     init_host_registry();
     init_state();
     PROVIDER_REGISTRY = [
@@ -22490,7 +22502,7 @@ var init_session_context = __esm({
   }
 });
 
-// ../src/domains/config/model-discovery-contract.ts
+// ../src/domains/config/models/model-discovery-contract.ts
 function isFailureReason(value) {
   return typeof value === "string" && FAILURE_REASONS.includes(value);
 }
@@ -22510,7 +22522,7 @@ function failureResult(adapter, status, failureReason, latencyMs, sourceRef) {
 }
 var FAILURE_REASONS, DiscoveryParseRejected;
 var init_model_discovery_contract = __esm({
-  "../src/domains/config/model-discovery-contract.ts"() {
+  "../src/domains/config/models/model-discovery-contract.ts"() {
     init_session_context();
     FAILURE_REASONS = Object.freeze([
       "timeout_budget_exceeded",
@@ -22538,10 +22550,10 @@ var init_native_config_parser = __esm({
   }
 });
 
-// ../src/domains/config/config-defaults.ts
+// ../src/domains/config/settings/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS, NON_INHERITABLE_KEYS, LOG_ROTATION_THRESHOLD_BYTES, SIDECAR_MAX_BYTES4, CAPABILITY_RESOLVER_MODES, CAPABILITY_AUTO_CREATE_POLICIES, CAPABILITY_RESOLVER_MODE_AFTER_F7, CAPABILITY_RESOLVER_MODE_DEFAULT, DEFAULTS;
 var init_config_defaults = __esm({
-  "../src/domains/config/config-defaults.ts"() {
+  "../src/domains/config/settings/config-defaults.ts"() {
     init_kernel();
     DEFAULT_ESCALATION_MARKERS = Object.freeze([
       "I'm not sure",
@@ -22827,7 +22839,7 @@ var init_config_defaults = __esm({
   }
 });
 
-// ../src/domains/config/policy-keys.ts
+// ../src/domains/config/policy/policy-keys.ts
 function canonicalPolicyKey(dotted) {
   return POLICY_KEY_ALIASES[dotted] ?? dotted;
 }
@@ -22951,7 +22963,7 @@ function getByPath2(obj, dotted) {
 }
 var POLICY_KEYS, BY_KEY2, POLICY_KEY_ALIASES, HOST_FAMILY_TOKENS, MODEL_FAMILY_TOKENS, MODEL_NAME_PATTERNS, INVENTORY_KEY_PATTERNS, PolicyRejectedError;
 var init_policy_keys = __esm({
-  "../src/domains/config/policy-keys.ts"() {
+  "../src/domains/config/policy/policy-keys.ts"() {
     init_kernel();
     POLICY_KEYS = deepFreeze([
       // Tier SELECTORS — which tier a lane starts at, never which model serves it.
@@ -23138,7 +23150,7 @@ var init_policy_keys = __esm({
   }
 });
 
-// ../src/domains/config/policy-resolver.ts
+// ../src/domains/config/policy/policy-resolver.ts
 function hasDanglingLink(file) {
   let p = path35.resolve(file);
   for (; ; ) {
@@ -23324,7 +23336,7 @@ function policyValue(resolved, dotted) {
 }
 var fs30, path35, POLICY_FILES, POLICY_OVERLAY_FILE, ALIASES_BY_CANONICAL;
 var init_policy_resolver = __esm({
-  "../src/domains/config/policy-resolver.ts"() {
+  "../src/domains/config/policy/policy-resolver.ts"() {
     fs30 = __toESM(require("node:fs"));
     path35 = __toESM(require("node:path"));
     init_policy_keys();
@@ -23384,17 +23396,17 @@ var init_session_binding = __esm({
   }
 });
 
-// ../src/domains/config/config-validation.ts
+// ../src/domains/config/settings/config-validation.ts
 var init_config_validation = __esm({
-  "../src/domains/config/config-validation.ts"() {
+  "../src/domains/config/settings/config-validation.ts"() {
     init_host_id_namespace();
   }
 });
 
-// ../src/domains/config/model-policy.ts
+// ../src/domains/config/models/model-policy.ts
 var POLICY_PURPOSES, REVIEW_CLASS_PURPOSES, COMPLEXITIES, CONDITION_KINDS, INDEPENDENCE_LEVELS, POLICY_TIERS, OPERATOR_BASELINE_POLICY;
 var init_model_policy = __esm({
-  "../src/domains/config/model-policy.ts"() {
+  "../src/domains/config/models/model-policy.ts"() {
     init_kernel();
     POLICY_PURPOSES = Object.freeze([
       "general",
@@ -23619,10 +23631,10 @@ var init_workspace_manifest = __esm({
   }
 });
 
-// ../src/domains/config/settings-reader.ts
+// ../src/domains/config/settings/settings-reader.ts
 var yaml, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, DISPATCH_HOST_IDS, RESOLVER_TIER1_KEYS;
 var init_settings_reader = __esm({
-  "../src/domains/config/settings-reader.ts"() {
+  "../src/domains/config/settings/settings-reader.ts"() {
     init_host_registry_schema();
     init_host_id_namespace();
     init_host_profiles_validate();
@@ -23682,9 +23694,9 @@ var init_settings_reader = __esm({
   }
 });
 
-// ../src/domains/config/settings-resolver.ts
+// ../src/domains/config/settings/settings-resolver.ts
 var init_settings_resolver = __esm({
-  "../src/domains/config/settings-resolver.ts"() {
+  "../src/domains/config/settings/settings-resolver.ts"() {
     init_settings_reader();
     init_settings_reader();
     init_state();
@@ -23698,20 +23710,20 @@ var init_workspace_mode = __esm({
   }
 });
 
-// ../src/domains/config/tier-model.ts
+// ../src/domains/config/models/tier-model.ts
 var init_tier_model = __esm({
-  "../src/domains/config/tier-model.ts"() {
+  "../src/domains/config/models/tier-model.ts"() {
     init_host_id_namespace();
   }
 });
 
-// ../src/domains/config/catalog-cache.ts
+// ../src/domains/config/capability/catalog-cache.ts
 var MODEL_CATALOG_CACHE_DIRNAME, MODEL_CATALOG_CACHE_REL_SEGMENTS, MODEL_CATALOG_CACHE_REL, CACHE_KEY_COMPONENTS;
 var init_catalog_cache = __esm({
-  "../src/domains/config/catalog-cache.ts"() {
+  "../src/domains/config/capability/catalog-cache.ts"() {
     init_state();
     MODEL_CATALOG_CACHE_DIRNAME = "model-catalog";
-    MODEL_CATALOG_CACHE_REL_SEGMENTS = Object.freeze([".guild", "indexes", MODEL_CATALOG_CACHE_DIRNAME]);
+    MODEL_CATALOG_CACHE_REL_SEGMENTS = Object.freeze([GUILD_DIR_NAME, "indexes", MODEL_CATALOG_CACHE_DIRNAME]);
     MODEL_CATALOG_CACHE_REL = MODEL_CATALOG_CACHE_REL_SEGMENTS.join("/");
     CACHE_KEY_COMPONENTS = Object.freeze([
       "target_id",
@@ -23730,10 +23742,10 @@ var init_catalog_cache = __esm({
   }
 });
 
-// ../src/domains/config/compatibility-usage.ts
+// ../src/domains/config/capability/compatibility-usage.ts
 var COMPATIBILITY_ASSET_KINDS, COMPATIBILITY_READ_REASONS, BENIGN_COMPATIBILITY_READ_REASONS, DEPENDENCE_COMPATIBILITY_READ_REASONS, BENIGN_REASON_SET, READ_REASON_SET, ASSET_KIND_SET, RESOLVER_MODE_SET;
 var init_compatibility_usage = __esm({
-  "../src/domains/config/compatibility-usage.ts"() {
+  "../src/domains/config/capability/compatibility-usage.ts"() {
     init_config_defaults();
     COMPATIBILITY_ASSET_KINDS = Object.freeze([
       "shipped_template",
@@ -23759,10 +23771,10 @@ var init_compatibility_usage = __esm({
   }
 });
 
-// ../src/domains/config/resolver-mode.ts
+// ../src/domains/config/capability/resolver-mode.ts
 var RESOLVER_AUTHORITIES, CAPABILITY_RESOLUTION_INTENTS, MODE_POLICIES, RESOLVER_MODE_POLICIES, MODE_RANK, RESOLVER_MODE_FAILURES, RESOLVER_MODE_FAILURE_SET, MODE_TRANSITION_DIRECTIONS;
 var init_resolver_mode = __esm({
-  "../src/domains/config/resolver-mode.ts"() {
+  "../src/domains/config/capability/resolver-mode.ts"() {
     init_compatibility_usage();
     RESOLVER_AUTHORITIES = Object.freeze(["legacy", "project-local"]);
     CAPABILITY_RESOLUTION_INTENTS = Object.freeze([
@@ -23913,10 +23925,10 @@ var init_resolver_mode = __esm({
   }
 });
 
-// ../src/domains/config/compatibility-catalog.ts
+// ../src/domains/config/capability/compatibility-catalog.ts
 var SHIPPED_TEMPLATE_COUNT, SHIPPED_DOMAIN_SKILL_IDS, SHIPPED_DOMAIN_SKILL_COUNT, SHIPPED_COMPATIBILITY_ASSET_COUNT, COMPATIBILITY_ASSET_ROOTS, COMPATIBILITY_DEPRECATION_STATES, DEPRECATION_STATE_SET;
 var init_compatibility_catalog = __esm({
-  "../src/domains/config/compatibility-catalog.ts"() {
+  "../src/domains/config/capability/compatibility-catalog.ts"() {
     init_compatibility_usage();
     init_resolver_mode();
     SHIPPED_TEMPLATE_COUNT = 15;
@@ -23995,10 +24007,10 @@ var init_compatibility_catalog = __esm({
   }
 });
 
-// ../src/domains/config/confirmation-arbiter.ts
+// ../src/domains/config/policy/confirmation-arbiter.ts
 var CONFIRMATION_KEY_COMPONENTS;
 var init_confirmation_arbiter = __esm({
-  "../src/domains/config/confirmation-arbiter.ts"() {
+  "../src/domains/config/policy/confirmation-arbiter.ts"() {
     CONFIRMATION_KEY_COMPONENTS = Object.freeze([
       "run_id",
       "purpose",
@@ -24010,24 +24022,25 @@ var init_confirmation_arbiter = __esm({
   }
 });
 
-// ../src/domains/config/independence-predicates.ts
+// ../src/domains/config/policy/independence-predicates.ts
 var init_independence_predicates = __esm({
-  "../src/domains/config/independence-predicates.ts"() {
+  "../src/domains/config/policy/independence-predicates.ts"() {
   }
 });
 
-// ../src/domains/config/independence-record.ts
+// ../src/domains/config/policy/independence-record.ts
 var init_independence_record = __esm({
-  "../src/domains/config/independence-record.ts"() {
+  "../src/domains/config/policy/independence-record.ts"() {
+    init_kernel();
     init_independence_predicates();
     init_state();
   }
 });
 
-// ../src/domains/config/model-catalog.ts
+// ../src/domains/config/models/model-catalog.ts
 var EVIDENCE_STATES, NO_LISTING_GROUNDING, LISTING_AUTHORITY, LEGAL_EVIDENCE_TRANSITIONS;
 var init_model_catalog = __esm({
-  "../src/domains/config/model-catalog.ts"() {
+  "../src/domains/config/models/model-catalog.ts"() {
     init_catalog_cache();
     init_kernel();
     EVIDENCE_STATES = Object.freeze(["available", "advertised", "unknown", "unavailable"]);
@@ -24069,10 +24082,10 @@ var init_model_catalog = __esm({
   }
 });
 
-// ../src/domains/config/model-resolver.ts
+// ../src/domains/config/models/model-resolver.ts
 var FALLBACK_FAILURE_TAXONOMY, RESOLUTION_STATUSES;
 var init_model_resolver = __esm({
-  "../src/domains/config/model-resolver.ts"() {
+  "../src/domains/config/models/model-resolver.ts"() {
     init_state();
     init_kernel();
     init_model_catalog();
@@ -24099,26 +24112,27 @@ var init_model_resolver = __esm({
   }
 });
 
-// ../src/domains/config/model-inspect.ts
+// ../src/domains/config/models/model-inspect.ts
 var init_model_inspect = __esm({
-  "../src/domains/config/model-inspect.ts"() {
+  "../src/domains/config/models/model-inspect.ts"() {
     init_model_resolver();
     init_independence_predicates();
   }
 });
 
-// ../src/domains/config/inspection-persist.ts
+// ../src/domains/config/models/inspection-persist.ts
 var init_inspection_persist = __esm({
-  "../src/domains/config/inspection-persist.ts"() {
+  "../src/domains/config/models/inspection-persist.ts"() {
+    init_kernel();
     init_model_inspect();
     init_state();
   }
 });
 
-// ../src/domains/config/routing-rollout.ts
+// ../src/domains/config/capability/routing-rollout.ts
 var ROUTING_FLAG_KEYS, ROUTING_FLAG_DEFAULTS, FLAG_GROUPS;
 var init_routing_rollout = __esm({
-  "../src/domains/config/routing-rollout.ts"() {
+  "../src/domains/config/capability/routing-rollout.ts"() {
     init_kernel();
     init_state();
     ROUTING_FLAG_KEYS = Object.freeze([
@@ -24153,10 +24167,10 @@ var init_routing_rollout = __esm({
   }
 });
 
-// ../src/domains/config/models-command.ts
+// ../src/domains/config/models/models-command.ts
 var MODELS_COMMAND_USAGE;
 var init_models_command = __esm({
-  "../src/domains/config/models-command.ts"() {
+  "../src/domains/config/models/models-command.ts"() {
     init_session_context();
     init_security();
     init_catalog_cache();
@@ -24172,36 +24186,36 @@ var init_models_command = __esm({
       "            evidence, catalog age, policy path, selection, fallbacks, actual",
       "            model, independence and degradation - with honest unknowns.",
       "",
-      "  --cwd     repo root that owns .guild/ (default: process cwd)",
+      `  --cwd     repo root that owns ${GUILD_DIR_NAME}/ (default: process cwd)`,
       "  --run-id  inspect this run (default: the intake candidate run, labeled)",
       "  --json    emit the same view model as JSON instead of text"
     ].join("\n");
   }
 });
 
-// ../src/domains/config/inspection-record.ts
+// ../src/domains/config/models/inspection-record.ts
 var init_inspection_record = __esm({
-  "../src/domains/config/inspection-record.ts"() {
+  "../src/domains/config/models/inspection-record.ts"() {
     init_model_inspect();
     init_inspection_persist();
     init_models_command();
   }
 });
 
-// ../src/domains/config/policy-migration.ts
+// ../src/domains/config/policy/policy-migration.ts
 var LEGACY_FILLABLE_PURPOSES;
 var init_policy_migration = __esm({
-  "../src/domains/config/policy-migration.ts"() {
+  "../src/domains/config/policy/policy-migration.ts"() {
     init_model_policy();
     init_state();
     LEGACY_FILLABLE_PURPOSES = Object.freeze(["general", "implementation"]);
   }
 });
 
-// ../src/domains/config/purpose-provenance.ts
+// ../src/domains/config/policy/purpose-provenance.ts
 var AUTHORITATIVE_PURPOSE_SOURCES;
 var init_purpose_provenance = __esm({
-  "../src/domains/config/purpose-provenance.ts"() {
+  "../src/domains/config/policy/purpose-provenance.ts"() {
     init_model_policy();
     AUTHORITATIVE_PURPOSE_SOURCES = Object.freeze([
       "skill_metadata",
@@ -24212,26 +24226,26 @@ var init_purpose_provenance = __esm({
   }
 });
 
-// ../src/domains/config/tier-defaults.ts
+// ../src/domains/config/models/tier-defaults.ts
 var init_tier_defaults = __esm({
-  "../src/domains/config/tier-defaults.ts"() {
+  "../src/domains/config/models/tier-defaults.ts"() {
     init_host_registry_schema();
     init_host_id_namespace();
   }
 });
 
-// ../src/domains/config/rank.ts
+// ../src/domains/config/settings/rank.ts
 var init_rank = __esm({
-  "../src/domains/config/rank.ts"() {
+  "../src/domains/config/settings/rank.ts"() {
     init_host_id_namespace();
     init_tier_defaults();
   }
 });
 
-// ../src/domains/config/role-model-schema.ts
+// ../src/domains/config/models/role-model-schema.ts
 var ROLES, ROLE_STRENGTHS, ROLE_SET, STRENGTH_SET, HOST_ID_SET3;
 var init_role_model_schema = __esm({
-  "../src/domains/config/role-model-schema.ts"() {
+  "../src/domains/config/models/role-model-schema.ts"() {
     init_host_registry_schema();
     ROLES = Object.freeze(["host", "advisory", "adversarial"]);
     ROLE_STRENGTHS = Object.freeze(["strong", "weak"]);
@@ -24241,10 +24255,10 @@ var init_role_model_schema = __esm({
   }
 });
 
-// ../src/domains/config/role-resolver.ts
+// ../src/domains/config/models/role-resolver.ts
 var ADVISORY_SUBSTRATES;
 var init_role_resolver = __esm({
-  "../src/domains/config/role-resolver.ts"() {
+  "../src/domains/config/models/role-resolver.ts"() {
     init_host_registry_schema();
     init_role_model_schema();
     ADVISORY_SUBSTRATES = Object.freeze([
@@ -24267,26 +24281,26 @@ var init_role_resolver = __esm({
   }
 });
 
-// ../src/domains/config/tiebreak.ts
+// ../src/domains/config/policy/tiebreak.ts
 var init_tiebreak = __esm({
-  "../src/domains/config/tiebreak.ts"() {
+  "../src/domains/config/policy/tiebreak.ts"() {
     init_rank();
   }
 });
 
-// ../src/domains/config/router.ts
+// ../src/domains/config/settings/router.ts
 var init_router = __esm({
-  "../src/domains/config/router.ts"() {
+  "../src/domains/config/settings/router.ts"() {
     init_tier_model();
     init_rank();
     init_tiebreak();
   }
 });
 
-// ../src/domains/config/compose-prompt.ts
+// ../src/domains/config/prompting/compose-prompt.ts
 var MODEL_FAMILIES, HOST_FAMILY_TOKENS_PROMPT, HOST_FAMILY_RE, YOU_ARE_HOST_RE, USING_GUILD_BASE_RELS;
 var init_compose_prompt = __esm({
-  "../src/domains/config/compose-prompt.ts"() {
+  "../src/domains/config/prompting/compose-prompt.ts"() {
     MODEL_FAMILIES = Object.freeze(["anthropic", "openai", "google"]);
     HOST_FAMILY_TOKENS_PROMPT = Object.freeze([
       "claude",
@@ -24315,10 +24329,11 @@ var init_compose_prompt = __esm({
   }
 });
 
-// ../src/domains/config/team-prompt.ts
+// ../src/domains/config/prompting/team-prompt.ts
 var init_team_prompt = __esm({
-  "../src/domains/config/team-prompt.ts"() {
+  "../src/domains/config/prompting/team-prompt.ts"() {
     init_host_id_namespace();
+    init_state();
   }
 });
 
@@ -24327,9 +24342,10 @@ var STANDARD_ROOT_FLOOR, WORKSPACE_EXTRAS, singleProject, workspaceRoot, repairR
 var init_init_scaffold_manifest = __esm({
   "../src/domains/config/init-scaffold-manifest.ts"() {
     init_kernel();
+    init_state();
     STANDARD_ROOT_FLOOR = deepFreeze([
       {
-        path: ".guild/guild.yaml",
+        path: `${GUILD_DIR_NAME}/guild.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -24338,7 +24354,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Guild root identity and kind (workspace or project)."
       },
       {
-        path: ".guild/init/",
+        path: `${GUILD_DIR_NAME}/init/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24347,7 +24363,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
       },
       {
-        path: ".guild/wiki/index.md",
+        path: `${GUILD_DIR_NAME}/wiki/index.md`,
         kind: "file",
         source: "template",
         clobber: "never",
@@ -24357,7 +24373,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Wiki entrypoint; user-authored knowledge accretes here."
       },
       {
-        path: ".guild/knowledge/sources/",
+        path: `${GUILD_DIR_NAME}/knowledge/sources/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24366,7 +24382,7 @@ var init_init_scaffold_manifest = __esm({
         description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
       },
       {
-        path: ".guild/config/project.json",
+        path: `${GUILD_DIR_NAME}/config/project.json`,
         kind: "file",
         source: "generated",
         clobber: "reconcile-only",
@@ -24375,7 +24391,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
       },
       {
-        path: ".guild/settings.json",
+        path: `${GUILD_DIR_NAME}/settings.json`,
         kind: "file",
         source: "generated",
         clobber: "reconcile-only",
@@ -24384,7 +24400,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
       },
       {
-        path: ".guild/knowledge/candidates/",
+        path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24393,7 +24409,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Human-gated knowledge promotion candidates."
       },
       {
-        path: ".guild/memory/summaries/",
+        path: `${GUILD_DIR_NAME}/memory/summaries/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24402,7 +24418,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Durable summarized memory promoted from runs."
       },
       {
-        path: ".guild/memory/lessons/",
+        path: `${GUILD_DIR_NAME}/memory/lessons/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24411,7 +24427,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Reusable lessons promoted from reflections and run analysis."
       },
       {
-        path: ".guild/initiatives/active/",
+        path: `${GUILD_DIR_NAME}/initiatives/active/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24420,7 +24436,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Active initiative records."
       },
       {
-        path: ".guild/initiatives/archived/",
+        path: `${GUILD_DIR_NAME}/initiatives/archived/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24429,7 +24445,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Archived initiative records."
       },
       {
-        path: ".guild/initiatives/registry.yaml",
+        path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -24439,7 +24455,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Initiative registry for this Guild root."
       },
       {
-        path: ".guild/runs/",
+        path: `${GUILD_DIR_NAME}/runs/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24448,7 +24464,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Run records and replay evidence."
       },
       {
-        path: ".guild/teams/registry.yaml",
+        path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -24458,7 +24474,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Reusable team composition registry."
       },
       {
-        path: ".guild/artifacts/reports/",
+        path: `${GUILD_DIR_NAME}/artifacts/reports/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24467,7 +24483,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Shared reports not yet promoted to wiki/memory."
       },
       {
-        path: ".guild/artifacts/audits/",
+        path: `${GUILD_DIR_NAME}/artifacts/audits/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24476,7 +24492,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Shared audit outputs."
       },
       {
-        path: ".guild/artifacts/handoffs/",
+        path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24485,7 +24501,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Shared handoff artifacts."
       },
       {
-        path: ".guild/artifacts/generated/",
+        path: `${GUILD_DIR_NAME}/artifacts/generated/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24494,7 +24510,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Generated artifacts reviewed for sharing."
       },
       {
-        path: ".guild/workspace/",
+        path: `${GUILD_DIR_NAME}/workspace/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24503,7 +24519,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Workspace relationship files; inert for standalone projects."
       },
       {
-        path: ".guild/tools/",
+        path: `${GUILD_DIR_NAME}/tools/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24512,7 +24528,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
       },
       {
-        path: ".guild/programs/",
+        path: `${GUILD_DIR_NAME}/programs/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24523,7 +24539,7 @@ var init_init_scaffold_manifest = __esm({
     ]);
     WORKSPACE_EXTRAS = deepFreeze([
       {
-        path: ".guild/config/workspace.json",
+        path: `${GUILD_DIR_NAME}/config/workspace.json`,
         kind: "file",
         source: "generated",
         clobber: "reconcile-only",
@@ -24532,7 +24548,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
       },
       {
-        path: ".guild/workspace.json",
+        path: `${GUILD_DIR_NAME}/workspace.json`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -24541,7 +24557,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
       },
       {
-        path: ".guild/workspace/workspace.yaml",
+        path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -24550,7 +24566,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Human-readable workspace root descriptor."
       },
       {
-        path: ".guild/workspace/children.yaml",
+        path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -24560,7 +24576,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Workspace child project registry."
       },
       {
-        path: ".guild/workspace/relationships.yaml",
+        path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
         kind: "file",
         source: "generated",
         clobber: "never",
@@ -24570,7 +24586,7 @@ var init_init_scaffold_manifest = __esm({
         description: "Cross-project relationship and release-coupling registry."
       },
       {
-        path: ".guild/workspace-knowledge/",
+        path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
         kind: "dir",
         source: "empty-dir",
         clobber: "never",
@@ -24636,10 +24652,11 @@ var init_tool_host_gate = __esm({
     init_host_registry();
     init_host_id_namespace();
     init_session_binding();
+    init_state();
   }
 });
 
-// ../src/domains/config/lifetime-policy.ts
+// ../src/domains/config/policy/lifetime-policy.ts
 function lifetimePolicyFrom(block) {
   const b = block !== null && typeof block === "object" && !Array.isArray(block) ? block : {};
   const d = DEFAULT_LIFETIME_POLICY;
@@ -24661,7 +24678,7 @@ function readLifetimePolicy(root) {
 }
 var fs31, path36, DEFAULT_LIFETIME_POLICY, positive;
 var init_lifetime_policy = __esm({
-  "../src/domains/config/lifetime-policy.ts"() {
+  "../src/domains/config/policy/lifetime-policy.ts"() {
     fs31 = __toESM(require("node:fs"));
     path36 = __toESM(require("node:path"));
     init_state();
@@ -24671,10 +24688,10 @@ var init_lifetime_policy = __esm({
   }
 });
 
-// ../src/domains/config/embeddings-policy.ts
+// ../src/domains/config/policy/embeddings-policy.ts
 var DEFAULT_EMBEDDINGS_POLICY;
 var init_embeddings_policy = __esm({
-  "../src/domains/config/embeddings-policy.ts"() {
+  "../src/domains/config/policy/embeddings-policy.ts"() {
     init_state();
     init_config_defaults();
     DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
@@ -24684,29 +24701,29 @@ var init_embeddings_policy = __esm({
   }
 });
 
-// ../src/domains/config/knowledge-policy.ts
+// ../src/domains/config/policy/knowledge-policy.ts
 var DEFAULT_KNOWLEDGE_POLICY;
 var init_knowledge_policy = __esm({
-  "../src/domains/config/knowledge-policy.ts"() {
+  "../src/domains/config/policy/knowledge-policy.ts"() {
     init_state();
     init_config_defaults();
     DEFAULT_KNOWLEDGE_POLICY = Object.freeze({ ...DEFAULTS.knowledge });
   }
 });
 
-// ../src/domains/config/runtime-policy.ts
+// ../src/domains/config/policy/runtime-policy.ts
 var DEFAULT_RUNTIME_POLICY;
 var init_runtime_policy = __esm({
-  "../src/domains/config/runtime-policy.ts"() {
+  "../src/domains/config/policy/runtime-policy.ts"() {
     init_config_defaults();
     DEFAULT_RUNTIME_POLICY = Object.freeze({ ...DEFAULTS.runtime });
   }
 });
 
-// ../src/domains/config/remote-store-policy.ts
+// ../src/domains/config/policy/remote-store-policy.ts
 var DEFAULT_REMOTE_STORE_POLICY;
 var init_remote_store_policy = __esm({
-  "../src/domains/config/remote-store-policy.ts"() {
+  "../src/domains/config/policy/remote-store-policy.ts"() {
     init_state();
     init_config_defaults();
     DEFAULT_REMOTE_STORE_POLICY = Object.freeze({
@@ -25118,6 +25135,11 @@ function verifyRunBinding(input) {
   }
   return { ok: true, binding: record };
 }
+function assertWritableBinding(input) {
+  const verdict = verifyRunBinding(input);
+  if (verdict.ok === false) throw new BindingRejectedError(verdict.reason, input.run_id);
+  return verdict.binding;
+}
 function readHookBindingEnvelope(env) {
   const run_id = env[HOOK_BINDING_ENV_RUN_ID]?.trim();
   const binding_ref = env[HOOK_BINDING_ENV_BINDING_REF]?.trim();
@@ -25125,7 +25147,7 @@ function readHookBindingEnvelope(env) {
   return { run_id, binding_ref };
 }
 var fsReal, path42, BindingRejectedError, PRIVATE_BINDING_MODE, HOOK_BINDING_ENV_RUN_ID, HOOK_BINDING_ENV_BINDING_REF;
-var init_run_binding = __esm({
+var init_run_binding2 = __esm({
   "../src/domains/lifecycle/run-binding.ts"() {
     fsReal = __toESM(require("fs"));
     path42 = __toESM(require("path"));
@@ -25146,6 +25168,7 @@ var init_run_binding = __esm({
     PRIVATE_BINDING_MODE = 384;
     HOOK_BINDING_ENV_RUN_ID = "GUILD_RUN_ID";
     HOOK_BINDING_ENV_BINDING_REF = "GUILD_RUN_BINDING_REF";
+    provideRunBindingPort({ readRunBindingRecord, assertWritableBinding });
   }
 });
 
@@ -25171,7 +25194,7 @@ var init_run_write = __esm({
     fs36 = __toESM(require("node:fs"));
     path43 = __toESM(require("node:path"));
     init_state();
-    init_run_binding();
+    init_run_binding2();
   }
 });
 
@@ -25202,7 +25225,7 @@ var init_memory_lifetime = __esm({
 var init_close_sequence = __esm({
   "../src/domains/lifecycle/close-sequence.ts"() {
     init_state();
-    init_run_binding();
+    init_run_binding2();
     init_memory_lifetime();
     init_run_meta();
     init_run_view();
@@ -25241,7 +25264,7 @@ var init_run_lifecycle = __esm({
     init_config2();
     init_config2();
     init_state();
-    init_run_binding();
+    init_run_binding2();
     init_security();
     init_telemetry();
     init_state();
@@ -25414,7 +25437,7 @@ var init_session_run = __esm({
     path45 = __toESM(require("node:path"));
     init_kernel();
     init_state();
-    init_run_binding();
+    init_run_binding2();
     init_run_lifecycle();
     init_run_write();
     init_state();
@@ -25906,7 +25929,7 @@ var init_mark_lane_dead = __esm({
   "../src/domains/lifecycle/mark-lane-dead.ts"() {
     path49 = __toESM(require("path"));
     init_run_state();
-    init_run_binding();
+    init_run_binding2();
     init_session_run();
     if (require.main === module && new RegExp("[\\\\/]mark-lane-dead\\.[cm]?[jt]s$").test(process.argv[1] ?? "")) {
       runMarkLaneDeadCli();
@@ -26291,18 +26314,18 @@ function ownData(o, key) {
   const d = Object.getOwnPropertyDescriptor(o, key);
   return d && Object.prototype.hasOwnProperty.call(d, "value") ? d.value : NOT_OWN_DATA;
 }
-function isPlainObject5(v) {
+function isPlainObject6(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v) && !import_util.types.isProxy(v);
 }
 function isCompositionTraceV1(v) {
-  if (!isPlainObject5(v)) return false;
+  if (!isPlainObject6(v)) return false;
   const o = v;
   if (ownData(o, "schema_version") !== COMPOSITION_TRACE_SCHEMA) return false;
   const modeRaw = ownData(o, "mode");
   if (typeof modeRaw !== "string" || !CELL_FANOUTS.has(modeRaw)) return false;
   const mode = modeRaw;
   const fs61 = ownData(o, "fanout_signals");
-  if (!isPlainObject5(fs61)) return false;
+  if (!isPlainObject6(fs61)) return false;
   const independence = ownData(fs61, "independence");
   const adversarial_value = ownData(fs61, "adversarial_value");
   const distinct = ownData(fs61, "distinct_discipline_count");
@@ -26312,7 +26335,7 @@ function isCompositionTraceV1(v) {
   const fired = { independence, adversarial_value, distinct_discipline_count: distinct };
   const scored = scoreFanoutMode(fired);
   const ce = ownData(o, "cost_estimate");
-  if (!isPlainObject5(ce)) return false;
+  if (!isPlainObject6(ce)) return false;
   const band = ownData(ce, "band");
   const workerLanes = ownData(ce, "worker_lanes");
   if (typeof band !== "string" || !COST_BANDS.has(band)) return false;
@@ -26327,7 +26350,7 @@ function isCompositionTraceV1(v) {
   if (ov === null) {
     if (mode !== scored) return false;
   } else {
-    if (!isPlainObject5(ov)) return false;
+    if (!isPlainObject6(ov)) return false;
     if (ownData(ov, "applied") !== true) return false;
     const scoredMode = ownData(ov, "scored_mode");
     const forcedMode = ownData(ov, "forced_mode");
@@ -26636,12 +26659,6 @@ var init_station_composer = __esm({
   }
 });
 
-// ../src/domains/dispatch/specialist-contract.ts
-var init_specialist_contract = __esm({
-  "../src/domains/dispatch/specialist-contract.ts"() {
-  }
-});
-
 // ../src/domains/dispatch/shadow-routing.ts
 var init_shadow_routing = __esm({
   "../src/domains/dispatch/shadow-routing.ts"() {
@@ -26924,15 +26941,15 @@ function casPut(runDir3, content, meta) {
   });
   return hash3;
 }
-function casGet(runDir3, sha256Hex4) {
+function casGet(runDir3, sha256Hex5) {
   try {
-    return validateCasMetaV1(decodeYamlCompatible(fs41.readFileSync(casMetaPath(runDir3, sha256Hex4), "utf8")));
+    return validateCasMetaV1(decodeYamlCompatible(fs41.readFileSync(casMetaPath(runDir3, sha256Hex5), "utf8")));
   } catch {
     return null;
   }
 }
-function casVerify(runDir3, sha256Hex4, content) {
-  return sha2565(content) === sha256Hex4 && casGet(runDir3, sha256Hex4) !== null;
+function casVerify(runDir3, sha256Hex5, content) {
+  return sha2565(content) === sha256Hex5 && casGet(runDir3, sha256Hex5) !== null;
 }
 function publish(runDir3, input) {
   if (!isValidTopic(input.topic)) return null;
@@ -31768,7 +31785,6 @@ var init_tool_run = __esm({
 // ../src/domains/dispatch/index.ts
 var init_dispatch = __esm({
   "../src/domains/dispatch/index.ts"() {
-    init_specialist_contract();
     init_shadow_routing();
     init_task_cell_contract();
     init_task_cell_artifact_join();
@@ -33184,7 +33200,7 @@ var init_store_sqlite = __esm({
 });
 
 // ../src/domains/knowledge/sources/store-sources.ts
-function sha256Hex2(data) {
+function sha256Hex3(data) {
   return crypto13.createHash("sha256").update(data).digest("hex");
 }
 function walkFiles(dir, accept, base = dir, out = []) {
@@ -33211,14 +33227,14 @@ function readOnce(ctx, files) {
       continue;
     }
     ctx.onFileRead?.(abs);
-    out.push({ abs, rel: posix4(path64.relative(ctx.root, abs)), bytes, sha256: sha256Hex2(bytes) });
+    out.push({ abs, rel: posix4(path64.relative(ctx.root, abs)), bytes, sha256: sha256Hex3(bytes) });
   }
   return out;
 }
 function digestOf2(inputs) {
   if (inputs.length === 0) return null;
   const sorted = [...inputs].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-  return sha256Hex2(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
+  return sha256Hex3(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
 }
 function strings(v) {
   const list = Array.isArray(v) ? v : v === void 0 || v === null ? [] : [v];
@@ -33240,7 +33256,7 @@ function chunkText(itemId, sourcePath, sourceSha, text, bodyOffset, body) {
     if (t !== "") {
       const normalized = t.replace(/\s+/g, " ");
       chunks.push({
-        chunk_sha256: sha256Hex2(`${itemId}\0${path_}\0${normalized}`),
+        chunk_sha256: sha256Hex3(`${itemId}\0${path_}\0${normalized}`),
         item_id: itemId,
         source_path: sourcePath,
         source_sha256: sourceSha,
@@ -33460,7 +33476,7 @@ ${f.bytes.toString("utf8")}`) };
           } catch {
             doc = {};
           }
-          const sha3 = sha256Hex2(bytes);
+          const sha3 = sha256Hex3(bytes);
           for (const n of doc.nodes ?? []) {
             const nid = typeof n["id"] === "string" ? n["id"] : null;
             if (!nid) continue;
@@ -33483,7 +33499,7 @@ ${f.bytes.toString("utf8")}`) };
               frontmatter_text: "",
               metadata: { applies_to: [], sensitivity: "internal", confidence: str3(n["confidence"]), importance: null, author: null, updated_at: null, source_refs: file ? [file] : [] }
             });
-            chunks.push({ chunk_sha256: sha256Hex2(`${id3}\0\0${text.replace(/\s+/g, " ")}`), item_id: id3, source_path: file, source_sha256: sha3, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
+            chunks.push({ chunk_sha256: sha256Hex3(`${id3}\0\0${text.replace(/\s+/g, " ")}`), item_id: id3, source_path: file, source_sha256: sha3, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
           }
           for (const e of doc.edges ?? []) {
             const s = str3(e["source"]) ?? str3(e["from"]);
@@ -33497,7 +33513,7 @@ ${f.bytes.toString("utf8")}`) };
         return {
           id: "graph",
           version: "1",
-          digest: sha256Hex2(`${gen}\0${pub}`),
+          digest: sha256Hex3(`${gen}\0${pub}`),
           inputs: [{ path: `k03:${gen}`, sha256: pub }],
           items,
           chunks,
@@ -33518,7 +33534,7 @@ ${f.bytes.toString("utf8")}`) };
           return { id: "edges", version: "1", digest: null, inputs: [], items: [], chunks: [], edges: [] };
         }
         ctx.onFileRead?.(file);
-        const sha3 = sha256Hex2(bytes);
+        const sha3 = sha256Hex3(bytes);
         const edges = [];
         try {
           const doc = JSON.parse(bytes.toString("utf8"));
@@ -45996,7 +46012,7 @@ var init_execution_identity = __esm({
     init_state();
     init_config2();
     init_security();
-    init_run_binding();
+    init_run_binding2();
     init_run_binding_fields();
     LOGICAL_RUN_SCHEMA = "guild.logical_run.v2";
     EXECUTION_SEGMENT_SCHEMA = "guild.execution_segment.v1";
@@ -46232,7 +46248,7 @@ var init_managed_run = __esm({
     init_state();
     init_kernel();
     init_run_lifecycle();
-    init_run_binding();
+    init_run_binding2();
     init_managed_segment();
   }
 });
@@ -47659,7 +47675,7 @@ var init_lifetime_sweep = __esm({
     init_state();
     init_memory_lifetime();
     init_run_activity();
-    init_run_binding();
+    init_run_binding2();
     init_run_index();
     init_run_lifecycle();
     init_transition_journal();
@@ -47729,7 +47745,7 @@ var init_lifecycle = __esm({
     init_mark_lane_dead();
     init_resume_lanes();
     init_retry_lane();
-    init_run_binding();
+    init_run_binding2();
     init_run_lifecycle();
     init_run_manifest_wiring();
     init_runstart_preflight();
@@ -47829,7 +47845,7 @@ __export(activated_host_conformance_exports, {
   runJsonCommand: () => runJsonCommand,
   sealActivatedWorkerRuntime: () => sealActivatedWorkerRuntime,
   sensitiveJsonValues: () => sensitiveJsonValues,
-  sha256Hex: () => sha256Hex3,
+  sha256Hex: () => sha256Hex4,
   snapshotConsumerContentTree: () => snapshotConsumerContentTree,
   snapshotHostExecutable: () => snapshotHostExecutable,
   snapshotOfficialConsumerGitTree: () => snapshotOfficialConsumerGitTree,
@@ -54861,11 +54877,11 @@ function sortValue(value) {
 function canonical2(value) {
   return JSON.stringify(sortValue(value));
 }
-function sha256Hex3(value) {
+function sha256Hex4(value) {
   return (0, import_node_crypto4.createHash)("sha256").update(value).digest("hex");
 }
 function activatedHostCaptureId(withoutId) {
-  return `ahc1:${sha256Hex3(canonical2(withoutId))}`;
+  return `ahc1:${sha256Hex4(canonical2(withoutId))}`;
 }
 function refusal2(code, detail) {
   return Object.freeze({ ok: false, code, detail });
@@ -54917,7 +54933,7 @@ function codexSkillActivation(expectedPackage, packageRoot) {
   const skill = expectedPackage.files.find((entry) => entry.path === CODEX_PROBE_SKILL_PATH);
   if (skill === void 0) throw new Error(`attested Codex package has no ${CODEX_PROBE_SKILL_PATH}`);
   const bytes = readRegularNoFollow(path78.join(packageRoot, CODEX_PROBE_SKILL_PATH), "Codex probe skill");
-  if (sha256Hex3(bytes) !== skill.sha256) throw new Error("Codex probe skill bytes do not match the attested package");
+  if (sha256Hex4(bytes) !== skill.sha256) throw new Error("Codex probe skill bytes do not match the attested package");
   const description = readScalarField2(bytes.toString("utf8"), "description");
   if (typeof description !== "string" || description.length === 0) throw new Error("Codex probe skill has no single-line frontmatter description");
   const words = description.trim().split(/\s+/).slice(0, 12);
@@ -54949,7 +54965,7 @@ function validateInstallReceiptActivation(activation, hostId, release, capturedA
   }
   const receipt = activation.receipt;
   const expected = expectedActivationChannel(release);
-  if (!isRecord7(receipt) || !exactKeys2(receipt, INSTALL_RECEIPT_KEYS) || receipt.schema_version !== "guild.install_receipt.v1" || receipt.host !== hostId || receipt.channel !== expected.channel || receipt.ref !== expected.ref || receipt.commit !== null || receipt.version !== release || receipt.minted_by !== "update-check-session-start" || receipt.managed_by !== "host-native" || receipt.channel_confidence !== expected.confidence || typeof receipt.installed_at !== "string" || !isCanonicalUtcInstant(receipt.installed_at) || new Date(receipt.installed_at).toISOString() !== receipt.installed_at || Date.parse(receipt.installed_at) < Date.parse(capturedAt) || Date.parse(receipt.installed_at) > Date.now() + 3e5 || sha256Hex3(`${JSON.stringify(receipt, null, 2)}
+  if (!isRecord7(receipt) || !exactKeys2(receipt, INSTALL_RECEIPT_KEYS) || receipt.schema_version !== "guild.install_receipt.v1" || receipt.host !== hostId || receipt.channel !== expected.channel || receipt.ref !== expected.ref || receipt.commit !== null || receipt.version !== release || receipt.minted_by !== "update-check-session-start" || receipt.managed_by !== "host-native" || receipt.channel_confidence !== expected.confidence || typeof receipt.installed_at !== "string" || !isCanonicalUtcInstant(receipt.installed_at) || new Date(receipt.installed_at).toISOString() !== receipt.installed_at || Date.parse(receipt.installed_at) < Date.parse(capturedAt) || Date.parse(receipt.installed_at) > Date.now() + 3e5 || sha256Hex4(`${JSON.stringify(receipt, null, 2)}
 `) !== activation.sha256) {
     return refusal2("host_activation_unproven", "SessionStart receipt does not truthfully bind this host, release, channel, and capture instant");
   }
@@ -54989,7 +55005,7 @@ function identityFromOpenExecutable(descriptor, resolved) {
   const bytes = readOpenFileBytes(descriptor, stats.size);
   return Object.freeze({
     path: resolved,
-    sha256: sha256Hex3(bytes),
+    sha256: sha256Hex4(bytes),
     device: stats.dev,
     inode: stats.ino,
     size: stats.size
@@ -55002,7 +55018,7 @@ function hostExecutableCompanions(hostId, resolved) {
     const source = path78.join(path78.dirname(resolved), name);
     if (!hasPathEntryNoFollow(source)) continue;
     const bytes = readRegularNoFollow(source, `${name} host companion`);
-    companions.push(Object.freeze({ name, sha256: sha256Hex3(bytes), size: bytes.length }));
+    companions.push(Object.freeze({ name, sha256: sha256Hex4(bytes), size: bytes.length }));
   }
   return Object.freeze(companions);
 }
@@ -55023,13 +55039,13 @@ function openHostExecutable(hostId, environment, sealRoot) {
     const identity = Object.freeze({ ...identityFromOpenExecutable(descriptor, resolved), companions: hostExecutableCompanions(hostId, resolved) });
     const sealedPath = path78.join(sealRoot, `sealed-host-${executableName(hostId)}`);
     writeExclusive(sealedPath, readOpenFileBytes(descriptor, identity.size), 320);
-    if (sha256Hex3(readRegularNoFollow(sealedPath, `sealed ${executableName(hostId)} executable`)) !== identity.sha256) {
+    if (sha256Hex4(readRegularNoFollow(sealedPath, `sealed ${executableName(hostId)} executable`)) !== identity.sha256) {
       throw new Error(`${executableName(hostId)} sealed executable bytes differ from the verified source`);
     }
     for (const companion of identity.companions) {
       const bytes = readRegularNoFollow(path78.join(path78.dirname(resolved), companion.name), `${companion.name} host companion`);
       writeExclusive(path78.join(sealRoot, companion.name), bytes, 320);
-      if (sha256Hex3(readRegularNoFollow(path78.join(sealRoot, companion.name), `sealed ${companion.name} host companion`)) !== companion.sha256) {
+      if (sha256Hex4(readRegularNoFollow(path78.join(sealRoot, companion.name), `sealed ${companion.name} host companion`)) !== companion.sha256) {
         throw new Error(`${companion.name} sealed host companion bytes differ from the verified source`);
       }
     }
@@ -55056,12 +55072,12 @@ function snapshotHostExecutable(hostId, environment = process.env) {
 function assertOpenHostExecutable(expected, hostId) {
   const actual = identityFromOpenExecutable(expected.descriptor, expected.identity.path);
   if (canonical2({ ...actual, companions: expected.identity.companions }) !== canonical2(expected.identity)) throw new Error(`${executableName(hostId)} open executable identity changed during capture`);
-  if (sha256Hex3(readRegularNoFollow(expected.launchPath, `sealed ${executableName(hostId)} executable`)) !== expected.identity.sha256) {
+  if (sha256Hex4(readRegularNoFollow(expected.launchPath, `sealed ${executableName(hostId)} executable`)) !== expected.identity.sha256) {
     throw new Error(`${executableName(hostId)} sealed executable identity changed during capture`);
   }
   for (const companion of expected.identity.companions) {
     const sealedCompanion = path78.join(path78.dirname(expected.launchPath), companion.name);
-    if (sha256Hex3(readRegularNoFollow(sealedCompanion, `sealed ${companion.name} host companion`)) !== companion.sha256) {
+    if (sha256Hex4(readRegularNoFollow(sealedCompanion, `sealed ${companion.name} host companion`)) !== companion.sha256) {
       throw new Error(`${companion.name} sealed host companion identity changed during capture`);
     }
   }
@@ -55096,7 +55112,7 @@ function consumeHostActivationReceipt(pluginRoot, hostId, release, capturedAt) {
     if (!opened.isFile()) throw new Error("SessionStart receipt is not a regular file");
     const bytes = fs60.readFileSync(descriptor);
     const parsed = JSON.parse(bytes.toString("utf8"));
-    const activation = Object.freeze({ path: "guild-install-receipt.json", sha256: sha256Hex3(bytes), receipt: parsed });
+    const activation = Object.freeze({ path: "guild-install-receipt.json", sha256: sha256Hex4(bytes), receipt: parsed });
     const validation = validateInstallReceiptActivation(activation, hostId, release, capturedAt);
     if (!validation.ok) throw new Error(`${validation.code}: ${validation.detail}`);
     const current = fs60.lstatSync(receiptPath);
@@ -55170,7 +55186,7 @@ function consumerContentEntries(root) {
       const absolute = path78.join(directory, entry.name);
       if (entry.isSymbolicLink()) throw new Error(`consumer tree contains a symlink: ${relative18}`);
       if (entry.isDirectory()) visit(absolute, relative18);
-      else if (entry.isFile()) entries.push({ path: relative18, sha256: sha256Hex3(readRegularNoFollow(absolute, `consumer file ${relative18}`)) });
+      else if (entry.isFile()) entries.push({ path: relative18, sha256: sha256Hex4(readRegularNoFollow(absolute, `consumer file ${relative18}`)) });
       else throw new Error(`consumer tree contains a non-regular entry: ${relative18}`);
       if (entries.length > 1e5) throw new Error("consumer tree exceeds the bounded file count");
     }
@@ -55182,7 +55198,7 @@ function consumerContentEntries(root) {
 }
 function snapshotConsumerContentTree(root) {
   const entries = consumerContentEntries(root);
-  return Object.freeze({ content_tree_sha256: sha256Hex3(canonical2(entries)), file_count: entries.length });
+  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
 }
 function gitBlobOid(bytes, algorithm) {
   return (0, import_node_crypto4.createHash)(algorithm).update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
@@ -55228,12 +55244,12 @@ function snapshotOfficialConsumerGitTree(name, sourceRoot, destination) {
     const target = path78.join(destination, ...relative18.split("/"));
     fs60.mkdirSync(path78.dirname(target), { recursive: true, mode: 448 });
     fs60.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative18, sha256: sha256Hex3(bytes) });
+    contentEntries.push({ path: relative18, sha256: sha256Hex4(bytes) });
   }
   if (contentEntries.length === 0) throw new Error(`${name} consumer Git tree has no in-scope files`);
   contentEntries.sort((left, right) => left.path.localeCompare(right.path));
   const content = snapshotConsumerContentTree(destination);
-  const expectedHash = sha256Hex3(canonical2(contentEntries));
+  const expectedHash = sha256Hex4(canonical2(contentEntries));
   if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error(`${name} staged consumer bytes differ from Git HEAD`);
   return Object.freeze({
     schema_version: "guild.consumer_tree_identity.v1",
@@ -55261,7 +55277,7 @@ function snapshotPluginSourceContentTree(root) {
       const absolute = path78.join(directory, entry.name);
       if (entry.isSymbolicLink()) throw new Error(`source twin contains a symlink: ${relative18}`);
       if (entry.isDirectory()) visit(absolute, relative18);
-      else if (entry.isFile()) entries.push({ path: relative18, sha256: sha256Hex3(readRegularNoFollow(absolute, `source twin file ${relative18}`)) });
+      else if (entry.isFile()) entries.push({ path: relative18, sha256: sha256Hex4(readRegularNoFollow(absolute, `source twin file ${relative18}`)) });
       else throw new Error(`source twin contains a non-regular entry: ${relative18}`);
       if (entries.length > 1e5) throw new Error("source twin exceeds the bounded file count");
     }
@@ -55269,7 +55285,7 @@ function snapshotPluginSourceContentTree(root) {
   visit(physicalRoot, "");
   if (entries.length === 0) throw new Error("source twin is empty");
   entries.sort((left, right) => left.path.localeCompare(right.path));
-  return Object.freeze({ content_tree_sha256: sha256Hex3(canonical2(entries)), file_count: entries.length });
+  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
 }
 function validPluginSourceIdentity(value) {
   return isRecord7(value) && exactKeys2(value, ["schema_version", "repository", "source_commit", "source_tree", "content_tree_sha256", "file_count"]) && value.schema_version === "guild.plugin_source_identity.v1" && value.repository === PLUGIN_SOURCE_REPOSITORY && typeof value.source_commit === "string" && COMMIT2.test(value.source_commit) && typeof value.source_tree === "string" && COMMIT2.test(value.source_tree) && typeof value.content_tree_sha256 === "string" && SHA2562.test(value.content_tree_sha256) && typeof value.file_count === "number" && Number.isSafeInteger(value.file_count) && value.file_count > 0 && value.file_count <= 1e5;
@@ -55310,12 +55326,12 @@ function snapshotOfficialPluginSourceGitTree(sourceRoot, destination, expectedCo
     const target = path78.join(destination, ...relative18.split("/"));
     fs60.mkdirSync(path78.dirname(target), { recursive: true, mode: 448 });
     fs60.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative18, sha256: sha256Hex3(bytes) });
+    contentEntries.push({ path: relative18, sha256: sha256Hex4(bytes) });
   }
   if (contentEntries.length === 0) throw new Error("plugin source Git tree has no in-scope files");
   contentEntries.sort((left, right) => left.path.localeCompare(right.path));
   const content = snapshotPluginSourceContentTree(destination);
-  const expectedHash = sha256Hex3(canonical2(contentEntries));
+  const expectedHash = sha256Hex4(canonical2(contentEntries));
   if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error("staged plugin source bytes differ from Git");
   return Object.freeze({
     schema_version: "guild.plugin_source_identity.v1",
@@ -55464,7 +55480,7 @@ function sealActivatedWorkerRuntime(stageRoot, packageRoot, expectedPackage, nod
   const expectedWorker = expectedPackage.files.find((entry) => entry.path === workerRelative);
   if (expectedWorker === void 0) throw new Error(`attested package has no ${workerRelative}`);
   const workerBytes = readRegularNoFollow(path78.join(packageRoot, workerRelative), "activated-host worker bundle");
-  if (sha256Hex3(workerBytes) !== expectedWorker.sha256) throw new Error("activated-host worker bundle differs from the attested package");
+  if (sha256Hex4(workerBytes) !== expectedWorker.sha256) throw new Error("activated-host worker bundle differs from the attested package");
   const nodeBytes = readRegularNoFollow(nodeExecutable, "Node executable");
   const runtimeRoot = path78.join(stageRoot, "sealed-worker-runtime");
   const binRoot = path78.join(runtimeRoot, "bin");
@@ -55481,13 +55497,13 @@ function sealActivatedWorkerRuntime(stageRoot, packageRoot, expectedPackage, nod
       for (const name of fs60.readdirSync(sourceLibRoot).filter((entry) => /^libnode\.[0-9]+\.dylib$/.test(entry))) {
         const dependencyBytes = readRegularNoFollow(path78.join(sourceLibRoot, name), `Node runtime dependency ${name}`);
         writeExclusive(path78.join(libRoot, name), dependencyBytes, 256);
-        if (sha256Hex3(readRegularNoFollow(path78.join(libRoot, name), `sealed Node runtime dependency ${name}`)) !== sha256Hex3(dependencyBytes)) {
+        if (sha256Hex4(readRegularNoFollow(path78.join(libRoot, name), `sealed Node runtime dependency ${name}`)) !== sha256Hex4(dependencyBytes)) {
           throw new Error(`sealed Node runtime dependency ${name} differs from its verified source`);
         }
       }
     }
   }
-  if (sha256Hex3(readRegularNoFollow(sealedNode, "sealed Node executable")) !== sha256Hex3(nodeBytes) || sha256Hex3(readRegularNoFollow(sealedWorker, "sealed activated-host worker")) !== expectedWorker.sha256) {
+  if (sha256Hex4(readRegularNoFollow(sealedNode, "sealed Node executable")) !== sha256Hex4(nodeBytes) || sha256Hex4(readRegularNoFollow(sealedWorker, "sealed activated-host worker")) !== expectedWorker.sha256) {
     throw new Error("sealed activated-host runtime did not preserve verified bytes");
   }
   fsyncDirectory(binRoot);
@@ -55648,7 +55664,7 @@ function projectActivatedHostPublicEvidence(options) {
     external_attestation_verified: false,
     authorizes_promotion: false
   };
-  return Object.freeze({ public_evidence_sha256: sha256Hex3(canonical2(withoutHash)), ...withoutHash });
+  return Object.freeze({ public_evidence_sha256: sha256Hex4(canonical2(withoutHash)), ...withoutHash });
 }
 function hasForbiddenPublicKey(value) {
   if (Array.isArray(value)) return value.some(hasForbiddenPublicKey);
@@ -55682,10 +55698,10 @@ function verifyActivatedHostPublicEvidence(evidenceBytes, manifestBytes) {
     return refusal2("public_not_scrub_clean", "public evidence is not byte-clean under the canonical scrub policy");
   }
   const { public_evidence_sha256: evidenceId, ...withoutEvidenceId } = evidence3;
-  if (typeof evidenceId !== "string" || !SHA2562.test(evidenceId) || evidenceId !== sha256Hex3(canonical2(withoutEvidenceId))) return refusal2("public_evidence_hash_mismatch", "public evidence identity does not match its sanitized fields");
+  if (typeof evidenceId !== "string" || !SHA2562.test(evidenceId) || evidenceId !== sha256Hex4(canonical2(withoutEvidenceId))) return refusal2("public_evidence_hash_mismatch", "public evidence identity does not match its sanitized fields");
   const { manifest_sha256: manifestId, ...withoutManifestId } = manifest;
-  if (typeof manifestId !== "string" || !SHA2562.test(manifestId) || manifestId !== sha256Hex3(canonical2(withoutManifestId))) return refusal2("public_manifest_hash_mismatch", "public manifest identity does not match its fields");
-  if (manifest.evidence_file !== "activated-host-public-evidence.json" || manifest.file_count !== 1 || typeof manifest.evidence_sha256 !== "string" || !SHA2562.test(manifest.evidence_sha256) || manifest.evidence_sha256 !== sha256Hex3(evidenceBytes)) {
+  if (typeof manifestId !== "string" || !SHA2562.test(manifestId) || manifestId !== sha256Hex4(canonical2(withoutManifestId))) return refusal2("public_manifest_hash_mismatch", "public manifest identity does not match its fields");
+  if (manifest.evidence_file !== "activated-host-public-evidence.json" || manifest.file_count !== 1 || typeof manifest.evidence_sha256 !== "string" || !SHA2562.test(manifest.evidence_sha256) || manifest.evidence_sha256 !== sha256Hex4(evidenceBytes)) {
     return refusal2("public_manifest_binding_mismatch", "public manifest does not bind the sole evidence file bytes");
   }
   if (!validPublicConformance(evidence3.conformance)) {
@@ -55708,13 +55724,13 @@ function publishActivatedHostPublicEvidence(outDir, options) {
   const manifestWithoutHash = {
     schema_version: ACTIVATED_HOST_PUBLIC_MANIFEST_SCHEMA,
     evidence_file: "activated-host-public-evidence.json",
-    evidence_sha256: sha256Hex3(evidenceBytes),
+    evidence_sha256: sha256Hex4(evidenceBytes),
     file_count: 1,
     raw_artifacts_included: false,
     external_attestation_verified: false,
     authorizes_promotion: false
   };
-  const manifest = { manifest_sha256: sha256Hex3(canonical2(manifestWithoutHash)), ...manifestWithoutHash };
+  const manifest = { manifest_sha256: sha256Hex4(canonical2(manifestWithoutHash)), ...manifestWithoutHash };
   const manifestBytes = `${JSON.stringify(manifest, null, 2)}
 `;
   const manifestScan = redactShareableFile(manifestBytes, "provenance.json");
@@ -55866,7 +55882,7 @@ function snapshotSensitiveFileIdentity(target) {
       size: stats.size.toString(),
       ctime_ns: stats.ctimeNs.toString(),
       mtime_ns: stats.mtimeNs.toString(),
-      sha256: sha256Hex3(bytes)
+      sha256: sha256Hex4(bytes)
     });
   } catch (error) {
     throw new Error(`Codex auth material is unreadable or unsafe: ${error instanceof Error ? error.message : String(error)}`);
@@ -56026,7 +56042,7 @@ function captureActivatedHostConformance(options) {
       `--plugin-root ${safeToken(prepared.packageRoot, "activated plugin root")}`,
       `--module-boundary-root ${safeToken(stagedPluginSource, "module-boundary source root")}`,
       `--module-boundary-identity ${safeToken(moduleBoundaryIdentityPath, "module-boundary identity")}`,
-      `--module-boundary-identity-sha256 ${sha256Hex3(moduleBoundaryIdentityBytes)}`,
+      `--module-boundary-identity-sha256 ${sha256Hex4(moduleBoundaryIdentityBytes)}`,
       `--consumer-root website=${safeToken(activatedWebsite, "activated website root")}`,
       `--consumer-root benchmark=${safeToken(activatedBenchmark, "activated benchmark root")}`,
       `--consumer-identities ${safeToken(consumerIdentitiesPath, "consumer identities")}`,
@@ -56068,7 +56084,7 @@ function captureActivatedHostConformance(options) {
     const hostActivation = options.hostId === "codex-cli" ? codexSkillActivation(options.expectedPackage, prepared.packageRoot) : worker.host_activation;
     const activationCheck = validateHostActivation(hostActivation, options.hostId, options.release, options.capturedAt, options.expectedPackage, prepared.packageRoot);
     if (!activationCheck.ok) return failed2(activationCheck.code, activationCheck.detail, activationCheck);
-    const workerResultSha256 = sha256Hex3(workerBytes);
+    const workerResultSha256 = sha256Hex4(workerBytes);
     const sessionId = sessionIdFromTranscript(options.hostId, transcript);
     if (sessionId === null) return failed2("transcript_malformed", "host transcript carries no session/thread id");
     try {
@@ -56092,9 +56108,9 @@ function captureActivatedHostConformance(options) {
       scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
       challenge,
       activated_package_path: prepared.packageRoot,
-      worker_command_sha256: sha256Hex3(workerCommand),
+      worker_command_sha256: sha256Hex4(workerCommand),
       worker_result_sha256: workerResultSha256,
-      transcript_sha256: sha256Hex3(transcript),
+      transcript_sha256: sha256Hex4(transcript),
       session_id: sessionId,
       captured_at: options.capturedAt,
       evidence: worker.evidence,
@@ -56145,7 +56161,7 @@ function workerReceiptRefs(challenge) {
   const refs = {};
   for (let index = 0; index < NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length; index += 1) {
     const sequence = index + 1;
-    const commitment = sha256Hex3(`${challenge}|${NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]}|${sequence}`).slice(0, 16);
+    const commitment = sha256Hex4(`${challenge}|${NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]}|${sequence}`).slice(0, 16);
     refs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]] = `guild.receipt_ref.v1:activated-${challenge.slice(0, 12)}#${sequence}@nec1:${commitment}`;
   }
   return refs;
@@ -56352,7 +56368,7 @@ function verifyClaudeTranscript(rows, receipt, expectedRelease) {
     if (row.type === "assistant" && isRecord7(row.message)) {
       for (const content of contentRows(row.message)) {
         if (content.type === "tool_use") {
-          if (initCount !== 1 || toolUseId !== null || content.name !== "Bash" || typeof content.id !== "string" || !isRecord7(content.input) || typeof content.input.command !== "string" || sha256Hex3(content.input.command) !== receipt.worker_command_sha256) return refusal2("host_command_unproven", "Claude executed an additional, out-of-order, or mismatched tool command");
+          if (initCount !== 1 || toolUseId !== null || content.name !== "Bash" || typeof content.id !== "string" || !isRecord7(content.input) || typeof content.input.command !== "string" || sha256Hex4(content.input.command) !== receipt.worker_command_sha256) return refusal2("host_command_unproven", "Claude executed an additional, out-of-order, or mismatched tool command");
           toolUseId = content.id;
         }
         if (content.type === "text") {
@@ -56409,7 +56425,7 @@ function verifyCodexTranscript(rows, receipt) {
     }
     if ((row.type === "item.started" || row.type === "item.completed") && isRecord7(row.item) && row.item.type === "command_execution") {
       const item = row.item;
-      if (threadCount !== 1 || skillProbeCount !== 1 || typeof item.id !== "string" || typeof item.command !== "string" || sha256Hex3(unwrapCodexCommand(item.command)) !== receipt.worker_command_sha256) return refusal2("host_command_unproven", "Codex executed an additional, out-of-order, or mismatched command");
+      if (threadCount !== 1 || skillProbeCount !== 1 || typeof item.id !== "string" || typeof item.command !== "string" || sha256Hex4(unwrapCodexCommand(item.command)) !== receipt.worker_command_sha256) return refusal2("host_command_unproven", "Codex executed an additional, out-of-order, or mismatched command");
       if (commandId !== null && commandId !== item.id) return refusal2("host_command_unproven", "Codex transcript contains more than one command execution");
       commandId = item.id;
     }
@@ -56495,8 +56511,8 @@ function verifyActivatedHostConformanceReceipt(options) {
   if (!activationCheck.ok) return activationCheck;
   const { capture_id: captureId, ...withoutId } = receipt;
   if (captureId !== activatedHostCaptureId(withoutId)) return refusal2("capture_id_mismatch", "receipt bytes do not match their capture id");
-  if (sha256Hex3(options.transcript) !== receipt.transcript_sha256) return refusal2("transcript_hash_mismatch", "transcript bytes do not match the receipt");
-  if (sha256Hex3(options.workerResult) !== receipt.worker_result_sha256) return refusal2("worker_result_hash_mismatch", "worker result bytes do not match the receipt");
+  if (sha256Hex4(options.transcript) !== receipt.transcript_sha256) return refusal2("transcript_hash_mismatch", "transcript bytes do not match the receipt");
+  if (sha256Hex4(options.workerResult) !== receipt.worker_result_sha256) return refusal2("worker_result_hash_mismatch", "worker result bytes do not match the receipt");
   let worker;
   try {
     worker = JSON.parse(options.workerResult);
@@ -56700,7 +56716,7 @@ function runWorkerCli(argv) {
   const consumerIdentities = JSON.parse(readRegularNoFollow(path78.resolve(cliValue(argv, "--consumer-identities")), "consumer identities").toString("utf8"));
   if (!validConsumerTreeSet(consumerIdentities)) throw new Error("--consumer-identities must bind the official website and benchmark trees");
   const moduleBoundaryIdentityBytes = readRegularNoFollow(path78.resolve(cliValue(argv, "--module-boundary-identity")), "module-boundary identity");
-  if (argv.includes("--module-boundary-identity-sha256") && sha256Hex3(moduleBoundaryIdentityBytes) !== cliValue(argv, "--module-boundary-identity-sha256")) {
+  if (argv.includes("--module-boundary-identity-sha256") && sha256Hex4(moduleBoundaryIdentityBytes) !== cliValue(argv, "--module-boundary-identity-sha256")) {
     throw new Error("--module-boundary-identity bytes do not hash to the command-bound digest");
   }
   const moduleBoundaryIdentity = JSON.parse(moduleBoundaryIdentityBytes.toString("utf8"));
@@ -56743,7 +56759,7 @@ function runWorkerCli(argv) {
   const bytes = `${JSON.stringify(payload, null, 2)}
 `;
   writeExclusive(path78.resolve(cliValue(argv, "--out")), bytes, 384);
-  process.stdout.write(`${result2.marker}:RESULT_SHA256:${sha256Hex3(bytes)}
+  process.stdout.write(`${result2.marker}:RESULT_SHA256:${sha256Hex4(bytes)}
 `);
   return 0;
 }

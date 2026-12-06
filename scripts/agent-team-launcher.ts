@@ -101,7 +101,7 @@ import {
 import { parseFrontmatter } from "./lib/frontmatter";
 import { definitionRefForDispatch } from "./lib/capability/definition-ref-for-dispatch";
 import { inlineSpecialistIdentity } from "./lib/capability/inline-specialist-identity";
-import { buildCompatibilityCatalog, type CompatibilityCatalog } from "./lib/capability/compatibility-catalog";
+import { buildCompatibilityCatalog, type CompatibilityCatalog } from "../src/domains/config/index";
 import { readCompatibilityAsset } from "./lib/capability/compatibility-loader";
 import {
   recordMigrationSubstantiveTaskOperationUnderExclusion,
@@ -159,12 +159,12 @@ import { reconcileTaskCellLifecycleTelemetry } from "../src/domains/dispatch/ind
 import { resolveAdapter } from "./lib/pane-adapter";
 // CH-1: route each specialist to its backend (local tmux vs remote) via the
 // CR-1 routing function, reading guild.host_capability.v1 manifests.
-import { planTeamRouting, RouteError, type RoutableHost } from "./lib/host-router";
-import { normalizeHostId, registryIdToCanonicalHostKind, hostKindToRegistryId } from "./lib/host-id-namespace";
+import { planTeamRouting, RouteError, type RoutableHost } from "../src/domains/config/index";
+import { normalizeHostId, registryIdToCanonicalHostKind, hostKindToRegistryId } from "../src/domains/config/index";
 // W4 D1: registry-bridge predicates replace `=== "claude"` / `=== "codex"` / `=== "pi"` literals.
-import { isClaudeCli } from "./lib/capability/rank";
+import { isClaudeCli } from "../src/domains/config/index";
 // U5: typed settings projection via the resolver (replaces direct settings slice reads)
-import { resolveSettings, isPlainObject } from "./lib/settings-resolver";
+import { resolveSettings, isPlainObject } from "../src/domains/config/index";
 // T3 rework F3 (session_context §5): descriptor writers fail closed without the
 // run's minted binding. The launcher resolves the nonce explicitly (env envelope
 // from the orchestrator → the addressed run's own minted record → mint, ONLY

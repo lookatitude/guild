@@ -576,7 +576,7 @@ interface HostFacingEdge {
 
 const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
-    importer: "src/domains/config/role-resolver.ts",
+    importer: "src/domains/config/models/role-resolver.ts",
     specifier: "../../../../scripts/lib/advisory-record",
     imported: "scripts/lib/advisory-record.ts",
     from_module: "capability",

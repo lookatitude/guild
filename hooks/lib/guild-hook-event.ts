@@ -16,7 +16,7 @@
  *
  * This is the runtime-payload counterpart to how L0's `guild.host_capabilities.v1`
  * models hooks as a first-class neutral category (see
- * `plugin/scripts/lib/host-capabilities-schema.ts` → `REQUIRED_HOOK_EVENTS`).
+ * `plugin/src/domains/config/host-capabilities-schema.ts` → `REQUIRED_HOOK_EVENTS`).
  * Note: the capability ROW advertises events in snake_case (`pre_tool_use`); the
  * runtime `hook_event_name` below carries the host's verbatim wire value
  * (`PreToolUse`) untouched — normalization of the event NAME is not in scope here.

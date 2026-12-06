@@ -5,8 +5,8 @@
  * wrapped-CLI base; every concern value is read from HOST_REGISTRY_ROWS["aider"].
  */
 import { createWrappedCliAdapter } from "./wrapped-cli-base";
-import type { HostAdapter, HostAdapterResult, PreflightRequest } from "../host-adapter-contract";
-import type { HostRegistryEntry } from "../host-registry-schema";
+import type { HostAdapter, HostAdapterResult, PreflightRequest } from "../../../src/domains/config/index";
+import type { HostRegistryEntry } from "../../../src/domains/config/index";
 
 export function createAiderAdapter(entry?: HostRegistryEntry): HostAdapter {
   const base = createWrappedCliAdapter({ hostId: "aider", label: "Aider", entry });

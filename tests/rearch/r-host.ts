@@ -37,14 +37,14 @@
  */
 import { REPO, RailResult, report, proveAssert } from "./_common";
 import { execFileSync } from "child_process";
-import { HOST_REGISTRY_ROWS } from "../../scripts/lib/host-registry-schema";
-import { isClaudeHost, isCodexHost } from "../../scripts/lib/capability/rank";
+import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
+import { isClaudeHost, isCodexHost } from "../../src/domains/config/index";
 import {
   tierDefaultsForHost,
   CLAUDE_TIER_FALLBACK,
-} from "../../scripts/lib/capability/tier-defaults";
-import type { HostRegistryEntry } from "../../scripts/lib/host-registry-schema";
-import type { HostKind } from "../../scripts/lib/host-types";
+} from "../../src/domains/config/index";
+import type { HostRegistryEntry } from "../../src/domains/config/index";
+import type { HostKind } from "../../src/domains/config/index";
 
 // ---------------------------------------------------------------------------
 // Synthetic host configuration

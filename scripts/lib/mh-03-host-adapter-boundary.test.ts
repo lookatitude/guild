@@ -69,7 +69,7 @@ import {
 } from "../../src/domains/lifecycle";
 
 import { createHostAdapter as createRealHostAdapter } from "./host-adapter-factory";
-import { createHostAdapter as createFailClosedDefaultAdapter } from "./host-adapter-contract";
+import { createHostAdapter as createFailClosedDefaultAdapter } from "../../src/domains/config/index";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 

@@ -2,7 +2,7 @@
  * hooks/__tests__/security-config.test.ts
  *
  * Unit tests for the security-config reader (src/domains/security/policy/config.ts).
- * Confirms it mirrors the canonical DEFAULTS (src/domains/config/config-defaults.ts),
+ * Confirms it mirrors the canonical DEFAULTS (src/domains/config/settings/config-defaults.ts),
  * merges partial blocks, tolerates malformed input, and never throws. Default
  * values are read from DEFAULTS, never restated here (G06 R5).
  */

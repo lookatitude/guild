@@ -3,9 +3,8 @@
  *
  * W3 parity test — host-router.ts split into capability/{router,rank,tiebreak}.ts
  *
- * Asserts that the shim re-export surface is API-equivalent to the pre-split
- * surface. Imports via the ORIGINAL path (scripts/lib/host-router) to verify
- * the shim resolves correctly.
+ * Asserts the routing surface (now on the config index) behaves as the
+ * pre-split host-router did.
  *
  * Anti-vacuity control: the control case mutates a key input and asserts the
  * result DIFFERS from the baseline, proving the tests are not trivially passing.
@@ -25,13 +24,12 @@ import {
   RouteError,
   type RoutableHost,
   type LaneRequest,
-} from "./host-router"; // ORIGINAL path — the shim
-import * as hostRouterExports from "./host-router";
+} from "../../src/domains/config/index";
 // hostKindRank moved to capability/tiebreak during the W3 split. The codex G-lane caught a real
 // behavior drift here (it had been re-inlined as a registry-prefix check instead of isClaudeHost),
 // which the original happy-path parity assertions missed — so this test pins the TIEBREAK ORDERING.
-import { hostKindRank } from "./capability/tiebreak";
-import { isClaudeHost } from "./capability/rank";
+import { hostKindRank } from "../../src/domains/config/index";
+import { isClaudeHost } from "../../src/domains/config/index";
 
 // Fixed clock
 const NOW = Date.parse("2026-05-26T12:00:00Z");
@@ -74,18 +72,6 @@ describe("host-router shim — parity after W3 split", () => {
   it("exports planTeamRouting()", () => expect(typeof planTeamRouting).toBe("function"));
   it("exports getDefaultModelTierMap()", () => expect(typeof getDefaultModelTierMap).toBe("function"));
   it("exports RouteError class", () => expect(typeof RouteError).toBe("function"));
-  it("exports the exact original runtime shim surface (no helper leaks)", () => {
-    expect(Object.keys(hostRouterExports).sort()).toEqual([
-      "RouteError",
-      "affinityBoost",
-      "backendForMode",
-      "getDefaultModelTierMap",
-      "planTeamRouting",
-      "resolveModel",
-      "resolveModelParams",
-      "route",
-    ]);
-  });
 
   // ── route() — basic decision ────────────────────────────────────────────────
   it("route() returns a RoutingDecision for a qualifying host", () => {

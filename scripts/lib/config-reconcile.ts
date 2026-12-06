@@ -48,7 +48,7 @@ import {
   isValidCapabilityValue,
   type CapabilityAutoCreatePolicy,
   type CapabilityResolverMode,
-} from "./shared/config-defaults";
+} from "../../src/domains/config/index";
 
 // ---------------------------------------------------------------------------
 // Injectable IO (CI-safe + test-injectable; production uses node fs)

@@ -29,7 +29,7 @@ import { deepFreeze } from "../../src/domains/kernel/index";
 import {
   CAPABILITY_AUTO_CREATE_POLICIES,
   CAPABILITY_RESOLVER_MODES,
-} from "./shared/config-defaults";
+} from "../../src/domains/config/index";
 
 /**
  * P1-L10 host autonomy modes (permission-policy-schema.ts HOST_MODES — the SoT).

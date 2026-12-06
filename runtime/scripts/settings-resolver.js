@@ -3077,7 +3077,7 @@ var require_js_yaml = __commonJS({
   }
 });
 
-// scripts/lib/settings-resolver.ts
+// src/domains/config/settings/settings-resolver.ts
 var settings_resolver_exports = {};
 __export(settings_resolver_exports, {
   RESOLVER_TIER1_KEYS: () => RESOLVER_TIER1_KEYS,
@@ -3088,6 +3088,13 @@ __export(settings_resolver_exports, {
   rigorProfile: () => rigorProfile
 });
 module.exports = __toCommonJS(settings_resolver_exports);
+var fs10 = __toESM(require("fs"));
+var path16 = __toESM(require("path"));
+var crypto3 = __toESM(require("crypto"));
+
+// src/domains/config/settings/settings-reader.ts
+var fs9 = __toESM(require("fs"));
+var path15 = __toESM(require("path"));
 
 // src/domains/kernel/module-registry/module-manifest.ts
 var OWNED_INVENTORY_CATEGORIES = Object.freeze([
@@ -4342,38 +4349,6 @@ function normalizeHostId(value) {
   return LEGACY_HOST_ALIASES[s] ?? null;
 }
 
-// src/domains/config/adapter-fallback-ladders.ts
-var RUNGS = Object.freeze(["native", "wrapped", "bridged", "emulated", "degraded"]);
-var ADAPTER_SURFACES = Object.freeze(["interaction", "session", "semantic_tool", "browser"]);
-var INFERRED_HOSTS = sealSet([
-  "agents-file",
-  "pi-cli",
-  "antigravity-cli",
-  "claude-code-app",
-  "claude-code-web",
-  "codex-app",
-  "claude-ai-connector",
-  // verified-multi-host new hosts — off-box target rows, no live-host verification yet.
-  "cursor",
-  "github-copilot",
-  "opencode",
-  "rovo-dev",
-  "kiro",
-  "qoder",
-  "trae",
-  // added in 3.4.0 (rungs not yet live-verified).
-  "gemini-cli",
-  "devin-desktop",
-  "factory-droid",
-  "qwen-code",
-  "cline",
-  "amp",
-  "goose",
-  "aider"
-], "INFERRED_HOSTS");
-var RUNG_SET = new Set(RUNGS);
-var SURFACE_SET = new Set(ADAPTER_SURFACES);
-
 // src/domains/config/host-profiles-validate.ts
 var KNOWN_HOST_IDS = new Set(HOST_IDS);
 var VALID_HOST_PROFILE_ENTRY_KEYS = sealSet(["models", "enabled"], "VALID_HOST_PROFILE_ENTRY_KEYS");
@@ -4436,50 +4411,8 @@ function filterHostProfiles(raw) {
   return out;
 }
 
-// src/domains/config/host-registry.ts
-function deriveCapabilityRow(row) {
-  return row.capabilities;
-}
-var DERIVED_HOST_CAPABILITY_ROWS = (() => {
-  const out = {};
-  for (const id of HOST_IDS) {
-    out[id] = deriveCapabilityRow(HOST_REGISTRY_ROWS[id]);
-  }
-  out["claude"] = out["claude-code-cli"];
-  out["codex"] = out["codex-cli"];
-  out["pi"] = out["pi-cli"];
-  out["antigravity"] = out["antigravity-cli"];
-  out["antigravity-2"] = out["antigravity-cli"];
-  return out;
-})();
-var FAMILY_TO_ROW = (() => {
-  const out = {};
-  for (const id of HOST_IDS) {
-    const row = HOST_REGISTRY_ROWS[id];
-    const existing = out[row.family];
-    if (!existing || !existing.result_adapter && row.result_adapter) {
-      out[row.family] = row;
-    }
-  }
-  return out;
-})();
-function resultAdapterForFamily(family) {
-  return FAMILY_TO_ROW[family]?.result_adapter ?? false;
-}
-
-// src/domains/config/host-adapter-contract.ts
-var HOST_ADAPTER_OPERATIONS = Object.freeze([
-  "capabilities",
-  "bootstrap",
-  "preflight",
-  "dispatch",
-  "collect",
-  "renderCommandSurface",
-  "renderPackage",
-  "renderPermissionDecision",
-  "resolveModelParams",
-  "memory"
-]);
+// src/domains/security/policy/safe-object.ts
+var PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
 
 // src/domains/state/io/env.ts
 function processEnv() {
@@ -6333,36 +6266,6 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path11 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path11.join("lineage", "logical-run.json");
 
-// src/domains/config/provider-detect.ts
-var PROVIDER_REGISTRY = [
-  // The author host itself — always "detected on the host", never a cross reviewer
-  // for a same-family author (the AC-8 guard handles that).
-  { id: "claude", kind: "host", family: "claude", hasAdapter: resultAdapterForFamily("claude"), requiresAuth: false },
-  // Codex reference adapters (the only selectable cross reviewers today).
-  { id: "codex-plugin", kind: "plugin-adapter", family: "codex", bin: "codex", hasAdapter: resultAdapterForFamily("codex"), requiresAuth: true },
-  { id: "codex-cli", kind: "cli", family: "codex", bin: "codex", hasAdapter: resultAdapterForFamily("codex"), requiresAuth: true },
-  // Detect-only until adapters ship (OD-6) — pi/antigravity rows carry result_adapter:false.
-  // (The former `gemini-cli` provider was removed when Gemini was sunset 2026-06-14.)
-  { id: "pi", kind: "cli", family: "pi", bin: "pi", hasAdapter: resultAdapterForFamily("pi"), requiresAuth: false },
-  // VERIFIED on-host 2026-06-16: the Antigravity CLI is `agy` (1.0.8), not `antigravity` — detection must probe `agy` or it never finds the host.
-  { id: "antigravity", kind: "cli", family: "antigravity", bin: "agy", hasAdapter: resultAdapterForFamily("antigravity"), requiresAuth: false }
-];
-
-// src/domains/config/model-discovery-contract.ts
-var FAILURE_REASONS = Object.freeze([
-  "timeout_budget_exceeded",
-  "parse_rejected",
-  "io_unavailable",
-  "tool_version_out_of_range",
-  "subprocess_failed",
-  "http_error",
-  "auth_unavailable",
-  "surface_absent"
-]);
-
-// src/domains/security/policy/safe-object.ts
-var PROTO_POISON_KEYS = sealSet(["__proto__", "prototype", "constructor"], "PROTO_POISON_KEYS");
-
 // src/domains/security/policy/authorization.ts
 var ACTOR_KINDS = Object.freeze(["lead", "lane", "machinery"]);
 var OPERATIONS = Object.freeze(["read", "write", "call", "approve"]);
@@ -6728,7 +6631,7 @@ var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 // src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
-// src/domains/config/config-defaults.ts
+// src/domains/config/settings/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
   "I'm not sure",
   "unclear",
@@ -7022,236 +6925,7 @@ var DEFAULTS = deepFreeze({
   }
 });
 
-// src/domains/config/policy-keys.ts
-var POLICY_KEYS = deepFreeze([
-  // Tier SELECTORS — which tier a lane starts at, never which model serves it.
-  {
-    key: "tiers.default",
-    type: "enum",
-    values: ["cheap", "mid", "powerful"],
-    default: "mid",
-    note: "tier a lane starts at when its score names none; the adapter maps tier\u2192model at dispatch"
-  },
-  // Score floors — the complexity score at which a lane is promoted a tier.
-  {
-    key: "tiers.floors.mid",
-    type: "number",
-    min: 0,
-    max: 10,
-    default: 3,
-    note: "complexity-score floor at which a lane resolves to the mid tier"
-  },
-  {
-    key: "tiers.floors.powerful",
-    type: "number",
-    min: 0,
-    max: 10,
-    default: 6,
-    note: "complexity-score floor at which a lane resolves to the powerful tier"
-  },
-  {
-    key: "advisorRounds",
-    type: "integer",
-    min: 0,
-    max: 10,
-    default: 2,
-    note: "advisor escalation rounds a cell may spend before it blocks with next_need: budget (R72)"
-  },
-  {
-    key: "budget.tokens",
-    type: "integer",
-    min: 0,
-    default: null,
-    note: "optional per-run token cap; null = uncapped. D-PROBE and inner verify do not decrement it"
-  },
-  {
-    key: "budget.usd",
-    type: "number",
-    min: 0,
-    default: null,
-    note: "optional per-run spend cap in USD; null = uncapped"
-  },
-  {
-    key: "team.compose_scope",
-    type: "enum",
-    values: ["phase", "goal"],
-    default: "phase",
-    note: "whether team-compose mints per phase or slices a roster per goal (KTD62)"
-  },
-  {
-    key: "recall.backend",
-    type: "enum",
-    values: ["bm25", "hybrid"],
-    default: "bm25",
-    note: "recall backend; embeddings are cache only and a missing model fails open to bm25 (KTD67)"
-  },
-  {
-    key: "recall.thresholds.min_score",
-    type: "number",
-    min: 0,
-    max: 1,
-    default: 0.2,
-    note: "minimum BM25 score a recall hit needs to enter a bundle"
-  },
-  {
-    key: "recall.thresholds.max_hits",
-    type: "integer",
-    min: 1,
-    max: 100,
-    default: 8,
-    note: "maximum recall hits a lane bundle may carry"
-  },
-  {
-    key: "review.critic",
-    type: "enum",
-    values: ["off", "advisor"],
-    default: "advisor",
-    note: "who plays critic; `advisor` is the machinery agent, never a new model family (KTD68)"
-  },
-  {
-    key: "review.independence",
-    type: "boolean",
-    default: true,
-    note: "a Team Lead may not review its own cell (KTD58); false only for single-agent local runs"
-  },
-  {
-    key: "wiki.autopromote",
-    type: "boolean",
-    default: true,
-    note: "harvest auto-promotes decisions on this cwd; false = candidates-only (KTD35)"
-  },
-  {
-    key: "capabilities.projection",
-    type: "boolean",
-    default: false,
-    note: "project this root's specialists, skills and mcp tools into the host's own folders at SessionStart (opt-in; layout 3)"
-  },
-  {
-    key: "agent_mode",
-    type: "enum",
-    values: ["auto", "team", "agent", "subagent"],
-    default: "auto",
-    note: "dispatch backend PREFERENCE only; never a statement about which host is running"
-  },
-  {
-    key: "dispatch.max_instances",
-    type: "integer",
-    min: 1,
-    max: 32,
-    default: 4,
-    note: "live worker instances one run may hold at once; CONCURRENCY, not a roster cap (R46/KTD30)"
-  }
-]);
-var BY_KEY2 = new Map(POLICY_KEYS.map((s) => [s.key, s]));
-var POLICY_KEY_ALIASES = Object.freeze({
-  "defaults.wiki.autopromote": "wiki.autopromote",
-  "defaults.agent_mode": "agent_mode",
-  "defaults.team.compose_scope": "team.compose_scope",
-  "defaults.recall.backend": "recall.backend",
-  "defaults.review.critic": "review.critic",
-  "defaults.advisorRounds": "advisorRounds"
-});
-var HOST_FAMILY_TOKENS = Object.freeze([
-  "claude",
-  "codex",
-  "cursor",
-  "gemini",
-  "copilot",
-  "windsurf",
-  "aider",
-  "antigravity",
-  "pi",
-  "cline",
-  "continue",
-  "zed"
-]);
-var MODEL_FAMILY_TOKENS = Object.freeze([
-  "anthropic",
-  "openai",
-  "google"
-]);
-var MODEL_NAME_PATTERNS = Object.freeze([
-  /\bopus\b/i,
-  /\bsonnet\b/i,
-  /\bhaiku\b/i,
-  /\bfable\b/i,
-  /\bgpt-?[0-9]/i,
-  /\bo[1-9](?:-(?:mini|pro|preview))?\b/i,
-  /\bgemini-[0-9]/i,
-  /\bclaude-[a-z0-9]/i,
-  /\bllama-?[0-9]/i,
-  /\bmistral\b/i,
-  /\bgrok-?[0-9]/i,
-  /\bdeepseek\b/i,
-  /\bqwen\b/i
-]);
-var INVENTORY_KEY_PATTERNS = Object.freeze([
-  /^models(\.|$)/,
-  /^defaults\.models(\.|$)/,
-  /^host_profiles(\.|$)/,
-  /^defaults\.host_profiles(\.|$)/,
-  /^host(\.|$)/,
-  /^defaults\.host(\.|$)/,
-  /^roles\.[^.]+\.host(\.|$)/,
-  /^defaults\.cross_host(\.|$)/
-]);
-
-// src/domains/config/policy-resolver.ts
-var POLICY_FILES = Object.freeze({
-  project: "config/project.json",
-  projectLocal: "config/project.local.json",
-  workspace: "config/workspace.json",
-  workspaceLocal: "config/workspace.local.json"
-});
-var ALIASES_BY_CANONICAL = (() => {
-  const m = /* @__PURE__ */ new Map();
-  for (const [legacy, target] of Object.entries(POLICY_KEY_ALIASES)) {
-    m.set(target, [...m.get(target) ?? [], legacy]);
-  }
-  return m;
-})();
-
-// src/domains/config/session-binding.ts
-var HOST_TO_MODEL_FAMILY = Object.freeze({
-  claude: "anthropic",
-  codex: "openai",
-  copilot: "openai",
-  cursor: "openai",
-  gemini: "google",
-  antigravity: "google"
-});
-var ENV_SIGNALS = Object.freeze([
-  { env: "GUILD_HOST_FAMILY", fromValue: true },
-  { env: "CLAUDE_PLUGIN_ROOT", family: "claude" },
-  { env: "CLAUDECODE", family: "claude" },
-  { env: "CODEX_HOME", family: "codex" },
-  { env: "CODEX_SANDBOX", family: "codex" },
-  { env: "CURSOR_TRACE_ID", family: "cursor" },
-  { env: "GEMINI_CLI", family: "gemini" }
-]);
-var KNOWN_FAMILIES = /* @__PURE__ */ new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "zed", "aider", "windsurf", "pi"]);
-var SESSION_BINDING_V1_FIELDS = Object.freeze([
-  "schema_version",
-  "run_id",
-  "host_family",
-  "surface",
-  "detected_at",
-  "models",
-  "model_family",
-  "prompt_compose",
-  "evidence"
-]);
-
-// src/domains/config/settings-resolver.ts
-var fs10 = __toESM(require("fs"));
-var path16 = __toESM(require("path"));
-var crypto3 = __toESM(require("crypto"));
-
-// src/domains/config/settings-reader.ts
-var fs9 = __toESM(require("fs"));
-var path15 = __toESM(require("path"));
-
-// src/domains/config/model-policy.ts
+// src/domains/config/models/model-policy.ts
 var POLICY_PURPOSES = Object.freeze([
   "general",
   "implementation",
@@ -7796,7 +7470,7 @@ function discoverWorkspace(startDir) {
   return null;
 }
 
-// src/domains/config/settings-reader.ts
+// src/domains/config/settings/settings-reader.ts
 var yaml = loadYamlApi();
 var HOST_MODES = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
 var DEFAULTS2 = DEFAULTS;
@@ -8218,7 +7892,7 @@ function assembleLayers(layers, flagsLayer) {
   return accumulated;
 }
 function crossHostAvailable() {
-  const v = process.env["GUILD_CROSS_HOST_AVAILABLE"];
+  const v = envVar("GUILD_CROSS_HOST_AVAILABLE");
   if (v === void 0) return true;
   const s = v.trim().toLowerCase();
   return !(s === "0" || s === "false" || s === "no" || s === "off");
@@ -8238,10 +7912,10 @@ function isContainedIn(candidatePath, baseDir) {
   const resolvedBase = path15.resolve(baseDir);
   return resolved.startsWith(resolvedBase + path15.sep);
 }
-function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
+function initiativeIsWorkspaceScoped(workspaceRoot, id) {
   try {
     if (!isValidInitiativeId(id)) return false;
-    const registryPath = independentIndexReadPath(workspaceRoot2, "initiatives-registry.yaml");
+    const registryPath = independentIndexReadPath(workspaceRoot, "initiatives-registry.yaml");
     if (fs9.existsSync(registryPath)) {
       try {
         const raw = fs9.readFileSync(registryPath, "utf8");
@@ -8262,7 +7936,7 @@ function initiativeIsWorkspaceScoped(workspaceRoot2, id) {
         return false;
       }
     }
-    const initiativesBase = path15.join(durableGuildDir(workspaceRoot2), "initiatives");
+    const initiativesBase = path15.join(durableGuildDir(workspaceRoot), "initiatives");
     const activePath = path15.join(
       initiativesBase,
       "active",
@@ -8466,12 +8140,12 @@ function resolveSettings(opts) {
   return { config: assembled, sources };
 }
 
-// src/domains/config/settings-resolver.ts
+// src/domains/config/settings/settings-resolver.ts
 var _telemetryApi = null;
 function telemetryApi() {
   if (_telemetryApi !== null) return _telemetryApi;
   if (__filename.endsWith(".ts")) {
-    const sourceBarrel = path16.join(__dirname, "..", "telemetry");
+    const sourceBarrel = path16.join(__dirname, "..", "..", "telemetry");
     _telemetryApi = require(sourceBarrel);
     return _telemetryApi;
   }
@@ -8504,7 +8178,7 @@ function resolveSettings2(opts) {
   const t0 = Date.now();
   const result = resolveSettings(opts);
   const { cwd, flags = {} } = opts;
-  const _traceRunId = process.env["GUILD_RUN_ID"] ?? "";
+  const _traceRunId = envVar("GUILD_RUN_ID") ?? "";
   const _traceRunDir = _traceRunId && cwd ? path16.join(durableGuildDir(cwd), "runs", _traceRunId) : void 0;
   const _telemetry = _traceRunDir ? telemetryApi() : null;
   try {
@@ -8516,7 +8190,7 @@ function resolveSettings2(opts) {
         _telemetry.makeConfigResolutionEvent({
           ts: (/* @__PURE__ */ new Date()).toISOString(),
           run_id: _traceRunId,
-          lane_id: process.env["GUILD_LANE_ID"] ?? "",
+          lane_id: envVar("GUILD_LANE_ID") ?? "",
           rigor: String(assembled.rigor ?? "standard"),
           agent_mode: String(assembled.agent_mode ?? "default"),
           layers: {
@@ -8537,755 +8211,6 @@ function resolveSettings2(opts) {
   }
   return result;
 }
-
-// src/domains/config/catalog-cache.ts
-var MODEL_CATALOG_CACHE_DIRNAME = "model-catalog";
-var MODEL_CATALOG_CACHE_REL_SEGMENTS = Object.freeze([".guild", "indexes", MODEL_CATALOG_CACHE_DIRNAME]);
-var MODEL_CATALOG_CACHE_REL = MODEL_CATALOG_CACHE_REL_SEGMENTS.join("/");
-var CACHE_KEY_COMPONENTS = Object.freeze([
-  "target_id",
-  "family",
-  "surface",
-  "provider_kind",
-  "auth_mode",
-  "account_fingerprint",
-  "endpoint_fingerprint",
-  "org_fingerprint",
-  "tool_version",
-  "adapter_id",
-  "adapter_version",
-  "run_scope"
-]);
-
-// src/domains/config/compatibility-usage.ts
-var COMPATIBILITY_ASSET_KINDS = Object.freeze([
-  "shipped_template",
-  "shipped_domain_skill"
-]);
-var COMPATIBILITY_READ_REASONS = Object.freeze([
-  "no_project_definition",
-  "explicit_legacy_mode",
-  "rollback",
-  "mint_source",
-  "shadow_comparison"
-]);
-var BENIGN_COMPATIBILITY_READ_REASONS = Object.freeze(["mint_source", "shadow_comparison"]);
-var DEPENDENCE_COMPATIBILITY_READ_REASONS = Object.freeze(
-  COMPATIBILITY_READ_REASONS.filter(
-    (r) => !BENIGN_COMPATIBILITY_READ_REASONS.includes(r)
-  )
-);
-var BENIGN_REASON_SET = new Set(BENIGN_COMPATIBILITY_READ_REASONS);
-var READ_REASON_SET = new Set(COMPATIBILITY_READ_REASONS);
-var ASSET_KIND_SET = new Set(COMPATIBILITY_ASSET_KINDS);
-var RESOLVER_MODE_SET = new Set(CAPABILITY_RESOLVER_MODES);
-
-// src/domains/config/resolver-mode.ts
-var RESOLVER_AUTHORITIES = Object.freeze(["legacy", "project-local"]);
-var CAPABILITY_RESOLUTION_INTENTS = Object.freeze([
-  /** A live lane needs this definition to run. */
-  "dispatch",
-  /** Minting a project-local role FROM a shipped template. The migration WORKING. */
-  "mint",
-  /** The A-side of a shadow comparison. Also the migration working. */
-  "shadow_compare",
-  /** Replaying a historical run record against the compatibility surface. */
-  "replay",
-  /** A deliberate return to the legacy path after a failed adoption. */
-  "rollback"
-]);
-var MODE_POLICIES = /* @__PURE__ */ new Map([
-  [
-    "legacy",
-    Object.freeze({
-      mode: "legacy",
-      authority: "legacy",
-      project_resolver_runs: false,
-      capability_writes_permitted: false,
-      project_side_effects_permitted: false,
-      compatibility_available: true,
-      compatibility_intents: Object.freeze([
-        "dispatch",
-        "mint",
-        "replay",
-        "rollback"
-      ]),
-      local_creation_permitted: false,
-      profiles_emitted: false
-    })
-  ],
-  [
-    "observe",
-    Object.freeze({
-      mode: "observe",
-      authority: "legacy",
-      project_resolver_runs: true,
-      // THE defining constraint of observe. D03's advance condition is a
-      // before/after tree hash proving zero live writes; a policy that permitted
-      // writes here would make that condition unprovable by construction.
-      capability_writes_permitted: false,
-      project_side_effects_permitted: false,
-      compatibility_available: true,
-      compatibility_intents: Object.freeze([
-        "dispatch",
-        "mint",
-        "replay",
-        "rollback"
-      ]),
-      local_creation_permitted: false,
-      profiles_emitted: true
-    })
-  ],
-  [
-    "shadow",
-    Object.freeze({
-      mode: "shadow",
-      authority: "legacy",
-      project_resolver_runs: true,
-      // Local creation is a HUMAN authority event, so it is permitted; but the
-      // project-local RESOLVER still may not originate a mint or a dispatch. The
-      // two are deliberately separate flags: collapsing them would either block
-      // the approvals the phase exists to collect, or let the shadow side act.
-      capability_writes_permitted: true,
-      project_side_effects_permitted: false,
-      compatibility_available: true,
-      compatibility_intents: Object.freeze([
-        "dispatch",
-        "mint",
-        "shadow_compare",
-        "replay",
-        "rollback"
-      ]),
-      local_creation_permitted: true,
-      profiles_emitted: true
-    })
-  ],
-  [
-    "project-local",
-    Object.freeze({
-      mode: "project-local",
-      authority: "project-local",
-      project_resolver_runs: true,
-      capability_writes_permitted: true,
-      project_side_effects_permitted: true,
-      compatibility_available: true,
-      // NOT `dispatch`. A live dispatch with no project definition must FAIL
-      // TYPED, not quietly read a shipped template — that silent read is the
-      // exact behaviour the mode exists to end.
-      compatibility_intents: Object.freeze(["replay", "rollback", "mint"]),
-      local_creation_permitted: true,
-      profiles_emitted: true
-    })
-  ],
-  [
-    "strict",
-    Object.freeze({
-      mode: "strict",
-      authority: "project-local",
-      project_resolver_runs: true,
-      capability_writes_permitted: true,
-      project_side_effects_permitted: true,
-      // The end state: the surface is gone. No intent reaches it, including
-      // replay — a strict project that still needs to replay history must step
-      // back down the ladder deliberately, which is a recorded mode change.
-      compatibility_available: false,
-      compatibility_intents: Object.freeze([]),
-      local_creation_permitted: true,
-      profiles_emitted: true
-    })
-  ]
-]);
-var RESOLVER_MODE_POLICIES = Object.freeze(
-  // Built from the PRIVATE policy map's own keys, NOT from the mutable exported
-  // ladder — same reasoning as MODE_RANK below (CODEX #8).
-  Object.fromEntries([...MODE_POLICIES].map(([m, p]) => [m, p]))
-);
-var MODE_RANK = new Map(
-  [...MODE_POLICIES.keys()].map((m, i) => [m, i])
-);
-var RESOLVER_MODE_FAILURES = Object.freeze([
-  /** The request itself was malformed (proxy, accessor, unknown key, bad scalar). */
-  "invalid_request",
-  /** `mode` is not a member of the ladder. NEVER coerced to the default. */
-  "unknown_mode",
-  /** No project-local definition exists, and the mode does not permit a compatibility read. */
-  "no_project_definition",
-  /** The mode has no compatibility surface at all (strict). */
-  "compatibility_unavailable_in_mode",
-  /** The surface exists, but not for this intent (e.g. `dispatch` under project-local). */
-  "intent_not_permitted_in_mode",
-  /** Neither a project definition nor a compatibility asset was supplied. */
-  "no_definition_anywhere",
-  /** The mode forbids the write this request would require. */
-  "write_not_permitted_in_mode",
-  /** A mode transition that skips rungs without an explicit acknowledgement. */
-  "transition_skips_rungs",
-  /** A downward transition without a recorded reason. */
-  "transition_regresses_without_reason",
-  /** Source and target are the same rung. */
-  "transition_is_noop"
-]);
-var RESOLVER_MODE_FAILURE_SET = new Set(RESOLVER_MODE_FAILURES);
-var MODE_TRANSITION_DIRECTIONS = Object.freeze(["advance", "regress"]);
-
-// src/domains/config/compatibility-catalog.ts
-var SHIPPED_TEMPLATE_COUNT = 15;
-var SHIPPED_DOMAIN_SKILL_IDS = Object.freeze([
-  "architect-adr-writer",
-  "architect-systems-design",
-  "architect-tradeoff-matrix",
-  "backend-api-contract",
-  "backend-data-layer",
-  "backend-migration-writer",
-  "backend-service-integration",
-  "copywriter-email-sequences",
-  "copywriter-long-form",
-  "copywriter-product-microcopy",
-  "copywriter-voice-guide",
-  "devops-ci-cd-pipeline",
-  "devops-incident-runbook",
-  "devops-infrastructure-as-code",
-  "devops-observability-setup",
-  "doc-writer-doc-site",
-  "doc-writer-onboarding-doc",
-  "doc-writer-product-guide",
-  "doc-writer-readme",
-  "frontend-a11y",
-  "frontend-bundler-config",
-  "frontend-react",
-  "frontend-state-management",
-  "marketing-ab-copy-variants",
-  "marketing-campaign-brief",
-  "marketing-launch-plan",
-  "marketing-positioning",
-  "mobile-android-kotlin",
-  "mobile-ios-swift",
-  "mobile-performance-tuning",
-  "mobile-react-native",
-  "qa-flaky-test-hunter",
-  "qa-property-based-tests",
-  "qa-snapshot-tests",
-  "qa-test-strategy",
-  "researcher-comparison-table",
-  "researcher-deep-dive",
-  "researcher-paper-digest",
-  "sales-cold-outreach",
-  "sales-discovery-framework",
-  "sales-follow-up-sequence",
-  "sales-proposal-writer",
-  "security-auth-flow-review",
-  "security-dependency-audit",
-  "security-secrets-scan",
-  "security-threat-modeling",
-  "seo-internal-linking",
-  "seo-keyword-research",
-  "seo-on-page-optimization",
-  "seo-technical-audit",
-  "social-media-content-calendar",
-  "social-media-engagement-templates",
-  "social-media-platform-post",
-  "social-media-thread",
-  "technical-writer-api-docs",
-  "technical-writer-release-notes",
-  "technical-writer-tutorial",
-  "technical-writer-user-manual"
-]);
-var SHIPPED_DOMAIN_SKILL_COUNT = SHIPPED_DOMAIN_SKILL_IDS.length;
-var SHIPPED_COMPATIBILITY_ASSET_COUNT = SHIPPED_TEMPLATE_COUNT + SHIPPED_DOMAIN_SKILL_COUNT;
-var COMPATIBILITY_ASSET_ROOTS = Object.freeze({
-  shipped_template: "templates/specialists",
-  shipped_domain_skill: "skills/specialists"
-});
-var COMPATIBILITY_DEPRECATION_STATES = Object.freeze([
-  "active",
-  "deprecated",
-  "removal_cleared"
-]);
-var DEPRECATION_STATE_SET = new Set(COMPATIBILITY_DEPRECATION_STATES);
-
-// src/domains/config/confirmation-arbiter.ts
-var CONFIRMATION_KEY_COMPONENTS = Object.freeze([
-  "run_id",
-  "purpose",
-  "target_id",
-  "policy_hash",
-  "catalog_hash",
-  "fallback_hash"
-]);
-
-// src/domains/config/model-catalog.ts
-var EVIDENCE_STATES = Object.freeze(["available", "advertised", "unknown", "unavailable"]);
-var NO_LISTING_GROUNDING = Object.freeze({
-  ceiling: "advertised",
-  available_grounding: null
-});
-var LISTING_AUTHORITY = Object.freeze({
-  // The ONLY row carrying the /v1/models availability contract (matrix §3 [C2]).
-  "claude-api": Object.freeze({
-    ceiling: "available",
-    available_grounding: Object.freeze({ adapter_id: "claude-api-models", source: "contract_api_list" })
-  }),
-  // Interactive-only picker; honest-unknown row — a picker listing can NEVER ground available.
-  "claude-cli-subscription": NO_LISTING_GROUNDING,
-  "claude-app": NO_LISTING_GROUNDING,
-  "claude-web": NO_LISTING_GROUNDING,
-  // Gateways: gateway-NATIVE evidence only, none evidenced today (§6 gateway rule) —
-  // a listing caps at static-hint/native advertised; only §4 dispatch evidence upgrades.
-  "claude-gateway-bedrock": NO_LISTING_GROUNDING,
-  "claude-gateway-vertex": NO_LISTING_GROUNDING,
-  "claude-gateway-foundry": NO_LISTING_GROUNDING,
-  // Codex auth-list surfaces: entitlement semantics contractually undefined.
-  "codex-app-server": NO_LISTING_GROUNDING,
-  "codex-cli-chatgpt": NO_LISTING_GROUNDING,
-  "codex-cli-api-key": NO_LISTING_GROUNDING,
-  "openai-api": NO_LISTING_GROUNDING
-});
-var LEGAL_EVIDENCE_TRANSITIONS = sealSet([
-  "unknown->advertised",
-  "unknown->available",
-  "advertised->available",
-  "advertised->unavailable",
-  "available->unavailable",
-  "advertised->unknown",
-  "available->unknown",
-  "unavailable->unknown"
-]);
-
-// src/domains/config/model-resolver.ts
-var FALLBACK_FAILURE_TAXONOMY = Object.freeze({
-  model_overloaded: true,
-  model_unavailable: true,
-  server_nonretryable: true,
-  auth_error: false,
-  billing_error: false,
-  rate_limited: false,
-  request_invalid: false,
-  transport_error: false,
-  policy_refusal: false
-});
-var RESOLUTION_STATUSES = Object.freeze([
-  "served",
-  "fallback_served",
-  "exhausted",
-  "user_declined",
-  "failed_closed",
-  "interrupted"
-]);
-
-// src/domains/config/routing-rollout.ts
-var ROUTING_FLAG_KEYS = Object.freeze([
-  "model_routing.identity_v2",
-  "model_routing.binding_enforce",
-  "model_routing.discovery",
-  "model_routing.inspect",
-  "model_routing.shadow",
-  "model_routing.enabled",
-  "teams.proposal_v2"
-]);
-var ROUTING_FLAG_DEFAULTS = Object.freeze({
-  "model_routing.identity_v2": "on",
-  "model_routing.binding_enforce": "on",
-  "model_routing.discovery": "on",
-  "model_routing.inspect": "on",
-  "model_routing.shadow": "off",
-  "model_routing.enabled": "off",
-  "teams.proposal_v2": "on"
-});
-var FLAG_GROUPS = Object.freeze({
-  model_routing: [
-    "identity_v2",
-    "binding_enforce",
-    "discovery",
-    "inspect",
-    "shadow",
-    "enabled"
-  ],
-  teams: ["proposal_v2"]
-});
-
-// src/domains/config/models-command.ts
-var MODELS_COMMAND_USAGE = [
-  "usage: guild models inspect [--cwd <repo-root>] [--run-id <id>] [--json]",
-  "",
-  "  inspect   READ-ONLY view of this run's model routing: identity trust, target",
-  "            evidence, catalog age, policy path, selection, fallbacks, actual",
-  "            model, independence and degradation - with honest unknowns.",
-  "",
-  "  --cwd     repo root that owns .guild/ (default: process cwd)",
-  "  --run-id  inspect this run (default: the intake candidate run, labeled)",
-  "  --json    emit the same view model as JSON instead of text"
-].join("\n");
-
-// src/domains/config/policy-migration.ts
-var LEGACY_FILLABLE_PURPOSES = Object.freeze(["general", "implementation"]);
-
-// src/domains/config/purpose-provenance.ts
-var AUTHORITATIVE_PURPOSE_SOURCES = Object.freeze([
-  "skill_metadata",
-  "registry_metadata",
-  "lane_lock",
-  "broker_gate"
-]);
-
-// src/domains/config/role-model-schema.ts
-var ROLES = Object.freeze(["host", "advisory", "adversarial"]);
-var ROLE_STRENGTHS = Object.freeze(["strong", "weak"]);
-var ROLE_SET = new Set(ROLES);
-var STRENGTH_SET = new Set(ROLE_STRENGTHS);
-var HOST_ID_SET3 = new Set(HOST_IDS);
-
-// src/domains/config/role-resolver.ts
-var ADVISORY_SUBSTRATES = Object.freeze([
-  "claude-code-cli",
-  "codex-cli",
-  "pi-cli",
-  "antigravity-cli",
-  "agents-file",
-  "claude-code-app",
-  "claude-code-web",
-  "codex-app",
-  "claude-ai-connector",
-  // Legacy substrate labels accepted for older records.
-  "claude",
-  "codex",
-  ".agents",
-  "pi",
-  "antigravity"
-]);
-
-// src/domains/config/compose-prompt.ts
-var MODEL_FAMILIES = Object.freeze(["anthropic", "openai", "google"]);
-var HOST_FAMILY_TOKENS_PROMPT = Object.freeze([
-  "claude",
-  "codex",
-  "cursor",
-  "gemini",
-  "copilot",
-  "windsurf",
-  "aider",
-  "antigravity",
-  "cline",
-  "zed"
-]);
-var HOST_FAMILY_RE = new RegExp(`\\b(${HOST_FAMILY_TOKENS_PROMPT.join("|")})\\b`, "i");
-var YOU_ARE_HOST_RE = new RegExp(
-  `\\byou(?:'re| are)\\s+(?:an?\\s+)?(${HOST_FAMILY_TOKENS_PROMPT.join("|")})\\b`,
-  "i"
-);
-var USING_GUILD_BASE_RELS = Object.freeze([
-  "skills/meta/using-guild/SKILL.md",
-  "skills/meta/using-guild/SKILL.src.md",
-  // AGENTS.md-layout packages (Antigravity, Pi, ...) ship the skill tree here.
-  ".agents/skills/guild/meta/using-guild/SKILL.md",
-  ".agents/skills/guild/meta/using-guild/SKILL.src.md"
-]);
-
-// src/domains/config/init-scaffold-manifest.ts
-var STANDARD_ROOT_FLOOR = deepFreeze([
-  {
-    path: ".guild/guild.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.root.v1",
-    description: "Guild root identity and kind (workspace or project)."
-  },
-  {
-    path: ".guild/init/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
-  },
-  {
-    path: ".guild/wiki/index.md",
-    kind: "file",
-    source: "template",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.wiki_index.v1",
-    lazy: true,
-    description: "Wiki entrypoint; user-authored knowledge accretes here."
-  },
-  {
-    path: ".guild/knowledge/sources/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
-  },
-  {
-    path: ".guild/config/project.json",
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.policy_config.v1",
-    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
-  },
-  {
-    path: ".guild/settings.json",
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.settings.v2",
-    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
-  },
-  {
-    path: ".guild/knowledge/candidates/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Human-gated knowledge promotion candidates."
-  },
-  {
-    path: ".guild/memory/summaries/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Durable summarized memory promoted from runs."
-  },
-  {
-    path: ".guild/memory/lessons/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Reusable lessons promoted from reflections and run analysis."
-  },
-  {
-    path: ".guild/initiatives/active/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Active initiative records."
-  },
-  {
-    path: ".guild/initiatives/archived/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Archived initiative records."
-  },
-  {
-    path: ".guild/initiatives/registry.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.initiatives_registry.v1",
-    lazy: true,
-    description: "Initiative registry for this Guild root."
-  },
-  {
-    path: ".guild/runs/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Run records and replay evidence."
-  },
-  {
-    path: ".guild/teams/registry.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.teams_registry.v1",
-    lazy: true,
-    description: "Reusable team composition registry."
-  },
-  {
-    path: ".guild/artifacts/reports/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared reports not yet promoted to wiki/memory."
-  },
-  {
-    path: ".guild/artifacts/audits/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared audit outputs."
-  },
-  {
-    path: ".guild/artifacts/handoffs/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared handoff artifacts."
-  },
-  {
-    path: ".guild/artifacts/generated/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Generated artifacts reviewed for sharing."
-  },
-  {
-    path: ".guild/workspace/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Workspace relationship files; inert for standalone projects."
-  },
-  {
-    path: ".guild/tools/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
-  },
-  {
-    path: ".guild/programs/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
-  }
-]);
-var WORKSPACE_EXTRAS = deepFreeze([
-  {
-    path: ".guild/config/workspace.json",
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.policy_config.v1",
-    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
-  },
-  {
-    path: ".guild/workspace.json",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.workspace.v1",
-    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
-  },
-  {
-    path: ".guild/workspace/workspace.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.workspace_root.v1",
-    description: "Human-readable workspace root descriptor."
-  },
-  {
-    path: ".guild/workspace/children.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.workspace_children.v1",
-    lazy: true,
-    description: "Workspace child project registry."
-  },
-  {
-    path: ".guild/workspace/relationships.yaml",
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.workspace_relationships.v1",
-    lazy: true,
-    description: "Cross-project relationship and release-coupling registry."
-  },
-  {
-    path: ".guild/workspace-knowledge/",
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Cross-project coordination knowledge (workspace-only)."
-  }
-]);
-var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
-var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
-var repairRequired = Object.freeze(
-  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
-);
-
-// src/domains/config/host-open-preflight.ts
-var CLI_NATIVE_HOSTS = sealSet([
-  "claude-code-cli",
-  "codex-cli",
-  "pi-cli",
-  "antigravity-cli",
-  "agents-file",
-  // verified-multi-host new-CLI hosts
-  "cursor",
-  "github-copilot",
-  "opencode",
-  "rovo-dev",
-  // verified-multi-host new-IDE hosts (file surface, agents-file bound)
-  "kiro",
-  "qoder",
-  "trae",
-  // 3.4.0 documented hosts (AGENTS.md package)
-  "gemini-cli",
-  "devin-desktop",
-  "factory-droid",
-  "qwen-code",
-  "cline",
-  "amp",
-  "goose",
-  "aider"
-], "CLI_NATIVE_HOSTS");
-
-// src/domains/config/lifetime-policy.ts
-var DEFAULT_LIFETIME_POLICY = Object.freeze({ ...DEFAULTS.lifetime });
-
-// src/domains/config/embeddings-policy.ts
-var DEFAULT_EMBEDDINGS_POLICY = Object.freeze({
-  ...DEFAULTS.embeddings,
-  consented_destinations: Object.freeze([...DEFAULTS.embeddings.consented_destinations])
-});
-
-// src/domains/config/knowledge-policy.ts
-var DEFAULT_KNOWLEDGE_POLICY = Object.freeze({ ...DEFAULTS.knowledge });
-
-// src/domains/config/runtime-policy.ts
-var DEFAULT_RUNTIME_POLICY = Object.freeze({ ...DEFAULTS.runtime });
-
-// src/domains/config/remote-store-policy.ts
-var DEFAULT_REMOTE_STORE_POLICY = Object.freeze({
-  ...DEFAULTS.remote_store,
-  consented_destinations: Object.freeze([...DEFAULTS.remote_store.consented_destinations])
-});
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   RESOLVER_TIER1_KEYS,

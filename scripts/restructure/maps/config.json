@@ -1,0 +1,197 @@
+{
+  "domain": "config",
+  "moves": [
+    {
+      "from": "src/domains/config/catalog-cache.ts",
+      "to": "src/domains/config/capability/catalog-cache.ts"
+    },
+    {
+      "from": "src/domains/config/compatibility-catalog.ts",
+      "to": "src/domains/config/capability/compatibility-catalog.ts"
+    },
+    {
+      "from": "src/domains/config/compatibility-catalog.test.ts",
+      "to": "src/domains/config/capability/compatibility-catalog.test.ts"
+    },
+    {
+      "from": "src/domains/config/compatibility-usage.ts",
+      "to": "src/domains/config/capability/compatibility-usage.ts"
+    },
+    {
+      "from": "src/domains/config/compatibility-usage.test.ts",
+      "to": "src/domains/config/capability/compatibility-usage.test.ts"
+    },
+    {
+      "from": "src/domains/config/resolver-mode.ts",
+      "to": "src/domains/config/capability/resolver-mode.ts"
+    },
+    {
+      "from": "src/domains/config/resolver-mode.test.ts",
+      "to": "src/domains/config/capability/resolver-mode.test.ts"
+    },
+    {
+      "from": "src/domains/config/routing-rollout.ts",
+      "to": "src/domains/config/capability/routing-rollout.ts"
+    },
+    {
+      "from": "src/domains/config/compose-prompt.ts",
+      "to": "src/domains/config/prompting/compose-prompt.ts"
+    },
+    {
+      "from": "src/domains/config/team-prompt.ts",
+      "to": "src/domains/config/prompting/team-prompt.ts"
+    },
+    {
+      "from": "src/domains/config/config-defaults.ts",
+      "to": "src/domains/config/settings/config-defaults.ts"
+    },
+    {
+      "from": "src/domains/config/config-validation.ts",
+      "to": "src/domains/config/settings/config-validation.ts"
+    },
+    {
+      "from": "src/domains/config/rank.ts",
+      "to": "src/domains/config/settings/rank.ts"
+    },
+    {
+      "from": "src/domains/config/router.ts",
+      "to": "src/domains/config/settings/router.ts"
+    },
+    {
+      "from": "src/domains/config/settings-reader.ts",
+      "to": "src/domains/config/settings/settings-reader.ts"
+    },
+    {
+      "from": "src/domains/config/settings-resolver.ts",
+      "to": "src/domains/config/settings/settings-resolver.ts"
+    },
+    {
+      "from": "src/domains/config/settings-resolver.test.ts",
+      "to": "src/domains/config/settings/settings-resolver.test.ts"
+    },
+    {
+      "from": "src/domains/config/settings-resolver-leaf-provenance.test.ts",
+      "to": "src/domains/config/settings/settings-resolver-leaf-provenance.test.ts"
+    },
+    {
+      "from": "src/domains/config/rearch-parity-settings-resolver.test.ts",
+      "to": "src/domains/config/settings/rearch-parity-settings-resolver.test.ts"
+    },
+    {
+      "from": "src/domains/config/config-inheritance-fixtures.test.ts",
+      "to": "src/domains/config/settings/config-inheritance-fixtures.test.ts"
+    },
+    {
+      "from": "src/domains/config/confirmation-arbiter.ts",
+      "to": "src/domains/config/policy/confirmation-arbiter.ts"
+    },
+    {
+      "from": "src/domains/config/independence-predicates.ts",
+      "to": "src/domains/config/policy/independence-predicates.ts"
+    },
+    {
+      "from": "src/domains/config/independence-record.ts",
+      "to": "src/domains/config/policy/independence-record.ts"
+    },
+    {
+      "from": "src/domains/config/policy-keys.ts",
+      "to": "src/domains/config/policy/policy-keys.ts"
+    },
+    {
+      "from": "src/domains/config/policy-migration.ts",
+      "to": "src/domains/config/policy/policy-migration.ts"
+    },
+    {
+      "from": "src/domains/config/policy-resolver.ts",
+      "to": "src/domains/config/policy/policy-resolver.ts"
+    },
+    {
+      "from": "src/domains/config/purpose-provenance.ts",
+      "to": "src/domains/config/policy/purpose-provenance.ts"
+    },
+    {
+      "from": "src/domains/config/tiebreak.ts",
+      "to": "src/domains/config/policy/tiebreak.ts"
+    },
+    {
+      "from": "src/domains/config/embeddings-policy.ts",
+      "to": "src/domains/config/policy/embeddings-policy.ts"
+    },
+    {
+      "from": "src/domains/config/knowledge-policy.ts",
+      "to": "src/domains/config/policy/knowledge-policy.ts"
+    },
+    {
+      "from": "src/domains/config/lifetime-policy.ts",
+      "to": "src/domains/config/policy/lifetime-policy.ts"
+    },
+    {
+      "from": "src/domains/config/remote-store-policy.ts",
+      "to": "src/domains/config/policy/remote-store-policy.ts"
+    },
+    {
+      "from": "src/domains/config/runtime-policy.ts",
+      "to": "src/domains/config/policy/runtime-policy.ts"
+    },
+    {
+      "from": "src/domains/config/inspection-persist.ts",
+      "to": "src/domains/config/models/inspection-persist.ts"
+    },
+    {
+      "from": "src/domains/config/inspection-record.ts",
+      "to": "src/domains/config/models/inspection-record.ts"
+    },
+    {
+      "from": "src/domains/config/model-catalog.ts",
+      "to": "src/domains/config/models/model-catalog.ts"
+    },
+    {
+      "from": "src/domains/config/model-discovery-contract.ts",
+      "to": "src/domains/config/models/model-discovery-contract.ts"
+    },
+    {
+      "from": "src/domains/config/model-inspect.ts",
+      "to": "src/domains/config/models/model-inspect.ts"
+    },
+    {
+      "from": "src/domains/config/model-policy.ts",
+      "to": "src/domains/config/models/model-policy.ts"
+    },
+    {
+      "from": "src/domains/config/model-resolver.ts",
+      "to": "src/domains/config/models/model-resolver.ts"
+    },
+    {
+      "from": "src/domains/config/models-command.ts",
+      "to": "src/domains/config/models/models-command.ts"
+    },
+    {
+      "from": "src/domains/config/provider-detect.ts",
+      "to": "src/domains/config/models/provider-detect.ts"
+    },
+    {
+      "from": "src/domains/config/provider-detect.test.ts",
+      "to": "src/domains/config/models/provider-detect.test.ts"
+    },
+    {
+      "from": "src/domains/config/role-model-schema.ts",
+      "to": "src/domains/config/models/role-model-schema.ts"
+    },
+    {
+      "from": "src/domains/config/role-resolver.ts",
+      "to": "src/domains/config/models/role-resolver.ts"
+    },
+    {
+      "from": "src/domains/config/tier-defaults.ts",
+      "to": "src/domains/config/models/tier-defaults.ts"
+    },
+    {
+      "from": "src/domains/config/tier-model.ts",
+      "to": "src/domains/config/models/tier-model.ts"
+    },
+    {
+      "from": "src/domains/dispatch/specialist-contract.ts",
+      "to": "src/domains/config/settings/specialist-contract.ts"
+    }
+  ]
+}

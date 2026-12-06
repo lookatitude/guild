@@ -14,10 +14,10 @@
  *     / exit / receipt paths).
  *
  * Contract authority (consumed, never redefined):
- *   scripts/lib/host-registry.ts — DERIVED_HOST_CAPABILITY_ROWS (registry-derived,
+ *   src/domains/config/host-registry.ts — DERIVED_HOST_CAPABILITY_ROWS (registry-derived,
  *     the G4b successor to host-capabilities-schema.ts's pre-registry map — see
  *     that module's own comment for why it lives there, not in capabilities-schema)
- *   scripts/lib/host-capabilities-schema.ts — GuildHostCapabilitiesV1 + PermissionMode types
+ *   src/domains/config/host-capabilities-schema.ts — GuildHostCapabilitiesV1 + PermissionMode types
  *   ADR: guild-inventory-and-parity-contracts (workspace wiki) (L0 ADR)
  *
  * PURITY: no I/O, no spawn, no clock. The spawn + capture + repair loop live in
@@ -31,16 +31,16 @@
  */
 
 import { headlessPromptArgs } from "./host-headless-argv";
-import type { GuildHostCapabilitiesV1, PermissionMode } from "./host-capabilities-schema";
+import type { GuildHostCapabilitiesV1, PermissionMode } from "../../src/domains/config/index";
 // G4b: the registry-derived map (host-reachability fix) — covers every
 // dispatch_selectable host, not just the pre-registry claude/codex/pi/antigravity
 // hand-authored set. See host-registry.ts's own doc comment for why this lives
 // there instead of host-capabilities-schema.ts (avoids a circular import).
-import { DERIVED_HOST_CAPABILITY_ROWS as HOST_CAPABILITY_ROWS, getRegistryEntryForHostKind } from "./host-registry";
+import { DERIVED_HOST_CAPABILITY_ROWS as HOST_CAPABILITY_ROWS, getRegistryEntryForHostKind } from "../../src/domains/config/index";
 // W4 D1: registry-bridge predicates replace `=== "claude"` / `=== "codex"` literals.
 // host here is a HostKind-compatible string ("claude" | "codex" | …).
-import { isAntigravityCli, isClaudeCli, isCodexCli, isPiCli } from "./capability/rank";
-import type { HostKind } from "./host-types";
+import { isAntigravityCli, isClaudeCli, isCodexCli, isPiCli } from "../../src/domains/config/index";
+import type { HostKind } from "../../src/domains/config/index";
 
 // The adapters barrel, loaded lazily from a separate compiled chunk (C04/KTD29): a
 // top-level `import { projectSurfaces } from "../../src/adapters"` made esbuild pull

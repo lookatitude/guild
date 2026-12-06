@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HOST_IDS } from "./host-registry-schema";
+import { HOST_IDS } from "../../src/domains/config/index";
 import { REVIEW_PROGRESS_STATES, validateReviewProgressEvent } from "./review-progress";
 import { loadCommittedReceipts } from "./host-smoke-store";
 import {

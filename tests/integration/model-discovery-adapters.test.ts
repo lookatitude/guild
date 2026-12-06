@@ -603,7 +603,7 @@ describe("listing authority is row-keyed and closed (T4-R1-001 / T4-R1-002 probe
   test("REGRESSION (T4-R2-001): the module's public surface is sealed — no raw state-transition/setter escapes", () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const catalog = require("../../src/domains/config");
-    expect(valueExportsOf("src/domains/config/model-catalog.ts").sort()).toEqual([
+    expect(valueExportsOf("src/domains/config/models/model-catalog.ts").sort()).toEqual([
       "EVIDENCE_STATES",
       "LEGAL_EVIDENCE_TRANSITIONS",
       "LISTING_AUTHORITY",

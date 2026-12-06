@@ -20,7 +20,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { HOST_REGISTRY_ROWS, type HostId } from "./host-registry-schema";
+import { HOST_REGISTRY_ROWS, type HostId } from "../../src/domains/config/index";
 
 // ---------------------------------------------------------------------------
 // The two enums — the public column and the internal axis

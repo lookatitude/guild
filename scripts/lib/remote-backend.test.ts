@@ -35,7 +35,7 @@ import {
 } from "./team-backend";
 import { admitRequest } from "./host/__tests__/admit-lane";
 import { resolveAdapter } from "./pane-adapter";
-import { planTeamRouting, type RoutableHost } from "./host-router";
+import { planTeamRouting, type RoutableHost } from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../write-host-capability";
 
 // ── shared fixtures ──────────────────────────────────────────────────────────

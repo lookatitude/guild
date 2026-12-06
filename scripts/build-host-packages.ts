@@ -72,7 +72,7 @@ import {
 // verified-multi-host-support L0 §4.2 — the new-CLI package trees read their host
 // facts (schema_version, host_id) from the L1 registry row (the renderer never
 // re-declares host facts). The 4 new-CLI ids are installability:"target".
-import { HOST_REGISTRY_ROWS } from "./lib/host-registry-schema";
+import { HOST_REGISTRY_ROWS } from "../src/domains/config/index";
 import {
   checkClaudeEquivalence,
   type LogicalPackage,

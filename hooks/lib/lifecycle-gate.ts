@@ -122,7 +122,7 @@ import { validateEvent } from "../../scripts/v1.4-log-validator.js";
 // derives from this SAME tree), so this guard's fallback can never drift from what
 // `config validate/resolve/show` report as the documented default. Pure data, zero
 // internal deps (config-defaults.ts's own contract) — safe to bundle into hooks/dist/.
-import { DEFAULTS as CONFIG_DEFAULTS } from "../../scripts/lib/shared/config-defaults.js";
+import { DEFAULTS as CONFIG_DEFAULTS } from "../../src/domains/config/index.js";
 import { runDirOverride } from "./run-dir-override.js";
 import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
 import { isSessionRunDir } from "../../src/domains/lifecycle";

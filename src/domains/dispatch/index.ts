@@ -9,7 +9,8 @@
 // ── from src/modules/dispatch ──────────────────────────────────────────
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
 
-export * from "./specialist-contract";
+// The specialist routing contract lives in config (its router reads it); dispatch keeps publishing it.
+export type { SpecialistDispatchContract, SpecialistModelProvenance } from "../config";
 export * from "./shadow-routing";
 export * from "./task-cell-contract";
 export * from "./task-cell-artifact-join";

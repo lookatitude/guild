@@ -101,7 +101,7 @@ export interface SecurityConfig {
 
 /**
  * Documented defaults. MUST equal the canonical DEFAULTS in
- * `src/domains/config/config-defaults.ts` (.security / .secrets_policy / .mcp /
+ * `src/domains/config/settings/config-defaults.ts` (.security / .secrets_policy / .mcp /
  * .defaults.allowed_tools); `hooks/__tests__/security-config.test.ts` parity-gates
  * it. Kept as a factory so callers can never mutate a shared object.
  */

@@ -49,11 +49,11 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { resolveSettings } from "../settings-resolver";
-import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "../host-registry-schema";
-import { normalizeHostId } from "../host-id-namespace";
+import { resolveSettings } from "../../../src/domains/config/index";
+import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "../../../src/domains/config/index";
+import { normalizeHostId } from "../../../src/domains/config/index";
 // host_profiles strict validation — single SoT (also consumed by the resolve path).
-import { validateHostProfiles } from "../host-profiles-validate";
+import { validateHostProfiles } from "../../../src/domains/config/index";
 // Canonical single-source prototype-pollution guard (re-arch WAVE 1).
 import { PROTO_POISON_KEYS } from "../../../src/domains/security";
 import {
@@ -67,7 +67,7 @@ import {
   roleSlugDedupKey,
   type CapabilityAutoCreatePolicy,
   type CapabilityResolverMode,
-} from "../shared/config-defaults";
+} from "../../../src/domains/config/index";
 import {
   resolveTierModel,
   type ResolvedTierModel,
@@ -2087,7 +2087,7 @@ function main(): void {
 
   const { config: resolved } = resolveSettings({
     cwd,
-    flags: flags as Partial<import("../settings-resolver").ResolvedConfig>,
+    flags: flags as Partial<import("../../../src/domains/config").ResolvedConfig>,
     selfBuild,
   });
 

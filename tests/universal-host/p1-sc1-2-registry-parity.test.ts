@@ -36,7 +36,7 @@ import {
   isHostRegistryEntry,
   type HostId,
   type HostRegistryEntry,
-} from "../../scripts/lib/host-registry-schema";
+} from "../../src/domains/config/index";
 
 const ROWS = HOST_IDS.map((id) => HOST_REGISTRY_ROWS[id]);
 

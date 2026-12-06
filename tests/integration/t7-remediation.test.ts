@@ -409,7 +409,7 @@ describe("T7-M3 - inspection persistence verifies and writes on the SAME real fs
 
   test("the fs seam is GONE from the module source (no reintroduction by accident)", () => {
     const src = fs.readFileSync(
-      path.resolve(__dirname, "../../src/domains/config/inspection-persist.ts"),
+      path.resolve(__dirname, "../../src/domains/config/models/inspection-persist.ts"),
       "utf8",
     );
     // Scan CODE lines only — the module's own header explains the removed seam.

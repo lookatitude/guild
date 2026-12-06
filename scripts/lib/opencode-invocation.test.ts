@@ -17,8 +17,8 @@
 import { describe, it, expect } from "bun:test";
 import { planWrapperInvocation } from "./guild-run-wrapper";
 import { WrappedCliPaneAdapter } from "./pane-adapter";
-import { HOST_REGISTRY_ROWS } from "./host-registry";
-import type { HostKind } from "./host-types";
+import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
+import type { HostKind } from "../../src/domains/config/index";
 
 function planArgs(host: string): string[] {
   const plan = planWrapperInvocation({ host, prompt: "hello world", cwd: "/tmp" } as never) as {

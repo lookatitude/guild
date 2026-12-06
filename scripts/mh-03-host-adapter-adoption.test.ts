@@ -37,7 +37,7 @@ import { buildInventory } from "./build-inventory";
 import { writeClaudeTree } from "./build-host-packages";
 import { createHostAdapter } from "./lib/host-adapter-factory";
 import { planWrapperInvocation, type WrapperPlan, type WrapperRequest } from "./lib/guild-run-wrapper";
-import { DERIVED_HOST_CAPABILITY_ROWS } from "./lib/host-registry";
+import { DERIVED_HOST_CAPABILITY_ROWS } from "../src/domains/config/index";
 import {
   HOST_ADAPTER_BOUNDARY_SCHEMA,
   HOST_CAPABILITY_SNAPSHOT_SCHEMA,

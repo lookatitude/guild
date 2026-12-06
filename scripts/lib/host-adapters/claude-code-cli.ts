@@ -13,13 +13,13 @@ import type {
   RenderPackageRequest,
   RenderPermissionDecisionRequest,
   ResolveModelParamsRequest,
-} from "../host-adapter-contract";
-import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../host-registry-schema";
+} from "../../../src/domains/config/index";
+import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../../../src/domains/config/index";
 import {
   resolveRung,
   type AdapterSurface,
   type DegradationReceipt,
-} from "../adapter-fallback-ladders";
+} from "../../../src/domains/config/index";
 import { ClaudePaneAdapter } from "../pane-adapter";
 import { durableGuildDir } from "../../../src/domains/state";
 
