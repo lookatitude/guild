@@ -1834,31 +1834,6 @@
       "kind": "cli"
     },
     {
-      "id": "restructure/_deindex",
-      "source_path": "scripts/restructure/_deindex.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "restructure/_graph",
-      "source_path": "scripts/restructure/_graph.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "restructure/_indexify",
-      "source_path": "scripts/restructure/_indexify.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "restructure/_repoint",
-      "source_path": "scripts/restructure/_repoint.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "restructure/_scan",
-      "source_path": "scripts/restructure/_scan.ts",
-      "kind": "cli"
-    },
-    {
       "id": "restructure/lib",
       "source_path": "scripts/restructure/lib.ts",
       "kind": "cli"
