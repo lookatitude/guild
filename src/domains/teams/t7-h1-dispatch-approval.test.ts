@@ -567,6 +567,8 @@ describe("T7R-R1-B1 — NO TRAIL AT ALL: the default path fails CLOSED (non-dry,
 
   it("standalone / NO --run-id ⇒ exit non-zero, EMPTY tmux log (nothing to verify ⇒ refuse)", () => {
     const { root, teamPath } = seedNone();
+    // Standalone: no lifecycle run is open in the root, so nothing names a run to verify.
+    fs.rmSync(path.join(root, ".guild", "runs", RUN_ID), { recursive: true, force: true });
     const run = launchWith(root, teamPath, { dryRun: false, runId: null });
 
     expect(run.exitCode).not.toBe(0);
