@@ -7,14 +7,6 @@
   "description": "Owns benchmark-oriented artifacts, test matrix definitions, replay, and validation helpers used by gates.",
   "depends_on": ["kernel", "state"],
   "owns": {
-    "scripts": [
-      "lib/benchmark-guild-artifacts",
-      "lib/define-schema",
-      "lib/define-test-matrix",
-      "lib/define-traceability",
-      "lib/explore-schema",
-      "lib/routing-ab-contract",
-      "task-cell-policy-eval"
-    ]
+    "scripts": []
   }
 }

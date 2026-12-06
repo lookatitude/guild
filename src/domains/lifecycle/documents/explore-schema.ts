@@ -1,5 +1,5 @@
 /**
- * src/domains/evolve/explore-schema.ts
+ * src/domains/lifecycle/documents/explore-schema.ts
  *
  * P2-Wave-1 ADDITIVE CONTRACT — `guild.explore.v1`: the typed `explore` artifact a
  * product-loop intake producer emits when a vague product prompt first enters Guild
@@ -32,7 +32,7 @@
 // Schema constant + result shape
 // ---------------------------------------------------------------------------
 
-import { deepFreeze } from "../kernel";
+import { deepFreeze } from "../../kernel";
 
 export const EXPLORE_SCHEMA_VERSION = "guild.explore.v1" as const;
 

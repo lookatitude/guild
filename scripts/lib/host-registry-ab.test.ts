@@ -38,7 +38,7 @@ import {
   canonicalJSON,
   compareRoutingAb,
   deepEqualCanonical,
-} from "./routing-ab-contract";
+} from "../../src/domains/evolve";
 import { resultAdapterForFamily } from "../../src/domains/config/index";
 
 // ── Fixed clock (route freshness math) ────────────────────────────────────────

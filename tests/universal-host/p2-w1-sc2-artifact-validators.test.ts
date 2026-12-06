@@ -13,11 +13,11 @@ import { describe, it, expect } from "bun:test";
 import {
   validateExploreV1,
   EXPLORE_V1_EXAMPLE,
-} from "../../scripts/lib/explore-schema";
+} from "../../src/domains/lifecycle";
 import {
   validateDefineV1,
   DEFINE_V1_EXAMPLE,
-} from "../../scripts/lib/define-schema";
+} from "../../src/domains/lifecycle";
 
 describe("SC-W1-2 — guild.explore.v1 validator", () => {
   it("accepts the producer example (valid sample)", () => {

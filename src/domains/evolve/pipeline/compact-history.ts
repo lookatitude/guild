@@ -38,8 +38,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { atomicWriteDurable, createGuildStorage, type GuildStorage, assertNotRuntimeTree } from "../state";
-import { classifyPermissionContent } from "../security";
+import { atomicWriteDurable, createGuildStorage, type GuildStorage, assertNotRuntimeTree } from "../../state";
+import { classifyPermissionContent } from "../../security";
 import {
   sha256,
   type EvolveDeltaPlan,

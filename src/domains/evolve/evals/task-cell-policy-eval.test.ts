@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { evaluateTaskCellPolicyPromotion, type TaskCellPolicyEvalObservationV1 } from ".";
+import { evaluateTaskCellPolicyPromotion, type TaskCellPolicyEvalObservationV1 } from "..";
 
 function observation(
   scenario_id: string,

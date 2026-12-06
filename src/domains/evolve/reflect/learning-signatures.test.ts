@@ -1,8 +1,8 @@
 /**
- * src/domains/evolve/learning-signatures.test.ts
+ * src/domains/evolve/reflect/learning-signatures.test.ts
  *
  * METRIC 3 — signature_coverage = 12/12 for the per-phase learning-checkpoint
- * classifier (scripts/lib/learning-signatures.ts).
+ * classifier (src/domains/evolve/reflect/learning-signatures.ts).
  *
  * For EACH of the 12 named predicates this file asserts:
  *   - POSITIVE : the deterministic signature fires → a terminal (non-"none") verdict.

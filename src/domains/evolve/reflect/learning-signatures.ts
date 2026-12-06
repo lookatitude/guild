@@ -1,5 +1,5 @@
 /**
- * scripts/lib/learning-signatures.ts
+ * src/domains/evolve/reflect/learning-signatures.ts
  *
  * Usage: import { classifyPhase } from './learning-signatures'
  *        import { classifyMemory, classifyWiki, ... } from './learning-signatures'
@@ -45,7 +45,7 @@
 import {
   classifyProposal,
   type ClassifyProposalInput,
-} from "../lifecycle";
+} from "../../lifecycle";
 
 // ── ArtifactSet ──────────────────────────────────────────────────────────────
 

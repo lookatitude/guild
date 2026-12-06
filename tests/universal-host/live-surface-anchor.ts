@@ -795,7 +795,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-06 (3.4 knowledge move): recall, fs-scanner and the dispatch
   // table name the src/runtime/cli and src/runtime/mcp/knowledge paths.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "5c290cee8b3f440dceb319268be233f1043dc3d7",
+  // Re-ratified 2026-12-06 (3.4 evolve move): evolve, plan and the explore/define chapters
+  // name the src/domains/evolve subfolders, src/domains/lifecycle/documents and src/runtime/cli.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "4a606e3b3ece7f189fb475b190054c1dc30ea85d",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

@@ -8,11 +8,11 @@
 import { describe, it, expect } from "bun:test";
 import {
   checkTraceability,
-  runSelfCheck,
+  runTraceabilitySelfCheck as runSelfCheck,
   TRACE_CHAIN_EXAMPLE,
   TRACE_STAGES,
-} from "../../scripts/lib/define-traceability";
-import { DEFINE_V1_EXAMPLE } from "../../scripts/lib/define-schema";
+} from "../../src/domains/evolve";
+import { DEFINE_V1_EXAMPLE } from "../../src/domains/lifecycle";
 
 const DEFINE = DEFINE_V1_EXAMPLE; // ids: AC-1, AC-2
 

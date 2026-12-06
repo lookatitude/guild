@@ -114,12 +114,11 @@ import {
 } from "../../src/domains/telemetry/index.js";
 import { reconcileReceiptJournal } from "../../src/domains/telemetry/index.js";
 
-import { writeCheckpoint } from "../emit-learning-checkpoint.js";
-import { PHASE_TOKEN_TO_CHECKPOINT } from "./learning-backstop.js";
+import { PHASE_TOKEN_TO_CHECKPOINT, writeCheckpoint } from "../../src/domains/evolve/index.js";
 // Deterministic classification at phase close: build the ArtifactSet from the run's
 // already-written artifacts and run the pure 12-target classifier, so the checkpoint
 // carries a REAL verdict (not all-none) WITHOUT depending on the model running a CLI.
-import { classifyPhase, type ArtifactSet, type HandoffV2Block } from "../../scripts/lib/learning-signatures.js";
+import { classifyPhase, type ArtifactSet, type HandoffV2Block } from "../../src/domains/evolve/index.js";
 import { extractHandoffEnvelope } from "./handoff-v2.js";
 import { durableGuildDir } from "../../src/domains/state";
 

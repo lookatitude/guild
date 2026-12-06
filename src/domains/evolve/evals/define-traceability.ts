@@ -1,5 +1,5 @@
 /**
- * scripts/lib/define-traceability.ts
+ * src/domains/evolve/evals/define-traceability.ts
  *
  * LW1-5 of universal-host P2 Wave 1 (spec SC-W1-3 / ADR AC32) — the AC-id
  * TRACEABILITY CHECKER. Given a `guild.define.v1` artifact and a downstream chain
@@ -33,7 +33,7 @@
  *    orphans AND the define declares at least one AC id.
  */
 
-import { acceptanceCriterionIds } from "./define-schema";
+import { acceptanceCriterionIds } from "../../lifecycle";
 
 // ---------------------------------------------------------------------------
 // Stages — the fixed, ordered chain (declaration order = report order)
