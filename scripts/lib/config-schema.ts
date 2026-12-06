@@ -233,6 +233,7 @@ const PLAIN_ENUM_OVERRIDES: Record<string, PlainEnumOverride> = {
   "embeddings.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
   "remote_store.provider": { enum_values: ["none", "pgvector", "qdrant"] },
   "remote_store.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+  "runtime.bun": { enum_values: ["auto", "always", "never"] },
 };
 
 /**

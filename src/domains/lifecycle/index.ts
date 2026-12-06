@@ -376,6 +376,7 @@ export {
   readRunIndex,
   readRunSummary,
   runIndexDir,
+  runIndexPending,
   runStateOf,
   runViewById,
   syncRunIndex,

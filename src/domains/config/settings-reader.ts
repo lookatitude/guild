@@ -465,6 +465,8 @@ export const RESOLVER_TIER1_KEYS: ReadonlySet<string> = sealSet([
   "lifetime",                    // run and memory lifetimes (lifetime-policy.ts)
   "embeddings",                  // hybrid-recall embedder and egress consent (embeddings-policy.ts)
   "remote_store",                // team store and its egress consent (remote-store-policy.ts)
+  "knowledge",                   // knowledge store query sizes (knowledge-policy.ts)
+  "runtime",                     // hook launcher runtime, read by hooks/guild-hook.sh (runtime-policy.ts)
 ], "RESOLVER_TIER1_KEYS");
 
 /** S5 — closed sub-key set for `capability.*`, mirroring the CLI loader's. */

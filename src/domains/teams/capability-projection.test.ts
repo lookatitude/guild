@@ -29,7 +29,7 @@ afterEach(() => fx.cleanup());
 
 describe("capability projection", () => {
   it("is off by default and does nothing on an inactive root", () => {
-    const r = reconcileProjection({ cwd: fx.project, pluginRoot: PLUGIN, enabled: true });
+    const r = reconcileProjection({ cwd: fx.project, pluginRoot: PLUGIN, enabled: true, activation: { layout: 3, released: false } });
     expect(r.enabled).toBe(false);
     expect(fs.existsSync(p(".claude"))).toBe(false);
     const off = reconcileProjection({ cwd: fx.project, pluginRoot: PLUGIN, activation: RELEASED });

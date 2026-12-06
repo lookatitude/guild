@@ -2,9 +2,9 @@
  * Layout 3 feature activation.
  *
  * Project capabilities (tools, workspace inheritance, capability reads, host
- * projection) are built and tested against layout 3 fixtures and switched on in
- * the Layout 3 release. That release flips `released` here, in the same change
- * that bumps the layout marker; nothing else changes.
+ * projection) were built and tested against layout 3 fixtures and are switched on
+ * by the Layout 3 release, which set `released` here in the same change that
+ * bumped the layout marker to 3.
  *
  * A root is active only when the build has released layout 3 AND the root's own
  * marker says 3 or later. A layout 2 root never sees the features, so an older
@@ -20,7 +20,7 @@ export interface LayoutActivation {
   readonly released: boolean;
 }
 
-export const LAYOUT_3_ACTIVATION: LayoutActivation = Object.freeze({ layout: 3, released: false });
+export const LAYOUT_3_ACTIVATION: LayoutActivation = Object.freeze({ layout: 3, released: true });
 
 /**
  * Are the layout 3 capabilities on for this root? `activation` lets a test

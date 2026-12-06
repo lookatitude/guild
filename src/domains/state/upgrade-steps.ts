@@ -1,7 +1,8 @@
 /**
  * src/domains/state/upgrade-steps.ts
  *
- * THE PINNED STEP CATALOG (spec gap G-b). Nine ids, fixed for layout 2. A step id
+ * THE PINNED STEP CATALOG (spec gap G-b). Nine ids for layout 2, then the eight
+ * layout 3 ids of upgrade-steps-v3.ts. A step id
  * is a contract: it is what the journal resumes by, what `config migrate` prints,
  * and what T09 / T11 / T17 reference. Renaming one breaks every journal on disk.
  *
@@ -38,6 +39,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { GLOSSARY_FEEDSTOCK } from "./upgrade-glossary";
+import { V3_STEPS } from "./upgrade-steps-v3";
 import { isContainedRealDir, lstatSafe, readdirSafe, removeContainedTree } from "./storage-fs";
 import { DURABLE_SUBTREES } from "./storage-policy";
 import type { GuildStorage } from "./storage-layout";
@@ -45,7 +47,8 @@ import type { GuildStorage } from "./storage-layout";
 // the closed-collection rail trusts (steps and their `affects` lists included).
 import { deepFreeze, loadYamlApi } from "../kernel";
 
-export type StepClass = "safe-local" | "durable";
+/** `report` and `gate` write nothing; they run like `safe-local`. */
+export type StepClass = "safe-local" | "durable" | "report" | "gate";
 
 /**
  * Repo-relative prefix of the canonical knowledge tree. Derived from
@@ -82,6 +85,19 @@ export interface UpgradeStepContext {
   v1?: V1ContentConverter;
   /** Injected by the entry point (see PolicyClassifier). */
   policy?: PolicyClassifier;
+  /** Step ids the operator confirmed (`config migrate --confirm=<id>`). */
+  confirmed?: readonly string[];
+  /** The cache-root run index, injected (lifecycle owns it; state may not import it). */
+  runIndex?: RunIndexProvider;
+  /** Policy blocks and their defaults, injected by the entry point (config owns them). */
+  policyBlocks?: Readonly<Record<string, unknown>>;
+}
+
+export interface RunIndexProvider {
+  /** Run ids whose stored summary is missing or out of date. Writes nothing. */
+  pending(root: string): string[];
+  /** Bring the index in line with the run files; returns the ids written and the record-less ids. */
+  rebuild(root: string): { written: readonly string[]; legacy: readonly string[] };
 }
 
 export interface UpgradeStepResult {
@@ -96,6 +112,8 @@ export interface UpgradeStepResult {
 export interface UpgradeStep {
   id: string;
   cls: StepClass;
+  /** The layout this step transfers to. A root already at it skips the step. */
+  layout: number;
   /** Proposal / law reference this step implements. Printed by `config migrate`. */
   source: string;
   /**
@@ -245,6 +263,7 @@ export const NO_CLASSIFIER: PolicyClassifier = {
 const v1Content: UpgradeStep = {
   id: "v1-content",
   cls: "durable",
+  layout: 2,
   source: "proposal §21.7",
   affects: [".guild"],
   apply(ctx) {
@@ -295,6 +314,7 @@ const v1Content: UpgradeStep = {
 const settingsPolicySplit: UpgradeStep = {
   id: "settings-policy-split",
   cls: "durable",
+  layout: 2,
   source: "proposal §21.6",
   affects: [".guild/settings.json", ".guild/config"],
   apply(ctx) {
@@ -862,6 +882,7 @@ export function stripHostIdentityFromYaml(
 const ktd22Strip: UpgradeStep = {
   id: "ktd22-host-identity-strip",
   cls: "durable",
+  layout: 2,
   source: "KTD22 / R38",
   affects: [".guild/initiatives", ".guild/team", ".guild/teams"],
   apply(ctx) {
@@ -942,6 +963,7 @@ const CACHE_TARGETS: readonly string[] = Object.freeze(["indexes", "index.sqlite
 const cachesOut: UpgradeStep = {
   id: "caches-out",
   cls: "safe-local",
+  layout: 2,
   source: "proposal §21.11",
   affects: [],
   apply(ctx) {
@@ -1026,6 +1048,7 @@ function terminalRunStatus(runYaml: string): string | null {
 const closedRunReceipts: UpgradeStep = {
   id: "closed-run-receipts",
   cls: "durable",
+  layout: 2,
   source: "proposal §21.10",
   affects: [".guild/runs"],
   apply(ctx) {
@@ -1085,6 +1108,7 @@ const closedRunReceipts: UpgradeStep = {
 const currentRunIdRetire: UpgradeStep = {
   id: "current-run-id-retire",
   cls: "safe-local",
+  layout: 2,
   source: "proposal §21.10",
   affects: [],
   apply(ctx) {
@@ -1122,10 +1146,12 @@ const currentRunIdRetire: UpgradeStep = {
  * The legacy directory name is named ONCE, in `LEGACY_VERSION_TREE`, so this is the
  * only line in the domain that spells the retired tree (KTD48 grep).
  */
-const LEGACY_VERSION_TREE = "skill-versions";
+export const LEGACY_VERSION_TREE = "skill-versions";
+
 const skillVersionsDelete: UpgradeStep = {
   id: "skill-versions-delete",
   cls: "safe-local",
+  layout: 2,
   source: "proposal §21.12 / R60",
   affects: [],
   apply(ctx) {
@@ -1192,6 +1218,7 @@ const DERIVED_REGISTRIES: readonly string[] = Object.freeze(["agents/registry.ya
 const registryYamlRetire: UpgradeStep = {
   id: "registry-yaml-retire",
   cls: "durable",
+  layout: 2,
   source: "KTD56 / R68",
   affects: [".guild/loops", ".guild/workflows", ".guild/agents/registry.yaml", ".guild/skills/registry.yaml"],
   apply(ctx) {
@@ -1241,11 +1268,94 @@ const registryYamlRetire: UpgradeStep = {
   },
 };
 
+// ── layout 3: v3-retired-trees (KTD48 / KTD56) ───────────────────────────────
+
+/**
+ * A root stamped 2 skips skill-versions-delete and registry-yaml-retire, so its
+ * leftover version tree and its loops/ and workflows/ trees stay. Layout 3
+ * removes all three. A version snapshot whose bytes are a live skill body is
+ * dropped; every other file is preserved under artifacts/legacy/ first (same
+ * naming as registry-yaml-retire), so no unique content is lost. A preserved
+ * copy that already exists with different bytes blocks the step.
+ */
+const RETIRED_TREES_STEP = "v3-retired-trees";
+const RETIRED_TREES: readonly string[] = Object.freeze(["loops", "workflows", LEGACY_VERSION_TREE]);
+
+const v3RetiredTrees: UpgradeStep = {
+  id: RETIRED_TREES_STEP,
+  cls: "durable",
+  layout: 3,
+  source: "KTD48 / KTD56 (layout 3 table)",
+  affects: RETIRED_TREES.map((t) => `.guild/${t}`),
+  apply(ctx) {
+    const trees = RETIRED_TREES.map((t) => ({ name: t, abs: path.join(ctx.guildDir, t) })).filter((t) => lstatSafe(t.abs));
+    if (trees.length === 0) return { status: "skipped", detail: "no retired tree left", paths: [] };
+
+    const live = new Set<string>();
+    const skillsDir = path.join(ctx.guildDir, "skills");
+    if (isContainedRealDir(skillsDir, ctx.guildDir)) {
+      for (const abs of filesUnder(skillsDir)) {
+        const text = readIfFile(abs);
+        if (text !== null) live.add(sha256(text));
+      }
+    }
+
+    const keep: { from: string; to: string; text: string }[] = [];
+    let dropped = 0;
+    for (const t of trees) {
+      if (!isContainedRealDir(t.abs, ctx.guildDir)) {
+        return {
+          status: "blocked_confirm",
+          detail: `.guild/${t.name} is not a plain directory`,
+          paths: [rel(ctx, t.abs)],
+          question: `${RETIRED_TREES_STEP} found .guild/${t.name} as a link or file. Remove or move it yourself, then re-run \`config migrate --mode=migrate\`.`,
+        };
+      }
+      for (const abs of filesUnder(t.abs)) {
+        const text = readIfFile(abs);
+        if (text === null) continue;
+        if (t.name === LEGACY_VERSION_TREE && live.has(sha256(text))) {
+          dropped += 1;
+          continue;
+        }
+        const relPath = path.relative(t.abs, abs).split(path.sep).join("-");
+        const to = path.join(ctx.guildDir, "artifacts", "legacy", `${t.name}-${relPath}`);
+        const existing = readIfFile(to);
+        if (existing !== null && existing !== text) {
+          return {
+            status: "blocked_confirm",
+            detail: `${rel(ctx, abs)} differs from its preserved copy ${rel(ctx, to)}`,
+            paths: [rel(ctx, abs), rel(ctx, to)],
+            question: `${RETIRED_TREES_STEP} found ${rel(ctx, abs)} and a different preserved copy at ${rel(ctx, to)}. Keep which one?`,
+          };
+        }
+        if (existing === null) keep.push({ from: abs, to, text });
+      }
+    }
+
+    for (const k of keep) writeFile(ctx, k.to, k.text);
+    if (!ctx.dryRun) for (const t of trees) removeContainedTree(t.abs, ctx.guildDir);
+    const names = trees.map((t) => `.guild/${t.name}/`).join(", ");
+    return {
+      status: "completed",
+      detail: `${ctx.dryRun ? "would remove" : "removed"} ${names}; ${keep.length} file(s) preserved under artifacts/legacy/, ${dropped} snapshot(s) matching a live skill body dropped`,
+      paths: [...trees.map((t) => rel(ctx, t.abs)), ...keep.map((k) => rel(ctx, k.to))],
+    };
+  },
+};
+
+/** The layout 3 steps with the retired-tree step placed before the run index. */
+function withRetiredTrees(steps: readonly UpgradeStep[]): UpgradeStep[] {
+  const at = steps.findIndex((st) => st.id === "v3-run-index");
+  return [...steps.slice(0, at), v3RetiredTrees, ...steps.slice(at)];
+}
+
 // ── 9. glossary-create (R80 / KTD70) ─────────────────────────────────────────
 
 const glossaryCreate: UpgradeStep = {
   id: "glossary-create",
   cls: "durable",
+  layout: 2,
   source: "R80 / KTD70",
   // The KNOWLEDGE TREE, not just the file: a durable step must not write into a
   // tree whose tracked pages are dirty, even when its own target does not exist yet.
@@ -1282,6 +1392,7 @@ export const UPGRADE_STEPS: readonly UpgradeStep[] = deepFreeze([
   skillVersionsDelete,
   registryYamlRetire,
   glossaryCreate,
+  ...withRetiredTrees(V3_STEPS),
 ]);
 
 /** Pinned step ids, in run order. The receipt for spec gap G-b quotes this list. */

@@ -50,6 +50,7 @@ import {
 import {
   UPGRADE_STEPS,
   type PolicyClassifier,
+  type RunIndexProvider,
   type UpgradeStepContext,
   type V1ContentConverter,
 } from "./upgrade-steps";
@@ -111,6 +112,10 @@ export interface UpgradeOptions {
   v1?: V1ContentConverter;
   /** The closed policy-key contract, injected by the same entry point (KTD29). */
   policy?: PolicyClassifier;
+  /** Step ids the operator confirmed (`--confirm=<id>`). */
+  confirmed?: readonly string[];
+  runIndex?: RunIndexProvider;
+  policyBlocks?: Readonly<Record<string, unknown>>;
 }
 
 export interface UpgradeResult {
@@ -270,11 +275,51 @@ export function runUpgrade(opts: UpgradeOptions): UpgradeResult {
     const knowledgeDir = (storage.project ?? storage.workspace)!.knowledge();
     const before = { profiles: agentProfiles(guildDir), knowledgePages: countKnowledgePages(knowledgeDir) };
     const settled = settledSteps(journal);
-    const ctx: UpgradeStepContext = { root, guildDir, storage, dryRun, now, v1: opts.v1, policy: opts.policy };
+    const ctx: UpgradeStepContext = {
+      root,
+      guildDir,
+      storage,
+      dryRun,
+      now,
+      v1: opts.v1,
+      policy: opts.policy,
+      confirmed: opts.confirmed,
+      runIndex: opts.runIndex,
+      policyBlocks: opts.policyBlocks,
+    };
 
     let blockedDirty = false;
     for (const step of UPGRADE_STEPS) {
       if (settled.has(step.id)) continue;
+
+      // Versioned steps (KTD23): a root already at a step's layout ran it then.
+      // A recheck or verify (`fresh`) also evaluates the steps of the root's own
+      // layout; leftovers of older steps are what v3-unknown-report lists.
+      const ran = opts.fromVersion !== null && (opts.fresh === true ? step.layout < opts.fromVersion : step.layout <= opts.fromVersion);
+      if (ran) {
+        journal = recordStep(journal, {
+          step_id: step.id,
+          status: "skipped",
+          cls: step.cls,
+          detail: `root already at layout ${opts.fromVersion}`,
+          paths: [],
+          at: now(),
+        });
+        continue;
+      }
+
+      // The gate checks the finished tree; with durable steps blocked there is none.
+      if (step.cls === "gate" && blockedDirty) {
+        journal = recordStep(journal, {
+          step_id: step.id,
+          status: "skipped",
+          cls: step.cls,
+          detail: "not checked: durable steps are blocked",
+          paths: [],
+          at: now(),
+        });
+        continue;
+      }
 
       if (step.cls === "durable") {
         const hits = dirty.filter((p) => step.affects.some((a) => p === a || p.startsWith(`${a}/`) || a.startsWith(p)));

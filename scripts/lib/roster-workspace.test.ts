@@ -9,7 +9,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { deriveAgentsRegistry, resolveRoster } from "./roster";
-import { buildLayout3Fixture, RELEASED, type Layout3Fixture } from "../../tests/fixtures/layout-3-capabilities";
+import { buildLayout3Fixture, RELEASED, UNRELEASED, type Layout3Fixture } from "../../tests/fixtures/layout-3-capabilities";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..");
 let fx: Layout3Fixture;
@@ -39,7 +39,7 @@ describe("roster workspace inheritance", () => {
   });
 
   it("an inactive build or a layout 2 root inherits nothing", () => {
-    expect(resolveRoster({ projectRoot: fx.project, pluginRoot: PLUGIN_ROOT }).workspace).toEqual([]);
+    expect(resolveRoster({ projectRoot: fx.project, pluginRoot: PLUGIN_ROOT, activation: UNRELEASED }).workspace).toEqual([]);
     const old = buildLayout3Fixture({ layout: 2 });
     try {
       expect(resolveRoster({ projectRoot: old.project, pluginRoot: PLUGIN_ROOT, activation: RELEASED }).workspace).toEqual([]);

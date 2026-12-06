@@ -5,16 +5,24 @@
  * layout 2 recall path; it is removed when the Layout 3 release activates.
  */
 
+import type { KnowledgePolicy, readKnowledgePolicy as ReadKnowledgePolicy } from "../config";
 import type { LayoutActivation } from "../state";
 import type { CompositeConfig } from "./recall-score";
 import type { KnowledgeHit, KnowledgeResult } from "./store-model";
 import { createLocalStore, knowledgeStoreActive } from "./store-local";
+
+/** `knowledge.*` from the root's settings. Lazy, like the other policy reads here. */
+function knowledgePolicy(cwd: string): KnowledgePolicy {
+  const { readKnowledgePolicy } = require("../config") as { readKnowledgePolicy: typeof ReadKnowledgePolicy };
+  return readKnowledgePolicy(cwd);
+}
 
 export interface StoreRecallOptions {
   cwd: string;
   activation?: LayoutActivation;
   /** Wiki category (directory segment) to keep; other channels are dropped. */
   category?: string;
+  /** Absent: the root's `knowledge.query_limit`. */
   limit?: number;
   /** Absent: the root's settings. */
   composite?: CompositeConfig | null;
@@ -35,7 +43,7 @@ export function storeRecall(query: string, opts: StoreRecallOptions): KnowledgeR
     ...(opts.activation ? { activation: opts.activation } : {}),
     ...(opts.composite !== undefined ? { composite: opts.composite } : {}),
   });
-  const limit = opts.limit ?? 10;
+  const limit = opts.limit ?? knowledgePolicy(opts.cwd).query_limit;
   const res = store.querySync({ text: query, limit: opts.category ? Math.max(limit * 4, 40) : limit, include_candidates: false });
   if (!opts.category) return res;
   const prefix = `wiki:${opts.category}/`;
@@ -58,7 +66,7 @@ export interface IntakeKnowledgeBlock {
  * citations of approved items only, from a store query.
  */
 export function intakeKnowledgeBlock(prompt: string, opts: { cwd: string; activation?: LayoutActivation; limit?: number }): IntakeKnowledgeBlock {
-  const res = storeRecall(prompt, { cwd: opts.cwd, ...(opts.activation ? { activation: opts.activation } : {}), limit: opts.limit ?? 5 });
+  const res = storeRecall(prompt, { cwd: opts.cwd, ...(opts.activation ? { activation: opts.activation } : {}), limit: opts.limit ?? knowledgePolicy(opts.cwd).intake_limit });
   const hits = res.hits.filter((h) => !h.unapproved && !h.quarantined);
   const lines = hits.map((h) => `- ${storeHitPath(h)}: ${h.title.replace(/\s+/g, " ").slice(0, 120)}`);
   return {
