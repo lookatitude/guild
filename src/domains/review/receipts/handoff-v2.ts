@@ -1,5 +1,5 @@
 /** Module-owned guild.handoff.v2 schema and runtime validator. */
-import { sealSet } from "../kernel";
+import { sealSet } from "../../kernel";
 
 export type HandoffTier = "cheap" | "mid" | "powerful";
 export type HandoffStatus = "done" | "blocked" | "escalate";

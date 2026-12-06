@@ -585,7 +585,7 @@ const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
     importer: "src/domains/config/models/role-resolver.ts",
     specifier: "../../../../scripts/lib/advisory-record",
-    imported: "scripts/lib/advisory-record.ts",
+    imported: "src/domains/review/receipts/advisory-record.ts",
     from_module: "capability",
     to_module: "scripts",
   },
@@ -604,7 +604,7 @@ const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
     to_module: "scripts",
   },
   {
-    importer: "src/domains/distribution/result-contracts.ts",
+    importer: "src/domains/review/receipts/result-contracts.ts",
     specifier: "../../../../hooks/lib/handoff-v2",
     imported: "hooks/lib/handoff-v2.ts",
     from_module: "distribution",

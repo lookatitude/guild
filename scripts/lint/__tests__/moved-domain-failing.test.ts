@@ -144,4 +144,23 @@ describe("moved-domain failing mode", () => {
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
     expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
   });
+
+  test("an upward import from review fails the run", () => {
+    const root = tree({
+      "src/domains/review/receipts/a.ts": 'import { b } from "../../evolve";\nexport const a = b;\n',
+      "src/domains/evolve/index.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("export * in the review index, process.env and a .guild path in review fail the run", () => {
+    const root = tree({
+      "src/domains/review/index.ts": 'export * from "./receipts/a";\n',
+      "src/domains/review/receipts/a.ts": "export const a = process.env.X;\n",
+      "src/domains/review/quality/b.ts": 'export const b = ".guild/settings.json";\n',
+    });
+    expect(lint(root, "index-named-exports").status).toBe(1);
+    expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
 });

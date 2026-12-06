@@ -6,7 +6,7 @@ import { createHostAdapter } from "../host-adapter-factory";
 import { APP_HOSTS, appHostReviewPacket } from "./app-host";
 import { HOST_REGISTRY_ROWS } from "../../../src/domains/config/index";
 import { PLUGIN_ROOT } from "../../build-inventory";
-import { REVIEW_PROGRESS_STATES, validateReviewProgressEvent } from "../review-progress";
+import { REVIEW_PROGRESS_STATES, validateReviewProgressEvent } from "../../../src/domains/review";
 import { dryRunEnv } from "../../../src/runtime/installer/fixtures/fake-hosts";
 
 describe("R10 app-host concrete adapters", () => {

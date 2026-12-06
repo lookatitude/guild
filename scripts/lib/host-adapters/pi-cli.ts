@@ -22,8 +22,8 @@ import {
 import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../../../src/domains/config/index";
 import { PiPaneAdapter } from "../pane-adapter";
 import { queryGuildMemory } from "../memory-adapter";
-import { makePolicySkipProgress } from "../review-progress";
-import { planReviewPairing } from "../review-pairing";
+import { makePolicySkipProgress } from "../../../src/domains/review";
+import { planReviewPairing } from "../../../src/domains/review";
 
 const HOST_ID: HostId = "pi-cli";
 const ENTRY = HOST_REGISTRY_ROWS[HOST_ID];

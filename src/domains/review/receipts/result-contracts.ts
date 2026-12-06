@@ -1,5 +1,5 @@
 /**
- * src/domains/distribution/result-contracts.ts
+ * src/domains/review/receipts/result-contracts.ts
  *
  * L0 FOUNDATION — the result-contract REGISTRY (lane item (e)). The single,
  * closed enumeration of which Guild orchestration-result contracts EXIST today
@@ -36,7 +36,7 @@
  */
 
 import { validateHandoffV2 } from "./handoff-v2";
-import { sealSet, deepFreeze } from "../kernel";
+import { sealSet, deepFreeze } from "../../kernel";
 import { parseReviewResult } from "./review-result";
 import {
   validatePhaseResultV1,
@@ -102,13 +102,13 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     validator_kind: "lenient",
     source_path: "plugin/scripts/verify-gate-pass.ts", // correction #2.
     purpose: "Advisory/adversarial review result (gate-pass binding).",
-    live_caller: { path: "src/domains/distribution/review-gate-pass.ts", call: "parseReviewResult" },
+    live_caller: { path: "src/domains/review/receipts/review-gate-pass.ts", call: "parseReviewResult" },
   },
   {
     wire_schema_version: "guild.phase_result.v1",
     status: "exists",
     validator_kind: "strict",
-    source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
     purpose: "Phase close summary and gate predicate.",
     legacy_only: true,
   },
@@ -116,7 +116,7 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     wire_schema_version: "guild.permission_receipt.v1",
     status: "exists",
     validator_kind: "strict",
-    source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
     purpose: "Requested/selected host mode and gate policy.",
     legacy_only: true,
   },
@@ -124,7 +124,7 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     wire_schema_version: "guild.host_event.v1",
     status: "exists",
     validator_kind: "strict",
-    source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
     purpose: "Normalized hook/tool/session event.",
     legacy_only: true,
   },
@@ -132,7 +132,7 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     wire_schema_version: "guild.qa_result.v1",
     status: "exists",
     validator_kind: "strict",
-    source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
     purpose: "Test matrix execution, gaps, failures, release predicate.",
     legacy_only: true,
   },

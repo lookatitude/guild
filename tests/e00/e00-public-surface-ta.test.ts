@@ -57,15 +57,15 @@ import type {
   WorkerTrustPolicy,
 } from "../../src/domains/dispatch";
 import {
-  INVOCATION_ADAPTER_JOIN_FIELDS as distribution_INVOCATION_ADAPTER_JOIN_FIELDS,
-  REVIEW_INVOCATION_SCHEMA as distribution_REVIEW_INVOCATION_SCHEMA,
-} from "../../src/domains/distribution";
+  INVOCATION_ADAPTER_JOIN_FIELDS as review_INVOCATION_ADAPTER_JOIN_FIELDS,
+  REVIEW_INVOCATION_SCHEMA as review_REVIEW_INVOCATION_SCHEMA,
+} from "../../src/domains/review";
 import type {
   FileRefV1,
   ReviewFindingV1,
   ReviewInvocationV1,
   ReviewResultV1,
-} from "../../src/domains/distribution";
+} from "../../src/domains/review";
 import {
   assertManagedBudgetAdmission as lifecycle_assertManagedBudgetAdmission,
   markManagedAttemptUncertain as lifecycle_markManagedAttemptUncertain,
@@ -97,10 +97,10 @@ describe("E00 public facade surface", () => {
     const names: Array<AcceptanceRecordOracleTarget | undefined | ArtifactExistsOracleTarget | undefined | CommandOracleTarget | undefined | DecodeExecutableTargetResult | undefined | ExecutableDoneWhenCheck | undefined | ExecutableDoneWhenContext | undefined | ExecutableOracleKind | undefined | ExecutableTargetValue | undefined | ExpectedPaneIdentity | undefined | IntendedAcceptance | undefined | IntendedTerminal | undefined | PaneIdentityPort | undefined | PersistedLifecycleKind | undefined | PersistedPublication | undefined | PersistedRecordClass | undefined | PrereleaseBusJoin | undefined | PrincipalProvider | undefined | PrincipalSelection | undefined | QualificationVerdict | undefined | ReconcilePersistedResult | undefined | ReleaseConsumerContext | undefined | ReviewerAuthority | undefined | RuntimeReconciliation | undefined | WorkerTrustPolicy | undefined> = [];
     expect(names).toEqual([]);
   });
-  it("distribution: the E00 public values are exported from the index", () => {
-    for (const v of [distribution_INVOCATION_ADAPTER_JOIN_FIELDS, distribution_REVIEW_INVOCATION_SCHEMA]) expect(v).toBeDefined();
+  it("review: the E00 public values are exported from the index", () => {
+    for (const v of [review_INVOCATION_ADAPTER_JOIN_FIELDS, review_REVIEW_INVOCATION_SCHEMA]) expect(v).toBeDefined();
   });
-  it("distribution: the E00 public types are exported from the index (compile-time)", () => {
+  it("review: the E00 public types are exported from the index (compile-time)", () => {
     const names: Array<FileRefV1 | undefined | ReviewFindingV1 | undefined | ReviewInvocationV1 | undefined | ReviewResultV1 | undefined> = [];
     expect(names).toEqual([]);
   });

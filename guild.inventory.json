@@ -1329,11 +1329,6 @@
       "kind": "cli"
     },
     {
-      "id": "lib/advisory-record",
-      "source_path": "scripts/lib/advisory-record.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/artifact-bus",
       "source_path": "scripts/lib/artifact-bus.ts",
       "kind": "lib"
@@ -1859,11 +1854,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/result-contracts",
-      "source_path": "scripts/lib/result-contracts.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/result-normalizer",
       "source_path": "scripts/lib/result-normalizer.ts",
       "kind": "lib"
@@ -1871,16 +1861,6 @@
     {
       "id": "lib/retention",
       "source_path": "scripts/lib/retention.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/review-pairing",
-      "source_path": "scripts/lib/review-pairing.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/review-progress",
-      "source_path": "scripts/lib/review-progress.ts",
       "kind": "lib"
     },
     {
@@ -2418,25 +2398,25 @@
     },
     {
       "id": "guild.host_event.v1",
-      "source_path": "plugin/src/domains/distribution/result-contracts-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
     {
       "id": "guild.permission_receipt.v1",
-      "source_path": "plugin/src/domains/distribution/result-contracts-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
     {
       "id": "guild.phase_result.v1",
-      "source_path": "plugin/src/domains/distribution/result-contracts-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
     {
       "id": "guild.qa_result.v1",
-      "source_path": "plugin/src/domains/distribution/result-contracts-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },

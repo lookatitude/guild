@@ -45,7 +45,7 @@ import * as path from "path";
 import {
   ALLOWED_INJECTION_CLEAN_VALUES,
   ALLOWED_TOP_LEVEL_KEYS,
-} from "../distribution";
+} from "../review";
 import { loadYamlApi } from "../kernel";
 
 const yaml = loadYamlApi();

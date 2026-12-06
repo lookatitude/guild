@@ -27,10 +27,7 @@
       "flip-report",
       "oq11-gate-check",
       "verify-codex-review-trail",
-      "verify-gate-pass",
-      "lib/advisory-record",
-      "lib/review-pairing",
-      "lib/review-progress"
+      "verify-gate-pass"
     ]
   }
 }

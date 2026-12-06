@@ -31,7 +31,7 @@ import {
   CONTRACT_VALIDATORS,
   PHASE1_NORMALIZER_TARGETS,
   findContract,
-} from "./result-contracts";
+} from "../../src/domains/review";
 import { extractHandoffEnvelope } from "../../hooks/lib/handoff-v2";
 
 // ---------------------------------------------------------------------------

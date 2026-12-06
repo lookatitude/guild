@@ -36198,15 +36198,15 @@ function casPut(runDir3, content, meta) {
   });
   return hash3;
 }
-function casGet(runDir3, sha256Hex5) {
+function casGet(runDir3, sha256Hex6) {
   try {
-    return validateCasMetaV1(decodeYamlCompatible(fs59.readFileSync(casMetaPath(runDir3, sha256Hex5), "utf8")));
+    return validateCasMetaV1(decodeYamlCompatible(fs59.readFileSync(casMetaPath(runDir3, sha256Hex6), "utf8")));
   } catch {
     return null;
   }
 }
-function casVerify(runDir3, sha256Hex5, content) {
-  return sha2565(content) === sha256Hex5 && casGet(runDir3, sha256Hex5) !== null;
+function casVerify(runDir3, sha256Hex6, content) {
+  return sha2565(content) === sha256Hex6 && casGet(runDir3, sha256Hex6) !== null;
 }
 function publish(runDir3, input) {
   if (!isValidTopic(input.topic)) return null;
@@ -36822,10 +36822,36 @@ var init_parity_contract = __esm({
   }
 });
 
-// ../src/domains/distribution/handoff-v2.ts
+// ../src/domains/review/receipts/advisory-record.ts
+var ADVISORY_BACKENDS, ADVISORY_CONFIDENCE, ADVISORY_PHASES, BACKEND_SET, CONFIDENCE_SET, SUBSTRATE_SET;
+var init_advisory_record = __esm({
+  "../src/domains/review/receipts/advisory-record.ts"() {
+    init_config2();
+    ADVISORY_BACKENDS = Object.freeze([
+      "tmux_team",
+      "host_subagents",
+      "single_agent"
+    ]);
+    ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
+    ADVISORY_PHASES = Object.freeze([
+      "init",
+      "ideation",
+      "planning",
+      "execution",
+      "review",
+      "ops",
+      "reflect"
+    ]);
+    BACKEND_SET = new Set(ADVISORY_BACKENDS);
+    CONFIDENCE_SET = new Set(ADVISORY_CONFIDENCE);
+    SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
+  }
+});
+
+// ../src/domains/review/receipts/handoff-v2.ts
 var ALLOWED_INJECTION_CLEAN_VALUES, ALLOWED_TOP_LEVEL_KEYS;
 var init_handoff_v2 = __esm({
-  "../src/domains/distribution/handoff-v2.ts"() {
+  "../src/domains/review/receipts/handoff-v2.ts"() {
     init_kernel();
     ALLOWED_INJECTION_CLEAN_VALUES = sealSet(["clean", "flagged", "unverified"], "ALLOWED_INJECTION_CLEAN_VALUES");
     ALLOWED_TOP_LEVEL_KEYS = sealSet([
@@ -36844,22 +36870,22 @@ var init_handoff_v2 = __esm({
   }
 });
 
-// ../src/domains/distribution/review-result.ts
+// ../src/domains/review/receipts/review-result.ts
 var init_review_result = __esm({
-  "../src/domains/distribution/review-result.ts"() {
+  "../src/domains/review/receipts/review-result.ts"() {
   }
 });
 
-// ../src/domains/distribution/result-contracts-v2.ts
+// ../src/domains/review/receipts/result-contracts-v2.ts
 var init_result_contracts_v2 = __esm({
-  "../src/domains/distribution/result-contracts-v2.ts"() {
+  "../src/domains/review/receipts/result-contracts-v2.ts"() {
   }
 });
 
-// ../src/domains/distribution/result-contracts.ts
+// ../src/domains/review/receipts/result-contracts.ts
 var EXISTING_CONTRACTS, DEFERRED_CONTRACTS, RESULT_CONTRACTS, PHASE1_NORMALIZER_TARGETS;
 var init_result_contracts = __esm({
-  "../src/domains/distribution/result-contracts.ts"() {
+  "../src/domains/review/receipts/result-contracts.ts"() {
     init_handoff_v2();
     init_kernel();
     init_review_result();
@@ -36881,13 +36907,13 @@ var init_result_contracts = __esm({
         source_path: "plugin/scripts/verify-gate-pass.ts",
         // correction #2.
         purpose: "Advisory/adversarial review result (gate-pass binding).",
-        live_caller: { path: "src/domains/distribution/review-gate-pass.ts", call: "parseReviewResult" }
+        live_caller: { path: "src/domains/review/receipts/review-gate-pass.ts", call: "parseReviewResult" }
       },
       {
         wire_schema_version: "guild.phase_result.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Phase close summary and gate predicate.",
         legacy_only: true
       },
@@ -36895,7 +36921,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.permission_receipt.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Requested/selected host mode and gate policy.",
         legacy_only: true
       },
@@ -36903,7 +36929,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.host_event.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Normalized hook/tool/session event.",
         legacy_only: true
       },
@@ -36911,7 +36937,7 @@ var init_result_contracts = __esm({
         wire_schema_version: "guild.qa_result.v1",
         status: "exists",
         validator_kind: "strict",
-        source_path: "plugin/src/domains/distribution/result-contracts-v2.ts",
+        source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
         purpose: "Test matrix execution, gaps, failures, release predicate.",
         legacy_only: true
       }
@@ -36928,6 +36954,79 @@ var init_result_contracts = __esm({
   }
 });
 
+// ../src/domains/review/receipts/review-gate-pass.ts
+var init_review_gate_pass = __esm({
+  "../src/domains/review/receipts/review-gate-pass.ts"() {
+    init_review_result();
+  }
+});
+
+// ../src/domains/review/receipts/review-invocation.ts
+var INVOCATION_ADAPTER_JOIN_FIELDS;
+var init_review_invocation = __esm({
+  "../src/domains/review/receipts/review-invocation.ts"() {
+    INVOCATION_ADAPTER_JOIN_FIELDS = Object.freeze([
+      "exit",
+      "reviewer_family",
+      "author_family",
+      "independence",
+      "served_model",
+      "started_at",
+      "finished_at"
+    ]);
+  }
+});
+
+// ../src/domains/review/receipts/review-progress.ts
+var REVIEW_PROGRESS_STATES, STATE_SET;
+var init_review_progress = __esm({
+  "../src/domains/review/receipts/review-progress.ts"() {
+    REVIEW_PROGRESS_STATES = Object.freeze([
+      "launched",
+      "running",
+      "heartbeat",
+      "activity",
+      "no_output",
+      "reviewer_error",
+      "tool_error",
+      "cancelled",
+      "skipped",
+      "succeeded"
+    ]);
+    STATE_SET = new Set(REVIEW_PROGRESS_STATES);
+  }
+});
+
+// ../src/domains/review/receipts/review-pairing.ts
+var init_review_pairing = __esm({
+  "../src/domains/review/receipts/review-pairing.ts"() {
+    init_config2();
+    init_config2();
+    init_review_progress();
+  }
+});
+
+// ../src/domains/review/quality/quality-catalog.ts
+var init_quality_catalog = __esm({
+  "../src/domains/review/quality/quality-catalog.ts"() {
+  }
+});
+
+// ../src/domains/review/index.ts
+var init_review = __esm({
+  "../src/domains/review/index.ts"() {
+    init_advisory_record();
+    init_handoff_v2();
+    init_result_contracts();
+    init_review_gate_pass();
+    init_review_invocation();
+    init_review_pairing();
+    init_review_progress();
+    init_review_result();
+    init_quality_catalog();
+  }
+});
+
 // ../src/domains/distribution/build-inventory.ts
 var path72, PLUGIN_ROOT;
 var init_build_inventory = __esm({
@@ -36936,7 +37035,7 @@ var init_build_inventory = __esm({
     init_inventory_schema();
     init_state();
     init_parity_contract();
-    init_result_contracts();
+    init_review();
     init_kernel();
     PLUGIN_ROOT = findPluginRoot(__dirname) ?? path72.resolve(__dirname, "../../..");
   }
@@ -39153,29 +39252,6 @@ var init_release_conformance_integration = __esm({
   }
 });
 
-// ../src/domains/distribution/review-gate-pass.ts
-var init_review_gate_pass = __esm({
-  "../src/domains/distribution/review-gate-pass.ts"() {
-    init_review_result();
-  }
-});
-
-// ../src/domains/distribution/review-invocation.ts
-var INVOCATION_ADAPTER_JOIN_FIELDS;
-var init_review_invocation = __esm({
-  "../src/domains/distribution/review-invocation.ts"() {
-    INVOCATION_ADAPTER_JOIN_FIELDS = Object.freeze([
-      "exit",
-      "reviewer_family",
-      "author_family",
-      "independence",
-      "served_model",
-      "started_at",
-      "finished_at"
-    ]);
-  }
-});
-
 // ../src/domains/distribution/surface-manifest.ts
 var SURFACE_KINDS;
 var init_surface_manifest = __esm({
@@ -41292,7 +41368,7 @@ var init_store_sqlite = __esm({
 });
 
 // ../src/domains/knowledge/store-sources.ts
-function sha256Hex3(data) {
+function sha256Hex4(data) {
   return crypto23.createHash("sha256").update(data).digest("hex");
 }
 function walkFiles(dir, accept, base = dir, out = []) {
@@ -41319,14 +41395,14 @@ function readOnce(ctx, files) {
       continue;
     }
     ctx.onFileRead?.(abs);
-    out.push({ abs, rel: posix4(path83.relative(ctx.root, abs)), bytes, sha256: sha256Hex3(bytes) });
+    out.push({ abs, rel: posix4(path83.relative(ctx.root, abs)), bytes, sha256: sha256Hex4(bytes) });
   }
   return out;
 }
 function digestOf2(inputs) {
   if (inputs.length === 0) return null;
   const sorted = [...inputs].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-  return sha256Hex3(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
+  return sha256Hex4(sorted.map((i) => `${i.path}\0${i.sha256}`).join("\n"));
 }
 function strings(v) {
   const list = Array.isArray(v) ? v : v === void 0 || v === null ? [] : [v];
@@ -41348,7 +41424,7 @@ function chunkText(itemId, sourcePath, sourceSha, text, bodyOffset, body) {
     if (t !== "") {
       const normalized = t.replace(/\s+/g, " ");
       chunks.push({
-        chunk_sha256: sha256Hex3(`${itemId}\0${path_}\0${normalized}`),
+        chunk_sha256: sha256Hex4(`${itemId}\0${path_}\0${normalized}`),
         item_id: itemId,
         source_path: sourcePath,
         source_sha256: sourceSha,
@@ -41571,7 +41647,7 @@ ${f.bytes.toString("utf8")}`) };
           } catch {
             doc = {};
           }
-          const sha5 = sha256Hex3(bytes);
+          const sha5 = sha256Hex4(bytes);
           for (const n of doc.nodes ?? []) {
             const nid = typeof n["id"] === "string" ? n["id"] : null;
             if (!nid) continue;
@@ -41594,7 +41670,7 @@ ${f.bytes.toString("utf8")}`) };
               frontmatter_text: "",
               metadata: { applies_to: [], sensitivity: "internal", confidence: str6(n["confidence"]), importance: null, author: null, updated_at: null, source_refs: file ? [file] : [] }
             });
-            chunks.push({ chunk_sha256: sha256Hex3(`${id3}\0\0${text.replace(/\s+/g, " ")}`), item_id: id3, source_path: file, source_sha256: sha5, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
+            chunks.push({ chunk_sha256: sha256Hex4(`${id3}\0\0${text.replace(/\s+/g, " ")}`), item_id: id3, source_path: file, source_sha256: sha5, span_start: 0, span_end: text.length, heading_path: "", text, chunker_version: CHUNKER_VERSION });
           }
           for (const e of doc.edges ?? []) {
             const s = str6(e["source"]) ?? str6(e["from"]);
@@ -41608,7 +41684,7 @@ ${f.bytes.toString("utf8")}`) };
         return {
           id: "graph",
           version: "1",
-          digest: sha256Hex3(`${gen}\0${pub}`),
+          digest: sha256Hex4(`${gen}\0${pub}`),
           inputs: [{ path: `k03:${gen}`, sha256: pub }],
           items,
           chunks,
@@ -41629,7 +41705,7 @@ ${f.bytes.toString("utf8")}`) };
           return { id: "edges", version: "1", digest: null, inputs: [], items: [], chunks: [], edges: [] };
         }
         ctx.onFileRead?.(file);
-        const sha5 = sha256Hex3(bytes);
+        const sha5 = sha256Hex4(bytes);
         const edges = [];
         try {
           const doc = JSON.parse(bytes.toString("utf8"));
@@ -41666,7 +41742,7 @@ function outOfDateFile(storage) {
   return path84.join(searchDir(storage), "OUT_OF_DATE");
 }
 function snapshotKey(rootId, manifest) {
-  return sha256Hex3(canonicalJson3({ index_schema: KNOWLEDGE_INDEX_SCHEMA, chunker_version: CHUNKER_VERSION, scopes: { root: rootId }, sources: manifest }));
+  return sha256Hex4(canonicalJson3({ index_schema: KNOWLEDGE_INDEX_SCHEMA, chunker_version: CHUNKER_VERSION, scopes: { root: rootId }, sources: manifest }));
 }
 function readSources(ctx, sources = knowledgeSources()) {
   const reads = sources.map((s) => s.read(ctx));
@@ -45630,17 +45706,12 @@ var init_distribution = __esm({
     init_check_domain_ownership();
     init_domain_fold();
     init_equivalence_contract();
-    init_handoff_v2();
     init_inventory_schema();
     init_module_resources();
     init_parity_contract();
     init_per_host_packaging();
     init_release_conformance_evaluator();
     init_release_conformance_integration();
-    init_result_contracts();
-    init_review_result();
-    init_review_gate_pass();
-    init_review_invocation();
     init_release_distribution_contract();
     init_surface_manifest();
     init_verify_host_packages();
@@ -45670,6 +45741,7 @@ var init_task_cell_controller = __esm({
     init_task_cell_runtime();
     init_principal_provider();
     init_distribution();
+    init_review();
     init_config2();
     init_kernel();
     init_lifecycle();
@@ -46143,7 +46215,7 @@ var init_comms_format_lint = __esm({
   "../src/domains/dispatch/comms-format-lint.ts"() {
     fs84 = __toESM(require("fs"));
     path98 = __toESM(require("path"));
-    init_distribution();
+    init_review();
     init_kernel();
     yaml3 = loadYamlApi();
     POLICY_EFFECTIVE_DATE = /* @__PURE__ */ new Date("2026-06-03T00:00:00Z");
@@ -61404,7 +61476,7 @@ __export(activated_host_conformance_exports, {
   runJsonCommand: () => runJsonCommand,
   sealActivatedWorkerRuntime: () => sealActivatedWorkerRuntime,
   sensitiveJsonValues: () => sensitiveJsonValues,
-  sha256Hex: () => sha256Hex4,
+  sha256Hex: () => sha256Hex5,
   snapshotConsumerContentTree: () => snapshotConsumerContentTree,
   snapshotHostExecutable: () => snapshotHostExecutable,
   snapshotOfficialConsumerGitTree: () => snapshotOfficialConsumerGitTree,
@@ -67665,7 +67737,7 @@ var REF_VERIFICATION_FAILURES = Object.freeze([
 var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
 var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
 var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+var CONFIDENCE_SET2 = new Set(CONFIDENCE_GRADES);
 var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
 var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
 var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
@@ -68436,11 +68508,11 @@ function sortValue(value) {
 function canonical2(value) {
   return JSON.stringify(sortValue(value));
 }
-function sha256Hex4(value) {
+function sha256Hex5(value) {
   return (0, import_node_crypto4.createHash)("sha256").update(value).digest("hex");
 }
 function activatedHostCaptureId(withoutId) {
-  return `ahc1:${sha256Hex4(canonical2(withoutId))}`;
+  return `ahc1:${sha256Hex5(canonical2(withoutId))}`;
 }
 function refusal3(code, detail) {
   return Object.freeze({ ok: false, code, detail });
@@ -68492,7 +68564,7 @@ function codexSkillActivation(expectedPackage, packageRoot) {
   const skill = expectedPackage.files.find((entry) => entry.path === CODEX_PROBE_SKILL_PATH);
   if (skill === void 0) throw new Error(`attested Codex package has no ${CODEX_PROBE_SKILL_PATH}`);
   const bytes = readRegularNoFollow(path116.join(packageRoot, CODEX_PROBE_SKILL_PATH), "Codex probe skill");
-  if (sha256Hex4(bytes) !== skill.sha256) throw new Error("Codex probe skill bytes do not match the attested package");
+  if (sha256Hex5(bytes) !== skill.sha256) throw new Error("Codex probe skill bytes do not match the attested package");
   const description = readScalarField2(bytes.toString("utf8"), "description");
   if (typeof description !== "string" || description.length === 0) throw new Error("Codex probe skill has no single-line frontmatter description");
   const words = description.trim().split(/\s+/).slice(0, 12);
@@ -68524,7 +68596,7 @@ function validateInstallReceiptActivation(activation, hostId, release, capturedA
   }
   const receipt2 = activation.receipt;
   const expected = expectedActivationChannel(release);
-  if (!isRecord7(receipt2) || !exactKeys2(receipt2, INSTALL_RECEIPT_KEYS) || receipt2.schema_version !== "guild.install_receipt.v1" || receipt2.host !== hostId || receipt2.channel !== expected.channel || receipt2.ref !== expected.ref || receipt2.commit !== null || receipt2.version !== release || receipt2.minted_by !== "update-check-session-start" || receipt2.managed_by !== "host-native" || receipt2.channel_confidence !== expected.confidence || typeof receipt2.installed_at !== "string" || !isCanonicalUtcInstant(receipt2.installed_at) || new Date(receipt2.installed_at).toISOString() !== receipt2.installed_at || Date.parse(receipt2.installed_at) < Date.parse(capturedAt) || Date.parse(receipt2.installed_at) > Date.now() + 3e5 || sha256Hex4(`${JSON.stringify(receipt2, null, 2)}
+  if (!isRecord7(receipt2) || !exactKeys2(receipt2, INSTALL_RECEIPT_KEYS) || receipt2.schema_version !== "guild.install_receipt.v1" || receipt2.host !== hostId || receipt2.channel !== expected.channel || receipt2.ref !== expected.ref || receipt2.commit !== null || receipt2.version !== release || receipt2.minted_by !== "update-check-session-start" || receipt2.managed_by !== "host-native" || receipt2.channel_confidence !== expected.confidence || typeof receipt2.installed_at !== "string" || !isCanonicalUtcInstant(receipt2.installed_at) || new Date(receipt2.installed_at).toISOString() !== receipt2.installed_at || Date.parse(receipt2.installed_at) < Date.parse(capturedAt) || Date.parse(receipt2.installed_at) > Date.now() + 3e5 || sha256Hex5(`${JSON.stringify(receipt2, null, 2)}
 `) !== activation.sha256) {
     return refusal3("host_activation_unproven", "SessionStart receipt does not truthfully bind this host, release, channel, and capture instant");
   }
@@ -68564,7 +68636,7 @@ function identityFromOpenExecutable(descriptor, resolved) {
   const bytes = readOpenFileBytes(descriptor, stats.size);
   return Object.freeze({
     path: resolved,
-    sha256: sha256Hex4(bytes),
+    sha256: sha256Hex5(bytes),
     device: stats.dev,
     inode: stats.ino,
     size: stats.size
@@ -68577,7 +68649,7 @@ function hostExecutableCompanions(hostId, resolved) {
     const source = path116.join(path116.dirname(resolved), name);
     if (!hasPathEntryNoFollow(source)) continue;
     const bytes = readRegularNoFollow(source, `${name} host companion`);
-    companions.push(Object.freeze({ name, sha256: sha256Hex4(bytes), size: bytes.length }));
+    companions.push(Object.freeze({ name, sha256: sha256Hex5(bytes), size: bytes.length }));
   }
   return Object.freeze(companions);
 }
@@ -68598,13 +68670,13 @@ function openHostExecutable(hostId, environment, sealRoot) {
     const identity = Object.freeze({ ...identityFromOpenExecutable(descriptor, resolved), companions: hostExecutableCompanions(hostId, resolved) });
     const sealedPath = path116.join(sealRoot, `sealed-host-${executableName(hostId)}`);
     writeExclusive(sealedPath, readOpenFileBytes(descriptor, identity.size), 320);
-    if (sha256Hex4(readRegularNoFollow(sealedPath, `sealed ${executableName(hostId)} executable`)) !== identity.sha256) {
+    if (sha256Hex5(readRegularNoFollow(sealedPath, `sealed ${executableName(hostId)} executable`)) !== identity.sha256) {
       throw new Error(`${executableName(hostId)} sealed executable bytes differ from the verified source`);
     }
     for (const companion of identity.companions) {
       const bytes = readRegularNoFollow(path116.join(path116.dirname(resolved), companion.name), `${companion.name} host companion`);
       writeExclusive(path116.join(sealRoot, companion.name), bytes, 320);
-      if (sha256Hex4(readRegularNoFollow(path116.join(sealRoot, companion.name), `sealed ${companion.name} host companion`)) !== companion.sha256) {
+      if (sha256Hex5(readRegularNoFollow(path116.join(sealRoot, companion.name), `sealed ${companion.name} host companion`)) !== companion.sha256) {
         throw new Error(`${companion.name} sealed host companion bytes differ from the verified source`);
       }
     }
@@ -68631,12 +68703,12 @@ function snapshotHostExecutable(hostId, environment = process.env) {
 function assertOpenHostExecutable(expected, hostId) {
   const actual = identityFromOpenExecutable(expected.descriptor, expected.identity.path);
   if (canonical2({ ...actual, companions: expected.identity.companions }) !== canonical2(expected.identity)) throw new Error(`${executableName(hostId)} open executable identity changed during capture`);
-  if (sha256Hex4(readRegularNoFollow(expected.launchPath, `sealed ${executableName(hostId)} executable`)) !== expected.identity.sha256) {
+  if (sha256Hex5(readRegularNoFollow(expected.launchPath, `sealed ${executableName(hostId)} executable`)) !== expected.identity.sha256) {
     throw new Error(`${executableName(hostId)} sealed executable identity changed during capture`);
   }
   for (const companion of expected.identity.companions) {
     const sealedCompanion = path116.join(path116.dirname(expected.launchPath), companion.name);
-    if (sha256Hex4(readRegularNoFollow(sealedCompanion, `sealed ${companion.name} host companion`)) !== companion.sha256) {
+    if (sha256Hex5(readRegularNoFollow(sealedCompanion, `sealed ${companion.name} host companion`)) !== companion.sha256) {
       throw new Error(`${companion.name} sealed host companion identity changed during capture`);
     }
   }
@@ -68671,7 +68743,7 @@ function consumeHostActivationReceipt(pluginRoot, hostId, release, capturedAt) {
     if (!opened.isFile()) throw new Error("SessionStart receipt is not a regular file");
     const bytes = fs97.readFileSync(descriptor);
     const parsed = JSON.parse(bytes.toString("utf8"));
-    const activation = Object.freeze({ path: "guild-install-receipt.json", sha256: sha256Hex4(bytes), receipt: parsed });
+    const activation = Object.freeze({ path: "guild-install-receipt.json", sha256: sha256Hex5(bytes), receipt: parsed });
     const validation = validateInstallReceiptActivation(activation, hostId, release, capturedAt);
     if (!validation.ok) throw new Error(`${validation.code}: ${validation.detail}`);
     const current = fs97.lstatSync(receiptPath);
@@ -68745,7 +68817,7 @@ function consumerContentEntries(root) {
       const absolute = path116.join(directory, entry.name);
       if (entry.isSymbolicLink()) throw new Error(`consumer tree contains a symlink: ${relative27}`);
       if (entry.isDirectory()) visit(absolute, relative27);
-      else if (entry.isFile()) entries.push({ path: relative27, sha256: sha256Hex4(readRegularNoFollow(absolute, `consumer file ${relative27}`)) });
+      else if (entry.isFile()) entries.push({ path: relative27, sha256: sha256Hex5(readRegularNoFollow(absolute, `consumer file ${relative27}`)) });
       else throw new Error(`consumer tree contains a non-regular entry: ${relative27}`);
       if (entries.length > 1e5) throw new Error("consumer tree exceeds the bounded file count");
     }
@@ -68757,7 +68829,7 @@ function consumerContentEntries(root) {
 }
 function snapshotConsumerContentTree(root) {
   const entries = consumerContentEntries(root);
-  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
+  return Object.freeze({ content_tree_sha256: sha256Hex5(canonical2(entries)), file_count: entries.length });
 }
 function gitBlobOid(bytes, algorithm) {
   return (0, import_node_crypto4.createHash)(algorithm).update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
@@ -68803,12 +68875,12 @@ function snapshotOfficialConsumerGitTree(name, sourceRoot, destination) {
     const target = path116.join(destination, ...relative27.split("/"));
     fs97.mkdirSync(path116.dirname(target), { recursive: true, mode: 448 });
     fs97.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative27, sha256: sha256Hex4(bytes) });
+    contentEntries.push({ path: relative27, sha256: sha256Hex5(bytes) });
   }
   if (contentEntries.length === 0) throw new Error(`${name} consumer Git tree has no in-scope files`);
   contentEntries.sort((left, right) => left.path.localeCompare(right.path));
   const content = snapshotConsumerContentTree(destination);
-  const expectedHash = sha256Hex4(canonical2(contentEntries));
+  const expectedHash = sha256Hex5(canonical2(contentEntries));
   if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error(`${name} staged consumer bytes differ from Git HEAD`);
   return Object.freeze({
     schema_version: "guild.consumer_tree_identity.v1",
@@ -68836,7 +68908,7 @@ function snapshotPluginSourceContentTree(root) {
       const absolute = path116.join(directory, entry.name);
       if (entry.isSymbolicLink()) throw new Error(`source twin contains a symlink: ${relative27}`);
       if (entry.isDirectory()) visit(absolute, relative27);
-      else if (entry.isFile()) entries.push({ path: relative27, sha256: sha256Hex4(readRegularNoFollow(absolute, `source twin file ${relative27}`)) });
+      else if (entry.isFile()) entries.push({ path: relative27, sha256: sha256Hex5(readRegularNoFollow(absolute, `source twin file ${relative27}`)) });
       else throw new Error(`source twin contains a non-regular entry: ${relative27}`);
       if (entries.length > 1e5) throw new Error("source twin exceeds the bounded file count");
     }
@@ -68844,7 +68916,7 @@ function snapshotPluginSourceContentTree(root) {
   visit(physicalRoot, "");
   if (entries.length === 0) throw new Error("source twin is empty");
   entries.sort((left, right) => left.path.localeCompare(right.path));
-  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
+  return Object.freeze({ content_tree_sha256: sha256Hex5(canonical2(entries)), file_count: entries.length });
 }
 function validPluginSourceIdentity(value) {
   return isRecord7(value) && exactKeys2(value, ["schema_version", "repository", "source_commit", "source_tree", "content_tree_sha256", "file_count"]) && value.schema_version === "guild.plugin_source_identity.v1" && value.repository === PLUGIN_SOURCE_REPOSITORY && typeof value.source_commit === "string" && COMMIT2.test(value.source_commit) && typeof value.source_tree === "string" && COMMIT2.test(value.source_tree) && typeof value.content_tree_sha256 === "string" && SHA2562.test(value.content_tree_sha256) && typeof value.file_count === "number" && Number.isSafeInteger(value.file_count) && value.file_count > 0 && value.file_count <= 1e5;
@@ -68885,12 +68957,12 @@ function snapshotOfficialPluginSourceGitTree(sourceRoot, destination, expectedCo
     const target = path116.join(destination, ...relative27.split("/"));
     fs97.mkdirSync(path116.dirname(target), { recursive: true, mode: 448 });
     fs97.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative27, sha256: sha256Hex4(bytes) });
+    contentEntries.push({ path: relative27, sha256: sha256Hex5(bytes) });
   }
   if (contentEntries.length === 0) throw new Error("plugin source Git tree has no in-scope files");
   contentEntries.sort((left, right) => left.path.localeCompare(right.path));
   const content = snapshotPluginSourceContentTree(destination);
-  const expectedHash = sha256Hex4(canonical2(contentEntries));
+  const expectedHash = sha256Hex5(canonical2(contentEntries));
   if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error("staged plugin source bytes differ from Git");
   return Object.freeze({
     schema_version: "guild.plugin_source_identity.v1",
@@ -69039,7 +69111,7 @@ function sealActivatedWorkerRuntime(stageRoot, packageRoot, expectedPackage, nod
   const expectedWorker = expectedPackage.files.find((entry) => entry.path === workerRelative);
   if (expectedWorker === void 0) throw new Error(`attested package has no ${workerRelative}`);
   const workerBytes = readRegularNoFollow(path116.join(packageRoot, workerRelative), "activated-host worker bundle");
-  if (sha256Hex4(workerBytes) !== expectedWorker.sha256) throw new Error("activated-host worker bundle differs from the attested package");
+  if (sha256Hex5(workerBytes) !== expectedWorker.sha256) throw new Error("activated-host worker bundle differs from the attested package");
   const nodeBytes = readRegularNoFollow(nodeExecutable, "Node executable");
   const runtimeRoot = path116.join(stageRoot, "sealed-worker-runtime");
   const binRoot = path116.join(runtimeRoot, "bin");
@@ -69056,13 +69128,13 @@ function sealActivatedWorkerRuntime(stageRoot, packageRoot, expectedPackage, nod
       for (const name of fs97.readdirSync(sourceLibRoot).filter((entry) => /^libnode\.[0-9]+\.dylib$/.test(entry))) {
         const dependencyBytes = readRegularNoFollow(path116.join(sourceLibRoot, name), `Node runtime dependency ${name}`);
         writeExclusive(path116.join(libRoot, name), dependencyBytes, 256);
-        if (sha256Hex4(readRegularNoFollow(path116.join(libRoot, name), `sealed Node runtime dependency ${name}`)) !== sha256Hex4(dependencyBytes)) {
+        if (sha256Hex5(readRegularNoFollow(path116.join(libRoot, name), `sealed Node runtime dependency ${name}`)) !== sha256Hex5(dependencyBytes)) {
           throw new Error(`sealed Node runtime dependency ${name} differs from its verified source`);
         }
       }
     }
   }
-  if (sha256Hex4(readRegularNoFollow(sealedNode, "sealed Node executable")) !== sha256Hex4(nodeBytes) || sha256Hex4(readRegularNoFollow(sealedWorker, "sealed activated-host worker")) !== expectedWorker.sha256) {
+  if (sha256Hex5(readRegularNoFollow(sealedNode, "sealed Node executable")) !== sha256Hex5(nodeBytes) || sha256Hex5(readRegularNoFollow(sealedWorker, "sealed activated-host worker")) !== expectedWorker.sha256) {
     throw new Error("sealed activated-host runtime did not preserve verified bytes");
   }
   fsyncDirectory(binRoot);
@@ -69223,7 +69295,7 @@ function projectActivatedHostPublicEvidence(options) {
     external_attestation_verified: false,
     authorizes_promotion: false
   };
-  return Object.freeze({ public_evidence_sha256: sha256Hex4(canonical2(withoutHash)), ...withoutHash });
+  return Object.freeze({ public_evidence_sha256: sha256Hex5(canonical2(withoutHash)), ...withoutHash });
 }
 function hasForbiddenPublicKey(value) {
   if (Array.isArray(value)) return value.some(hasForbiddenPublicKey);
@@ -69257,10 +69329,10 @@ function verifyActivatedHostPublicEvidence(evidenceBytes, manifestBytes) {
     return refusal3("public_not_scrub_clean", "public evidence is not byte-clean under the canonical scrub policy");
   }
   const { public_evidence_sha256: evidenceId, ...withoutEvidenceId } = evidence3;
-  if (typeof evidenceId !== "string" || !SHA2562.test(evidenceId) || evidenceId !== sha256Hex4(canonical2(withoutEvidenceId))) return refusal3("public_evidence_hash_mismatch", "public evidence identity does not match its sanitized fields");
+  if (typeof evidenceId !== "string" || !SHA2562.test(evidenceId) || evidenceId !== sha256Hex5(canonical2(withoutEvidenceId))) return refusal3("public_evidence_hash_mismatch", "public evidence identity does not match its sanitized fields");
   const { manifest_sha256: manifestId, ...withoutManifestId } = manifest;
-  if (typeof manifestId !== "string" || !SHA2562.test(manifestId) || manifestId !== sha256Hex4(canonical2(withoutManifestId))) return refusal3("public_manifest_hash_mismatch", "public manifest identity does not match its fields");
-  if (manifest.evidence_file !== "activated-host-public-evidence.json" || manifest.file_count !== 1 || typeof manifest.evidence_sha256 !== "string" || !SHA2562.test(manifest.evidence_sha256) || manifest.evidence_sha256 !== sha256Hex4(evidenceBytes)) {
+  if (typeof manifestId !== "string" || !SHA2562.test(manifestId) || manifestId !== sha256Hex5(canonical2(withoutManifestId))) return refusal3("public_manifest_hash_mismatch", "public manifest identity does not match its fields");
+  if (manifest.evidence_file !== "activated-host-public-evidence.json" || manifest.file_count !== 1 || typeof manifest.evidence_sha256 !== "string" || !SHA2562.test(manifest.evidence_sha256) || manifest.evidence_sha256 !== sha256Hex5(evidenceBytes)) {
     return refusal3("public_manifest_binding_mismatch", "public manifest does not bind the sole evidence file bytes");
   }
   if (!validPublicConformance(evidence3.conformance)) {
@@ -69283,13 +69355,13 @@ function publishActivatedHostPublicEvidence(outDir, options) {
   const manifestWithoutHash = {
     schema_version: ACTIVATED_HOST_PUBLIC_MANIFEST_SCHEMA,
     evidence_file: "activated-host-public-evidence.json",
-    evidence_sha256: sha256Hex4(evidenceBytes),
+    evidence_sha256: sha256Hex5(evidenceBytes),
     file_count: 1,
     raw_artifacts_included: false,
     external_attestation_verified: false,
     authorizes_promotion: false
   };
-  const manifest = { manifest_sha256: sha256Hex4(canonical2(manifestWithoutHash)), ...manifestWithoutHash };
+  const manifest = { manifest_sha256: sha256Hex5(canonical2(manifestWithoutHash)), ...manifestWithoutHash };
   const manifestBytes = `${JSON.stringify(manifest, null, 2)}
 `;
   const manifestScan = redactShareableFile(manifestBytes, "provenance.json");
@@ -69441,7 +69513,7 @@ function snapshotSensitiveFileIdentity(target) {
       size: stats.size.toString(),
       ctime_ns: stats.ctimeNs.toString(),
       mtime_ns: stats.mtimeNs.toString(),
-      sha256: sha256Hex4(bytes)
+      sha256: sha256Hex5(bytes)
     });
   } catch (error) {
     throw new Error(`Codex auth material is unreadable or unsafe: ${error instanceof Error ? error.message : String(error)}`);
@@ -69601,7 +69673,7 @@ function captureActivatedHostConformance(options) {
       `--plugin-root ${safeToken2(prepared.packageRoot, "activated plugin root")}`,
       `--module-boundary-root ${safeToken2(stagedPluginSource, "module-boundary source root")}`,
       `--module-boundary-identity ${safeToken2(moduleBoundaryIdentityPath, "module-boundary identity")}`,
-      `--module-boundary-identity-sha256 ${sha256Hex4(moduleBoundaryIdentityBytes)}`,
+      `--module-boundary-identity-sha256 ${sha256Hex5(moduleBoundaryIdentityBytes)}`,
       `--consumer-root website=${safeToken2(activatedWebsite, "activated website root")}`,
       `--consumer-root benchmark=${safeToken2(activatedBenchmark, "activated benchmark root")}`,
       `--consumer-identities ${safeToken2(consumerIdentitiesPath, "consumer identities")}`,
@@ -69643,7 +69715,7 @@ function captureActivatedHostConformance(options) {
     const hostActivation = options.hostId === "codex-cli" ? codexSkillActivation(options.expectedPackage, prepared.packageRoot) : worker.host_activation;
     const activationCheck = validateHostActivation(hostActivation, options.hostId, options.release, options.capturedAt, options.expectedPackage, prepared.packageRoot);
     if (!activationCheck.ok) return failed2(activationCheck.code, activationCheck.detail, activationCheck);
-    const workerResultSha256 = sha256Hex4(workerBytes);
+    const workerResultSha256 = sha256Hex5(workerBytes);
     const sessionId = sessionIdFromTranscript(options.hostId, transcript);
     if (sessionId === null) return failed2("transcript_malformed", "host transcript carries no session/thread id");
     try {
@@ -69667,9 +69739,9 @@ function captureActivatedHostConformance(options) {
       scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
       challenge,
       activated_package_path: prepared.packageRoot,
-      worker_command_sha256: sha256Hex4(workerCommand),
+      worker_command_sha256: sha256Hex5(workerCommand),
       worker_result_sha256: workerResultSha256,
-      transcript_sha256: sha256Hex4(transcript),
+      transcript_sha256: sha256Hex5(transcript),
       session_id: sessionId,
       captured_at: options.capturedAt,
       evidence: worker.evidence,
@@ -69720,7 +69792,7 @@ function workerReceiptRefs(challenge) {
   const refs = {};
   for (let index = 0; index < NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length; index += 1) {
     const sequence = index + 1;
-    const commitment = sha256Hex4(`${challenge}|${NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]}|${sequence}`).slice(0, 16);
+    const commitment = sha256Hex5(`${challenge}|${NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]}|${sequence}`).slice(0, 16);
     refs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]] = `guild.receipt_ref.v1:activated-${challenge.slice(0, 12)}#${sequence}@nec1:${commitment}`;
   }
   return refs;
@@ -69927,7 +69999,7 @@ function verifyClaudeTranscript(rows, receipt2, expectedRelease) {
     if (row.type === "assistant" && isRecord7(row.message)) {
       for (const content of contentRows(row.message)) {
         if (content.type === "tool_use") {
-          if (initCount !== 1 || toolUseId !== null || content.name !== "Bash" || typeof content.id !== "string" || !isRecord7(content.input) || typeof content.input.command !== "string" || sha256Hex4(content.input.command) !== receipt2.worker_command_sha256) return refusal3("host_command_unproven", "Claude executed an additional, out-of-order, or mismatched tool command");
+          if (initCount !== 1 || toolUseId !== null || content.name !== "Bash" || typeof content.id !== "string" || !isRecord7(content.input) || typeof content.input.command !== "string" || sha256Hex5(content.input.command) !== receipt2.worker_command_sha256) return refusal3("host_command_unproven", "Claude executed an additional, out-of-order, or mismatched tool command");
           toolUseId = content.id;
         }
         if (content.type === "text") {
@@ -69984,7 +70056,7 @@ function verifyCodexTranscript(rows, receipt2) {
     }
     if ((row.type === "item.started" || row.type === "item.completed") && isRecord7(row.item) && row.item.type === "command_execution") {
       const item = row.item;
-      if (threadCount !== 1 || skillProbeCount !== 1 || typeof item.id !== "string" || typeof item.command !== "string" || sha256Hex4(unwrapCodexCommand(item.command)) !== receipt2.worker_command_sha256) return refusal3("host_command_unproven", "Codex executed an additional, out-of-order, or mismatched command");
+      if (threadCount !== 1 || skillProbeCount !== 1 || typeof item.id !== "string" || typeof item.command !== "string" || sha256Hex5(unwrapCodexCommand(item.command)) !== receipt2.worker_command_sha256) return refusal3("host_command_unproven", "Codex executed an additional, out-of-order, or mismatched command");
       if (commandId !== null && commandId !== item.id) return refusal3("host_command_unproven", "Codex transcript contains more than one command execution");
       commandId = item.id;
     }
@@ -70070,8 +70142,8 @@ function verifyActivatedHostConformanceReceipt(options) {
   if (!activationCheck.ok) return activationCheck;
   const { capture_id: captureId, ...withoutId } = receipt2;
   if (captureId !== activatedHostCaptureId(withoutId)) return refusal3("capture_id_mismatch", "receipt bytes do not match their capture id");
-  if (sha256Hex4(options.transcript) !== receipt2.transcript_sha256) return refusal3("transcript_hash_mismatch", "transcript bytes do not match the receipt");
-  if (sha256Hex4(options.workerResult) !== receipt2.worker_result_sha256) return refusal3("worker_result_hash_mismatch", "worker result bytes do not match the receipt");
+  if (sha256Hex5(options.transcript) !== receipt2.transcript_sha256) return refusal3("transcript_hash_mismatch", "transcript bytes do not match the receipt");
+  if (sha256Hex5(options.workerResult) !== receipt2.worker_result_sha256) return refusal3("worker_result_hash_mismatch", "worker result bytes do not match the receipt");
   let worker;
   try {
     worker = JSON.parse(options.workerResult);
@@ -70275,7 +70347,7 @@ function runWorkerCli(argv) {
   const consumerIdentities = JSON.parse(readRegularNoFollow(path116.resolve(cliValue(argv, "--consumer-identities")), "consumer identities").toString("utf8"));
   if (!validConsumerTreeSet(consumerIdentities)) throw new Error("--consumer-identities must bind the official website and benchmark trees");
   const moduleBoundaryIdentityBytes = readRegularNoFollow(path116.resolve(cliValue(argv, "--module-boundary-identity")), "module-boundary identity");
-  if (argv.includes("--module-boundary-identity-sha256") && sha256Hex4(moduleBoundaryIdentityBytes) !== cliValue(argv, "--module-boundary-identity-sha256")) {
+  if (argv.includes("--module-boundary-identity-sha256") && sha256Hex5(moduleBoundaryIdentityBytes) !== cliValue(argv, "--module-boundary-identity-sha256")) {
     throw new Error("--module-boundary-identity bytes do not hash to the command-bound digest");
   }
   const moduleBoundaryIdentity = JSON.parse(moduleBoundaryIdentityBytes.toString("utf8"));
@@ -70318,7 +70390,7 @@ function runWorkerCli(argv) {
   const bytes = `${JSON.stringify(payload, null, 2)}
 `;
   writeExclusive(path116.resolve(cliValue(argv, "--out")), bytes, 384);
-  process.stdout.write(`${result3.marker}:RESULT_SHA256:${sha256Hex4(bytes)}
+  process.stdout.write(`${result3.marker}:RESULT_SHA256:${sha256Hex5(bytes)}
 `);
   return 0;
 }

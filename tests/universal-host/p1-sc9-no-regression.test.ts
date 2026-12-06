@@ -47,7 +47,7 @@ import {
   makeAdvisoryRecord,
   validateAdvisoryRecord,
   DEFAULT_ADVISORY_SUBSTRATE,
-} from "../../scripts/lib/advisory-record";
+} from "../../src/domains/review";
 
 describe("P1 SC-9 — L0 contract surfaces BEHAVE (not just exist) after L7–L11 edits", () => {
   it("host-registry: validator accepts a real row, rejects an empty object; 24 canonical ids", () => {
@@ -206,7 +206,7 @@ describe("P1 SC-9 — the routing surfaces the SC-4 A/B pins BEHAVE", () => {
 // ── (3) pre-existing L6 contract surfaces still RESOLVE and BEHAVE ───────────
 
 import { normalizeJson, normalizeText } from "../../scripts/lib/equivalence-contract";
-import { findContract } from "../../scripts/lib/result-contracts";
+import { findContract } from "../../src/domains/review";
 import { checkCoverage } from "../../scripts/lib/parity-contract";
 
 describe("P1 SC-9 — pre-existing L6 contract surfaces still behave (adding P1 files cannot shadow them)", () => {
