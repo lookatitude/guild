@@ -10915,12 +10915,42 @@ var init_permission_policy_schema = __esm({
 });
 
 // src/domains/config/policy/permission-policy.ts
+var RUNTIME_DEFAULT_CONFIG;
 var init_permission_policy = __esm({
   "src/domains/config/policy/permission-policy.ts"() {
     init_settings_reader();
     init_permission_policy_schema();
     init_launch_mode();
     init_host_registry();
+    RUNTIME_DEFAULT_CONFIG = Object.freeze({
+      auto_approve: Object.freeze([]),
+      bypass_permissions_policy: "audit"
+    });
+  }
+});
+
+// src/domains/config/capability/project-definition-ref.ts
+var DEFINITION_KINDS, DEFINITION_KIND_SET, DEFINITION_LAYERS, DEFINITION_LAYER_SET, REF_VERIFICATION_FAILURES;
+var init_project_definition_ref = __esm({
+  "src/domains/config/capability/project-definition-ref.ts"() {
+    init_state();
+    DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
+    DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
+    DEFINITION_LAYERS = Object.freeze([
+      "plugin-shipped",
+      "dot-claude-agents",
+      "project-guild",
+      "umbrella-guild"
+    ]);
+    DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
+    REF_VERIFICATION_FAILURES = Object.freeze([
+      /** The ref itself is malformed → transport `invalid_request`. */
+      "invalid_ref",
+      /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
+      "hash_mismatch",
+      /** The definition could not be read at `relative_path` → transport `capability_absent`. */
+      "bytes_absent"
+    ]);
   }
 });
 
@@ -10985,6 +11015,7 @@ var init_config2 = __esm({
     init_remote_store_policy();
     init_launch_mode();
     init_permission_policy();
+    init_project_definition_ref();
   }
 });
 

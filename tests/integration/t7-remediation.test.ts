@@ -560,7 +560,8 @@ describe("T7-M4 - the exact-key confirmation arbiter is wired and never leaks ap
     // src/domains/config/index.ts. What must stay true is that the REAL arbiter
     // API is imported, not merely that some path matches, so pin the named
     // bindings inside that exact import statement.
-    const capabilityImport = /import\s*\{([\s\S]*?)\}\s*from\s*"\.\.\/config";/.exec(gateSrc);
+    // The gate and the arbiter are both security policy rows; the gate imports its sibling.
+    const capabilityImport = /import\s*\{([\s\S]*?)\}\s*from\s*"\.\/confirmation-arbiter";/.exec(gateSrc);
     expect(capabilityImport).not.toBeNull();
     const importedNames = String(capabilityImport?.[1] ?? "");
     for (const api of ["claimPrompt", "createRunLocalState", "recordDecision", "decisionFor"]) {
@@ -572,10 +573,12 @@ describe("T7-M4 - the exact-key confirmation arbiter is wired and never leaks ap
     );
     expect(productionSrc).toMatch(/claimConfirmation\(/);
     // ...and the launcher BLOCKS on an undecided required confirmation.
-    const launcherSrc = fs.readFileSync(
-      path.resolve(__dirname, "../../src/runtime/cli/agent-team-launcher.ts"),
-      "utf8",
-    );
+    const cliDir = path.resolve(__dirname, "../../src/runtime/cli");
+    const launcherSrc = fs
+      .readdirSync(cliDir)
+      .filter((f) => /^agent-team-launcher(-[a-z]+)?\.ts$/.test(f))
+      .map((f) => fs.readFileSync(path.join(cliDir, f), "utf8"))
+      .join("\n");
     expect(launcherSrc).toMatch(/confirmation_required/);
   });
 });

@@ -86,7 +86,7 @@ import {
   validateProjectDefinitionRefV1,
   type DefinitionLayer,
   type ProjectDefinitionRefV1,
-} from "../../../src/domains/dispatch/index";
+} from "../../../src/domains/config/index";
 import {
   hashSpecialistProfile,
   hashSpecialistType,

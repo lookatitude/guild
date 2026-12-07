@@ -7,11 +7,7 @@ import {
   verifyAgainstTip,
   type AdoptionManifestV1,
 } from "../../../src/domains/dispatch/index";
-import {
-  PROJECT_DEFINITION_REF_SCHEMA,
-  validateProjectDefinitionRefV1,
-  type ProjectDefinitionRefV1,
-} from "../../../src/domains/dispatch/index";
+import { PROJECT_DEFINITION_REF_SCHEMA, validateProjectDefinitionRefV1, type ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
 import { parseFrontmatter } from "../frontmatter";
 import { inlineSpecialistIdentity } from "./inline-specialist-identity";
 import { resolvePluginRoot } from "../../../src/domains/kernel";

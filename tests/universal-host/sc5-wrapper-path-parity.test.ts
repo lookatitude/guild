@@ -20,6 +20,8 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
+// Loading src/adapters provides the kernel rung-env port planWrapperInvocation reads.
+import "../../src/adapters";
 import {
   CLAUDE_CAPABILITIES,
   CODEX_CAPABILITIES,

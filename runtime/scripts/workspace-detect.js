@@ -9631,6 +9631,31 @@ var HOST_MODE_SET = new Set(HOST_MODES2);
 var GUILD_GATE_SET = new Set(GUILD_GATES);
 var BYPASS_SET = new Set(BYPASS_POLICIES);
 
+// src/domains/config/policy/permission-policy.ts
+var RUNTIME_DEFAULT_CONFIG = Object.freeze({
+  auto_approve: Object.freeze([]),
+  bypass_permissions_policy: "audit"
+});
+
+// src/domains/config/capability/project-definition-ref.ts
+var DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
+var DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
+var DEFINITION_LAYERS = Object.freeze([
+  "plugin-shipped",
+  "dot-claude-agents",
+  "project-guild",
+  "umbrella-guild"
+]);
+var DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
+var REF_VERIFICATION_FAILURES = Object.freeze([
+  /** The ref itself is malformed → transport `invalid_request`. */
+  "invalid_ref",
+  /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
+  "hash_mismatch",
+  /** The definition could not be read at `relative_path` → transport `capability_absent`. */
+  "bytes_absent"
+]);
+
 // src/runtime/cli/workspace-detect.ts
 function parseArgs(argv) {
   let cwd;

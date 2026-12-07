@@ -121,10 +121,10 @@ export interface RuntimePermissionConfig {
 }
 
 /** The baseline default — byte-identical inputs to the L0 BASELINE_DEFAULT_CONFIG. */
-export const RUNTIME_DEFAULT_CONFIG: RuntimePermissionConfig = {
-  auto_approve: [],
-  bypass_permissions_policy: "audit",
-};
+export const RUNTIME_DEFAULT_CONFIG: RuntimePermissionConfig = Object.freeze({
+  auto_approve: Object.freeze([]) as unknown as string[],
+  bypass_permissions_policy: "audit" as const,
+});
 
 // ---------------------------------------------------------------------------
 // auto_approve token vocabulary → phase migration (F2)

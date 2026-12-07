@@ -804,7 +804,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-06 (3.4 teams move): team-compose, execute-plan, plan, quality and
   // operations name the src/domains/teams and src/runtime/cli paths.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "309167554bc175968b472a93e77d36a64ac16378",
+  // Re-ratified 2026-12-06 (3.4 dispatch move): execute-plan and team-compose name the
+  // src/domains/dispatch, src/domains/kernel/ports and src/runtime/cli paths.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "5ef08256578bd7ed3c48444f3ca4fed6e9d1daee",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

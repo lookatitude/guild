@@ -37,7 +37,7 @@ import {
   layerAgreesWithPath,
   validateProjectDefinitionRefV1,
   type ProjectDefinitionRefV1,
-} from "./project-definition-ref";
+} from "../../config/index";
 
 // ── Fixture builders ────────────────────────────────────────────────────────
 // `H` takes a HEX character: a `content_hash` that is not `sha256:<64 hex>` is

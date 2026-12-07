@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { buildPrompt } from "../../config/index";
 import type { AdapterResolver, PaneAdapter, LaunchMode, ParsedTmuxCommand, RunFn, Specialist, GuildDispatchDescriptor } from "./team-backend";
-import type { ProjectDefinitionRefV1 } from "./project-definition-ref";
+import type { ProjectDefinitionRefV1 } from "../../config/index";
 import { defaultRun, dispatchModelForSpecialist, dispatchModelParamsForSpecialist, DISPATCH_PRODUCER_ENV, DISPATCH_PRODUCER_TOKEN, resolvedSpecialistCapabilityScope, specialistDispatchKey } from "./team-backend";
 import type { HostKind } from "../../config/index";
 import { packageIdentityPort, type VerifiedReleaseIdentity as ReleasePackageIdentityV1 } from "../../kernel";
