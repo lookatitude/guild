@@ -279,7 +279,10 @@ describe("scaffold and notes", () => {
 
   it("the release notes tell a team to upgrade the plugin everywhere before committing a layout 3 root", () => {
     const changelog = fs.readFileSync(path.join(PLUGIN, "CHANGELOG.md"), "utf8");
-    const unreleased = changelog.slice(changelog.indexOf("## [Unreleased]"), changelog.indexOf("\n## [", changelog.indexOf("## [Unreleased]") + 1));
-    expect(unreleased).toContain("Upgrade the plugin everywhere before anyone commits a layout 3");
+    // Layout 3 ships in 3.4.0, so its upgrade notes live in that release section.
+    const start = changelog.indexOf("## [3.4.0]");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const section = changelog.slice(start, changelog.indexOf("\n## [", start + 1));
+    expect(section).toContain("Upgrade the plugin everywhere before anyone commits a layout 3");
   });
 });
