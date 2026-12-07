@@ -98176,11 +98176,10 @@ function normalisePath(p) {
 function loadInventoryAllowList() {
   const inventoryPath = path197.resolve(
     __dirname,
-    // __dirname = <repo>/src/domains/dispatch; three `..` reach the repo root:
-    // dispatch → domains → src → <repo>. Overshooting lands on the umbrella
-    // parent — a path that does not exist in a standalone plugin checkout, so the
+    // __dirname = <repo>/src/domains/dispatch/communication; four `..` reach the
+    // repo root. A wrong depth resolves to a path that does not exist, so the
     // allow-list would silently never load.
-    "../../..",
+    "../../../..",
     `${GUILD_DIR_NAME}/initiatives/active/communication-format-standardization/yaml-reader-inventory.json`
   );
   try {
