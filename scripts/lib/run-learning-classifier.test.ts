@@ -28,7 +28,7 @@ describe("R11 run learning classifier", () => {
       summary: "Review broker loses progress when host adapter dispatch falls back",
       details: "The flow is broken for all hosts when the review broker receives no activity receipts.",
       evidence_refs: ["plugin/scripts/lib/review-progress.ts:44"],
-      affected_artifacts: ["plugin/scripts/lib/host-adapter-factory.ts"],
+      affected_artifacts: ["plugin/src/adapters/core/host-adapter-factory.ts"],
     };
     const out = classifyRunLearning(finding);
     expect(out.level).toBe("plugin");

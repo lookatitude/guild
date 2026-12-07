@@ -17,23 +17,12 @@
       "desktop-app-smoke",
       "verify-desktop-app-smoke",
       "write-host-capability",
-      "lib/degradation-trace",
       "lib/guild-run-wrapper",
-      "lib/host-adapter-factory",
       "lib/host-headless-argv",
-      "lib/host-public-state",
-      "lib/host-run-envelope",
-      "lib/host-smoke-store",
-      "lib/isolated-host-install",
-      "lib/mixed-host-contracts",
       "lib/pane-adapter",
-      "lib/support-matrix",
       "host-smoke",
       "generate-support-matrix",
       "check-host-mcp-claims"
-    ],
-    "script_id_prefixes": [
-      "lib/host-adapters/"
     ]
   }
 }

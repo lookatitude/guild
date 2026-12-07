@@ -89625,12 +89625,12 @@ var CODEX_SEAM_ADAPTERS = Object.freeze({
   "debug-models": codexDebugModelsAdapter
 });
 
-// src/adapters/host-adapter-boundary.ts
+// src/adapters/core/host-adapter-boundary.ts
 init_config2();
 init_config2();
 init_config2();
 
-// src/adapters/host-capability-snapshot.ts
+// src/adapters/core/host-capability-snapshot.ts
 var import_node_crypto6 = require("node:crypto");
 init_kernel();
 init_config2();
@@ -89855,7 +89855,7 @@ function createHostCapabilitySnapshotStore() {
 }
 var DEFAULT_STORE = createHostCapabilitySnapshotStore();
 
-// src/adapters/host-event-normalizer.ts
+// src/adapters/core/host-event-normalizer.ts
 init_config2();
 init_config2();
 var HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
@@ -90087,7 +90087,7 @@ function normalizeHostEvent(host, nativeEvent) {
   });
 }
 
-// src/adapters/host-adapter-boundary.ts
+// src/adapters/core/host-adapter-boundary.ts
 var HOST_ADAPTER_BOUNDARY_SCHEMA = "guild.host_adapter_boundary.v1";
 var HOST_ENTRY_POINT_SCHEMA = "guild.host_entry_point.v1";
 var HOST_RUNTIME_BINDING_SCHEMA = "guild.host_runtime_binding.v1";
@@ -90344,7 +90344,7 @@ function bindHostRuntimeAdapter(request) {
   });
 }
 
-// src/adapters/host-adapter-conformance-evaluator.ts
+// src/adapters/core/host-adapter-conformance-evaluator.ts
 init_lifecycle();
 var MH03_CONFORMANCE_OWNER_KEY = "W2/MH-03";
 var MH03_AUTHENTICATION_FAILURE_REASON_CODE = "authentication_failed";
@@ -93620,7 +93620,7 @@ function readVerifiedReleasePackageIdentity(packageRoot) {
 }
 providePackageIdentityPort({ readVerifiedReleasePackageIdentity, readVerifiedNativeClaudePackageIdentity });
 
-// src/adapters/rung-matrix.ts
+// src/adapters/core/rung-matrix.ts
 init_config2();
 init_dispatch();
 init_kernel();
@@ -98190,7 +98190,7 @@ var map_default20 = {
   }
 };
 
-// src/adapters/maps.ts
+// src/adapters/core/maps.ts
 var REGISTER_KINDS = Object.freeze(["plugin-manifest", "json-hooks-file", "module-shim", "none"]);
 var DECODE_FIELDS = Object.freeze(["session_key", "cwd", "tool", "input", "result", "call_id", "agent_id"]);
 var PAIR_LEVELS = Object.freeze(["declared", "documented", "verified"]);
@@ -98218,7 +98218,7 @@ var ADAPTER_MAPS = Object.freeze({
   aider: map_default2
 });
 
-// src/adapters/rung-matrix.ts
+// src/adapters/core/rung-matrix.ts
 var LOCK = ADAPTER_LOCK;
 var MAPS = ADAPTER_MAPS;
 var ROWS = (() => {
@@ -98253,10 +98253,10 @@ function rungPlanForFamily(family, opts) {
   return resolveRungPlan(rungRowForFamily(family), opts);
 }
 
-// src/adapters/host-evidence.ts
+// src/adapters/core/host-evidence.ts
 var PAIR_DECISIONS = Object.freeze(["observe", "deny", "ask", "input_patch", "context", "banner", "block", "exit_code"]);
 
-// src/adapters/session-start.ts
+// src/adapters/core/projection.ts
 init_kernel();
 function projectSurfaces(hostFamily, opts) {
   const row = rungRowForFamily(hostFamily);
@@ -98273,14 +98273,15 @@ function projectSurfaces(hostFamily, opts) {
 }
 provideRungEnvPort((host) => projectSurfaces(host, { verify_check_available: false }).env);
 
-// src/adapters/managed-node-process.ts
+// src/adapters/core/managed-node-process.ts
 var import_node_child_process6 = require("node:child_process");
 var fs129 = __toESM(require("node:fs"));
 var path145 = __toESM(require("node:path"));
 var net2 = __toESM(require("node:net"));
 var import_node_crypto9 = require("node:crypto");
+init_state();
 
-// src/adapters/managed-claude.ts
+// src/adapters/core/managed-claude.ts
 var fs128 = __toESM(require("node:fs"));
 var import_node_child_process5 = require("node:child_process");
 var path144 = __toESM(require("node:path"));
@@ -98298,7 +98299,7 @@ var MANAGED_CLAUDE_PROFILE = Object.freeze({
   profile: "single_response_no_tools"
 });
 function resolveManagedClaudeProfile(options = {}) {
-  const dirs = (options.path ?? process.env.PATH ?? "").split(path144.delimiter).filter((dir) => path144.isAbsolute(dir));
+  const dirs = (options.path ?? envVar("PATH") ?? "").split(path144.delimiter).filter((dir) => path144.isAbsolute(dir));
   const home = options.home ?? os8.homedir();
   if (home && path144.isAbsolute(home)) dirs.push(path144.join(home, ".local", "bin"));
   for (const dir of dirs) {
@@ -98321,7 +98322,10 @@ function buildManagedClaudeLaunch(input, profile = resolveManagedClaudeProfile()
   if (input.host_id !== p.host_id || input.model !== p.model || !path144.isAbsolute(input.sourceRoot) || fs128.realpathSync(input.sourceRoot) !== input.sourceRoot || typeof input.brief !== "string" || Buffer.byteLength(input.brief) > 4096 || !Number.isFinite(input.max_usd) || input.max_usd <= 0 || input.qualification === "probe" && input.max_usd > 0.01 || !Number.isSafeInteger(input.max_duration_ms) || input.max_duration_ms < 1 || input.qualification === "probe" && input.max_duration_ms > 3e4 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.native_session_id) || !["run.start", "run.rerun", "run.resume"].includes(input.operation)) throw new Error("Managed native profile refused");
   if (fs128.realpathSync(p.binary) !== p.binary || "sha256:" + (0, import_node_crypto8.createHash)("sha256").update(fs128.readFileSync(p.binary)).digest("hex") !== p.binary_sha256) throw new Error("Managed native binary pin changed");
   const env = {};
-  for (const key of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ"]) if (process.env[key] !== void 0) env[key] = process.env[key];
+  for (const key of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ"]) {
+    const value = envVar(key);
+    if (value !== void 0) env[key] = value;
+  }
   const settings = { disableAllHooks: true, enabledPlugins: {}, autoMemoryEnabled: false };
   const args = ["--print", "--output-format", "stream-json", "--verbose", "--model", p.model, "--max-budget-usd", String(input.max_usd), "--tools", "", "--permission-mode", "dontAsk", "--permission-prompts", "none", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--no-chrome", "--prompt-suggestions", "false", "--disable-slash-commands", "--safe-mode", "--restricted", "--setting-sources", "", "--settings", JSON.stringify(settings), "--system-prompt", "Reply to the supplied qualification brief in one short response. No tools, delegation, background work or project instructions. This response does not complete a Guild workflow or gate.", input.operation === "run.resume" ? "--resume" : "--session-id", input.native_session_id, "--", input.brief];
   return { binary: p.binary, binary_sha256: p.binary_sha256, args, cwd: input.sourceRoot, env, max_duration_ms: input.max_duration_ms, classification: input.qualification === "probe" ? "qualification_probe" : "qualified_host", host_id: p.host_id, model: p.model, max_usd: input.max_usd, strict_usd_qualified: false, operation: input.operation, profile: p.profile, budget_mode: "native_estimated_spend_threshold", native_threshold_qualified: true, policy_sha256: p.policy_sha256, native_session_id: input.native_session_id, native_cost_baseline_usd: input.baseline_usd ?? 0, leave_resumable: true };
@@ -98355,7 +98359,7 @@ function createManagedClaudeRuntime(input) {
     };
     for (const proof of proofs) {
       if (!["run.start", "run.rerun"].includes(proof.operation) || !/^run-[0-9]{8}-[0-9]{6}-[a-z0-9][a-z0-9-]*$/.test(proof.run_id) || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(proof.attempt_id) || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(proof.operation_id) || !hash3(proof.preview_hash)) throw new Error("Qualified operation identity invalid");
-      const base = ".guild/runs/" + proof.run_id, operationBase = ".guild/artifacts/operations/" + proof.operation_id;
+      const base = `${GUILD_DIR_NAME}/runs/` + proof.run_id, operationBase = `${GUILD_DIR_NAME}/artifacts/operations/` + proof.operation_id;
       const launch = read(sourceRoot, base + "/launch.json", proof.launch_sha256), outcome = read(sourceRoot, base + "/attempts/" + proof.attempt_id + "/outcome.json", proof.outcome_sha256), intent = read(sourceRoot, base + "/attempts/" + proof.attempt_id + "/intent.json", proof.intent_sha256), approval = read(sourceRoot, operationBase + "/approval.json", proof.approval_sha256), receipt2 = read(sourceRoot, operationBase + "/receipt.json", proof.receipt_sha256);
       const journal = read(privateBase, stackRelative + "operations/" + proof.operation_id + ".json"), runtime = stackContained(privateBase, stackRelative + "managed"), request = readManagedWorkerRequest(runtime, proof.attempt_id), claim = readManagedAttempt(runtime, proof.attempt_id), accepted = readManagedWorkerAcceptance(runtime, claim.identity), admission2 = read(runtime, proof.attempt_id + ".admission.json", proof.admission_sha256), preview = journal.preview;
       if (journal.schema_version !== "guild.stack.managed_operation_journal.v1" || !same(journal.identity, claim.identity) || !same(request.identity, claim.identity) || !same(journal.launch, request.launch) || !same(journal.worker, request.worker) || journal.stage?.root !== sourceRoot || journal.stage?.run_id !== proof.run_id || journal.attempt_id !== proof.attempt_id || preview?.schema_version !== "guild.stack.operation-preview.v1" || preview.operation !== proof.operation || preview.operation_id !== proof.operation_id || preview.source_id !== authorization.source_id || preview.preview_hash !== proof.preview_hash || stackPreviewHash(preview) !== proof.preview_hash || preview.diff?.length !== 1 || preview.diff[0].after_hash !== stackHash(stackCanonical(stackManagedReview(journal, preview.policy.reason)))) throw new Error("Qualified reviewed C4/private attempt chain differs");
@@ -98371,11 +98375,11 @@ function createManagedClaudeRuntime(input) {
       } else {
         const parent = launch.parent_run;
         if (!parent || parent.source_id !== authorization.source_id || parent.kind !== "run" || parent.id === proof.run_id || !hash3(parent.revision) || !same(preview.targets, [parent])) throw new Error("Rerun proof requires its exact distinct reviewed parent");
-        read(sourceRoot, ".guild/runs/" + parent.id + "/run.yaml");
-        const parentLaunch = read(sourceRoot, ".guild/runs/" + parent.id + "/launch.json");
+        read(sourceRoot, `${GUILD_DIR_NAME}/runs/` + parent.id + "/run.yaml");
+        const parentLaunch = read(sourceRoot, `${GUILD_DIR_NAME}/runs/` + parent.id + "/launch.json");
         if (parentLaunch.source_id !== authorization.source_id || parentLaunch.run_id !== parent.id || typeof parentLaunch.native_session_id !== "string" || parentLaunch.native_session_id === launch.native_session_id) throw new Error("Rerun must preserve parent and use a fresh native session");
         if (launch.parent_attempt_id !== null) {
-          const parentIntent = read(sourceRoot, ".guild/runs/" + parent.id + "/attempts/" + launch.parent_attempt_id + "/intent.json");
+          const parentIntent = read(sourceRoot, `${GUILD_DIR_NAME}/runs/` + parent.id + "/attempts/" + launch.parent_attempt_id + "/intent.json");
           if (parentIntent.source_id !== authorization.source_id || parentIntent.run_id !== parent.id || parentIntent.attempt_id !== launch.parent_attempt_id) throw new Error("Rerun parent attempt ownership differs");
         }
       }
@@ -98452,7 +98456,7 @@ function loadManagedClaudeRuntime(sourceRoot, packageRoot, validate2) {
   return createManagedClaudeRuntime({ sourceRoot, packageRoot, authorizationFile: file, validate: validate2 });
 }
 
-// src/adapters/managed-node-process.ts
+// src/adapters/core/managed-node-process.ts
 init_lifecycle();
 function digest(file) {
   return "sha256:" + (0, import_node_crypto9.createHash)("sha256").update(fs129.readFileSync(file)).digest("hex");
@@ -98519,7 +98523,10 @@ function launchManagedWorker(runtime, identity, worker) {
     fs129.closeSync(fd);
   }
   const env = {};
-  for (const name of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "GUILD_STATE_HOME", "XDG_STATE_HOME"]) if (process.env[name] !== void 0) env[name] = process.env[name];
+  for (const name of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "GUILD_STATE_HOME", "XDG_STATE_HOME"]) {
+    const value = envVar(name);
+    if (value !== void 0) env[name] = value;
+  }
   const child = (0, import_node_child_process6.spawn)(worker.node_binary, [worker.entry, "--runtime", runtime, "--attempt", identity.attempt_id], { cwd: request.sourceRoot, env, shell: false, detached: true, stdio: "ignore" });
   child.once("error", () => {
   });

@@ -2,7 +2,7 @@ import { it, expect } from "bun:test";
 import * as fs from "node:fs";import * as os from "node:os";import * as path from "node:path";import{execFileSync}from"node:child_process";
 import { StackFacade, stackCanonical, readManagedWorkerRequest, runManagedWorker, recordManagedWorkerAcceptance } from "../../src/domains/lifecycle";
 import { StackScope, stackHash } from "../../src/domains/state";import{stackValidator}from"../../scripts/lib/stack-contract-validator";
-import{buildManagedClaudeLaunch,createManagedClaudeRuntime,createManagedClaudeParser,MANAGED_CLAUDE_PROFILE as pinnedProfile}from"../../src/adapters/managed-claude";
+import{buildManagedClaudeLaunch,createManagedClaudeRuntime,createManagedClaudeParser,MANAGED_CLAUDE_PROFILE as pinnedProfile}from"../../src/adapters/core/managed-claude";
 import { createHash } from "node:crypto";
 import { afterAll } from "bun:test";
 // A fixture host binary bound into the profile seam: the synthetic contract never needs the operator's pinned Claude build.

@@ -44,7 +44,7 @@ import {
 } from "../../src/domains/config";
 import { normalizeHostId, registryIdToCanonicalHostKind } from "../../src/domains/config";
 import { buildAdapters } from "../../src/domains/dispatch";
-import { createAgentsFileAdapter } from "../../scripts/lib/host-adapters/agents-file";
+import { createAgentsFileAdapter } from "../../src/adapters/agents/agents-file";
 import { DERIVED_HOST_CAPABILITY_ROWS } from "../../src/domains/config";
 import type { HostKind } from "../../src/domains/config";
 import { DOCUMENTED_HOSTS } from "../../src/domains/distribution";

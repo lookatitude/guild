@@ -74619,7 +74619,7 @@ function runSelfUpdate(opts) {
 // scripts/guild-run.ts
 init_review();
 
-// scripts/lib/host-run-envelope.ts
+// src/adapters/core/host-run-envelope.ts
 function isObj5(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
@@ -74749,14 +74749,15 @@ function sumUsage(parts) {
   return { usage: usage2, complete: parts.every((p) => p !== null) };
 }
 
-// scripts/lib/host-adapter-factory.ts
+// src/adapters/core/host-adapter-factory.ts
 init_config2();
 init_config2();
 init_config2();
 
-// scripts/lib/host-adapters/agents-file.ts
+// src/adapters/agents/agents-file.ts
 init_config2();
 init_config2();
+init_state();
 var HOST_ID = "agents-file";
 var ENTRY = HOST_REGISTRY_ROWS[HOST_ID];
 function runtimeReceipts2(host) {
@@ -74836,7 +74837,7 @@ function createAgentsFileAdapter(entry = ENTRY) {
         "collect",
         "degraded",
         "agents-file collection depends on the consuming host writing Guild artifacts",
-        { request: request ?? {}, artifact_roots: [".guild/runs"] },
+        { request: request ?? {}, artifact_roots: [`${GUILD_DIR_NAME}/runs`] },
         resolveRung("session", HOST_ID)
       );
     },
@@ -74892,18 +74893,19 @@ function createAgentsFileAdapter(entry = ENTRY) {
         "memory",
         "degraded",
         "agents-file uses shared .guild memory through the consuming host",
-        { mode: request.mode, primary: { transport: "filesystem-bm25", root: ".guild" } },
+        { mode: request.mode, primary: { transport: "filesystem-bm25", root: GUILD_DIR_NAME } },
         resolveRung("semantic_tool", HOST_ID)
       );
     }
   };
 }
 
-// scripts/lib/host-adapters/app-host.ts
+// src/adapters/core/app-host.ts
 init_config2();
 init_config2();
 init_knowledge();
 init_review();
+init_state();
 var APP_HOSTS = Object.freeze([
   "claude-code-app",
   "claude-code-web",
@@ -75079,7 +75081,7 @@ function createAppHostAdapter(hostId, entry = HOST_REGISTRY_ROWS[hostId]) {
           request: request ?? {},
           support_state: behavior.supportState,
           instruction_file: "AGENTS.md",
-          guild_state_root: ".guild",
+          guild_state_root: GUILD_DIR_NAME,
           guidance: behavior.guidance
         },
         resolveRung("session", hostId)
@@ -75109,7 +75111,7 @@ function createAppHostAdapter(hostId, entry = HOST_REGISTRY_ROWS[hostId]) {
         origin_host: hostId,
         support_state: behavior.dispatchMode,
         task_run: request.taskRun,
-        queue_path: `.guild/runs/<run-id>/app-queue/${hostId}.json`,
+        queue_path: `${GUILD_DIR_NAME}/runs/<run-id>/app-queue/${hostId}.json`,
         guidance: behavior.guidance
       };
       return result4(
@@ -75130,7 +75132,7 @@ function createAppHostAdapter(hostId, entry = HOST_REGISTRY_ROWS[hostId]) {
         {
           request: request ?? {},
           support_state: behavior.dispatchMode,
-          artifact_roots: [".guild/runs", ".guild/context", ".guild/runs/<run-id>/app-queue"]
+          artifact_roots: [`${GUILD_DIR_NAME}/runs`, `${GUILD_DIR_NAME}/context`, `${GUILD_DIR_NAME}/runs/<run-id>/app-queue`]
         },
         resolveRung("session", hostId)
       );
@@ -75175,7 +75177,7 @@ function createAppHostAdapter(hostId, entry = HOST_REGISTRY_ROWS[hostId]) {
         {
           decision: request.decision,
           support_state: behavior.permissionMode,
-          approval_packet: `.guild/runs/<run-id>/approval/${hostId}.json`
+          approval_packet: `${GUILD_DIR_NAME}/runs/<run-id>/approval/${hostId}.json`
         },
         resolveRung("semantic_tool", hostId)
       );
@@ -75251,13 +75253,14 @@ function createAppHostAdapter(hostId, entry = HOST_REGISTRY_ROWS[hostId]) {
   };
 }
 
-// scripts/lib/host-adapters/antigravity-cli.ts
+// src/adapters/antigravity/antigravity-cli.ts
 init_config2();
 init_config2();
 init_dispatch();
 init_knowledge();
 init_review();
 init_review();
+init_state();
 var HOST_ID2 = "antigravity-cli";
 var ENTRY2 = HOST_REGISTRY_ROWS[HOST_ID2];
 function runtimeReceipts4(host) {
@@ -75388,7 +75391,7 @@ function createAntigravityCliAdapter(entry = ENTRY2) {
         "collect",
         "ok",
         "Antigravity collection reads .guild file-bus artifacts emitted by the wrapper/pane",
-        { request: request ?? {}, artifact_roots: [".guild/runs", ".guild/context", ".guild/runs/<run-id>/agent-bus"] },
+        { request: request ?? {}, artifact_roots: [`${GUILD_DIR_NAME}/runs`, `${GUILD_DIR_NAME}/context`, `${GUILD_DIR_NAME}/runs/<run-id>/agent-bus`] },
         resolveRung("session", HOST_ID2)
       );
     },
@@ -75475,7 +75478,7 @@ function createAntigravityCliAdapter(entry = ENTRY2) {
   };
 }
 
-// scripts/lib/host-adapters/claude-code-cli.ts
+// src/adapters/claude/claude-code-cli.ts
 init_config2();
 init_config2();
 init_dispatch();
@@ -75514,7 +75517,7 @@ function activeGuildRoot(request) {
   const payload = request.payload;
   const root = payload && typeof payload === "object" && typeof payload["activeRoot"] === "string" ? payload["activeRoot"] : payload && typeof payload === "object" && typeof payload["cwd"] === "string" ? payload["cwd"] : ".";
   const cleaned = root.replace(/\/+$/, "");
-  return cleaned === ".guild" || cleaned.endsWith("/.guild") ? cleaned : durableGuildDir(cleaned || "/");
+  return cleaned === GUILD_DIR_NAME || cleaned.endsWith(`/${GUILD_DIR_NAME}`) ? cleaned : durableGuildDir(cleaned || "/");
 }
 function taskRunRecord2(request) {
   return request.taskRun && typeof request.taskRun === "object" ? request.taskRun : { prompt: String(request.taskRun ?? "") };
@@ -75634,7 +75637,7 @@ function createClaudeCodeCliAdapter(entry = ENTRY3) {
         "collect",
         "ok",
         "Claude collection reads existing .guild run artifacts and hook/team receipts",
-        { request: request ?? {}, artifact_roots: [".guild/runs", ".guild/context", ".guild/team"] },
+        { request: request ?? {}, artifact_roots: [`${GUILD_DIR_NAME}/runs`, `${GUILD_DIR_NAME}/context`, `${GUILD_DIR_NAME}/team`] },
         resolveRung("session", HOST_ID3)
       );
     },
@@ -75744,9 +75747,10 @@ function createClaudeCodeCliAdapter(entry = ENTRY3) {
   };
 }
 
-// scripts/lib/host-adapters/codex-cli.ts
+// src/adapters/codex/codex-cli.ts
 init_config2();
 init_config2();
+init_state();
 var HOST_ID4 = "codex-cli";
 var ENTRY4 = HOST_REGISTRY_ROWS[HOST_ID4];
 function runtimeReceipts6(host) {
@@ -75864,7 +75868,7 @@ function createCodexCliAdapter(entry = ENTRY4) {
         "collect",
         "ok",
         "Codex collection reads wrapper stdout/session/result artifacts",
-        { request: request ?? {}, artifact_roots: [".guild/runs", ".guild/context"] },
+        { request: request ?? {}, artifact_roots: [`${GUILD_DIR_NAME}/runs`, `${GUILD_DIR_NAME}/context`] },
         resolveRung("session", HOST_ID4)
       );
     },
@@ -75943,7 +75947,7 @@ function createCodexCliAdapter(entry = ENTRY4) {
         "Codex CLI uses filesystem/BM25 Guild memory until native MCP memory is available",
         {
           mode: request.mode,
-          primary: { transport: "filesystem-bm25", status: "degraded", root: ".guild" },
+          primary: { transport: "filesystem-bm25", status: "degraded", root: GUILD_DIR_NAME },
           mcp: { stdio: entry.capabilities.mcp.stdio, http: entry.capabilities.mcp.http }
         },
         resolveRung("semantic_tool", HOST_ID4)
@@ -75952,13 +75956,14 @@ function createCodexCliAdapter(entry = ENTRY4) {
   };
 }
 
-// scripts/lib/host-adapters/pi-cli.ts
+// src/adapters/pi/pi-cli.ts
 init_config2();
 init_config2();
 init_dispatch();
 init_knowledge();
 init_review();
 init_review();
+init_state();
 var HOST_ID5 = "pi-cli";
 var ENTRY5 = HOST_REGISTRY_ROWS[HOST_ID5];
 function runtimeReceipts7(host) {
@@ -76087,7 +76092,7 @@ function createPiCliAdapter(entry = ENTRY5) {
         "collect",
         "ok",
         "Pi collection reads .guild file-bus artifacts emitted by the wrapper/pane",
-        { request: request ?? {}, artifact_roots: [".guild/runs", ".guild/context", ".guild/runs/<run-id>/agent-bus"] },
+        { request: request ?? {}, artifact_roots: [`${GUILD_DIR_NAME}/runs`, `${GUILD_DIR_NAME}/context`, `${GUILD_DIR_NAME}/runs/<run-id>/agent-bus`] },
         resolveRung("session", HOST_ID5)
       );
     },
@@ -76177,7 +76182,7 @@ function createPiCliAdapter(entry = ENTRY5) {
   };
 }
 
-// scripts/lib/host-adapters/wrapped-cli-base.ts
+// src/adapters/core/wrapped-cli-base.ts
 init_dispatch();
 init_config2();
 init_config2();
@@ -76236,9 +76241,9 @@ function activeGuildRoot2(request) {
   const payload = request.payload;
   if (payload && typeof payload === "object" && typeof payload["cwd"] === "string") {
     const cleaned = payload["cwd"].replace(/\/+$/, "");
-    return cleaned === ".guild" || cleaned.endsWith("/.guild") ? cleaned : durableGuildDir(cleaned || "/");
+    return cleaned === GUILD_DIR_NAME || cleaned.endsWith(`/${GUILD_DIR_NAME}`) ? cleaned : durableGuildDir(cleaned || "/");
   }
-  return ".guild";
+  return GUILD_DIR_NAME;
 }
 function invocationParts(entry) {
   const bin = entry.detection.bin;
@@ -76347,7 +76352,7 @@ function createWrappedCliAdapter(config) {
         `${label} collection reads .guild run + file-bus artifacts emitted by the wrapper`,
         {
           request: request ?? {},
-          artifact_roots: [".guild/runs", ".guild/context", ".guild/runs/<run-id>/agent-bus"]
+          artifact_roots: [`${GUILD_DIR_NAME}/runs`, `${GUILD_DIR_NAME}/context`, `${GUILD_DIR_NAME}/runs/<run-id>/agent-bus`]
         },
         resolveRung("session", HOST_ID6)
       );
@@ -76444,7 +76449,7 @@ function createWrappedCliAdapter(config) {
         {
           mode: request.mode,
           active_guild_root: activeGuildRoot2(request),
-          primary: { transport: "filesystem-bm25", status: "degraded", root: ".guild" },
+          primary: { transport: "filesystem-bm25", status: "degraded", root: GUILD_DIR_NAME },
           mcp: { stdio: caps.mcp.stdio, http: caps.mcp.http }
         },
         resolveRung("semantic_tool", HOST_ID6)
@@ -76453,7 +76458,7 @@ function createWrappedCliAdapter(config) {
   };
 }
 
-// scripts/lib/host-adapters/cursor.ts
+// src/adapters/cursor/cursor.ts
 function createCursorAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "cursor", label: "Cursor", entry });
   return {
@@ -76469,7 +76474,7 @@ function createCursorAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/github-copilot.ts
+// src/adapters/copilot/github-copilot.ts
 function createGithubCopilotAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "github-copilot", label: "GitHub Copilot", entry });
   return {
@@ -76483,7 +76488,7 @@ function createGithubCopilotAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/opencode.ts
+// src/adapters/opencode/opencode.ts
 function createOpencodeAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "opencode", label: "opencode", entry });
   return {
@@ -76497,7 +76502,7 @@ function createOpencodeAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/rovo-dev.ts
+// src/adapters/rovo/rovo-dev.ts
 function createRovoDevAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "rovo-dev", label: "Rovo Dev", entry });
   return {
@@ -76511,7 +76516,7 @@ function createRovoDevAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/gemini-cli.ts
+// src/adapters/gemini/gemini-cli.ts
 function createGeminiCliAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "gemini-cli", label: "Gemini CLI", entry });
   return {
@@ -76523,7 +76528,7 @@ function createGeminiCliAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/qwen-code.ts
+// src/adapters/qwen/qwen-code.ts
 function createQwenCodeAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "qwen-code", label: "Qwen Code", entry });
   return {
@@ -76535,7 +76540,7 @@ function createQwenCodeAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/goose.ts
+// src/adapters/goose/goose.ts
 function createGooseAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "goose", label: "Goose", entry });
   return {
@@ -76547,7 +76552,7 @@ function createGooseAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/cline.ts
+// src/adapters/cline/cline.ts
 function createClineAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "cline", label: "Cline", entry });
   return {
@@ -76559,7 +76564,7 @@ function createClineAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/factory-droid.ts
+// src/adapters/factory/factory-droid.ts
 function createFactoryDroidAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "factory-droid", label: "Factory Droid", entry });
   return {
@@ -76571,7 +76576,7 @@ function createFactoryDroidAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/amp.ts
+// src/adapters/amp/amp.ts
 function createAmpAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "amp", label: "Amp", entry });
   return {
@@ -76583,7 +76588,7 @@ function createAmpAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapters/aider.ts
+// src/adapters/aider/aider.ts
 function createAiderAdapter(entry) {
   const base = createWrappedCliAdapter({ hostId: "aider", label: "Aider", entry });
   return {
@@ -76595,7 +76600,7 @@ function createAiderAdapter(entry) {
   };
 }
 
-// scripts/lib/host-adapter-factory.ts
+// src/adapters/core/host-adapter-factory.ts
 function createHostAdapter2(host) {
   const hostId = normalizeHostId(host);
   if (hostId === "claude-code-cli") return createClaudeCodeCliAdapter();
@@ -77065,12 +77070,12 @@ var CODEX_SEAM_ADAPTERS = Object.freeze({
   "debug-models": codexDebugModelsAdapter
 });
 
-// src/adapters/host-adapter-boundary.ts
+// src/adapters/core/host-adapter-boundary.ts
 init_config2();
 init_config2();
 init_config2();
 
-// src/adapters/host-capability-snapshot.ts
+// src/adapters/core/host-capability-snapshot.ts
 var import_node_crypto = require("node:crypto");
 init_kernel();
 init_config2();
@@ -77295,7 +77300,7 @@ function createHostCapabilitySnapshotStore() {
 }
 var DEFAULT_STORE = createHostCapabilitySnapshotStore();
 
-// src/adapters/host-event-normalizer.ts
+// src/adapters/core/host-event-normalizer.ts
 init_config2();
 init_config2();
 var HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
@@ -77527,7 +77532,7 @@ function normalizeHostEvent(host, nativeEvent) {
   });
 }
 
-// src/adapters/host-adapter-boundary.ts
+// src/adapters/core/host-adapter-boundary.ts
 var HOST_ADAPTER_BOUNDARY_SCHEMA = "guild.host_adapter_boundary.v1";
 var HOST_ENTRY_POINT_SCHEMA = "guild.host_entry_point.v1";
 var HOST_RUNTIME_BINDING_SCHEMA = "guild.host_runtime_binding.v1";
@@ -77784,7 +77789,7 @@ function bindHostRuntimeAdapter(request) {
   });
 }
 
-// src/adapters/host-adapter-conformance-evaluator.ts
+// src/adapters/core/host-adapter-conformance-evaluator.ts
 init_lifecycle();
 var MH03_CONFORMANCE_OWNER_KEY = "W2/MH-03";
 var MH03_AUTHENTICATION_FAILURE_REASON_CODE = "authentication_failed";
@@ -81060,7 +81065,7 @@ function readVerifiedReleasePackageIdentity(packageRoot) {
 }
 providePackageIdentityPort({ readVerifiedReleasePackageIdentity, readVerifiedNativeClaudePackageIdentity });
 
-// src/adapters/rung-matrix.ts
+// src/adapters/core/rung-matrix.ts
 init_config2();
 init_dispatch();
 init_kernel();
@@ -85630,7 +85635,7 @@ var map_default20 = {
   }
 };
 
-// src/adapters/maps.ts
+// src/adapters/core/maps.ts
 var REGISTER_KINDS = Object.freeze(["plugin-manifest", "json-hooks-file", "module-shim", "none"]);
 var DECODE_FIELDS = Object.freeze(["session_key", "cwd", "tool", "input", "result", "call_id", "agent_id"]);
 var PAIR_LEVELS = Object.freeze(["declared", "documented", "verified"]);
@@ -85658,7 +85663,7 @@ var ADAPTER_MAPS = Object.freeze({
   aider: map_default2
 });
 
-// src/adapters/rung-matrix.ts
+// src/adapters/core/rung-matrix.ts
 var LOCK = ADAPTER_LOCK;
 var MAPS = ADAPTER_MAPS;
 var ROWS = (() => {
@@ -85693,10 +85698,10 @@ function rungPlanForFamily(family, opts) {
   return resolveRungPlan(rungRowForFamily(family), opts);
 }
 
-// src/adapters/host-evidence.ts
+// src/adapters/core/host-evidence.ts
 var PAIR_DECISIONS = Object.freeze(["observe", "deny", "ask", "input_patch", "context", "banner", "block", "exit_code"]);
 
-// src/adapters/session-start.ts
+// src/adapters/core/projection.ts
 init_kernel();
 function projectSurfaces(hostFamily, opts) {
   const row = rungRowForFamily(hostFamily);
@@ -85713,7 +85718,10 @@ function projectSurfaces(hostFamily, opts) {
 }
 provideRungEnvPort((host) => projectSurfaces(host, { verify_check_available: false }).env);
 
-// src/adapters/managed-claude.ts
+// src/adapters/core/managed-node-process.ts
+init_state();
+
+// src/adapters/core/managed-claude.ts
 init_state();
 init_lifecycle();
 var MANAGED_CLAUDE_PROFILE = Object.freeze({
@@ -85726,7 +85734,7 @@ var MANAGED_CLAUDE_PROFILE = Object.freeze({
   profile: "single_response_no_tools"
 });
 
-// src/adapters/managed-node-process.ts
+// src/adapters/core/managed-node-process.ts
 init_lifecycle();
 
 // scripts/guild-run.ts

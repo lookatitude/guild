@@ -46417,12 +46417,12 @@ var CODEX_SEAM_ADAPTERS = Object.freeze({
   "debug-models": codexDebugModelsAdapter
 });
 
-// ../src/adapters/host-adapter-boundary.ts
+// ../src/adapters/core/host-adapter-boundary.ts
 init_config2();
 init_config2();
 init_config2();
 
-// ../src/adapters/host-capability-snapshot.ts
+// ../src/adapters/core/host-capability-snapshot.ts
 var import_node_crypto2 = require("node:crypto");
 init_kernel();
 init_config2();
@@ -46647,7 +46647,7 @@ function createHostCapabilitySnapshotStore() {
 }
 var DEFAULT_STORE = createHostCapabilitySnapshotStore();
 
-// ../src/adapters/host-event-normalizer.ts
+// ../src/adapters/core/host-event-normalizer.ts
 init_config2();
 init_config2();
 var HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
@@ -46879,7 +46879,7 @@ function normalizeHostEvent(host, nativeEvent) {
   });
 }
 
-// ../src/adapters/host-adapter-boundary.ts
+// ../src/adapters/core/host-adapter-boundary.ts
 var HOST_ADAPTER_BOUNDARY_SCHEMA = "guild.host_adapter_boundary.v1";
 var HOST_ENTRY_POINT_SCHEMA = "guild.host_entry_point.v1";
 var HOST_RUNTIME_BINDING_SCHEMA = "guild.host_runtime_binding.v1";
@@ -47136,7 +47136,7 @@ function bindHostRuntimeAdapter(request) {
   });
 }
 
-// ../src/adapters/host-adapter-conformance-evaluator.ts
+// ../src/adapters/core/host-adapter-conformance-evaluator.ts
 init_lifecycle();
 var MH03_CONFORMANCE_OWNER_KEY = "W2/MH-03";
 var MH03_CONFORMANCE_PACKET_SCHEMA = NEUTRAL_ASSEMBLY_PACKET_SCHEMA;
@@ -47541,14 +47541,14 @@ function evaluateMh03HostAdapterConformance(request) {
   };
 }
 
-// ../src/adapters/composition.ts
+// ../src/adapters/core/composition.ts
 function bindHostRuntimePorts() {
   installHostAdapterConformanceOwner(
     (request) => evaluateMh03HostAdapterConformance(request)
   );
 }
 
-// ../src/adapters/rung-matrix.ts
+// ../src/adapters/core/rung-matrix.ts
 init_config2();
 init_dispatch();
 init_kernel();
@@ -52118,7 +52118,7 @@ var map_default20 = {
   }
 };
 
-// ../src/adapters/maps.ts
+// ../src/adapters/core/maps.ts
 var REGISTER_KINDS = Object.freeze(["plugin-manifest", "json-hooks-file", "module-shim", "none"]);
 var DECODE_FIELDS = Object.freeze(["session_key", "cwd", "tool", "input", "result", "call_id", "agent_id"]);
 var PAIR_LEVELS = Object.freeze(["declared", "documented", "verified"]);
@@ -52146,7 +52146,7 @@ var ADAPTER_MAPS = Object.freeze({
   aider: map_default2
 });
 
-// ../src/adapters/rung-matrix.ts
+// ../src/adapters/core/rung-matrix.ts
 var LOCK = ADAPTER_LOCK;
 var MAPS = ADAPTER_MAPS;
 var ROWS = (() => {
@@ -52181,10 +52181,10 @@ function rungPlanForFamily(family, opts) {
   return resolveRungPlan(rungRowForFamily(family), opts);
 }
 
-// ../src/adapters/host-evidence.ts
+// ../src/adapters/core/host-evidence.ts
 var PAIR_DECISIONS = Object.freeze(["observe", "deny", "ask", "input_patch", "context", "banner", "block", "exit_code"]);
 
-// ../src/adapters/session-start.ts
+// ../src/adapters/core/projection.ts
 init_kernel();
 function projectSurfaces(hostFamily, opts) {
   const row = rungRowForFamily(hostFamily);
@@ -52201,7 +52201,10 @@ function projectSurfaces(hostFamily, opts) {
 }
 provideRungEnvPort((host) => projectSurfaces(host, { verify_check_available: false }).env);
 
-// ../src/adapters/managed-claude.ts
+// ../src/adapters/core/managed-node-process.ts
+init_state();
+
+// ../src/adapters/core/managed-claude.ts
 init_state();
 init_lifecycle();
 var MANAGED_CLAUDE_PROFILE = Object.freeze({
@@ -52214,7 +52217,7 @@ var MANAGED_CLAUDE_PROFILE = Object.freeze({
   profile: "single_response_no_tools"
 });
 
-// ../src/adapters/managed-node-process.ts
+// ../src/adapters/core/managed-node-process.ts
 init_lifecycle();
 
 // lib/capability/migration-evidence.ts

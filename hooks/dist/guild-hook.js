@@ -32526,7 +32526,7 @@ var init_model_discovery = __esm({
   }
 });
 
-// src/adapters/host-capability-snapshot.ts
+// src/adapters/core/host-capability-snapshot.ts
 function canonicalJson(value) {
   if (value === null) return "null";
   const kind = typeof value;
@@ -32664,7 +32664,7 @@ function createHostCapabilitySnapshotStore() {
 }
 var import_node_crypto3, HOST_CAPABILITY_SNAPSHOT_SCHEMA, HOST_CAPABILITY_SNAPSHOT_RESULT_SCHEMA, HOST_CAPABILITY_IDS, CAPABILITY_READERS, UNKNOWN_HOST_VERSION, DEFAULT_STORE;
 var init_host_capability_snapshot = __esm({
-  "src/adapters/host-capability-snapshot.ts"() {
+  "src/adapters/core/host-capability-snapshot.ts"() {
     import_node_crypto3 = require("node:crypto");
     init_kernel();
     init_config2();
@@ -32756,7 +32756,7 @@ var init_host_capability_snapshot = __esm({
   }
 });
 
-// src/adapters/host-event-normalizer.ts
+// src/adapters/core/host-event-normalizer.ts
 function advertisesNativeHooks(entry) {
   return Object.values(entry.capabilities.hooks).some(Boolean);
 }
@@ -32864,7 +32864,7 @@ function normalizeHostEvent(host, nativeEvent) {
 }
 var HOST_EVENT_NORMALIZATION_SCHEMA, HOST_EVENT_NORMALIZATION_RESULT_SCHEMA, NORMALIZED_HOST_EVENT_SCHEMA, NORMALIZED_EVENT_VOCABULARY_VERSION, CLAUDE_NATIVE_EVENT_BINDINGS, CLAUDE_DOCUMENTED_EVENT_BINDINGS, WRAPPER_NATIVE_EVENT_BINDINGS, NATIVE_BINDINGS_BY_FAMILY, NO_SOURCE;
 var init_host_event_normalizer = __esm({
-  "src/adapters/host-event-normalizer.ts"() {
+  "src/adapters/core/host-event-normalizer.ts"() {
     init_config2();
     init_config2();
     HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
@@ -32993,7 +32993,7 @@ var init_host_event_normalizer = __esm({
   }
 });
 
-// src/adapters/host-adapter-boundary.ts
+// src/adapters/core/host-adapter-boundary.ts
 function entryPointFor(hostId) {
   const row = HOST_REGISTRY_ROWS[hostId];
   const subcommand = row.detection.subcommand ?? null;
@@ -33195,7 +33195,7 @@ function bindHostRuntimeAdapter(request) {
 }
 var HOST_ADAPTER_BOUNDARY_SCHEMA, HOST_ENTRY_POINT_SCHEMA, HOST_RUNTIME_BINDING_SCHEMA, HOST_RUNTIME_BINDING_RESULT_SCHEMA, HOST_ADAPTER_OWNERSHIP_SCHEMA, HOST_ADAPTER_REASON_CODES, HOST_ADAPTER_OWNED_CONCERNS, HOST_ADAPTER_NOT_OWNED_CONCERNS, CONCERN_OWNERS, OWNERSHIP, DEFAULT_INSTRUCTION_FILE, HOST_ENTRY_POINTS, BOUNDARY_STORE, SHAPE_NOT_AN_OBJECT, SHAPE_UNINSPECTABLE;
 var init_host_adapter_boundary = __esm({
-  "src/adapters/host-adapter-boundary.ts"() {
+  "src/adapters/core/host-adapter-boundary.ts"() {
     init_config2();
     init_config2();
     init_config2();
@@ -112985,10 +112985,10 @@ var init_lifecycle = __esm({
   }
 });
 
-// src/adapters/host-adapter-conformance-evaluator.ts
+// src/adapters/core/host-adapter-conformance-evaluator.ts
 var MH03_CONFORMANCE_OWNER_KEY, MH03_AUTHENTICATION_FAILURE_REASON_CODE, MH03_WAVE_OWNER, MH03_CONFORMANCE_SCENARIOS, MH03_CONFORMANCE_SCENARIO_IDS, MH03_SATISFIED_REASON_CODES, MH03_PRODUCTION_BOUNDARY, MH03_PROBE_HOST_VERSION, MH03_NATIVE_HOOK_PROBE, MH03_WRAPPER_PROBE, MH03_EVENT_BINDING_PROBES;
 var init_host_adapter_conformance_evaluator = __esm({
-  "src/adapters/host-adapter-conformance-evaluator.ts"() {
+  "src/adapters/core/host-adapter-conformance-evaluator.ts"() {
     init_host_adapter_boundary();
     init_host_capability_snapshot();
     init_host_event_normalizer();
@@ -116382,9 +116382,9 @@ var init_distribution = __esm({
   }
 });
 
-// src/adapters/composition.ts
+// src/adapters/core/composition.ts
 var init_composition = __esm({
-  "src/adapters/composition.ts"() {
+  "src/adapters/core/composition.ts"() {
     init_distribution();
     init_host_adapter_conformance_evaluator();
   }
@@ -121060,10 +121060,10 @@ var init_map20 = __esm({
   }
 });
 
-// src/adapters/maps.ts
+// src/adapters/core/maps.ts
 var REGISTER_KINDS, DECODE_FIELDS, PAIR_LEVELS, ADAPTER_LOCK, ADAPTER_MAPS;
 var init_maps = __esm({
-  "src/adapters/maps.ts"() {
+  "src/adapters/core/maps.ts"() {
     init_adapter_lock();
     init_map();
     init_map2();
@@ -121114,7 +121114,7 @@ var init_maps = __esm({
   }
 });
 
-// src/adapters/rung-matrix.ts
+// src/adapters/core/rung-matrix.ts
 function rungRowForFamily(family) {
   if (!family) return null;
   const entry = HOST_REGISTRY_ROWS[family];
@@ -121143,7 +121143,7 @@ function rungPlanForFamily(family, opts) {
 }
 var LOCK, MAPS, ROWS;
 var init_rung_matrix = __esm({
-  "src/adapters/rung-matrix.ts"() {
+  "src/adapters/core/rung-matrix.ts"() {
     init_config2();
     init_dispatch();
     init_kernel();
@@ -121162,7 +121162,7 @@ var init_rung_matrix = __esm({
   }
 });
 
-// src/adapters/host-evidence.ts
+// src/adapters/core/host-evidence.ts
 function canonicalJson10(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonicalJson10).join(",")}]`;
@@ -121225,14 +121225,14 @@ function deliveryVerdict(hostId, pairs, observed = {}) {
 }
 var import_node_crypto17, PAIR_DECISIONS;
 var init_host_evidence = __esm({
-  "src/adapters/host-evidence.ts"() {
+  "src/adapters/core/host-evidence.ts"() {
     import_node_crypto17 = require("node:crypto");
     init_maps();
     PAIR_DECISIONS = Object.freeze(["observe", "deny", "ask", "input_patch", "context", "banner", "block", "exit_code"]);
   }
 });
 
-// src/adapters/session-start.ts
+// src/adapters/core/projection.ts
 function projectSurfaces(hostFamily, opts) {
   const row = rungRowForFamily(hostFamily);
   const family = row?.family ?? null;
@@ -121246,18 +121246,18 @@ function projectSurfaces(hostFamily, opts) {
     summary: lost.length === 0 ? "" : `Guild on ${family ?? "an unknown host"}: dispatch ${plan2.spawn}, skills ${plan2.skills}, commands ${plan2.commands}, MCP ${plan2.mcp}, compaction ${plan2.compaction} (rungs not verified here: ${lost.join(", ")}).`
   };
 }
-var init_session_start = __esm({
-  "src/adapters/session-start.ts"() {
+var init_projection = __esm({
+  "src/adapters/core/projection.ts"() {
     init_kernel();
     init_rung_matrix();
     provideRungEnvPort((host) => projectSurfaces(host, { verify_check_available: false }).env);
   }
 });
 
-// src/adapters/managed-claude.ts
+// src/adapters/core/managed-claude.ts
 var MANAGED_CLAUDE_PROFILE;
 var init_managed_claude = __esm({
-  "src/adapters/managed-claude.ts"() {
+  "src/adapters/core/managed-claude.ts"() {
     init_state();
     init_managed_node_process();
     init_lifecycle();
@@ -121273,9 +121273,10 @@ var init_managed_claude = __esm({
   }
 });
 
-// src/adapters/managed-node-process.ts
+// src/adapters/core/managed-node-process.ts
 var init_managed_node_process = __esm({
-  "src/adapters/managed-node-process.ts"() {
+  "src/adapters/core/managed-node-process.ts"() {
+    init_state();
     init_managed_claude();
     init_lifecycle();
   }
@@ -121292,7 +121293,7 @@ var init_adapters = __esm({
     init_composition();
     init_rung_matrix();
     init_host_evidence();
-    init_session_start();
+    init_projection();
     init_managed_node_process();
     init_managed_claude();
   }

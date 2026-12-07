@@ -1304,123 +1304,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/degradation-trace",
-      "source_path": "scripts/lib/degradation-trace.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/equivalence-contract",
       "source_path": "scripts/lib/equivalence-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapter-factory",
-      "source_path": "scripts/lib/host-adapter-factory.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/agents-file",
-      "source_path": "scripts/lib/host-adapters/agents-file.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/aider",
-      "source_path": "scripts/lib/host-adapters/aider.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/amp",
-      "source_path": "scripts/lib/host-adapters/amp.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/antigravity-cli",
-      "source_path": "scripts/lib/host-adapters/antigravity-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/app-host",
-      "source_path": "scripts/lib/host-adapters/app-host.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/claude-code-cli",
-      "source_path": "scripts/lib/host-adapters/claude-code-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/cline",
-      "source_path": "scripts/lib/host-adapters/cline.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/codex-cli",
-      "source_path": "scripts/lib/host-adapters/codex-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/cursor",
-      "source_path": "scripts/lib/host-adapters/cursor.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/factory-droid",
-      "source_path": "scripts/lib/host-adapters/factory-droid.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/gemini-cli",
-      "source_path": "scripts/lib/host-adapters/gemini-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/github-copilot",
-      "source_path": "scripts/lib/host-adapters/github-copilot.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/goose",
-      "source_path": "scripts/lib/host-adapters/goose.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/opencode",
-      "source_path": "scripts/lib/host-adapters/opencode.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/pi-cli",
-      "source_path": "scripts/lib/host-adapters/pi-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/qwen-code",
-      "source_path": "scripts/lib/host-adapters/qwen-code.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/rovo-dev",
-      "source_path": "scripts/lib/host-adapters/rovo-dev.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/wrapped-cli-base",
-      "source_path": "scripts/lib/host-adapters/wrapped-cli-base.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-public-state",
-      "source_path": "scripts/lib/host-public-state.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-run-envelope",
-      "source_path": "scripts/lib/host-run-envelope.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-smoke-store",
-      "source_path": "scripts/lib/host-smoke-store.ts",
       "kind": "lib"
     },
     {
@@ -1446,16 +1331,6 @@
     {
       "id": "lib/inventory-schema",
       "source_path": "scripts/lib/inventory-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/isolated-host-install",
-      "source_path": "scripts/lib/isolated-host-install.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/mixed-host-contracts",
-      "source_path": "scripts/lib/mixed-host-contracts.ts",
       "kind": "lib"
     },
     {
@@ -1551,11 +1426,6 @@
     {
       "id": "lib/stack-migration",
       "source_path": "scripts/lib/stack-migration.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/support-matrix",
-      "source_path": "scripts/lib/support-matrix.ts",
       "kind": "lib"
     },
     {

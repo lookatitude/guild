@@ -239,4 +239,23 @@ describe("moved-domain failing mode", () => {
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
     expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
   });
+
+  test("an upward import from src/adapters into src/runtime fails the run", () => {
+    const root = tree({
+      "src/adapters/core/a.ts": 'import { b } from "../../runtime/cli/b";\nexport const a = b;\n',
+      "src/runtime/cli/b.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("export * in src/adapters/index.ts, process.env and a .guild path in src/adapters fail the run", () => {
+    const root = tree({
+      "src/adapters/index.ts": 'export * from "./core/a";\n',
+      "src/adapters/core/a.ts": "export const a = process.env.X;\n",
+      "src/adapters/claude/b.ts": 'export const b = ".guild/runs/x/review/y.md";\n',
+    });
+    expect(lint(root, "index-named-exports").status).toBe(1);
+    expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
 });

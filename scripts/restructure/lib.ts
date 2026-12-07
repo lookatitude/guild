@@ -51,7 +51,9 @@ export interface UpwardImport {
 }
 
 const SCAN_PREFIXES = ["src/", "hooks/", "scripts/", "tests/", "mcp-servers/"];
-const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", ".worktrees", "coverage", ".guild", "runtime"]);
+const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", ".worktrees", "coverage", ".guild"]);
+/** Compile outputs at the repo root only; src/runtime is source and is scanned. */
+const IGNORED_ROOT_DIRS = new Set(["runtime"]);
 
 const posix = (p: string): string => p.replace(/\\/g, "/");
 
@@ -66,7 +68,7 @@ export function listFiles(root: string, rel = "", out: string[] = []): string[] 
   for (const e of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const r = rel ? `${rel}/${e.name}` : e.name;
     if (e.isDirectory()) {
-      if (!IGNORED_DIRS.has(e.name)) listFiles(root, r, out);
+      if (!IGNORED_DIRS.has(e.name) && !(rel === "" && IGNORED_ROOT_DIRS.has(e.name))) listFiles(root, r, out);
     } else if (e.isFile()) {
       out.push(r);
     }

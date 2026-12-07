@@ -1,0 +1,241 @@
+{
+  "domain": "adapters",
+  "moves": [
+    {
+      "from": "scripts/lib/host-adapters/agents-file.ts",
+      "to": "src/adapters/agents/agents-file.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/aider.ts",
+      "to": "src/adapters/aider/aider.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/amp.ts",
+      "to": "src/adapters/amp/amp.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/antigravity-cli.ts",
+      "to": "src/adapters/antigravity/antigravity-cli.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/app-host.ts",
+      "to": "src/adapters/core/app-host.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/claude-code-cli.ts",
+      "to": "src/adapters/claude/claude-code-cli.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/cline.ts",
+      "to": "src/adapters/cline/cline.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/codex-cli.ts",
+      "to": "src/adapters/codex/codex-cli.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/cursor.ts",
+      "to": "src/adapters/cursor/cursor.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/factory-droid.ts",
+      "to": "src/adapters/factory/factory-droid.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/gemini-cli.ts",
+      "to": "src/adapters/gemini/gemini-cli.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/github-copilot.ts",
+      "to": "src/adapters/copilot/github-copilot.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/goose.ts",
+      "to": "src/adapters/goose/goose.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/opencode.ts",
+      "to": "src/adapters/opencode/opencode.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/pi-cli.ts",
+      "to": "src/adapters/pi/pi-cli.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/qwen-code.ts",
+      "to": "src/adapters/qwen/qwen-code.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/rovo-dev.ts",
+      "to": "src/adapters/rovo/rovo-dev.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/wrapped-cli-base.ts",
+      "to": "src/adapters/core/wrapped-cli-base.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/app-host-adapter.test.ts",
+      "to": "src/adapters/core/app-host-adapter.test.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapters/host-open-preflight-coverage.test.ts",
+      "to": "src/adapters/core/host-open-preflight-coverage.test.ts"
+    },
+    {
+      "from": "scripts/lib/host-adapter-factory.ts",
+      "to": "src/adapters/core/host-adapter-factory.ts"
+    },
+    {
+      "from": "scripts/lib/host-run-envelope.ts",
+      "to": "src/adapters/core/host-run-envelope.ts"
+    },
+    {
+      "from": "scripts/lib/host-run-envelope.test.ts",
+      "to": "src/adapters/core/host-run-envelope.test.ts"
+    },
+    {
+      "from": "scripts/lib/claude-host-adapter.test.ts",
+      "to": "src/adapters/claude/claude-host-adapter.test.ts"
+    },
+    {
+      "from": "scripts/lib/codex-agents-host-adapter.test.ts",
+      "to": "src/adapters/codex/codex-agents-host-adapter.test.ts"
+    },
+    {
+      "from": "scripts/lib/pi-antigravity-host-adapter.test.ts",
+      "to": "src/adapters/pi/pi-antigravity-host-adapter.test.ts"
+    },
+    {
+      "from": "scripts/lib/new-cli-host-adapters.test.ts",
+      "to": "src/adapters/core/new-cli-host-adapters.test.ts"
+    },
+    {
+      "from": "scripts/lib/mh-03-host-adapter-boundary.test.ts",
+      "to": "src/adapters/core/mh-03-host-adapter-boundary.test.ts"
+    },
+    {
+      "from": "scripts/mh-03-host-adapter-adoption.test.ts",
+      "to": "src/adapters/core/mh-03-host-adapter-adoption.test.ts"
+    },
+    {
+      "from": "src/adapters/cmux-backend-selection.test.ts",
+      "to": "src/adapters/core/cmux-backend-selection.test.ts"
+    },
+    {
+      "from": "src/adapters/composition.ts",
+      "to": "src/adapters/core/composition.ts"
+    },
+    {
+      "from": "src/adapters/degradation-trace.test.ts",
+      "to": "src/adapters/core/degradation-trace.test.ts"
+    },
+    {
+      "from": "src/adapters/degradation-trace.ts",
+      "to": "src/adapters/core/degradation-trace.ts"
+    },
+    {
+      "from": "src/adapters/host-adapter-boundary.ts",
+      "to": "src/adapters/core/host-adapter-boundary.ts"
+    },
+    {
+      "from": "src/adapters/host-adapter-conformance-evaluator.ts",
+      "to": "src/adapters/core/host-adapter-conformance-evaluator.ts"
+    },
+    {
+      "from": "src/adapters/host-capability-snapshot.ts",
+      "to": "src/adapters/core/host-capability-snapshot.ts"
+    },
+    {
+      "from": "src/adapters/host-event-normalizer.ts",
+      "to": "src/adapters/core/host-event-normalizer.ts"
+    },
+    {
+      "from": "src/adapters/host-evidence.test.ts",
+      "to": "src/adapters/core/host-evidence.test.ts"
+    },
+    {
+      "from": "src/adapters/host-evidence.ts",
+      "to": "src/adapters/core/host-evidence.ts"
+    },
+    {
+      "from": "src/adapters/host-membership.test.ts",
+      "to": "src/adapters/core/host-membership.test.ts"
+    },
+    {
+      "from": "src/adapters/managed-claude.test.ts",
+      "to": "src/adapters/core/managed-claude.test.ts"
+    },
+    {
+      "from": "src/adapters/managed-claude.ts",
+      "to": "src/adapters/core/managed-claude.ts"
+    },
+    {
+      "from": "src/adapters/managed-node-process.test.ts",
+      "to": "src/adapters/core/managed-node-process.test.ts"
+    },
+    {
+      "from": "src/adapters/managed-node-process.ts",
+      "to": "src/adapters/core/managed-node-process.ts"
+    },
+    {
+      "from": "src/adapters/maps.ts",
+      "to": "src/adapters/core/maps.ts"
+    },
+    {
+      "from": "src/adapters/mixed-host-contracts.test.ts",
+      "to": "src/adapters/core/mixed-host-contracts.test.ts"
+    },
+    {
+      "from": "src/adapters/mixed-host-contracts.ts",
+      "to": "src/adapters/core/mixed-host-contracts.ts"
+    },
+    {
+      "from": "src/adapters/neutral-conformance-mh03.test.ts",
+      "to": "src/adapters/core/neutral-conformance-mh03.test.ts"
+    },
+    {
+      "from": "src/adapters/rung-matrix.ts",
+      "to": "src/adapters/core/rung-matrix.ts"
+    },
+    {
+      "from": "src/adapters/session-start.ts",
+      "to": "src/adapters/core/projection.ts"
+    },
+    {
+      "from": "src/adapters/tool-batch.test.ts",
+      "to": "src/adapters/core/tool-batch.test.ts"
+    },
+    {
+      "from": "scripts/lib/host-public-state.ts",
+      "to": "src/adapters/core/host-public-state.ts"
+    },
+    {
+      "from": "scripts/lib/host-smoke-store.ts",
+      "to": "src/adapters/core/host-smoke-store.ts"
+    },
+    {
+      "from": "scripts/lib/isolated-host-install.ts",
+      "to": "src/adapters/core/isolated-host-install.ts"
+    },
+    {
+      "from": "scripts/lib/support-matrix.ts",
+      "to": "src/adapters/core/support-matrix.ts"
+    },
+    {
+      "from": "scripts/lib/host-public-state.test.ts",
+      "to": "src/adapters/core/host-public-state.test.ts"
+    },
+    {
+      "from": "scripts/lib/host-public-state-gate-matrix.test.ts",
+      "to": "src/adapters/core/host-public-state-gate-matrix.test.ts"
+    },
+    {
+      "from": "scripts/lib/isolated-host-install.test.ts",
+      "to": "src/adapters/core/isolated-host-install.test.ts"
+    },
+    {
+      "from": "scripts/lib/support-matrix.test.ts",
+      "to": "src/adapters/core/support-matrix.test.ts"
+    }
+  ]
+}

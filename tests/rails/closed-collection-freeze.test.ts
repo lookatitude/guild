@@ -944,11 +944,11 @@ describe("closed collections — POSITIVE CONTROLS for the round-1 findings", ()
       expect(found).toHaveLength(1);
       expect(found[0]).toMatchObject({ name: "VOCAB", kind: "array", frozen: false });
       // This form is what surfaced `scripts/build-verify.ts::MCP_SERVERS` and
-      // `scripts/lib/host-adapters/app-host.ts::APP_HOSTS` — both genuinely unfrozen,
+      // `src/adapters/core/app-host.ts::APP_HOSTS` — both genuinely unfrozen,
       // both invisible to the previous scan, both now frozen at their declaration site.
       expect(statics.some((c) => c.file === "scripts/build-verify.ts" && c.name === "MCP_SERVERS")).toBe(true);
       expect(
-        statics.some((c) => c.file === "scripts/lib/host-adapters/app-host.ts" && c.name === "APP_HOSTS"),
+        statics.some((c) => c.file === "src/adapters/core/app-host.ts" && c.name === "APP_HOSTS"),
       ).toBe(true);
     });
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { ADAPTER_LOCK } from "../../adapters/maps";
+import { ADAPTER_LOCK } from "../../adapters/core/maps";
 import { answerFor, deliveredPairs, OBSERVE_SCHEMA } from "./hosts";
 
 const deny = { kind: "deny", reason: "no" } as const;

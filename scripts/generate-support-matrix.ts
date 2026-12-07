@@ -31,8 +31,8 @@ import {
   generateSupportMatrix,
   renderSupportMatrixMarkdown,
   validateSupportMatrix,
-} from "./lib/support-matrix";
-import { loadCommittedReceipts } from "./lib/host-smoke-store";
+} from "../src/adapters/core/support-matrix";
+import { loadCommittedReceipts } from "../src/adapters/core/host-smoke-store";
 
 function arg(flag: string): string | undefined {
   const i = process.argv.indexOf(flag);
