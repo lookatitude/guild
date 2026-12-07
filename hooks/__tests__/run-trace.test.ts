@@ -1,10 +1,10 @@
 /**
  * hooks/__tests__/run-trace.test.ts
  *
- * TDD — written before hooks/lib/run-trace.ts (Lane B3 / SC-B + SC-G).
+ * TDD — written before src/runtime/hooks/run-trace.ts (Lane B3 / SC-B + SC-G).
  *
  * Covers the three B3 deliverables against the B1 run-lifecycle contract
- * (.guild/.../run-lifecycle-contract.md) + B2's lib (scripts/lib/run-lifecycle.ts):
+ * (.guild/.../run-lifecycle-contract.md) + B2's lib (src/domains/lifecycle/runs/record/run-lifecycle.ts):
  *
  *   1. run_started / run_closed guild.trace_event.v1 lines land in
  *      <runDir>/logs/v1.4-events.jsonl (the contract's terminal_trace_event.log_ref).
@@ -34,9 +34,9 @@ import {
   writeSkippedFiles,
   resolveRunIdForTrace,
   type SkippedFileEntry,
-} from "../lib/run-trace";
+} from "../../src/runtime/hooks/run-trace";
 // T3b §5: sentinel assertions go through the INTAKE surface, never a writer.
-import { resolveHookRunId } from "../lib/hook-binding";
+import { resolveHookRunId } from "../../src/runtime/hooks/hook-binding";
 
 // B2's lib — the real spine we wire into.
 import {
@@ -44,14 +44,14 @@ import {
   createRealEnv,
   readRecordStatusRuns,
   readResolvedSettingsSnapshot,
-} from "../../scripts/lib/run-lifecycle";
+} from "../../src/domains/lifecycle";
 
 // Imported from the ORIGINAL declaring module (not the scripts/lib/
 // runstart-preflight.ts `export *` shim) so jest.spyOn can replace the
 // function in place — spying on a re-exported star-binding hits TS's
 // getter-only __createBinding indirection and throws "Cannot redefine
 // property" under ts-jest (no babel-jest hoisting in this project's jest
-// config). hooks/lib/run-trace.ts's own `export *` chain re-reads this same
+// config). src/runtime/hooks/run-trace.ts's own `export *` chain re-reads this same
 // module's exports object on every call, so the spy is visible end-to-end.
 import * as runstartPreflightOriginal from "../../src/domains/lifecycle";
 
@@ -99,8 +99,8 @@ function startedRun(root: string, runClass: "full" | "lightweight"): string {
 // run id, so these tests read the minted record back to SIMULATE the caller
 // that was handed the nonce at run start (the guard itself never does this).
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { loadRunBinding } = require("../../scripts/lib/run-binding") as
-  typeof import("../../scripts/lib/run-binding");
+const { loadRunBinding } = require("../../src/domains/lifecycle") as
+  typeof import("../../src/domains/lifecycle");
 const refOf = (r: string, id: string): string =>
   loadRunBinding({ root: r, run_id: id })!.binding_ref;
 
@@ -885,9 +885,9 @@ describe("run-trace lib (Lane B3)", () => {
 
   // ── recordPhase (T0 — join-path phase writer) ───────────────────────────────
   //
-  // F5 coverage: `recordPhase` in hooks/lib/run-trace.ts was uncovered.
+  // F5 coverage: `recordPhase` in src/runtime/hooks/run-trace.ts was uncovered.
   // The moduleNameMapper in hooks/package.json already handles the
-  // ../../scripts/lib/run-lifecycle.js transitive import (^(\\.{1,2}/.*)\\.js$ → $1),
+  // ../../src/domains/lifecycle/runs/record/run-lifecycle.ts transitive import (^(\\.{1,2}/.*)\\.js$ → $1),
   // so no resolver fix is needed — these tests exercise the function directly
   // under ts-jest in the hooks jest project.
 

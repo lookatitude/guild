@@ -57,6 +57,193 @@ var init_module_manifest = __esm({
   }
 });
 
+// src/domains/kernel/collections/sealed-collections.ts
+function regExpWritesLastIndex(re) {
+  return re.global || re.sticky;
+}
+function freezeRegExpSafely(re) {
+  if (regExpWritesLastIndex(re)) return false;
+  Object.freeze(re);
+  return true;
+}
+function refuseMutator(label, method) {
+  return () => {
+    throw new TypeError(
+      `${label} is a sealed collection: ${method}() would silently change a closed vocabulary`
+    );
+  };
+}
+function sealSet(values, label = "this Set") {
+  const inner = new Set(values);
+  const facade = {
+    [SEALED_BRAND]: "set",
+    // A data property, not a getter: `inner` is unreachable from outside these closures,
+    // so the size is constant for the life of the value.
+    size: inner.size,
+    has: (value) => inner.has(value),
+    keys: () => inner.keys(),
+    values: () => inner.values(),
+    entries: () => inner.entries(),
+    forEach: (callback, thisArg) => {
+      inner.forEach((value, value2) => callback.call(thisArg, value, value2, facade));
+    },
+    [Symbol.iterator]: () => inner[Symbol.iterator](),
+    add: refuseMutator(label, "add"),
+    delete: refuseMutator(label, "delete"),
+    clear: refuseMutator(label, "clear")
+  };
+  return Object.freeze(facade);
+}
+function sealMap(entries, label = "this Map") {
+  const inner = new Map(entries);
+  const facade = {
+    [SEALED_BRAND]: "map",
+    size: inner.size,
+    has: (key) => inner.has(key),
+    get: (key) => inner.get(key),
+    keys: () => inner.keys(),
+    values: () => inner.values(),
+    entries: () => inner.entries(),
+    forEach: (callback, thisArg) => {
+      inner.forEach((value, key) => callback.call(thisArg, value, key, facade));
+    },
+    [Symbol.iterator]: () => inner[Symbol.iterator](),
+    set: refuseMutator(label, "set"),
+    delete: refuseMutator(label, "delete"),
+    clear: refuseMutator(label, "clear")
+  };
+  return Object.freeze(facade);
+}
+function isSealedCollection(value) {
+  if (value === null || typeof value !== "object") return false;
+  if (value instanceof Set || value instanceof Map) return false;
+  const brand = value[SEALED_BRAND];
+  return (brand === "set" || brand === "map") && Object.isFrozen(value);
+}
+function sealedCollectionValues(value) {
+  if (!isSealedCollection(value)) return void 0;
+  return [...value];
+}
+function deepFreeze(value, options = {}) {
+  const policy = options.regexps ?? "safe";
+  const seen = /* @__PURE__ */ new WeakSet();
+  const walk = (node) => {
+    if (node === null || typeof node !== "object") return;
+    const obj = node;
+    if (seen.has(obj)) return;
+    seen.add(obj);
+    if (obj instanceof RegExp) {
+      if (policy === "freeze") Object.freeze(obj);
+      else if (policy === "safe") freezeRegExpSafely(obj);
+      return;
+    }
+    if (obj instanceof Date) {
+      return;
+    }
+    if (obj instanceof Set || obj instanceof Map) {
+      throw new TypeError(
+        "deepFreeze: refusing to 'freeze' a Set/Map \u2014 freeze does not close membership and the intrinsics reach past neutered own methods. Declare it with sealSet()/sealMap()."
+      );
+    }
+    const sealedValues = sealedCollectionValues(obj);
+    if (sealedValues !== void 0) {
+      for (const entry of sealedValues) walk(entry);
+      return;
+    }
+    Object.freeze(obj);
+    for (const key of Reflect.ownKeys(obj)) {
+      const descriptor = Object.getOwnPropertyDescriptor(obj, key);
+      if (!descriptor || !("value" in descriptor)) continue;
+      walk(descriptor.value);
+    }
+  };
+  walk(value);
+  return value;
+}
+function frozenList(items, options = {}) {
+  return deepFreeze(items.slice(), options);
+}
+var SEALED_BRAND;
+var init_sealed_collections = __esm({
+  "src/domains/kernel/collections/sealed-collections.ts"() {
+    SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
+  }
+});
+
+// src/domains/kernel/module-registry/deep-import-allowlist.ts
+var LEARN_SOURCE_BASIS, KTD29_DEEP_IMPORTS;
+var init_deep_import_allowlist = __esm({
+  "src/domains/kernel/module-registry/deep-import-allowlist.ts"() {
+    init_sealed_collections();
+    LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"];
+    KTD29_DEEP_IMPORTS = sealMap(
+      [
+        // Tool-use hot paths read a write classifier and lane attribution; the full indexes would be evaluated per call.
+        ["hooks/pre-tool-use.ts", ["config/capability/context-manager-contract", "telemetry/capture/lane-attribution"]],
+        ["hooks/post-tool-use.ts", ["telemetry/capture/lane-attribution"]],
+        ["src/runtime/hooks/lean-lead-guard.ts", ["telemetry/capture/lane-attribution"]],
+        ["src/runtime/hooks/lifecycle-gate.ts", ["telemetry/capture/lane-attribution"]],
+        // The capability-profile CLI reads two config defaults; the config index adds ~100 KB.
+        ["scripts/capability-profile.ts", ["config/settings/config-defaults", "config/capability/candidate-surface", "config/capability/profile-emit", "config/capability/project-capability-profile", "state/storage/ensure-storage-layout"]],
+        // K01 (CW-13): avoids pulling recall/harvest into learn runtime bundles.
+        ["scripts/learn/k-stage-staleness.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+        ["scripts/learn/lib/ignore.ts", LEARN_SOURCE_BASIS],
+        ["scripts/learn/lib/paths.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+        ["scripts/learn/lib/resolve-calls-ts.ts", LEARN_SOURCE_BASIS],
+        ["scripts/learn/lib/tsconfig-chain.ts", LEARN_SOURCE_BASIS],
+        ["scripts/learn/scan.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+        // K02 (CW-16): same bundle reason; staleness also reaches the freshness boundary.
+        ["scripts/learn/staleness.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary", "knowledge/publish/publication-boundary"]],
+        ["scripts/learn/lib/dependency-manifest.ts", LEARN_SOURCE_BASIS],
+        ["scripts/learn/lib/dependency-invalidation.test.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary"]],
+        ["scripts/learn/lib/source-basis.test.ts", ["knowledge/publish/source-basis", "knowledge/context/working-set"]],
+        // K03 (CW-20): same bundle reason; learn writers publish through the generation store.
+        // K04 (CW-25): same bundle reason; learn generations carry the decision refs.
+        ["scripts/learn/lib/publish.ts", ["state/storage/ensure-storage-layout", "knowledge/publish/publication", "knowledge/publish/source-basis", "knowledge/write/decision-propagation", "kernel/collections/sealed-collections"]],
+        ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publish/publication", "knowledge/write/decision-propagation"]],
+        // Hooks and launch-path CLIs that reached scripts/lib directly before the
+        // distribution move: the distribution barrel carries the release-conformance
+        // evaluators, which must stay out of these bundles.
+        ["hooks/update-check.ts", ["distribution/package/update-check"]],
+        ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+        ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check"]],
+        ["src/runtime/cli/agent-team-launcher.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        ["src/runtime/cli/agent-team-launcher-support.ts", ["distribution/capability/compatibility-loader", "distribution/capability/inline-specialist-identity", "distribution/capability/migration-evidence"]],
+        ["src/runtime/cli/definition-ref-for-dispatch.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        ["src/runtime/cli/task-cell-controller-cli.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        // The lazy evidence chunk exists to keep the migration-evidence chain out of the
+        // capability-profile bundle; the distribution barrel would pull it back in whole.
+        ["src/runtime/cli/capability-profile-evidence.ts", ["distribution/capability/migration-evidence"]],
+        // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
+        // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
+        // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
+        // free of it for the same reason.
+        // Author-plane v1→v2 migration tooling stays off the lifecycle barrel for the same reason.
+        ["src/runtime/cli/stack-migration.ts", ["lifecycle/stack/stack-migration"]],
+        ["src/runtime/cli/stack-migration.test.ts", ["lifecycle/stack/stack-migration"]],
+        ["src/runtime/cli/stack-operations.ts", ["lifecycle/stack/stack-contract-reader", "lifecycle/stack/stack-contract-validator", "lifecycle/stack/stack-contract-reader-validator", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
+        ["src/runtime/cli/stack-operations.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        // The stack validators carry ajv, which the lifecycle barrel must not pull into every bundle.
+        ["src/runtime/cli/stack-qualify-host.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e00/run-continuation.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e00/e00-stack-profile-boundary-ta.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e00/run-lineage.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e00/support/close-check-proc.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/stack/managed-node-process.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e2e/stack-p05.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/stack/stack-p05.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e2e/stack-a08-foundation.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/stack/stack-managed.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/stack/managed-claude-qualification.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the
+        // trace capture, which stays off the telemetry index until activation.
+        ["src/domains/lifecycle/runs/controller/trace-capture.test.ts", ["telemetry/capture/trace-capture-v3"]]
+      ].map(([k, v]) => [k, frozenList(v)]),
+      "KTD29_DEEP_IMPORTS"
+    );
+  }
+});
+
 // src/domains/kernel/bootstrap/plugin-root.ts
 function findPluginRoot(fromDir) {
   let dir = path.resolve(fromDir);
@@ -3176,99 +3363,6 @@ var init_identifier_tokenize = __esm({
   }
 });
 
-// src/domains/kernel/collections/sealed-collections.ts
-function regExpWritesLastIndex(re) {
-  return re.global || re.sticky;
-}
-function freezeRegExpSafely(re) {
-  if (regExpWritesLastIndex(re)) return false;
-  Object.freeze(re);
-  return true;
-}
-function refuseMutator(label, method) {
-  return () => {
-    throw new TypeError(
-      `${label} is a sealed collection: ${method}() would silently change a closed vocabulary`
-    );
-  };
-}
-function sealSet(values, label = "this Set") {
-  const inner = new Set(values);
-  const facade = {
-    [SEALED_BRAND]: "set",
-    // A data property, not a getter: `inner` is unreachable from outside these closures,
-    // so the size is constant for the life of the value.
-    size: inner.size,
-    has: (value) => inner.has(value),
-    keys: () => inner.keys(),
-    values: () => inner.values(),
-    entries: () => inner.entries(),
-    forEach: (callback, thisArg) => {
-      inner.forEach((value, value2) => callback.call(thisArg, value, value2, facade));
-    },
-    [Symbol.iterator]: () => inner[Symbol.iterator](),
-    add: refuseMutator(label, "add"),
-    delete: refuseMutator(label, "delete"),
-    clear: refuseMutator(label, "clear")
-  };
-  return Object.freeze(facade);
-}
-function isSealedCollection(value) {
-  if (value === null || typeof value !== "object") return false;
-  if (value instanceof Set || value instanceof Map) return false;
-  const brand = value[SEALED_BRAND];
-  return (brand === "set" || brand === "map") && Object.isFrozen(value);
-}
-function sealedCollectionValues(value) {
-  if (!isSealedCollection(value)) return void 0;
-  return [...value];
-}
-function deepFreeze(value, options = {}) {
-  const policy = options.regexps ?? "safe";
-  const seen = /* @__PURE__ */ new WeakSet();
-  const walk = (node) => {
-    if (node === null || typeof node !== "object") return;
-    const obj = node;
-    if (seen.has(obj)) return;
-    seen.add(obj);
-    if (obj instanceof RegExp) {
-      if (policy === "freeze") Object.freeze(obj);
-      else if (policy === "safe") freezeRegExpSafely(obj);
-      return;
-    }
-    if (obj instanceof Date) {
-      return;
-    }
-    if (obj instanceof Set || obj instanceof Map) {
-      throw new TypeError(
-        "deepFreeze: refusing to 'freeze' a Set/Map \u2014 freeze does not close membership and the intrinsics reach past neutered own methods. Declare it with sealSet()/sealMap()."
-      );
-    }
-    const sealedValues = sealedCollectionValues(obj);
-    if (sealedValues !== void 0) {
-      for (const entry of sealedValues) walk(entry);
-      return;
-    }
-    Object.freeze(obj);
-    for (const key of Reflect.ownKeys(obj)) {
-      const descriptor = Object.getOwnPropertyDescriptor(obj, key);
-      if (!descriptor || !("value" in descriptor)) continue;
-      walk(descriptor.value);
-    }
-  };
-  walk(value);
-  return value;
-}
-function frozenList(items, options = {}) {
-  return deepFreeze(items.slice(), options);
-}
-var SEALED_BRAND;
-var init_sealed_collections = __esm({
-  "src/domains/kernel/collections/sealed-collections.ts"() {
-    SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
-  }
-});
-
 // src/domains/kernel/containment/path-containment.ts
 function isRefused(r) {
   return "code" in r;
@@ -3410,6 +3504,18 @@ var init_package_identity = __esm({
 // src/domains/kernel/ports/rung-env.ts
 var init_rung_env = __esm({
   "src/domains/kernel/ports/rung-env.ts"() {
+  }
+});
+
+// src/domains/kernel/ports/evolve-apply.ts
+var init_evolve_apply = __esm({
+  "src/domains/kernel/ports/evolve-apply.ts"() {
+  }
+});
+
+// src/domains/kernel/ports/team-approval.ts
+var init_team_approval = __esm({
+  "src/domains/kernel/ports/team-approval.ts"() {
   }
 });
 
@@ -3569,10 +3675,17 @@ var init_task_cell = __esm({
   }
 });
 
+// src/domains/kernel/hooks/guild-hook-event.ts
+var init_guild_hook_event = __esm({
+  "src/domains/kernel/hooks/guild-hook-event.ts"() {
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
     init_module_manifest();
+    init_deep_import_allowlist();
     init_yaml_loader();
     init_identifier_tokenize();
     init_sealed_collections();
@@ -3581,12 +3694,15 @@ var init_kernel = __esm({
     init_run_binding();
     init_package_identity();
     init_rung_env();
+    init_evolve_apply();
+    init_team_approval();
     init_plugin_root();
     init_safe_ids();
     init_canonical_hash();
     init_reserved_identity_fields();
     init_runtime_floor();
     init_task_cell();
+    init_guild_hook_event();
   }
 });
 
@@ -5777,15 +5893,6 @@ var init_write_manifest = __esm({
   }
 });
 
-// src/domains/state/storage/stack-scope.ts
-var init_stack_scope = __esm({
-  "src/domains/state/storage/stack-scope.ts"() {
-    init_kernel();
-    init_frontmatter();
-    init_storage_roots();
-  }
-});
-
 // src/domains/state/io/process-liveness.ts
 function currentHost() {
   return os2.hostname();
@@ -6625,6 +6732,15 @@ var init_self_build = __esm({
   }
 });
 
+// src/domains/state/storage/durable-once.ts
+var MAX_RECORD_BYTES;
+var init_durable_once = __esm({
+  "src/domains/state/storage/durable-once.ts"() {
+    init_kernel();
+    MAX_RECORD_BYTES = 1 << 20;
+  }
+});
+
 // src/domains/state/index.ts
 var init_state = __esm({
   "src/domains/state/index.ts"() {
@@ -6653,7 +6769,6 @@ var init_state = __esm({
     init_federated_query();
     init_promote_upstream();
     init_write_manifest();
-    init_stack_scope();
     init_stable_lock();
     init_process_liveness();
     init_env();
@@ -6673,6 +6788,7 @@ var init_state = __esm({
     init_workspace_manifest();
     init_guild_artifact_paths();
     init_self_build();
+    init_durable_once();
   }
 });
 
@@ -9204,11 +9320,41 @@ var init_provider_detect = __esm({
   }
 });
 
-// src/domains/config/session-context.ts
-var init_session_context = __esm({
-  "src/domains/config/session-context.ts"() {
-    init_provider_detect();
+// src/domains/config/models/session-identity.ts
+var HOST_TO_MODEL_FAMILY, ENV_SIGNALS, KNOWN_FAMILIES, SESSION_BINDING_V1_FIELDS;
+var init_session_identity = __esm({
+  "src/domains/config/models/session-identity.ts"() {
+    init_kernel();
     init_state();
+    HOST_TO_MODEL_FAMILY = Object.freeze({
+      claude: "anthropic",
+      codex: "openai",
+      copilot: "openai",
+      cursor: "openai",
+      gemini: "google",
+      antigravity: "google"
+    });
+    ENV_SIGNALS = Object.freeze([
+      { env: "GUILD_HOST_FAMILY", fromValue: true },
+      { env: "CLAUDE_PLUGIN_ROOT", family: "claude" },
+      { env: "CLAUDECODE", family: "claude" },
+      { env: "CODEX_HOME", family: "codex" },
+      { env: "CODEX_SANDBOX", family: "codex" },
+      { env: "CURSOR_TRACE_ID", family: "cursor" },
+      { env: "GEMINI_CLI", family: "gemini" }
+    ]);
+    KNOWN_FAMILIES = /* @__PURE__ */ new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "zed", "aider", "windsurf", "pi"]);
+    SESSION_BINDING_V1_FIELDS = Object.freeze([
+      "schema_version",
+      "run_id",
+      "host_family",
+      "surface",
+      "detected_at",
+      "models",
+      "model_family",
+      "prompt_compose",
+      "evidence"
+    ]);
   }
 });
 
@@ -9216,7 +9362,7 @@ var init_session_context = __esm({
 var FAILURE_REASONS;
 var init_model_discovery_contract = __esm({
   "src/domains/config/models/model-discovery-contract.ts"() {
-    init_session_context();
+    init_session_identity();
     FAILURE_REASONS = Object.freeze([
       "timeout_budget_exceeded",
       "parse_rejected",
@@ -9238,7 +9384,7 @@ var init_native_config_parser = __esm({
 });
 
 // src/domains/config/settings/config-defaults.ts
-var DEFAULT_ESCALATION_MARKERS, NON_INHERITABLE_KEYS, LOG_ROTATION_THRESHOLD_BYTES, SIDECAR_MAX_BYTES3, CAPABILITY_RESOLVER_MODES, CAPABILITY_AUTO_CREATE_POLICIES, CAPABILITY_RESOLVER_MODE_AFTER_F7, CAPABILITY_RESOLVER_MODE_DEFAULT, DEFAULTS;
+var DEFAULT_ESCALATION_MARKERS, NON_INHERITABLE_KEYS, LOG_ROTATION_THRESHOLD_BYTES, SIDECAR_MAX_BYTES4, CAPABILITY_RESOLVER_MODES, CAPABILITY_AUTO_CREATE_POLICIES, CAPABILITY_RESOLVER_MODE_AFTER_F7, CAPABILITY_RESOLVER_MODE_DEFAULT, DEFAULTS;
 var init_config_defaults = __esm({
   "src/domains/config/settings/config-defaults.ts"() {
     init_kernel();
@@ -9258,7 +9404,7 @@ var init_config_defaults = __esm({
       // workspace.mode is root-detection-only
     ], "NON_INHERITABLE_KEYS");
     LOG_ROTATION_THRESHOLD_BYTES = 10 * 1024 * 1024;
-    SIDECAR_MAX_BYTES3 = 1024 * 1024;
+    SIDECAR_MAX_BYTES4 = 1024 * 1024;
     CAPABILITY_RESOLVER_MODES = Object.freeze([
       "legacy",
       "observe",
@@ -9484,14 +9630,14 @@ var init_config_defaults = __esm({
         update: { mode: "notify", cadence_hours: 24 },
         allowed_tools: [],
         /**
-         * rf-wi-01 (G1) — registers the guard hooks/lib/lean-lead-guard.ts already reads
+         * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lean-lead-guard.ts already reads
          * tolerantly. enabled: advisory master toggle. hands_on_edit_threshold: direct lead
          * Edit/Write ops before the inline-shortcut-expired advisory fires (SKILL.md
          * "Inline shortcut under high autonomy").
          */
         lean_lead: { enabled: true, hands_on_edit_threshold: 8 },
         /**
-         * rf-wi-01 (G1) — registers the guard hooks/lib/lifecycle-gate.ts already reads
+         * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lifecycle-gate.ts already reads
          * tolerantly. enabled: master toggle. adhoc_activity_threshold: ad-hoc (non-skill)
          * activity count before the lifecycle gate advisory fires.
          */
@@ -9725,44 +9871,6 @@ var init_policy_resolver = __esm({
       }
       return m;
     })();
-  }
-});
-
-// src/domains/config/session-binding.ts
-var HOST_TO_MODEL_FAMILY, ENV_SIGNALS, KNOWN_FAMILIES, SESSION_BINDING_V1_FIELDS;
-var init_session_binding = __esm({
-  "src/domains/config/session-binding.ts"() {
-    init_kernel();
-    init_state();
-    HOST_TO_MODEL_FAMILY = Object.freeze({
-      claude: "anthropic",
-      codex: "openai",
-      copilot: "openai",
-      cursor: "openai",
-      gemini: "google",
-      antigravity: "google"
-    });
-    ENV_SIGNALS = Object.freeze([
-      { env: "GUILD_HOST_FAMILY", fromValue: true },
-      { env: "CLAUDE_PLUGIN_ROOT", family: "claude" },
-      { env: "CLAUDECODE", family: "claude" },
-      { env: "CODEX_HOME", family: "codex" },
-      { env: "CODEX_SANDBOX", family: "codex" },
-      { env: "CURSOR_TRACE_ID", family: "cursor" },
-      { env: "GEMINI_CLI", family: "gemini" }
-    ]);
-    KNOWN_FAMILIES = /* @__PURE__ */ new Set([...Object.keys(HOST_TO_MODEL_FAMILY), "cline", "zed", "aider", "windsurf", "pi"]);
-    SESSION_BINDING_V1_FIELDS = Object.freeze([
-      "schema_version",
-      "run_id",
-      "host_family",
-      "surface",
-      "detected_at",
-      "models",
-      "model_family",
-      "prompt_compose",
-      "evidence"
-    ]);
   }
 });
 
@@ -10519,11 +10627,11 @@ var init_routing_rollout = __esm({
 var MODELS_COMMAND_USAGE;
 var init_models_command = __esm({
   "src/domains/config/models/models-command.ts"() {
-    init_session_context();
+    init_session_identity();
     init_security();
     init_catalog_cache();
     init_model_inspect();
-    init_session_binding();
+    init_session_identity();
     init_routing_rollout();
     init_state();
     init_state();
@@ -10727,7 +10835,7 @@ var init_tool_host_gate = __esm({
   "src/domains/config/tool-host-gate.ts"() {
     init_host_registry();
     init_host_id_namespace();
-    init_session_binding();
+    init_session_identity();
     init_state();
   }
 });
@@ -11173,7 +11281,7 @@ var init_config_cli = __esm({
       "defaults.retry.backoff": '"immediate" | "linear" | "exponential" (default "exponential") \u2014 backoff strategy between retries.',
       "defaults.resume.enabled": "bool (default true) \u2014 enable lane resume from checkpoint on failure (v2-runtime-and-execution-model.md \xA7resume).",
       // ── R-017: defaults.heartbeat_timeout_ms
-      "defaults.heartbeat_timeout_ms": "int > 0 (default 600000 ms = 10 min) \u2014 staleness threshold for the heartbeat sentinel. hooks/lib/heartbeat.ts:153 reads this via tolerant reader (fallback = DEFAULT_HEARTBEAT_TIMEOUT_MS). Adding to the closed-key set lets config validate accept it and config set write it.",
+      "defaults.heartbeat_timeout_ms": "int > 0 (default 600000 ms = 10 min) \u2014 staleness threshold for the heartbeat sentinel. src/domains/lifecycle/runs/record/heartbeat.ts:153 reads this via tolerant reader (fallback = DEFAULT_HEARTBEAT_TIMEOUT_MS). Adding to the closed-key set lets config validate accept it and config set write it.",
       // ── R-018: defaults.capability_manifest_ttl_s
       "defaults.capability_manifest_ttl_s": "number > 0 (default 3600 s = 1 hour) \u2014 host capability manifest freshness TTL (v2-cross-host-orchestration ADR CR-5). Consumed by host-router.ts RouteOptions.manifestTtlS.",
       // ── plugin-update-lifecycle AC-6: defaults.update
@@ -11182,9 +11290,9 @@ var init_config_cli = __esm({
       "defaults.allowed_tools": "string[] (default []) \u2014 explicit allowed-tools list (guild-boundary-config-and-tracking.md Decision F). Replaces, not extends, the shared tool allow-list. [] \u21D2 no restriction.",
       // ── rf-wi-01 (G1): host_mode + defaults.lean_lead.* + defaults.lifecycle_gate.*
       host_mode: `read_only|ask|accept_edits|auto|bypass_all|null (default null) \u2014 the sanctioned, schema-registered P1-L10 host-autonomy override (permission-policy-schema.ts HOST_MODES). null = no override (host default "ask" applies, lifted to bypass_all for unattended local tmux team panes per issue #54's resolveTeamPaneHostMode). NEVER lifts a Guild lifecycle gate (host_mode \u22A5 guild_gates orthogonality invariant) \u2014 see permission-policy.ts. NOT under security. \u2014 the #54 lane reverted an ad-hoc security.host_mode key for bypassing this schema; this is the registered replacement.`,
-      "defaults.lean_lead.enabled": 'bool (default true) \u2014 master toggle for the lean-lead inline-shortcut-expired advisory (hooks/lib/lean-lead-guard.ts, SKILL.md "Inline shortcut under high autonomy").',
+      "defaults.lean_lead.enabled": 'bool (default true) \u2014 master toggle for the lean-lead inline-shortcut-expired advisory (src/runtime/hooks/lean-lead-guard.ts, SKILL.md "Inline shortcut under high autonomy").',
       "defaults.lean_lead.hands_on_edit_threshold": "int >= 1 (default 8) \u2014 direct lead Edit/Write ops (while lanes are open) before the advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
-      "defaults.lifecycle_gate.enabled": "bool (default true) \u2014 master toggle for the lifecycle-gate ad-hoc-activity advisory (hooks/lib/lifecycle-gate.ts).",
+      "defaults.lifecycle_gate.enabled": "bool (default true) \u2014 master toggle for the lifecycle-gate ad-hoc-activity advisory (src/runtime/hooks/lifecycle-gate.ts).",
       "defaults.lifecycle_gate.adhoc_activity_threshold": "int >= 1 (default 20) \u2014 ad-hoc (non-skill) activity count before the lifecycle-gate advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
       // ── Issue #93: defaults.dispatch.block_unmarked_lanes
       "defaults.dispatch.block_unmarked_lanes": "bool (default false) \u2014 STRICT mode for the #56 backend-degradation guard (src/domains/dispatch/backends/backend-degradation.ts). When true, a Guild lane dispatch carrying NO structured producer marker (prompt_only evidence) is BLOCKED under a resolved team backend instead of merely recorded, and a lane whose env carries lane carriers but no GUILD_DISPATCH_PRODUCER marker (carrier_only, #144) is BLOCKED in every agent_mode. Default false keeps the no-false-positive-on-a-quoted-brief invariant: a lane brief merely QUOTED in a prompt grades prompt_only too. The GUILD_BLOCK_UNMARKED_LANES env var overrides this per session, in BOTH directions.",
@@ -11641,13 +11749,12 @@ var init_config2 = __esm({
     init_host_registry_schema();
     init_host_adapter_contract();
     init_provider_detect();
-    init_session_context();
+    init_session_identity();
     init_model_discovery_contract();
     init_native_config_parser();
     init_config_defaults();
     init_policy_keys();
     init_policy_resolver();
-    init_session_binding();
     init_config_validation();
     init_settings_resolver();
     init_workspace_mode();
@@ -12466,12 +12573,12 @@ function makeReceiptInput(input) {
     affected_event_range: input.affected_event_range ?? null
   };
 }
-function canonicalJson(value) {
+function canonicalJson2(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map(canonicalJson2).join(",")}]`;
   const obj = value;
   const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson2(obj[k])}`).join(",")}}`;
 }
 function sha2562(text) {
   return `sha256:${crypto5.createHash("sha256").update(text, "utf8").digest("hex")}`;
@@ -12482,11 +12589,11 @@ function sealReceiptRecord(input) {
     schema_version: "guild.receipt_record.v1",
     sequence: input.sequence
   };
-  return { ...body, record_hash: sha2562(canonicalJson(body)) };
+  return { ...body, record_hash: sha2562(canonicalJson2(body)) };
 }
 function verifyReceiptRecord(record) {
   const { record_hash, ...body } = record;
-  return typeof record_hash === "string" && sha2562(canonicalJson(body)) === record_hash;
+  return typeof record_hash === "string" && sha2562(canonicalJson2(body)) === record_hash;
 }
 function isValidCheckpointShape(value) {
   if (!value || typeof value !== "object") return false;
@@ -14522,6 +14629,12 @@ var SIDECAR_MAX_BYTES2 = 16 * 1024;
 // src/domains/telemetry/trace/event-log-writer.ts
 var ROTATION_THRESHOLD_BYTES = 10 * 1024 * 1024;
 
+// src/domains/telemetry/trace/event-log-sidecar.ts
+init_security();
+init_state();
+var SIDECAR_MAX_BYTES3 = 1024 * 1024;
+var renameWait = new Int32Array(new SharedArrayBuffer(4));
+
 // src/domains/telemetry/trace/run-events.ts
 var path25 = __toESM(require("path"));
 var CANONICAL_EVENTS_RELPATH = path25.join("logs", "v1.4-events.jsonl");
@@ -14586,22 +14699,22 @@ init_kernel();
 
 // src/domains/knowledge/publish/source-basis.ts
 var crypto7 = __toESM(require("node:crypto"));
-function canonicalJson3(value) {
+function canonicalJson4(value) {
   if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new Error("canonicalJson: non-finite number");
     return JSON.stringify(value);
   }
-  if (Array.isArray(value)) return `[${value.map(canonicalJson3).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map(canonicalJson4).join(",")}]`;
   if (typeof value === "object") {
     const obj = value;
     const keys = Object.keys(obj).filter((k) => obj[k] !== void 0).sort();
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson3(obj[k])}`).join(",")}}`;
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson4(obj[k])}`).join(",")}}`;
   }
   throw new Error(`canonicalJson: unsupported ${typeof value}`);
 }
 function basisDigest(value) {
-  return `sha256:${crypto7.createHash("sha256").update(canonicalJson3(value), "utf8").digest("hex")}`;
+  return `sha256:${crypto7.createHash("sha256").update(canonicalJson4(value), "utf8").digest("hex")}`;
 }
 
 // src/domains/knowledge/publish/publication.ts
@@ -14822,7 +14935,7 @@ function walkFiles(dir, accept, base = dir, out = []) {
   }
   return out;
 }
-function readOnce(ctx, files) {
+function readOnce2(ctx, files) {
   const out = [];
   for (const abs of files) {
     let bytes;
@@ -14971,7 +15084,7 @@ var WIKI_SOURCE = Object.freeze({
   read(ctx) {
     const wiki = wikiDirOf(ctx.storage);
     const files = wiki ? walkFiles(wiki, (rel3) => rel3.endsWith(".md")) : [];
-    const read = readOnce(ctx, files);
+    const read = readOnce2(ctx, files);
     const items = [];
     const chunks = [];
     const edges = [];
@@ -14995,7 +15108,7 @@ var MEMORY_SOURCE = Object.freeze({
   read(ctx) {
     const dir = path29.join(durableGuildDir(ctx.root), "memory");
     const files = walkFiles(dir, (rel3) => !rel3.startsWith("_archive/") && (rel3.startsWith("summaries/") || rel3.startsWith("lessons/")) && /\.(md|json)$/.test(rel3));
-    const read = readOnce(ctx, files);
+    const read = readOnce2(ctx, files);
     const items = [];
     const chunks = [];
     for (const f of read) {
@@ -15028,7 +15141,7 @@ var CANDIDATES_SOURCE = Object.freeze({
   version: "1",
   read(ctx) {
     const dir = candidatesDir(ctx.root);
-    const read = readOnce(ctx, walkFiles(dir, (rel3) => rel3.endsWith(".md")));
+    const read = readOnce2(ctx, walkFiles(dir, (rel3) => rel3.endsWith(".md")));
     const items = [];
     const chunks = [];
     for (const f of read) {

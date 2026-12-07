@@ -36,6 +36,7 @@ export {
   validateModuleHealth,
   validateModuleOwnership,
 } from "./module-registry/module-manifest";
+export { KTD29_DEEP_IMPORTS } from "./module-registry/deep-import-allowlist";
 export {
   loadYamlApi,
   type YamlApi,
@@ -109,6 +110,16 @@ export {
   type VerifiedReleaseIdentity,
 } from "./ports/package-identity";
 export { provideRungEnvPort, rungEnvFor } from "./ports/rung-env";
+export {
+  evolveApplyPort,
+  provideEvolveApplyPort,
+} from "./ports/evolve-apply";
+export {
+  provideTeamApprovalPort,
+  teamApprovalPort,
+  type TeamGateVerdict,
+  type TeamProposalView,
+} from "./ports/team-approval";
 export {
   findPluginRoot,
   ownPluginRoot,
@@ -220,3 +231,4 @@ export {
   validateAgentInstanceV1,
   validateTaskAttemptV1,
 } from "./ports/task-cell";
+export { type GuildHookEvent, emitClaudeHookEvent } from "./hooks/guild-hook-event";

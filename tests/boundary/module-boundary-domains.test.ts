@@ -20,12 +20,12 @@ import {
   MH07_DOMAIN_TREE_ROLES,
   MH07_MODULE_FOLD_INDEX,
   MH07_SCENARIO_IDS,
-  NEUTRAL_CORE_MEMBERS,
   evaluateNeutralModuleBoundaries,
   mh07ScanDependencyGraph,
   mh07UnclassifiedSources,
-} from "../../src/domains/lifecycle";
-import type { Mh07ConformanceResult } from "../../src/domains/lifecycle";
+} from "../../src/domains/distribution";
+import type { Mh07ConformanceResult } from "../../src/domains/distribution";
+import { NEUTRAL_CORE_MEMBERS } from "../../src/domains/lifecycle";
 import { MODULE_PUBLIC_API_VERSION as EVOLVE_API_VERSION } from "../../src/domains/evolve";
 import { MODULE_PUBLIC_API_VERSION as TELEMETRY_API_VERSION } from "../../src/domains/telemetry";
 
@@ -330,6 +330,27 @@ describe("MH-07 domains-shape — each planted defect flips exactly its scenario
     },
     "MHRC-MOD-004"
   );
+});
+
+describe("MH-07 domains-shape — the shared deep-import allowlist", () => {
+  it("passes an allowlisted deep import and still fails one that is not on the list", () => {
+    const ws = domainsWorkspace("deep-allowlist");
+    const put = (rel: string, body: string): void => {
+      fs.mkdirSync(path.dirname(path.join(ws.plugin, rel)), { recursive: true });
+      fs.writeFileSync(path.join(ws.plugin, rel), body);
+    };
+    put("src/domains/lifecycle/stack/stack-contract-reader.ts", "export const READER = 1;\n");
+    // On the KTD29 list: src/runtime/cli/stack-operations.ts -> lifecycle/stack/stack-contract-reader.
+    put("src/runtime/cli/stack-operations.ts", 'import { READER } from "../../domains/lifecycle/stack/stack-contract-reader";\nexport const A = READER;\n');
+    // Same destination, importer not on the list.
+    put("src/runtime/cli/rogue.ts", 'import { READER } from "../../domains/lifecycle/stack/stack-contract-reader";\nexport const B = READER;\n');
+    const edges = mh07ScanDependencyGraph(ws.plugin).edges.filter(
+      (edge) => edge.imported === "src/domains/lifecycle/stack/stack-contract-reader.ts"
+    );
+    const classOf = (importer: string) => edges.find((edge) => edge.importer === importer)?.destination_class;
+    expect(classOf("src/runtime/cli/stack-operations.ts")).toBe("module_allowlisted_deep");
+    expect(classOf("src/runtime/cli/rogue.ts")).toBe("module_private");
+  });
 });
 
 describe("MH-07 domains-shape — the real repository", () => {

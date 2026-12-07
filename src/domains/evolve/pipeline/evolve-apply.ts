@@ -32,7 +32,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { createGuildStorage, guardRunWrite, type GuildStorage, assertNotRuntimeTree, GUILD_DIR_NAME } from "../../state";
-import { checkContained, isRefused } from "../../kernel";
+import { checkContained, isRefused, provideEvolveApplyPort } from "../../kernel";
 import {
   SCRUBBED_WRITER_BRAND,
   assertScrubbedWriter,
@@ -517,3 +517,20 @@ export function applyEvolveDelta(
     detail: `replaced the span '${delta.span}' under this repo's own durable tree`,
   };
 }
+
+// The T0 queue drains enqueued deltas through the kernel port; this module provides it.
+provideEvolveApplyPort((req) => {
+  try {
+    const result = applyEvolveDelta(req.delta as EvolveDelta, {
+      cwd: req.cwd,
+      storage: req.storage as GuildStorage,
+      auto: req.auto,
+      pluginRoot: req.pluginRoot,
+      ...(req.runId ? { runId: req.runId, runDir: req.runDir } : {}),
+    });
+    return { applied: true, result };
+  } catch (err) {
+    if (err instanceof EvolveTargetRefusal) return { applied: false, refusal: err.message };
+    throw err;
+  }
+});

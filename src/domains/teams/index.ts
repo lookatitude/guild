@@ -73,7 +73,6 @@ export {
   CAPABILITY_KINDS,
   type CapabilityKind,
   findCapability,
-  inheritanceRoot,
   resolveCapabilities,
   toolDirOf,
 } from "./roster/capability-resolve";
@@ -180,13 +179,11 @@ export {
 } from "./compose/team-file";
 export {
   composeProposal,
-  validateProposal,
   type TeamProposalV2,
   writeProposal,
 } from "./compose/team-proposal";
 export {
   dispatchGate,
-  type DispatchGateVerdict,
   proposalHashOf,
   recordDecision,
   type TeamDecisionV1,

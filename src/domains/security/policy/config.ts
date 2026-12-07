@@ -34,7 +34,7 @@ export type FailModeTelemetry = "open" | "closed";
 /**
  * The run's autonomy posture (docs/v2/security.html §bypassPermissions
  * governance). Closed triple — mirrors `AutonomyPolicy` in
- * scripts/write-task-run.ts (guild.task_run.v1 `autonomy_policy`).
+ * src/runtime/cli/write-task-run.ts (guild.task_run.v1 `autonomy_policy`).
  */
 export type AutonomyMode =
   | "interactive"

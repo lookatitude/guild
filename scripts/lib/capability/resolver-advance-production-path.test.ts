@@ -37,7 +37,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { applyAdoptionPlan, buildAdoptionReport } from "./adoption-migrate";
+import { applyAdoptionPlan, buildAdoptionReport } from "../../../src/domains/distribution";
 import { mintRunBinding, writeWorkflowCursor } from "../../../src/domains/lifecycle";
 import {
   RESOLVER_ADVANCE_TARGET,
@@ -256,9 +256,9 @@ describe("FIC45-A4-B1 — D04 resolver-mode advance fires on the production appr
       }),
     }));
     try {
-      delete require.cache[require.resolve("./adoption-migrate")];
+      delete require.cache[path.join(PLUGIN_ROOT, "src/domains/distribution/capability/adoption-migrate-support.ts")];
       const { applyAdoptionPlan: isolatedApply, buildAdoptionReport: isolatedReport } =
-        require("./adoption-migrate") as typeof import("./adoption-migrate");
+        require("../../../src/domains/distribution") as typeof import("../../../src/domains/distribution");
       const out = flat(
         isolatedApply({
           pluginRoot: PLUGIN_ROOT,

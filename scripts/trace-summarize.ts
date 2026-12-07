@@ -80,7 +80,7 @@ type TelemetryEvent = RunEvent;
  * as an "unmeasured" sentinel on `status:"err"` rows, not a real duration.
  *
  * `hook_name` bridges to `tool` for `hook_event` rows so a canonical
- * `hook_event status:"err"` (e.g. hooks/lib/context-compliance.ts) is
+ * `hook_event status:"err"` (e.g. src/domains/lifecycle/runs/record/context-compliance.ts) is
  * visible in buildTimeline() the same way a `tool_call` error is, keeping
  * the Timeline and the frontmatter error count in agreement. Mirrors
  * src/runtime/mcp/telemetry/index.ts's normalizeEvent — the same fix

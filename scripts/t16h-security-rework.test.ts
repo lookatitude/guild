@@ -357,7 +357,7 @@ describe("P1 — PreToolUse denies a lane worker's Bash call of the work-loop ha
 
   test("the compiled and the source spellings are both denied, with a lane_wiki_write_refused event", () => {
     expect(refused(hook("worker", `node ${WORK_LOOP} redirect --run-id ${RUN} --input ${input()}`))).toBe(true);
-    expect(refused(hook("worker", `npx tsx scripts/work-loop.ts redirect --run-id ${RUN} --input x.json`))).toBe(true);
+    expect(refused(hook("worker", `npx tsx src/runtime/cli/work-loop.ts redirect --run-id ${RUN} --input x.json`))).toBe(true);
     const ev = securityEvents().filter((e) => e.event_type === "lane_wiki_write_refused");
     expect(ev.length).toBe(2);
     expect(ev[0]).toMatchObject({ decision: "deny", tool: "Bash" });
@@ -385,7 +385,7 @@ describe("P1 — PreToolUse denies a lane worker's Bash call of the work-loop ha
   });
 
   test("CONTROL: a worker reading the work-loop source, or naming another verb, is not denied", () => {
-    expect(refused(hook("worker", "grep -n redirect scripts/work-loop.ts"))).toBe(false);
+    expect(refused(hook("worker", "grep -n redirect src/runtime/cli/work-loop.ts"))).toBe(false);
     expect(refused(hook("worker", `node ${WORK_LOOP} research-packet --run-id ${RUN} --input p.json`))).toBe(false);
   });
 });

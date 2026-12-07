@@ -23,7 +23,7 @@ import {
   renderCommandV1,
   validateCommandRegistryV1,
   type CommandRegistryV1,
-} from "../../scripts/lib/command-registry";
+} from "../../src/domains/distribution";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const COMMANDS_DIR = path.join(PLUGIN_ROOT, "commands");

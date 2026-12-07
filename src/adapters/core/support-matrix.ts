@@ -217,7 +217,7 @@ function hookCell(host: HostId): SupportCell {
   return receiptCell(
     "degraded",
     "host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts",
-    ["hooks/lib/guild-hook-event.ts", "adapter.preflight()"],
+    ["src/domains/kernel/hooks/guild-hook-event.ts", "adapter.preflight()"],
     resolveRung("session", host),
   );
 }

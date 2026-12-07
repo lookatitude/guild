@@ -10,7 +10,7 @@ import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
 
-import { buildInventory } from "./build-inventory";
+import { buildInventory } from "../src/domains/distribution";
 import {
   loadModuleManifests,
   validateModuleBoundaries,
@@ -19,12 +19,8 @@ import {
   type ModuleManifest,
 } from "../src/domains/kernel";
 import * as moduleImpl from "../src/domains/kernel/index";
-import {
-  DOMAIN_IDS,
-  MODULE_TO_DOMAIN,
-  domainTree,
-  validateDomainOwnership,
-} from "../src/domains/distribution";
+import { DOMAIN_IDS, MODULE_TO_DOMAIN, domainTree } from "../src/domains/distribution";
+import { validateDomainOwnership } from "./package/check-domain-ownership";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 
@@ -599,7 +595,7 @@ const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
     importer: "src/domains/review/receipts/result-contracts.ts",
     specifier: "../../../../hooks/lib/handoff-v2",
-    imported: "src/domains/dispatch/communication/handoff-v2.ts",
+    imported: "src/domains/lifecycle/documents/handoff-v2.ts",
     from_module: "distribution",
     to_module: "hooks",
   },
@@ -628,7 +624,7 @@ const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
     importer: "src/domains/dispatch/communication/comms-format-lint.ts",
     specifier: "../../../../hooks/lib/handoff-v2",
-    imported: "src/domains/dispatch/communication/handoff-v2.ts",
+    imported: "src/domains/lifecycle/documents/handoff-v2.ts",
     from_module: "communication",
     to_module: "hooks",
   },
@@ -654,7 +650,7 @@ const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
     to_module: "scripts",
   },
   {
-    importer: "src/domains/lifecycle/emit-loop-event.ts",
+    importer: "src/domains/lifecycle/loops/emit-loop-event.ts",
     specifier: "../../../../hooks/lib/v1.4/log-jsonl.js",
     // no .ts candidate resolves for a ".js" specifier, so the validator keeps
     // the unresolved base path — still unambiguously a hooks/ mirror target.
@@ -663,28 +659,28 @@ const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
     to_module: "hooks",
   },
   {
-    importer: "src/domains/lifecycle/mark-lane-dead.ts",
+    importer: "src/domains/lifecycle/runs/record/mark-lane-dead.ts",
     specifier: "../../../../hooks/lib/run-state",
     imported: "hooks/lib/run-state.ts",
     from_module: "lifecycle",
     to_module: "hooks",
   },
   {
-    importer: "src/domains/lifecycle/resume-lanes.ts",
+    importer: "src/domains/lifecycle/runs/record/resume-lanes.ts",
     specifier: "../../../../hooks/lib/run-state",
     imported: "hooks/lib/run-state.ts",
     from_module: "lifecycle",
     to_module: "hooks",
   },
   {
-    importer: "src/domains/lifecycle/run-lifecycle.ts",
+    importer: "src/domains/lifecycle/runs/record/run-lifecycle.ts",
     specifier: "../../../../hooks/lib/security/scrubbed-write",
     imported: "hooks/lib/security/scrubbed-write.ts",
     from_module: "lifecycle",
     to_module: "hooks",
   },
   {
-    importer: "src/domains/lifecycle/runstart-preflight.ts",
+    importer: "src/domains/lifecycle/runs/record/runstart-preflight.ts",
     specifier: "../../../../scripts/read-guild-config",
     imported: "scripts/read-guild-config.ts",
     from_module: "lifecycle",

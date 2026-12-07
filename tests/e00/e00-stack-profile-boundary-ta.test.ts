@@ -10,7 +10,7 @@
  *
  * Expected baseline-negative controls (they pass on current code; they are not
  * fixes). Fixtures follow the existing facade tests (scripts/stack-operations.
- * test.ts, src/domains/lifecycle/stack-p05.test.ts): an owned temp project root,
+ * test.ts, src/domains/lifecycle/stack/stack-p05.test.ts): an owned temp project root,
  * a fixture package, GUILD_STATE_HOME inside the owned root, and only the public
  * dispatch() actions. The R67 writer intent is planted the only way a caller
  * could: by editing the facade's own persisted operation journal after an
@@ -22,8 +22,8 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { StackFacade } from "../../src/domains/lifecycle";
-import { StackError } from "../../src/domains/state";
-import { stackValidator } from "../../scripts/lib/stack-contract-validator";
+import { StackError } from "../../src/domains/lifecycle";
+import { stackValidator } from "../../src/domains/lifecycle/stack/stack-contract-validator";
 import { ownedTempDir, sha256, teardownOwned, walkFiles } from "./support/e00-harness";
 
 afterEach(teardownOwned);

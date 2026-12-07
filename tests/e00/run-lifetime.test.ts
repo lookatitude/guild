@@ -31,13 +31,13 @@ import {
   writeMemorySummaryOnce,
   type ManagedLaunchSpec,
 } from "../../src/domains/lifecycle";
-import { StackScope } from "../../src/domains/state";
+import { StackScope } from "../../src/domains/lifecycle";
 import { inShareSet } from "../../src/domains/security";
 import { analyzeRun, resolveComparisonTarget } from "../../src/domains/telemetry";
 import { execFileSync } from "node:child_process";
-import { closeGuildRun } from "../../hooks/lib/run-close";
-import { startRunOnly } from "../../hooks/lib/run-trace";
-import { runSessionVerb } from "../../scripts/lib/session-verbs";
+import { closeGuildRun } from "../../src/runtime/hooks/run-close";
+import { startRunOnly } from "../../src/runtime/hooks/run-trace";
+import { runSessionVerb } from "../../src/runtime/cli/session-verbs";
 
 const DAY = 86_400_000;
 const resolveHost = (requested: string) => ({ requested, resolved: (requested === "auto" ? "claude" : requested) as never });

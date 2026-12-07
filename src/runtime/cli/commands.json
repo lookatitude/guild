@@ -102,6 +102,12 @@
         "none"
       ]
     },
+    "description-optimizer": {
+      "script": "runtime/scripts/description-optimizer.js",
+      "authority": [
+        "none"
+      ]
+    },
     "diff-learn": {
       "script": "runtime/scripts/diff-learn.js",
       "authority": [

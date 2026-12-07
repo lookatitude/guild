@@ -56,27 +56,24 @@
       "SubagentStart:subagent-context.js"
     ],
     "scripts": [
+      "check-lane-liveness",
       "emit-loop-event",
+      "guild-gate",
+      "lane-receipt-wait",
+      "lib/stack-contract-reader-validator",
+      "lib/stack-contract-validator",
       "mark-lane-dead",
       "resume-lanes",
+      "retention",
       "retry-lane",
       "run-lock",
+      "stack-operations",
+      "stack-qualify-host",
+      "stack-run-worker",
       "validate-run-record",
       "work-loop",
       "write-run-manifest",
-      "write-task-run",
-      "lib/run-binding",
-      "lib/run-lifecycle",
-      "lib/run-manifest-wiring",
-      "lib/session-verbs",
-      "lib/run-record-validate",
-      "lib/runstart-preflight",
-      "stack-operations",
-      "lib/stack-contract-validator",
-      "lib/stack-contract-reader-validator",
-      "stack-run-worker",
-      "stack-qualify-host",
-      "guild-gate"
+      "write-task-run"
     ]
   }
 }

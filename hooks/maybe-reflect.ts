@@ -79,7 +79,7 @@ import * as path from "path";
 import { summarizeRun } from "../scripts/trace-summarize.js";
 
 import { resolveGuildRoot } from "../src/domains/state/index.js";
-import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
+import { authorizeHookWrite, formatBindingRejected } from "../src/runtime/hooks/hook-binding.js";
 import { detectSelfBuild } from "../src/domains/state/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";

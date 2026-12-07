@@ -28,9 +28,9 @@ import {
   parseReviewResult,
   parseVerifyGatePassArgs,
   sha256Hex,
-} from "./verify-gate-pass";
+} from "../src/runtime/cli/verify-gate-pass";
 
-const CLI = path.resolve(__dirname, "verify-gate-pass.ts");
+const CLI = path.resolve(__dirname, "../src/runtime/cli/verify-gate-pass.ts");
 
 // ---------------------------------------------------------------------------
 // Real-shape fixtures

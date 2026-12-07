@@ -23,7 +23,7 @@ export function parseArgs(argv: string[]): CliArgs | { error: string } {
   const hosts: string[] = [];
   let cwd = process.cwd();
   let runId = `run-${new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "")}-task-cell-host-conformance`;
-  let wrapper = path.resolve(__dirname, "..", "..", "..", "scripts", "guild-run.ts");
+  let wrapper = path.resolve(__dirname, "guild-run.ts");
   let output: string | undefined;
   const receiptFiles: string[] = [];
   for (let i = 0; i < argv.length; i++) {

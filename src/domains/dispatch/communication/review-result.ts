@@ -2,7 +2,7 @@
  * src/domains/dispatch/communication/review-result.ts
  *
  * Lenient consume-only reader for review_result.v1. The gate-pass CLI remains at
- * scripts/verify-gate-pass.ts; this module owns the pure parser contract.
+ * src/runtime/cli/verify-gate-pass.ts; this module owns the pure parser contract.
  */
 
 /** The minimal field set the gate-pass reads from `review_result.v1` (frozen

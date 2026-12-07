@@ -42,8 +42,8 @@ import {
   type WorkflowClass,
   type WorkflowGraph,
 } from "../../src/domains/lifecycle";
-import { closeAtTurnEnd } from "../../hooks/lib/run-close";
-import { runWorkLoop } from "../../scripts/work-loop";
+import { closeAtTurnEnd } from "../../src/runtime/hooks/run-close";
+import { runWorkLoop } from "../../src/runtime/cli/work-loop";
 import { satisfyClassGates } from "./support/gate-evidence";
 
 const FIXTURE = path.join(__dirname, "support", "workflow-proc.ts");

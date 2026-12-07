@@ -63,7 +63,7 @@ interactive, rail 3 hard set unconditional, rail 4 pre-flight dry-run).
 One recognized `scheduled maintenance runbook` (alongside wiki-authored
 dependency-bump / infra-upkeep runbooks) is the deterministic 90-day run
 retention sweep — deleting one-off runs never restated in prose. Delegate to
-`scripts/lib/retention.ts`'s CLI main, never a hand-rolled `find`/`rm`:
+`src/domains/lifecycle/runs/lifetime/retention.ts`'s CLI main, never a hand-rolled `find`/`rm`:
 
 ```
 node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/retention.js" \

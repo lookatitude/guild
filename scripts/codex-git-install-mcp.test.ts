@@ -51,9 +51,9 @@ import * as path from "node:path";
 import { buildHostPackages, checkClaudeInstallSurface } from "./build-host-packages";
 // buildInventory (not the private loadInventory) — the latter WRITES
 // guild.inventory.json, the documented side effect that flakes sibling suites.
-import { buildInventory } from "./build-inventory";
-import { verifyGeneratedHostPackages } from "./verify-host-packages";
-import { renderCodexGitInstallManifest, renderCodexPluginJson } from "../src/domains/distribution/index";
+import { buildInventory } from "../src/domains/distribution";
+import { verifyGeneratedHostPackages } from "./package/verify-host-packages";
+import { renderCodexGitInstallManifest, renderCodexPluginJson } from "./package/per-host-packaging";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 const MANIFEST_REL = path.join(".codex-plugin", "plugin.json");

@@ -19,7 +19,7 @@ function resolveUnderNode(pkg: string, fromDir: string): string {
 }
 import { createClaudeCodeCliAdapter } from "./claude-code-cli";
 import { HOST_REGISTRY_ROWS } from "../../domains/config/index";
-import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../../../scripts/build-inventory";
+import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../../domains/distribution";
 import {
   checkClaudeInstallSurface,
   loadModuleResourceResolver,
@@ -217,11 +217,11 @@ describe("Claude HostAdapter concrete parity", () => {
       encoding: "utf8",
     });
     expect(res.status).toBe(0);
-    expect(res.stdout).toMatch(/^scripts\/guild-run\.ts:\d+:import \{ createHostAdapter \} from "\.\.\/src\/adapters\/core\/host-adapter-factory";$/m);
+    expect(res.stdout).toMatch(/^src\/runtime\/cli\/guild-run\.ts:\d+:import \{ createHostAdapter \} from "\.\.\/\.\.\/adapters\/core\/host-adapter-factory";$/m);
     const offenders = res.stdout
       .split(/\r?\n/)
       .filter(Boolean)
-      .filter((line) => !line.startsWith("scripts/guild-run.ts:"))
+      .filter((line) => !line.startsWith("src/runtime/cli/guild-run.ts:"))
       .filter((line) => !line.startsWith("src/adapters/core/support-matrix.ts:"))
       .filter((line) => !line.startsWith("src/adapters/core/host-adapter-factory.ts:"))
       .filter((line) => !line.startsWith("src/adapters/core/host-adapter-boundary.ts:"))

@@ -8,7 +8,7 @@
  *
  * Purpose: OIR issue #59 (work-item oir-wi-59) — promote lifecycle adherence
  *          from PROSE to an ACTIVE gate. All detection logic lives in
- *          `hooks/lib/lifecycle-gate.ts`; this file is stdin/stdout wiring
+ *          `src/runtime/hooks/lifecycle-gate.ts`; this file is stdin/stdout wiring
  *          only, mirroring `hooks/lean-lead-guard.ts` /
  *          `hooks/session-reanchor.ts`.
  *
@@ -51,8 +51,8 @@
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
-import { evaluateCloseGate, evaluateLifecycleGate } from "./lib/lifecycle-gate.js";
-import { buildAdditionalContextEnvelope, resolveActiveRunId } from "./lib/reanchor.js";
+import { evaluateCloseGate, evaluateLifecycleGate } from "../src/runtime/hooks/lifecycle-gate.js";
+import { buildAdditionalContextEnvelope, resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 
 interface HookPayload {
   cwd?: string;

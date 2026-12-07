@@ -40,7 +40,7 @@ import {
 import { familyForHostId, rungKeyForSession, rungPlanForFamily } from "../../adapters";
 import { modelFamilyForHostFamily } from "../../domains/config";
 import { parseYaml } from "../../domains/state";
-import { resolveAdoptedDefinition } from "../../../scripts/lib/capability/definition-ref-for-dispatch";
+import { resolveAdoptedDefinition } from "../../domains/distribution/capability/definition-ref-for-dispatch";
 import { durableGuildDir } from "../../domains/state";
 import {
   observeProcessStart,

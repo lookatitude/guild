@@ -45,11 +45,10 @@ import * as path from "node:path";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { readScalarField } from "../src/domains/state/index";
 
+import { appendSidecarPre, type SidecarPreEntry } from "../src/domains/telemetry/index.js";
 import {
-  appendSidecarPre,
   isSafeLaneId,
   isSafeRunId,
-  type SidecarPreEntry,
   TOOL_CALL_TOOL_VALUES,
   type ToolCallTool,
 } from "../src/domains/lifecycle/index.js";
@@ -143,20 +142,17 @@ import {
   TIER_DISPATCH_EVENT,
 } from "../src/domains/dispatch/index.js";
 import { redactField as redactTierField } from "../src/domains/security";
-import { genSpanId, writePayloadSidecar } from "../src/domains/lifecycle/index.js";
+import { genSpanId, writePayloadSidecar } from "../src/domains/telemetry/index.js";
 import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
-import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
+import { authorizeHookWrite, resolveHookRunId } from "../src/runtime/hooks/hook-binding.js";
 // G5(d) — per-tool lifecycle bound (v23x-deferred-followups rf-wi-05, origin
 // oir-wi-59). See lib/tool-turn-bound.ts header for the full mechanism.
 import { evaluateToolTurnBound, buildToolTurnAskReason } from "./lib/tool-turn-bound.js";
 // L5a: host-neutral hook payload + Claude emitter. PreToolUsePayload is now the
 // shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so the
 // PreToolUse security behavior is preserved byte-for-byte.
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
 import { evaluateCompatibilitySkillUse } from "./lib/compatibility-skill-guard.js";
 import { runDirOverride } from "../src/domains/state/index.js";
 import { laneWikiWriteTarget, wikiDirectWriteTarget } from "../src/domains/security/index.js";

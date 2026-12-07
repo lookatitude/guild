@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRunLifecycle, createRealEnv, claimManagedAttempt, readManagedAttempt, managedLaunchHash, runManagedWorker, reconcileManagedAttempt, prepareManagedWorker, type ManagedLaunchSpec, type ManagedOwnedProcess, type ManagedProcessPort, type ManagedControlPort } from "../../src/domains/lifecycle";
 import { ManagedNodeProcessPort, ManagedLocalControlPort, requestManagedControl, launchManagedWorker } from "../../src/adapters";
-import { StackScope } from "../../src/domains/state";
+import { StackScope } from "../../src/domains/lifecycle";
 
 const hash = (bytes: string | Buffer) => "sha256:" + createHash("sha256").update(bytes).digest("hex");
 const node = fs.realpathSync(execFileSync("which", ["node"], { encoding: "utf8" }).trim()), nodeHash = hash(fs.readFileSync(node));

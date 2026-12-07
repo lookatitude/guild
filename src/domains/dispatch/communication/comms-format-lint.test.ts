@@ -598,7 +598,7 @@ export function readStamp(raw: string): string {
   // ── Digest-literal exclusion (pattern 3) ────────────────────────────────
   //
   // Regression for the false positive that blocked the capability-localization
-  // integration: scripts/lib/capability/adoption-migrate.ts reads its YAML through
+  // integration: src/domains/distribution/capability/adoption-migrate.ts reads its YAML through
   // the shared parseFrontmatter and contains exactly one anchored-key-looking
   // regex — /^sha256:[0-9a-f]{64}$/ — which VALIDATES a content-address digest.
   // `sha256:` is a scheme in the same sense as `data:`/`mailto:`, already excluded.
@@ -760,7 +760,7 @@ Content with a declared category.
   });
 });
 
-// ─── MAJOR-1: full validator parity with src/domains/dispatch/communication/handoff-v2.ts ──────────
+// ─── MAJOR-1: full validator parity with src/domains/lifecycle/documents/handoff-v2.ts ──────────
 // These cases passed the OLD partial validator (isValidHandoffV2) but MUST warn
 // under the full parity mirror (envelopeShapeErrors from reaping.ts pattern).
 

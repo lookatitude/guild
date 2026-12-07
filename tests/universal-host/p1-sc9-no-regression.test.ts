@@ -205,9 +205,9 @@ describe("P1 SC-9 — the routing surfaces the SC-4 A/B pins BEHAVE", () => {
 
 // ── (3) pre-existing L6 contract surfaces still RESOLVE and BEHAVE ───────────
 
-import { normalizeJson, normalizeText } from "../../scripts/lib/equivalence-contract";
+import { normalizeJson, normalizeText } from "../../src/domains/distribution";
 import { findContract } from "../../src/domains/review";
-import { checkCoverage } from "../../scripts/lib/parity-contract";
+import { checkCoverage } from "../../src/domains/distribution";
 
 describe("P1 SC-9 — pre-existing L6 contract surfaces still behave (adding P1 files cannot shadow them)", () => {
   it("equivalence.normalizeJson is key-order-invariant; normalizeText normalizes concretely (sc2 suite)", () => {

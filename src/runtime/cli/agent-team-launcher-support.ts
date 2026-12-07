@@ -13,8 +13,8 @@ import { specialistTypeFromTemplateFrontmatter } from "../../domains/dispatch/in
 import { parseFrontmatter } from "../../domains/state";
 import { inlineSpecialistIdentity } from "../../domains/dispatch/index";
 import { buildCompatibilityCatalog, type CompatibilityCatalog } from "../../domains/config/index";
-import { readCompatibilityAsset } from "../../../scripts/lib/capability/compatibility-loader";
-import { recordMigrationSubstantiveTaskOperationUnderExclusion } from "../../../scripts/lib/capability/migration-evidence";
+import { readCompatibilityAsset } from "../../domains/distribution/capability/compatibility-loader";
+import { recordMigrationSubstantiveTaskOperationUnderExclusion } from "../../domains/distribution/capability/migration-evidence";
 import { completePendingSubstantiveOperation, readPendingSubstantiveOperation, readRunBindingRecord, stagePendingSubstantiveOperation, withRunBindingExclusion } from "../../domains/lifecycle/index";
 import type { CapabilityResolverMode } from "../../domains/config";
 import { boundIdentityOf, paneIdentityCarrierPath, PANE_IDENTITY_SCHEMA, readPaneIdentityCarrier, sharedPeersAgree, terminateBoundPane, writePaneIdentityCarrier, type PaneIdentityCarrierV1, type TmuxSpawnCapture } from "../../domains/dispatch/index";

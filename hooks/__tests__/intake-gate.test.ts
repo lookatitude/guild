@@ -15,7 +15,7 @@ import * as path from "node:path";
 
 import { pairLevel } from "../../src/adapters/core/host-evidence";
 import { END_NODE_ID, INTAKE_LIST_LIMIT, classifyWorkClass, loadClassGraph, readWorkflowCursor, renderIntakeBlock } from "../../src/domains/lifecycle";
-import { runWorkLoop } from "../../scripts/work-loop";
+import { runWorkLoop } from "../../src/runtime/cli/work-loop";
 import { HOOK_HOSTS, HOOK_HOST_REGISTRY_ID, type HookHost } from "../../src/runtime/hooks/hosts";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..");

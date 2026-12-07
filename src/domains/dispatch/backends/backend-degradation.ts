@@ -44,7 +44,7 @@
  *
  * Bundle-weight note: `pre-tool-use.js` runs on EVERY tool call in every
  * session, so this module deliberately reads `resolved-settings.json` with
- * `fs` + `JSON.parse` instead of importing `scripts/lib/run-lifecycle.ts`'s
+ * `fs` + `JSON.parse` instead of importing `src/domains/lifecycle/runs/record/run-lifecycle.ts`'s
  * `readResolvedSettingsSnapshot` (which `reanchor.ts` can afford — its bundles
  * are 275-285 KB; pre-tool-use's is 54 KB). Same file, same field, same
  * read-never-re-resolve contract. `probeTmuxAvailable` and reanchor's

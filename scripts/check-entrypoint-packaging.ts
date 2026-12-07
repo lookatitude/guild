@@ -49,8 +49,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { buildInventory, UNSTAMPED_GENERATED_AT } from "./build-inventory";
-import type { GuildInventoryV1 } from "./lib/inventory-schema";
+import { buildInventory, UNSTAMPED_GENERATED_AT } from "../src/domains/distribution";
+import type { GuildInventoryV1 } from "../src/domains/distribution";
 import {
   writeClaudeTree,
   writeCodexTree,

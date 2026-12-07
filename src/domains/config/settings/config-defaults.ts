@@ -406,14 +406,14 @@ export const DEFAULTS = deepFreeze({
     update: { mode: "notify", cadence_hours: 24 },
     allowed_tools: [],
     /**
-     * rf-wi-01 (G1) — registers the guard hooks/lib/lean-lead-guard.ts already reads
+     * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lean-lead-guard.ts already reads
      * tolerantly. enabled: advisory master toggle. hands_on_edit_threshold: direct lead
      * Edit/Write ops before the inline-shortcut-expired advisory fires (SKILL.md
      * "Inline shortcut under high autonomy").
      */
     lean_lead: { enabled: true, hands_on_edit_threshold: 8 },
     /**
-     * rf-wi-01 (G1) — registers the guard hooks/lib/lifecycle-gate.ts already reads
+     * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lifecycle-gate.ts already reads
      * tolerantly. enabled: master toggle. adhoc_activity_threshold: ad-hoc (non-skill)
      * activity count before the lifecycle gate advisory fires.
      */

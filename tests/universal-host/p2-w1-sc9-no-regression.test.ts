@@ -10,7 +10,7 @@
 import { describe, it, expect } from "bun:test";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
-import { classifyIntake } from "../../scripts/lib/classify-intake";
+import { classifyIntake } from "../../src/domains/lifecycle";
 import { validateExploreV1, EXPLORE_V1_EXAMPLE } from "../../src/domains/lifecycle";
 import { validateDefineV1, DEFINE_V1_EXAMPLE } from "../../src/domains/lifecycle";
 
@@ -55,13 +55,13 @@ const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
 // host-adapter migration (R0–R13) legitimately changed `hooks/**` entry-path files. Each
 // delta below was verified (git diff HEAD) to be that intended migration work — additive,
 // coherent, no behavior deletions/corruption — NOT a regression:
-//   - hooks/lib/guild-hook-event.ts ....... GuildHostKind extended to the 9-host roster +
+//   - src/domains/kernel/hooks/guild-hook-event.ts ....... GuildHostKind extended to the 9-host roster +
 //                                           new pi/antigravity/app/connector emitters.
 //   - hooks/lib/run-state.ts .............. R5 host-native model-params (LaneModelParams).
 //   - hooks/dist/{run-trace,run-trace-start,run-trace-close,learning-backstop}.js
 //                                           recompiled bundles embedding the above.
-//   - hooks/lib/__tests__/run-state.test.ts ......... covers the R5 host modelParams block.
-//   - hooks/lib/__tests__/guild-hook-event.test.ts .. (new) covers the new host emitters.
+//   - src/domains/lifecycle/runs/record/run-state.test.ts ......... covers the R5 host modelParams block.
+//   - src/domains/kernel/hooks/guild-hook-event.test.ts .. (new) covers the new host emitters.
 //   - hooks/__tests__/using-guild-bootstrap.test.ts + hooks/__tests__/golden/
 //     using-guild-session-start.json ...... golden regenerated from current using-guild
 //                                           source (product-loop intake section); the test
@@ -88,9 +88,9 @@ const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
 // config-defaults tree (maybe-reflect, update-check, the agent-team dispatch hooks)
 // picks up the same additive default-tree growth on rebuild — verified (git diff HEAD)
 // to be exactly this schema addition, no behavior deletions/corruption:
-//   - hooks/lib/lean-lead-guard.ts / hooks/dist/lean-lead-guard.js ... schema-anchored
+//   - src/runtime/hooks/lean-lead-guard.ts / hooks/dist/lean-lead-guard.js ... schema-anchored
 //     DEFAULT_THRESHOLD/DEFAULT_ENABLED (was a local hardcoded literal).
-//   - hooks/lib/lifecycle-gate.ts / hooks/dist/lifecycle-gate.js ..... same, for
+//   - src/runtime/hooks/lifecycle-gate.ts / hooks/dist/lifecycle-gate.js ..... same, for
 //     DEFAULT_ADHOC_THRESHOLD/DEFAULT_LIFECYCLE_GATE_ENABLED.
 //   - hooks/dist/maybe-reflect.js, hooks/dist/update-check.js,
 //     hooks/agent-team/dist/{task-created,teammate-idle}.js ........... recompiled
@@ -105,7 +105,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/dist/emit-learning-checkpoint.js",
   "hooks/gate-outcome-writer.ts",
   "hooks/lib/handoff-v2.ts",
-  "hooks/lib/reanchor.ts",
+  "src/runtime/hooks/reanchor.ts",
   "hooks/lib/security/config.ts",
   "hooks/lib/security/events.ts",
   "hooks/lib/security/scrubbed-write.ts",
@@ -119,20 +119,20 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/lib/v1.4/redact-log.ts",
   "hooks/lib/v1.4/v1.4-lock.ts",
   "hooks/update-check.ts",
-  "hooks/lib/guild-hook-event.ts",
+  "src/domains/kernel/hooks/guild-hook-event.ts",
   "hooks/lib/run-state.ts",
   "hooks/dist/run-trace.js",
   "hooks/dist/run-trace-start.js",
   "hooks/dist/run-trace-close.js",
   "hooks/dist/learning-backstop.js",
   "hooks/agent-team/dist/task-completed.js",
-  "hooks/lib/__tests__/run-state.test.ts",
-  "hooks/lib/__tests__/guild-hook-event.test.ts",
+  "src/domains/lifecycle/runs/record/run-state.test.ts",
+  "src/domains/kernel/hooks/guild-hook-event.test.ts",
   "hooks/__tests__/using-guild-bootstrap.test.ts",
   "hooks/__tests__/golden/using-guild-session-start.json",
   // rf-wi-01 (G1) — see doc comment above.
-  "hooks/lib/lean-lead-guard.ts",
-  "hooks/lib/lifecycle-gate.ts",
+  "src/runtime/hooks/lean-lead-guard.ts",
+  "src/runtime/hooks/lifecycle-gate.ts",
   "hooks/dist/lean-lead-guard.js",
   "hooks/dist/lifecycle-gate.js",
   "hooks/dist/maybe-reflect.js",
@@ -140,8 +140,8 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/agent-team/dist/task-created.js",
   "hooks/agent-team/dist/teammate-idle.js",
   // rf-wi-01 (G1) codex-review round-1 fix: settings.local.json layering tests.
-  "hooks/lib/__tests__/lean-lead-guard.test.ts",
-  "hooks/lib/__tests__/lifecycle-gate.test.ts",
+  "src/runtime/hooks/lean-lead-guard.test.ts",
+  "src/runtime/hooks/lifecycle-gate.test.ts",
   // rf-wi-06 (issue #91) — the direct D5 subagent rung now stamps the line-1
   // producer marker (guild:execute-plan SKILL.md steps (2b)/(2c)), so the LAST
   // unmarked dispatch class is gone and the class-gated legacy 300-char
@@ -188,7 +188,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/capture-telemetry.ts",
   "hooks/dist/capture-telemetry.js",
   "hooks/dist/comms-format-lint.js",
-  "hooks/lib/run-trace.ts",
+  "src/runtime/hooks/run-trace.ts",
   "hooks/lib/compatibility-skill-guard.ts",
   "hooks/maybe-reflect.ts",
   "hooks/post-tool-use.ts",
@@ -202,7 +202,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/__tests__/post-tool-use-attribution.test.ts",
   "hooks/__tests__/post-tool-use-scrub.test.ts",
   "hooks/__tests__/pre-tool-use-compatibility-skill.test.ts",
-  "hooks/__tests__/reanchor.test.ts",
+  "src/runtime/hooks/reanchor.test.ts",
   "hooks/__tests__/redact-log-path-exemption.test.ts",
   "hooks/__tests__/run-trace.test.ts",
   "hooks/__tests__/run-trace-close-active-guard.test.ts",
@@ -271,9 +271,9 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/__tests__/gate-outcome-writer.test.ts",
   "hooks/__tests__/guild-root.test.ts",
   "hooks/__tests__/handoff-v2.test.ts",
-  "hooks/__tests__/heartbeat-tier-timeout.test.ts",
-  "hooks/__tests__/heartbeat-write.test.ts",
-  "hooks/__tests__/hook-binding.test.ts",
+  "src/runtime/hooks/heartbeat-tier-timeout.test.ts",
+  "src/runtime/hooks/heartbeat-write.test.ts",
+  "src/runtime/hooks/hook-binding.test.ts",
   "src/domains/security/injection/injection-guard.test.ts",
   "hooks/__tests__/learning-backstop.test.ts",
   "hooks/__tests__/maybe-reflect.test.ts",
@@ -297,11 +297,11 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "src/domains/dispatch/communication/bus-emit.test.ts",
   "hooks/agent-team/__tests__/task-completed-context-compliance.test.ts",
   "hooks/agent-team/__tests__/task-created.test.ts",
-  "hooks/lib/__tests__/context-compliance.test.ts",
+  "src/domains/lifecycle/runs/record/context-compliance.test.ts",
   "hooks/lib/__tests__/g3-marker-blockable.test.ts",
-  "hooks/lib/__tests__/heartbeat.test.ts",
+  "src/domains/lifecycle/runs/record/heartbeat.test.ts",
   "src/domains/telemetry/capture/lane-attribution.test.ts",
-  "hooks/lib/__tests__/run-date.test.ts",
+  "src/domains/lifecycle/runs/record/run-date.test.ts",
   "src/domains/state/workspace/self-build.test.ts",
   "src/domains/dispatch/backends/tier-dispatch.test.ts",
   "hooks/lib/__tests__/tool-turn-bound.test.ts",

@@ -88,6 +88,7 @@ export {
   type GuildStorage,
   hostCapabilityCacheDir,
   hostCapabilityCacheFile,
+  inheritanceRoot,
   modelCatalogCacheHome,
   POLICY_CONFIG_FILES,
   type RootProfile,
@@ -214,15 +215,6 @@ export {
 // ── consumed outside the domain (T16: every importer goes through this index) ──
 
 
-export {
-  stackContained,
-  StackError,
-  stackHash,
-  stackId,
-  stackRead,
-  StackScope,
-  type StackSource,
-} from "./storage/stack-scope";
 
 // ── the stable lock, process liveness and the run-write guard (authority channel) ──
 export {
@@ -309,3 +301,13 @@ export { assertProjectCreatedArtifactPath, resolveGuildArtifactPath } from "./st
 export {
   detectSelfBuild,
 } from "./workspace/self-build";
+
+// ── contained write-once records (follow-up transfer, work closure) ──
+export {
+  DurableOnceError,
+  canonicalJson,
+  hashOf,
+  listOnce,
+  publishOnce,
+  readOnce,
+} from "./storage/durable-once";

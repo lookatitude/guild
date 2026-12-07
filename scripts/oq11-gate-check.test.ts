@@ -13,9 +13,9 @@
 import { describe, test, expect } from "bun:test";
 import { spawnSync } from "child_process";
 import * as path from "path";
-import { checkGate } from "./oq11-gate-check";
+import { checkGate } from "../src/runtime/cli/oq11-gate-check";
 
-const SCRIPT = path.resolve(__dirname, "oq11-gate-check.ts");
+const SCRIPT = path.resolve(__dirname, "../src/runtime/cli/oq11-gate-check.ts");
 const ENV = { ...process.env, NODE_NO_WARNINGS: "1" } as NodeJS.ProcessEnv;
 
 function runCli(args: string[]): { status: number; out: string; err: string } {

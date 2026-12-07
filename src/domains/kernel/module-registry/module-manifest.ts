@@ -341,7 +341,7 @@ export function validateModuleHealth(
     // SURFACE — a workflow-backed module is published through a public index
     // (`publicIndexFor`), a resource-only one does not own code. "Every domain file is owned exactly once", and the rule that
     // no implementation is left behind here, belong to the domain-ownership check
-    // (src/domains/distribution/check-domain-ownership.ts), not to two places.
+    // (scripts/package/check-domain-ownership.ts), not to two places.
     const workflows = countWorkflowFiles(moduleDir);
     const hasPublicIndex = fs.existsSync(indexPath) && fs.statSync(indexPath).isFile();
 

@@ -45,7 +45,7 @@ import * as path from "path";
 import {
   ALLOWED_INJECTION_CLEAN_VALUES,
   ALLOWED_TOP_LEVEL_KEYS,
-} from "./handoff-v2";
+} from "../../lifecycle";
 import { loadYamlApi } from "../../kernel";
 import { GUILD_DIR_NAME } from "../../state";
 
@@ -192,13 +192,13 @@ function isHandoffFixtureExempt(filePath: string): boolean {
   return normalised.includes("/fixtures/") && normalised.includes("/handoffs/");
 }
 
-// ── Handoff-v2 extraction + validation (mirrored from src/domains/dispatch/communication/handoff-v2.ts) ──
+// ── Handoff-v2 extraction + validation (mirrored from src/domains/lifecycle/documents/handoff-v2.ts) ──
 //
 // Extraction remains local because this linter must find every fence to detect
 // duplicates, while the canonical helper intentionally returns only the first.
 
 /**
- * Mirror of src/domains/dispatch/communication/handoff-v2.ts:extractHandoffEnvelope.
+ * Mirror of src/domains/lifecycle/documents/handoff-v2.ts:extractHandoffEnvelope.
  * Finds ALL fenced ```guild.handoff.v2 blocks and returns their parsed JSON values.
  * (The original returns only the first match; here we count all for duplicate detection.)
  */
@@ -219,12 +219,12 @@ function extractAllHandoffEnvelopes(content: string): unknown[] {
   return results;
 }
 
-// ── guild.handoff.v2 full validator (mirror of src/domains/dispatch/communication/handoff-v2.ts) ───
+// ── guild.handoff.v2 full validator (mirror of src/domains/lifecycle/documents/handoff-v2.ts) ───
 //
-// Full mirror of validateHandoffV2 in src/domains/dispatch/communication/handoff-v2.ts.
+// Full mirror of validateHandoffV2 in src/domains/lifecycle/documents/handoff-v2.ts.
 // Validation remains local, while the strict allowed-key set is imported from
 // the canonical validator so schema additions cannot silently diverge here.
-// Canonical source of truth: src/domains/dispatch/communication/handoff-v2.ts:validateHandoffV2.
+// Canonical source of truth: src/domains/lifecycle/documents/handoff-v2.ts:validateHandoffV2.
 // Also mirrors the envelopeShapeErrors function in src/domains/dispatch/taskcell/reaping.ts,
 // which was forced to full parity by the AC-3 consumer agreement requirement.
 // If the canonical changes, update both mirrors in lockstep.
@@ -235,18 +235,18 @@ export const ALLOWED_ENVELOPE_KEYS: ReadonlySet<string> = ALLOWED_TOP_LEVEL_KEYS
 const VALID_ENVELOPE_TIERS = new Set<string>(["cheap", "mid", "powerful"]);
 const VALID_ENVELOPE_STATUSES = new Set<string>(["done", "blocked", "escalate"]);
 
-/** ~100-token proxy — mirror of SUMMARY_MAX_CHARS in src/domains/dispatch/communication/handoff-v2.ts. */
+/** ~100-token proxy — mirror of SUMMARY_MAX_CHARS in src/domains/lifecycle/documents/handoff-v2.ts. */
 const ENVELOPE_SUMMARY_MAX = 600;
 
-/** O-4 cap — mirror of NOTES_MAX_CHARS in src/domains/dispatch/communication/handoff-v2.ts. */
+/** O-4 cap — mirror of NOTES_MAX_CHARS in src/domains/lifecycle/documents/handoff-v2.ts. */
 const ENVELOPE_NOTES_MAX = 200;
 
 /**
- * Full mirror of validateHandoffV2 from src/domains/dispatch/communication/handoff-v2.ts.
+ * Full mirror of validateHandoffV2 from src/domains/lifecycle/documents/handoff-v2.ts.
  * Returns error strings (empty array = valid).
  * Validates ALL required fields, array element types, conditional fields,
  * optional field types, unknown-key rejection, and size caps.
- * Canonical reference: src/domains/dispatch/communication/handoff-v2.ts validateHandoffV2 (OD-2).
+ * Canonical reference: src/domains/lifecycle/documents/handoff-v2.ts validateHandoffV2 (OD-2).
  */
 function envelopeShapeErrors(value: unknown): string[] {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -524,7 +524,7 @@ const HAND_ROLLED_PATTERN_SOURCES: Array<{ src: string; label: string }> = [
   //     content-address scheme in exactly the sense `data:` and `mailto:` are
   //     schemes, so a regex that VALIDATES ONE — /^sha256:[0-9a-f]{64}$/ — is a
   //     value shape check, not a field extractor. It was flagged in
-  //     scripts/lib/capability/adoption-migrate.ts (and its test), a file that
+  //     src/domains/distribution/capability/adoption-migrate.ts (and its test), a file that
   //     reads its YAML through the shared parseFrontmatter; the report was the
   //     same false-positive class as the '.md' Markdown case, whose lesson was
   //     recorded above: do NOT force an idiom-dodging rewrite of a correct check.
@@ -603,7 +603,7 @@ const HAND_ROLLED_PATTERNS: Array<{ pattern: RegExp; label: string }> =
  *
  *   (b) readRunStartedAt(): uses /^started_at:[ \t]*(.*)$/m — a bounded single-
  *       field reader, explicitly modeled after and documented as mirroring
- *       hooks/lib/run-date.ts (bounded-legacy reader #20 in the U4 inventory).
+ *       src/domains/lifecycle/runs/record/run-date.ts (bounded-legacy reader #20 in the U4 inventory).
  *       The scripts package has no js-yaml dep for this bounded scalar surface.
  *
  * Neither constitutes a new general YAML parser. Exempting this file is an
@@ -830,7 +830,7 @@ function checkUndeclaredCategory(filePath: string, content: string): CommsLintFi
 
 // ── OD-4 run-date reader ───────────────────────────────────────────────────
 //
-// Mirrors hooks/lib/run-date.ts:readRunStartedAt — same bounded single-field
+// Mirrors src/domains/lifecycle/runs/record/run-date.ts:readRunStartedAt — same bounded single-field
 // regex approach. Scripts package has no js-yaml dep for this surface (run.yaml
 // is a bounded-legacy read; reader id 13 / id 20 in U4 inventory).
 
@@ -840,7 +840,7 @@ function readRunStartedAt(runDir: string): Date | null {
     if (!fs.existsSync(runYamlPath)) return null;
     const raw = fs.readFileSync(runYamlPath, "utf8");
     // Targeted single-field extraction — mirrors run-lifecycle.ts readStartFacts()
-    // and hooks/lib/run-date.ts readRunStartedAt(). Bounded to one scalar.
+    // and src/domains/lifecycle/runs/record/run-date.ts readRunStartedAt(). Bounded to one scalar.
     const m = raw.match(/^started_at:[ \t]*(.*)$/m);
     if (!m || !m[1] || m[1].trim() === "") return null;
     const d = new Date(m[1].trim());

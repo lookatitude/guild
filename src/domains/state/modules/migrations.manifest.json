@@ -11,7 +11,8 @@
     "scripts": [
       "lib/stack-migration",
       "stack-migration",
-      "sync-migration"
+      "sync-migration",
+      "upgrade-chain"
     ],
     "script_id_prefixes": ["dot-guild/"]
   }

@@ -35,8 +35,8 @@ const SEAM_CALL = /\bgateProfileCreation\s*\(/;
 
 /** Reviewed: these name the agents tree and write files, but never create a profile. */
 const NON_CREATING_WRITERS: Record<string, string> = {
-  "src/domains/lifecycle/run-lifecycle.ts": "hashes .guild/agents/registry.yaml for the run snapshot; its writes are run records",
-  "src/domains/lifecycle/stack-operations.ts": "reads .guild/agents only to list the read-only component collection; its writes are its operation journal and config/P05 apply targets, and the facade refuses profile create/overwrite/move (tests/e00/e00-stack-profile-boundary-ta.test.ts)",
+  "src/domains/lifecycle/runs/record/run-provenance.ts": "hashes .guild/agents/registry.yaml for the run snapshot; its writes are run records",
+  "src/domains/lifecycle/stack/stack-operations.ts": "reads .guild/agents only to list the read-only component collection; its writes are its operation journal and config/P05 apply targets, and the facade refuses profile create/overwrite/move (tests/e00/e00-stack-profile-boundary-ta.test.ts)",
   "src/domains/state/migrations/upgrade-steps.ts": "deletes the DERIVED agents/registry.yaml; never writes a profile",
   "src/domains/state/migrations/upgrade-runner.ts": "reads profiles to prove the upgrade left them byte-identical",
   "src/domains/config/capability/profile-emit.ts": "hashes the agents tree before/after Learn; its writes are the capability profile",
@@ -67,13 +67,21 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+function moduleText(abs: string): string {
+  const support = abs.replace(/\.ts$/, "-support.ts");
+  const text = fs.readFileSync(abs, "utf8");
+  return fs.existsSync(support) ? `${text}\n${fs.readFileSync(support, "utf8")}` : text;
+}
+
 function scanTree(): { gated: string[]; ungated: string[] } {
   const gated: string[] = [];
   const ungated: string[] = [];
   for (const top of SCAN_ROOTS) {
     for (const abs of sourceFiles(path.join(PLUGIN_ROOT, top))) {
       const rel = path.relative(PLUGIN_ROOT, abs).split(path.sep).join("/");
-      const verdict = classify(fs.readFileSync(abs, "utf8"));
+      // A module split into `<name>.ts` + `<name>-support.ts` is one writer: read both halves.
+      if (abs.endsWith("-support.ts") && fs.existsSync(abs.replace(/-support\.ts$/, ".ts"))) continue;
+      const verdict = classify(moduleText(abs));
       if (verdict === "gated") gated.push(rel);
       if (verdict === "ungated") ungated.push(rel);
     }
@@ -111,7 +119,7 @@ describe("no .guild/agents writer bypasses the creation seam (R67 guard)", () =>
     const offenders = live.ungated.filter((rel) => !(rel in NON_CREATING_WRITERS));
     expect(offenders).toEqual([]);
     expect(live.gated).toEqual([
-      "scripts/lib/capability/adoption-migrate.ts",
+      "src/domains/distribution/capability/adoption-migrate.ts",
       "src/domains/evolve/pipeline/evolve-apply.ts",
       "src/domains/teams/roster/roster.ts",
     ]);
@@ -131,7 +139,7 @@ describe("no .guild/agents writer bypasses the creation seam (R67 guard)", () =>
   });
 
   it("PLANTED CONTROL: adoption with its seam call removed is flagged; a commented-out call does not count", () => {
-    const real = fs.readFileSync(path.join(PLUGIN_ROOT, "scripts/lib/capability/adoption-migrate.ts"), "utf8");
+    const real = moduleText(path.join(PLUGIN_ROOT, "src/domains/distribution/capability/adoption-migrate.ts"));
     expect(classify(real)).toBe("gated");
     const removed = real.replace(/gateProfileCreation\s*\(/g, "noGate(");
     expect(classify(removed)).toBe("ungated");

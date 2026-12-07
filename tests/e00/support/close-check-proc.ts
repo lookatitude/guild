@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 
 import "../../../src/domains/distribution/index";
 import { StackFacade } from "../../../src/domains/lifecycle/index";
-import { stackValidator } from "../../../scripts/lib/stack-contract-validator";
+import { stackValidator } from "../../../src/domains/lifecycle/stack/stack-contract-validator";
 
 const [root, pkg, initiative, go] = process.argv.slice(2) as [string, string, string, string];
 const f = new StackFacade({ root, packageRoot: pkg, validate: stackValidator(), now: () => new Date() });

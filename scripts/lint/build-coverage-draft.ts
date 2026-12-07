@@ -332,7 +332,7 @@ const SKILL_FOLDED: Record<string, string> = {
 
 /**
  * Live module -> its domain home. The map is NOT restated here: it is the shipped
- * `MODULE_TO_DOMAIN` from the distribution domain (src/domains/distribution/domain-fold.ts),
+ * `MODULE_TO_DOMAIN` from the distribution domain (src/domains/distribution/inventory/domain-fold.ts),
  * so the fold has exactly one source and the coverage file records it as data (KTD36).
  */
 const MODULE_TO_DOMAIN: Record<string, string> = Object.fromEntries(SHIPPED_MODULE_TO_DOMAIN);

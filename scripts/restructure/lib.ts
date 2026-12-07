@@ -52,7 +52,7 @@ export interface UpwardImport {
 
 const SCAN_PREFIXES = ["src/", "hooks/", "scripts/", "tests/", "mcp-servers/"];
 const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", ".worktrees", "coverage", ".guild"]);
-/** Compile outputs at the repo root only; src/runtime is source and is scanned. */
+/** Compiled output at the root only; src/runtime is source and is scanned. */
 const IGNORED_ROOT_DIRS = new Set(["runtime"]);
 
 const posix = (p: string): string => p.replace(/\\/g, "/");

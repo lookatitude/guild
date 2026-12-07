@@ -5,7 +5,7 @@ import * as os from "node:os";
 import { createHash } from "node:crypto";
 import { createRunLifecycle, createRealEnv, StackFacade, type StagedRunStart, type StartRunOpts } from "../../src/domains/lifecycle";
 import { inShareSet } from "../../src/domains/security";
-import { stackValidator } from "../../scripts/lib/stack-contract-validator";
+import { stackValidator } from "../../src/domains/lifecycle/stack/stack-contract-validator";
 
 const text = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
 const digest = (value: string | Buffer) => "sha256:" + createHash("sha256").update(value).digest("hex");

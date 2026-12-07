@@ -45,16 +45,6 @@ import {
   lockfileSize,
   initStableLockfile,
   // Sidecar exports
-  EVENT_LOG_SIDECAR_MAX_BYTES as SIDECAR_MAX_BYTES,
-  ORPHAN_RESULT_EXCERPT,
-  ORPHAN_LATENCY_MS,
-  appendSidecarPre,
-  consumeSidecarPre,
-  sweepOrphanedSidecar,
-  sweepOrphanedSidecarFull,
-  buildToolCallFromPair,
-  buildOrphanedToolCall,
-  buildToolCallFromPostOnly,
   // Types (used as type-only assertions via compile-time checks)
   type Phase,
   type LoopLayer,
@@ -65,12 +55,24 @@ import {
   type HookEvent,
   type PhaseStartEvent,
   type SpecialistDispatchEvent,
-  type SidecarPreEntry,
-  type SidecarMatchKey,
-  type OrphanSweepResult,
   type AppendOptions,
   type ReadSkipRecord,
 } from "../../src/domains/lifecycle/index.js";
+import {
+  EVENT_LOG_SIDECAR_MAX_BYTES as SIDECAR_MAX_BYTES,
+  ORPHAN_RESULT_EXCERPT,
+  ORPHAN_LATENCY_MS,
+  appendSidecarPre,
+  consumeSidecarPre,
+  sweepOrphanedSidecar,
+  sweepOrphanedSidecarFull,
+  buildToolCallFromPair,
+  buildOrphanedToolCall,
+  buildToolCallFromPostOnly,
+  type SidecarPreEntry,
+  type SidecarMatchKey,
+  type OrphanSweepResult,
+} from "../../src/domains/telemetry/index.js";
 
 // ──────────────────────────────────────────────────────────────────────────
 // Helpers

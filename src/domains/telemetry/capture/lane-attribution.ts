@@ -25,7 +25,7 @@
  *     falls back to a fixed sentinel rather than ever emitting a lane-LESS
  *     event for a call that is provably a worker's — a lane-less event from
  *     an identified worker would otherwise be silently miscounted as the
- *     lead's own by hooks/lib/lean-lead-guard.ts.
+ *     lead's own by src/runtime/hooks/lean-lead-guard.ts.
  */
 
 import { isSafeLaneId } from "../../kernel";

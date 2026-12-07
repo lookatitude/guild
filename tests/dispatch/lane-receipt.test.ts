@@ -5,7 +5,7 @@ import * as path from "node:path";
 
 import { inspectLaneReceipt, recordLaneReceipt, waitForLaneReceipt } from "../../src/domains/dispatch";
 import { loadRunState } from "../../src/domains/lifecycle";
-import { CLOSE_GATE_MARKER, evaluateCloseGate } from "../../hooks/lib/lifecycle-gate";
+import { CLOSE_GATE_MARKER, evaluateCloseGate } from "../../src/runtime/hooks/lifecycle-gate";
 
 const RUN_ID = "run-20261020-000000-h1-receipt";
 

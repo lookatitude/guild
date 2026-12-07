@@ -25,8 +25,12 @@
       "guild-knowledge"
     ],
     "scripts": [
+      "ingest-similarity",
+      "kb-snapshot",
+      "knowledge",
       "knowledge-links-builder",
       "knowledge-links-traverse",
+      "recall",
       "wiki-promote",
       "wiki-revert",
       "wiki-write"

@@ -13,7 +13,7 @@
  *    (scripts/compile.ts); a runtime `onResolve` never sees bare packages.
  * 3. Gives `eval("require")` a CommonJS `require` bound to the CALLING file.
  *    Domain code reaches lazy deps that way so esbuild cannot inline them
- *    (src/domains/lifecycle/run-state.ts); tsx and the compiled bundles run it as
+ *    (src/domains/lifecycle/runs/record/run-state.ts); tsx and the compiled bundles run it as
  *    CommonJS, but Bun evaluates the source as ESM, where `require` is not a
  *    free variable.
  * 4. Runs every test file from a fresh empty temp cwd, removed after the file.

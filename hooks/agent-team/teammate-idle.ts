@@ -14,7 +14,7 @@
  *
  *   Liveness ("is the agent still making progress?") is now read from a
  *   STRUCTURED heartbeat at .guild/runs/<run-id>/in-progress/<teammate>.json
- *   ({ timestamp, step, pct_complete, last_action }) — see hooks/lib/heartbeat.ts
+ *   ({ timestamp, step, pct_complete, last_action }) — see src/domains/lifecycle/runs/record/heartbeat.ts
  *   (decision bound by pointer). The verdict is `age(timestamp) < timeout`.
  *   G-10 (SC-5): the timeout is TIER-SCALED — the lane's tier from the
  *   run-state lane record picks the built-in default (cheap 180000 / mid
@@ -57,21 +57,21 @@ import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
 import { resolveGuildRoot } from "../../src/domains/state/index.js";
-import { resolveRunIdForTrace } from "../lib/run-trace.js";
-import { makeCanonicalRunId } from "../../scripts/lib/run-lifecycle.js";
+import { resolveRunIdForTrace } from "../../src/runtime/hooks/run-trace.js";
+import { makeCanonicalRunId } from "../../src/domains/lifecycle";
 import { validateHandoffV2, extractHandoffEnvelope } from "../../src/domains/review/index.js";
 import {
   assessLiveness,
   resolveHeartbeatTimeoutMs,
   resolveLaneTier,
   Liveness,
-} from "../lib/heartbeat.js";
+} from "../../src/domains/lifecycle/index.js";
 import { emitBusEvent } from "../../src/domains/dispatch/index.js";
 // T3b rework F3: the idle BUS EVENT is a runtime write and requires the
 // verified caller-presented binding envelope (GUILD_RUN_ID +
 // GUILD_RUN_BINDING_REF); receipt/liveness READS + the stdout nudge stay
 // read-only and unauthenticated.
-import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
+import { authorizeHookWrite, formatBindingRejected } from "../../src/runtime/hooks/hook-binding.js";
 import {
   findRunAcceptances,
   readAssignmentForInstance,

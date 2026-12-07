@@ -39,7 +39,7 @@ import {
   verifyInstalledMigrationRuntimePackage,
   type MigrationRuntimeHost,
   type MigrationRuntimePackageV1,
-} from "./lib/capability/migration-evidence";
+} from "../src/domains/distribution";
 import { readScalarField } from "../src/domains/state/index";
 import { redactShareableFile } from "../src/domains/security";
 import { ensureStorageLayout } from "../src/domains/state/index";

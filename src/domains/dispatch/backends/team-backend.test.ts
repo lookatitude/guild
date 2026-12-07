@@ -410,7 +410,7 @@ describe("InProcessTeamBackend — Agent-tool dispatch plan (RE-4 / VC-RE-4)", (
   });
 
   // G-9 / C2-D1 (heartbeat real-path wiring): the PostToolUse heartbeat writer
-  // (hooks/lib/heartbeat-write.ts) fires only when GUILD_RUN_ID ∧
+  // (src/runtime/hooks/heartbeat-write.ts) fires only when GUILD_RUN_ID ∧
   // GUILD_SPECIALIST are both in the dispatched lane's env. These tests assert
   // on the ACTUAL env construction the dispatcher uses — not an injected seam.
   it("heartbeat: composeInProcessDispatch exports GUILD_SPECIALIST=<spec.name> on every descriptor", () => {

@@ -25,12 +25,12 @@ import {
   WAVE2_SKILL_IDS,
   type SkillSrcRegistryV1,
   type SkillSrcV1,
-} from "../../scripts/lib/skill-source-transform";
+} from "../../src/domains/distribution";
 import {
   renderCommandV1,
   type CommandRegistryV1,
   type CommandV1,
-} from "../../scripts/lib/command-registry";
+} from "../../src/domains/distribution";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 

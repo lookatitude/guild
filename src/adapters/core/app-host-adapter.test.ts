@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { createHostAdapter } from "./host-adapter-factory";
 import { APP_HOSTS, appHostReviewPacket } from "./app-host";
 import { HOST_REGISTRY_ROWS } from "../../domains/config/index";
-import { PLUGIN_ROOT } from "../../../scripts/build-inventory";
+import { PLUGIN_ROOT } from "../../domains/distribution";
 import { REVIEW_PROGRESS_STATES, validateReviewProgressEvent } from "../../domains/review";
 import { dryRunEnv } from "../../runtime/installer/fixtures/fake-hosts";
 

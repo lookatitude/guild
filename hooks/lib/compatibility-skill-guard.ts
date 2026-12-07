@@ -15,11 +15,11 @@ import {
   buildCompatibilityCatalog,
   SHIPPED_DOMAIN_SKILL_IDS,
 } from "../../src/domains/config/index";
-import { readCompatibilityAsset } from "../../scripts/lib/capability/compatibility-loader";
+import { readCompatibilityAsset } from "../../src/domains/distribution/capability/compatibility-loader";
 import { resolveSettings } from "../../src/domains/config/index";
 import type { CapabilityResolverMode } from "../../src/domains/config";
 import { readHookBindingEnvelope } from "../../src/domains/lifecycle/index";
-import type { GuildHookEvent } from "./guild-hook-event";
+import type { GuildHookEvent } from "../../src/domains/kernel";
 
 export type CompatibilitySkillGuardResult =
   | { status: "not-applicable" }

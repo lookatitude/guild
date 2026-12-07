@@ -17,8 +17,8 @@
  *   does not pass the param to `emitRunClosed`.
  *
  * Evidence contract:
- *   - `scripts/lib/run-lifecycle.ts` → `CloseRunOpts.final_learning_checkpoint?: string | null`
- *   - `hooks/lib/run-trace.ts`       → `emitRunClosed` accepts the field in opts
+ *   - `src/domains/lifecycle/runs/record/run-lifecycle.ts` → `CloseRunOpts.final_learning_checkpoint?: string | null`
+ *   - `src/runtime/hooks/run-trace.ts`       → `emitRunClosed` accepts the field in opts
  */
 
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn } from "bun:test";

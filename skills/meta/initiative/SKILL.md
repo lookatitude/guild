@@ -1,6 +1,6 @@
 ---
 name: guild-initiative
-description: Implements every /guild:initiative sub-verb — new|status|list|resume|update|archive|restore|close — over .guild/initiatives/{active,archived}/<id>/**. new authors initiative.yaml + the definition ledger behind the definition-ready gate; status/list are read-only; resume re-enters the next work item; update amends the ledger (--add-goal); archive/restore move active/<->archived without the release path; close is gated by the deterministic D8 gate — it MUST run scripts/initiative-gate.ts close-check and refuse to close on a non-zero exit, never re-deriving release/docs/exec resolution in prose. TRIGGER for "/guild:initiative new|status|list|resume|update|archive|restore|close", "create a durable initiative", "attach this to an initiative", "is this initiative ready to close", "what work items are open". DO NOT TRIGGER for a one-off /guild:guild run (opt-in attachment only), phase-command work (guild:plan, guild:execute-plan), decision capture (guild:decisions), or wiki ingestion (guild:wiki-ingest).
+description: Implements every /guild:initiative sub-verb — new|status|list|resume|update|archive|restore|close — over .guild/initiatives/{active,archived}/<id>/**. new authors initiative.yaml + the definition ledger behind the definition-ready gate; status/list are read-only; resume re-enters the next work item; update amends the ledger (--add-goal); archive/restore move active/<->archived without the release path; close is gated by the deterministic D8 gate — it MUST run src/runtime/cli/initiative-gate.ts close-check and refuse to close on a non-zero exit, never re-deriving release/docs/exec resolution in prose. TRIGGER for "/guild:initiative new|status|list|resume|update|archive|restore|close", "create a durable initiative", "attach this to an initiative", "is this initiative ready to close", "what work items are open". DO NOT TRIGGER for a one-off /guild:guild run (opt-in attachment only), phase-command work (guild:plan, guild:execute-plan), decision capture (guild:decisions), or wiki ingestion (guild:wiki-ingest).
 when_to_use: Invoked by commands/initiative.md's Dispatch section for every /guild:initiative invocation, after the run-start preflight and run recording have completed. Also the target of the opt-in attachment prompt /guild:guild raises when a brief carries a durable-goal signal.
 type: meta
 indexed: true
@@ -16,10 +16,10 @@ writes live here — the command entrypoint is a thin dispatcher.
 
 Canonical schema + gate references: `docs/v2/initiatives.html` §Registry &
 directory, §Definition ledger, §The D8 close gate. Field-level contracts:
-`scripts/lib/initiative.ts` (`guild.initiative.v1` validator, the four status
+`src/domains/lifecycle/initiatives/initiative.ts` (`guild.initiative.v1` validator, the four status
 axes, `deriveInitiativeStatus`, the definition ledger, `d8CloseGate`),
-`scripts/lib/initiative-workitems.ts` (`WorkItem` + `populateReleaseDocsWorkItems`),
-`scripts/lib/initiative-activity.ts` (`guild.initiative_activity.v1` append log).
+`src/domains/lifecycle/initiatives/initiative-workitems.ts` (`WorkItem` + `populateReleaseDocsWorkItems`),
+`src/domains/lifecycle/initiatives/initiative-activity.ts` (`guild.initiative_activity.v1` append log).
 
 ## Directory shape
 
@@ -53,7 +53,7 @@ axes, `deriveInitiativeStatus`, the definition ledger, `d8CloseGate`),
 1. Resolve `<id>` (explicit arg, or slugify the supplied title). Refuse if
    `active/<id>/` or `archived/<id>/` already exists.
 2. Write `active/<id>/initiative.yaml` (`guild.initiative.v1` shape —
-   `validateInitiativeManifest` from `scripts/lib/initiative.ts` MUST pass
+   `validateInitiativeManifest` from `src/domains/lifecycle/initiatives/initiative.ts` MUST pass
    before the file is considered written) with `definition_status: incomplete`
    until the ledger below says otherwise.
 3. Draft `definition-ledger.md` `DefinitionItem` rows for the seven planning-
@@ -61,7 +61,7 @@ axes, `deriveInitiativeStatus`, the definition ledger, `d8CloseGate`),
    risk) plus any open assumptions — reuse `guild:brainstorm`'s Socratic
    question flow when the brief is thin rather than inventing answers.
 4. **Definition-ready gate (I):** an initiative may not proceed past `new`
-   while `blockingUnresolved(items)` (scripts/lib/initiative.ts) is non-empty
+   while `blockingUnresolved(items)` (src/domains/lifecycle/initiatives/initiative.ts) is non-empty
    — i.e. any `blocking: true` item still `needs_definition`. Surface each
    blocking item as a question; do not silently mark it `assumed`.
 5. Append a `created` row to `activity.jsonl` via `appendActivity`
@@ -139,7 +139,7 @@ The script reads `active|archived/<id>/initiative.yaml`, maps the three D8
 axes (mapping known legacy manifest spellings onto the frozen enum — see the
 script's own header — and treating anything unrecognized as **unresolved**,
 never guessed toward "resolved"), calls the real `d8CloseGate`
-(`scripts/lib/initiative.ts` — this skill NEVER re-implements the three-leg
+(`src/domains/lifecycle/initiatives/initiative.ts` — this skill NEVER re-implements the three-leg
 check), and deterministically verifies every repository-relative path cited by
 `close_gate.evidence` plus every work-item `evidence_refs` list. HTML fragments
 bind to the cited file bytes; missing, malformed, absolute, prose, or escaping

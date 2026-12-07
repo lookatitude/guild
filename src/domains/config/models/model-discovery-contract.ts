@@ -20,7 +20,7 @@
  * normalization into guild.model_catalog.v1 and all evidence-state semantics.
  */
 
-import { makeFingerprint } from "../session-context";
+import { makeFingerprint } from "./session-identity";
 
 // ── Shared discovery vocabulary (catalog §1) ─────────────────────────────────
 
@@ -238,7 +238,7 @@ export async function runAdapter(
 
 // The fingerprint primitives are OWNED by T3's session-context workflow
 // (makeFingerprint / loadOrCreateFingerprintSalt in
-// src/domains/config/session-context.ts) — deliberately not
+// src/domains/lifecycle/intake/session-context.ts) — deliberately not
 // duplicated here. This module adds only the unknown-safe convenience wrapper
 // adapters need when an identity dimension is unobservable.
 

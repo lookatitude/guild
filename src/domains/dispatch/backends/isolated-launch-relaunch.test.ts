@@ -3,7 +3,7 @@
  * admission, including each bounded-repair re-spawn.
  *
  * Enforcing calls (each fixture fails when its call is removed):
- *   - admitWrapperRelaunch (scripts/guild-run.ts) → admitRelaunch
+ *   - admitWrapperRelaunch (src/runtime/cli/guild-run.ts) → admitRelaunch
  *     (src/domains/security/policy/isolated-launch-admission.ts): a repair reserves the
  *     next attempt through reserveInstance, writes its derived assignment, and
  *     consumes that attempt's own launch claim; a refusal stops the repair loop.

@@ -314,7 +314,7 @@ export {
   extractHandoffEnvelope,
   isHandoffV2,
   validateHandoffV2,
-} from "./communication/handoff-v2";
+} from "../lifecycle";
 export {
   DEFAULT_HEARTBEAT_TIMEOUT_MS,
   type HeartbeatRecord,

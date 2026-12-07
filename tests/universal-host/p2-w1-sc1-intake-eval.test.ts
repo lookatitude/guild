@@ -22,7 +22,7 @@ import {
   intakeRouteTarget,
   PRODUCT_LOOP_ENTRY_SKILL,
   type Intake,
-} from "../../scripts/lib/classify-intake";
+} from "../../src/domains/lifecycle";
 
 interface Case {
   prompt: string;

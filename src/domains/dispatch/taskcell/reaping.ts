@@ -12,7 +12,7 @@
  * Both functions inject their fs and subprocess dependencies for testability,
  * consistent with the RunFn/injection pattern in src/domains/dispatch/index.ts.
  *
- * Receipt validity definition (mirrors src/domains/dispatch/communication/handoff-v2.ts +
+ * Receipt validity definition (mirrors src/domains/lifecycle/documents/handoff-v2.ts +
  * hooks/agent-team/task-completed.ts; the strict allowed-key set is imported
  * from the canonical validator):
  *   1. File exists at <runDir>/handoffs/<specialist>-<task-id>.md
@@ -44,7 +44,7 @@ import { spawnSync } from "child_process";
 import {
   ALLOWED_INJECTION_CLEAN_VALUES,
   ALLOWED_TOP_LEVEL_KEYS,
-} from "../communication/handoff-v2";
+} from "../../lifecycle";
 import type { RunFn } from "../backends/team-backend";
 import { readRunStartedAt as _readRunStartedAt } from "../../lifecycle";
 import { durableGuildDir } from "../../state";
@@ -130,10 +130,10 @@ function extractEnvelope(content: string): unknown | null {
 
 // ── guild.handoff.v2 envelope validator ──────────────────────────────────────
 //
-// Full mirror of validateHandoffV2 in src/domains/dispatch/communication/handoff-v2.ts.
+// Full mirror of validateHandoffV2 in src/domains/lifecycle/documents/handoff-v2.ts.
 // Validation remains local, while the strict allowed-key set is imported from
 // the canonical validator so schema additions cannot silently diverge here.
-// Canonical source of truth: src/domains/dispatch/communication/handoff-v2.ts:validateHandoffV2.
+// Canonical source of truth: src/domains/lifecycle/documents/handoff-v2.ts:validateHandoffV2.
 // If the canonical changes, update this mirror in lockstep (AC-3 consumer parity).
 
 /** Effective allowed-key set, shared with the canonical handoff-v2 validator. */
@@ -142,14 +142,14 @@ export const ALLOWED_ENVELOPE_KEYS: ReadonlySet<string> = ALLOWED_TOP_LEVEL_KEYS
 const VALID_ENVELOPE_TIERS = new Set<string>(["cheap", "mid", "powerful"]);
 const VALID_ENVELOPE_STATUSES = new Set<string>(["done", "blocked", "escalate"]);
 
-/** ~100-token proxy — mirror of SUMMARY_MAX_CHARS in src/domains/dispatch/communication/handoff-v2.ts. */
+/** ~100-token proxy — mirror of SUMMARY_MAX_CHARS in src/domains/lifecycle/documents/handoff-v2.ts. */
 const ENVELOPE_SUMMARY_MAX_CHARS = 600;
 
-/** O-4 cap — mirror of NOTES_MAX_CHARS in src/domains/dispatch/communication/handoff-v2.ts. */
+/** O-4 cap — mirror of NOTES_MAX_CHARS in src/domains/lifecycle/documents/handoff-v2.ts. */
 const ENVELOPE_NOTES_MAX_CHARS = 200;
 
 /**
- * Full mirror of validateHandoffV2 from src/domains/dispatch/communication/handoff-v2.ts.
+ * Full mirror of validateHandoffV2 from src/domains/lifecycle/documents/handoff-v2.ts.
  *
  * Validates ALL required fields (task_id, tier, status, summary, artifacts,
  * issues) and conditional fields (escalate_reason when status==="escalate"),
@@ -159,7 +159,7 @@ const ENVELOPE_NOTES_MAX_CHARS = 200;
  * validator in FULL agreement so a receipt that passes one passes the other —
  * the AC-3 "FULL consumer agreement" requirement.
  *
- * Canonical reference: src/domains/dispatch/communication/handoff-v2.ts validateHandoffV2 (OD-2).
+ * Canonical reference: src/domains/lifecycle/documents/handoff-v2.ts validateHandoffV2 (OD-2).
  */
 function envelopeShapeErrors(value: unknown): string[] {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -331,7 +331,7 @@ function fsLikeReader(fsMod: FsLike): (p: string) => string | null {
  * OD-4 discriminator: returns true when the run identified by `runDir` is
  * in-scope for envelope-required enforcement (started_at >= POLICY_EFFECTIVE_DATE).
  *
- * Delegates run.yaml reading to `readRunStartedAt` from scripts/lib/run-lifecycle.ts
+ * Delegates run.yaml reading to `readRunStartedAt` from src/domains/lifecycle/runs/record/run-lifecycle.ts
  * (OD-3: reuses the existing reader, zero new hand-rolled YAML regex in reaping).
  *
  * Fail-open contract: when the date is undeterminable (missing run.yaml, absent

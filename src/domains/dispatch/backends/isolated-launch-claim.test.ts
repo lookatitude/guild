@@ -7,7 +7,7 @@
  *     the real tmux / cmux / remote launch consumes the instance's one launch
  *     claim with an O_EXCL create; a second launch of the same identity, under
  *     any cwd spelling, refuses.
- *   - admitWrapperLaunch (scripts/guild-run.ts): a child that inherits
+ *   - admitWrapperLaunch (src/runtime/cli/guild-run.ts): a child that inherits
  *     GUILD_RUN_ID + GUILD_TASK_ID is admitted through that same claim, and an
  *     empty GUILD_TASK_CELL_INSTANCE_ID counts as absent.
  * Planted controls: a fresh admission launches exactly once; a wrapper call

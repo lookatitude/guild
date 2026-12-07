@@ -21,7 +21,7 @@
  *   ADR: guild-inventory-and-parity-contracts (workspace wiki) (L0 ADR)
  *
  * PURITY: no I/O, no spawn, no clock. The spawn + capture + repair loop live in
- * scripts/guild-run.ts; this module is fully unit-testable (L6 SC-5).
+ * src/runtime/cli/guild-run.ts; this module is fully unit-testable (L6 SC-5).
  *
  * CODEX ARGV CAVEAT (L0 followup): Codex launch flags + the `exec` invocation
  * shape are INFERRED off-box. They are confirmed on the live Codex host
@@ -327,7 +327,7 @@ export function planWrapperInvocation(
   // W4 D1: registry bridge — exact isClaudeCli/isCodexCli replace `=== "claude"` / `=== "codex"`.
   const args: string[] = [];
   // Machine-readable stdout carries the native session id and usage; text mode
-  // carries neither (lib/host-run-envelope.ts parses both envelopes).
+  // carries neither (src/adapters/core/host-run-envelope.ts parses both envelopes).
   if (isCodexCli(request.host as HostKind)) args.push("exec", "--json");
   // G4b — the 2 wrapped-CLI hosts whose capability is a subcommand of a shared bin
   // (github-copilot -> `gh copilot`, rovo-dev -> `acli rovodev`); derived live from

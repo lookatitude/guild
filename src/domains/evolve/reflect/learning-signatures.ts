@@ -32,7 +32,7 @@
  * the common case.
  *
  * Targets 7-8 (agent_template / skill_template) REUSE classifyProposal from
- * scripts/classify-proposal.ts. Systemic = classifyProposal returned "systemic".
+ * src/runtime/cli/classify-proposal.ts. Systemic = classifyProposal returned "systemic".
  *
  * Exported API (for eval-engineer fixture tests):
  *   - 12 named predicates (classifyMemory, classifyWiki, ...)

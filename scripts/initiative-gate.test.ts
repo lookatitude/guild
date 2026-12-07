@@ -1,9 +1,9 @@
 /**
  * scripts/initiative-gate.test.ts
  *
- * TDD suite for scripts/initiative-gate.ts — the deterministic bridge that
+ * TDD suite for src/runtime/cli/initiative-gate.ts — the deterministic bridge that
  * makes the D8 close gate (`d8CloseGate` + `populateReleaseDocsWorkItems`,
- * scripts/lib/initiative.ts / initiative-workitems.ts) reachable from
+ * src/domains/lifecycle/initiatives/initiative.ts / initiative-workitems.ts) reachable from
  * `/guild:initiative close` (plugin-implementation-audit-2026-07-12 G3).
  *
  * Covers: legacy-status mapping (fail-closed on the unrecognized), manifest
@@ -23,7 +23,7 @@ import {
   checkInitiativeEvidenceRefs,
   runCloseCheck,
   runDocsWorkitems,
-} from "./initiative-gate";
+} from "../src/runtime/cli/initiative-gate";
 
 // ---------------------------------------------------------------------------
 // Fixture helpers

@@ -1,4 +1,4 @@
-import { stackValidator } from "../../scripts/lib/stack-contract-validator";
+import { stackValidator } from "../../src/domains/lifecycle/stack/stack-contract-validator";
 import { it, expect } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRunLifecycle, createRealEnv, claimManagedAttempt, managedLaunchHash, readManagedAttempt, runManagedWorker, type ManagedLaunchSpec } from "../../src/domains/lifecycle";
-import { StackScope } from "../../src/domains/state";
+import { StackScope } from "../../src/domains/lifecycle";
 import { ManagedNodeProcessPort, ManagedLocalControlPort, requestManagedControl } from "../../src/adapters/core/managed-node-process";
 function fixture(script:string,duration=3000) {
   const home=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),"guild-managed-real-"))),root=path.join(home,"project"),runtime=path.join(home,"runtime");
