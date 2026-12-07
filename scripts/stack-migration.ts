@@ -1,8 +1,8 @@
 #!/usr/bin/env -S npx tsx
 /**
- * src/runtime/cli/stack-migration.ts — Guild Stack v1→v2 migration tooling (package A03).
+ * scripts/stack-migration.ts — Guild Stack v1→v2 migration tooling (package A03).
  *
- * Usage: bun src/runtime/cli/stack-migration.ts <inventory|plan|apply|verify|activate-readers|
+ * Usage: bun scripts/stack-migration.ts <inventory|plan|apply|verify|activate-readers|
  *        activate-writers|rollback|admit> --root <guild-root> [options]   (--help for all)
  *
  * inventory/plan write nothing. Every other write stays under
@@ -14,7 +14,7 @@
 
 import {
   runCli,
-} from "../../domains/lifecycle/stack/stack-migration";
+} from "../src/domains/lifecycle/stack/stack-migration";
 
 process.exitCode = runCli(process.argv.slice(2), {
   stdout: (s) => process.stdout.write(s),

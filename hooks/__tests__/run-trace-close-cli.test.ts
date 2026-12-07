@@ -191,7 +191,7 @@ describe("run-trace close CLI (#277)", () => {
     const cli = fs.readFileSync(CLI_SOURCE, "utf8");
     // The Stop hook's close decision (closeAtTurnEnd) delegates to closeGuildRun.
     expect(hook.includes("closeAtTurnEnd(")).toBe(true);
-    const shared = fs.readFileSync(path.join(path.dirname(HOOK_SOURCE), "lib", "run-close.ts"), "utf8");
+    const shared = fs.readFileSync(path.resolve(__dirname, "../../src/runtime/hooks/run-close.ts"), "utf8");
     const decision = shared.slice(shared.indexOf("export function closeAtTurnEnd("), shared.indexOf("export function closeGuildRun("));
     expect(decision.includes("closeGuildRun(")).toBe(true);
     expect(cli.includes("closeGuildRun(")).toBe(true);

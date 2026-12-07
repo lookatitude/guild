@@ -1962,9 +1962,9 @@ const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<strin
   // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
   // free of it for the same reason.
   // Author-plane v1→v2 migration tooling stays off the lifecycle barrel for the same reason.
-  ["src/runtime/cli/stack-migration.ts", ["lifecycle/stack/stack-migration"]],
+  ["scripts/stack-migration.ts", ["lifecycle/stack/stack-migration"]],
   ["scripts/stack-migration.test.ts", ["lifecycle/stack/stack-migration"]],
-  ["src/runtime/cli/stack-operations.ts", ["lifecycle/stack/stack-contract-reader", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
+  ["scripts/stack-operations.ts", ["lifecycle/stack/stack-contract-reader", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
   ["scripts/lib/stack-contract-reader-validator.ts", ["lifecycle/stack/stack-contracts.v2.generated.json"]],
   ["scripts/lib/stack-contract-reader.test.ts", ["lifecycle/stack/stack-contract-reader", "lifecycle/stack/stack-contracts.v2.generated.json"]],
   // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the

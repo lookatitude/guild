@@ -22,7 +22,7 @@ import { PLUGIN, ownedTempDir, requireExport, requireFile, sha256, teardownOwned
 
 afterEach(teardownOwned);
 
-const GATE_TEST_SHA256_AT_RELEASE = "059a3736acca3f989c93d58520e4388eea07d9063310c42b63d10e4b219d2b86";
+const GATE_TEST_SHA256_AT_RELEASE = "99cc1a50fd17ca04314b74381ed89769f7c6c6131f81ff2c1eaa70cd810266a9";
 // Pinned canonical run schema: review/G-plan-E00-design/result-schema.json (lead clarification).
 const SCHEMA_SHA256 = "be9e6257e237a2a6cf6a3fa8568f66021e1d8fd1c2913f6e6fb084ca8d0b3d53";
 const CLI = path.join(PLUGIN, "src", "runtime", "cli", "verify-gate-pass.ts");

@@ -674,14 +674,6 @@
       "to": "src/runtime/cli/run-lock.ts"
     },
     {
-      "from": "scripts/stack-migration.ts",
-      "to": "src/runtime/cli/stack-migration.ts"
-    },
-    {
-      "from": "scripts/stack-operations.ts",
-      "to": "src/runtime/cli/stack-operations.ts"
-    },
-    {
       "from": "scripts/stack-qualify-host.ts",
       "to": "src/runtime/cli/stack-qualify-host.ts"
     },

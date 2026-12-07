@@ -36,10 +36,9 @@
  */
 
 import * as fs from "node:fs";
-import { sealSet } from "../../domains/kernel/index";
+import { loadYamlApi, sealSet } from "../../domains/kernel/index";
 import * as path from "node:path";
 
-import * as yaml from "js-yaml";
 
 import {
   readResolvedSettingsSnapshot,
@@ -48,6 +47,8 @@ import {
 } from "../../domains/lifecycle";
 import { durableGuildDir } from "../../domains/state";
 import { resolveHookRunId } from "./hook-binding.js";
+
+const yaml = loadYamlApi() as { load: (src: string, opts?: unknown) => unknown };
 
 /** Stable marker string — the dist-grep rail and SessionStart source gate both key off it. */
 export const REANCHOR_MARKER = "[GUILD RE-ANCHOR]";

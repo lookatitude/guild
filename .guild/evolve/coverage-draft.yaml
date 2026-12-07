@@ -15,7 +15,7 @@ counts:
   eval: 228
   total: 4416
   unmapped: 0
-  domain_orphans: 8
+  domain_orphans: 0
   domain_targets_missing: 0
 # The KTD36 fold, as data: which modules folded into each domain and whether
 # the domain's public API is exactly what those modules published. `orphans` is
@@ -79,8 +79,8 @@ domains:
   - id: "telemetry"
     tree: "src/domains/telemetry"
     modules: ["dashboard", "telemetry"]
-    exports: 295
-    orphans: ["PayloadSidecarInput", "ResolveTraceOpts", "SIDECAR_MAX_BYTES", "TRACE_EVENT_SCHEMA", "TRACE_PAYLOAD_SCHEMA", "TraceV2Fields", "payloadRef", "payloadSidecarPath"]
+    exports: 287
+    orphans: []
   - id: "adapters"
     tree: "src/adapters"
     modules: ["host-runtime"]
@@ -12863,7 +12863,7 @@ entries:
     kind: module_export
     target: "domain:adapters#loadManagedClaudeRuntime"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/stack-operations.ts"
+    note: "imported outside the domain by scripts/stack-operations.ts"
   - id: "export:adapters#requestManagedControl"
     kind: module_export
     target: "domain:adapters#requestManagedControl"
@@ -15698,12 +15698,12 @@ entries:
     kind: module_export
     target: "domain:lifecycle#StackError"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/stack-operations.ts"
+    note: "imported outside the domain by scripts/stack-operations.ts"
   - id: "export:lifecycle#StackFacade"
     kind: module_export
     target: "domain:lifecycle#StackFacade"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/stack-operations.ts"
+    note: "imported outside the domain by src/runtime/cli/stack-qualify-host.ts"
   - id: "export:lifecycle#StackFacadeOptions"
     kind: module_export
     target: "domain:lifecycle#StackFacadeOptions"

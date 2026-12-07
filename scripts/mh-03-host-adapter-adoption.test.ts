@@ -20,7 +20,6 @@
  */
 
 import { describe, test, expect, spyOn } from "bun:test";
-import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -135,14 +134,14 @@ describe("acceptance 1: the shipped guild-run caller routes through the public b
 
   test("imports bindHostRuntimeAdapter from the host-runtime PUBLIC index", () => {
     expect(source).toMatch(/bindHostRuntimeAdapter/);
-    expect(source).toMatch(/from\s+"\.\.\/src\/adapters"/);
+    expect(source).toMatch(/from\s+"\.\.\/\.\.\/adapters"/);
     // Not reached around the public index into an adapter file.
     expect(source).not.toMatch(/src\/adapters\/[A-Za-z]/);
   });
 
   test("keeps the factory as the INJECTED provider rather than the receipt's adapter source", () => {
     // The factory is still imported (it is the real provider)...
-    expect(source).toMatch(/import \{ createHostAdapter \} from "\.\/lib\/host-adapter-factory"/);
+    expect(source).toMatch(/import \{ createHostAdapter \} from "\.\.\/\.\.\/\.\.\/scripts\/lib\/host-adapter-factory"/);
     // ...but it is only ever named as a provider default, never invoked to mint
     // the adapter the receipt is built from. Attempt 1's shipped line was
     // `const adapter = createHostAdapter(parsed.host);`.
@@ -163,13 +162,12 @@ describe("acceptance 1: the shipped guild-run caller routes through the public b
     expect(specifiers.filter((s) => s.includes("scripts/"))).toEqual([]);
   });
 
-  test("the projector reads the live guild-run.ts and the package ships its compiled bundle, not the source", () => {
-    const live = fs.readFileSync(LIVE_GUILD_RUN);
+  test("the projector never ships the guild-run.ts source; the package ships its compiled bundle", () => {
+    expect(fs.existsSync(LIVE_GUILD_RUN)).toBe(true);
     const entry = buildModuleResourcePlan(REPO_ROOT)
       .flatMap((plan) => plan.entries)
-      .find((e) => e.source_path === "src/runtime/cli/guild-run.ts");
-    expect(entry).toBeDefined();
-    expect(entry!.sha256).toBe(crypto.createHash("sha256").update(live).digest("hex"));
+      .find((e) => e.source_path.endsWith("guild-run.ts"));
+    expect(entry).toBeUndefined();
     const pkg = shippedGuildRun();
     expect(fs.existsSync(path.join(pkg, "scripts", "guild-run.ts"))).toBe(false);
     expect(fs.readFileSync(path.join(pkg, "runtime", "scripts", "guild-run.js"))).toEqual(

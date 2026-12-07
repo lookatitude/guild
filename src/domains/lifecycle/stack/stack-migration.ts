@@ -17,7 +17,9 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as yaml from "js-yaml";
+import { loadYamlApi } from "../../kernel";
+
+const yaml = loadYamlApi();
 
 /** sha256 of the frozen A02 `contracts/guild-stack/v2/contract-bundle.json` bytes (freeze.json). */
 export const FROZEN_V2_BUNDLE_SHA256 =
@@ -827,7 +829,7 @@ export function admitWriter(
 // CLI
 // ---------------------------------------------------------------------------
 
-export const USAGE = `Usage: bun src/runtime/cli/stack-migration.ts <command> --root <guild-root> [options]
+export const USAGE = `Usage: bun scripts/stack-migration.ts <command> --root <guild-root> [options]
 
 Commands:
   inventory                      read-only inventory (JSON, zero writes)

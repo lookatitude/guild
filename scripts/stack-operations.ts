@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /** Packaged Guild Stack facade. Usage: node runtime/scripts/stack-operations.js --cwd /absolute/guild-root */
 import * as path from "node:path";
-import { StackFacade } from "../../domains/lifecycle";
-import { createStackContractReader, stackRefusal } from "../../domains/lifecycle/stack/stack-contract-reader";
-import { loadManagedClaudeRuntime } from "../../adapters";
-import { StackError } from "../../domains/lifecycle";
-import { stackValidator } from "../../../scripts/lib/stack-contract-validator";
-import { stackReaderValidator } from "../../../scripts/lib/stack-contract-reader-validator";
-import { openProjectSnapshot, projectQuery, readMetricDrilldown, readMetricSeries, readRequest } from "../../domains/telemetry/dashboard/project-read-v2";
-import { SeriesRefusal, refusal, validateReadRequestV2, type GroupBy, type ReadRequestV2 } from "../../domains/telemetry/dashboard/metric-series-v2";
+import { StackFacade } from "../src/domains/lifecycle";
+import { createStackContractReader, stackRefusal } from "../src/domains/lifecycle/stack/stack-contract-reader";
+import { loadManagedClaudeRuntime } from "../src/adapters";
+import { StackError } from "../src/domains/lifecycle";
+import { stackValidator } from "./lib/stack-contract-validator";
+import { stackReaderValidator } from "./lib/stack-contract-reader-validator";
+import { openProjectSnapshot, projectQuery, readMetricDrilldown, readMetricSeries, readRequest } from "../src/domains/telemetry/dashboard/project-read-v2";
+import { SeriesRefusal, refusal, validateReadRequestV2, type GroupBy, type ReadRequestV2 } from "../src/domains/telemetry/dashboard/metric-series-v2";
 
 const READER_FIELDS: Record<string, string[]> = { negotiate: ["action", "request_id", "client_supported"], read_contract: ["action", "request_id", "accept", "document"] };
 /** A04 reader-only actions: pure over the request, no session, no writes. Null = not a reader action. */

@@ -1764,6 +1764,16 @@
       "kind": "cli"
     },
     {
+      "id": "stack-migration",
+      "source_path": "scripts/stack-migration.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "stack-operations",
+      "source_path": "scripts/stack-operations.ts",
+      "kind": "cli"
+    },
+    {
       "id": "stamp-recall-importance",
       "source_path": "scripts/stamp-recall-importance.ts",
       "kind": "cli"

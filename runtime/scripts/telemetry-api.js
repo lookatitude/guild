@@ -3107,13 +3107,10 @@ __export(index_exports, {
   RECEIPT_OUTCOME_TYPES: () => RECEIPT_OUTCOME_TYPES,
   ROTATION_THRESHOLD_BYTES: () => ROTATION_THRESHOLD_BYTES,
   RUN_ID_RE: () => RUN_ID_RE,
-  SIDECAR_MAX_BYTES: () => SIDECAR_MAX_BYTES2,
   TASK_CELL_LIFECYCLE_EVENTS: () => TASK_CELL_LIFECYCLE_EVENTS,
   TASK_CELL_LIFECYCLE_EVENT_SCHEMA: () => TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
   TASK_CELL_USAGE_SCHEMA: () => TASK_CELL_USAGE_SCHEMA,
   TOOL_CALL_TOOL_VALUES: () => TOOL_CALL_TOOL_VALUES,
-  TRACE_EVENT_SCHEMA: () => TRACE_EVENT_SCHEMA,
-  TRACE_PAYLOAD_SCHEMA: () => TRACE_PAYLOAD_SCHEMA,
   acquireJournalAuthority: () => acquireJournalAuthority,
   acquireJournalLock: () => acquireJournalLock,
   analyzeReceiptRecords: () => analyzeReceiptRecords,
@@ -3173,8 +3170,6 @@ __export(index_exports, {
   makeSecurityDecisionEvent: () => makeSecurityDecisionEvent,
   nextRotationIndex: () => nextRotationIndex,
   normalizeTokens: () => normalizeTokens,
-  payloadRef: () => payloadRef,
-  payloadSidecarPath: () => payloadSidecarPath,
   pruneUndefined: () => pruneUndefined,
   readAllEvents: () => readAllEvents,
   readArchive: () => readArchive,
@@ -13961,7 +13956,6 @@ var import_node_zlib = require("node:zlib");
 var fs23 = __toESM(require("fs"));
 var path27 = __toESM(require("path"));
 var crypto9 = __toESM(require("crypto"));
-var TRACE_EVENT_SCHEMA = "guild.trace_event.v2";
 var TRACE_PAYLOAD_SCHEMA = "guild.trace_payload.v1";
 var SIDECAR_MAX_BYTES2 = 16 * 1024;
 function genSpanId(runId, eventType, ts, actorId) {
@@ -14560,13 +14554,10 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   RECEIPT_OUTCOME_TYPES,
   ROTATION_THRESHOLD_BYTES,
   RUN_ID_RE,
-  SIDECAR_MAX_BYTES,
   TASK_CELL_LIFECYCLE_EVENTS,
   TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
   TASK_CELL_USAGE_SCHEMA,
   TOOL_CALL_TOOL_VALUES,
-  TRACE_EVENT_SCHEMA,
-  TRACE_PAYLOAD_SCHEMA,
   acquireJournalAuthority,
   acquireJournalLock,
   analyzeReceiptRecords,
@@ -14626,8 +14617,6 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   makeSecurityDecisionEvent,
   nextRotationIndex,
   normalizeTokens,
-  payloadRef,
-  payloadSidecarPath,
   pruneUndefined,
   readAllEvents,
   readArchive,

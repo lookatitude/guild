@@ -18849,9 +18849,6 @@ var RUN_RECORD_FINDING_CODES = Object.freeze([
   "usage"
 ]);
 
-// src/domains/lifecycle/index.ts
-init_telemetry();
-
 // src/domains/lifecycle/stack/stack-operations.ts
 init_state();
 
@@ -24573,7 +24570,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24590,7 +24587,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24607,7 +24604,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24624,7 +24621,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24641,7 +24638,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24658,7 +24655,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24675,7 +24672,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24692,7 +24689,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "host_execution",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24709,7 +24706,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24726,7 +24723,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24743,7 +24740,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24760,7 +24757,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/initiatives/initiative.ts",
+        source_anchor: "plugin/src/domains/lifecycle/initiative.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24777,7 +24774,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/documents/document-decisions.ts",
+        source_anchor: "plugin/src/domains/lifecycle/document-decisions.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24794,7 +24791,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/documents/document-decisions.ts",
+        source_anchor: "plugin/src/domains/lifecycle/document-decisions.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24811,7 +24808,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/documents/document-decisions.ts",
+        source_anchor: "plugin/src/domains/lifecycle/document-decisions.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24828,7 +24825,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/documents/document-decisions.ts",
+        source_anchor: "plugin/src/domains/lifecycle/document-decisions.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24845,7 +24842,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/documents/document-decisions.ts",
+        source_anchor: "plugin/src/domains/lifecycle/document-decisions.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24862,7 +24859,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/documents/document-decisions.ts",
+        source_anchor: "plugin/src/domains/lifecycle/document-decisions.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24879,7 +24876,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24896,7 +24893,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24913,7 +24910,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24930,7 +24927,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24947,7 +24944,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "host_execution",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24964,7 +24961,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "host_execution",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24981,7 +24978,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -24998,7 +24995,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "host_execution",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -25015,7 +25012,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-router.ts",
         owner_package: "P05",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -25032,7 +25029,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-graph-overlay.ts",
         owner_package: "P06",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -25049,7 +25046,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/read-projection.schema.json",
         effect: "read",
         approval: "none",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-graph-overlay.ts",
         owner_package: "P06",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -25066,7 +25063,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-graph-overlay.ts",
         owner_package: "P06",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -25083,7 +25080,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-graph-overlay.ts",
         owner_package: "P06",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -25100,7 +25097,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "canonical_write",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-graph-overlay.ts",
         owner_package: "P06",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -25117,7 +25114,7 @@ var stack_contracts_generated_default = {
         output_schema: "https://guildstack.dev/contracts/guild-stack/v1/operation-receipt.schema.json",
         effect: "host_execution",
         approval: "required",
-        source_anchor: "plugin/src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.ts",
+        source_anchor: "plugin/src/domains/lifecycle/workflow-graph-overlay.ts",
         owner_package: "P06",
         reason: "Domain source exists; packaged management operation and contract integration required.",
         target_kinds: [
@@ -28146,24 +28143,20 @@ var EXPLORE_V1_EXAMPLE = deepFreeze({
   recommended_next_step: "run a 5-user concierge test on the no-slash product intake"
 });
 
-// hooks/lib/guild-root.ts
-init_state();
-
 // src/domains/lifecycle/runs/record/heartbeat.ts
+init_state();
 init_state();
 var DEFAULT_HEARTBEAT_TIMEOUT_MS = 10 * 60 * 1e3;
 
-// scripts/lib/frontmatter.ts
+// src/domains/lifecycle/runs/record/run-date.ts
 init_state();
-var parseYaml2 = parseYaml;
 
 // src/domains/lifecycle/runs/record/context-compliance.ts
 init_state();
-
-// hooks/lib/v1.4/log-jsonl.ts
 init_telemetry();
 
 // src/domains/lifecycle/loops/loop-events.ts
+init_telemetry();
 var LOOP_EVENT_KINDS = Object.freeze([
   "harvest_event",
   "redirect_event",
@@ -28319,7 +28312,7 @@ function parseJson(content) {
     return { ok: false, error: e.message };
   }
 }
-function parseYaml3(content) {
+function parseYaml2(content) {
   try {
     const value = yaml3.load(content);
     return { ok: true, value: value === void 0 ? null : value };
@@ -28404,7 +28397,7 @@ function readParsed(pr, p, kind, authoritative) {
     pr.unparseable.push({ path: relTo(pr.guildDir, p), authoritative });
     return void 0;
   }
-  const res = kind === "json" ? parseJson(content) : parseYaml3(content);
+  const res = kind === "json" ? parseJson(content) : parseYaml2(content);
   if (!res.ok) {
     pr.unparseable.push({ path: relTo(pr.guildDir, p), authoritative });
     return void 0;
@@ -28672,6 +28665,12 @@ var path44 = __toESM(require("path"));
 // scripts/dot-guild/convert/wiki-importance.ts
 var path43 = __toESM(require("path"));
 init_kernel();
+
+// scripts/lib/frontmatter.ts
+init_state();
+var parseYaml3 = parseYaml;
+
+// scripts/dot-guild/convert/wiki-importance.ts
 var GRADED_BY_STAMP = "guild-migrate";
 var STRUCTURAL_BASENAMES = sealSet(["index.md", "readme.md", "log.md", "query.md", "transfer-manifest.md"], "STRUCTURAL_BASENAMES");
 var PROVENANCE_SEGMENTS = /* @__PURE__ */ new Set(["research", "ideation", "sources"]);
@@ -28689,7 +28688,7 @@ function splitFrontmatter2(content) {
 }
 function fmValue(fmLines, key) {
   if (!fmLines) return null;
-  const doc = parseYaml2(fmLines.join("\n"));
+  const doc = parseYaml3(fmLines.join("\n"));
   if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return null;
   const v = doc[key];
   return v === void 0 || v === null ? null : String(v);
@@ -28957,7 +28956,7 @@ function convert(fs31, clock, guildDir, dryRun, snapshotRef) {
   {
     const p = j("config.yml");
     if (fs31.existsSync(p)) {
-      const res = parseYaml3(fs31.readFileSync(p));
+      const res = parseYaml2(fs31.readFileSync(p));
       if (!res.ok || !res.value || typeof res.value !== "object") {
         out.artifacts.push({
           rel: rel3(guildDir, p),
@@ -29018,7 +29017,7 @@ function convert(fs31, clock, guildDir, dryRun, snapshotRef) {
   {
     const p = j("project.yaml");
     if (fs31.existsSync(p)) {
-      const res = parseYaml3(fs31.readFileSync(p));
+      const res = parseYaml2(fs31.readFileSync(p));
       if (res.ok && res.value && typeof res.value === "object") {
         const parsed = res.value;
         const shareVal = readKeyValue(parsed, "wiki.share_mode");

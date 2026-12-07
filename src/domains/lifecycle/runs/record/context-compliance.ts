@@ -49,7 +49,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { guardRunWrite, GUILD_DIR_NAME } from "../../../state";
-import { appendEvent, isSafeLaneId, isSafeRunId } from "../../../../../hooks/lib/v1.4/log-jsonl.js";
+import { appendEvent, isSafeLaneId, isSafeRunId } from "../../../telemetry";
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 
