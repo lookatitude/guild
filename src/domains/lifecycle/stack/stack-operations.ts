@@ -306,9 +306,9 @@ export class StackFacade {
       manifest.name !== inventory.manifest?.name ||
       manifest.version !== inventory.manifest?.version ||
       manifest.version !== inventory.plugin_version ||
-      !inventory.scripts?.some(
-        (x: any) => x.id === "stack-operations" && x.kind === "cli",
-      )
+      // The packaged Stack entry is its compiled bundle; its source lives in
+      // src/runtime/cli, which the inventory's scripts/ walk does not list.
+      !fs.existsSync(stackContained(this.packageRoot, "runtime/scripts/stack-operations.js"))
     )
       throw new StackError(
         "package_invalid",

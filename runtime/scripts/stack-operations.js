@@ -64419,9 +64419,9 @@ var StackFacade = class {
     const inventory = JSON.parse(
       stackRead(this.packageRoot, "guild.inventory.json")
     );
-    if (inventory.schema_version !== "guild.inventory.v1" || manifest.name !== inventory.manifest?.name || manifest.version !== inventory.manifest?.version || manifest.version !== inventory.plugin_version || !inventory.scripts?.some(
-      (x) => x.id === "stack-operations" && x.kind === "cli"
-    ))
+    if (inventory.schema_version !== "guild.inventory.v1" || manifest.name !== inventory.manifest?.name || manifest.version !== inventory.manifest?.version || manifest.version !== inventory.plugin_version || // The packaged Stack entry is its compiled bundle; its source lives in
+    // src/runtime/cli, which the inventory's scripts/ walk does not list.
+    !fs101.existsSync(stackContained(this.packageRoot, "runtime/scripts/stack-operations.js")))
       throw new StackError(
         "package_invalid",
         "Packaged Stack entry is not declared consistently",
