@@ -35,7 +35,7 @@ import { describe, test, expect } from "bun:test";
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { splitFrontmatter, readScalarField } from "./frontmatter";
+import { splitFrontmatter, readScalarField } from "../../src/domains/state/index";
 import { validateSurfaceManifest } from "./surface-manifest";
 import { frontmatterValue } from "../../tests/rearch/r-decl";
 import { CLAUDE_TIER_FALLBACK } from "../../src/domains/config/index";

@@ -27,7 +27,7 @@
 
 import * as fs from "node:fs";
 
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state";
 import {
   configuredEmbeddingModelId,
   createKnowledgeStore,

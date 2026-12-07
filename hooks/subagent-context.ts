@@ -14,7 +14,7 @@
  */
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { buildAdditionalContextEnvelope } from "./lib/reanchor.js";
 import { takeLaneDelivery } from "../src/domains/lifecycle";
 

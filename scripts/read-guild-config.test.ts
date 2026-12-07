@@ -1607,7 +1607,7 @@ describe("read-guild-config.ts — .guild/settings.json surface", () => {
 // Unpacked ONLY by resolveTierModel(). DEFAULTS stay plain strings.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { resolveTierModel } from "./read-guild-config";
+import { resolveTierModel } from "../src/domains/config";
 
 describe("G-11 — models.tiers value union (SC-6)", () => {
   const repos: string[] = [];

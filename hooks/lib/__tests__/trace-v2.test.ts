@@ -19,8 +19,8 @@ import {
   writePayloadSidecar,
   payloadSidecarPath,
   TRACE_PAYLOAD_SCHEMA,
-  SIDECAR_MAX_BYTES,
-} from "../trace-v2.js";
+  TRACE_V2_SIDECAR_MAX_BYTES as SIDECAR_MAX_BYTES,
+} from "../../../src/domains/lifecycle/index.js";
 
 describe("genSpanId (D-OBS-6)", () => {
   it("is deterministic for identical inputs", () => {

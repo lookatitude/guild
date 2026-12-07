@@ -25,15 +25,15 @@ import {
   isCanonicalRoleSlug,
   roleSlugDedupKey,
 } from "../src/domains/config/index";
-import { CONFIG_SCHEMA, getFieldSpec, isSecuritySensitiveKey } from "./lib/config-schema";
-import { coerceCapabilityBlock, validateCapability } from "./lib/core/config-cli";
+import { CONFIG_SCHEMA, getFieldSpec, isSecuritySensitiveKey } from "../src/domains/config/index";
+import { coerceCapabilityBlock, validateCapability } from "../src/domains/config/index";
 import {
   advanceResolverModeOnApproval,
   mayReconcileWrite,
-} from "./lib/config-reconcile-contract";
-import { CONFIG_UI_METADATA } from "./lib/config-ui-metadata";
-import { renderAllHostConfigs } from "./lib/config-render";
-import { resolveBaselineGolden } from "./lib/permission-policy-schema";
+} from "../src/domains/config/index";
+import { CONFIG_UI_METADATA } from "../src/domains/config/index";
+import { renderAllHostConfigs } from "../src/domains/config/index";
+import { resolveBaselineGolden } from "../src/domains/security/index";
 import { resolveSettings } from "../src/domains/config/index";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -135,7 +135,7 @@ describe("S5 — the shipped resolver_mode default and the F7 precondition", () 
     // S5 §"Hard precondition (from D04)" held this at `legacy` until candidate
     // surfacing existed, because an observe install that emits candidates nobody
     // surfaces is a silent no-op — worse than no default. That surface now ships
-    // (scripts/lib/capability/candidate-surface.ts, printed by commands/status.md,
+    // (src/domains/config/capability/candidate-surface.ts, printed by commands/status.md,
     // round-tripped from a real emission in capability-candidate-surface.test.ts),
     // so the honest default is D04's `observe`.
     expect(CAPABILITY_RESOLVER_MODE_DEFAULT).toBe("observe");

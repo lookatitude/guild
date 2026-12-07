@@ -417,7 +417,7 @@ node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};;
 
 ## Capability-scope env injection
 
-Implements the dispatch-side of the v2 security policy (bound by pointer). The Wave-3 PreToolUse hook (`hooks/lib/security/enforce.ts`) reads `GUILD_CAPABILITY_SCOPE` and `GUILD_AUTONOMY_CONTRACT` from the spawned agent's environment to gate tool calls. This section specifies exactly how and when to populate them.
+Implements the dispatch-side of the v2 security policy (bound by pointer). The Wave-3 PreToolUse hook (`src/domains/security/policy/enforce.ts`) reads `GUILD_CAPABILITY_SCOPE` and `GUILD_AUTONOMY_CONTRACT` from the spawned agent's environment to gate tool calls. This section specifies exactly how and when to populate them.
 
 ### When to inject
 
@@ -434,7 +434,7 @@ env["GUILD_CAPABILITY_SCOPE"] = scopeResolution.env.GUILD_CAPABILITY_SCOPE
 - **Field absent on a canonical role** → the resolver materializes the role default and returns the env value. That makes the current direct `subagent` fallback refuse before `Agent()`; it may not reinterpret the omission as unscoped or write a race-prone pathname backstop.
 - **Field absent on an unknown/project role** → do not set the env var. This preserves the legacy additive behavior until the approved team record supplies an explicit scope.
 - **Field present, empty array** → set `GUILD_CAPABILITY_SCOPE=[]`. Enforcement engages with an empty allow-set — every tool call is out-of-scope (fail-closed). Only do this intentionally for a fully sandboxed read-only role; the default tables in `team-compose/SKILL.md §"Capability scope defaults"` are safe starting points.
-- **Value is a JSON string array** of Claude Code permission-rule strings (e.g. `["Read","Write","Edit","Bash"]`). Rule syntax reference: `hooks/lib/security/enforce.ts` (bound by pointer — not re-spelled here).
+- **Value is a JSON string array** of Claude Code permission-rule strings (e.g. `["Read","Write","Edit","Bash"]`). Rule syntax reference: `src/domains/security/policy/enforce.ts` (bound by pointer — not re-spelled here).
 
 ### `GUILD_AUTONOMY_CONTRACT`
 

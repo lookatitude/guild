@@ -17,7 +17,7 @@
  *
  * Contract pointers:
  *   - CANONICAL_PHASES / isCanonicalPhase: scripts/lib/run-lifecycle.ts (T0).
- *   - resolveGuildRoot: hooks/lib/guild-root.ts (reused, no new resolver — plan §0).
+ *   - resolveGuildRoot: src/domains/state/storage/guild-root.ts (reused, no new resolver — plan §0).
  *   - phases_log shape: written by run-lifecycle startRun + T0 appendPhase.
  */
 

@@ -3,8 +3,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { SPECIALIST_PROFILE_SCHEMA, SPECIALIST_TYPE_SCHEMA, hashSpecialistProfile, hashSpecialistType, validateSpecialistProfileV1, validateSpecialistTypeV2, type SpecialistProfileV1, type SpecialistTypeV2 } from "../../../src/domains/dispatch/index";
 import { PROJECT_DEFINITION_REF_SCHEMA, validateProjectDefinitionRefV1, type ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
-import { ADOPTION_MANIFEST_SCHEMA, entryDigest, manifestCommitment, resolveCurrentDefinitionRef, validateAdoptionEntry, validateAdoptionManifestV1, validateLegacyLocator, type AdoptionEntry, type LegacyLocator } from "../../../src/domains/dispatch/index";
-import { FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA, validateFederationDefinitionManifestRefV1 } from "../../../src/domains/dispatch/index";
+import { ADOPTION_MANIFEST_SCHEMA, entryDigest, manifestCommitment, resolveCurrentDefinitionRef, validateAdoptionEntry, validateAdoptionManifestV1, validateLegacyLocator, type AdoptionEntry, type LegacyLocator } from "../../../src/domains/config/index";
+import { FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA, validateFederationDefinitionManifestRefV1 } from "../../../src/domains/config/index";
 import { tierForModel } from "../../../src/domains/teams";
 import { commitAdoptionManifest, readAdoptionManifest } from "./adoption-migrate";
 import { definitionRefForDispatch, readCommittedAdoptionManifest } from "./definition-ref-for-dispatch";
@@ -15,8 +15,8 @@ import {
   readFeatureGateRegistry,
   shadowCompareCapability,
   writeFeatureGateRegistry,
-} from "./strangler-control";
-import { parseFrontmatter, readScalarField, splitFrontmatter } from "../frontmatter";
+} from "../../../src/domains/config/index";
+import { parseFrontmatter, readScalarField, splitFrontmatter } from "../../../src/domains/state/index";
 import { durableGuildDir } from "../../../src/domains/state";
 
 export const SELF_BUILD_REFS_SCHEMA = "guild.self_build_definition_refs.v1" as const;

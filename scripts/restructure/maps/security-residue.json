@@ -1,0 +1,22 @@
+{
+  "domain": "security",
+  "moves": [
+    { "from": "scripts/lib/cloud-consent-gate.ts", "to": "src/domains/security/egress/cloud-consent-gate.ts" },
+    { "from": "scripts/lib/cloud-consent-gate.test.ts", "to": "src/domains/security/egress/cloud-consent-gate.test.ts" },
+    { "from": "scripts/lib/cloud-task-packet.ts", "to": "src/domains/security/egress/cloud-task-packet.ts" },
+    { "from": "scripts/lib/cloud-task-packet.test.ts", "to": "src/domains/security/egress/cloud-task-packet.test.ts" },
+    { "from": "scripts/lib/sanitized-run-export.ts", "to": "src/domains/security/egress/sanitized-run-export.ts" },
+    { "from": "scripts/lib/sanitized-run-export.test.ts", "to": "src/domains/security/egress/sanitized-run-export.test.ts" },
+    { "from": "scripts/lib/permission-policy-schema.ts", "to": "src/domains/security/policy/permission-policy-schema.ts" },
+    { "from": "hooks/lib/security/binding-path-guard.ts", "to": "src/domains/security/policy/binding-path-guard.ts" },
+    { "from": "hooks/__tests__/binding-path-guard.test.ts", "to": "src/domains/security/policy/binding-path-guard.test.ts" },
+    { "from": "hooks/lib/security/closed-run-guard.ts", "to": "src/domains/security/policy/closed-run-guard.ts" },
+    { "from": "hooks/lib/security/enforce.ts", "to": "src/domains/security/policy/enforce.ts" },
+    { "from": "hooks/__tests__/security-enforce.test.ts", "to": "src/domains/security/policy/enforce.test.ts" },
+    { "from": "hooks/lib/security/lane-wiki-guard.ts", "to": "src/domains/security/policy/lane-wiki-guard.ts" },
+    { "from": "hooks/lib/security/mcp-hash-pin.ts", "to": "src/domains/security/mcp/mcp-hash-pin.ts" },
+    { "from": "hooks/__tests__/security-mcp-hash-pin.test.ts", "to": "src/domains/security/mcp/mcp-hash-pin.test.ts" },
+    { "from": "scripts/lib/run-events.ts", "to": "src/domains/telemetry/trace/run-events.ts" },
+    { "from": "scripts/lib/run-events.test.ts", "to": "src/domains/telemetry/trace/run-events.test.ts" }
+  ]
+}

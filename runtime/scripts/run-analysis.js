@@ -3084,7 +3084,7 @@ __export(run_analysis_exports, {
   main: () => main
 });
 module.exports = __toCommonJS(run_analysis_exports);
-var path22 = __toESM(require("node:path"));
+var path23 = __toESM(require("node:path"));
 
 // src/domains/telemetry/capture/receipt-journal.ts
 var crypto4 = __toESM(require("node:crypto"));
@@ -3409,63 +3409,6 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
 var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
 var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
 
-// src/domains/kernel/ports/task-cell.ts
-var TASK_CELL_STATES = Object.freeze([
-  "declared",
-  "instantiated",
-  "ready",
-  "assigned",
-  "assignment_acknowledged",
-  "running",
-  "handoff_submitted",
-  "handoff_validated",
-  "handoff_accepted",
-  "terminating",
-  "terminated",
-  "failed",
-  "cancelled",
-  "timed_out",
-  "rejected"
-]);
-var TERMINAL_STATES = Object.freeze([
-  "terminated",
-  "failed",
-  "cancelled",
-  "timed_out",
-  "rejected"
-]);
-var TERMINAL_SET = new Set(TERMINAL_STATES);
-var LEGAL_TRANSITIONS = Object.freeze({
-  declared: Object.freeze(["instantiated", "failed", "cancelled"]),
-  instantiated: Object.freeze(["ready", "failed", "cancelled", "timed_out"]),
-  ready: Object.freeze(["assigned", "failed", "cancelled", "timed_out"]),
-  assigned: Object.freeze(["assignment_acknowledged", "failed", "cancelled", "timed_out"]),
-  // The ack gate: `running` has exactly ONE inbound edge.
-  assignment_acknowledged: Object.freeze(["running", "failed", "cancelled", "timed_out"]),
-  running: Object.freeze(["handoff_submitted", "failed", "cancelled", "timed_out"]),
-  handoff_submitted: Object.freeze(["handoff_validated", "rejected", "failed", "cancelled", "timed_out"]),
-  handoff_validated: Object.freeze(["handoff_accepted", "rejected", "failed", "cancelled", "timed_out"]),
-  // Only a durable acceptance record authorizes termination (D5). After
-  // acceptance the ONLY legal path is `terminating -> terminated`; there is no
-  // edge to `failed` — a post-acceptance teardown problem parks in
-  // `terminating` for the reaper, it never terminal-fails the accepted work.
-  handoff_accepted: Object.freeze(["terminating"]),
-  // A failed teardown leaves the instance HERE, orphaned, for the reaper to
-  // retry until it reaches `terminated`. `terminating` therefore has no
-  // `failed` edge (the reaper never abandons an accepted instance to failed).
-  terminating: Object.freeze(["terminated"]),
-  terminated: Object.freeze([]),
-  failed: Object.freeze([]),
-  cancelled: Object.freeze([]),
-  timed_out: Object.freeze([]),
-  rejected: Object.freeze([])
-});
-var ACCEPTANCE_AUTHORITIES = Object.freeze([
-  "deterministic_floor",
-  "team_lead",
-  "reviewer_cell"
-]);
-
 // src/domains/state/storage/frontmatter.ts
 var loadedYaml = null;
 function yamlApi() {
@@ -3474,8 +3417,8 @@ function yamlApi() {
 }
 function parseYaml(text, opts = {}) {
   try {
-    const yaml2 = yamlApi();
-    const value = yaml2.load(text, { schema: opts.schema ?? yaml2.JSON_SCHEMA });
+    const yaml = yamlApi();
+    const value = yaml.load(text, { schema: opts.schema ?? yaml.JSON_SCHEMA });
     return value === void 0 ? null : value;
   } catch {
     return null;
@@ -3977,53 +3920,6 @@ var POLICY_CONFIG_FILES = Object.freeze({
 
 // src/domains/state/migrations/layout-activation.ts
 var LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: true });
-
-// src/domains/state/storage/task-cell-layout.ts
-var TASK_ASSIGNMENT_V2_FIELDS = Object.freeze([
-  "schema_version",
-  "run_id",
-  "cell_id",
-  "goal_id",
-  "phase_id",
-  "step_id",
-  "team_id",
-  "logical_task_id",
-  "task_run_id",
-  "attempt",
-  "attempt_id",
-  "previous_attempt_id",
-  "retry_reason",
-  "instance_id",
-  "team_lead_instance_id",
-  "lead_binding_id",
-  "worker_role",
-  "specialist_type_id",
-  "specialist_type_version",
-  "specialist_type_hash",
-  "specialist_profile_id",
-  "specialist_profile_hash",
-  "context_bundle_id",
-  "context_bundle_hash",
-  "host_id",
-  "adapter_id",
-  "host_capabilities_hash",
-  "objective",
-  "non_goals",
-  "scope_paths",
-  "output_schema",
-  "acceptance_tests",
-  "dependencies",
-  "projection",
-  "autonomy_policy",
-  "budgets",
-  "deadline",
-  "written_at",
-  "assignment_path",
-  "handoff_path",
-  "heartbeat_path",
-  "cancel_channel",
-  "done_when"
-]);
 
 // src/domains/state/migrations/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK = `---
@@ -4793,10 +4689,10 @@ function commentsIn(text) {
   return out.sort();
 }
 function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
-  const yaml2 = loadYamlApi();
+  const yaml = loadYamlApi();
   let doc;
   try {
-    doc = yaml2.load(text);
+    doc = yaml.load(text);
   } catch (e) {
     return { next: text, removed: [], parseError: e.message };
   }
@@ -4902,7 +4798,7 @@ function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
   }).filter((line) => line !== null).join("\n");
   let after;
   try {
-    after = yaml2.load(next);
+    after = yaml.load(next);
   } catch (e) {
     return block(`the line edit produced unparseable YAML (${e.message})`);
   }
@@ -5409,6 +5305,265 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 // src/domains/state/storage/run-kind.ts
 var path14 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path14.join("lineage", "logical-run.json");
+
+// src/domains/state/storage/init-scaffold-manifest.ts
+var STANDARD_ROOT_FLOOR = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/guild.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.root.v1",
+    description: "Guild root identity and kind (workspace or project)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/init/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/wiki/index.md`,
+    kind: "file",
+    source: "template",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.wiki_index.v1",
+    lazy: true,
+    description: "Wiki entrypoint; user-authored knowledge accretes here."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
+  },
+  {
+    path: `${GUILD_DIR_NAME}/config/project.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/settings.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.settings.v2",
+    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Human-gated knowledge promotion candidates."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/summaries/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Durable summarized memory promoted from runs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/lessons/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Reusable lessons promoted from reflections and run analysis."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/active/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Active initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Archived initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.initiatives_registry.v1",
+    lazy: true,
+    description: "Initiative registry for this Guild root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/runs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Run records and replay evidence."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.teams_registry.v1",
+    lazy: true,
+    description: "Reusable team composition registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared reports not yet promoted to wiki/memory."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared audit outputs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared handoff artifacts."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Generated artifacts reviewed for sharing."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Workspace relationship files; inert for standalone projects."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/tools/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/programs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
+  }
+]);
+var WORKSPACE_EXTRAS = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/config/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace.v1",
+    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace_root.v1",
+    description: "Human-readable workspace root descriptor."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_children.v1",
+    lazy: true,
+    description: "Workspace child project registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_relationships.v1",
+    lazy: true,
+    description: "Cross-project relationship and release-coupling registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Cross-project coordination knowledge (workspace-only)."
+  }
+]);
+var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
+var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
+var repairRequired = Object.freeze(
+  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
+);
 
 // src/domains/telemetry/capture/receipt-journal-authority.ts
 var UNPINNED_FD = -1;
@@ -11282,119 +11437,55 @@ var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 // src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
-// src/domains/security/policy/advisor-budget.ts
-var ADVISOR_BUDGET_SCHEMA = "guild.advisor_budget.v1";
-var DEFAULT_ADVISOR_ROUNDS = 2;
-var CONSULT_KINDS = frozenList([
-  /** A real advisor escalation. THE decrementing kind. */
-  "advisor",
-  /** Security probe over untrusted text. Never decrements (KTD61). */
-  "d-probe",
-  /** The adapter's verify.after_edit hook. Never decrements. */
-  "inner-verify",
-  /** BM25 recall during harvest. Never decrements. */
-  "harvest-bm25",
-  /** Compile / SessionStart marker read. Never decrements. */
-  "machinery"
-]);
-var ADVISOR_BUDGET_CONTRACT = deepFreeze({
-  schema: ADVISOR_BUDGET_SCHEMA,
-  policy_key: "advisorRounds",
-  default: DEFAULT_ADVISOR_ROUNDS,
-  consult_kinds: CONSULT_KINDS,
-  decrementing_kinds: frozenList(["advisor"])
-});
-
-// src/domains/security/policy/confirmation-arbiter.ts
-var CONFIRMATION_KEY_COMPONENTS = Object.freeze([
-  "run_id",
-  "purpose",
-  "target_id",
-  "policy_hash",
-  "catalog_hash",
-  "fallback_hash"
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS = Object.freeze([
+  "guild-knowledge",
+  "guild-memory",
+  "guild-telemetry",
+  "wiki",
+  "trace",
+  "plugin_guild_guild-knowledge",
+  "plugin_guild_guild-memory",
+  "plugin_guild_guild-telemetry"
 ]);
 
-// src/domains/security/policy/instance-cap.ts
-var DEFAULT_MAX_INSTANCES = 4;
-var INSTANCE_CAP_FAILURE = "not_authorized";
-var INSTANCE_RESERVATION_SCHEMA = "guild.instance_reservation.v1";
-var INSTANCE_CAP_CONTRACT = deepFreeze({
-  policy_key: "dispatch.max_instances",
-  default: DEFAULT_MAX_INSTANCES,
-  failure: INSTANCE_CAP_FAILURE,
-  admission_entry: "reserveInstance",
-  reservation_schema: INSTANCE_RESERVATION_SCHEMA,
-  note: "the reservation IS the attempt's live marker; there is no observe-only admission"
-});
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
 
-// src/domains/security/policy/isolation-guard.ts
-var ISOLATION_CONTRACT = deepFreeze({
-  projection: "fixed at spawn; an assignment may only narrow it",
-  tool_gate: "authorizeProjectedToolCall (PreToolUse seam, disk-backed)",
-  bus: TIER_BUS_CONTRACT
-});
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+var HOST_MODE_SET = new Set(HOST_MODES);
+var GUILD_GATE_SET = new Set(GUILD_GATES);
+var BYPASS_SET = new Set(BYPASS_POLICIES);
 
-// src/domains/security/policy/no-accidental-write.ts
-var yaml = loadYamlApi();
-var SETTINGS_JSON_REQUIRED_KEYS = Object.freeze([
-  "rigor",
-  "auto_approve",
-  "review",
-  "host",
-  "agent_mode",
-  "defaults"
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+var ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+var EXPECTED_OUTPUT_KINDS = Object.freeze([
+  "handoff_receipt",
+  "pr_or_patch",
+  "evidence"
 ]);
-var SETTINGS_JSON_KNOWN_KEYS = sealSet([
-  "rigor",
-  "auto_approve",
-  "review",
-  "host",
-  "host_mode",
-  "roles",
-  "host_profiles",
-  "initiative_default",
-  "index",
-  "record_status_runs",
-  "codex_skip_enforcement",
-  "agent_mode",
-  "workspace",
-  "models",
-  "security",
-  "secrets_policy",
-  "mcp",
-  "capability",
-  "statusline",
-  "adversarial_review_provider",
-  "loops",
-  "loop_cap",
-  "codex_cap",
-  "defaults",
-  "model_policy",
-  "lifetime",
-  "embeddings",
-  "remote_store",
-  "knowledge",
-  "runtime"
-], "SETTINGS_JSON_KNOWN_KEYS");
-var WORKSPACE_JSON_REQUIRED_KEYS = Object.freeze([
-  "schema_version"
+var HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+var QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+var CANONICAL_EXCLUDED_PATHS = Object.freeze([
+  `${GUILD_DIR_NAME}/runs/*/logs/`,
+  `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+  `${GUILD_DIR_NAME}/.lock`,
+  `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+  ".env",
+  "**/*secret*",
+  "**/.git/**"
 ]);
-var PROVENANCE_JSON_REQUIRED_KEYS = Object.freeze([
-  "schema_version",
-  "run_id"
-]);
-var TRACE_JSONL_REQUIRED_KEYS = Object.freeze([
-  "ts",
-  "event"
-]);
-var DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS = Object.freeze([
-  "type",
-  "owner",
-  "created_at",
-  "updated_at",
-  "sensitivity"
-]);
+var ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+var EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+var QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
 
 // src/domains/telemetry/analysis/trace-analysis-v3.ts
 var TRACE_ANALYSIS_V3_SCHEMA = "guild.trace.analysis.v3";
@@ -11635,6 +11726,10 @@ var SIDECAR_MAX_BYTES2 = 16 * 1024;
 // src/domains/telemetry/trace/event-log-writer.ts
 var ROTATION_THRESHOLD_BYTES = 10 * 1024 * 1024;
 
+// src/domains/telemetry/trace/run-events.ts
+var path22 = __toESM(require("path"));
+var CANONICAL_EVENTS_RELPATH = path22.join("logs", "v1.4-events.jsonl");
+
 // scripts/run-analysis.ts
 function usage2(message) {
   if (message) process.stderr.write(`[run-analysis] ${message}
@@ -11661,7 +11756,7 @@ function argumentsWithoutFlags(argv) {
     flags.set(arg, value);
     i++;
   }
-  const cwd = flags.has("--cwd") ? path22.resolve(flags.get("--cwd")) : process.cwd();
+  const cwd = flags.has("--cwd") ? path23.resolve(flags.get("--cwd")) : process.cwd();
   return { cwd, positional, flags };
 }
 function expectedContext(flags) {

@@ -3,8 +3,8 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tierForModel } from "../../../src/domains/config/index";
-import { parseFrontmatter } from "../frontmatter";
-import { resolveWorkspaceProjectRoot } from "../workspace-project-root";
+import { parseFrontmatter } from "../../../src/domains/state/index";
+import { resolveWorkspaceProjectRoot } from "../../../src/domains/state/index";
 import {
   SPECIALIST_PROFILE_SCHEMA,
   SPECIALIST_TYPE_SCHEMA,
@@ -13,7 +13,12 @@ import {
   validateSpecialistProfileV1,
   validateSpecialistTypeV2,
 } from "../../../src/domains/dispatch/index";
-import { PROJECT_DEFINITION_REF_SCHEMA, validateProjectDefinitionRefV1, type DefinitionLayer, type ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
+import {
+  PROJECT_DEFINITION_REF_SCHEMA,
+  validateProjectDefinitionRefV1,
+  type DefinitionLayer,
+  type ProjectDefinitionRefV1,
+} from "../../../src/domains/config/index";
 import {
   ADOPTION_MANIFEST_SCHEMA,
   entryDigest,
@@ -22,7 +27,7 @@ import {
   type AdoptionEntry,
   type AdoptionManifestV1,
   type LegacyHome,
-} from "../../../src/domains/dispatch/index";
+} from "../../../src/domains/config/index";
 import { commitAdoptionManifest, readAdoptionManifest } from "./adoption-migrate";
 import { durableGuildDir } from "../../../src/domains/state";
 

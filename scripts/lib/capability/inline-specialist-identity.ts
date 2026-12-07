@@ -8,7 +8,7 @@ import {
   type SpecialistProfileV1,
   type SpecialistTypeV2,
 } from "../../../src/domains/dispatch/index";
-import { parseFrontmatter } from "../frontmatter";
+import { parseFrontmatter } from "../../../src/domains/state/index";
 
 export interface InlineIdentityLane {
   name: string;

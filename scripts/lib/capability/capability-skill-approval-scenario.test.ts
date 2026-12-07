@@ -27,10 +27,10 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { surfaceCapabilityCandidates } from "./candidate-surface";
-import { emitCapabilityProfile, type DerivedFacts } from "./profile-emit";
+import { surfaceCapabilityCandidates } from "../../../src/domains/config/index";
+import { emitCapabilityProfile, type DerivedFacts } from "../../../src/domains/config/index";
 import { CAPABILITY_AUTO_CREATE_POLICIES, CAPABILITY_RESOLVER_MODE_DEFAULT } from "../../../src/domains/config";
-import { mayReconcileWrite } from "../config-reconcile-contract";
+import { mayReconcileWrite } from "../../../src/domains/config/index";
 
 const repoRoot = path.resolve(__dirname, "../../..");
 const RUN_ID = "run-20260801-120000-f6-skill";

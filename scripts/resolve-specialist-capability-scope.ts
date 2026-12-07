@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 import { parseYaml } from "../src/runtime/cli/agent-team-launcher";
 import { checkContained, isRefused } from "../src/domains/kernel";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export interface CliArgs {
   team: string;

@@ -28,7 +28,7 @@ import * as os from "os";
 import * as path from "path";
 
 import { cmdUiSet, type UiSetDeps } from "../config-cmd";
-import { buildHostConfigUiSurface } from "./config-ui-surface";
+import { buildHostConfigUiSurface } from "../../src/domains/config/index";
 import { resolveSettings } from "../../src/domains/config/index";
 import { CLI_NATIVE_HOSTS, hostOpenPreflight } from "../../src/domains/config/index";
 import { HOST_IDS } from "../../src/domains/config/index";
@@ -133,7 +133,7 @@ describe("V10 — `config ui set` routes through the config API on ALL native ho
   });
 
   it("the surface module imports NO fs / child_process and contains no exec/spawn/redirect", () => {
-    const src = fs.readFileSync(path.resolve(__dirname, "config-ui-surface.ts"), "utf8");
+    const src = fs.readFileSync(path.resolve(__dirname, "../../src/domains/config/settings/config-ui-surface.ts"), "utf8");
     // strip line comments + block comments so prose (e.g. "NO fs here") never trips the scan
     const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     expect(code).not.toMatch(/from\s+["']fs["']/);

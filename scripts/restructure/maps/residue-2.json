@@ -1,0 +1,10 @@
+{
+  "domain": "config",
+  "moves": [
+    { "from": "scripts/lib/routing-ab-contract.ts", "to": "src/domains/config/capability/routing-ab-contract.ts" },
+    { "from": "hooks/lib/self-build.ts", "to": "src/domains/state/workspace/self-build.ts" },
+    { "from": "hooks/lib/__tests__/self-build.test.ts", "to": "src/domains/state/workspace/self-build.test.ts" },
+    { "from": "hooks/lib/lane-attribution.ts", "to": "src/domains/telemetry/capture/lane-attribution.ts" },
+    { "from": "hooks/lib/__tests__/lane-attribution.test.ts", "to": "src/domains/telemetry/capture/lane-attribution.test.ts" }
+  ]
+}

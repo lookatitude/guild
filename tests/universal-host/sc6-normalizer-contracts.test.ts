@@ -51,7 +51,7 @@ function contractsWithoutLiveCaller(entries: readonly ResultContractEntry[]): st
 import {
   normalizeResult,
   normalizeWithRepair,
-} from "../../scripts/lib/result-normalizer";
+} from "../../src/domains/review/index";
 
 // ── Valid golden envelopes (canonical minimal shapes) ───────────────────────
 

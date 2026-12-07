@@ -43,8 +43,8 @@ import {
   type Phase,
   type GateType,
   type HostMode,
-} from "./lib/permission-policy-schema";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+} from "../src/domains/security/index";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 function parseFlag(argv: string[], name: string): string | undefined {
   const eq = `--${name}=`;

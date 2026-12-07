@@ -519,7 +519,7 @@ describe("maybe-reflect.ts — F12 dev-team SubagentStop branch", () => {
 //      exits non-zero with a loud DISCIPLINE warning (Stop hooks can't fail a
 //      past gate, so the sentinel + non-zero exit are the honest enforcement).
 // The guard ONLY arms in self-build context (cwd has a plugin/AGENTS.md with
-// the orientation banner — hooks/lib/self-build.ts's detectSelfBuild()) so it
+// the orientation banner — src/domains/state/workspace/self-build.ts's detectSelfBuild()) so it
 // never fires on a consuming repo's normal session.
 describe("maybe-reflect.ts — codex-skip discipline guard (FU-E)", () => {
   let tmpDir: string;

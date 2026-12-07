@@ -67,10 +67,10 @@
  */
 
 import { defineHook } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
-import { upgradeLayoutAtRunStart } from "./lib/ensure-layout.js";
-import { ensureRunsGitignored } from "./lib/runs-gitignore.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { ensureStorageLayout } from "../src/domains/state/index.js";
+import { upgradeLayoutAtRunStart } from "../src/runtime/hooks/ensure-layout.js";
+import { ensureRunsGitignored } from "../src/domains/state/index.js";
 import {
   defaultResolveHost,
   recordStatusLightweight,

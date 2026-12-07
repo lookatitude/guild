@@ -156,7 +156,7 @@ function measureHookStartup(iterations = 5): number {
  * Sets up a temp run dir pointing at the corpus JSONL, measures read time.
  */
 async function measureReadEvents(corpusFile: string, iterations = ITERATIONS): Promise<number> {
-  const { readAllEvents } = require(path.join(REPO, "hooks/lib/v1.4/log-jsonl-writer")) as {
+  const { readAllEvents } = require(path.join(REPO, "src/domains/lifecycle/index")) as {
     readAllEvents: (runDir: string) => Promise<unknown[]>;
   };
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "guild-rperf-read-"));
@@ -311,7 +311,7 @@ export function run(): RailResult {
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
-import { readAllEvents } from ${JSON.stringify(path.join(REPO, "hooks/lib/v1.4/log-jsonl-writer.js"))};
+import { readAllEvents } from ${JSON.stringify(path.join(REPO, "src/domains/lifecycle/index.js"))};
 const corpusPath = ${JSON.stringify(corpusPath)};
 (async () => {
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'guild-rperf-corp-'));

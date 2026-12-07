@@ -1,5 +1,5 @@
 /**
- * src/domains/dispatch/backends/project-definition-ref.ts
+ * src/domains/config/capability/project-definition-ref.ts
  *
  * Capability localization — `guild.project_definition_ref.v1`: the LOCATOR /
  * TRANSPORT envelope for a project-local agent definition plus its pinned skill
@@ -58,13 +58,13 @@
  * Byte reading and hash verification live in the artifact service, not here.
  *
  * C5 DUAL-HOME: this file is mirrored at
- * src/modules/dispatch/resources/src/domains/dispatch/backends/project-definition-ref.ts.
+ * src/modules/dispatch/resources/scripts/lib/core/contracts/project-definition-ref.ts.
  * Both homes change in ONE commit + `sync:module-resources`; a single-home edit
  * silently reverts.
  */
 
-import { types as nodeTypes } from "util";
 import { GUILD_DIR_NAME } from "../../state";
+import { types as nodeTypes } from "util";
 
 // ── Frozen schema string ─────────────────────────────────────────────────────
 
@@ -81,7 +81,7 @@ const DEFINITION_KIND_SET: ReadonlySet<string> = new Set<string>(DEFINITION_KIND
  *
  * Added by the two-contract amendment (task #27, second half). S3's identity gained
  * the project ROOT and that closed cross-project conflation, but it could not see a
- * move WITHIN a root — and `dot-claude-agents/<role>.md → .guild/agents/<role>.md` is
+ * move WITHIN a root — and `<dot-claude-agents>/<role>.md → .guild/agents/<role>.md` is
  * exactly cap-loc-D09's own shape, the ordinary reason this manifest exists. With
  * only the root in identity, that move has identical identities on both sides, so it
  * was refused as a self-adoption: a legitimate history rejected.
@@ -117,7 +117,7 @@ const DEFINITION_LAYER_SET: ReadonlySet<string> = new Set<string>(DEFINITION_LAY
  * valid-but-odd rather than invent a consistency rule. It is not odd — it recreates
  * the WRONG-BYTES class the whole amendment existed to close:
  *
- *     1  A -> X   declared layer `project-guild`, path `dot-claude-agents/X.md`
+ *     1  A -> X   declared layer `project-guild`, path `<dot-claude-agents>/X.md`
  *     2  X (home project-guild, path .guild/agents/X.md) -> Y
  *     validates; resolving A returns Y on trail [1,2] instead of stopping at X.
  *
@@ -131,7 +131,7 @@ const DEFINITION_LAYER_SET: ReadonlySet<string> = new Set<string>(DEFINITION_LAY
  * path can actually prove — many-to-one, refusing only genuine disagreement.
  *
  * Deliberately NOT a prefix test: this is used for S2's project-RELATIVE paths and
- * for S3's ABSOLUTE `historical_path` (`/Users/…/dot-claude-agents/x.md`), so it asks
+ * for S3's ABSOLUTE `historical_path` (`/Users/…/<dot-claude-agents>/x.md`), so it asks
  * which marker SEGMENT the path contains. ONE function serves both sides, because
  * two copies of an identity rule is precisely how D4 happened.
  *
@@ -799,7 +799,7 @@ function validateProjectDefinitionRefV1Inner(obj: unknown): ProjectDefinitionRef
 
   // THE DECLARED LAYER MUST AGREE WITH THE PATH IT DESCRIBES. See
   // `layerAgreesWithPath`: without this the declaration is a second opinion, and a
-  // ref declaring `project-guild` for a `dot-claude-agents/` path chains into another
+  // ref declaring `project-guild` for a `<dot-claude-agents>/` path chains into another
   // definition's lineage and resolves to the WRONG BYTES.
   if (!layerAgreesWithPath(layerProp.value, pathProp.value as string)) return null;
 

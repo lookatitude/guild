@@ -31,7 +31,7 @@ import {
   type ConfigFieldSpec,
   type MaterializedField,
   type ReconcileResult,
-} from "../../scripts/lib/config-reconcile-contract";
+} from "../../src/domains/config/index";
 
 const NOW = "2026-06-15T12:00:00Z";
 

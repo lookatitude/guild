@@ -47,21 +47,21 @@ import { resolveSettings, Source } from "../src/domains/config/index";
 // Canonical single-source prototype-pollution guard (re-arch WAVE 1).
 import { PROTO_POISON_KEYS } from "../src/domains/security";
 // P1-L9: the config reconciler (`config init` → `reconcile sync`).
-import { reconcileConfig, summarizeReconcile } from "./lib/config-reconcile";
-import { RECONCILE_MODES, type ReconcileMode } from "./lib/config-reconcile-contract";
-// Import the real validators from read-guild-config.ts (single source of truth).
+import { reconcileConfig, summarizeReconcile } from "../src/domains/config/index";
+import { RECONCILE_MODES, type ReconcileMode } from "../src/domains/config/index";
+// The config CLI validators (the ones read-guild-config applies), not config-validation.
 // These are purely additive exports — the resolve path is unchanged.
 import {
-  validateModels,
-  validateSecurity,
-  validateSecretsPolicy,
-  validateMcp,
-  validateCrossHostBlock,
-  validateDefaults,
+  validateCliModels as validateModels,
+  validateCliSecurity as validateSecurity,
+  validateCliSecretsPolicy as validateSecretsPolicy,
+  validateCliMcp as validateMcp,
+  validateCliCrossHostBlock as validateCrossHostBlock,
+  validateCliDefaults as validateDefaults,
   validateRoles,
   validateHostProfiles,
   validateCapability,
-} from "./read-guild-config";
+} from "../src/domains/config/index";
 // S5: the capability vocabularies + budget bounds, from the canonical shared
 // entrypoint (R-DIST canonicality). Reused verbatim by VALID_VALUES / NUMERIC_RANGE
 // below so the write path and the schema can never carry two different vocabularies.
@@ -92,17 +92,17 @@ import {
   type BypassPolicy,
   type PermissionDecision,
   type HostMode,
-} from "./lib/permission-policy-schema";
+} from "../src/domains/security/index";
 // rf-wi-01 (G1): resolvePermissionPolicy overlays the now-registered `host_mode` config
 // key onto the C2 baseline golden (host_mode ⊥ guild_gates orthogonality invariant) —
 // resolveBaselineGolden alone ignores host_mode entirely.
 import { resolvePermissionPolicy } from "../src/domains/config/index";
-import { renderAllHostConfigs } from "./lib/config-render";
+import { renderAllHostConfigs } from "../src/domains/config/index";
 import type {
   RenderConfigLike,
   ConfigSource,
-} from "./lib/config-render";
-import type { FieldProvenance } from "./lib/config-reconcile-contract";
+} from "../src/domains/config/index";
+import type { FieldProvenance } from "../src/domains/config/index";
 // L4 (§E11/§E12): the host-adapter CONFIG-UI presentation core. The surface RENDERS the
 // metadata-driven grouped settings panels + plans an edit's confirmation-strength gate; the
 // PERSIST step is delegated to `cmdSet` below (the plugin config API — never the surface, V10).
@@ -112,8 +112,8 @@ import {
   parseConfirmation,
   type HostConfigUiSurface,
   type ConfigUiKeyView,
-} from "./lib/config-ui-surface";
-import type { ConfigScope } from "./lib/config-ui-metadata";
+} from "../src/domains/config/index";
+import type { ConfigScope } from "../src/domains/config/index";
 // CLI/agents-file native-host set — drives the per-host `blocked` decision (app/connector → blocked).
 import { CLI_NATIVE_HOSTS } from "../src/domains/config/index";
 // U-CFG (KTD22): the closed POLICY key set and the host-identity guard. A policy
@@ -125,7 +125,7 @@ import { CLI_NATIVE_HOSTS } from "../src/domains/config/index";
 import { policyFilesFor, policyOverlayFile, policyValue, resolvePolicy } from "../src/domains/config";
 import { POLICY_KEYS, POLICY_KEY_ALIASES, PolicyRejectedError, assertPolicyWrite, isPolicyKey, scanHostIdentity } from "../src/domains/config";
 import { remoteStorePolicyFrom, remoteStorePolicyProblems } from "../src/domains/config";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // Prototype-pollution guard — PROTO_POISON_KEYS is the canonical single-source
@@ -2518,7 +2518,7 @@ export function cmdProvidersDetect(cwd: string, probe?: ProbeEnv): number {
  * Use --replace to overwrite the entire hash map from the input.
  *
  * READ-ONLY: the hash map is written to settings.json only — never to live Claude Code.
- * The PreToolUse hook (hooks/pre-tool-use.ts → hooks/lib/security/mcp-hash-pin.ts)
+ * The PreToolUse hook (hooks/pre-tool-use.ts → src/domains/security/mcp/mcp-hash-pin.ts)
  * reads the persisted hashes and compares them at tool-call time.
  *
  * Exit codes: 0 success; 1 bad input / IO error; 2 bad --cwd.

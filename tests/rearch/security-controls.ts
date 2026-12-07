@@ -181,10 +181,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
     what_it_protects:
       "Capability-scope violation: a specialist lane calling a tool outside its " +
       "declared allow-list is gated (ask/deny) rather than silently permitted.",
-    enforcer_file: "hooks/lib/security/enforce.ts",
+    enforcer_file: "src/domains/security/policy/enforce.ts",
     enforcer_function: "resolveScopeDecision",
     enforcer_kind: "code",
-    hostile_test: "hooks/__tests__/security-enforce.test.ts",
+    hostile_test: "src/domains/security/policy/enforce.test.ts",
     anti_vacuity_control:
       "Test 'out-of-scope tool → ask decision' sets GUILD_CAPABILITY_SCOPE=[\"Read\"] and " +
       "sends a Bash tool call; asserts gate=true, permissionDecision='ask'. " +
@@ -205,10 +205,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
     what_it_protects:
       "Bypass-permission governance: an out-of-scope tool call cannot slip through " +
       "under bypassPermissions mode when the run is in a non-interactive autonomy posture.",
-    enforcer_file: "hooks/lib/security/enforce.ts",
+    enforcer_file: "src/domains/security/policy/enforce.ts",
     enforcer_function: "effectiveBypassPolicy",
     enforcer_kind: "code",
-    hostile_test: "hooks/__tests__/security-enforce.test.ts",
+    hostile_test: "src/domains/security/policy/enforce.test.ts",
     anti_vacuity_control:
       "Test 'auto_approve forces bypass_permissions_policy to deny' asserts effectiveBypassPolicy " +
       "('audit', 'auto_approve').policy === 'deny' and .forced === true. " +
@@ -367,10 +367,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "MCP tool-description rug-pull / line-jumping prompt-injection: a malicious " +
       "MCP server that silently mutates a tool description after the operator pinned it " +
       "is detected by SHA-256 hash comparison (verifyMcpDescription).",
-    enforcer_file: "hooks/lib/security/mcp-hash-pin.ts",
+    enforcer_file: "src/domains/security/mcp/mcp-hash-pin.ts",
     enforcer_function: "verifyMcpDescription",
     enforcer_kind: "code",
-    hostile_test: "hooks/__tests__/security-mcp-hash-pin.test.ts",
+    hostile_test: "src/domains/security/mcp/mcp-hash-pin.test.ts",
     anti_vacuity_control:
       "Test 'mismatch when live description differs from pin' feeds pinned=sha256('original') " +
       "but liveDescription='mutated description' and asserts status==='mismatch'. " +

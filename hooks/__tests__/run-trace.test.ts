@@ -57,7 +57,7 @@ import * as runstartPreflightOriginal from "../../src/domains/lifecycle";
 
 // Shared js-yaml frontmatter parser (OD-3 compliant) — read run.yaml fields by
 // parsing the document instead of hand-rolled line-anchored regex assertions.
-import { parseYaml } from "../../scripts/lib/frontmatter";
+import { parseYaml } from "../../src/domains/state/index";
 import {
   compareCheckpointToJournal,
   defaultJournalIo,

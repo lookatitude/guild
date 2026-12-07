@@ -26,7 +26,7 @@ import * as path from "node:path";
 
 import { ingestImportanceScore, parseRecallImportance, stampRecallImportance, wikiPageCategory } from "../src/domains/knowledge";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export interface StampTreeResult {
   scanned: number;

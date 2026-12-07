@@ -41,7 +41,7 @@
  */
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { evaluateLeanLeadGuard } from "./lib/lean-lead-guard.js";
 import { buildAdditionalContextEnvelope, resolveActiveRunId } from "./lib/reanchor.js";
 

@@ -44,12 +44,12 @@ import { defineHook, hookExit, kernelStdin } from "../lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
-import { resolveGuildRoot } from "../lib/guild-root.js";
+import { resolveGuildRoot } from "../../src/domains/state/index.js";
 import { markLaneInProgress } from "../lib/run-state.js";
 import { emitBusEvent } from "../lib/bus-emit.js";
 import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "../lib/ensure-layout.js";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout.js";
 import { durableGuildDir } from "../../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────

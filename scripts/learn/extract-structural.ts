@@ -67,7 +67,7 @@ import { validateGraph } from "./lib/schema";
 import type { GraphEdge, GraphNode } from "./lib/schema";
 import * as fs from "fs";
 import { assertContained as assertSharedContained } from "../../src/domains/kernel/index";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 /**
  * FIX-T4.1-1: resolve `p` and PROVE it stays within `root` before any read/write.

@@ -6,7 +6,7 @@
 import * as path from "node:path";
 import { EVENTS_RELPATH, emitPaneDispatchEvents, parseCliArgs } from "../../domains/dispatch";
 import { GUILD_DIR_NAME } from "../../domains/state";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state/index";
 
 const USAGE =
   "Usage: node runtime/scripts/pane-dispatch-trace.js \\\n" +

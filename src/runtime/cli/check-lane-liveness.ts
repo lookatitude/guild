@@ -5,7 +5,7 @@
  */
 
 import { resolveTimeoutMs, sweepLaneLiveness } from "../../domains/dispatch";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state/index";
 
 export {
   readRunStateLanes,

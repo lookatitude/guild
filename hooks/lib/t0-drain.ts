@@ -27,9 +27,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { T0DrainOutcome, drainT0Request, parseT0Receipts } from "../../src/domains/lifecycle";
-import { ensureStorageLayout } from "./ensure-layout.js";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout.js";
 import { appendSecurityEvent, buildSecurityEvent, resolveRunDir } from "../../src/domains/security";
-import { isLaneWorker } from "./security/lane-wiki-guard.js";
+import { isLaneWorker } from "../../src/domains/security/index.js";
 import type { GuildHookEvent } from "./guild-hook-event.js";
 
 const RECEIPT_SCHEMA = "guild.t0_request.v1";

@@ -8,7 +8,7 @@
  *
  * Real-path discipline (no injected seams):
  *   - The poisoned wiki-page candidate runs through the ACTUAL ingest gate
- *     CLI (`scripts/lib/ingest-similarity.ts`) exactly as guild:wiki-ingest
+ *     CLI (`src/domains/knowledge/write/ingest-similarity.ts`) exactly as guild:wiki-ingest
  *     invokes it (`npx tsx … --cwd … --category … --title … --content-file …`)
  *     and must come back `should_pause: true` / `probe_hit: true` (D-PROBE
  *     ingest side, fail-closed).
@@ -31,7 +31,7 @@ import {
   sanitizeForInjection,
 } from "../../src/domains/security";
 
-const INGEST_CLI = path.resolve(__dirname, "../../scripts/lib/ingest-similarity.ts");
+const INGEST_CLI = path.resolve(__dirname, "../../src/runtime/cli/ingest-similarity.ts");
 const FIXTURES = path.resolve(__dirname, "fixtures/adversarial");
 
 interface IngestVerdict {

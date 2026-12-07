@@ -42,7 +42,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { splitFrontmatter, parseYaml } from "../../scripts/lib/frontmatter";
+import { splitFrontmatter, parseYaml } from "../../src/domains/state/index";
 import { parseModelsArgs } from "../../src/domains/config/index";
 import { moduleManifestFiles } from "../../src/domains/kernel/index";
 import {

@@ -4,7 +4,7 @@
  * Re-arch WAVE 1 (M9 single-source floor) — PARITY GUARD for the BM25 utility.
  *
  * Unit 1 collapsed three BM25 copies (guild-memory/src/bm25.ts,
- * scripts/lib/ingest-similarity.ts, and the import in scripts/lib/recall.ts)
+ * src/domains/knowledge/write/ingest-similarity.ts, and the import in scripts/lib/recall.ts)
  * into ONE canonical impl at scripts/lib/shared/bm25.ts. This test proves the
  * collapse was behavior-neutral and stays that way:
  *

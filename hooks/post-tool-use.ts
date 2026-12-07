@@ -27,17 +27,17 @@ import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { readScalarField } from "../scripts/lib/frontmatter";
-import type { SidecarMatchKey, ToolCallEvent, ToolCallTool } from "./lib/v1.4/log-jsonl.js";
-import type * as LogJsonl from "./lib/v1.4/log-jsonl.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { readScalarField } from "../src/domains/state/index";
+import type { SidecarMatchKey, ToolCallEvent, ToolCallTool } from "../src/domains/lifecycle/index.js";
+import type * as LogJsonl from "../src/domains/lifecycle/index.js";
 import { isSafeLaneId, isSafeRunId } from "../src/domains/kernel";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header + contract-map §B-post.
-import type { TraceTokens } from "./lib/trace-v2.js";
-import type * as TraceV2 from "./lib/trace-v2.js";
+import type { TraceTokens } from "../src/domains/lifecycle/index.js";
+import type * as TraceV2 from "../src/domains/lifecycle/index.js";
 import { resolveDispatchAttribution } from "./lib/dispatch-attribution.js";
-import { resolveLaneAttribution } from "./lib/lane-attribution.js";
+import { resolveLaneAttribution } from "../src/domains/telemetry/capture/lane-attribution.js";
 // HK-06: durable-surface (wiki/review/handoffs/provenance) PostToolUse scrub-in-place (D-SECRETS).
 import {
   scrubbedWrite,
@@ -65,7 +65,7 @@ import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/securi
 import type * as HeartbeatWrite from "./lib/heartbeat-write.js";
 // T10 (KTD23/R45): a hook is a write-capable entry, so it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 // T10 (R36/KTD28/KTD30): the `verify.after_edit` adapter rung — native |
 // wrapped | skip-recorded. Green is 0 tokens; a skip is a RECORDED loss.
 import {
@@ -100,11 +100,11 @@ import type * as LifecycleApi from "../src/domains/lifecycle";
 // Lazy: the after-edit check child starts before these load, so their module
 // graphs (lifecycle above all) initialize while the child runs (KTD29, 250ms).
 /* eslint-disable @typescript-eslint/no-require-imports */
-const logJsonl = (): typeof LogJsonl => require("./lib/v1.4/log-jsonl.js") as typeof LogJsonl;
+const logJsonl = (): typeof LogJsonl => require("../src/domains/lifecycle/index.js") as typeof LogJsonl;
 const compaction = (): typeof CompactionRehydrate =>
   require("./lib/compaction-rehydrate.js") as typeof CompactionRehydrate;
 const telemetry = (): typeof TelemetryApi => require("../src/domains/telemetry/index.js") as typeof TelemetryApi;
-const traceV2Api = (): typeof TraceV2 => require("./lib/trace-v2.js") as typeof TraceV2;
+const traceV2Api = (): typeof TraceV2 => require("../src/domains/lifecycle/index.js") as typeof TraceV2;
 const heartbeatWrite = (): typeof HeartbeatWrite => require("./lib/heartbeat-write.js") as typeof HeartbeatWrite;
 const knowledge = (): typeof KnowledgeApi => require("../src/domains/knowledge") as typeof KnowledgeApi;
 /* eslint-enable @typescript-eslint/no-require-imports */

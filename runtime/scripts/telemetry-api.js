@@ -3102,6 +3102,9 @@ __export(index_exports, {
   RECEIPT_DISPOSITIONS: () => RECEIPT_DISPOSITIONS,
   RECEIPT_EVENT_NAMES: () => RECEIPT_EVENT_NAMES,
   RECEIPT_OUTCOME_TYPES: () => RECEIPT_OUTCOME_TYPES,
+  REMOTE_ORPHAN_EVENT: () => REMOTE_ORPHAN_EVENT,
+  REMOTE_ORPHAN_SCHEMA: () => REMOTE_ORPHAN_SCHEMA,
+  REMOTE_ORPHAN_SINK_RELPATH: () => REMOTE_ORPHAN_SINK_RELPATH,
   ROTATION_THRESHOLD_BYTES: () => ROTATION_THRESHOLD_BYTES,
   RUN_ID_RE: () => RUN_ID_RE,
   SIDECAR_MAX_BYTES: () => SIDECAR_MAX_BYTES2,
@@ -3109,7 +3112,6 @@ __export(index_exports, {
   TASK_CELL_LIFECYCLE_EVENT_SCHEMA: () => TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
   TASK_CELL_USAGE_SCHEMA: () => TASK_CELL_USAGE_SCHEMA,
   TOOL_CALL_TOOL_VALUES: () => TOOL_CALL_TOOL_VALUES,
-  TRACE_EVENT_SCHEMA: () => TRACE_EVENT_SCHEMA,
   TRACE_PAYLOAD_SCHEMA: () => TRACE_PAYLOAD_SCHEMA,
   acquireJournalAuthority: () => acquireJournalAuthority,
   acquireJournalLock: () => acquireJournalLock,
@@ -3130,6 +3132,8 @@ __export(index_exports, {
   compareRuns: () => compareRuns,
   decideRecommendation: () => decideRecommendation,
   defaultJournalIo: () => defaultJournalIo,
+  emitReadbackDegradation: () => emitReadbackDegradation,
+  emitRemoteOrphan: () => emitRemoteOrphan,
   emitTraceEvent: () => emitTraceEvent,
   evaluateReceiptJournalConformance: () => evaluateReceiptJournalConformance,
   filesystemEvidenceResolver: () => filesystemEvidenceResolver,
@@ -3144,12 +3148,14 @@ __export(index_exports, {
   isSafeRunId: () => isSafeRunId,
   isValidCheckpointShape: () => isValidCheckpointShape,
   isValidReceiptRecordShape: () => isValidReceiptRecordShape,
+  isWorkerInvocation: () => isWorkerInvocation,
   journalIdentityDrift: () => journalIdentityDrift,
   journalLockPath: () => journalLockPath,
   laneFallbackPath: () => laneFallbackPath,
   listArchives: () => listArchives,
   liveLogPath: () => liveLogPath2,
   loadOrAnalyzeRun: () => loadOrAnalyzeRun,
+  loadRunEvents: () => loadRunEvents,
   loadRunSinks: () => loadRunSinks,
   loadRunSinksThroughChain: () => loadRunSinksThroughChain,
   lockPath: () => lockPath,
@@ -3166,7 +3172,6 @@ __export(index_exports, {
   makeSecurityDecisionEvent: () => makeSecurityDecisionEvent,
   nextRotationIndex: () => nextRotationIndex,
   normalizeTokens: () => normalizeTokens,
-  payloadRef: () => payloadRef,
   payloadSidecarPath: () => payloadSidecarPath,
   pruneUndefined: () => pruneUndefined,
   readAllEvents: () => readAllEvents,
@@ -3181,6 +3186,7 @@ __export(index_exports, {
   repairTornTail: () => repairTornTail,
   resolveComparisonTarget: () => resolveComparisonTarget,
   resolveJournalIdentity: () => resolveJournalIdentity,
+  resolveLaneAttribution: () => resolveLaneAttribution,
   resolveTraceV2Fields: () => resolveTraceV2Fields,
   rotate: () => rotate,
   routeRecommendation: () => routeRecommendation,
@@ -3677,63 +3683,6 @@ var RESERVED_IDENTITY_FIELDS = Object.freeze([
 var NODE_FLOOR = Object.freeze({ major: 22, minor: 13 });
 var RUNTIME_FLOOR_REQUIREMENT = `Node ${NODE_FLOOR.major}.${NODE_FLOOR.minor} or later, or Bun`;
 
-// src/domains/kernel/ports/task-cell.ts
-var TASK_CELL_STATES = Object.freeze([
-  "declared",
-  "instantiated",
-  "ready",
-  "assigned",
-  "assignment_acknowledged",
-  "running",
-  "handoff_submitted",
-  "handoff_validated",
-  "handoff_accepted",
-  "terminating",
-  "terminated",
-  "failed",
-  "cancelled",
-  "timed_out",
-  "rejected"
-]);
-var TERMINAL_STATES = Object.freeze([
-  "terminated",
-  "failed",
-  "cancelled",
-  "timed_out",
-  "rejected"
-]);
-var TERMINAL_SET = new Set(TERMINAL_STATES);
-var LEGAL_TRANSITIONS = Object.freeze({
-  declared: Object.freeze(["instantiated", "failed", "cancelled"]),
-  instantiated: Object.freeze(["ready", "failed", "cancelled", "timed_out"]),
-  ready: Object.freeze(["assigned", "failed", "cancelled", "timed_out"]),
-  assigned: Object.freeze(["assignment_acknowledged", "failed", "cancelled", "timed_out"]),
-  // The ack gate: `running` has exactly ONE inbound edge.
-  assignment_acknowledged: Object.freeze(["running", "failed", "cancelled", "timed_out"]),
-  running: Object.freeze(["handoff_submitted", "failed", "cancelled", "timed_out"]),
-  handoff_submitted: Object.freeze(["handoff_validated", "rejected", "failed", "cancelled", "timed_out"]),
-  handoff_validated: Object.freeze(["handoff_accepted", "rejected", "failed", "cancelled", "timed_out"]),
-  // Only a durable acceptance record authorizes termination (D5). After
-  // acceptance the ONLY legal path is `terminating -> terminated`; there is no
-  // edge to `failed` — a post-acceptance teardown problem parks in
-  // `terminating` for the reaper, it never terminal-fails the accepted work.
-  handoff_accepted: Object.freeze(["terminating"]),
-  // A failed teardown leaves the instance HERE, orphaned, for the reaper to
-  // retry until it reaches `terminated`. `terminating` therefore has no
-  // `failed` edge (the reaper never abandons an accepted instance to failed).
-  terminating: Object.freeze(["terminated"]),
-  terminated: Object.freeze([]),
-  failed: Object.freeze([]),
-  cancelled: Object.freeze([]),
-  timed_out: Object.freeze([]),
-  rejected: Object.freeze([])
-});
-var ACCEPTANCE_AUTHORITIES = Object.freeze([
-  "deterministic_floor",
-  "team_lead",
-  "reviewer_cell"
-]);
-
 // src/domains/state/storage/frontmatter.ts
 var loadedYaml = null;
 function yamlApi() {
@@ -3742,8 +3691,8 @@ function yamlApi() {
 }
 function parseYaml(text, opts = {}) {
   try {
-    const yaml2 = yamlApi();
-    const value = yaml2.load(text, { schema: opts.schema ?? yaml2.JSON_SCHEMA });
+    const yaml = yamlApi();
+    const value = yaml.load(text, { schema: opts.schema ?? yaml.JSON_SCHEMA });
     return value === void 0 ? null : value;
   } catch {
     return null;
@@ -4245,53 +4194,6 @@ var POLICY_CONFIG_FILES = Object.freeze({
 
 // src/domains/state/migrations/layout-activation.ts
 var LAYOUT_3_ACTIVATION = Object.freeze({ layout: 3, released: true });
-
-// src/domains/state/storage/task-cell-layout.ts
-var TASK_ASSIGNMENT_V2_FIELDS = Object.freeze([
-  "schema_version",
-  "run_id",
-  "cell_id",
-  "goal_id",
-  "phase_id",
-  "step_id",
-  "team_id",
-  "logical_task_id",
-  "task_run_id",
-  "attempt",
-  "attempt_id",
-  "previous_attempt_id",
-  "retry_reason",
-  "instance_id",
-  "team_lead_instance_id",
-  "lead_binding_id",
-  "worker_role",
-  "specialist_type_id",
-  "specialist_type_version",
-  "specialist_type_hash",
-  "specialist_profile_id",
-  "specialist_profile_hash",
-  "context_bundle_id",
-  "context_bundle_hash",
-  "host_id",
-  "adapter_id",
-  "host_capabilities_hash",
-  "objective",
-  "non_goals",
-  "scope_paths",
-  "output_schema",
-  "acceptance_tests",
-  "dependencies",
-  "projection",
-  "autonomy_policy",
-  "budgets",
-  "deadline",
-  "written_at",
-  "assignment_path",
-  "handoff_path",
-  "heartbeat_path",
-  "cancel_channel",
-  "done_when"
-]);
 
 // src/domains/state/migrations/upgrade-glossary.ts
 var GLOSSARY_FEEDSTOCK = `---
@@ -5061,10 +4963,10 @@ function commentsIn(text) {
   return out.sort();
 }
 function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
-  const yaml2 = loadYamlApi();
+  const yaml = loadYamlApi();
   let doc;
   try {
-    doc = yaml2.load(text);
+    doc = yaml.load(text);
   } catch (e) {
     return { next: text, removed: [], parseError: e.message };
   }
@@ -5170,7 +5072,7 @@ function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
   }).filter((line) => line !== null).join("\n");
   let after;
   try {
-    after = yaml2.load(next);
+    after = yaml.load(next);
   } catch (e) {
     return block(`the line edit produced unparseable YAML (${e.message})`);
   }
@@ -5723,11 +5625,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir2) {
-  const path28 = stableLockPath(runDir2);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path28), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path28)) return;
+  const path31 = stableLockPath(runDir2);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path31), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path31)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path28, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path31, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -5766,10 +5668,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path28) {
+function readLockHolder(path31) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path28, "utf8");
+    text = (0, import_node_fs.readFileSync)(path31, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -5784,11 +5686,11 @@ var REPORTED_LOCK_REASONS = Object.freeze([
   "stuck-breaker"
 ]);
 var StableLockTimeoutError = class extends Error {
-  constructor(path28, timeoutMs, reason, holder, clearCommand) {
+  constructor(path31, timeoutMs, reason, holder, clearCommand) {
     super(
-      `v1.4-lock: timed out waiting for ${path28} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+      `v1.4-lock: timed out waiting for ${path31} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
     );
-    this.path = path28;
+    this.path = path31;
     this.timeoutMs = timeoutMs;
     this.reason = reason;
     this.holder = holder;
@@ -5823,10 +5725,10 @@ var DEFAULT_BACKOFF_MS = [2, 5, 10, 25, 50, 100, 200];
 var DEFAULT_TIMEOUT_MS = 5e3;
 var ALIVE_CACHE_MS = 1e3;
 var LINK_UNSUPPORTED = /* @__PURE__ */ new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EXDEV", "EMLINK"]);
-function createWithIdentity(path28, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path28), { recursive: true });
+function createWithIdentity(path31, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path31), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path28}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path31}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -5834,7 +5736,7 @@ function createWithIdentity(path28, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path28);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path31);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -5848,7 +5750,7 @@ function createWithIdentity(path28, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path28, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path31, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -5860,11 +5762,11 @@ function createWithIdentity(path28, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path28, token) {
-  const read = readLockHolder(path28);
+function removeIfToken(path31, token) {
+  const read = readLockHolder(path31);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path28);
+    (0, import_node_fs.unlinkSync)(path31);
     return true;
   } catch {
     return false;
@@ -5897,8 +5799,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path28, dead, state) {
-  const breakPath = breakFilePath(path28);
+function breakDeadHolder(path31, dead, state) {
+  const breakPath = breakFilePath(path31);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -5908,10 +5810,10 @@ function breakDeadHolder(path28, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path28);
+    const again = readLockHolder(path31);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path28);
+        (0, import_node_fs.unlinkSync)(path31);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -5921,17 +5823,17 @@ function breakDeadHolder(path28, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path28, state) {
+function attemptOnce(path31, state) {
   const me = newHolder();
-  if (createWithIdentity(path28, me, state.faults)) return { kind: "held", handle: { path: path28, holder: me } };
-  const read = readLockHolder(path28);
+  if (createWithIdentity(path31, me, state.faults)) return { kind: "held", handle: { path: path31, holder: me } };
+  const read = readLockHolder(path31);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path28, read.holder, state);
+  return breakDeadHolder(path31, read.holder, state);
 }
 var MAX_IMMEDIATE_RETRIES = 64;
 function plan(opts) {
@@ -5941,50 +5843,50 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path28, timeoutMs, last) {
+function timeoutError(path31, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path28, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path28) : null);
+  return new StableLockTimeoutError(path31, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path31) : null);
 }
 var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path28, opts = {}) {
+function acquireExclusion(path31, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path28, state);
+    const r = attemptOnce(path31, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path28, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path31, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
 var HELD_SYNC = /* @__PURE__ */ new Map();
-function holdsExclusionSync(path28) {
-  return (HELD_SYNC.get(path28) ?? 0) > 0;
+function holdsExclusionSync(path31) {
+  return (HELD_SYNC.get(path31) ?? 0) > 0;
 }
-function withExclusion(path28, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path28) ?? 0;
+function withExclusion(path31, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path31) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path28, depth + 1);
+    HELD_SYNC.set(path31, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path28, depth);
+      HELD_SYNC.set(path31, depth);
     }
   }
-  const handle = acquireExclusion(path28, opts);
-  HELD_SYNC.set(path28, 1);
+  const handle = acquireExclusion(path31, opts);
+  HELD_SYNC.set(path31, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path28);
+    HELD_SYNC.delete(path31);
     releaseExclusion(handle);
   }
 }
@@ -6099,6 +6001,265 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 // src/domains/state/storage/run-kind.ts
 var path16 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path16.join("lineage", "logical-run.json");
+
+// src/domains/state/storage/init-scaffold-manifest.ts
+var STANDARD_ROOT_FLOOR = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/guild.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.root.v1",
+    description: "Guild root identity and kind (workspace or project)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/init/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/wiki/index.md`,
+    kind: "file",
+    source: "template",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.wiki_index.v1",
+    lazy: true,
+    description: "Wiki entrypoint; user-authored knowledge accretes here."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
+  },
+  {
+    path: `${GUILD_DIR_NAME}/config/project.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/settings.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.settings.v2",
+    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Human-gated knowledge promotion candidates."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/summaries/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Durable summarized memory promoted from runs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/lessons/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Reusable lessons promoted from reflections and run analysis."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/active/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Active initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Archived initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.initiatives_registry.v1",
+    lazy: true,
+    description: "Initiative registry for this Guild root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/runs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Run records and replay evidence."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.teams_registry.v1",
+    lazy: true,
+    description: "Reusable team composition registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared reports not yet promoted to wiki/memory."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared audit outputs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared handoff artifacts."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Generated artifacts reviewed for sharing."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Workspace relationship files; inert for standalone projects."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/tools/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/programs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
+  }
+]);
+var WORKSPACE_EXTRAS = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/config/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace.v1",
+    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace_root.v1",
+    description: "Human-readable workspace root descriptor."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_children.v1",
+    lazy: true,
+    description: "Workspace child project registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_relationships.v1",
+    lazy: true,
+    description: "Cross-project relationship and release-coupling registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Cross-project coordination knowledge (workspace-only)."
+  }
+]);
+var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
+var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
+var repairRequired = Object.freeze(
+  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
+);
 
 // src/domains/telemetry/capture/receipt-journal-authority.ts
 var UNPINNED_FD = -1;
@@ -13355,119 +13516,55 @@ var SANDBOX_PROVIDERS = Object.freeze([bubblewrapProvider, seatbeltProvider]);
 // src/domains/security/egress/knowledge-egress.ts
 var EGRESS_SENSITIVITY_ORDER = Object.freeze(["public", "internal", "confidential", "restricted"]);
 
-// src/domains/security/policy/advisor-budget.ts
-var ADVISOR_BUDGET_SCHEMA = "guild.advisor_budget.v1";
-var DEFAULT_ADVISOR_ROUNDS = 2;
-var CONSULT_KINDS = frozenList([
-  /** A real advisor escalation. THE decrementing kind. */
-  "advisor",
-  /** Security probe over untrusted text. Never decrements (KTD61). */
-  "d-probe",
-  /** The adapter's verify.after_edit hook. Never decrements. */
-  "inner-verify",
-  /** BM25 recall during harvest. Never decrements. */
-  "harvest-bm25",
-  /** Compile / SessionStart marker read. Never decrements. */
-  "machinery"
-]);
-var ADVISOR_BUDGET_CONTRACT = deepFreeze({
-  schema: ADVISOR_BUDGET_SCHEMA,
-  policy_key: "advisorRounds",
-  default: DEFAULT_ADVISOR_ROUNDS,
-  consult_kinds: CONSULT_KINDS,
-  decrementing_kinds: frozenList(["advisor"])
-});
-
-// src/domains/security/policy/confirmation-arbiter.ts
-var CONFIRMATION_KEY_COMPONENTS = Object.freeze([
-  "run_id",
-  "purpose",
-  "target_id",
-  "policy_hash",
-  "catalog_hash",
-  "fallback_hash"
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS = Object.freeze([
+  "guild-knowledge",
+  "guild-memory",
+  "guild-telemetry",
+  "wiki",
+  "trace",
+  "plugin_guild_guild-knowledge",
+  "plugin_guild_guild-memory",
+  "plugin_guild_guild-telemetry"
 ]);
 
-// src/domains/security/policy/instance-cap.ts
-var DEFAULT_MAX_INSTANCES = 4;
-var INSTANCE_CAP_FAILURE = "not_authorized";
-var INSTANCE_RESERVATION_SCHEMA = "guild.instance_reservation.v1";
-var INSTANCE_CAP_CONTRACT = deepFreeze({
-  policy_key: "dispatch.max_instances",
-  default: DEFAULT_MAX_INSTANCES,
-  failure: INSTANCE_CAP_FAILURE,
-  admission_entry: "reserveInstance",
-  reservation_schema: INSTANCE_RESERVATION_SCHEMA,
-  note: "the reservation IS the attempt's live marker; there is no observe-only admission"
-});
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
 
-// src/domains/security/policy/isolation-guard.ts
-var ISOLATION_CONTRACT = deepFreeze({
-  projection: "fixed at spawn; an assignment may only narrow it",
-  tool_gate: "authorizeProjectedToolCall (PreToolUse seam, disk-backed)",
-  bus: TIER_BUS_CONTRACT
-});
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+var HOST_MODE_SET = new Set(HOST_MODES);
+var GUILD_GATE_SET = new Set(GUILD_GATES);
+var BYPASS_SET = new Set(BYPASS_POLICIES);
 
-// src/domains/security/policy/no-accidental-write.ts
-var yaml = loadYamlApi();
-var SETTINGS_JSON_REQUIRED_KEYS = Object.freeze([
-  "rigor",
-  "auto_approve",
-  "review",
-  "host",
-  "agent_mode",
-  "defaults"
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+var ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+var EXPECTED_OUTPUT_KINDS = Object.freeze([
+  "handoff_receipt",
+  "pr_or_patch",
+  "evidence"
 ]);
-var SETTINGS_JSON_KNOWN_KEYS = sealSet([
-  "rigor",
-  "auto_approve",
-  "review",
-  "host",
-  "host_mode",
-  "roles",
-  "host_profiles",
-  "initiative_default",
-  "index",
-  "record_status_runs",
-  "codex_skip_enforcement",
-  "agent_mode",
-  "workspace",
-  "models",
-  "security",
-  "secrets_policy",
-  "mcp",
-  "capability",
-  "statusline",
-  "adversarial_review_provider",
-  "loops",
-  "loop_cap",
-  "codex_cap",
-  "defaults",
-  "model_policy",
-  "lifetime",
-  "embeddings",
-  "remote_store",
-  "knowledge",
-  "runtime"
-], "SETTINGS_JSON_KNOWN_KEYS");
-var WORKSPACE_JSON_REQUIRED_KEYS = Object.freeze([
-  "schema_version"
+var HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+var QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+var CANONICAL_EXCLUDED_PATHS = Object.freeze([
+  `${GUILD_DIR_NAME}/runs/*/logs/`,
+  `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+  `${GUILD_DIR_NAME}/.lock`,
+  `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+  ".env",
+  "**/*secret*",
+  "**/.git/**"
 ]);
-var PROVENANCE_JSON_REQUIRED_KEYS = Object.freeze([
-  "schema_version",
-  "run_id"
-]);
-var TRACE_JSONL_REQUIRED_KEYS = Object.freeze([
-  "ts",
-  "event"
-]);
-var DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS = Object.freeze([
-  "type",
-  "owner",
-  "created_at",
-  "updated_at",
-  "sensitivity"
-]);
+var ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+var EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+var QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
 
 // src/domains/telemetry/analysis/trace-analysis-v3.ts
 var TRACE_ANALYSIS_V3_SCHEMA = "guild.trace.analysis.v3";
@@ -13949,7 +14046,6 @@ var import_node_zlib = require("node:zlib");
 var fs23 = __toESM(require("fs"));
 var path27 = __toESM(require("path"));
 var crypto9 = __toESM(require("crypto"));
-var TRACE_EVENT_SCHEMA = "guild.trace_event.v2";
 var TRACE_PAYLOAD_SCHEMA = "guild.trace_payload.v1";
 var SIDECAR_MAX_BYTES2 = 16 * 1024;
 function genSpanId(runId, eventType, ts, actorId) {
@@ -14095,10 +14191,10 @@ function appendEvent(runDir2, event, opts = {}) {
   const line = JSON.stringify(withV2) + "\n";
   if (opts.forceFallback || process.platform === "win32") {
     const laneId = opts.laneId ?? "global";
-    const path28 = laneFallbackPath(runDir2, laneId);
-    guardRunWrite(path28, () => {
-      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path28), { recursive: true });
-      const fd = (0, import_node_fs2.openSync)(path28, "a");
+    const path31 = laneFallbackPath(runDir2, laneId);
+    guardRunWrite(path31, () => {
+      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path31), { recursive: true });
+      const fd = (0, import_node_fs2.openSync)(path31, "a");
       try {
         (0, import_node_fs2.writeSync)(fd, line);
       } finally {
@@ -14199,9 +14295,9 @@ function listArchives(runDir2) {
   entries.sort((a, b) => a.n - b.n);
   return entries.map((e) => e.path);
 }
-async function readArchive(path28) {
+async function readArchive(path31) {
   const chunks = [];
-  const src = (0, import_node_fs2.createReadStream)(path28);
+  const src = (0, import_node_fs2.createReadStream)(path31);
   const gunzip = (0, import_node_zlib.createGunzip)();
   src.pipe(gunzip);
   for await (const chunk of gunzip) {
@@ -14282,13 +14378,168 @@ function appendParsedLines(text, source, out, opts) {
   }
 }
 function lockfileInode(runDir2) {
-  const path28 = lockPath(runDir2);
-  if (!(0, import_node_fs2.existsSync)(path28)) return null;
-  return (0, import_node_fs2.statSync)(path28).ino;
+  const path31 = lockPath(runDir2);
+  if (!(0, import_node_fs2.existsSync)(path31)) return null;
+  return (0, import_node_fs2.statSync)(path31).ino;
 }
 function lockfileSize(runDir2) {
-  const path28 = lockPath(runDir2);
-  return (0, import_node_fs2.statSync)(path28).size;
+  const path31 = lockPath(runDir2);
+  return (0, import_node_fs2.statSync)(path31).size;
+}
+
+// src/domains/telemetry/trace/run-events.ts
+var fs24 = __toESM(require("fs"));
+var path28 = __toESM(require("path"));
+var CANONICAL_EVENTS_RELPATH = path28.join("logs", "v1.4-events.jsonl");
+var LEGACY_EVENTS_RELPATH = "events.ndjson";
+function resolveRunEventsFile(runDir2) {
+  const canonical = path28.join(runDir2, CANONICAL_EVENTS_RELPATH);
+  const legacy = path28.join(runDir2, LEGACY_EVENTS_RELPATH);
+  if (fs24.existsSync(canonical)) return { filePath: canonical, source: "canonical" };
+  if (fs24.existsSync(legacy)) return { filePath: legacy, source: "legacy" };
+  return { filePath: canonical, source: "none" };
+}
+function parseRunEventsJsonl(filePath) {
+  let content;
+  try {
+    content = fs24.readFileSync(filePath, "utf8");
+  } catch {
+    return { events: [], parseErrors: 0 };
+  }
+  const events = [];
+  let parseErrors = 0;
+  for (const line of content.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      events.push(JSON.parse(trimmed));
+    } catch {
+      parseErrors++;
+    }
+  }
+  return { events, parseErrors };
+}
+function loadRunEvents(runDir2) {
+  const { filePath, source } = resolveRunEventsFile(runDir2);
+  if (source === "none") {
+    return { events: [], source, filePath, parseErrors: 0 };
+  }
+  const { events, parseErrors } = parseRunEventsJsonl(filePath);
+  return { events, source, filePath, parseErrors };
+}
+
+// src/domains/telemetry/capture/emit-readback-degradation.ts
+var fs25 = __toESM(require("node:fs"));
+var path29 = __toESM(require("node:path"));
+var READBACK_DEGRADATION_SCHEMA = "guild.degradation_event.v1";
+var READBACK_DEGRADATION_EVENT = "task_run_readback_failed";
+function emitReadbackDegradation(cwd, runId, taskId, specialist, out = (msg) => process.stderr.write(msg)) {
+  const at = (/* @__PURE__ */ new Date()).toISOString();
+  const message = `routing ${taskId}/${specialist} from in-memory capability_requirements (equals written value \u2014 benign, but readback missed)`;
+  try {
+    out(
+      `[W2-A2] task_run_readback_failed: ${message}
+`
+    );
+  } catch {
+  }
+  const runDir2 = path29.join(durableGuildDir(cwd), "runs", runId);
+  try {
+    const eventsLog = path29.join(runDir2, "logs", "v1.4-events.jsonl");
+    const record = {
+      schema_version: READBACK_DEGRADATION_SCHEMA,
+      event_name: READBACK_DEGRADATION_EVENT,
+      run_id: runId,
+      task_id: taskId,
+      specialist,
+      message,
+      at
+    };
+    guardRunWrite(eventsLog, () => {
+      fs25.mkdirSync(path29.dirname(eventsLog), { recursive: true });
+      fs25.appendFileSync(eventsLog, JSON.stringify(record) + "\n", "utf8");
+    });
+  } catch {
+  }
+  try {
+    emitTraceEvent(
+      makeDegradationEvent({
+        ts: at,
+        run_id: runId,
+        lane_id: envVar("GUILD_LANE_ID") ?? "",
+        surface: "dispatch",
+        reason: `task_run readback failed for ${taskId}/${specialist} \u2014 in-memory fallback used`,
+        attempted: "task_run file readback (readTaskRunCapReqs)",
+        fallback: "in-memory capability_requirements (benign \u2014 equals written value)",
+        severity: "warn"
+      }),
+      runDir2
+    );
+  } catch {
+  }
+}
+
+// src/domains/telemetry/capture/lane-attribution.ts
+var UNATTRIBUTED_WORKER_LANE_ID = "unattributed-worker";
+function isWorkerInvocation(env = processEnv()) {
+  const laneId = env["GUILD_LANE_ID"];
+  const taskId = env["GUILD_TASK_ID"];
+  return typeof laneId === "string" && laneId.length > 0 || typeof taskId === "string" && taskId.length > 0;
+}
+function resolveLaneAttribution(env = processEnv()) {
+  for (const candidate of [env["GUILD_LANE_ID"], env["GUILD_TASK_ID"]]) {
+    if (typeof candidate === "string" && candidate.length > 0 && isSafeLaneId(candidate)) {
+      return candidate;
+    }
+  }
+  return isWorkerInvocation(env) ? UNATTRIBUTED_WORKER_LANE_ID : void 0;
+}
+
+// src/domains/telemetry/capture/emit-remote-orphan.ts
+var fs26 = __toESM(require("node:fs"));
+var path30 = __toESM(require("node:path"));
+var REMOTE_ORPHAN_SCHEMA = "guild.degradation_event.v1";
+var REMOTE_ORPHAN_EVENT = "remote_lane_orphaned";
+var REMOTE_ORPHAN_SINK_RELPATH = "logs/remote-orphans.jsonl";
+function emitRemoteOrphan(cwd, runId, message, out = (msg) => process.stderr.write(msg)) {
+  const at = (/* @__PURE__ */ new Date()).toISOString();
+  try {
+    out(`${message}
+`);
+  } catch {
+  }
+  const runDir2 = path30.join(durableGuildDir(cwd), "runs", runId);
+  try {
+    const sink = path30.join(runDir2, REMOTE_ORPHAN_SINK_RELPATH);
+    const record = {
+      schema_version: REMOTE_ORPHAN_SCHEMA,
+      event_name: REMOTE_ORPHAN_EVENT,
+      run_id: runId,
+      message,
+      at
+    };
+    guardRunWrite(sink, () => {
+      fs26.mkdirSync(path30.dirname(sink), { recursive: true });
+      fs26.appendFileSync(sink, JSON.stringify(record) + "\n", "utf8");
+    });
+  } catch {
+  }
+  try {
+    emitTraceEvent(
+      makeDegradationEvent({
+        ts: at,
+        run_id: runId,
+        lane_id: envVar("GUILD_LANE_ID") ?? "",
+        surface: "dispatch",
+        reason: `remote lane orphaned after spawn-fail rollback: ${message}`,
+        attempted: "remote pane teardown (tmux kill-session + has-session verify)",
+        fallback: `orphan recorded (${REMOTE_ORPHAN_SINK_RELPATH}) for manual cleanup \u2014 no live lane silently dropped`,
+        severity: "warn"
+      }),
+      runDir2
+    );
+  } catch {
+  }
 }
 
 // src/domains/telemetry/index.ts
@@ -14317,6 +14568,9 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   RECEIPT_DISPOSITIONS,
   RECEIPT_EVENT_NAMES,
   RECEIPT_OUTCOME_TYPES,
+  REMOTE_ORPHAN_EVENT,
+  REMOTE_ORPHAN_SCHEMA,
+  REMOTE_ORPHAN_SINK_RELPATH,
   ROTATION_THRESHOLD_BYTES,
   RUN_ID_RE,
   SIDECAR_MAX_BYTES,
@@ -14324,7 +14578,6 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
   TASK_CELL_USAGE_SCHEMA,
   TOOL_CALL_TOOL_VALUES,
-  TRACE_EVENT_SCHEMA,
   TRACE_PAYLOAD_SCHEMA,
   acquireJournalAuthority,
   acquireJournalLock,
@@ -14345,6 +14598,8 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   compareRuns,
   decideRecommendation,
   defaultJournalIo,
+  emitReadbackDegradation,
+  emitRemoteOrphan,
   emitTraceEvent,
   evaluateReceiptJournalConformance,
   filesystemEvidenceResolver,
@@ -14359,12 +14614,14 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   isSafeRunId,
   isValidCheckpointShape,
   isValidReceiptRecordShape,
+  isWorkerInvocation,
   journalIdentityDrift,
   journalLockPath,
   laneFallbackPath,
   listArchives,
   liveLogPath,
   loadOrAnalyzeRun,
+  loadRunEvents,
   loadRunSinks,
   loadRunSinksThroughChain,
   lockPath,
@@ -14381,7 +14638,6 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   makeSecurityDecisionEvent,
   nextRotationIndex,
   normalizeTokens,
-  payloadRef,
   payloadSidecarPath,
   pruneUndefined,
   readAllEvents,
@@ -14396,6 +14652,7 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   repairTornTail,
   resolveComparisonTarget,
   resolveJournalIdentity,
+  resolveLaneAttribution,
   resolveTraceV2Fields,
   rotate,
   routeRecommendation,

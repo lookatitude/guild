@@ -43,9 +43,9 @@ describe("SC-W1-9 — additive pure surfaces are deterministic (A/B)", () => {
 // worktree-vs-HEAD (git is the A=committed / B=working-tree comparator) over the
 // command / hook / package surfaces; the changed set MUST be a subset of an EXPLICIT
 // allowlist. The ONE intentional default-output delta this wave is the config-schema-
-// extension scaffold, which lives under the CONFIG path (scripts/lib/config-schema.ts +
+// extension scaffold, which lives under the CONFIG path (src/domains/config/settings/config-schema.ts +
 // the re-baselined tests/.../config-init-baseline.json) and is byte-pinned separately by
-// scripts/lib/config-reconcile.test.ts (`scaffold() === config-init-baseline.json`).
+// src/domains/config/settings/config-reconcile.test.ts (`scaffold() === config-init-baseline.json`).
 // So the command/hook/package allowlist is EMPTY — those entry paths must be byte-identical.
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
@@ -287,9 +287,9 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/__tests__/run-trace-close-checkpoint.test.ts",
   "hooks/__tests__/scrubbed-write.test.ts",
   "hooks/__tests__/security-config.test.ts",
-  "hooks/__tests__/security-enforce.test.ts",
+  "src/domains/security/policy/enforce.test.ts",
   "hooks/__tests__/security-events.test.ts",
-  "hooks/__tests__/security-mcp-hash-pin.test.ts",
+  "src/domains/security/mcp/mcp-hash-pin.test.ts",
   "hooks/__tests__/security-secrets.test.ts",
   "hooks/__tests__/t10-hook-rungs.test.ts",
   "hooks/__tests__/task-completed-injection.test.ts",
@@ -300,9 +300,9 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/lib/__tests__/context-compliance.test.ts",
   "hooks/lib/__tests__/g3-marker-blockable.test.ts",
   "hooks/lib/__tests__/heartbeat.test.ts",
-  "hooks/lib/__tests__/lane-attribution.test.ts",
+  "src/domains/telemetry/capture/lane-attribution.test.ts",
   "hooks/lib/__tests__/run-date.test.ts",
-  "hooks/lib/__tests__/self-build.test.ts",
+  "src/domains/state/workspace/self-build.test.ts",
   "hooks/lib/__tests__/tier-dispatch.test.ts",
   "hooks/lib/__tests__/tool-turn-bound.test.ts",
   "hooks/lib/__tests__/trace-v2.test.ts",

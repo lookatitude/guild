@@ -17,15 +17,10 @@ import * as realLock from "../../../src/domains/lifecycle";
 let holdOnGateLock = false;
 let heldBytes = "";
 
-mock.module(path.join(import.meta.dir, "..", "v1.4", "v1.4-lock.ts"), () => ({
-  stableLockPath: realLock.stableLockPath,
-  exclusionSentinelPath: realLock.exclusionSentinelPath,
-  breakFilePath: realLock.breakFilePath,
-  initStableLockfile: realLock.initStableLockfile,
-  withStableLockAsync: realLock.withStableLockAsync,
-  clearStaleExclusionSentinel: realLock.clearStaleExclusionSentinel,
-  LOCK_HOLDER_SCHEMA: realLock.LOCK_HOLDER_SCHEMA,
-  StableLockTimeoutError: realLock.StableLockTimeoutError,
+// The gate takes its lock through the lifecycle index, so that is the module wrapped.
+const realWithStableLock = realLock.withStableLock;
+mock.module(path.join(import.meta.dir, "..", "..", "..", "src", "domains", "lifecycle", "index.ts"), () => ({
+  ...realLock,
   withStableLock: <T>(runDir: string, fn: () => T, opts: realLock.WithStableLockOpts = {}): T => {
     if (holdOnGateLock && opts.timeoutMs === 1_000) {
       const holder = {
@@ -40,12 +35,12 @@ mock.module(path.join(import.meta.dir, "..", "v1.4", "v1.4-lock.ts"), () => ({
       fs.mkdirSync(path.join(runDir, "logs"), { recursive: true });
       fs.writeFileSync(realLock.exclusionSentinelPath(runDir), heldBytes);
     }
-    return realLock.withStableLock(runDir, fn, opts);
+    return realWithStableLock(runDir, fn, opts);
   },
 }));
 
 const gate = await import("../lifecycle-gate");
-const { appendEvent } = await import("../v1.4/log-jsonl");
+const { appendEvent } = await import("../../../src/domains/lifecycle/index.js");
 const { upsertLane } = await import("../run-state");
 
 const RUN_ID = "run-gate-lock";

@@ -34,7 +34,7 @@ import * as path from "path";
 import { assertNotLegacyIndexTarget, guildPaths, parseCwd, parseFlag, hasFlag, readJson, computeLearnSourceBasis } from "./lib/paths";
 import { assertPublished, GRAPH_ARTIFACT, learnTarget, publishLearnArtifacts, readLearnBase } from "./lib/publish";
 import { validateGraph, validateGraphV2, type ValidationResult } from "./lib/schema";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 export const KNOWLEDGE_GRAPH_V2 = "guild.knowledge_graph.v2";
 

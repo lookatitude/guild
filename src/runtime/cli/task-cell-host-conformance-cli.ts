@@ -6,9 +6,9 @@ import { spawnSync } from "node:child_process";
 
 import { TASK_CELL_HOST_CONFORMANCE_SCHEMA, buildTaskCellHostConformanceMatrix, runTaskCellHostConformance, verifyTaskCellHostConformanceReceipt, type HostProbeInvocation, type HostProbeInvocationInput, type HostProbePreflight, type HostProbeRunner, type NormalizedHostHandoff, type TaskCellHostConformanceReceipt } from "../../domains/dispatch";
 import type { TaskCellMechanicsMode } from "../../domains/dispatch";
-import { normalizeResult } from "../../../scripts/lib/result-normalizer";
+import { normalizeResult } from "../../domains/review/index";
 import { durableGuildDir } from "../../domains/state";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state/index";
 
 interface CliArgs {
   hosts: string[];

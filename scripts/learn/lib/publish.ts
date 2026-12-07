@@ -27,7 +27,7 @@ import { decisionPublicationRefs } from "../../../src/domains/knowledge/write/de
 import { basisDigest, sourceWorktreeId, type SourceBasis } from "../../../src/domains/knowledge/publish/source-basis";
 import { deepFreeze } from "../../../src/domains/kernel/collections/sealed-collections";
 import { indexesAreOffTree } from "../../../src/domains/state";
-import { durableGuildDir } from "../../lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../../../src/domains/state/storage/ensure-storage-layout";
 import { assertNotLegacyIndexTarget, computeLearnSourceBasis } from "./paths";
 import { STRUCTURAL_EXTRACTOR, structuralSubset } from "./structural";
 import type { GraphEdge, GraphNode } from "./schema";
@@ -428,7 +428,7 @@ export const NON_LAYER_WRITERS: ReadonlyArray<{ file: string; writes: string }> 
   { file: "scripts/learn/diff-learn.ts", writes: "runs/<id>/diff-learn.json" },
   { file: "scripts/learn/k-stage-staleness.ts", writes: "the K-stage fingerprint store" },
   { file: "src/domains/knowledge/context/working-set.ts", writes: "the working-set card" },
-  { file: "scripts/lib/capability/profile-emit.ts", writes: "capability profile receipts (reads the graph)" },
+  { file: "src/domains/config/capability/profile-emit.ts", writes: "capability profile receipts (reads the graph)" },
   { file: "scripts/dashboard-launch.ts", writes: "dashboard launch state" },
   { file: "scripts/lint/layout-laws.ts", writes: "lint reports (names the artifacts in a scope rule)" },
 ]);

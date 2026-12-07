@@ -31,25 +31,6 @@ export {
   validateAdapterRungRow,
 } from "./backends/adapter-rungs";
 export {
-  ADOPTION_MANIFEST_SCHEMA,
-  ADOPTION_REASONS,
-  ADOPTION_RESOLUTIONS,
-  type AdoptionEntry,
-  type AdoptionManifestV1,
-  type AdoptionReason,
-  LEGACY_HOMES,
-  type LegacyHome,
-  type LegacyLocator,
-  entryDigest,
-  manifestCommitment,
-  resolveCurrentDefinitionRef,
-  resolveHistorical,
-  validateAdoptionEntry,
-  validateAdoptionManifestV1,
-  validateLegacyLocator,
-  verifyAgainstTip,
-} from "./backends/adoption-manifest";
-export {
   ASSIGNMENT_BINDING_CONTRACT,
   type AssignmentBindingBlock,
   type AssignmentBindingResult,
@@ -60,12 +41,6 @@ export {
   cmuxLaneStatusKey,
   terminateCmuxSurface,
 } from "./backends/cmux-backend";
-export {
-  REMOTE_ORPHAN_EVENT,
-  REMOTE_ORPHAN_SCHEMA,
-  REMOTE_ORPHAN_SINK_RELPATH,
-  emitRemoteOrphan,
-} from "./backends/emit-remote-orphan";
 export {
   type HostExecutionRuntimeOpts,
   TeamDispatchExecutionTransport,
@@ -161,10 +136,6 @@ export {
   type TmuxExecutionTransportOpts,
   recordingObservationSink,
 } from "./backends/execution-transport-support";
-export {
-  FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA,
-  validateFederationDefinitionManifestRefV1,
-} from "./backends/federation-definition-manifest-ref";
 export {
   type WrapperPlan,
   type WrapperRequest,

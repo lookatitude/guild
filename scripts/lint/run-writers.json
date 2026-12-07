@@ -138,12 +138,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "scripts/lib/emit-readback-degradation.ts",
+      "file": "src/domains/telemetry/capture/emit-readback-degradation.ts",
       "function": "emitReadbackDegradation",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/dispatch/backends/emit-remote-orphan.ts",
+      "file": "src/domains/telemetry/capture/emit-remote-orphan.ts",
       "function": "emitRemoteOrphan",
       "kind": "binding_writer"
     },

@@ -5352,85 +5352,17 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path13 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path13.join("lineage", "logical-run.json");
 
-// scripts/dot-guild/convert/wiki-importance.ts
-var path14 = __toESM(require("path"));
-
-// scripts/lib/frontmatter.ts
-var parseYaml3 = parseYaml;
-
-// scripts/dot-guild/convert/wiki-importance.ts
-var STRUCTURAL_BASENAMES = sealSet(["index.md", "readme.md", "log.md", "query.md", "transfer-manifest.md"], "STRUCTURAL_BASENAMES");
-function splitFrontmatter2(content) {
-  if (content.slice(0, 3) !== "---") return { fmLines: null, body: content };
-  const lines = content.split("\n");
-  if (lines[0].trim() !== "---") return { fmLines: null, body: content };
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].trim() === "---") {
-      return { fmLines: lines.slice(1, i), body: lines.slice(i + 1).join("\n") };
-    }
-  }
-  return { fmLines: null, body: content };
-}
-function fmValue(fmLines, key) {
-  if (!fmLines) return null;
-  const doc = parseYaml3(fmLines.join("\n"));
-  if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return null;
-  const v = doc[key];
-  return v === void 0 || v === null ? null : String(v);
-}
-function walkWiki(fs11, wikiDir) {
-  const out = [];
-  const recur = (dir) => {
-    let entries;
-    try {
-      entries = fs11.readdirSync(dir);
-    } catch {
-      return;
-    }
-    for (const e of [...entries].sort((a, b) => a.name.localeCompare(b.name))) {
-      const full = path14.join(dir, e.name);
-      if (e.isDirectory) recur(full);
-      else if (e.isFile && e.name.endsWith(".md")) out.push(full);
-    }
-  };
-  recur(wikiDir);
-  return out.sort();
-}
-function acceptGrades(fs11, guildDir) {
-  const wikiDir = path14.join(guildDir, "wiki");
-  const accepted = [];
-  if (!fs11.existsSync(wikiDir)) return accepted;
-  for (const p of walkWiki(fs11, wikiDir)) {
-    const content = fs11.readFileSync(p);
-    const { fmLines, body } = splitFrontmatter2(content);
-    if (fmLines === null) continue;
-    if (fmValue(fmLines, "importance_draft") !== "true") continue;
-    const kept = fmLines.filter(
-      (l) => !/^importance_draft\s*:/.test(l) && !/^graded_by\s*:/.test(l)
-    );
-    fs11.writeFileSync(p, `---
-${kept.join("\n")}
----
-${body}`);
-    accepted.push({
-      rel: path14.relative(guildDir, p),
-      grade: fmValue(fmLines, "importance") ?? "(none)"
-    });
-  }
-  return accepted;
-}
-
-// scripts/lib/state/ensure-storage-layout.ts
+// src/domains/state/storage/ensure-storage-layout.ts
 var fs9 = __toESM(require("node:fs"));
-var path15 = __toESM(require("node:path"));
+var path14 = __toESM(require("node:path"));
 var CURRENT_LAYOUT_VERSION = 3;
 function markerPath(root) {
-  return path15.join(root, ".guild", "storage-layout.json");
+  return path14.join(root, ".guild", "storage-layout.json");
 }
-function detect3(cwd = process.cwd()) {
+function detectLayout(cwd = process.cwd()) {
   const root = resolveGuildRoot(cwd);
   const marker = markerPath(root);
-  if (!fs9.existsSync(path15.join(root, ".guild"))) {
+  if (!fs9.existsSync(path14.join(root, ".guild"))) {
     return { state: "absent", version: null, root, marker };
   }
   let version = null;
@@ -5448,17 +5380,17 @@ var upgradeChunk = null;
 function upgradeChain() {
   if (upgradeChunk === null) {
     const candidates = [
-      path15.join(__dirname, "upgrade-chain.js"),
-      path15.join(__dirname, "lib", "state", "upgrade-chain"),
-      path15.join(__dirname, "upgrade-chain")
+      path14.join(__dirname, "upgrade-chain.js"),
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path14.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain")
     ];
-    const spec = candidates.find((c) => fs9.existsSync(c) || fs9.existsSync(`${c}.ts`)) ?? candidates[2];
+    const spec = candidates.find((c) => fs9.existsSync(c) || fs9.existsSync(`${c}.ts`)) ?? candidates[1];
     upgradeChunk = require(spec);
   }
   return upgradeChunk;
 }
 function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
-  const status = detect3(cwd);
+  const status = detectLayout(cwd);
   if (status.state === "current" && opts.recheck !== true) return status;
   if (status.state === "future") {
     throw new Error(
@@ -5475,34 +5407,330 @@ function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
     fresh: opts.recheck === true,
     confirmed: opts.confirm ?? []
   });
-  const after = detect3(cwd);
+  const after = detectLayout(cwd);
   return { ...after, upgrade: result };
 }
-function isProcessEntry() {
-  const entry = process.argv[1];
-  if (typeof entry !== "string" || entry === "") return false;
-  return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
-}
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only")
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      process.stderr.write(`${status.upgrade.report}
-`);
-    }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${e.message}
-`);
-    process.exit(1);
+
+// src/domains/state/storage/init-scaffold-manifest.ts
+var STANDARD_ROOT_FLOOR = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/guild.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.root.v1",
+    description: "Guild root identity and kind (workspace or project)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/init/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/wiki/index.md`,
+    kind: "file",
+    source: "template",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.wiki_index.v1",
+    lazy: true,
+    description: "Wiki entrypoint; user-authored knowledge accretes here."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
+  },
+  {
+    path: `${GUILD_DIR_NAME}/config/project.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/settings.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.settings.v2",
+    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Human-gated knowledge promotion candidates."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/summaries/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Durable summarized memory promoted from runs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/lessons/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Reusable lessons promoted from reflections and run analysis."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/active/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Active initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Archived initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.initiatives_registry.v1",
+    lazy: true,
+    description: "Initiative registry for this Guild root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/runs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Run records and replay evidence."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.teams_registry.v1",
+    lazy: true,
+    description: "Reusable team composition registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared reports not yet promoted to wiki/memory."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared audit outputs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared handoff artifacts."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Generated artifacts reviewed for sharing."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Workspace relationship files; inert for standalone projects."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/tools/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/programs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
   }
+]);
+var WORKSPACE_EXTRAS = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/config/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace.v1",
+    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace_root.v1",
+    description: "Human-readable workspace root descriptor."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_children.v1",
+    lazy: true,
+    description: "Workspace child project registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_relationships.v1",
+    lazy: true,
+    description: "Cross-project relationship and release-coupling registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Cross-project coordination knowledge (workspace-only)."
+  }
+]);
+var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
+var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
+var repairRequired = Object.freeze(
+  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
+);
+
+// scripts/dot-guild/convert/wiki-importance.ts
+var path15 = __toESM(require("path"));
+var STRUCTURAL_BASENAMES = sealSet(["index.md", "readme.md", "log.md", "query.md", "transfer-manifest.md"], "STRUCTURAL_BASENAMES");
+function splitFrontmatter2(content) {
+  if (content.slice(0, 3) !== "---") return { fmLines: null, body: content };
+  const lines = content.split("\n");
+  if (lines[0].trim() !== "---") return { fmLines: null, body: content };
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === "---") {
+      return { fmLines: lines.slice(1, i), body: lines.slice(i + 1).join("\n") };
+    }
+  }
+  return { fmLines: null, body: content };
+}
+function fmValue(fmLines, key) {
+  if (!fmLines) return null;
+  const doc = parseYaml(fmLines.join("\n"));
+  if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return null;
+  const v = doc[key];
+  return v === void 0 || v === null ? null : String(v);
+}
+function walkWiki(fs11, wikiDir) {
+  const out = [];
+  const recur = (dir) => {
+    let entries;
+    try {
+      entries = fs11.readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const e of [...entries].sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path15.join(dir, e.name);
+      if (e.isDirectory) recur(full);
+      else if (e.isFile && e.name.endsWith(".md")) out.push(full);
+    }
+  };
+  recur(wikiDir);
+  return out.sort();
+}
+function acceptGrades(fs11, guildDir) {
+  const wikiDir = path15.join(guildDir, "wiki");
+  const accepted = [];
+  if (!fs11.existsSync(wikiDir)) return accepted;
+  for (const p of walkWiki(fs11, wikiDir)) {
+    const content = fs11.readFileSync(p);
+    const { fmLines, body } = splitFrontmatter2(content);
+    if (fmLines === null) continue;
+    if (fmValue(fmLines, "importance_draft") !== "true") continue;
+    const kept = fmLines.filter(
+      (l) => !/^importance_draft\s*:/.test(l) && !/^graded_by\s*:/.test(l)
+    );
+    fs11.writeFileSync(p, `---
+${kept.join("\n")}
+---
+${body}`);
+    accepted.push({
+      rel: path15.relative(guildDir, p),
+      grade: fmValue(fmLines, "importance") ?? "(none)"
+    });
+  }
+  return accepted;
 }
 
 // scripts/dot-guild/migrate-guild.ts
@@ -5559,7 +5787,7 @@ function verifyOne(root, prefix) {
   return 1;
 }
 function upgradeOne(root, mode, prefix, recheck, confirm = []) {
-  const before = detect3(root);
+  const before = detectLayout(root);
   if (before.state === "absent") {
     process.stdout.write(`${prefix}no .guild/ at ${root} \u2014 nothing to migrate.
 `);

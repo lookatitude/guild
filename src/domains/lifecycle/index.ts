@@ -142,7 +142,7 @@ export { PHASE_BINDING_PREFIX, QA_POLICY_SCHEMA_VERSION, composePhase, loadPhase
 // U-TIER (T08 rework-r2): the per-run stable lock. Exported so the dispatch
 // instance cap can make "count the run's slots" and "claim one" a single atomic
 // step rather than an observation followed by a hopeful write.
-export { LOCK_HOLDER_SCHEMA, StableLockTimeoutError, type WithStableLockOpts, breakFilePath, clearReportedLock, clearStaleExclusionSentinel, exclusionSentinelPath, initStableLockfile, inspectExclusion, stableLockPath, withStableLock, withStableLockAsync } from "../state";
+export { LOCK_HOLDER_SCHEMA, type WithStableLockOpts, breakFilePath, clearReportedLock, clearStaleExclusionSentinel, exclusionSentinelPath, initStableLockfile, inspectExclusion, stableLockPath, withStableLock, withStableLockAsync } from "../state";
 // Authority channel: session state, session tokens, and the run-write helper.
 // Only the names used outside the domain are published here.
 export {
@@ -159,7 +159,7 @@ export {
   resolveTokenAuthority,
   withSessionLock,
 } from "./session-run";
-export { RUN_CLOSE_RECORD_FILE, hasCloseRecord as hasRunCloseRecord, withRunWrite, type RunWriteFaults } from "./run-write";
+export { hasCloseRecord as hasRunCloseRecord, withRunWrite, type RunWriteFaults } from "./run-write";
 export { CellsOpenError, recordCellOpen, recordCellSettled } from "./cell-records";
 // Close sequence: its commit point, repair, and reconcile.
 export { ActiveWorkError, collectCorroboratedTouchedTasks, findActiveWork, findTerminalCheckpoint } from "./close-facts";
@@ -318,7 +318,6 @@ export {
   ORPHAN_RESULT_EXCERPT,
   type OrphanSweepResult,
   SIDECAR_MAX_BYTES as EVENT_LOG_SIDECAR_MAX_BYTES,
-  type SidecarAppendOptions,
   type SidecarMatchKey,
   type SidecarPreEntry,
   sweepOrphanedSidecar,
@@ -363,17 +362,12 @@ export {
   genSpanId,
   isLlmCallEvent,
   normalizeTokens,
-  payloadRef,
-  type PayloadSidecarInput,
   payloadSidecarPath,
   pruneUndefined,
-  type ResolveTraceOpts,
   resolveTraceV2Fields,
   SIDECAR_MAX_BYTES as TRACE_V2_SIDECAR_MAX_BYTES,
-  TRACE_EVENT_SCHEMA,
   TRACE_PAYLOAD_SCHEMA,
   type TraceTokens,
-  type TraceV2Fields,
   writePayloadSidecar,
 } from "../telemetry";
 

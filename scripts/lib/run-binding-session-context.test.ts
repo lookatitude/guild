@@ -40,7 +40,7 @@ import {
   sessionContextPath,
   writeSessionContext,
   type GuildSessionContextV1,
-} from "./session-context";
+} from "../../src/domains/config/index";
 import {
   createRunLifecycle,
   type RunLifecycleEnv,

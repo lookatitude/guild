@@ -24,9 +24,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { CONFIG_SCHEMA, getFieldSpec } from "./lib/config-schema";
-import { defaultIsValidValue } from "./lib/config-reconcile-contract";
-import { reconcileConfig, type ReconcileIO } from "./lib/config-reconcile";
+import { CONFIG_SCHEMA, getFieldSpec } from "../src/domains/config/index";
+import { defaultIsValidValue } from "../src/domains/config/index";
+import { reconcileConfig, type ReconcileIO } from "../src/domains/config/index";
 
 const READ_GUILD_CONFIG = path.resolve(__dirname, "read-guild-config.ts");
 const CONFIG_CMD = path.resolve(__dirname, "config-cmd.ts");

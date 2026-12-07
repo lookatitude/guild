@@ -48,7 +48,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { McpServer, StdioServerTransport, z } from "../sdk";
-import { ensureStorageLayout } from "../../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../../domains/state";
 // Pure fence-splitting logic shared with the rest of the plugin's frontmatter
 // readers (src/domains/state/storage/frontmatter.ts). Zero runtime deps —
 // esbuild --bundle inlines it exactly like the shared bm25 module (./bm25.ts).

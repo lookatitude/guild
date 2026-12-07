@@ -16,7 +16,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { CURRENT_LAYOUT_VERSION, markerPath } from "./ensure-layout.js";
+import { CURRENT_LAYOUT_VERSION, markerPath } from "../../src/runtime/hooks/ensure-layout.js";
 import { applySecretsPolicy } from "../../src/domains/security";
 import { readSecurityConfig } from "../../src/domains/security";
 import { type readTaskAssignmentV2 } from "../../src/domains/dispatch/index.js";

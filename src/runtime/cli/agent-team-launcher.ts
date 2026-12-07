@@ -73,7 +73,7 @@ import { claimIsolatedLaunches } from "../../domains/security";
 // #76 — pane-path dispatch receipts into the orchestrating run's trace.
 import { emitPaneDispatchEvents } from "../../domains/dispatch/index";
 // rf-wi-04 item 2 — durable sink for orphaned remote lanes (Q2a).
-import { emitRemoteOrphan } from "../../domains/dispatch/index";
+import { emitRemoteOrphan } from "../../domains/telemetry/index";
 
 import { reconcileTaskCellLifecycleTelemetry } from "../../domains/dispatch/index";
 // CH-1/CH-2: mixed-host pane adapters (claude + codex) for a mixed `host:` team.
@@ -139,10 +139,10 @@ import {
 // TE-01 CONSOLIDATED (cluster-a-rev2-CONSOLIDATED.md): launcher owns EDIT-3 (tmux/remote);
 // execute-plan SKILL owns EDIT-4 (subagent/in-process) — mutually exclusive, no double-write.
 import { writeTaskRun, readTaskRunCapReqs } from "../../../scripts/write-task-run";
-import { emitReadbackDegradation } from "../../../scripts/lib/emit-readback-degradation"; // W2-A2(d)
+import { emitReadbackDegradation } from "../../domains/telemetry/index"; // W2-A2(d)
 
 import { durableGuildDir } from "../../domains/state";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state/index";
 import { writeTeamResult } from "../../domains/dispatch";
 import { type TeamYaml, sealTerminalAttemptWithSubstantiveEvidence, reconcileTerminalSubstantiveOperations, parseArgs, parseYaml, resolveOrchestratorHostKind, buildManifest, writeManifest, makeLaneModelPlanner, sha256Prefixed, emitTaskCellsV2, settleFailedCmuxTaskCells, ownedTmuxLanes, settleOwnedTmuxLanes, runCarriersAgreeOnPane, reapTmuxOrphanByCarrier, reportTmuxSettlement, recordTmuxLaunchCarriers, settleFailedTmuxLaunch, safeSegment, writeLaunchTeamResult, buildLaunchTeamResult, resolveLaunchBindingRef, resolveLifecycleRunId, loadHostManifests, loadCrossHostConfig, crossHostEnabled, applyStatuslineEnv, inProcessTransportPort } from "./agent-team-launcher-support";
 import { remoteTransportPort, tmuxTransportPort, cmuxTransportPort, resolveDispatchPort, readFrozenDispatchResolution, resolvedModeFromFrozen, scopedDirectRoles, writeScopedDirectRefusal, resolveAgentMode } from "./agent-team-launcher-lanes";
