@@ -769,6 +769,11 @@
       "kind": "cli"
     },
     {
+      "id": "agent-team-launcher",
+      "source_path": "src/runtime/cli/agent-team-launcher.ts",
+      "kind": "cli"
+    },
+    {
       "id": "analyze-runs",
       "source_path": "scripts/analyze-runs.ts",
       "kind": "cli"
@@ -834,8 +839,18 @@
       "kind": "cli"
     },
     {
+      "id": "check-handoff-receipts",
+      "source_path": "src/runtime/cli/check-handoff-receipts.ts",
+      "kind": "cli"
+    },
+    {
       "id": "check-host-mcp-claims",
       "source_path": "scripts/check-host-mcp-claims.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "check-lane-liveness",
+      "source_path": "src/runtime/cli/check-lane-liveness.ts",
       "kind": "cli"
     },
     {
@@ -851,6 +866,16 @@
     {
       "id": "check-roster-consistency",
       "source_path": "scripts/check-roster-consistency.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "classify-intake",
+      "source_path": "src/runtime/cli/classify-intake.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "cli/guild",
+      "source_path": "src/runtime/cli/guild.ts",
       "kind": "cli"
     },
     {
@@ -871,6 +896,11 @@
     {
       "id": "dashboard-launch",
       "source_path": "scripts/dashboard-launch.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "definition-ref-for-dispatch",
+      "source_path": "src/runtime/cli/definition-ref-for-dispatch.ts",
       "kind": "cli"
     },
     {
@@ -959,8 +989,18 @@
       "kind": "cli"
     },
     {
+      "id": "emit-loop-event",
+      "source_path": "src/runtime/cli/emit-loop-event.ts",
+      "kind": "cli"
+    },
+    {
       "id": "emit-release-conformance",
       "source_path": "scripts/emit-release-conformance.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "evolve-loop",
+      "source_path": "src/runtime/cli/evolve-loop.ts",
       "kind": "cli"
     },
     {
@@ -979,6 +1019,16 @@
       "kind": "cli"
     },
     {
+      "id": "guild-gate",
+      "source_path": "src/runtime/cli/guild-gate.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "guild-run",
+      "source_path": "src/runtime/cli/guild-run.ts",
+      "kind": "cli"
+    },
+    {
       "id": "hooks/dist/run-trace",
       "source_path": "hooks/dist/run-trace.js",
       "kind": "cli"
@@ -989,6 +1039,26 @@
       "kind": "cli"
     },
     {
+      "id": "ideation-min-build-cli",
+      "source_path": "src/runtime/cli/ideation-min-build-cli.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "initiative-gate",
+      "source_path": "src/runtime/cli/initiative-gate.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "instantiate-template",
+      "source_path": "src/runtime/cli/instantiate-template.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "knowledge",
+      "source_path": "src/runtime/cli/knowledge.ts",
+      "kind": "cli"
+    },
+    {
       "id": "knowledge-links-builder",
       "source_path": "scripts/knowledge-links-builder.ts",
       "kind": "cli"
@@ -996,6 +1066,11 @@
     {
       "id": "knowledge-links-traverse",
       "source_path": "scripts/knowledge-links-traverse.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "lane-receipt-wait",
+      "source_path": "src/runtime/cli/lane-receipt-wait.ts",
       "kind": "cli"
     },
     {
@@ -1679,8 +1754,28 @@
       "kind": "cli"
     },
     {
+      "id": "mark-lane-dead",
+      "source_path": "src/runtime/cli/mark-lane-dead.ts",
+      "kind": "cli"
+    },
+    {
       "id": "models-cmd",
       "source_path": "scripts/models-cmd.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "oq11-gate-check",
+      "source_path": "src/runtime/cli/oq11-gate-check.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "pane-dispatch-trace",
+      "source_path": "src/runtime/cli/pane-dispatch-trace.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "pane-send",
+      "source_path": "src/runtime/cli/pane-send.ts",
       "kind": "cli"
     },
     {
@@ -1691,6 +1786,11 @@
     {
       "id": "read-guild-config",
       "source_path": "scripts/read-guild-config.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "recall",
+      "source_path": "src/runtime/cli/recall.ts",
       "kind": "cli"
     },
     {
@@ -1724,8 +1824,33 @@
       "kind": "cli"
     },
     {
+      "id": "resume-lanes",
+      "source_path": "src/runtime/cli/resume-lanes.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "retention",
+      "source_path": "src/runtime/cli/retention.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "rollback-walker",
+      "source_path": "src/runtime/cli/rollback-walker.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "roster-resolve",
+      "source_path": "src/runtime/cli/roster-resolve.ts",
+      "kind": "cli"
+    },
+    {
       "id": "run-analysis",
       "source_path": "scripts/run-analysis.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "run-lock",
+      "source_path": "src/runtime/cli/run-lock.ts",
       "kind": "cli"
     },
     {
@@ -1754,13 +1879,68 @@
       "kind": "cli"
     },
     {
+      "id": "stack-operations",
+      "source_path": "src/runtime/cli/stack-operations.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "stack-qualify-host",
+      "source_path": "src/runtime/cli/stack-qualify-host.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "stack-run-worker",
+      "source_path": "src/runtime/cli/stack-run-worker.ts",
+      "kind": "cli"
+    },
+    {
       "id": "stamp-recall-importance",
       "source_path": "scripts/stamp-recall-importance.ts",
       "kind": "cli"
     },
     {
+      "id": "station-compose",
+      "source_path": "src/runtime/cli/station-compose.ts",
+      "kind": "cli"
+    },
+    {
       "id": "sync-migration",
       "source_path": "scripts/sync-migration.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "task-cell-ack",
+      "source_path": "src/runtime/cli/task-cell-ack.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "task-cell-api",
+      "source_path": "src/runtime/cli/task-cell-api.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "task-cell-audit",
+      "source_path": "src/runtime/cli/task-cell-audit.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "task-cell-controller",
+      "source_path": "src/runtime/cli/task-cell-controller-cli.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "task-cell-team-result",
+      "source_path": "src/runtime/cli/task-cell-team-result.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "team-decide",
+      "source_path": "src/runtime/cli/team-decide.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "tool",
+      "source_path": "src/runtime/cli/tool.ts",
       "kind": "cli"
     },
     {
@@ -1781,6 +1961,11 @@
     {
       "id": "verify-desktop-app-smoke",
       "source_path": "scripts/verify-desktop-app-smoke.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "verify-gate-pass",
+      "source_path": "src/runtime/cli/verify-gate-pass.ts",
       "kind": "cli"
     },
     {
@@ -1814,8 +1999,33 @@
       "kind": "cli"
     },
     {
+      "id": "work-loop",
+      "source_path": "src/runtime/cli/work-loop.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "workspace-detect",
+      "source_path": "src/runtime/cli/workspace-detect.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "workspace-federated-query",
+      "source_path": "src/runtime/cli/workspace-federated-query.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "workspace-promote-upstream",
+      "source_path": "src/runtime/cli/workspace-promote-upstream.ts",
+      "kind": "cli"
+    },
+    {
       "id": "workspace-role-localize",
       "source_path": "scripts/workspace-role-localize.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "workspace-write-manifest",
+      "source_path": "src/runtime/cli/workspace-write-manifest.ts",
       "kind": "cli"
     },
     {
@@ -1846,6 +2056,11 @@
     {
       "id": "write-host-capability",
       "source_path": "scripts/write-host-capability.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "write-task-run",
+      "source_path": "src/runtime/cli/write-task-run.ts",
       "kind": "cli"
     }
   ],

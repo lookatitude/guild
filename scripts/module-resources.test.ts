@@ -49,6 +49,11 @@ describe("surface projection plan", () => {
     let checked = 0;
     for (const category of ["commands", "skills", "agents", "hooks", "mcp_servers", "scripts"] as const) {
       for (const entry of inventory[category]) {
+        // Runtime CLIs ship as compiled bundles; the plan never carries their source.
+        if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) {
+          expect(planned.has(`${category}:${entry.source_path}`)).toBe(false);
+          continue;
+        }
         const sha = planned.get(`${category}:${entry.source_path}`);
         expect(sha).toBeDefined();
         const live = fs.readFileSync(path.join(PLUGIN_ROOT, entry.source_path));

@@ -351,6 +351,25 @@ function discoverScripts(root: string): ScriptEntry[] {
 }
 
 /**
+ * Runtime CLIs: the `src/runtime/cli/*.ts` entries scripts/compile.ts compiles to
+ * `runtime/scripts/<id>.js` (or `runtime/guild.js` for `cli/guild`). id is the
+ * COMPILED name, not the source basename, so a CLI keeps its inventory id when its
+ * source moves out of scripts/. The compile table is the one source of those names.
+ */
+function discoverRuntimeCli(root: string, taken: ReadonlySet<string>): ScriptEntry[] {
+  const tablePath = path.join(root, "scripts", "compile.ts");
+  if (!fs.existsSync(tablePath)) return [];
+  const table = readFile(tablePath);
+  const out = new Map<string, ScriptEntry>();
+  for (const m of table.matchAll(/\bid:\s*"([^"]+)",\s*entry:\s*"(src\/runtime\/cli\/[^"]+\.ts)"/g)) {
+    const [, id, entry] = m;
+    if (taken.has(id) || out.has(id) || !fs.existsSync(path.join(root, entry))) continue;
+    out.set(id, { id, source_path: entry, kind: "cli" });
+  }
+  return [...out.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/**
  * Hook-adjacent CLI bundles: hooks/dist/*.js files invoked DIRECTLY by shipped
  * command bodies (`node .../hooks/dist/<file>.js <subcommand>`) that carry NO
  * Claude Code hook-event binding in hooks/hooks.json. `run-trace.js` (the
@@ -473,9 +492,12 @@ export function discoverSurfaces(root: string = PLUGIN_ROOT): DiscoveryOutput {
   const hooks = discoverHooks(root);
   const mcp_servers = discoverMcpServers(root);
   const boundHookBasenames = new Set(hooks.map((h) => h.source_path.split("/").pop()!));
-  const scripts = [...discoverScripts(root), ...discoverHookCliBundles(root, boundHookBasenames)].sort(
-    (a, b) => a.id.localeCompare(b.id)
-  );
+  const authored = discoverScripts(root);
+  const scripts = [
+    ...authored,
+    ...discoverRuntimeCli(root, new Set(authored.map((s) => s.id))),
+    ...discoverHookCliBundles(root, boundHookBasenames),
+  ].sort((a, b) => a.id.localeCompare(b.id));
   const schemas = discoverSchemas();
   const docs = discoverDocs(root);
 

@@ -5,8 +5,15 @@
   "kind": "capability",
   "implementation_mode": "workflow-backed",
   "description": "Classifies user intent and routes requests into lifecycle, initiative, knowledge, or review paths.",
-  "depends_on": ["initiatives", "kernel", "lifecycle", "review"],
+  "depends_on": [
+    "initiatives",
+    "kernel",
+    "lifecycle",
+    "review"
+  ],
   "owns": {
-    "scripts": []
+    "scripts": [
+      "classify-intake"
+    ]
   }
 }
