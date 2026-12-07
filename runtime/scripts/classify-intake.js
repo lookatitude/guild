@@ -14529,7 +14529,7 @@ var NEUTRAL_NORMALIZED_EVENT_VOCABULARY = neutralFreeze({
 var NEUTRAL_RUN_STATUSES = Object.freeze(["open", "completed", "aborted"]);
 var NEUTRAL_TERMINAL_RUN_STATUSES = Object.freeze(["completed", "aborted"]);
 
-// src/domains/lifecycle/neutral-conformance-core.ts
+// src/domains/lifecycle/neutral-conformance-scenarios.ts
 var NEUTRAL_SCENARIO_SUITE_ID = "guild.conformance_scenarios.v1";
 var NEUTRAL_SCENARIO_SUITE_VERSION = "1.0.0";
 var NEUTRAL_CORE_WAVE_OWNER = neutralFreeze({
@@ -14907,6 +14907,8 @@ function neutralFullSuiteExpectedDisposition(stableId2) {
   const at = NEUTRAL_FULL_SUITE_SCENARIO_IDS.indexOf(stableId2);
   return at === -1 ? null : NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS[at];
 }
+
+// src/domains/lifecycle/neutral-conformance-core.ts
 if (NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES.length || NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS.length) {
   throw new Error("neutral-conformance-core: the full-suite id, type, and disposition tables disagree in length");
 }
@@ -15003,13 +15005,18 @@ var NEUTRAL_EVIDENCE_IDENTITY_FIELDS = neutralFreeze([
 ]);
 var NEUTRAL_SHA256_HEX_PATTERN = new RegExp("^[0-9a-f]{64}$");
 
+// src/domains/lifecycle/neutral-source-reader.ts
+var DEPENDENCY_WORD = new RegExp("(^|[^A-Za-z0-9_$])(import|require)([^A-Za-z0-9_$]|$)");
+
 // src/domains/lifecycle/neutral-core-boundary.ts
 var NEUTRAL_CORE_MEMBERS = Object.freeze([
   "neutral-runtime-contracts.ts",
   "neutral-gate-policy.ts",
   "neutral-lifecycle-machine.ts",
+  "neutral-conformance-scenarios.ts",
   "neutral-conformance-core.ts",
   "neutral-conformance-assembly.ts",
+  "neutral-source-reader.ts",
   "neutral-core-boundary.ts"
 ]);
 var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
@@ -15061,7 +15068,6 @@ var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
     )
   }
 ]);
-var DEPENDENCY_WORD = new RegExp("(^|[^A-Za-z0-9_$])(import|require)([^A-Za-z0-9_$]|$)");
 var NEUTRAL_PURE_INTRINSIC_ROOTS = neutralFreeze([
   "Object",
   "Array",

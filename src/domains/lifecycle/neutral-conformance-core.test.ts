@@ -25,7 +25,14 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { NEUTRAL_CORE_MEMBERS, NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS, NEUTRAL_PURE_INTRINSIC_ROOTS, analyzeNeutralCapabilityUse, evaluateNeutralCoreBoundary, extractNeutralImportSpecifiers, tokenizeNeutralSource } from ".";
-import { NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS, NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES, NEUTRAL_FULL_SUITE_SCENARIO_IDS, NEUTRAL_RECOGNIZED_RUNTIME_MAJORS } from "./neutral-conformance-core";
+import {
+  NEUTRAL_RECOGNIZED_RUNTIME_MAJORS,
+} from "./neutral-conformance-core";
+import {
+  NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS,
+  NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES,
+  NEUTRAL_FULL_SUITE_SCENARIO_IDS,
+} from "./neutral-conformance-scenarios";
 
 import { NEUTRAL_ATTESTATION_CHAIN_LENGTH, NEUTRAL_ATTESTATION_CHAINS, NEUTRAL_ATTESTATION_CHECKSUM_CHAINS, NEUTRAL_ATTESTATION_MESSAGE_CHAINS, NEUTRAL_ATTESTATION_REF_SCHEMA, NEUTRAL_ATTESTATION_SCHEME, NEUTRAL_ATTESTATION_TREE_HEIGHT, NEUTRAL_ATTESTOR_TRUST_ROOT, NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA, NEUTRAL_CORE_SCENARIOS, NEUTRAL_CORE_WAVE_OWNER, NEUTRAL_EVIDENCE_IDENTITY_FIELDS, NEUTRAL_EVIDENCE_PROFILES, NEUTRAL_MINIMUM_ATTESTOR_QUORUM, NEUTRAL_RECEIPT_REF_SCHEMA, NEUTRAL_RECOGNIZED_ADAPTER_MAJOR, NEUTRAL_RECOGNIZED_HOST_IDS, NEUTRAL_RECOGNIZED_JOURNAL_ATTESTORS, NEUTRAL_RECOGNIZED_PLATFORMS, NEUTRAL_RECOGNIZED_RUNTIME_MAJOR, NEUTRAL_REQUIRED_CORE_SCENARIO_IDS, NEUTRAL_SCENARIO_SUITE_ID, NEUTRAL_SCENARIO_SUITE_VERSION, NEUTRAL_SUPPORT_TRANSITIONS, NEUTRAL_UNEVALUATED_SUPPORT, applyNeutralSupportTransition, deriveNeutralSupportClaim, evaluateNeutralConformanceDecision, neutralAttestationDigest, neutralAttestationReference, neutralAttestationVerifies, neutralAttestorVerificationKey, neutralJournalEntryCommitment, neutralJournalGenesis, neutralReceiptReference, neutralVerifyAttestationSignature, validateNeutralScenarioRegistry } from ".";
 import type { NeutralConformanceAuthority, NeutralConformanceEvidence, NeutralEvidenceFreshnessVerdict, NeutralEvidenceIdentity, NeutralJournalAttestation, NeutralReceiptJournalEntry, NeutralScenarioResult, NeutralSupportRecord } from ".";
@@ -2937,7 +2944,7 @@ describe("FIC-110 B3 — the assembly spine is inside the production closure rai
       .filter((edge) => edge.importer === ASSEMBLY_CORE_MEMBER)
       .map((edge) => edge.specifier)
       .sort();
-    expect(spineEdges).toEqual(["./neutral-conformance-core", "./neutral-runtime-contracts"]);
+    expect(spineEdges).toEqual(["./neutral-conformance-core", "./neutral-conformance-scenarios", "./neutral-runtime-contracts"]);
   });
 
   /** NON-VACUITY: membership must be load-bearing, not a name on a list. */

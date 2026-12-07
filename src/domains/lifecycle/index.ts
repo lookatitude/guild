@@ -72,17 +72,6 @@ export {
 // KTD36/R52: named re-export — the four NEUTRAL_FULL_SUITE_*/RUNTIME_MAJORS
 // decision tables stay domain-internal (no outside consumer; coverage orphan rule).
 export {
-  NEUTRAL_SCENARIO_SUITE_ID,
-  NEUTRAL_SCENARIO_SUITE_VERSION,
-  NEUTRAL_CORE_WAVE_OWNER,
-  NEUTRAL_EVIDENCE_PROFILES,
-  NEUTRAL_CORE_SCENARIOS,
-  validateNeutralScenarioRegistry,
-  NEUTRAL_UNEVALUATED_SUPPORT,
-  NEUTRAL_SUPPORT_TRANSITIONS,
-  applyNeutralSupportTransition,
-  deriveNeutralSupportClaim,
-  NEUTRAL_REQUIRED_CORE_SCENARIO_IDS,
   NEUTRAL_RECEIPT_REF_SCHEMA,
   NEUTRAL_RECOGNIZED_RUNTIME_MAJOR,
   NEUTRAL_RECOGNIZED_PLATFORMS,
@@ -115,15 +104,20 @@ export {
   neutralAttestationVerifies,
   evaluateNeutralConformanceDecision,
 } from "./neutral-conformance-core";
+export {
+  NEUTRAL_SCENARIO_SUITE_ID,
+  NEUTRAL_SCENARIO_SUITE_VERSION,
+  NEUTRAL_CORE_WAVE_OWNER,
+  NEUTRAL_EVIDENCE_PROFILES,
+  NEUTRAL_CORE_SCENARIOS,
+  validateNeutralScenarioRegistry,
+  NEUTRAL_UNEVALUATED_SUPPORT,
+  NEUTRAL_SUPPORT_TRANSITIONS,
+  applyNeutralSupportTransition,
+  deriveNeutralSupportClaim,
+  NEUTRAL_REQUIRED_CORE_SCENARIO_IDS,
+} from "./neutral-conformance-scenarios";
 export type {
-  NeutralWaveOwner,
-  NeutralEvidenceProfile,
-  NeutralScenarioEvidenceRequirement,
-  NeutralScenarioDefinition,
-  NeutralSupportRecord,
-  NeutralSupportTransitionRule,
-  NeutralSupportTransitionResult,
-  NeutralSupportClaim,
   NeutralEvidenceFreshnessVerdict,
   NeutralEvidenceIdentity,
   NeutralRuntimeBinding,
@@ -134,6 +128,16 @@ export type {
   NeutralScenarioResult,
   NeutralConformanceEvidence,
 } from "./neutral-conformance-core";
+export type {
+  NeutralWaveOwner,
+  NeutralEvidenceProfile,
+  NeutralScenarioEvidenceRequirement,
+  NeutralScenarioDefinition,
+  NeutralSupportRecord,
+  NeutralSupportTransitionRule,
+  NeutralSupportTransitionResult,
+  NeutralSupportClaim,
+} from "./neutral-conformance-scenarios";
 export {
   NEUTRAL_CORE_MEMBERS,
 } from "./neutral-core-boundary";
@@ -914,10 +918,6 @@ export {
   analyzeNeutralCapabilityUse,
   collectNeutralBoundNames,
   evaluateNeutralCoreBoundary,
-  extractNeutralImportEdges,
-  extractNeutralImportSpecifiers,
-  tokenizeNeutralSource,
-  tokenizeNeutralSourceWithDiagnostics,
   type NeutralAmbientCapability,
   type NeutralCapabilityAlias,
   type NeutralCapabilityReach,
@@ -931,11 +931,17 @@ export {
   type NeutralCoreSourceFile,
   type NeutralCoreUnresolvedEdge,
   type NeutralForbiddenBoundaryMatcher,
-  type NeutralImportEdge,
   type NeutralIndirectCallee,
+} from "./neutral-core-boundary";
+export {
+  extractNeutralImportEdges,
+  extractNeutralImportSpecifiers,
+  tokenizeNeutralSource,
+  tokenizeNeutralSourceWithDiagnostics,
+  type NeutralImportEdge,
   type NeutralSourceAmbiguity,
   type NeutralSourceAmbiguityKind,
-} from "./neutral-core-boundary";
+} from "./neutral-source-reader";
 export {
   type NeutralAdmissionInput,
   type NeutralAdmissionRequest,

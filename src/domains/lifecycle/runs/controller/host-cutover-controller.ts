@@ -44,7 +44,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { NEUTRAL_ASSEMBLY_PACKET_SCHEMA } from "../../neutral-conformance-assembly";
-import { NEUTRAL_SCENARIO_SUITE_ID, NEUTRAL_SCENARIO_SUITE_VERSION } from "../../neutral-conformance-core";
+import {
+  NEUTRAL_SCENARIO_SUITE_ID,
+  NEUTRAL_SCENARIO_SUITE_VERSION,
+} from "../../neutral-conformance-scenarios";
 import type { NeutralEvidenceIdentity, NeutralScenarioResult } from "../../neutral-conformance-core";
 import { neutralCanonicalJson, neutralFreeze } from "../../neutral-runtime-contracts";
 import { envVar, GUILD_DIR_NAME } from "../../../state";

@@ -96,14 +96,16 @@ import {
 } from "./neutral-runtime-contracts";
 import type { NeutralOutcome, NeutralReasonCode } from "./neutral-runtime-contracts";
 import {
-  NEUTRAL_CORE_SCENARIOS,
-  NEUTRAL_CORE_WAVE_OWNER,
   NEUTRAL_EVIDENCE_FRESHNESS_VERDICTS,
   NEUTRAL_EVIDENCE_IDENTITY_FIELDS,
+} from "./neutral-conformance-core";
+import {
+  NEUTRAL_CORE_SCENARIOS,
+  NEUTRAL_CORE_WAVE_OWNER,
   NEUTRAL_FULL_SUITE_SCENARIO_IDS,
   NEUTRAL_SCENARIO_SUITE_ID,
   NEUTRAL_SCENARIO_SUITE_VERSION,
-} from "./neutral-conformance-core";
+} from "./neutral-conformance-scenarios";
 import type {
   NeutralConformanceEvidence,
   NeutralEvidenceIdentity,

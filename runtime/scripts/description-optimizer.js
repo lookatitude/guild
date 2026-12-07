@@ -16958,7 +16958,7 @@ function applyNeutralLifecycleEvent(state, event) {
   }
 }
 
-// src/domains/lifecycle/neutral-conformance-core.ts
+// src/domains/lifecycle/neutral-conformance-scenarios.ts
 var NEUTRAL_SCENARIO_SUITE_ID = "guild.conformance_scenarios.v1";
 var NEUTRAL_SCENARIO_SUITE_VERSION = "1.0.0";
 var NEUTRAL_CORE_WAVE_OWNER = neutralFreeze({
@@ -17399,6 +17399,8 @@ function neutralFullSuiteExpectedDisposition(stableId2) {
   const at = NEUTRAL_FULL_SUITE_SCENARIO_IDS.indexOf(stableId2);
   return at === -1 ? null : NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS[at];
 }
+
+// src/domains/lifecycle/neutral-conformance-core.ts
 if (NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES.length || NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS.length) {
   throw new Error("neutral-conformance-core: the full-suite id, type, and disposition tables disagree in length");
 }
@@ -18444,64 +18446,7 @@ function evaluateNeutralConformanceDecision(evidence3, authority2) {
   });
 }
 
-// src/domains/lifecycle/neutral-core-boundary.ts
-var NEUTRAL_CORE_MEMBERS = Object.freeze([
-  "neutral-runtime-contracts.ts",
-  "neutral-gate-policy.ts",
-  "neutral-lifecycle-machine.ts",
-  "neutral-conformance-core.ts",
-  "neutral-conformance-assembly.ts",
-  "neutral-core-boundary.ts"
-]);
-var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
-  {
-    id: "host_adapter",
-    boundary: "host-adapters",
-    pattern: new RegExp("(^|/)(host-runtime|host-adapter|host-adapters|[a-z0-9-]+-host-adapter)(/|$)")
-  },
-  {
-    id: "hook_implementation",
-    boundary: "compatibility-shims",
-    pattern: new RegExp("(^|/)hooks(/|$)")
-  },
-  {
-    id: "wrapper_or_launcher",
-    boundary: "execution-transports",
-    pattern: new RegExp("(launcher|wrapper|guild-run|agent-team|agent-bus)")
-  },
-  {
-    id: "execution_transport",
-    boundary: "execution-transports",
-    pattern: new RegExp("(pane-adapter|pane|tmux|remote-exec|process-exec|transport|dispatch)")
-  },
-  {
-    id: "benchmark_internals",
-    boundary: "benchmark-internals",
-    pattern: new RegExp("(^|/)(benchmark|benchmarks|evals)(/|$)")
-  },
-  {
-    id: "website_internals",
-    boundary: "website-internals",
-    pattern: new RegExp("(^|/)(website|site|docs-site)(/|$)")
-  },
-  {
-    id: "generated_mirror",
-    boundary: "generated-projections",
-    pattern: new RegExp("(^|/)(resources|dist)(/|$)")
-  },
-  {
-    id: "compatibility_shim",
-    boundary: "compatibility-shims",
-    pattern: new RegExp("(^|/)(scripts|shim|shims|compat)(/|$)")
-  },
-  {
-    id: "node_io_builtin",
-    boundary: "node-runtime",
-    pattern: new RegExp(
-      "^(node:)?(fs|path|os|child_process|crypto|net|http|https|process|worker_threads|readline|tty|zlib|stream|url|util|module|vm|dns|cluster)$"
-    )
-  }
-]);
+// src/domains/lifecycle/neutral-source-reader.ts
 function isIdentStart(ch) {
   return ch >= "a" && ch <= "z" || ch >= "A" && ch <= "Z" || ch === "_" || ch === "$";
 }
@@ -18881,6 +18826,67 @@ function extractNeutralImportEdges(source) {
   }
   return edges;
 }
+
+// src/domains/lifecycle/neutral-core-boundary.ts
+var NEUTRAL_CORE_MEMBERS = Object.freeze([
+  "neutral-runtime-contracts.ts",
+  "neutral-gate-policy.ts",
+  "neutral-lifecycle-machine.ts",
+  "neutral-conformance-scenarios.ts",
+  "neutral-conformance-core.ts",
+  "neutral-conformance-assembly.ts",
+  "neutral-source-reader.ts",
+  "neutral-core-boundary.ts"
+]);
+var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
+  {
+    id: "host_adapter",
+    boundary: "host-adapters",
+    pattern: new RegExp("(^|/)(host-runtime|host-adapter|host-adapters|[a-z0-9-]+-host-adapter)(/|$)")
+  },
+  {
+    id: "hook_implementation",
+    boundary: "compatibility-shims",
+    pattern: new RegExp("(^|/)hooks(/|$)")
+  },
+  {
+    id: "wrapper_or_launcher",
+    boundary: "execution-transports",
+    pattern: new RegExp("(launcher|wrapper|guild-run|agent-team|agent-bus)")
+  },
+  {
+    id: "execution_transport",
+    boundary: "execution-transports",
+    pattern: new RegExp("(pane-adapter|pane|tmux|remote-exec|process-exec|transport|dispatch)")
+  },
+  {
+    id: "benchmark_internals",
+    boundary: "benchmark-internals",
+    pattern: new RegExp("(^|/)(benchmark|benchmarks|evals)(/|$)")
+  },
+  {
+    id: "website_internals",
+    boundary: "website-internals",
+    pattern: new RegExp("(^|/)(website|site|docs-site)(/|$)")
+  },
+  {
+    id: "generated_mirror",
+    boundary: "generated-projections",
+    pattern: new RegExp("(^|/)(resources|dist)(/|$)")
+  },
+  {
+    id: "compatibility_shim",
+    boundary: "compatibility-shims",
+    pattern: new RegExp("(^|/)(scripts|shim|shims|compat)(/|$)")
+  },
+  {
+    id: "node_io_builtin",
+    boundary: "node-runtime",
+    pattern: new RegExp(
+      "^(node:)?(fs|path|os|child_process|crypto|net|http|https|process|worker_threads|readline|tty|zlib|stream|url|util|module|vm|dns|cluster)$"
+    )
+  }
+]);
 var NEUTRAL_PURE_INTRINSIC_ROOTS = neutralFreeze([
   "Object",
   "Array",

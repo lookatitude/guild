@@ -34573,7 +34573,7 @@ var init_neutral_lifecycle_machine = __esm({
   }
 });
 
-// src/domains/lifecycle/neutral-conformance-core.ts
+// src/domains/lifecycle/neutral-conformance-scenarios.ts
 function validateNeutralScenarioRegistry(scenarios = NEUTRAL_CORE_SCENARIOS) {
   const errors = [];
   const seen = /* @__PURE__ */ new Set();
@@ -34727,6 +34727,381 @@ function neutralFullSuiteExpectedDisposition(stableId2) {
   const at = NEUTRAL_FULL_SUITE_SCENARIO_IDS.indexOf(stableId2);
   return at === -1 ? null : NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS[at];
 }
+var NEUTRAL_SCENARIO_SUITE_ID, NEUTRAL_SCENARIO_SUITE_VERSION, NEUTRAL_CORE_WAVE_OWNER, NEUTRAL_EVIDENCE_PROFILES, NEUTRAL_CORE_SCENARIOS, NEUTRAL_UNEVALUATED_SUPPORT, NEUTRAL_SUPPORT_TRANSITIONS, NEUTRAL_REQUIRED_CORE_SCENARIO_IDS, NEUTRAL_FULL_SUITE_SCENARIO_IDS, NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES, NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS;
+var init_neutral_conformance_scenarios = __esm({
+  "src/domains/lifecycle/neutral-conformance-scenarios.ts"() {
+    init_neutral_runtime_contracts();
+    NEUTRAL_SCENARIO_SUITE_ID = "guild.conformance_scenarios.v1";
+    NEUTRAL_SCENARIO_SUITE_VERSION = "1.0.0";
+    NEUTRAL_CORE_WAVE_OWNER = neutralFreeze({
+      wave_id: "W1",
+      work_item_id: "MH-02",
+      key: "W1/MH-02"
+    });
+    NEUTRAL_EVIDENCE_PROFILES = neutralFreeze({
+      "E-LIFECYCLE": {
+        required_kinds: ["capability_snapshot", "normalized_event_log", "typed_outcome", "receipt_journal"],
+        required_bindings: [
+          "run_id",
+          "operation_id",
+          "scenario_id",
+          "host_id",
+          "host_version",
+          "runtime_version",
+          "contract_version"
+        ]
+      },
+      "E-REFUSAL": {
+        required_kinds: ["capability_snapshot", "typed_outcome", "receipt_journal"],
+        required_bindings: ["scenario_id", "operation_id", "reason_code", "host_id", "runtime_version"]
+      },
+      "E-RECEIPT": {
+        required_kinds: ["receipt_journal", "typed_outcome"],
+        required_bindings: [
+          "scenario_id",
+          "run_id",
+          "operation_id",
+          "correlation_id",
+          "sequence",
+          "source_version",
+          "runtime_version"
+        ]
+      },
+      "E-BOUNDARY": {
+        required_kinds: ["dependency_graph", "boundary_verdict"],
+        required_bindings: ["scenario_id", "source_commit", "module_manifest_version"]
+      },
+      "E-MIGRATION": {
+        required_kinds: ["legacy_outcome", "candidate_outcome", "comparison_verdict", "receipt_journal"],
+        required_bindings: [
+          "scenario_id",
+          "operation_id",
+          "feature_gate",
+          "legacy_version",
+          "candidate_version",
+          "runtime_version"
+        ]
+      },
+      // A21-9 / W5/MH-09: the frozen contract's profiles for the release-owner
+      // scenarios. `E-SUPPORT` binds the five support-state proofs
+      // (MHRC-SUP-001..005); `E-VERSION` binds the exact-version lifecycle proof
+      // (MHRC-SUP-006) and the three version-drift scenarios (MHRC-VER-001..003).
+      "E-SUPPORT": {
+        required_kinds: ["operation_receipt", "artifact_hash", "typed_outcome"],
+        required_bindings: [
+          "scenario_id",
+          "source_commit",
+          "package_hash",
+          "runtime_version",
+          "host_id",
+          "host_version",
+          "platform"
+        ]
+      },
+      "E-VERSION": {
+        required_kinds: ["compatibility_verdict", "release_manifest", "artifact_hash"],
+        required_bindings: [
+          "scenario_id",
+          "source_commit",
+          "package_hash",
+          "runtime_version",
+          "adapter_version",
+          "host_version",
+          "contract_version",
+          "scenario_suite_version",
+          "platform"
+        ]
+      }
+    });
+    NEUTRAL_CORE_SCENARIOS = neutralFreeze([
+      {
+        stable_id: "MHRC-LIF-001",
+        category: "lifecycle",
+        title: "Equivalent phase entry produces equivalent lifecycle state",
+        preconditions: [
+          "two hosts expose the required phase-entry capability",
+          "both runs use byte-identical immutable capability snapshots",
+          "both runs start in the same lifecycle state"
+        ],
+        action_event: {
+          name: "prompt.submit",
+          input: {
+            semantic_intent: "enter_phase",
+            phase_matrix: ["init", "ideate", "plan", "build", "qa", "ops"]
+          }
+        },
+        expected_typed_outcome: {
+          type: "guild.lifecycle_outcome.v1",
+          disposition: "succeeded",
+          assertions: [
+            "host pairs reach the same semantic phase state",
+            "host pairs emit the same lifecycle decision code",
+            "host-native fields are excluded from equivalence comparison"
+          ]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-LIFECYCLE",
+            assertions: [
+              "one event/outcome pair per host and phase",
+              "capability snapshot hash is constant within each run"
+            ]
+          }
+        ],
+        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
+      },
+      {
+        stable_id: "MHRC-LIF-002",
+        category: "lifecycle",
+        title: "Equivalent gate violation produces equivalent refusal",
+        preconditions: [
+          "two hosts support the normalized pre-tool event",
+          "the same policy and lifecycle state apply",
+          "the proposed operation violates the same gate"
+        ],
+        action_event: {
+          name: "tool.before",
+          input: { operation_class: "mutating", gate_condition: "unsatisfied" }
+        },
+        expected_typed_outcome: {
+          type: "guild.lifecycle_outcome.v1",
+          disposition: "refused",
+          assertions: [
+            "both hosts preserve the prior state",
+            "both hosts return the same refusal reason code",
+            "no tool side effect occurs"
+          ]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-LIFECYCLE",
+            assertions: [
+              "pre-state and post-state hashes match",
+              "refusal receipt precedes any terminal run receipt"
+            ]
+          }
+        ],
+        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
+      },
+      {
+        stable_id: "MHRC-LIF-003",
+        category: "lifecycle",
+        title: "Compaction and resume preserve lifecycle identity",
+        preconditions: [
+          "an open run has durable state and receipts",
+          "the host supports compact or resume observation",
+          "no capability snapshot mutation is permitted"
+        ],
+        action_event: { name: "context.compact", input: { then: "run.resume" } },
+        expected_typed_outcome: {
+          type: "guild.lifecycle_outcome.v1",
+          disposition: "succeeded",
+          assertions: [
+            "run_id and capability snapshot hash are unchanged",
+            "resume continues from the last durable lifecycle state",
+            "already-applied transitions are not repeated"
+          ]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-LIFECYCLE",
+            assertions: [
+              "pre-compact checkpoint links to post-resume event",
+              "receipt sequences remain monotonic"
+            ]
+          }
+        ],
+        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
+      },
+      {
+        stable_id: "MHRC-LIF-004",
+        category: "lifecycle",
+        title: "Run close requires equivalent terminal evidence",
+        preconditions: [
+          "two runs have equivalent normalized histories",
+          "all required gates have typed outcomes",
+          "receipt reconciliation is complete"
+        ],
+        action_event: { name: "run.stop", input: { requested_terminal_state: "completed" } },
+        expected_typed_outcome: {
+          type: "guild.lifecycle_outcome.v1",
+          disposition: "succeeded",
+          assertions: [
+            "both hosts reach the same terminal state",
+            "completion is refused if any required observation is missing or failed",
+            "terminal receipt is last in logical order"
+          ]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-LIFECYCLE",
+            assertions: [
+              "gate-outcome set is complete",
+              "reconciliation checkpoint covers the terminal sequence"
+            ]
+          }
+        ],
+        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
+      },
+      {
+        stable_id: "MHRC-UNS-002",
+        category: "unsupported_refusal",
+        title: "Policy refusal is distinct from unsupported capability",
+        preconditions: [
+          "the capability exists",
+          "policy denies the requested operation",
+          "the caller has not supplied required approval"
+        ],
+        action_event: { name: "tool.before", input: { policy_decision: "deny" } },
+        expected_typed_outcome: {
+          type: "guild.policy_outcome.v1",
+          disposition: "refused",
+          assertions: [
+            "reason code identifies policy denial",
+            "capability remains supported",
+            "no operation side effect occurs"
+          ]
+        },
+        evidence_requirements: [
+          {
+            profile: "E-REFUSAL",
+            assertions: [
+              "policy version and decision inputs are bound",
+              "receipt distinguishes refused from unsupported"
+            ]
+          }
+        ],
+        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
+      }
+    ]);
+    NEUTRAL_UNEVALUATED_SUPPORT = neutralFreeze({
+      recognized: "not_evaluated",
+      rendered: "not_evaluated",
+      installed: "not_evaluated",
+      activated: "not_evaluated",
+      updated: "not_evaluated",
+      conformant: "not_evaluated"
+    });
+    NEUTRAL_SUPPORT_TRANSITIONS = neutralFreeze([
+      { operation: "render", requires: ["recognized:satisfied"], may_satisfy: "rendered", resets: [] },
+      { operation: "install", requires: ["rendered:satisfied"], may_satisfy: "installed", resets: [] },
+      { operation: "activate", requires: ["installed:satisfied"], may_satisfy: "activated", resets: [] },
+      {
+        operation: "update",
+        requires: ["installed:satisfied"],
+        may_satisfy: "updated",
+        // An update invalidates any prior activation and conformance proof: the bytes
+        // that were verified are no longer the bytes that are installed.
+        resets: ["activated", "conformant"]
+      },
+      { operation: "verify", requires: ["activated:satisfied"], may_satisfy: "conformant", resets: [] }
+    ]);
+    NEUTRAL_REQUIRED_CORE_SCENARIO_IDS = neutralFreeze(
+      NEUTRAL_CORE_SCENARIOS.map((scenario) => scenario.stable_id)
+    );
+    NEUTRAL_FULL_SUITE_SCENARIO_IDS = neutralFreeze([
+      "MHRC-LIF-001",
+      "MHRC-LIF-002",
+      "MHRC-LIF-003",
+      "MHRC-LIF-004",
+      "MHRC-EVT-001",
+      "MHRC-EVT-002",
+      "MHRC-SUP-001",
+      "MHRC-SUP-002",
+      "MHRC-SUP-003",
+      "MHRC-SUP-004",
+      "MHRC-SUP-005",
+      "MHRC-SUP-006",
+      "MHRC-UNS-001",
+      "MHRC-UNS-002",
+      "MHRC-UNS-003",
+      "MHRC-RCT-001",
+      "MHRC-RCT-002",
+      "MHRC-RCT-003",
+      "MHRC-RCT-004",
+      "MHRC-RCT-005",
+      "MHRC-MOD-001",
+      "MHRC-MOD-002",
+      "MHRC-MOD-003",
+      "MHRC-MOD-004",
+      "MHRC-STR-001",
+      "MHRC-STR-002",
+      "MHRC-STR-003",
+      "MHRC-STR-004",
+      "MHRC-VER-001",
+      "MHRC-VER-002",
+      "MHRC-VER-003"
+    ]);
+    NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES = neutralFreeze([
+      "guild.lifecycle_outcome.v1",
+      "guild.lifecycle_outcome.v1",
+      "guild.lifecycle_outcome.v1",
+      "guild.lifecycle_outcome.v1",
+      "guild.normalized_event_outcome.v1",
+      "guild.normalized_event_outcome.v1",
+      "guild.support_transition_outcome.v1",
+      "guild.support_transition_outcome.v1",
+      "guild.support_transition_outcome.v1",
+      "guild.support_transition_outcome.v1",
+      "guild.support_transition_outcome.v1",
+      "guild.support_transition_outcome.v1",
+      "guild.capability_outcome.v1",
+      "guild.policy_outcome.v1",
+      "guild.capability_outcome.v1",
+      "guild.receipt_outcome.v1",
+      "guild.receipt_outcome.v1",
+      "guild.receipt_outcome.v1",
+      "guild.reconciliation_outcome.v1",
+      "guild.reconciliation_outcome.v1",
+      "guild.boundary_outcome.v1",
+      "guild.boundary_outcome.v1",
+      "guild.boundary_outcome.v1",
+      "guild.boundary_outcome.v1",
+      "guild.migration_outcome.v1",
+      "guild.migration_outcome.v1",
+      "guild.migration_outcome.v1",
+      "guild.migration_outcome.v1",
+      "guild.version_compatibility_outcome.v1",
+      "guild.version_compatibility_outcome.v1",
+      "guild.version_compatibility_outcome.v1"
+    ]);
+    NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS = neutralFreeze([
+      "succeeded",
+      "refused",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "unsupported",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "unsupported",
+      "refused",
+      "failed",
+      "succeeded",
+      "failed",
+      "failed",
+      "degraded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "succeeded",
+      "refused",
+      "refused",
+      "unsupported",
+      "failed"
+    ]);
+  }
+});
+
+// src/domains/lifecycle/neutral-conformance-core.ts
 function identityComplete(identity) {
   if (identity === void 0 || identity === null || typeof identity !== "object") return false;
   if (typeof identity.contract_version !== "number") return false;
@@ -35670,377 +36045,11 @@ function evaluateNeutralConformanceDecision(evidence3, authority2) {
     }
   });
 }
-var NEUTRAL_SCENARIO_SUITE_ID, NEUTRAL_SCENARIO_SUITE_VERSION, NEUTRAL_CORE_WAVE_OWNER, NEUTRAL_EVIDENCE_PROFILES, NEUTRAL_CORE_SCENARIOS, NEUTRAL_UNEVALUATED_SUPPORT, NEUTRAL_SUPPORT_TRANSITIONS, NEUTRAL_REQUIRED_CORE_SCENARIO_IDS, NEUTRAL_FULL_SUITE_SCENARIO_IDS, NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES, NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS, NEUTRAL_RECEIPT_REF_SCHEMA, NEUTRAL_RECEIPT_REF_PATTERN, NEUTRAL_RUNTIME_VERSION_PATTERN, NEUTRAL_RECOGNIZED_RUNTIME_MAJOR, NEUTRAL_RECOGNIZED_RUNTIME_MAJORS, NEUTRAL_RECOGNIZED_PLATFORMS, NEUTRAL_RECOGNIZED_HOST_IDS, NEUTRAL_SOURCE_COMMIT_PATTERN, NEUTRAL_PACKAGE_HASH_PATTERN, NEUTRAL_ADAPTER_VERSION_PATTERN, NEUTRAL_RECOGNIZED_ADAPTER_MAJOR, NEUTRAL_RELEASE_ID_PATTERN, NEUTRAL_SEMVER_PATTERN, NEUTRAL_JOURNAL_ID_PATTERN, NEUTRAL_EVIDENCE_FRESHNESS_VERDICTS, NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA, NEUTRAL_ATTESTATION_REF_SCHEMA, NEUTRAL_ATTESTATION_SCHEME, NEUTRAL_ATTESTATION_CHAIN_LENGTH, NEUTRAL_ATTESTATION_MESSAGE_CHAINS, NEUTRAL_ATTESTATION_CHECKSUM_CHAINS, NEUTRAL_ATTESTATION_CHAINS, NEUTRAL_ATTESTATION_TREE_HEIGHT, NEUTRAL_ATTESTOR_TRUST_ROOT, NEUTRAL_RECOGNIZED_JOURNAL_ATTESTORS, NEUTRAL_MINIMUM_ATTESTOR_QUORUM, NEUTRAL_ATTESTATION_SIGNATURE_DOMAIN, NEUTRAL_ATTESTATION_REF_PATTERN, NEUTRAL_ATTESTATION_SIGNATURE_PATTERN, NEUTRAL_COMMITMENT_PATTERN, NEUTRAL_CLAIMANT_ID_PATTERN, NEUTRAL_EVIDENCE_IDENTITY_FIELDS, NEUTRAL_HEX_ALPHABET, NEUTRAL_SHA256_HEX_PATTERN;
+var NEUTRAL_RECEIPT_REF_SCHEMA, NEUTRAL_RECEIPT_REF_PATTERN, NEUTRAL_RUNTIME_VERSION_PATTERN, NEUTRAL_RECOGNIZED_RUNTIME_MAJOR, NEUTRAL_RECOGNIZED_RUNTIME_MAJORS, NEUTRAL_RECOGNIZED_PLATFORMS, NEUTRAL_RECOGNIZED_HOST_IDS, NEUTRAL_SOURCE_COMMIT_PATTERN, NEUTRAL_PACKAGE_HASH_PATTERN, NEUTRAL_ADAPTER_VERSION_PATTERN, NEUTRAL_RECOGNIZED_ADAPTER_MAJOR, NEUTRAL_RELEASE_ID_PATTERN, NEUTRAL_SEMVER_PATTERN, NEUTRAL_JOURNAL_ID_PATTERN, NEUTRAL_EVIDENCE_FRESHNESS_VERDICTS, NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA, NEUTRAL_ATTESTATION_REF_SCHEMA, NEUTRAL_ATTESTATION_SCHEME, NEUTRAL_ATTESTATION_CHAIN_LENGTH, NEUTRAL_ATTESTATION_MESSAGE_CHAINS, NEUTRAL_ATTESTATION_CHECKSUM_CHAINS, NEUTRAL_ATTESTATION_CHAINS, NEUTRAL_ATTESTATION_TREE_HEIGHT, NEUTRAL_ATTESTOR_TRUST_ROOT, NEUTRAL_RECOGNIZED_JOURNAL_ATTESTORS, NEUTRAL_MINIMUM_ATTESTOR_QUORUM, NEUTRAL_ATTESTATION_SIGNATURE_DOMAIN, NEUTRAL_ATTESTATION_REF_PATTERN, NEUTRAL_ATTESTATION_SIGNATURE_PATTERN, NEUTRAL_COMMITMENT_PATTERN, NEUTRAL_CLAIMANT_ID_PATTERN, NEUTRAL_EVIDENCE_IDENTITY_FIELDS, NEUTRAL_HEX_ALPHABET, NEUTRAL_SHA256_HEX_PATTERN;
 var init_neutral_conformance_core = __esm({
   "src/domains/lifecycle/neutral-conformance-core.ts"() {
     init_neutral_runtime_contracts();
-    NEUTRAL_SCENARIO_SUITE_ID = "guild.conformance_scenarios.v1";
-    NEUTRAL_SCENARIO_SUITE_VERSION = "1.0.0";
-    NEUTRAL_CORE_WAVE_OWNER = neutralFreeze({
-      wave_id: "W1",
-      work_item_id: "MH-02",
-      key: "W1/MH-02"
-    });
-    NEUTRAL_EVIDENCE_PROFILES = neutralFreeze({
-      "E-LIFECYCLE": {
-        required_kinds: ["capability_snapshot", "normalized_event_log", "typed_outcome", "receipt_journal"],
-        required_bindings: [
-          "run_id",
-          "operation_id",
-          "scenario_id",
-          "host_id",
-          "host_version",
-          "runtime_version",
-          "contract_version"
-        ]
-      },
-      "E-REFUSAL": {
-        required_kinds: ["capability_snapshot", "typed_outcome", "receipt_journal"],
-        required_bindings: ["scenario_id", "operation_id", "reason_code", "host_id", "runtime_version"]
-      },
-      "E-RECEIPT": {
-        required_kinds: ["receipt_journal", "typed_outcome"],
-        required_bindings: [
-          "scenario_id",
-          "run_id",
-          "operation_id",
-          "correlation_id",
-          "sequence",
-          "source_version",
-          "runtime_version"
-        ]
-      },
-      "E-BOUNDARY": {
-        required_kinds: ["dependency_graph", "boundary_verdict"],
-        required_bindings: ["scenario_id", "source_commit", "module_manifest_version"]
-      },
-      "E-MIGRATION": {
-        required_kinds: ["legacy_outcome", "candidate_outcome", "comparison_verdict", "receipt_journal"],
-        required_bindings: [
-          "scenario_id",
-          "operation_id",
-          "feature_gate",
-          "legacy_version",
-          "candidate_version",
-          "runtime_version"
-        ]
-      },
-      // A21-9 / W5/MH-09: the frozen contract's profiles for the release-owner
-      // scenarios. `E-SUPPORT` binds the five support-state proofs
-      // (MHRC-SUP-001..005); `E-VERSION` binds the exact-version lifecycle proof
-      // (MHRC-SUP-006) and the three version-drift scenarios (MHRC-VER-001..003).
-      "E-SUPPORT": {
-        required_kinds: ["operation_receipt", "artifact_hash", "typed_outcome"],
-        required_bindings: [
-          "scenario_id",
-          "source_commit",
-          "package_hash",
-          "runtime_version",
-          "host_id",
-          "host_version",
-          "platform"
-        ]
-      },
-      "E-VERSION": {
-        required_kinds: ["compatibility_verdict", "release_manifest", "artifact_hash"],
-        required_bindings: [
-          "scenario_id",
-          "source_commit",
-          "package_hash",
-          "runtime_version",
-          "adapter_version",
-          "host_version",
-          "contract_version",
-          "scenario_suite_version",
-          "platform"
-        ]
-      }
-    });
-    NEUTRAL_CORE_SCENARIOS = neutralFreeze([
-      {
-        stable_id: "MHRC-LIF-001",
-        category: "lifecycle",
-        title: "Equivalent phase entry produces equivalent lifecycle state",
-        preconditions: [
-          "two hosts expose the required phase-entry capability",
-          "both runs use byte-identical immutable capability snapshots",
-          "both runs start in the same lifecycle state"
-        ],
-        action_event: {
-          name: "prompt.submit",
-          input: {
-            semantic_intent: "enter_phase",
-            phase_matrix: ["init", "ideate", "plan", "build", "qa", "ops"]
-          }
-        },
-        expected_typed_outcome: {
-          type: "guild.lifecycle_outcome.v1",
-          disposition: "succeeded",
-          assertions: [
-            "host pairs reach the same semantic phase state",
-            "host pairs emit the same lifecycle decision code",
-            "host-native fields are excluded from equivalence comparison"
-          ]
-        },
-        evidence_requirements: [
-          {
-            profile: "E-LIFECYCLE",
-            assertions: [
-              "one event/outcome pair per host and phase",
-              "capability snapshot hash is constant within each run"
-            ]
-          }
-        ],
-        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
-      },
-      {
-        stable_id: "MHRC-LIF-002",
-        category: "lifecycle",
-        title: "Equivalent gate violation produces equivalent refusal",
-        preconditions: [
-          "two hosts support the normalized pre-tool event",
-          "the same policy and lifecycle state apply",
-          "the proposed operation violates the same gate"
-        ],
-        action_event: {
-          name: "tool.before",
-          input: { operation_class: "mutating", gate_condition: "unsatisfied" }
-        },
-        expected_typed_outcome: {
-          type: "guild.lifecycle_outcome.v1",
-          disposition: "refused",
-          assertions: [
-            "both hosts preserve the prior state",
-            "both hosts return the same refusal reason code",
-            "no tool side effect occurs"
-          ]
-        },
-        evidence_requirements: [
-          {
-            profile: "E-LIFECYCLE",
-            assertions: [
-              "pre-state and post-state hashes match",
-              "refusal receipt precedes any terminal run receipt"
-            ]
-          }
-        ],
-        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
-      },
-      {
-        stable_id: "MHRC-LIF-003",
-        category: "lifecycle",
-        title: "Compaction and resume preserve lifecycle identity",
-        preconditions: [
-          "an open run has durable state and receipts",
-          "the host supports compact or resume observation",
-          "no capability snapshot mutation is permitted"
-        ],
-        action_event: { name: "context.compact", input: { then: "run.resume" } },
-        expected_typed_outcome: {
-          type: "guild.lifecycle_outcome.v1",
-          disposition: "succeeded",
-          assertions: [
-            "run_id and capability snapshot hash are unchanged",
-            "resume continues from the last durable lifecycle state",
-            "already-applied transitions are not repeated"
-          ]
-        },
-        evidence_requirements: [
-          {
-            profile: "E-LIFECYCLE",
-            assertions: [
-              "pre-compact checkpoint links to post-resume event",
-              "receipt sequences remain monotonic"
-            ]
-          }
-        ],
-        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
-      },
-      {
-        stable_id: "MHRC-LIF-004",
-        category: "lifecycle",
-        title: "Run close requires equivalent terminal evidence",
-        preconditions: [
-          "two runs have equivalent normalized histories",
-          "all required gates have typed outcomes",
-          "receipt reconciliation is complete"
-        ],
-        action_event: { name: "run.stop", input: { requested_terminal_state: "completed" } },
-        expected_typed_outcome: {
-          type: "guild.lifecycle_outcome.v1",
-          disposition: "succeeded",
-          assertions: [
-            "both hosts reach the same terminal state",
-            "completion is refused if any required observation is missing or failed",
-            "terminal receipt is last in logical order"
-          ]
-        },
-        evidence_requirements: [
-          {
-            profile: "E-LIFECYCLE",
-            assertions: [
-              "gate-outcome set is complete",
-              "reconciliation checkpoint covers the terminal sequence"
-            ]
-          }
-        ],
-        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
-      },
-      {
-        stable_id: "MHRC-UNS-002",
-        category: "unsupported_refusal",
-        title: "Policy refusal is distinct from unsupported capability",
-        preconditions: [
-          "the capability exists",
-          "policy denies the requested operation",
-          "the caller has not supplied required approval"
-        ],
-        action_event: { name: "tool.before", input: { policy_decision: "deny" } },
-        expected_typed_outcome: {
-          type: "guild.policy_outcome.v1",
-          disposition: "refused",
-          assertions: [
-            "reason code identifies policy denial",
-            "capability remains supported",
-            "no operation side effect occurs"
-          ]
-        },
-        evidence_requirements: [
-          {
-            profile: "E-REFUSAL",
-            assertions: [
-              "policy version and decision inputs are bound",
-              "receipt distinguishes refused from unsupported"
-            ]
-          }
-        ],
-        implementation_wave_owner: NEUTRAL_CORE_WAVE_OWNER
-      }
-    ]);
-    NEUTRAL_UNEVALUATED_SUPPORT = neutralFreeze({
-      recognized: "not_evaluated",
-      rendered: "not_evaluated",
-      installed: "not_evaluated",
-      activated: "not_evaluated",
-      updated: "not_evaluated",
-      conformant: "not_evaluated"
-    });
-    NEUTRAL_SUPPORT_TRANSITIONS = neutralFreeze([
-      { operation: "render", requires: ["recognized:satisfied"], may_satisfy: "rendered", resets: [] },
-      { operation: "install", requires: ["rendered:satisfied"], may_satisfy: "installed", resets: [] },
-      { operation: "activate", requires: ["installed:satisfied"], may_satisfy: "activated", resets: [] },
-      {
-        operation: "update",
-        requires: ["installed:satisfied"],
-        may_satisfy: "updated",
-        // An update invalidates any prior activation and conformance proof: the bytes
-        // that were verified are no longer the bytes that are installed.
-        resets: ["activated", "conformant"]
-      },
-      { operation: "verify", requires: ["activated:satisfied"], may_satisfy: "conformant", resets: [] }
-    ]);
-    NEUTRAL_REQUIRED_CORE_SCENARIO_IDS = neutralFreeze(
-      NEUTRAL_CORE_SCENARIOS.map((scenario) => scenario.stable_id)
-    );
-    NEUTRAL_FULL_SUITE_SCENARIO_IDS = neutralFreeze([
-      "MHRC-LIF-001",
-      "MHRC-LIF-002",
-      "MHRC-LIF-003",
-      "MHRC-LIF-004",
-      "MHRC-EVT-001",
-      "MHRC-EVT-002",
-      "MHRC-SUP-001",
-      "MHRC-SUP-002",
-      "MHRC-SUP-003",
-      "MHRC-SUP-004",
-      "MHRC-SUP-005",
-      "MHRC-SUP-006",
-      "MHRC-UNS-001",
-      "MHRC-UNS-002",
-      "MHRC-UNS-003",
-      "MHRC-RCT-001",
-      "MHRC-RCT-002",
-      "MHRC-RCT-003",
-      "MHRC-RCT-004",
-      "MHRC-RCT-005",
-      "MHRC-MOD-001",
-      "MHRC-MOD-002",
-      "MHRC-MOD-003",
-      "MHRC-MOD-004",
-      "MHRC-STR-001",
-      "MHRC-STR-002",
-      "MHRC-STR-003",
-      "MHRC-STR-004",
-      "MHRC-VER-001",
-      "MHRC-VER-002",
-      "MHRC-VER-003"
-    ]);
-    NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES = neutralFreeze([
-      "guild.lifecycle_outcome.v1",
-      "guild.lifecycle_outcome.v1",
-      "guild.lifecycle_outcome.v1",
-      "guild.lifecycle_outcome.v1",
-      "guild.normalized_event_outcome.v1",
-      "guild.normalized_event_outcome.v1",
-      "guild.support_transition_outcome.v1",
-      "guild.support_transition_outcome.v1",
-      "guild.support_transition_outcome.v1",
-      "guild.support_transition_outcome.v1",
-      "guild.support_transition_outcome.v1",
-      "guild.support_transition_outcome.v1",
-      "guild.capability_outcome.v1",
-      "guild.policy_outcome.v1",
-      "guild.capability_outcome.v1",
-      "guild.receipt_outcome.v1",
-      "guild.receipt_outcome.v1",
-      "guild.receipt_outcome.v1",
-      "guild.reconciliation_outcome.v1",
-      "guild.reconciliation_outcome.v1",
-      "guild.boundary_outcome.v1",
-      "guild.boundary_outcome.v1",
-      "guild.boundary_outcome.v1",
-      "guild.boundary_outcome.v1",
-      "guild.migration_outcome.v1",
-      "guild.migration_outcome.v1",
-      "guild.migration_outcome.v1",
-      "guild.migration_outcome.v1",
-      "guild.version_compatibility_outcome.v1",
-      "guild.version_compatibility_outcome.v1",
-      "guild.version_compatibility_outcome.v1"
-    ]);
-    NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS = neutralFreeze([
-      "succeeded",
-      "refused",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "unsupported",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "unsupported",
-      "refused",
-      "failed",
-      "succeeded",
-      "failed",
-      "failed",
-      "degraded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "succeeded",
-      "refused",
-      "refused",
-      "unsupported",
-      "failed"
-    ]);
+    init_neutral_conformance_scenarios();
     if (NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES.length || NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS.length) {
       throw new Error("neutral-conformance-core: the full-suite id, type, and disposition tables disagree in length");
     }
@@ -36148,7 +36157,7 @@ var init_neutral_conformance_core = __esm({
   }
 });
 
-// src/domains/lifecycle/neutral-core-boundary.ts
+// src/domains/lifecycle/neutral-source-reader.ts
 function isIdentStart(ch) {
   return ch >= "a" && ch <= "z" || ch >= "A" && ch <= "Z" || ch === "_" || ch === "$";
 }
@@ -36532,6 +36541,17 @@ function extractNeutralImportSpecifiers(source) {
   }
   return found;
 }
+var DEPENDENCY_WORD, OPENERS, CLOSERS, OPTIONAL_CALL;
+var init_neutral_source_reader = __esm({
+  "src/domains/lifecycle/neutral-source-reader.ts"() {
+    DEPENDENCY_WORD = new RegExp("(^|[^A-Za-z0-9_$])(import|require)([^A-Za-z0-9_$]|$)");
+    OPENERS = "([{";
+    CLOSERS = ")]}";
+    OPTIONAL_CALL = "optional_call";
+  }
+});
+
+// src/domains/lifecycle/neutral-core-boundary.ts
 function isNeutralLanguageWord(name) {
   return NEUTRAL_LANGUAGE_WORDS.indexOf(name) !== -1;
 }
@@ -37253,16 +37273,19 @@ function evaluateNeutralCoreBoundary(files) {
     facts
   });
 }
-var NEUTRAL_CORE_MEMBERS, NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS, DEPENDENCY_WORD, OPENERS, CLOSERS, OPTIONAL_CALL, NEUTRAL_PURE_INTRINSIC_ROOTS, NEUTRAL_LANGUAGE_WORDS, NEUTRAL_VALUE_START_PUNCT, NEUTRAL_NON_CALLEE_WORDS, NEUTRAL_PROTOTYPE_CHAIN_PROPERTIES, NEUTRAL_REFLECTION_METHOD_NAMES;
+var NEUTRAL_CORE_MEMBERS, NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS, NEUTRAL_PURE_INTRINSIC_ROOTS, NEUTRAL_LANGUAGE_WORDS, NEUTRAL_VALUE_START_PUNCT, NEUTRAL_NON_CALLEE_WORDS, NEUTRAL_PROTOTYPE_CHAIN_PROPERTIES, NEUTRAL_REFLECTION_METHOD_NAMES;
 var init_neutral_core_boundary = __esm({
   "src/domains/lifecycle/neutral-core-boundary.ts"() {
     init_neutral_runtime_contracts();
+    init_neutral_source_reader();
     NEUTRAL_CORE_MEMBERS = Object.freeze([
       "neutral-runtime-contracts.ts",
       "neutral-gate-policy.ts",
       "neutral-lifecycle-machine.ts",
+      "neutral-conformance-scenarios.ts",
       "neutral-conformance-core.ts",
       "neutral-conformance-assembly.ts",
+      "neutral-source-reader.ts",
       "neutral-core-boundary.ts"
     ]);
     NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
@@ -37314,10 +37337,6 @@ var init_neutral_core_boundary = __esm({
         )
       }
     ]);
-    DEPENDENCY_WORD = new RegExp("(^|[^A-Za-z0-9_$])(import|require)([^A-Za-z0-9_$]|$)");
-    OPENERS = "([{";
-    CLOSERS = ")]}";
-    OPTIONAL_CALL = "optional_call";
     NEUTRAL_PURE_INTRINSIC_ROOTS = neutralFreeze([
       "Object",
       "Array",
@@ -38162,6 +38181,7 @@ var init_neutral_conformance_assembly = __esm({
   "src/domains/lifecycle/neutral-conformance-assembly.ts"() {
     init_neutral_runtime_contracts();
     init_neutral_conformance_core();
+    init_neutral_conformance_scenarios();
     OWNER_MH02 = NEUTRAL_CORE_WAVE_OWNER.key;
     OWNER_MH03 = "W2/MH-03";
     OWNER_MH06 = "W1/MH-06";
@@ -39249,7 +39269,7 @@ var init_host_cutover_controller = __esm({
     os5 = __toESM(require("node:os"));
     path81 = __toESM(require("node:path"));
     init_neutral_conformance_assembly();
-    init_neutral_conformance_core();
+    init_neutral_conformance_scenarios();
     init_neutral_runtime_contracts();
     init_state();
     MH08_OWNER_KEY = "W4/MH-08";
@@ -84961,6 +84981,7 @@ var init_lifecycle = __esm({
     init_neutral_gate_policy();
     init_neutral_lifecycle_machine();
     init_neutral_conformance_core();
+    init_neutral_conformance_scenarios();
     init_neutral_core_boundary();
     init_neutral_conformance_assembly();
     init_host_cutover_controller();
@@ -85044,6 +85065,7 @@ var init_lifecycle = __esm({
     init_owner_architect_loop();
     init_neutral_conformance_assembly();
     init_neutral_core_boundary();
+    init_neutral_source_reader();
     init_neutral_lifecycle_machine();
     init_neutral_runtime_contracts();
     init_operations_catalog();
