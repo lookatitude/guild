@@ -91,7 +91,7 @@ node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};;
 Read `run_ids`/`last_run_id` per initiative from its JSON `initiatives[]` output
 for the rollup column; this call is **read-only** (`--json`, no `--write`), so it
 stays inside `list`'s **R** contract — it does not persist
-`.guild/indexes/initiatives-registry.yaml` as a side effect of a status/list
+`<knowledge-indexes>/initiatives-registry.yaml` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1) as a side effect of a status/list
 query. (An explicit `--write` run of the same CLI is available as a standalone
 maintenance step for operators who want the derived index cached to disk; that
 is not part of this sub-verb.)

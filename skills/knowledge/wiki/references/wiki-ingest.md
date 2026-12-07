@@ -68,7 +68,7 @@ node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};;
   --title "<candidate title>" --content-file <path-to-candidate-text>
 ```
 
-It returns `{ top_score, top_path, gate, should_pause }` — real BM25 (the same `bm25Score` guild-memory uses) over the existing pages **in the target category only**, normalized by the candidate's own score so `top_score` is on the gate's 0..1 scale (a verbatim duplicate scores ~1), with `gate` read from `models.ingestSimilarityGate` (config default `0.80`; never hard-coded — threshold changes are config-only). Determinism: same candidate + same wiki state → same verdict.
+It returns `{ top_score, top_path, gate, should_pause }` — real BM25 (the same `bm25Score` guild-knowledge uses) over the existing pages **in the target category only**, normalized by the candidate's own score so `top_score` is on the gate's 0..1 scale (a verbatim duplicate scores ~1), with `gate` read from `models.ingestSimilarityGate` (config default `0.80`; never hard-coded — threshold changes are config-only). Determinism: same candidate + same wiki state → same verdict.
 
 1. **Do not compute the score yourself** — the model never eyeballs similarity or re-runs BM25 in prose. Use the tool's `should_pause` as the decision.
 2. **If `should_pause: true`** (i.e. `top_score ≥ gate`) — **pause. Do not write.** Surface the collision to the user:

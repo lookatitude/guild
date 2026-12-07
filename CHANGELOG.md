@@ -12,7 +12,7 @@ _Entries are generated at the release cut by `scripts/release-changelog.ts`._
 
 ## [3.4.0] — 2026-12-07
 
-Guild 3.4.0 moves `.guild/` to layout 3, routes every hook event through one compiled kernel process, puts tool access behind a single authorization table, and gives runs a full lifetime. It adds GitHub Copilot CLI as a native host, a compiled installer with a PowerShell entry point, and hybrid knowledge recall with optional team stores.
+Guild 3.4.0 moves `.guild/` to layout 3, routes every hook event through one compiled kernel process, puts tool access behind a single authorization table, and gives runs a full lifetime. It adds GitHub Copilot CLI as a beta plugin target (installable; its verified host receipt is still pending, so its public state is unsupported), a compiled installer with a PowerShell entry point, and hybrid knowledge recall with optional team stores.
 
 ### Upgrade notes
 
@@ -27,7 +27,7 @@ Guild 3.4.0 moves `.guild/` to layout 3, routes every hook event through one com
 - **Authorization table:** actors, resource classes and one evaluator behind a single PreToolUse handler with per-lane ownership; the lead's direct wiki write is denied (PR #364, #366, #371).
 - **Run lifetime:** run meta, index, sweep and SessionEnd; a run lock that survives a dead holder; an assignment-gated authority channel for run writes; the run view, intake gate, session runs and node-attached workflow dispatch (PR #357, #361, #363, #377, #378, #379).
 - **Layout 3:** project tools, capability reads and workspace inheritance, released as layout 3 with a dry run that reports planned actions (PR #359, #375, #381).
-- **Hosts:** GitHub Copilot CLI as a native plugin; adapter maps v2 with a Codex hook codec; Pi and OpenCode hook shims and Cursor `hooks.json` registration; Antigravity hooks verified live; Kiro, Trae and Rovo Dev documented; the Claude cloud package (PR #356, #360, #367, #368, #376).
+- **Hosts:** GitHub Copilot CLI as a beta plugin target, with hooks observed on Copilot CLI 1.0.120 (darwin-arm64) and no verified host receipt yet; adapter maps v2 with a Codex hook codec; Pi and OpenCode hook shims and Cursor `hooks.json` registration; Antigravity hooks verified live; Kiro, Trae and Rovo Dev documented; the Claude cloud package (PR #356, #360, #367, #368, #376).
 - **Installer:** a compiled installer core with `install.ps1`, receipts v2, update and uninstall; clean uninstall on Pi, Antigravity and Codex; Rovo Dev MCP; one render per installer run (PR #358, #362, #383).
 - **Knowledge:** the 3.4.0 knowledge core, local vectors for hybrid recall, and optional remote team stores (pgvector, qdrant) (PR #370, #373, #374).
 

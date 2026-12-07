@@ -79,18 +79,20 @@ constitute a new stable release or fresh host verification.
   commit `7e26078b45f574e6ff20c9b217934a35d64becb1`. Its 31 evaluated scenarios
   include expected refusals, failures, and degradations. This README refresh
   inspected that record; it did not rerun the suite or reverify its signatures.
-- **10 hook events wired** — `SessionStart`, `UserPromptSubmit`, `PreToolUse`,
-  `PostToolUse`, `PreCompact`, `SubagentStop`, `Stop`, `TaskCreated`,
-  `TaskCompleted`, `TeammateIdle`.
+- **12 hook events wired** — `SessionStart`, `UserPromptSubmit`, `PreToolUse`,
+  `PostToolUse`, `PreCompact`, `SubagentStart`, `SubagentStop`, `Stop`,
+  `SessionEnd`, `TaskCreated`, `TaskCompleted`, `TeammateIdle`.
 - **Operator tooling** — compiled Node CLIs cover evolution, rollback, run
   analysis, telemetry, validation, migration, capability adoption, and packaging.
   `scripts/` is the authoring source; installed execution uses
   `runtime/scripts/*.js`. Users do not need Bun; development tests use
   `bun test --isolate`.
-- **2 optional MCP servers** — `guild-memory` (wiki search) and
-  `guild-telemetry` (structured trace query), two ids of
+- **2 optional MCP servers** — `guild-knowledge` (wiki search and knowledge
+  recall) and `guild-telemetry` (structured trace query), two ids of
   one compiled `runtime/guild-mcp.js` built from `src/runtime/mcp/`. Both
-  stdio-only, no network. Guild runs without them.
+  stdio-only. `guild-telemetry` is read-only with no network; `guild-knowledge`
+  writes only its declared paths and reaches only consented embedding
+  destinations. Guild runs without them.
 - **Dispatch backends** — cmux panes, tmux panes, in-process Agent dispatch
   plans, and remote SSH dispatch, with a subagent fallback. With `agent_mode` set to
   `auto` or `team`, a cmux session selects cmux before tmux; explicit `agent` and
@@ -303,10 +305,12 @@ Use `/guild:maintain audit` for a static audit or `/guild:maintain fix <symptom>
 for diagnosis. Inspect the bound run's trace and receipt evidence; a visible
 bootstrap card alone does not prove that every hook or dispatch operation ran.
 
-The optional MCP entries are `guild-memory` (wiki search) and `guild-telemetry`
-(trace queries/cost rollup). They select `wiki` and `trace` in the single bundled
-`runtime/guild-mcp.js`, sourced from `src/runtime/mcp/`. Both use Node and stdio;
-their declarations permit no network access. Filesystem/BM25 paths remain
+The optional MCP entries are `guild-knowledge` (wiki search and knowledge
+recall) and `guild-telemetry` (trace queries/cost rollup). They select `wiki` and
+`trace` in the single bundled `runtime/guild-mcp.js`, sourced from
+`src/runtime/mcp/`. Both use Node and stdio. `guild-telemetry` declares no
+network and no writes; `guild-knowledge` declares its write paths and allows
+network only to destinations in `embeddings.consented_destinations`. Filesystem/BM25 paths remain
 available when MCP is absent, with host-specific limitations recorded.
 
 ## Commands
@@ -431,8 +435,10 @@ Evolve replaces the selected span and keeps a compact history (inverse spans and
 before/after hashes) on platform state for rollback. Run records retain their
 per-run evidence; there is no `skill-versions/` tree for these bodies. The storage
 contract places rebuildable caches and
-scratch outside durable state. Init's cheap CodebaseMap lives under
-`.guild/indexes/`; derived indexes must not be committed. Workspace
+scratch outside durable state. Init's cheap CodebaseMap and the learn indexes
+live in the platform cache (`<cache>/roots/<root-id>/indexes/`), not in
+`.guild/`; only a layout 1 root keeps them in `.guild/indexes/`. Derived indexes
+must not be committed. Workspace
 federation reads child project state in place instead of copying it.
 
 ## Principles

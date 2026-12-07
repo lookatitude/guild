@@ -155,7 +155,7 @@ gate-fatigue defect this ADR resolves).
 ## Plan-impact (DiffUnderstanding — brownfield, plug point P2)
 
 When a brownfield `KnowledgeGraph` index exists
-(`.guild/indexes/knowledge-graph.json`), run the **P2 plan-impact** producer
+(`<knowledge-indexes>/knowledge-graph.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1)), run the **P2 plan-impact** producer
 before finalizing lanes (codebase-understanding spec §"Where it sits" plug point P2):
 
 ```

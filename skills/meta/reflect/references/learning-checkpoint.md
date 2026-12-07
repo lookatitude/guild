@@ -170,7 +170,7 @@ a new checkpoint** — it points provenance at an existing one.
 ## The edge-batch (`knowledge_links_batch`)
 
 Each phase contributes the append-only edges it learned, into the derived
-`.guild/indexes/knowledge-links.json` (`guild.knowledge_links.v1`). The classifier
+`<knowledge-indexes>/knowledge-links.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1) (`guild.knowledge_links.v1`). The classifier
 **produces** the edges; the emit hook **serializes them and performs the
 checkpoint's incremental append**. The checkpoint is **one of three append/rebuild
 producers** of that index — see the writer model below; it is **not** the sole
@@ -212,12 +212,12 @@ work/decision node):**
 `.guild/runs/<run-id>/learning/<phase>-links.json`; the emit hook reads it via
 `GUILD_CHECKPOINT_LINKS`, serializes it into the checkpoint YAML
 `knowledge_links_batch`, and appends it to
-`.guild/indexes/knowledge-links.json` — **append-only, deduped on
+`<knowledge-indexes>/knowledge-links.json` — **append-only, deduped on
 `{from, to, type}`, never auto-promoted** (VC-K7). The classifier writes no index
 file itself.
 
 **Writer model — one rebuildable projection, THREE producers (NOT a single
-writer).** `.guild/indexes/knowledge-links.json` (`guild.knowledge_links.v1`) is a
+writer).** `<knowledge-indexes>/knowledge-links.json` (`guild.knowledge_links.v1`) is a
 **DERIVED, rebuildable projection** (DI-6 / NN#8: *derived, deletable,
 filesystem-canonical, absence ⇒ re-scan; deleting it loses no source truth*). It
 has **three producers**, split by role

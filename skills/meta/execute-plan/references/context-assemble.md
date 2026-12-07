@@ -88,7 +88,7 @@ It estimates tokens deterministically (`ceil(chars/4)`, cross-checked against th
 ## Graph retrieval
 
 When a brownfield `KnowledgeGraph` index exists
-(`.guild/indexes/knowledge-graph.json`, `guild.knowledge_graph.v1` — bound by
+(`<knowledge-indexes>/knowledge-graph.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1), `guild.knowledge_graph.v1` — bound by
 pointer to the KnowledgeGraph contract (row 12 of the implementation contract map); built by
 `guild:learn-graph`), the **task-dependent** layer MAY include a
 bounded graph sub-source. Rules are fixed by the codebase-understanding spec §"Relationship to the wiki and guild-memory" (cited, never re-spelled here):
@@ -121,7 +121,7 @@ bounded graph sub-source. Rules are fixed by the codebase-understanding spec §"
   through the single `recall.ts` entry-point** — one protected `recall.ts` call
   per sub-guild root (`--cwd <sub-guild-root>`), so every federated chunk is
   `protect-chunks`-protected too (the bundle invariant holds across the
-  federation; the raw guild-memory `cwd` override is for ad-hoc queries, not
+  federation; the raw guild-knowledge `cwd` override is for ad-hoc queries, not
   bundle recall). See `guild:wiki-query`'s `## Federated fan-out` section; no sub-guild knowledge is
   copied into the bundle, and the 6k hard cap is unchanged.
 
@@ -153,13 +153,13 @@ node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};;
 
 `--phase` makes the call the phase start (KTD50): it also returns `working_set_fresh`, `recall_backend` (the `recall.backend` policy; `hybrid` with no embedding model serves BM25 and sets `degraded_reason`) and `lane_bundle` — the `guild.lane_bundle.v1` (≤1200 tokens: working-set card + citations + matched glossary terms). Hand T1/T0 only `lane_bundle`, never the specialist bundle.
 
-**`recall.ts` is the only recall path for bundle content** — it unifies **all four** sources: wiki via SQLite FTS5/BM25 (when `defaults.index` is at/above threshold), wiki via BM25-over-files / `guild-memory` semantics (below threshold), `fsScan` (when the MCP stdio transport is unavailable), **and** the `knowledge_graph` sub-source (bounded, token-scored graph traversal — formerly a direct `kg-query.ts` call). It resolves the wiki mechanism from config **internally**, traverses the graph, and runs **every** source's hits through `protect-chunks` (probe → quarantine → classify → trust-tier wrap) **before returning**. So the output is **intrinsically protected** — there is no raw-hits branch and no separate protect step for the skill to remember (the prior model-prose protect-pipe was skippable; this isn't). When the graph sub-source contributes, the result-level `source` becomes `kg-query` (or `combined` when wiki also contributes); graph-sourced chunks obey the `## Graph retrieval` sub-cap + drop-first priority.
+**`recall.ts` is the only recall path for bundle content** — it unifies **all four** sources: wiki via SQLite FTS5/BM25 (when `defaults.index` is at/above threshold), wiki via BM25-over-files / `guild-knowledge` semantics (below threshold), `fsScan` (when the MCP stdio transport is unavailable), **and** the `knowledge_graph` sub-source (bounded, token-scored graph traversal — formerly a direct `kg-query.ts` call). It resolves the wiki mechanism from config **internally**, traverses the graph, and runs **every** source's hits through `protect-chunks` (probe → quarantine → classify → trust-tier wrap) **before returning**. So the output is **intrinsically protected** — there is no raw-hits branch and no separate protect step for the skill to remember (the prior model-prose protect-pipe was skippable; this isn't). When the graph sub-source contributes, the result-level `source` becomes `kg-query` (or `combined` when wiki also contributes); graph-sourced chunks obey the `## Graph retrieval` sub-cap + drop-first priority.
 
 **Pass `--run-id <run-id>`** (context-assemble owns it — the bundle lives under `.guild/runs/<run-id>/`, run-id from `guild:execute-plan`) so `recall.ts` can scope its **`recall_quarantine`** security-audit event to the run when a chunk is flagged/quarantined.
 
 **Output — consume the protected `chunks[]` verbatim.** JSON: `{ source: "<mechanism>", directive: string | null, topScore?: number, chunks: [{ source_path, trust_tier, quarantined, rendered }] }`. Each `rendered` field is already **injection-probed, quarantined, and trust-tier-wrapped** (`<guild:recall trust_tier="…">…</guild:recall>`-wrapped, `[QUARANTINED]`-marked, or operator-tier unwrapped). **Place `chunks[].rendered` into the bundle VERBATIM** — never unwrap, re-wrap, strip a delimiter, re-classify, or read a raw snippet. When `directive` is non-null (≥1 wrapped chunk present), **prepend it once** before the recalled chunks (it is the integrity directive for the wrapped content). `source` is a **result-level** field (`sqlite` | `file-bm25` | `fs-scan` | `kg-query` | `structural` | `combined`), not a per-chunk tag; `topScore` is the result-level relevance signal (see read-skip below). The CLI exposes no raw `hits[]`/`snippet` on stdout, and no per-chunk `rank`/`title`; there is nothing raw to read.
 
-> **The `guild-memory` MCP server remains available for the model's own ad-hoc queries** (interactive wiki lookups), but it is **NOT** the bundle-recall path — bundle recall goes through `recall.ts` only, so every recalled chunk in a bundle is protected by construction.
+> **The `guild-knowledge` MCP server remains available for the model's own ad-hoc queries** (interactive wiki lookups), but it is **NOT** the bundle-recall path — bundle recall goes through `recall.ts` only, so every recalled chunk in a bundle is protected by construction.
 
 After recall:
 

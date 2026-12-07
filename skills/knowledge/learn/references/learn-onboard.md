@@ -2,7 +2,7 @@
 # Derived from the canonical skill template (DH-3 boundary): instance frontmatter
 # carries derived_from_template for traceability to the canonical base.
 name: guild-learn-onboard
-description: "Tour narrator + onboarding-guide generator — the learn-* family member that turns the dependency-BFS tour skeleton guild:learn-graph wrote into knowledge-graph.json `tour[]` into a narrated OnboardingTour (.guild/indexes/onboarding-tour.md) plus a derived onboarding guide, adding pedagogical narration + per-step languageLesson. TRIGGER for \"narrate the tour\", \"build the onboarding guide\", \"generate the codebase walkthrough\", \"write the new-hire tour\", \"produce ONBOARDING.md\", \"learn onboard\". DO NOT TRIGGER for: building the graph itself (guild:learn-graph owns stages 2–7), the cheap-scan map (guild:learn-map), diff analysis (guild:learn-diff), file/module explanation (guild:learn-explain), querying the graph (kg-query / guild:wiki-query), or ingesting a source (guild:wiki-ingest)."
+description: "Tour narrator + onboarding-guide generator — the learn-* family member that turns the dependency-BFS tour skeleton guild:learn-graph wrote into knowledge-graph.json `tour[]` into a narrated OnboardingTour (<knowledge-indexes>/onboarding-tour.md) plus a derived onboarding guide, adding pedagogical narration + per-step languageLesson. TRIGGER for \"narrate the tour\", \"build the onboarding guide\", \"generate the codebase walkthrough\", \"write the new-hire tour\", \"produce ONBOARDING.md\", \"learn onboard\". DO NOT TRIGGER for: building the graph itself (guild:learn-graph owns stages 2–7), the cheap-scan map (guild:learn-map), diff analysis (guild:learn-diff), file/module explanation (guild:learn-explain), querying the graph (kg-query / guild:wiki-query), or ingesting a source (guild:wiki-ingest)."
 when_to_use: "After guild:learn-graph has run stage 6 (build-tour.ts) so knowledge-graph.json carries an ordered `tour[]` skeleton. Lazy + gated like the deep tier — never required for Init. Also when the user explicitly asks for an onboarding guide / ONBOARDING.md."
 type: knowledge
 derived_from_template: guild.skill_template.v1
@@ -29,7 +29,7 @@ for Init — it is part of the lazy, gated deep tier.
 
 # Required inputs
 
-- `.guild/indexes/knowledge-graph.json` (`guild.knowledge_graph.v1` or
+- `<knowledge-indexes>/knowledge-graph.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1) (`guild.knowledge_graph.v1` or
   `guild.knowledge_graph.v2` — both carry the same `tour[]`/node contract this
   skill consumes) with a populated `tour[]` skeleton from `build-tour.ts`. At a **project root**, if
   `tour[]` is empty or the graph is absent, escalate — do not invent a tour
@@ -44,7 +44,7 @@ for Init — it is part of the lazy, gated deep tier.
 
 # Output format
 
-- `.guild/indexes/onboarding-tour.md` — the `OnboardingTour`: 5–15 ordered
+- `<knowledge-indexes>/onboarding-tour.md` — the `OnboardingTour`: 5–15 ordered
   steps, each with `title`, a pedagogical `description`, `nodeIds` (1–5 per
   step — from the skeleton, order preserved, at project roots; at a detected
   workspace root, the hand-selected graph node ids per §"Workspace-root
@@ -74,7 +74,7 @@ exactly; at a detected workspace root the order is hand-sequenced per
    language/framework idiom; omit otherwise.
 4. Assemble the onboarding-guide summary (project description → layer map → key
    domain flows → "start here").
-5. Write `.guild/indexes/onboarding-tour.md`. Stop. Surface the path.
+5. Write `<knowledge-indexes>/onboarding-tour.md`. Stop. Surface the path.
 6. If — and only if — the user explicitly asks, copy to `docs/ONBOARDING.md`.
 
 # Cost tiering
@@ -165,7 +165,7 @@ project-root narration discipline (§Workflow steps 2–3: title + teaching
 skeleton.
 
 Decision record: `.guild/wiki/decisions/workspace-root-tour-fallback.md`.
-Reference instance: `.guild/indexes/onboarding-tour.md` (11 steps, umbrella
+Reference instance: `<knowledge-indexes>/onboarding-tour.md` (11 steps, umbrella
 tour, 2026-07-18).
 
 # Safety constraints
@@ -184,7 +184,7 @@ artifact, not a UI.
 - `languageLesson` present only on steps whose nodes exemplify an idiom; absent
   elsewhere (optional field honored).
 - User asks "also write ONBOARDING.md" → `docs/ONBOARDING.md` copied; without
-  that request the artifact stays under `.guild/indexes/`.
+  that request the artifact stays under `<knowledge-indexes>/`.
 - Empty `tour[]` at a **project root** (incl. a root whose `workspace.json`
   says `is_workspace: false`, or carries malformed/conflicting signals) →
   escalation, no fabricated tour.
