@@ -26439,6 +26439,18 @@ function discoverScripts(root) {
     return { id: id3, source_path: rel3, kind: id3.startsWith("lib/") ? "lib" : "cli" };
   }).sort((a, b) => a.id.localeCompare(b.id));
 }
+function discoverRuntimeCli(root, taken) {
+  const tablePath = path38.join(root, "scripts", "compile.ts");
+  if (!fs25.existsSync(tablePath)) return [];
+  const table = readFile(tablePath);
+  const out = /* @__PURE__ */ new Map();
+  for (const m of table.matchAll(/\bid:\s*"([^"]+)",\s*entry:\s*"(src\/runtime\/cli\/[^"]+\.ts)"/g)) {
+    const [, id3, entry] = m;
+    if (taken.has(id3) || out.has(id3) || !fs25.existsSync(path38.join(root, entry))) continue;
+    out.set(id3, { id: id3, source_path: entry, kind: "cli" });
+  }
+  return [...out.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
 function discoverHookCliBundles(root, boundBasenames) {
   const distDir = path38.join(root, "hooks", "dist");
   if (!existsDir(distDir)) return [];
@@ -26485,9 +26497,12 @@ function discoverSurfaces(root = PLUGIN_ROOT) {
   const hooks = discoverHooks(root);
   const mcp_servers = discoverMcpServers(root);
   const boundHookBasenames = new Set(hooks.map((h) => h.source_path.split("/").pop()));
-  const scripts = [...discoverScripts(root), ...discoverHookCliBundles(root, boundHookBasenames)].sort(
-    (a, b) => a.id.localeCompare(b.id)
-  );
+  const authored = discoverScripts(root);
+  const scripts = [
+    ...authored,
+    ...discoverRuntimeCli(root, new Set(authored.map((s) => s.id))),
+    ...discoverHookCliBundles(root, boundHookBasenames)
+  ].sort((a, b) => a.id.localeCompare(b.id));
   const schemas = discoverSchemas();
   const docs = discoverDocs(root);
   const idSet = (list) => new Set(list.map((e) => e.id));
@@ -26877,6 +26892,7 @@ function buildModuleResourcePlan(root = PLUGIN_ROOT) {
       if (!manifestById.has(owner)) {
         throw new Error(`unknown owner ${owner} for ${category}:${entry.id}`);
       }
+      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
       const sourceAbs = path39.join(root, entry.source_path);
       if (!fs26.existsSync(sourceAbs) || !fs26.statSync(sourceAbs).isFile()) {
         throw new Error(`source for ${category}:${entry.id} is missing or not a file: ${entry.source_path}`);

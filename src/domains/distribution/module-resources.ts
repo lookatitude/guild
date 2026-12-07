@@ -99,6 +99,8 @@ export function buildModuleResourcePlan(root: string = PLUGIN_ROOT): ModuleResou
       if (!manifestById.has(owner)) {
         throw new Error(`unknown owner ${owner} for ${category}:${entry.id}`);
       }
+      // A src/runtime/cli entry ships as its compiled runtime/scripts bundle, never as source.
+      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
       const sourceAbs = path.join(root, entry.source_path);
       if (!fs.existsSync(sourceAbs) || !fs.statSync(sourceAbs).isFile()) {
         throw new Error(`source for ${category}:${entry.id} is missing or not a file: ${entry.source_path}`);

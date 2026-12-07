@@ -23,14 +23,16 @@
       "models"
     ],
     "scripts": [
-      "score-tier",
-      "models-cmd",
       "capability-adopt",
       "capability-migration-boundary",
       "capability-profile",
+      "definition-ref-for-dispatch",
+      "lib/core/contracts/project-capability-profile",
+      "models-cmd",
+      "score-tier",
       "self-build-canonicalize",
-      "workspace-role-localize",
-      "score-tier"
+      "tool",
+      "workspace-role-localize"
     ],
     "script_id_prefixes": [
       "lib/capability/"

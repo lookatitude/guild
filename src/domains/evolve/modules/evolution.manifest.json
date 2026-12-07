@@ -29,8 +29,10 @@
     ],
     "scripts": [
       "analyze-runs",
+      "evolve-loop",
       "feedback-triage",
       "lib/run-learning-classifier",
+      "rollback-walker",
       "shadow-mode",
       "stamp-recall-importance"
     ]

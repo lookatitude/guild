@@ -19,6 +19,9 @@
       "guild-create-specialist",
       "guild-team-compose"
     ],
-    "scripts": []
+    "scripts": [
+      "station-compose",
+      "team-decide"
+    ]
   }
 }

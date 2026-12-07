@@ -9,7 +9,9 @@
     "teams"
   ],
   "owns": {
-    "scripts": [],
+    "scripts": [
+      "roster-resolve"
+    ],
     "agents": [
       "advisor",
       "context-manager",

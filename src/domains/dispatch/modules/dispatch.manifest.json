@@ -21,7 +21,15 @@
   ],
   "owns": {
     "scripts": [
-      "resolve-specialist-capability-scope"
+      "agent-team-launcher",
+      "pane-dispatch-trace",
+      "pane-send",
+      "resolve-specialist-capability-scope",
+      "task-cell-ack",
+      "task-cell-api",
+      "task-cell-audit",
+      "task-cell-controller",
+      "task-cell-team-result"
     ]
   }
 }
