@@ -5,7 +5,7 @@
  */
 
 import * as fs from "node:fs";
-import type { StandaloneHook } from "../../../hooks/lib/hook-io";
+import type { StandaloneHook } from "./hook-io";
 import { resolveGuildRoot } from "../../domains/state";
 import { durableGuildDir } from "../../domains/state";
 import handlerTable from "../../../hooks/handlers.json";

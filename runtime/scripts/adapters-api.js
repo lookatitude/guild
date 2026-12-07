@@ -685,7 +685,7 @@ var init_deep_import_allowlist = __esm({
         // distribution move: the distribution barrel carries the release-conformance
         // evaluators, which must stay out of these bundles.
         ["hooks/update-check.ts", ["distribution/package/update-check"]],
-        ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+        ["src/runtime/hooks/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
         ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
         // The adapters barrel keeps the concrete per-host adapters out of every registry
         // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
@@ -10025,7 +10025,7 @@ var init_config_defaults = __esm({
         // internal runtime imports so core settings code can load it before the
         // host-runtime layer). The literal key set below IS the full 16-id HOST_IDS
         // roster (host-registry-schema.ts) enumerated by hand; a test
-        // (scripts/lib/config-defaults-tiers-host-ids.test.ts) asserts the two
+        // (src/domains/config/settings/config-defaults-tiers-host-ids.test.ts) asserts the two
         // stay in sync so this can never silently drift again the way it had (7 of
         // 16 hosts were missing a slot before this fix). Only claude-code-cli has a
         // non-null model — every other host's registry row carries `models.<tier>.model:
@@ -11556,66 +11556,6 @@ var init_adoption_manifest = __esm({
   }
 });
 
-// src/domains/config/capability/project-capability-profile.ts
-var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
-var init_project_capability_profile = __esm({
-  "src/domains/config/capability/project-capability-profile.ts"() {
-    init_config2();
-    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
-    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
-    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
-    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
-    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
-    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
-    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
-    EVIDENCE_SOURCES = Object.freeze([
-      "codebase_map",
-      "knowledge_graph",
-      "run",
-      "reflection",
-      "roster"
-    ]);
-    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
-    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
-    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
-    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
-    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
-    MAX_PROFILE_BYTES = 256 * 1024;
-  }
-});
-
-// src/domains/config/capability/candidate-surface.ts
-var path22, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
-var init_candidate_surface = __esm({
-  "src/domains/config/capability/candidate-surface.ts"() {
-    init_state();
-    path22 = __toESM(require("path"));
-    init_project_capability_profile();
-    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
-    PROFILE_LEAF = path22.join("capability", "profile.json");
-    PROFILE_MAX_BYTES = 256 * 1024;
-    EMPTY_REASONS = Object.freeze([
-      "no_runs_directory",
-      "no_profile_found",
-      "profile_invalid",
-      "profile_too_large",
-      "invalid_options",
-      "profile_has_no_candidates",
-      "all_candidates_satisfied"
-    ]);
-    EMPTY_TEXT = Object.freeze({
-      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
-      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
-      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
-      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
-      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
-      profile_has_no_candidates: "profiled, no candidates proposed",
-      all_candidates_satisfied: "all proposed candidates already exist in the roster"
-    });
-  }
-});
-
 // src/domains/config/capability/context-manager-contract.ts
 var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_DENY_REASONS;
 var init_context_manager_contract = __esm({
@@ -11697,6 +11637,66 @@ var init_context_manager_contract = __esm({
 var init_federation_definition_manifest_ref = __esm({
   "src/domains/config/capability/federation-definition-manifest-ref.ts"() {
     init_state();
+  }
+});
+
+// src/domains/config/capability/project-capability-profile.ts
+var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
+var init_project_capability_profile = __esm({
+  "src/domains/config/capability/project-capability-profile.ts"() {
+    init_config2();
+    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+    EVIDENCE_SOURCES = Object.freeze([
+      "codebase_map",
+      "knowledge_graph",
+      "run",
+      "reflection",
+      "roster"
+    ]);
+    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+    MAX_PROFILE_BYTES = 256 * 1024;
+  }
+});
+
+// src/domains/config/capability/candidate-surface.ts
+var path22, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
+var init_candidate_surface = __esm({
+  "src/domains/config/capability/candidate-surface.ts"() {
+    init_state();
+    path22 = __toESM(require("path"));
+    init_project_capability_profile();
+    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+    PROFILE_LEAF = path22.join("capability", "profile.json");
+    PROFILE_MAX_BYTES = 256 * 1024;
+    EMPTY_REASONS = Object.freeze([
+      "no_runs_directory",
+      "no_profile_found",
+      "profile_invalid",
+      "profile_too_large",
+      "invalid_options",
+      "profile_has_no_candidates",
+      "all_candidates_satisfied"
+    ]);
+    EMPTY_TEXT = Object.freeze({
+      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+      profile_has_no_candidates: "profiled, no candidates proposed",
+      all_candidates_satisfied: "all proposed candidates already exist in the roster"
+    });
   }
 });
 
@@ -12379,7 +12379,6 @@ var init_config2 = __esm({
     init_launch_mode();
     init_permission_policy();
     init_adoption_manifest();
-    init_candidate_surface();
     init_context_manager_contract();
     init_federation_definition_manifest_ref();
     init_profile_emit();
@@ -23428,9 +23427,6 @@ init_security();
 var QA_POLICY_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux", "quality", "project_specific"]);
 var MAX_INPUT_FILE_BYTES = 1024 * 1024;
 
-// src/domains/lifecycle/index.ts
-init_state();
-
 // src/domains/lifecycle/loops/learning-checkpoint-5.ts
 var CHECKPOINT_VERDICTS = Object.freeze([
   "decision",
@@ -23601,9 +23597,6 @@ var REPORT_GATES = Object.freeze({
   "verify-done": "verify-done",
   "product.qa": "quality"
 });
-
-// src/domains/lifecycle/index.ts
-init_telemetry();
 
 // src/domains/lifecycle/documents/document-receipts.ts
 init_kernel();
@@ -24489,6 +24482,7 @@ init_state();
 init_telemetry();
 
 // src/domains/lifecycle/loops/loop-events.ts
+init_telemetry();
 var LOOP_EVENT_KINDS = Object.freeze([
   "harvest_event",
   "redirect_event",
@@ -25014,9 +25008,6 @@ var SURFACE_KINDS = Object.freeze(["skill", "command", "agent"]);
 // src/domains/distribution/capability/adoption-migrate.ts
 init_config2();
 init_state();
-
-// src/domains/teams/index.ts
-init_kernel();
 
 // src/domains/teams/roster/roster.ts
 init_kernel();
@@ -26217,6 +26208,7 @@ var HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"
 // src/domains/dispatch/backends/shadow-routing.ts
 init_config2();
 init_config2();
+init_kernel();
 init_state();
 
 // src/domains/dispatch/backends/specialist-identity.ts
@@ -26583,120 +26575,6 @@ init_telemetry();
 init_config2();
 init_config2();
 init_state();
-
-// src/domains/review/receipts/advisory-record.ts
-init_config2();
-var ADVISORY_BACKENDS = Object.freeze([
-  "tmux_team",
-  "host_subagents",
-  "single_agent"
-]);
-var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
-var ADVISORY_PHASES = Object.freeze([
-  "init",
-  "ideation",
-  "planning",
-  "execution",
-  "review",
-  "ops",
-  "reflect"
-]);
-var BACKEND_SET = new Set(ADVISORY_BACKENDS);
-var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
-var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
-
-// src/domains/review/broker/codex-review-trail.ts
-var ALLOWED_FINAL_STATUS = Object.freeze([
-  "satisfied",
-  "skipped-codex-unavailable",
-  "cap-pushback-recorded",
-  "cap-verification-only"
-]);
-
-// src/domains/review/receipts/result-contracts.ts
-init_kernel();
-var EXISTING_CONTRACTS = deepFreeze([
-  {
-    wire_schema_version: "guild.handoff.v2",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
-    purpose: "Specialist lane result (dispatch envelope).",
-    live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" }
-  },
-  {
-    wire_schema_version: "review_result.v1",
-    // NOTE: no `guild.` prefix (correction #1).
-    status: "exists",
-    validator_kind: "lenient",
-    source_path: "plugin/src/runtime/cli/verify-gate-pass.ts",
-    // correction #2.
-    purpose: "Advisory/adversarial review result (gate-pass binding).",
-    live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" }
-  },
-  {
-    wire_schema_version: "guild.phase_result.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Phase close summary and gate predicate.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.permission_receipt.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Requested/selected host mode and gate policy.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.host_event.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Normalized hook/tool/session event.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.qa_result.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Test matrix execution, gaps, failures, release predicate.",
-    legacy_only: true
-  }
-]);
-var DEFERRED_CONTRACTS = Object.freeze([]);
-var RESULT_CONTRACTS = Object.freeze([
-  ...EXISTING_CONTRACTS,
-  ...DEFERRED_CONTRACTS
-]);
-var PHASE1_NORMALIZER_TARGETS = sealSet(
-  EXISTING_CONTRACTS.filter((c) => c.live_caller !== void 0 && c.legacy_only !== true).map((c) => c.wire_schema_version),
-  "PHASE1_NORMALIZER_TARGETS"
-);
-
-// src/domains/review/receipts/review-pairing.ts
-init_config2();
-init_config2();
-
-// src/domains/review/receipts/review-progress.ts
-var REVIEW_PROGRESS_STATES = Object.freeze([
-  "launched",
-  "running",
-  "heartbeat",
-  "activity",
-  "no_output",
-  "reviewer_error",
-  "tool_error",
-  "cancelled",
-  "skipped",
-  "succeeded"
-]);
-var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
-
-// src/domains/distribution/capability/migration-evidence-support.ts
 init_kernel();
 init_state();
 init_security();
@@ -29782,6 +29660,120 @@ var RELEASE_INTEGRATION_CONTROLS = neutralFreeze(
 // src/domains/distribution/inventory/build-inventory.ts
 var path40 = __toESM(require("node:path"));
 init_state();
+
+// src/domains/review/receipts/advisory-record.ts
+init_config2();
+var ADVISORY_BACKENDS = Object.freeze([
+  "tmux_team",
+  "host_subagents",
+  "single_agent"
+]);
+var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
+var ADVISORY_PHASES = Object.freeze([
+  "init",
+  "ideation",
+  "planning",
+  "execution",
+  "review",
+  "ops",
+  "reflect"
+]);
+var BACKEND_SET = new Set(ADVISORY_BACKENDS);
+var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
+var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
+
+// src/domains/review/broker/codex-review-trail.ts
+var ALLOWED_FINAL_STATUS = Object.freeze([
+  "satisfied",
+  "skipped-codex-unavailable",
+  "cap-pushback-recorded",
+  "cap-verification-only"
+]);
+
+// src/domains/review/receipts/result-contracts.ts
+init_kernel();
+var EXISTING_CONTRACTS = deepFreeze([
+  {
+    wire_schema_version: "guild.handoff.v2",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
+    purpose: "Specialist lane result (dispatch envelope).",
+    live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" }
+  },
+  {
+    wire_schema_version: "review_result.v1",
+    // NOTE: no `guild.` prefix (correction #1).
+    status: "exists",
+    validator_kind: "lenient",
+    source_path: "plugin/src/runtime/cli/verify-gate-pass.ts",
+    // correction #2.
+    purpose: "Advisory/adversarial review result (gate-pass binding).",
+    live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" }
+  },
+  {
+    wire_schema_version: "guild.phase_result.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Phase close summary and gate predicate.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.permission_receipt.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Requested/selected host mode and gate policy.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.host_event.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Normalized hook/tool/session event.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.qa_result.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Test matrix execution, gaps, failures, release predicate.",
+    legacy_only: true
+  }
+]);
+var DEFERRED_CONTRACTS = Object.freeze([]);
+var RESULT_CONTRACTS = Object.freeze([
+  ...EXISTING_CONTRACTS,
+  ...DEFERRED_CONTRACTS
+]);
+var PHASE1_NORMALIZER_TARGETS = sealSet(
+  EXISTING_CONTRACTS.filter((c) => c.live_caller !== void 0 && c.legacy_only !== true).map((c) => c.wire_schema_version),
+  "PHASE1_NORMALIZER_TARGETS"
+);
+
+// src/domains/review/receipts/review-pairing.ts
+init_config2();
+init_config2();
+
+// src/domains/review/receipts/review-progress.ts
+var REVIEW_PROGRESS_STATES = Object.freeze([
+  "launched",
+  "running",
+  "heartbeat",
+  "activity",
+  "no_output",
+  "reviewer_error",
+  "tool_error",
+  "cancelled",
+  "skipped",
+  "succeeded"
+]);
+var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
+
+// src/domains/distribution/inventory/build-inventory.ts
 init_kernel();
 var PLUGIN_ROOT = findPluginRoot(__dirname) ?? path40.resolve(__dirname, "../../../..");
 

@@ -14,7 +14,7 @@ import { describe, it, expect } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { EVENT_TYPES as SCHEMA_EVENT_TYPES } from "../src/domains/lifecycle";
+import { EVENT_TYPES as SCHEMA_EVENT_TYPES } from "../src/domains/telemetry";
 import { EVENT_TYPES as VALIDATOR_EVENT_TYPES, validateEvent } from "./v1.4-log-validator";
 
 const TS = "2026-09-16T12:00:00.000Z";

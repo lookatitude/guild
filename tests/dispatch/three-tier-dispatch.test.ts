@@ -51,7 +51,8 @@ import {
 import { sliceMintedRosterForGoal, sliceRosterForGoal, type GoalV1 } from "../../src/domains/teams";
 import { resolveTeamFile } from "../../src/domains/teams";
 import { mintFromTemplate, resolveRoster } from "../../src/domains/teams";
-import { loadRunBinding, mintRunBinding, readAllEvents } from "../../src/domains/lifecycle";
+import { loadRunBinding, mintRunBinding } from "../../src/domains/lifecycle";
+import { readAllEvents } from "../../src/domains/telemetry";
 
 /** The fixture root's own run binding (mint once, then load): ledger and ack writers require it. */
 function bindFor(cwd: string, runId: string): { binding_ref: string } {

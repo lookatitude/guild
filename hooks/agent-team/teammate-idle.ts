@@ -52,14 +52,14 @@
  *     | CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 npx tsx hooks/agent-team/teammate-idle.ts
  */
 
-import { defineHook, hookExit, kernelStdin } from "../lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
 import { resolveGuildRoot } from "../../src/domains/state/index.js";
 import { resolveRunIdForTrace } from "../../src/runtime/hooks/run-trace.js";
 import { makeCanonicalRunId } from "../../src/domains/lifecycle";
-import { validateHandoffV2, extractHandoffEnvelope } from "../../src/domains/review/index.js";
+import { validateHandoffV2, extractHandoffEnvelope } from "../../src/domains/lifecycle/index.js";
 import {
   assessLiveness,
   resolveHeartbeatTimeoutMs,

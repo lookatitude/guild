@@ -278,7 +278,7 @@ const RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 /** The project root that owns a wiki dir (`<root>/.guild/wiki`); null for any other layout. */
 function projectRootOf(wikiRoot: string): string | null {
   const guild = path.dirname(wikiRoot);
-  return path.basename(wikiRoot) === "wiki" && path.basename(guild) === ".guild" ? path.dirname(guild) : null;
+  return path.basename(wikiRoot) === "wiki" && path.basename(guild) === GUILD_DIR_NAME ? path.dirname(guild) : null;
 }
 
 /** A real directory, not a symlink: a linked run dir would carry ledger writes outside the project. */
@@ -476,6 +476,7 @@ import { LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../../domains/sta
 import { durableGuildDir } from "../../../domains/state";
 import { resolveCurrentRun } from "../../../domains/lifecycle";
 import { knowledgeGet, knowledgeQuery, knowledgeToolsActive, registerKnowledgeTools } from "./knowledge-tools";
+import { GUILD_DIR_NAME } from "../../../domains/state";
 
 interface Scored {
   page: WikiPage;
@@ -638,11 +639,11 @@ export function buildServer(opts: { activation?: LayoutActivation } = {}): McpSe
       // the instructions must say REQUIRED, not "override". A caller reading the
       // old text would have its first call fail (gate r3 finding).
       instructions: NO_CWD_FALLBACK
-        ? "BM25 search, read, and list over .guild/wiki/. Read-only. " +
+        ? `BM25 search, read, and list over ${GUILD_DIR_NAME}/wiki/. Read-only. ` +
           "IMPORTANT: this server was launched OUTSIDE the consuming project, so it has " +
           "no default root. You MUST pass `cwd` (absolute path of the project root) on " +
           "EVERY tool call, or set GUILD_MEMORY_WIKI_ROOT. Calls without it fail."
-        : "BM25 search, read, and list over .guild/wiki/. Read-only. " +
+        : `BM25 search, read, and list over ${GUILD_DIR_NAME}/wiki/. Read-only. ` +
           "Pass `cwd` to override the consuming repo root per-tool, or set " +
           "GUILD_MEMORY_WIKI_ROOT to point directly at a wiki directory.",
     }
@@ -654,7 +655,7 @@ export function buildServer(opts: { activation?: LayoutActivation } = {}): McpSe
     {
       title: "BM25 search over the Guild wiki",
       description:
-        "Run a BM25 ranked search over .guild/wiki/ pages, optionally " +
+        `Run a BM25 ranked search over ${GUILD_DIR_NAME}/wiki/ pages, optionally ` +
         "filtered by category (the wiki directory segment, e.g. 'decisions'). " +
         "Returns page path, category, frontmatter type/frontmatter_category, " +
         "one-line excerpt, BM25 score, confidence, and source_refs (array). " +

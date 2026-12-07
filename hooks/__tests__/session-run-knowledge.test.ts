@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import { createLocalStore } from "../../src/domains/knowledge";
 import { buildKnowledgeFixture, RELEASED, type KnowledgeFixture } from "../../tests/fixtures/layout-3-knowledge";
-import { runInKernel } from "../lib/hook-io";
+import { runInKernel } from "../../src/runtime/hooks/hook-io";
 import { sessionRunMain } from "../session-run";
 
 const CLEARED = ["GUILD_TASK_ID", "GUILD_LANE_ID", "GUILD_TASK_CELL_INSTANCE_ID", "GUILD_CWD", "GUILD_RUN_ID"];

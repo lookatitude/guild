@@ -10,7 +10,7 @@
  * call `standalone(name)`, so each old hook path still runs that hook alone.
  */
 
-import { runStandalone } from "./lib/hook-io.js";
+import { runStandalone } from "../src/runtime/hooks/hook-io.js";
 import type { EncodedHookOutput } from "../src/runtime/hooks/claude-code";
 import { answerFor, decodeFor, isHookHost, workingDirFor, type HookHost } from "../src/runtime/hooks/hosts";
 import { buildHookContext, HANDLERS, HOOK_LOADERS } from "../src/runtime/hooks/handlers";

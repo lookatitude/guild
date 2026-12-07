@@ -42,7 +42,7 @@ import type { ProgressLedgerV1 } from "../../domains/dispatch/index.js";
 import type { OrchestratorContext } from "../../domains/teams/index.js";
 import type * as dispatchApi from "../../domains/dispatch/index.js";
 import type * as teamsApi from "../../domains/teams/index.js";
-import { KTD26_TOKEN_CAP, truncateWithPointer } from "../../../hooks/lib/token-cap.js";
+import { KTD26_TOKEN_CAP, truncateWithPointer } from "./token-cap.js";
 import { readScalarField } from "../../domains/state/index";
 
 // Lazy: only a stale-snapshot rehydrate reads the progress ledger and the

@@ -35,7 +35,7 @@
  * Owned by plugin-architect (L0); consumed by L3 (normalizers) + L6 (tests).
  */
 
-import { validateHandoffV2 } from "../../dispatch/index";
+import { validateHandoffV2 } from "../../lifecycle/index";
 import { sealSet, deepFreeze } from "../../kernel";
 import { parseReviewResult } from "../../dispatch/index";
 import {

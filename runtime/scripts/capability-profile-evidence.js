@@ -205,7 +205,7 @@ var init_deep_import_allowlist = __esm({
         // distribution move: the distribution barrel carries the release-conformance
         // evaluators, which must stay out of these bundles.
         ["hooks/update-check.ts", ["distribution/package/update-check"]],
-        ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+        ["src/runtime/hooks/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
         ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
         // The adapters barrel keeps the concrete per-host adapters out of every registry
         // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
@@ -3640,13 +3640,8 @@ var init_evolve_apply = __esm({
 });
 
 // src/domains/kernel/ports/team-approval.ts
-function provideTeamApprovalPort(port) {
-  provided2 = port;
-}
-var provided2;
 var init_team_approval = __esm({
   "src/domains/kernel/ports/team-approval.ts"() {
-    provided2 = null;
   }
 });
 
@@ -3657,184 +3652,8 @@ var init_safe_ids = __esm({
 });
 
 // src/domains/kernel/hash/canonical-hash.ts
-function codePointCompare(a, b) {
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    const ca = a.codePointAt(i);
-    const cb = b.codePointAt(j);
-    if (ca !== cb) return ca < cb ? -1 : 1;
-    i += ca > 65535 ? 2 : 1;
-    j += cb > 65535 ? 2 : 1;
-  }
-  if (i < a.length) return 1;
-  if (j < b.length) return -1;
-  return 0;
-}
-function isPrintableCodePoint(c) {
-  return c >= 32 && c <= 126 || c >= 160 && c <= 55295 || c >= 57344 && c <= 65533 || c >= 65536 && c <= 1114111;
-}
-function isPlainSafe(s) {
-  if (s.length === 0) return false;
-  for (const ch of s) {
-    if (!isPrintableCodePoint(ch.codePointAt(0))) return false;
-  }
-  if (s.startsWith(" ") || s.endsWith(" ")) return false;
-  if (LEADING_INDICATORS.includes(s[0])) return false;
-  if (s.includes(": ") || s.endsWith(":")) return false;
-  if (s.includes(" #")) return false;
-  for (const re of AMBIGUOUS_SCALAR_PATTERNS) {
-    if (re.test(s)) return false;
-  }
-  return true;
-}
-function hex(n, width) {
-  return n.toString(16).toUpperCase().padStart(width, "0");
-}
-function doubleQuoted(s) {
-  let out = '"';
-  for (const ch of s) {
-    const c = ch.codePointAt(0);
-    const named = DQ_ESCAPES[c];
-    if (named !== void 0) out += named;
-    else if (isPrintableCodePoint(c)) out += ch;
-    else if (c <= 255) out += `\\x${hex(c, 2)}`;
-    else if (c <= 65535) out += `\\u${hex(c, 4)}`;
-    else out += `\\U${hex(c, 8)}`;
-  }
-  return out + '"';
-}
-function isPlainObject(v) {
-  return v !== null && typeof v === "object" && !Array.isArray(v);
-}
-function scalarToken(v) {
-  if (v === null) return "null";
-  if (typeof v === "boolean") return v ? "true" : "false";
-  if (typeof v === "number") {
-    if (!Number.isFinite(v)) {
-      throw new Error(`canonical-hash: refusing to serialize non-finite number ${String(v)} (\xA71 artifacts are plain data)`);
-    }
-    return String(v);
-  }
-  if (typeof v === "string") return isPlainSafe(v) ? v : doubleQuoted(v);
-  throw new Error(
-    `canonical-hash: refusing to serialize a ${typeof v} value \u2014 \xA71 artifacts carry only null/boolean/number/string/array/object`
-  );
-}
-function isScalar(v) {
-  return v === null || ["boolean", "number", "string"].includes(typeof v);
-}
-function renderMap(obj, indent) {
-  const keys = Object.keys(obj).sort(codePointCompare);
-  let out = "";
-  for (const k of keys) {
-    const v = obj[k];
-    if (v === void 0) {
-      throw new Error(`canonical-hash: refusing to serialize undefined at key ${JSON.stringify(k)} \u2014 omit the key instead`);
-    }
-    const keyTok = scalarToken(k);
-    if (isScalar(v)) {
-      out += `${indent}${keyTok}: ${scalarToken(v)}
-`;
-    } else if (Array.isArray(v)) {
-      out += v.length === 0 ? `${indent}${keyTok}: []
-` : `${indent}${keyTok}:
-${renderSeq(v, indent + "  ")}`;
-    } else if (isPlainObject(v)) {
-      out += Object.keys(v).length === 0 ? `${indent}${keyTok}: {}
-` : `${indent}${keyTok}:
-${renderMap(v, indent + "  ")}`;
-    } else {
-      throw new Error(`canonical-hash: unrepresentable value at key ${JSON.stringify(k)}`);
-    }
-  }
-  return out;
-}
-function seqItemOf(childBlock, indent) {
-  return `${indent}- ${childBlock.slice(indent.length + 2)}`;
-}
-function renderSeq(arr, indent) {
-  let out = "";
-  for (const item of arr) {
-    if (item === void 0) {
-      throw new Error("canonical-hash: refusing to serialize undefined inside an array");
-    }
-    if (isScalar(item)) {
-      out += `${indent}- ${scalarToken(item)}
-`;
-    } else if (Array.isArray(item)) {
-      out += item.length === 0 ? `${indent}- []
-` : seqItemOf(renderSeq(item, indent + "  "), indent);
-    } else if (isPlainObject(item)) {
-      out += Object.keys(item).length === 0 ? `${indent}- {}
-` : seqItemOf(renderMap(item, indent + "  "), indent);
-    } else {
-      throw new Error("canonical-hash: unrepresentable value inside an array");
-    }
-  }
-  return out;
-}
-function canonicalYaml(value) {
-  if (value === void 0) {
-    throw new Error("canonical-hash: refusing to serialize undefined as a document");
-  }
-  if (isScalar(value)) return `${scalarToken(value)}
-`;
-  if (Array.isArray(value)) return value.length === 0 ? "[]\n" : renderSeq(value, "");
-  if (isPlainObject(value)) return Object.keys(value).length === 0 ? "{}\n" : renderMap(value, "");
-  throw new Error("canonical-hash: unrepresentable document value");
-}
-function sha256Hex(text) {
-  return crypto.createHash("sha256").update(text, "utf8").digest("hex");
-}
-function selfReferentialHash(artifact, hashField) {
-  const clone = { ...artifact };
-  delete clone[hashField];
-  return sha256Hex(canonicalYaml(clone));
-}
-function isSha256Hex(v) {
-  return typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
-}
-var crypto, AMBIGUOUS_SCALAR_PATTERNS, LEADING_INDICATORS, DQ_ESCAPES;
 var init_canonical_hash = __esm({
   "src/domains/kernel/hash/canonical-hash.ts"() {
-    crypto = __toESM(require("crypto"));
-    AMBIGUOUS_SCALAR_PATTERNS = [
-      /^(?:null|Null|NULL|~)$/,
-      /^(?:true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF)$/,
-      /^[-+]?(?:\d[\d_]*)$/,
-      // decimal int (incl. leading zeros / underscores)
-      /^[-+]?0[xX][0-9a-fA-F_]+$/,
-      // hex
-      /^[-+]?0[oO]?[0-7_]+$/,
-      // octal (both 0o17 and legacy 017)
-      /^[-+]?0[bB][01_]+$/,
-      // binary
-      /^[-+]?(?:\d[\d_]*\.[\d_]*|\.\d[\d_]*)(?:[eE][-+]?\d+)?$/,
-      // float
-      /^[-+]?\d[\d_]*(?:[eE][-+]?\d+)$/,
-      // int-mantissa exponent float
-      /^[-+]?\.(?:inf|Inf|INF)$/,
-      /^\.(?:nan|NaN|NAN)$/,
-      /^[-+]?\d[\d_]*(?::[0-5]?\d)+(?:\.[\d_]*)?$/,
-      // sexagesimal
-      /^\d{4}-\d{1,2}-\d{1,2}(?:[Tt\s].*)?$/
-      // date / timestamp
-    ];
-    LEADING_INDICATORS = "-?:,[]{}#&*!|>'\"%@` ";
-    DQ_ESCAPES = {
-      0: "\\0",
-      7: "\\a",
-      8: "\\b",
-      9: "\\t",
-      10: "\\n",
-      11: "\\v",
-      12: "\\f",
-      13: "\\r",
-      27: "\\e",
-      34: '\\"',
-      92: "\\\\"
-    };
   }
 });
 
@@ -3925,7 +3744,7 @@ var init_runtime_floor = __esm({
 });
 
 // src/domains/kernel/ports/task-cell.ts
-var TASK_CELL_STATES, TERMINAL_STATES, TERMINAL_SET, LEGAL_TRANSITIONS, GOAL_SCHEMA, ACCEPTANCE_AUTHORITIES;
+var TASK_CELL_STATES, TERMINAL_STATES, TERMINAL_SET, LEGAL_TRANSITIONS, ACCEPTANCE_AUTHORITIES;
 var init_task_cell = __esm({
   "src/domains/kernel/ports/task-cell.ts"() {
     TASK_CELL_STATES = Object.freeze([
@@ -3978,7 +3797,6 @@ var init_task_cell = __esm({
       timed_out: Object.freeze([]),
       rejected: Object.freeze([])
     });
-    GOAL_SCHEMA = "guild.goal.v1";
     ACCEPTANCE_AUTHORITIES = Object.freeze([
       "deterministic_floor",
       "team_lead",
@@ -5172,7 +4990,7 @@ function writeThroughTemp(targetPath, content, durable, pluginInstallRoot) {
   assertNotUnderPluginInstall(targetPath, pluginInstallRoot);
   const dir = path5.dirname(targetPath);
   fs4.mkdirSync(dir, { recursive: true });
-  const unique = `${process.pid}-${Date.now()}-${crypto2.randomBytes(4).toString("hex")}`;
+  const unique = `${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
   const tmpPath = path5.join(dir, `.${path5.basename(targetPath)}.tmp-${unique}`);
   if (durable) {
     const fd = fs4.openSync(tmpPath, "w");
@@ -5195,12 +5013,12 @@ function writeThroughTemp(targetPath, content, durable, pluginInstallRoot) {
     throw err;
   }
 }
-var fs4, path5, crypto2;
+var fs4, path5, crypto;
 var init_atomic_write = __esm({
   "src/domains/state/storage/atomic-write.ts"() {
     fs4 = __toESM(require("fs"));
     path5 = __toESM(require("path"));
-    crypto2 = __toESM(require("crypto"));
+    crypto = __toESM(require("crypto"));
     init_plugin_install_guard();
   }
 });
@@ -5212,8 +5030,8 @@ function yamlApi() {
 }
 function parseYaml(text, opts = {}) {
   try {
-    const yaml4 = yamlApi();
-    const value = yaml4.load(text, { schema: opts.schema ?? yaml4.JSON_SCHEMA });
+    const yaml3 = yamlApi();
+    const value = yaml3.load(text, { schema: opts.schema ?? yaml3.JSON_SCHEMA });
     return value === void 0 ? null : value;
   } catch {
     return null;
@@ -5373,7 +5191,7 @@ function platformCacheRoot(platform, env, home) {
 }
 function guildRootId(activeRoot) {
   const abs = path9.resolve(activeRoot);
-  const digest = crypto3.createHash("sha256").update(abs).digest("hex").slice(0, 12);
+  const digest = crypto2.createHash("sha256").update(abs).digest("hex").slice(0, 12);
   const base = path9.basename(abs).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "root";
   return `${base}-${digest}`;
 }
@@ -5400,10 +5218,10 @@ function resolveStorageRoots(opts) {
     temp: override("temp") ?? path9.join(tmp, GUILD_NAMESPACE)
   };
 }
-var crypto3, os, path9, OVERRIDE_KEYS, GUILD_NAMESPACE, GUILD_DIR_NAME;
+var crypto2, os, path9, OVERRIDE_KEYS, GUILD_NAMESPACE, GUILD_DIR_NAME;
 var init_storage_roots = __esm({
   "src/domains/state/storage/storage-roots.ts"() {
-    crypto3 = __toESM(require("node:crypto"));
+    crypto2 = __toESM(require("node:crypto"));
     os = __toESM(require("node:os"));
     path9 = __toESM(require("node:path"));
     init_env();
@@ -6349,7 +6167,7 @@ function writeFile(ctx, abs, text) {
   fs10.writeFileSync(abs, text, "utf8");
 }
 function sha256(text) {
-  return crypto4.createHash("sha256").update(text).digest("hex");
+  return crypto3.createHash("sha256").update(text).digest("hex");
 }
 function filesUnder(dir, out = []) {
   for (const name of readdirSafe(dir)) {
@@ -6406,14 +6224,14 @@ function expectedAfterStrip(node, cfg) {
   if (Array.isArray(node)) {
     const out2 = [];
     for (const item of node) {
-      const wasNonEmptyMapping = isPlainObject2(item) && Object.keys(item).length > 0;
+      const wasNonEmptyMapping = isPlainObject(item) && Object.keys(item).length > 0;
       const next = expectedAfterStrip(item, cfg);
-      if (wasNonEmptyMapping && isPlainObject2(next) && Object.keys(next).length === 0) continue;
+      if (wasNonEmptyMapping && isPlainObject(next) && Object.keys(next).length === 0) continue;
       out2.push(next);
     }
     return out2;
   }
-  if (!isPlainObject2(node)) return node;
+  if (!isPlainObject(node)) return node;
   const out = {};
   for (const [key, value] of Object.entries(node)) {
     if (isIdentityEntry(key, void 0, value, cfg)) continue;
@@ -6421,7 +6239,7 @@ function expectedAfterStrip(node, cfg) {
   }
   return out;
 }
-function isPlainObject2(v) {
+function isPlainObject(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof Date);
 }
 function sameData(a, b) {
@@ -6432,8 +6250,8 @@ function sameData(a, b) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
     return a.every((item, i) => sameData(item, b[i]));
   }
-  if (isPlainObject2(a) || isPlainObject2(b)) {
-    if (!isPlainObject2(a) || !isPlainObject2(b)) return false;
+  if (isPlainObject(a) || isPlainObject(b)) {
+    if (!isPlainObject(a) || !isPlainObject(b)) return false;
     const ka = Object.keys(a);
     const kb = Object.keys(b);
     if (ka.length !== kb.length) return false;
@@ -6543,10 +6361,10 @@ function commentsIn(text) {
   return out.sort();
 }
 function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
-  const yaml4 = loadYamlApi();
+  const yaml3 = loadYamlApi();
   let doc;
   try {
-    doc = yaml4.load(text);
+    doc = yaml3.load(text);
   } catch (e) {
     return { next: text, removed: [], parseError: e.message };
   }
@@ -6652,7 +6470,7 @@ function stripHostIdentityFromYaml(text, cfg, commentsOf = commentsIn) {
   }).filter((line) => line !== null).join("\n");
   let after;
   try {
-    after = yaml4.load(next);
+    after = yaml3.load(next);
   } catch (e) {
     return block(`the line edit produced unparseable YAML (${e.message})`);
   }
@@ -6688,10 +6506,10 @@ function withRetiredTrees(steps) {
   const at = steps.findIndex((st) => st.id === "v3-run-index");
   return [...steps.slice(0, at), v3RetiredTrees, ...steps.slice(at)];
 }
-var crypto4, fs10, path14, KNOWLEDGE_PREFIX, DERIVED_PATTERNS, v1Content, settingsPolicySplit, PINNED_KEYS, TIMESTAMP_RE, BLOCK_SCALAR, MAP_ENTRY, ktd22Strip, CACHE_TARGETS, cachesOut, TERMINAL_STATUSES, closedRunReceipts, currentRunIdRetire, LEGACY_VERSION_TREE, skillVersionsDelete, AUTHORED_REGISTRIES, DERIVED_REGISTRIES, registryYamlRetire, RETIRED_TREES_STEP, RETIRED_TREES, v3RetiredTrees, glossaryCreate, UPGRADE_STEPS, UPGRADE_STEP_IDS;
+var crypto3, fs10, path14, KNOWLEDGE_PREFIX, DERIVED_PATTERNS, v1Content, settingsPolicySplit, PINNED_KEYS, TIMESTAMP_RE, BLOCK_SCALAR, MAP_ENTRY, ktd22Strip, CACHE_TARGETS, cachesOut, TERMINAL_STATUSES, closedRunReceipts, currentRunIdRetire, LEGACY_VERSION_TREE, skillVersionsDelete, AUTHORED_REGISTRIES, DERIVED_REGISTRIES, registryYamlRetire, RETIRED_TREES_STEP, RETIRED_TREES, v3RetiredTrees, glossaryCreate, UPGRADE_STEPS, UPGRADE_STEP_IDS;
 var init_upgrade_steps = __esm({
   "src/domains/state/migrations/upgrade-steps.ts"() {
-    crypto4 = __toESM(require("node:crypto"));
+    crypto3 = __toESM(require("node:crypto"));
     fs10 = __toESM(require("node:fs"));
     path14 = __toESM(require("node:path"));
     init_upgrade_glossary();
@@ -7324,9 +7142,9 @@ var init_process_liveness = __esm({
         } catch {
           return null;
         }
-        const fields2 = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
-        if (fields2[0] === "Z" || fields2[0] === "X") return { zombie: true };
-        const ticks = Number(fields2[19]);
+        const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+        if (fields[0] === "Z" || fields[0] === "X") return { zombie: true };
+        const ticks = Number(fields[19]);
         const boot = linuxBootTime();
         if (!Number.isFinite(ticks) || boot === null) return null;
         return { started_at: boot + Math.round(ticks / 100 * 1e3) };
@@ -7389,11 +7207,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir4) {
-  const path34 = stableLockPath(runDir4);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path34), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path34)) return;
+  const path33 = stableLockPath(runDir4);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path33), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path33)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path34, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path33, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -7405,7 +7223,7 @@ function newHolder() {
     host: currentHost(),
     started_at: currentProcessStartedAt(),
     acquired_at: Date.now(),
-    token: crypto5.randomBytes(12).toString("hex")
+    token: crypto4.randomBytes(12).toString("hex")
   };
 }
 function parseLockHolder(text) {
@@ -7431,10 +7249,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path34) {
+function readLockHolder(path33) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path34, "utf8");
+    text = (0, import_node_fs.readFileSync)(path33, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -7459,10 +7277,10 @@ function describeReason(reason, holder) {
       return `a break file was left by ${who}, which is not alive.`;
   }
 }
-function createWithIdentity(path34, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path34), { recursive: true });
+function createWithIdentity(path33, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path33), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path34}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path33}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -7470,7 +7288,7 @@ function createWithIdentity(path34, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path34);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path33);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -7484,7 +7302,7 @@ function createWithIdentity(path34, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path34, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path33, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -7496,11 +7314,11 @@ function createWithIdentity(path34, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path34, token) {
-  const read = readLockHolder(path34);
+function removeIfToken(path33, token) {
+  const read = readLockHolder(path33);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path34);
+    (0, import_node_fs.unlinkSync)(path33);
     return true;
   } catch {
     return false;
@@ -7533,8 +7351,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path34, dead, state) {
-  const breakPath = breakFilePath(path34);
+function breakDeadHolder(path33, dead, state) {
+  const breakPath = breakFilePath(path33);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -7544,10 +7362,10 @@ function breakDeadHolder(path34, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path34);
+    const again = readLockHolder(path33);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path34);
+        (0, import_node_fs.unlinkSync)(path33);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -7557,17 +7375,17 @@ function breakDeadHolder(path34, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path34, state) {
+function attemptOnce(path33, state) {
   const me = newHolder();
-  if (createWithIdentity(path34, me, state.faults)) return { kind: "held", handle: { path: path34, holder: me } };
-  const read = readLockHolder(path34);
+  if (createWithIdentity(path33, me, state.faults)) return { kind: "held", handle: { path: path33, holder: me } };
+  const read = readLockHolder(path33);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path34, read.holder, state);
+  return breakDeadHolder(path33, read.holder, state);
 }
 function plan(opts) {
   return {
@@ -7576,48 +7394,48 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path34, timeoutMs, last) {
+function timeoutError(path33, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path34, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path34) : null);
+  return new StableLockTimeoutError(path33, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path33) : null);
 }
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path34, opts = {}) {
+function acquireExclusion(path33, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path34, state);
+    const r = attemptOnce(path33, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path34, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path33, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
-function holdsExclusionSync(path34) {
-  return (HELD_SYNC.get(path34) ?? 0) > 0;
+function holdsExclusionSync(path33) {
+  return (HELD_SYNC.get(path33) ?? 0) > 0;
 }
-function withExclusion(path34, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path34) ?? 0;
+function withExclusion(path33, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path33) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path34, depth + 1);
+    HELD_SYNC.set(path33, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path34, depth);
+      HELD_SYNC.set(path33, depth);
     }
   }
-  const handle = acquireExclusion(path34, opts);
-  HELD_SYNC.set(path34, 1);
+  const handle = acquireExclusion(path33, opts);
+  HELD_SYNC.set(path33, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path34);
+    HELD_SYNC.delete(path33);
     releaseExclusion(handle);
   }
 }
@@ -7625,10 +7443,10 @@ function withStableLock(runDir4, fn, opts = {}) {
   initStableLockfile(runDir4);
   return withExclusion(exclusionSentinelPath(runDir4), fn, opts);
 }
-var crypto5, import_node_fs, import_node_path, LOCK_HOLDER_SCHEMA, REPORTED_LOCK_REASONS, StableLockTimeoutError, DEFAULT_BACKOFF_MS, DEFAULT_TIMEOUT_MS, ALIVE_CACHE_MS, LINK_UNSUPPORTED, MAX_IMMEDIATE_RETRIES, SLEEP_CELL, HELD_SYNC;
+var crypto4, import_node_fs, import_node_path, LOCK_HOLDER_SCHEMA, REPORTED_LOCK_REASONS, StableLockTimeoutError, DEFAULT_BACKOFF_MS, DEFAULT_TIMEOUT_MS, ALIVE_CACHE_MS, LINK_UNSUPPORTED, MAX_IMMEDIATE_RETRIES, SLEEP_CELL, HELD_SYNC;
 var init_stable_lock = __esm({
   "src/domains/state/storage/stable-lock.ts"() {
-    crypto5 = __toESM(require("node:crypto"));
+    crypto4 = __toESM(require("node:crypto"));
     import_node_fs = require("node:fs");
     import_node_path = require("node:path");
     init_process_liveness();
@@ -7640,11 +7458,11 @@ var init_stable_lock = __esm({
       "stuck-breaker"
     ]);
     StableLockTimeoutError = class extends Error {
-      constructor(path34, timeoutMs, reason, holder, clearCommand) {
+      constructor(path33, timeoutMs, reason, holder, clearCommand) {
         super(
-          `v1.4-lock: timed out waiting for ${path34} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+          `v1.4-lock: timed out waiting for ${path33} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
         );
-        this.path = path34;
+        this.path = path33;
         this.timeoutMs = timeoutMs;
         this.reason = reason;
         this.holder = holder;
@@ -9134,7 +8952,7 @@ var init_config_defaults = __esm({
         // internal runtime imports so core settings code can load it before the
         // host-runtime layer). The literal key set below IS the full 16-id HOST_IDS
         // roster (host-registry-schema.ts) enumerated by hand; a test
-        // (scripts/lib/config-defaults-tiers-host-ids.test.ts) asserts the two
+        // (src/domains/config/settings/config-defaults-tiers-host-ids.test.ts) asserts the two
         // stay in sync so this can never silently drift again the way it had (7 of
         // 16 hosts were missing a slot before this fix). Only claude-code-cli has a
         // non-null model — every other host's registry row carries `models.<tier>.model:
@@ -10665,66 +10483,6 @@ var init_adoption_manifest = __esm({
   }
 });
 
-// src/domains/config/capability/project-capability-profile.ts
-var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
-var init_project_capability_profile = __esm({
-  "src/domains/config/capability/project-capability-profile.ts"() {
-    init_config2();
-    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
-    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
-    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
-    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
-    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
-    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
-    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
-    EVIDENCE_SOURCES = Object.freeze([
-      "codebase_map",
-      "knowledge_graph",
-      "run",
-      "reflection",
-      "roster"
-    ]);
-    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
-    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
-    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
-    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
-    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
-    MAX_PROFILE_BYTES = 256 * 1024;
-  }
-});
-
-// src/domains/config/capability/candidate-surface.ts
-var path19, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
-var init_candidate_surface = __esm({
-  "src/domains/config/capability/candidate-surface.ts"() {
-    init_state();
-    path19 = __toESM(require("path"));
-    init_project_capability_profile();
-    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
-    PROFILE_LEAF = path19.join("capability", "profile.json");
-    PROFILE_MAX_BYTES = 256 * 1024;
-    EMPTY_REASONS = Object.freeze([
-      "no_runs_directory",
-      "no_profile_found",
-      "profile_invalid",
-      "profile_too_large",
-      "invalid_options",
-      "profile_has_no_candidates",
-      "all_candidates_satisfied"
-    ]);
-    EMPTY_TEXT = Object.freeze({
-      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
-      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
-      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
-      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
-      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
-      profile_has_no_candidates: "profiled, no candidates proposed",
-      all_candidates_satisfied: "all proposed candidates already exist in the roster"
-    });
-  }
-});
-
 // src/domains/config/capability/context-manager-contract.ts
 var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_DENY_REASONS;
 var init_context_manager_contract = __esm({
@@ -10806,6 +10564,66 @@ var init_context_manager_contract = __esm({
 var init_federation_definition_manifest_ref = __esm({
   "src/domains/config/capability/federation-definition-manifest-ref.ts"() {
     init_state();
+  }
+});
+
+// src/domains/config/capability/project-capability-profile.ts
+var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
+var init_project_capability_profile = __esm({
+  "src/domains/config/capability/project-capability-profile.ts"() {
+    init_config2();
+    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+    EVIDENCE_SOURCES = Object.freeze([
+      "codebase_map",
+      "knowledge_graph",
+      "run",
+      "reflection",
+      "roster"
+    ]);
+    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+    MAX_PROFILE_BYTES = 256 * 1024;
+  }
+});
+
+// src/domains/config/capability/candidate-surface.ts
+var path19, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
+var init_candidate_surface = __esm({
+  "src/domains/config/capability/candidate-surface.ts"() {
+    init_state();
+    path19 = __toESM(require("path"));
+    init_project_capability_profile();
+    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+    PROFILE_LEAF = path19.join("capability", "profile.json");
+    PROFILE_MAX_BYTES = 256 * 1024;
+    EMPTY_REASONS = Object.freeze([
+      "no_runs_directory",
+      "no_profile_found",
+      "profile_invalid",
+      "profile_too_large",
+      "invalid_options",
+      "profile_has_no_candidates",
+      "all_candidates_satisfied"
+    ]);
+    EMPTY_TEXT = Object.freeze({
+      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+      profile_has_no_candidates: "profiled, no candidates proposed",
+      all_candidates_satisfied: "all proposed candidates already exist in the roster"
+    });
   }
 });
 
@@ -11030,11 +10848,11 @@ function isSecuritySensitiveKey(key) {
   key === "defaults.dispatch.block_unmarked_lanes" || // Knowledge egress: which destinations may receive document and query text.
   key === "embeddings.consented_destinations" || key === "remote_store.consented_destinations";
 }
-function isPlainObject3(v) {
+function isPlainObject2(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 function isLeaf(v) {
-  if (!isPlainObject3(v)) return true;
+  if (!isPlainObject2(v)) return true;
   return Object.keys(v).length === 0;
 }
 function flattenSettings(obj, prefix = "") {
@@ -11496,7 +11314,6 @@ var init_config2 = __esm({
     init_launch_mode();
     init_permission_policy();
     init_adoption_manifest();
-    init_candidate_surface();
     init_context_manager_contract();
     init_federation_definition_manifest_ref();
     init_profile_emit();
@@ -11597,14 +11414,14 @@ function lstatOrNull2(target) {
   }
 }
 function resolveJournalIdentity(journalPath) {
-  const refuse3 = (code, message) => ({
+  const refuse2 = (code, message) => ({
     ok: false,
     identity: null,
     failure: { code, message }
   });
   const canonical2 = canonicalJournalPath(journalPath);
   if (canonicalJournalPath(canonical2) !== canonical2) {
-    return refuse3(
+    return refuse2(
       "journal_identity_unstable",
       `journal path "${journalPath}" canonicalizes to "${canonical2}", which itself resolves further \u2014 the name is moving and cannot be bound to a lock`
     );
@@ -11614,19 +11431,19 @@ function resolveJournalIdentity(journalPath) {
     return { ok: true, identity: { path: canonical2, lock: `${canonical2}.lock`, device: null, inode: null, links: null }, failure: null };
   }
   if (stat.isSymbolicLink()) {
-    return refuse3(
+    return refuse2(
       "journal_identity_unstable",
       `a symlink appeared at the canonical journal name "${canonical2}" after it was resolved`
     );
   }
   if (!stat.isFile()) {
-    return refuse3(
+    return refuse2(
       "journal_identity_unstable",
       `canonical journal name "${canonical2}" does not name a regular file`
     );
   }
   if (stat.nlink > 1) {
-    return refuse3(
+    return refuse2(
       "journal_identity_ambiguous",
       `journal at "${canonical2}" is one physical file with ${stat.nlink} names (hard links) \u2014 a path-keyed lock cannot serialise writers that name it differently, so this operation is refused (remove the extra link, or give each producer its own journal)`
     );
@@ -12137,7 +11954,7 @@ function canonicalJson2(value) {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson2(obj[k])}`).join(",")}}`;
 }
 function sha2562(text) {
-  return `sha256:${crypto6.createHash("sha256").update(text, "utf8").digest("hex")}`;
+  return `sha256:${crypto5.createHash("sha256").update(text, "utf8").digest("hex")}`;
 }
 function sealReceiptRecord(input) {
   const body = {
@@ -12551,10 +12368,10 @@ function appendLocked(paths, input, io, authority2, options) {
     failure: null
   };
 }
-var crypto6, RECEIPT_CONTRACT_VERSION, RECEIPT_DISPOSITIONS, OBSERVATION_STATES, RECEIPT_EVENT_NAMES, RECEIPT_OUTCOME_TYPES, REQUIRED_STRING_FIELDS;
+var crypto5, RECEIPT_CONTRACT_VERSION, RECEIPT_DISPOSITIONS, OBSERVATION_STATES, RECEIPT_EVENT_NAMES, RECEIPT_OUTCOME_TYPES, REQUIRED_STRING_FIELDS;
 var init_receipt_journal = __esm({
   "src/domains/telemetry/capture/receipt-journal.ts"() {
-    crypto6 = __toESM(require("node:crypto"));
+    crypto5 = __toESM(require("node:crypto"));
     init_receipt_journal_authority();
     RECEIPT_CONTRACT_VERSION = "guild.observability.v1";
     RECEIPT_DISPOSITIONS = Object.freeze([
@@ -14413,8 +14230,8 @@ __export(capability_profile_evidence_exports, {
 module.exports = __toCommonJS(capability_profile_evidence_exports);
 
 // src/domains/distribution/capability/migration-evidence.ts
-var fs21 = __toESM(require("node:fs"));
-var path33 = __toESM(require("node:path"));
+var fs20 = __toESM(require("node:fs"));
+var path32 = __toESM(require("node:path"));
 init_config2();
 init_kernel();
 init_telemetry();
@@ -15604,9 +15421,9 @@ var CONTROL_CLAIM = {
   activated_runtime: CONTROL_IDENTITY
 };
 function controlCommitment(sequence) {
-  let hex2 = (sequence >>> 0).toString(16);
-  while (hex2.length < 16) hex2 = `0${hex2}`;
-  return `nec1:${hex2}`;
+  let hex = (sequence >>> 0).toString(16);
+  while (hex.length < 16) hex = `0${hex}`;
+  return `nec1:${hex}`;
 }
 function controlResultFor(stableId2, overrides = {}) {
   const sequence = NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.indexOf(stableId2) + 1;
@@ -16229,10 +16046,10 @@ function validateRunBindingRecord(parsed, expectedRunId) {
   };
 }
 function readRunBindingRecord(opts) {
-  const fs22 = opts.fs ?? realBindingFs();
-  const raw = fs22.readFile(runBindingPath(opts.root, opts.run_id));
+  const fs21 = opts.fs ?? realBindingFs();
+  const raw = fs21.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
-  const kindRaw = fs22.readFile(path25.join(path25.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kindRaw = fs21.readFile(path25.join(path25.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
   const kind = parseRunKind(kindRaw);
   if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed;
@@ -16484,7 +16301,7 @@ var CLAIM_LEDGER_REL = path28.join("ledger", "claims.jsonl");
 var RETRIEVAL_LEDGER_REL = path28.join("ledger", "retrieval.jsonl");
 
 // src/domains/lifecycle/runs/record/run-lifecycle.ts
-var crypto7 = __toESM(require("crypto"));
+var crypto6 = __toESM(require("crypto"));
 init_config2();
 
 // src/domains/lifecycle/intake/session-binding.ts
@@ -16527,7 +16344,7 @@ function capabilityRunStartIdentityHash(runId, startedAt, snapshotHash) {
     started_at: startedAt,
     capability_start_snapshot_sha256: snapshotHash
   });
-  return `sha256:${crypto7.createHash("sha256").update(body).digest("hex")}`;
+  return `sha256:${crypto6.createHash("sha256").update(body).digest("hex")}`;
 }
 var HOST_FAMILY_TO_KIND = Object.freeze({
   claude: "claude",
@@ -16636,7 +16453,7 @@ var CLASS_DEFAULT_ENTRIES = Object.freeze({
 });
 
 // src/domains/lifecycle/workflows/components/workflow-component-compiler.ts
-var crypto8 = __toESM(require("node:crypto"));
+var crypto7 = __toESM(require("node:crypto"));
 init_kernel();
 init_state();
 
@@ -16690,7 +16507,7 @@ function canonicalJson4(value) {
   throw new Error(`value of type ${typeof value} is not canonical JSON`);
 }
 function sha256Of(value) {
-  return `sha256:${crypto8.createHash("sha256").update(canonicalJson4(value), "utf8").digest("hex")}`;
+  return `sha256:${crypto7.createHash("sha256").update(canonicalJson4(value), "utf8").digest("hex")}`;
 }
 var COMPILER_HASH = sha256Of({
   id: WORKFLOW_COMPILER_ID,
@@ -16713,9 +16530,6 @@ init_kernel();
 init_security();
 var QA_POLICY_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux", "quality", "project_specific"]);
 var MAX_INPUT_FILE_BYTES = 1024 * 1024;
-
-// src/domains/lifecycle/index.ts
-init_state();
 
 // src/domains/lifecycle/loops/learning-checkpoint-5.ts
 var CHECKPOINT_VERDICTS = Object.freeze([
@@ -16887,9 +16701,6 @@ var REPORT_GATES = Object.freeze({
   "verify-done": "verify-done",
   "product.qa": "quality"
 });
-
-// src/domains/lifecycle/index.ts
-init_telemetry();
 
 // src/domains/lifecycle/documents/document-receipts.ts
 init_kernel();
@@ -17467,6 +17278,7 @@ init_state();
 init_telemetry();
 
 // src/domains/lifecycle/loops/loop-events.ts
+init_telemetry();
 var LOOP_EVENT_KINDS = Object.freeze([
   "harvest_event",
   "redirect_event",
@@ -17569,1591 +17381,15 @@ init_state();
 // src/domains/distribution/capability/migration-evidence-support.ts
 init_state();
 var import_node_crypto = require("node:crypto");
-var fs20 = __toESM(require("node:fs"));
-var path32 = __toESM(require("node:path"));
-init_config2();
-init_kernel();
-init_kernel();
-init_telemetry();
-init_config2();
-init_config2();
-init_state();
-
-// src/domains/review/receipts/advisory-record.ts
-init_config2();
-var ADVISORY_BACKENDS = Object.freeze([
-  "tmux_team",
-  "host_subagents",
-  "single_agent"
-]);
-var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
-var ADVISORY_PHASES = Object.freeze([
-  "init",
-  "ideation",
-  "planning",
-  "execution",
-  "review",
-  "ops",
-  "reflect"
-]);
-var BACKEND_SET = new Set(ADVISORY_BACKENDS);
-var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
-var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
-
-// src/domains/review/broker/codex-review-trail.ts
-var ALLOWED_FINAL_STATUS = Object.freeze([
-  "satisfied",
-  "skipped-codex-unavailable",
-  "cap-pushback-recorded",
-  "cap-verification-only"
-]);
-
-// src/domains/dispatch/backends/adapter-rungs.ts
-init_kernel();
-init_telemetry();
-var ADAPTER_RUNG_NAMES = frozenList([
-  "spawn",
-  "hooks",
-  "skills",
-  "commands",
-  "mcp",
-  "compaction",
-  "tool_projection"
-]);
-var ADAPTER_RUNG_VALUES = frozenList([
-  "native",
-  "wrapped",
-  "bridged",
-  "emulated",
-  "skip-recorded",
-  "missing"
-]);
-var ADAPTER_RUNG_EVIDENCE = frozenList(["verified", "inferred"]);
-var MISSING_RUNG_BEHAVIOUR = deepFreeze({
-  spawn: "lead_only: bind the parent as lead; no worker process, no extra model",
-  hooks: "verify.after_edit runs wrapped when a check command exists, else skip-recorded",
-  skills: "AGENTS.md + using-guild only; assembler bodies are Read when a command names them",
-  commands: "a typed verb becomes a prompt that names the assembler",
-  mcp: "in-process wiki/trace retrieval; the MCP path is skip-recorded; no third MCP id",
-  compaction: "skip-recorded; disk files are still written and the next session rehydrates",
-  tool_projection: "isolated spawn refused; lead_only in the parent with the isolation loss recorded"
-});
-
-// src/domains/dispatch/backends/assignment-binding.ts
-init_config2();
-init_kernel();
-var ASSIGNMENT_BINDING_CONTRACT = deepFreeze({
-  source: "guild.session_binding.v1",
-  blocks: ["no_binding", "unknown_host", "no_model_for_tier"],
-  never: "config, initiative inventory, or a host default"
-});
-
-// src/domains/dispatch/backends/cmux-backend.ts
-init_config2();
-
-// src/domains/dispatch/backends/team-backend.ts
-var CANONICAL_ROLE_CAPABILITY_SCOPES = Object.freeze({
-  architect: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  researcher: Object.freeze(["Read", "Glob", "Grep", "WebSearch", "WebFetch"]),
-  backend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  frontend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  mobile: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  devops: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  qa: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  security: Object.freeze(["Read", "Glob", "Grep"]),
-  "doc-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  copywriter: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  "technical-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  seo: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  "social-media": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  marketing: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  sales: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"])
-});
-
-// src/domains/dispatch/backends/tmux-backend.ts
-init_config2();
-init_config2();
-init_config2();
-init_kernel();
-
-// src/domains/dispatch/backends/execution-transport-ports.ts
-var EXECUTION_OPERATIONS = Object.freeze([
-  "spawn",
-  "send",
-  "wait",
-  "interrupt",
-  "close",
-  "connect",
-  "probe"
-]);
-var EXECUTION_OUTCOME_STATUSES = Object.freeze([
-  "succeeded",
-  "failed",
-  "cancelled",
-  "timed_out",
-  "unsupported"
-]);
-var EXECUTION_REASON_CODES = Object.freeze([
-  "operation_unsupported",
-  "transport_unavailable",
-  "capability_absent",
-  "authentication_failed",
-  "invalid_request",
-  "contract_version_unsupported",
-  "spawn_failed",
-  "send_failed",
-  "wait_failed",
-  "interrupt_failed",
-  "close_failed",
-  "remote_unreachable",
-  "cancelled_by_caller",
-  "deadline_exceeded"
-]);
-var EXECUTION_TRANSPORT_IDS = Object.freeze([
-  "pane",
-  "in-process",
-  "serial",
-  "tmux",
-  "cmux",
-  "remote",
-  "runtime"
-]);
-var EXECUTION_STATUS_TO_NEUTRAL_DISPOSITION = Object.freeze({
-  succeeded: "succeeded",
-  failed: "failed",
-  cancelled: "failed",
-  timed_out: "failed",
-  unsupported: "unsupported"
-});
-var EXECUTION_REASON_TO_NEUTRAL_REASON = Object.freeze({
-  operation_unsupported: "capability_absent",
-  transport_unavailable: "execution_failed",
-  capability_absent: "capability_absent",
-  authentication_failed: "authentication_failed",
-  invalid_request: "execution_failed",
-  contract_version_unsupported: "capability_absent",
-  spawn_failed: "execution_failed",
-  send_failed: "execution_failed",
-  wait_failed: "execution_failed",
-  interrupt_failed: "execution_failed",
-  close_failed: "execution_failed",
-  remote_unreachable: "execution_failed",
-  cancelled_by_caller: "execution_failed",
-  deadline_exceeded: "execution_failed"
-});
-var TEAM_DISPATCH_SCOPES = Object.freeze(["session", "window"]);
-var EXECUTION_DISPATCH_MODES = Object.freeze(["team", "agent", "subagent"]);
-
-// src/domains/dispatch/backends/execution-transport-adapters.ts
-init_state();
-
-// src/domains/dispatch/backends/execution-transport-support.ts
-init_kernel();
-init_state();
-var TMUX_AGENT_PANE_PROFILES = deepFreeze([
-  {
-    host_kind: "claude",
-    commands: ["claude"],
-    ready: [/\? for shortcuts/, /^[\s│]*[>❯](\s|$)/m],
-    busy: [/esc to interrupt/i]
-  },
-  {
-    host_kind: "codex",
-    commands: ["codex"],
-    ready: [/^[\s│▌]*[›❯>](\s|$)/m],
-    busy: [/esc to interrupt/i]
-  }
-]);
-var GENERATED_PRE_GUARD_EXPORTS = Object.freeze([
-  "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
-  "GUILD_DISPATCH_PRODUCER",
-  "GUILD_RUN_ID",
-  "GUILD_TASK_ID",
-  "GUILD_SPECIALIST",
-  "GUILD_TASK_ASSIGNMENT",
-  "GUILD_TASK_CELL_INSTANCE_ID",
-  "GUILD_STATUSLINE",
-  "GUILD_CAPABILITY_SCOPE",
-  "GUILD_MODEL",
-  "GUILD_PLUGIN_ROOT"
-]);
-
-// src/domains/dispatch/backends/execution-transport-adapters.ts
-var DEFINITION_REF_KEYS = Object.freeze([
-  "schema_version",
-  "project_id",
-  "layer",
-  "kind",
-  "id",
-  "relative_path",
-  "content_hash",
-  "source_commit",
-  "specialist_profile_hash",
-  "specialist_type_hash",
-  "skills"
-]);
-var PINNED_SKILL_KEYS = Object.freeze(["id", "relative_path", "content_hash"]);
-
-// src/domains/dispatch/backends/tmux-backend.ts
-init_security();
-init_state();
-init_state();
-
-// src/domains/dispatch/backends/tmux-backend-support.ts
-init_config2();
-init_kernel();
-init_config2();
-init_kernel();
-init_security();
-init_state();
-init_state();
-var GENERATED_PRE_GUARD_EXPORTS2 = Object.freeze([
-  "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
-  "GUILD_DISPATCH_PRODUCER",
-  "GUILD_RUN_ID",
-  "GUILD_TASK_ID",
-  "GUILD_SPECIALIST",
-  "GUILD_TASK_ASSIGNMENT",
-  "GUILD_TASK_CELL_INSTANCE_ID",
-  "GUILD_STATUSLINE",
-  "GUILD_CAPABILITY_SCOPE",
-  "GUILD_MODEL",
-  "GUILD_PLUGIN_ROOT"
-]);
-
-// src/domains/dispatch/backends/cmux-backend.ts
-init_config2();
-init_config2();
-init_kernel();
-init_security();
-init_state();
-
-// src/domains/dispatch/backends/host-headless-argv.ts
-var HEADLESS_ARGV = Object.freeze({
-  opencode: ["run", "prompt"],
-  "gemini-cli": ["-p", "prompt"],
-  "qwen-code": ["-p", "prompt"],
-  goose: ["run", "-t", "prompt"],
-  cline: ["prompt"],
-  "factory-droid": ["exec", "prompt"],
-  amp: ["-x", "prompt"],
-  aider: ["--message", "prompt"]
-});
-
-// src/domains/dispatch/backends/guild-run-wrapper.ts
-init_kernel();
-init_config2();
-init_config2();
-init_config2();
-
-// src/domains/dispatch/backends/inprocess-backend.ts
-init_state();
-
-// src/domains/dispatch/backends/pane-adapter.ts
-init_config2();
-init_config2();
-init_security();
-init_state();
-init_state();
-
-// src/domains/dispatch/backends/pane-dispatch-trace.ts
-var path31 = __toESM(require("node:path"));
-init_telemetry();
-init_state();
-var EVENTS_RELPATH = path31.join("logs", "v1.4-events.jsonl");
-var SURFACE_TO_BACKEND = {
-  tmux: "tmux",
-  cmux: "cmux",
-  remote: "remote",
-  agent: "agent"
-};
-var CLI_SURFACES = Object.keys(SURFACE_TO_BACKEND);
-
-// src/domains/dispatch/backends/remote-backend.ts
-init_security();
-init_security();
-init_state();
-var HOOK_PROBE_EVENT = '{"session_id":"guild-remote-enforcement-probe","transcript_path":"","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"guild-remote-enforcement-probe"},"tool_use_id":"guild-probe"}';
-var HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"; [ -n "$root" ] && [ -f "$root/hooks/hooks.json" ] && [ -f "$root/hooks/dist/pre-tool-use.js" ] && node -e 'const m=require(process.argv[1]);const g=(m.hooks&&m.hooks.PreToolUse)||[];const hit=g.some(e=>(e.hooks||[]).some(h=>{const c=String(h.command||"");return c.includes("pre-tool-use")||(c.includes("guild-hook")&&c.includes("PreToolUse"))}));process.exit(hit?0:1)' "$root/hooks/hooks.json" && out=$(printf '%s' '${HOOK_PROBE_EVENT}' | GUILD_CAPABILITY_SCOPE='["Read"]' node "$root/hooks/dist/pre-tool-use.js" 2>/dev/null) && printf '%s' "$out" | grep -q '"hookEventName":"PreToolUse"' && printf '%s' "$out" | grep -qE '"permissionDecision":"(ask|deny)"' && echo GUILD_HOOKS_ENFORCING || true`;
-
-// src/domains/dispatch/backends/shadow-routing.ts
-init_config2();
-init_config2();
-
-// src/domains/teams/index.ts
-init_kernel();
-
-// src/domains/teams/roster/roster.ts
-init_kernel();
-init_config2();
-init_state();
-init_state();
-init_kernel();
-init_state();
-
-// src/domains/teams/roster/capability-resolve.ts
-init_security();
-init_state();
-var CAPABILITY_KINDS = Object.freeze(["agent", "skill", "tool"]);
-
-// src/domains/teams/roster/compose-scope.ts
-init_kernel();
-var COMPOSE_SCOPES = frozenList(["phase", "goal"]);
-var MINTING_CLASSES = frozenList(["product", "init"]);
-var COMPOSE_SCOPE_CONTRACT = deepFreeze({
-  policy_key: "team.compose_scope",
-  scopes: COMPOSE_SCOPES,
-  default: "phase",
-  minting_classes: MINTING_CLASSES
-});
-
-// src/domains/teams/roster/profile-create.ts
-init_state();
-
-// src/domains/teams/compose/goal-contract.ts
-init_kernel();
-init_kernel();
-var GOAL_STATUS_SCHEMA = "guild.goal_status.v1";
-var GOAL_STATUS_STATES = frozenList(["running", "blocked", "done", "failed"]);
-var NEXT_NEEDS = frozenList([
-  "ingest",
-  "evolve",
-  "create-specialist",
-  "operator",
-  "budget",
-  "verify",
-  "commit"
-]);
-var WORKFLOW_CLASSES2 = frozenList([
-  "product",
-  "research",
-  "debug",
-  "ops",
-  "init"
-]);
-var FORBIDDEN_NESTED_SCHEMAS = frozenList([
-  "guild.task_assignment.v2",
-  "guild.task_assignment.v1",
-  "guild.handoff_receipt.v1",
-  "guild.handoff.v2"
-]);
-var ORCHESTRATOR_WINDOW = 5;
-var GOAL_CONTRACT = deepFreeze({
-  intent: GOAL_SCHEMA,
-  rollup: GOAL_STATUS_SCHEMA,
-  window: ORCHESTRATOR_WINDOW,
-  states: GOAL_STATUS_STATES,
-  next_needs: NEXT_NEEDS,
-  classes: WORKFLOW_CLASSES2
-});
-
-// src/domains/teams/roster/roster.ts
-init_state();
-var AUGMENTING_AGENT_IDS = sealSet(
-  ["advisor", "context-manager", "developer"],
-  "AUGMENTING_AGENT_IDS"
-);
-
-// src/domains/teams/roster/specialist-roster.ts
-var MACHINERY_AGENT_IDS = Object.freeze([
-  "advisor",
-  "context-manager",
-  "developer",
-  // KTD19 — the per-TaskCell lead (tier T1). Registered machinery, not an
-  // augmenting worker: it dispatches a cell and rolls it up, it never joins a lane.
-  "team-lead"
-]);
-var SPECIALIST_TEMPLATE_IDS = Object.freeze([
-  "architect",
-  "backend",
-  "copywriter",
-  "devops",
-  "doc-writer",
-  "frontend",
-  "marketing",
-  "mobile",
-  "qa",
-  "researcher",
-  "sales",
-  "security",
-  "seo",
-  "social-media",
-  "technical-writer"
-]);
-var SPECIALIST_SKILL_PREFIXES = Object.freeze([
-  "architect-",
-  "backend-",
-  "copywriter-",
-  "devops-",
-  "doc-writer-",
-  "frontend-",
-  "marketing-",
-  "mobile-",
-  "qa-",
-  "researcher-",
-  "sales-",
-  "security-",
-  "seo-",
-  "social-media-",
-  "technical-writer-"
-]);
-
-// src/domains/teams/roster/capability-projection.ts
-init_config2();
-init_state();
-
-// src/domains/teams/compose/station-composer.ts
-init_kernel();
-init_state();
-var STATIONS = Object.freeze([
-  "init",
-  "ideate",
-  "plan",
-  "build",
-  "qa",
-  "ops",
-  "research",
-  "definition",
-  "learn"
-]);
-var STATION_SET = new Set(STATIONS);
-var DISCIPLINE_SIGNALS = Object.freeze([
-  "multi_component",
-  "auth_touched",
-  "backend_present",
-  "user_facing_ui",
-  "public_docs",
-  "search_discoverability"
-]);
-var FANOUT_RANK = Object.freeze({
-  lead_only: 0,
-  lead_plus_one: 1,
-  lead_plus_many: 2
-});
-var DOC = `${GUILD_DIR_NAME}/wiki/entities/team-composition.md`;
-var IMPLIED_RULES = deepFreeze([
-  {
-    id: "multi_component",
-    signal: "multi_component",
-    adds: Object.freeze(["architect"]),
-    reason: "Component boundaries and dependencies need ownership.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "auth_touched",
-    signal: "auth_touched",
-    adds: Object.freeze(["security"]),
-    reason: "Threats and trust boundaries must be explicit.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "backend_present",
-    signal: "backend_present",
-    adds: Object.freeze(["qa"]),
-    reason: "Server-side work needs integration and regression evidence.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "user_facing_ui",
-    signal: "user_facing_ui",
-    // Doc: "frontend and often qa" — both are added; qa dedupes against the
-    // backend_present rule when both fire.
-    adds: Object.freeze(["frontend", "qa"]),
-    reason: "Accessibility, responsive behavior, and interaction state need coverage.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "public_docs",
-    signal: "public_docs",
-    adds: Object.freeze(["technical-writer"]),
-    reason: "Durable docs need task-focused structure and maintenance boundaries.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "search_discoverability",
-    signal: "search_discoverability",
-    adds: Object.freeze(["seo"]),
-    reason: "SEO owns metadata, crawlability, and keyword strategy.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  }
-]);
-var DEFAULTS_ANCHOR = `${DOC}#phase-team-defaults`;
-var EMPTY_ADVISORY_PANEL = Object.freeze({
-  producer: null,
-  challengers: Object.freeze([])
-});
-var QA_ADVISORY_PANEL = Object.freeze({
-  producer: "qa-test-strategy",
-  challengers: Object.freeze([
-    Object.freeze({ role: "security" }),
-    Object.freeze({ role: "architect", signal: "multi_component" })
-  ])
-});
-var OPS_ADVISORY_PANEL = Object.freeze({
-  producer: null,
-  challengers: Object.freeze([
-    Object.freeze({ role: "security" }),
-    Object.freeze({ role: "architect", signal: "multi_component" })
-  ])
-});
-var STATION_POLICY = deepFreeze({
-  init: {
-    station: "init",
-    default_roster: Object.freeze(["researcher", "technical-writer"]),
-    // Doc: "optional architect" — only when component boundaries are in play.
-    conditional_roster: Object.freeze({ architect: "multi_component" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  ideate: {
-    station: "ideate",
-    default_roster: Object.freeze(["architect", "researcher"]),
-    conditional_roster: Object.freeze({}),
-    // Doc: "optional product/content/domain specialists" — no signal encodes these
-    // concrete roles; the plan/spec supplies them (G6b).
-    plan_driven_slots: Object.freeze(["product", "content", "domain"]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  plan: {
-    station: "plan",
-    default_roster: Object.freeze(["architect", "technical-writer", "qa"]),
-    // Doc: "security when needed" → gated on auth/secrets signal.
-    conditional_roster: Object.freeze({ security: "auth_touched" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  build: {
-    station: "build",
-    // Doc: "task owners selected by plan, qa, security, architect/tech lead when
-    // boundaries change". Always-present reviewers are the default; architect is
-    // boundary-change (multi_component) gated; task-owner implementers are plan-driven.
-    default_roster: Object.freeze(["qa", "security"]),
-    conditional_roster: Object.freeze({ architect: "multi_component" }),
-    plan_driven_slots: Object.freeze(["task-owner-implementers"]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  qa: {
-    station: "qa",
-    default_roster: Object.freeze(["qa"]),
-    // Doc: "devops, security when needed" — security gated on auth_touched; devops
-    // "when needed" has no signal (release/deploy context) → plan-driven. Doc also
-    // names "relevant implementers" → plan-driven.
-    conditional_roster: Object.freeze({ security: "auth_touched" }),
-    plan_driven_slots: Object.freeze(["devops", "relevant-implementers"]),
-    advisory_memory: true,
-    advisory_panel: QA_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  ops: {
-    station: "ops",
-    default_roster: Object.freeze(["devops", "security", "qa"]),
-    conditional_roster: Object.freeze({}),
-    // Doc: "relevant implementers" → plan-driven.
-    plan_driven_slots: Object.freeze(["relevant-implementers"]),
-    advisory_memory: true,
-    advisory_panel: OPS_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  // ── Extended stations (doc §Phase Team Defaults omits these) ──
-  research: {
-    station: "research",
-    default_roster: Object.freeze(["researcher"]),
-    conditional_roster: Object.freeze({ architect: "multi_component" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: true,
-    note: "EXTENDS doc: research station (product-explore / researcher deliverables); doc \xA7Phase Team Defaults omits it \u2014 reconcile in G6b.",
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  definition: {
-    station: "definition",
-    default_roster: Object.freeze(["architect", "technical-writer"]),
-    conditional_roster: Object.freeze({ qa: "backend_present" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: true,
-    note: "EXTENDS doc: definition station (product-define / PRD nucleus); mirrors Planning minus security-by-default \u2014 reconcile in G6b.",
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  learn: {
-    station: "learn",
-    default_roster: Object.freeze(["researcher"]),
-    conditional_roster: Object.freeze({ architect: "multi_component", "technical-writer": "public_docs" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: true,
-    note: "EXTENDS doc: learn station (learn-* knowledge pipeline; analysis reuses researcher/architect per team-composition.md \xA7No new analysis specialist); doc \xA7Phase Team Defaults omits it \u2014 reconcile in G6b.",
-    doc_ref: DEFAULTS_ANCHOR
-  }
-});
-var IMPLIED_RULE_IDS = new Set(IMPLIED_RULES.map((r) => r.id));
-
-// src/domains/teams/compose/station-signals.ts
-init_state();
-init_kernel();
-var STATION_SIGNAL_KEYS = Object.freeze([
-  "multi_component",
-  "auth_touched",
-  "backend_present",
-  "user_facing_ui",
-  "public_docs",
-  "search_discoverability"
-]);
-var SIGNAL_KEY_SET = new Set(STATION_SIGNAL_KEYS);
-
-// src/domains/teams/compose/team-file.ts
-init_state();
-init_state();
-
-// src/domains/teams/compose/team-proposal.ts
-init_kernel();
-var TEAM_PROPOSAL_SCHEMA = "guild.team_proposal.v2";
-var PROPOSAL_HASH_ALGORITHM = "sha256";
-var PROPOSAL_HASH_SCOPE = "canonical_yaml_with_proposal_hash_field_omitted";
-var PARTICIPATION_KINDS = Object.freeze([
-  "worker",
-  "advisor",
-  "challenger",
-  "reviewer_local",
-  "reviewer_cross_host"
-]);
-var PROPOSAL_TIERS = Object.freeze(["cheap", "mid", "powerful"]);
-var PARTICIPANT_PURPOSES = Object.freeze([
-  "general",
-  "implementation",
-  "planning",
-  "research",
-  "advisory",
-  "adversarial",
-  "security",
-  "adversarial-security"
-]);
-var OBLIGATION_SOURCES = Object.freeze([
-  "success_criterion",
-  "plan_item",
-  "ownership_boundary",
-  "risk",
-  "implied_rule",
-  "review_gate"
-]);
-var TOP_LEVEL_KEYS2 = /* @__PURE__ */ new Set([
-  "schema_version",
-  "run_id",
-  "phase",
-  "spec_ref",
-  "plan_ref",
-  "proposal_version",
-  "parent_proposal_hash",
-  "proposal_hash_algorithm",
-  "proposal_hash_scope",
-  "proposal_hash",
-  "participants",
-  "obligations",
-  "excluded_roles",
-  "backend_capacity_evidence",
-  "proposed_schedule",
-  "provenance"
-]);
-var PARTICIPANT_KEYS = /* @__PURE__ */ new Set([
-  "participant_id",
-  "participation_kind",
-  "role_ref",
-  "necessity_rationale",
-  "owned_obligations",
-  "depends_on",
-  "tier",
-  "purpose",
-  "capability_scope",
-  "backend"
-]);
-var OBLIGATION_KEYS = /* @__PURE__ */ new Set([
-  "obligation_id",
-  "source",
-  "text",
-  "disposition"
-]);
-var isNonEmptyStr = (v) => typeof v === "string" && v.trim().length > 0;
-var isStrArray = (v) => Array.isArray(v) && v.every((x) => typeof x === "string" && x.length > 0);
-function validateProposal(obj) {
-  const reasons = [];
-  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
-    return { valid: false, reasons: ["proposal must be a plain object"] };
-  }
-  const o = obj;
-  for (const key of Object.keys(o)) {
-    if (!TOP_LEVEL_KEYS2.has(key)) {
-      reasons.push(
-        `unknown key "${key}" \u2014 guild.team_proposal.v2 is a closed schema (truncation/override keys are structurally rejected)`
-      );
-    }
-  }
-  if (o["schema_version"] !== TEAM_PROPOSAL_SCHEMA) {
-    reasons.push(`schema_version must be ${TEAM_PROPOSAL_SCHEMA}`);
-  }
-  if (!isNonEmptyStr(o["run_id"])) reasons.push("run_id must be a non-empty string");
-  if (!isNonEmptyStr(o["phase"])) reasons.push("phase must be a non-empty string");
-  const version = o["proposal_version"];
-  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
-    reasons.push("proposal_version is required and must be a positive integer");
-  }
-  if (!("parent_proposal_hash" in o)) {
-    reasons.push("parent_proposal_hash is required (null for version 1, the parent's sha256 for a restructure)");
-  } else if (o["parent_proposal_hash"] === null) {
-    if (typeof version === "number" && version > 1) {
-      reasons.push("parent_proposal_hash must be the parent proposal's sha256 when proposal_version > 1 (restructure chain)");
-    }
-  } else if (!isSha256Hex(o["parent_proposal_hash"])) {
-    reasons.push("parent_proposal_hash must be null or a sha256 hex string");
-  } else if (version === 1) {
-    reasons.push("parent_proposal_hash must be null for proposal_version 1 (no restructure parent exists)");
-  }
-  if (!isSha256Hex(o["proposal_hash"])) {
-    reasons.push("proposal_hash is required and must be a sha256 hex string (\xA71 self-referential hash)");
-  }
-  if (o["proposal_hash_scope"] !== PROPOSAL_HASH_SCOPE) {
-    reasons.push(`proposal_hash_scope is required and must be exactly "${PROPOSAL_HASH_SCOPE}"`);
-  }
-  if (o["proposal_hash_algorithm"] !== PROPOSAL_HASH_ALGORITHM) {
-    reasons.push(`proposal_hash_algorithm is required and must be "${PROPOSAL_HASH_ALGORITHM}"`);
-  }
-  for (const refKey of ["spec_ref", "plan_ref"]) {
-    const ref = o[refKey];
-    if (ref === void 0) continue;
-    if (ref === null || typeof ref !== "object" || Array.isArray(ref) || !isNonEmptyStr(ref["path"]) || !isSha256Hex(ref["sha256"]) || Object.keys(ref).some((k) => k !== "path" && k !== "sha256")) {
-      reasons.push(`${refKey} must be {path: non-empty string, sha256: sha256 hex} (closed shape)`);
-    }
-  }
-  if (o["provenance"] !== void 0 && !isNonEmptyStr(o["provenance"])) {
-    reasons.push("provenance, when present, must be a non-empty string");
-  }
-  const ids = /* @__PURE__ */ new Set();
-  if (!Array.isArray(o["participants"])) {
-    reasons.push("participants must be an array");
-  } else {
-    for (const [i, raw] of o["participants"].entries()) {
-      if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-        reasons.push(`participants[${i}] must be an object`);
-        continue;
-      }
-      const p = raw;
-      for (const key of Object.keys(p)) {
-        if (!PARTICIPANT_KEYS.has(key)) {
-          reasons.push(`participants[${i}] unknown key "${key}" (closed schema)`);
-        }
-      }
-      if (!isNonEmptyStr(p["participant_id"])) {
-        reasons.push(`participants[${i}].participant_id must be a non-empty string`);
-      } else if (ids.has(p["participant_id"])) {
-        reasons.push(`duplicate participant_id "${p["participant_id"]}"`);
-      } else {
-        ids.add(p["participant_id"]);
-      }
-      if (!PARTICIPATION_KINDS.includes(p["participation_kind"])) {
-        reasons.push(`participants[${i}].participation_kind must be one of ${PARTICIPATION_KINDS.join("|")}`);
-      }
-      if (!isNonEmptyStr(p["role_ref"])) {
-        reasons.push(`participants[${i}].role_ref must be a non-empty string`);
-      }
-      if (!isNonEmptyStr(p["necessity_rationale"])) {
-        reasons.push(`participants[${i}].necessity_rationale is required and must be non-empty`);
-      }
-      if (!isStrArray(p["owned_obligations"])) {
-        reasons.push(`participants[${i}].owned_obligations must be a string array`);
-      }
-      if (!isStrArray(p["depends_on"])) {
-        reasons.push(`participants[${i}].depends_on must be a string array`);
-      }
-      if (!PROPOSAL_TIERS.includes(p["tier"])) {
-        reasons.push(`participants[${i}].tier must be one of ${PROPOSAL_TIERS.join("|")}`);
-      }
-      if (!PARTICIPANT_PURPOSES.includes(p["purpose"])) {
-        reasons.push(`participants[${i}].purpose must be a model_policy \xA72 purpose`);
-      }
-      if (!(p["capability_scope"] === null || isStrArray(p["capability_scope"]))) {
-        reasons.push(`participants[${i}].capability_scope must be null or a string array`);
-      }
-      if (!isNonEmptyStr(p["backend"])) {
-        reasons.push(`participants[${i}].backend must be a non-empty string`);
-      }
-    }
-  }
-  if (Array.isArray(o["participants"]) && reasons.length === 0) {
-    const participants = o["participants"];
-    for (const p of participants) {
-      for (const dep of p.depends_on) {
-        if (!ids.has(dep)) {
-          reasons.push(`participant "${p.participant_id}" depends_on unresolvable id "${dep}"`);
-        }
-        if (dep === p.participant_id) {
-          reasons.push(`participant "${p.participant_id}" depends on itself`);
-        }
-      }
-    }
-    if (reasons.length === 0) {
-      const placed = /* @__PURE__ */ new Set();
-      let progressed = true;
-      while (progressed && placed.size < participants.length) {
-        progressed = false;
-        for (const p of participants) {
-          if (placed.has(p.participant_id)) continue;
-          if (p.depends_on.every((d) => placed.has(d))) {
-            placed.add(p.participant_id);
-            progressed = true;
-          }
-        }
-      }
-      if (placed.size < participants.length) {
-        reasons.push("depends_on must form a DAG \u2014 a dependency cycle was detected");
-      }
-    }
-  }
-  if (!Array.isArray(o["obligations"])) {
-    reasons.push("obligations must be an array");
-  } else {
-    const obligationIds = /* @__PURE__ */ new Set();
-    for (const [i, raw] of o["obligations"].entries()) {
-      if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-        reasons.push(`obligations[${i}] must be an object`);
-        continue;
-      }
-      const ob = raw;
-      for (const key of Object.keys(ob)) {
-        if (!OBLIGATION_KEYS.has(key)) {
-          reasons.push(`obligations[${i}] unknown key "${key}" (closed schema)`);
-        }
-      }
-      if (!isNonEmptyStr(ob["obligation_id"])) {
-        reasons.push(`obligations[${i}].obligation_id must be a non-empty string`);
-      } else if (obligationIds.has(ob["obligation_id"])) {
-        reasons.push(`duplicate obligation_id "${ob["obligation_id"]}"`);
-      } else {
-        obligationIds.add(ob["obligation_id"]);
-      }
-      if (!OBLIGATION_SOURCES.includes(ob["source"])) {
-        reasons.push(`obligations[${i}].source must be one of ${OBLIGATION_SOURCES.join("|")}`);
-      }
-      if (!isNonEmptyStr(ob["text"])) {
-        reasons.push(`obligations[${i}].text must be non-empty`);
-      }
-      const disp = ob["disposition"];
-      if (disp === null || typeof disp !== "object" || Array.isArray(disp)) {
-        reasons.push(`obligations[${i}].disposition must be an object`);
-        continue;
-      }
-      const d = disp;
-      const owners = d["owners"];
-      const exclusion = d["exclusion"];
-      if (owners !== void 0 && !isStrArray(owners)) {
-        reasons.push(`obligations[${i}].disposition.owners must be a string array`);
-        continue;
-      }
-      const ownedByPresent = Array.isArray(owners) && owners.some((owner) => ids.has(owner));
-      if (!ownedByPresent) {
-        if (exclusion === void 0) {
-          reasons.push(
-            `unowned obligation "${String(ob["obligation_id"])}" \u2014 every obligation maps to \u22651 present participant or an explicit exclusion; an unowned obligation invalidates the proposal`
-          );
-        } else if (exclusion === null || typeof exclusion !== "object" || !isNonEmptyStr(exclusion["rationale"]) || typeof exclusion["user_accepted"] !== "boolean") {
-          reasons.push(
-            `obligations[${i}].disposition.exclusion must carry a rationale and a user_accepted boolean`
-          );
-        } else if (exclusion["user_accepted"] !== true) {
-          reasons.push(
-            `obligation "${String(ob["obligation_id"])}" exclusion is not user-accepted \u2014 user acceptance is required`
-          );
-        }
-      }
-    }
-  }
-  if (!Array.isArray(o["excluded_roles"])) {
-    reasons.push("excluded_roles must be an array");
-  } else {
-    for (const [i, raw] of o["excluded_roles"].entries()) {
-      if (raw === null || typeof raw !== "object" || !isNonEmptyStr(raw["role_ref"]) || !isNonEmptyStr(raw["why_unnecessary"])) {
-        reasons.push(`excluded_roles[${i}] must carry role_ref and why_unnecessary`);
-      }
-    }
-  }
-  if (o["backend_capacity_evidence"] !== void 0) {
-    const e = o["backend_capacity_evidence"];
-    if (e === null || typeof e !== "object" || !isNonEmptyStr(e["backend"]) || typeof e["verified_capacity"] !== "number" || !isNonEmptyStr(e["method"]) || !isNonEmptyStr(e["as_of"])) {
-      reasons.push("backend_capacity_evidence must carry backend/verified_capacity/method/as_of");
-    }
-  }
-  if (o["proposed_schedule"] !== void 0) {
-    const s = o["proposed_schedule"];
-    const waves = s?.["waves"];
-    if (s === null || typeof s !== "object" || !Array.isArray(waves) || !waves.every((w) => isStrArray(w))) {
-      reasons.push("proposed_schedule.waves must be an array of participant-id arrays");
-    }
-  }
-  if (reasons.length === 0 && isSha256Hex(o["proposal_hash"])) {
-    const recomputed = selfReferentialHash(o, "proposal_hash");
-    if (recomputed !== o["proposal_hash"]) {
-      reasons.push("proposal_hash mismatch \u2014 recomputed \xA71 hash differs from the embedded value");
-    }
-  }
-  return { valid: reasons.length === 0, reasons };
-}
-
-// src/domains/teams/compose/team-decision.ts
-init_kernel();
-var TEAM_DECISION_SCHEMA = "guild.team_decision.v1";
-var DECISION_HASH_ALGORITHM = "sha256";
-var DECISION_HASH_SCOPE = "canonical_yaml_with_decision_hash_field_omitted";
-function proposalHashOf(proposal) {
-  return selfReferentialHash(proposal, "proposal_hash");
-}
-var DECISION_ACTOR_KINDS = Object.freeze(["user", "operator"]);
-var DECISION_CHANNELS = Object.freeze([
-  "interactive_prompt",
-  "terminal_prompt",
-  "file_gate"
-]);
-var ACTOR_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
-var ACTOR_KIND_SET = new Set(DECISION_ACTOR_KINDS);
-var CHANNEL_SET = new Set(DECISION_CHANNELS);
-function parseDecidedBy(value) {
-  if (typeof value !== "string") return null;
-  const at = value.split("@");
-  if (at.length !== 2) return null;
-  const [actorPart, channel] = at;
-  if (!CHANNEL_SET.has(channel)) return null;
-  const colon = actorPart.split(":");
-  if (colon.length > 2) return null;
-  const [kind, id3] = colon;
-  if (!ACTOR_KIND_SET.has(kind)) return null;
-  if (id3 !== void 0 && !ACTOR_ID_RE.test(id3)) return null;
-  return {
-    kind,
-    id: id3 ?? null,
-    channel
-  };
-}
-var RFC3339_RE = /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})$/;
-var DECISION_KEYS = /* @__PURE__ */ new Set([
-  "schema_version",
-  "run_id",
-  "phase",
-  "proposal_hash",
-  "decision",
-  "decided_by",
-  "decided_at",
-  "restructure_edits",
-  "resulting_proposal",
-  "decision_hash_algorithm",
-  "decision_hash_scope",
-  "decision_hash"
-]);
-function validateDecision(obj) {
-  const reasons = [];
-  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
-    return { valid: false, reasons: ["decision must be a plain object"] };
-  }
-  const d = obj;
-  for (const key of Object.keys(d)) {
-    if (!DECISION_KEYS.has(key)) {
-      reasons.push(`unknown key "${key}" \u2014 guild.team_decision.v1 is a closed schema`);
-    }
-  }
-  if (d["schema_version"] !== TEAM_DECISION_SCHEMA) {
-    reasons.push(`schema_version must be ${TEAM_DECISION_SCHEMA}`);
-  }
-  if (typeof d["run_id"] !== "string" || d["run_id"].trim() === "") {
-    reasons.push("run_id must be a non-empty string");
-  }
-  if (typeof d["phase"] !== "string" || d["phase"].trim() === "") {
-    reasons.push("phase must be a non-empty string");
-  }
-  if (!isSha256Hex(d["proposal_hash"])) {
-    reasons.push("proposal_hash must be a sha256 hex string (the \xA71 binding to the proposal)");
-  }
-  if (d["decision"] !== "approve" && d["decision"] !== "restructure") {
-    reasons.push('decision must be "approve" or "restructure"');
-  }
-  if (parseDecidedBy(d["decided_by"]) === null) {
-    reasons.push(
-      `decided_by must be the canonical serialization of an allowed user/operator actor (<kind>[:<id>]@<channel>, kind \u2208 {user, operator}, channel \u2208 {${DECISION_CHANNELS.join(", ")}}) \u2014 an agent identity can never approve a team (\xA74 user-actor allowlist; nothing outside the grammar validates)`
-    );
-  }
-  if (typeof d["decided_at"] !== "string" || !RFC3339_RE.test(d["decided_at"])) {
-    reasons.push("decided_at must be an RFC3339 timestamp");
-  }
-  if (d["decision"] === "restructure") {
-    if (!Array.isArray(d["restructure_edits"]) || d["restructure_edits"].length === 0) {
-      reasons.push("a restructure decision requires a non-empty restructure_edits array");
-    }
-  } else if (d["restructure_edits"] !== void 0) {
-    reasons.push("restructure_edits is present iff decision=restructure");
-  }
-  const rp = d["resulting_proposal"];
-  if (rp !== null) {
-    if (rp === void 0 || typeof rp !== "object" || Array.isArray(rp) || typeof rp["version"] !== "number" || !isSha256Hex(rp["hash"])) {
-      reasons.push("resulting_proposal must be null or {version: number, hash: sha256}");
-    }
-  }
-  if (d["decision_hash_algorithm"] !== DECISION_HASH_ALGORITHM) {
-    reasons.push(`decision_hash_algorithm is required and must be "${DECISION_HASH_ALGORITHM}"`);
-  }
-  if (d["decision_hash_scope"] !== DECISION_HASH_SCOPE) {
-    reasons.push(`decision_hash_scope is required and must be exactly "${DECISION_HASH_SCOPE}"`);
-  }
-  if (!isSha256Hex(d["decision_hash"])) {
-    reasons.push("decision_hash is required and must be a sha256 hex string");
-  } else if (reasons.length === 0) {
-    const recomputed = selfReferentialHash(d, "decision_hash");
-    if (recomputed !== d["decision_hash"]) {
-      reasons.push("decision_hash mismatch \u2014 the decision artifact was altered after recording; fails closed");
-    }
-  }
-  return { valid: reasons.length === 0, reasons };
-}
-function dispatchGate(proposal, decision) {
-  const proposalVerdict = validateProposal(proposal);
-  if (!proposalVerdict.valid) {
-    return {
-      allowed: false,
-      reason: `proposal is not a valid guild.team_proposal.v2 \u2014 dispatch refused (fails closed): ${proposalVerdict.reasons.join("; ")}`
-    };
-  }
-  if (decision === null || decision === void 0) {
-    return {
-      allowed: false,
-      reason: "no user decision recorded for this proposal \u2014 dispatch refused (Guild never auto-approves; approval requires user confirmation)"
-    };
-  }
-  const decisionVerdict = validateDecision(decision);
-  if (!decisionVerdict.valid) {
-    return {
-      allowed: false,
-      reason: `decision is not a valid guild.team_decision.v1 \u2014 dispatch refused (fails closed): ${decisionVerdict.reasons.join("; ")}`
-    };
-  }
-  if (decision.decision !== "approve") {
-    return {
-      allowed: false,
-      reason: `decision is "${decision.decision}", not an approve \u2014 dispatch requires a current approve decision`
-    };
-  }
-  const p = proposal;
-  if (decision.run_id !== p.run_id || decision.phase !== p.phase) {
-    return {
-      allowed: false,
-      reason: "decision run_id/phase do not bind this proposal's run_id/phase \u2014 a decision for another run or phase never authorizes dispatch"
-    };
-  }
-  const recomputedProposalHash = proposalHashOf(proposal);
-  if (recomputedProposalHash !== decision.proposal_hash) {
-    return {
-      allowed: false,
-      reason: "proposal hash mismatch \u2014 the proposal's recomputed \xA71 hash differs from the approved hash; the prior approval is invalidated and renewed user approval is required"
-    };
-  }
-  return { allowed: true, reason: "current approve decision matches the recomputed proposal hash" };
-}
-provideTeamApprovalPort({ validateProposal, dispatchGate: (proposal, decision) => dispatchGate(proposal, decision) });
-
-// src/domains/teams/compose/team-decision-surface.ts
-init_state();
-init_kernel();
-
-// src/domains/teams/compose/team-schedule.ts
-init_kernel();
-
-// src/domains/teams/compose/team-decision-surface.ts
-var DECISION_VOCABULARY = Object.freeze([
-  "approve",
-  "add",
-  "remove",
-  "substitute",
-  "edit_dependencies",
-  "restructure"
-]);
-
-// src/domains/teams/compose/dispatch-approval.ts
-init_state();
-
-// src/domains/teams/templates/template-schema.ts
-init_kernel();
-var TEMPLATE_SCHEMA_VERSION = "guild.template.v1";
-var TEMPLATE_V1_EXAMPLE = deepFreeze({
-  schema_version: TEMPLATE_SCHEMA_VERSION,
-  id: "cli-tool",
-  specialists: ["architect", "backend", "qa", "doc-writer"],
-  context_questions: [
-    "What is the primary command the tool exposes?",
-    "Who runs it \u2014 humans at a terminal, CI, or both?"
-  ],
-  artifact_skeletons: {
-    explore: {
-      assumptions: ["users live in the terminal", "the tool ships as a single binary"],
-      evidence_needs: ["how many target users prefer a CLI over a GUI"],
-      comparables: ["ripgrep", "fd", "gh"],
-      risks: ["discoverability is lower than a GUI"],
-      recommended_next_step: "draft the command surface and run a 5-user dry-run"
-    },
-    define: {
-      acceptance_criteria: [
-        { id: "AC-1", text: "The tool runs the primary command with zero config." },
-        { id: "AC-2", text: "`--help` documents every flag." }
-      ],
-      user_stories: ["As an operator, I run one command and get the result on stdout."],
-      non_goals: ["No GUI in the first release."],
-      risks: ["flag surface grows unbounded"],
-      affected_surfaces: ["the CLI entrypoint", "argument parsing"],
-      test_implications: ["a golden-output test per subcommand"]
-    }
-  },
-  default_checks: ["unit tests green", "`--help` snapshot matches"],
-  docs_expectations: ["a README with a quickstart", "a man-page / `--help` reference"],
-  release_gates: ["all tests pass", "changelog entry written"]
-});
-
-// src/domains/dispatch/backends/shadow-routing.ts
-init_state();
-
-// src/domains/dispatch/backends/specialist-identity.ts
-var MODEL_TIERS = Object.freeze(["cheap", "mid", "powerful"]);
-var MODEL_TIER_SET = new Set(MODEL_TIERS);
-var TOOL_TO_CAPABILITY = Object.freeze({
-  Read: "read-files",
-  Write: "write-files",
-  Edit: "edit-files",
-  Grep: "search-code",
-  Glob: "find-files",
-  Bash: "run-shell",
-  WebFetch: "fetch-web",
-  WebSearch: "search-web"
-});
-
-// src/domains/dispatch/backends/task-assignment-v2.ts
-init_kernel();
-init_kernel();
-init_state();
-init_config2();
-init_security();
-init_security();
-
-// src/domains/dispatch/communication/artifact-bus.ts
-init_state();
-init_kernel();
-var TOPIC_TYPES = Object.freeze([
-  "handoff",
-  "status",
-  "context",
-  "review",
-  "approval",
-  "heartbeat"
-]);
-var BUS_EVENT_KINDS = Object.freeze([
-  "artifact.published",
-  "artifact.streaming",
-  "artifact.closed",
-  "artifact.retracted"
-]);
-
-// src/domains/dispatch/taskcell/task-cell-artifact-join.ts
-init_kernel();
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-cleanup-check.ts
-init_state();
-init_telemetry();
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-artifact-join.ts
-init_state();
-
-// src/domains/dispatch/communication/station-artifacts.ts
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-artifact-join.ts
-init_state();
-
-// src/domains/dispatch/backends/task-assignment-v2.ts
-init_state();
-
-// src/domains/dispatch/communication/comms-format-lint.ts
-init_kernel();
-init_state();
-var yaml3 = loadYamlApi();
-var HAND_ROLLED_PATTERN_SOURCES = [
-  // (1) content split on triple-dash delimiter
-  {
-    src: String.raw`\.split\s*\(\s*['` + "`" + String.raw`"']---['` + "`" + String.raw`"']\s*\)`,
-    label: "frontmatter delimiter split (hand-rolled frontmatter splitter)"
-  },
-  // (2) startsWith triple-dash
-  {
-    src: String.raw`\.startsWith\s*\(\s*['` + "`" + String.raw`"']---['` + "`" + String.raw`"']\s*\)`,
-    label: "frontmatter boundary check via startsWith (hand-rolled)"
-  },
-  // (3) regex literal of form /^yamlIdentifier: in source code.
-  //     Catches YAML key-extraction regex literals anchored at line start.
-  //     Excludes known URL scheme identifiers (https/http/ftp/file/ws/wss/data/mailto)
-  //     via a named lookahead — distinguishes /^status:\s*/ (warn) from /^https?:\/\//
-  //     (no warn) by checking the identifier itself, not the chars after the colon
-  //     (which are ambiguous because both :\s* and :\/\/ start with : in source).
-  //
-  //     DIGEST-LITERAL EXCLUSION (second lookahead). `sha256:<hex>` is a
-  //     content-address scheme in exactly the sense `data:` and `mailto:` are
-  //     schemes, so a regex that VALIDATES ONE — /^sha256:[0-9a-f]{64}$/ — is a
-  //     value shape check, not a field extractor. It was flagged in
-  //     src/domains/distribution/capability/adoption-migrate.ts (and its test), a file that
-  //     reads its YAML through the shared parseFrontmatter; the report was the
-  //     same false-positive class as the '.md' Markdown case, whose lesson was
-  //     recorded above: do NOT force an idiom-dodging rewrite of a correct check.
-  //
-  //     The exclusion is deliberately NOT "any identifier named sha256". It fires
-  //     only when the algorithm name is followed by `:` and a HEX CHARACTER CLASS
-  //     ([0-9a-f], [0-9a-fA-F], [a-f0-9], …) — i.e. the digest-validator idiom. A
-  //     genuine hand-rolled extractor for a frontmatter key that happens to be
-  //     named `sha256` spells the colon differently (/^sha256:\s*(.*)$/), does not
-  //     match the lookahead, and is still flagged. A class with a non-hex letter
-  //     ([A-Za-z]) is not a hex class and does not qualify either.
-  {
-    src: String.raw`/\^(?!(?:https?|ftp|file|wss?|data|mailto)[:/])` + String.raw`(?!(?:sha(?:1|224|256|384|512)|md5|blake2[bs]|blake3):\[[0-9a-fA-F-]{3,}\])` + String.raw`[A-Za-z_][A-Za-z0-9_-]*:`,
-    label: "line-anchored YAML key regex literal (hand-rolled field extractor)"
-  },
-  // (4a) dynamic per-field extractor — quoted-string caret then string concat:
-  //      new RegExp('^' + key + ':\\s*(.*)$', 'm')
-  //      The quoted-caret then close-quote then plus-sign is the discriminator.
-  {
-    src: String.raw`new\s+RegExp\s*\(\s*['` + "`" + String.raw`"']\^['` + "`" + String.raw`"']\s*\+`,
-    label: "dynamic RegExp('^'+key+...) string-concat (hand-rolled YAML field extractor)"
-  },
-  // (4b) dynamic per-field extractor — template-literal caret form:
-  //      new RegExp(`^${key}:\\s*(.*)$`, 'm')
-  //      The backtick-open then caret is the discriminator.
-  {
-    src: String.raw`new\s+RegExp\s*\(\s*` + "`" + String.raw`\^(?!(?:https?|ftp|file|wss?|data|mailto|tel|urn|blob):)[^` + "`" + String.raw`]*:`,
-    label: "dynamic RegExp(`^${key}:...) template-literal (hand-rolled YAML field extractor)"
-  },
-  // (4c) per-field extractor — single quoted string carrying the whole anchored
-  //      key pattern: new RegExp('^status:\\s*(.*)$', 'm'). The discriminator is a
-  //      quoted caret immediately followed by a YAML identifier + colon. Excludes
-  //      known URL scheme identifiers with the same named lookahead as pattern (3).
-  {
-    src: String.raw`new\s+RegExp\s*\(\s*['` + '"' + String.raw`]\^(?!(?:https?|ftp|file|wss?|data|mailto):)[A-Za-z_][A-Za-z0-9_-]*:`,
-    label: "single-string RegExp('^key:...) anchored key (hand-rolled YAML field extractor)"
-  },
-  // (5) matchAll with a YAML-key pattern — catches BOTH anchored (/^key:/) and
-  //     UNANCHORED (/key:/) forms, mirroring inventory reader #19 (knowledge-links-builder
-  //     collectReflectionEdges uses unanchored matchAll(/source_ref[s]?:\s*(.+)/g)).
-  //     URL schemes excluded two ways: (1) a NAMED-scheme negative lookahead
-  //     (?!(?:https?|ftp|file|wss?|data|mailto):) rejects non-slash schemes like
-  //     mailto:/data: (same mechanism as patterns 3/4c); (2) :(?!\\*\/) rejects any
-  //     remaining slash-scheme (scheme://, incl. source-escaped :\\/\\/).
-  {
-    src: String.raw`matchAll\s*\(\s*/\^?(?!(?:https?|ftp|file|wss?|data|mailto):)([A-Za-z_][A-Za-z0-9_\[\]?-]*):(?!\\*\/)`,
-    label: "matchAll with YAML key pattern anchored or unanchored (hand-rolled multi-value extractor)"
-  },
-  // (6) YAML line-scanner: a variable named 'line' calls indexOf or split with
-  //     a colon as the sole argument — the pattern used in frontmatter key:value loops.
-  {
-    src: String.raw`\bline\b.{0,30}\.(?:indexOf|split)\s*\(\s*['` + "`" + String.raw`"']:['` + "`" + String.raw`"']\s*\)`,
-    label: "line.indexOf/split on colon \u2014 YAML line scanner (hand-rolled)"
-  }
-];
-var HAND_ROLLED_PATTERNS = HAND_ROLLED_PATTERN_SOURCES.map(({ src, label }) => ({
-  pattern: new RegExp(src),
-  label
-}));
-
-// src/domains/dispatch/communication/lane-liveness.ts
-init_state();
-var DEFAULT_HEARTBEAT_TIMEOUT_MS2 = 10 * 60 * 1e3;
-var MAX_RECEIPT_BYTES = 512 * 1024;
-
-// src/domains/dispatch/communication/progress-ledger.ts
-init_kernel();
-init_kernel();
-init_state();
-var PROGRESS_LEDGER_SCHEMA = "guild.progress_ledger.v1";
-var DONE_WHEN_ORACLE_KINDS = frozenList([
-  /** The adapter's inner verify hook (native | wrapped | skip-recorded). */
-  "verify.after_edit",
-  /** A named check the project already defines (lint id, test id, script id). */
-  "named_check",
-  /** An exact command that must exit 0. */
-  "command",
-  /** A file the assignment's scope says must exist after the lane runs. */
-  "artifact_exists",
-  /** An upstream `guild.handoff_acceptance.v1` record that must be durable. */
-  "acceptance_record"
-]);
-var LEDGER_ITEM_STATES = frozenList([
-  "pending",
-  "running",
-  "pass",
-  "fail",
-  "skip-recorded"
-]);
-var CELL_LAST_FAILURES = frozenList([
-  "retry",
-  "replan",
-  "escalate",
-  "skip-recorded"
-]);
-var PROGRESS_LEDGER_CONTRACT = deepFreeze({
-  schema: PROGRESS_LEDGER_SCHEMA,
-  oracle_kinds: DONE_WHEN_ORACLE_KINDS,
-  item_states: LEDGER_ITEM_STATES,
-  last_failures: CELL_LAST_FAILURES
-});
-var EXECUTABLE_ORACLE_KINDS = frozenList(["command", "artifact_exists", "acceptance_record"]);
-
-// src/domains/dispatch/communication/review-invocation.ts
-var INVOCATION_ADAPTER_JOIN_FIELDS = Object.freeze([
-  "exit",
-  "reviewer_family",
-  "author_family",
-  "independence",
-  "served_model",
-  "started_at",
-  "finished_at"
-]);
-
-// src/domains/dispatch/taskcell/principal-provider.ts
-var WORKER_TRUST_POLICIES = Object.freeze(["cooperative_local", "isolated_worker"]);
-var COOPERATIVE_LOCAL_PROVIDER = Object.freeze({
-  id: "cooperative_local",
-  worker_trust_policy: "cooperative_local",
-  mode: "cooperative_same_uid",
-  operatorUid: () => typeof process.getuid === "function" ? process.getuid() : -1,
-  workerUid: () => typeof process.getuid === "function" ? process.getuid() : -1,
-  // cooperative_local never satisfies isolated_worker; nothing upgrades it.
-  satisfies: (required) => required === "cooperative_local"
-});
-
-// src/domains/dispatch/taskcell/reaping.ts
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-acceptance.ts
-init_kernel();
-init_kernel();
-init_state();
-init_state();
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-controller-support.ts
-init_kernel();
-init_state();
-init_config2();
-init_kernel();
-init_security();
-init_state();
-init_telemetry();
-init_state();
-var REQUIRED_INDEPENDENCE = Object.freeze({ reviewer_cross_host: "cross_family" });
-
-// src/domains/dispatch/taskcell/task-cell-controller.ts
-init_kernel();
-init_state();
-init_security();
-
-// src/domains/dispatch/taskcell/task-cell-runtime.ts
-init_telemetry();
-init_kernel();
-init_state();
-init_security();
-init_security();
-init_security();
-init_state();
-var IN_SESSION_PORT = Object.freeze({
-  mode: "degraded",
-  losses: Object.freeze([
-    "no_isolation: lead_only binds the parent session; no worker process, no transport"
-  ]),
-  isAvailable: () => true,
-  spawn: () => ({ ok: true, reason: null }),
-  ready: () => ({ ok: true, reason: null }),
-  notifyAssignment: () => ({ ok: true, reason: null }),
-  terminate: () => ({ ok: true, reason: null })
-});
-
-// src/domains/dispatch/taskcell/task-cell-controller.ts
-init_config2();
-init_kernel();
-init_state();
-init_state();
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-host-conformance.ts
-init_telemetry();
-init_kernel();
-init_state();
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-launch-plan.ts
-init_state();
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-scale-audit.ts
-init_kernel();
-init_state();
-
-// src/domains/dispatch/taskcell/task-cell-telemetry-reconcile.ts
-init_telemetry();
-init_kernel();
-init_state();
-init_state();
-
-// src/domains/dispatch/taskcell/tool-run.ts
-init_config2();
-init_security();
-init_state();
-
-// src/domains/dispatch/taskcell/tool-admission.ts
-init_kernel();
-init_state();
-
-// src/domains/dispatch/taskcell/tool-run.ts
-init_state();
-init_state();
-
-// src/domains/dispatch/communication/bus-emit.ts
-init_state();
-
-// src/domains/dispatch/communication/task-completed-notice.ts
 var fs19 = __toESM(require("node:fs"));
-init_state();
-init_security();
-init_security();
-init_state();
-init_state();
-var MAX_SMALL_FILE_BYTES = 64 * 1024;
-var O_NOFOLLOW = fs19.constants.O_NOFOLLOW ?? 0;
-var O_NONBLOCK = fs19.constants.O_NONBLOCK ?? 0;
-
-// src/domains/dispatch/communication/dispatch-attribution.ts
-init_state();
-
-// src/domains/dispatch/backends/backend-degradation.ts
-init_state();
+var path31 = __toESM(require("node:path"));
 init_config2();
-init_state();
-var DEFAULT_BLOCK_UNMARKED_LANES = DEFAULTS.defaults.dispatch.block_unmarked_lanes;
-var DEFAULT_BACKEND_GUARD_GRACE_MS = 3 * 60 * 60 * 1e3;
-
-// src/domains/dispatch/backends/tier-dispatch.ts
-init_security();
-init_state();
-init_config2();
-
-// src/domains/dispatch/backends/inline-specialist-identity.ts
-init_state();
-
-// src/domains/review/receipts/result-contracts.ts
 init_kernel();
-var EXISTING_CONTRACTS = deepFreeze([
-  {
-    wire_schema_version: "guild.handoff.v2",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
-    purpose: "Specialist lane result (dispatch envelope).",
-    live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" }
-  },
-  {
-    wire_schema_version: "review_result.v1",
-    // NOTE: no `guild.` prefix (correction #1).
-    status: "exists",
-    validator_kind: "lenient",
-    source_path: "plugin/src/runtime/cli/verify-gate-pass.ts",
-    // correction #2.
-    purpose: "Advisory/adversarial review result (gate-pass binding).",
-    live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" }
-  },
-  {
-    wire_schema_version: "guild.phase_result.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Phase close summary and gate predicate.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.permission_receipt.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Requested/selected host mode and gate policy.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.host_event.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Normalized hook/tool/session event.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.qa_result.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Test matrix execution, gaps, failures, release predicate.",
-    legacy_only: true
-  }
-]);
-var DEFERRED_CONTRACTS = Object.freeze([]);
-var RESULT_CONTRACTS = Object.freeze([
-  ...EXISTING_CONTRACTS,
-  ...DEFERRED_CONTRACTS
-]);
-var PHASE1_NORMALIZER_TARGETS = sealSet(
-  EXISTING_CONTRACTS.filter((c) => c.live_caller !== void 0 && c.legacy_only !== true).map((c) => c.wire_schema_version),
-  "PHASE1_NORMALIZER_TARGETS"
-);
-
-// src/domains/review/receipts/review-pairing.ts
+init_kernel();
+init_telemetry();
 init_config2();
 init_config2();
-
-// src/domains/review/receipts/review-progress.ts
-var REVIEW_PROGRESS_STATES = Object.freeze([
-  "launched",
-  "running",
-  "heartbeat",
-  "activity",
-  "no_output",
-  "reviewer_error",
-  "tool_error",
-  "cancelled",
-  "skipped",
-  "succeeded"
-]);
-var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
-
-// src/domains/distribution/capability/migration-evidence-support.ts
+init_state();
 init_kernel();
 init_state();
 init_security();
@@ -19162,7 +17398,7 @@ var MIGRATION_RUN_BASELINE_SCHEMA = "guild.capability_run_baseline.v1";
 var MIGRATION_BOUNDARY_EVIDENCE_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/migration-boundaries`;
 var SHA256 = /^[0-9a-f]{64}$/;
 var RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
-function sha2565(bytes) {
+function sha2564(bytes) {
   return (0, import_node_crypto.createHash)("sha256").update(bytes).digest("hex");
 }
 function plainRecord(value) {
@@ -19222,15 +17458,15 @@ function migrationRunStartSnapshot(bytes, runId, startedAt) {
   return validateMigrationRunBaseline({ ...record, schema_version: MIGRATION_RUN_BASELINE_SCHEMA })?.run_id === runId && record.run_started_at === startedAt ? validateMigrationRunBaseline({ ...record, schema_version: MIGRATION_RUN_BASELINE_SCHEMA }) : null;
 }
 function readEvidenceFile(projectRoot, relativePath) {
-  const root = fs20.realpathSync(projectRoot);
-  const checked = checkContained(root, path32.join(root, relativePath), { policy: "physical", requireRegularFileLeaf: true });
+  const root = fs19.realpathSync(projectRoot);
+  const checked = checkContained(root, path31.join(root, relativePath), { policy: "physical", requireRegularFileLeaf: true });
   if (isRefused(checked)) throw new Error(`migration evidence ref refused [${checked.code}]: ${relativePath}`);
-  const descriptor = fs20.openSync(checked.realPath, fs20.constants.O_RDONLY | fs20.constants.O_NOFOLLOW);
+  const descriptor = fs19.openSync(checked.realPath, fs19.constants.O_RDONLY | fs19.constants.O_NOFOLLOW);
   try {
-    if (!fs20.fstatSync(descriptor).isFile()) throw new Error(`migration evidence is not a regular file: ${relativePath}`);
-    return fs20.readFileSync(descriptor);
+    if (!fs19.fstatSync(descriptor).isFile()) throw new Error(`migration evidence is not a regular file: ${relativePath}`);
+    return fs19.readFileSync(descriptor);
   } finally {
-    fs20.closeSync(descriptor);
+    fs19.closeSync(descriptor);
   }
 }
 var COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
@@ -19249,8 +17485,8 @@ function profileBaselineFromMigrationRunBaseline(value) {
   });
 }
 function receiptPaths(projectRoot, runId) {
-  const root = path33.join(durableGuildDir(fs21.realpathSync(projectRoot)), "runs", runId, "receipts");
-  return { journal: path33.join(root, "journal.jsonl"), checkpoint: path33.join(root, "checkpoint.json") };
+  const root = path32.join(durableGuildDir(fs20.realpathSync(projectRoot)), "runs", runId, "receipts");
+  return { journal: path32.join(root, "journal.jsonl"), checkpoint: path32.join(root, "checkpoint.json") };
 }
 function requireLifecycleStartReceipt(paths, runId, startedAt, snapshotHash) {
   const scan = scanReceiptJournal(paths.journal);
@@ -19325,15 +17561,15 @@ function captureMigrationRunBaseline(options) {
   const runStartedAt = runManifest.started_at;
   if (!runManifest.capability_start_snapshot_sha256) throw new Error("migration baseline requires a run-start transaction snapshot binding");
   const startSnapshotBytes = readEvidenceFile(options.projectRoot, `${GUILD_DIR_NAME}/runs/${options.runId}/capability/run-start-snapshot.json`);
-  if (sha2565(startSnapshotBytes) !== runManifest.capability_start_snapshot_sha256) throw new Error("migration run-start transaction snapshot hash does not match the start manifest");
+  if (sha2564(startSnapshotBytes) !== runManifest.capability_start_snapshot_sha256) throw new Error("migration run-start transaction snapshot hash does not match the start manifest");
   const startSnapshot = migrationRunStartSnapshot(startSnapshotBytes, options.runId, runStartedAt);
   if (!startSnapshot) throw new Error("migration run-start transaction snapshot is invalid or detached");
   const boundRoot = baselineBinding(options.projectRoot);
   if (!boundRoot || startSnapshot.bound_root !== boundRoot) throw new Error("migration baseline could not bind the run-start snapshot to this project root");
   const relativePath = `${GUILD_DIR_NAME}/runs/${options.runId}/capability/run-start-baseline.json`;
   const pendingRelativePath = `${GUILD_DIR_NAME}/runs/${options.runId}/capability/run-start-baseline.pending.json`;
-  const destination = path33.join(fs21.realpathSync(options.projectRoot), relativePath);
-  const pendingDestination = path33.join(fs21.realpathSync(options.projectRoot), pendingRelativePath);
+  const destination = path32.join(fs20.realpathSync(options.projectRoot), relativePath);
+  const pendingDestination = path32.join(fs20.realpathSync(options.projectRoot), pendingRelativePath);
   const paths = receiptPaths(options.projectRoot, options.runId);
   requireLifecycleStartReceipt(paths, options.runId, runStartedAt, runManifest.capability_start_snapshot_sha256);
   const operationId = `capability-baseline:${options.runId}`;
@@ -19367,7 +17603,7 @@ function captureMigrationRunBaseline(options) {
 `);
     source = priorReceipts.length === 1 ? "receipt" : "new";
   }
-  const baselineHash = `sha256:${sha2565(baselineBytes)}`;
+  const baselineHash = `sha256:${sha2564(baselineBytes)}`;
   if (priorReceipts.length === 1 && priorReceipts[0].output_hash !== baselineHash) {
     throw new Error("migration baseline receipt landed but the capability trees changed before baseline publication");
   }
@@ -19412,7 +17648,7 @@ function captureMigrationRunBaseline(options) {
     }
   }
   try {
-    fs21.unlinkSync(pendingDestination);
+    fs20.unlinkSync(pendingDestination);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }

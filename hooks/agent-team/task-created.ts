@@ -40,7 +40,7 @@
  *     | CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 npx tsx hooks/agent-team/task-created.ts
  */
 
-import { defineHook, hookExit, kernelStdin } from "../lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";

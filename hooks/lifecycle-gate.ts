@@ -49,7 +49,7 @@
  * Runner:  bundled to dist/lifecycle-gate.js via esbuild (hooks/package.json).
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { evaluateCloseGate, evaluateLifecycleGate } from "../src/runtime/hooks/lifecycle-gate.js";
 import { buildAdditionalContextEnvelope, resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";

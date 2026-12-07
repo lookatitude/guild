@@ -60,7 +60,7 @@ import {
 } from "../../src/domains/teams/index";
 import { composeProposal, writeProposal } from "../../src/domains/teams/index";
 import { recordDecision, writeDecision } from "../../src/domains/teams/index";
-import { canonicalYaml } from "../../src/domains/teams";
+import { canonicalYaml } from "../../src/domains/kernel";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 

@@ -54,7 +54,7 @@
  * Runner: bundled to dist/run-trace-close.js via esbuild (hooks/package.json).
  */
 
-import { defineHook, hookExit } from "./lib/hook-io.js";
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { resolveRunIdForTrace } from "../src/runtime/hooks/run-trace.js";
 // #277: the close path is shared with the `run-trace close` CLI.
@@ -63,7 +63,7 @@ import { closeAtTurnEnd } from "../src/runtime/hooks/run-close.js";
 // the shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so
 // the run_closed trace behavior is preserved byte-for-byte.
 import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
-import { readHookStdin } from "./lib/hook-io.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 

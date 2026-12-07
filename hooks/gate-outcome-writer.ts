@@ -26,7 +26,7 @@
  * Exit:    Always 0.
  */
 
-import { defineHook, hookExit, kernelStdin, rememberStandalonePayload } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin, rememberStandalonePayload } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveGuildRoot } from "../src/domains/state/index.js";

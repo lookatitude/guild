@@ -9,7 +9,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { createRunLifecycle, withStableLock, type RunLifecycleEnv, type StartRunOpts } from "../../lifecycle";
+import { createRunLifecycle, type RunLifecycleEnv, type StartRunOpts } from "../../lifecycle";
+import { withStableLock } from "../../state";
 import { createGuildStorage, type GuildStorage } from "../../state";
 import { contentDigest, readRetrievalLedger } from "./retrieval-ledger";
 import {

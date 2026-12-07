@@ -44,7 +44,7 @@
  * Runner:  bundled to dist/session-reanchor.js via esbuild (hooks/package.json).
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { isWorkerInvocation } from "../src/domains/telemetry/index.js";
 import {

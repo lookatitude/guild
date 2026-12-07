@@ -163,7 +163,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   // the canonical DEFAULTS tree the guard now sources its fallback from.
   "src/domains/dispatch/backends/backend-degradation.ts",
   "hooks/pre-tool-use.ts",
-  "hooks/lib/__tests__/block-unmarked-lanes-config.test.ts",
+  "src/domains/dispatch/backends/block-unmarked-lanes-config.test.ts",
   // The #56 guard's REAL-hook-path suite, extended with the #93 config-driven
   // deny/allow cases (codex round-1 P2: the unit tests proved the resolution
   // rules but nothing proved the hook wired them to a decision).
@@ -189,7 +189,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/dist/capture-telemetry.js",
   "hooks/dist/comms-format-lint.js",
   "src/runtime/hooks/run-trace.ts",
-  "hooks/lib/compatibility-skill-guard.ts",
+  "src/runtime/hooks/compatibility-skill-guard.ts",
   "hooks/maybe-reflect.ts",
   "hooks/post-tool-use.ts",
   "hooks/run-trace-close.ts",
@@ -298,14 +298,14 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/agent-team/__tests__/task-completed-context-compliance.test.ts",
   "hooks/agent-team/__tests__/task-created.test.ts",
   "src/domains/lifecycle/runs/record/context-compliance.test.ts",
-  "hooks/lib/__tests__/g3-marker-blockable.test.ts",
+  "src/domains/dispatch/backends/g3-marker-blockable.test.ts",
   "src/domains/lifecycle/runs/record/heartbeat.test.ts",
   "src/domains/telemetry/capture/lane-attribution.test.ts",
   "src/domains/lifecycle/runs/record/run-date.test.ts",
   "src/domains/state/workspace/self-build.test.ts",
   "src/domains/dispatch/backends/tier-dispatch.test.ts",
-  "hooks/lib/__tests__/tool-turn-bound.test.ts",
-  "hooks/lib/__tests__/trace-v2.test.ts",
+  "src/runtime/hooks/tool-turn-bound.test.ts",
+  "src/domains/telemetry/trace/trace-v2.test.ts",
   "hooks/lib/v1.4/__tests__/append-trace-v2.test.ts",
   "hooks/lib/v1.4/__tests__/log-jsonl-split-parity.test.ts",
   // plugin-layout-reshape T16F: the knowledge domain's recall CLI gained the KTD50

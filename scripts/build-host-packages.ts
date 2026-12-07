@@ -139,7 +139,6 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
 ] as const);
 
 const RECURSIVE_TRACKED_BUILD_INPUTS = Object.freeze([
-  "hooks/lib",
   "src",
   "templates",
 ] as const);

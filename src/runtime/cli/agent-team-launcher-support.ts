@@ -43,6 +43,7 @@ import { recordRungLosses, rungLossesAsRecordedLosses } from "../../domains/disp
 import { resolvePluginRoot } from "../../domains/kernel";
 import { durableGuildDir } from "../../domains/state";
 import { writeTeamResult } from "../../domains/dispatch";
+import { GUILD_DIR_NAME } from "../../domains/state";
 
 export interface TerminalSubstantiveReconciliation {
   readonly attempted: number;
@@ -1283,7 +1284,7 @@ export function emitTaskCellsV2(
     const assignmentWrittenAt = new Date(Math.max(Date.now(), compatibilityRecordedAtMillis + 1)).toISOString();
     const tools = s.capability_scope ?? [];
     // Fresh, per-TASK context pointer — never shared across a specialist's tasks (D3).
-    const contextRef = path.join(".guild", "context", runId, `${s.name}-${logicalTaskId}.md`);
+    const contextRef = path.join(GUILD_DIR_NAME, "context", runId, `${s.name}-${logicalTaskId}.md`);
     const cell = buildTaskCell({
         runId,
         logicalTaskId,
@@ -1650,7 +1651,7 @@ export function buildLaunchTeamResult(
   lanes: readonly TaskCellLaunchLane[],
 ): ReturnType<typeof buildStationTaskCellResult> {
   const station = phaseFromTeamPath(teamPath) ?? "build";
-  const planRef = path.join(".guild", "runs", runId, "team-plan", `${station}.json`);
+  const planRef = path.join(GUILD_DIR_NAME, "runs", runId, "team-plan", `${station}.json`);
   return buildStationTaskCellResult(station, planRef, lanes);
 }
 

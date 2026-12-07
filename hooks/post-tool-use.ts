@@ -23,15 +23,15 @@
  * Exit:    Always 0 — telemetry must not block.
  */
 
-import { defineHook, hookExit } from "./lib/hook-io.js";
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { readScalarField } from "../src/domains/state/index";
-import type { ToolCallEvent, ToolCallTool } from "../src/domains/lifecycle/index.js";
+import type { ToolCallEvent, ToolCallTool } from "../src/domains/telemetry/index.js";
 import type { SidecarMatchKey } from "../src/domains/telemetry/index.js";
-import type * as LogJsonl from "../src/domains/lifecycle/index.js";
+import type * as LogJsonl from "../src/domains/telemetry/index.js";
 import { isSafeLaneId, isSafeRunId } from "../src/domains/kernel";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header + contract-map §B-post.
@@ -72,10 +72,10 @@ import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 import {
   VERIFY_CHECKS_FILENAME,
   startVerifyAfterEdit,
-} from "./lib/verify-after-edit.js";
+} from "../src/runtime/hooks/verify-after-edit.js";
 // T10 (KTD26): tool results crossing into T1/T0 are capped at 2000 tokens with
 // the full bytes on disk.
-import { truncateToolResultForParent } from "./lib/tool-result-truncate.js";
+import { truncateToolResultForParent } from "../src/runtime/hooks/tool-result-truncate.js";
 // T10 rework (KTD28 P2): a skip-recorded compaction rung has no PreCompact, so
 // the tool path keeps its disk snapshot current on a bounded cadence.
 import type * as CompactionRehydrate from "../src/runtime/hooks/compaction-rehydrate.js";
@@ -83,7 +83,7 @@ import type * as CompactionRehydrate from "../src/runtime/hooks/compaction-rehyd
 // shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so the
 // PostToolUse behavior is preserved byte-for-byte.
 import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
-import { readHookStdin } from "./lib/hook-io.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
 import * as crypto from "node:crypto";
 import type { GuildTraceAnalysisV2 } from "../src/domains/telemetry/index.js";
 import type * as TelemetryApi from "../src/domains/telemetry/index.js";
@@ -98,7 +98,7 @@ import type * as LifecycleApi from "../src/domains/lifecycle";
 // Lazy: the after-edit check child starts before these load, so their module
 // graphs (lifecycle above all) initialize while the child runs (KTD29, 250ms).
 /* eslint-disable @typescript-eslint/no-require-imports */
-const logJsonl = (): typeof LogJsonl => require("../src/domains/lifecycle/index.js") as typeof LogJsonl;
+const logJsonl = (): typeof LogJsonl => require("../src/domains/telemetry/index.js") as typeof LogJsonl;
 const compaction = (): typeof CompactionRehydrate =>
   require("../src/runtime/hooks/compaction-rehydrate.js") as typeof CompactionRehydrate;
 const telemetry = (): typeof TelemetryApi => require("../src/domains/telemetry/index.js") as typeof TelemetryApi;

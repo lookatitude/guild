@@ -35,7 +35,7 @@ import {
   type BindingRejectReason,
 } from "../../domains/lifecycle";
 import { isWorkerProcess, resolveCurrentRun, resolveSessionAuthority } from "../../domains/lifecycle";
-import { currentHookSessionKey } from "../../../hooks/lib/hook-io.js";
+import { currentHookSessionKey } from "./hook-io.js";
 
 export type { BindingRejectReason } from "../../domains/lifecycle";
 

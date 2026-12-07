@@ -3242,7 +3242,7 @@ var KTD29_DEEP_IMPORTS = sealMap(
     // distribution move: the distribution barrel carries the release-conformance
     // evaluators, which must stay out of these bundles.
     ["hooks/update-check.ts", ["distribution/package/update-check"]],
-    ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+    ["src/runtime/hooks/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
     ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
     // The adapters barrel keeps the concrete per-host adapters out of every registry
     // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
@@ -7594,7 +7594,7 @@ var DEFAULTS = deepFreeze({
     // internal runtime imports so core settings code can load it before the
     // host-runtime layer). The literal key set below IS the full 16-id HOST_IDS
     // roster (host-registry-schema.ts) enumerated by hand; a test
-    // (scripts/lib/config-defaults-tiers-host-ids.test.ts) asserts the two
+    // (src/domains/config/settings/config-defaults-tiers-host-ids.test.ts) asserts the two
     // stay in sync so this can never silently drift again the way it had (7 of
     // 16 hosts were missing a slot before this fix). Only claude-code-cli has a
     // non-null model — every other host's registry row carries `models.<tier>.model:
@@ -9807,55 +9807,6 @@ var ADOPTION_RESOLUTIONS = Object.freeze([
   "ambiguous"
 ]);
 
-// src/domains/config/capability/candidate-surface.ts
-var path18 = __toESM(require("path"));
-
-// src/domains/config/capability/project-capability-profile.ts
-var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
-var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
-var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
-var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
-var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
-var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
-var CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
-var EVIDENCE_SOURCES = Object.freeze([
-  "codebase_map",
-  "knowledge_graph",
-  "run",
-  "reflection",
-  "roster"
-]);
-var EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
-var MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
-var MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
-var HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
-var HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
-var MAX_PROFILE_BYTES = 256 * 1024;
-
-// src/domains/config/capability/candidate-surface.ts
-var RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
-var PROFILE_LEAF = path18.join("capability", "profile.json");
-var PROFILE_MAX_BYTES = 256 * 1024;
-var EMPTY_REASONS = Object.freeze([
-  "no_runs_directory",
-  "no_profile_found",
-  "profile_invalid",
-  "profile_too_large",
-  "invalid_options",
-  "profile_has_no_candidates",
-  "all_candidates_satisfied"
-]);
-var EMPTY_TEXT = Object.freeze({
-  no_runs_directory: "no runs yet \u2014 capability profiling has not run",
-  no_profile_found: "no capability profile emitted yet (run /guild:learn)",
-  profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
-  profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
-  invalid_options: "the surfacing options were malformed \u2014 nothing was read",
-  profile_has_no_candidates: "profiled, no candidates proposed",
-  all_candidates_satisfied: "all proposed candidates already exist in the roster"
-});
-
 // src/domains/config/capability/context-manager-contract.ts
 var CONTEXT_MANAGER_TOOLS = Object.freeze([
   "Read",
@@ -9929,6 +9880,55 @@ var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
 
 // src/domains/config/capability/profile-emit.ts
 var import_crypto = require("crypto");
+
+// src/domains/config/capability/project-capability-profile.ts
+var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+var CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+var EVIDENCE_SOURCES = Object.freeze([
+  "codebase_map",
+  "knowledge_graph",
+  "run",
+  "reflection",
+  "roster"
+]);
+var EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+var MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+var MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+var HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+var HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+var MAX_PROFILE_BYTES = 256 * 1024;
+
+// src/domains/config/capability/candidate-surface.ts
+var path18 = __toESM(require("path"));
+var RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+var PROFILE_LEAF = path18.join("capability", "profile.json");
+var PROFILE_MAX_BYTES = 256 * 1024;
+var EMPTY_REASONS = Object.freeze([
+  "no_runs_directory",
+  "no_profile_found",
+  "profile_invalid",
+  "profile_too_large",
+  "invalid_options",
+  "profile_has_no_candidates",
+  "all_candidates_satisfied"
+]);
+var EMPTY_TEXT = Object.freeze({
+  no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+  no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+  profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+  profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+  invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+  profile_has_no_candidates: "profiled, no candidates proposed",
+  all_candidates_satisfied: "all proposed candidates already exist in the roster"
+});
+
+// src/domains/config/capability/profile-emit.ts
 var HASHED_TREES = Object.freeze([
   GUILD_DIR_NAME + "/agents",
   GUILD_DIR_NAME + "/skills"

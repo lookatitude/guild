@@ -10,9 +10,6 @@
 
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
 
-// The canonical-YAML hasher lives in kernel; re-exported so the teams surface keeps it.
-export { canonicalYaml, selfReferentialHash } from "../kernel";
-
 // ── roster ──
 export {
   AUGMENTING_AGENT_IDS,

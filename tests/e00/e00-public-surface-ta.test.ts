@@ -56,16 +56,8 @@ import type {
   RuntimeReconciliation,
   WorkerTrustPolicy,
 } from "../../src/domains/dispatch";
-import {
-  INVOCATION_ADAPTER_JOIN_FIELDS as review_INVOCATION_ADAPTER_JOIN_FIELDS,
-  REVIEW_INVOCATION_SCHEMA as review_REVIEW_INVOCATION_SCHEMA,
-} from "../../src/domains/review";
-import type {
-  FileRefV1,
-  ReviewFindingV1,
-  ReviewInvocationV1,
-  ReviewResultV1,
-} from "../../src/domains/review";
+import { INVOCATION_ADAPTER_JOIN_FIELDS as review_INVOCATION_ADAPTER_JOIN_FIELDS, REVIEW_INVOCATION_SCHEMA as review_REVIEW_INVOCATION_SCHEMA } from "../../src/domains/dispatch";
+import type { FileRefV1, ReviewFindingV1, ReviewInvocationV1, ReviewResultV1 } from "../../src/domains/dispatch";
 import {
   assertManagedBudgetAdmission as lifecycle_assertManagedBudgetAdmission,
   markManagedAttemptUncertain as lifecycle_markManagedAttemptUncertain,

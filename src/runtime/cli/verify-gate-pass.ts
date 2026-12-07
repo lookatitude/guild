@@ -48,18 +48,13 @@
  */
 
 import * as fs from "node:fs";
-import { evaluateGatePass } from "../../domains/review";
+import { evaluateGatePass } from "../../domains/dispatch";
 import { ensureStorageLayout } from "../../domains/state/index";
-export { parseReviewResult, type ReviewResultMinimal } from "../../domains/review";
+export { parseReviewResult, type ReviewResultMinimal } from "../../domains/dispatch";
 
 // The pure evaluator lives in src/domains/dispatch/communication/review-gate-pass.ts; this
 // CLI is a behavior-preserving shim over it (same flags, stdout JSON and exits).
-export {
-  evaluateGatePass,
-  sha256Hex,
-  type GatePassConditions,
-  type GatePassVerdict,
-} from "../../domains/review";
+export { evaluateGatePass, sha256Hex, type GatePassConditions, type GatePassVerdict } from "../../domains/dispatch";
 
 // ── Arg parsing (pure, testable) ─────────────────────────────────────────────
 

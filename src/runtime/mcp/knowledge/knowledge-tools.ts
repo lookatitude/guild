@@ -28,6 +28,7 @@ import {
 } from "../../../domains/knowledge";
 import { createIdleMerger, type IdleMerger } from "./idle-merge";
 import { createGuildStorage, LAYOUT_3_ACTIVATION, layout3Active, layout3InactiveReason, type LayoutActivation } from "../../../domains/state";
+import { GUILD_DIR_NAME } from "../../../domains/state";
 
 const RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const ATTR_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -274,7 +275,7 @@ export function registerKnowledgeTools(server: McpServer, opts: KnowledgeToolOpt
     "knowledge_propose",
     {
       title: "Propose knowledge",
-      description: "Write a candidate under .guild/knowledge/candidates/. It is found at once with include_candidates and never by a default query; a person promotes it.",
+      description: `Write a candidate under ${GUILD_DIR_NAME}/knowledge/candidates/. It is found at once with include_candidates and never by a default query; a person promotes it.`,
       inputSchema: {
         title: z.string().min(1),
         body: z.string().min(1),

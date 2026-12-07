@@ -324,10 +324,6 @@ export {
 // W01-W03: the compiler and phase-composition names consumed outside the domain.
 export { COMPONENT_DEFINITION_SEGMENT, compileAttachedComponent, createComponentRegistry, loadComponentRegistry } from "./workflows/components/workflow-component-compiler";
 export { PHASE_BINDING_PREFIX, QA_POLICY_SCHEMA_VERSION, composePhase, loadPhaseCompositionInputs, phaseBinding } from "./workflows/components/phase-composition";
-// U-TIER (T08 rework-r2): the per-run stable lock. Exported so the dispatch
-// instance cap can make "count the run's slots" and "claim one" a single atomic
-// step rather than an observation followed by a hopeful write.
-export { LOCK_HOLDER_SCHEMA, type WithStableLockOpts, breakFilePath, clearReportedLock, clearStaleExclusionSentinel, exclusionSentinelPath, initStableLockfile, inspectExclusion, stableLockPath, withStableLock, withStableLockAsync } from "../state";
 // Authority channel: session state, session tokens, and the run-write helper.
 // Only the names used outside the domain are published here.
 export {
@@ -403,63 +399,6 @@ export {
   routeAtPersistedCursor,
   type T0DrainOutcome,
 } from "./runs/queue/t0-queue";
-// T09 (KTD38): the KTD16 JSONL append path. The four additive work-loop kinds
-// (harvest / redirect / CAS / curator) ride the EXISTING run log, so the
-// knowledge domain reaches the writer through this index — there is no third
-// JSONL and no second writer.
-export {
-  appendEvent,
-  type AppendOptions,
-  archiveDir,
-  archivePath,
-  assertSafeLaneId,
-  assertSafeRunId,
-  type AssumptionLoggedEvent,
-  type CasEvent,
-  type CodexReviewRoundEvent,
-  type CuratorEvent,
-  type EscalationEvent,
-  EVENT_TYPES,
-  type GateDecisionEvent,
-  type HarvestEvent,
-  HOOK_EVENT_NAMES,
-  type HookEvent,
-  type HookEventName,
-  isSafeLaneId,
-  isSafeRunId,
-  type JsonlEvent,
-  LANE_ID_RE,
-  laneFallbackPath,
-  listArchives,
-  liveLogPath,
-  lockfileInode,
-  lockfileSize,
-  lockPath,
-  type LoopLayer,
-  type LoopRoundEndEvent,
-  type LoopRoundStartEvent,
-  nextRotationIndex,
-  type Phase,
-  type PhaseEndEvent,
-  type PhaseStartEvent,
-  readAllEvents,
-  type ReadAllOptions,
-  readArchive,
-  type ReadSkipRecord,
-  type RedirectEvent,
-  rotate,
-  ROTATION_THRESHOLD_BYTES,
-  RUN_ID_RE,
-  sidecarPath,
-  snapshotLiveLog,
-  type SpecialistDispatchEvent,
-  type SpecialistReceiptEvent,
-  summaryPath,
-  TOOL_CALL_TOOL_VALUES,
-  type ToolCallEvent,
-  type ToolCallTool,
-  validateEventIds,
-} from "../telemetry";
 
 // ── from src/modules/documents ──────────────────────────────────────────
 /**

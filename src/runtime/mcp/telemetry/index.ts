@@ -43,6 +43,7 @@ import { ensureStorageLayout } from "../../../domains/state";
 import { durableGuildDir, listRunDirs, locateRunDir } from "../../../domains/state";
 import { runStateOf } from "../../../domains/lifecycle";
 import { protectFields, RECALL_INTEGRITY_DIRECTIVE } from "../../../domains/knowledge/index";
+import { GUILD_DIR_NAME } from "../../../domains/state";
 
 // ─── Types ───────────────────────────────────────────────────────────────
 
@@ -740,12 +741,12 @@ export function buildServer(): McpServer {
     { name: "guild-telemetry", version: "0.1.0" },
     {
       instructions: NO_CWD_FALLBACK
-        ? "Read-only structured query over .guild/runs/. IMPORTANT: this server was " +
+        ? `Read-only structured query over ${GUILD_DIR_NAME}/runs/. IMPORTANT: this server was ` +
           "launched OUTSIDE the consuming project, so it has no default root. You MUST " +
           "pass `cwd` (absolute path of the project root) on EVERY tool call, or set " +
           "GUILD_TELEMETRY_CWD. Calls without it fail. Use trace_list_runs first to " +
           "discover run ids, then trace_summary, trace_query, or trace_cost_rollup."
-        : "Read-only structured query over .guild/runs/. Reads each run's " +
+        : `Read-only structured query over ${GUILD_DIR_NAME}/runs/. Reads each run's ` +
           "logs/v1.4-events.jsonl (falls back to legacy events.ndjson). Use " +
           "trace_list_runs first to discover run ids, then trace_summary, " +
           "trace_query, or trace_cost_rollup (token usage by tier/model/specialist). " +
@@ -885,7 +886,7 @@ export function buildServer(): McpServer {
     {
       title: "List Guild runs",
       description:
-        "List known runs under .guild/runs/ (live and archived) with event count, date range " +
+        `List known runs under ${GUILD_DIR_NAME}/runs/ (live and archived) with event count, date range ` +
         "and effective state (active, stale, parked, abandoned, continued, reconciled, finished, archived). " +
         "Filter by `since` (ISO date) to narrow to recent runs.",
       inputSchema: {

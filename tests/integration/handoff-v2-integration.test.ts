@@ -24,13 +24,7 @@
  */
 
 import { describe, test, expect } from "bun:test";
-import {
-  validateHandoffV2,
-  isHandoffV2,
-  SUMMARY_MAX_CHARS,
-  NOTES_MAX_CHARS,
-  type HandoffV2,
-} from "../../src/domains/review";
+import { validateHandoffV2, isHandoffV2, SUMMARY_MAX_CHARS, NOTES_MAX_CHARS, type HandoffV2 } from "../../src/domains/lifecycle";
 
 // ── The canonical golden envelope from ADR §5 + O-4 resolution ──────────────
 // ADR §5 body — single source of truth. Including the O-4 binding: optional

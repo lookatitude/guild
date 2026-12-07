@@ -10,6 +10,7 @@
     "commands": ["config"],
     "scripts": [
       "config-cmd",
+      "config-cmd-keys",
       "read-guild-config"
     ]
   }

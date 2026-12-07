@@ -9,9 +9,6 @@
 
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
 
-// The specialist routing contract lives in config (its router reads it); dispatch keeps publishing it.
-export type { SpecialistDispatchContract, SpecialistModelProvenance } from "../config";
-
 export {
   ADAPTER_RUNG_EVIDENCE,
   ADAPTER_RUNG_NAMES,
@@ -303,19 +300,6 @@ export {
   printFindings,
 } from "./communication/comms-format-lint";
 export {
-  ALLOWED_INJECTION_CLEAN_VALUES,
-  ALLOWED_TOP_LEVEL_KEYS,
-  type HandoffStatus,
-  type HandoffTier,
-  type HandoffV2,
-  type HandoffValidationResult,
-  NOTES_MAX_CHARS,
-  SUMMARY_MAX_CHARS,
-  extractHandoffEnvelope,
-  isHandoffV2,
-  validateHandoffV2,
-} from "../lifecycle";
-export {
   DEFAULT_HEARTBEAT_TIMEOUT_MS,
   type HeartbeatRecord,
   type LaneLiveness,
@@ -573,9 +557,6 @@ export {
 export {
   AUTO_AGENT_MODE,
   BACKEND_DEGRADATION_EVENT,
-  BLOCK_UNMARKED_ENV,
-  DEFAULT_BLOCK_UNMARKED_LANES,
-  PRODUCER_MARKER_ENV,
   type RunIdSource,
   TEAM_AGENT_MODE,
   appendBackendDegradationEvent,
@@ -584,18 +565,13 @@ export {
   buildDenyMessage,
   classifyLaneEvidence,
   dispatchAssertsRunId,
-  hasProducerMarker,
-  hasStructuredCarrier,
-  isBlockUnmarkedEngaged,
   isGuildLaneDispatch,
   isLeadProcess,
   isOverrideEngaged,
   isRunFresh,
   readRunSettingsSnapshot,
-  readSnapshotBlockUnmarkedLanes,
   resolveBackendDegradation,
   resolveBlockUnmarkedFromSnapshot,
-  resolveBlockUnmarkedLanes,
   resolveTeamSubstrate,
 } from "./backends/backend-degradation";
 export {

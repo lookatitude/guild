@@ -19,6 +19,7 @@ import { approveTool, dryRunProposedTool, launchMcpTool, recordToolRunClaim, run
 import { verifyToolApproval } from "../../domains/security";
 import { layout3Active, layout3InactiveReason, LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../domains/state";
 import { resolveCapabilities, toolDirOf } from "../../domains/teams";
+import { GUILD_DIR_NAME } from "../../domains/state";
 
 export interface ToolCliDeps {
   cwd?: string;
@@ -158,7 +159,7 @@ export function toolMain(argv: readonly string[], deps: ToolCliDeps = {}): numbe
         err(`guild tool: ${r.reason}\n`);
         return 3;
       }
-      out(`approved ${r.tool} (${r.digest})${r.registered ? `; registered at .guild/tools/${r.tool}` : ""}${r.unconfined.length > 0 ? `; runs unconfined on ${r.unconfined.join(", ")}` : ""}\n`);
+      out(`approved ${r.tool} (${r.digest})${r.registered ? `; registered at ${GUILD_DIR_NAME}/tools/${r.tool}` : ""}${r.unconfined.length > 0 ? `; runs unconfined on ${r.unconfined.join(", ")}` : ""}\n`);
       return 0;
     }
     case "list":

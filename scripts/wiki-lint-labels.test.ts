@@ -15,7 +15,7 @@ import { describe, test, expect } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { lintWiki, readLabelTaxonomy } from "./wiki-lint-checks";
+import { lintWiki, readLabelTaxonomy } from "../src/domains/knowledge";
 
 function mkRepo(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "guild-wiki-labels-"));

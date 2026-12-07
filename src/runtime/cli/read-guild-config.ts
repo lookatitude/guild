@@ -15,6 +15,7 @@ import {
   scaffold,
 } from "../../domains/config";
 import { durableGuildDir, ensureStorageLayout } from "../../domains/state";
+import { GUILD_DIR_NAME } from "../../domains/state";
 
 export function runReadGuildConfigCli(): void {
   const { cwd: cwdFlag, mode, selfBuild, modelTier, flags } = parseArgs(process.argv.slice(2));
@@ -42,14 +43,14 @@ export function runReadGuildConfigCli(): void {
     }
 
     if (source === "none") {
-      process.stdout.write("no .guild/settings.json found — built-in defaults are valid.\n");
+      process.stdout.write(`no ${GUILD_DIR_NAME}/settings.json found — built-in defaults are valid.\n`);
       return;
     }
     if (rejects.length === 0) {
-      process.stdout.write(`.guild/${source}: VALID (closed-key checks pass)\n`);
+      process.stdout.write(`${GUILD_DIR_NAME}/${source}: VALID (closed-key checks pass)\n`);
       return;
     }
-    process.stdout.write(`.guild/${source}: INVALID — ${rejects.length} violation(s):\n`);
+    process.stdout.write(`${GUILD_DIR_NAME}/${source}: INVALID — ${rejects.length} violation(s):\n`);
     for (const r of rejects) process.stdout.write(`  - ${r}\n`);
     process.exit(1);
     return;
@@ -94,7 +95,7 @@ export function runReadGuildConfigCli(): void {
       }
       if (localLoadedKeys.length > 0) {
         process.stderr.write(
-          `[read-guild-config] INFO: .guild/settings.local.json loaded — ` +
+          `[read-guild-config] INFO: ${GUILD_DIR_NAME}/settings.local.json loaded — ` +
             `${localLoadedKeys.length} override key(s): ` +
             `[${localLoadedKeys.join(", ")}]\n`
         );

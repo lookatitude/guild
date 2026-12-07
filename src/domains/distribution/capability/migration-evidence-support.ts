@@ -27,7 +27,7 @@ import {
   type BoundBaseline,
 } from "../../config/index";
 import { parseFrontmatter, parseYaml } from "../../state/index";
-import { extractHandoffEnvelope, validateHandoffV2 } from "../../review";
+import { extractHandoffEnvelope, validateHandoffV2 } from "../../lifecycle";
 import {
   CAPABILITY_RUN_START_SNAPSHOT_SCHEMA,
   capabilityRunStartIdentityHash,

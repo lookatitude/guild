@@ -12,14 +12,14 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import * as realLock from "../../domains/lifecycle";
+import * as realLock from "../../domains/state";
 
 let holdOnGateLock = false;
 let heldBytes = "";
 
-// The gate takes its lock through the lifecycle index, so that is the module wrapped.
+// The gate takes its lock through the state index, so that is the module wrapped.
 const realWithStableLock = realLock.withStableLock;
-mock.module(path.join(import.meta.dir, "..", "..", "..", "src", "domains", "lifecycle", "index.ts"), () => ({
+mock.module(path.join(import.meta.dir, "..", "..", "..", "src", "domains", "state", "index.ts"), () => ({
   ...realLock,
   withStableLock: <T>(runDir: string, fn: () => T, opts: realLock.WithStableLockOpts = {}): T => {
     if (holdOnGateLock && opts.timeoutMs === 1_000) {
@@ -40,7 +40,7 @@ mock.module(path.join(import.meta.dir, "..", "..", "..", "src", "domains", "life
 }));
 
 const gate = await import("./lifecycle-gate");
-const { appendEvent } = await import("../../domains/lifecycle/index.js");
+const { appendEvent } = await import("../../domains/telemetry/index.js");
 const { upsertLane } = await import("../../domains/lifecycle");
 
 const RUN_ID = "run-gate-lock";

@@ -14,7 +14,7 @@ import * as os from "os";
 import * as path from "path";
 
 import { feedbackDir, runFile, runTriage } from "./feedback-triage";
-import type { RunLearningFinding } from "./lib/run-learning-classifier";
+import type { RunLearningFinding } from "../src/domains/evolve";
 
 function mkTmp(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "guild-feedback-"));

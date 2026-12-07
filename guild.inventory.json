@@ -769,6 +769,11 @@
       "kind": "cli"
     },
     {
+      "id": "activated-host-verify",
+      "source_path": "scripts/activated-host-verify.ts",
+      "kind": "cli"
+    },
+    {
       "id": "agent-team-launcher",
       "source_path": "src/runtime/cli/agent-team-launcher.ts",
       "kind": "cli"
@@ -891,6 +896,11 @@
     {
       "id": "config-cmd",
       "source_path": "scripts/config-cmd.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "config-cmd-keys",
+      "source_path": "scripts/config-cmd-keys.ts",
       "kind": "cli"
     },
     {
@@ -1309,11 +1319,6 @@
       "kind": "cli"
     },
     {
-      "id": "lib/run-learning-classifier",
-      "source_path": "scripts/lib/run-learning-classifier.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lint-context-bundle",
       "source_path": "scripts/lint-context-bundle.ts",
       "kind": "cli"
@@ -1341,6 +1346,11 @@
     {
       "id": "lint/layout-laws",
       "source_path": "scripts/lint/layout-laws.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "lint/layout-laws-support",
+      "source_path": "scripts/lint/layout-laws-support.ts",
       "kind": "cli"
     },
     {

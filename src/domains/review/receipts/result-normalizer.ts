@@ -32,7 +32,7 @@ import {
   PHASE1_NORMALIZER_TARGETS,
   findContract,
 } from "..";
-import { extractHandoffEnvelope } from "..";
+import { extractHandoffEnvelope } from "../../lifecycle";
 
 // ---------------------------------------------------------------------------
 // Result types

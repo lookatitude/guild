@@ -16,6 +16,7 @@
   "owns": {
     "scripts": [
       "activated-host-conformance",
+      "activated-host-verify",
       "build-host-packages",
       "build-inventory",
       "build-release-candidate",

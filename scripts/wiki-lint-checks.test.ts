@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { lintWiki } from "./wiki-lint-checks";
+import { lintWiki } from "../src/domains/knowledge";
 
 function page(dir: string, name: string, body: string): void {
   fs.mkdirSync(dir, { recursive: true });

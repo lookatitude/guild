@@ -30,7 +30,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { canonicalYaml } from "../../src/domains/teams";
+import { canonicalYaml } from "../../src/domains/kernel";
 import { readScalarField } from "../../src/domains/state/index";
 import { recordDecision, writeDecision } from "../../src/domains/teams/index";
 import { composeProposal, writeProposal } from "../../src/domains/teams/index";

@@ -16,7 +16,7 @@
  */
 
 import * as fs from "fs";
-import { defineHook } from "./lib/hook-io.js";
+import { defineHook } from "../src/runtime/hooks/hook-io.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 import {

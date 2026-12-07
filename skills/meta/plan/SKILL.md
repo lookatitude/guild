@@ -24,7 +24,7 @@ When the product loop produced a `guild.define.v1` nucleus, its acceptance crite
 
 Rules: validate the source spec (or `guild.define.v1` acceptance criteria) BEFORE emitting; emit `guild.task_group.v1` instead of `guild.goal.v1` when the host has no goal surface or the user asks for the portable fallback; preserve every acceptance-criterion id so plan lanes, build receipts, QA checks and the release gate resolve the same ids (AC32). Ask for approval before continuing into `/guild:plan` proper or `/guild:build`.
 
-Both contracts are frozen domain functions, not prompt text: `src/domains/evolve/evals/goal-task-schema.ts` (`GOAL_SCHEMA_VERSION`, `TASK_GROUP_SCHEMA_VERSION` and their validators, exported through `src/modules/evals/index.ts`). Plan writing itself stays this skill's; the sub-verb only produces the goal artifact.
+Both contracts are frozen domain functions, not prompt text: `src/domains/evolve/evals/goal-task-schema.ts` (`GOAL_SCHEMA_VERSION`, `TASK_GROUP_SCHEMA_VERSION` and their validators, exported through `src/domains/evolve/index.ts`). Plan writing itself stays this skill's; the sub-verb only produces the goal artifact.
 
 ## Input
 

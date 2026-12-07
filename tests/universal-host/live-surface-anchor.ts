@@ -813,7 +813,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-07 (3.4 distribution move, over the lifecycle merge): the evolve
   // skill spawns the compiled runtime/scripts/description-optimizer.js.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "26177d9ca13253b46579c2ac66d4212830efe57c",
+  // Re-ratified 2026-12-07 (3.4 final sweep): skill references name the src/ homes of the
+  // retired scripts/lib, hooks/lib and mcp-servers files.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "57a22b6ef9180c06997aed005f6e3c899b852d9b",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

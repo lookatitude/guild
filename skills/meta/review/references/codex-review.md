@@ -53,7 +53,7 @@ type CodexReviewInput = {
 
 > **Alignment with provider detection (Unit 4).** This adapter is the **Codex
 > ADAPTER beneath the broker**, not the lifecycle front door — `--review=cross`
-> routes through `guild:review-broker`, which calls `scripts/lib/provider-detect.ts`
+> routes through `guild:review-broker`, which calls `src/domains/config/models/provider-detect.ts`
 > to decide WHO reviews. That detection models two Codex providers: `codex-plugin`
 > (this `codex:codex-rescue` adapter — `selectable` when detected) and `codex-cli`
 > (`selectable` when authed). The availability check below is the **same probe
