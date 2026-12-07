@@ -128,12 +128,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "scripts/lib/capability/compatibility-loader.ts",
+      "file": "src/domains/distribution/capability/compatibility-loader.ts",
       "function": "readCompatibilityAsset",
       "kind": "binding_writer"
     },
     {
-      "file": "scripts/lib/capability/migration-evidence.ts",
+      "file": "src/domains/distribution/capability/migration-evidence-support.ts",
       "function": "createMigrationObservation",
       "kind": "binding_writer"
     },

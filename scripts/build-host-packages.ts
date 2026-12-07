@@ -47,15 +47,15 @@ import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 import { canonicalizeRealPath, isWithin } from "../src/domains/kernel/index";
 
-import type { GuildInventoryV1 } from "./lib/inventory-schema";
-import { validateInventoryV1 } from "./lib/inventory-schema";
+import type { GuildInventoryV1 } from "../src/domains/distribution";
+import { validateInventoryV1 } from "../src/domains/distribution";
 import {
   PLUGIN_ROOT,
   buildInventory,
   serializeInventory,
   discoverSurfaces,
   UNSTAMPED_GENERATED_AT,
-} from "./build-inventory";
+} from "../src/domains/distribution";
 import {
   renderClaudePluginPackage,
   renderClaudeMarketplacePackage,
@@ -68,7 +68,7 @@ import {
   type GuildPluginManifest,
   type McpServerEntry as NeutralMcpServerEntry,
   type HookEntry as NeutralHookEntry,
-} from "./lib/per-host-packaging";
+} from "./package/per-host-packaging";
 // verified-multi-host-support L0 §4.2 — the new-CLI package trees read their host
 // facts (schema_version, host_id) from the L1 registry row (the renderer never
 // re-declares host facts). The 4 new-CLI ids are installability:"target".
@@ -77,8 +77,8 @@ import {
   checkClaudeEquivalence,
   type LogicalPackage,
   type ExpectedSurfaces,
-} from "./lib/equivalence-contract";
-import { checkSubset, type PackageReferences } from "./lib/parity-contract";
+} from "../src/domains/distribution";
+import { checkSubset, type PackageReferences } from "../src/domains/distribution";
 import { adapterLockFamilies, checkPackageAgainstMap } from "../src/adapters";
 import { renderLauncherScript } from "../src/domains/dispatch/index";
 import { readScalarField, splitFrontmatter } from "../src/domains/state/index";
@@ -86,14 +86,14 @@ import {
   buildModuleResourcePlan,
   type ModuleResourcePlan,
   type ModuleResourceEntry,
-} from "./lib/module-resources";
+} from "../src/domains/distribution";
 import { OWNED_INVENTORY_CATEGORIES, moduleManifestFiles } from "../src/domains/kernel";
 import {
   assertNativeClaudePackageIdentityCurrent,
   assertLockedScriptRuntimeDependencies,
   writeNativeClaudePackageIdentity,
   writeReleasePackageIdentitySet,
-} from "./lib/release-package-identity";
+} from "../src/domains/distribution";
 import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
@@ -802,7 +802,11 @@ export function syncClaudeInstallSurface(root: string, inv: GuildInventoryV1, ge
   // projector cannot read (the inventory is stale, or the file was removed).
   const resources = loadModuleResourceResolver(root);
   for (const category of OWNED_INVENTORY_CATEGORIES) {
-    for (const entry of inv[category] as InventoryResourceEntry[]) resources.resolve(category, entry);
+    for (const entry of inv[category] as InventoryResourceEntry[]) {
+      // A src/runtime/cli entry ships as its compiled bundle (compile --check owns it), not a projected resource.
+      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
+      resources.resolve(category, entry);
+    }
   }
   const expected = renderClaudeInstallSurface(inv, generatedAt);
   for (const rel of CLAUDE_INSTALL_SURFACE_FILES) {

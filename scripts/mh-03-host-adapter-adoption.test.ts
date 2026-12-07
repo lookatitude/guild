@@ -32,7 +32,7 @@ import {
   type CliArgs,
 } from "../src/runtime/cli/guild-run";
 import { buildModuleResourcePlan } from "../src/domains/distribution";
-import { buildInventory } from "./build-inventory";
+import { buildInventory } from "../src/domains/distribution";
 import { writeClaudeTree } from "./build-host-packages";
 import { createHostAdapter } from "./lib/host-adapter-factory";
 import { planWrapperInvocation, type WrapperPlan, type WrapperRequest } from "../src/domains/dispatch/index";

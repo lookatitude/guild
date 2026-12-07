@@ -1,0 +1,249 @@
+{
+  "domain": "distribution",
+  "moves": [
+    {
+      "from": "src/domains/distribution/build-inventory.ts",
+      "to": "src/domains/distribution/inventory/build-inventory.ts"
+    },
+    {
+      "from": "src/domains/distribution/domain-fold.ts",
+      "to": "src/domains/distribution/inventory/domain-fold.ts"
+    },
+    {
+      "from": "src/domains/distribution/inventory-schema.ts",
+      "to": "src/domains/distribution/inventory/inventory-schema.ts"
+    },
+    {
+      "from": "src/domains/distribution/module-resources.ts",
+      "to": "src/domains/distribution/inventory/module-resources.ts"
+    },
+    {
+      "from": "src/domains/distribution/surface-manifest.ts",
+      "to": "src/domains/distribution/inventory/surface-manifest.ts"
+    },
+    {
+      "from": "src/domains/distribution/indexed-marker-frontmatter-only.test.ts",
+      "to": "src/domains/distribution/inventory/indexed-marker-frontmatter-only.test.ts"
+    },
+    {
+      "from": "src/domains/distribution/projection-contract.test.ts",
+      "to": "src/domains/distribution/inventory/projection-contract.test.ts"
+    },
+    {
+      "from": "src/domains/distribution/build-inventory-runtime-cli.test.ts",
+      "to": "src/domains/distribution/inventory/build-inventory-runtime-cli.test.ts"
+    },
+    {
+      "from": "scripts/lib/command-registry.ts",
+      "to": "src/domains/distribution/inventory/command-registry.ts"
+    },
+    {
+      "from": "scripts/lib/command-registry.test.ts",
+      "to": "src/domains/distribution/inventory/command-registry.test.ts"
+    },
+    {
+      "from": "scripts/lib/command-registry-source.test.ts",
+      "to": "src/domains/distribution/inventory/command-registry-source.test.ts"
+    },
+    {
+      "from": "scripts/lib/skill-source-transform.ts",
+      "to": "src/domains/distribution/inventory/skill-source-transform.ts"
+    },
+    {
+      "from": "scripts/lib/skill-source-transform.test.ts",
+      "to": "src/domains/distribution/inventory/skill-source-transform.test.ts"
+    },
+    {
+      "from": "scripts/description-optimizer.ts",
+      "to": "src/domains/distribution/inventory/description-optimizer.ts"
+    },
+    {
+      "from": "scripts/description-optimizer.test.ts",
+      "to": "src/domains/distribution/inventory/description-optimizer.test.ts"
+    },
+    {
+      "from": "src/domains/distribution/equivalence-contract.ts",
+      "to": "src/domains/distribution/conformance/equivalence-contract.ts"
+    },
+    {
+      "from": "src/domains/distribution/parity-contract.ts",
+      "to": "src/domains/distribution/conformance/parity-contract.ts"
+    },
+    {
+      "from": "src/domains/distribution/release-conformance-evaluator.ts",
+      "to": "src/domains/distribution/conformance/release-conformance-evaluator.ts"
+    },
+    {
+      "from": "src/domains/distribution/release-conformance-integration.ts",
+      "to": "src/domains/distribution/conformance/release-conformance-integration.ts"
+    },
+    {
+      "from": "src/domains/distribution/release-distribution-contract.ts",
+      "to": "src/domains/distribution/conformance/release-distribution-contract.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/module-boundary-conformance-evaluator.ts",
+      "to": "src/domains/distribution/conformance/module-boundary-conformance-evaluator.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/neutral-conformance-mh07.test.ts",
+      "to": "src/domains/distribution/conformance/neutral-conformance-mh07.test.ts"
+    },
+    {
+      "from": "scripts/neutral-conformance-mh09.test.ts",
+      "to": "src/domains/distribution/conformance/neutral-conformance-mh09.test.ts"
+    },
+    {
+      "from": "scripts/release-distribution-contract.test.ts",
+      "to": "src/domains/distribution/conformance/release-distribution-contract.test.ts"
+    },
+    {
+      "from": "src/domains/distribution/release-package-identity.ts",
+      "to": "src/domains/distribution/package/release-package-identity.ts"
+    },
+    {
+      "from": "src/domains/distribution/release-package-identity.test.ts",
+      "to": "src/domains/distribution/package/release-package-identity.test.ts"
+    },
+    {
+      "from": "scripts/lib/update-check.ts",
+      "to": "src/domains/distribution/package/update-check.ts"
+    },
+    {
+      "from": "scripts/lib/update-check.test.ts",
+      "to": "src/domains/distribution/package/update-check.test.ts"
+    },
+    {
+      "from": "scripts/lib/self-update.ts",
+      "to": "src/domains/distribution/package/self-update.ts"
+    },
+    {
+      "from": "scripts/lib/self-update.test.ts",
+      "to": "src/domains/distribution/package/self-update.test.ts"
+    },
+    {
+      "from": "scripts/lib/codex-staleness-signal.test.ts",
+      "to": "src/domains/distribution/package/codex-staleness-signal.test.ts"
+    },
+    {
+      "from": "scripts/lib/update-capability-rows.test.ts",
+      "to": "src/domains/distribution/package/update-capability-rows.test.ts"
+    },
+    {
+      "from": "src/domains/distribution/check-command-coverage.ts",
+      "to": "scripts/package/check-command-coverage.ts"
+    },
+    {
+      "from": "src/domains/distribution/check-doc-sync.ts",
+      "to": "scripts/package/check-doc-sync.ts"
+    },
+    {
+      "from": "src/domains/distribution/check-domain-ownership.ts",
+      "to": "scripts/package/check-domain-ownership.ts"
+    },
+    {
+      "from": "src/domains/distribution/verify-host-packages.ts",
+      "to": "scripts/package/verify-host-packages.ts"
+    },
+    {
+      "from": "src/domains/distribution/verify-installer.ts",
+      "to": "scripts/package/verify-installer.ts"
+    },
+    {
+      "from": "src/domains/distribution/per-host-packaging.ts",
+      "to": "scripts/package/per-host-packaging.ts"
+    },
+    {
+      "from": "src/domains/distribution/per-host-packaging.test.ts",
+      "to": "scripts/package/per-host-packaging.test.ts"
+    },
+    {
+      "from": "src/domains/distribution/version-source-of-truth.test.ts",
+      "to": "scripts/package/version-source-of-truth.test.ts"
+    },
+    {
+      "from": "scripts/lib/per-host-packaging-new-hosts.test.ts",
+      "to": "scripts/package/per-host-packaging-new-hosts.test.ts"
+    },
+    {
+      "from": "scripts/verify-host-packages.test.ts",
+      "to": "scripts/package/verify-host-packages.test.ts"
+    },
+    {
+      "from": "scripts/verify-installer.test.ts",
+      "to": "scripts/package/verify-installer.test.ts"
+    },
+    {
+      "from": "scripts/workspace/check-doc-sync.test.ts",
+      "to": "scripts/package/check-doc-sync.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/adoption-migrate.ts",
+      "to": "src/domains/distribution/capability/adoption-migrate.ts"
+    },
+    {
+      "from": "scripts/lib/capability/adoption-migrate.test.ts",
+      "to": "src/domains/distribution/capability/adoption-migrate.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/compatibility-loader.ts",
+      "to": "src/domains/distribution/capability/compatibility-loader.ts"
+    },
+    {
+      "from": "scripts/lib/capability/compatibility-loader.test.ts",
+      "to": "src/domains/distribution/capability/compatibility-loader.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/definition-ref-for-dispatch.ts",
+      "to": "src/domains/distribution/capability/definition-ref-for-dispatch.ts"
+    },
+    {
+      "from": "scripts/lib/capability/definition-ref-for-dispatch.test.ts",
+      "to": "src/domains/distribution/capability/definition-ref-for-dispatch.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/definition-ref-shipped.test.ts",
+      "to": "src/domains/distribution/capability/definition-ref-shipped.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/inline-specialist-identity.ts",
+      "to": "src/domains/distribution/capability/inline-specialist-identity.ts"
+    },
+    {
+      "from": "scripts/lib/capability/migration-evidence.ts",
+      "to": "src/domains/distribution/capability/migration-evidence.ts"
+    },
+    {
+      "from": "scripts/lib/capability/migration-evidence.test.ts",
+      "to": "src/domains/distribution/capability/migration-evidence.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/migration-window.ts",
+      "to": "src/domains/distribution/capability/migration-window.ts"
+    },
+    {
+      "from": "scripts/lib/capability/migration-window.test.ts",
+      "to": "src/domains/distribution/capability/migration-window.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/self-build-canonicalize.ts",
+      "to": "src/domains/distribution/capability/self-build-canonicalize.ts"
+    },
+    {
+      "from": "scripts/lib/capability/self-build-canonicalize.test.ts",
+      "to": "src/domains/distribution/capability/self-build-canonicalize.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/workspace-role-localize.ts",
+      "to": "src/domains/distribution/capability/workspace-role-localize.ts"
+    },
+    {
+      "from": "scripts/lib/capability/workspace-role-localize.test.ts",
+      "to": "src/domains/distribution/capability/workspace-role-localize.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/capability-profile-evidence.ts",
+      "to": "src/runtime/cli/capability-profile-evidence.ts"
+    }
+  ]
+}

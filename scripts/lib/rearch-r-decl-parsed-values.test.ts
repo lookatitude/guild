@@ -6,7 +6,7 @@
 
 import { describe, test, expect } from "bun:test";
 import { crossCheck, extractManifestBlock, frontmatterValue } from "../../tests/rearch/r-decl";
-import { validateSurfaceManifest } from "./surface-manifest";
+import { validateSurfaceManifest } from "../../src/domains/distribution";
 import * as fs from "fs";
 import * as path from "path";
 

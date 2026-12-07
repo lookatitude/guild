@@ -27,7 +27,7 @@ import {
   normalizeJson,
   normalizeText,
   type LogicalPackage,
-} from "../../scripts/lib/equivalence-contract";
+} from "../../src/domains/distribution";
 import {
   loadCommittedPackage,
   loadGeneratedPackage,
@@ -37,7 +37,7 @@ import {
   PLUGIN_ROOT,
 } from "./_helpers";
 import { writeClaudeTree } from "../../scripts/build-host-packages";
-import { UNSTAMPED_GENERATED_AT } from "../../scripts/build-inventory";
+import { UNSTAMPED_GENERATED_AT } from "../../src/domains/distribution";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";

@@ -89,7 +89,7 @@ import { PANE_IDENTITY_SCHEMA, TMUX_SERVER_START_PREFIX, processStartOf, writePa
 // project-definition resolver returns a real `guild.project_definition_ref.v1`.
 import { ADOPTION_MANIFEST_SCHEMA, entryDigest, type AdoptionManifestV1 } from "../../domains/config/index";
 import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../domains/config/index";
-import { commitAdoptionManifest } from "../../../scripts/lib/capability/adoption-migrate";
+import { commitAdoptionManifest } from "../../domains/distribution";
 import {
   hashSpecialistProfile,
   hashSpecialistType,
@@ -102,7 +102,7 @@ import {
   COMPATIBILITY_USAGE_SCHEMA,
   DEPENDENCE_COMPATIBILITY_READ_REASONS,
 } from "../../domains/config";
-import { NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE, NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA, RELEASE_PACKAGE_IDENTITY_FILE, computePhysicalNativeClaudePayloadDigest } from "../../domains/distribution/index";
+import { NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE, NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA, RELEASE_PACKAGE_IDENTITY_FILE, computePhysicalNativeClaudePayloadDigest } from "../../domains/distribution";
 
 const FIXTURES = path.resolve(__dirname, "..", "..", "..", "scripts", "fixtures");
 const INHERITED_RUN_ID = "run-20260811-000000-launcher-test";

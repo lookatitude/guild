@@ -30,7 +30,7 @@ import {
   renderSkillFromRegistry,
   validateSkillSrcRegistryV1,
   WAVE2_SKILL_IDS,
-} from "../../scripts/lib/skill-source-transform";
+} from "../../src/domains/distribution";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const SKILLS_META = path.join(PLUGIN_ROOT, "skills", "meta");

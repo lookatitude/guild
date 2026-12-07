@@ -675,6 +675,19 @@ var init_deep_import_allowlist = __esm({
         // K04 (CW-25): same bundle reason; learn generations carry the decision refs.
         ["scripts/learn/lib/publish.ts", ["state/storage/ensure-storage-layout", "knowledge/publish/publication", "knowledge/publish/source-basis", "knowledge/write/decision-propagation", "kernel/collections/sealed-collections"]],
         ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publish/publication", "knowledge/write/decision-propagation"]],
+        // Hooks and launch-path CLIs that reached scripts/lib directly before the
+        // distribution move: the distribution barrel carries the release-conformance
+        // evaluators, which must stay out of these bundles.
+        ["hooks/update-check.ts", ["distribution/package/update-check"]],
+        ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+        ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check"]],
+        ["src/runtime/cli/agent-team-launcher.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        ["src/runtime/cli/agent-team-launcher-support.ts", ["distribution/capability/compatibility-loader", "distribution/capability/inline-specialist-identity", "distribution/capability/migration-evidence"]],
+        ["src/runtime/cli/definition-ref-for-dispatch.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        ["src/runtime/cli/task-cell-controller-cli.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        // The lazy evidence chunk exists to keep the migration-evidence chain out of the
+        // capability-profile bundle; the distribution barrel would pull it back in whole.
+        ["src/runtime/cli/capability-profile-evidence.ts", ["distribution/capability/migration-evidence"]],
         // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
         // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
         // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
@@ -4521,6 +4534,1136 @@ var init_kernel = __esm({
   }
 });
 
+// src/domains/config/host-capabilities-schema.ts
+var UPDATE_COMMANDS, INJECTION_SUPPORT, INJECTION_SUPPORT_SET, CLAUDE_CAPABILITIES, CODEX_CAPABILITIES, NO_HOOKS, AGENTS_FILE_CAPABILITIES, REQUIRED_HOOK_EVENTS;
+var init_host_capabilities_schema = __esm({
+  "src/domains/config/host-capabilities-schema.ts"() {
+    UPDATE_COMMANDS = {
+      marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",
+      self_update: "guild-run update",
+      reinstall_command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update"
+    };
+    INJECTION_SUPPORT = Object.freeze(["verified", "target", "absent"]);
+    INJECTION_SUPPORT_SET = new Set(INJECTION_SUPPORT);
+    CLAUDE_CAPABILITIES = {
+      schema_version: "guild.host_capabilities.v1",
+      host_kind: "claude",
+      family: "claude",
+      surface_kind: "cli",
+      package: {
+        installable: true,
+        installability: "verified",
+        manifest_format: "claude-plugin",
+        update: { check: "marketplace_clone", apply: "marketplace_cli", command: UPDATE_COMMANDS.marketplace_cli, auto_capable: true }
+      },
+      bootstrap: {
+        context_injection: "hookSpecificOutput.additionalContext",
+        skill_autoload: true,
+        prompt_transform: false,
+        wrapper_injection: true
+      },
+      commands: { slash_commands: true, command_files: "markdown" },
+      skills: { native_skills: true, skill_dir: ".claude/skills" },
+      agents: { native_agents: true, agent_format: "claude-md" },
+      injection: {
+        // No injection probe has EVER run on any host — the capability is unbuilt (S7
+        // landed the transport half only). A dispatch surface exists, so "target".
+        definition_injection: false,
+        definition_injection_support: "target",
+        skill_bundle_injection: false,
+        skill_bundle_injection_support: "target",
+        dynamic_registration: false,
+        dynamic_registration_support: "target",
+        fallback: "prompt_text",
+        definition_injection_verified_by: null,
+        skill_bundle_injection_verified_by: null,
+        dynamic_registration_verified_by: null
+      },
+      hooks: {
+        // All ten events are bound in the live hooks/hooks.json (verified).
+        session_start: true,
+        user_prompt_submit: true,
+        pre_tool_use: true,
+        post_tool_use: true,
+        stop: true,
+        pre_compact: true,
+        subagent_stop: true,
+        task_created: true,
+        task_completed: true,
+        teammate_idle: true,
+        // Documented Claude Code events. Guild registers a handler for each when the
+        // package that owns its behaviour lands; the host emitting it is the fact here.
+        session_end: true,
+        subagent_start: true,
+        tool_batch: false
+      },
+      permissions: {
+        deny: true,
+        ask: true,
+        ask_mode: "pre_tool_use",
+        accept_edits_without_prompt: true,
+        auto_approve_tools: true,
+        bypass_prompts: true,
+        bypass_sandbox: false,
+        permission_prompt_layer: true,
+        launch_modes: {
+          read_only: ["--tools", "Read,Grep,Glob"],
+          ask: ["--permission-mode", "default"],
+          accept_edits: ["--permission-mode", "acceptEdits"],
+          auto: ["--permission-mode", "auto"],
+          bypass_all: ["--permission-mode", "bypassPermissions"]
+        }
+      },
+      dispatch: {
+        tmux_processes: true,
+        plain_processes: true,
+        independent_agents: true,
+        subagents: true,
+        inline: true
+      },
+      interaction: {
+        native_questions: true,
+        terminal_prompt: true,
+        file_bus_questions: true
+      },
+      sessions: { continue: true, resume_by_id: true, fork: true },
+      structured_output: {
+        native_json: true,
+        schema_validation: true,
+        repair_prompt: true
+      },
+      artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+      tools: {
+        read: "native",
+        search: "native",
+        shell: "native",
+        edit: "native",
+        write: "native",
+        browser: "bridge",
+        web: "native",
+        mcp: "native"
+      },
+      mcp: { stdio: true, http: false },
+      models: {
+        cheap: { model: "haiku" },
+        mid: { model: "sonnet" },
+        powerful: { model: "opus" }
+      }
+    };
+    CODEX_CAPABILITIES = {
+      schema_version: "guild.host_capabilities.v1",
+      host_kind: "codex",
+      family: "codex",
+      surface_kind: "cli",
+      // installable:false is the honest MACHINE state — the Codex renderer exists but
+      // per-host-packaging.ts marks it DORMANT; a non-Claude render must not be treated
+      // as installable until proven. installability:"target" records that the renderer
+      // exists; both flip to verified/true at SC-3 (real Codex install + bootstrap).
+      package: {
+        installable: false,
+        installability: "target",
+        manifest_format: "codex-plugin",
+        // NOT self_update (operator decision, initiative cross-host-release-
+        // distribution, 2026-07-26). Codex OWNS the installed cache: `codex plugin
+        // list` tracks the registered marketplace source, so a Guild-side staged
+        // swap of the cache mutates manager state behind Codex's back and the next
+        // `codex plugin add` reinstalls the old payload. A minted receipt also
+        // cannot know a native install's channel, so a self-update could silently
+        // re-clone the wrong ref. `install.sh --update` is coherent for BOTH
+        // populations: receipted installs re-render properly; host-native installs
+        // are detected and told the precise codex command for their registered
+        // source type (git → marketplace upgrade + plugin add; local → reinstall).
+        update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
+      },
+      bootstrap: {
+        // Codex has no hookSpecificOutput injection; bootstrap rides an instruction
+        // file (AGENTS.md) / the generated wrapper (ADR P0: Codex "plugin-or-skill").
+        context_injection: "instruction_file",
+        skill_autoload: false,
+        // Verified: Codex has no native skill dir (per-host-packaging flags skills unsupported).
+        prompt_transform: false,
+        // INFERRED
+        wrapper_injection: true
+        // The generated guild-run wrapper injects bootstrap.
+      },
+      commands: {
+        // Verified: Codex has no .md slash-command format; commands render as workflow descriptors.
+        slash_commands: false,
+        command_files: "none"
+      },
+      skills: { native_skills: false, skill_dir: null },
+      // Verified (per-host-packaging).
+      agents: { native_agents: false, agent_format: null },
+      // Verified (per-host-packaging flags agents unsupported).
+      injection: {
+        // No injection probe has EVER run on any host — the capability is unbuilt (S7
+        // landed the transport half only). A dispatch surface exists, so "target".
+        definition_injection: false,
+        definition_injection_support: "target",
+        skill_bundle_injection: false,
+        skill_bundle_injection_support: "target",
+        dynamic_registration: false,
+        dynamic_registration_support: "absent",
+        fallback: "prompt_text",
+        definition_injection_verified_by: null,
+        skill_bundle_injection_verified_by: null,
+        dynamic_registration_verified_by: null
+      },
+      hooks: {
+        // CORRECTED (wi-04 close-out, 2026-07-26): the old "no native
+        // Claude-equivalent hooks" claim was empirically false. Codex accepts a
+        // Claude-shaped hooks manifest and fires both events the generated
+        // codex-hooks.json registers — UserPromptSubmit has carried the prompt
+        // bridge since the package existed, and SessionStart now carries the
+        // update-check signal, LIVE-VERIFIED in a real codex session (the model
+        // quoted the injected line verbatim). Remaining events stay false until
+        // individually verified.
+        session_start: true,
+        user_prompt_submit: true,
+        // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0, isolated CODEX_HOME).
+        // A PreToolUse hook emitting the Claude-shaped
+        // {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny"}}
+        // BLOCKS the tool call:
+        //     hook: PreToolUse Blocked
+        //     ERROR codex_core::tools::router: error=Command blocked by PreToolUse hook: …
+        // and the model stops. CONTROL (same config, non-matching command) reached
+        // `hook: PreToolUse Completed` and executed — so the deny, not the sandbox,
+        // is causal. This retires the old INFERRED `false` (never verified).
+        //
+        // CAVEAT THAT DOES NOT BELONG IN THIS BOOLEAN, but governs how it may be
+        // consumed: codex gates hooks behind PERSISTED HOOK TRUST. With the same
+        // hooks.json but no trust, the hook SILENTLY never runs (no warning, tool
+        // executes). So "codex supports PreToolUse deny" (this row) must never be
+        // read as "enforcement is live on this box" — that needs a probe of actual
+        // execution (probeCodexPreToolUseEnforcement, src/domains/dispatch/backends/pane-adapter.ts),
+        // which is what the codex-pane bypass flag is gated on.
+        pre_tool_use: true,
+        post_tool_use: false,
+        stop: false,
+        pre_compact: false,
+        subagent_stop: false,
+        task_created: false,
+        task_completed: false,
+        teammate_idle: false,
+        session_end: false,
+        subagent_start: false,
+        tool_batch: false
+      },
+      permissions: {
+        // `deny` CONFIRMED ON-BOX (issue #94) — see hooks.pre_tool_use above: a
+        // PreToolUse hook decision of "deny" is honoured and blocks the call.
+        deny: true,
+        ask: true,
+        // Codex prompts for approval by default.
+        // STILL NULL, DELIBERATELY. Codex has a PreToolUse DENY layer but no
+        // PreToolUse ASK primitive (`permissionDecision:"ask"` is not an accepted
+        // codex decision). Guild's own enforcement already handles this: the
+        // manifest written by write-host-capability.ts carries
+        // `tool_support.pre_tool_use_ask: false` for every non-Claude-CLI host, and
+        // hooks/pre-tool-use.ts's HK-07 gate degrades ask -> file-bus
+        // approval_request + `deny`. VERIFIED end-to-end for codex in issue #94.
+        // Flipping this to "pre_tool_use" would re-enable an ask codex rejects.
+        ask_mode: null,
+        accept_edits_without_prompt: false,
+        // INFERRED
+        auto_approve_tools: false,
+        // INFERRED
+        bypass_prompts: true,
+        // Codex YOLO / --dangerously-bypass exists (AC19).
+        bypass_sandbox: true,
+        // INFERRED — YOLO bypasses the sandbox.
+        permission_prompt_layer: false,
+        // INFERRED
+        launch_modes: {
+          // INFERRED — only bypass_all has a well-known Codex flag today. ask/auto/
+          // accept_edits/read_only recipes are confirmed at L3; OMITTED here rather
+          // than guessed, so their absence reads as "degrade/record", not "supported".
+          // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0): the flag exists and
+          // takes effect. Note what it does NOT do — a PreToolUse hook deny still
+          // blocked the tool call under this flag, so the bypass suppresses codex's
+          // own approval/sandbox layer and leaves Guild's gate intact.
+          bypass_all: ["--dangerously-bypass-approvals-and-sandbox"]
+        }
+      },
+      dispatch: {
+        tmux_processes: true,
+        // Codex is a CLI process — tmux panes work.
+        plain_processes: true,
+        independent_agents: false,
+        // INFERRED — no native agent-team primitive.
+        subagents: false,
+        // INFERRED
+        inline: true
+      },
+      interaction: {
+        native_questions: false,
+        // INFERRED — no AskUserQuestion equivalent; use terminal/file-bus.
+        terminal_prompt: true,
+        file_bus_questions: true
+        // Guild file-bus approval works on any FS host.
+      },
+      sessions: {
+        continue: true,
+        // INFERRED — Codex has session continuation.
+        resume_by_id: true,
+        // INFERRED
+        fork: false
+        // INFERRED
+      },
+      structured_output: {
+        native_json: false,
+        // INFERRED — no guaranteed native JSON mode; use fenced-block + repair.
+        schema_validation: false,
+        // Guild-side validation (validateHandoffV2) instead.
+        repair_prompt: true
+        // Bounded repair prompt is the fallback (ADR §Result contracts).
+      },
+      artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+      tools: {
+        read: "native",
+        search: "native",
+        shell: "native",
+        edit: "native",
+        write: "native",
+        browser: "none",
+        // INFERRED — no native browser; record fallback (AC29).
+        web: "emulated",
+        // INFERRED
+        mcp: "native"
+        // Codex supports stdio MCP.
+      },
+      mcp: { stdio: true, http: false },
+      // Verified: Codex supports stdio MCP only (per-host-packaging flags HTTP unsupported).
+      models: {
+        // Codex model ids are host-specific and not pinned in this repo yet; null =
+        // "no Guild-mapped model at this tier" (settings models.tiers.codex is null today).
+        cheap: { model: null },
+        mid: { model: null },
+        powerful: { model: null }
+      }
+    };
+    NO_HOOKS = {
+      session_start: false,
+      user_prompt_submit: false,
+      pre_tool_use: false,
+      post_tool_use: false,
+      stop: false,
+      pre_compact: false,
+      subagent_stop: false,
+      task_created: false,
+      task_completed: false,
+      teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false
+    };
+    AGENTS_FILE_CAPABILITIES = {
+      schema_version: "guild.host_capabilities.v1",
+      host_kind: "agents-file",
+      family: "agents",
+      surface_kind: "file",
+      package: {
+        installable: false,
+        installability: "target",
+        manifest_format: "agents-file",
+        update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
+      },
+      bootstrap: {
+        context_injection: "instruction_file",
+        skill_autoload: false,
+        prompt_transform: false,
+        wrapper_injection: true
+      },
+      commands: { slash_commands: false, command_files: "none" },
+      skills: { native_skills: false, skill_dir: ".agents/skills/guild" },
+      agents: { native_agents: false, agent_format: null },
+      injection: {
+        // No dispatch surface ⇒ nothing to inject INTO. Structural, not pessimistic.
+        definition_injection: false,
+        definition_injection_support: "absent",
+        skill_bundle_injection: false,
+        skill_bundle_injection_support: "absent",
+        dynamic_registration: false,
+        dynamic_registration_support: "absent",
+        fallback: "none",
+        definition_injection_verified_by: null,
+        skill_bundle_injection_verified_by: null,
+        dynamic_registration_verified_by: null
+      },
+      hooks: NO_HOOKS,
+      permissions: {
+        deny: false,
+        ask: true,
+        ask_mode: null,
+        accept_edits_without_prompt: false,
+        auto_approve_tools: false,
+        bypass_prompts: false,
+        bypass_sandbox: false,
+        permission_prompt_layer: false,
+        launch_modes: {}
+      },
+      dispatch: {
+        tmux_processes: false,
+        plain_processes: false,
+        independent_agents: false,
+        subagents: false,
+        inline: false
+      },
+      interaction: {
+        native_questions: false,
+        terminal_prompt: false,
+        file_bus_questions: true
+      },
+      sessions: { continue: false, resume_by_id: false, fork: false },
+      structured_output: {
+        native_json: false,
+        schema_validation: false,
+        repair_prompt: true
+      },
+      artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+      tools: {
+        read: "native",
+        search: "native",
+        shell: "native",
+        edit: "native",
+        write: "native",
+        browser: "none",
+        web: "emulated",
+        mcp: "none"
+      },
+      mcp: { stdio: false, http: false },
+      models: {
+        cheap: { model: null },
+        mid: { model: null },
+        powerful: { model: null }
+      }
+    };
+    REQUIRED_HOOK_EVENTS = Object.freeze([
+      "session_start",
+      "user_prompt_submit",
+      "pre_tool_use",
+      "post_tool_use",
+      "stop",
+      "pre_compact",
+      "subagent_stop",
+      "task_created",
+      "task_completed",
+      "teammate_idle",
+      "session_end",
+      "subagent_start",
+      "tool_batch"
+    ]);
+  }
+});
+
+// src/domains/config/host-registry-schema.ts
+function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectable = surface_kind === "cli") {
+  return {
+    schema_version: "guild.host_capabilities.v1",
+    host_kind,
+    family,
+    // Must equal the registry entry's top-level surface_kind (cross-field invariant,
+    // enforced by validateHostRegistryEntry). `.agents` is a file surface, not cli.
+    surface_kind,
+    package: {
+      installable: false,
+      installability: "target",
+      manifest_format: `${host_kind}-package`,
+      // AC-7 by surface: cli = Guild-owned wrapper packages → guild-run
+      // self-update; file = AGENTS-file packages → reinstall command (notify +
+      // one command, no daemon); app = refused install surfaces → no check, no
+      // apply (degrades to notify-only prose; the recorded loss IS this row).
+      update: surface_kind === "cli" ? { check: "receipt", apply: "self_update", command: UPDATE_COMMANDS.self_update, auto_capable: false } : surface_kind === "file" ? { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false } : { check: "none", apply: "none", command: null, auto_capable: false }
+    },
+    bootstrap: {
+      context_injection: "instruction_file",
+      skill_autoload: false,
+      prompt_transform: false,
+      wrapper_injection: true
+    },
+    commands: { slash_commands: false, command_files: "none" },
+    skills: { native_skills: false, skill_dir: null },
+    agents: { native_agents: false, agent_format: null },
+    // cap-loc-D11 — injection facts derived STRUCTURALLY from the surface kind.
+    // A `cli` surface has somewhere to dispatch a lane, so injection is an
+    // unproven TARGET. An `app` or `file` surface has no pane to dispatch into
+    // (see the AGENTS_FILE / kiro / qoder / trae rows: `dispatch_selectable:
+    // false`), so there is nothing to inject INTO — `absent`, and nothing to
+    // degrade to either. That is a structural fact, not pessimism.
+    //
+    // NO ROW STARTS `verified`: injection is unbuilt, so no probe of it has ever
+    // run on any host. A row flips only on a real probe receipt (E3 / cap-loc-D12).
+    injection: dispatch_selectable ? {
+      definition_injection: false,
+      definition_injection_support: "target",
+      skill_bundle_injection: false,
+      skill_bundle_injection_support: "target",
+      dynamic_registration: false,
+      dynamic_registration_support: "absent",
+      fallback: "prompt_text",
+      definition_injection_verified_by: null,
+      skill_bundle_injection_verified_by: null,
+      dynamic_registration_verified_by: null
+    } : {
+      definition_injection: false,
+      definition_injection_support: "absent",
+      skill_bundle_injection: false,
+      skill_bundle_injection_support: "absent",
+      dynamic_registration: false,
+      dynamic_registration_support: "absent",
+      fallback: "none",
+      definition_injection_verified_by: null,
+      skill_bundle_injection_verified_by: null,
+      dynamic_registration_verified_by: null
+    },
+    hooks: {
+      session_start: false,
+      user_prompt_submit: false,
+      pre_tool_use: false,
+      post_tool_use: false,
+      stop: false,
+      pre_compact: false,
+      subagent_stop: false,
+      task_created: false,
+      task_completed: false,
+      teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false
+    },
+    permissions: {
+      deny: false,
+      ask: true,
+      ask_mode: null,
+      accept_edits_without_prompt: false,
+      auto_approve_tools: false,
+      bypass_prompts: false,
+      bypass_sandbox: false,
+      permission_prompt_layer: false,
+      launch_modes: {}
+    },
+    dispatch: {
+      tmux_processes: true,
+      plain_processes: true,
+      independent_agents: false,
+      subagents: false,
+      inline: true
+    },
+    interaction: { native_questions: false, terminal_prompt: true, file_bus_questions: true },
+    sessions: { continue: false, resume_by_id: false, fork: false },
+    structured_output: { native_json: false, schema_validation: false, repair_prompt: true },
+    artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+    tools: {
+      read: "native",
+      search: "native",
+      shell: "native",
+      edit: "native",
+      write: "native",
+      browser: "none",
+      web: "emulated",
+      mcp: "none"
+    },
+    mcp: { stdio: false, http: false },
+    models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
+  };
+}
+function hostRow3_4(host_id, family, surface_kind, bin, marker) {
+  const dispatch_selectable = surface_kind === "cli";
+  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
+  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
+  return {
+    schema_version: "guild.host_registry.v1",
+    host_id,
+    family,
+    adapter_binding: "self",
+    surface_kind,
+    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
+    installability: "target",
+    result_adapter: false,
+    dispatch_selectable,
+    capabilities,
+    provenance: "inferred"
+  };
+}
+var HOST_IDS, HOST_FAMILIES, AUTH_PROBES, CLAUDE_ENTRY, CODEX_ENTRY, AGENTS_FILE_ENTRY, PI_ENTRY, ANTIGRAVITY_ENTRY, CLAUDE_APP_ENTRY, CLAUDE_WEB_ENTRY, CODEX_APP_ENTRY, CLAUDE_AI_CONNECTOR_ENTRY, CURSOR_ENTRY, GITHUB_COPILOT_ENTRY, OPENCODE_ENTRY, ROVO_DEV_ENTRY, KIRO_ENTRY, QODER_ENTRY, TRAE_ENTRY, GEMINI_CLI_ENTRY, DEVIN_DESKTOP_ENTRY, FACTORY_DROID_ENTRY, QWEN_CODE_ENTRY, CLINE_ENTRY, AMP_ENTRY, GOOSE_ENTRY, AIDER_ENTRY, HOST_REGISTRY_ROWS, HOST_ID_SET, FAMILY_SET, AUTH_PROBE_SET;
+var init_host_registry_schema = __esm({
+  "src/domains/config/host-registry-schema.ts"() {
+    init_kernel();
+    init_host_capabilities_schema();
+    HOST_IDS = Object.freeze([
+      // keep CLI/file (5)
+      "claude-code-cli",
+      "codex-cli",
+      "pi-cli",
+      "antigravity-cli",
+      "agents-file",
+      // keep-as-refuse (4) — RETAINED verbatim
+      "claude-code-app",
+      "claude-code-web",
+      "codex-app",
+      "claude-ai-connector",
+      // new CLI-with-binary (4) — verified_multi_host L0 ADR §2.1
+      "cursor",
+      "github-copilot",
+      "opencode",
+      "rovo-dev",
+      // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
+      // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
+      "kiro",
+      "qoder",
+      "trae",
+      // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
+    ]);
+    HOST_FAMILIES = Object.freeze([
+      "claude",
+      "codex",
+      "agents",
+      "pi",
+      "antigravity",
+      "cursor",
+      "copilot",
+      "opencode",
+      "rovo",
+      "kiro",
+      "qoder",
+      "trae",
+      "gemini",
+      "devin",
+      "factory",
+      "qwen",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
+    ]);
+    AUTH_PROBES = Object.freeze([
+      "codex_stored_or_env",
+      "none",
+      "cursor_stored",
+      "gh_auth",
+      "opencode_stored_or_env",
+      "acli_stored"
+    ]);
+    CLAUDE_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "claude-code-cli",
+      family: "claude",
+      adapter_binding: "self",
+      surface_kind: "cli",
+      detection: { bin: "claude", requires_auth: false, auth_probe: "none" },
+      installability: "native",
+      result_adapter: false,
+      // Claude is the reference author host, not a cross reviewer for itself.
+      dispatch_selectable: true,
+      capabilities: CLAUDE_CAPABILITIES,
+      provenance: "verified"
+    };
+    CODEX_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "codex-cli",
+      family: "codex",
+      adapter_binding: "self",
+      surface_kind: "cli",
+      detection: { bin: "codex", requires_auth: true, auth_probe: "codex_stored_or_env" },
+      // installability:"target" mirrors the P0 capability row (renderer exists, install unproven).
+      installability: "target",
+      result_adapter: true,
+      // The only selectable cross reviewer today (provider-detect codex-plugin/codex-cli).
+      dispatch_selectable: true,
+      capabilities: CODEX_CAPABILITIES,
+      provenance: "verified"
+      // columns verified from plugin facts; the embedded caps row carries its own INFERRED notes.
+    };
+    AGENTS_FILE_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "agents-file",
+      family: "agents",
+      // "self": agents-file is the universal AGENTS.md adapter/renderer ITSELF (the IDE rows
+      // dereference it via adapter_binding: "agents-file"; this row is the target of that binding).
+      adapter_binding: "self",
+      // `agents-file` is the universal AGENTS.md package target — a FILE surface, not a CLI.
+      surface_kind: "file",
+      detection: { bin: null, requires_auth: false, auth_probe: "none" },
+      installability: "target",
+      result_adapter: false,
+      // INFERRED — no cross-review adapter; verify at live-host availability.
+      // FLIPPED from `true` (gap-audit C-agents-file), applying the SAME G4b
+      // host-reachability rule that flipped kiro/qoder/trae — see KIRO_ENTRY's comment.
+      // The prior value was annotated INFERRED with the rationale "a host consuming
+      // AGENTS.md can run a lane". That is a true statement about the CLASS of consuming
+      // hosts, but `dispatch_selectable` is read per-ROW as "a lane can be dispatched into
+      // THIS row", and under that reading it is false by construction:
+      //   - `agents-file` is not a member of the `HostKind` union (host-types.ts), so no
+      //     TeamBackend/pane path can name it;
+      //   - the generic pane adapter requires `surface_kind:"cli"` (pane-adapter.ts), and
+      //     this row is `surface_kind:"file"` — no PaneAdapter exists or can exist;
+      //   - guild-run-wrapper.ts takes a `HostKind`, so it cannot wrap this row either;
+      //   - decisively, THIS ROW'S OWN ADAPTER refuses: createAgentsFileAdapter().dispatch()
+      //     returns `status:"degraded"`, `command:null`, "agents-file is an instruction
+      //     package target, not a process launcher".
+      // The G4b lane carved this row out as a documented exception rather than flipping it.
+      // That carve-out is superseded here because the field has REAL per-row consumers that
+      // read it as selectability: config-cli.ts builds the operator-pinnable host set from
+      // `dispatch_selectable === true`, and role-model-schema.ts picks the host/advisory
+      // substrate from `installability !== "none" && dispatch_selectable`. With `true` and
+      // `installability:"target"`, Guild could select `agents-file` as a run's host substrate
+      // and then dispatch into an adapter that returns `command: null`. A concrete
+      // AGENTS.md-consuming host carries its OWN row (kiro/qoder/trae dereference this one);
+      // this row is the render TARGET, never a dispatch destination.
+      dispatch_selectable: false,
+      capabilities: AGENTS_FILE_CAPABILITIES,
+      // file surface — matches top-level surface_kind.
+      provenance: "inferred"
+    };
+    PI_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "pi-cli",
+      family: "pi",
+      adapter_binding: "self",
+      surface_kind: "cli",
+      detection: { bin: "pi", requires_auth: false, auth_probe: "none" },
+      // VERIFIED on-host 2026-06-16: `pi` 0.79.3 at /opt/homebrew/bin/pi.
+      installability: "target",
+      // VERIFIED-as-target: CLI present; Guild-package install into pi unproven.
+      result_adapter: false,
+      // VERIFIED: no Guild cross-review adapter ships for pi (detect-only, provider-detect.ts:206).
+      dispatch_selectable: true,
+      // VERIFIED: pi is a CLI process a lane can run on.
+      capabilities: {
+        ...inferredCaps("pi-cli", "pi"),
+        // VERIFIED on-host (pi --help, 0.79.3):
+        sessions: { continue: true, resume_by_id: true, fork: true },
+        // --continue/-c, --resume/-r + --session-id, --fork
+        structured_output: { native_json: true, schema_validation: false, repair_prompt: true },
+        // --mode json
+        permissions: {
+          ...inferredCaps("pi-cli", "pi").permissions,
+          // G4b: carries forward the Phase-1 hand-authored host-capabilities-schema.ts
+          // PI_CAPABILITIES.permissions.deny value (a field the inferredCaps() default
+          // left false) — pi's --tools allowlist lets an invocation deny specific tools,
+          // so `deny:true` is the correct capability. Recorded here (not just in the
+          // now-superseded PI_CAPABILITIES row) so the registry stays the single source.
+          deny: true
+        }
+      },
+      provenance: "verified"
+      // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
+    };
+    ANTIGRAVITY_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "antigravity-cli",
+      family: "antigravity",
+      adapter_binding: "self",
+      surface_kind: "cli",
+      // VERIFIED on-host 2026-06-16: the CLI is `agy` 1.0.8 (~/.local/bin/agy) — NOT `antigravity`. Detection bin corrected.
+      detection: { bin: "agy", requires_auth: false, auth_probe: "none" },
+      installability: "target",
+      // VERIFIED-as-target: CLI present; Guild-package install unproven.
+      result_adapter: false,
+      // VERIFIED: no Guild cross-review adapter ships for antigravity (detect-only, provider-detect.ts:207).
+      dispatch_selectable: true,
+      // VERIFIED: agy is a CLI process a lane can run on.
+      capabilities: {
+        ...inferredCaps("antigravity-cli", "antigravity"),
+        // VERIFIED on-host (agy --help, 1.0.8):
+        sessions: { continue: true, resume_by_id: true, fork: false },
+        // --continue/-c, --conversation <id>; no fork flag
+        permissions: {
+          ...inferredCaps("antigravity-cli", "antigravity").permissions,
+          bypass_prompts: true,
+          // --dangerously-skip-permissions auto-approves all tool-permission prompts (agy also has a separate --sandbox restrict toggle)
+          launch_modes: { bypass_all: ["--dangerously-skip-permissions"] },
+          // G4b: carries forward two Phase-1 hand-authored host-capabilities-schema.ts
+          // ANTIGRAVITY_CAPABILITIES fields the inferredCaps() default did not set —
+          // `deny` (agy can refuse a tool) and `bypass_sandbox` (the same
+          // --dangerously-skip-permissions flag that sets bypass_prompts above also lifts
+          // the sandbox restriction agy's separate --sandbox toggle would otherwise apply).
+          // Recorded here so the registry — not a second hand-authored row — is the one
+          // source of truth (closes the "two diverged capability truths" audit finding).
+          deny: true,
+          bypass_sandbox: true
+        }
+      },
+      provenance: "verified"
+      // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
+    };
+    CLAUDE_APP_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "claude-code-app",
+      family: "claude",
+      adapter_binding: "self",
+      surface_kind: "app",
+      detection: { bin: null, requires_auth: false, auth_probe: "none" },
+      installability: "none",
+      result_adapter: false,
+      dispatch_selectable: false,
+      capabilities: inferredCaps("claude-code-app", "claude", "app"),
+      provenance: "inferred"
+    };
+    CLAUDE_WEB_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "claude-code-web",
+      family: "claude",
+      adapter_binding: "self",
+      surface_kind: "app",
+      detection: { bin: null, requires_auth: false, auth_probe: "none" },
+      installability: "none",
+      result_adapter: false,
+      dispatch_selectable: false,
+      capabilities: inferredCaps("claude-code-web", "claude", "app"),
+      provenance: "inferred"
+    };
+    CODEX_APP_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "codex-app",
+      family: "codex",
+      adapter_binding: "self",
+      surface_kind: "app",
+      detection: { bin: null, requires_auth: false, auth_probe: "none" },
+      installability: "none",
+      result_adapter: false,
+      dispatch_selectable: false,
+      capabilities: inferredCaps("codex-app", "codex", "app"),
+      provenance: "inferred"
+    };
+    CLAUDE_AI_CONNECTOR_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "claude-ai-connector",
+      family: "claude",
+      adapter_binding: "self",
+      surface_kind: "app",
+      detection: { bin: null, requires_auth: false, auth_probe: "none" },
+      installability: "none",
+      result_adapter: false,
+      dispatch_selectable: false,
+      capabilities: inferredCaps("claude-ai-connector", "claude", "app"),
+      provenance: "inferred"
+    };
+    CURSOR_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "cursor",
+      family: "cursor",
+      adapter_binding: "self",
+      surface_kind: "cli",
+      detection: { bin: "cursor-agent", requires_auth: true, auth_probe: "cursor_stored", subcommand: null, marker: null },
+      installability: "target",
+      result_adapter: false,
+      dispatch_selectable: true,
+      capabilities: inferredCaps("cursor", "cursor", "cli"),
+      // STAYS inferred (issue #110): detection bin + `-p` flag shape + requires_auth
+      // were live-checked 2026-07-30, but no authenticated completion has run —
+      // partial verification does not flip the row.
+      provenance: "inferred"
+    };
+    GITHUB_COPILOT_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "github-copilot",
+      family: "copilot",
+      adapter_binding: "self",
+      surface_kind: "cli",
+      // capability is a subcommand of the shared `gh` bin (`gh copilot`).
+      detection: { bin: "gh", requires_auth: true, auth_probe: "gh_auth", subcommand: "copilot", marker: null },
+      installability: "target",
+      result_adapter: false,
+      dispatch_selectable: true,
+      capabilities: inferredCaps("github-copilot", "copilot", "cli"),
+      // Columns + detection live-checked 2026-07-30 (issue #104/#110): `gh copilot -p`
+      // real completion end to end through guild-run; per-host receipt + live
+      // self-update swap. Capability RUNGS stay INFERRED (adapter-fallback-ladders
+      // INFERRED_HOSTS) until all cells are live-verified.
+      provenance: "verified"
+    };
+    OPENCODE_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "opencode",
+      family: "opencode",
+      adapter_binding: "self",
+      surface_kind: "cli",
+      detection: { bin: "opencode", requires_auth: true, auth_probe: "opencode_stored_or_env", subcommand: null, marker: null },
+      installability: "target",
+      result_adapter: false,
+      dispatch_selectable: true,
+      capabilities: inferredCaps("opencode", "opencode", "cli"),
+      // Columns + detection live-checked 2026-07-30 (issue #104/#110): real completion
+      // via `opencode run` (the `-p` shape was refuted and corrected, PR #109);
+      // per-host receipt + live self-update swap. Capability RUNGS stay INFERRED
+      // (adapter-fallback-ladders INFERRED_HOSTS) until all cells are live-verified.
+      provenance: "verified"
+    };
+    ROVO_DEV_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "rovo-dev",
+      family: "rovo",
+      adapter_binding: "self",
+      surface_kind: "cli",
+      // capability is a subcommand of the shared `acli` bin (`acli rovodev`).
+      detection: { bin: "acli", requires_auth: true, auth_probe: "acli_stored", subcommand: "rovodev", marker: null },
+      installability: "target",
+      result_adapter: false,
+      dispatch_selectable: true,
+      capabilities: inferredCaps("rovo-dev", "rovo", "cli"),
+      provenance: "inferred"
+    };
+    KIRO_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "kiro",
+      family: "kiro",
+      // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+      adapter_binding: "agents-file",
+      surface_kind: "file",
+      detection: {
+        bin: null,
+        requires_auth: false,
+        auth_probe: "none",
+        subcommand: null,
+        marker: { config_dir: ".kiro", scope: "project", agents_placement: "AGENTS.md" }
+      },
+      installability: "target",
+      result_adapter: false,
+      // G4b (host-reachability audit): FLIPPED from true — an agents-file surface is a
+      // FILE the host reads (root AGENTS.md), never a pane a lane can be dispatched into.
+      // `dispatch_selectable:true` was a lie: no HostKind member, no PaneAdapter, no
+      // legacy hand-authored HOST_CAPABILITY_ROWS row ever backed it (confirmed
+      // unreachable through EVERY dispatch surface; the registry-DERIVED map now carries
+      // a row per registry id, but a capability row is not a dispatch surface). The
+      // honest column for a pane-less file surface is false.
+      dispatch_selectable: false,
+      capabilities: inferredCaps("kiro", "kiro", "file"),
+      provenance: "inferred"
+    };
+    QODER_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "qoder",
+      family: "qoder",
+      // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+      adapter_binding: "agents-file",
+      surface_kind: "file",
+      detection: {
+        bin: null,
+        requires_auth: false,
+        auth_probe: "none",
+        subcommand: null,
+        marker: { config_dir: ".qoder", scope: "project", agents_placement: "AGENTS.md" }
+      },
+      installability: "target",
+      result_adapter: false,
+      // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
+      // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
+      dispatch_selectable: false,
+      capabilities: inferredCaps("qoder", "qoder", "file"),
+      provenance: "inferred"
+    };
+    TRAE_ENTRY = {
+      schema_version: "guild.host_registry.v1",
+      host_id: "trae",
+      family: "trae",
+      // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
+      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+      adapter_binding: "agents-file",
+      surface_kind: "file",
+      detection: {
+        bin: null,
+        requires_auth: false,
+        auth_probe: "none",
+        subcommand: null,
+        marker: { config_dir: ".trae", scope: "project", agents_placement: "AGENTS.md" }
+      },
+      installability: "target",
+      result_adapter: false,
+      // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
+      // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
+      dispatch_selectable: false,
+      capabilities: inferredCaps("trae", "trae", "file"),
+      provenance: "inferred"
+    };
+    GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
+    DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+    FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
+    QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
+    CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+    AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
+    GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
+    AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
+    HOST_REGISTRY_ROWS = deepFreeze({
+      "claude-code-cli": CLAUDE_ENTRY,
+      "codex-cli": CODEX_ENTRY,
+      "pi-cli": PI_ENTRY,
+      "antigravity-cli": ANTIGRAVITY_ENTRY,
+      "agents-file": AGENTS_FILE_ENTRY,
+      "claude-code-app": CLAUDE_APP_ENTRY,
+      "claude-code-web": CLAUDE_WEB_ENTRY,
+      "codex-app": CODEX_APP_ENTRY,
+      "claude-ai-connector": CLAUDE_AI_CONNECTOR_ENTRY,
+      cursor: CURSOR_ENTRY,
+      "github-copilot": GITHUB_COPILOT_ENTRY,
+      opencode: OPENCODE_ENTRY,
+      "rovo-dev": ROVO_DEV_ENTRY,
+      kiro: KIRO_ENTRY,
+      qoder: QODER_ENTRY,
+      trae: TRAE_ENTRY,
+      "gemini-cli": GEMINI_CLI_ENTRY,
+      "devin-desktop": DEVIN_DESKTOP_ENTRY,
+      "factory-droid": FACTORY_DROID_ENTRY,
+      "qwen-code": QWEN_CODE_ENTRY,
+      cline: CLINE_ENTRY,
+      amp: AMP_ENTRY,
+      goose: GOOSE_ENTRY,
+      aider: AIDER_ENTRY
+    });
+    HOST_ID_SET = new Set(HOST_IDS);
+    FAMILY_SET = new Set(HOST_FAMILIES);
+    AUTH_PROBE_SET = new Set(AUTH_PROBES);
+  }
+});
+
+// src/domains/config/host-id-namespace.ts
+function normalizeHostId(value) {
+  const s = value.trim();
+  if (HOST_ID_SET2.has(s)) return s;
+  return LEGACY_HOST_ALIASES[s] ?? null;
+}
+var HOST_ID_SET2, LEGACY_HOST_ALIASES;
+var init_host_id_namespace = __esm({
+  "src/domains/config/host-id-namespace.ts"() {
+    init_host_registry_schema();
+    HOST_ID_SET2 = new Set(HOST_IDS);
+    LEGACY_HOST_ALIASES = {
+      claude: "claude-code-cli",
+      "claude-code-desktop": "claude-code-app",
+      codex: "codex-cli",
+      "codex-plugin": "codex-cli",
+      agents: "agents-file",
+      ".agents": "agents-file",
+      pi: "pi-cli",
+      antigravity: "antigravity-cli",
+      "antigravity-2": "antigravity-cli"
+    };
+  }
+});
+
+// src/domains/config/adapter-fallback-ladders.ts
+var RUNGS, ADAPTER_SURFACES, INFERRED_HOSTS, RUNG_SET, SURFACE_SET;
+var init_adapter_fallback_ladders = __esm({
+  "src/domains/config/adapter-fallback-ladders.ts"() {
+    init_host_registry_schema();
+    init_kernel();
+    RUNGS = Object.freeze(["native", "wrapped", "bridged", "emulated", "degraded"]);
+    ADAPTER_SURFACES = Object.freeze(["interaction", "session", "semantic_tool", "browser"]);
+    INFERRED_HOSTS = sealSet([
+      "agents-file",
+      "pi-cli",
+      "antigravity-cli",
+      "claude-code-app",
+      "claude-code-web",
+      "codex-app",
+      "claude-ai-connector",
+      // verified-multi-host new hosts — off-box target rows, no live-host verification yet.
+      "cursor",
+      "github-copilot",
+      "opencode",
+      "rovo-dev",
+      "kiro",
+      "qoder",
+      "trae",
+      // added in 3.4.0 (rungs not yet live-verified).
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider"
+    ], "INFERRED_HOSTS");
+    RUNG_SET = new Set(RUNGS);
+    SURFACE_SET = new Set(ADAPTER_SURFACES);
+  }
+});
+
+// src/domains/config/host-profiles-validate.ts
+var KNOWN_HOST_IDS, VALID_HOST_PROFILE_ENTRY_KEYS, VALID_HOST_PROFILE_MODEL_KEYS;
+var init_host_profiles_validate = __esm({
+  "src/domains/config/host-profiles-validate.ts"() {
+    init_host_registry_schema();
+    init_kernel();
+    init_host_id_namespace();
+    KNOWN_HOST_IDS = new Set(HOST_IDS);
+    VALID_HOST_PROFILE_ENTRY_KEYS = sealSet(["models", "enabled"], "VALID_HOST_PROFILE_ENTRY_KEYS");
+    VALID_HOST_PROFILE_MODEL_KEYS = sealSet(["cheap", "mid", "powerful"], "VALID_HOST_PROFILE_MODEL_KEYS");
+  }
+});
+
+// src/domains/config/host-registry.ts
+function deriveCapabilityRow(row) {
+  return row.capabilities;
+}
+function resultAdapterForFamily(family) {
+  return FAMILY_TO_ROW[family]?.result_adapter ?? false;
+}
+var DERIVED_HOST_CAPABILITY_ROWS, FAMILY_TO_ROW;
+var init_host_registry = __esm({
+  "src/domains/config/host-registry.ts"() {
+    init_host_registry_schema();
+    init_host_id_namespace();
+    DERIVED_HOST_CAPABILITY_ROWS = (() => {
+      const out = {};
+      for (const id3 of HOST_IDS) {
+        out[id3] = deriveCapabilityRow(HOST_REGISTRY_ROWS[id3]);
+      }
+      out["claude"] = out["claude-code-cli"];
+      out["codex"] = out["codex-cli"];
+      out["pi"] = out["pi-cli"];
+      out["antigravity"] = out["antigravity-cli"];
+      out["antigravity-2"] = out["antigravity-cli"];
+      return out;
+    })();
+    FAMILY_TO_ROW = (() => {
+      const out = {};
+      for (const id3 of HOST_IDS) {
+        const row = HOST_REGISTRY_ROWS[id3];
+        const existing = out[row.family];
+        if (!existing || !existing.result_adapter && row.result_adapter) {
+          out[row.family] = row;
+        }
+      }
+      return out;
+    })();
+  }
+});
+
+// src/domains/config/host-adapter-contract.ts
+var HOST_ADAPTER_CONTRACT_VERSION, HOST_ADAPTER_OPERATIONS;
+var init_host_adapter_contract = __esm({
+  "src/domains/config/host-adapter-contract.ts"() {
+    init_host_registry_schema();
+    init_host_id_namespace();
+    init_adapter_fallback_ladders();
+    HOST_ADAPTER_CONTRACT_VERSION = "guild.host_adapter.v1.0.0";
+    HOST_ADAPTER_OPERATIONS = Object.freeze([
+      "capabilities",
+      "bootstrap",
+      "preflight",
+      "dispatch",
+      "collect",
+      "renderCommandSurface",
+      "renderPackage",
+      "renderPermissionDecision",
+      "resolveModelParams",
+      "memory"
+    ]);
+  }
+});
+
 // src/domains/state/io/env.ts
 function processEnv() {
   return process.env;
@@ -5551,15 +6694,15 @@ var init_upgrade_steps_v3 = __esm({
           found.push({ name, abs, home, live: home === null || hasEntries(home) });
         }
         if (found.length === 0) return { status: "skipped", detail: `no index, sqlite or hosts copy left under ${GUILD_DIR_NAME}`, paths: [] };
-        const describe = found.map((f) => `${GUILD_DIR_NAME}/${f.name} (${f.home === null ? "retired" : f.live ? "cache root holds the live data" : "moved to the cache root first"})`).join(", ");
+        const describe2 = found.map((f) => `${GUILD_DIR_NAME}/${f.name} (${f.home === null ? "retired" : f.live ? "cache root holds the live data" : "moved to the cache root first"})`).join(", ");
         const paths = found.map((f) => rel(ctx, f.abs));
-        if (ctx.dryRun) return { status: "completed", detail: `would remove after confirmation: ${describe}`, paths };
+        if (ctx.dryRun) return { status: "completed", detail: `would remove after confirmation: ${describe2}`, paths };
         if (!(ctx.confirmed ?? []).includes(LEGACY_LEFTOVERS_STEP)) {
           return {
             status: "blocked_confirm",
-            detail: `derived copies still under .guild: ${describe}`,
+            detail: `derived copies still under .guild: ${describe2}`,
             paths,
-            question: `${LEGACY_LEFTOVERS_STEP} will remove ${describe}. These are rebuildable caches. Confirm with: guild config migrate --mode=migrate --confirm=${LEGACY_LEFTOVERS_STEP}`
+            question: `${LEGACY_LEFTOVERS_STEP} will remove ${describe2}. These are rebuildable caches. Confirm with: guild config migrate --mode=migrate --confirm=${LEGACY_LEFTOVERS_STEP}`
           };
         }
         for (const f of found) {
@@ -5571,7 +6714,7 @@ var init_upgrade_steps_v3 = __esm({
             fs12.rmSync(f.abs, { force: true });
           }
         }
-        return { status: "completed", detail: `removed ${describe}`, paths };
+        return { status: "completed", detail: `removed ${describe2}`, paths };
       }
     };
     scaffoldPrune = {
@@ -6170,16 +7313,16 @@ var init_upgrade_steps = __esm({
         const policy = {};
         let dropped = 0;
         for (const [key, value] of Object.entries(flat)) {
-          const canonical = cfg.canonicalPolicyKey(key);
-          if (!cfg.isPolicyKey(canonical)) {
+          const canonical2 = cfg.canonicalPolicyKey(key);
+          if (!cfg.isPolicyKey(canonical2)) {
             dropped += 1;
             continue;
           }
-          if (cfg.findHostIdentity(canonical, value) !== null) {
+          if (cfg.findHostIdentity(canonical2, value) !== null) {
             dropped += 1;
             continue;
           }
-          setByPath(policy, canonical, value);
+          setByPath(policy, canonical2, value);
         }
         const targets = [];
         if (ctx.storage.project) targets.push(ctx.storage.project.config());
@@ -7627,1136 +8770,6 @@ var init_state = __esm({
     init_guild_artifact_paths();
     init_self_build();
     init_durable_once();
-  }
-});
-
-// src/domains/config/host-capabilities-schema.ts
-var UPDATE_COMMANDS, INJECTION_SUPPORT, INJECTION_SUPPORT_SET, CLAUDE_CAPABILITIES, CODEX_CAPABILITIES, NO_HOOKS, AGENTS_FILE_CAPABILITIES, REQUIRED_HOOK_EVENTS;
-var init_host_capabilities_schema = __esm({
-  "src/domains/config/host-capabilities-schema.ts"() {
-    UPDATE_COMMANDS = {
-      marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",
-      self_update: "guild-run update",
-      reinstall_command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update"
-    };
-    INJECTION_SUPPORT = Object.freeze(["verified", "target", "absent"]);
-    INJECTION_SUPPORT_SET = new Set(INJECTION_SUPPORT);
-    CLAUDE_CAPABILITIES = {
-      schema_version: "guild.host_capabilities.v1",
-      host_kind: "claude",
-      family: "claude",
-      surface_kind: "cli",
-      package: {
-        installable: true,
-        installability: "verified",
-        manifest_format: "claude-plugin",
-        update: { check: "marketplace_clone", apply: "marketplace_cli", command: UPDATE_COMMANDS.marketplace_cli, auto_capable: true }
-      },
-      bootstrap: {
-        context_injection: "hookSpecificOutput.additionalContext",
-        skill_autoload: true,
-        prompt_transform: false,
-        wrapper_injection: true
-      },
-      commands: { slash_commands: true, command_files: "markdown" },
-      skills: { native_skills: true, skill_dir: ".claude/skills" },
-      agents: { native_agents: true, agent_format: "claude-md" },
-      injection: {
-        // No injection probe has EVER run on any host — the capability is unbuilt (S7
-        // landed the transport half only). A dispatch surface exists, so "target".
-        definition_injection: false,
-        definition_injection_support: "target",
-        skill_bundle_injection: false,
-        skill_bundle_injection_support: "target",
-        dynamic_registration: false,
-        dynamic_registration_support: "target",
-        fallback: "prompt_text",
-        definition_injection_verified_by: null,
-        skill_bundle_injection_verified_by: null,
-        dynamic_registration_verified_by: null
-      },
-      hooks: {
-        // All ten events are bound in the live hooks/hooks.json (verified).
-        session_start: true,
-        user_prompt_submit: true,
-        pre_tool_use: true,
-        post_tool_use: true,
-        stop: true,
-        pre_compact: true,
-        subagent_stop: true,
-        task_created: true,
-        task_completed: true,
-        teammate_idle: true,
-        // Documented Claude Code events. Guild registers a handler for each when the
-        // package that owns its behaviour lands; the host emitting it is the fact here.
-        session_end: true,
-        subagent_start: true,
-        tool_batch: false
-      },
-      permissions: {
-        deny: true,
-        ask: true,
-        ask_mode: "pre_tool_use",
-        accept_edits_without_prompt: true,
-        auto_approve_tools: true,
-        bypass_prompts: true,
-        bypass_sandbox: false,
-        permission_prompt_layer: true,
-        launch_modes: {
-          read_only: ["--tools", "Read,Grep,Glob"],
-          ask: ["--permission-mode", "default"],
-          accept_edits: ["--permission-mode", "acceptEdits"],
-          auto: ["--permission-mode", "auto"],
-          bypass_all: ["--permission-mode", "bypassPermissions"]
-        }
-      },
-      dispatch: {
-        tmux_processes: true,
-        plain_processes: true,
-        independent_agents: true,
-        subagents: true,
-        inline: true
-      },
-      interaction: {
-        native_questions: true,
-        terminal_prompt: true,
-        file_bus_questions: true
-      },
-      sessions: { continue: true, resume_by_id: true, fork: true },
-      structured_output: {
-        native_json: true,
-        schema_validation: true,
-        repair_prompt: true
-      },
-      artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
-      tools: {
-        read: "native",
-        search: "native",
-        shell: "native",
-        edit: "native",
-        write: "native",
-        browser: "bridge",
-        web: "native",
-        mcp: "native"
-      },
-      mcp: { stdio: true, http: false },
-      models: {
-        cheap: { model: "haiku" },
-        mid: { model: "sonnet" },
-        powerful: { model: "opus" }
-      }
-    };
-    CODEX_CAPABILITIES = {
-      schema_version: "guild.host_capabilities.v1",
-      host_kind: "codex",
-      family: "codex",
-      surface_kind: "cli",
-      // installable:false is the honest MACHINE state — the Codex renderer exists but
-      // per-host-packaging.ts marks it DORMANT; a non-Claude render must not be treated
-      // as installable until proven. installability:"target" records that the renderer
-      // exists; both flip to verified/true at SC-3 (real Codex install + bootstrap).
-      package: {
-        installable: false,
-        installability: "target",
-        manifest_format: "codex-plugin",
-        // NOT self_update (operator decision, initiative cross-host-release-
-        // distribution, 2026-07-26). Codex OWNS the installed cache: `codex plugin
-        // list` tracks the registered marketplace source, so a Guild-side staged
-        // swap of the cache mutates manager state behind Codex's back and the next
-        // `codex plugin add` reinstalls the old payload. A minted receipt also
-        // cannot know a native install's channel, so a self-update could silently
-        // re-clone the wrong ref. `install.sh --update` is coherent for BOTH
-        // populations: receipted installs re-render properly; host-native installs
-        // are detected and told the precise codex command for their registered
-        // source type (git → marketplace upgrade + plugin add; local → reinstall).
-        update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
-      },
-      bootstrap: {
-        // Codex has no hookSpecificOutput injection; bootstrap rides an instruction
-        // file (AGENTS.md) / the generated wrapper (ADR P0: Codex "plugin-or-skill").
-        context_injection: "instruction_file",
-        skill_autoload: false,
-        // Verified: Codex has no native skill dir (per-host-packaging flags skills unsupported).
-        prompt_transform: false,
-        // INFERRED
-        wrapper_injection: true
-        // The generated guild-run wrapper injects bootstrap.
-      },
-      commands: {
-        // Verified: Codex has no .md slash-command format; commands render as workflow descriptors.
-        slash_commands: false,
-        command_files: "none"
-      },
-      skills: { native_skills: false, skill_dir: null },
-      // Verified (per-host-packaging).
-      agents: { native_agents: false, agent_format: null },
-      // Verified (per-host-packaging flags agents unsupported).
-      injection: {
-        // No injection probe has EVER run on any host — the capability is unbuilt (S7
-        // landed the transport half only). A dispatch surface exists, so "target".
-        definition_injection: false,
-        definition_injection_support: "target",
-        skill_bundle_injection: false,
-        skill_bundle_injection_support: "target",
-        dynamic_registration: false,
-        dynamic_registration_support: "absent",
-        fallback: "prompt_text",
-        definition_injection_verified_by: null,
-        skill_bundle_injection_verified_by: null,
-        dynamic_registration_verified_by: null
-      },
-      hooks: {
-        // CORRECTED (wi-04 close-out, 2026-07-26): the old "no native
-        // Claude-equivalent hooks" claim was empirically false. Codex accepts a
-        // Claude-shaped hooks manifest and fires both events the generated
-        // codex-hooks.json registers — UserPromptSubmit has carried the prompt
-        // bridge since the package existed, and SessionStart now carries the
-        // update-check signal, LIVE-VERIFIED in a real codex session (the model
-        // quoted the injected line verbatim). Remaining events stay false until
-        // individually verified.
-        session_start: true,
-        user_prompt_submit: true,
-        // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0, isolated CODEX_HOME).
-        // A PreToolUse hook emitting the Claude-shaped
-        // {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny"}}
-        // BLOCKS the tool call:
-        //     hook: PreToolUse Blocked
-        //     ERROR codex_core::tools::router: error=Command blocked by PreToolUse hook: …
-        // and the model stops. CONTROL (same config, non-matching command) reached
-        // `hook: PreToolUse Completed` and executed — so the deny, not the sandbox,
-        // is causal. This retires the old INFERRED `false` (never verified).
-        //
-        // CAVEAT THAT DOES NOT BELONG IN THIS BOOLEAN, but governs how it may be
-        // consumed: codex gates hooks behind PERSISTED HOOK TRUST. With the same
-        // hooks.json but no trust, the hook SILENTLY never runs (no warning, tool
-        // executes). So "codex supports PreToolUse deny" (this row) must never be
-        // read as "enforcement is live on this box" — that needs a probe of actual
-        // execution (probeCodexPreToolUseEnforcement, src/domains/dispatch/backends/pane-adapter.ts),
-        // which is what the codex-pane bypass flag is gated on.
-        pre_tool_use: true,
-        post_tool_use: false,
-        stop: false,
-        pre_compact: false,
-        subagent_stop: false,
-        task_created: false,
-        task_completed: false,
-        teammate_idle: false,
-        session_end: false,
-        subagent_start: false,
-        tool_batch: false
-      },
-      permissions: {
-        // `deny` CONFIRMED ON-BOX (issue #94) — see hooks.pre_tool_use above: a
-        // PreToolUse hook decision of "deny" is honoured and blocks the call.
-        deny: true,
-        ask: true,
-        // Codex prompts for approval by default.
-        // STILL NULL, DELIBERATELY. Codex has a PreToolUse DENY layer but no
-        // PreToolUse ASK primitive (`permissionDecision:"ask"` is not an accepted
-        // codex decision). Guild's own enforcement already handles this: the
-        // manifest written by write-host-capability.ts carries
-        // `tool_support.pre_tool_use_ask: false` for every non-Claude-CLI host, and
-        // hooks/pre-tool-use.ts's HK-07 gate degrades ask -> file-bus
-        // approval_request + `deny`. VERIFIED end-to-end for codex in issue #94.
-        // Flipping this to "pre_tool_use" would re-enable an ask codex rejects.
-        ask_mode: null,
-        accept_edits_without_prompt: false,
-        // INFERRED
-        auto_approve_tools: false,
-        // INFERRED
-        bypass_prompts: true,
-        // Codex YOLO / --dangerously-bypass exists (AC19).
-        bypass_sandbox: true,
-        // INFERRED — YOLO bypasses the sandbox.
-        permission_prompt_layer: false,
-        // INFERRED
-        launch_modes: {
-          // INFERRED — only bypass_all has a well-known Codex flag today. ask/auto/
-          // accept_edits/read_only recipes are confirmed at L3; OMITTED here rather
-          // than guessed, so their absence reads as "degrade/record", not "supported".
-          // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0): the flag exists and
-          // takes effect. Note what it does NOT do — a PreToolUse hook deny still
-          // blocked the tool call under this flag, so the bypass suppresses codex's
-          // own approval/sandbox layer and leaves Guild's gate intact.
-          bypass_all: ["--dangerously-bypass-approvals-and-sandbox"]
-        }
-      },
-      dispatch: {
-        tmux_processes: true,
-        // Codex is a CLI process — tmux panes work.
-        plain_processes: true,
-        independent_agents: false,
-        // INFERRED — no native agent-team primitive.
-        subagents: false,
-        // INFERRED
-        inline: true
-      },
-      interaction: {
-        native_questions: false,
-        // INFERRED — no AskUserQuestion equivalent; use terminal/file-bus.
-        terminal_prompt: true,
-        file_bus_questions: true
-        // Guild file-bus approval works on any FS host.
-      },
-      sessions: {
-        continue: true,
-        // INFERRED — Codex has session continuation.
-        resume_by_id: true,
-        // INFERRED
-        fork: false
-        // INFERRED
-      },
-      structured_output: {
-        native_json: false,
-        // INFERRED — no guaranteed native JSON mode; use fenced-block + repair.
-        schema_validation: false,
-        // Guild-side validation (validateHandoffV2) instead.
-        repair_prompt: true
-        // Bounded repair prompt is the fallback (ADR §Result contracts).
-      },
-      artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
-      tools: {
-        read: "native",
-        search: "native",
-        shell: "native",
-        edit: "native",
-        write: "native",
-        browser: "none",
-        // INFERRED — no native browser; record fallback (AC29).
-        web: "emulated",
-        // INFERRED
-        mcp: "native"
-        // Codex supports stdio MCP.
-      },
-      mcp: { stdio: true, http: false },
-      // Verified: Codex supports stdio MCP only (per-host-packaging flags HTTP unsupported).
-      models: {
-        // Codex model ids are host-specific and not pinned in this repo yet; null =
-        // "no Guild-mapped model at this tier" (settings models.tiers.codex is null today).
-        cheap: { model: null },
-        mid: { model: null },
-        powerful: { model: null }
-      }
-    };
-    NO_HOOKS = {
-      session_start: false,
-      user_prompt_submit: false,
-      pre_tool_use: false,
-      post_tool_use: false,
-      stop: false,
-      pre_compact: false,
-      subagent_stop: false,
-      task_created: false,
-      task_completed: false,
-      teammate_idle: false,
-      session_end: false,
-      subagent_start: false,
-      tool_batch: false
-    };
-    AGENTS_FILE_CAPABILITIES = {
-      schema_version: "guild.host_capabilities.v1",
-      host_kind: "agents-file",
-      family: "agents",
-      surface_kind: "file",
-      package: {
-        installable: false,
-        installability: "target",
-        manifest_format: "agents-file",
-        update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
-      },
-      bootstrap: {
-        context_injection: "instruction_file",
-        skill_autoload: false,
-        prompt_transform: false,
-        wrapper_injection: true
-      },
-      commands: { slash_commands: false, command_files: "none" },
-      skills: { native_skills: false, skill_dir: ".agents/skills/guild" },
-      agents: { native_agents: false, agent_format: null },
-      injection: {
-        // No dispatch surface ⇒ nothing to inject INTO. Structural, not pessimistic.
-        definition_injection: false,
-        definition_injection_support: "absent",
-        skill_bundle_injection: false,
-        skill_bundle_injection_support: "absent",
-        dynamic_registration: false,
-        dynamic_registration_support: "absent",
-        fallback: "none",
-        definition_injection_verified_by: null,
-        skill_bundle_injection_verified_by: null,
-        dynamic_registration_verified_by: null
-      },
-      hooks: NO_HOOKS,
-      permissions: {
-        deny: false,
-        ask: true,
-        ask_mode: null,
-        accept_edits_without_prompt: false,
-        auto_approve_tools: false,
-        bypass_prompts: false,
-        bypass_sandbox: false,
-        permission_prompt_layer: false,
-        launch_modes: {}
-      },
-      dispatch: {
-        tmux_processes: false,
-        plain_processes: false,
-        independent_agents: false,
-        subagents: false,
-        inline: false
-      },
-      interaction: {
-        native_questions: false,
-        terminal_prompt: false,
-        file_bus_questions: true
-      },
-      sessions: { continue: false, resume_by_id: false, fork: false },
-      structured_output: {
-        native_json: false,
-        schema_validation: false,
-        repair_prompt: true
-      },
-      artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
-      tools: {
-        read: "native",
-        search: "native",
-        shell: "native",
-        edit: "native",
-        write: "native",
-        browser: "none",
-        web: "emulated",
-        mcp: "none"
-      },
-      mcp: { stdio: false, http: false },
-      models: {
-        cheap: { model: null },
-        mid: { model: null },
-        powerful: { model: null }
-      }
-    };
-    REQUIRED_HOOK_EVENTS = Object.freeze([
-      "session_start",
-      "user_prompt_submit",
-      "pre_tool_use",
-      "post_tool_use",
-      "stop",
-      "pre_compact",
-      "subagent_stop",
-      "task_created",
-      "task_completed",
-      "teammate_idle",
-      "session_end",
-      "subagent_start",
-      "tool_batch"
-    ]);
-  }
-});
-
-// src/domains/config/host-registry-schema.ts
-function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectable = surface_kind === "cli") {
-  return {
-    schema_version: "guild.host_capabilities.v1",
-    host_kind,
-    family,
-    // Must equal the registry entry's top-level surface_kind (cross-field invariant,
-    // enforced by validateHostRegistryEntry). `.agents` is a file surface, not cli.
-    surface_kind,
-    package: {
-      installable: false,
-      installability: "target",
-      manifest_format: `${host_kind}-package`,
-      // AC-7 by surface: cli = Guild-owned wrapper packages → guild-run
-      // self-update; file = AGENTS-file packages → reinstall command (notify +
-      // one command, no daemon); app = refused install surfaces → no check, no
-      // apply (degrades to notify-only prose; the recorded loss IS this row).
-      update: surface_kind === "cli" ? { check: "receipt", apply: "self_update", command: UPDATE_COMMANDS.self_update, auto_capable: false } : surface_kind === "file" ? { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false } : { check: "none", apply: "none", command: null, auto_capable: false }
-    },
-    bootstrap: {
-      context_injection: "instruction_file",
-      skill_autoload: false,
-      prompt_transform: false,
-      wrapper_injection: true
-    },
-    commands: { slash_commands: false, command_files: "none" },
-    skills: { native_skills: false, skill_dir: null },
-    agents: { native_agents: false, agent_format: null },
-    // cap-loc-D11 — injection facts derived STRUCTURALLY from the surface kind.
-    // A `cli` surface has somewhere to dispatch a lane, so injection is an
-    // unproven TARGET. An `app` or `file` surface has no pane to dispatch into
-    // (see the AGENTS_FILE / kiro / qoder / trae rows: `dispatch_selectable:
-    // false`), so there is nothing to inject INTO — `absent`, and nothing to
-    // degrade to either. That is a structural fact, not pessimism.
-    //
-    // NO ROW STARTS `verified`: injection is unbuilt, so no probe of it has ever
-    // run on any host. A row flips only on a real probe receipt (E3 / cap-loc-D12).
-    injection: dispatch_selectable ? {
-      definition_injection: false,
-      definition_injection_support: "target",
-      skill_bundle_injection: false,
-      skill_bundle_injection_support: "target",
-      dynamic_registration: false,
-      dynamic_registration_support: "absent",
-      fallback: "prompt_text",
-      definition_injection_verified_by: null,
-      skill_bundle_injection_verified_by: null,
-      dynamic_registration_verified_by: null
-    } : {
-      definition_injection: false,
-      definition_injection_support: "absent",
-      skill_bundle_injection: false,
-      skill_bundle_injection_support: "absent",
-      dynamic_registration: false,
-      dynamic_registration_support: "absent",
-      fallback: "none",
-      definition_injection_verified_by: null,
-      skill_bundle_injection_verified_by: null,
-      dynamic_registration_verified_by: null
-    },
-    hooks: {
-      session_start: false,
-      user_prompt_submit: false,
-      pre_tool_use: false,
-      post_tool_use: false,
-      stop: false,
-      pre_compact: false,
-      subagent_stop: false,
-      task_created: false,
-      task_completed: false,
-      teammate_idle: false,
-      session_end: false,
-      subagent_start: false,
-      tool_batch: false
-    },
-    permissions: {
-      deny: false,
-      ask: true,
-      ask_mode: null,
-      accept_edits_without_prompt: false,
-      auto_approve_tools: false,
-      bypass_prompts: false,
-      bypass_sandbox: false,
-      permission_prompt_layer: false,
-      launch_modes: {}
-    },
-    dispatch: {
-      tmux_processes: true,
-      plain_processes: true,
-      independent_agents: false,
-      subagents: false,
-      inline: true
-    },
-    interaction: { native_questions: false, terminal_prompt: true, file_bus_questions: true },
-    sessions: { continue: false, resume_by_id: false, fork: false },
-    structured_output: { native_json: false, schema_validation: false, repair_prompt: true },
-    artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
-    tools: {
-      read: "native",
-      search: "native",
-      shell: "native",
-      edit: "native",
-      write: "native",
-      browser: "none",
-      web: "emulated",
-      mcp: "none"
-    },
-    mcp: { stdio: false, http: false },
-    models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
-  };
-}
-function hostRow3_4(host_id, family, surface_kind, bin, marker) {
-  const dispatch_selectable = surface_kind === "cli";
-  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
-  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
-  return {
-    schema_version: "guild.host_registry.v1",
-    host_id,
-    family,
-    adapter_binding: "self",
-    surface_kind,
-    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
-    installability: "target",
-    result_adapter: false,
-    dispatch_selectable,
-    capabilities,
-    provenance: "inferred"
-  };
-}
-var HOST_IDS, HOST_FAMILIES, AUTH_PROBES, CLAUDE_ENTRY, CODEX_ENTRY, AGENTS_FILE_ENTRY, PI_ENTRY, ANTIGRAVITY_ENTRY, CLAUDE_APP_ENTRY, CLAUDE_WEB_ENTRY, CODEX_APP_ENTRY, CLAUDE_AI_CONNECTOR_ENTRY, CURSOR_ENTRY, GITHUB_COPILOT_ENTRY, OPENCODE_ENTRY, ROVO_DEV_ENTRY, KIRO_ENTRY, QODER_ENTRY, TRAE_ENTRY, GEMINI_CLI_ENTRY, DEVIN_DESKTOP_ENTRY, FACTORY_DROID_ENTRY, QWEN_CODE_ENTRY, CLINE_ENTRY, AMP_ENTRY, GOOSE_ENTRY, AIDER_ENTRY, HOST_REGISTRY_ROWS, HOST_ID_SET, FAMILY_SET, AUTH_PROBE_SET;
-var init_host_registry_schema = __esm({
-  "src/domains/config/host-registry-schema.ts"() {
-    init_kernel();
-    init_host_capabilities_schema();
-    HOST_IDS = Object.freeze([
-      // keep CLI/file (5)
-      "claude-code-cli",
-      "codex-cli",
-      "pi-cli",
-      "antigravity-cli",
-      "agents-file",
-      // keep-as-refuse (4) — RETAINED verbatim
-      "claude-code-app",
-      "claude-code-web",
-      "codex-app",
-      "claude-ai-connector",
-      // new CLI-with-binary (4) — verified_multi_host L0 ADR §2.1
-      "cursor",
-      "github-copilot",
-      "opencode",
-      "rovo-dev",
-      // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
-      // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
-      "kiro",
-      "qoder",
-      "trae",
-      // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
-      "gemini-cli",
-      "devin-desktop",
-      "factory-droid",
-      "qwen-code",
-      "cline",
-      "amp",
-      "goose",
-      "aider"
-    ]);
-    HOST_FAMILIES = Object.freeze([
-      "claude",
-      "codex",
-      "agents",
-      "pi",
-      "antigravity",
-      "cursor",
-      "copilot",
-      "opencode",
-      "rovo",
-      "kiro",
-      "qoder",
-      "trae",
-      "gemini",
-      "devin",
-      "factory",
-      "qwen",
-      "cline",
-      "amp",
-      "goose",
-      "aider"
-    ]);
-    AUTH_PROBES = Object.freeze([
-      "codex_stored_or_env",
-      "none",
-      "cursor_stored",
-      "gh_auth",
-      "opencode_stored_or_env",
-      "acli_stored"
-    ]);
-    CLAUDE_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "claude-code-cli",
-      family: "claude",
-      adapter_binding: "self",
-      surface_kind: "cli",
-      detection: { bin: "claude", requires_auth: false, auth_probe: "none" },
-      installability: "native",
-      result_adapter: false,
-      // Claude is the reference author host, not a cross reviewer for itself.
-      dispatch_selectable: true,
-      capabilities: CLAUDE_CAPABILITIES,
-      provenance: "verified"
-    };
-    CODEX_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "codex-cli",
-      family: "codex",
-      adapter_binding: "self",
-      surface_kind: "cli",
-      detection: { bin: "codex", requires_auth: true, auth_probe: "codex_stored_or_env" },
-      // installability:"target" mirrors the P0 capability row (renderer exists, install unproven).
-      installability: "target",
-      result_adapter: true,
-      // The only selectable cross reviewer today (provider-detect codex-plugin/codex-cli).
-      dispatch_selectable: true,
-      capabilities: CODEX_CAPABILITIES,
-      provenance: "verified"
-      // columns verified from plugin facts; the embedded caps row carries its own INFERRED notes.
-    };
-    AGENTS_FILE_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "agents-file",
-      family: "agents",
-      // "self": agents-file is the universal AGENTS.md adapter/renderer ITSELF (the IDE rows
-      // dereference it via adapter_binding: "agents-file"; this row is the target of that binding).
-      adapter_binding: "self",
-      // `agents-file` is the universal AGENTS.md package target — a FILE surface, not a CLI.
-      surface_kind: "file",
-      detection: { bin: null, requires_auth: false, auth_probe: "none" },
-      installability: "target",
-      result_adapter: false,
-      // INFERRED — no cross-review adapter; verify at live-host availability.
-      // FLIPPED from `true` (gap-audit C-agents-file), applying the SAME G4b
-      // host-reachability rule that flipped kiro/qoder/trae — see KIRO_ENTRY's comment.
-      // The prior value was annotated INFERRED with the rationale "a host consuming
-      // AGENTS.md can run a lane". That is a true statement about the CLASS of consuming
-      // hosts, but `dispatch_selectable` is read per-ROW as "a lane can be dispatched into
-      // THIS row", and under that reading it is false by construction:
-      //   - `agents-file` is not a member of the `HostKind` union (host-types.ts), so no
-      //     TeamBackend/pane path can name it;
-      //   - the generic pane adapter requires `surface_kind:"cli"` (pane-adapter.ts), and
-      //     this row is `surface_kind:"file"` — no PaneAdapter exists or can exist;
-      //   - guild-run-wrapper.ts takes a `HostKind`, so it cannot wrap this row either;
-      //   - decisively, THIS ROW'S OWN ADAPTER refuses: createAgentsFileAdapter().dispatch()
-      //     returns `status:"degraded"`, `command:null`, "agents-file is an instruction
-      //     package target, not a process launcher".
-      // The G4b lane carved this row out as a documented exception rather than flipping it.
-      // That carve-out is superseded here because the field has REAL per-row consumers that
-      // read it as selectability: config-cli.ts builds the operator-pinnable host set from
-      // `dispatch_selectable === true`, and role-model-schema.ts picks the host/advisory
-      // substrate from `installability !== "none" && dispatch_selectable`. With `true` and
-      // `installability:"target"`, Guild could select `agents-file` as a run's host substrate
-      // and then dispatch into an adapter that returns `command: null`. A concrete
-      // AGENTS.md-consuming host carries its OWN row (kiro/qoder/trae dereference this one);
-      // this row is the render TARGET, never a dispatch destination.
-      dispatch_selectable: false,
-      capabilities: AGENTS_FILE_CAPABILITIES,
-      // file surface — matches top-level surface_kind.
-      provenance: "inferred"
-    };
-    PI_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "pi-cli",
-      family: "pi",
-      adapter_binding: "self",
-      surface_kind: "cli",
-      detection: { bin: "pi", requires_auth: false, auth_probe: "none" },
-      // VERIFIED on-host 2026-06-16: `pi` 0.79.3 at /opt/homebrew/bin/pi.
-      installability: "target",
-      // VERIFIED-as-target: CLI present; Guild-package install into pi unproven.
-      result_adapter: false,
-      // VERIFIED: no Guild cross-review adapter ships for pi (detect-only, provider-detect.ts:206).
-      dispatch_selectable: true,
-      // VERIFIED: pi is a CLI process a lane can run on.
-      capabilities: {
-        ...inferredCaps("pi-cli", "pi"),
-        // VERIFIED on-host (pi --help, 0.79.3):
-        sessions: { continue: true, resume_by_id: true, fork: true },
-        // --continue/-c, --resume/-r + --session-id, --fork
-        structured_output: { native_json: true, schema_validation: false, repair_prompt: true },
-        // --mode json
-        permissions: {
-          ...inferredCaps("pi-cli", "pi").permissions,
-          // G4b: carries forward the Phase-1 hand-authored host-capabilities-schema.ts
-          // PI_CAPABILITIES.permissions.deny value (a field the inferredCaps() default
-          // left false) — pi's --tools allowlist lets an invocation deny specific tools,
-          // so `deny:true` is the correct capability. Recorded here (not just in the
-          // now-superseded PI_CAPABILITIES row) so the registry stays the single source.
-          deny: true
-        }
-      },
-      provenance: "verified"
-      // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
-    };
-    ANTIGRAVITY_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "antigravity-cli",
-      family: "antigravity",
-      adapter_binding: "self",
-      surface_kind: "cli",
-      // VERIFIED on-host 2026-06-16: the CLI is `agy` 1.0.8 (~/.local/bin/agy) — NOT `antigravity`. Detection bin corrected.
-      detection: { bin: "agy", requires_auth: false, auth_probe: "none" },
-      installability: "target",
-      // VERIFIED-as-target: CLI present; Guild-package install unproven.
-      result_adapter: false,
-      // VERIFIED: no Guild cross-review adapter ships for antigravity (detect-only, provider-detect.ts:207).
-      dispatch_selectable: true,
-      // VERIFIED: agy is a CLI process a lane can run on.
-      capabilities: {
-        ...inferredCaps("antigravity-cli", "antigravity"),
-        // VERIFIED on-host (agy --help, 1.0.8):
-        sessions: { continue: true, resume_by_id: true, fork: false },
-        // --continue/-c, --conversation <id>; no fork flag
-        permissions: {
-          ...inferredCaps("antigravity-cli", "antigravity").permissions,
-          bypass_prompts: true,
-          // --dangerously-skip-permissions auto-approves all tool-permission prompts (agy also has a separate --sandbox restrict toggle)
-          launch_modes: { bypass_all: ["--dangerously-skip-permissions"] },
-          // G4b: carries forward two Phase-1 hand-authored host-capabilities-schema.ts
-          // ANTIGRAVITY_CAPABILITIES fields the inferredCaps() default did not set —
-          // `deny` (agy can refuse a tool) and `bypass_sandbox` (the same
-          // --dangerously-skip-permissions flag that sets bypass_prompts above also lifts
-          // the sandbox restriction agy's separate --sandbox toggle would otherwise apply).
-          // Recorded here so the registry — not a second hand-authored row — is the one
-          // source of truth (closes the "two diverged capability truths" audit finding).
-          deny: true,
-          bypass_sandbox: true
-        }
-      },
-      provenance: "verified"
-      // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
-    };
-    CLAUDE_APP_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "claude-code-app",
-      family: "claude",
-      adapter_binding: "self",
-      surface_kind: "app",
-      detection: { bin: null, requires_auth: false, auth_probe: "none" },
-      installability: "none",
-      result_adapter: false,
-      dispatch_selectable: false,
-      capabilities: inferredCaps("claude-code-app", "claude", "app"),
-      provenance: "inferred"
-    };
-    CLAUDE_WEB_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "claude-code-web",
-      family: "claude",
-      adapter_binding: "self",
-      surface_kind: "app",
-      detection: { bin: null, requires_auth: false, auth_probe: "none" },
-      installability: "none",
-      result_adapter: false,
-      dispatch_selectable: false,
-      capabilities: inferredCaps("claude-code-web", "claude", "app"),
-      provenance: "inferred"
-    };
-    CODEX_APP_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "codex-app",
-      family: "codex",
-      adapter_binding: "self",
-      surface_kind: "app",
-      detection: { bin: null, requires_auth: false, auth_probe: "none" },
-      installability: "none",
-      result_adapter: false,
-      dispatch_selectable: false,
-      capabilities: inferredCaps("codex-app", "codex", "app"),
-      provenance: "inferred"
-    };
-    CLAUDE_AI_CONNECTOR_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "claude-ai-connector",
-      family: "claude",
-      adapter_binding: "self",
-      surface_kind: "app",
-      detection: { bin: null, requires_auth: false, auth_probe: "none" },
-      installability: "none",
-      result_adapter: false,
-      dispatch_selectable: false,
-      capabilities: inferredCaps("claude-ai-connector", "claude", "app"),
-      provenance: "inferred"
-    };
-    CURSOR_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "cursor",
-      family: "cursor",
-      adapter_binding: "self",
-      surface_kind: "cli",
-      detection: { bin: "cursor-agent", requires_auth: true, auth_probe: "cursor_stored", subcommand: null, marker: null },
-      installability: "target",
-      result_adapter: false,
-      dispatch_selectable: true,
-      capabilities: inferredCaps("cursor", "cursor", "cli"),
-      // STAYS inferred (issue #110): detection bin + `-p` flag shape + requires_auth
-      // were live-checked 2026-07-30, but no authenticated completion has run —
-      // partial verification does not flip the row.
-      provenance: "inferred"
-    };
-    GITHUB_COPILOT_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "github-copilot",
-      family: "copilot",
-      adapter_binding: "self",
-      surface_kind: "cli",
-      // capability is a subcommand of the shared `gh` bin (`gh copilot`).
-      detection: { bin: "gh", requires_auth: true, auth_probe: "gh_auth", subcommand: "copilot", marker: null },
-      installability: "target",
-      result_adapter: false,
-      dispatch_selectable: true,
-      capabilities: inferredCaps("github-copilot", "copilot", "cli"),
-      // Columns + detection live-checked 2026-07-30 (issue #104/#110): `gh copilot -p`
-      // real completion end to end through guild-run; per-host receipt + live
-      // self-update swap. Capability RUNGS stay INFERRED (adapter-fallback-ladders
-      // INFERRED_HOSTS) until all cells are live-verified.
-      provenance: "verified"
-    };
-    OPENCODE_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "opencode",
-      family: "opencode",
-      adapter_binding: "self",
-      surface_kind: "cli",
-      detection: { bin: "opencode", requires_auth: true, auth_probe: "opencode_stored_or_env", subcommand: null, marker: null },
-      installability: "target",
-      result_adapter: false,
-      dispatch_selectable: true,
-      capabilities: inferredCaps("opencode", "opencode", "cli"),
-      // Columns + detection live-checked 2026-07-30 (issue #104/#110): real completion
-      // via `opencode run` (the `-p` shape was refuted and corrected, PR #109);
-      // per-host receipt + live self-update swap. Capability RUNGS stay INFERRED
-      // (adapter-fallback-ladders INFERRED_HOSTS) until all cells are live-verified.
-      provenance: "verified"
-    };
-    ROVO_DEV_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "rovo-dev",
-      family: "rovo",
-      adapter_binding: "self",
-      surface_kind: "cli",
-      // capability is a subcommand of the shared `acli` bin (`acli rovodev`).
-      detection: { bin: "acli", requires_auth: true, auth_probe: "acli_stored", subcommand: "rovodev", marker: null },
-      installability: "target",
-      result_adapter: false,
-      dispatch_selectable: true,
-      capabilities: inferredCaps("rovo-dev", "rovo", "cli"),
-      provenance: "inferred"
-    };
-    KIRO_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "kiro",
-      family: "kiro",
-      // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
-      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
-      adapter_binding: "agents-file",
-      surface_kind: "file",
-      detection: {
-        bin: null,
-        requires_auth: false,
-        auth_probe: "none",
-        subcommand: null,
-        marker: { config_dir: ".kiro", scope: "project", agents_placement: "AGENTS.md" }
-      },
-      installability: "target",
-      result_adapter: false,
-      // G4b (host-reachability audit): FLIPPED from true — an agents-file surface is a
-      // FILE the host reads (root AGENTS.md), never a pane a lane can be dispatched into.
-      // `dispatch_selectable:true` was a lie: no HostKind member, no PaneAdapter, no
-      // legacy hand-authored HOST_CAPABILITY_ROWS row ever backed it (confirmed
-      // unreachable through EVERY dispatch surface; the registry-DERIVED map now carries
-      // a row per registry id, but a capability row is not a dispatch surface). The
-      // honest column for a pane-less file surface is false.
-      dispatch_selectable: false,
-      capabilities: inferredCaps("kiro", "kiro", "file"),
-      provenance: "inferred"
-    };
-    QODER_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "qoder",
-      family: "qoder",
-      // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
-      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
-      adapter_binding: "agents-file",
-      surface_kind: "file",
-      detection: {
-        bin: null,
-        requires_auth: false,
-        auth_probe: "none",
-        subcommand: null,
-        marker: { config_dir: ".qoder", scope: "project", agents_placement: "AGENTS.md" }
-      },
-      installability: "target",
-      result_adapter: false,
-      // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
-      // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
-      dispatch_selectable: false,
-      capabilities: inferredCaps("qoder", "qoder", "file"),
-      provenance: "inferred"
-    };
-    TRAE_ENTRY = {
-      schema_version: "guild.host_registry.v1",
-      host_id: "trae",
-      family: "trae",
-      // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
-      // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
-      adapter_binding: "agents-file",
-      surface_kind: "file",
-      detection: {
-        bin: null,
-        requires_auth: false,
-        auth_probe: "none",
-        subcommand: null,
-        marker: { config_dir: ".trae", scope: "project", agents_placement: "AGENTS.md" }
-      },
-      installability: "target",
-      result_adapter: false,
-      // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
-      // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
-      dispatch_selectable: false,
-      capabilities: inferredCaps("trae", "trae", "file"),
-      provenance: "inferred"
-    };
-    GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
-    DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
-    FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
-    QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
-    CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
-    AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
-    GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
-    AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
-    HOST_REGISTRY_ROWS = deepFreeze({
-      "claude-code-cli": CLAUDE_ENTRY,
-      "codex-cli": CODEX_ENTRY,
-      "pi-cli": PI_ENTRY,
-      "antigravity-cli": ANTIGRAVITY_ENTRY,
-      "agents-file": AGENTS_FILE_ENTRY,
-      "claude-code-app": CLAUDE_APP_ENTRY,
-      "claude-code-web": CLAUDE_WEB_ENTRY,
-      "codex-app": CODEX_APP_ENTRY,
-      "claude-ai-connector": CLAUDE_AI_CONNECTOR_ENTRY,
-      cursor: CURSOR_ENTRY,
-      "github-copilot": GITHUB_COPILOT_ENTRY,
-      opencode: OPENCODE_ENTRY,
-      "rovo-dev": ROVO_DEV_ENTRY,
-      kiro: KIRO_ENTRY,
-      qoder: QODER_ENTRY,
-      trae: TRAE_ENTRY,
-      "gemini-cli": GEMINI_CLI_ENTRY,
-      "devin-desktop": DEVIN_DESKTOP_ENTRY,
-      "factory-droid": FACTORY_DROID_ENTRY,
-      "qwen-code": QWEN_CODE_ENTRY,
-      cline: CLINE_ENTRY,
-      amp: AMP_ENTRY,
-      goose: GOOSE_ENTRY,
-      aider: AIDER_ENTRY
-    });
-    HOST_ID_SET = new Set(HOST_IDS);
-    FAMILY_SET = new Set(HOST_FAMILIES);
-    AUTH_PROBE_SET = new Set(AUTH_PROBES);
-  }
-});
-
-// src/domains/config/host-id-namespace.ts
-function normalizeHostId(value) {
-  const s = value.trim();
-  if (HOST_ID_SET2.has(s)) return s;
-  return LEGACY_HOST_ALIASES[s] ?? null;
-}
-var HOST_ID_SET2, LEGACY_HOST_ALIASES;
-var init_host_id_namespace = __esm({
-  "src/domains/config/host-id-namespace.ts"() {
-    init_host_registry_schema();
-    HOST_ID_SET2 = new Set(HOST_IDS);
-    LEGACY_HOST_ALIASES = {
-      claude: "claude-code-cli",
-      "claude-code-desktop": "claude-code-app",
-      codex: "codex-cli",
-      "codex-plugin": "codex-cli",
-      agents: "agents-file",
-      ".agents": "agents-file",
-      pi: "pi-cli",
-      antigravity: "antigravity-cli",
-      "antigravity-2": "antigravity-cli"
-    };
-  }
-});
-
-// src/domains/config/adapter-fallback-ladders.ts
-var RUNGS, ADAPTER_SURFACES, INFERRED_HOSTS, RUNG_SET, SURFACE_SET;
-var init_adapter_fallback_ladders = __esm({
-  "src/domains/config/adapter-fallback-ladders.ts"() {
-    init_host_registry_schema();
-    init_kernel();
-    RUNGS = Object.freeze(["native", "wrapped", "bridged", "emulated", "degraded"]);
-    ADAPTER_SURFACES = Object.freeze(["interaction", "session", "semantic_tool", "browser"]);
-    INFERRED_HOSTS = sealSet([
-      "agents-file",
-      "pi-cli",
-      "antigravity-cli",
-      "claude-code-app",
-      "claude-code-web",
-      "codex-app",
-      "claude-ai-connector",
-      // verified-multi-host new hosts — off-box target rows, no live-host verification yet.
-      "cursor",
-      "github-copilot",
-      "opencode",
-      "rovo-dev",
-      "kiro",
-      "qoder",
-      "trae",
-      // added in 3.4.0 (rungs not yet live-verified).
-      "gemini-cli",
-      "devin-desktop",
-      "factory-droid",
-      "qwen-code",
-      "cline",
-      "amp",
-      "goose",
-      "aider"
-    ], "INFERRED_HOSTS");
-    RUNG_SET = new Set(RUNGS);
-    SURFACE_SET = new Set(ADAPTER_SURFACES);
-  }
-});
-
-// src/domains/config/host-profiles-validate.ts
-var KNOWN_HOST_IDS, VALID_HOST_PROFILE_ENTRY_KEYS, VALID_HOST_PROFILE_MODEL_KEYS;
-var init_host_profiles_validate = __esm({
-  "src/domains/config/host-profiles-validate.ts"() {
-    init_host_registry_schema();
-    init_kernel();
-    init_host_id_namespace();
-    KNOWN_HOST_IDS = new Set(HOST_IDS);
-    VALID_HOST_PROFILE_ENTRY_KEYS = sealSet(["models", "enabled"], "VALID_HOST_PROFILE_ENTRY_KEYS");
-    VALID_HOST_PROFILE_MODEL_KEYS = sealSet(["cheap", "mid", "powerful"], "VALID_HOST_PROFILE_MODEL_KEYS");
-  }
-});
-
-// src/domains/config/host-registry.ts
-function deriveCapabilityRow(row) {
-  return row.capabilities;
-}
-function resultAdapterForFamily(family) {
-  return FAMILY_TO_ROW[family]?.result_adapter ?? false;
-}
-var DERIVED_HOST_CAPABILITY_ROWS, FAMILY_TO_ROW;
-var init_host_registry = __esm({
-  "src/domains/config/host-registry.ts"() {
-    init_host_registry_schema();
-    init_host_id_namespace();
-    DERIVED_HOST_CAPABILITY_ROWS = (() => {
-      const out = {};
-      for (const id3 of HOST_IDS) {
-        out[id3] = deriveCapabilityRow(HOST_REGISTRY_ROWS[id3]);
-      }
-      out["claude"] = out["claude-code-cli"];
-      out["codex"] = out["codex-cli"];
-      out["pi"] = out["pi-cli"];
-      out["antigravity"] = out["antigravity-cli"];
-      out["antigravity-2"] = out["antigravity-cli"];
-      return out;
-    })();
-    FAMILY_TO_ROW = (() => {
-      const out = {};
-      for (const id3 of HOST_IDS) {
-        const row = HOST_REGISTRY_ROWS[id3];
-        const existing = out[row.family];
-        if (!existing || !existing.result_adapter && row.result_adapter) {
-          out[row.family] = row;
-        }
-      }
-      return out;
-    })();
-  }
-});
-
-// src/domains/config/host-adapter-contract.ts
-var HOST_ADAPTER_CONTRACT_VERSION, HOST_ADAPTER_OPERATIONS;
-var init_host_adapter_contract = __esm({
-  "src/domains/config/host-adapter-contract.ts"() {
-    init_host_registry_schema();
-    init_host_id_namespace();
-    init_adapter_fallback_ladders();
-    HOST_ADAPTER_CONTRACT_VERSION = "guild.host_adapter.v1.0.0";
-    HOST_ADAPTER_OPERATIONS = Object.freeze([
-      "capabilities",
-      "bootstrap",
-      "preflight",
-      "dispatch",
-      "collect",
-      "renderCommandSurface",
-      "renderPackage",
-      "renderPermissionDecision",
-      "resolveModelParams",
-      "memory"
-    ]);
   }
 });
 
@@ -12148,16 +12161,16 @@ function writeAllSync(fd, text) {
   const buf = Buffer.from(text, "utf8");
   let written = 0;
   while (written < buf.length) {
-    written += fs18.writeSync(fd, buf, written, buf.length - written);
+    written += fs21.writeSync(fd, buf, written, buf.length - written);
   }
 }
 function readAllSync(fd) {
-  const size = fs18.fstatSync(fd).size;
+  const size = fs21.fstatSync(fd).size;
   if (size === 0) return "";
   const buf = Buffer.allocUnsafe(size);
   let read = 0;
   while (read < size) {
-    const n = fs18.readSync(fd, buf, read, size - read, read);
+    const n = fs21.readSync(fd, buf, read, size - read, read);
     if (n <= 0) break;
     read += n;
   }
@@ -12165,39 +12178,39 @@ function readAllSync(fd) {
 }
 function realpathOrNull(target) {
   try {
-    return (fs18.realpathSync.native ?? fs18.realpathSync)(target);
+    return (fs21.realpathSync.native ?? fs21.realpathSync)(target);
   } catch {
     return null;
   }
 }
 function readlinkOrNull(target) {
   try {
-    return fs18.readlinkSync(target);
+    return fs21.readlinkSync(target);
   } catch {
     return null;
   }
 }
 function canonicalJournalPath(journalPath2) {
-  let current = path24.resolve(journalPath2);
+  let current = path30.resolve(journalPath2);
   for (let hop = 0; hop < CANONICAL_PATH_MAX_LINK_HOPS; hop += 1) {
     const real = realpathOrNull(current);
     if (real !== null) return real;
     const link = readlinkOrNull(current);
     if (link !== null) {
-      const next = path24.resolve(path24.dirname(current), link);
+      const next = path30.resolve(path30.dirname(current), link);
       if (next === current) return current;
       current = next;
       continue;
     }
-    const parent = path24.dirname(current);
+    const parent = path30.dirname(current);
     if (parent === current) return current;
-    return path24.join(canonicalJournalPath(parent), path24.basename(current));
+    return path30.join(canonicalJournalPath(parent), path30.basename(current));
   }
   return current;
 }
 function lstatOrNull2(target) {
   try {
-    return fs18.lstatSync(target);
+    return fs21.lstatSync(target);
   } catch {
     return null;
   }
@@ -12208,38 +12221,38 @@ function resolveJournalIdentity(journalPath2) {
     identity: null,
     failure: { code, message }
   });
-  const canonical = canonicalJournalPath(journalPath2);
-  if (canonicalJournalPath(canonical) !== canonical) {
+  const canonical2 = canonicalJournalPath(journalPath2);
+  if (canonicalJournalPath(canonical2) !== canonical2) {
     return refuse6(
       "journal_identity_unstable",
-      `journal path "${journalPath2}" canonicalizes to "${canonical}", which itself resolves further \u2014 the name is moving and cannot be bound to a lock`
+      `journal path "${journalPath2}" canonicalizes to "${canonical2}", which itself resolves further \u2014 the name is moving and cannot be bound to a lock`
     );
   }
-  const stat = lstatOrNull2(canonical);
+  const stat = lstatOrNull2(canonical2);
   if (stat === null) {
-    return { ok: true, identity: { path: canonical, lock: `${canonical}.lock`, device: null, inode: null, links: null }, failure: null };
+    return { ok: true, identity: { path: canonical2, lock: `${canonical2}.lock`, device: null, inode: null, links: null }, failure: null };
   }
   if (stat.isSymbolicLink()) {
     return refuse6(
       "journal_identity_unstable",
-      `a symlink appeared at the canonical journal name "${canonical}" after it was resolved`
+      `a symlink appeared at the canonical journal name "${canonical2}" after it was resolved`
     );
   }
   if (!stat.isFile()) {
     return refuse6(
       "journal_identity_unstable",
-      `canonical journal name "${canonical}" does not name a regular file`
+      `canonical journal name "${canonical2}" does not name a regular file`
     );
   }
   if (stat.nlink > 1) {
     return refuse6(
       "journal_identity_ambiguous",
-      `journal at "${canonical}" is one physical file with ${stat.nlink} names (hard links) \u2014 a path-keyed lock cannot serialise writers that name it differently, so this operation is refused (remove the extra link, or give each producer its own journal)`
+      `journal at "${canonical2}" is one physical file with ${stat.nlink} names (hard links) \u2014 a path-keyed lock cannot serialise writers that name it differently, so this operation is refused (remove the extra link, or give each producer its own journal)`
     );
   }
   return {
     ok: true,
-    identity: { path: canonical, lock: `${canonical}.lock`, device: stat.dev, inode: stat.ino, links: stat.nlink },
+    identity: { path: canonical2, lock: `${canonical2}.lock`, device: stat.dev, inode: stat.ino, links: stat.nlink },
     failure: null
   };
 }
@@ -12347,21 +12360,21 @@ function releaseJournalLock(lockPath3, io = defaultJournalIo) {
 }
 function statOrNull(target) {
   try {
-    return fs18.statSync(target);
+    return fs21.statSync(target);
   } catch {
     return null;
   }
 }
 function fstatOrNull(fd) {
   try {
-    return fs18.fstatSync(fd);
+    return fs21.fstatSync(fd);
   } catch {
     return null;
   }
 }
 function closeQuietly(fd) {
   try {
-    fs18.closeSync(fd);
+    fs21.closeSync(fd);
   } catch {
   }
 }
@@ -12372,12 +12385,12 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
   const acquisition = acquireJournalLockHeld(identity.lock, io, lockOptions);
   if (acquisition.failure !== null) return { ok: false, authority: null, identity, failure: acquisition.failure };
   const grant = acquisition.grant;
-  const journalParent = path24.dirname(identity.path);
+  const journalParent = path30.dirname(identity.path);
   const parentStat = statOrNull(journalParent);
   const parentDevice = parentStat !== null ? parentStat.dev : null;
   const parentInode = parentStat !== null ? parentStat.ino : null;
-  const checkpointParentPath = checkpointPath === null ? null : canonicalJournalPath(path24.dirname(checkpointPath));
-  const checkpointCanonical = checkpointParentPath === null || checkpointPath === null ? null : path24.join(checkpointParentPath, path24.basename(checkpointPath));
+  const checkpointParentPath = checkpointPath === null ? null : canonicalJournalPath(path30.dirname(checkpointPath));
+  const checkpointCanonical = checkpointParentPath === null || checkpointPath === null ? null : path30.join(checkpointParentPath, path30.basename(checkpointPath));
   const checkpointParent = checkpointParentPath === null || checkpointParentPath === journalParent ? null : checkpointParentPath;
   let checkpointParentPin = null;
   let handle = null;
@@ -12393,14 +12406,14 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
     let fd = null;
     let writable = false;
     try {
-      fd = fs18.openSync(identity.path, JOURNAL_ACCESS_FLAGS[access]);
+      fd = fs21.openSync(identity.path, JOURNAL_ACCESS_FLAGS[access]);
       writable = access !== "read";
     } catch {
       fd = null;
     }
     if (fd === null) {
       try {
-        fd = fs18.openSync(identity.path, "r");
+        fd = fs21.openSync(identity.path, "r");
         writable = false;
       } catch (err) {
         return unstable(
@@ -12426,7 +12439,7 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
     if (checkpointParent === null || checkpointParentPin !== null) return;
     let fd = null;
     try {
-      fd = fs18.openSync(checkpointParent, "r");
+      fd = fs21.openSync(checkpointParent, "r");
     } catch {
       fd = null;
     }
@@ -12477,7 +12490,7 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
       }
     }
     if (parentInode !== null && parentDevice !== null) {
-      const parentNow = statOrNull(path24.dirname(identity.path));
+      const parentNow = statOrNull(path30.dirname(identity.path));
       if (parentNow === null || parentNow.dev !== parentDevice || parentNow.ino !== parentInode) {
         return unstable(
           `the directory holding "${identity.path}" and its lock was replaced ${stage} \u2014 this writer's exclusion moved with the old directory and no longer covers this path`
@@ -12521,7 +12534,7 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
           );
         }
       }
-      const parentNamedNow = canonicalJournalPath(path24.dirname(checkpointPath));
+      const parentNamedNow = canonicalJournalPath(path30.dirname(checkpointPath));
       if (parentNamedNow !== checkpointParentPath) {
         return unstable(
           `the checkpoint "${checkpointPath}" now resolves into "${parentNamedNow}" rather than "${checkpointParentPath}" ${stage} \u2014 this writer holds the directory it was granted, not that one`
@@ -12601,11 +12614,11 @@ function acquireJournalAuthority(journalPath2, io = defaultJournalIo, lockOption
   };
   return { ok: true, authority: authority2, identity, failure: null };
 }
-var fs18, path24, UNPINNED_FD, JournalAuthorityDetachedError, ACTIVE_LOCK_PUBLICATION, defaultJournalIo, CANONICAL_PATH_MAX_LINK_HOPS, JournalIdentityError, JOURNAL_LOCK_MAX_ATTEMPTS, JOURNAL_LOCK_WAIT_MS, JOURNAL_ACCESS_FLAGS;
+var fs21, path30, UNPINNED_FD, JournalAuthorityDetachedError, ACTIVE_LOCK_PUBLICATION, defaultJournalIo, CANONICAL_PATH_MAX_LINK_HOPS, JournalIdentityError, JOURNAL_LOCK_MAX_ATTEMPTS, JOURNAL_LOCK_WAIT_MS, JOURNAL_ACCESS_FLAGS;
 var init_receipt_journal_authority = __esm({
   "src/domains/telemetry/capture/receipt-journal-authority.ts"() {
-    fs18 = __toESM(require("node:fs"));
-    path24 = __toESM(require("node:path"));
+    fs21 = __toESM(require("node:fs"));
+    path30 = __toESM(require("node:path"));
     init_state();
     UNPINNED_FD = -1;
     JournalAuthorityDetachedError = class extends Error {
@@ -12622,16 +12635,16 @@ var init_receipt_journal_authority = __esm({
         bound?.guard?.("immediately before the append syscall");
         if (bound && bound.writable && bound.fd >= 0) {
           writeAllSync(bound.fd, text);
-          fs18.fsyncSync(bound.fd);
+          fs21.fsyncSync(bound.fd);
           return;
         }
-        fs18.mkdirSync(path24.dirname(journalPath2), { recursive: true });
-        const fd = fs18.openSync(journalPath2, "a");
+        fs21.mkdirSync(path30.dirname(journalPath2), { recursive: true });
+        const fd = fs21.openSync(journalPath2, "a");
         try {
-          fs18.writeSync(fd, text, null, "utf8");
-          fs18.fsyncSync(fd);
+          fs21.writeSync(fd, text, null, "utf8");
+          fs21.fsyncSync(fd);
         } finally {
-          fs18.closeSync(fd);
+          fs21.closeSync(fd);
         }
       },
       readAll(journalPath2, bound) {
@@ -12643,7 +12656,7 @@ var init_receipt_journal_authority = __esm({
           }
         }
         try {
-          return fs18.readFileSync(journalPath2, "utf8");
+          return fs21.readFileSync(journalPath2, "utf8");
         } catch {
           return null;
         }
@@ -12655,26 +12668,26 @@ var init_receipt_journal_authority = __esm({
       truncate(journalPath2, size, bound) {
         bound?.guard?.("immediately before the truncation syscall");
         if (bound && bound.writable && bound.fd >= 0) {
-          fs18.ftruncateSync(bound.fd, size);
+          fs21.ftruncateSync(bound.fd, size);
           return;
         }
-        fs18.truncateSync(journalPath2, size);
+        fs21.truncateSync(journalPath2, size);
       },
       // `mkdir` is the portable atomic test-and-set: it either creates the
       // directory or fails EEXIST, with no window in between. `open(O_CREAT|O_EXCL)`
       // has the same guarantee locally but is famously unreliable over NFS, and
       // Guild journals can live on a shared volume.
       acquireLock(lockPath3) {
-        fs18.mkdirSync(path24.dirname(lockPath3), { recursive: true });
+        fs21.mkdirSync(path30.dirname(lockPath3), { recursive: true });
         try {
-          fs18.mkdirSync(lockPath3);
+          fs21.mkdirSync(lockPath3);
         } catch (err) {
           if (err.code === "EEXIST") return false;
           throw err;
         }
         let fd = null;
         try {
-          fd = fs18.openSync(lockPath3, "r");
+          fd = fs21.openSync(lockPath3, "r");
         } catch {
           fd = null;
         }
@@ -12689,7 +12702,7 @@ var init_receipt_journal_authority = __esm({
       },
       releaseLock(lockPath3) {
         try {
-          fs18.rmdirSync(lockPath3);
+          fs21.rmdirSync(lockPath3);
         } catch {
         }
       }
@@ -12743,7 +12756,7 @@ function canonicalJson2(value) {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson2(obj[k])}`).join(",")}}`;
 }
 function sha2562(text) {
-  return `sha256:${crypto6.createHash("sha256").update(text, "utf8").digest("hex")}`;
+  return `sha256:${crypto7.createHash("sha256").update(text, "utf8").digest("hex")}`;
 }
 function sealReceiptRecord(input) {
   const body = {
@@ -13157,10 +13170,10 @@ function appendLocked(paths, input, io, authority2, options) {
     failure: null
   };
 }
-var crypto6, RECEIPT_CONTRACT_VERSION, RECEIPT_DISPOSITIONS, OBSERVATION_STATES, RECEIPT_EVENT_NAMES, RECEIPT_OUTCOME_TYPES, REQUIRED_STRING_FIELDS;
+var crypto7, RECEIPT_CONTRACT_VERSION, RECEIPT_DISPOSITIONS, OBSERVATION_STATES, RECEIPT_EVENT_NAMES, RECEIPT_OUTCOME_TYPES, REQUIRED_STRING_FIELDS;
 var init_receipt_journal = __esm({
   "src/domains/telemetry/capture/receipt-journal.ts"() {
-    crypto6 = __toESM(require("node:crypto"));
+    crypto7 = __toESM(require("node:crypto"));
     init_receipt_journal_authority();
     RECEIPT_CONTRACT_VERSION = "guild.observability.v1";
     RECEIPT_DISPOSITIONS = Object.freeze([
@@ -13710,9 +13723,9 @@ function defineScenario(stableId2, title, eventName, preconditions, outcomeAsser
   };
 }
 function makeProbePaths(parent, name) {
-  const dir = path25.join(parent, name);
-  fs19.mkdirSync(dir, { recursive: true });
-  return { dir, journal: path25.join(dir, JOURNAL_LEAF), checkpoint: path25.join(dir, CHECKPOINT_LEAF) };
+  const dir = path31.join(parent, name);
+  fs22.mkdirSync(dir, { recursive: true });
+  return { dir, journal: path31.join(dir, JOURNAL_LEAF), checkpoint: path31.join(dir, CHECKPOINT_LEAF) };
 }
 function probeInput(identity, runId, over) {
   const base = makeReceiptInput({
@@ -13769,7 +13782,7 @@ function tornAppendIo(realIo, cutAfterBytes) {
   };
 }
 function layDownSealedJournal(port, paths, records, runId) {
-  fs19.writeFileSync(paths.journal, `${records.map((record) => JSON.stringify(record)).join("\n")}
+  fs22.writeFileSync(paths.journal, `${records.map((record) => JSON.stringify(record)).join("\n")}
 `, "utf8");
   const last = records[records.length - 1];
   const checkpoint = {};
@@ -13780,7 +13793,7 @@ function layDownSealedJournal(port, paths, records, runId) {
   checkpoint["record_count"] = records.length;
   checkpoint["updated_at"] = last.recorded_at;
   checkpoint["contract_version"] = RECEIPT_CONTRACT_VERSION;
-  fs19.writeFileSync(paths.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
+  fs22.writeFileSync(paths.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
 `, "utf8");
   const read = port.readCheckpointState(paths.checkpoint);
   if (read.state !== "present") {
@@ -14189,7 +14202,7 @@ function refuseEvaluation(control, reasonCode, assertions) {
     packet: null
   };
 }
-function identityIsComplete(identity) {
+function identityIsComplete2(identity) {
   if (identity === null || typeof identity !== "object") return false;
   const record = identity;
   for (const field of EVIDENCE_IDENTITY_FIELDS) {
@@ -14204,14 +14217,14 @@ function identityIsComplete(identity) {
 }
 function isExistingDirectory(target) {
   try {
-    return fs19.statSync(target).isDirectory();
+    return fs22.statSync(target).isDirectory();
   } catch {
     return false;
   }
 }
 function removeQuietly(target) {
   try {
-    fs19.rmSync(target, { recursive: true, force: true });
+    fs22.rmSync(target, { recursive: true, force: true });
   } catch {
   }
 }
@@ -14233,7 +14246,7 @@ function evaluateReceiptJournalConformance(request) {
       "a fixture package offered in place of execution is the false-conformance shortcut this refusal exists for"
     ]);
   }
-  if (!identityIsComplete(request.evidence_identity)) {
+  if (!identityIsComplete2(request.evidence_identity)) {
     return refuseEvaluation(MH06_REFUSAL_CONTROLS.identityIncomplete, "scenario_evidence_incomplete", [
       "evidence that names no complete identity is bound to no runtime"
     ]);
@@ -14255,7 +14268,7 @@ function evaluateReceiptJournalConformance(request) {
     }
   }
   const root = request.journal_root;
-  const usableRoot = typeof root === "string" && root.length > 0 && path25.isAbsolute(root) && isExistingDirectory(root);
+  const usableRoot = typeof root === "string" && root.length > 0 && path31.isAbsolute(root) && isExistingDirectory(root);
   if (!usableRoot) {
     return refuseEvaluation(MH06_REFUSAL_CONTROLS.journalRootUnusable, "scenario_evidence_incomplete", [
       "conformance evaluation writes journals, so it requires an absolute, existing, disposable root",
@@ -14264,7 +14277,7 @@ function evaluateReceiptJournalConformance(request) {
   }
   const port = request.journal === void 0 ? MH06_PRODUCTION_JOURNAL : request.journal;
   const identity = request.evidence_identity;
-  const workspace = fs19.mkdtempSync(path25.join(root, PROBE_WORKSPACE_PREFIX));
+  const workspace = fs22.mkdtempSync(path31.join(root, PROBE_WORKSPACE_PREFIX));
   const verdicts = {};
   try {
     for (const stableId2 of MH06_SCENARIO_IDS) {
@@ -14323,11 +14336,11 @@ function evaluateReceiptJournalConformance(request) {
     packet: freezeDeep(packet)
   };
 }
-var fs19, path25, OUTCOME_ENVELOPE_SCHEMA, OUTCOME_CONTRACT_VERSION, MH06_SUITE_ID, MH06_SUITE_VERSION, MH06_OWNER_KEY, MH06_PACKET_SCHEMA, MH06_SCENARIO_IDS, MH06_CATEGORY, MH06_EVIDENCE_PROFILE, MH06_EXPECTED_OUTCOMES, SCENARIO_RESULT_MISMATCH, EVIDENCE_FRESHNESS_VERDICTS, EVIDENCE_IDENTITY_FIELDS, MH06_WAVE_OWNER, MH06_SCENARIOS, MH06_PRODUCTION_JOURNAL, MH06_REFUSAL_CONTROLS, MH06_SOURCE_VERSION, PROBE_RECORDED_AT, PROBE_RECONCILED_AT, PROBE_WORKSPACE_PREFIX, TORN_APPEND_CUT_BYTES, PROBE_DIRS, JOURNAL_LEAF, CHECKPOINT_LEAF, CHECKPOINT_SCHEMA, PROBES;
+var fs22, path31, OUTCOME_ENVELOPE_SCHEMA, OUTCOME_CONTRACT_VERSION, MH06_SUITE_ID, MH06_SUITE_VERSION, MH06_OWNER_KEY, MH06_PACKET_SCHEMA, MH06_SCENARIO_IDS, MH06_CATEGORY, MH06_EVIDENCE_PROFILE, MH06_EXPECTED_OUTCOMES, SCENARIO_RESULT_MISMATCH, EVIDENCE_FRESHNESS_VERDICTS, EVIDENCE_IDENTITY_FIELDS, MH06_WAVE_OWNER, MH06_SCENARIOS, MH06_PRODUCTION_JOURNAL, MH06_REFUSAL_CONTROLS, MH06_SOURCE_VERSION, PROBE_RECORDED_AT, PROBE_RECONCILED_AT, PROBE_WORKSPACE_PREFIX, TORN_APPEND_CUT_BYTES, PROBE_DIRS, JOURNAL_LEAF, CHECKPOINT_LEAF, CHECKPOINT_SCHEMA, PROBES;
 var init_receipt_journal_conformance_evaluator = __esm({
   "src/domains/telemetry/capture/receipt-journal-conformance-evaluator.ts"() {
-    fs19 = __toESM(require("node:fs"));
-    path25 = __toESM(require("node:path"));
+    fs22 = __toESM(require("node:fs"));
+    path31 = __toESM(require("node:path"));
     init_receipt_journal();
     init_receipt_journal_authority();
     init_receipt_reconcile();
@@ -14687,7 +14700,7 @@ function asRecord(value) {
 function validEvidenceRef(value) {
   if (!value.startsWith(`${GUILD_DIR_NAME}/`) || value.includes("\\") || /[\0\r\n]/.test(value)) return false;
   const filePart = value.split("#", 1)[0];
-  const normalized = path26.posix.normalize(filePart);
+  const normalized = path32.posix.normalize(filePart);
   return normalized === filePart && !normalized.split("/").includes("..");
 }
 function evidenceRunId(value) {
@@ -14703,10 +14716,10 @@ function integerAtLeast(value, minimum) {
 function hasOnlyKeys(value, allowed) {
   return Object.keys(value).every((key) => allowed.has(key));
 }
-var path26, SAFE_ID, REQUIRED_COVERAGE, COMPLETENESS_REQUIREMENTS, DETECTOR_IDS, USAGE_METRICS, RECOMMENDATION_SCOPES, RECOMMENDATION_STATUSES, SEVERITY_VALUES, FINDING_KINDS, EVENT_CLASS_CATEGORY;
+var path32, SAFE_ID, REQUIRED_COVERAGE, COMPLETENESS_REQUIREMENTS, DETECTOR_IDS, USAGE_METRICS, RECOMMENDATION_SCOPES, RECOMMENDATION_STATUSES, SEVERITY_VALUES, FINDING_KINDS, EVENT_CLASS_CATEGORY;
 var init_run_analysis_records = __esm({
   "src/domains/telemetry/analysis/run-analysis-records.ts"() {
-    path26 = __toESM(require("node:path"));
+    path32 = __toESM(require("node:path"));
     init_guild_trace_events();
     init_kernel();
     init_state();
@@ -15126,11 +15139,11 @@ var init_event_log_sidecar = __esm({
 });
 
 // src/domains/telemetry/trace/run-events.ts
-var path27, CANONICAL_EVENTS_RELPATH;
+var path33, CANONICAL_EVENTS_RELPATH;
 var init_run_events = __esm({
   "src/domains/telemetry/trace/run-events.ts"() {
-    path27 = __toESM(require("path"));
-    CANONICAL_EVENTS_RELPATH = path27.join("logs", "v1.4-events.jsonl");
+    path33 = __toESM(require("path"));
+    CANONICAL_EVENTS_RELPATH = path33.join("logs", "v1.4-events.jsonl");
   }
 });
 
@@ -15187,11 +15200,11 @@ var init_telemetry = __esm({
 });
 
 // src/runtime/installer/guild-installer.ts
-var fs39 = __toESM(require("node:fs"));
+var fs37 = __toESM(require("node:fs"));
 var path53 = __toESM(require("node:path"));
 
 // src/runtime/installer/core.ts
-var fs38 = __toESM(require("node:fs"));
+var fs36 = __toESM(require("node:fs"));
 var os6 = __toESM(require("node:os"));
 var path52 = __toESM(require("node:path"));
 
@@ -15788,24 +15801,20 @@ function describeDetection(d) {
 
 // src/runtime/installer/install.ts
 var crypto12 = __toESM(require("node:crypto"));
-var fs36 = __toESM(require("node:fs"));
+var fs34 = __toESM(require("node:fs"));
 var path50 = __toESM(require("node:path"));
 
 // src/runtime/installer/render.ts
-var fs33 = __toESM(require("node:fs"));
+var fs31 = __toESM(require("node:fs"));
 var path47 = __toESM(require("node:path"));
 
 // scripts/build-host-packages.ts
-var fs32 = __toESM(require("node:fs"));
+var fs30 = __toESM(require("node:fs"));
 var path46 = __toESM(require("node:path"));
 var import_node_child_process5 = require("node:child_process");
 init_kernel();
 
-// src/domains/distribution/build-inventory.ts
-var fs25 = __toESM(require("node:fs"));
-var path38 = __toESM(require("node:path"));
-
-// src/domains/distribution/inventory-schema.ts
+// src/domains/distribution/inventory/inventory-schema.ts
 init_kernel();
 var INVENTORY_CATEGORIES = Object.freeze([
   "commands",
@@ -15920,294 +15929,359 @@ function validateInventoryV1(value) {
   return { valid: errors.length === 0, errors };
 }
 
-// src/domains/distribution/build-inventory.ts
+// src/domains/distribution/inventory/surface-manifest.ts
+var SURFACE_KINDS = Object.freeze(["skill", "command", "agent"]);
+
+// src/domains/distribution/capability/adoption-migrate.ts
+init_config2();
 init_state();
 
-// src/domains/distribution/parity-contract.ts
+// src/domains/teams/index.ts
 init_kernel();
-var DISCOVERY_RULES = deepFreeze([
-  {
-    category: "commands",
-    globs: ["commands/*.md"],
-    id_rule: "basename without .md (commands/plan.md \u2192 'plan')",
-    enforced: true
-  },
-  {
-    category: "agents",
-    globs: ["agents/*.md"],
-    id_rule: "basename without .md (agents/architect.md \u2192 'architect')",
-    enforced: true
-  },
-  {
-    category: "skills",
-    globs: ["skills/**/SKILL.md", "skills/**/SKILL.src.md"],
-    id_rule: "the skill's `name:` frontmatter value (e.g. 'guild:review'). SKILL.src.md and its generated SKILL.md share one id (the src is the authored source).",
-    enforced: true,
-    note: "A SKILL.src.md (e.g. using-guild) is the authored source; if both SKILL.src.md and a generated SKILL.md exist they collapse to ONE id \u2014 discovery must dedupe by name, not by file."
-  },
-  {
-    category: "hooks",
-    globs: ["hooks/hooks.json"],
-    id_rule: "one entry per (event, script) binding parsed from hooks.json; id = '<event>:<script-basename>'",
-    enforced: true,
-    note: "Discovery parses hooks.json, it does not glob script files \u2014 the binding (not the script) is the surface."
-  },
-  {
-    category: "mcp_servers",
-    globs: [".mcp.json"],
-    id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-memory')",
-    enforced: true,
-    note: "Discovery parses .mcp.json; MCP is NOT inline in plugin.json (verified)."
-  },
-  {
-    category: "scripts",
-    globs: ["scripts/**/*.ts"],
-    id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts \u2192 'build-inventory'; scripts/lib/x.ts \u2192 'lib/x')",
-    enforced: true,
-    note: "Exclude __tests__/** and *.test.ts (test files are not shipped surfaces). The L6 fail-fixture adds a non-test script and requires failure."
-  },
-  {
-    category: "schemas",
-    globs: [],
-    id_rule: "the curated result-contract registry (result-contracts.ts RESULT_CONTRACTS); id = wire_schema_version",
-    enforced: false,
-    note: "Schemas are a CURATED registry, not a filesystem glob. Coverage here = the inventory's schemas[] equals result-contracts.ts RESULT_CONTRACTS (checked by L6 against the registry, not a scan)."
-  },
-  {
-    category: "docs",
-    globs: ["docs/**/*.md"],
-    id_rule: "doc slug = repo-relative path without .md (unique across the full docs/ tree)",
-    enforced: false,
-    note: "Full docs/ tree is inventoried (FU-5). Still non-enforced: docs are a coverage/curation surface, not a load-bearing package input, so a missing doc is not an SC-7 fail-fixture."
-  }
-]);
-var COVERAGE_ENFORCED_CATEGORIES = Object.freeze(DISCOVERY_RULES.filter(
-  (r) => r.enforced
-).map((r) => r.category));
-function inventoryIds(inventory, category) {
-  const list = inventory[category] ?? [];
-  return new Set(list.map((e) => e.id));
-}
-function checkCoverage(discovered, inventory) {
-  const categories = [];
-  const reasons = [];
-  for (const enforced of COVERAGE_ENFORCED_CATEGORIES) {
-    if (discovered[enforced] === void 0) {
-      reasons.push(
-        `coverage: enforced category "${enforced}" was not supplied in the discovery scan (SC-7a requires every enforced category to be scanned \u2014 cannot pass vacuously)`
-      );
-    }
-  }
-  for (const category of INVENTORY_CATEGORIES) {
-    const found = discovered[category];
-    if (found === void 0) continue;
-    const inv = inventoryIds(inventory, category);
-    const missing = [...found].filter((id3) => !inv.has(id3)).sort();
-    const phantom = [...inv].filter((id3) => !found.has(id3)).sort();
-    const ok = missing.length === 0 && phantom.length === 0;
-    categories.push({
-      category,
-      missing_from_inventory: missing,
-      phantom_in_inventory: phantom,
-      ok
-    });
-    for (const id3 of missing) {
-      reasons.push(
-        `coverage: ${category} "${id3}" exists in the repo but is MISSING from guild.inventory.v1 (silent drop \u2014 SC-7a)`
-      );
-    }
-    for (const id3 of phantom) {
-      reasons.push(
-        `coverage: ${category} "${id3}" is in guild.inventory.v1 but was NOT discovered in the repo (phantom \u2014 SC-7a)`
-      );
-    }
-  }
-  return { ok: reasons.length === 0, categories, reasons };
-}
-function checkSubset(pkg, inventory) {
-  const violations = [];
-  const reasons = [];
-  const check = (kind, ids, invSet) => {
-    for (const id3 of ids ?? []) {
-      if (!invSet.has(id3)) {
-        violations.push({ host: pkg.host, kind, id: id3 });
-        reasons.push(
-          `subset: ${pkg.host} package references ${kind} "${id3}" which is ABSENT from guild.inventory.v1 (package drift / hand-edit \u2014 SC-7b)`
-        );
-      }
-    }
-  };
-  check("command", pkg.command_ids, inventoryIds(inventory, "commands"));
-  check("skill", pkg.skill_ids, inventoryIds(inventory, "skills"));
-  check("agent", pkg.agent_ids, inventoryIds(inventory, "agents"));
-  check("mcp_server", pkg.mcp_server_ids, inventoryIds(inventory, "mcp_servers"));
-  check("script", pkg.script_ids, inventoryIds(inventory, "scripts"));
-  check("hook", pkg.hook_ids, inventoryIds(inventory, "hooks"));
-  check("schema_version", pkg.schema_versions, inventoryIds(inventory, "schemas"));
-  return { ok: violations.length === 0, violations, reasons };
-}
 
-// src/domains/review/receipts/advisory-record.ts
+// src/domains/teams/roster/roster.ts
+init_kernel();
 init_config2();
-var ADVISORY_BACKENDS = Object.freeze([
-  "tmux_team",
-  "host_subagents",
-  "single_agent"
+init_state();
+init_state();
+init_kernel();
+init_state();
+
+// src/domains/teams/roster/capability-resolve.ts
+init_security();
+init_state();
+var CAPABILITY_KINDS = Object.freeze(["agent", "skill", "tool"]);
+
+// src/domains/teams/roster/compose-scope.ts
+init_kernel();
+var COMPOSE_SCOPES = frozenList(["phase", "goal"]);
+var MINTING_CLASSES = frozenList(["product", "init"]);
+var COMPOSE_SCOPE_CONTRACT = deepFreeze({
+  policy_key: "team.compose_scope",
+  scopes: COMPOSE_SCOPES,
+  default: "phase",
+  minting_classes: MINTING_CLASSES
+});
+
+// src/domains/teams/roster/profile-create.ts
+init_state();
+
+// src/domains/teams/compose/goal-contract.ts
+init_kernel();
+init_kernel();
+var GOAL_STATUS_SCHEMA = "guild.goal_status.v1";
+var GOAL_STATUS_STATES = frozenList(["running", "blocked", "done", "failed"]);
+var NEXT_NEEDS = frozenList([
+  "ingest",
+  "evolve",
+  "create-specialist",
+  "operator",
+  "budget",
+  "verify",
+  "commit"
 ]);
-var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
-var ADVISORY_PHASES = Object.freeze([
-  "init",
-  "ideation",
-  "planning",
-  "execution",
-  "review",
+var WORKFLOW_CLASSES = frozenList([
+  "product",
+  "research",
+  "debug",
   "ops",
-  "reflect"
+  "init"
 ]);
-var BACKEND_SET = new Set(ADVISORY_BACKENDS);
-var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
-var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
-
-// src/domains/review/broker/codex-review-trail.ts
-var ALLOWED_FINAL_STATUS = Object.freeze([
-  "satisfied",
-  "skipped-codex-unavailable",
-  "cap-pushback-recorded",
-  "cap-verification-only"
+var FORBIDDEN_NESTED_SCHEMAS = frozenList([
+  "guild.task_assignment.v2",
+  "guild.task_assignment.v1",
+  "guild.handoff_receipt.v1",
+  "guild.handoff.v2"
 ]);
-
-// src/domains/dispatch/backends/adapter-rungs.ts
-init_kernel();
-init_telemetry();
-var ADAPTER_RUNG_NAMES = frozenList([
-  "spawn",
-  "hooks",
-  "skills",
-  "commands",
-  "mcp",
-  "compaction",
-  "tool_projection"
-]);
-var ADAPTER_RUNG_VALUES = frozenList([
-  "native",
-  "wrapped",
-  "bridged",
-  "emulated",
-  "skip-recorded",
-  "missing"
-]);
-var ADAPTER_RUNG_EVIDENCE = frozenList(["verified", "inferred"]);
-var MISSING_RUNG_BEHAVIOUR = deepFreeze({
-  spawn: "lead_only: bind the parent as lead; no worker process, no extra model",
-  hooks: "verify.after_edit runs wrapped when a check command exists, else skip-recorded",
-  skills: "AGENTS.md + using-guild only; assembler bodies are Read when a command names them",
-  commands: "a typed verb becomes a prompt that names the assembler",
-  mcp: "in-process wiki/trace retrieval; the MCP path is skip-recorded; no third MCP id",
-  compaction: "skip-recorded; disk files are still written and the next session rehydrates",
-  tool_projection: "isolated spawn refused; lead_only in the parent with the isolation loss recorded"
+var ORCHESTRATOR_WINDOW = 5;
+var GOAL_CONTRACT = deepFreeze({
+  intent: GOAL_SCHEMA,
+  rollup: GOAL_STATUS_SCHEMA,
+  window: ORCHESTRATOR_WINDOW,
+  states: GOAL_STATUS_STATES,
+  next_needs: NEXT_NEEDS,
+  classes: WORKFLOW_CLASSES
 });
-var DELIVERING = /* @__PURE__ */ new Set(["native", "wrapped", "bridged"]);
-var CELL_KEYS = /* @__PURE__ */ new Set(["rung", "evidence", "verified_by"]);
-function validateAdapterRungRow(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const row = value;
-  if (Object.keys(row).some((k) => k !== "family" && k !== "rungs")) return null;
-  if (typeof row.family !== "string" || row.family.length === 0) return null;
-  const rungs = row.rungs;
-  if (!rungs || typeof rungs !== "object" || Array.isArray(rungs)) return null;
-  const keys = Object.keys(rungs);
-  if (keys.length !== ADAPTER_RUNG_NAMES.length) return null;
-  for (const name of ADAPTER_RUNG_NAMES) {
-    const cell = rungs[name];
-    if (!cell || typeof cell !== "object" || Array.isArray(cell)) return null;
-    const c = cell;
-    if (Object.keys(c).some((k) => !CELL_KEYS.has(k))) return null;
-    if (!ADAPTER_RUNG_VALUES.includes(c.rung)) return null;
-    if (!ADAPTER_RUNG_EVIDENCE.includes(c.evidence)) return null;
-    const by = c.verified_by ?? null;
-    if (c.evidence === "verified" && (typeof by !== "string" || by.length === 0)) return null;
-    if (c.evidence === "inferred" && by !== null) return null;
+
+// src/domains/teams/roster/roster.ts
+init_state();
+var AUGMENTING_AGENT_IDS = sealSet(
+  ["advisor", "context-manager", "developer"],
+  "AUGMENTING_AGENT_IDS"
+);
+
+// src/domains/teams/roster/specialist-roster.ts
+var MACHINERY_AGENT_IDS = Object.freeze([
+  "advisor",
+  "context-manager",
+  "developer",
+  // KTD19 — the per-TaskCell lead (tier T1). Registered machinery, not an
+  // augmenting worker: it dispatches a cell and rolls it up, it never joins a lane.
+  "team-lead"
+]);
+var SPECIALIST_TEMPLATE_IDS = Object.freeze([
+  "architect",
+  "backend",
+  "copywriter",
+  "devops",
+  "doc-writer",
+  "frontend",
+  "marketing",
+  "mobile",
+  "qa",
+  "researcher",
+  "sales",
+  "security",
+  "seo",
+  "social-media",
+  "technical-writer"
+]);
+var SPECIALIST_SKILL_PREFIXES = Object.freeze([
+  "architect-",
+  "backend-",
+  "copywriter-",
+  "devops-",
+  "doc-writer-",
+  "frontend-",
+  "marketing-",
+  "mobile-",
+  "qa-",
+  "researcher-",
+  "sales-",
+  "security-",
+  "seo-",
+  "social-media-",
+  "technical-writer-"
+]);
+
+// src/domains/teams/roster/capability-projection.ts
+init_config2();
+init_state();
+
+// src/domains/teams/compose/station-composer.ts
+init_kernel();
+init_state();
+var STATIONS = Object.freeze([
+  "init",
+  "ideate",
+  "plan",
+  "build",
+  "qa",
+  "ops",
+  "research",
+  "definition",
+  "learn"
+]);
+var STATION_SET = new Set(STATIONS);
+var DISCIPLINE_SIGNALS = Object.freeze([
+  "multi_component",
+  "auth_touched",
+  "backend_present",
+  "user_facing_ui",
+  "public_docs",
+  "search_discoverability"
+]);
+var FANOUT_RANK = Object.freeze({
+  lead_only: 0,
+  lead_plus_one: 1,
+  lead_plus_many: 2
+});
+var DOC = `${GUILD_DIR_NAME}/wiki/entities/team-composition.md`;
+var IMPLIED_RULES = deepFreeze([
+  {
+    id: "multi_component",
+    signal: "multi_component",
+    adds: Object.freeze(["architect"]),
+    reason: "Component boundaries and dependencies need ownership.",
+    doc_ref: `${DOC}#implied-specialist-rules`
+  },
+  {
+    id: "auth_touched",
+    signal: "auth_touched",
+    adds: Object.freeze(["security"]),
+    reason: "Threats and trust boundaries must be explicit.",
+    doc_ref: `${DOC}#implied-specialist-rules`
+  },
+  {
+    id: "backend_present",
+    signal: "backend_present",
+    adds: Object.freeze(["qa"]),
+    reason: "Server-side work needs integration and regression evidence.",
+    doc_ref: `${DOC}#implied-specialist-rules`
+  },
+  {
+    id: "user_facing_ui",
+    signal: "user_facing_ui",
+    // Doc: "frontend and often qa" — both are added; qa dedupes against the
+    // backend_present rule when both fire.
+    adds: Object.freeze(["frontend", "qa"]),
+    reason: "Accessibility, responsive behavior, and interaction state need coverage.",
+    doc_ref: `${DOC}#implied-specialist-rules`
+  },
+  {
+    id: "public_docs",
+    signal: "public_docs",
+    adds: Object.freeze(["technical-writer"]),
+    reason: "Durable docs need task-focused structure and maintenance boundaries.",
+    doc_ref: `${DOC}#implied-specialist-rules`
+  },
+  {
+    id: "search_discoverability",
+    signal: "search_discoverability",
+    adds: Object.freeze(["seo"]),
+    reason: "SEO owns metadata, crawlability, and keyword strategy.",
+    doc_ref: `${DOC}#implied-specialist-rules`
   }
-  return deepFreeze(row);
-}
-function effectiveRung(cell) {
-  if (!cell || cell.evidence !== "verified") return "missing";
-  return cell.rung;
-}
-function resolveRungPlan(row, opts) {
-  const losses = [];
-  const eff = (name) => {
-    const cell = row?.rungs[name];
-    const value = effectiveRung(cell);
-    if (!DELIVERING.has(value)) {
-      losses.push({
-        rung: name,
-        declared: cell?.rung ?? null,
-        evidence: cell?.evidence ?? null,
-        effective: value,
-        behaviour: MISSING_RUNG_BEHAVIOUR[name]
-      });
-    }
-    return value;
-  };
-  const spawn = eff("spawn");
-  const projection = eff("tool_projection");
-  const hooks = eff("hooks");
-  const skills = eff("skills");
-  const commands = eff("commands");
-  const mcp = eff("mcp");
-  const compaction = eff("compaction");
-  const canSpawn = DELIVERING.has(spawn);
-  const canProject = DELIVERING.has(projection);
-  return deepFreeze({
-    family: row?.family ?? null,
-    spawn: canSpawn && canProject ? "isolated" : "lead_only",
-    tool_projection: canProject ? "projected" : "refused",
-    after_edit: hooks === "native" ? "native" : DELIVERING.has(hooks) || opts.verify_check_available ? "wrapped" : "skip-recorded",
-    skills: DELIVERING.has(skills) ? "native" : "read_when_named",
-    commands: DELIVERING.has(commands) ? "native" : "prompt_names_assembler",
-    mcp: DELIVERING.has(mcp) ? "mcp" : "in_process",
-    compaction: compaction === "native" ? "native" : "skip-recorded",
-    losses
-  });
-}
-
-// src/domains/dispatch/backends/assignment-binding.ts
-init_config2();
-init_kernel();
-var ASSIGNMENT_BINDING_CONTRACT = deepFreeze({
-  source: "guild.session_binding.v1",
-  blocks: ["no_binding", "unknown_host", "no_model_for_tier"],
-  never: "config, initiative inventory, or a host default"
+]);
+var DEFAULTS_ANCHOR = `${DOC}#phase-team-defaults`;
+var EMPTY_ADVISORY_PANEL = Object.freeze({
+  producer: null,
+  challengers: Object.freeze([])
 });
-
-// src/domains/dispatch/backends/cmux-backend.ts
-init_config2();
-
-// src/domains/dispatch/backends/team-backend.ts
-var CANONICAL_ROLE_CAPABILITY_SCOPES = Object.freeze({
-  architect: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  researcher: Object.freeze(["Read", "Glob", "Grep", "WebSearch", "WebFetch"]),
-  backend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  frontend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  mobile: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  devops: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  qa: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
-  security: Object.freeze(["Read", "Glob", "Grep"]),
-  "doc-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  copywriter: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  "technical-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  seo: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  "social-media": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  marketing: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
-  sales: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"])
+var QA_ADVISORY_PANEL = Object.freeze({
+  producer: "qa-test-strategy",
+  challengers: Object.freeze([
+    Object.freeze({ role: "security" }),
+    Object.freeze({ role: "architect", signal: "multi_component" })
+  ])
 });
+var OPS_ADVISORY_PANEL = Object.freeze({
+  producer: null,
+  challengers: Object.freeze([
+    Object.freeze({ role: "security" }),
+    Object.freeze({ role: "architect", signal: "multi_component" })
+  ])
+});
+var STATION_POLICY = deepFreeze({
+  init: {
+    station: "init",
+    default_roster: Object.freeze(["researcher", "technical-writer"]),
+    // Doc: "optional architect" — only when component boundaries are in play.
+    conditional_roster: Object.freeze({ architect: "multi_component" }),
+    plan_driven_slots: Object.freeze([]),
+    advisory_memory: true,
+    advisory_panel: EMPTY_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: false,
+    doc_ref: DEFAULTS_ANCHOR
+  },
+  ideate: {
+    station: "ideate",
+    default_roster: Object.freeze(["architect", "researcher"]),
+    conditional_roster: Object.freeze({}),
+    // Doc: "optional product/content/domain specialists" — no signal encodes these
+    // concrete roles; the plan/spec supplies them (G6b).
+    plan_driven_slots: Object.freeze(["product", "content", "domain"]),
+    advisory_memory: true,
+    advisory_panel: EMPTY_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: false,
+    doc_ref: DEFAULTS_ANCHOR
+  },
+  plan: {
+    station: "plan",
+    default_roster: Object.freeze(["architect", "technical-writer", "qa"]),
+    // Doc: "security when needed" → gated on auth/secrets signal.
+    conditional_roster: Object.freeze({ security: "auth_touched" }),
+    plan_driven_slots: Object.freeze([]),
+    advisory_memory: true,
+    advisory_panel: EMPTY_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: false,
+    doc_ref: DEFAULTS_ANCHOR
+  },
+  build: {
+    station: "build",
+    // Doc: "task owners selected by plan, qa, security, architect/tech lead when
+    // boundaries change". Always-present reviewers are the default; architect is
+    // boundary-change (multi_component) gated; task-owner implementers are plan-driven.
+    default_roster: Object.freeze(["qa", "security"]),
+    conditional_roster: Object.freeze({ architect: "multi_component" }),
+    plan_driven_slots: Object.freeze(["task-owner-implementers"]),
+    advisory_memory: true,
+    advisory_panel: EMPTY_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: false,
+    doc_ref: DEFAULTS_ANCHOR
+  },
+  qa: {
+    station: "qa",
+    default_roster: Object.freeze(["qa"]),
+    // Doc: "devops, security when needed" — security gated on auth_touched; devops
+    // "when needed" has no signal (release/deploy context) → plan-driven. Doc also
+    // names "relevant implementers" → plan-driven.
+    conditional_roster: Object.freeze({ security: "auth_touched" }),
+    plan_driven_slots: Object.freeze(["devops", "relevant-implementers"]),
+    advisory_memory: true,
+    advisory_panel: QA_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: false,
+    doc_ref: DEFAULTS_ANCHOR
+  },
+  ops: {
+    station: "ops",
+    default_roster: Object.freeze(["devops", "security", "qa"]),
+    conditional_roster: Object.freeze({}),
+    // Doc: "relevant implementers" → plan-driven.
+    plan_driven_slots: Object.freeze(["relevant-implementers"]),
+    advisory_memory: true,
+    advisory_panel: OPS_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: false,
+    doc_ref: DEFAULTS_ANCHOR
+  },
+  // ── Extended stations (doc §Phase Team Defaults omits these) ──
+  research: {
+    station: "research",
+    default_roster: Object.freeze(["researcher"]),
+    conditional_roster: Object.freeze({ architect: "multi_component" }),
+    plan_driven_slots: Object.freeze([]),
+    advisory_memory: true,
+    advisory_panel: EMPTY_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: true,
+    note: "EXTENDS doc: research station (product-explore / researcher deliverables); doc \xA7Phase Team Defaults omits it \u2014 reconcile in G6b.",
+    doc_ref: DEFAULTS_ANCHOR
+  },
+  definition: {
+    station: "definition",
+    default_roster: Object.freeze(["architect", "technical-writer"]),
+    conditional_roster: Object.freeze({ qa: "backend_present" }),
+    plan_driven_slots: Object.freeze([]),
+    advisory_memory: true,
+    advisory_panel: EMPTY_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: true,
+    note: "EXTENDS doc: definition station (product-define / PRD nucleus); mirrors Planning minus security-by-default \u2014 reconcile in G6b.",
+    doc_ref: DEFAULTS_ANCHOR
+  },
+  learn: {
+    station: "learn",
+    default_roster: Object.freeze(["researcher"]),
+    conditional_roster: Object.freeze({ architect: "multi_component", "technical-writer": "public_docs" }),
+    plan_driven_slots: Object.freeze([]),
+    advisory_memory: true,
+    advisory_panel: EMPTY_ADVISORY_PANEL,
+    default_fanout: "lead_only",
+    extends_doc: true,
+    note: "EXTENDS doc: learn station (learn-* knowledge pipeline; analysis reuses researcher/architect per team-composition.md \xA7No new analysis specialist); doc \xA7Phase Team Defaults omits it \u2014 reconcile in G6b.",
+    doc_ref: DEFAULTS_ANCHOR
+  }
+});
+var IMPLIED_RULE_IDS = new Set(IMPLIED_RULES.map((r) => r.id));
 
-// src/domains/dispatch/backends/tmux-backend.ts
-init_config2();
-init_config2();
-init_config2();
+// src/domains/teams/compose/station-signals.ts
+init_state();
 init_kernel();
+var STATION_SIGNAL_KEYS = Object.freeze([
+  "multi_component",
+  "auth_touched",
+  "backend_present",
+  "user_facing_ui",
+  "public_docs",
+  "search_discoverability"
+]);
+var SIGNAL_KEY_SET = new Set(STATION_SIGNAL_KEYS);
 
 // src/domains/lifecycle/neutral-runtime-contracts.ts
 var NEUTRAL_CONTRACTS_SCHEMA_VERSION = "guild.runtime.contracts.v1";
@@ -16464,8 +16538,8 @@ function hex8(value) {
   return out;
 }
 function neutralFingerprint(value) {
-  const canonical = neutralCanonicalJson(value);
-  return `nfp1:${hex8(fnv1a32(canonical, 2166136261))}${hex8(fnv1a32(canonical, 16777619))}`;
+  const canonical2 = neutralCanonicalJson(value);
+  return `nfp1:${hex8(fnv1a32(canonical2, 2166136261))}${hex8(fnv1a32(canonical2, 16777619))}`;
 }
 var NEUTRAL_SHA256_K = [
   1116352408,
@@ -18283,19 +18357,19 @@ function unrecognizedNeutralHostFields(identity) {
   return offenders;
 }
 function neutralJournalGenesis(authority2) {
-  const canonical = {
+  const canonical2 = {
     schema: NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA,
     anchor: "journal_genesis",
     journal: authority2.receipt_journal_id,
     first_sequence: authority2.receipt_sequence_range?.first ?? null
   };
   for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    canonical[field] = authority2.identity[field] ?? null;
+    canonical2[field] = authority2.identity[field] ?? null;
   }
-  return `nec1:${neutralFingerprint(canonical).slice("nfp1:".length)}`;
+  return `nec1:${neutralFingerprint(canonical2).slice("nfp1:".length)}`;
 }
 function neutralJournalEntryCommitment(authority2, previous, entry) {
-  const canonical = {
+  const canonical2 = {
     schema: NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA,
     anchor: "journal_entry",
     journal: authority2.receipt_journal_id,
@@ -18307,12 +18381,12 @@ function neutralJournalEntryCommitment(authority2, previous, entry) {
     reason_code: entry.reason_code ?? null
   };
   for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    canonical[field] = authority2.identity[field] ?? null;
+    canonical2[field] = authority2.identity[field] ?? null;
   }
-  return `nec1:${neutralFingerprint(canonical).slice("nfp1:".length)}`;
+  return `nec1:${neutralFingerprint(canonical2).slice("nfp1:".length)}`;
 }
 function neutralAttestationDigest(authority2, attestation) {
-  const canonical = {
+  const canonical2 = {
     schema: NEUTRAL_ATTESTATION_REF_SCHEMA,
     attestor: attestation.attestor_id,
     journal: authority2.receipt_journal_id,
@@ -18322,9 +18396,9 @@ function neutralAttestationDigest(authority2, attestation) {
     last_sequence: authority2.receipt_sequence_range?.last ?? null
   };
   for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    canonical[field] = authority2.identity[field] ?? null;
+    canonical2[field] = authority2.identity[field] ?? null;
   }
-  return `nad1:${neutralCanonicalDigest(canonical)}`;
+  return `nad1:${neutralCanonicalDigest(canonical2)}`;
 }
 function neutralAttestationReference(authority2, attestation) {
   return `${NEUTRAL_ATTESTATION_REF_SCHEMA}:${attestation.attestor_id}@${neutralAttestationDigest(authority2, attestation)}`;
@@ -20687,7 +20761,7 @@ function invalidResultField(result2) {
   }
   return null;
 }
-function identityIsComplete2(identity) {
+function identityIsComplete(identity) {
   if (!isRecord(identity)) return false;
   for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
     const value = fieldOf(identity, field);
@@ -20835,7 +20909,7 @@ function assembleNeutralConformanceEvidence(request) {
     );
   }
   const claimIdentity = copyIdentity(fieldOf(claim, "activated_runtime"));
-  if (!identityIsComplete2(claimIdentity)) {
+  if (!identityIsComplete(claimIdentity)) {
     return refuse3(
       CONTROL_IDENTITY_INCOMPLETE,
       "scenario_evidence_incomplete",
@@ -21024,7 +21098,7 @@ function assembleNeutralConformanceEvidence(request) {
     const ownerKey = NEUTRAL_CONFORMANCE_OWNER_KEYS[ownerIndex];
     const packet = packetsByOwner[ownerIndex][0];
     const packetIdentity = fieldOf(packet, "evidence_identity");
-    if (!identityIsComplete2(packetIdentity)) {
+    if (!identityIsComplete(packetIdentity)) {
       return refuse3(
         CONTROL_IDENTITY_INCOMPLETE,
         "scenario_evidence_incomplete",
@@ -21034,7 +21108,7 @@ function assembleNeutralConformanceEvidence(request) {
     }
     const results = fieldOf(packet, "results");
     for (let position = 0; position < results.length; position += 1) {
-      if (!identityIsComplete2(fieldOf(results[position], "evidence_identity"))) {
+      if (!identityIsComplete(fieldOf(results[position], "evidence_identity"))) {
         return refuse3(
           CONTROL_IDENTITY_INCOMPLETE,
           "scenario_evidence_incomplete",
@@ -21646,7 +21720,7 @@ var NEUTRAL_ASSEMBLY_CONTROL_BATTERY = [
       for (const candidate of nonText) {
         if (!refusesRawWith(implementation, candidate, CONTROL_REQUEST_NOT_TEXT)) return false;
       }
-      const canonical = controlRequestText(controlPackets(), CONTROL_CLAIM);
+      const canonical2 = controlRequestText(controlPackets(), CONTROL_CLAIM);
       const malformed = [
         "",
         "{",
@@ -21658,7 +21732,7 @@ var NEUTRAL_ASSEMBLY_CONTROL_BATTERY = [
         `{"packets":[],"claim":{}}`,
         // The canonical text with insignificant padding — same decode, different
         // bytes.
-        ` ${canonical}`,
+        ` ${canonical2}`,
         // An undeclared top-level member is a channel this contract does not have.
         neutralCanonicalJson({ packets: controlPackets(), claim: CONTROL_CLAIM, mode: "lenient" }),
         // The packet set must be a JSON array, not an object holding packets.
@@ -21683,1102 +21757,11 @@ var NEUTRAL_ASSEMBLY_CONTROLS = neutralFreeze(
   NEUTRAL_ASSEMBLY_CONTROL_BATTERY.map((control) => ({ id: control.id, title: control.title }))
 );
 
-// src/domains/lifecycle/module-boundary-conformance-evaluator.ts
-var fs20 = __toESM(require("node:fs"));
-var path28 = __toESM(require("node:path"));
-init_kernel();
-var MH07_OWNER_KEY = "W4/MH-07";
-var MH07_SCENARIO_IDS = Object.freeze([
-  "MHRC-MOD-001",
-  "MHRC-MOD-002",
-  "MHRC-MOD-003",
-  "MHRC-MOD-004"
-]);
-var MH07_PACKET_SCHEMA = NEUTRAL_ASSEMBLY_PACKET_SCHEMA;
-var MH07_EVIDENCE_PROFILE_ID = "E-BOUNDARY";
-var MH07_EVALUATOR_VERSION = "guild.module_boundary_evaluator.v1";
-var MH07_SCANNER_VERSION = "guild.module_boundary_scanner.v1";
-var MH07_GRAPH_SCOPE = Object.freeze({
-  excluded_directories: Object.freeze(["resources"])
-});
-var MH07_ROLES = Object.freeze([
-  "neutral_core",
-  "substrate",
-  "host_adapter",
-  "execution_transport",
-  "service"
-]);
-var MH07_DESTINATION_CLASSES = Object.freeze([
-  "intra_module",
-  "module_public_index",
-  "module_private",
-  "module_allowlisted_deep",
-  "host_facing_mirror",
-  "node_builtin",
-  "external_package",
-  "unclassified"
-]);
-var MH07_EDGE_FORMS = Object.freeze([
-  "import",
-  "import from",
-  "export from",
-  "import()",
-  "require()"
-]);
-var MH07_LIFECYCLE_DECISION_SYMBOLS = Object.freeze([
-  "decideLifecycleSelection",
-  "advanceLifecyclePhase",
-  "evaluateGatePolicy"
-]);
-var MH07_NATIVE_EVENT_BINDING_SYMBOLS = Object.freeze([
-  "bindNativeHostEvent"
-]);
-var MH07_NODE_BUILTINS = Object.freeze([
-  "assert",
-  "buffer",
-  "child_process",
-  "crypto",
-  "events",
-  "fs",
-  "http",
-  "https",
-  "net",
-  "os",
-  "path",
-  "readline",
-  "stream",
-  "url",
-  "util",
-  "worker_threads",
-  "zlib"
-]);
-var MH07_HOST_FACING_ROOTS = Object.freeze(["hooks", "scripts"]);
-var MODULE_PUBLIC_API_DECLARATION = 'export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;';
-var MH07_HOST_FACING_CONTRACT_ROLES = Object.freeze([
-  "neutral_core",
-  "host_adapter",
-  "execution_transport"
-]);
-var MH07_MODULE_ROLES = Object.freeze({
-  lifecycle: "neutral_core",
-  "host-runtime": "host_adapter",
-  dispatch: "execution_transport",
-  capability: "substrate",
-  communication: "substrate",
-  config: "substrate",
-  context: "substrate",
-  kernel: "substrate",
-  loops: "substrate",
-  prompting: "substrate",
-  security: "substrate",
-  state: "substrate",
-  teams: "substrate",
-  templates: "substrate",
-  workspace: "substrate",
-  dashboard: "service",
-  distribution: "service",
-  "docs-sync": "service",
-  documents: "service",
-  evals: "service",
-  evolution: "service",
-  initiatives: "service",
-  intake: "service",
-  knowledge: "service",
-  learning: "service",
-  migrations: "service",
-  operations: "service",
-  quality: "service",
-  review: "service",
-  specialists: "service",
-  telemetry: "service"
-});
-var MH07_DOMAIN_TREE_ROLES = Object.freeze({
-  "src/domains/lifecycle": "neutral_core",
-  "src/adapters": "host_adapter",
-  "src/runtime": "host_adapter",
-  "src/domains/dispatch": "execution_transport",
-  "src/domains/config": "substrate",
-  "src/domains/kernel": "substrate",
-  "src/domains/security": "substrate",
-  "src/domains/state": "substrate",
-  "src/domains/teams": "substrate",
-  "src/domains/distribution": "service",
-  "src/domains/evolve": "service",
-  "src/domains/knowledge": "service",
-  "src/domains/review": "service",
-  "src/domains/telemetry": "service"
-});
-var MH07_DOMAIN_GRAPH_SCOPE = Object.freeze({
-  excluded_directories: Object.freeze(["resources", "__tests__", "node_modules"]),
-  excluded_file_suffixes: Object.freeze([".test.ts"])
-});
-var MH07_MODULE_FOLD_INDEX = Object.freeze({
-  kernel: "src/domains/kernel/index.ts",
-  state: "src/domains/state/index.ts",
-  migrations: "src/domains/state/index.ts",
-  workspace: "src/domains/state/index.ts",
-  security: "src/domains/security/index.ts",
-  config: "src/domains/config/index.ts",
-  capability: "src/domains/config/index.ts",
-  prompting: "src/domains/config/index.ts",
-  lifecycle: "src/domains/lifecycle/index.ts",
-  initiatives: "src/domains/lifecycle/index.ts",
-  operations: "src/domains/lifecycle/index.ts",
-  loops: "src/domains/lifecycle/index.ts",
-  intake: "src/domains/lifecycle/index.ts",
-  documents: "src/domains/lifecycle/index.ts",
-  knowledge: "src/domains/knowledge/index.ts",
-  context: "src/domains/knowledge/index.ts",
-  learning: "src/domains/knowledge/index.ts",
-  teams: "src/domains/teams/index.ts",
-  specialists: "src/domains/teams/index.ts",
-  templates: "src/domains/teams/index.ts",
-  dispatch: "src/domains/dispatch/index.ts",
-  communication: "src/domains/dispatch/index.ts",
-  review: "src/domains/review/index.ts",
-  quality: "src/domains/review/index.ts",
-  evolution: "src/domains/evolve/index.ts",
-  evals: "src/domains/evolve/index.ts",
-  telemetry: "src/domains/telemetry/index.ts",
-  dashboard: "src/domains/telemetry/index.ts",
-  distribution: "src/domains/distribution/index.ts",
-  "docs-sync": "src/domains/distribution/index.ts",
-  "host-runtime": "src/adapters/index.ts"
-});
-var MH07_WAVE_OWNER = Object.freeze({
-  wave_id: "W4",
-  work_item_id: "MH-07",
-  key: MH07_OWNER_KEY
-});
-var MH07_SCENARIOS = neutralFreeze([
-  {
-    stable_id: "MHRC-MOD-001",
-    category: "module_boundary",
-    title: "Host-neutral core imports no concrete host or transport implementation",
-    preconditions: [
-      "the complete top-level dependency graph is available",
-      "core public modules are classified",
-      "host adapters, hooks, wrappers, launchers, and transports are classified"
-    ],
-    action_event: { name: "runtime.verify", input: { boundary: "core_to_concrete" } },
-    expected_typed_outcome: {
-      type: "guild.boundary_outcome.v1",
-      disposition: "succeeded",
-      assertions: [
-        "no core-to-concrete dependency edge exists",
-        "dynamic and re-export edges are included",
-        "unclassified destinations fail the verdict"
-      ]
-    },
-    evidence_requirements: [
-      {
-        profile: MH07_EVIDENCE_PROFILE_ID,
-        assertions: [
-          "full graph node and edge counts are recorded",
-          "the verdict is bound to the source it was produced from"
-        ]
-      }
-    ],
-    implementation_wave_owner: MH07_WAVE_OWNER
-  },
-  {
-    stable_id: "MHRC-MOD-002",
-    category: "module_boundary",
-    title: "Host adapters do not own lifecycle policy",
-    preconditions: [
-      "adapter and lifecycle modules are classified",
-      "normalized-event and capability ports are declared"
-    ],
-    action_event: { name: "runtime.verify", input: { boundary: "adapter_policy_ownership" } },
-    expected_typed_outcome: {
-      type: "guild.boundary_outcome.v1",
-      disposition: "succeeded",
-      assertions: [
-        "adapters depend on public lifecycle ports only",
-        "adapter modules contain no lifecycle decision ownership",
-        "native event binding remains adapter-owned"
-      ]
-    },
-    evidence_requirements: [
-      {
-        profile: MH07_EVIDENCE_PROFILE_ID,
-        assertions: [
-          "full graph node and edge counts are recorded",
-          "the verdict is bound to the source it was produced from"
-        ]
-      }
-    ],
-    implementation_wave_owner: MH07_WAVE_OWNER
-  },
-  {
-    stable_id: "MHRC-MOD-003",
-    category: "module_boundary",
-    title: "Execution transports do not decide lifecycle policy",
-    preconditions: [
-      "pane, tmux, remote, wrapper, and launcher transports are classified",
-      "transport ports are declared"
-    ],
-    action_event: { name: "runtime.verify", input: { boundary: "transport_policy_ownership" } },
-    expected_typed_outcome: {
-      type: "guild.boundary_outcome.v1",
-      disposition: "succeeded",
-      assertions: [
-        "transports implement execution ports only",
-        "host branching is absent from core and generic launchers",
-        "transport errors return typed outcomes"
-      ]
-    },
-    evidence_requirements: [
-      {
-        profile: MH07_EVIDENCE_PROFILE_ID,
-        assertions: [
-          "full graph node and edge counts are recorded",
-          "the verdict is bound to the source it was produced from"
-        ]
-      }
-    ],
-    implementation_wave_owner: MH07_WAVE_OWNER
-  },
-  {
-    stable_id: "MHRC-MOD-004",
-    category: "module_boundary",
-    title: "Services and consumers use public contracts only",
-    preconditions: [
-      "artifact, document, knowledge, benchmark, and website consumers are classified",
-      "public contract bundle exports are declared"
-    ],
-    action_event: { name: "runtime.verify", input: { boundary: "consumer_to_internal" } },
-    expected_typed_outcome: {
-      type: "guild.boundary_outcome.v1",
-      disposition: "succeeded",
-      assertions: [
-        "services import no host internals",
-        "external consumers import no plugin source",
-        "consumer contract versions are explicit"
-      ]
-    },
-    evidence_requirements: [
-      {
-        profile: MH07_EVIDENCE_PROFILE_ID,
-        assertions: [
-          "full graph node and edge counts are recorded",
-          "the verdict is bound to the source it was produced from"
-        ]
-      }
-    ],
-    implementation_wave_owner: MH07_WAVE_OWNER
-  }
-]);
-var MH07_EXPECTED_OUTCOME = Object.freeze({
-  "MHRC-MOD-001": { type: "guild.boundary_outcome.v1", disposition: "succeeded", reason_code: null },
-  "MHRC-MOD-002": { type: "guild.boundary_outcome.v1", disposition: "succeeded", reason_code: null },
-  "MHRC-MOD-003": { type: "guild.boundary_outcome.v1", disposition: "succeeded", reason_code: null },
-  "MHRC-MOD-004": { type: "guild.boundary_outcome.v1", disposition: "succeeded", reason_code: null }
-});
-var MH07_PRODUCTION_SCANNER = Object.freeze({
-  loadModuleManifests,
-  validateModuleOwnership,
-  validateModuleBoundaries,
-  validateModuleHealth,
-  evaluateNeutralCoreBoundary,
-  extractNeutralImportEdges,
-  tokenizeNeutralSource
-});
-var MH07_REFUSAL_CONTROLS = Object.freeze({
-  callerSuppliedIds: "caller_supplied_scenario_ids",
-  callerSuppliedGraph: "caller_supplied_dependency_graph",
-  callerSuppliedScope: "caller_supplied_module_scope",
-  identityIncomplete: "evidence_identity_incomplete",
-  evidenceBindingMissing: "evidence_binding_missing",
-  sourceBindingIncomplete: "source_binding_incomplete"
-});
-var MH07_REQUIRED_CONSUMERS = Object.freeze(["benchmark", "website"]);
-function mh07RequiredConsumerRoots(pluginRoot) {
-  const workspace = path28.dirname(path28.resolve(pluginRoot));
-  const roots = {};
-  for (const name of MH07_REQUIRED_CONSUMERS) roots[name] = path28.join(workspace, name);
-  return roots;
-}
-var MH07_CONSUMER_SCAN_EXCLUDED_DIRECTORIES = Object.freeze([
-  ".astro",
-  ".cache",
-  ".git",
-  ".next",
-  "build",
-  "coverage",
-  "dist",
-  "node_modules"
-]);
-function walkTypeScript(dir, excluded, excludedSuffixes = []) {
-  if (!fs20.existsSync(dir)) return [];
-  const found = [];
-  for (const entry of fs20.readdirSync(dir, { withFileTypes: true })) {
-    const full = path28.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (excluded.indexOf(entry.name) !== -1) continue;
-      found.push(...walkTypeScript(full, excluded, excludedSuffixes));
-    } else if (entry.isFile() && entry.name.endsWith(".ts")) {
-      if (excludedSuffixes.some((suffix) => entry.name.endsWith(suffix))) continue;
-      found.push(full);
-    }
-  }
-  return found.sort();
-}
-function mh07IsDomainsShape(root) {
-  return walkTypeScript(
-    path28.join(root, "src", "domains"),
-    MH07_DOMAIN_GRAPH_SCOPE.excluded_directories,
-    MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes
-  ).length > 0;
-}
-function mh07UnitOfRelPath(rel3) {
-  for (const unit of Object.keys(MH07_DOMAIN_TREE_ROLES)) {
-    if (rel3 === unit || rel3.indexOf(`${unit}/`) === 0) return unit;
-  }
-  return null;
-}
-function mh07UnclassifiedSources(root) {
-  return walkTypeScript(
-    path28.join(root, "src"),
-    MH07_DOMAIN_GRAPH_SCOPE.excluded_directories,
-    MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes
-  ).map((file) => relativeTo(root, file)).filter((rel3) => mh07UnitOfRelPath(rel3) === null);
-}
-function classifyDomainDestination(root, importer, specifier, fromUnit, closure) {
-  if (specifier.indexOf(".") !== 0) {
-    const bare = specifier.indexOf("node:") === 0 ? specifier.slice("node:".length) : specifier;
-    const isBuiltin = specifier.indexOf("node:") === 0 || MH07_NODE_BUILTINS.indexOf(bare) !== -1;
-    return {
-      destination_class: isBuiltin ? "node_builtin" : "external_package",
-      imported: null,
-      to_module: null
-    };
-  }
-  const resolved = resolveRelative(importer, specifier);
-  const rel3 = relativeTo(root, resolved);
-  if (rel3.indexOf("..") === 0 || path28.isAbsolute(rel3)) {
-    return { destination_class: "unclassified", imported: rel3, to_module: null };
-  }
-  if (MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes.some((suffix) => rel3.endsWith(suffix)) || rel3.split("/").some((segment) => MH07_DOMAIN_GRAPH_SCOPE.excluded_directories.indexOf(segment) !== -1)) {
-    return { destination_class: "unclassified", imported: rel3, to_module: null };
-  }
-  const head = rel3.split("/")[0];
-  if (MH07_HOST_FACING_ROOTS.indexOf(head) !== -1) {
-    return { destination_class: "host_facing_mirror", imported: rel3, to_module: head };
-  }
-  const toUnit = mh07UnitOfRelPath(rel3);
-  if (toUnit === null) {
-    return { destination_class: "unclassified", imported: rel3, to_module: null };
-  }
-  let isClosureMember = closure.has(rel3);
-  if (!isClosureMember && rel3.endsWith(".json")) {
-    try {
-      const entry = fs20.lstatSync(resolved);
-      isClosureMember = entry.isFile() && !entry.isSymbolicLink();
-    } catch {
-      isClosureMember = false;
-    }
-  }
-  if (!isClosureMember) {
-    return { destination_class: "unclassified", imported: rel3, to_module: null };
-  }
-  if (toUnit === fromUnit) {
-    return { destination_class: "intra_module", imported: rel3, to_module: toUnit };
-  }
-  const isPublic = rel3 === `${toUnit}/index.ts`;
-  return {
-    destination_class: isPublic ? "module_public_index" : mh07DeepImportAllowed(relativeTo(root, importer), rel3) ? "module_allowlisted_deep" : "module_private",
-    imported: rel3,
-    to_module: toUnit
-  };
-}
-function mh07DeepImportAllowed(importerRel, destinationRel) {
-  const m = /^src\/domains\/(.+?)(\.ts)?$/.exec(destinationRel);
-  return m !== null && (KTD29_DEEP_IMPORTS.get(importerRel)?.includes(m[1]) ?? false);
-}
-function mh07ScanDomainDependencyGraph(root, extract) {
-  const nodes = [];
-  const edges = [];
-  const unresolved = [];
-  const ambient = [];
-  const unitFiles = /* @__PURE__ */ new Map();
-  const closure = /* @__PURE__ */ new Set();
-  for (const unit of Object.keys(MH07_DOMAIN_TREE_ROLES)) {
-    const files = walkTypeScript(
-      path28.join(root, unit),
-      MH07_DOMAIN_GRAPH_SCOPE.excluded_directories,
-      MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes
-    );
-    unitFiles.set(unit, files);
-    for (const file of files) closure.add(relativeTo(root, file));
-  }
-  for (const unit of Object.keys(MH07_DOMAIN_TREE_ROLES)) {
-    const files = unitFiles.get(unit) ?? [];
-    for (const file of files) {
-      const rel3 = relativeTo(root, file);
-      nodes.push(rel3);
-      const extracted = extract(fs20.readFileSync(file, "utf8"));
-      for (const edge of extracted) {
-        if (edge.kind === "unresolved") {
-          const detail = edge.detail ?? "";
-          if (edge.form === "require" && detail.indexOf("require used as a value") === 0) {
-            ambient.push({ importer: rel3, detail });
-          } else {
-            unresolved.push({ importer: rel3, form: edge.form, detail });
-          }
-          continue;
-        }
-        const specifier = edge.specifier ?? "";
-        const classified = classifyDomainDestination(root, file, specifier, unit, closure);
-        edges.push({
-          importer: rel3,
-          specifier,
-          form: edge.form,
-          imported: classified.imported,
-          destination_class: classified.destination_class,
-          from_module: unit,
-          to_module: classified.to_module
-        });
-      }
-    }
-  }
-  return neutralFreeze({
-    node_count: nodes.length,
-    edge_count: edges.length,
-    nodes: nodes.sort(),
-    edges,
-    unresolved,
-    ambient_uses: ambient
-  });
-}
-function toPosix(value) {
-  return value.split(path28.sep).join("/");
-}
-function relativeTo(root, target) {
-  return toPosix(path28.relative(root, target));
-}
-function resolveRelative(importer, specifier) {
-  const base = path28.resolve(path28.dirname(importer), specifier);
-  const candidates = [base, `${base}.ts`, path28.join(base, "index.ts")];
-  if (base.endsWith(".js")) candidates.push(`${base.slice(0, -3)}.ts`);
-  return candidates.find((candidate) => fs20.existsSync(candidate) && fs20.statSync(candidate).isFile()) ?? base;
-}
-function moduleIdOfPath(root, target, moduleIds) {
-  const rel3 = relativeTo(path28.join(root, "src", "modules"), target);
-  if (rel3.indexOf("..") === 0 || path28.isAbsolute(rel3)) return null;
-  const head = rel3.split("/")[0];
-  return moduleIds.indexOf(head) === -1 ? null : head;
-}
-function moduleIdsOf(manifests) {
-  return manifests.map((manifest) => manifest.id).sort();
-}
-function classifyDestination(root, importer, specifier, fromModule, moduleIds) {
-  if (specifier.indexOf(".") !== 0) {
-    const bare = specifier.indexOf("node:") === 0 ? specifier.slice("node:".length) : specifier;
-    const isBuiltin = specifier.indexOf("node:") === 0 || MH07_NODE_BUILTINS.indexOf(bare) !== -1;
-    return {
-      destination_class: isBuiltin ? "node_builtin" : "external_package",
-      imported: null,
-      to_module: null
-    };
-  }
-  const resolved = resolveRelative(importer, specifier);
-  const rel3 = relativeTo(root, resolved);
-  if (rel3.indexOf("..") === 0 || path28.isAbsolute(rel3)) {
-    return { destination_class: "unclassified", imported: rel3, to_module: null };
-  }
-  const head = rel3.split("/")[0];
-  if (MH07_HOST_FACING_ROOTS.indexOf(head) !== -1) {
-    return { destination_class: "host_facing_mirror", imported: rel3, to_module: head };
-  }
-  const toModule = moduleIdOfPath(root, resolved, moduleIds);
-  if (toModule === null) {
-    return { destination_class: "unclassified", imported: rel3, to_module: null };
-  }
-  if (toModule === fromModule) {
-    return { destination_class: "intra_module", imported: rel3, to_module: toModule };
-  }
-  const publicIndex = path28.join(root, "src", "modules", toModule, "index.ts");
-  const isPublic = path28.resolve(resolved) === path28.resolve(publicIndex);
-  return {
-    destination_class: isPublic ? "module_public_index" : "module_private",
-    imported: rel3,
-    to_module: toModule
-  };
-}
-function mh07ScanDependencyGraph(root, extract = extractNeutralImportEdges, moduleIdsOverride) {
-  if (mh07IsDomainsShape(root)) {
-    return mh07ScanDomainDependencyGraph(root, extract);
-  }
-  const modulesDir = path28.join(root, "src", "modules");
-  const moduleIds = moduleIdsOverride ?? (fs20.existsSync(modulesDir) ? fs20.readdirSync(modulesDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort() : []);
-  const files = walkTypeScript(modulesDir, MH07_GRAPH_SCOPE.excluded_directories);
-  const nodes = [];
-  const edges = [];
-  const unresolved = [];
-  const ambient = [];
-  for (const file of files) {
-    const rel3 = relativeTo(root, file);
-    nodes.push(rel3);
-    const fromModule = moduleIdOfPath(root, file, moduleIds);
-    if (fromModule === null) continue;
-    const extracted = extract(fs20.readFileSync(file, "utf8"));
-    for (const edge of extracted) {
-      if (edge.kind === "unresolved") {
-        const detail = edge.detail ?? "";
-        if (edge.form === "require" && detail.indexOf("require used as a value") === 0) {
-          ambient.push({ importer: rel3, detail });
-        } else {
-          unresolved.push({ importer: rel3, form: edge.form, detail });
-        }
-        continue;
-      }
-      const specifier = edge.specifier ?? "";
-      const classified = classifyDestination(root, file, specifier, fromModule, moduleIds);
-      edges.push({
-        importer: rel3,
-        specifier,
-        form: edge.form,
-        imported: classified.imported,
-        destination_class: classified.destination_class,
-        from_module: fromModule,
-        to_module: classified.to_module
-      });
-    }
-  }
-  return neutralFreeze({
-    node_count: nodes.length,
-    edge_count: edges.length,
-    nodes,
-    edges,
-    unresolved,
-    ambient_uses: ambient
-  });
-}
-var DECLARATION_HEADS = Object.freeze([
-  "function",
-  "const",
-  "let",
-  "var",
-  "class",
-  "async",
-  "interface",
-  "type",
-  "enum"
-]);
-function declaredExportNames(source, tokenize) {
-  const tokens = tokenize(source);
-  const names = [];
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index];
-    if (token.kind !== "ident" || token.value !== "export") continue;
-    let cursor = index + 1;
-    while (cursor < tokens.length && tokens[cursor].kind === "ident" && DECLARATION_HEADS.indexOf(tokens[cursor].value) !== -1) {
-      cursor += 1;
-    }
-    const candidate = tokens[cursor];
-    if (candidate !== void 0 && candidate.kind === "ident" && names.indexOf(candidate.value) === -1) {
-      names.push(candidate.value);
-    }
-    const next = tokens[index + 1];
-    if (next !== void 0 && next.kind === "punct" && next.value === "{") {
-      for (let scan = index + 2; scan < tokens.length; scan += 1) {
-        const entry = tokens[scan];
-        if (entry.kind === "punct" && entry.value === "}") break;
-        if (entry.kind === "ident" && names.indexOf(entry.value) === -1) names.push(entry.value);
-      }
-    }
-  }
-  return names;
-}
-function branchesOnHostId(source, tokenize) {
-  const tokens = tokenize(source);
-  const found = [];
-  for (let index = 0; index < tokens.length - 1; index += 1) {
-    const token = tokens[index];
-    const next = tokens[index + 1];
-    if (token.kind !== "ident" || token.value !== "case") continue;
-    if (next.kind !== "string") continue;
-    if (NEUTRAL_RECOGNIZED_HOST_IDS.indexOf(next.value) !== -1 && found.indexOf(next.value) === -1) {
-      found.push(next.value);
-    }
-  }
-  return found;
-}
-function consumerSourceReaches(consumerRoot, pluginRoot, extract) {
-  const found = [];
-  const pluginSource = path28.resolve(path28.join(pluginRoot, "src"));
-  for (const file of walkTypeScript(consumerRoot, MH07_CONSUMER_SCAN_EXCLUDED_DIRECTORIES)) {
-    for (const edge of extract(fs20.readFileSync(file, "utf8"))) {
-      if (edge.kind !== "resolved" || edge.specifier === void 0) continue;
-      if (edge.specifier.indexOf(".") !== 0) continue;
-      const resolved = path28.resolve(resolveRelative(file, edge.specifier));
-      if (resolved === pluginSource || resolved.indexOf(`${pluginSource}${path28.sep}`) === 0) {
-        found.push({
-          consumer_file: relativeTo(consumerRoot, file),
-          specifier: edge.specifier,
-          imported: relativeTo(pluginRoot, resolved)
-        });
-      }
-    }
-  }
-  return found;
-}
-function refuse4(control, reasonCode, assertions, runId, facts = {}) {
-  const merged = { ...facts };
-  merged.refusal_control = control;
-  merged.owner_key = MH07_OWNER_KEY;
-  merged.suite_id = NEUTRAL_SCENARIO_SUITE_ID;
-  merged.suite_version = NEUTRAL_SCENARIO_SUITE_VERSION;
-  merged.evidence = [];
-  return {
-    outcome: neutralOutcome({
-      type: "guild.boundary_outcome.v1",
-      disposition: "refused",
-      reason_code: reasonCode,
-      assertions: [...assertions],
-      binding: { run_id: runId },
-      facts: merged
-    }),
-    packet: null
-  };
-}
-function identityIsComplete3(identity) {
-  if (identity === null || typeof identity !== "object") return false;
-  const record = identity;
-  for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
-    const value = record[field];
-    if (field === "contract_version") {
-      if (typeof value !== "number" || !Number.isFinite(value)) return false;
-      continue;
-    }
-    if (typeof value !== "string" || value.length === 0) return false;
-  }
-  return true;
-}
-function emptyModuleInventory() {
-  const inventory = {};
-  for (const category of OWNED_INVENTORY_CATEGORIES) {
-    inventory[category] = [];
-  }
-  return inventory;
-}
-function digestOf(value) {
-  return `sha256:${neutralCanonicalDigest(value)}`;
-}
-function evaluateNeutralModuleBoundaries(request) {
-  const asRecord2 = request ?? {};
-  const runId = typeof asRecord2.run_id === "string" ? asRecord2.run_id : "";
-  if ("stable_ids" in asRecord2) {
-    return refuse4(
-      MH07_REFUSAL_CONTROLS.callerSuppliedIds,
-      "scenario_required_set_mismatch",
-      [
-        "the covered scenario set has exactly one source, and it is this module",
-        "an agreeing caller-supplied set is refused too, because accepting a matching copy accepts the channel"
-      ],
-      runId
-    );
-  }
-  if ("dependency_graph" in asRecord2) {
-    return refuse4(
-      MH07_REFUSAL_CONTROLS.callerSuppliedGraph,
-      "scenario_evidence_incomplete",
-      [
-        "the graph is SCANNED from source bytes, never supplied",
-        "a caller-authored graph is a claim about the boundary, not evidence of it"
-      ],
-      runId
-    );
-  }
-  if ("module_scope" in asRecord2) {
-    return refuse4(
-      MH07_REFUSAL_CONTROLS.callerSuppliedScope,
-      "scenario_evidence_incomplete",
-      ["the scanned scope is source-owned, so a caller cannot shrink the graph it is judged on"],
-      runId
-    );
-  }
-  if ("required_consumers" in asRecord2) {
-    return refuse4(
-      MH07_REFUSAL_CONTROLS.callerSuppliedScope,
-      "scenario_evidence_incomplete",
-      [
-        "the external consumers `MHRC-MOD-004` names are source-owned, so the request may not name the set it is judged against",
-        "there is no mode and no override: a caller-supplied required set is refused even when it agrees"
-      ],
-      runId,
-      { required_consumers: [...MH07_REQUIRED_CONSUMERS] }
-    );
-  }
-  if (!identityIsComplete3(request.evidence_identity)) {
-    return refuse4(
-      MH07_REFUSAL_CONTROLS.identityIncomplete,
-      "scenario_evidence_incomplete",
-      ["evidence that names no complete identity is bound to no runtime"],
-      runId
-    );
-  }
-  for (const stableId2 of MH07_SCENARIO_IDS) {
-    const receiptRef = request.receipt_refs?.[stableId2];
-    if (typeof receiptRef !== "string" || receiptRef.length === 0) {
-      return refuse4(
-        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
-        "scenario_receipt_reference_missing",
-        ["every scenario result commits to a receipt reference"],
-        runId,
-        { unbound_scenario: stableId2 }
-      );
-    }
-    const freshness = request.evidence_freshness?.[stableId2];
-    if (NEUTRAL_EVIDENCE_FRESHNESS_VERDICTS.indexOf(freshness) === -1) {
-      return refuse4(
-        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
-        "scenario_evidence_incomplete",
-        ["every scenario result carries a typed freshness verdict, and `unknown` is not a soft `fresh`"],
-        runId,
-        { unbound_scenario: stableId2 }
-      );
-    }
-  }
-  const consumerRoots = request.consumer_roots ?? {};
-  const consumerNames = Object.keys(consumerRoots).sort();
-  for (const name of consumerNames) {
-    const consumerRoot = consumerRoots[name];
-    if (typeof consumerRoot !== "string" || !fs20.existsSync(consumerRoot)) {
-      return refuse4(
-        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
-        "scenario_evidence_incomplete",
-        ["a declared consumer root that is not present was not scanned, and an unscanned consumer proves nothing"],
-        runId,
-        { consumer_root: name }
-      );
-    }
-  }
-  const port = request.scanner ?? MH07_PRODUCTION_SCANNER;
-  const root = request.plugin_root;
-  let manifests;
-  try {
-    manifests = port.loadModuleManifests(root);
-  } catch (error) {
-    return refuse4(
-      MH07_REFUSAL_CONTROLS.sourceBindingIncomplete,
-      "scenario_evidence_incomplete",
-      ["a module tree whose manifests do not load cannot be bound to a verdict"],
-      runId,
-      { load_error: String(error?.message ?? error) }
-    );
-  }
-  if (manifests.length === 0) {
-    return refuse4(
-      MH07_REFUSAL_CONTROLS.sourceBindingIncomplete,
-      "scenario_evidence_incomplete",
-      ["an empty module set is not a proof of an empty violation set"],
-      runId,
-      { manifest_count: 0 }
-    );
-  }
-  const requiredConsumerRoots = mh07RequiredConsumerRoots(root);
-  for (const name of MH07_REQUIRED_CONSUMERS) {
-    const suppliedRoot = consumerRoots[name];
-    const requiredRoot = requiredConsumerRoots[name];
-    const bound = typeof suppliedRoot === "string" && path28.resolve(suppliedRoot) === path28.resolve(requiredRoot);
-    if (!bound) {
-      return refuse4(
-        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
-        "scenario_evidence_incomplete",
-        [
-          "`MHRC-MOD-004` names its external consumers, so the scope it is judged on is source-owned",
-          "an omitted, partial, or redirected consumer scope is absence of inspection, not proof that a consumer imports no plugin source"
-        ],
-        runId,
-        {
-          required_consumers: [...MH07_REQUIRED_CONSUMERS],
-          unbound_consumer: name,
-          required_consumer_root: requiredRoot,
-          supplied_consumer_root: typeof suppliedRoot === "string" ? suppliedRoot : null
-        }
-      );
-    }
-    let position = null;
-    let positionError = null;
-    try {
-      position = fs20.lstatSync(suppliedRoot);
-    } catch (error) {
-      positionError = String(error?.message ?? error);
-    }
-    if (position === null || position.isSymbolicLink() || !position.isDirectory()) {
-      return refuse4(
-        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
-        "scenario_evidence_incomplete",
-        [
-          "a required consumer root is a real directory at that exact position, never a link standing in for one",
-          "a redirected position is absence of inspection wearing the required name: the tree that was walked is not the consumer the scenario names"
-        ],
-        runId,
-        {
-          required_consumers: [...MH07_REQUIRED_CONSUMERS],
-          unbound_consumer: name,
-          required_consumer_root: requiredRoot,
-          supplied_consumer_root: suppliedRoot,
-          consumer_position_is_symbolic_link: position !== null && position.isSymbolicLink(),
-          consumer_position_is_directory: position !== null && position.isDirectory(),
-          consumer_position_error: positionError
-        }
-      );
-    }
-  }
-  const moduleIds = moduleIdsOf(manifests);
-  const ownership = port.validateModuleOwnership(emptyModuleInventory(), manifests);
-  const boundaries = port.validateModuleBoundaries(root, manifests);
-  const domainsShape = mh07IsDomainsShape(root);
-  const health = domainsShape ? port.validateModuleHealth(
-    root,
-    manifests,
-    (moduleId) => MH07_MODULE_FOLD_INDEX[moduleId] ?? `src/domains/${moduleId}/index.ts`
-  ) : port.validateModuleHealth(root, manifests);
-  const graph = mh07ScanDependencyGraph(root, port.extractNeutralImportEdges, moduleIds);
-  const roleOf = (unit) => unit === null ? null : (domainsShape ? MH07_DOMAIN_TREE_ROLES[unit] : MH07_MODULE_ROLES[unit]) ?? null;
-  const classifiedUnits = domainsShape ? Object.keys(MH07_DOMAIN_TREE_ROLES) : moduleIds;
-  const unclassifiedModules = domainsShape ? moduleIds.filter((id3) => MH07_MODULE_FOLD_INDEX[id3] === void 0) : moduleIds.filter((id3) => roleOf(id3) === null);
-  const unclassifiedSources = domainsShape ? mh07UnclassifiedSources(root) : [];
-  const modulesWithRole = (role) => classifiedUnits.filter((unit) => roleOf(unit) === role);
-  const coreModules = modulesWithRole("neutral_core");
-  const adapterModules = modulesWithRole("host_adapter");
-  const transportModules = modulesWithRole("execution_transport");
-  const serviceModules = modulesWithRole("service");
-  const nonAdapterModules = classifiedUnits.filter((unit) => roleOf(unit) !== "host_adapter");
-  const sourcesOf = (unit) => (domainsShape ? walkTypeScript(
-    path28.join(root, unit),
-    MH07_DOMAIN_GRAPH_SCOPE.excluded_directories,
-    MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes
-  ) : walkTypeScript(path28.join(root, "src", "modules", unit), MH07_GRAPH_SCOPE.excluded_directories)).map((file) => ({ path: relativeTo(root, file), source: fs20.readFileSync(file, "utf8") }));
-  const declaredSymbolFindings = (moduleIdsToScan, symbols) => {
-    const findings = [];
-    for (const moduleId of moduleIdsToScan) {
-      for (const entry of sourcesOf(moduleId)) {
-        for (const name of declaredExportNames(entry.source, port.tokenizeNeutralSource)) {
-          if (symbols.indexOf(name) !== -1) {
-            findings.push({ module_id: moduleId, file: entry.path, symbol: name });
-          }
-        }
-      }
-    }
-    return findings;
-  };
-  const domainViolations = domainsShape ? graph.edges.filter((edge) => edge.destination_class === "module_private").map((edge) => ({
-    importer: edge.importer,
-    imported: edge.imported ?? "",
-    from_module: edge.from_module,
-    to_module: edge.to_module ?? "",
-    reason: `cross-module imports must target ${edge.to_module ?? "the destination"}/index.ts`
-  })) : [];
-  const violationsFrom = (unitsToScan) => (domainsShape ? domainViolations : boundaries.violations).filter(
-    (violation) => unitsToScan.indexOf(violation.from_module) !== -1
-  );
-  const hostFacingEdgesFrom = (moduleIdsToScan) => graph.edges.filter(
-    (edge) => edge.destination_class === "host_facing_mirror" && moduleIdsToScan.indexOf(edge.from_module) !== -1
-  );
-  const coreHostModule = coreModules.length === 1 ? coreModules[0] : null;
-  const coreFiles = [];
-  const missingCoreMembers = [];
-  for (const member of NEUTRAL_CORE_MEMBERS) {
-    const memberPath = coreHostModule === null ? null : domainsShape ? path28.join(root, coreHostModule, member) : path28.join(root, "src", "modules", coreHostModule, "workflows", member);
-    if (memberPath === null || !fs20.existsSync(memberPath)) {
-      missingCoreMembers.push(member);
-      continue;
-    }
-    coreFiles.push({ path: member, source: fs20.readFileSync(memberPath, "utf8") });
-  }
-  const coreVerdict = missingCoreMembers.length > 0 ? null : port.evaluateNeutralCoreBoundary(coreFiles);
-  const unclassifiedEdges = graph.edges.filter(
-    (edge) => edge.destination_class === "unclassified"
-  );
-  const mod001Satisfied = coreVerdict !== null && coreVerdict.disposition === "succeeded" && unclassifiedModules.length === 0 && unclassifiedSources.length === 0 && unclassifiedEdges.length === 0 && graph.unresolved.length === 0 && graph.node_count > 0 && graph.edge_count > 0 && health.ok && ownership.ok;
-  const adapterViolations = violationsFrom(adapterModules);
-  const adapterPolicyOwners = declaredSymbolFindings(
-    adapterModules,
-    MH07_LIFECYCLE_DECISION_SYMBOLS
-  );
-  const strayNativeBindings = declaredSymbolFindings(
-    nonAdapterModules,
-    MH07_NATIVE_EVENT_BINDING_SYMBOLS
-  );
-  const mod002Satisfied = adapterModules.length > 0 && adapterViolations.length === 0 && adapterPolicyOwners.length === 0 && strayNativeBindings.length === 0;
-  const transportViolations = violationsFrom(transportModules);
-  const transportPolicyOwners = declaredSymbolFindings(
-    transportModules,
-    MH07_LIFECYCLE_DECISION_SYMBOLS
-  );
-  const hostBranchingFindings = [];
-  for (const moduleId of [...coreModules, ...transportModules]) {
-    for (const entry of sourcesOf(moduleId)) {
-      for (const hostId of branchesOnHostId(entry.source, port.tokenizeNeutralSource)) {
-        hostBranchingFindings.push({ module_id: moduleId, file: entry.path, host_id: hostId });
-      }
-    }
-  }
-  const transportsWithoutPortReach = transportModules.filter(
-    (moduleId) => !graph.edges.some(
-      (edge) => edge.from_module === moduleId && edge.destination_class === "module_public_index" && roleOf(edge.to_module) === "neutral_core"
-    )
-  );
-  const mod003Satisfied = transportModules.length > 0 && transportViolations.length === 0 && transportPolicyOwners.length === 0 && hostBranchingFindings.length === 0 && transportsWithoutPortReach.length === 0;
-  const serviceViolations = violationsFrom(serviceModules);
-  const serviceHostFacingEdges = hostFacingEdgesFrom(serviceModules);
-  const contractConsumerServices = serviceModules.filter(
-    (moduleId) => graph.edges.some(
-      (edge) => edge.from_module === moduleId && edge.destination_class === "module_public_index" && MH07_HOST_FACING_CONTRACT_ROLES.indexOf(roleOf(edge.to_module) ?? "") !== -1
-    )
-  );
-  const contractConsumersWithoutVersion = contractConsumerServices.filter((unit) => {
-    const indexPath = domainsShape ? path28.join(root, unit, "index.ts") : path28.join(root, "src", "modules", unit, "index.ts");
-    if (!fs20.existsSync(indexPath)) return true;
-    return fs20.readFileSync(indexPath, "utf8").indexOf(MODULE_PUBLIC_API_DECLARATION) === -1;
-  });
-  const consumerReaches = [];
-  for (const name of consumerNames) {
-    for (const reach of consumerSourceReaches(
-      consumerRoots[name],
-      root,
-      port.extractNeutralImportEdges
-    )) {
-      consumerReaches.push({ consumer: name, ...reach });
-    }
-  }
-  const requiredConsumersScanned = MH07_REQUIRED_CONSUMERS.filter(
-    (name) => consumerNames.indexOf(name) !== -1
-  );
-  const mod004Satisfied = requiredConsumersScanned.length === MH07_REQUIRED_CONSUMERS.length && serviceModules.length > 0 && serviceViolations.length === 0 && serviceHostFacingEdges.length === 0 && contractConsumersWithoutVersion.length === 0 && consumerReaches.length === 0;
-  const identity = request.evidence_identity;
-  const manifestSchemaVersions = manifests.map((manifest) => manifest.schema_version).filter((version, index, all) => all.indexOf(version) === index).sort();
-  const sourceBinding = {
-    source_commit: identity.source_commit,
-    module_ids: moduleIds,
-    manifest_count: manifests.length,
-    manifest_schema_versions: manifestSchemaVersions,
-    manifest_digest: digestOf(manifests),
-    graph_digest: digestOf({ nodes: graph.nodes, edges: graph.edges }),
-    node_count: graph.node_count,
-    edge_count: graph.edge_count,
-    scanner_version: MH07_SCANNER_VERSION,
-    evaluator_version: MH07_EVALUATOR_VERSION,
-    tree_model: domainsShape ? "domains" : "modules",
-    graph_scope_excluded_directories: domainsShape ? [...MH07_DOMAIN_GRAPH_SCOPE.excluded_directories] : [...MH07_GRAPH_SCOPE.excluded_directories],
-    graph_scope_excluded_file_suffixes: domainsShape ? [...MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes] : [],
-    consumer_scope_excluded_directories: [...MH07_CONSUMER_SCAN_EXCLUDED_DIRECTORIES],
-    consumer_roots_scanned: consumerNames,
-    core_members: [...NEUTRAL_CORE_MEMBERS],
-    core_host_module: coreHostModule,
-    role_registry_digest: digestOf(domainsShape ? MH07_DOMAIN_TREE_ROLES : MH07_MODULE_ROLES)
-  };
-  const observations = {
-    "MHRC-MOD-001": {
-      core_host_module: coreHostModule,
-      core_disposition: coreVerdict === null ? null : coreVerdict.disposition,
-      core_reason_code: coreVerdict === null ? null : coreVerdict.reason_code,
-      missing_core_members: missingCoreMembers,
-      forbidden_edges: coreVerdict === null ? null : coreVerdict.facts.forbidden_edges,
-      unclassified_modules: unclassifiedModules,
-      unclassified_sources: unclassifiedSources,
-      unclassified_edges: unclassifiedEdges,
-      unresolved_edges: graph.unresolved,
-      ambient_uses: graph.ambient_uses,
-      node_count: graph.node_count,
-      edge_count: graph.edge_count,
-      health_ok: health.ok,
-      health_findings: health.findings,
-      ownership_ok: ownership.ok,
-      ownership_errors: ownership.errors,
-      inventory_coverage_checked: false
-    },
-    "MHRC-MOD-002": {
-      adapter_modules: adapterModules,
-      adapter_boundary_violations: adapterViolations,
-      policy_owner_findings: adapterPolicyOwners,
-      native_binding_outside_adapter: strayNativeBindings
-    },
-    "MHRC-MOD-003": {
-      transport_modules: transportModules,
-      transport_boundary_violations: transportViolations,
-      lifecycle_decision_findings: transportPolicyOwners,
-      host_branching_findings: hostBranchingFindings,
-      transports_without_port_reach: transportsWithoutPortReach,
-      host_branching_scanned_modules: [...coreModules, ...transportModules]
-    },
-    "MHRC-MOD-004": {
-      service_modules: serviceModules,
-      service_boundary_violations: serviceViolations,
-      service_host_facing_edges: serviceHostFacingEdges,
-      contract_consumer_services: contractConsumerServices,
-      services_without_contract_version: contractConsumersWithoutVersion,
-      consumer_source_reaches: consumerReaches,
-      required_consumers: [...MH07_REQUIRED_CONSUMERS],
-      required_consumers_scanned: requiredConsumersScanned
-    }
-  };
-  const satisfaction = {
-    "MHRC-MOD-001": mod001Satisfied,
-    "MHRC-MOD-002": mod002Satisfied,
-    "MHRC-MOD-003": mod003Satisfied,
-    "MHRC-MOD-004": mod004Satisfied
-  };
-  const evidence3 = MH07_SCENARIO_IDS.map((stableId2) => ({
-    stable_id: stableId2,
-    satisfied: satisfaction[stableId2],
-    observed: observations[stableId2]
-  }));
-  const results = MH07_SCENARIO_IDS.map((stableId2) => {
-    const expected = MH07_EXPECTED_OUTCOME[stableId2];
-    const satisfied = satisfaction[stableId2];
-    return {
-      stable_id: stableId2,
-      outcome_type: expected.type,
-      disposition: satisfied ? expected.disposition : "failed",
-      reason_code: satisfied ? expected.reason_code : "scenario_result_mismatch",
-      receipt_ref: request.receipt_refs[stableId2],
-      evidence_identity: { ...identity },
-      evidence_freshness: request.evidence_freshness[stableId2]
-    };
-  });
-  const allSatisfied = MH07_SCENARIO_IDS.every((stableId2) => satisfaction[stableId2]);
-  const packetRecord = {};
-  packetRecord.schema_version = MH07_PACKET_SCHEMA;
-  packetRecord.suite_id = NEUTRAL_SCENARIO_SUITE_ID;
-  packetRecord.suite_version = NEUTRAL_SCENARIO_SUITE_VERSION;
-  packetRecord.owner_key = MH07_OWNER_KEY;
-  packetRecord.evidence_identity = { ...identity };
-  packetRecord.stable_ids = [...MH07_SCENARIO_IDS];
-  packetRecord.results = results;
-  return {
-    outcome: neutralOutcome({
-      type: "guild.boundary_outcome.v1",
-      disposition: allSatisfied ? "succeeded" : "failed",
-      reason_code: allSatisfied ? null : "scenario_result_mismatch",
-      assertions: [
-        "each of the four W4/MH-07 scenarios was evaluated against the real module manifests and boundary scanners",
-        "the dependency graph is scanned from source bytes, dynamic and re-export edges included",
-        "an unclassified module, an unclassified destination, and an unresolvable edge all fail the verdict",
-        "no promotion decision, release decision, or signature verification happens here"
-      ],
-      binding: { run_id: runId },
-      facts: {
-        owner_key: MH07_OWNER_KEY,
-        suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-        suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-        evidence: evidence3,
-        source_binding: sourceBinding
-      }
-    }),
-    packet: neutralFreeze(packetRecord)
-  };
-}
-
 // src/domains/lifecycle/runs/controller/host-cutover-controller.ts
-var crypto7 = __toESM(require("node:crypto"));
-var fs21 = __toESM(require("node:fs"));
+var crypto6 = __toESM(require("node:crypto"));
+var fs18 = __toESM(require("node:fs"));
 var os4 = __toESM(require("node:os"));
-var path29 = __toESM(require("node:path"));
+var path24 = __toESM(require("node:path"));
 init_state();
 var MH08_OWNER_KEY = "W4/MH-08";
 var MH08_SCENARIO_IDS = Object.freeze([
@@ -22863,10 +21846,10 @@ function assertBoundedComparisonComplexity(text, label) {
 function parseCanonicalComparisonText(text, label) {
   assertBoundedComparisonComplexity(text, label);
   let parsed;
-  let canonical;
+  let canonical2;
   try {
     parsed = JSON.parse(text);
-    canonical = neutralCanonicalJson(parsed);
+    canonical2 = neutralCanonicalJson(parsed);
   } catch (error) {
     if (error instanceof RangeError) {
       throw new Error(
@@ -22875,7 +21858,7 @@ function parseCanonicalComparisonText(text, label) {
     }
     throw new Error(`compareMigrationOutcomes: ${label} is not valid JSON (malformed comparison text refused)`);
   }
-  if (canonical !== text) {
+  if (canonical2 !== text) {
     throw new Error(
       `compareMigrationOutcomes: ${label} is not canonical JSON text (must exact-round-trip through the neutral canonical encoder)`
     );
@@ -22910,55 +21893,55 @@ function compareMigrationOutcomes(legacyText, candidateText) {
   });
 }
 function journalPath(root) {
-  return path29.join(root, "journal.ndjson");
+  return path24.join(root, "journal.ndjson");
 }
 function assertNoSymlinkComponents(base, resolved) {
-  const rel3 = path29.relative(base, resolved);
+  const rel3 = path24.relative(base, resolved);
   if (rel3.length === 0) return;
   let current = base;
-  for (const segment of rel3.split(path29.sep)) {
+  for (const segment of rel3.split(path24.sep)) {
     if (segment.length === 0) continue;
-    current = path29.join(current, segment);
-    const stat = fs21.lstatSync(current);
+    current = path24.join(current, segment);
+    const stat = fs18.lstatSync(current);
     if (stat.isSymbolicLink()) {
       throw new Error(`journal root path contains a symlink component: ${current}`);
     }
   }
 }
 function nearestProjectRoot(startDir) {
-  const resolvedStart = path29.resolve(startDir);
+  const resolvedStart = path24.resolve(startDir);
   let current = resolvedStart;
   let nearestGuildDir = null;
   for (; ; ) {
-    if (fs21.existsSync(path29.join(current, ".git"))) return current;
+    if (fs18.existsSync(path24.join(current, ".git"))) return current;
     if (nearestGuildDir === null) {
-      const guildDir = path29.join(current, GUILD_DIR_NAME);
+      const guildDir = path24.join(current, GUILD_DIR_NAME);
       try {
-        if (fs21.existsSync(guildDir) && fs21.statSync(guildDir).isDirectory()) nearestGuildDir = current;
+        if (fs18.existsSync(guildDir) && fs18.statSync(guildDir).isDirectory()) nearestGuildDir = current;
       } catch {
       }
     }
-    const parent = path29.dirname(current);
+    const parent = path24.dirname(current);
     if (parent === current) return nearestGuildDir ?? resolvedStart;
     current = parent;
   }
 }
 function trustedDurableBases() {
   const bases = /* @__PURE__ */ new Set();
-  bases.add(path29.resolve(nearestProjectRoot(process.cwd()), GUILD_DIR_NAME, "runs"));
+  bases.add(path24.resolve(nearestProjectRoot(process.cwd()), GUILD_DIR_NAME, "runs"));
   const guildCwd = envVar("GUILD_CWD");
   if (typeof guildCwd === "string" && guildCwd.length > 0) {
-    bases.add(path29.resolve(nearestProjectRoot(guildCwd), GUILD_DIR_NAME, "runs"));
+    bases.add(path24.resolve(nearestProjectRoot(guildCwd), GUILD_DIR_NAME, "runs"));
   }
   return [...bases];
 }
 function matchTrustedBase(resolved) {
-  const tmpBase = path29.resolve(os4.tmpdir());
-  if (resolved === tmpBase || resolved.indexOf(tmpBase + path29.sep) === 0) {
+  const tmpBase = path24.resolve(os4.tmpdir());
+  if (resolved === tmpBase || resolved.indexOf(tmpBase + path24.sep) === 0) {
     return tmpBase;
   }
   for (const durableBase of trustedDurableBases()) {
-    if (resolved === durableBase || resolved.indexOf(durableBase + path29.sep) === 0) {
+    if (resolved === durableBase || resolved.indexOf(durableBase + path24.sep) === 0) {
       return durableBase;
     }
   }
@@ -22968,10 +21951,10 @@ function openMigrationJournal(root) {
   if (typeof root !== "string" || root.length === 0) {
     throw new Error("openMigrationJournal: journal root must be a non-empty string");
   }
-  const resolved = path29.resolve(root);
+  const resolved = path24.resolve(root);
   let stat;
   try {
-    stat = fs21.lstatSync(resolved);
+    stat = fs18.lstatSync(resolved);
   } catch {
     throw new Error(
       `openMigrationJournal: journal root does not exist or escapes the controller-owned containment boundary (traversal refused): ${resolved}`
@@ -22995,12 +21978,12 @@ function openMigrationJournal(root) {
   return handle;
 }
 function computeRecordHash(input) {
-  return `sha256:${crypto7.createHash("sha256").update(neutralCanonicalJson(input)).digest("hex")}`;
+  return `sha256:${crypto6.createHash("sha256").update(neutralCanonicalJson(input)).digest("hex")}`;
 }
 function readMigrationJournal(handle) {
   authenticateJournalHandle(handle);
   const root = handle.root;
-  const entries = fs21.existsSync(root) ? fs21.readdirSync(root) : [];
+  const entries = fs18.existsSync(root) ? fs18.readdirSync(root) : [];
   const partialWrites = entries.filter((name) => /^journal\.ndjson\.\d+\.tmp$/.test(name));
   if (partialWrites.length > 0) {
     throw new Error(
@@ -23010,7 +21993,7 @@ function readMigrationJournal(handle) {
   const file = journalPath(root);
   let fileStat;
   try {
-    fileStat = fs21.lstatSync(file);
+    fileStat = fs18.lstatSync(file);
   } catch {
     return neutralFreeze([]);
   }
@@ -23020,13 +22003,13 @@ function readMigrationJournal(handle) {
   if (!fileStat.isFile()) {
     throw new Error(`readMigrationJournal: journal.ndjson is not a regular file: ${file}`);
   }
-  const noFollow = typeof fs21.constants.O_NOFOLLOW === "number" ? fs21.constants.O_NOFOLLOW : 0;
-  const fd = fs21.openSync(file, fs21.constants.O_RDONLY | noFollow);
+  const noFollow = typeof fs18.constants.O_NOFOLLOW === "number" ? fs18.constants.O_NOFOLLOW : 0;
+  const fd = fs18.openSync(file, fs18.constants.O_RDONLY | noFollow);
   let content;
   try {
-    content = fs21.readFileSync(fd, "utf8");
+    content = fs18.readFileSync(fd, "utf8");
   } finally {
-    fs21.closeSync(fd);
+    fs18.closeSync(fd);
   }
   const lines = content.split("\n").filter((line) => line.length > 0);
   const records = lines.map((line) => JSON.parse(line));
@@ -23070,7 +22053,7 @@ function appendMigrationDecision(handle, input) {
   const lockPath3 = `${file}.lock`;
   let lockFd;
   try {
-    lockFd = fs21.openSync(lockPath3, "wx");
+    lockFd = fs18.openSync(lockPath3, "wx");
   } catch {
     throw new Error(
       `appendMigrationDecision: concurrent journal write in progress on this root, refusing (fail-closed): ${handle.root}`
@@ -23110,14 +22093,14 @@ function appendMigrationDecision(handle, input) {
       record_hash: hash3
     });
     const tmp = `${file}.${sequence}.tmp`;
-    const priorContent = fs21.existsSync(file) ? fs21.readFileSync(file, "utf8") : "";
-    fs21.writeFileSync(tmp, `${priorContent}${JSON.stringify(record)}
+    const priorContent = fs18.existsSync(file) ? fs18.readFileSync(file, "utf8") : "";
+    fs18.writeFileSync(tmp, `${priorContent}${JSON.stringify(record)}
 `);
-    fs21.renameSync(tmp, file);
+    fs18.renameSync(tmp, file);
     return record;
   } finally {
-    fs21.closeSync(lockFd);
-    fs21.rmSync(lockPath3, { force: true });
+    fs18.closeSync(lockFd);
+    fs18.rmSync(lockPath3, { force: true });
   }
 }
 function sameScope(a, b) {
@@ -23352,23 +22335,23 @@ function evaluateHostCutoverConformance(request) {
 }
 
 // src/domains/lifecycle/runs/record/run-state.ts
-var fs23 = __toESM(require("node:fs"));
-var path33 = __toESM(require("node:path"));
+var fs20 = __toESM(require("node:fs"));
+var path28 = __toESM(require("node:path"));
 init_state();
 
 // src/domains/lifecycle/runs/record/run-write.ts
-var fs22 = __toESM(require("node:fs"));
-var path32 = __toESM(require("node:path"));
+var fs19 = __toESM(require("node:fs"));
+var path27 = __toESM(require("node:path"));
 init_state();
 
 // src/domains/lifecycle/runs/controller/run-binding.ts
 var fsReal = __toESM(require("fs"));
-var path31 = __toESM(require("path"));
+var path26 = __toESM(require("path"));
 init_kernel();
 
 // src/domains/lifecycle/runs/controller/run-binding-fields.ts
-var path30 = __toESM(require("path"));
-var LOGICAL_RUN_MANIFEST_RELPATH = path30.join("lineage", "logical-run.json");
+var path25 = __toESM(require("path"));
+var LOGICAL_RUN_MANIFEST_RELPATH = path25.join("lineage", "logical-run.json");
 var RUN_BINDING_V1_FIELDS = Object.freeze(["schema_version", "run_id", "binding_ref", "state"]);
 
 // src/domains/lifecycle/runs/controller/run-binding.ts
@@ -23395,11 +22378,11 @@ function realBindingFs() {
     writeFileAtomicContained: (root, p, c) => {
       const result2 = writeContainedFile(root, p, Buffer.from(c, "utf8"), { policy: "physical" });
       if (!result2.written) {
-        throw new Error(`run record write refused for ${path31.basename(p)} [${result2.code}]: ${result2.detail}`);
+        throw new Error(`run record write refused for ${path26.basename(p)} [${result2.code}]: ${result2.detail}`);
       }
     },
     writeFileExclusive: (p, c) => {
-      fsReal.mkdirSync(path31.dirname(p), { recursive: true });
+      fsReal.mkdirSync(path26.dirname(p), { recursive: true });
       try {
         fsReal.writeFileSync(p, c, { encoding: "utf8", flag: "wx", mode: PRIVATE_BINDING_MODE });
         fsReal.chmodSync(p, PRIVATE_BINDING_MODE);
@@ -23414,7 +22397,7 @@ function realBindingFs() {
   };
 }
 function runBindingPath(root, runId) {
-  return path31.join(durableGuildDir(root), "runs", runId, "binding.json");
+  return path26.join(durableGuildDir(root), "runs", runId, "binding.json");
 }
 function withRunBindingExclusion(root, runId, fn) {
   if (!/^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(runId)) {
@@ -23423,7 +22406,7 @@ function withRunBindingExclusion(root, runId, fn) {
   const persisted = readRunBindingRecord({ root, run_id: runId });
   if (persisted.status === "absent") throw new BindingRejectedError("binding_not_minted", runId);
   if (persisted.status === "malformed") throw new BindingRejectedError("binding_malformed", runId);
-  return withStableLock(path31.join(durableGuildDir(root), "runs", runId), fn);
+  return withStableLock(path26.join(durableGuildDir(root), "runs", runId), fn);
 }
 function validateRunBindingRecord(parsed, expectedRunId) {
   if (parsed === null || typeof parsed !== "object") return null;
@@ -23442,10 +22425,10 @@ function validateRunBindingRecord(parsed, expectedRunId) {
   };
 }
 function readRunBindingRecord(opts) {
-  const fs40 = opts.fs ?? realBindingFs();
-  const raw = fs40.readFile(runBindingPath(opts.root, opts.run_id));
+  const fs38 = opts.fs ?? realBindingFs();
+  const raw = fs38.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
-  const kindRaw = fs40.readFile(path31.join(path31.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kindRaw = fs38.readFile(path26.join(path26.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
   const kind = parseRunKind(kindRaw);
   if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed;
@@ -23485,10 +22468,10 @@ provideRunBindingPort({ readRunBindingRecord, assertWritableBinding });
 
 // src/domains/lifecycle/runs/record/run-write.ts
 function runDirFor(root, runId) {
-  return path32.join(durableGuildDir(root), "runs", runId);
+  return path27.join(durableGuildDir(root), "runs", runId);
 }
 function hasCloseRecord(root, runId) {
-  return fs22.existsSync(path32.join(runDirFor(root, runId), RUN_CLOSE_RECORD_FILE));
+  return fs19.existsSync(path27.join(runDirFor(root, runId), RUN_CLOSE_RECORD_FILE));
 }
 function withRunWrite(auth, change, faults = {}) {
   faults.beforeLock?.();
@@ -23505,12 +22488,12 @@ init_state();
 init_state();
 var RUN_STATE_SCHEMA_VERSION = "guild.run_state.v1";
 function runStatePath(runDir4) {
-  return path33.join(runDir4, "run-state.json");
+  return path28.join(runDir4, "run-state.json");
 }
 function loadRunState(runDir4) {
   let raw;
   try {
-    raw = fs23.readFileSync(runStatePath(runDir4), "utf8");
+    raw = fs20.readFileSync(runStatePath(runDir4), "utf8");
   } catch {
     return null;
   }
@@ -23528,14 +22511,14 @@ function loadRunState(runDir4) {
 function writeRunStateAtomic(runDir4, state) {
   const finalPath = runStatePath(runDir4);
   guardRunWrite(finalPath, () => {
-    fs23.mkdirSync(runDir4, { recursive: true });
+    fs20.mkdirSync(runDir4, { recursive: true });
     const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    fs23.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
+    fs20.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
     try {
-      fs23.renameSync(tmpPath, finalPath);
+      fs20.renameSync(tmpPath, finalPath);
     } catch (err) {
       try {
-        fs23.unlinkSync(tmpPath);
+        fs20.unlinkSync(tmpPath);
       } catch {
       }
       throw err;
@@ -23603,12 +22586,12 @@ function markLaneInProgress(runDir4, init2, laneId2, opts = {}) {
 }
 var LANE_RESUME_SCHEMA_VERSION = "guild.lane_resume.v1";
 function laneResumeCheckpointPath(runDir4, laneId2) {
-  return path33.join(runDir4, "lanes", laneId2, "resume.json");
+  return path28.join(runDir4, "lanes", laneId2, "resume.json");
 }
 function readResumeEnabled(cwd) {
-  const settingsPath = path33.join(durableGuildDir(resolveGuildRoot(cwd)), "settings.json");
+  const settingsPath = path28.join(durableGuildDir(resolveGuildRoot(cwd)), "settings.json");
   try {
-    const raw = fs23.readFileSync(settingsPath, "utf8");
+    const raw = fs20.readFileSync(settingsPath, "utf8");
     const parsed = JSON.parse(raw);
     const defs = parsed["defaults"];
     if (typeof defs === "object" && defs !== null && !Array.isArray(defs)) {
@@ -23624,7 +22607,7 @@ function readResumeEnabled(cwd) {
 }
 function loadLaneResumeCheckpoint(runDir4, laneId2) {
   try {
-    const raw = fs23.readFileSync(laneResumeCheckpointPath(runDir4, laneId2), "utf8");
+    const raw = fs20.readFileSync(laneResumeCheckpointPath(runDir4, laneId2), "utf8");
     const parsed = JSON.parse(raw);
     if (parsed?.schema_version !== LANE_RESUME_SCHEMA_VERSION) return null;
     return parsed;
@@ -23633,8 +22616,8 @@ function loadLaneResumeCheckpoint(runDir4, laneId2) {
   }
 }
 function markLaneDead(runDir4, init2, laneId2, signal, cwd, binding_ref) {
-  const root = path33.resolve(runDir4, "..", "..", "..");
-  if (path33.resolve(runDir4) !== runDirFor(root, init2.runId)) {
+  const root = path28.resolve(runDir4, "..", "..", "..");
+  if (path28.resolve(runDir4) !== runDirFor(root, init2.runId)) {
     throw new Error(`mark-lane-dead: ${runDir4} is not the directory of run ${init2.runId}`);
   }
   const resumeEnabled = readResumeEnabled(cwd);
@@ -23651,10 +22634,10 @@ function markLaneDead(runDir4, init2, laneId2, signal, cwd, binding_ref) {
         ...typeof signal.lastError === "string" ? { last_error: signal.lastError } : {}
       };
       const checkpointPath = laneResumeCheckpointPath(runDir4, laneId2);
-      fs23.mkdirSync(path33.dirname(checkpointPath), { recursive: true });
+      fs20.mkdirSync(path28.dirname(checkpointPath), { recursive: true });
       const tmp = `${checkpointPath}.${process.pid}.tmp`;
-      fs23.writeFileSync(tmp, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
-      fs23.renameSync(tmp, checkpointPath);
+      fs20.writeFileSync(tmp, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
+      fs20.renameSync(tmp, checkpointPath);
     }
     return state;
   });
@@ -23691,10 +22674,10 @@ var RUN_EFFECTIVE_STATES = Object.freeze([
 ]);
 
 // src/domains/lifecycle/runs/controller/worker-claims.ts
-var path34 = __toESM(require("node:path"));
+var path29 = __toESM(require("node:path"));
 init_state();
-var CLAIM_LEDGER_REL = path34.join("ledger", "claims.jsonl");
-var RETRIEVAL_LEDGER_REL = path34.join("ledger", "retrieval.jsonl");
+var CLAIM_LEDGER_REL = path29.join("ledger", "claims.jsonl");
+var RETRIEVAL_LEDGER_REL = path29.join("ledger", "retrieval.jsonl");
 
 // src/domains/lifecycle/runs/record/run-lifecycle.ts
 init_config2();
@@ -23794,7 +22777,7 @@ init_state();
 init_state();
 
 // src/domains/lifecycle/workflows/graphs/workflow-graph-overlay.ts
-var WORKFLOW_CLASSES = Object.freeze(["product", "research", "debug", "ops", "init"]);
+var WORKFLOW_CLASSES2 = Object.freeze(["product", "research", "debug", "ops", "init"]);
 var WORKFLOW_EDGE_OUTCOMES = Object.freeze([
   "next",
   "skip",
@@ -23933,11 +22916,11 @@ var VERDICT_ROUTE = Object.freeze({
 });
 
 // src/domains/lifecycle/workflows/graphs/workflow-graph-load.ts
-var path35 = __toESM(require("node:path"));
+var path34 = __toESM(require("node:path"));
 init_kernel();
 init_state();
 var PLUGIN_GRAPH_DIRS = Object.freeze([
-  path35.join("src", "surfaces", "graphs"),
+  path34.join("src", "surfaces", "graphs"),
   "graphs"
 ]);
 
@@ -24373,7 +23356,7 @@ var P05_READS = sealSet(["initiative.list", "initiative.inspect", "initiative.cl
 var P05_WRITES = sealSet(["initiative.create", "initiative.revise", "initiative.link", "initiative.unlink", "initiative.pause", "initiative.close", "initiative.archive", "initiative.restore", "decision.propose", "decision.approve", "decision.reject", "decision.supersede"], "P05_WRITES");
 
 // src/domains/lifecycle/runs/controller/execution-identity.ts
-var path36 = __toESM(require("node:path"));
+var path35 = __toESM(require("node:path"));
 init_kernel();
 init_state();
 init_config2();
@@ -24586,7 +23569,7 @@ var SHAPES = {
     evidence: array2(evidence2, 100)
   })
 };
-var ATTEMPT_INDEX = path36.join("runs", "_lineage-index", "attempts");
+var ATTEMPT_INDEX = path35.join("runs", "_lineage-index", "attempts");
 var EXECUTION_IDENTITY_CAPABILITY = Object.freeze({
   id: "guild.execution_identity",
   version: 1,
@@ -24760,586 +23743,6 @@ var SUPPORTED_DOCUMENT_SCHEMA_VERSIONS = Object.freeze([
 var MIGRATABLE_DOCUMENT_SCHEMA_VERSIONS = Object.freeze([
   "guild.document.v0"
 ]);
-
-// src/domains/dispatch/backends/execution-transport-ports.ts
-var EXECUTION_OPERATIONS = Object.freeze([
-  "spawn",
-  "send",
-  "wait",
-  "interrupt",
-  "close",
-  "connect",
-  "probe"
-]);
-var EXECUTION_OUTCOME_STATUSES = Object.freeze([
-  "succeeded",
-  "failed",
-  "cancelled",
-  "timed_out",
-  "unsupported"
-]);
-var EXECUTION_REASON_CODES = Object.freeze([
-  "operation_unsupported",
-  "transport_unavailable",
-  "capability_absent",
-  "authentication_failed",
-  "invalid_request",
-  "contract_version_unsupported",
-  "spawn_failed",
-  "send_failed",
-  "wait_failed",
-  "interrupt_failed",
-  "close_failed",
-  "remote_unreachable",
-  "cancelled_by_caller",
-  "deadline_exceeded"
-]);
-var EXECUTION_TRANSPORT_IDS = Object.freeze([
-  "pane",
-  "in-process",
-  "serial",
-  "tmux",
-  "cmux",
-  "remote",
-  "runtime"
-]);
-var EXECUTION_STATUS_TO_NEUTRAL_DISPOSITION = Object.freeze({
-  succeeded: "succeeded",
-  failed: "failed",
-  cancelled: "failed",
-  timed_out: "failed",
-  unsupported: "unsupported"
-});
-var EXECUTION_REASON_TO_NEUTRAL_REASON = Object.freeze({
-  operation_unsupported: "capability_absent",
-  transport_unavailable: "execution_failed",
-  capability_absent: "capability_absent",
-  authentication_failed: "authentication_failed",
-  invalid_request: "execution_failed",
-  contract_version_unsupported: "capability_absent",
-  spawn_failed: "execution_failed",
-  send_failed: "execution_failed",
-  wait_failed: "execution_failed",
-  interrupt_failed: "execution_failed",
-  close_failed: "execution_failed",
-  remote_unreachable: "execution_failed",
-  cancelled_by_caller: "execution_failed",
-  deadline_exceeded: "execution_failed"
-});
-var TEAM_DISPATCH_SCOPES = Object.freeze(["session", "window"]);
-var EXECUTION_DISPATCH_MODES = Object.freeze(["team", "agent", "subagent"]);
-
-// src/domains/dispatch/backends/execution-transport-adapters.ts
-init_state();
-
-// src/domains/dispatch/backends/execution-transport-support.ts
-init_kernel();
-init_state();
-var TMUX_AGENT_PANE_PROFILES = deepFreeze([
-  {
-    host_kind: "claude",
-    commands: ["claude"],
-    ready: [/\? for shortcuts/, /^[\s│]*[>❯](\s|$)/m],
-    busy: [/esc to interrupt/i]
-  },
-  {
-    host_kind: "codex",
-    commands: ["codex"],
-    ready: [/^[\s│▌]*[›❯>](\s|$)/m],
-    busy: [/esc to interrupt/i]
-  }
-]);
-var GENERATED_PRE_GUARD_EXPORTS = Object.freeze([
-  "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
-  "GUILD_DISPATCH_PRODUCER",
-  "GUILD_RUN_ID",
-  "GUILD_TASK_ID",
-  "GUILD_SPECIALIST",
-  "GUILD_TASK_ASSIGNMENT",
-  "GUILD_TASK_CELL_INSTANCE_ID",
-  "GUILD_STATUSLINE",
-  "GUILD_CAPABILITY_SCOPE",
-  "GUILD_MODEL",
-  "GUILD_PLUGIN_ROOT"
-]);
-
-// src/domains/dispatch/backends/execution-transport-adapters.ts
-var DEFINITION_REF_KEYS = Object.freeze([
-  "schema_version",
-  "project_id",
-  "layer",
-  "kind",
-  "id",
-  "relative_path",
-  "content_hash",
-  "source_commit",
-  "specialist_profile_hash",
-  "specialist_type_hash",
-  "skills"
-]);
-var PINNED_SKILL_KEYS = Object.freeze(["id", "relative_path", "content_hash"]);
-
-// src/domains/dispatch/backends/tmux-backend.ts
-init_security();
-init_state();
-init_state();
-
-// src/domains/dispatch/backends/tmux-backend-support.ts
-init_config2();
-init_kernel();
-init_config2();
-init_kernel();
-init_security();
-init_state();
-init_state();
-var GENERATED_PRE_GUARD_EXPORTS2 = Object.freeze([
-  "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
-  "GUILD_DISPATCH_PRODUCER",
-  "GUILD_RUN_ID",
-  "GUILD_TASK_ID",
-  "GUILD_SPECIALIST",
-  "GUILD_TASK_ASSIGNMENT",
-  "GUILD_TASK_CELL_INSTANCE_ID",
-  "GUILD_STATUSLINE",
-  "GUILD_CAPABILITY_SCOPE",
-  "GUILD_MODEL",
-  "GUILD_PLUGIN_ROOT"
-]);
-
-// src/domains/dispatch/backends/cmux-backend.ts
-init_config2();
-init_config2();
-init_kernel();
-init_security();
-init_state();
-
-// src/domains/dispatch/backends/host-headless-argv.ts
-var HEADLESS_ARGV = Object.freeze({
-  opencode: ["run", "prompt"],
-  "gemini-cli": ["-p", "prompt"],
-  "qwen-code": ["-p", "prompt"],
-  goose: ["run", "-t", "prompt"],
-  cline: ["prompt"],
-  "factory-droid": ["exec", "prompt"],
-  amp: ["-x", "prompt"],
-  aider: ["--message", "prompt"]
-});
-
-// src/domains/dispatch/backends/guild-run-wrapper.ts
-init_kernel();
-init_config2();
-init_config2();
-init_config2();
-function renderLauncherScript(host) {
-  return [
-    "#!/usr/bin/env bash",
-    "# Generated by guild-run-wrapper.ts (L3). Do not edit \u2014 regenerate via build:hosts.",
-    `# guild-run wrapper for host: ${host}`,
-    "set -euo pipefail",
-    "# Resolve through symlinks (npm-style bin symlinks point at this file) so",
-    "# SCRIPT_DIR is the REAL package bin/, not the symlink's location.",
-    'SOURCE="${BASH_SOURCE[0]}"',
-    "_hops=0",
-    'while [ -h "$SOURCE" ]; do',
-    "  _hops=$((_hops+1))",
-    '  if [ "$_hops" -gt 40 ]; then echo "guild-run: symlink resolution exceeded 40 hops (cycle?)" >&2; exit 1; fi',
-    '  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"',
-    '  SOURCE="$(readlink "$SOURCE")"',
-    '  case "$SOURCE" in /*) ;; *) SOURCE="$DIR/$SOURCE" ;; esac',
-    "done",
-    'SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"',
-    "# The CLI is the compiled bundle at <pkg>/runtime/scripts/guild-run.js (KTD11: plain node, no tsx).",
-    'CANDIDATE="$SCRIPT_DIR/../runtime/scripts/guild-run.js"',
-    'GUILD_RUN="${GUILD_RUN_CLI:-$CANDIDATE}"',
-    'if [ ! -f "$GUILD_RUN" ]; then',
-    '  echo "guild-run: cannot locate guild-run.js (looked at: $CANDIDATE). Set GUILD_RUN_CLI." >&2',
-    "  exit 1",
-    "fi",
-    `exec node "$GUILD_RUN" --host ${host} "$@"`,
-    ""
-  ].join("\n");
-}
-
-// src/domains/dispatch/backends/inprocess-backend.ts
-init_state();
-
-// src/domains/dispatch/backends/pane-adapter.ts
-init_config2();
-init_config2();
-init_security();
-init_state();
-init_state();
-
-// src/domains/dispatch/backends/pane-dispatch-trace.ts
-var path37 = __toESM(require("node:path"));
-init_telemetry();
-init_state();
-var EVENTS_RELPATH = path37.join("logs", "v1.4-events.jsonl");
-var SURFACE_TO_BACKEND = {
-  tmux: "tmux",
-  cmux: "cmux",
-  remote: "remote",
-  agent: "agent"
-};
-var CLI_SURFACES = Object.keys(SURFACE_TO_BACKEND);
-
-// src/domains/dispatch/backends/remote-backend.ts
-init_security();
-init_security();
-init_state();
-var HOOK_PROBE_EVENT = '{"session_id":"guild-remote-enforcement-probe","transcript_path":"","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"guild-remote-enforcement-probe"},"tool_use_id":"guild-probe"}';
-var HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"; [ -n "$root" ] && [ -f "$root/hooks/hooks.json" ] && [ -f "$root/hooks/dist/pre-tool-use.js" ] && node -e 'const m=require(process.argv[1]);const g=(m.hooks&&m.hooks.PreToolUse)||[];const hit=g.some(e=>(e.hooks||[]).some(h=>{const c=String(h.command||"");return c.includes("pre-tool-use")||(c.includes("guild-hook")&&c.includes("PreToolUse"))}));process.exit(hit?0:1)' "$root/hooks/hooks.json" && out=$(printf '%s' '${HOOK_PROBE_EVENT}' | GUILD_CAPABILITY_SCOPE='["Read"]' node "$root/hooks/dist/pre-tool-use.js" 2>/dev/null) && printf '%s' "$out" | grep -q '"hookEventName":"PreToolUse"' && printf '%s' "$out" | grep -qE '"permissionDecision":"(ask|deny)"' && echo GUILD_HOOKS_ENFORCING || true`;
-
-// src/domains/dispatch/backends/shadow-routing.ts
-init_config2();
-init_config2();
-
-// src/domains/teams/index.ts
-init_kernel();
-
-// src/domains/teams/roster/roster.ts
-init_kernel();
-init_config2();
-init_state();
-init_state();
-init_kernel();
-init_state();
-
-// src/domains/teams/roster/capability-resolve.ts
-init_security();
-init_state();
-var CAPABILITY_KINDS = Object.freeze(["agent", "skill", "tool"]);
-
-// src/domains/teams/roster/compose-scope.ts
-init_kernel();
-var COMPOSE_SCOPES = frozenList(["phase", "goal"]);
-var MINTING_CLASSES = frozenList(["product", "init"]);
-var COMPOSE_SCOPE_CONTRACT = deepFreeze({
-  policy_key: "team.compose_scope",
-  scopes: COMPOSE_SCOPES,
-  default: "phase",
-  minting_classes: MINTING_CLASSES
-});
-
-// src/domains/teams/roster/profile-create.ts
-init_state();
-
-// src/domains/teams/compose/goal-contract.ts
-init_kernel();
-init_kernel();
-var GOAL_STATUS_SCHEMA = "guild.goal_status.v1";
-var GOAL_STATUS_STATES = frozenList(["running", "blocked", "done", "failed"]);
-var NEXT_NEEDS = frozenList([
-  "ingest",
-  "evolve",
-  "create-specialist",
-  "operator",
-  "budget",
-  "verify",
-  "commit"
-]);
-var WORKFLOW_CLASSES2 = frozenList([
-  "product",
-  "research",
-  "debug",
-  "ops",
-  "init"
-]);
-var FORBIDDEN_NESTED_SCHEMAS = frozenList([
-  "guild.task_assignment.v2",
-  "guild.task_assignment.v1",
-  "guild.handoff_receipt.v1",
-  "guild.handoff.v2"
-]);
-var ORCHESTRATOR_WINDOW = 5;
-var GOAL_CONTRACT = deepFreeze({
-  intent: GOAL_SCHEMA,
-  rollup: GOAL_STATUS_SCHEMA,
-  window: ORCHESTRATOR_WINDOW,
-  states: GOAL_STATUS_STATES,
-  next_needs: NEXT_NEEDS,
-  classes: WORKFLOW_CLASSES2
-});
-
-// src/domains/teams/roster/roster.ts
-init_state();
-var AUGMENTING_AGENT_IDS = sealSet(
-  ["advisor", "context-manager", "developer"],
-  "AUGMENTING_AGENT_IDS"
-);
-
-// src/domains/teams/roster/specialist-roster.ts
-var MACHINERY_AGENT_IDS = Object.freeze([
-  "advisor",
-  "context-manager",
-  "developer",
-  // KTD19 — the per-TaskCell lead (tier T1). Registered machinery, not an
-  // augmenting worker: it dispatches a cell and rolls it up, it never joins a lane.
-  "team-lead"
-]);
-var SPECIALIST_TEMPLATE_IDS = Object.freeze([
-  "architect",
-  "backend",
-  "copywriter",
-  "devops",
-  "doc-writer",
-  "frontend",
-  "marketing",
-  "mobile",
-  "qa",
-  "researcher",
-  "sales",
-  "security",
-  "seo",
-  "social-media",
-  "technical-writer"
-]);
-var SPECIALIST_SKILL_PREFIXES = Object.freeze([
-  "architect-",
-  "backend-",
-  "copywriter-",
-  "devops-",
-  "doc-writer-",
-  "frontend-",
-  "marketing-",
-  "mobile-",
-  "qa-",
-  "researcher-",
-  "sales-",
-  "security-",
-  "seo-",
-  "social-media-",
-  "technical-writer-"
-]);
-
-// src/domains/teams/roster/capability-projection.ts
-init_config2();
-init_state();
-
-// src/domains/teams/compose/station-composer.ts
-init_kernel();
-init_state();
-var STATIONS = Object.freeze([
-  "init",
-  "ideate",
-  "plan",
-  "build",
-  "qa",
-  "ops",
-  "research",
-  "definition",
-  "learn"
-]);
-var STATION_SET = new Set(STATIONS);
-var DISCIPLINE_SIGNALS = Object.freeze([
-  "multi_component",
-  "auth_touched",
-  "backend_present",
-  "user_facing_ui",
-  "public_docs",
-  "search_discoverability"
-]);
-var FANOUT_RANK = Object.freeze({
-  lead_only: 0,
-  lead_plus_one: 1,
-  lead_plus_many: 2
-});
-var DOC = `${GUILD_DIR_NAME}/wiki/entities/team-composition.md`;
-var IMPLIED_RULES = deepFreeze([
-  {
-    id: "multi_component",
-    signal: "multi_component",
-    adds: Object.freeze(["architect"]),
-    reason: "Component boundaries and dependencies need ownership.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "auth_touched",
-    signal: "auth_touched",
-    adds: Object.freeze(["security"]),
-    reason: "Threats and trust boundaries must be explicit.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "backend_present",
-    signal: "backend_present",
-    adds: Object.freeze(["qa"]),
-    reason: "Server-side work needs integration and regression evidence.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "user_facing_ui",
-    signal: "user_facing_ui",
-    // Doc: "frontend and often qa" — both are added; qa dedupes against the
-    // backend_present rule when both fire.
-    adds: Object.freeze(["frontend", "qa"]),
-    reason: "Accessibility, responsive behavior, and interaction state need coverage.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "public_docs",
-    signal: "public_docs",
-    adds: Object.freeze(["technical-writer"]),
-    reason: "Durable docs need task-focused structure and maintenance boundaries.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  },
-  {
-    id: "search_discoverability",
-    signal: "search_discoverability",
-    adds: Object.freeze(["seo"]),
-    reason: "SEO owns metadata, crawlability, and keyword strategy.",
-    doc_ref: `${DOC}#implied-specialist-rules`
-  }
-]);
-var DEFAULTS_ANCHOR = `${DOC}#phase-team-defaults`;
-var EMPTY_ADVISORY_PANEL = Object.freeze({
-  producer: null,
-  challengers: Object.freeze([])
-});
-var QA_ADVISORY_PANEL = Object.freeze({
-  producer: "qa-test-strategy",
-  challengers: Object.freeze([
-    Object.freeze({ role: "security" }),
-    Object.freeze({ role: "architect", signal: "multi_component" })
-  ])
-});
-var OPS_ADVISORY_PANEL = Object.freeze({
-  producer: null,
-  challengers: Object.freeze([
-    Object.freeze({ role: "security" }),
-    Object.freeze({ role: "architect", signal: "multi_component" })
-  ])
-});
-var STATION_POLICY = deepFreeze({
-  init: {
-    station: "init",
-    default_roster: Object.freeze(["researcher", "technical-writer"]),
-    // Doc: "optional architect" — only when component boundaries are in play.
-    conditional_roster: Object.freeze({ architect: "multi_component" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  ideate: {
-    station: "ideate",
-    default_roster: Object.freeze(["architect", "researcher"]),
-    conditional_roster: Object.freeze({}),
-    // Doc: "optional product/content/domain specialists" — no signal encodes these
-    // concrete roles; the plan/spec supplies them (G6b).
-    plan_driven_slots: Object.freeze(["product", "content", "domain"]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  plan: {
-    station: "plan",
-    default_roster: Object.freeze(["architect", "technical-writer", "qa"]),
-    // Doc: "security when needed" → gated on auth/secrets signal.
-    conditional_roster: Object.freeze({ security: "auth_touched" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  build: {
-    station: "build",
-    // Doc: "task owners selected by plan, qa, security, architect/tech lead when
-    // boundaries change". Always-present reviewers are the default; architect is
-    // boundary-change (multi_component) gated; task-owner implementers are plan-driven.
-    default_roster: Object.freeze(["qa", "security"]),
-    conditional_roster: Object.freeze({ architect: "multi_component" }),
-    plan_driven_slots: Object.freeze(["task-owner-implementers"]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  qa: {
-    station: "qa",
-    default_roster: Object.freeze(["qa"]),
-    // Doc: "devops, security when needed" — security gated on auth_touched; devops
-    // "when needed" has no signal (release/deploy context) → plan-driven. Doc also
-    // names "relevant implementers" → plan-driven.
-    conditional_roster: Object.freeze({ security: "auth_touched" }),
-    plan_driven_slots: Object.freeze(["devops", "relevant-implementers"]),
-    advisory_memory: true,
-    advisory_panel: QA_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  ops: {
-    station: "ops",
-    default_roster: Object.freeze(["devops", "security", "qa"]),
-    conditional_roster: Object.freeze({}),
-    // Doc: "relevant implementers" → plan-driven.
-    plan_driven_slots: Object.freeze(["relevant-implementers"]),
-    advisory_memory: true,
-    advisory_panel: OPS_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: false,
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  // ── Extended stations (doc §Phase Team Defaults omits these) ──
-  research: {
-    station: "research",
-    default_roster: Object.freeze(["researcher"]),
-    conditional_roster: Object.freeze({ architect: "multi_component" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: true,
-    note: "EXTENDS doc: research station (product-explore / researcher deliverables); doc \xA7Phase Team Defaults omits it \u2014 reconcile in G6b.",
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  definition: {
-    station: "definition",
-    default_roster: Object.freeze(["architect", "technical-writer"]),
-    conditional_roster: Object.freeze({ qa: "backend_present" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: true,
-    note: "EXTENDS doc: definition station (product-define / PRD nucleus); mirrors Planning minus security-by-default \u2014 reconcile in G6b.",
-    doc_ref: DEFAULTS_ANCHOR
-  },
-  learn: {
-    station: "learn",
-    default_roster: Object.freeze(["researcher"]),
-    conditional_roster: Object.freeze({ architect: "multi_component", "technical-writer": "public_docs" }),
-    plan_driven_slots: Object.freeze([]),
-    advisory_memory: true,
-    advisory_panel: EMPTY_ADVISORY_PANEL,
-    default_fanout: "lead_only",
-    extends_doc: true,
-    note: "EXTENDS doc: learn station (learn-* knowledge pipeline; analysis reuses researcher/architect per team-composition.md \xA7No new analysis specialist); doc \xA7Phase Team Defaults omits it \u2014 reconcile in G6b.",
-    doc_ref: DEFAULTS_ANCHOR
-  }
-});
-var IMPLIED_RULE_IDS = new Set(IMPLIED_RULES.map((r) => r.id));
-
-// src/domains/teams/compose/station-signals.ts
-init_state();
-init_kernel();
-var STATION_SIGNAL_KEYS = Object.freeze([
-  "multi_component",
-  "auth_touched",
-  "backend_present",
-  "user_facing_ui",
-  "public_docs",
-  "search_discoverability"
-]);
-var SIGNAL_KEY_SET = new Set(STATION_SIGNAL_KEYS);
 
 // src/domains/teams/compose/team-file.ts
 init_state();
@@ -25849,7 +24252,382 @@ var TEMPLATE_V1_EXAMPLE = deepFreeze({
   release_gates: ["all tests pass", "changelog entry written"]
 });
 
+// src/domains/distribution/capability/adoption-migrate.ts
+init_config2();
+init_state();
+
+// src/domains/distribution/capability/adoption-migrate-support.ts
+init_state();
+init_kernel();
+init_config2();
+init_kernel();
+init_config2();
+
+// src/domains/dispatch/backends/adapter-rungs.ts
+init_kernel();
+init_telemetry();
+var ADAPTER_RUNG_NAMES = frozenList([
+  "spawn",
+  "hooks",
+  "skills",
+  "commands",
+  "mcp",
+  "compaction",
+  "tool_projection"
+]);
+var ADAPTER_RUNG_VALUES = frozenList([
+  "native",
+  "wrapped",
+  "bridged",
+  "emulated",
+  "skip-recorded",
+  "missing"
+]);
+var ADAPTER_RUNG_EVIDENCE = frozenList(["verified", "inferred"]);
+var MISSING_RUNG_BEHAVIOUR = deepFreeze({
+  spawn: "lead_only: bind the parent as lead; no worker process, no extra model",
+  hooks: "verify.after_edit runs wrapped when a check command exists, else skip-recorded",
+  skills: "AGENTS.md + using-guild only; assembler bodies are Read when a command names them",
+  commands: "a typed verb becomes a prompt that names the assembler",
+  mcp: "in-process wiki/trace retrieval; the MCP path is skip-recorded; no third MCP id",
+  compaction: "skip-recorded; disk files are still written and the next session rehydrates",
+  tool_projection: "isolated spawn refused; lead_only in the parent with the isolation loss recorded"
+});
+var DELIVERING = /* @__PURE__ */ new Set(["native", "wrapped", "bridged"]);
+var CELL_KEYS = /* @__PURE__ */ new Set(["rung", "evidence", "verified_by"]);
+function validateAdapterRungRow(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value;
+  if (Object.keys(row).some((k) => k !== "family" && k !== "rungs")) return null;
+  if (typeof row.family !== "string" || row.family.length === 0) return null;
+  const rungs = row.rungs;
+  if (!rungs || typeof rungs !== "object" || Array.isArray(rungs)) return null;
+  const keys = Object.keys(rungs);
+  if (keys.length !== ADAPTER_RUNG_NAMES.length) return null;
+  for (const name of ADAPTER_RUNG_NAMES) {
+    const cell = rungs[name];
+    if (!cell || typeof cell !== "object" || Array.isArray(cell)) return null;
+    const c = cell;
+    if (Object.keys(c).some((k) => !CELL_KEYS.has(k))) return null;
+    if (!ADAPTER_RUNG_VALUES.includes(c.rung)) return null;
+    if (!ADAPTER_RUNG_EVIDENCE.includes(c.evidence)) return null;
+    const by = c.verified_by ?? null;
+    if (c.evidence === "verified" && (typeof by !== "string" || by.length === 0)) return null;
+    if (c.evidence === "inferred" && by !== null) return null;
+  }
+  return deepFreeze(row);
+}
+function effectiveRung(cell) {
+  if (!cell || cell.evidence !== "verified") return "missing";
+  return cell.rung;
+}
+function resolveRungPlan(row, opts) {
+  const losses = [];
+  const eff = (name) => {
+    const cell = row?.rungs[name];
+    const value = effectiveRung(cell);
+    if (!DELIVERING.has(value)) {
+      losses.push({
+        rung: name,
+        declared: cell?.rung ?? null,
+        evidence: cell?.evidence ?? null,
+        effective: value,
+        behaviour: MISSING_RUNG_BEHAVIOUR[name]
+      });
+    }
+    return value;
+  };
+  const spawn = eff("spawn");
+  const projection = eff("tool_projection");
+  const hooks = eff("hooks");
+  const skills = eff("skills");
+  const commands = eff("commands");
+  const mcp = eff("mcp");
+  const compaction = eff("compaction");
+  const canSpawn = DELIVERING.has(spawn);
+  const canProject = DELIVERING.has(projection);
+  return deepFreeze({
+    family: row?.family ?? null,
+    spawn: canSpawn && canProject ? "isolated" : "lead_only",
+    tool_projection: canProject ? "projected" : "refused",
+    after_edit: hooks === "native" ? "native" : DELIVERING.has(hooks) || opts.verify_check_available ? "wrapped" : "skip-recorded",
+    skills: DELIVERING.has(skills) ? "native" : "read_when_named",
+    commands: DELIVERING.has(commands) ? "native" : "prompt_names_assembler",
+    mcp: DELIVERING.has(mcp) ? "mcp" : "in_process",
+    compaction: compaction === "native" ? "native" : "skip-recorded",
+    losses
+  });
+}
+
+// src/domains/dispatch/backends/assignment-binding.ts
+init_config2();
+init_kernel();
+var ASSIGNMENT_BINDING_CONTRACT = deepFreeze({
+  source: "guild.session_binding.v1",
+  blocks: ["no_binding", "unknown_host", "no_model_for_tier"],
+  never: "config, initiative inventory, or a host default"
+});
+
+// src/domains/dispatch/backends/cmux-backend.ts
+init_config2();
+
+// src/domains/dispatch/backends/team-backend.ts
+var CANONICAL_ROLE_CAPABILITY_SCOPES = Object.freeze({
+  architect: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+  researcher: Object.freeze(["Read", "Glob", "Grep", "WebSearch", "WebFetch"]),
+  backend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+  frontend: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+  mobile: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+  devops: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+  qa: Object.freeze(["Read", "Write", "Edit", "Bash", "Glob", "Grep"]),
+  security: Object.freeze(["Read", "Glob", "Grep"]),
+  "doc-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+  copywriter: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+  "technical-writer": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+  seo: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+  "social-media": Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+  marketing: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"]),
+  sales: Object.freeze(["Read", "Write", "Edit", "Glob", "Grep"])
+});
+
+// src/domains/dispatch/backends/tmux-backend.ts
+init_config2();
+init_config2();
+init_config2();
+init_kernel();
+
+// src/domains/dispatch/backends/execution-transport-ports.ts
+var EXECUTION_OPERATIONS = Object.freeze([
+  "spawn",
+  "send",
+  "wait",
+  "interrupt",
+  "close",
+  "connect",
+  "probe"
+]);
+var EXECUTION_OUTCOME_STATUSES = Object.freeze([
+  "succeeded",
+  "failed",
+  "cancelled",
+  "timed_out",
+  "unsupported"
+]);
+var EXECUTION_REASON_CODES = Object.freeze([
+  "operation_unsupported",
+  "transport_unavailable",
+  "capability_absent",
+  "authentication_failed",
+  "invalid_request",
+  "contract_version_unsupported",
+  "spawn_failed",
+  "send_failed",
+  "wait_failed",
+  "interrupt_failed",
+  "close_failed",
+  "remote_unreachable",
+  "cancelled_by_caller",
+  "deadline_exceeded"
+]);
+var EXECUTION_TRANSPORT_IDS = Object.freeze([
+  "pane",
+  "in-process",
+  "serial",
+  "tmux",
+  "cmux",
+  "remote",
+  "runtime"
+]);
+var EXECUTION_STATUS_TO_NEUTRAL_DISPOSITION = Object.freeze({
+  succeeded: "succeeded",
+  failed: "failed",
+  cancelled: "failed",
+  timed_out: "failed",
+  unsupported: "unsupported"
+});
+var EXECUTION_REASON_TO_NEUTRAL_REASON = Object.freeze({
+  operation_unsupported: "capability_absent",
+  transport_unavailable: "execution_failed",
+  capability_absent: "capability_absent",
+  authentication_failed: "authentication_failed",
+  invalid_request: "execution_failed",
+  contract_version_unsupported: "capability_absent",
+  spawn_failed: "execution_failed",
+  send_failed: "execution_failed",
+  wait_failed: "execution_failed",
+  interrupt_failed: "execution_failed",
+  close_failed: "execution_failed",
+  remote_unreachable: "execution_failed",
+  cancelled_by_caller: "execution_failed",
+  deadline_exceeded: "execution_failed"
+});
+var TEAM_DISPATCH_SCOPES = Object.freeze(["session", "window"]);
+var EXECUTION_DISPATCH_MODES = Object.freeze(["team", "agent", "subagent"]);
+
+// src/domains/dispatch/backends/execution-transport-adapters.ts
+init_state();
+
+// src/domains/dispatch/backends/execution-transport-support.ts
+init_kernel();
+init_state();
+var TMUX_AGENT_PANE_PROFILES = deepFreeze([
+  {
+    host_kind: "claude",
+    commands: ["claude"],
+    ready: [/\? for shortcuts/, /^[\s│]*[>❯](\s|$)/m],
+    busy: [/esc to interrupt/i]
+  },
+  {
+    host_kind: "codex",
+    commands: ["codex"],
+    ready: [/^[\s│▌]*[›❯>](\s|$)/m],
+    busy: [/esc to interrupt/i]
+  }
+]);
+var GENERATED_PRE_GUARD_EXPORTS = Object.freeze([
+  "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
+  "GUILD_DISPATCH_PRODUCER",
+  "GUILD_RUN_ID",
+  "GUILD_TASK_ID",
+  "GUILD_SPECIALIST",
+  "GUILD_TASK_ASSIGNMENT",
+  "GUILD_TASK_CELL_INSTANCE_ID",
+  "GUILD_STATUSLINE",
+  "GUILD_CAPABILITY_SCOPE",
+  "GUILD_MODEL",
+  "GUILD_PLUGIN_ROOT"
+]);
+
+// src/domains/dispatch/backends/execution-transport-adapters.ts
+var DEFINITION_REF_KEYS = Object.freeze([
+  "schema_version",
+  "project_id",
+  "layer",
+  "kind",
+  "id",
+  "relative_path",
+  "content_hash",
+  "source_commit",
+  "specialist_profile_hash",
+  "specialist_type_hash",
+  "skills"
+]);
+var PINNED_SKILL_KEYS = Object.freeze(["id", "relative_path", "content_hash"]);
+
+// src/domains/dispatch/backends/tmux-backend.ts
+init_security();
+init_state();
+init_state();
+
+// src/domains/dispatch/backends/tmux-backend-support.ts
+init_config2();
+init_kernel();
+init_config2();
+init_kernel();
+init_security();
+init_state();
+init_state();
+var GENERATED_PRE_GUARD_EXPORTS2 = Object.freeze([
+  "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
+  "GUILD_DISPATCH_PRODUCER",
+  "GUILD_RUN_ID",
+  "GUILD_TASK_ID",
+  "GUILD_SPECIALIST",
+  "GUILD_TASK_ASSIGNMENT",
+  "GUILD_TASK_CELL_INSTANCE_ID",
+  "GUILD_STATUSLINE",
+  "GUILD_CAPABILITY_SCOPE",
+  "GUILD_MODEL",
+  "GUILD_PLUGIN_ROOT"
+]);
+
+// src/domains/dispatch/backends/cmux-backend.ts
+init_config2();
+init_config2();
+init_kernel();
+init_security();
+init_state();
+
+// src/domains/dispatch/backends/host-headless-argv.ts
+var HEADLESS_ARGV = Object.freeze({
+  opencode: ["run", "prompt"],
+  "gemini-cli": ["-p", "prompt"],
+  "qwen-code": ["-p", "prompt"],
+  goose: ["run", "-t", "prompt"],
+  cline: ["prompt"],
+  "factory-droid": ["exec", "prompt"],
+  amp: ["-x", "prompt"],
+  aider: ["--message", "prompt"]
+});
+
+// src/domains/dispatch/backends/guild-run-wrapper.ts
+init_kernel();
+init_config2();
+init_config2();
+init_config2();
+function renderLauncherScript(host) {
+  return [
+    "#!/usr/bin/env bash",
+    "# Generated by guild-run-wrapper.ts (L3). Do not edit \u2014 regenerate via build:hosts.",
+    `# guild-run wrapper for host: ${host}`,
+    "set -euo pipefail",
+    "# Resolve through symlinks (npm-style bin symlinks point at this file) so",
+    "# SCRIPT_DIR is the REAL package bin/, not the symlink's location.",
+    'SOURCE="${BASH_SOURCE[0]}"',
+    "_hops=0",
+    'while [ -h "$SOURCE" ]; do',
+    "  _hops=$((_hops+1))",
+    '  if [ "$_hops" -gt 40 ]; then echo "guild-run: symlink resolution exceeded 40 hops (cycle?)" >&2; exit 1; fi',
+    '  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"',
+    '  SOURCE="$(readlink "$SOURCE")"',
+    '  case "$SOURCE" in /*) ;; *) SOURCE="$DIR/$SOURCE" ;; esac',
+    "done",
+    'SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"',
+    "# The CLI is the compiled bundle at <pkg>/runtime/scripts/guild-run.js (KTD11: plain node, no tsx).",
+    'CANDIDATE="$SCRIPT_DIR/../runtime/scripts/guild-run.js"',
+    'GUILD_RUN="${GUILD_RUN_CLI:-$CANDIDATE}"',
+    'if [ ! -f "$GUILD_RUN" ]; then',
+    '  echo "guild-run: cannot locate guild-run.js (looked at: $CANDIDATE). Set GUILD_RUN_CLI." >&2',
+    "  exit 1",
+    "fi",
+    `exec node "$GUILD_RUN" --host ${host} "$@"`,
+    ""
+  ].join("\n");
+}
+
+// src/domains/dispatch/backends/inprocess-backend.ts
+init_state();
+
+// src/domains/dispatch/backends/pane-adapter.ts
+init_config2();
+init_config2();
+init_security();
+init_state();
+init_state();
+
+// src/domains/dispatch/backends/pane-dispatch-trace.ts
+var path36 = __toESM(require("node:path"));
+init_telemetry();
+init_state();
+var EVENTS_RELPATH = path36.join("logs", "v1.4-events.jsonl");
+var SURFACE_TO_BACKEND = {
+  tmux: "tmux",
+  cmux: "cmux",
+  remote: "remote",
+  agent: "agent"
+};
+var CLI_SURFACES = Object.keys(SURFACE_TO_BACKEND);
+
+// src/domains/dispatch/backends/remote-backend.ts
+init_security();
+init_security();
+init_state();
+var HOOK_PROBE_EVENT = '{"session_id":"guild-remote-enforcement-probe","transcript_path":"","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"guild-remote-enforcement-probe"},"tool_use_id":"guild-probe"}';
+var HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"; [ -n "$root" ] && [ -f "$root/hooks/hooks.json" ] && [ -f "$root/hooks/dist/pre-tool-use.js" ] && node -e 'const m=require(process.argv[1]);const g=(m.hooks&&m.hooks.PreToolUse)||[];const hit=g.some(e=>(e.hooks||[]).some(h=>{const c=String(h.command||"");return c.includes("pre-tool-use")||(c.includes("guild-hook")&&c.includes("PreToolUse"))}));process.exit(hit?0:1)' "$root/hooks/hooks.json" && out=$(printf '%s' '${HOOK_PROBE_EVENT}' | GUILD_CAPABILITY_SCOPE='["Read"]' node "$root/hooks/dist/pre-tool-use.js" 2>/dev/null) && printf '%s' "$out" | grep -q '"hookEventName":"PreToolUse"' && printf '%s' "$out" | grep -qE '"permissionDecision":"(ask|deny)"' && echo GUILD_HOOKS_ENFORCING || true`;
+
 // src/domains/dispatch/backends/shadow-routing.ts
+init_config2();
+init_config2();
 init_state();
 
 // src/domains/dispatch/backends/specialist-identity.ts
@@ -25939,7 +24717,7 @@ var HAND_ROLLED_PATTERN_SOURCES = [
   //     content-address scheme in exactly the sense `data:` and `mailto:` are
   //     schemes, so a regex that VALIDATES ONE — /^sha256:[0-9a-f]{64}$/ — is a
   //     value shape check, not a field extractor. It was flagged in
-  //     scripts/lib/capability/adoption-migrate.ts (and its test), a file that
+  //     src/domains/distribution/capability/adoption-migrate.ts (and its test), a file that
   //     reads its YAML through the shared parseFrontmatter; the report was the
   //     same false-positive class as the '.md' Markdown case, whose lesson was
   //     recorded above: do NOT force an idiom-dodging rewrite of a correct check.
@@ -26156,15 +24934,15 @@ init_state();
 init_state();
 
 // src/domains/dispatch/communication/task-completed-notice.ts
-var fs24 = __toESM(require("node:fs"));
+var fs23 = __toESM(require("node:fs"));
 init_state();
 init_security();
 init_security();
 init_state();
 init_state();
 var MAX_SMALL_FILE_BYTES = 64 * 1024;
-var O_NOFOLLOW = fs24.constants.O_NOFOLLOW ?? 0;
-var O_NONBLOCK = fs24.constants.O_NONBLOCK ?? 0;
+var O_NOFOLLOW = fs23.constants.O_NOFOLLOW ?? 0;
+var O_NONBLOCK = fs23.constants.O_NONBLOCK ?? 0;
 
 // src/domains/dispatch/communication/dispatch-attribution.ts
 init_state();
@@ -26183,6 +24961,68 @@ init_config2();
 
 // src/domains/dispatch/backends/inline-specialist-identity.ts
 init_state();
+
+// src/domains/distribution/capability/adoption-migrate-support.ts
+init_config2();
+init_state();
+init_config2();
+
+// src/domains/distribution/capability/compatibility-loader.ts
+init_telemetry();
+init_config2();
+init_config2();
+init_kernel();
+init_config2();
+
+// src/domains/distribution/capability/migration-evidence.ts
+init_config2();
+init_kernel();
+init_telemetry();
+init_telemetry();
+init_config2();
+init_config2();
+init_state();
+init_state();
+init_state();
+
+// src/domains/distribution/capability/migration-evidence-support.ts
+init_state();
+init_config2();
+init_kernel();
+init_kernel();
+init_telemetry();
+init_config2();
+init_config2();
+init_state();
+
+// src/domains/review/receipts/advisory-record.ts
+init_config2();
+var ADVISORY_BACKENDS = Object.freeze([
+  "tmux_team",
+  "host_subagents",
+  "single_agent"
+]);
+var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
+var ADVISORY_PHASES = Object.freeze([
+  "init",
+  "ideation",
+  "planning",
+  "execution",
+  "review",
+  "ops",
+  "reflect"
+]);
+var BACKEND_SET = new Set(ADVISORY_BACKENDS);
+var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
+var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
+
+// src/domains/review/broker/codex-review-trail.ts
+var ALLOWED_FINAL_STATUS = Object.freeze([
+  "satisfied",
+  "skipped-codex-unavailable",
+  "cap-pushback-recorded",
+  "cap-verification-only"
+]);
 
 // src/domains/review/receipts/result-contracts.ts
 init_kernel();
@@ -26267,446 +25107,127 @@ var REVIEW_PROGRESS_STATES = Object.freeze([
 ]);
 var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
 
-// src/domains/distribution/build-inventory.ts
+// src/domains/distribution/capability/migration-evidence-support.ts
 init_kernel();
-var PLUGIN_ROOT = findPluginRoot(__dirname) ?? path38.resolve(__dirname, "../../..");
-var UNSTAMPED_GENERATED_AT = "1970-01-01T00:00:00.000Z";
-function toPosix2(p) {
-  return p.split(path38.sep).join("/");
-}
-function existsDir(p) {
-  try {
-    return fs25.statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
-function listMdFiles(dir) {
-  if (!existsDir(dir)) return [];
-  return fs25.readdirSync(dir).filter((f) => f.endsWith(".md")).sort();
-}
-function walkFiles(root, rel3, pred, out) {
-  const abs = path38.join(root, rel3);
-  if (!existsDir(abs)) return;
-  for (const name of fs25.readdirSync(abs).sort()) {
-    if (name === "node_modules" || name === "__tests__") continue;
-    const childRel = rel3 ? `${rel3}/${name}` : name;
-    const childAbs = path38.join(abs, name);
-    let st;
-    try {
-      st = fs25.statSync(childAbs);
-    } catch {
-      continue;
-    }
-    if (st.isDirectory()) {
-      walkFiles(root, childRel, pred, out);
-    } else if (pred(toPosix2(childRel), name)) {
-      out.push(toPosix2(childRel));
-    }
-  }
-}
-function readFile(abs) {
-  return fs25.readFileSync(abs, "utf8");
-}
-function frontmatterField(content, field) {
-  return readScalarField(content, field);
-}
-function discoverCommands(root) {
-  const dir = path38.join(root, "commands");
-  return listMdFiles(dir).map((file) => {
-    const id3 = file.replace(/\.md$/i, "");
-    const description = frontmatterField(readFile(path38.join(dir, file)), "description");
-    const e = { id: id3, source_path: `commands/${file}` };
-    if (description) e.description = description;
-    return e;
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverAgents(root) {
-  const dir = path38.join(root, "agents");
-  return listMdFiles(dir).map((file) => {
-    const id3 = file.replace(/\.md$/i, "");
-    const description = frontmatterField(readFile(path38.join(dir, file)), "description");
-    const e = { id: id3, source_path: `agents/${file}` };
-    if (description) e.description = description;
-    return e;
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-function isIndexedAssembler(content) {
-  const { frontmatter } = splitFrontmatter(content);
-  if (frontmatter === null) return false;
-  return readScalarField(frontmatter, "indexed") === "true";
-}
-function discoverSkills(root) {
-  const files = [];
-  walkFiles(root, "skills", (_rel, name) => name === "SKILL.md" || name === "SKILL.src.md", files);
-  const byName = /* @__PURE__ */ new Map();
-  for (const rel3 of files) {
-    const content = readFile(path38.join(root, rel3));
-    const id3 = frontmatterField(content, "name");
-    if (!id3) {
-      throw new Error(`build-inventory: skill at ${rel3} has no \`name:\` frontmatter (cannot derive id)`);
-    }
-    const isSrc = rel3.endsWith("SKILL.src.md");
-    const segs = rel3.split("/");
-    const tier = segs.length >= 3 ? segs[1] : void 0;
-    const description = frontmatterField(content, "description");
-    const entry = { id: id3, source_path: rel3 };
-    if (tier) entry.tier = tier;
-    if (description) entry.description = description;
-    if (isIndexedAssembler(content)) entry.indexed = true;
-    const prior = byName.get(id3);
-    if (!prior) {
-      byName.set(id3, { entry, isSrc });
-    } else if (isSrc && !prior.isSrc) {
-      byName.set(id3, { entry, isSrc });
-    }
-  }
-  return [...byName.values()].map((v) => v.entry).sort((a, b) => a.id.localeCompare(b.id));
-}
-function hookScriptPath(command) {
-  const m = /\$\{(?:GUILD_PLUGIN_ROOT(?::-\$\{CLAUDE_PLUGIN_ROOT\})?|CLAUDE_PLUGIN_ROOT)\}\/([^\s"']+)/.exec(command);
-  if (m) return m[1];
-  const tokens = command.trim().split(/\s+/);
-  const last = tokens[tokens.length - 1];
-  return last && last.includes("/") ? last.replace(/^\.\//, "") : null;
-}
-function discoverHooks(root) {
-  const table = path38.join(root, "hooks", "handlers.json");
-  if (fs25.existsSync(table)) {
-    const rows = JSON.parse(readFile(table)).handlers ?? [];
-    return rows.map((row) => {
-      const dir = path38.posix.dirname(row.source);
-      const e = { id: `${row.event}:${row.handler}.js`, source_path: `${dir}/dist/${row.handler}.js`, event: row.event };
-      if (row.matcher) e.matcher = row.matcher;
-      return e;
-    }).sort((a, b) => a.id.localeCompare(b.id));
-  }
-  const file = path38.join(root, "hooks", "hooks.json");
-  if (!fs25.existsSync(file)) return [];
-  const parsed = JSON.parse(readFile(file));
-  const hooksObj = parsed.hooks ?? {};
-  const entries = [];
-  for (const event of Object.keys(hooksObj)) {
-    const blocks = hooksObj[event];
-    if (!Array.isArray(blocks)) continue;
-    for (const block of blocks) {
-      const matcher = block.matcher;
-      const inner = block.hooks ?? [];
-      for (const h of inner) {
-        if (!h.command) continue;
-        const sp = hookScriptPath(h.command);
-        if (!sp) continue;
-        const base = sp.split("/").pop();
-        const e = { id: `${event}:${base}`, source_path: sp, event };
-        if (matcher) e.matcher = matcher;
-        entries.push(e);
-      }
-    }
-  }
-  return entries.sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverMcpServers(root) {
-  const file = path38.join(root, ".mcp.json");
-  if (!fs25.existsSync(file)) return [];
-  const parsed = JSON.parse(readFile(file));
-  const servers = parsed.mcpServers ?? {};
-  const entries = [];
-  for (const id3 of Object.keys(servers)) {
-    const s = servers[id3];
-    const transport = s["type"] === "http" ? "http" : "stdio";
-    const e = { id: id3, source_path: ".mcp.json", transport };
-    if (typeof s["command"] === "string") e.command = s["command"];
-    if (Array.isArray(s["args"])) e.args = s["args"].map(String);
-    if (typeof s["url"] === "string") e.url = s["url"];
-    const cap = s["mcp_capability"];
-    if (cap && typeof cap.read_only === "boolean") e.read_only = cap.read_only;
-    if (cap && typeof cap.description === "string") e.description = cap.description;
-    entries.push(e);
-  }
-  return entries.sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverScripts(root) {
-  const files = [];
-  walkFiles(
-    root,
-    "scripts",
-    (rel3, name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
-    files
-  );
-  return files.map((rel3) => {
-    const underScripts = rel3.replace(/^scripts\//, "");
-    const id3 = underScripts.replace(/\.ts$/, "");
-    return { id: id3, source_path: rel3, kind: id3.startsWith("lib/") ? "lib" : "cli" };
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverRuntimeCli(root, taken) {
-  const tablePath = path38.join(root, "scripts", "compile.ts");
-  if (!fs25.existsSync(tablePath)) return [];
-  const table = readFile(tablePath);
-  const out = /* @__PURE__ */ new Map();
-  for (const m of table.matchAll(/\bid:\s*"([^"]+)",\s*entry:\s*"(src\/runtime\/cli\/[^"]+\.ts)"/g)) {
-    const [, id3, entry] = m;
-    if (taken.has(id3) || out.has(id3) || !fs25.existsSync(path38.join(root, entry))) continue;
-    out.set(id3, { id: id3, source_path: entry, kind: "cli" });
-  }
-  return [...out.values()].sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverHookCliBundles(root, boundBasenames) {
-  const distDir = path38.join(root, "hooks", "dist");
-  if (!existsDir(distDir)) return [];
-  const referenced = /* @__PURE__ */ new Set();
-  for (const file of listMdFiles(path38.join(root, "commands"))) {
-    const content = readFile(path38.join(root, "commands", file));
-    for (const m of content.matchAll(/hooks\/dist\/([A-Za-z0-9_.-]+\.js)/g)) {
-      referenced.add(m[1]);
-    }
-  }
-  return [...referenced].filter((basename13) => !boundBasenames.has(basename13)).filter((basename13) => fs25.existsSync(path38.join(distDir, basename13))).map(
-    (basename13) => ({
-      id: `hooks/dist/${basename13.replace(/\.js$/, "")}`,
-      source_path: `hooks/dist/${basename13}`,
-      kind: "cli"
-    })
-  ).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverDocs(root) {
-  const files = [];
-  walkFiles(root, "docs", (_rel, name) => name.endsWith(".md"), files);
-  return files.map((rel3) => {
-    const id3 = rel3.replace(/\.md$/i, "");
-    const title = frontmatterField(readFile(path38.join(root, rel3)), "title");
-    const e = { id: id3, source_path: rel3 };
-    if (title) e.title = title;
-    return e;
-  }).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverSchemas() {
-  return RESULT_CONTRACTS.map(
-    (c) => ({
-      id: c.wire_schema_version,
-      source_path: c.source_path,
-      status: c.status,
-      validator_kind: c.validator_kind
-    })
-  ).sort((a, b) => a.id.localeCompare(b.id));
-}
-function discoverSurfaces(root = PLUGIN_ROOT) {
-  const commands = discoverCommands(root);
-  const skills = discoverSkills(root);
-  const agents = discoverAgents(root);
-  const hooks = discoverHooks(root);
-  const mcp_servers = discoverMcpServers(root);
-  const boundHookBasenames = new Set(hooks.map((h) => h.source_path.split("/").pop()));
-  const authored = discoverScripts(root);
-  const scripts = [
-    ...authored,
-    ...discoverRuntimeCli(root, new Set(authored.map((s) => s.id))),
-    ...discoverHookCliBundles(root, boundHookBasenames)
-  ].sort((a, b) => a.id.localeCompare(b.id));
-  const schemas = discoverSchemas();
-  const docs = discoverDocs(root);
-  const idSet = (list) => new Set(list.map((e) => e.id));
-  const discovered = {
-    commands: idSet(commands),
-    agents: idSet(agents),
-    skills: idSet(skills),
-    hooks: idSet(hooks),
-    mcp_servers: idSet(mcp_servers),
-    scripts: idSet(scripts)
-  };
-  return { commands, skills, agents, hooks, mcp_servers, scripts, schemas, docs, discovered };
-}
-function readManifest(root) {
-  const file = path38.join(root, ".claude-plugin", "plugin.json");
-  const raw = JSON.parse(readFile(file));
-  const manifest = {
-    name: String(raw["name"] ?? ""),
-    version: String(raw["version"] ?? ""),
-    description: String(raw["description"] ?? "")
-  };
-  if (typeof raw["homepage"] === "string") manifest.homepage = raw["homepage"];
-  if (typeof raw["repository"] === "string") manifest.repository = raw["repository"];
-  if (raw["author"] && typeof raw["author"] === "object") {
-    manifest.author = raw["author"];
-  }
-  if (typeof raw["license"] === "string") manifest.license = raw["license"];
-  if (Array.isArray(raw["keywords"])) manifest.keywords = raw["keywords"].map(String);
-  return { manifest, version: manifest.version };
-}
-function buildInventory(root = PLUGIN_ROOT, generatedAt = UNSTAMPED_GENERATED_AT) {
-  const d = discoverSurfaces(root);
-  const { manifest, version } = readManifest(root);
-  const inventory = {
-    schema_version: "guild.inventory.v1",
-    generated_at: generatedAt,
-    plugin_version: version,
-    manifest,
-    commands: d.commands,
-    skills: d.skills,
-    agents: d.agents,
-    hooks: d.hooks,
-    mcp_servers: d.mcp_servers,
-    scripts: d.scripts,
-    schemas: d.schemas,
-    docs: d.docs
-  };
-  const validation = validateInventoryV1(inventory);
-  if (!validation.valid) {
-    throw new Error(
-      "build-inventory: generated inventory FAILED validation:\n  " + validation.errors.join("\n  ")
-    );
-  }
-  const coverage2 = checkCoverage(d.discovered, inventory);
-  if (!coverage2.ok) {
-    throw new Error(
-      "build-inventory: SC-7(a) coverage self-check FAILED (discovery != inventory):\n  " + coverage2.reasons.join("\n  ")
-    );
-  }
-  for (const cat of COVERAGE_ENFORCED_CATEGORIES) {
-    if (d.discovered[cat] === void 0) {
-      throw new Error(`build-inventory: enforced category "${cat}" was not scanned (internal error)`);
-    }
-  }
-  return inventory;
-}
-function serializeInventory(inventory) {
-  return JSON.stringify(inventory, null, 2) + "\n";
-}
-function parseArgs3(argv) {
-  let out;
-  let root = PLUGIN_ROOT;
-  let generatedAt = process.env["GUILD_INVENTORY_GENERATED_AT"] || UNSTAMPED_GENERATED_AT;
-  let check = false;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--out" && argv[i + 1] !== void 0) out = argv[++i];
-    else if (a.startsWith("--out=")) out = a.slice("--out=".length);
-    else if (a === "--root" && argv[i + 1] !== void 0) root = path38.resolve(argv[++i]);
-    else if (a.startsWith("--root=")) root = path38.resolve(a.slice("--root=".length));
-    else if (a === "--generated-at" && argv[i + 1] !== void 0) generatedAt = argv[++i];
-    else if (a.startsWith("--generated-at=")) generatedAt = a.slice("--generated-at=".length);
-    else if (a === "--check") check = true;
-    else return { error: `unknown argument: ${a}` };
-  }
-  return { out, root, generatedAt, check };
-}
-function main() {
-  const parsed = parseArgs3(process.argv.slice(2));
-  if ("error" in parsed) {
-    process.stderr.write(
-      parsed.error + "\nusage: build-inventory.ts [--out <path>] [--root <pluginRoot>] [--generated-at <iso>] [--check]\n"
-    );
-    return 1;
-  }
-  const outPath = parsed.out ?? path38.join(parsed.root, "guild.inventory.json");
-  let inventory;
-  try {
-    inventory = buildInventory(parsed.root, parsed.generatedAt);
-  } catch (err) {
-    process.stderr.write(String(err instanceof Error ? err.message : err) + "\n");
-    return 2;
-  }
-  const serialized = serializeInventory(inventory);
-  if (parsed.check) {
-    let onDisk = null;
-    try {
-      onDisk = fs25.readFileSync(outPath, "utf8");
-    } catch {
-      onDisk = null;
-    }
-    if (onDisk === null) {
-      process.stderr.write(`build-inventory --check: ${outPath} does not exist (run without --check to generate)
-`);
-      return 2;
-    }
-    if (onDisk !== serialized) {
-      process.stderr.write(
-        `build-inventory --check: ${outPath} is STALE \u2014 regenerate with \`npx tsx scripts/build-inventory.ts\`
-`
-      );
-      return 2;
-    }
-    process.stdout.write(`build-inventory: ${outPath} is up to date.
-`);
-    return 0;
-  }
-  try {
-    fs25.writeFileSync(outPath, serialized);
-  } catch (err) {
-    process.stderr.write(`build-inventory: cannot write ${outPath}: ${String(err)}
-`);
-    return 1;
-  }
-  process.stdout.write(
-    `build-inventory: wrote ${outPath} (${inventory.commands.length} commands, ${inventory.skills.length} skills, ${inventory.agents.length} agents, ${inventory.hooks.length} hooks, ${inventory.mcp_servers.length} mcp, ${inventory.scripts.length} scripts, ${inventory.schemas.length} schemas, ${inventory.docs.length} docs)
-`
-  );
-  return 0;
-}
-
-// src/domains/distribution/domain-fold.ts
-init_kernel();
-var DOMAIN_IDS = frozenList([
-  "config",
-  "dispatch",
-  "distribution",
-  "evolve",
-  "kernel",
-  "knowledge",
-  "lifecycle",
-  "review",
-  "security",
-  "state",
-  "teams",
-  "telemetry"
+init_state();
+init_security();
+init_state();
+var MIGRATION_BOUNDARY_EVIDENCE_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/migration-boundaries`;
+var COMPATIBILITY_PRODUCER_PATHS = Object.freeze([
+  "hooks/dist/pre-tool-use.js"
+  // the entry the host runs for the compatibility loader (KTD11)
 ]);
-var MODULE_TO_DOMAIN = sealMap(
-  [
-    ["kernel", "kernel"],
-    ["state", "state"],
-    ["migrations", "state"],
-    ["workspace", "state"],
-    ["security", "security"],
-    ["config", "config"],
-    ["capability", "config"],
-    ["prompting", "config"],
-    ["lifecycle", "lifecycle"],
-    ["initiatives", "lifecycle"],
-    ["operations", "lifecycle"],
-    ["loops", "lifecycle"],
-    ["intake", "lifecycle"],
-    ["documents", "lifecycle"],
-    ["knowledge", "knowledge"],
-    ["context", "knowledge"],
-    ["learning", "knowledge"],
-    ["teams", "teams"],
-    ["specialists", "teams"],
-    ["templates", "teams"],
-    ["dispatch", "dispatch"],
-    ["communication", "dispatch"],
-    ["review", "review"],
-    ["quality", "review"],
-    ["evolution", "evolve"],
-    ["evals", "evolve"],
-    ["telemetry", "telemetry"],
-    // Manifest-only module: the status dashboard launcher is a producer surface
-    // (KTD66) whose read models belong with run telemetry. T01 proposed it; T12
-    // ratifies it — the module owns host surfaces and no TypeScript of its own.
-    ["dashboard", "telemetry"],
-    ["distribution", "distribution"],
-    ["docs-sync", "distribution"],
-    // Not a domain: the host maps project into src/adapters (KTD1/KTD4). Host
-    // identity (registry, detection, session context, the adapter contracts) is
-    // truth and lives in config; the coverage row follows the declaring file.
-    ["host-runtime", "adapters"]
-  ],
-  "MODULE_TO_DOMAIN"
-);
 
-// src/domains/distribution/check-domain-ownership.ts
+// src/domains/distribution/capability/migration-evidence.ts
+var PACKAGE_MANIFEST_STORE_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/package-manifests/sha256`;
+var BOUNDARY_STORE_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/boundaries/sha256`;
+
+// src/domains/distribution/capability/compatibility-loader.ts
+init_state();
+var FROZEN_COMPATIBILITY_CATALOG_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/compatibility-catalog.json`;
+
+// src/domains/distribution/capability/adoption-migrate-support.ts
+init_state();
+init_telemetry();
+var ADOPTION_MANIFEST_RELPATH = `${GUILD_DIR_NAME}/adoption-manifest.json`;
+var ADOPTION_COMMITMENT_ROOT_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/adoption-manifest-receipts`;
+var ADOPTION_DISPOSITIONS = Object.freeze([
+  "adopt_as_is",
+  "refine",
+  "substitute",
+  "compatibility_only"
+]);
+var DISPOSITION_SET = sealSet(ADOPTION_DISPOSITIONS);
+var ADOPTION_CONFLICTS = Object.freeze([
+  /** A project definition of this id already exists with DIFFERENT bytes. */
+  "local_definition_differs",
+  /** A project definition of this id already exists with IDENTICAL bytes. */
+  "local_definition_identical",
+  /** The legacy id is referenced, but no shipped asset of that id exists. */
+  "legacy_asset_missing",
+  /** The shipped asset could not be read (permissions, symlink, missing SKILL.md). */
+  "legacy_asset_unreadable",
+  /** The manifest already carries an entry for this identity. */
+  "already_adopted"
+]);
+var REFERENCE_SITES = Object.freeze([
+  "team_file",
+  "plan_file",
+  "handoff_receipt",
+  "project_agent_frontmatter",
+  "project_skill_frontmatter"
+]);
+var APPLY_KEYS = Object.freeze([
+  "pluginRoot",
+  "projectRoot",
+  "projectId",
+  "report",
+  "decisions",
+  "runId",
+  "bindingRef",
+  "adoptedAt",
+  "authorizedBy",
+  "dryRun"
+]);
+var DECISION_KEYS2 = Object.freeze([
+  "kind",
+  "id",
+  "disposition",
+  "substitute_path",
+  "substitute_id",
+  "detail"
+]);
+var DETAIL_REQUIRED_REASONS = sealSet([
+  "collapsed",
+  "removed",
+  "rolled_back"
+]);
+
+// src/domains/distribution/capability/definition-ref-for-dispatch.ts
+init_state();
+init_config2();
+init_config2();
+init_state();
 init_kernel();
+init_state();
+init_state();
+init_telemetry();
+init_state();
 
-// src/domains/distribution/equivalence-contract.ts
+// src/domains/distribution/capability/migration-window.ts
+init_config2();
+init_kernel();
+init_config2();
+init_state();
+var MIGRATION_WINDOW_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/migration-window.json`;
+var MIGRATION_TRANSITION_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/migration-transition.json`;
+var MIGRATION_RESTART_HISTORY_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/migration-window-history`;
+var MIGRATION_WINDOW_V5_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/migration-window.v5.json`;
+
+// src/domains/distribution/capability/self-build-canonicalize.ts
+init_state();
+init_config2();
+init_config2();
+init_config2();
+init_kernel();
+init_config2();
+init_config2();
+init_state();
+init_state();
+var SELF_BUILD_REFS_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/self-build-definition-refs.json`;
+var SELF_BUILD_ROLLBACK_BUNDLE_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/self-build-rollback-bundle/index.json`;
+var SELF_BUILD_FEDERATION_REF_RELPATH = `${GUILD_DIR_NAME}/workspace-knowledge/federated-definition-manifests/plugin.json`;
+
+// src/domains/distribution/capability/workspace-role-localize.ts
+init_state();
+init_config2();
+init_state();
+init_state();
+init_config2();
+init_config2();
+init_state();
+
+// src/domains/distribution/conformance/equivalence-contract.ts
 init_kernel();
 var EQUIVALENCE_SURFACES = Object.freeze([
   "manifest",
@@ -26844,458 +25365,135 @@ function checkClaudeEquivalence(committed, generated, expected) {
   return { ok: reasons.length === 0, reasons, surfaces_compared: compared };
 }
 
-// src/domains/distribution/module-resources.ts
-var crypto9 = __toESM(require("node:crypto"));
-var fs26 = __toESM(require("node:fs"));
-var path39 = __toESM(require("node:path"));
+// src/domains/distribution/conformance/parity-contract.ts
 init_kernel();
-function toPosix3(value) {
-  return value.split(path39.sep).join("/");
-}
-function sha2565(content) {
-  return crypto9.createHash("sha256").update(content).digest("hex");
-}
-function categoryEntries(inventory, category) {
-  return inventory[category];
-}
-function skillCompanionFiles(skillDir, rel3 = "", out = []) {
-  for (const e of fs26.readdirSync(path39.join(skillDir, rel3), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
-    const r = rel3 ? `${rel3}/${e.name}` : e.name;
-    if (e.isDirectory()) skillCompanionFiles(skillDir, r, out);
-    else if (e.isFile()) out.push(r);
+var DISCOVERY_RULES = deepFreeze([
+  {
+    category: "commands",
+    globs: ["commands/*.md"],
+    id_rule: "basename without .md (commands/plan.md \u2192 'plan')",
+    enforced: true
+  },
+  {
+    category: "agents",
+    globs: ["agents/*.md"],
+    id_rule: "basename without .md (agents/architect.md \u2192 'architect')",
+    enforced: true
+  },
+  {
+    category: "skills",
+    globs: ["skills/**/SKILL.md", "skills/**/SKILL.src.md"],
+    id_rule: "the skill's `name:` frontmatter value (e.g. 'guild:review'). SKILL.src.md and its generated SKILL.md share one id (the src is the authored source).",
+    enforced: true,
+    note: "A SKILL.src.md (e.g. using-guild) is the authored source; if both SKILL.src.md and a generated SKILL.md exist they collapse to ONE id \u2014 discovery must dedupe by name, not by file."
+  },
+  {
+    category: "hooks",
+    globs: ["hooks/hooks.json"],
+    id_rule: "one entry per (event, script) binding parsed from hooks.json; id = '<event>:<script-basename>'",
+    enforced: true,
+    note: "Discovery parses hooks.json, it does not glob script files \u2014 the binding (not the script) is the surface."
+  },
+  {
+    category: "mcp_servers",
+    globs: [".mcp.json"],
+    id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-memory')",
+    enforced: true,
+    note: "Discovery parses .mcp.json; MCP is NOT inline in plugin.json (verified)."
+  },
+  {
+    category: "scripts",
+    globs: ["scripts/**/*.ts", "src/runtime/cli/*.ts"],
+    id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts \u2192 'build-inventory'; scripts/lib/x.ts \u2192 'lib/x'); a src/runtime/cli entry takes its compiled id from scripts/compile.ts (runtime/scripts/<id>.js)",
+    enforced: true,
+    note: "Exclude __tests__/** and *.test.ts (test files are not shipped surfaces). The L6 fail-fixture adds a non-test script and requires failure."
+  },
+  {
+    category: "schemas",
+    globs: [],
+    id_rule: "the curated result-contract registry (result-contracts.ts RESULT_CONTRACTS); id = wire_schema_version",
+    enforced: false,
+    note: "Schemas are a CURATED registry, not a filesystem glob. Coverage here = the inventory's schemas[] equals result-contracts.ts RESULT_CONTRACTS (checked by L6 against the registry, not a scan)."
+  },
+  {
+    category: "docs",
+    globs: ["docs/**/*.md"],
+    id_rule: "doc slug = repo-relative path without .md (unique across the full docs/ tree)",
+    enforced: false,
+    note: "Full docs/ tree is inventoried (FU-5). Still non-enforced: docs are a coverage/curation surface, not a load-bearing package input, so a missing doc is not an SC-7 fail-fixture."
   }
-  return out;
+]);
+var COVERAGE_ENFORCED_CATEGORIES = Object.freeze(DISCOVERY_RULES.filter(
+  (r) => r.enforced
+).map((r) => r.category));
+function inventoryIds(inventory, category) {
+  const list = inventory[category] ?? [];
+  return new Set(list.map((e) => e.id));
 }
-function buildModuleResourcePlan(root = PLUGIN_ROOT) {
-  const inventory = buildInventory(root);
-  const manifests = loadModuleManifests(root);
-  const ownership = validateModuleOwnership(inventory, manifests);
-  if (!ownership.ok) {
-    throw new Error("surface projection requires valid module ownership");
-  }
-  const plans = /* @__PURE__ */ new Map();
-  const manifestById = new Map(manifests.map((manifest) => [manifest.id, manifest]));
-  for (const manifest of manifests) {
-    plans.set(manifest.id, {
-      module_id: manifest.id,
-      entries: []
-    });
-  }
-  const seen = /* @__PURE__ */ new Set();
-  for (const category of OWNED_INVENTORY_CATEGORIES) {
-    for (const entry of categoryEntries(inventory, category)) {
-      const owners = ownersFor(manifests, category, entry.id);
-      if (owners.length !== 1) {
-        throw new Error(`expected exactly one owner for ${category}:${entry.id}; got ${owners.join(",")}`);
-      }
-      const owner = owners[0];
-      if (!manifestById.has(owner)) {
-        throw new Error(`unknown owner ${owner} for ${category}:${entry.id}`);
-      }
-      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
-      const sourceAbs = path39.join(root, entry.source_path);
-      if (!fs26.existsSync(sourceAbs) || !fs26.statSync(sourceAbs).isFile()) {
-        throw new Error(`source for ${category}:${entry.id} is missing or not a file: ${entry.source_path}`);
-      }
-      const content = fs26.readFileSync(sourceAbs);
-      const key = `${owner}:${entry.source_path}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      plans.get(owner).entries.push({
-        category,
-        id: entry.id,
-        source_path: entry.source_path,
-        sha256: sha2565(content)
-      });
-      if (category === "skills") {
-        const skillDir = path39.dirname(sourceAbs);
-        for (const sib of skillCompanionFiles(skillDir)) {
-          if (sib === "SKILL.md" || sib === "SKILL.src.md") continue;
-          if (sib === "evals.json" || sib.endsWith("/evals.json") || sib.endsWith(".evals.json")) continue;
-          const sibAbs = path39.join(skillDir, sib);
-          const sibSourcePath = toPosix3(path39.relative(root, sibAbs));
-          const sibKey = `${owner}:${sibSourcePath}`;
-          if (seen.has(sibKey)) continue;
-          seen.add(sibKey);
-          plans.get(owner).entries.push({
-            category: "skills",
-            id: `${entry.id}/${sib}`,
-            source_path: sibSourcePath,
-            sha256: sha2565(fs26.readFileSync(sibAbs))
-          });
-        }
-      }
-    }
-  }
-  return [...plans.values()].sort((a, b) => a.module_id.localeCompare(b.module_id));
-}
-
-// src/domains/distribution/per-host-packaging.ts
-var path40 = __toESM(require("node:path"));
-function commandNameFromPath(commandPath) {
-  const base = commandPath.split("/").pop() ?? commandPath;
-  return base.replace(/\.md$/i, "");
-}
-function remapSkillDirsToPackageRoot(skillDirs, agentsSkillRoot) {
-  return skillDirs.map((dir) => {
-    const under = dir.replace(/^\.\/skills\//, "").replace(/\/$/, "");
-    return `${agentsSkillRoot}/${under}/`;
-  });
-}
-function degradedCommandNames(manifest, unsupported) {
-  const commands = (manifest.commands ?? []).map((cmdPath) => ({
-    name: commandNameFromPath(cmdPath)
-  }));
-  if (commands.length > 0) {
-    unsupported.push({
-      field: "commands[].source_path",
-      reason: "commands/*.md prompt bodies are a Claude-Code-only artifact and are not packaged for this host; Guild's phase verbs are dispatched by reading the bundled skill tree instead (see AGENTS.md)."
-    });
-  }
-  return commands;
-}
-function renderCodexPluginJson(manifest, opts) {
-  void opts;
-  const result2 = {
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    skills: "./.agents/skills/",
-    hooks: "./hooks/codex-hooks.json",
-    interface: {
-      displayName: "Guild Stack",
-      shortDescription: "Specialist agent teams for Codex",
-      longDescription: manifest.description,
-      ...manifest.author?.name ? { developerName: manifest.author.name } : {},
-      category: "Developer Tools",
-      capabilities: ["Read", "Write"],
-      ...manifest.homepage ? { websiteURL: manifest.homepage } : {},
-      defaultPrompt: [
-        "Run a Guild planning pass for this task",
-        "Review this implementation with Guild"
-      ],
-      brandColor: "#202A44"
-    }
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  const mcpServers = renderCodexMcpServers(manifest);
-  if (Object.keys(mcpServers).length > 0) result2.mcpServers = mcpServers;
-  return result2;
-}
-function renderClaudePluginPackage(manifest, _opts) {
-  const result2 = {
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  if (manifest.skills && manifest.skills.length > 0) result2.skills = [...manifest.skills].sort();
-  if (manifest.commands && manifest.commands.length > 0) result2.commands = [...manifest.commands].sort();
-  if (manifest.agents && manifest.agents.length > 0) result2.agents = [...manifest.agents].sort();
-  return result2;
-}
-function renderClaudeMarketplacePackage(manifest, _opts) {
-  const owner = {
-    name: manifest.author?.name ?? "Guild",
-    ...manifest.author?.email ? { email: manifest.author.email } : {}
-  };
-  const plugin = {
-    name: manifest.name,
-    source: "./",
-    // Single-sourced from the neutral manifest description (which is the committed
-    // .claude-plugin/plugin.json description) so the marketplace plugin blurb can
-    // never drift from the plugin manifest.
-    description: manifest.description,
-    version: manifest.version
-  };
-  if (manifest.homepage !== void 0) plugin.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) plugin.repository = manifest.repository;
-  if (manifest.author !== void 0) plugin.author = manifest.author;
-  if (manifest.license !== void 0) plugin.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) plugin.keywords = [...manifest.keywords];
-  return {
-    name: manifest.name,
-    description: "Guild marketplace for Claude Code plugins focused on specialist agent teams, durable memory, and evidence-based evolution.",
-    owner,
-    plugins: [plugin]
-  };
-}
-var CLAUDE_PLUGIN_ROOT_TOKEN = "${CLAUDE_PLUGIN_ROOT}/";
-var NO_CWD_FALLBACK_FLAG = "--no-cwd-fallback";
-function renderCodexMcpServers(manifest) {
-  const mcpServers = {};
-  for (const s of manifest.mcpServers ?? []) {
-    if (s.transport !== "stdio" || !s.command) continue;
-    const args = (s.args ?? []).map(
-      (a) => a.startsWith(CLAUDE_PLUGIN_ROOT_TOKEN) ? a.slice(CLAUDE_PLUGIN_ROOT_TOKEN.length) : a
-    );
-    const unresolvable = args.find((a) => {
-      if (a.includes("${")) return true;
-      if (path40.posix.isAbsolute(a) || path40.win32.isAbsolute(a)) return true;
-      const norm = path40.posix.normalize(a.replace(/\\/g, "/"));
-      if (norm === ".." || norm.startsWith("../")) return true;
-      return false;
-    });
-    if (unresolvable !== void 0) {
-      throw new Error(
-        `renderCodexGitInstallManifest: MCP server "${s.id}" has an arg that cannot be made plugin-relative (${unresolvable}). Codex resolves relative args against cwd ".", so every path arg must be relative to the plugin root.`
+function checkCoverage(discovered, inventory) {
+  const categories = [];
+  const reasons = [];
+  for (const enforced of COVERAGE_ENFORCED_CATEGORIES) {
+    if (discovered[enforced] === void 0) {
+      reasons.push(
+        `coverage: enforced category "${enforced}" was not supplied in the discovery scan (SC-7a requires every enforced category to be scanned \u2014 cannot pass vacuously)`
       );
     }
-    mcpServers[s.id] = {
-      type: "stdio",
-      command: s.command,
-      args: [...args, NO_CWD_FALLBACK_FLAG],
-      cwd: "."
-    };
   }
-  return mcpServers;
-}
-function renderCodexGitInstallManifest(manifest, _opts) {
-  const mcpServers = renderCodexMcpServers(manifest);
-  return {
-    name: manifest.name,
-    version: manifest.version,
-    mcpServers
-  };
-}
-function renderPiManifest(manifest, opts, spec) {
-  const unsupported = [];
-  const commands = degradedCommandNames(manifest, unsupported);
-  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], spec.agentsSkillRoot);
-  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
-    for (const srv of manifest.mcpServers) {
-      unsupported.push({
-        field: `mcpServers[${srv.id}]`,
-        reason: "Pi core omits MCP; this server must be bridged via a package-provided shim that exposes the same .guild/ paths the MCP server would serve (ADR Surface 1 + Surface 7 render-or-degrade)"
-      });
+  for (const category of INVENTORY_CATEGORIES) {
+    const found = discovered[category];
+    if (found === void 0) continue;
+    const inv = inventoryIds(inventory, category);
+    const missing = [...found].filter((id3) => !inv.has(id3)).sort();
+    const phantom = [...inv].filter((id3) => !found.has(id3)).sort();
+    const ok = missing.length === 0 && phantom.length === 0;
+    categories.push({
+      category,
+      missing_from_inventory: missing,
+      phantom_in_inventory: phantom,
+      ok
+    });
+    for (const id3 of missing) {
+      reasons.push(
+        `coverage: ${category} "${id3}" exists in the repo but is MISSING from guild.inventory.v1 (silent drop \u2014 SC-7a)`
+      );
+    }
+    for (const id3 of phantom) {
+      reasons.push(
+        `coverage: ${category} "${id3}" is in guild.inventory.v1 but was NOT discovered in the repo (phantom \u2014 SC-7a)`
+      );
     }
   }
-  if (manifest.agents && manifest.agents.length > 0) {
-    unsupported.push({
-      field: "agents",
-      reason: "Pi has no direct equivalent of Guild agent definition files; agents are omitted from the Pi manifest"
-    });
-  }
-  if (manifest.hooks && manifest.hooks.length > 0) {
-    unsupported.push({
-      field: "hooks",
-      reason: "Pi hook semantics differ from Claude (ctx.ui.confirm / ctx.ui.input); hooks require a dedicated HookEmitter + PermissionEmitter adapter (ADR Surface 3 + Surface 5) \u2014 not rendered by this Surface 1 packager"
-    });
-  }
-  const result2 = {
-    schema_version: "pi-manifest.v1",
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    _rendered_at: opts.renderedAt,
-    _source_version: manifest.version,
-    _provenance: spec.provenance
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  if (commands.length > 0) result2.commands = commands;
-  if (skills.length > 0) result2.skills = skills;
-  if (unsupported.length > 0) result2._unsupported = unsupported;
-  return result2;
+  return { ok: reasons.length === 0, categories, reasons };
 }
-function renderAntigravityManifest(manifest, opts, spec) {
-  const unsupported = [];
-  const commands = degradedCommandNames(manifest, unsupported);
-  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], spec.agentsSkillRoot);
-  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
-    for (const srv of manifest.mcpServers) {
-      unsupported.push({
-        field: `mcpServers[${srv.id}]`,
-        reason: "Antigravity MCP support is not exposed by the CLI package surface; this server must be bridged via a package-provided shim or filesystem/BM25 fallback."
-      });
+function checkSubset(pkg, inventory) {
+  const violations = [];
+  const reasons = [];
+  const check = (kind, ids, invSet) => {
+    for (const id3 of ids ?? []) {
+      if (!invSet.has(id3)) {
+        violations.push({ host: pkg.host, kind, id: id3 });
+        reasons.push(
+          `subset: ${pkg.host} package references ${kind} "${id3}" which is ABSENT from guild.inventory.v1 (package drift / hand-edit \u2014 SC-7b)`
+        );
+      }
     }
-  }
-  if (manifest.agents && manifest.agents.length > 0) {
-    unsupported.push({
-      field: "agents",
-      reason: "Antigravity has no confirmed agent-definition equivalent in the CLI package surface \u2014 agents omitted."
-    });
-  }
-  if (manifest.hooks && manifest.hooks.length > 0) {
-    unsupported.push({
-      field: "hooks",
-      reason: "Antigravity hook semantics do not map to Guild hooks in the package surface \u2014 hooks require a dedicated emitter."
-    });
-  }
-  const result2 = {
-    schema_version: "antigravity-manifest.v1",
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    _rendered_at: opts.renderedAt,
-    _source_version: manifest.version,
-    _provenance: spec.provenance
   };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  if (commands.length > 0) result2.commands = commands;
-  if (skills.length > 0) result2.skills = skills;
-  if (unsupported.length > 0) result2._unsupported = unsupported;
-  return result2;
-}
-function buildWrappedCliExtensionBody(manifest, agentsSkillRoot) {
-  const unsupported = [];
-  const commands = degradedCommandNames(manifest, unsupported);
-  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], agentsSkillRoot);
-  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
-    for (const srv of manifest.mcpServers) {
-      unsupported.push({
-        field: `mcpServers[${srv.id}]`,
-        reason: "Wrapped-CLI hosts have no confirmed native MCP surface in the package format; this server is reachable only when the host provides an MCP transport, else it degrades to the filesystem/BM25 fallback the guild-run wrapper coordinates (ADR Surface 1 + Surface 7 render-or-degrade)."
-      });
-    }
-  }
-  if (manifest.agents && manifest.agents.length > 0) {
-    unsupported.push({
-      field: "agents",
-      reason: "Wrapped-CLI hosts have no native agent-definition mechanism; specialists are dispatched through the Guild skill tree exposed under agents_skill_root instead of a host-native agent format."
-    });
-  }
-  if (manifest.hooks && manifest.hooks.length > 0) {
-    unsupported.push({
-      field: "hooks",
-      reason: "Wrapped-CLI hosts have no native session-hook surface; lifecycle steps (run-start preflight + the using-guild gateway) are injected by the bundled bin/guild-run wrapper (AC-BOOT-1), not host hooks."
-    });
-  }
-  return { commands, skills, unsupported };
-}
-function renderWrappedCliPackage(manifest, opts, spec) {
-  const { commands, skills, unsupported } = buildWrappedCliExtensionBody(manifest, spec.agentsSkillRoot);
-  const result2 = {
-    schema_version: spec.schemaVersion,
-    host_id: spec.hostId,
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    agents_skill_root: spec.agentsSkillRoot,
-    launcher: spec.launcher,
-    installability: "target",
-    _rendered_at: opts.renderedAt,
-    _source_version: manifest.version,
-    _provenance: spec.provenance
-  };
-  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
-  if (manifest.repository !== void 0) result2.repository = manifest.repository;
-  if (manifest.author !== void 0) result2.author = manifest.author;
-  if (manifest.license !== void 0) result2.license = manifest.license;
-  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
-  if (commands.length > 0) result2.commands = commands;
-  if (skills.length > 0) result2.skills = skills;
-  if (unsupported.length > 0) result2._unsupported = unsupported;
-  return result2;
-}
-function renderAgentsPackage(manifest, opts, agentsSkillRoot) {
-  const unsupported = [];
-  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], agentsSkillRoot);
-  const commands = (manifest.commands ?? []).map(commandNameFromPath);
-  if (manifest.agents && manifest.agents.length > 0) {
-    unsupported.push({
-      field: "agents",
-      reason: "AGENTS.md has no native agent-definition mechanism; specialists are dispatched through the Guild skill tree instead."
-    });
-  }
-  if (manifest.hooks && manifest.hooks.length > 0) {
-    unsupported.push({
-      field: "hooks",
-      reason: "AGENTS.md hosts have no native hook event surface; lifecycle steps run as explicit skill invocations."
-    });
-  }
-  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
-    unsupported.push({
-      field: "mcpServers",
-      reason: "MCP availability is host-dependent for AGENTS.md targets; the bundled stdio MCP servers are reachable only when the host provides an MCP transport."
-    });
-  }
-  const agents_md = [
-    `# AGENTS.md \u2014 ${manifest.name} (universal Guild package)`,
-    ``,
-    manifest.description,
-    ``,
-    `This repository ships **Guild** as a universal AGENTS.md package. Guild is a`,
-    `self-evolving specialist-team workflow engine. Its skills are bundled under`,
-    `\`${agentsSkillRoot}/**\`.`,
-    ``,
-    `## Start here`,
-    // Points at SKILL.src.md, NOT SKILL.md: the using-guild gateway is deliberately
-    // shipped un-rendered (it is injected via a SessionStart hook on Claude Code
-    // instead of being loaded through the native skill mechanism), so SKILL.src.md
-    // is the ONLY file this path resolves to in every shipped package (audit fix —
-    // this text used to point at a SKILL.md that never ships for this skill).
-    `Read the **using-guild** skill first (\`${agentsSkillRoot}/meta/using-guild/SKILL.src.md\`)`,
-    `\u2014 it is the gateway that tells you when to reach for Guild's lifecycle`,
-    `(init \u2192 ideate \u2192 plan \u2192 build \u2192 qa \u2192 ops), specialists, adversarial review, and`,
-    `knowledge ingestion.`,
-    ``,
-    `## How to drive Guild here`,
-    `This host has no native slash-command or agent surface, so invoke Guild by READING`,
-    `the relevant skill from the bundled tree and following it. The lifecycle skills live`,
-    `under \`${agentsSkillRoot}/meta/\`; specialist skills under`,
-    `\`${agentsSkillRoot}/specialists/\`.`,
-    ``,
-    `## Run the Guild CLI`,
-    `A \`guild-run\` launcher is bundled at \`bin/guild-run\` (forwards to the bundled`,
-    "`src/runtime/cli/guild-run.ts`).",
-    ``,
-    `## Update check (once per session)`,
-    // File-surface hosts have no hook events, so the staleness signal cannot
-    // fire on its own — this preamble instruction IS the G4 fallback for them
-    // (xhrd-wi-04). The bundle ships in this package; the command degrades
-    // silently offline and never blocks.
-    `This package is a point-in-time copy and does not update itself. At the start`,
-    `of a session, if a Node runtime is available, run:`,
-    ``,
-    "```bash",
-    `node hooks/dist/update-check.js --host agents-file`,
-    "```",
-    ``,
-    `and surface any line it prints to the user verbatim \u2014 it names the installed`,
-    `version, the latest release, and the exact update command for this package.`,
-    `Silence is NOT proof of currency: the check needs the`,
-    `\`guild-install-receipt.json\` the installer writes beside this file. If that`,
-    `receipt is missing (for example, this tree was hand-copied without it), the`,
-    `check cannot run \u2014 treat the package's age as unknown and suggest re-running`,
-    `the installer when the user asks about updates. With the receipt present,`,
-    `silence means current-or-offline.`,
-    ``,
-    `<!-- rendered_at: ${opts.renderedAt} \xB7 source_version: ${manifest.version} -->`,
-    ``
-  ].join("\n");
-  const result2 = {
-    schema_version: "agents-package.v1",
-    agents_md,
-    skills,
-    commands,
-    _rendered_at: opts.renderedAt,
-    _source_version: manifest.version
-  };
-  if (unsupported.length > 0) result2._unsupported = unsupported;
-  return result2;
+  check("command", pkg.command_ids, inventoryIds(inventory, "commands"));
+  check("skill", pkg.skill_ids, inventoryIds(inventory, "skills"));
+  check("agent", pkg.agent_ids, inventoryIds(inventory, "agents"));
+  check("mcp_server", pkg.mcp_server_ids, inventoryIds(inventory, "mcp_servers"));
+  check("script", pkg.script_ids, inventoryIds(inventory, "scripts"));
+  check("hook", pkg.hook_ids, inventoryIds(inventory, "hooks"));
+  check("schema_version", pkg.schema_versions, inventoryIds(inventory, "schemas"));
+  return { ok: violations.length === 0, violations, reasons };
 }
 
-// src/domains/distribution/release-conformance-evaluator.ts
+// src/domains/distribution/conformance/release-conformance-evaluator.ts
 var import_node_buffer = require("node:buffer");
 
-// src/domains/distribution/release-distribution-contract.ts
-var crypto10 = __toESM(require("node:crypto"));
+// src/domains/distribution/conformance/release-distribution-contract.ts
+var crypto9 = __toESM(require("node:crypto"));
 var RELEASE_CLAIM_SCHEMA = "guild.release_claim.v1";
 var OPERATION_KINDS = Object.freeze(["render", "install", "activate", "update", "uninstall", "verify"]);
 var ACCEPTED_CONFORMANCE_ARTIFACTS = Object.freeze([
@@ -27305,7 +25503,7 @@ var ACCEPTED_CONFORMANCE_ARTIFACTS = Object.freeze([
   Object.freeze({ path: "validation/mh-08-r12-review-r2-lead-validation.json", sha256: "0f8054585bd4aeae1780e49c67cf6e65efe7023aeafceeed6fe336090c0fc27e" })
 ]);
 function sha2566(value) {
-  return crypto10.createHash("sha256").update(value).digest("hex");
+  return crypto9.createHash("sha256").update(value).digest("hex");
 }
 function stableJson(value) {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
@@ -27348,7 +25546,7 @@ function verifyReleaseClaim(claim, archive) {
   return errors;
 }
 
-// src/domains/distribution/release-conformance-evaluator.ts
+// src/domains/distribution/conformance/release-conformance-evaluator.ts
 var MH09_OWNER_KEY = "W5/MH-09";
 var MH09_STABLE_IDS = neutralFreeze([
   ...NEUTRAL_OWNER_SCENARIO_IDS[MH09_OWNER_KEY]
@@ -27825,65 +26023,1112 @@ function evaluateReleaseConformance(requestText) {
   });
 }
 
-// src/domains/distribution/release-conformance-integration.ts
-var fs27 = __toESM(require("node:fs"));
+// src/domains/distribution/conformance/release-conformance-integration-support.ts
+init_kernel();
+var fs25 = __toESM(require("node:fs"));
 var os5 = __toESM(require("node:os"));
-var path41 = __toESM(require("node:path"));
+var path38 = __toESM(require("node:path"));
 init_config2();
 init_telemetry();
-var RELEASE_INTEGRATION_REQUEST_MEMBERS = neutralFreeze([
-  "claim",
-  "owner_inputs"
+
+// src/domains/distribution/conformance/module-boundary-conformance-evaluator.ts
+var fs24 = __toESM(require("node:fs"));
+var path37 = __toESM(require("node:path"));
+init_kernel();
+var MH07_OWNER_KEY = "W4/MH-07";
+var MH07_SCENARIO_IDS = Object.freeze([
+  "MHRC-MOD-001",
+  "MHRC-MOD-002",
+  "MHRC-MOD-003",
+  "MHRC-MOD-004"
 ]);
-var RELEASE_INTEGRATION_OWNER_BOUNDARIES = neutralFreeze([
-  "neutral-conformance-core",
-  "host-adapter-conformance-evaluator",
-  "receipt-journal-conformance-evaluator",
-  "module-boundary-conformance-evaluator",
-  "host-cutover-controller",
-  "release-conformance-evaluator",
-  "neutral-conformance-assembly"
+var MH07_PACKET_SCHEMA = NEUTRAL_ASSEMBLY_PACKET_SCHEMA;
+var MH07_EVIDENCE_PROFILE_ID = "E-BOUNDARY";
+var MH07_EVALUATOR_VERSION = "guild.module_boundary_evaluator.v1";
+var MH07_SCANNER_VERSION = "guild.module_boundary_scanner.v1";
+var MH07_GRAPH_SCOPE = Object.freeze({
+  excluded_directories: Object.freeze(["resources"])
+});
+var MH07_ROLES = Object.freeze([
+  "neutral_core",
+  "substrate",
+  "host_adapter",
+  "execution_transport",
+  "service"
 ]);
+var MH07_DESTINATION_CLASSES = Object.freeze([
+  "intra_module",
+  "module_public_index",
+  "module_private",
+  "module_allowlisted_deep",
+  "host_facing_mirror",
+  "node_builtin",
+  "external_package",
+  "unclassified"
+]);
+var MH07_EDGE_FORMS = Object.freeze([
+  "import",
+  "import from",
+  "export from",
+  "import()",
+  "require()"
+]);
+var MH07_LIFECYCLE_DECISION_SYMBOLS = Object.freeze([
+  "decideLifecycleSelection",
+  "advanceLifecyclePhase",
+  "evaluateGatePolicy"
+]);
+var MH07_NATIVE_EVENT_BINDING_SYMBOLS = Object.freeze([
+  "bindNativeHostEvent"
+]);
+var MH07_NODE_BUILTINS = Object.freeze([
+  "assert",
+  "buffer",
+  "child_process",
+  "crypto",
+  "events",
+  "fs",
+  "http",
+  "https",
+  "net",
+  "os",
+  "path",
+  "readline",
+  "stream",
+  "url",
+  "util",
+  "worker_threads",
+  "zlib"
+]);
+var MH07_HOST_FACING_ROOTS = Object.freeze(["hooks", "scripts"]);
+var MODULE_PUBLIC_API_DECLARATION = 'export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;';
+var MH07_HOST_FACING_CONTRACT_ROLES = Object.freeze([
+  "neutral_core",
+  "host_adapter",
+  "execution_transport"
+]);
+var MH07_MODULE_ROLES = Object.freeze({
+  lifecycle: "neutral_core",
+  "host-runtime": "host_adapter",
+  dispatch: "execution_transport",
+  capability: "substrate",
+  communication: "substrate",
+  config: "substrate",
+  context: "substrate",
+  kernel: "substrate",
+  loops: "substrate",
+  prompting: "substrate",
+  security: "substrate",
+  state: "substrate",
+  teams: "substrate",
+  templates: "substrate",
+  workspace: "substrate",
+  dashboard: "service",
+  distribution: "service",
+  "docs-sync": "service",
+  documents: "service",
+  evals: "service",
+  evolution: "service",
+  initiatives: "service",
+  intake: "service",
+  knowledge: "service",
+  learning: "service",
+  migrations: "service",
+  operations: "service",
+  quality: "service",
+  review: "service",
+  specialists: "service",
+  telemetry: "service"
+});
+var MH07_DOMAIN_TREE_ROLES = Object.freeze({
+  "src/domains/lifecycle": "neutral_core",
+  "src/adapters": "host_adapter",
+  "src/runtime": "host_adapter",
+  "src/domains/dispatch": "execution_transport",
+  "src/domains/config": "substrate",
+  "src/domains/kernel": "substrate",
+  "src/domains/security": "substrate",
+  "src/domains/state": "substrate",
+  "src/domains/teams": "substrate",
+  "src/domains/distribution": "service",
+  "src/domains/evolve": "service",
+  "src/domains/knowledge": "service",
+  "src/domains/review": "service",
+  "src/domains/telemetry": "service"
+});
+var MH07_DOMAIN_GRAPH_SCOPE = Object.freeze({
+  excluded_directories: Object.freeze(["resources", "__tests__", "node_modules"]),
+  excluded_file_suffixes: Object.freeze([".test.ts"])
+});
+var MH07_MODULE_FOLD_INDEX = Object.freeze({
+  kernel: "src/domains/kernel/index.ts",
+  state: "src/domains/state/index.ts",
+  migrations: "src/domains/state/index.ts",
+  workspace: "src/domains/state/index.ts",
+  security: "src/domains/security/index.ts",
+  config: "src/domains/config/index.ts",
+  capability: "src/domains/config/index.ts",
+  prompting: "src/domains/config/index.ts",
+  lifecycle: "src/domains/lifecycle/index.ts",
+  initiatives: "src/domains/lifecycle/index.ts",
+  operations: "src/domains/lifecycle/index.ts",
+  loops: "src/domains/lifecycle/index.ts",
+  intake: "src/domains/lifecycle/index.ts",
+  documents: "src/domains/lifecycle/index.ts",
+  knowledge: "src/domains/knowledge/index.ts",
+  context: "src/domains/knowledge/index.ts",
+  learning: "src/domains/knowledge/index.ts",
+  teams: "src/domains/teams/index.ts",
+  specialists: "src/domains/teams/index.ts",
+  templates: "src/domains/teams/index.ts",
+  dispatch: "src/domains/dispatch/index.ts",
+  communication: "src/domains/dispatch/index.ts",
+  review: "src/domains/review/index.ts",
+  quality: "src/domains/review/index.ts",
+  evolution: "src/domains/evolve/index.ts",
+  evals: "src/domains/evolve/index.ts",
+  telemetry: "src/domains/telemetry/index.ts",
+  dashboard: "src/domains/telemetry/index.ts",
+  distribution: "src/domains/distribution/index.ts",
+  "docs-sync": "src/domains/distribution/index.ts",
+  "host-runtime": "src/adapters/index.ts"
+});
+var MH07_WAVE_OWNER = Object.freeze({
+  wave_id: "W4",
+  work_item_id: "MH-07",
+  key: MH07_OWNER_KEY
+});
+var MH07_SCENARIOS = neutralFreeze([
+  {
+    stable_id: "MHRC-MOD-001",
+    category: "module_boundary",
+    title: "Host-neutral core imports no concrete host or transport implementation",
+    preconditions: [
+      "the complete top-level dependency graph is available",
+      "core public modules are classified",
+      "host adapters, hooks, wrappers, launchers, and transports are classified"
+    ],
+    action_event: { name: "runtime.verify", input: { boundary: "core_to_concrete" } },
+    expected_typed_outcome: {
+      type: "guild.boundary_outcome.v1",
+      disposition: "succeeded",
+      assertions: [
+        "no core-to-concrete dependency edge exists",
+        "dynamic and re-export edges are included",
+        "unclassified destinations fail the verdict"
+      ]
+    },
+    evidence_requirements: [
+      {
+        profile: MH07_EVIDENCE_PROFILE_ID,
+        assertions: [
+          "full graph node and edge counts are recorded",
+          "the verdict is bound to the source it was produced from"
+        ]
+      }
+    ],
+    implementation_wave_owner: MH07_WAVE_OWNER
+  },
+  {
+    stable_id: "MHRC-MOD-002",
+    category: "module_boundary",
+    title: "Host adapters do not own lifecycle policy",
+    preconditions: [
+      "adapter and lifecycle modules are classified",
+      "normalized-event and capability ports are declared"
+    ],
+    action_event: { name: "runtime.verify", input: { boundary: "adapter_policy_ownership" } },
+    expected_typed_outcome: {
+      type: "guild.boundary_outcome.v1",
+      disposition: "succeeded",
+      assertions: [
+        "adapters depend on public lifecycle ports only",
+        "adapter modules contain no lifecycle decision ownership",
+        "native event binding remains adapter-owned"
+      ]
+    },
+    evidence_requirements: [
+      {
+        profile: MH07_EVIDENCE_PROFILE_ID,
+        assertions: [
+          "full graph node and edge counts are recorded",
+          "the verdict is bound to the source it was produced from"
+        ]
+      }
+    ],
+    implementation_wave_owner: MH07_WAVE_OWNER
+  },
+  {
+    stable_id: "MHRC-MOD-003",
+    category: "module_boundary",
+    title: "Execution transports do not decide lifecycle policy",
+    preconditions: [
+      "pane, tmux, remote, wrapper, and launcher transports are classified",
+      "transport ports are declared"
+    ],
+    action_event: { name: "runtime.verify", input: { boundary: "transport_policy_ownership" } },
+    expected_typed_outcome: {
+      type: "guild.boundary_outcome.v1",
+      disposition: "succeeded",
+      assertions: [
+        "transports implement execution ports only",
+        "host branching is absent from core and generic launchers",
+        "transport errors return typed outcomes"
+      ]
+    },
+    evidence_requirements: [
+      {
+        profile: MH07_EVIDENCE_PROFILE_ID,
+        assertions: [
+          "full graph node and edge counts are recorded",
+          "the verdict is bound to the source it was produced from"
+        ]
+      }
+    ],
+    implementation_wave_owner: MH07_WAVE_OWNER
+  },
+  {
+    stable_id: "MHRC-MOD-004",
+    category: "module_boundary",
+    title: "Services and consumers use public contracts only",
+    preconditions: [
+      "artifact, document, knowledge, benchmark, and website consumers are classified",
+      "public contract bundle exports are declared"
+    ],
+    action_event: { name: "runtime.verify", input: { boundary: "consumer_to_internal" } },
+    expected_typed_outcome: {
+      type: "guild.boundary_outcome.v1",
+      disposition: "succeeded",
+      assertions: [
+        "services import no host internals",
+        "external consumers import no plugin source",
+        "consumer contract versions are explicit"
+      ]
+    },
+    evidence_requirements: [
+      {
+        profile: MH07_EVIDENCE_PROFILE_ID,
+        assertions: [
+          "full graph node and edge counts are recorded",
+          "the verdict is bound to the source it was produced from"
+        ]
+      }
+    ],
+    implementation_wave_owner: MH07_WAVE_OWNER
+  }
+]);
+var MH07_EXPECTED_OUTCOME = Object.freeze({
+  "MHRC-MOD-001": { type: "guild.boundary_outcome.v1", disposition: "succeeded", reason_code: null },
+  "MHRC-MOD-002": { type: "guild.boundary_outcome.v1", disposition: "succeeded", reason_code: null },
+  "MHRC-MOD-003": { type: "guild.boundary_outcome.v1", disposition: "succeeded", reason_code: null },
+  "MHRC-MOD-004": { type: "guild.boundary_outcome.v1", disposition: "succeeded", reason_code: null }
+});
+var MH07_PRODUCTION_SCANNER = Object.freeze({
+  loadModuleManifests,
+  validateModuleOwnership,
+  validateModuleBoundaries,
+  validateModuleHealth,
+  evaluateNeutralCoreBoundary,
+  extractNeutralImportEdges,
+  tokenizeNeutralSource
+});
+var MH07_REFUSAL_CONTROLS = Object.freeze({
+  callerSuppliedIds: "caller_supplied_scenario_ids",
+  callerSuppliedGraph: "caller_supplied_dependency_graph",
+  callerSuppliedScope: "caller_supplied_module_scope",
+  identityIncomplete: "evidence_identity_incomplete",
+  evidenceBindingMissing: "evidence_binding_missing",
+  sourceBindingIncomplete: "source_binding_incomplete"
+});
+var MH07_REQUIRED_CONSUMERS = Object.freeze(["benchmark", "website"]);
+function mh07RequiredConsumerRoots(pluginRoot) {
+  const workspace = path37.dirname(path37.resolve(pluginRoot));
+  const roots = {};
+  for (const name of MH07_REQUIRED_CONSUMERS) roots[name] = path37.join(workspace, name);
+  return roots;
+}
+var MH07_CONSUMER_SCAN_EXCLUDED_DIRECTORIES = Object.freeze([
+  ".astro",
+  ".cache",
+  ".git",
+  ".next",
+  "build",
+  "coverage",
+  "dist",
+  "node_modules"
+]);
+function walkTypeScript(dir, excluded, excludedSuffixes = []) {
+  if (!fs24.existsSync(dir)) return [];
+  const found = [];
+  for (const entry of fs24.readdirSync(dir, { withFileTypes: true })) {
+    const full = path37.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (excluded.indexOf(entry.name) !== -1) continue;
+      found.push(...walkTypeScript(full, excluded, excludedSuffixes));
+    } else if (entry.isFile() && entry.name.endsWith(".ts")) {
+      if (excludedSuffixes.some((suffix) => entry.name.endsWith(suffix))) continue;
+      found.push(full);
+    }
+  }
+  return found.sort();
+}
+function mh07IsDomainsShape(root) {
+  return walkTypeScript(
+    path37.join(root, "src", "domains"),
+    MH07_DOMAIN_GRAPH_SCOPE.excluded_directories,
+    MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes
+  ).length > 0;
+}
+function mh07UnitOfRelPath(rel3) {
+  for (const unit of Object.keys(MH07_DOMAIN_TREE_ROLES)) {
+    if (rel3 === unit || rel3.indexOf(`${unit}/`) === 0) return unit;
+  }
+  return null;
+}
+function mh07UnclassifiedSources(root) {
+  return walkTypeScript(
+    path37.join(root, "src"),
+    MH07_DOMAIN_GRAPH_SCOPE.excluded_directories,
+    MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes
+  ).map((file) => relativeTo(root, file)).filter((rel3) => mh07UnitOfRelPath(rel3) === null);
+}
+function classifyDomainDestination(root, importer, specifier, fromUnit, closure) {
+  if (specifier.indexOf(".") !== 0) {
+    const bare = specifier.indexOf("node:") === 0 ? specifier.slice("node:".length) : specifier;
+    const isBuiltin = specifier.indexOf("node:") === 0 || MH07_NODE_BUILTINS.indexOf(bare) !== -1;
+    return {
+      destination_class: isBuiltin ? "node_builtin" : "external_package",
+      imported: null,
+      to_module: null
+    };
+  }
+  const resolved = resolveRelative(importer, specifier);
+  const rel3 = relativeTo(root, resolved);
+  if (rel3.indexOf("..") === 0 || path37.isAbsolute(rel3)) {
+    return { destination_class: "unclassified", imported: rel3, to_module: null };
+  }
+  if (MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes.some((suffix) => rel3.endsWith(suffix)) || rel3.split("/").some((segment) => MH07_DOMAIN_GRAPH_SCOPE.excluded_directories.indexOf(segment) !== -1)) {
+    return { destination_class: "unclassified", imported: rel3, to_module: null };
+  }
+  const head = rel3.split("/")[0];
+  if (MH07_HOST_FACING_ROOTS.indexOf(head) !== -1) {
+    return { destination_class: "host_facing_mirror", imported: rel3, to_module: head };
+  }
+  const toUnit = mh07UnitOfRelPath(rel3);
+  if (toUnit === null) {
+    return { destination_class: "unclassified", imported: rel3, to_module: null };
+  }
+  let isClosureMember = closure.has(rel3);
+  if (!isClosureMember && rel3.endsWith(".json")) {
+    try {
+      const entry = fs24.lstatSync(resolved);
+      isClosureMember = entry.isFile() && !entry.isSymbolicLink();
+    } catch {
+      isClosureMember = false;
+    }
+  }
+  if (!isClosureMember) {
+    return { destination_class: "unclassified", imported: rel3, to_module: null };
+  }
+  if (toUnit === fromUnit) {
+    return { destination_class: "intra_module", imported: rel3, to_module: toUnit };
+  }
+  const isPublic = rel3 === `${toUnit}/index.ts`;
+  return {
+    destination_class: isPublic ? "module_public_index" : mh07DeepImportAllowed(relativeTo(root, importer), rel3) ? "module_allowlisted_deep" : "module_private",
+    imported: rel3,
+    to_module: toUnit
+  };
+}
+function mh07DeepImportAllowed(importerRel, destinationRel) {
+  const m = /^src\/domains\/(.+?)(\.ts)?$/.exec(destinationRel);
+  return m !== null && (KTD29_DEEP_IMPORTS.get(importerRel)?.includes(m[1]) ?? false);
+}
+function mh07ScanDomainDependencyGraph(root, extract) {
+  const nodes = [];
+  const edges = [];
+  const unresolved = [];
+  const ambient = [];
+  const unitFiles = /* @__PURE__ */ new Map();
+  const closure = /* @__PURE__ */ new Set();
+  for (const unit of Object.keys(MH07_DOMAIN_TREE_ROLES)) {
+    const files = walkTypeScript(
+      path37.join(root, unit),
+      MH07_DOMAIN_GRAPH_SCOPE.excluded_directories,
+      MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes
+    );
+    unitFiles.set(unit, files);
+    for (const file of files) closure.add(relativeTo(root, file));
+  }
+  for (const unit of Object.keys(MH07_DOMAIN_TREE_ROLES)) {
+    const files = unitFiles.get(unit) ?? [];
+    for (const file of files) {
+      const rel3 = relativeTo(root, file);
+      nodes.push(rel3);
+      const extracted = extract(fs24.readFileSync(file, "utf8"));
+      for (const edge of extracted) {
+        if (edge.kind === "unresolved") {
+          const detail = edge.detail ?? "";
+          if (edge.form === "require" && detail.indexOf("require used as a value") === 0) {
+            ambient.push({ importer: rel3, detail });
+          } else {
+            unresolved.push({ importer: rel3, form: edge.form, detail });
+          }
+          continue;
+        }
+        const specifier = edge.specifier ?? "";
+        const classified = classifyDomainDestination(root, file, specifier, unit, closure);
+        edges.push({
+          importer: rel3,
+          specifier,
+          form: edge.form,
+          imported: classified.imported,
+          destination_class: classified.destination_class,
+          from_module: unit,
+          to_module: classified.to_module
+        });
+      }
+    }
+  }
+  return neutralFreeze({
+    node_count: nodes.length,
+    edge_count: edges.length,
+    nodes: nodes.sort(),
+    edges,
+    unresolved,
+    ambient_uses: ambient
+  });
+}
+function toPosix(value) {
+  return value.split(path37.sep).join("/");
+}
+function relativeTo(root, target) {
+  return toPosix(path37.relative(root, target));
+}
+function resolveRelative(importer, specifier) {
+  const base = path37.resolve(path37.dirname(importer), specifier);
+  const candidates = [base, `${base}.ts`, path37.join(base, "index.ts")];
+  if (base.endsWith(".js")) candidates.push(`${base.slice(0, -3)}.ts`);
+  return candidates.find((candidate) => fs24.existsSync(candidate) && fs24.statSync(candidate).isFile()) ?? base;
+}
+function moduleIdOfPath(root, target, moduleIds) {
+  const rel3 = relativeTo(path37.join(root, "src", "modules"), target);
+  if (rel3.indexOf("..") === 0 || path37.isAbsolute(rel3)) return null;
+  const head = rel3.split("/")[0];
+  return moduleIds.indexOf(head) === -1 ? null : head;
+}
+function moduleIdsOf(manifests) {
+  return manifests.map((manifest) => manifest.id).sort();
+}
+function classifyDestination(root, importer, specifier, fromModule, moduleIds) {
+  if (specifier.indexOf(".") !== 0) {
+    const bare = specifier.indexOf("node:") === 0 ? specifier.slice("node:".length) : specifier;
+    const isBuiltin = specifier.indexOf("node:") === 0 || MH07_NODE_BUILTINS.indexOf(bare) !== -1;
+    return {
+      destination_class: isBuiltin ? "node_builtin" : "external_package",
+      imported: null,
+      to_module: null
+    };
+  }
+  const resolved = resolveRelative(importer, specifier);
+  const rel3 = relativeTo(root, resolved);
+  if (rel3.indexOf("..") === 0 || path37.isAbsolute(rel3)) {
+    return { destination_class: "unclassified", imported: rel3, to_module: null };
+  }
+  const head = rel3.split("/")[0];
+  if (MH07_HOST_FACING_ROOTS.indexOf(head) !== -1) {
+    return { destination_class: "host_facing_mirror", imported: rel3, to_module: head };
+  }
+  const toModule = moduleIdOfPath(root, resolved, moduleIds);
+  if (toModule === null) {
+    return { destination_class: "unclassified", imported: rel3, to_module: null };
+  }
+  if (toModule === fromModule) {
+    return { destination_class: "intra_module", imported: rel3, to_module: toModule };
+  }
+  const publicIndex = path37.join(root, "src", "modules", toModule, "index.ts");
+  const isPublic = path37.resolve(resolved) === path37.resolve(publicIndex);
+  return {
+    destination_class: isPublic ? "module_public_index" : "module_private",
+    imported: rel3,
+    to_module: toModule
+  };
+}
+function mh07ScanDependencyGraph(root, extract = extractNeutralImportEdges, moduleIdsOverride) {
+  if (mh07IsDomainsShape(root)) {
+    return mh07ScanDomainDependencyGraph(root, extract);
+  }
+  const modulesDir = path37.join(root, "src", "modules");
+  const moduleIds = moduleIdsOverride ?? (fs24.existsSync(modulesDir) ? fs24.readdirSync(modulesDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort() : []);
+  const files = walkTypeScript(modulesDir, MH07_GRAPH_SCOPE.excluded_directories);
+  const nodes = [];
+  const edges = [];
+  const unresolved = [];
+  const ambient = [];
+  for (const file of files) {
+    const rel3 = relativeTo(root, file);
+    nodes.push(rel3);
+    const fromModule = moduleIdOfPath(root, file, moduleIds);
+    if (fromModule === null) continue;
+    const extracted = extract(fs24.readFileSync(file, "utf8"));
+    for (const edge of extracted) {
+      if (edge.kind === "unresolved") {
+        const detail = edge.detail ?? "";
+        if (edge.form === "require" && detail.indexOf("require used as a value") === 0) {
+          ambient.push({ importer: rel3, detail });
+        } else {
+          unresolved.push({ importer: rel3, form: edge.form, detail });
+        }
+        continue;
+      }
+      const specifier = edge.specifier ?? "";
+      const classified = classifyDestination(root, file, specifier, fromModule, moduleIds);
+      edges.push({
+        importer: rel3,
+        specifier,
+        form: edge.form,
+        imported: classified.imported,
+        destination_class: classified.destination_class,
+        from_module: fromModule,
+        to_module: classified.to_module
+      });
+    }
+  }
+  return neutralFreeze({
+    node_count: nodes.length,
+    edge_count: edges.length,
+    nodes,
+    edges,
+    unresolved,
+    ambient_uses: ambient
+  });
+}
+var DECLARATION_HEADS = Object.freeze([
+  "function",
+  "const",
+  "let",
+  "var",
+  "class",
+  "async",
+  "interface",
+  "type",
+  "enum"
+]);
+function declaredExportNames(source, tokenize) {
+  const tokens = tokenize(source);
+  const names = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (token.kind !== "ident" || token.value !== "export") continue;
+    let cursor = index + 1;
+    while (cursor < tokens.length && tokens[cursor].kind === "ident" && DECLARATION_HEADS.indexOf(tokens[cursor].value) !== -1) {
+      cursor += 1;
+    }
+    const candidate = tokens[cursor];
+    if (candidate !== void 0 && candidate.kind === "ident" && names.indexOf(candidate.value) === -1) {
+      names.push(candidate.value);
+    }
+    const next = tokens[index + 1];
+    if (next !== void 0 && next.kind === "punct" && next.value === "{") {
+      for (let scan = index + 2; scan < tokens.length; scan += 1) {
+        const entry = tokens[scan];
+        if (entry.kind === "punct" && entry.value === "}") break;
+        if (entry.kind === "ident" && names.indexOf(entry.value) === -1) names.push(entry.value);
+      }
+    }
+  }
+  return names;
+}
+function branchesOnHostId(source, tokenize) {
+  const tokens = tokenize(source);
+  const found = [];
+  for (let index = 0; index < tokens.length - 1; index += 1) {
+    const token = tokens[index];
+    const next = tokens[index + 1];
+    if (token.kind !== "ident" || token.value !== "case") continue;
+    if (next.kind !== "string") continue;
+    if (NEUTRAL_RECOGNIZED_HOST_IDS.indexOf(next.value) !== -1 && found.indexOf(next.value) === -1) {
+      found.push(next.value);
+    }
+  }
+  return found;
+}
+function consumerSourceReaches(consumerRoot, pluginRoot, extract) {
+  const found = [];
+  const pluginSource = path37.resolve(path37.join(pluginRoot, "src"));
+  for (const file of walkTypeScript(consumerRoot, MH07_CONSUMER_SCAN_EXCLUDED_DIRECTORIES)) {
+    for (const edge of extract(fs24.readFileSync(file, "utf8"))) {
+      if (edge.kind !== "resolved" || edge.specifier === void 0) continue;
+      if (edge.specifier.indexOf(".") !== 0) continue;
+      const resolved = path37.resolve(resolveRelative(file, edge.specifier));
+      if (resolved === pluginSource || resolved.indexOf(`${pluginSource}${path37.sep}`) === 0) {
+        found.push({
+          consumer_file: relativeTo(consumerRoot, file),
+          specifier: edge.specifier,
+          imported: relativeTo(pluginRoot, resolved)
+        });
+      }
+    }
+  }
+  return found;
+}
+function refuse5(control, reasonCode, assertions, runId, facts = {}) {
+  const merged = { ...facts };
+  merged.refusal_control = control;
+  merged.owner_key = MH07_OWNER_KEY;
+  merged.suite_id = NEUTRAL_SCENARIO_SUITE_ID;
+  merged.suite_version = NEUTRAL_SCENARIO_SUITE_VERSION;
+  merged.evidence = [];
+  return {
+    outcome: neutralOutcome({
+      type: "guild.boundary_outcome.v1",
+      disposition: "refused",
+      reason_code: reasonCode,
+      assertions: [...assertions],
+      binding: { run_id: runId },
+      facts: merged
+    }),
+    packet: null
+  };
+}
+function identityIsComplete3(identity) {
+  if (identity === null || typeof identity !== "object") return false;
+  const record = identity;
+  for (const field of NEUTRAL_EVIDENCE_IDENTITY_FIELDS) {
+    const value = record[field];
+    if (field === "contract_version") {
+      if (typeof value !== "number" || !Number.isFinite(value)) return false;
+      continue;
+    }
+    if (typeof value !== "string" || value.length === 0) return false;
+  }
+  return true;
+}
+function emptyModuleInventory() {
+  const inventory = {};
+  for (const category of OWNED_INVENTORY_CATEGORIES) {
+    inventory[category] = [];
+  }
+  return inventory;
+}
+function digestOf(value) {
+  return `sha256:${neutralCanonicalDigest(value)}`;
+}
+function evaluateNeutralModuleBoundaries(request) {
+  const asRecord2 = request ?? {};
+  const runId = typeof asRecord2.run_id === "string" ? asRecord2.run_id : "";
+  if ("stable_ids" in asRecord2) {
+    return refuse5(
+      MH07_REFUSAL_CONTROLS.callerSuppliedIds,
+      "scenario_required_set_mismatch",
+      [
+        "the covered scenario set has exactly one source, and it is this module",
+        "an agreeing caller-supplied set is refused too, because accepting a matching copy accepts the channel"
+      ],
+      runId
+    );
+  }
+  if ("dependency_graph" in asRecord2) {
+    return refuse5(
+      MH07_REFUSAL_CONTROLS.callerSuppliedGraph,
+      "scenario_evidence_incomplete",
+      [
+        "the graph is SCANNED from source bytes, never supplied",
+        "a caller-authored graph is a claim about the boundary, not evidence of it"
+      ],
+      runId
+    );
+  }
+  if ("module_scope" in asRecord2) {
+    return refuse5(
+      MH07_REFUSAL_CONTROLS.callerSuppliedScope,
+      "scenario_evidence_incomplete",
+      ["the scanned scope is source-owned, so a caller cannot shrink the graph it is judged on"],
+      runId
+    );
+  }
+  if ("required_consumers" in asRecord2) {
+    return refuse5(
+      MH07_REFUSAL_CONTROLS.callerSuppliedScope,
+      "scenario_evidence_incomplete",
+      [
+        "the external consumers `MHRC-MOD-004` names are source-owned, so the request may not name the set it is judged against",
+        "there is no mode and no override: a caller-supplied required set is refused even when it agrees"
+      ],
+      runId,
+      { required_consumers: [...MH07_REQUIRED_CONSUMERS] }
+    );
+  }
+  if (!identityIsComplete3(request.evidence_identity)) {
+    return refuse5(
+      MH07_REFUSAL_CONTROLS.identityIncomplete,
+      "scenario_evidence_incomplete",
+      ["evidence that names no complete identity is bound to no runtime"],
+      runId
+    );
+  }
+  for (const stableId2 of MH07_SCENARIO_IDS) {
+    const receiptRef = request.receipt_refs?.[stableId2];
+    if (typeof receiptRef !== "string" || receiptRef.length === 0) {
+      return refuse5(
+        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
+        "scenario_receipt_reference_missing",
+        ["every scenario result commits to a receipt reference"],
+        runId,
+        { unbound_scenario: stableId2 }
+      );
+    }
+    const freshness = request.evidence_freshness?.[stableId2];
+    if (NEUTRAL_EVIDENCE_FRESHNESS_VERDICTS.indexOf(freshness) === -1) {
+      return refuse5(
+        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
+        "scenario_evidence_incomplete",
+        ["every scenario result carries a typed freshness verdict, and `unknown` is not a soft `fresh`"],
+        runId,
+        { unbound_scenario: stableId2 }
+      );
+    }
+  }
+  const consumerRoots = request.consumer_roots ?? {};
+  const consumerNames = Object.keys(consumerRoots).sort();
+  for (const name of consumerNames) {
+    const consumerRoot = consumerRoots[name];
+    if (typeof consumerRoot !== "string" || !fs24.existsSync(consumerRoot)) {
+      return refuse5(
+        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
+        "scenario_evidence_incomplete",
+        ["a declared consumer root that is not present was not scanned, and an unscanned consumer proves nothing"],
+        runId,
+        { consumer_root: name }
+      );
+    }
+  }
+  const port = request.scanner ?? MH07_PRODUCTION_SCANNER;
+  const root = request.plugin_root;
+  let manifests;
+  try {
+    manifests = port.loadModuleManifests(root);
+  } catch (error) {
+    return refuse5(
+      MH07_REFUSAL_CONTROLS.sourceBindingIncomplete,
+      "scenario_evidence_incomplete",
+      ["a module tree whose manifests do not load cannot be bound to a verdict"],
+      runId,
+      { load_error: String(error?.message ?? error) }
+    );
+  }
+  if (manifests.length === 0) {
+    return refuse5(
+      MH07_REFUSAL_CONTROLS.sourceBindingIncomplete,
+      "scenario_evidence_incomplete",
+      ["an empty module set is not a proof of an empty violation set"],
+      runId,
+      { manifest_count: 0 }
+    );
+  }
+  const requiredConsumerRoots = mh07RequiredConsumerRoots(root);
+  for (const name of MH07_REQUIRED_CONSUMERS) {
+    const suppliedRoot = consumerRoots[name];
+    const requiredRoot = requiredConsumerRoots[name];
+    const bound = typeof suppliedRoot === "string" && path37.resolve(suppliedRoot) === path37.resolve(requiredRoot);
+    if (!bound) {
+      return refuse5(
+        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
+        "scenario_evidence_incomplete",
+        [
+          "`MHRC-MOD-004` names its external consumers, so the scope it is judged on is source-owned",
+          "an omitted, partial, or redirected consumer scope is absence of inspection, not proof that a consumer imports no plugin source"
+        ],
+        runId,
+        {
+          required_consumers: [...MH07_REQUIRED_CONSUMERS],
+          unbound_consumer: name,
+          required_consumer_root: requiredRoot,
+          supplied_consumer_root: typeof suppliedRoot === "string" ? suppliedRoot : null
+        }
+      );
+    }
+    let position = null;
+    let positionError = null;
+    try {
+      position = fs24.lstatSync(suppliedRoot);
+    } catch (error) {
+      positionError = String(error?.message ?? error);
+    }
+    if (position === null || position.isSymbolicLink() || !position.isDirectory()) {
+      return refuse5(
+        MH07_REFUSAL_CONTROLS.evidenceBindingMissing,
+        "scenario_evidence_incomplete",
+        [
+          "a required consumer root is a real directory at that exact position, never a link standing in for one",
+          "a redirected position is absence of inspection wearing the required name: the tree that was walked is not the consumer the scenario names"
+        ],
+        runId,
+        {
+          required_consumers: [...MH07_REQUIRED_CONSUMERS],
+          unbound_consumer: name,
+          required_consumer_root: requiredRoot,
+          supplied_consumer_root: suppliedRoot,
+          consumer_position_is_symbolic_link: position !== null && position.isSymbolicLink(),
+          consumer_position_is_directory: position !== null && position.isDirectory(),
+          consumer_position_error: positionError
+        }
+      );
+    }
+  }
+  const moduleIds = moduleIdsOf(manifests);
+  const ownership = port.validateModuleOwnership(emptyModuleInventory(), manifests);
+  const boundaries = port.validateModuleBoundaries(root, manifests);
+  const domainsShape = mh07IsDomainsShape(root);
+  const health = domainsShape ? port.validateModuleHealth(
+    root,
+    manifests,
+    (moduleId) => MH07_MODULE_FOLD_INDEX[moduleId] ?? `src/domains/${moduleId}/index.ts`
+  ) : port.validateModuleHealth(root, manifests);
+  const graph = mh07ScanDependencyGraph(root, port.extractNeutralImportEdges, moduleIds);
+  const roleOf = (unit) => unit === null ? null : (domainsShape ? MH07_DOMAIN_TREE_ROLES[unit] : MH07_MODULE_ROLES[unit]) ?? null;
+  const classifiedUnits = domainsShape ? Object.keys(MH07_DOMAIN_TREE_ROLES) : moduleIds;
+  const unclassifiedModules = domainsShape ? moduleIds.filter((id3) => MH07_MODULE_FOLD_INDEX[id3] === void 0) : moduleIds.filter((id3) => roleOf(id3) === null);
+  const unclassifiedSources = domainsShape ? mh07UnclassifiedSources(root) : [];
+  const modulesWithRole = (role) => classifiedUnits.filter((unit) => roleOf(unit) === role);
+  const coreModules = modulesWithRole("neutral_core");
+  const adapterModules = modulesWithRole("host_adapter");
+  const transportModules = modulesWithRole("execution_transport");
+  const serviceModules = modulesWithRole("service");
+  const nonAdapterModules = classifiedUnits.filter((unit) => roleOf(unit) !== "host_adapter");
+  const sourcesOf = (unit) => (domainsShape ? walkTypeScript(
+    path37.join(root, unit),
+    MH07_DOMAIN_GRAPH_SCOPE.excluded_directories,
+    MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes
+  ) : walkTypeScript(path37.join(root, "src", "modules", unit), MH07_GRAPH_SCOPE.excluded_directories)).map((file) => ({ path: relativeTo(root, file), source: fs24.readFileSync(file, "utf8") }));
+  const declaredSymbolFindings = (moduleIdsToScan, symbols) => {
+    const findings = [];
+    for (const moduleId of moduleIdsToScan) {
+      for (const entry of sourcesOf(moduleId)) {
+        for (const name of declaredExportNames(entry.source, port.tokenizeNeutralSource)) {
+          if (symbols.indexOf(name) !== -1) {
+            findings.push({ module_id: moduleId, file: entry.path, symbol: name });
+          }
+        }
+      }
+    }
+    return findings;
+  };
+  const domainViolations = domainsShape ? graph.edges.filter((edge) => edge.destination_class === "module_private").map((edge) => ({
+    importer: edge.importer,
+    imported: edge.imported ?? "",
+    from_module: edge.from_module,
+    to_module: edge.to_module ?? "",
+    reason: `cross-module imports must target ${edge.to_module ?? "the destination"}/index.ts`
+  })) : [];
+  const violationsFrom = (unitsToScan) => (domainsShape ? domainViolations : boundaries.violations).filter(
+    (violation) => unitsToScan.indexOf(violation.from_module) !== -1
+  );
+  const hostFacingEdgesFrom = (moduleIdsToScan) => graph.edges.filter(
+    (edge) => edge.destination_class === "host_facing_mirror" && moduleIdsToScan.indexOf(edge.from_module) !== -1
+  );
+  const coreHostModule = coreModules.length === 1 ? coreModules[0] : null;
+  const coreFiles = [];
+  const missingCoreMembers = [];
+  for (const member of NEUTRAL_CORE_MEMBERS) {
+    const memberPath = coreHostModule === null ? null : domainsShape ? path37.join(root, coreHostModule, member) : path37.join(root, "src", "modules", coreHostModule, "workflows", member);
+    if (memberPath === null || !fs24.existsSync(memberPath)) {
+      missingCoreMembers.push(member);
+      continue;
+    }
+    coreFiles.push({ path: member, source: fs24.readFileSync(memberPath, "utf8") });
+  }
+  const coreVerdict = missingCoreMembers.length > 0 ? null : port.evaluateNeutralCoreBoundary(coreFiles);
+  const unclassifiedEdges = graph.edges.filter(
+    (edge) => edge.destination_class === "unclassified"
+  );
+  const mod001Satisfied = coreVerdict !== null && coreVerdict.disposition === "succeeded" && unclassifiedModules.length === 0 && unclassifiedSources.length === 0 && unclassifiedEdges.length === 0 && graph.unresolved.length === 0 && graph.node_count > 0 && graph.edge_count > 0 && health.ok && ownership.ok;
+  const adapterViolations = violationsFrom(adapterModules);
+  const adapterPolicyOwners = declaredSymbolFindings(
+    adapterModules,
+    MH07_LIFECYCLE_DECISION_SYMBOLS
+  );
+  const strayNativeBindings = declaredSymbolFindings(
+    nonAdapterModules,
+    MH07_NATIVE_EVENT_BINDING_SYMBOLS
+  );
+  const mod002Satisfied = adapterModules.length > 0 && adapterViolations.length === 0 && adapterPolicyOwners.length === 0 && strayNativeBindings.length === 0;
+  const transportViolations = violationsFrom(transportModules);
+  const transportPolicyOwners = declaredSymbolFindings(
+    transportModules,
+    MH07_LIFECYCLE_DECISION_SYMBOLS
+  );
+  const hostBranchingFindings = [];
+  for (const moduleId of [...coreModules, ...transportModules]) {
+    for (const entry of sourcesOf(moduleId)) {
+      for (const hostId of branchesOnHostId(entry.source, port.tokenizeNeutralSource)) {
+        hostBranchingFindings.push({ module_id: moduleId, file: entry.path, host_id: hostId });
+      }
+    }
+  }
+  const transportsWithoutPortReach = transportModules.filter(
+    (moduleId) => !graph.edges.some(
+      (edge) => edge.from_module === moduleId && edge.destination_class === "module_public_index" && roleOf(edge.to_module) === "neutral_core"
+    )
+  );
+  const mod003Satisfied = transportModules.length > 0 && transportViolations.length === 0 && transportPolicyOwners.length === 0 && hostBranchingFindings.length === 0 && transportsWithoutPortReach.length === 0;
+  const serviceViolations = violationsFrom(serviceModules);
+  const serviceHostFacingEdges = hostFacingEdgesFrom(serviceModules);
+  const contractConsumerServices = serviceModules.filter(
+    (moduleId) => graph.edges.some(
+      (edge) => edge.from_module === moduleId && edge.destination_class === "module_public_index" && MH07_HOST_FACING_CONTRACT_ROLES.indexOf(roleOf(edge.to_module) ?? "") !== -1
+    )
+  );
+  const contractConsumersWithoutVersion = contractConsumerServices.filter((unit) => {
+    const indexPath = domainsShape ? path37.join(root, unit, "index.ts") : path37.join(root, "src", "modules", unit, "index.ts");
+    if (!fs24.existsSync(indexPath)) return true;
+    return fs24.readFileSync(indexPath, "utf8").indexOf(MODULE_PUBLIC_API_DECLARATION) === -1;
+  });
+  const consumerReaches = [];
+  for (const name of consumerNames) {
+    for (const reach of consumerSourceReaches(
+      consumerRoots[name],
+      root,
+      port.extractNeutralImportEdges
+    )) {
+      consumerReaches.push({ consumer: name, ...reach });
+    }
+  }
+  const requiredConsumersScanned = MH07_REQUIRED_CONSUMERS.filter(
+    (name) => consumerNames.indexOf(name) !== -1
+  );
+  const mod004Satisfied = requiredConsumersScanned.length === MH07_REQUIRED_CONSUMERS.length && serviceModules.length > 0 && serviceViolations.length === 0 && serviceHostFacingEdges.length === 0 && contractConsumersWithoutVersion.length === 0 && consumerReaches.length === 0;
+  const identity = request.evidence_identity;
+  const manifestSchemaVersions = manifests.map((manifest) => manifest.schema_version).filter((version, index, all) => all.indexOf(version) === index).sort();
+  const sourceBinding = {
+    source_commit: identity.source_commit,
+    module_ids: moduleIds,
+    manifest_count: manifests.length,
+    manifest_schema_versions: manifestSchemaVersions,
+    manifest_digest: digestOf(manifests),
+    graph_digest: digestOf({ nodes: graph.nodes, edges: graph.edges }),
+    node_count: graph.node_count,
+    edge_count: graph.edge_count,
+    scanner_version: MH07_SCANNER_VERSION,
+    evaluator_version: MH07_EVALUATOR_VERSION,
+    tree_model: domainsShape ? "domains" : "modules",
+    graph_scope_excluded_directories: domainsShape ? [...MH07_DOMAIN_GRAPH_SCOPE.excluded_directories] : [...MH07_GRAPH_SCOPE.excluded_directories],
+    graph_scope_excluded_file_suffixes: domainsShape ? [...MH07_DOMAIN_GRAPH_SCOPE.excluded_file_suffixes] : [],
+    consumer_scope_excluded_directories: [...MH07_CONSUMER_SCAN_EXCLUDED_DIRECTORIES],
+    consumer_roots_scanned: consumerNames,
+    core_members: [...NEUTRAL_CORE_MEMBERS],
+    core_host_module: coreHostModule,
+    role_registry_digest: digestOf(domainsShape ? MH07_DOMAIN_TREE_ROLES : MH07_MODULE_ROLES)
+  };
+  const observations = {
+    "MHRC-MOD-001": {
+      core_host_module: coreHostModule,
+      core_disposition: coreVerdict === null ? null : coreVerdict.disposition,
+      core_reason_code: coreVerdict === null ? null : coreVerdict.reason_code,
+      missing_core_members: missingCoreMembers,
+      forbidden_edges: coreVerdict === null ? null : coreVerdict.facts.forbidden_edges,
+      unclassified_modules: unclassifiedModules,
+      unclassified_sources: unclassifiedSources,
+      unclassified_edges: unclassifiedEdges,
+      unresolved_edges: graph.unresolved,
+      ambient_uses: graph.ambient_uses,
+      node_count: graph.node_count,
+      edge_count: graph.edge_count,
+      health_ok: health.ok,
+      health_findings: health.findings,
+      ownership_ok: ownership.ok,
+      ownership_errors: ownership.errors,
+      inventory_coverage_checked: false
+    },
+    "MHRC-MOD-002": {
+      adapter_modules: adapterModules,
+      adapter_boundary_violations: adapterViolations,
+      policy_owner_findings: adapterPolicyOwners,
+      native_binding_outside_adapter: strayNativeBindings
+    },
+    "MHRC-MOD-003": {
+      transport_modules: transportModules,
+      transport_boundary_violations: transportViolations,
+      lifecycle_decision_findings: transportPolicyOwners,
+      host_branching_findings: hostBranchingFindings,
+      transports_without_port_reach: transportsWithoutPortReach,
+      host_branching_scanned_modules: [...coreModules, ...transportModules]
+    },
+    "MHRC-MOD-004": {
+      service_modules: serviceModules,
+      service_boundary_violations: serviceViolations,
+      service_host_facing_edges: serviceHostFacingEdges,
+      contract_consumer_services: contractConsumerServices,
+      services_without_contract_version: contractConsumersWithoutVersion,
+      consumer_source_reaches: consumerReaches,
+      required_consumers: [...MH07_REQUIRED_CONSUMERS],
+      required_consumers_scanned: requiredConsumersScanned
+    }
+  };
+  const satisfaction = {
+    "MHRC-MOD-001": mod001Satisfied,
+    "MHRC-MOD-002": mod002Satisfied,
+    "MHRC-MOD-003": mod003Satisfied,
+    "MHRC-MOD-004": mod004Satisfied
+  };
+  const evidence3 = MH07_SCENARIO_IDS.map((stableId2) => ({
+    stable_id: stableId2,
+    satisfied: satisfaction[stableId2],
+    observed: observations[stableId2]
+  }));
+  const results = MH07_SCENARIO_IDS.map((stableId2) => {
+    const expected = MH07_EXPECTED_OUTCOME[stableId2];
+    const satisfied = satisfaction[stableId2];
+    return {
+      stable_id: stableId2,
+      outcome_type: expected.type,
+      disposition: satisfied ? expected.disposition : "failed",
+      reason_code: satisfied ? expected.reason_code : "scenario_result_mismatch",
+      receipt_ref: request.receipt_refs[stableId2],
+      evidence_identity: { ...identity },
+      evidence_freshness: request.evidence_freshness[stableId2]
+    };
+  });
+  const allSatisfied = MH07_SCENARIO_IDS.every((stableId2) => satisfaction[stableId2]);
+  const packetRecord = {};
+  packetRecord.schema_version = MH07_PACKET_SCHEMA;
+  packetRecord.suite_id = NEUTRAL_SCENARIO_SUITE_ID;
+  packetRecord.suite_version = NEUTRAL_SCENARIO_SUITE_VERSION;
+  packetRecord.owner_key = MH07_OWNER_KEY;
+  packetRecord.evidence_identity = { ...identity };
+  packetRecord.stable_ids = [...MH07_SCENARIO_IDS];
+  packetRecord.results = results;
+  return {
+    outcome: neutralOutcome({
+      type: "guild.boundary_outcome.v1",
+      disposition: allSatisfied ? "succeeded" : "failed",
+      reason_code: allSatisfied ? null : "scenario_result_mismatch",
+      assertions: [
+        "each of the four W4/MH-07 scenarios was evaluated against the real module manifests and boundary scanners",
+        "the dependency graph is scanned from source bytes, dynamic and re-export edges included",
+        "an unclassified module, an unclassified destination, and an unresolvable edge all fail the verdict",
+        "no promotion decision, release decision, or signature verification happens here"
+      ],
+      binding: { run_id: runId },
+      facts: {
+        owner_key: MH07_OWNER_KEY,
+        suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+        suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+        evidence: evidence3,
+        source_binding: sourceBinding
+      }
+    }),
+    packet: neutralFreeze(packetRecord)
+  };
+}
+
+// src/domains/distribution/conformance/release-conformance-integration-support.ts
 var CONTROL_NOT_TEXT = "integration_request_not_canonical_text";
 var CONTROL_CALLER_PACKETS = "caller_supplied_packets";
 var CONTROL_CALLER_REQUIRED_SET2 = "caller_supplied_required_set";
 var CONTROL_CALLER_OUTCOMES = "caller_supplied_outcomes";
 var CONTROL_OWNER_FAILED = "owner_evaluation_failed";
 var CONTROL_CLAIM_INCOMPLETE = "integration_claim_incomplete";
-var CONTROL_ASSEMBLY_REFUSED = "integration_assembly_refused";
-var RELEASE_INTEGRATION_REFUSAL_CONTROLS = neutralFreeze([
-  CONTROL_NOT_TEXT,
-  CONTROL_CALLER_PACKETS,
-  CONTROL_CALLER_REQUIRED_SET2,
-  CONTROL_CALLER_OUTCOMES,
-  CONTROL_OWNER_FAILED,
-  CONTROL_CLAIM_INCOMPLETE,
-  CONTROL_ASSEMBLY_REFUSED
-]);
-var RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS = neutralFreeze([
-  "run_id",
-  "receipt_refs",
-  "evidence_freshness",
-  "journal_root",
-  "migration_journal_root",
-  "migration_scenario_evidence",
-  "migration_scope",
-  "plugin_root",
-  "consumer_roots",
-  "release_mode",
-  "release_scenario_evidence"
-]);
-var FORBIDDEN_OWNER_INPUT_KEYS = neutralFreeze([
-  "results",
-  "stable_ids",
-  "outcomes",
-  "outcome",
-  "disposition",
-  "reason_code",
-  "receipt_ref",
-  "packets",
-  "required_scenario_ids"
-]);
 function isRecord2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -28149,13 +27394,13 @@ function mh02ProbePolicyDistinction(runId) {
     reason_code: denied.outcome.reason_code ?? null
   };
 }
-var MH02_PROBES = [
+var MH02_PROBES = Object.freeze([
   mh02ProbePhaseEquivalence,
   mh02ProbeGateRefusal,
   mh02ProbeCompactResume,
   mh02ProbeEvidenceGatedClose,
   mh02ProbePolicyDistinction
-];
+]);
 function evaluateMh02CoreConformance(runId, identity, receiptRefs, freshness) {
   const ownerKey = NEUTRAL_CONFORMANCE_OWNER_KEYS[0];
   const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
@@ -28317,29 +27562,29 @@ function evaluateTransportedReleaseConformance(evidence3, authority2) {
   }
   const required = ownField(evidence3, "required_scenario_ids");
   const results = ownField(evidence3, "results");
-  const canonical = NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS;
-  if (!Array.isArray(required) || required.length !== canonical.length) {
+  const canonical2 = NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS;
+  if (!Array.isArray(required) || required.length !== canonical2.length) {
     return transportedRefusal(
       "coverage",
       "the evidence does not cover the full frozen suite: the required tuple is not the 31-id canonical tuple"
     );
   }
-  for (let index = 0; index < canonical.length; index += 1) {
-    if (required[index] !== canonical[index]) {
+  for (let index = 0; index < canonical2.length; index += 1) {
+    if (required[index] !== canonical2[index]) {
       return transportedRefusal(
         "coverage",
         "the evidence does not cover the full frozen suite: the required tuple is not the 31-id canonical tuple"
       );
     }
   }
-  if (!Array.isArray(results) || results.length !== canonical.length) {
+  if (!Array.isArray(results) || results.length !== canonical2.length) {
     return transportedRefusal(
       "coverage",
       "the evidence does not carry exactly one result per required scenario"
     );
   }
-  for (let index = 0; index < canonical.length; index += 1) {
-    if (ownField(results[index], "stable_id") !== canonical[index]) {
+  for (let index = 0; index < canonical2.length; index += 1) {
+    if (ownField(results[index], "stable_id") !== canonical2[index]) {
       return transportedRefusal(
         "coverage",
         "the evidence results are not ordered against the canonical required tuple"
@@ -28359,7 +27604,7 @@ function evaluateTransportedReleaseConformance(evidence3, authority2) {
     const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
     const ownerResults = [];
     for (const stableId2 of ownerIds) {
-      const at = canonical.indexOf(stableId2);
+      const at = canonical2.indexOf(stableId2);
       ownerResults.push(copyTransportedResult(results[at]));
     }
     packets.push({
@@ -28423,10 +27668,10 @@ function buildBatteryModuleWorkspace(base) {
     2
   )}
 `;
-  const coreDir = path41.resolve(__dirname, "../lifecycle");
+  const coreDir = path38.resolve(__dirname, "../../lifecycle");
   const coreWorkflows = {};
   for (const member of NEUTRAL_CORE_MEMBERS) {
-    coreWorkflows[member] = fs27.readFileSync(path41.join(coreDir, member), "utf8");
+    coreWorkflows[member] = fs25.readFileSync(path38.join(coreDir, member), "utf8");
   }
   coreWorkflows["lifecycle-ports.ts"] = [
     'export const LIFECYCLE_PORT_VERSION = "guild.lifecycle.ports.v1" as const;',
@@ -28536,27 +27781,27 @@ function buildBatteryModuleWorkspace(base) {
     ""
   ].join("\n");
   for (const [rel3, content] of Object.entries(files)) {
-    const target = path41.join(base, rel3);
-    fs27.mkdirSync(path41.dirname(target), { recursive: true });
-    fs27.writeFileSync(target, content);
+    const target = path38.join(base, rel3);
+    fs25.mkdirSync(path38.dirname(target), { recursive: true });
+    fs25.writeFileSync(target, content);
   }
 }
 function batteryWorkspace() {
   if (batteryWorkspaceSingleton !== null) return batteryWorkspaceSingleton;
-  const base = fs27.mkdtempSync(path41.join(os5.tmpdir(), "a21x-integration-battery-"));
-  const journalRoot = path41.join(base, "journal-root");
-  const migrationJournalRoot = path41.join(base, "migration-journal-root");
-  fs27.mkdirSync(journalRoot, { recursive: true });
-  fs27.mkdirSync(migrationJournalRoot, { recursive: true });
-  const moduleBase = path41.join(base, "module-workspace");
+  const base = fs25.mkdtempSync(path38.join(os5.tmpdir(), "a21x-integration-battery-"));
+  const journalRoot = path38.join(base, "journal-root");
+  const migrationJournalRoot = path38.join(base, "migration-journal-root");
+  fs25.mkdirSync(journalRoot, { recursive: true });
+  fs25.mkdirSync(migrationJournalRoot, { recursive: true });
+  const moduleBase = path38.join(base, "module-workspace");
   buildBatteryModuleWorkspace(moduleBase);
   batteryWorkspaceSingleton = {
     journalRoot,
     migrationJournalRoot,
-    pluginRoot: path41.join(moduleBase, "plugin"),
+    pluginRoot: path38.join(moduleBase, "plugin"),
     consumerRoots: {
-      website: path41.join(moduleBase, "website"),
-      benchmark: path41.join(moduleBase, "benchmark")
+      website: path38.join(moduleBase, "website"),
+      benchmark: path38.join(moduleBase, "benchmark")
     }
   };
   return batteryWorkspaceSingleton;
@@ -28745,7 +27990,7 @@ function refusesWithControl(implementation, request, control) {
   if (!isRecord2(result2.outcome) || result2.outcome.disposition !== "refused") return false;
   return ownField(result2.outcome.facts, "refusal_control") === control;
 }
-var RELEASE_INTEGRATION_CONTROL_BATTERY = [
+var RELEASE_INTEGRATION_CONTROL_BATTERY = deepFreeze([
   {
     id: "A21X-C01-full-suite-assembly",
     title: "a valid raw-input request assembles all 31 required ids, in contract order",
@@ -28832,7 +28077,7 @@ var RELEASE_INTEGRATION_CONTROL_BATTERY = [
       ]);
       if (!refusesWithControl(implementation, trapProxy, CONTROL_NOT_TEXT)) return false;
       if (trapCount !== 0) return false;
-      const canonical = batteryRequestText();
+      const canonical2 = batteryRequestText();
       const nonText = [
         { claim: BATTERY_CLAIM, owner_inputs: batteryOwnerInputs() },
         [BATTERY_CLAIM],
@@ -28850,7 +28095,7 @@ var RELEASE_INTEGRATION_CONTROL_BATTERY = [
         "not json",
         "[]",
         '"a JSON string is not a request"',
-        ` ${canonical}`,
+        ` ${canonical2}`,
         neutralCanonicalJson({ claim: BATTERY_CLAIM, owner_inputs: batteryOwnerInputs(), mode: "lenient" }),
         neutralCanonicalJson({ claim: BATTERY_CLAIM })
       ];
@@ -29050,19 +28295,1115 @@ var RELEASE_INTEGRATION_CONTROL_BATTERY = [
       return productionPasses;
     }
   }
-];
+]);
+
+// src/domains/distribution/conformance/release-conformance-integration.ts
+var RELEASE_INTEGRATION_REQUEST_MEMBERS = neutralFreeze([
+  "claim",
+  "owner_inputs"
+]);
+var RELEASE_INTEGRATION_OWNER_BOUNDARIES = neutralFreeze([
+  "neutral-conformance-core",
+  "host-adapter-conformance-evaluator",
+  "receipt-journal-conformance-evaluator",
+  "module-boundary-conformance-evaluator",
+  "host-cutover-controller",
+  "release-conformance-evaluator",
+  "neutral-conformance-assembly"
+]);
+var CONTROL_ASSEMBLY_REFUSED = "integration_assembly_refused";
+var RELEASE_INTEGRATION_REFUSAL_CONTROLS = neutralFreeze([
+  CONTROL_NOT_TEXT,
+  CONTROL_CALLER_PACKETS,
+  CONTROL_CALLER_REQUIRED_SET2,
+  CONTROL_CALLER_OUTCOMES,
+  CONTROL_OWNER_FAILED,
+  CONTROL_CLAIM_INCOMPLETE,
+  CONTROL_ASSEMBLY_REFUSED
+]);
+var RELEASE_INTEGRATION_OWNER_INPUT_MEMBERS = neutralFreeze([
+  "run_id",
+  "receipt_refs",
+  "evidence_freshness",
+  "journal_root",
+  "migration_journal_root",
+  "migration_scenario_evidence",
+  "migration_scope",
+  "plugin_root",
+  "consumer_roots",
+  "release_mode",
+  "release_scenario_evidence"
+]);
+var FORBIDDEN_OWNER_INPUT_KEYS = neutralFreeze([
+  "results",
+  "stable_ids",
+  "outcomes",
+  "outcome",
+  "disposition",
+  "reason_code",
+  "receipt_ref",
+  "packets",
+  "required_scenario_ids"
+]);
 var RELEASE_INTEGRATION_CONTROLS = neutralFreeze(
   RELEASE_INTEGRATION_CONTROL_BATTERY.map((control) => ({ id: control.id, title: control.title }))
 );
 
-// src/domains/distribution/surface-manifest.ts
-var SURFACE_KINDS = Object.freeze(["skill", "command", "agent"]);
-
-// src/domains/distribution/verify-host-packages.ts
-init_config2();
-
-// src/domains/distribution/verify-installer.ts
+// src/domains/distribution/inventory/build-inventory.ts
+var fs26 = __toESM(require("node:fs"));
+var path39 = __toESM(require("node:path"));
+init_state();
 init_kernel();
+var PLUGIN_ROOT = findPluginRoot(__dirname) ?? path39.resolve(__dirname, "../../../..");
+var UNSTAMPED_GENERATED_AT = "1970-01-01T00:00:00.000Z";
+function toPosix2(p) {
+  return p.split(path39.sep).join("/");
+}
+function existsDir(p) {
+  try {
+    return fs26.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+function listMdFiles(dir) {
+  if (!existsDir(dir)) return [];
+  return fs26.readdirSync(dir).filter((f) => f.endsWith(".md")).sort();
+}
+function walkFiles(root, rel3, pred, out) {
+  const abs = path39.join(root, rel3);
+  if (!existsDir(abs)) return;
+  for (const name of fs26.readdirSync(abs).sort()) {
+    if (name === "node_modules" || name === "__tests__") continue;
+    const childRel = rel3 ? `${rel3}/${name}` : name;
+    const childAbs = path39.join(abs, name);
+    let st;
+    try {
+      st = fs26.statSync(childAbs);
+    } catch {
+      continue;
+    }
+    if (st.isDirectory()) {
+      walkFiles(root, childRel, pred, out);
+    } else if (pred(toPosix2(childRel), name)) {
+      out.push(toPosix2(childRel));
+    }
+  }
+}
+function readFile(abs) {
+  return fs26.readFileSync(abs, "utf8");
+}
+function frontmatterField(content, field) {
+  return readScalarField(content, field);
+}
+function discoverCommands(root) {
+  const dir = path39.join(root, "commands");
+  return listMdFiles(dir).map((file) => {
+    const id3 = file.replace(/\.md$/i, "");
+    const description = frontmatterField(readFile(path39.join(dir, file)), "description");
+    const e = { id: id3, source_path: `commands/${file}` };
+    if (description) e.description = description;
+    return e;
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+function discoverAgents(root) {
+  const dir = path39.join(root, "agents");
+  return listMdFiles(dir).map((file) => {
+    const id3 = file.replace(/\.md$/i, "");
+    const description = frontmatterField(readFile(path39.join(dir, file)), "description");
+    const e = { id: id3, source_path: `agents/${file}` };
+    if (description) e.description = description;
+    return e;
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+function isIndexedAssembler(content) {
+  const { frontmatter } = splitFrontmatter(content);
+  if (frontmatter === null) return false;
+  return readScalarField(frontmatter, "indexed") === "true";
+}
+function discoverSkills(root) {
+  const files = [];
+  walkFiles(root, "skills", (_rel, name) => name === "SKILL.md" || name === "SKILL.src.md", files);
+  const byName = /* @__PURE__ */ new Map();
+  for (const rel3 of files) {
+    const content = readFile(path39.join(root, rel3));
+    const id3 = frontmatterField(content, "name");
+    if (!id3) {
+      throw new Error(`build-inventory: skill at ${rel3} has no \`name:\` frontmatter (cannot derive id)`);
+    }
+    const isSrc = rel3.endsWith("SKILL.src.md");
+    const segs = rel3.split("/");
+    const tier = segs.length >= 3 ? segs[1] : void 0;
+    const description = frontmatterField(content, "description");
+    const entry = { id: id3, source_path: rel3 };
+    if (tier) entry.tier = tier;
+    if (description) entry.description = description;
+    if (isIndexedAssembler(content)) entry.indexed = true;
+    const prior = byName.get(id3);
+    if (!prior) {
+      byName.set(id3, { entry, isSrc });
+    } else if (isSrc && !prior.isSrc) {
+      byName.set(id3, { entry, isSrc });
+    }
+  }
+  return [...byName.values()].map((v) => v.entry).sort((a, b) => a.id.localeCompare(b.id));
+}
+function hookScriptPath(command) {
+  const m = /\$\{(?:GUILD_PLUGIN_ROOT(?::-\$\{CLAUDE_PLUGIN_ROOT\})?|CLAUDE_PLUGIN_ROOT)\}\/([^\s"']+)/.exec(command);
+  if (m) return m[1];
+  const tokens = command.trim().split(/\s+/);
+  const last = tokens[tokens.length - 1];
+  return last && last.includes("/") ? last.replace(/^\.\//, "") : null;
+}
+function discoverHooks(root) {
+  const table = path39.join(root, "hooks", "handlers.json");
+  if (fs26.existsSync(table)) {
+    const rows = JSON.parse(readFile(table)).handlers ?? [];
+    return rows.map((row) => {
+      const dir = path39.posix.dirname(row.source);
+      const e = { id: `${row.event}:${row.handler}.js`, source_path: `${dir}/dist/${row.handler}.js`, event: row.event };
+      if (row.matcher) e.matcher = row.matcher;
+      return e;
+    }).sort((a, b) => a.id.localeCompare(b.id));
+  }
+  const file = path39.join(root, "hooks", "hooks.json");
+  if (!fs26.existsSync(file)) return [];
+  const parsed = JSON.parse(readFile(file));
+  const hooksObj = parsed.hooks ?? {};
+  const entries = [];
+  for (const event of Object.keys(hooksObj)) {
+    const blocks = hooksObj[event];
+    if (!Array.isArray(blocks)) continue;
+    for (const block of blocks) {
+      const matcher = block.matcher;
+      const inner = block.hooks ?? [];
+      for (const h of inner) {
+        if (!h.command) continue;
+        const sp = hookScriptPath(h.command);
+        if (!sp) continue;
+        const base = sp.split("/").pop();
+        const e = { id: `${event}:${base}`, source_path: sp, event };
+        if (matcher) e.matcher = matcher;
+        entries.push(e);
+      }
+    }
+  }
+  return entries.sort((a, b) => a.id.localeCompare(b.id));
+}
+function discoverMcpServers(root) {
+  const file = path39.join(root, ".mcp.json");
+  if (!fs26.existsSync(file)) return [];
+  const parsed = JSON.parse(readFile(file));
+  const servers = parsed.mcpServers ?? {};
+  const entries = [];
+  for (const id3 of Object.keys(servers)) {
+    const s = servers[id3];
+    const transport = s["type"] === "http" ? "http" : "stdio";
+    const e = { id: id3, source_path: ".mcp.json", transport };
+    if (typeof s["command"] === "string") e.command = s["command"];
+    if (Array.isArray(s["args"])) e.args = s["args"].map(String);
+    if (typeof s["url"] === "string") e.url = s["url"];
+    const cap = s["mcp_capability"];
+    if (cap && typeof cap.read_only === "boolean") e.read_only = cap.read_only;
+    if (cap && typeof cap.description === "string") e.description = cap.description;
+    entries.push(e);
+  }
+  return entries.sort((a, b) => a.id.localeCompare(b.id));
+}
+function discoverScripts(root) {
+  const files = [];
+  walkFiles(
+    root,
+    "scripts",
+    (rel3, name) => name.endsWith(".ts") && !name.endsWith(".test.ts"),
+    files
+  );
+  return files.map((rel3) => {
+    const underScripts = rel3.replace(/^scripts\//, "");
+    const id3 = underScripts.replace(/\.ts$/, "");
+    return { id: id3, source_path: rel3, kind: id3.startsWith("lib/") ? "lib" : "cli" };
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+function discoverRuntimeCli(root, taken) {
+  const tablePath = path39.join(root, "scripts", "compile.ts");
+  if (!fs26.existsSync(tablePath)) return [];
+  const table = readFile(tablePath);
+  const out = /* @__PURE__ */ new Map();
+  for (const m of table.matchAll(/\bid:\s*"([^"]+)",\s*entry:\s*"(src\/runtime\/cli\/[^"]+\.ts)"/g)) {
+    const [, id3, entry] = m;
+    if (taken.has(id3) || out.has(id3) || !fs26.existsSync(path39.join(root, entry))) continue;
+    out.set(id3, { id: id3, source_path: entry, kind: "cli" });
+  }
+  return [...out.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+function discoverHookCliBundles(root, boundBasenames) {
+  const distDir = path39.join(root, "hooks", "dist");
+  if (!existsDir(distDir)) return [];
+  const referenced = /* @__PURE__ */ new Set();
+  for (const file of listMdFiles(path39.join(root, "commands"))) {
+    const content = readFile(path39.join(root, "commands", file));
+    for (const m of content.matchAll(/hooks\/dist\/([A-Za-z0-9_.-]+\.js)/g)) {
+      referenced.add(m[1]);
+    }
+  }
+  return [...referenced].filter((basename13) => !boundBasenames.has(basename13)).filter((basename13) => fs26.existsSync(path39.join(distDir, basename13))).map(
+    (basename13) => ({
+      id: `hooks/dist/${basename13.replace(/\.js$/, "")}`,
+      source_path: `hooks/dist/${basename13}`,
+      kind: "cli"
+    })
+  ).sort((a, b) => a.id.localeCompare(b.id));
+}
+function discoverDocs(root) {
+  const files = [];
+  walkFiles(root, "docs", (_rel, name) => name.endsWith(".md"), files);
+  return files.map((rel3) => {
+    const id3 = rel3.replace(/\.md$/i, "");
+    const title = frontmatterField(readFile(path39.join(root, rel3)), "title");
+    const e = { id: id3, source_path: rel3 };
+    if (title) e.title = title;
+    return e;
+  }).sort((a, b) => a.id.localeCompare(b.id));
+}
+function discoverSchemas() {
+  return RESULT_CONTRACTS.map(
+    (c) => ({
+      id: c.wire_schema_version,
+      source_path: c.source_path,
+      status: c.status,
+      validator_kind: c.validator_kind
+    })
+  ).sort((a, b) => a.id.localeCompare(b.id));
+}
+function discoverSurfaces(root = PLUGIN_ROOT) {
+  const commands = discoverCommands(root);
+  const skills = discoverSkills(root);
+  const agents = discoverAgents(root);
+  const hooks = discoverHooks(root);
+  const mcp_servers = discoverMcpServers(root);
+  const boundHookBasenames = new Set(hooks.map((h) => h.source_path.split("/").pop()));
+  const authored = discoverScripts(root);
+  const scripts = [
+    ...authored,
+    ...discoverRuntimeCli(root, new Set(authored.map((s) => s.id))),
+    ...discoverHookCliBundles(root, boundHookBasenames)
+  ].sort((a, b) => a.id.localeCompare(b.id));
+  const schemas = discoverSchemas();
+  const docs = discoverDocs(root);
+  const idSet = (list) => new Set(list.map((e) => e.id));
+  const discovered = {
+    commands: idSet(commands),
+    agents: idSet(agents),
+    skills: idSet(skills),
+    hooks: idSet(hooks),
+    mcp_servers: idSet(mcp_servers),
+    scripts: idSet(scripts)
+  };
+  return { commands, skills, agents, hooks, mcp_servers, scripts, schemas, docs, discovered };
+}
+function readManifest(root) {
+  const file = path39.join(root, ".claude-plugin", "plugin.json");
+  const raw = JSON.parse(readFile(file));
+  const manifest = {
+    name: String(raw["name"] ?? ""),
+    version: String(raw["version"] ?? ""),
+    description: String(raw["description"] ?? "")
+  };
+  if (typeof raw["homepage"] === "string") manifest.homepage = raw["homepage"];
+  if (typeof raw["repository"] === "string") manifest.repository = raw["repository"];
+  if (raw["author"] && typeof raw["author"] === "object") {
+    manifest.author = raw["author"];
+  }
+  if (typeof raw["license"] === "string") manifest.license = raw["license"];
+  if (Array.isArray(raw["keywords"])) manifest.keywords = raw["keywords"].map(String);
+  return { manifest, version: manifest.version };
+}
+function buildInventory(root = PLUGIN_ROOT, generatedAt = UNSTAMPED_GENERATED_AT) {
+  const d = discoverSurfaces(root);
+  const { manifest, version } = readManifest(root);
+  const inventory = {
+    schema_version: "guild.inventory.v1",
+    generated_at: generatedAt,
+    plugin_version: version,
+    manifest,
+    commands: d.commands,
+    skills: d.skills,
+    agents: d.agents,
+    hooks: d.hooks,
+    mcp_servers: d.mcp_servers,
+    scripts: d.scripts,
+    schemas: d.schemas,
+    docs: d.docs
+  };
+  const validation = validateInventoryV1(inventory);
+  if (!validation.valid) {
+    throw new Error(
+      "build-inventory: generated inventory FAILED validation:\n  " + validation.errors.join("\n  ")
+    );
+  }
+  const coverage2 = checkCoverage(d.discovered, inventory);
+  if (!coverage2.ok) {
+    throw new Error(
+      "build-inventory: SC-7(a) coverage self-check FAILED (discovery != inventory):\n  " + coverage2.reasons.join("\n  ")
+    );
+  }
+  for (const cat of COVERAGE_ENFORCED_CATEGORIES) {
+    if (d.discovered[cat] === void 0) {
+      throw new Error(`build-inventory: enforced category "${cat}" was not scanned (internal error)`);
+    }
+  }
+  return inventory;
+}
+function serializeInventory(inventory) {
+  return JSON.stringify(inventory, null, 2) + "\n";
+}
+
+// src/domains/distribution/inventory/command-registry.ts
+var path40 = __toESM(require("path"));
+init_kernel();
+init_state();
+var REAL_PLUGIN_ROOT = path40.resolve(__dirname, "../../../..");
+
+// src/domains/distribution/inventory/description-optimizer.ts
+init_state();
+init_state();
+
+// src/domains/distribution/inventory/domain-fold.ts
+init_kernel();
+var DOMAIN_IDS = frozenList([
+  "config",
+  "dispatch",
+  "distribution",
+  "evolve",
+  "kernel",
+  "knowledge",
+  "lifecycle",
+  "review",
+  "security",
+  "state",
+  "teams",
+  "telemetry"
+]);
+var MODULE_TO_DOMAIN = sealMap(
+  [
+    ["kernel", "kernel"],
+    ["state", "state"],
+    ["migrations", "state"],
+    ["workspace", "state"],
+    ["security", "security"],
+    ["config", "config"],
+    ["capability", "config"],
+    ["prompting", "config"],
+    ["lifecycle", "lifecycle"],
+    ["initiatives", "lifecycle"],
+    ["operations", "lifecycle"],
+    ["loops", "lifecycle"],
+    ["intake", "lifecycle"],
+    ["documents", "lifecycle"],
+    ["knowledge", "knowledge"],
+    ["context", "knowledge"],
+    ["learning", "knowledge"],
+    ["teams", "teams"],
+    ["specialists", "teams"],
+    ["templates", "teams"],
+    ["dispatch", "dispatch"],
+    ["communication", "dispatch"],
+    ["review", "review"],
+    ["quality", "review"],
+    ["evolution", "evolve"],
+    ["evals", "evolve"],
+    ["telemetry", "telemetry"],
+    // Manifest-only module: the status dashboard launcher is a producer surface
+    // (KTD66) whose read models belong with run telemetry. T01 proposed it; T12
+    // ratifies it — the module owns host surfaces and no TypeScript of its own.
+    ["dashboard", "telemetry"],
+    ["distribution", "distribution"],
+    ["docs-sync", "distribution"],
+    // Not a domain: the host maps project into src/adapters (KTD1/KTD4). Host
+    // identity (registry, detection, session context, the adapter contracts) is
+    // truth and lives in config; the coverage row follows the declaring file.
+    ["host-runtime", "adapters"]
+  ],
+  "MODULE_TO_DOMAIN"
+);
+
+// src/domains/distribution/inventory/module-resources.ts
+var crypto10 = __toESM(require("node:crypto"));
+var fs27 = __toESM(require("node:fs"));
+var path41 = __toESM(require("node:path"));
+init_kernel();
+function toPosix3(value) {
+  return value.split(path41.sep).join("/");
+}
+function sha2567(content) {
+  return crypto10.createHash("sha256").update(content).digest("hex");
+}
+function categoryEntries(inventory, category) {
+  return inventory[category];
+}
+function skillCompanionFiles(skillDir, rel3 = "", out = []) {
+  for (const e of fs27.readdirSync(path41.join(skillDir, rel3), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
+    const r = rel3 ? `${rel3}/${e.name}` : e.name;
+    if (e.isDirectory()) skillCompanionFiles(skillDir, r, out);
+    else if (e.isFile()) out.push(r);
+  }
+  return out;
+}
+function buildModuleResourcePlan(root = PLUGIN_ROOT) {
+  const inventory = buildInventory(root);
+  const manifests = loadModuleManifests(root);
+  const ownership = validateModuleOwnership(inventory, manifests);
+  if (!ownership.ok) {
+    throw new Error("surface projection requires valid module ownership");
+  }
+  const plans = /* @__PURE__ */ new Map();
+  const manifestById = new Map(manifests.map((manifest) => [manifest.id, manifest]));
+  for (const manifest of manifests) {
+    plans.set(manifest.id, {
+      module_id: manifest.id,
+      entries: []
+    });
+  }
+  const seen = /* @__PURE__ */ new Set();
+  for (const category of OWNED_INVENTORY_CATEGORIES) {
+    for (const entry of categoryEntries(inventory, category)) {
+      const owners = ownersFor(manifests, category, entry.id);
+      if (owners.length !== 1) {
+        throw new Error(`expected exactly one owner for ${category}:${entry.id}; got ${owners.join(",")}`);
+      }
+      const owner = owners[0];
+      if (!manifestById.has(owner)) {
+        throw new Error(`unknown owner ${owner} for ${category}:${entry.id}`);
+      }
+      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
+      const sourceAbs = path41.join(root, entry.source_path);
+      if (!fs27.existsSync(sourceAbs) || !fs27.statSync(sourceAbs).isFile()) {
+        throw new Error(`source for ${category}:${entry.id} is missing or not a file: ${entry.source_path}`);
+      }
+      const content = fs27.readFileSync(sourceAbs);
+      const key = `${owner}:${entry.source_path}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      plans.get(owner).entries.push({
+        category,
+        id: entry.id,
+        source_path: entry.source_path,
+        sha256: sha2567(content)
+      });
+      if (category === "skills") {
+        const skillDir = path41.dirname(sourceAbs);
+        for (const sib of skillCompanionFiles(skillDir)) {
+          if (sib === "SKILL.md" || sib === "SKILL.src.md") continue;
+          if (sib === "evals.json" || sib.endsWith("/evals.json") || sib.endsWith(".evals.json")) continue;
+          const sibAbs = path41.join(skillDir, sib);
+          const sibSourcePath = toPosix3(path41.relative(root, sibAbs));
+          const sibKey = `${owner}:${sibSourcePath}`;
+          if (seen.has(sibKey)) continue;
+          seen.add(sibKey);
+          plans.get(owner).entries.push({
+            category: "skills",
+            id: `${entry.id}/${sib}`,
+            source_path: sibSourcePath,
+            sha256: sha2567(fs27.readFileSync(sibAbs))
+          });
+        }
+      }
+    }
+  }
+  return [...plans.values()].sort((a, b) => a.module_id.localeCompare(b.module_id));
+}
+
+// src/domains/distribution/inventory/skill-source-transform.ts
+var path42 = __toESM(require("node:path"));
+init_kernel();
+init_state();
+var DEFAULT_REGISTRY_PATH = path42.join(
+  path42.resolve(__dirname, "../../../.."),
+  "skill-src",
+  "skill-registry.json"
+);
+var REAL_PLUGIN_ROOT2 = path42.resolve(__dirname, "../../../..");
+var WAVE2_SKILL_IDS = Object.freeze([
+  "brainstorm",
+  "plan",
+  "execute-plan",
+  "review",
+  "diagnose"
+]);
+
+// src/domains/distribution/package/release-package-identity.ts
+init_kernel();
+var import_node_crypto = require("node:crypto");
+var import_node_child_process4 = require("node:child_process");
+var fs28 = __toESM(require("node:fs"));
+var path43 = __toESM(require("node:path"));
+var RELEASE_PACKAGE_IDENTITY_FILE = ".guild-release-identity.json";
+var RELEASE_PACKAGE_IDENTITY_SCHEMA = "guild.release_package_identity.v1";
+var RELEASE_PACKAGE_INSTALL_RECEIPT_FILE = "guild-install-receipt.json";
+var NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE = ".guild-native-claude-package-identity.json";
+var NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA = "guild.native_claude_package_identity.v1";
+var RELEASE_PACKAGE_NAMES = Object.freeze([
+  "agents",
+  "amp",
+  "antigravity",
+  "claude-code",
+  "claude-code-cloud",
+  "cline",
+  "codex",
+  "cursor",
+  "devin",
+  "factory-droid",
+  "gemini",
+  "github-copilot",
+  "goose",
+  "opencode",
+  "pi",
+  "qwen",
+  "rovo-dev"
+]);
+var LOCKED_SCRIPT_RUNTIME_DIGESTS = Object.freeze({
+  "js-yaml": "sha256:e007e4d479d549a08782a6a4e33a5e7ef6b4c6e8bd50a1d5c165eefd8b7a1c7e",
+  argparse: "sha256:0e9075c2cc084f6926b4259cd3d8f0157a78b869d5c38601f21d6dc9ae77d281"
+});
+function sha2568(content) {
+  return (0, import_node_crypto.createHash)("sha256").update(content).digest("hex");
+}
+function physicalRoot(candidate) {
+  if (!path43.isAbsolute(candidate)) throw new Error("release package root is not absolute");
+  const stats = fs28.lstatSync(candidate);
+  if (!stats.isDirectory() || stats.isSymbolicLink()) {
+    throw new Error("release package root is not a physical directory");
+  }
+  return fs28.realpathSync(candidate);
+}
+function readPhysicalFileEntry(filePath, label) {
+  const stats = fs28.lstatSync(filePath);
+  if (!stats.isFile() || stats.isSymbolicLink()) {
+    throw new Error(`${label} is not a physical regular file`);
+  }
+  const descriptor = fs28.openSync(filePath, fs28.constants.O_RDONLY | fs28.constants.O_NOFOLLOW);
+  try {
+    const current = fs28.fstatSync(descriptor);
+    if (!current.isFile()) throw new Error(`${label} changed type`);
+    return { content: fs28.readFileSync(descriptor), mode: current.mode };
+  } finally {
+    fs28.closeSync(descriptor);
+  }
+}
+function readPhysicalFile(filePath, label) {
+  return readPhysicalFileEntry(filePath, label).content;
+}
+function normalizedRelativePath(value) {
+  return value.split(path43.sep).join("/");
+}
+function updateDigestWithFile(digest, relativePath, absolutePath, executableOverride) {
+  const physical = readPhysicalFileEntry(absolutePath, `package file ${relativePath}`);
+  digest.update("file\0");
+  digest.update(normalizedRelativePath(relativePath));
+  digest.update("\0");
+  digest.update(executableOverride ?? (physical.mode & 73) !== 0 ? "1" : "0");
+  digest.update("\0");
+  digest.update(String(physical.content.length));
+  digest.update("\0");
+  digest.update(physical.content);
+  digest.update("\0");
+}
+function isHostManagedPackageMetadata(relativePath) {
+  const normalized = normalizedRelativePath(relativePath);
+  return normalized === ".codex-marketplace-install.json" || normalized === ".in_use" || normalized.startsWith(".in_use/");
+}
+function isDetachedReleaseEvidenceRecord(relativePath) {
+  const normalized = normalizedRelativePath(relativePath);
+  return /^\.guild\/artifacts\/release\/v\d+\.\d+\.\d+\/(?:promotion|conformance|release-basis|scenario-documentation|external-review)\.json$/.test(normalized);
+}
+function assertNoHostManagedMetadataAtEmission(root) {
+  for (const name of [".codex-marketplace-install.json", ".in_use"]) {
+    try {
+      fs28.lstatSync(path43.join(root, name));
+    } catch (error) {
+      if (error.code === "ENOENT") continue;
+      throw error;
+    }
+    throw new Error(`generated package contains reserved host-managed metadata: ${name}`);
+  }
+}
+function computeReleasePackageDigest(packageRoot, options = {}) {
+  const root = physicalRoot(packageRoot);
+  const digest = (0, import_node_crypto.createHash)("sha256");
+  const visit = (directory, relativeDirectory) => {
+    const entries = fs28.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
+    for (const entry of entries) {
+      const relativePath = relativeDirectory ? path43.join(relativeDirectory, entry.name) : entry.name;
+      if (relativePath === RELEASE_PACKAGE_IDENTITY_FILE || relativePath === RELEASE_PACKAGE_INSTALL_RECEIPT_FILE || options.ignoreHostManagedMetadata === true && isHostManagedPackageMetadata(relativePath)) continue;
+      const absolutePath = path43.join(directory, entry.name);
+      const stats = fs28.lstatSync(absolutePath);
+      if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
+        throw new Error(`release package contains a symlink: ${normalizedRelativePath(relativePath)}`);
+      }
+      if (entry.isDirectory() && stats.isDirectory()) {
+        visit(absolutePath, relativePath);
+        continue;
+      }
+      if (!entry.isFile() || !stats.isFile()) {
+        throw new Error(`release package contains a non-regular entry: ${normalizedRelativePath(relativePath)}`);
+      }
+      updateDigestWithFile(digest, relativePath, absolutePath);
+    }
+  };
+  visit(root, "");
+  return `sha256:${digest.digest("hex")}`;
+}
+function computeTrackedNativeClaudePayloadDigest(pluginRoot) {
+  const root = physicalRoot(pluginRoot);
+  const tracked = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "ls-files", "--stage", "-z"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"]
+  }).split("\0").filter(Boolean).map((entry) => {
+    const tab = entry.indexOf("	");
+    const metadata = tab < 0 ? [] : entry.slice(0, tab).split(" ");
+    const relativePath = tab < 0 ? "" : entry.slice(tab + 1);
+    const mode = metadata[0];
+    const stage = metadata[2];
+    if (mode !== "100644" && mode !== "100755" || stage !== "0" || relativePath.length === 0) {
+      throw new Error(`native Claude tracked entry is not a regular stage-0 file: ${entry}`);
+    }
+    return { relativePath, executable: mode === "100755" };
+  }).filter(({ relativePath }) => {
+    const normalized = normalizedRelativePath(relativePath);
+    return normalized !== NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE && !isDetachedReleaseEvidenceRecord(normalized);
+  }).sort((left, right) => left.relativePath < right.relativePath ? -1 : left.relativePath > right.relativePath ? 1 : 0);
+  if (tracked.length === 0) throw new Error("native Claude payload has no tracked files");
+  const digest = (0, import_node_crypto.createHash)("sha256");
+  for (const { relativePath, executable } of tracked) {
+    if (path43.isAbsolute(relativePath) || relativePath.split(path43.sep).includes("..")) {
+      throw new Error(`native Claude tracked path is unsafe: ${relativePath}`);
+    }
+    updateDigestWithFile(digest, relativePath, path43.join(root, relativePath), executable);
+  }
+  return `sha256:${digest.digest("hex")}`;
+}
+function computePhysicalNativeClaudePayloadDigest(packageRoot) {
+  const root = physicalRoot(packageRoot);
+  const digest = (0, import_node_crypto.createHash)("sha256");
+  const files = [];
+  const visit = (directory, relativeDirectory) => {
+    const entries = fs28.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
+    for (const entry of entries) {
+      const relativePath = relativeDirectory ? path43.join(relativeDirectory, entry.name) : entry.name;
+      const normalized = normalizedRelativePath(relativePath);
+      if (normalized === NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE || normalized === RELEASE_PACKAGE_INSTALL_RECEIPT_FILE || normalized === ".codex-marketplace-install.json" || normalized === ".in_use" || normalized.startsWith(".in_use/")) continue;
+      const absolutePath = path43.join(directory, entry.name);
+      const stats = fs28.lstatSync(absolutePath);
+      if (isDetachedReleaseEvidenceRecord(normalized)) {
+        if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
+          throw new Error(`detached release-evidence record is a symlink: ${normalized}`);
+        }
+        if (!entry.isFile() || !stats.isFile()) {
+          throw new Error(`detached release-evidence record is not a regular file: ${normalized}`);
+        }
+        const descriptor = fs28.openSync(
+          absolutePath,
+          fs28.constants.O_RDONLY | fs28.constants.O_NOFOLLOW | fs28.constants.O_NONBLOCK
+        );
+        try {
+          if (!fs28.fstatSync(descriptor).isFile()) {
+            throw new Error(`detached release-evidence record is not a regular file: ${normalized}`);
+          }
+        } finally {
+          fs28.closeSync(descriptor);
+        }
+        continue;
+      }
+      if (normalized === ".git") {
+        if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
+          throw new Error("native Claude package root .git metadata is not physical");
+        }
+        if (entry.isDirectory() && stats.isDirectory()) continue;
+        if (entry.isFile() && stats.isFile()) {
+          const pointer = fs28.readFileSync(absolutePath, "utf8").match(/^gitdir:\s*(.+?)\s*$/);
+          if (!pointer) {
+            throw new Error("native Claude package root .git metadata is not a valid worktree pointer");
+          }
+          const pointerPath = path43.resolve(root, pointer[1]);
+          const pointerStats = fs28.lstatSync(pointerPath);
+          if (pointerStats.isSymbolicLink() || !pointerStats.isDirectory()) {
+            throw new Error("native Claude package root .git worktree target is not a physical directory");
+          }
+          continue;
+        }
+        throw new Error("native Claude package root .git metadata is not physical");
+      }
+      if (normalized === "scripts/node_modules") {
+        assertLockedNativeScriptRuntimeClosure(root);
+        continue;
+      }
+      if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
+        throw new Error(`native Claude package contains a symlink: ${normalized}`);
+      }
+      if (entry.isDirectory() && stats.isDirectory()) {
+        visit(absolutePath, relativePath);
+        continue;
+      }
+      if (!entry.isFile() || !stats.isFile()) {
+        throw new Error(`native Claude package contains a non-regular entry: ${normalized}`);
+      }
+      files.push({ relativePath, absolutePath });
+    }
+  };
+  visit(root, "");
+  for (const file of files.sort((left, right) => left.relativePath < right.relativePath ? -1 : left.relativePath > right.relativePath ? 1 : 0)) {
+    updateDigestWithFile(digest, file.relativePath, file.absolutePath);
+  }
+  return `sha256:${digest.digest("hex")}`;
+}
+function parseNativeClaudeIdentity(raw) {
+  const parsed = JSON.parse(raw.toString("utf8"));
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("native Claude package identity is not an object");
+  }
+  const record = parsed;
+  if (JSON.stringify(Object.keys(record).sort()) !== JSON.stringify(["payload_digest", "release_version", "schema_version"]) || record["schema_version"] !== NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA || typeof record["release_version"] !== "string" || record["release_version"].length === 0 || typeof record["payload_digest"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["payload_digest"])) {
+    throw new Error("native Claude package identity has an invalid shape");
+  }
+  return {
+    schema_version: NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA,
+    release_version: record["release_version"],
+    payload_digest: record["payload_digest"]
+  };
+}
+function writeNativeClaudePackageIdentity(pluginRoot, releaseVersion) {
+  if (releaseVersion.length === 0) throw new Error("native Claude release version is empty");
+  const root = physicalRoot(pluginRoot);
+  const identity = {
+    schema_version: NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA,
+    release_version: releaseVersion,
+    payload_digest: computeTrackedNativeClaudePayloadDigest(root)
+  };
+  fs28.writeFileSync(
+    path43.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
+    `${JSON.stringify(identity, null, 2)}
+`,
+    { mode: 420 }
+  );
+  return identity;
+}
+function assertNativeClaudePackageIdentityCurrent(pluginRoot, releaseVersion) {
+  const root = physicalRoot(pluginRoot);
+  const identity = parseNativeClaudeIdentity(readPhysicalFile(
+    path43.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
+    "native Claude package identity"
+  ));
+  if (identity.release_version !== releaseVersion) {
+    throw new Error("native Claude package identity version is stale");
+  }
+  if (identity.payload_digest !== computeTrackedNativeClaudePayloadDigest(root)) {
+    throw new Error("native Claude package identity payload digest is stale");
+  }
+  return identity;
+}
+function readVerifiedNativeClaudePackageIdentity(packageRoot) {
+  const root = physicalRoot(packageRoot);
+  const identity = parseNativeClaudeIdentity(readPhysicalFile(
+    path43.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
+    "native Claude package identity"
+  ));
+  if (computePhysicalNativeClaudePayloadDigest(root) !== identity.payload_digest) {
+    throw new Error("native Claude complete payload digest differs");
+  }
+  if (manifestVersion(root, "claude-code") !== identity.release_version) {
+    throw new Error("native Claude manifest version does not match package identity");
+  }
+  return identity;
+}
+function assertLockedScriptRuntimeDependencies(pluginRoot) {
+  const root = physicalRoot(pluginRoot);
+  for (const [dependency, expectedDigest] of Object.entries(LOCKED_SCRIPT_RUNTIME_DIGESTS)) {
+    const dependencyRoot = path43.join(root, "scripts", "node_modules", dependency);
+    let actualDigest;
+    try {
+      actualDigest = computeReleasePackageDigest(dependencyRoot);
+    } catch (error) {
+      throw new Error(`locked script runtime dependency cannot be verified for ${dependency}: ${String(error)}`);
+    }
+    if (actualDigest !== expectedDigest) {
+      throw new Error(`locked script runtime dependency digest differs for ${dependency}`);
+    }
+  }
+}
+function canonicalJson5(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson5).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.entries(value).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([key, child]) => `${JSON.stringify(key)}:${canonicalJson5(child)}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+function parsePhysicalJson(filePath, label) {
+  let parsed;
+  try {
+    parsed = JSON.parse(readPhysicalFile(filePath, label).toString("utf8"));
+  } catch (error) {
+    throw new Error(`${label} is invalid: ${String(error)}`);
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(`${label} is not an object`);
+  }
+  return parsed;
+}
+function assertLockedNativeScriptRuntimeClosure(pluginRoot) {
+  const root = physicalRoot(pluginRoot);
+  const nodeModules = path43.join(root, "scripts", "node_modules");
+  const nodeModulesStats = fs28.lstatSync(nodeModules);
+  if (nodeModulesStats.isSymbolicLink() || !nodeModulesStats.isDirectory()) {
+    throw new Error("locked native script runtime root is not a physical directory");
+  }
+  const expectedRootEntries = [".bin", ".package-lock.json", ...Object.keys(LOCKED_SCRIPT_RUNTIME_DIGESTS)].sort();
+  const actualRootEntries = fs28.readdirSync(nodeModules).sort();
+  if (canonicalJson5(actualRootEntries) !== canonicalJson5(expectedRootEntries)) {
+    throw new Error("locked native script runtime contains an unexpected or missing root entry");
+  }
+  assertLockedScriptRuntimeDependencies(root);
+  const sourceLock = parsePhysicalJson(
+    path43.join(root, "scripts", "package-lock.json"),
+    "tracked scripts package lock"
+  );
+  const installedLock = parsePhysicalJson(
+    path43.join(nodeModules, ".package-lock.json"),
+    "installed scripts package lock"
+  );
+  const expectedLockKeys = ["lockfileVersion", "name", "packages", "requires"].sort();
+  if (canonicalJson5(Object.keys(installedLock).sort()) !== canonicalJson5(expectedLockKeys)) {
+    throw new Error("installed scripts package lock has an invalid shape");
+  }
+  const sourcePackages = sourceLock["packages"];
+  const installedPackages = installedLock["packages"];
+  if (sourceLock["name"] !== installedLock["name"] || sourceLock["lockfileVersion"] !== installedLock["lockfileVersion"] || sourceLock["requires"] !== installedLock["requires"] || sourcePackages === null || typeof sourcePackages !== "object" || Array.isArray(sourcePackages) || installedPackages === null || typeof installedPackages !== "object" || Array.isArray(installedPackages)) {
+    throw new Error("installed scripts package lock differs from the tracked lock metadata");
+  }
+  const expectedPackages = Object.fromEntries(
+    Object.keys(LOCKED_SCRIPT_RUNTIME_DIGESTS).sort().map((dependency) => {
+      const packagePath = `node_modules/${dependency}`;
+      const entry = sourcePackages[packagePath];
+      if (entry === void 0) {
+        throw new Error(`tracked scripts package lock is missing ${dependency}`);
+      }
+      return [packagePath, entry];
+    })
+  );
+  if (canonicalJson5(installedPackages) !== canonicalJson5(expectedPackages)) {
+    throw new Error("installed scripts package lock is not the exact production projection");
+  }
+  const binRoot = path43.join(nodeModules, ".bin");
+  const binStats = fs28.lstatSync(binRoot);
+  if (binStats.isSymbolicLink() || !binStats.isDirectory()) {
+    throw new Error("locked native script runtime .bin is not a physical directory");
+  }
+  const binEntries = fs28.readdirSync(binRoot);
+  if (binEntries.length !== 1 || binEntries[0] !== "js-yaml") {
+    throw new Error("locked native script runtime .bin contains an unexpected or missing entry");
+  }
+  const shimPath = path43.join(binRoot, "js-yaml");
+  const shimStats = fs28.lstatSync(shimPath);
+  if (!shimStats.isSymbolicLink() || fs28.readlinkSync(shimPath) !== "../js-yaml/bin/js-yaml.js") {
+    throw new Error("locked native script runtime js-yaml shim is invalid");
+  }
+  const shimTarget = path43.resolve(binRoot, fs28.readlinkSync(shimPath));
+  const expectedTarget = path43.join(nodeModules, "js-yaml", "bin", "js-yaml.js");
+  if (shimTarget !== expectedTarget) {
+    throw new Error("locked native script runtime js-yaml shim escapes its verified dependency");
+  }
+  readPhysicalFile(expectedTarget, "locked native script runtime js-yaml target");
+}
+function computeReleaseIdentityId(releaseVersion, packageDigests, sourceCommit2 = null, nativeClaudePayloadDigest = null) {
+  const releaseAnchors = {
+    "claude-code": packageDigests["claude-code"],
+    codex: packageDigests["codex"]
+  };
+  if (!/^sha256:[a-f0-9]{64}$/.test(releaseAnchors["claude-code"] ?? "") || !/^sha256:[a-f0-9]{64}$/.test(releaseAnchors.codex ?? "")) {
+    throw new Error("release identity requires deterministic Claude and Codex anchors");
+  }
+  return `sha256:${sha2568(JSON.stringify({
+    release_version: releaseVersion,
+    release_anchors: releaseAnchors,
+    source_commit: sourceCommit2,
+    native_claude_payload_digest: nativeClaudePayloadDigest
+  }))}`;
+}
+function manifestVersion(root, packageName) {
+  const jsonManifestByPackage = {
+    "claude-code": path43.join(".claude-plugin", "plugin.json"),
+    codex: path43.join(".codex-plugin", "plugin.json"),
+    pi: "pi-manifest.json",
+    antigravity: "plugin.json",
+    cursor: "cursor-manifest.json",
+    "github-copilot": "github-copilot-manifest.json",
+    opencode: "opencode-manifest.json",
+    "rovo-dev": "rovo-dev-manifest.json",
+    "claude-code-cloud": path43.join(".claude-plugin", "plugin.json"),
+    gemini: "gemini-extension.json",
+    qwen: "qwen-extension.json",
+    "factory-droid": path43.join(".factory-plugin", "plugin.json"),
+    goose: "plugin.json",
+    cline: "cline-manifest.json",
+    amp: "amp-manifest.json",
+    devin: "devin-manifest.json"
+  };
+  const manifestPath = jsonManifestByPackage[packageName];
+  if (manifestPath !== void 0) {
+    const parsed = JSON.parse(
+      readPhysicalFile(path43.join(root, manifestPath), `${packageName} package manifest`).toString("utf8")
+    );
+    const version = parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed["version"] : void 0;
+    if (typeof version !== "string" || version.length === 0) {
+      throw new Error(`${packageName} package manifest has no version`);
+    }
+    return version;
+  }
+  const agents = readPhysicalFile(path43.join(root, "AGENTS.md"), "agents package manifest").toString("utf8");
+  const matches = [...agents.matchAll(/<!-- rendered_at: [^\n]* · source_version: ([^\s]+) -->/g)];
+  if (matches.length !== 1 || !matches[0][1]) {
+    throw new Error("agents package manifest has no unique source version");
+  }
+  return matches[0][1];
+}
+function assertKnownPackageName(value) {
+  if (!RELEASE_PACKAGE_NAMES.includes(value)) {
+    throw new Error(`unknown release package name: ${value}`);
+  }
+}
+function assertManifestMatchesIdentity(root, packageName, releaseVersion) {
+  if (manifestVersion(root, packageName) !== releaseVersion) {
+    throw new Error(`${packageName} manifest version does not match release identity`);
+  }
+}
+function writeReleasePackageIdentitySet(releaseVersion, packageRoots, sourceCommit2 = null, nativeClaudePayloadDigest = "") {
+  if (releaseVersion.length === 0) throw new Error("release version is empty");
+  if (sourceCommit2 !== null && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(sourceCommit2)) {
+    throw new Error("release identity source commit is invalid");
+  }
+  if (!/^sha256:[a-f0-9]{64}$/.test(nativeClaudePayloadDigest)) {
+    throw new Error("release identity native Claude payload digest is invalid");
+  }
+  const sortedRoots = Object.entries(packageRoots).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+  const suppliedNames = sortedRoots.map(([packageName]) => packageName);
+  if (JSON.stringify(suppliedNames) !== JSON.stringify([...RELEASE_PACKAGE_NAMES])) {
+    throw new Error("release identity requires the exact generated package set");
+  }
+  const packageDigests = {};
+  for (const [packageName, packageRoot] of sortedRoots) {
+    assertKnownPackageName(packageName);
+    const root = physicalRoot(packageRoot);
+    assertManifestMatchesIdentity(root, packageName, releaseVersion);
+    assertNoHostManagedMetadataAtEmission(root);
+    packageDigests[packageName] = computeReleasePackageDigest(root, {
+      ignoreHostManagedMetadata: true
+    });
+  }
+  const releaseId = computeReleaseIdentityId(
+    releaseVersion,
+    packageDigests,
+    sourceCommit2,
+    nativeClaudePayloadDigest
+  );
+  const emitted = {};
+  for (const [packageName, packageRoot] of sortedRoots) {
+    assertKnownPackageName(packageName);
+    const identity = {
+      schema_version: RELEASE_PACKAGE_IDENTITY_SCHEMA,
+      release_version: releaseVersion,
+      release_id: releaseId,
+      source_commit: sourceCommit2,
+      current_package: packageName,
+      package_digests: packageDigests,
+      native_claude_payload_digest: nativeClaudePayloadDigest
+    };
+    fs28.writeFileSync(
+      path43.join(packageRoot, RELEASE_PACKAGE_IDENTITY_FILE),
+      `${JSON.stringify(identity, null, 2)}
+`,
+      { mode: 420 }
+    );
+    emitted[packageName] = identity;
+  }
+  return emitted;
+}
+function parseIdentity(raw) {
+  const parsed = JSON.parse(raw.toString("utf8"));
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("release package identity is not an object");
+  }
+  const record = parsed;
+  const keys = Object.keys(record).sort();
+  const expectedKeys = [
+    "current_package",
+    "native_claude_payload_digest",
+    "package_digests",
+    "release_id",
+    "release_version",
+    "schema_version",
+    "source_commit"
+  ].sort();
+  if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) {
+    throw new Error("release package identity has an invalid shape");
+  }
+  const currentPackage = record["current_package"];
+  const packageDigests = record["package_digests"];
+  if (record["schema_version"] !== RELEASE_PACKAGE_IDENTITY_SCHEMA || typeof record["release_version"] !== "string" || record["release_version"].length === 0 || typeof record["release_id"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["release_id"]) || !(record["source_commit"] === null || typeof record["source_commit"] === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(record["source_commit"])) || typeof record["native_claude_payload_digest"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["native_claude_payload_digest"]) || typeof currentPackage !== "string" || packageDigests === null || typeof packageDigests !== "object" || Array.isArray(packageDigests)) {
+    throw new Error("release package identity has invalid fields");
+  }
+  assertKnownPackageName(currentPackage);
+  const digests = packageDigests;
+  const normalizedDigests = {};
+  for (const [packageName, digest] of Object.entries(digests)) {
+    assertKnownPackageName(packageName);
+    if (typeof digest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(digest)) {
+      throw new Error(`release package identity has an invalid digest for ${packageName}`);
+    }
+    normalizedDigests[packageName] = digest;
+  }
+  if (JSON.stringify(Object.keys(normalizedDigests).sort()) !== JSON.stringify([...RELEASE_PACKAGE_NAMES])) {
+    throw new Error("release package identity does not bind the exact generated package set");
+  }
+  const identity = {
+    schema_version: RELEASE_PACKAGE_IDENTITY_SCHEMA,
+    release_version: record["release_version"],
+    release_id: record["release_id"],
+    source_commit: record["source_commit"],
+    current_package: currentPackage,
+    package_digests: normalizedDigests,
+    native_claude_payload_digest: record["native_claude_payload_digest"]
+  };
+  if (computeReleaseIdentityId(
+    identity.release_version,
+    identity.package_digests,
+    identity.source_commit,
+    identity.native_claude_payload_digest
+  ) !== identity.release_id) {
+    throw new Error("release package identity digest map does not match release id");
+  }
+  return identity;
+}
+function readVerifiedReleasePackageIdentity(packageRoot) {
+  const root = physicalRoot(packageRoot);
+  const rawIdentity = readPhysicalFile(
+    path43.join(root, RELEASE_PACKAGE_IDENTITY_FILE),
+    "release package identity"
+  );
+  if (rawIdentity.length > 64 * 1024) {
+    throw new Error("release package identity exceeds 64 KiB");
+  }
+  const identity = parseIdentity(rawIdentity);
+  const expectedDigest = identity.package_digests[identity.current_package];
+  if (computeReleasePackageDigest(root, { ignoreHostManagedMetadata: true }) !== expectedDigest) {
+    throw new Error(`complete package digest differs for ${identity.current_package}`);
+  }
+  assertManifestMatchesIdentity(root, identity.current_package, identity.release_version);
+  return identity;
+}
+providePackageIdentityPort({ readVerifiedReleasePackageIdentity, readVerifiedNativeClaudePackageIdentity });
+
+// src/domains/distribution/package/installer-expectations.ts
+init_kernel();
+init_state();
 var DOCUMENTED_HOSTS = Object.freeze(["kiro", "qoder", "trae"]);
 var SLICE3_HOSTS = Object.freeze([
   "gemini-cli",
@@ -29134,7 +29475,7 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "OpenCode (opencode) \u2014 dry-run",
-      "would copy: <root>/dist/opencode -> <home>/.guild/packages/stable/opencode",
+      `would copy: <root>/dist/opencode -> <home>/${GUILD_DIR_NAME}/packages/stable/opencode`,
       "opencode/plugins/guild.js",
       "Guild Stack installed into OpenCode (plugin ",
       "result: opencode PASS dry-run"
@@ -29145,7 +29486,7 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "Cursor (cursor) \u2014 dry-run",
-      "would copy: <root>/dist/cursor -> <home>/.guild/packages/stable/cursor",
+      `would copy: <root>/dist/cursor -> <home>/${GUILD_DIR_NAME}/packages/stable/cursor`,
       "would write: <home>/.cursor/hooks.json",
       "Guild Stack installed into Cursor (hooks <home>/.cursor/hooks.json",
       "result: cursor PASS dry-run"
@@ -29167,9 +29508,9 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "GitHub Copilot CLI (github-copilot) \u2014 dry-run",
-      "would copy: <root>/dist/github-copilot -> <home>/.guild/packages/stable/github-copilot",
+      `would copy: <root>/dist/github-copilot -> <home>/${GUILD_DIR_NAME}/packages/stable/github-copilot`,
       "would run: copilot plugin marketplace remove guild || true",
-      "would run: copilot plugin marketplace add <home>/.guild/packages/stable/github-copilot",
+      `would run: copilot plugin marketplace add <home>/${GUILD_DIR_NAME}/packages/stable/github-copilot`,
       "would run: copilot plugin install guild@guild",
       "Guild Stack installed into GitHub Copilot CLI (plugin guild@guild",
       "result: github-copilot PASS dry-run"
@@ -29191,9 +29532,9 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "Gemini CLI (gemini-cli) \u2014 dry-run",
-      "would copy: <root>/dist/gemini -> <home>/.guild/packages/stable/gemini",
+      `would copy: <root>/dist/gemini -> <home>/${GUILD_DIR_NAME}/packages/stable/gemini`,
       "would run: gemini extensions uninstall guild || true",
-      "would run: gemini extensions install <home>/.guild/packages/stable/gemini --consent",
+      `would run: gemini extensions install <home>/${GUILD_DIR_NAME}/packages/stable/gemini --consent`,
       "would run: gemini extensions list",
       "Guild Stack installed into Gemini CLI as the extension guild.",
       "result: gemini-cli PASS dry-run"
@@ -29204,9 +29545,9 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "Qwen Code (qwen-code) \u2014 dry-run",
-      "would copy: <root>/dist/qwen -> <home>/.guild/packages/stable/qwen",
+      `would copy: <root>/dist/qwen -> <home>/${GUILD_DIR_NAME}/packages/stable/qwen`,
       "would run: qwen extensions uninstall guild || true",
-      "would run: qwen extensions install <home>/.guild/packages/stable/qwen --consent",
+      `would run: qwen extensions install <home>/${GUILD_DIR_NAME}/packages/stable/qwen --consent`,
       "would run: qwen extensions list",
       "Guild Stack installed into Qwen Code as the extension guild.",
       "result: qwen-code PASS dry-run"
@@ -29217,7 +29558,7 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "Devin Desktop (devin-desktop) \u2014 dry-run",
-      "would copy: <root>/dist/devin -> <home>/.guild/packages/stable/devin",
+      `would copy: <root>/dist/devin -> <home>/${GUILD_DIR_NAME}/packages/stable/devin`,
       "would edit in place: <home>/.config/devin/config.json#hooks",
       "Guild Stack installed into Devin Desktop (hooks in <home>/.config/devin/config.json",
       "result: devin-desktop PASS dry-run"
@@ -29228,9 +29569,9 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "Factory Droid (factory-droid) \u2014 dry-run",
-      "would copy: <root>/dist/factory-droid -> <home>/.guild/packages/stable/factory-droid/guild",
+      `would copy: <root>/dist/factory-droid -> <home>/${GUILD_DIR_NAME}/packages/stable/factory-droid/guild`,
       "would run: droid plugin marketplace remove guild || true",
-      "would run: droid plugin marketplace add <home>/.guild/packages/stable/factory-droid/guild",
+      `would run: droid plugin marketplace add <home>/${GUILD_DIR_NAME}/packages/stable/factory-droid/guild`,
       "would run: droid plugin install guild@guild --scope user",
       "Guild Stack installed into Factory Droid (plugin guild@guild",
       "result: factory-droid PASS dry-run"
@@ -29241,7 +29582,7 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "Cline (cline) \u2014 dry-run",
-      "would copy: <root>/dist/cline -> <home>/.guild/packages/stable/cline",
+      `would copy: <root>/dist/cline -> <home>/${GUILD_DIR_NAME}/packages/stable/cline`,
       "would write: <home>/.cline/plugins/guild.js",
       "Guild Stack installed into Cline (plugin <home>/.cline/plugins/guild.js",
       "result: cline PASS dry-run"
@@ -29252,7 +29593,7 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     snippets: [
       RENDER_SNIPPET,
       "Amp (amp) \u2014 dry-run",
-      "would copy: <root>/dist/amp -> <home>/.guild/packages/stable/amp",
+      `would copy: <root>/dist/amp -> <home>/${GUILD_DIR_NAME}/packages/stable/amp`,
       "amp/plugins/guild.js",
       "Guild Stack installed into Amp (plugin ",
       "result: amp PASS dry-run"
@@ -29279,1073 +29620,366 @@ var INSTALLER_HOST_EXPECTATIONS = deepFreeze([
     ]
   }
 ]);
-var PACKAGE_RUNNERS = deepFreeze(["npx", "tsx", "npm"]);
 
-// src/domains/distribution/check-command-coverage.ts
-var fs28 = __toESM(require("fs"));
-var path42 = __toESM(require("path"));
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// scripts/package/per-host-packaging.ts
+var path44 = __toESM(require("node:path"));
+function commandNameFromPath(commandPath) {
+  const base = commandPath.split("/").pop() ?? commandPath;
+  return base.replace(/\.md$/i, "");
 }
-var TOKEN_START = "(?<![A-Za-z0-9-])";
-var TOKEN_END = "(?![A-Za-z0-9-])";
-function isTokenCovered(token, knowledgeText) {
-  const t = escapeRegex(token);
-  const namespaced = new RegExp(`${TOKEN_START}guild:${t}${TOKEN_END}`);
-  const fileRef2 = new RegExp(`${TOKEN_START}commands/${t}\\.md${TOKEN_END}`);
-  return namespaced.test(knowledgeText) || fileRef2.test(knowledgeText);
-}
-function evaluateCommandCoverage(commandTokens, knowledgeText) {
-  const covered = [];
-  const uncovered = [];
-  for (const token of commandTokens) {
-    if (isTokenCovered(token, knowledgeText)) covered.push(token);
-    else uncovered.push(token);
-  }
-  uncovered.sort();
-  return { covered, uncovered };
-}
-function collectCommandTokens(commandsDir) {
-  const entries = fs28.readdirSync(commandsDir, { withFileTypes: true });
-  return entries.filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => e.name.slice(0, -".md".length)).sort();
-}
-var KNOWLEDGE_EXTENSIONS = [".md", ".html", ".htm"];
-var NAMED_ENTITIES = {
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  amp: "&",
-  colon: ":",
-  semi: ";",
-  sol: "/",
-  bsol: "\\",
-  period: ".",
-  comma: ",",
-  num: "#",
-  excl: "!",
-  quest: "?",
-  lpar: "(",
-  rpar: ")",
-  lsqb: "[",
-  rsqb: "]",
-  lcub: "{",
-  rcub: "}",
-  commat: "@",
-  ast: "*",
-  plus: "+",
-  equals: "=",
-  verbar: "|",
-  lowbar: "_",
-  grave: "`",
-  tilde: "~",
-  dollar: "$",
-  percnt: "%",
-  // HTML defines these four legacy UPPERCASE forms. They are listed explicitly because the
-  // lookup is case-SENSITIVE — see `decodeEntities`.
-  LT: "<",
-  GT: ">",
-  QUOT: '"',
-  AMP: "&"
-};
-function decodeEntities(s) {
-  return s.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z]+));/g, (whole, dec, hex2, name) => {
-    if (dec !== void 0) return safeFromCodePoint(Number(dec), whole);
-    if (hex2 !== void 0) return safeFromCodePoint(parseInt(hex2, 16), whole);
-    const named = NAMED_ENTITIES[String(name)];
-    return named ?? whole;
+function remapSkillDirsToPackageRoot(skillDirs, agentsSkillRoot) {
+  return skillDirs.map((dir) => {
+    const under = dir.replace(/^\.\/skills\//, "").replace(/\/$/, "");
+    return `${agentsSkillRoot}/${under}/`;
   });
 }
-function safeFromCodePoint(code, fallback) {
-  if (!Number.isFinite(code) || code < 0 || code > 1114111) return fallback;
-  try {
-    return String.fromCodePoint(code);
-  } catch {
-    return fallback;
+function degradedCommandNames(manifest, unsupported) {
+  const commands = (manifest.commands ?? []).map((cmdPath) => ({
+    name: commandNameFromPath(cmdPath)
+  }));
+  if (commands.length > 0) {
+    unsupported.push({
+      field: "commands[].source_path",
+      reason: "commands/*.md prompt bodies are a Claude-Code-only artifact and are not packaged for this host; Guild's phase verbs are dispatched by reading the bundled skill tree instead (see AGENTS.md)."
+    });
   }
+  return commands;
 }
-function htmlToText(html) {
-  const out = [];
-  let i = 0;
-  const n = html.length;
-  while (i < n) {
-    const lt = html.indexOf("<", i);
-    if (lt === -1) {
-      out.push(html.slice(i));
-      break;
-    }
-    out.push(html.slice(i, lt));
-    const next = html[lt + 1];
-    if (next === void 0 || !/[a-zA-Z!/?]/.test(next)) {
-      out.push("<");
-      i = lt + 1;
-      continue;
-    }
-    if (html.startsWith("<!--", lt)) {
-      const end = html.indexOf("-->", lt + 4);
-      i = end === -1 ? n : end + 3;
-      out.push(" ");
-      continue;
-    }
-    if (html.startsWith("<![CDATA[", lt)) {
-      const end = html.indexOf("]]>", lt + 9);
-      i = end === -1 ? n : end + 3;
-      out.push(" ");
-      continue;
-    }
-    const raw = /^<(script|style|noscript|iframe|noembed|noframes)(?=[\t\n\f\r />])/i.exec(
-      html.slice(lt, lt + 10)
-    );
-    if (raw) {
-      const close = findRawTextClose(html, scanTagEnd(html, lt), raw[1]);
-      i = close === -1 ? n : close;
-      out.push(" ");
-      continue;
-    }
-    if (/^<template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 10))) {
-      i = skipTemplate(html, lt);
-      out.push(" ");
-      continue;
-    }
-    i = scanTagEnd(html, lt);
-    out.push(" ");
-  }
-  return decodeEntities(out.join(""));
-}
-var HTML_SPACE = "\\t\\n\\f\\r ";
-function findRawTextClose(html, from, name) {
-  const marker = new RegExp(`</${name}(?=[${HTML_SPACE}/>])`, "i");
-  const m = marker.exec(html.slice(from));
-  return m ? scanTagEnd(html, from + m.index) : -1;
-}
-function scanTagEnd(html, start) {
-  let quote = null;
-  for (let j = start + 1; j < html.length; j++) {
-    const c = html[j];
-    if (quote) {
-      if (c === quote) quote = null;
-    } else if (c === '"' || c === "'") {
-      quote = c;
-    } else if (c === ">") {
-      return j + 1;
-    }
-  }
-  return html.length;
-}
-function skipTemplate(html, start) {
-  let depth = 1;
-  let i = scanTagEnd(html, start);
-  while (i < html.length) {
-    const lt = html.indexOf("<", i);
-    if (lt === -1) return html.length;
-    const next = html[lt + 1];
-    if (next === void 0 || !/[a-zA-Z!/?]/.test(next)) {
-      i = lt + 1;
-      continue;
-    }
-    if (html.startsWith("<!--", lt)) {
-      const end2 = html.indexOf("-->", lt + 4);
-      if (end2 === -1) return html.length;
-      i = end2 + 3;
-      continue;
-    }
-    if (/^<plaintext(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 11))) return html.length;
-    const raw = /^<(script|style|textarea|title|iframe|noembed|noframes|noscript|xmp)(?=[\t\n\f\r />])/i.exec(
-      html.slice(lt, lt + 11)
-    );
-    if (raw) {
-      const close = findRawTextClose(html, scanTagEnd(html, lt), raw[1]);
-      if (close === -1) return html.length;
-      i = close;
-      continue;
-    }
-    const end = scanTagEnd(html, lt);
-    if (/^<template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 10))) depth++;
-    else if (/^<\/template(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 11)) && --depth === 0) return end;
-    i = end;
-  }
-  return html.length;
-}
-function gatherKnowledgeText(knowledgeDir2) {
-  const parts = [];
-  const walk = (dir) => {
-    for (const e of fs28.readdirSync(dir, { withFileTypes: true })) {
-      const abs = path42.join(dir, e.name);
-      if (e.isDirectory()) {
-        walk(abs);
-        continue;
-      }
-      if (!e.isFile()) continue;
-      const lower = e.name.toLowerCase();
-      if (!KNOWLEDGE_EXTENSIONS.some((ext) => lower.endsWith(ext))) continue;
-      const raw = fs28.readFileSync(abs, "utf8");
-      parts.push(lower.endsWith(".md") ? raw : htmlToText(raw));
+function renderCodexPluginJson(manifest, opts) {
+  void opts;
+  const result2 = {
+    name: manifest.name,
+    version: manifest.version,
+    description: manifest.description,
+    skills: "./.agents/skills/",
+    hooks: "./hooks/codex-hooks.json",
+    interface: {
+      displayName: "Guild Stack",
+      shortDescription: "Specialist agent teams for Codex",
+      longDescription: manifest.description,
+      ...manifest.author?.name ? { developerName: manifest.author.name } : {},
+      category: "Developer Tools",
+      capabilities: ["Read", "Write"],
+      ...manifest.homepage ? { websiteURL: manifest.homepage } : {},
+      defaultPrompt: [
+        "Run a Guild planning pass for this task",
+        "Review this implementation with Guild"
+      ],
+      brandColor: "#202A44"
     }
   };
-  walk(knowledgeDir2);
-  return parts.join("\n");
-}
-function parseArgs4(argv) {
-  let commandsDir;
-  let knowledgeDir2;
-  let warn = false;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--commands-dir" && argv[i + 1]) commandsDir = argv[++i];
-    else if (a.startsWith("--commands-dir=")) commandsDir = a.slice("--commands-dir=".length);
-    else if (a === "--knowledge-dir" && argv[i + 1]) knowledgeDir2 = argv[++i];
-    else if (a.startsWith("--knowledge-dir=")) knowledgeDir2 = a.slice("--knowledge-dir=".length);
-    else if (a === "--warn") warn = true;
-  }
-  return { commandsDir, knowledgeDir: knowledgeDir2, warn };
-}
-function main2(argv) {
-  const { commandsDir, knowledgeDir: knowledgeDir2, warn } = parseArgs4(argv);
-  if (!commandsDir || !knowledgeDir2) {
-    process.stderr.write(
-      "[command-coverage] ERROR: --commands-dir and --knowledge-dir are required\n"
-    );
-    return 2;
-  }
-  if (!fs28.existsSync(commandsDir) || !fs28.statSync(commandsDir).isDirectory()) {
-    process.stderr.write(`[command-coverage] ERROR: commands dir not found: ${commandsDir}
-`);
-    return 2;
-  }
-  if (!fs28.existsSync(knowledgeDir2) || !fs28.statSync(knowledgeDir2).isDirectory()) {
-    process.stderr.write(`[command-coverage] ERROR: knowledge dir not found: ${knowledgeDir2}
-`);
-    return 2;
-  }
-  const tokens = collectCommandTokens(commandsDir);
-  const knowledgeText = gatherKnowledgeText(knowledgeDir2);
-  const { covered, uncovered } = evaluateCommandCoverage(tokens, knowledgeText);
-  if (uncovered.length === 0) {
-    process.stdout.write(
-      `[command-coverage] OK \u2014 all ${covered.length} commands covered in the root reference docs
-`
-    );
-    return 0;
-  }
-  process.stdout.write(
-    `[command-coverage] ${uncovered.length} of ${tokens.length} command(s) NOT covered in the root reference docs:
-` + uncovered.map((t) => `  - guild:${t} (plugin/commands/${t}.md)`).join("\n") + `
-  Rollout-coupling drift: a command shipped without its root reference docs.
-  Fix: document each in a root reference store \u2014 .guild/wiki/ (.md) or docs/v2/ (.html)
-  \u2014 or, if intentional, exclude it explicitly.
-  Canon rule: .guild/wiki/decisions/workspace-knowledge-flow.md Rule 2.
-  NOTE: docs/knowledge/ is RETIRED (2026-06-27) and no longer satisfies this gate.
-`
-  );
-  return warn ? 0 : 1;
-}
-if (typeof module !== "undefined" && require.main === module && /^check-command-coverage\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  process.exit(main2(process.argv.slice(2)));
-}
-
-// src/domains/distribution/check-doc-sync.ts
-var fs29 = __toESM(require("fs"));
-var path43 = __toESM(require("path"));
-var import_child_process = require("child_process");
-init_state();
-function isCommandFile(filePath) {
-  return filePath.startsWith("plugin/commands/") || filePath.startsWith("commands/");
-}
-function isRootDocFile(filePath) {
-  return filePath.startsWith(".guild/wiki/") || filePath.includes("/.guild/wiki/") || filePath.startsWith("docs/v2/") || filePath.includes("/docs/v2/");
-}
-function isUserFacingSkill(_skillMdPath, contents) {
-  return readScalarField(contents, "user_facing")?.toLowerCase() === "true";
-}
-function evaluateDocSync(input) {
-  const { changedFiles, commitMessages, userFacingSkillPaths } = input;
-  const ufSkillSet = new Set(userFacingSkillPaths);
-  const surfaceFiles = changedFiles.filter(
-    (f) => isCommandFile(f) || ufSkillSet.has(f)
-  );
-  const surfaceTouched = surfaceFiles.length > 0;
-  const rootDocsUpdated = changedFiles.some(isRootDocFile);
-  const escape = commitMessages.some((msg) => /docs-sync:\s*n\/a/i.test(msg));
-  const flagged = surfaceTouched && !rootDocsUpdated && !escape;
-  let reason = "";
-  if (flagged) {
-    reason = `User-facing surface changed (${surfaceFiles.length} file(s)) with no docs/v2/ or .guild/wiki/ update and no docs-sync: n/a escape. Surface files: ${surfaceFiles.join(", ")}. To fix: update docs/v2/** or .guild/wiki/** in this changeset, or add "docs-sync: n/a <reason>" to any commit message.`;
-  }
-  return { flagged, reason, surfaceFiles };
-}
-function getChangedFilesResult(range, cwd) {
-  try {
-    const out = (0, import_child_process.execFileSync)("git", ["diff", "--name-only", range], {
-      cwd,
-      encoding: "utf8",
-      stdio: ["pipe", "pipe", "pipe"],
-      timeout: 1e4
-    });
-    const files = out.split("\n").map((l) => l.trim()).filter(Boolean);
-    return { ok: true, value: files };
-  } catch (e) {
-    return { ok: false, error: e.message };
-  }
-}
-function getCommitMessagesResult(range, cwd) {
-  const logRange = range.includes("...") ? range.replace("...", "..") : range;
-  try {
-    const out = (0, import_child_process.execFileSync)("git", ["log", logRange, "--format=%B"], {
-      cwd,
-      encoding: "utf8",
-      stdio: ["pipe", "pipe", "pipe"],
-      timeout: 1e4
-    });
-    const messages = out.split(/\n\n+/).map((m) => m.trim()).filter(Boolean);
-    return { ok: true, value: messages };
-  } catch (e) {
-    return { ok: false, error: e.message };
-  }
-}
-function isOriginMainReachable(cwd) {
-  try {
-    (0, import_child_process.execFileSync)("git", ["rev-parse", "--verify", "origin/main"], {
-      cwd,
-      encoding: "utf8",
-      stdio: ["pipe", "pipe", "pipe"],
-      timeout: 5e3
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-function resolveRangeForRepo(requestedRange, cwd) {
-  let effectiveRange = requestedRange;
-  let filesResult = getChangedFilesResult(requestedRange, cwd);
-  if (!filesResult.ok && requestedRange === "origin/main...HEAD") {
-    if (!isOriginMainReachable(cwd)) {
-      effectiveRange = "HEAD~1..HEAD";
-      filesResult = getChangedFilesResult(effectiveRange, cwd);
-    }
-  }
-  if (!filesResult.ok) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: git diff failed in "${cwd}" (range: ${effectiveRange}): ${filesResult.error ?? ""}
-`
-    );
-    return { range: effectiveRange, files: [], messages: [], fatal: true };
-  }
-  const messagesResult = getCommitMessagesResult(effectiveRange, cwd);
-  const messages = messagesResult.ok ? messagesResult.value ?? [] : [];
-  if (!messagesResult.ok) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: git log failed in "${cwd}" (range: ${effectiveRange}): ${messagesResult.error ?? ""}
-`
-    );
-    return { range: effectiveRange, files: filesResult.value ?? [], messages: [], fatal: true };
-  }
-  return { range: effectiveRange, files: filesResult.value ?? [], messages, fatal: false };
-}
-function resolveUserFacingSkillPaths(changedFiles, cwd) {
-  const skillFiles = changedFiles.filter((f) => f.endsWith("SKILL.md"));
-  const result2 = [];
-  for (const rel3 of skillFiles) {
-    const abs = path43.resolve(cwd, rel3);
-    if (!fs29.existsSync(abs)) continue;
-    try {
-      const contents = fs29.readFileSync(abs, "utf8");
-      if (isUserFacingSkill(rel3, contents)) {
-        result2.push(rel3);
-      }
-    } catch {
-    }
-  }
+  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
+  if (manifest.repository !== void 0) result2.repository = manifest.repository;
+  if (manifest.author !== void 0) result2.author = manifest.author;
+  if (manifest.license !== void 0) result2.license = manifest.license;
+  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
+  const mcpServers = renderCodexMcpServers(manifest);
+  if (Object.keys(mcpServers).length > 0) result2.mcpServers = mcpServers;
   return result2;
 }
-function gatherCrossRepoInputs(opts) {
-  const { pluginRepo, rootRepo, pluginRange, rootRange } = opts;
-  const plugin = resolveRangeForRepo(pluginRange, pluginRepo);
-  const root = resolveRangeForRepo(rootRange, rootRepo);
-  const fatal = plugin.fatal || root.fatal;
-  const allChangedFiles = [.../* @__PURE__ */ new Set([...plugin.files, ...root.files])];
-  const allMessages = [.../* @__PURE__ */ new Set([...plugin.messages, ...root.messages])];
-  const userFacingSkillPaths = resolveUserFacingSkillPaths(plugin.files, pluginRepo);
-  const input = {
-    changedFiles: allChangedFiles,
-    commitMessages: allMessages,
-    userFacingSkillPaths
+function renderClaudePluginPackage(manifest, _opts) {
+  const result2 = {
+    name: manifest.name,
+    version: manifest.version,
+    description: manifest.description
   };
-  return { input, fatal };
+  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
+  if (manifest.repository !== void 0) result2.repository = manifest.repository;
+  if (manifest.author !== void 0) result2.author = manifest.author;
+  if (manifest.license !== void 0) result2.license = manifest.license;
+  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
+  if (manifest.skills && manifest.skills.length > 0) result2.skills = [...manifest.skills].sort();
+  if (manifest.commands && manifest.commands.length > 0) result2.commands = [...manifest.commands].sort();
+  if (manifest.agents && manifest.agents.length > 0) result2.agents = [...manifest.agents].sort();
+  return result2;
 }
-function parseArgs5(argv) {
-  const defaultRange = "origin/main...HEAD";
-  let pluginRepo;
-  let rootRepo;
-  let pluginRange = defaultRange;
-  let rootRange;
-  let strict = false;
-  let workspaceRoot2 = process.env["GUILD_CWD"] ?? process.cwd();
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (arg === "--plugin-repo" && argv[i + 1]) {
-      pluginRepo = argv[++i];
-    } else if (arg.startsWith("--plugin-repo=")) {
-      pluginRepo = arg.slice("--plugin-repo=".length);
-    } else if (arg === "--root-repo" && argv[i + 1]) {
-      rootRepo = argv[++i];
-    } else if (arg.startsWith("--root-repo=")) {
-      rootRepo = arg.slice("--root-repo=".length);
-    } else if (arg === "--plugin-range" && argv[i + 1]) {
-      pluginRange = argv[++i];
-    } else if (arg.startsWith("--plugin-range=")) {
-      pluginRange = arg.slice("--plugin-range=".length);
-    } else if (arg === "--root-range" && argv[i + 1]) {
-      rootRange = argv[++i];
-    } else if (arg.startsWith("--root-range=")) {
-      rootRange = arg.slice("--root-range=".length);
-    } else if (arg === "--range" && argv[i + 1]) {
-      pluginRange = argv[++i];
-    } else if (arg.startsWith("--range=")) {
-      pluginRange = arg.slice("--range=".length);
-    } else if (arg === "--strict") {
-      strict = true;
-    } else if (arg === "--workspace-root" && argv[i + 1]) {
-      workspaceRoot2 = argv[++i];
-    } else if (arg.startsWith("--workspace-root=")) {
-      workspaceRoot2 = arg.slice("--workspace-root=".length);
-    }
-  }
-  return { pluginRepo, rootRepo, pluginRange, rootRange, strict, workspaceRoot: workspaceRoot2 };
-}
-function main3(argv = process.argv.slice(2)) {
-  const args = parseArgs5(argv);
-  const { strict, workspaceRoot: workspaceRoot2 } = args;
-  if (!fs29.existsSync(workspaceRoot2) || !fs29.statSync(workspaceRoot2).isDirectory()) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: --workspace-root "${workspaceRoot2}" is not a directory
-`
-    );
-    process.exit(2);
-  }
-  const pluginRepo = args.pluginRepo ?? path43.join(workspaceRoot2, "plugin");
-  const rootRepo = args.rootRepo ?? workspaceRoot2;
-  const effectiveRootRange = args.rootRange ?? args.pluginRange;
-  const pluginRepoExists = fs29.existsSync(pluginRepo) && fs29.statSync(pluginRepo).isDirectory();
-  const rootRepoExists = fs29.existsSync(rootRepo) && fs29.statSync(rootRepo).isDirectory();
-  if (!rootRepoExists) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: root-repo "${rootRepo}" is not a directory
-`
-    );
-    process.exit(2);
-  }
-  const effectivePluginRepo = pluginRepoExists ? pluginRepo : rootRepo;
-  const { input, fatal } = gatherCrossRepoInputs({
-    pluginRepo: effectivePluginRepo,
-    rootRepo,
-    pluginRange: args.pluginRange,
-    rootRange: effectiveRootRange
-  });
-  if (fatal) {
-    process.stderr.write(
-      `[check-doc-sync] ERROR: unexpected git failure in one or more repos \u2014 cannot determine sync status safely. See above errors.
-`
-    );
-    process.exit(2);
-  }
-  const result2 = evaluateDocSync(input);
-  if (result2.flagged) {
-    process.stdout.write(
-      `[doc-sync] WARN: surface touched, no root-doc update
-  ${result2.reason}
-  Plugin range: ${args.pluginRange} (in ${effectivePluginRepo})
-  Root range:   ${effectiveRootRange} (in ${rootRepo})
-`
-    );
-    if (strict) {
-      process.exit(1);
-    }
-  } else {
-    process.stdout.write(
-      `[doc-sync] CLEAN (plugin: ${args.pluginRange} | root: ${effectiveRootRange})
-`
-    );
-  }
-}
-if (typeof module !== "undefined" && require.main === module && /^check-doc-sync\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  main3();
-}
-
-// src/domains/distribution/release-package-identity.ts
-init_kernel();
-var import_node_crypto = require("node:crypto");
-var import_node_child_process4 = require("node:child_process");
-var fs30 = __toESM(require("node:fs"));
-var path44 = __toESM(require("node:path"));
-var RELEASE_PACKAGE_IDENTITY_FILE = ".guild-release-identity.json";
-var RELEASE_PACKAGE_IDENTITY_SCHEMA = "guild.release_package_identity.v1";
-var RELEASE_PACKAGE_INSTALL_RECEIPT_FILE = "guild-install-receipt.json";
-var NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE = ".guild-native-claude-package-identity.json";
-var NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA = "guild.native_claude_package_identity.v1";
-var RELEASE_PACKAGE_NAMES = Object.freeze([
-  "agents",
-  "amp",
-  "antigravity",
-  "claude-code",
-  "claude-code-cloud",
-  "cline",
-  "codex",
-  "cursor",
-  "devin",
-  "factory-droid",
-  "gemini",
-  "github-copilot",
-  "goose",
-  "opencode",
-  "pi",
-  "qwen",
-  "rovo-dev"
-]);
-var LOCKED_SCRIPT_RUNTIME_DIGESTS = Object.freeze({
-  "js-yaml": "sha256:e007e4d479d549a08782a6a4e33a5e7ef6b4c6e8bd50a1d5c165eefd8b7a1c7e",
-  argparse: "sha256:0e9075c2cc084f6926b4259cd3d8f0157a78b869d5c38601f21d6dc9ae77d281"
-});
-function sha2567(content) {
-  return (0, import_node_crypto.createHash)("sha256").update(content).digest("hex");
-}
-function physicalRoot(candidate) {
-  if (!path44.isAbsolute(candidate)) throw new Error("release package root is not absolute");
-  const stats = fs30.lstatSync(candidate);
-  if (!stats.isDirectory() || stats.isSymbolicLink()) {
-    throw new Error("release package root is not a physical directory");
-  }
-  return fs30.realpathSync(candidate);
-}
-function readPhysicalFileEntry(filePath, label) {
-  const stats = fs30.lstatSync(filePath);
-  if (!stats.isFile() || stats.isSymbolicLink()) {
-    throw new Error(`${label} is not a physical regular file`);
-  }
-  const descriptor = fs30.openSync(filePath, fs30.constants.O_RDONLY | fs30.constants.O_NOFOLLOW);
-  try {
-    const current = fs30.fstatSync(descriptor);
-    if (!current.isFile()) throw new Error(`${label} changed type`);
-    return { content: fs30.readFileSync(descriptor), mode: current.mode };
-  } finally {
-    fs30.closeSync(descriptor);
-  }
-}
-function readPhysicalFile(filePath, label) {
-  return readPhysicalFileEntry(filePath, label).content;
-}
-function normalizedRelativePath(value) {
-  return value.split(path44.sep).join("/");
-}
-function updateDigestWithFile(digest, relativePath, absolutePath, executableOverride) {
-  const physical = readPhysicalFileEntry(absolutePath, `package file ${relativePath}`);
-  digest.update("file\0");
-  digest.update(normalizedRelativePath(relativePath));
-  digest.update("\0");
-  digest.update(executableOverride ?? (physical.mode & 73) !== 0 ? "1" : "0");
-  digest.update("\0");
-  digest.update(String(physical.content.length));
-  digest.update("\0");
-  digest.update(physical.content);
-  digest.update("\0");
-}
-function isHostManagedPackageMetadata(relativePath) {
-  const normalized = normalizedRelativePath(relativePath);
-  return normalized === ".codex-marketplace-install.json" || normalized === ".in_use" || normalized.startsWith(".in_use/");
-}
-function isDetachedReleaseEvidenceRecord(relativePath) {
-  const normalized = normalizedRelativePath(relativePath);
-  return /^\.guild\/artifacts\/release\/v\d+\.\d+\.\d+\/(?:promotion|conformance|release-basis|scenario-documentation|external-review)\.json$/.test(normalized);
-}
-function assertNoHostManagedMetadataAtEmission(root) {
-  for (const name of [".codex-marketplace-install.json", ".in_use"]) {
-    try {
-      fs30.lstatSync(path44.join(root, name));
-    } catch (error) {
-      if (error.code === "ENOENT") continue;
-      throw error;
-    }
-    throw new Error(`generated package contains reserved host-managed metadata: ${name}`);
-  }
-}
-function computeReleasePackageDigest(packageRoot, options = {}) {
-  const root = physicalRoot(packageRoot);
-  const digest = (0, import_node_crypto.createHash)("sha256");
-  const visit = (directory, relativeDirectory) => {
-    const entries = fs30.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
-    for (const entry of entries) {
-      const relativePath = relativeDirectory ? path44.join(relativeDirectory, entry.name) : entry.name;
-      if (relativePath === RELEASE_PACKAGE_IDENTITY_FILE || relativePath === RELEASE_PACKAGE_INSTALL_RECEIPT_FILE || options.ignoreHostManagedMetadata === true && isHostManagedPackageMetadata(relativePath)) continue;
-      const absolutePath = path44.join(directory, entry.name);
-      const stats = fs30.lstatSync(absolutePath);
-      if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
-        throw new Error(`release package contains a symlink: ${normalizedRelativePath(relativePath)}`);
-      }
-      if (entry.isDirectory() && stats.isDirectory()) {
-        visit(absolutePath, relativePath);
-        continue;
-      }
-      if (!entry.isFile() || !stats.isFile()) {
-        throw new Error(`release package contains a non-regular entry: ${normalizedRelativePath(relativePath)}`);
-      }
-      updateDigestWithFile(digest, relativePath, absolutePath);
-    }
+function renderClaudeMarketplacePackage(manifest, _opts) {
+  const owner = {
+    name: manifest.author?.name ?? "Guild",
+    ...manifest.author?.email ? { email: manifest.author.email } : {}
   };
-  visit(root, "");
-  return `sha256:${digest.digest("hex")}`;
-}
-function computeTrackedNativeClaudePayloadDigest(pluginRoot) {
-  const root = physicalRoot(pluginRoot);
-  const tracked = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "ls-files", "--stage", "-z"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"]
-  }).split("\0").filter(Boolean).map((entry) => {
-    const tab = entry.indexOf("	");
-    const metadata = tab < 0 ? [] : entry.slice(0, tab).split(" ");
-    const relativePath = tab < 0 ? "" : entry.slice(tab + 1);
-    const mode = metadata[0];
-    const stage = metadata[2];
-    if (mode !== "100644" && mode !== "100755" || stage !== "0" || relativePath.length === 0) {
-      throw new Error(`native Claude tracked entry is not a regular stage-0 file: ${entry}`);
-    }
-    return { relativePath, executable: mode === "100755" };
-  }).filter(({ relativePath }) => {
-    const normalized = normalizedRelativePath(relativePath);
-    return normalized !== NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE && !isDetachedReleaseEvidenceRecord(normalized);
-  }).sort((left, right) => left.relativePath < right.relativePath ? -1 : left.relativePath > right.relativePath ? 1 : 0);
-  if (tracked.length === 0) throw new Error("native Claude payload has no tracked files");
-  const digest = (0, import_node_crypto.createHash)("sha256");
-  for (const { relativePath, executable } of tracked) {
-    if (path44.isAbsolute(relativePath) || relativePath.split(path44.sep).includes("..")) {
-      throw new Error(`native Claude tracked path is unsafe: ${relativePath}`);
-    }
-    updateDigestWithFile(digest, relativePath, path44.join(root, relativePath), executable);
-  }
-  return `sha256:${digest.digest("hex")}`;
-}
-function computePhysicalNativeClaudePayloadDigest(packageRoot) {
-  const root = physicalRoot(packageRoot);
-  const digest = (0, import_node_crypto.createHash)("sha256");
-  const files = [];
-  const visit = (directory, relativeDirectory) => {
-    const entries = fs30.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
-    for (const entry of entries) {
-      const relativePath = relativeDirectory ? path44.join(relativeDirectory, entry.name) : entry.name;
-      const normalized = normalizedRelativePath(relativePath);
-      if (normalized === NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE || normalized === RELEASE_PACKAGE_INSTALL_RECEIPT_FILE || normalized === ".codex-marketplace-install.json" || normalized === ".in_use" || normalized.startsWith(".in_use/")) continue;
-      const absolutePath = path44.join(directory, entry.name);
-      const stats = fs30.lstatSync(absolutePath);
-      if (isDetachedReleaseEvidenceRecord(normalized)) {
-        if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
-          throw new Error(`detached release-evidence record is a symlink: ${normalized}`);
-        }
-        if (!entry.isFile() || !stats.isFile()) {
-          throw new Error(`detached release-evidence record is not a regular file: ${normalized}`);
-        }
-        const descriptor = fs30.openSync(
-          absolutePath,
-          fs30.constants.O_RDONLY | fs30.constants.O_NOFOLLOW | fs30.constants.O_NONBLOCK
-        );
-        try {
-          if (!fs30.fstatSync(descriptor).isFile()) {
-            throw new Error(`detached release-evidence record is not a regular file: ${normalized}`);
-          }
-        } finally {
-          fs30.closeSync(descriptor);
-        }
-        continue;
-      }
-      if (normalized === ".git") {
-        if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
-          throw new Error("native Claude package root .git metadata is not physical");
-        }
-        if (entry.isDirectory() && stats.isDirectory()) continue;
-        if (entry.isFile() && stats.isFile()) {
-          const pointer = fs30.readFileSync(absolutePath, "utf8").match(/^gitdir:\s*(.+?)\s*$/);
-          if (!pointer) {
-            throw new Error("native Claude package root .git metadata is not a valid worktree pointer");
-          }
-          const pointerPath = path44.resolve(root, pointer[1]);
-          const pointerStats = fs30.lstatSync(pointerPath);
-          if (pointerStats.isSymbolicLink() || !pointerStats.isDirectory()) {
-            throw new Error("native Claude package root .git worktree target is not a physical directory");
-          }
-          continue;
-        }
-        throw new Error("native Claude package root .git metadata is not physical");
-      }
-      if (normalized === "scripts/node_modules") {
-        assertLockedNativeScriptRuntimeClosure(root);
-        continue;
-      }
-      if (entry.isSymbolicLink() || stats.isSymbolicLink()) {
-        throw new Error(`native Claude package contains a symlink: ${normalized}`);
-      }
-      if (entry.isDirectory() && stats.isDirectory()) {
-        visit(absolutePath, relativePath);
-        continue;
-      }
-      if (!entry.isFile() || !stats.isFile()) {
-        throw new Error(`native Claude package contains a non-regular entry: ${normalized}`);
-      }
-      files.push({ relativePath, absolutePath });
-    }
+  const plugin = {
+    name: manifest.name,
+    source: "./",
+    // Single-sourced from the neutral manifest description (which is the committed
+    // .claude-plugin/plugin.json description) so the marketplace plugin blurb can
+    // never drift from the plugin manifest.
+    description: manifest.description,
+    version: manifest.version
   };
-  visit(root, "");
-  for (const file of files.sort((left, right) => left.relativePath < right.relativePath ? -1 : left.relativePath > right.relativePath ? 1 : 0)) {
-    updateDigestWithFile(digest, file.relativePath, file.absolutePath);
-  }
-  return `sha256:${digest.digest("hex")}`;
-}
-function parseNativeClaudeIdentity(raw) {
-  const parsed = JSON.parse(raw.toString("utf8"));
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("native Claude package identity is not an object");
-  }
-  const record = parsed;
-  if (JSON.stringify(Object.keys(record).sort()) !== JSON.stringify(["payload_digest", "release_version", "schema_version"]) || record["schema_version"] !== NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA || typeof record["release_version"] !== "string" || record["release_version"].length === 0 || typeof record["payload_digest"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["payload_digest"])) {
-    throw new Error("native Claude package identity has an invalid shape");
-  }
+  if (manifest.homepage !== void 0) plugin.homepage = manifest.homepage;
+  if (manifest.repository !== void 0) plugin.repository = manifest.repository;
+  if (manifest.author !== void 0) plugin.author = manifest.author;
+  if (manifest.license !== void 0) plugin.license = manifest.license;
+  if (manifest.keywords && manifest.keywords.length > 0) plugin.keywords = [...manifest.keywords];
   return {
-    schema_version: NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA,
-    release_version: record["release_version"],
-    payload_digest: record["payload_digest"]
+    name: manifest.name,
+    description: "Guild marketplace for Claude Code plugins focused on specialist agent teams, durable memory, and evidence-based evolution.",
+    owner,
+    plugins: [plugin]
   };
 }
-function writeNativeClaudePackageIdentity(pluginRoot, releaseVersion) {
-  if (releaseVersion.length === 0) throw new Error("native Claude release version is empty");
-  const root = physicalRoot(pluginRoot);
-  const identity = {
-    schema_version: NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA,
-    release_version: releaseVersion,
-    payload_digest: computeTrackedNativeClaudePayloadDigest(root)
-  };
-  fs30.writeFileSync(
-    path44.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
-    `${JSON.stringify(identity, null, 2)}
-`,
-    { mode: 420 }
-  );
-  return identity;
-}
-function assertNativeClaudePackageIdentityCurrent(pluginRoot, releaseVersion) {
-  const root = physicalRoot(pluginRoot);
-  const identity = parseNativeClaudeIdentity(readPhysicalFile(
-    path44.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
-    "native Claude package identity"
-  ));
-  if (identity.release_version !== releaseVersion) {
-    throw new Error("native Claude package identity version is stale");
-  }
-  if (identity.payload_digest !== computeTrackedNativeClaudePayloadDigest(root)) {
-    throw new Error("native Claude package identity payload digest is stale");
-  }
-  return identity;
-}
-function readVerifiedNativeClaudePackageIdentity(packageRoot) {
-  const root = physicalRoot(packageRoot);
-  const identity = parseNativeClaudeIdentity(readPhysicalFile(
-    path44.join(root, NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE),
-    "native Claude package identity"
-  ));
-  if (computePhysicalNativeClaudePayloadDigest(root) !== identity.payload_digest) {
-    throw new Error("native Claude complete payload digest differs");
-  }
-  if (manifestVersion(root, "claude-code") !== identity.release_version) {
-    throw new Error("native Claude manifest version does not match package identity");
-  }
-  return identity;
-}
-function assertLockedScriptRuntimeDependencies(pluginRoot) {
-  const root = physicalRoot(pluginRoot);
-  for (const [dependency, expectedDigest] of Object.entries(LOCKED_SCRIPT_RUNTIME_DIGESTS)) {
-    const dependencyRoot = path44.join(root, "scripts", "node_modules", dependency);
-    let actualDigest;
-    try {
-      actualDigest = computeReleasePackageDigest(dependencyRoot);
-    } catch (error) {
-      throw new Error(`locked script runtime dependency cannot be verified for ${dependency}: ${String(error)}`);
-    }
-    if (actualDigest !== expectedDigest) {
-      throw new Error(`locked script runtime dependency digest differs for ${dependency}`);
-    }
-  }
-}
-function canonicalJson5(value) {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson5).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    return `{${Object.entries(value).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([key, child]) => `${JSON.stringify(key)}:${canonicalJson5(child)}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-function parsePhysicalJson(filePath, label) {
-  let parsed;
-  try {
-    parsed = JSON.parse(readPhysicalFile(filePath, label).toString("utf8"));
-  } catch (error) {
-    throw new Error(`${label} is invalid: ${String(error)}`);
-  }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error(`${label} is not an object`);
-  }
-  return parsed;
-}
-function assertLockedNativeScriptRuntimeClosure(pluginRoot) {
-  const root = physicalRoot(pluginRoot);
-  const nodeModules = path44.join(root, "scripts", "node_modules");
-  const nodeModulesStats = fs30.lstatSync(nodeModules);
-  if (nodeModulesStats.isSymbolicLink() || !nodeModulesStats.isDirectory()) {
-    throw new Error("locked native script runtime root is not a physical directory");
-  }
-  const expectedRootEntries = [".bin", ".package-lock.json", ...Object.keys(LOCKED_SCRIPT_RUNTIME_DIGESTS)].sort();
-  const actualRootEntries = fs30.readdirSync(nodeModules).sort();
-  if (canonicalJson5(actualRootEntries) !== canonicalJson5(expectedRootEntries)) {
-    throw new Error("locked native script runtime contains an unexpected or missing root entry");
-  }
-  assertLockedScriptRuntimeDependencies(root);
-  const sourceLock = parsePhysicalJson(
-    path44.join(root, "scripts", "package-lock.json"),
-    "tracked scripts package lock"
-  );
-  const installedLock = parsePhysicalJson(
-    path44.join(nodeModules, ".package-lock.json"),
-    "installed scripts package lock"
-  );
-  const expectedLockKeys = ["lockfileVersion", "name", "packages", "requires"].sort();
-  if (canonicalJson5(Object.keys(installedLock).sort()) !== canonicalJson5(expectedLockKeys)) {
-    throw new Error("installed scripts package lock has an invalid shape");
-  }
-  const sourcePackages = sourceLock["packages"];
-  const installedPackages = installedLock["packages"];
-  if (sourceLock["name"] !== installedLock["name"] || sourceLock["lockfileVersion"] !== installedLock["lockfileVersion"] || sourceLock["requires"] !== installedLock["requires"] || sourcePackages === null || typeof sourcePackages !== "object" || Array.isArray(sourcePackages) || installedPackages === null || typeof installedPackages !== "object" || Array.isArray(installedPackages)) {
-    throw new Error("installed scripts package lock differs from the tracked lock metadata");
-  }
-  const expectedPackages = Object.fromEntries(
-    Object.keys(LOCKED_SCRIPT_RUNTIME_DIGESTS).sort().map((dependency) => {
-      const packagePath = `node_modules/${dependency}`;
-      const entry = sourcePackages[packagePath];
-      if (entry === void 0) {
-        throw new Error(`tracked scripts package lock is missing ${dependency}`);
-      }
-      return [packagePath, entry];
-    })
-  );
-  if (canonicalJson5(installedPackages) !== canonicalJson5(expectedPackages)) {
-    throw new Error("installed scripts package lock is not the exact production projection");
-  }
-  const binRoot = path44.join(nodeModules, ".bin");
-  const binStats = fs30.lstatSync(binRoot);
-  if (binStats.isSymbolicLink() || !binStats.isDirectory()) {
-    throw new Error("locked native script runtime .bin is not a physical directory");
-  }
-  const binEntries = fs30.readdirSync(binRoot);
-  if (binEntries.length !== 1 || binEntries[0] !== "js-yaml") {
-    throw new Error("locked native script runtime .bin contains an unexpected or missing entry");
-  }
-  const shimPath = path44.join(binRoot, "js-yaml");
-  const shimStats = fs30.lstatSync(shimPath);
-  if (!shimStats.isSymbolicLink() || fs30.readlinkSync(shimPath) !== "../js-yaml/bin/js-yaml.js") {
-    throw new Error("locked native script runtime js-yaml shim is invalid");
-  }
-  const shimTarget = path44.resolve(binRoot, fs30.readlinkSync(shimPath));
-  const expectedTarget = path44.join(nodeModules, "js-yaml", "bin", "js-yaml.js");
-  if (shimTarget !== expectedTarget) {
-    throw new Error("locked native script runtime js-yaml shim escapes its verified dependency");
-  }
-  readPhysicalFile(expectedTarget, "locked native script runtime js-yaml target");
-}
-function computeReleaseIdentityId(releaseVersion, packageDigests, sourceCommit2 = null, nativeClaudePayloadDigest = null) {
-  const releaseAnchors = {
-    "claude-code": packageDigests["claude-code"],
-    codex: packageDigests["codex"]
-  };
-  if (!/^sha256:[a-f0-9]{64}$/.test(releaseAnchors["claude-code"] ?? "") || !/^sha256:[a-f0-9]{64}$/.test(releaseAnchors.codex ?? "")) {
-    throw new Error("release identity requires deterministic Claude and Codex anchors");
-  }
-  return `sha256:${sha2567(JSON.stringify({
-    release_version: releaseVersion,
-    release_anchors: releaseAnchors,
-    source_commit: sourceCommit2,
-    native_claude_payload_digest: nativeClaudePayloadDigest
-  }))}`;
-}
-function manifestVersion(root, packageName) {
-  const jsonManifestByPackage = {
-    "claude-code": path44.join(".claude-plugin", "plugin.json"),
-    codex: path44.join(".codex-plugin", "plugin.json"),
-    pi: "pi-manifest.json",
-    antigravity: "plugin.json",
-    cursor: "cursor-manifest.json",
-    "github-copilot": "github-copilot-manifest.json",
-    opencode: "opencode-manifest.json",
-    "rovo-dev": "rovo-dev-manifest.json",
-    "claude-code-cloud": path44.join(".claude-plugin", "plugin.json"),
-    gemini: "gemini-extension.json",
-    qwen: "qwen-extension.json",
-    "factory-droid": path44.join(".factory-plugin", "plugin.json"),
-    goose: "plugin.json",
-    cline: "cline-manifest.json",
-    amp: "amp-manifest.json",
-    devin: "devin-manifest.json"
-  };
-  const manifestPath = jsonManifestByPackage[packageName];
-  if (manifestPath !== void 0) {
-    const parsed = JSON.parse(
-      readPhysicalFile(path44.join(root, manifestPath), `${packageName} package manifest`).toString("utf8")
+var CLAUDE_PLUGIN_ROOT_TOKEN = "${CLAUDE_PLUGIN_ROOT}/";
+var NO_CWD_FALLBACK_FLAG = "--no-cwd-fallback";
+function renderCodexMcpServers(manifest) {
+  const mcpServers = {};
+  for (const s of manifest.mcpServers ?? []) {
+    if (s.transport !== "stdio" || !s.command) continue;
+    const args = (s.args ?? []).map(
+      (a) => a.startsWith(CLAUDE_PLUGIN_ROOT_TOKEN) ? a.slice(CLAUDE_PLUGIN_ROOT_TOKEN.length) : a
     );
-    const version = parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed["version"] : void 0;
-    if (typeof version !== "string" || version.length === 0) {
-      throw new Error(`${packageName} package manifest has no version`);
+    const unresolvable = args.find((a) => {
+      if (a.includes("${")) return true;
+      if (path44.posix.isAbsolute(a) || path44.win32.isAbsolute(a)) return true;
+      const norm = path44.posix.normalize(a.replace(/\\/g, "/"));
+      if (norm === ".." || norm.startsWith("../")) return true;
+      return false;
+    });
+    if (unresolvable !== void 0) {
+      throw new Error(
+        `renderCodexGitInstallManifest: MCP server "${s.id}" has an arg that cannot be made plugin-relative (${unresolvable}). Codex resolves relative args against cwd ".", so every path arg must be relative to the plugin root.`
+      );
     }
-    return version;
+    mcpServers[s.id] = {
+      type: "stdio",
+      command: s.command,
+      args: [...args, NO_CWD_FALLBACK_FLAG],
+      cwd: "."
+    };
   }
-  const agents = readPhysicalFile(path44.join(root, "AGENTS.md"), "agents package manifest").toString("utf8");
-  const matches = [...agents.matchAll(/<!-- rendered_at: [^\n]* · source_version: ([^\s]+) -->/g)];
-  if (matches.length !== 1 || !matches[0][1]) {
-    throw new Error("agents package manifest has no unique source version");
-  }
-  return matches[0][1];
+  return mcpServers;
 }
-function assertKnownPackageName(value) {
-  if (!RELEASE_PACKAGE_NAMES.includes(value)) {
-    throw new Error(`unknown release package name: ${value}`);
-  }
+function renderCodexGitInstallManifest(manifest, _opts) {
+  const mcpServers = renderCodexMcpServers(manifest);
+  return {
+    name: manifest.name,
+    version: manifest.version,
+    mcpServers
+  };
 }
-function assertManifestMatchesIdentity(root, packageName, releaseVersion) {
-  if (manifestVersion(root, packageName) !== releaseVersion) {
-    throw new Error(`${packageName} manifest version does not match release identity`);
+function renderPiManifest(manifest, opts, spec) {
+  const unsupported = [];
+  const commands = degradedCommandNames(manifest, unsupported);
+  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], spec.agentsSkillRoot);
+  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
+    for (const srv of manifest.mcpServers) {
+      unsupported.push({
+        field: `mcpServers[${srv.id}]`,
+        reason: "Pi core omits MCP; this server must be bridged via a package-provided shim that exposes the same .guild/ paths the MCP server would serve (ADR Surface 1 + Surface 7 render-or-degrade)"
+      });
+    }
   }
-}
-function writeReleasePackageIdentitySet(releaseVersion, packageRoots, sourceCommit2 = null, nativeClaudePayloadDigest = "") {
-  if (releaseVersion.length === 0) throw new Error("release version is empty");
-  if (sourceCommit2 !== null && !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(sourceCommit2)) {
-    throw new Error("release identity source commit is invalid");
-  }
-  if (!/^sha256:[a-f0-9]{64}$/.test(nativeClaudePayloadDigest)) {
-    throw new Error("release identity native Claude payload digest is invalid");
-  }
-  const sortedRoots = Object.entries(packageRoots).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
-  const suppliedNames = sortedRoots.map(([packageName]) => packageName);
-  if (JSON.stringify(suppliedNames) !== JSON.stringify([...RELEASE_PACKAGE_NAMES])) {
-    throw new Error("release identity requires the exact generated package set");
-  }
-  const packageDigests = {};
-  for (const [packageName, packageRoot] of sortedRoots) {
-    assertKnownPackageName(packageName);
-    const root = physicalRoot(packageRoot);
-    assertManifestMatchesIdentity(root, packageName, releaseVersion);
-    assertNoHostManagedMetadataAtEmission(root);
-    packageDigests[packageName] = computeReleasePackageDigest(root, {
-      ignoreHostManagedMetadata: true
+  if (manifest.agents && manifest.agents.length > 0) {
+    unsupported.push({
+      field: "agents",
+      reason: "Pi has no direct equivalent of Guild agent definition files; agents are omitted from the Pi manifest"
     });
   }
-  const releaseId = computeReleaseIdentityId(
-    releaseVersion,
-    packageDigests,
-    sourceCommit2,
-    nativeClaudePayloadDigest
-  );
-  const emitted = {};
-  for (const [packageName, packageRoot] of sortedRoots) {
-    assertKnownPackageName(packageName);
-    const identity = {
-      schema_version: RELEASE_PACKAGE_IDENTITY_SCHEMA,
-      release_version: releaseVersion,
-      release_id: releaseId,
-      source_commit: sourceCommit2,
-      current_package: packageName,
-      package_digests: packageDigests,
-      native_claude_payload_digest: nativeClaudePayloadDigest
-    };
-    fs30.writeFileSync(
-      path44.join(packageRoot, RELEASE_PACKAGE_IDENTITY_FILE),
-      `${JSON.stringify(identity, null, 2)}
-`,
-      { mode: 420 }
-    );
-    emitted[packageName] = identity;
+  if (manifest.hooks && manifest.hooks.length > 0) {
+    unsupported.push({
+      field: "hooks",
+      reason: "Pi hook semantics differ from Claude (ctx.ui.confirm / ctx.ui.input); hooks require a dedicated HookEmitter + PermissionEmitter adapter (ADR Surface 3 + Surface 5) \u2014 not rendered by this Surface 1 packager"
+    });
   }
-  return emitted;
-}
-function parseIdentity(raw) {
-  const parsed = JSON.parse(raw.toString("utf8"));
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("release package identity is not an object");
-  }
-  const record = parsed;
-  const keys = Object.keys(record).sort();
-  const expectedKeys = [
-    "current_package",
-    "native_claude_payload_digest",
-    "package_digests",
-    "release_id",
-    "release_version",
-    "schema_version",
-    "source_commit"
-  ].sort();
-  if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) {
-    throw new Error("release package identity has an invalid shape");
-  }
-  const currentPackage = record["current_package"];
-  const packageDigests = record["package_digests"];
-  if (record["schema_version"] !== RELEASE_PACKAGE_IDENTITY_SCHEMA || typeof record["release_version"] !== "string" || record["release_version"].length === 0 || typeof record["release_id"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["release_id"]) || !(record["source_commit"] === null || typeof record["source_commit"] === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(record["source_commit"])) || typeof record["native_claude_payload_digest"] !== "string" || !/^sha256:[a-f0-9]{64}$/.test(record["native_claude_payload_digest"]) || typeof currentPackage !== "string" || packageDigests === null || typeof packageDigests !== "object" || Array.isArray(packageDigests)) {
-    throw new Error("release package identity has invalid fields");
-  }
-  assertKnownPackageName(currentPackage);
-  const digests = packageDigests;
-  const normalizedDigests = {};
-  for (const [packageName, digest] of Object.entries(digests)) {
-    assertKnownPackageName(packageName);
-    if (typeof digest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(digest)) {
-      throw new Error(`release package identity has an invalid digest for ${packageName}`);
-    }
-    normalizedDigests[packageName] = digest;
-  }
-  if (JSON.stringify(Object.keys(normalizedDigests).sort()) !== JSON.stringify([...RELEASE_PACKAGE_NAMES])) {
-    throw new Error("release package identity does not bind the exact generated package set");
-  }
-  const identity = {
-    schema_version: RELEASE_PACKAGE_IDENTITY_SCHEMA,
-    release_version: record["release_version"],
-    release_id: record["release_id"],
-    source_commit: record["source_commit"],
-    current_package: currentPackage,
-    package_digests: normalizedDigests,
-    native_claude_payload_digest: record["native_claude_payload_digest"]
+  const result2 = {
+    schema_version: "pi-manifest.v1",
+    name: manifest.name,
+    version: manifest.version,
+    description: manifest.description,
+    _rendered_at: opts.renderedAt,
+    _source_version: manifest.version,
+    _provenance: spec.provenance
   };
-  if (computeReleaseIdentityId(
-    identity.release_version,
-    identity.package_digests,
-    identity.source_commit,
-    identity.native_claude_payload_digest
-  ) !== identity.release_id) {
-    throw new Error("release package identity digest map does not match release id");
-  }
-  return identity;
+  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
+  if (manifest.repository !== void 0) result2.repository = manifest.repository;
+  if (manifest.author !== void 0) result2.author = manifest.author;
+  if (manifest.license !== void 0) result2.license = manifest.license;
+  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
+  if (commands.length > 0) result2.commands = commands;
+  if (skills.length > 0) result2.skills = skills;
+  if (unsupported.length > 0) result2._unsupported = unsupported;
+  return result2;
 }
-function readVerifiedReleasePackageIdentity(packageRoot) {
-  const root = physicalRoot(packageRoot);
-  const rawIdentity = readPhysicalFile(
-    path44.join(root, RELEASE_PACKAGE_IDENTITY_FILE),
-    "release package identity"
-  );
-  if (rawIdentity.length > 64 * 1024) {
-    throw new Error("release package identity exceeds 64 KiB");
+function renderAntigravityManifest(manifest, opts, spec) {
+  const unsupported = [];
+  const commands = degradedCommandNames(manifest, unsupported);
+  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], spec.agentsSkillRoot);
+  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
+    for (const srv of manifest.mcpServers) {
+      unsupported.push({
+        field: `mcpServers[${srv.id}]`,
+        reason: "Antigravity MCP support is not exposed by the CLI package surface; this server must be bridged via a package-provided shim or filesystem/BM25 fallback."
+      });
+    }
   }
-  const identity = parseIdentity(rawIdentity);
-  const expectedDigest = identity.package_digests[identity.current_package];
-  if (computeReleasePackageDigest(root, { ignoreHostManagedMetadata: true }) !== expectedDigest) {
-    throw new Error(`complete package digest differs for ${identity.current_package}`);
+  if (manifest.agents && manifest.agents.length > 0) {
+    unsupported.push({
+      field: "agents",
+      reason: "Antigravity has no confirmed agent-definition equivalent in the CLI package surface \u2014 agents omitted."
+    });
   }
-  assertManifestMatchesIdentity(root, identity.current_package, identity.release_version);
-  return identity;
+  if (manifest.hooks && manifest.hooks.length > 0) {
+    unsupported.push({
+      field: "hooks",
+      reason: "Antigravity hook semantics do not map to Guild hooks in the package surface \u2014 hooks require a dedicated emitter."
+    });
+  }
+  const result2 = {
+    schema_version: "antigravity-manifest.v1",
+    name: manifest.name,
+    version: manifest.version,
+    description: manifest.description,
+    _rendered_at: opts.renderedAt,
+    _source_version: manifest.version,
+    _provenance: spec.provenance
+  };
+  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
+  if (manifest.repository !== void 0) result2.repository = manifest.repository;
+  if (manifest.author !== void 0) result2.author = manifest.author;
+  if (manifest.license !== void 0) result2.license = manifest.license;
+  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
+  if (commands.length > 0) result2.commands = commands;
+  if (skills.length > 0) result2.skills = skills;
+  if (unsupported.length > 0) result2._unsupported = unsupported;
+  return result2;
 }
-providePackageIdentityPort({ readVerifiedReleasePackageIdentity, readVerifiedNativeClaudePackageIdentity });
-
-// scripts/build-inventory.ts
-if (require.main === module && /^build-inventory\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  process.exit(main());
+function buildWrappedCliExtensionBody(manifest, agentsSkillRoot) {
+  const unsupported = [];
+  const commands = degradedCommandNames(manifest, unsupported);
+  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], agentsSkillRoot);
+  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
+    for (const srv of manifest.mcpServers) {
+      unsupported.push({
+        field: `mcpServers[${srv.id}]`,
+        reason: "Wrapped-CLI hosts have no confirmed native MCP surface in the package format; this server is reachable only when the host provides an MCP transport, else it degrades to the filesystem/BM25 fallback the guild-run wrapper coordinates (ADR Surface 1 + Surface 7 render-or-degrade)."
+      });
+    }
+  }
+  if (manifest.agents && manifest.agents.length > 0) {
+    unsupported.push({
+      field: "agents",
+      reason: "Wrapped-CLI hosts have no native agent-definition mechanism; specialists are dispatched through the Guild skill tree exposed under agents_skill_root instead of a host-native agent format."
+    });
+  }
+  if (manifest.hooks && manifest.hooks.length > 0) {
+    unsupported.push({
+      field: "hooks",
+      reason: "Wrapped-CLI hosts have no native session-hook surface; lifecycle steps (run-start preflight + the using-guild gateway) are injected by the bundled bin/guild-run wrapper (AC-BOOT-1), not host hooks."
+    });
+  }
+  return { commands, skills, unsupported };
+}
+function renderWrappedCliPackage(manifest, opts, spec) {
+  const { commands, skills, unsupported } = buildWrappedCliExtensionBody(manifest, spec.agentsSkillRoot);
+  const result2 = {
+    schema_version: spec.schemaVersion,
+    host_id: spec.hostId,
+    name: manifest.name,
+    version: manifest.version,
+    description: manifest.description,
+    agents_skill_root: spec.agentsSkillRoot,
+    launcher: spec.launcher,
+    installability: "target",
+    _rendered_at: opts.renderedAt,
+    _source_version: manifest.version,
+    _provenance: spec.provenance
+  };
+  if (manifest.homepage !== void 0) result2.homepage = manifest.homepage;
+  if (manifest.repository !== void 0) result2.repository = manifest.repository;
+  if (manifest.author !== void 0) result2.author = manifest.author;
+  if (manifest.license !== void 0) result2.license = manifest.license;
+  if (manifest.keywords && manifest.keywords.length > 0) result2.keywords = manifest.keywords;
+  if (commands.length > 0) result2.commands = commands;
+  if (skills.length > 0) result2.skills = skills;
+  if (unsupported.length > 0) result2._unsupported = unsupported;
+  return result2;
+}
+function renderAgentsPackage(manifest, opts, agentsSkillRoot) {
+  const unsupported = [];
+  const skills = remapSkillDirsToPackageRoot(manifest.skills ?? [], agentsSkillRoot);
+  const commands = (manifest.commands ?? []).map(commandNameFromPath);
+  if (manifest.agents && manifest.agents.length > 0) {
+    unsupported.push({
+      field: "agents",
+      reason: "AGENTS.md has no native agent-definition mechanism; specialists are dispatched through the Guild skill tree instead."
+    });
+  }
+  if (manifest.hooks && manifest.hooks.length > 0) {
+    unsupported.push({
+      field: "hooks",
+      reason: "AGENTS.md hosts have no native hook event surface; lifecycle steps run as explicit skill invocations."
+    });
+  }
+  if (manifest.mcpServers && manifest.mcpServers.length > 0) {
+    unsupported.push({
+      field: "mcpServers",
+      reason: "MCP availability is host-dependent for AGENTS.md targets; the bundled stdio MCP servers are reachable only when the host provides an MCP transport."
+    });
+  }
+  const agents_md = [
+    `# AGENTS.md \u2014 ${manifest.name} (universal Guild package)`,
+    ``,
+    manifest.description,
+    ``,
+    `This repository ships **Guild** as a universal AGENTS.md package. Guild is a`,
+    `self-evolving specialist-team workflow engine. Its skills are bundled under`,
+    `\`${agentsSkillRoot}/**\`.`,
+    ``,
+    `## Start here`,
+    // Points at SKILL.src.md, NOT SKILL.md: the using-guild gateway is deliberately
+    // shipped un-rendered (it is injected via a SessionStart hook on Claude Code
+    // instead of being loaded through the native skill mechanism), so SKILL.src.md
+    // is the ONLY file this path resolves to in every shipped package (audit fix —
+    // this text used to point at a SKILL.md that never ships for this skill).
+    `Read the **using-guild** skill first (\`${agentsSkillRoot}/meta/using-guild/SKILL.src.md\`)`,
+    `\u2014 it is the gateway that tells you when to reach for Guild's lifecycle`,
+    `(init \u2192 ideate \u2192 plan \u2192 build \u2192 qa \u2192 ops), specialists, adversarial review, and`,
+    `knowledge ingestion.`,
+    ``,
+    `## How to drive Guild here`,
+    `This host has no native slash-command or agent surface, so invoke Guild by READING`,
+    `the relevant skill from the bundled tree and following it. The lifecycle skills live`,
+    `under \`${agentsSkillRoot}/meta/\`; specialist skills under`,
+    `\`${agentsSkillRoot}/specialists/\`.`,
+    ``,
+    `## Run the Guild CLI`,
+    `A \`guild-run\` launcher is bundled at \`bin/guild-run\` (forwards to the bundled`,
+    "`src/runtime/cli/guild-run.ts`).",
+    ``,
+    `## Update check (once per session)`,
+    // File-surface hosts have no hook events, so the staleness signal cannot
+    // fire on its own — this preamble instruction IS the G4 fallback for them
+    // (xhrd-wi-04). The bundle ships in this package; the command degrades
+    // silently offline and never blocks.
+    `This package is a point-in-time copy and does not update itself. At the start`,
+    `of a session, if a Node runtime is available, run:`,
+    ``,
+    "```bash",
+    `node hooks/dist/update-check.js --host agents-file`,
+    "```",
+    ``,
+    `and surface any line it prints to the user verbatim \u2014 it names the installed`,
+    `version, the latest release, and the exact update command for this package.`,
+    `Silence is NOT proof of currency: the check needs the`,
+    `\`guild-install-receipt.json\` the installer writes beside this file. If that`,
+    `receipt is missing (for example, this tree was hand-copied without it), the`,
+    `check cannot run \u2014 treat the package's age as unknown and suggest re-running`,
+    `the installer when the user asks about updates. With the receipt present,`,
+    `silence means current-or-offline.`,
+    ``,
+    `<!-- rendered_at: ${opts.renderedAt} \xB7 source_version: ${manifest.version} -->`,
+    ``
+  ].join("\n");
+  const result2 = {
+    schema_version: "agents-package.v1",
+    agents_md,
+    skills,
+    commands,
+    _rendered_at: opts.renderedAt,
+    _source_version: manifest.version
+  };
+  if (unsupported.length > 0) result2._unsupported = unsupported;
+  return result2;
 }
 
 // scripts/build-host-packages.ts
@@ -31663,7 +31297,7 @@ var MH03_EVENT_BINDING_PROBES = Object.freeze([
 ]);
 
 // src/adapters/rung-matrix.ts
-var fs31 = __toESM(require("node:fs"));
+var fs29 = __toESM(require("node:fs"));
 var path45 = __toESM(require("node:path"));
 init_config2();
 init_kernel();
@@ -36304,18 +35938,18 @@ function checkPackageAgainstMap(distRoot, family) {
   const problems = [];
   for (const tree of map.package_trees) {
     const root = path45.join(distRoot, tree);
-    if (!fs31.existsSync(root)) {
+    if (!fs29.existsSync(root)) {
       problems.push(`${tree}: package tree missing`);
       continue;
     }
     for (const [surface, rel3] of Object.entries(map.projects)) {
-      if (!fs31.existsSync(path45.join(root, rel3))) problems.push(`${tree}: ${surface} not projected at ${rel3}`);
+      if (!fs29.existsSync(path45.join(root, rel3))) problems.push(`${tree}: ${surface} not projected at ${rel3}`);
     }
     const domains = path45.join(root, "src", "domains");
-    if (fs31.existsSync(domains)) {
+    if (fs29.existsSync(domains)) {
       const ts = [];
       const walk = (dir) => {
-        for (const e of fs31.readdirSync(dir, { withFileTypes: true })) {
+        for (const e of fs29.readdirSync(dir, { withFileTypes: true })) {
           const p = path45.join(dir, e.name);
           if (e.isDirectory()) walk(p);
           else if (/\.(ts|tsx|mts|cts)$/.test(e.name)) ts.push(path45.relative(root, p));
@@ -36365,7 +35999,7 @@ init_state();
 init_kernel();
 init_state();
 function readText2(abs) {
-  return fs32.readFileSync(abs, "utf8");
+  return fs30.readFileSync(abs, "utf8");
 }
 function readJson(abs) {
   try {
@@ -36417,12 +36051,12 @@ function everyCopiedInputIsCommitOrLockBound(root) {
   }
   const visitTrackedTree = (relativeDirectory) => {
     const absoluteDirectory = path46.join(root, relativeDirectory);
-    const entries = fs32.readdirSync(absoluteDirectory, { withFileTypes: true });
+    const entries = fs30.readdirSync(absoluteDirectory, { withFileTypes: true });
     for (const entry of entries) {
       if (entry.name === "node_modules") continue;
       const relativePath = path46.join(relativeDirectory, entry.name);
       const absolutePath = path46.join(root, relativePath);
-      const stats = fs32.lstatSync(absolutePath);
+      const stats = fs30.lstatSync(absolutePath);
       if (entry.isSymbolicLink() || stats.isSymbolicLink()) return false;
       if (entry.isDirectory() && stats.isDirectory()) {
         if (!visitTrackedTree(relativePath)) return false;
@@ -36459,16 +36093,16 @@ function cleanSourceCommit(root) {
   }
 }
 function writeFileEnsured(abs, content) {
-  fs32.mkdirSync(path46.dirname(abs), { recursive: true });
-  fs32.writeFileSync(abs, content);
+  fs30.mkdirSync(path46.dirname(abs), { recursive: true });
+  fs30.writeFileSync(abs, content);
 }
 function writeLauncher(root, dest, host) {
   const abs = path46.join(dest, "bin", "guild-run");
   writeFileEnsured(abs, renderLauncherScript(host));
-  fs32.chmodSync(abs, 493);
+  fs30.chmodSync(abs, 493);
   const guild = path46.join(dest, "bin", "guild");
-  writeFileEnsured(guild, fs32.readFileSync(path46.join(root, "bin", "guild"), "utf8"));
-  fs32.chmodSync(guild, 493);
+  writeFileEnsured(guild, fs30.readFileSync(path46.join(root, "bin", "guild"), "utf8"));
+  fs30.chmodSync(guild, 493);
 }
 var CODEX_HOOK_COMMAND = 'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/codex-guild-prompt-bridge.js"';
 var CODEX_HOOK_EVENTS = Object.freeze(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PreCompact", "SubagentStop", "Stop"]);
@@ -36528,13 +36162,13 @@ function writeAntigravityHooks(root, dest, inv, resources) {
   }
 }
 function copyFileEnsured(srcAbs, destAbs) {
-  if (!fs32.existsSync(srcAbs)) return false;
-  fs32.mkdirSync(path46.dirname(destAbs), { recursive: true });
-  fs32.copyFileSync(srcAbs, destAbs);
+  if (!fs30.existsSync(srcAbs)) return false;
+  fs30.mkdirSync(path46.dirname(destAbs), { recursive: true });
+  fs30.copyFileSync(srcAbs, destAbs);
   return true;
 }
 function rmrf(abs) {
-  fs32.rmSync(abs, { recursive: true, force: true });
+  fs30.rmSync(abs, { recursive: true, force: true });
 }
 var ModuleResourceResolver = class {
   constructor(root, plans) {
@@ -36559,7 +36193,7 @@ var ModuleResourceResolver = class {
       throw new Error(`missing module resource for ${category}:${entry.id} (${entry.source_path})`);
     }
     const abs = path46.join(this.root, resource.source_path);
-    if (!fs32.existsSync(abs) || !fs32.statSync(abs).isFile()) {
+    if (!fs30.existsSync(abs) || !fs30.statSync(abs).isFile()) {
       throw new Error(`projected surface file is missing for ${category}:${entry.id}: ${abs}`);
     }
     return abs;
@@ -36602,33 +36236,33 @@ function loadModuleResourceResolver(root) {
 function copyDirExcludingNodeModules(srcDir, destDir) {
   let rootStat;
   try {
-    rootStat = fs32.lstatSync(srcDir);
+    rootStat = fs30.lstatSync(srcDir);
   } catch {
     return false;
   }
   if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) return false;
-  for (const name of fs32.readdirSync(srcDir)) {
+  for (const name of fs30.readdirSync(srcDir)) {
     if (name === "node_modules") continue;
     const s = path46.join(srcDir, name);
     const d = path46.join(destDir, name);
-    const st = fs32.lstatSync(s);
+    const st = fs30.lstatSync(s);
     if (st.isSymbolicLink()) continue;
     if (st.isDirectory()) copyDirExcludingNodeModules(s, d);
     else {
-      fs32.mkdirSync(path46.dirname(d), { recursive: true });
-      fs32.copyFileSync(s, d);
+      fs30.mkdirSync(path46.dirname(d), { recursive: true });
+      fs30.copyFileSync(s, d);
     }
   }
   return true;
 }
 var stableJson2 = (v) => JSON.stringify(v, null, 2) + "\n";
 function copyModuleRuntime(root, dest) {
-  fs32.writeFileSync(path46.join(dest, "guild.inventory.json"), serializeInventory(buildInventory(root)));
+  fs30.writeFileSync(path46.join(dest, "guild.inventory.json"), serializeInventory(buildInventory(root)));
   copyDirExcludingNodeModules(path46.join(root, "src", "surfaces"), path46.join(dest, "src", "surfaces"));
   for (const { path: abs } of moduleManifestFiles(root)) {
     const to = path46.join(dest, path46.relative(root, abs));
-    fs32.mkdirSync(path46.dirname(to), { recursive: true });
-    fs32.copyFileSync(abs, to);
+    fs30.mkdirSync(path46.dirname(to), { recursive: true });
+    fs30.copyFileSync(abs, to);
   }
 }
 var TS_SOURCE = /\.(ts|tsx|mts|cts)$/;
@@ -36647,8 +36281,8 @@ function copyShippedScripts(inv, dest, resources) {
 }
 function shippedScriptRefs(root, inv) {
   const dir = path46.join(root, "runtime", "scripts");
-  const compiled = fs32.existsSync(dir) ? fs32.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => `runtime/scripts/${f.replace(/\.js$/, "")}`) : [];
-  const bundles = inv.scripts.filter((s) => !TS_SOURCE.test(s.source_path) && fs32.existsSync(path46.join(root, s.source_path))).map((s) => s.id);
+  const compiled = fs30.existsSync(dir) ? fs30.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => `runtime/scripts/${f.replace(/\.js$/, "")}`) : [];
+  const bundles = inv.scripts.filter((s) => !TS_SOURCE.test(s.source_path) && fs30.existsSync(path46.join(root, s.source_path))).map((s) => s.id);
   return [...compiled, ...bundles].sort();
 }
 function toNeutralManifest(inv) {
@@ -36707,9 +36341,9 @@ function loadLogicalPackage(root) {
     commands: idMap(d.commands),
     skills: idMap(d.skills),
     agents: idMap(d.agents),
-    hooks_json: fs32.existsSync(hooksJsonPath) ? readJson(hooksJsonPath) : {},
-    bootstrap_sh: fs32.existsSync(bootstrapPath) ? readText2(bootstrapPath) : "",
-    mcp_json: fs32.existsSync(mcpPath) ? readJson(mcpPath) : {},
+    hooks_json: fs30.existsSync(hooksJsonPath) ? readJson(hooksJsonPath) : {},
+    bootstrap_sh: fs30.existsSync(bootstrapPath) ? readText2(bootstrapPath) : "",
+    mcp_json: fs30.existsSync(mcpPath) ? readJson(mcpPath) : {},
     script_refs: shippedScriptRefs(root, d)
   };
 }
@@ -36758,7 +36392,7 @@ function copyClaudeHooks(root, dest, inv, resources) {
 }
 function copyCompiledRuntime(root, dest) {
   const src = path46.join(root, "runtime");
-  if (!fs32.existsSync(src)) {
+  if (!fs30.existsSync(src)) {
     throw new Error(
       "build-host-packages: runtime/ is missing \u2014 the compile graph is not built. Run `bun run compile` before packaging (KTD7/KTD10)."
     );
@@ -36817,7 +36451,7 @@ function checkClaudeInstallSurface(root, inv, generatedAt) {
   const stale = [];
   for (const rel3 of CLAUDE_INSTALL_SURFACE_FILES) {
     const abs = path46.join(root, rel3);
-    if (!fs32.existsSync(abs)) {
+    if (!fs30.existsSync(abs)) {
       stale.push({ path: rel3, reason: "missing" });
       continue;
     }
@@ -36831,7 +36465,10 @@ function checkClaudeInstallSurface(root, inv, generatedAt) {
 function syncClaudeInstallSurface(root, inv, generatedAt) {
   const resources = loadModuleResourceResolver(root);
   for (const category of OWNED_INVENTORY_CATEGORIES) {
-    for (const entry of inv[category]) resources.resolve(category, entry);
+    for (const entry of inv[category]) {
+      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
+      resources.resolve(category, entry);
+    }
   }
   const expected = renderClaudeInstallSurface(inv, generatedAt);
   for (const rel3 of CLAUDE_INSTALL_SURFACE_FILES) {
@@ -37096,7 +36733,7 @@ function writeShimHostTree(root, inv, distRoot, generatedAt, tree, resourceResol
 function writeClaudeCloudTree(claudeDir, distRoot) {
   const dest = path46.join(distRoot, "claude-code-cloud");
   rmrf(dest);
-  fs32.cpSync(claudeDir, dest, { recursive: true });
+  fs30.cpSync(claudeDir, dest, { recursive: true });
   rmrf(path46.join(dest, "bin"));
   return dest;
 }
@@ -37122,16 +36759,16 @@ function writeCopilotFlatSkills(dest, skillDirs) {
   for (const rel3 of skillDirs) {
     const nested = path46.join(dest, rel3);
     const skillFile = path46.join(nested, "SKILL.md");
-    if (!fs32.existsSync(skillFile)) continue;
+    if (!fs30.existsSync(skillFile)) continue;
     if (path46.resolve(path46.dirname(nested)) === path46.resolve(dest, "skills")) continue;
-    const body = fs32.readFileSync(skillFile, "utf8");
+    const body = fs30.readFileSync(skillFile, "utf8");
     const name = readScalarField(splitFrontmatter(body).frontmatter ?? "", "name")?.trim();
     if (!name) throw new Error(`${rel3}SKILL.md has no frontmatter name`);
     const flat = path46.join(dest, "skills", name);
-    if (fs32.existsSync(flat)) throw new Error(`Copilot flat skill ${name} collides with an existing skills/${name}`);
+    if (fs30.existsSync(flat)) throw new Error(`Copilot flat skill ${name} collides with an existing skills/${name}`);
     const rewritten = body.replace(SKILL_BODY_PATH, (token) => {
       const target = path46.resolve(nested, token);
-      if (!fs32.existsSync(target) || !isWithin(canonicalizeRealPath(target), canonicalizeRealPath(dest))) return token;
+      if (!fs30.existsSync(target) || !isWithin(canonicalizeRealPath(target), canonicalizeRealPath(dest))) return token;
       return path46.relative(flat, target).split(path46.sep).join("/");
     });
     writeFileEnsured(path46.join(flat, "SKILL.md"), rewritten);
@@ -37338,7 +36975,7 @@ function buildHostPackages(opts) {
     claudeInstallSurface
   };
 }
-function parseArgs6(argv) {
+function parseArgs3(argv) {
   let root = PLUGIN_ROOT;
   let distRoot = "";
   let generatedAt = process.env["GUILD_INVENTORY_GENERATED_AT"] || UNSTAMPED_GENERATED_AT;
@@ -37372,9 +37009,9 @@ function parseArgs6(argv) {
     syncNativeIdentity
   };
 }
-function main4() {
+function main() {
   ensureStorageLayout(process.cwd(), { detectOnly: true });
-  const parsed = parseArgs6(process.argv.slice(2));
+  const parsed = parseArgs3(process.argv.slice(2));
   if ("error" in parsed) {
     process.stderr.write(
       parsed.error + "\nusage: build-host-packages.ts [--root <pluginRoot>] [--out <distDir>] [--generated-at <iso>] [--sync-native-identity] [--sync-claude-install] [--check-claude-install] [--no-gates]\n"
@@ -37433,7 +37070,7 @@ function main4() {
   return 0;
 }
 if (require.main === module && /^build-host-packages\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
-  process.exit(main4());
+  process.exit(main());
 }
 
 // src/runtime/installer/render.ts
@@ -37458,7 +37095,7 @@ function sourceCommit(source, env) {
 function packageVersion(dir) {
   for (const rel3 of [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "plugin.json", "plugins/guild/.codex-plugin/plugin.json", "gemini-extension.json", "qwen-extension.json", ".factory-plugin/plugin.json"]) {
     try {
-      const v = JSON.parse(fs33.readFileSync(path47.join(dir, rel3), "utf8")).version;
+      const v = JSON.parse(fs31.readFileSync(path47.join(dir, rel3), "utf8")).version;
       if (typeof v === "string" && v) return v;
     } catch {
     }
@@ -37467,7 +37104,7 @@ function packageVersion(dir) {
 }
 function readJson2(file) {
   try {
-    const v = JSON.parse(fs33.readFileSync(file, "utf8"));
+    const v = JSON.parse(fs31.readFileSync(file, "utf8"));
     return v && typeof v === "object" && !Array.isArray(v) ? v : null;
   } catch {
     return null;
@@ -37535,21 +37172,21 @@ function packageRegistrations(dist, host, scope) {
 }
 
 // src/runtime/installer/receipts.ts
-var fs35 = __toESM(require("node:fs"));
+var fs33 = __toESM(require("node:fs"));
 var path49 = __toESM(require("node:path"));
 init_kernel();
 init_state();
 
 // src/runtime/installer/shared-config.ts
 var crypto11 = __toESM(require("node:crypto"));
-var fs34 = __toESM(require("node:fs"));
+var fs32 = __toESM(require("node:fs"));
 var path48 = __toESM(require("node:path"));
 init_kernel();
-function sha2568(text) {
+function sha2569(text) {
   return "sha256:" + crypto11.createHash("sha256").update(text, "utf8").digest("hex");
 }
 function valueHash(value) {
-  return sha2568(JSON.stringify(value));
+  return sha2569(JSON.stringify(value));
 }
 var SharedConfigError = class extends Error {
 };
@@ -37573,16 +37210,16 @@ function acquireLock2(file, waitMs = 5e3) {
   const deadline = Date.now() + waitMs;
   for (; ; ) {
     try {
-      const fd = fs34.openSync(lock, "wx", 384);
-      fs34.writeSync(fd, JSON.stringify({ pid: process.pid, at: (/* @__PURE__ */ new Date()).toISOString() }));
-      fs34.closeSync(fd);
-      return () => fs34.rmSync(lock, { force: true });
+      const fd = fs32.openSync(lock, "wx", 384);
+      fs32.writeSync(fd, JSON.stringify({ pid: process.pid, at: (/* @__PURE__ */ new Date()).toISOString() }));
+      fs32.closeSync(fd);
+      return () => fs32.rmSync(lock, { force: true });
     } catch (e) {
       if (e.code !== "EEXIST") throw e;
     }
     let owner = NaN;
     try {
-      owner = JSON.parse(fs34.readFileSync(lock, "utf8")).pid ?? NaN;
+      owner = JSON.parse(fs32.readFileSync(lock, "utf8")).pid ?? NaN;
     } catch {
     }
     if (Number.isInteger(owner) && !pidAlive(owner)) {
@@ -37596,7 +37233,7 @@ function acquireLock2(file, waitMs = 5e3) {
 }
 function readIfExists(file) {
   try {
-    return fs34.readFileSync(file, "utf8");
+    return fs32.readFileSync(file, "utf8");
   } catch (e) {
     if (e.code === "ENOENT") return null;
     throw e;
@@ -37664,7 +37301,7 @@ function applyEdits(text, file, edits) {
 function inPlaceJsonEdit(opts) {
   const file = path48.resolve(opts.file);
   assertContained2(opts.configRoot, file);
-  fs34.mkdirSync(path48.dirname(file), { recursive: true });
+  fs32.mkdirSync(path48.dirname(file), { recursive: true });
   assertContained2(opts.configRoot, file);
   const release = acquireLock2(file);
   try {
@@ -37677,27 +37314,27 @@ function inPlaceJsonEdit(opts) {
       const { next, results } = applyEdits(source, file, opts.edits);
       firstResults ??= results;
       const tmp = `${file}.guild-new-${process.pid}`;
-      fs34.writeFileSync(tmp, next, { mode: onDisk === null ? 420 : fs34.statSync(file).mode & 511 });
+      fs32.writeFileSync(tmp, next, { mode: onDisk === null ? 420 : fs32.statSync(file).mode & 511 });
       const current = readIfExists(file);
       if (current !== onDisk) {
-        fs34.rmSync(tmp, { force: true });
+        fs32.rmSync(tmp, { force: true });
         onDisk = source = current;
         continue;
       }
       let backup = null;
       if (onDisk !== null) {
         backup = `${file}.guild-backup-${Date.now()}-${attempt}`;
-        fs34.linkSync(file, backup);
+        fs32.linkSync(file, backup);
       }
       opts.hooks?.beforeRename?.(file, attempt);
-      fs34.renameSync(tmp, file);
+      fs32.renameSync(tmp, file);
       if (backup === null) {
         return { file, edits: firstResults, racedBackup, driftWarning: driftCheck(file, next) };
       }
-      fs34.chmodSync(backup, 384);
-      const kept = fs34.readFileSync(backup, "utf8");
+      fs32.chmodSync(backup, 384);
+      const kept = fs32.readFileSync(backup, "utf8");
       if (kept === onDisk) {
-        fs34.rmSync(backup, { force: true });
+        fs32.rmSync(backup, { force: true });
         return { file, edits: firstResults, racedBackup, driftWarning: driftCheck(file, next) };
       }
       racedBackup = backup;
@@ -37731,18 +37368,18 @@ function receiptsDirFor(scope, env, projectRoot) {
   return scope === "user" ? userReceiptsDir(env) : projectReceiptsDir(projectRoot);
 }
 function receiptFileName(host, scope, root) {
-  return `${host}.${scope}.${sha2568(root).slice(7, 19)}.json`;
+  return `${host}.${scope}.${sha2569(root).slice(7, 19)}.json`;
 }
 function writeReceipt(dir, r) {
-  fs35.mkdirSync(dir, { recursive: true });
+  fs33.mkdirSync(dir, { recursive: true });
   const file = path49.join(dir, receiptFileName(r.host, r.scope, r.install_root));
   const tmp = `${file}.tmp-${process.pid}`;
-  fs35.writeFileSync(tmp, JSON.stringify(r, null, 2) + "\n");
-  fs35.renameSync(tmp, file);
+  fs33.writeFileSync(tmp, JSON.stringify(r, null, 2) + "\n");
+  fs33.renameSync(tmp, file);
   return file;
 }
 function removeReceipt(dir, r) {
-  fs35.rmSync(path49.join(dir, receiptFileName(r.host, r.scope, r.install_root)), { force: true });
+  fs33.rmSync(path49.join(dir, receiptFileName(r.host, r.scope, r.install_root)), { force: true });
 }
 function migrateV1(v1, root) {
   return {
@@ -37766,7 +37403,7 @@ function migrateV1(v1, root) {
 function loadReceipts(dir, scope, root) {
   let names;
   try {
-    names = fs35.readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
+    names = fs33.readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
   } catch {
     return [];
   }
@@ -37774,7 +37411,7 @@ function loadReceipts(dir, scope, root) {
   for (const name of names) {
     let raw;
     try {
-      raw = JSON.parse(fs35.readFileSync(path49.join(dir, name), "utf8"));
+      raw = JSON.parse(fs33.readFileSync(path49.join(dir, name), "utf8"));
     } catch {
       continue;
     }
@@ -37791,7 +37428,7 @@ function loadReceipts(dir, scope, root) {
 function persistMigration(dir, loaded) {
   if (!loaded.v1File) return;
   writeReceipt(dir, loaded.receipt);
-  fs35.rmSync(loaded.v1File, { force: true });
+  fs33.rmSync(loaded.v1File, { force: true });
   loaded.v1File = null;
 }
 function writePackageReceipt(pkgDir, r) {
@@ -37805,7 +37442,7 @@ function writePackageReceipt(pkgDir, r) {
     version: r.version,
     installed_at: r.installed_at
   };
-  fs35.writeFileSync(file, JSON.stringify(v1, null, 2) + "\n");
+  fs33.writeFileSync(file, JSON.stringify(v1, null, 2) + "\n");
   return file;
 }
 
@@ -38047,7 +37684,7 @@ function planHost(host, ctx) {
       const dest = path50.join(packagesDir(ctx.env), ctx.channel, "cursor");
       const file = path50.join(homeDir(ctx.env), ".cursor", "hooks.json");
       const content = cursorHooksFile(dest);
-      const foreign = fs36.existsSync(file) && !isGuildCursorHooks(fs36.readFileSync(file, "utf8"));
+      const foreign = fs34.existsSync(file) && !isGuildCursorHooks(fs34.readFileSync(file, "utf8"));
       return {
         ...base,
         method: foreign ? "Guild-owned package folder (Cursor hooks.json is not Guild's; entries printed to merge)" : "Guild-owned package folder plus a Guild-owned Cursor hooks.json",
@@ -38263,13 +37900,13 @@ function wideningOf(plan2, receipt) {
 function treeHash(dir) {
   const h = crypto12.createHash("sha256");
   const walk = (abs, rel3) => {
-    for (const e of fs36.readdirSync(abs, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
+    for (const e of fs34.readdirSync(abs, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
       const p = path50.join(abs, e.name);
       const r = rel3 ? `${rel3}/${e.name}` : e.name;
       if (e.isDirectory()) walk(p, r);
       else if (e.isFile()) {
         h.update(`${r}\0`);
-        h.update(fs36.readFileSync(p));
+        h.update(fs34.readFileSync(p));
         h.update("\0");
       }
     }
@@ -38297,19 +37934,19 @@ ${r.stderr}` };
   return { ok: false, detail: why, stdout: r.stdout };
 }
 function copyPackage(from, to) {
-  if (!fs36.existsSync(path50.join(from))) throw new Error(`expected rendered package missing: ${from}`);
+  if (!fs34.existsSync(path50.join(from))) throw new Error(`expected rendered package missing: ${from}`);
   const staging = `${to}.new`;
   const aside = `${to}.old`;
-  fs36.rmSync(staging, { recursive: true, force: true });
-  fs36.rmSync(aside, { recursive: true, force: true });
-  fs36.mkdirSync(path50.dirname(to), { recursive: true });
-  fs36.cpSync(from, staging, { recursive: true });
-  const hadOld = fs36.existsSync(to);
-  if (hadOld) fs36.renameSync(to, aside);
-  fs36.renameSync(staging, to);
+  fs34.rmSync(staging, { recursive: true, force: true });
+  fs34.rmSync(aside, { recursive: true, force: true });
+  fs34.mkdirSync(path50.dirname(to), { recursive: true });
+  fs34.cpSync(from, staging, { recursive: true });
+  const hadOld = fs34.existsSync(to);
+  if (hadOld) fs34.renameSync(to, aside);
+  fs34.renameSync(staging, to);
   return () => {
-    fs36.rmSync(to, { recursive: true, force: true });
-    if (hadOld) fs36.renameSync(aside, to);
+    fs34.rmSync(to, { recursive: true, force: true });
+    if (hadOld) fs34.renameSync(aside, to);
   };
 }
 function removeEmptyCodexCacheFolder(env, log) {
@@ -38317,13 +37954,13 @@ function removeEmptyCodexCacheFolder(env, log) {
   const dir = path50.join(codexHome, "plugins", "cache", MARKETPLACE_NAME);
   let st;
   try {
-    st = fs36.lstatSync(dir);
+    st = fs34.lstatSync(dir);
   } catch {
     return;
   }
-  if (!st.isDirectory() || fs36.readdirSync(dir).length > 0) return;
+  if (!st.isDirectory() || fs34.readdirSync(dir).length > 0) return;
   try {
-    fs36.rmdirSync(dir);
+    fs34.rmdirSync(dir);
   } catch {
     return;
   }
@@ -38336,15 +37973,15 @@ function codexCachePluginDir(codexHome) {
     if (depth > 4) return;
     let entries;
     try {
-      entries = fs36.readdirSync(dir, { withFileTypes: true });
+      entries = fs34.readdirSync(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const e of entries) {
       if (!e.isDirectory()) continue;
       const p = path50.join(dir, e.name);
-      if (fs36.existsSync(path50.join(p, ".codex-plugin", "plugin.json"))) {
-        const mtime = fs36.statSync(p).mtimeMs;
+      if (fs34.existsSync(path50.join(p, ".codex-plugin", "plugin.json"))) {
+        const mtime = fs34.statSync(p).mtimeMs;
         if (!best || mtime > best.mtime) best = { dir: p, mtime };
       }
       walk(p, depth + 1);
@@ -38392,7 +38029,7 @@ function executeHost(plan2, ctx) {
         ctx.log(`copying: ${plan2.packageCopy.from} -> ${plan2.packageCopy.to}`);
         undo.push(copyPackage(plan2.packageCopy.from, plan2.packageCopy.to));
       }
-    } else if (plan2.packageDir && !ctx.dryRun && !plan2.needsBinary && !fs36.existsSync(plan2.packageDir)) {
+    } else if (plan2.packageDir && !ctx.dryRun && !plan2.needsBinary && !fs34.existsSync(plan2.packageDir)) {
       return fail3(`expected rendered package tree missing: ${plan2.packageDir}`);
     } else if (plan2.packageDir && !plan2.needsBinary) {
       ctx.log(`${ctx.dryRun ? "would prepare" : "package tree prepared"}: ${plan2.packageDir}`);
@@ -38423,19 +38060,19 @@ function executeHost(plan2, ctx) {
         ctx.log(`would write: ${owned.file}`);
         continue;
       }
-      const before = fs36.existsSync(owned.file) ? fs36.readFileSync(owned.file, "utf8") : null;
-      if (before !== null && before !== owned.content && sha2568(before) !== ownedHashFor(ctx.previous, owned.file)) {
+      const before = fs34.existsSync(owned.file) ? fs34.readFileSync(owned.file, "utf8") : null;
+      if (before !== null && before !== owned.content && sha2569(before) !== ownedHashFor(ctx.previous, owned.file)) {
         return fail3(`${owned.file} exists and Guild did not write it; left in place`);
       }
       ctx.log(`writing: ${owned.file}`);
-      fs36.mkdirSync(path50.dirname(owned.file), { recursive: true });
+      fs34.mkdirSync(path50.dirname(owned.file), { recursive: true });
       const staging = `${owned.file}.guild-new`;
-      fs36.writeFileSync(staging, owned.content);
-      fs36.renameSync(staging, owned.file);
-      entries.push({ kind: "owned-file", target: owned.file, file: owned.file, before: null, after: null, hash: sha2568(owned.content) });
+      fs34.writeFileSync(staging, owned.content);
+      fs34.renameSync(staging, owned.file);
+      entries.push({ kind: "owned-file", target: owned.file, file: owned.file, before: null, after: null, hash: sha2569(owned.content) });
       undo.push(() => {
-        if (before === null) fs36.rmSync(owned.file, { force: true });
-        else fs36.writeFileSync(owned.file, before);
+        if (before === null) fs34.rmSync(owned.file, { force: true });
+        else fs34.writeFileSync(owned.file, before);
       });
     }
     if (plan2.needsBinary && !ctx.dryRun && !findOnPath(plan2.needsBinary, ctx.env)) {
@@ -38468,13 +38105,13 @@ function executeHost(plan2, ctx) {
     const receipt = receiptFor(plan2, ctx, "installed", entries);
     receipt.package_dir = pkgDir;
     if (pkgDir) receipt.version = packageVersion(pkgDir) ?? receipt.version;
-    if (pkgDir && fs36.existsSync(pkgDir)) {
+    if (pkgDir && fs34.existsSync(pkgDir)) {
       const file = writePackageReceipt(pkgDir, receipt);
-      entries.push({ kind: "owned-file", target: file, file, before: null, after: null, hash: sha2568(fs36.readFileSync(file, "utf8")) });
+      entries.push({ kind: "owned-file", target: file, file, before: null, after: null, hash: sha2569(fs34.readFileSync(file, "utf8")) });
     }
     if (plan2.packageCopy) {
       entries.push({ kind: "package-dir", target: plan2.packageCopy.to, before: null, after: null, hash: treeHash(plan2.packageCopy.to) });
-      fs36.rmSync(`${plan2.packageCopy.to}.old`, { recursive: true, force: true });
+      fs34.rmSync(`${plan2.packageCopy.to}.old`, { recursive: true, force: true });
     }
     receipt.entries = entries;
     return { host: plan2.host, status: "installed", detail: verified, receipt };
@@ -38544,7 +38181,7 @@ function uninstallReceipt(receipt, ctx) {
       continue;
     }
     if (entry.kind === "package-dir") {
-      if (!fs36.existsSync(entry.target)) continue;
+      if (!fs34.existsSync(entry.target)) continue;
       if (treeHash(entry.target) !== entry.hash) {
         const m = `${entry.target} was changed after Guild wrote it; left in place`;
         ctx.warn(m);
@@ -38555,11 +38192,11 @@ function uninstallReceipt(receipt, ctx) {
       if (ctx.dryRun) ctx.log(`would remove: ${entry.target}`);
       else {
         ctx.log(`removing: ${entry.target}`);
-        fs36.rmSync(entry.target, { recursive: true, force: true });
+        fs34.rmSync(entry.target, { recursive: true, force: true });
         const parent = path50.dirname(entry.target);
         if (receipt.host === "factory-droid" && path50.basename(parent) === "factory-droid") {
           try {
-            fs36.rmdirSync(parent);
+            fs34.rmdirSync(parent);
           } catch {
           }
         }
@@ -38570,11 +38207,11 @@ function uninstallReceipt(receipt, ctx) {
       const file = entry.file ?? entry.target;
       let current = null;
       try {
-        current = fs36.readFileSync(file, "utf8");
+        current = fs34.readFileSync(file, "utf8");
       } catch {
         continue;
       }
-      if (sha2568(current) !== entry.hash) {
+      if (sha2569(current) !== entry.hash) {
         const m = `${file} was changed after Guild wrote it; left in place`;
         ctx.warn(m);
         messages.push(m);
@@ -38582,7 +38219,7 @@ function uninstallReceipt(receipt, ctx) {
         continue;
       }
       if (ctx.dryRun) ctx.log(`would remove: ${file}`);
-      else fs36.rmSync(file, { force: true });
+      else fs34.rmSync(file, { force: true });
       continue;
     }
     if (entry.kind === "json-key" && entry.file && entry.keyPath) {
@@ -38611,7 +38248,7 @@ function uninstallReceipt(receipt, ctx) {
 }
 
 // src/runtime/installer/native-discovery.ts
-var fs37 = __toESM(require("node:fs"));
+var fs35 = __toESM(require("node:fs"));
 var path51 = __toESM(require("node:path"));
 var KEY = (name) => `(?:"${name}"|'${name}'|${name})`;
 var WS = "[ \\t]*";
@@ -38675,7 +38312,7 @@ function nativeInstallAdvice(env, cwd) {
     lines.push("  install.sh did not create it, so there is no receipt to update from.");
     let source = null;
     try {
-      source = codexGuildSourceType(fs37.readFileSync(path51.join(codexHome, "config.toml"), "utf8"));
+      source = codexGuildSourceType(fs35.readFileSync(path51.join(codexHome, "config.toml"), "utf8"));
     } catch {
       source = null;
     }
@@ -38694,7 +38331,7 @@ function nativeInstallAdvice(env, cwd) {
   const reg = path51.join(homeDir(env), ".claude", "plugins", "installed_plugins.json");
   let regText = null;
   try {
-    regText = fs37.readFileSync(reg, "utf8");
+    regText = fs35.readFileSync(reg, "utf8");
   } catch {
     regText = null;
   }
@@ -38751,7 +38388,7 @@ Environment:
   GUILD_CHANNEL       stable | beta \u2014 same as --channel
   GUILD_SOURCE_REF    exact git ref for the clone (overrides the channel mapping)
 `;
-function parseArgs7(argv, env) {
+function parseArgs4(argv, env) {
   const a = {
     dryRun: false,
     yes: false,
@@ -38866,10 +38503,10 @@ var Installer = class {
 `);
   }
   cleanup() {
-    for (const t of this.temps) fs38.rmSync(t, { recursive: true, force: true });
+    for (const t of this.temps) fs36.rmSync(t, { recursive: true, force: true });
   }
   tempDir(prefix) {
-    const d = fs38.mkdtempSync(path52.join(os6.tmpdir(), prefix));
+    const d = fs36.mkdtempSync(path52.join(os6.tmpdir(), prefix));
     this.temps.push(d);
     return d;
   }
@@ -38919,7 +38556,7 @@ var Installer = class {
       renderPackages(source, dist, generatedAt);
     } else {
       const entry = path52.join(source, "installer", "dist", "guild-installer.js");
-      if (!fs38.existsSync(entry)) {
+      if (!fs36.existsSync(entry)) {
         throw new Error(`the ${channel} channel (${ref}) predates the compiled installer; run install.sh with --channel ${channel} to install it`);
       }
       const r = runFile(process.execPath, [entry, "--render-only", "--out", dist, "--generated-at", generatedAt], { env: this.env });
@@ -39216,7 +38853,7 @@ function runInstaller(o) {
 `);
     return EXIT.usage;
   }
-  const parsed = parseArgs7(o.argv, o.env);
+  const parsed = parseArgs4(o.argv, o.env);
   if ("error" in parsed) {
     o.io.err(`guild-install: ${parsed.error}
 `);
@@ -39246,7 +38883,7 @@ function runInstaller(o) {
 `);
     return EXIT.usage;
   }
-  if (!fs38.existsSync(path52.join(o.sourceRoot, ".claude-plugin", "plugin.json"))) {
+  if (!fs36.existsSync(path52.join(o.sourceRoot, ".claude-plugin", "plugin.json"))) {
     o.io.err(`guild-install: ${o.sourceRoot} is not a Guild source tree
 `);
     return EXIT.usage;
@@ -39268,7 +38905,7 @@ function readLine() {
   for (; ; ) {
     let n = 0;
     try {
-      n = fs39.readSync(0, buf, 0, 1, null);
+      n = fs37.readSync(0, buf, 0, 1, null);
     } catch {
       break;
     }

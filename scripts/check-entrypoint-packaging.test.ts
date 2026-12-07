@@ -35,7 +35,7 @@ import {
   collectSkillEntrypointRefs,
   ALL_CHECKED_HOST_IDS,
 } from "./check-entrypoint-packaging";
-import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "./build-inventory";
+import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../src/domains/distribution";
 import { writeClaudeTree } from "./build-host-packages";
 
 const SCRIPT = path.resolve(__dirname, "check-entrypoint-packaging.ts");

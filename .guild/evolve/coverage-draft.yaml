@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 4260
+  module_export: 4258
   eval: 228
-  total: 4617
+  total: 4615
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -34,7 +34,7 @@ domains:
   - id: "distribution"
     tree: "src/domains/distribution"
     modules: ["distribution", "docs-sync"]
-    exports: 207
+    exports: 193
     orphans: []
   - id: "evolve"
     tree: "src/domains/evolve"
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 973
+    exports: 946
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -4040,12 +4040,14 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#DomainOwnershipResult"
     kind: module_export
-    target: "domain:distribution#DomainOwnershipResult"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
   - id: "module:distribution#DomainOwnershipViolation"
     kind: module_export
-    target: "domain:distribution#DomainOwnershipViolation"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
   - id: "module:distribution#EQUIVALENCE_SURFACES"
     kind: module_export
     target: "domain:distribution#EQUIVALENCE_SURFACES"
@@ -4092,8 +4094,9 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#HostPackageVerification"
     kind: module_export
-    target: "domain:distribution#HostPackageVerification"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-host-packages.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-host-packages.ts (never ships)"
   - id: "module:distribution#INSTALLER_HOST_EXPECTATIONS"
     kind: module_export
     target: "domain:distribution#INSTALLER_HOST_EXPECTATIONS"
@@ -4112,8 +4115,9 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#InstallerVerification"
     kind: module_export
-    target: "domain:distribution#InstallerVerification"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-installer.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-installer.ts (never ships)"
   - id: "module:distribution#IntentionalExclusion"
     kind: module_export
     target: "domain:distribution#IntentionalExclusion"
@@ -4220,8 +4224,9 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#PerHostPackaging"
     kind: module_export
-    target: "domain:distribution#PerHostPackaging"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/per-host-packaging.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/per-host-packaging.ts (never ships)"
   - id: "module:distribution#RELEASE_CLAIM_SCHEMA"
     kind: module_export
     target: "domain:distribution#RELEASE_CLAIM_SCHEMA"
@@ -4380,8 +4385,9 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#formatDomainOwnership"
     kind: module_export
-    target: "domain:distribution#formatDomainOwnership"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
   - id: "module:distribution#installHostAdapterConformanceOwner"
     kind: module_export
     target: "domain:distribution#installHostAdapterConformanceOwner"
@@ -4392,8 +4398,9 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#main"
     kind: module_export
-    target: "domain:distribution#main"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/build-inventory.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/build-inventory.ts (never ships)"
   - id: "module:distribution#normalizeJson"
     kind: module_export
     target: "domain:distribution#normalizeJson"
@@ -4404,28 +4411,33 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#parseArgs"
     kind: module_export
-    target: "domain:distribution#parseArgs"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/build-inventory.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/build-inventory.ts (never ships)"
   - id: "module:distribution#parseReviewResult"
     kind: module_export
     target: "domain:review#parseReviewResult"
     disposition: domain-fold
   - id: "module:distribution#parseRoot"
     kind: module_export
-    target: "domain:distribution#parseRoot"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
   - id: "module:distribution#parseVerifyHostPackagesArgs"
     kind: module_export
-    target: "domain:distribution#parseVerifyHostPackagesArgs"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-host-packages.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-host-packages.ts (never ships)"
   - id: "module:distribution#parseVerifyInstallerArgs"
     kind: module_export
-    target: "domain:distribution#parseVerifyInstallerArgs"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-installer.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-installer.ts (never ships)"
   - id: "module:distribution#runDomainOwnershipCheck"
     kind: module_export
-    target: "domain:distribution#runDomainOwnershipCheck"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
   - id: "module:distribution#runNeutralConformanceReleaseIntegration"
     kind: module_export
     target: "domain:distribution#runNeutralConformanceReleaseIntegration"
@@ -4436,12 +4448,14 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#runVerifyHostPackagesCli"
     kind: module_export
-    target: "domain:distribution#runVerifyHostPackagesCli"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-host-packages.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-host-packages.ts (never ships)"
   - id: "module:distribution#runVerifyInstallerCli"
     kind: module_export
-    target: "domain:distribution#runVerifyInstallerCli"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-installer.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-installer.ts (never ships)"
   - id: "module:distribution#serializeInventory"
     kind: module_export
     target: "domain:distribution#serializeInventory"
@@ -4452,44 +4466,52 @@ entries:
     disposition: domain-fold
   - id: "module:distribution#shimDefect"
     kind: module_export
-    target: "domain:distribution#shimDefect"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
   - id: "module:distribution#textEquivalent"
     kind: module_export
     target: "domain:distribution#textEquivalent"
     disposition: domain-fold
   - id: "module:distribution#validateDomainOwnership"
     kind: module_export
-    target: "domain:distribution#validateDomainOwnership"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-domain-ownership.ts (never ships)"
   - id: "module:distribution#validateHandoffV2"
     kind: module_export
     target: "domain:review#validateHandoffV2"
     disposition: domain-fold
   - id: "module:distribution#verifyGeneratedHostPackages"
     kind: module_export
-    target: "domain:distribution#verifyGeneratedHostPackages"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-host-packages.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-host-packages.ts (never ships)"
   - id: "module:distribution#verifyInstallerDryRunOutput"
     kind: module_export
-    target: "domain:distribution#verifyInstallerDryRunOutput"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-installer.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-installer.ts (never ships)"
   - id: "module:distribution#verifyInstallerDryRuns"
     kind: module_export
-    target: "domain:distribution#verifyInstallerDryRuns"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-installer.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-installer.ts (never ships)"
   - id: "module:distribution#verifyInstallerFixtureExecutions"
     kind: module_export
-    target: "domain:distribution#verifyInstallerFixtureExecutions"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-installer.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-installer.ts (never ships)"
   - id: "module:distribution#verifyInstallerHostExecutionLog"
     kind: module_export
-    target: "domain:distribution#verifyInstallerHostExecutionLog"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-installer.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-installer.ts (never ships)"
   - id: "module:distribution#verifyInstallerLiveIsolatedExecutions"
     kind: module_export
-    target: "domain:distribution#verifyInstallerLiveIsolatedExecutions"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/verify-installer.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/verify-installer.ts (never ships)"
   - id: "module:distribution#verifyReleaseClaim"
     kind: module_export
     target: "domain:distribution#verifyReleaseClaim"
@@ -4500,88 +4522,105 @@ entries:
     disposition: domain-fold
   - id: "module:docs-sync#CrossRepoOptions"
     kind: module_export
-    target: "domain:distribution#CrossRepoOptions"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#DEFAULT_CONCERN_ENUM"
     kind: module_export
     target: "domain:knowledge#DEFAULT_CONCERN_ENUM"
     disposition: domain-fold
   - id: "module:docs-sync#DocSyncInput"
     kind: module_export
-    target: "domain:distribution#DocSyncInput"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#DocSyncResult"
     kind: module_export
-    target: "domain:distribution#DocSyncResult"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#GitResult"
     kind: module_export
-    target: "domain:distribution#GitResult"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#LabelTaxonomy"
     kind: module_export
     target: "domain:knowledge#LabelTaxonomy"
     disposition: domain-fold
   - id: "module:docs-sync#checkDocSyncMain"
     kind: module_export
-    target: "domain:distribution#checkDocSyncMain"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#collectCommandTokens"
     kind: module_export
-    target: "domain:distribution#collectCommandTokens"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
   - id: "module:docs-sync#evaluateCommandCoverage"
     kind: module_export
-    target: "domain:distribution#evaluateCommandCoverage"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
   - id: "module:docs-sync#evaluateDocSync"
     kind: module_export
-    target: "domain:distribution#evaluateDocSync"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#gatherCrossRepoInputs"
     kind: module_export
-    target: "domain:distribution#gatherCrossRepoInputs"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#gatherKnowledgeText"
     kind: module_export
-    target: "domain:distribution#gatherKnowledgeText"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
   - id: "module:docs-sync#getChangedFilesResult"
     kind: module_export
-    target: "domain:distribution#getChangedFilesResult"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#getCommitMessagesResult"
     kind: module_export
-    target: "domain:distribution#getCommitMessagesResult"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#htmlToText"
     kind: module_export
-    target: "domain:distribution#htmlToText"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
   - id: "module:docs-sync#isTokenCovered"
     kind: module_export
-    target: "domain:distribution#isTokenCovered"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
   - id: "module:docs-sync#isUserFacingSkill"
     kind: module_export
-    target: "domain:distribution#isUserFacingSkill"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#lintWiki"
     kind: module_export
     target: "domain:knowledge#lintWiki"
     disposition: domain-fold
   - id: "module:docs-sync#main"
     kind: module_export
-    target: "domain:distribution#checkCommandCoverageMain"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-command-coverage.ts (never ships)"
   - id: "module:docs-sync#readLabelTaxonomy"
     kind: module_export
     target: "domain:knowledge#readLabelTaxonomy"
     disposition: domain-fold
   - id: "module:docs-sync#resolveUserFacingSkillPaths"
     kind: module_export
-    target: "domain:distribution#resolveUserFacingSkillPaths"
-    disposition: domain-fold
+    target: "retired:build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
+    disposition: deleted
+    note: "build tooling moved to scripts/package/check-doc-sync.ts (never ships)"
   - id: "module:docs-sync#wikiLintChecksMain"
     kind: module_export
     target: "retired:CLI entry moved to src/runtime/cli/wiki-lint-checks.ts (R4)"
@@ -8243,63 +8282,63 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#MH07_DESTINATION_CLASSES"
     kind: module_export
-    target: "domain:lifecycle#MH07_DESTINATION_CLASSES"
+    target: "domain:distribution#MH07_DESTINATION_CLASSES"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_EDGE_FORMS"
     kind: module_export
-    target: "domain:lifecycle#MH07_EDGE_FORMS"
+    target: "domain:distribution#MH07_EDGE_FORMS"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_EVALUATOR_VERSION"
     kind: module_export
-    target: "domain:lifecycle#MH07_EVALUATOR_VERSION"
+    target: "domain:distribution#MH07_EVALUATOR_VERSION"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_EVIDENCE_PROFILE_ID"
     kind: module_export
-    target: "domain:lifecycle#MH07_EVIDENCE_PROFILE_ID"
+    target: "domain:distribution#MH07_EVIDENCE_PROFILE_ID"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_GRAPH_SCOPE"
     kind: module_export
-    target: "domain:lifecycle#MH07_GRAPH_SCOPE"
+    target: "domain:distribution#MH07_GRAPH_SCOPE"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_LIFECYCLE_DECISION_SYMBOLS"
     kind: module_export
-    target: "domain:lifecycle#MH07_LIFECYCLE_DECISION_SYMBOLS"
+    target: "domain:distribution#MH07_LIFECYCLE_DECISION_SYMBOLS"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_MODULE_ROLES"
     kind: module_export
-    target: "domain:lifecycle#MH07_MODULE_ROLES"
+    target: "domain:distribution#MH07_MODULE_ROLES"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_NATIVE_EVENT_BINDING_SYMBOLS"
     kind: module_export
-    target: "domain:lifecycle#MH07_NATIVE_EVENT_BINDING_SYMBOLS"
+    target: "domain:distribution#MH07_NATIVE_EVENT_BINDING_SYMBOLS"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_OWNER_KEY"
     kind: module_export
-    target: "domain:lifecycle#MH07_OWNER_KEY"
+    target: "domain:distribution#MH07_OWNER_KEY"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_PACKET_SCHEMA"
     kind: module_export
-    target: "domain:lifecycle#MH07_PACKET_SCHEMA"
+    target: "domain:distribution#MH07_PACKET_SCHEMA"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_PRODUCTION_SCANNER"
     kind: module_export
-    target: "domain:lifecycle#MH07_PRODUCTION_SCANNER"
+    target: "domain:distribution#MH07_PRODUCTION_SCANNER"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_ROLES"
     kind: module_export
-    target: "domain:lifecycle#MH07_ROLES"
+    target: "domain:distribution#MH07_ROLES"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_SCANNER_VERSION"
     kind: module_export
-    target: "domain:lifecycle#MH07_SCANNER_VERSION"
+    target: "domain:distribution#MH07_SCANNER_VERSION"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_SCENARIOS"
     kind: module_export
-    target: "domain:lifecycle#MH07_SCENARIOS"
+    target: "domain:distribution#MH07_SCENARIOS"
     disposition: domain-fold
   - id: "module:lifecycle#MH07_SCENARIO_IDS"
     kind: module_export
-    target: "domain:lifecycle#MH07_SCENARIO_IDS"
+    target: "domain:distribution#MH07_SCENARIO_IDS"
     disposition: domain-fold
   - id: "module:lifecycle#MarkLaneDeadArgs"
     kind: module_export
@@ -8307,27 +8346,27 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#Mh07ConformanceRequest"
     kind: module_export
-    target: "domain:lifecycle#Mh07ConformanceRequest"
+    target: "domain:distribution#Mh07ConformanceRequest"
     disposition: domain-fold
   - id: "module:lifecycle#Mh07ConformanceResult"
     kind: module_export
-    target: "domain:lifecycle#Mh07ConformanceResult"
+    target: "domain:distribution#Mh07ConformanceResult"
     disposition: domain-fold
   - id: "module:lifecycle#Mh07DependencyGraph"
     kind: module_export
-    target: "domain:lifecycle#Mh07DependencyGraph"
+    target: "domain:distribution#Mh07DependencyGraph"
     disposition: domain-fold
   - id: "module:lifecycle#Mh07GraphEdge"
     kind: module_export
-    target: "domain:lifecycle#Mh07GraphEdge"
+    target: "domain:distribution#Mh07GraphEdge"
     disposition: domain-fold
   - id: "module:lifecycle#Mh07OwnerPacket"
     kind: module_export
-    target: "domain:lifecycle#Mh07OwnerPacket"
+    target: "domain:distribution#Mh07OwnerPacket"
     disposition: domain-fold
   - id: "module:lifecycle#Mh07ScannerPort"
     kind: module_export
-    target: "domain:lifecycle#Mh07ScannerPort"
+    target: "domain:distribution#Mh07ScannerPort"
     disposition: domain-fold
   - id: "module:lifecycle#MultiWaveProgramOpts"
     kind: module_export
@@ -9387,7 +9426,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#evaluateNeutralModuleBoundaries"
     kind: module_export
-    target: "domain:lifecycle#evaluateNeutralModuleBoundaries"
+    target: "domain:distribution#evaluateNeutralModuleBoundaries"
     disposition: domain-fold
   - id: "module:lifecycle#evaluateNeutralPolicy"
     kind: module_export
@@ -9551,7 +9590,7 @@ entries:
     disposition: domain-fold
   - id: "module:lifecycle#mh07ScanDependencyGraph"
     kind: module_export
-    target: "domain:lifecycle#mh07ScanDependencyGraph"
+    target: "domain:distribution#mh07ScanDependencyGraph"
     disposition: domain-fold
   - id: "module:lifecycle#mintRunBinding"
     kind: module_export
@@ -12878,7 +12917,7 @@ entries:
     kind: module_export
     target: "domain:config#ADOPTION_MANIFEST_SCHEMA"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#ADOPTION_REASONS"
     kind: module_export
     target: "domain:config#ADOPTION_REASONS"
@@ -12908,17 +12947,17 @@ entries:
     kind: module_export
     target: "domain:config#AdoptionEntry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#AdoptionManifestV1"
     kind: module_export
     target: "domain:config#AdoptionManifestV1"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#AdoptionReason"
     kind: module_export
     target: "domain:config#AdoptionReason"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#AdvisorySubstrate"
     kind: module_export
     target: "domain:config#AdvisorySubstrate"
@@ -12928,7 +12967,7 @@ entries:
     kind: module_export
     target: "domain:config#BoundBaseline"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/migration-evidence.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-evidence-support.ts"
   - id: "export:config#CLAUDE_CAPABILITIES"
     kind: module_export
     target: "domain:config#CLAUDE_CAPABILITIES"
@@ -12963,7 +13002,7 @@ entries:
     kind: module_export
     target: "domain:config#CapabilityFeatureGateRegistryV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/migration-window.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-window.ts"
   - id: "export:config#ConfigFieldSpec"
     kind: module_export
     target: "domain:config#ConfigFieldSpec"
@@ -13033,7 +13072,7 @@ entries:
     kind: module_export
     target: "domain:config#DefinitionLayer"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#DerivedFacts"
     kind: module_export
     target: "domain:config#DerivedFacts"
@@ -13053,17 +13092,17 @@ entries:
     kind: module_export
     target: "domain:config#FEATURE_GATE_REGISTRY_SCHEMA"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/migration-window.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-window.ts"
   - id: "export:config#FEATURE_GATE_RELPATH"
     kind: module_export
     target: "domain:config#FEATURE_GATE_RELPATH"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/migration-window.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-window-recovery.test.ts"
   - id: "export:config#FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA"
     kind: module_export
     target: "domain:config#FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:config#FieldProvenance"
     kind: module_export
     target: "domain:config#FieldProvenance"
@@ -13108,12 +13147,12 @@ entries:
     kind: module_export
     target: "domain:config#LegacyHome"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#LegacyLocator"
     kind: module_export
     target: "domain:config#LegacyLocator"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:config#LifetimePolicy"
     kind: module_export
     target: "domain:config#LifetimePolicy"
@@ -13153,12 +13192,12 @@ entries:
     kind: module_export
     target: "domain:config#NativeConfigParseError"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/update-check.test.ts"
+    note: "imported outside the domain by src/domains/distribution/package/update-check.test.ts"
   - id: "export:config#PROJECT_DEFINITION_REF_SCHEMA"
     kind: module_export
     target: "domain:config#PROJECT_DEFINITION_REF_SCHEMA"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#PermissionMode"
     kind: module_export
     target: "domain:config#PermissionMode"
@@ -13268,12 +13307,12 @@ entries:
     kind: module_export
     target: "domain:config#UPDATE_COMMANDS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/update-capability-rows.test.ts"
+    note: "imported outside the domain by src/domains/distribution/package/update-capability-rows.test.ts"
   - id: "export:config#UpdateCaps"
     kind: module_export
     target: "domain:config#UpdateCaps"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/update-check.ts"
+    note: "imported outside the domain by src/domains/distribution/package/update-check.ts"
   - id: "export:config#advanceResolverModeOnApproval"
     kind: module_export
     target: "domain:config#advanceResolverModeOnApproval"
@@ -13283,7 +13322,7 @@ entries:
     kind: module_export
     target: "domain:config#applyResolverModeAdvanceOnApproval"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#autoApproveCovers"
     kind: module_export
     target: "domain:config#autoApproveCovers"
@@ -13293,7 +13332,7 @@ entries:
     kind: module_export
     target: "domain:config#baselineBinding"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/hooks/run-trace.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-evidence-support.ts"
   - id: "export:config#buildHostConfigUiSurface"
     kind: module_export
     target: "domain:config#buildHostConfigUiSurface"
@@ -13308,12 +13347,12 @@ entries:
     kind: module_export
     target: "domain:config#claudeConfigRoots"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/update-check.ts"
+    note: "imported outside the domain by src/domains/distribution/package/update-check.ts"
   - id: "export:config#codexConfigHome"
     kind: module_export
     target: "domain:config#codexConfigHome"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/update-check.ts"
+    note: "imported outside the domain by src/domains/distribution/package/update-check.ts"
   - id: "export:config#coerceCapabilityBlock"
     kind: module_export
     target: "domain:config#coerceCapabilityBlock"
@@ -13343,17 +13382,17 @@ entries:
     kind: module_export
     target: "domain:config#emitCapabilityProfile"
     disposition: domain-export
-    note: "imported outside the domain by scripts/capability-profile-emit.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-window-recovery.test.ts"
   - id: "export:config#entryDigest"
     kind: module_export
     target: "domain:config#entryDigest"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#executeResolverRollback"
     kind: module_export
     target: "domain:config#executeResolverRollback"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:config#getFieldSpec"
     kind: module_export
     target: "domain:config#getFieldSpec"
@@ -13423,7 +13462,7 @@ entries:
     kind: module_export
     target: "domain:config#manifestCommitment"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#mayReconcileWrite"
     kind: module_export
     target: "domain:config#mayReconcileWrite"
@@ -13453,7 +13492,7 @@ entries:
     kind: module_export
     target: "domain:config#parseNativeToml"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/update-check.test.ts"
+    note: "imported outside the domain by src/domains/distribution/package/update-check.test.ts"
   - id: "export:config#planConfigUiEdit"
     kind: module_export
     target: "domain:config#planConfigUiEdit"
@@ -13478,7 +13517,7 @@ entries:
     kind: module_export
     target: "domain:config#readFeatureGateRegistry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/migration-window.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-window-recovery.test.ts"
   - id: "export:config#readKnowledgePolicy"
     kind: module_export
     target: "domain:config#readKnowledgePolicy"
@@ -13543,7 +13582,7 @@ entries:
     kind: module_export
     target: "domain:config#resolveCurrentDefinitionRef"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/definition-ref-for-dispatch.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/definition-ref-for-dispatch.ts"
   - id: "export:config#resolveEffectivePolicy"
     kind: module_export
     target: "domain:config#resolveEffectivePolicy"
@@ -13553,7 +13592,7 @@ entries:
     kind: module_export
     target: "domain:config#resolveHistorical"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.test.ts"
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
   - id: "export:config#resolveHostLaunch"
     kind: module_export
     target: "domain:config#resolveHostLaunch"
@@ -13603,12 +13642,12 @@ entries:
     kind: module_export
     target: "domain:config#selectCodexMarketplaceIdentity"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/update-check.test.ts"
+    note: "imported outside the domain by src/domains/distribution/package/update-check.test.ts"
   - id: "export:config#shadowCompareCapability"
     kind: module_export
     target: "domain:config#shadowCompareCapability"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:config#snapshotFeedstock"
     kind: module_export
     target: "domain:config#snapshotFeedstock"
@@ -13618,7 +13657,7 @@ entries:
     kind: module_export
     target: "domain:config#snapshotTreeHashes"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/hooks/run-trace.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-evidence-support.ts"
   - id: "export:config#sourceForKey"
     kind: module_export
     target: "domain:config#sourceForKey"
@@ -13638,7 +13677,7 @@ entries:
     kind: module_export
     target: "domain:config#tierForModel"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/teams/roster/roster.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/workspace-role-localize.ts"
   - id: "export:config#toolHostGate"
     kind: module_export
     target: "domain:config#toolHostGate"
@@ -13653,12 +13692,12 @@ entries:
     kind: module_export
     target: "domain:config#validateAdoptionEntry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:config#validateAdoptionManifestV1"
     kind: module_export
     target: "domain:config#validateAdoptionManifestV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:config#validateCapability"
     kind: module_export
     target: "domain:config#validateCapability"
@@ -13708,12 +13747,12 @@ entries:
     kind: module_export
     target: "domain:config#validateFeatureGateRegistry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/migration-window.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-window.ts"
   - id: "export:config#validateFederationDefinitionManifestRefV1"
     kind: module_export
     target: "domain:config#validateFederationDefinitionManifestRefV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:config#validateHostCapabilitiesV1"
     kind: module_export
     target: "domain:config#validateHostCapabilitiesV1"
@@ -13738,12 +13777,12 @@ entries:
     kind: module_export
     target: "domain:config#validateLegacyLocator"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:config#validateProjectCapabilityProfileV1"
     kind: module_export
     target: "domain:config#validateProjectCapabilityProfileV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/capability-profile-emit.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-evidence-support.ts"
   - id: "export:config#validateProjectDefinitionRefV1"
     kind: module_export
     target: "domain:config#validateProjectDefinitionRefV1"
@@ -13758,7 +13797,7 @@ entries:
     kind: module_export
     target: "domain:config#verifyAgainstTip"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/definition-ref-for-dispatch.ts"
   - id: "export:config#writeBackScoredTier"
     kind: module_export
     target: "domain:config#writeBackScoredTier"
@@ -13768,7 +13807,7 @@ entries:
     kind: module_export
     target: "domain:config#writeFeatureGateRegistry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/migration-window.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-window.ts"
   - id: "export:dispatch#ALLOWED_INJECTION_CLEAN_VALUES"
     kind: module_export
     target: "domain:dispatch#ALLOWED_INJECTION_CLEAN_VALUES"
@@ -14153,12 +14192,12 @@ entries:
     kind: module_export
     target: "domain:dispatch#SPECIALIST_PROFILE_SCHEMA"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:dispatch#SPECIALIST_TYPE_SCHEMA"
     kind: module_export
     target: "domain:dispatch#SPECIALIST_TYPE_SCHEMA"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:dispatch#SUMMARY_MAX_CHARS"
     kind: module_export
     target: "domain:dispatch#SUMMARY_MAX_CHARS"
@@ -14178,12 +14217,12 @@ entries:
     kind: module_export
     target: "domain:dispatch#SpecialistProfileV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:dispatch#SpecialistTypeV2"
     kind: module_export
     target: "domain:dispatch#SpecialistTypeV2"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:dispatch#SshRemoteTransport"
     kind: module_export
     target: "domain:dispatch#SshRemoteTransport"
@@ -14528,12 +14567,12 @@ entries:
     kind: module_export
     target: "domain:dispatch#hashSpecialistProfile"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:dispatch#hashSpecialistType"
     kind: module_export
     target: "domain:dispatch#hashSpecialistType"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:dispatch#headlessPromptArgs"
     kind: module_export
     target: "domain:dispatch#headlessPromptArgs"
@@ -14543,7 +14582,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#inlineSpecialistIdentity"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/definition-ref-for-dispatch.ts"
   - id: "export:dispatch#inspectLaneReceipt"
     kind: module_export
     target: "domain:dispatch#inspectLaneReceipt"
@@ -14893,12 +14932,12 @@ entries:
     kind: module_export
     target: "domain:dispatch#specialistProfileFromAgentFrontmatter"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:dispatch#specialistTypeFromTemplateFrontmatter"
     kind: module_export
     target: "domain:dispatch#specialistTypeFromTemplateFrontmatter"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:dispatch#startTaskCellController"
     kind: module_export
     target: "domain:dispatch#startTaskCellController"
@@ -14963,12 +15002,12 @@ entries:
     kind: module_export
     target: "domain:dispatch#validateSpecialistProfileV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:dispatch#validateSpecialistTypeV2"
     kind: module_export
     target: "domain:dispatch#validateSpecialistTypeV2"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/self-build-canonicalize.ts"
   - id: "export:dispatch#verifyPrereleaseBusJoins"
     kind: module_export
     target: "domain:dispatch#verifyPrereleaseBusJoins"
@@ -15004,126 +15043,86 @@ entries:
     target: "domain:dispatch#writeTaskCell"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
-  - id: "export:distribution#ALLOWED_INVENTORY_KEYS"
+  - id: "export:distribution#ADOPTION_CONFLICTS"
     kind: module_export
-    target: "domain:distribution#ALLOWED_INVENTORY_KEYS"
+    target: "domain:distribution#ADOPTION_CONFLICTS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema-shim.test.ts"
-  - id: "export:distribution#AgentEntry"
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#ADOPTION_DISPOSITIONS"
     kind: module_export
-    target: "domain:distribution#AgentEntry"
+    target: "domain:distribution#ADOPTION_DISPOSITIONS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#AgentsPackage"
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#ADOPTION_MANIFEST_RELPATH"
     kind: module_export
-    target: "domain:distribution#AgentsPackage"
+    target: "domain:distribution#ADOPTION_MANIFEST_RELPATH"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#AntigravityManifest"
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#ADOPTION_PROVENANCE_KEY"
     kind: module_export
-    target: "domain:distribution#AntigravityManifest"
+    target: "domain:distribution#ADOPTION_PROVENANCE_KEY"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#ClaudeMarketplaceJson"
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#ADOPTION_REPORT_SCHEMA"
     kind: module_export
-    target: "domain:distribution#ClaudeMarketplaceJson"
+    target: "domain:distribution#ADOPTION_REPORT_SCHEMA"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#ClaudePluginJson"
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#CommandRegistryV1"
     kind: module_export
-    target: "domain:distribution#ClaudePluginJson"
+    target: "domain:distribution#CommandRegistryV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#CodexCommandEntry"
+    note: "imported outside the domain by tests/universal-host/check-surface-pins.ts"
+  - id: "export:distribution#CommandV1"
     kind: module_export
-    target: "domain:distribution#CodexCommandEntry"
+    target: "domain:distribution#CommandV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#CodexGitInstallJson"
-    kind: module_export
-    target: "domain:distribution#CodexGitInstallJson"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#CodexGitInstallMcpEntry"
-    kind: module_export
-    target: "domain:distribution#CodexGitInstallMcpEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#CodexMcpEntry"
-    kind: module_export
-    target: "domain:distribution#CodexMcpEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#CodexPluginJson"
-    kind: module_export
-    target: "domain:distribution#CodexPluginJson"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#CommandEntry"
-    kind: module_export
-    target: "domain:distribution#CommandEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc2-drift-gate.test.ts"
   - id: "export:distribution#DOCUMENTED_HOSTS"
     kind: module_export
     target: "domain:distribution#DOCUMENTED_HOSTS"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/host-membership.test.ts"
-  - id: "export:distribution#DocEntry"
+  - id: "export:distribution#DescriptionOptimizerEvals"
     kind: module_export
-    target: "domain:distribution#DocEntry"
+    target: "domain:distribution#DescriptionOptimizerEvals"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
+    note: "imported outside the domain by src/runtime/cli/description-optimizer.ts"
   - id: "export:distribution#GuildInventoryV1"
     kind: module_export
     target: "domain:distribution#GuildInventoryV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#GuildPluginManifest"
-    kind: module_export
-    target: "domain:distribution#GuildPluginManifest"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#INVENTORY_CATEGORIES"
-    kind: module_export
-    target: "domain:distribution#INVENTORY_CATEGORIES"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema-shim.test.ts"
+    note: "imported outside the domain by scripts/build-host-packages.ts"
   - id: "export:distribution#InventoryCategory"
     kind: module_export
     target: "domain:distribution#InventoryCategory"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#InventoryEntryBase"
+    note: "imported outside the domain by tests/universal-host/sc7-two-sided-parity.test.ts"
+  - id: "export:distribution#MH07_DOMAIN_GRAPH_SCOPE"
     kind: module_export
-    target: "domain:distribution#InventoryEntryBase"
+    target: "domain:distribution#MH07_DOMAIN_GRAPH_SCOPE"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#InventoryHookEntry"
+    note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
+  - id: "export:distribution#MH07_DOMAIN_TREE_ROLES"
     kind: module_export
-    target: "domain:distribution#InventoryHookEntry"
+    target: "domain:distribution#MH07_DOMAIN_TREE_ROLES"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#InventoryManifest"
+    note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
+  - id: "export:distribution#MH07_MODULE_FOLD_INDEX"
     kind: module_export
-    target: "domain:distribution#InventoryManifest"
+    target: "domain:distribution#MH07_MODULE_FOLD_INDEX"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#InventoryMcpServerEntry"
+    note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
+  - id: "export:distribution#MigrationRuntimeHost"
     kind: module_export
-    target: "domain:distribution#InventoryMcpServerEntry"
+    target: "domain:distribution#MigrationRuntimeHost"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#InventoryValidationResult"
+    note: "imported outside the domain by scripts/activated-host-conformance.ts"
+  - id: "export:distribution#MigrationRuntimePackageV1"
     kind: module_export
-    target: "domain:distribution#InventoryValidationResult"
+    target: "domain:distribution#MigrationRuntimePackageV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#LOCKED_SCRIPT_RUNTIME_DIGESTS"
-    kind: module_export
-    target: "domain:distribution#LOCKED_SCRIPT_RUNTIME_DIGESTS"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by scripts/activated-host-conformance.ts"
   - id: "export:distribution#NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE"
     kind: module_export
     target: "domain:distribution#NATIVE_CLAUDE_PACKAGE_IDENTITY_FILE"
@@ -15134,156 +15133,106 @@ entries:
     target: "domain:distribution#NATIVE_CLAUDE_PACKAGE_IDENTITY_SCHEMA"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/backends/cmux-team-backend.test.ts"
-  - id: "export:distribution#NativeClaudePackageIdentityV1"
+  - id: "export:distribution#REFERENCE_SITES"
     kind: module_export
-    target: "domain:distribution#NativeClaudePackageIdentityV1"
+    target: "domain:distribution#REFERENCE_SITES"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#NewHostRenderSpec"
-    kind: module_export
-    target: "domain:distribution#NewHostRenderSpec"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#PACKAGE_RUNNERS"
-    kind: module_export
-    target: "domain:distribution#PACKAGE_RUNNERS"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/verify-installer.ts"
-  - id: "export:distribution#PackagingHookEntry"
-    kind: module_export
-    target: "domain:distribution#PackagingHookEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#PackagingMcpServerEntry"
-    kind: module_export
-    target: "domain:distribution#PackagingMcpServerEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#PackagingValidationResult"
-    kind: module_export
-    target: "domain:distribution#PackagingValidationResult"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#PiCommandEntry"
-    kind: module_export
-    target: "domain:distribution#PiCommandEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#PiManifest"
-    kind: module_export
-    target: "domain:distribution#PiManifest"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
   - id: "export:distribution#RELEASE_PACKAGE_IDENTITY_FILE"
     kind: module_export
     target: "domain:distribution#RELEASE_PACKAGE_IDENTITY_FILE"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
-  - id: "export:distribution#RELEASE_PACKAGE_IDENTITY_SCHEMA"
-    kind: module_export
-    target: "domain:distribution#RELEASE_PACKAGE_IDENTITY_SCHEMA"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#RELEASE_PACKAGE_INSTALL_RECEIPT_FILE"
-    kind: module_export
-    target: "domain:distribution#RELEASE_PACKAGE_INSTALL_RECEIPT_FILE"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
   - id: "export:distribution#RELEASE_PACKAGE_NAMES"
     kind: module_export
     target: "domain:distribution#RELEASE_PACKAGE_NAMES"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend.test.ts"
-  - id: "export:distribution#ReleasePackageDigestOptions"
-    kind: module_export
-    target: "domain:distribution#ReleasePackageDigestOptions"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#ReleasePackageIdentityV1"
-    kind: module_export
-    target: "domain:distribution#ReleasePackageIdentityV1"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#ReleasePackageName"
-    kind: module_export
-    target: "domain:distribution#ReleasePackageName"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#RenderOptions"
-    kind: module_export
-    target: "domain:distribution#RenderOptions"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
   - id: "export:distribution#SLICE3_HOSTS"
     kind: module_export
     target: "domain:distribution#SLICE3_HOSTS"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/host-membership.test.ts"
-  - id: "export:distribution#SURFACE_KINDS"
+  - id: "export:distribution#SkillSrcRegistryV1"
     kind: module_export
-    target: "domain:distribution#SURFACE_KINDS"
+    target: "domain:distribution#SkillSrcRegistryV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/surface-manifest-shim.test.ts"
-  - id: "export:distribution#SURFACE_MANIFEST_SCHEMA_VERSION"
+    note: "imported outside the domain by scripts/skill-source-transform.ts"
+  - id: "export:distribution#SkillSrcV1"
     kind: module_export
-    target: "domain:distribution#SURFACE_MANIFEST_SCHEMA_VERSION"
+    target: "domain:distribution#SkillSrcV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/surface-manifest-shim.test.ts"
-  - id: "export:distribution#SchemaEntry"
-    kind: module_export
-    target: "domain:distribution#SchemaEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#ScriptEntry"
-    kind: module_export
-    target: "domain:distribution#ScriptEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#SkillEntry"
-    kind: module_export
-    target: "domain:distribution#SkillEntry"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema.ts"
-  - id: "export:distribution#SurfaceKind"
-    kind: module_export
-    target: "domain:distribution#SurfaceKind"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/surface-manifest.ts"
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc2-drift-gate.test.ts"
   - id: "export:distribution#SurfaceManifest"
     kind: module_export
     target: "domain:distribution#SurfaceManifest"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/surface-manifest.ts"
-  - id: "export:distribution#SurfaceManifestValidationResult"
+    note: "imported outside the domain by tests/rearch/r-decl.ts"
+  - id: "export:distribution#WAVE2_SKILL_IDS"
     kind: module_export
-    target: "domain:distribution#SurfaceManifestValidationResult"
+    target: "domain:distribution#WAVE2_SKILL_IDS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/surface-manifest.ts"
-  - id: "export:distribution#UnsupportedField"
+    note: "imported outside the domain by tests/universal-host/check-surface-pins.ts"
+  - id: "export:distribution#WorkspaceRoleLocalizationPlan"
     kind: module_export
-    target: "domain:distribution#UnsupportedField"
+    target: "domain:distribution#WorkspaceRoleLocalizationPlan"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#WrappedCliPackage"
+    note: "imported outside the domain by scripts/workspace-role-localize.ts"
+  - id: "export:distribution#adoptionCommitmentJournalRelpath"
     kind: module_export
-    target: "domain:distribution#WrappedCliPackage"
+    target: "domain:distribution#adoptionCommitmentJournalRelpath"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#WrappedCliRenderSpec"
+    note: "imported outside the domain by scripts/self-build-canonicalize.test.ts"
+  - id: "export:distribution#advanceMigrationWindow"
     kind: module_export
-    target: "domain:distribution#WrappedCliRenderSpec"
+    target: "domain:distribution#advanceMigrationWindow"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#applyAdoptionPlan"
+    kind: module_export
+    target: "domain:distribution#applyAdoptionPlan"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#applyWorkspaceRoleLocalization"
+    kind: module_export
+    target: "domain:distribution#applyWorkspaceRoleLocalization"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/workspace-role-localize.ts"
   - id: "export:distribution#assertLockedScriptRuntimeDependencies"
     kind: module_export
     target: "domain:distribution#assertLockedScriptRuntimeDependencies"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by scripts/build-host-packages.ts"
   - id: "export:distribution#assertNativeClaudePackageIdentityCurrent"
     kind: module_export
     target: "domain:distribution#assertNativeClaudePackageIdentityCurrent"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
+    note: "imported outside the domain by scripts/build-host-packages.ts"
+  - id: "export:distribution#buildAdoptionReport"
+    kind: module_export
+    target: "domain:distribution#buildAdoptionReport"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#buildDescription"
+    kind: module_export
+    target: "domain:distribution#buildDescription"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/description-optimizer.ts"
+  - id: "export:distribution#canonicalizeSelfBuildDefinitions"
+    kind: module_export
+    target: "domain:distribution#canonicalizeSelfBuildDefinitions"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/self-build-canonicalize.test.ts"
+  - id: "export:distribution#collectCompatibilityUsageWindow"
+    kind: module_export
+    target: "domain:distribution#collectCompatibilityUsageWindow"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#commitAdoptionManifest"
+    kind: module_export
+    target: "domain:distribution#commitAdoptionManifest"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:distribution#computePhysicalNativeClaudePayloadDigest"
     kind: module_export
     target: "domain:distribution#computePhysicalNativeClaudePayloadDigest"
@@ -15303,17 +15252,82 @@ entries:
     kind: module_export
     target: "domain:distribution#computeTrackedNativeClaudePayloadDigest"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#dryRunHostView"
+    note: "imported outside the domain by tests/integration/run-analysis-installed.test.ts"
+  - id: "export:distribution#createMigrationBoundary"
     kind: module_export
-    target: "domain:distribution#dryRunHostView"
+    target: "domain:distribution#createMigrationBoundary"
     disposition: domain-export
-    note: "imported outside the domain by scripts/verify-installer.ts"
-  - id: "export:distribution#isInventoryV1"
+    note: "imported outside the domain by scripts/capability-migration-boundary.ts"
+  - id: "export:distribution#createMigrationObservation"
     kind: module_export
-    target: "domain:distribution#isInventoryV1"
+    target: "domain:distribution#createMigrationObservation"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema-shim.test.ts"
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#definitionRefForDispatch"
+    kind: module_export
+    target: "domain:distribution#definitionRefForDispatch"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/definition-ref-shipped.test.ts"
+  - id: "export:distribution#federateSelfBuildDefinitions"
+    kind: module_export
+    target: "domain:distribution#federateSelfBuildDefinitions"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/self-build-canonicalize.test.ts"
+  - id: "export:distribution#findEvalsFile"
+    kind: module_export
+    target: "domain:distribution#findEvalsFile"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/description-optimizer.ts"
+  - id: "export:distribution#inspectMigrationWindow"
+    kind: module_export
+    target: "domain:distribution#inspectMigrationWindow"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#legacyRemovalEligibility"
+    kind: module_export
+    target: "domain:distribution#legacyRemovalEligibility"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#loadAttestedMigrationBoundary"
+    kind: module_export
+    target: "domain:distribution#loadAttestedMigrationBoundary"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/activated-host-conformance.ts"
+  - id: "export:distribution#loadSkillRegistry"
+    kind: module_export
+    target: "domain:distribution#loadSkillRegistry"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/skill-source-transform.ts"
+  - id: "export:distribution#mh07UnclassifiedSources"
+    kind: module_export
+    target: "domain:distribution#mh07UnclassifiedSources"
+    disposition: domain-export
+    note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
+  - id: "export:distribution#parseDescriptionOptimizerArgs"
+    kind: module_export
+    target: "domain:distribution#parseDescriptionOptimizerArgs"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/cli/description-optimizer.ts"
+  - id: "export:distribution#parseSkillSourceCliArgs"
+    kind: module_export
+    target: "domain:distribution#parseSkillSourceCliArgs"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/skill-source-transform.ts"
+  - id: "export:distribution#prepareSelfBuildRollbackBundle"
+    kind: module_export
+    target: "domain:distribution#prepareSelfBuildRollbackBundle"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/self-build-canonicalize.test.ts"
+  - id: "export:distribution#readAdoptionManifest"
+    kind: module_export
+    target: "domain:distribution#readAdoptionManifest"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#readCommittedAdoptionManifest"
+    kind: module_export
+    target: "domain:distribution#readCommittedAdoptionManifest"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/self-build-canonicalize.test.ts"
   - id: "export:distribution#readVerifiedNativeClaudePackageIdentity"
     kind: module_export
     target: "domain:distribution#readVerifiedNativeClaudePackageIdentity"
@@ -15323,67 +15337,102 @@ entries:
     kind: module_export
     target: "domain:distribution#readVerifiedReleasePackageIdentity"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/release-package-identity.ts"
-  - id: "export:distribution#renderAgentsPackage"
+    note: "imported outside the domain by hooks/agent-team/task-completed.ts"
+  - id: "export:distribution#recordMigrationRelease"
     kind: module_export
-    target: "domain:distribution#renderAgentsPackage"
+    target: "domain:distribution#recordMigrationRelease"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging-shim.test.ts"
-  - id: "export:distribution#renderAntigravityManifest"
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#renderCommandV1"
     kind: module_export
-    target: "domain:distribution#renderAntigravityManifest"
+    target: "domain:distribution#renderCommandV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging-shim.test.ts"
-  - id: "export:distribution#renderClaudeMarketplacePackage"
+    note: "imported outside the domain by tests/universal-host/check-surface-pins.ts"
+  - id: "export:distribution#renderSkillFromRegistry"
     kind: module_export
-    target: "domain:distribution#renderClaudeMarketplacePackage"
+    target: "domain:distribution#renderSkillFromRegistry"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
-  - id: "export:distribution#renderClaudePluginPackage"
+    note: "imported outside the domain by tests/universal-host/check-surface-pins.ts"
+  - id: "export:distribution#renderSkillToStaging"
     kind: module_export
-    target: "domain:distribution#renderClaudePluginPackage"
+    target: "domain:distribution#renderSkillToStaging"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging-shim.test.ts"
-  - id: "export:distribution#renderCodexGitInstallManifest"
+    note: "imported outside the domain by scripts/skill-source-transform.ts"
+  - id: "export:distribution#restartMigrationWindow"
     kind: module_export
-    target: "domain:distribution#renderCodexGitInstallManifest"
+    target: "domain:distribution#restartMigrationWindow"
     disposition: domain-export
-    note: "imported outside the domain by scripts/codex-git-install-mcp.test.ts"
-  - id: "export:distribution#renderCodexPluginJson"
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#rollbackAdoption"
     kind: module_export
-    target: "domain:distribution#renderCodexPluginJson"
+    target: "domain:distribution#rollbackAdoption"
     disposition: domain-export
-    note: "imported outside the domain by scripts/codex-git-install-mcp.test.ts"
-  - id: "export:distribution#renderPiManifest"
+    note: "imported outside the domain by scripts/adoption-migrate.test.ts"
+  - id: "export:distribution#runSelfBuildRollbackDrill"
     kind: module_export
-    target: "domain:distribution#renderPiManifest"
+    target: "domain:distribution#runSelfBuildRollbackDrill"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging-shim.test.ts"
-  - id: "export:distribution#renderWrappedCliPackage"
+    note: "imported outside the domain by scripts/self-build-canonicalize.test.ts"
+  - id: "export:distribution#sealMigrationObservationRun"
     kind: module_export
-    target: "domain:distribution#renderWrappedCliPackage"
+    target: "domain:distribution#sealMigrationObservationRun"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging.ts"
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#snapshotMigrationRuntimePackage"
+    kind: module_export
+    target: "domain:distribution#snapshotMigrationRuntimePackage"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/activated-host-conformance.test.ts"
+  - id: "export:distribution#startMigrationWindow"
+    kind: module_export
+    target: "domain:distribution#startMigrationWindow"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#validateCommandRegistryV1"
+    kind: module_export
+    target: "domain:distribution#validateCommandRegistryV1"
+    disposition: domain-export
+    note: "imported outside the domain by tests/universal-host/check-surface-pins.ts"
   - id: "export:distribution#validateInventoryV1"
     kind: module_export
     target: "domain:distribution#validateInventoryV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/inventory-schema-shim.test.ts"
-  - id: "export:distribution#validateManifest"
+    note: "imported outside the domain by scripts/build-host-packages.ts"
+  - id: "export:distribution#validateSkillSrcRegistryV1"
     kind: module_export
-    target: "domain:distribution#validateManifest"
+    target: "domain:distribution#validateSkillSrcRegistryV1"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/per-host-packaging-shim.test.ts"
+    note: "imported outside the domain by tests/universal-host/p2-w2-sc1-skill-render-equivalence.test.ts"
   - id: "export:distribution#validateSurfaceManifest"
     kind: module_export
     target: "domain:distribution#validateSurfaceManifest"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/surface-manifest-shim.test.ts"
-  - id: "export:distribution#verifyNoPackageRunnerCalls"
+    note: "imported outside the domain by scripts/lib/rearch-r-decl-parsed-values.test.ts"
+  - id: "export:distribution#verifyInstalledMigrationRuntimePackage"
     kind: module_export
-    target: "domain:distribution#verifyNoPackageRunnerCalls"
+    target: "domain:distribution#verifyInstalledMigrationRuntimePackage"
     disposition: domain-export
-    note: "imported outside the domain by scripts/verify-installer.ts"
+    note: "imported outside the domain by scripts/activated-host-conformance.ts"
+  - id: "export:distribution#verifySubstantiveMigrationObservation"
+    kind: module_export
+    target: "domain:distribution#verifySubstantiveMigrationObservation"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#writeFrozenCompatibilityCatalog"
+    kind: module_export
+    target: "domain:distribution#writeFrozenCompatibilityCatalog"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/capability-adopt.ts"
+  - id: "export:distribution#writeMigrationBoundary"
+    kind: module_export
+    target: "domain:distribution#writeMigrationBoundary"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/capability-migration-boundary.ts"
+  - id: "export:distribution#writeMigrationObservation"
+    kind: module_export
+    target: "domain:distribution#writeMigrationObservation"
+    disposition: domain-export
+    note: "imported outside the domain by scripts/capability-adopt.ts"
   - id: "export:distribution#writeNativeClaudePackageIdentity"
     kind: module_export
     target: "domain:distribution#writeNativeClaudePackageIdentity"
@@ -15588,7 +15637,7 @@ entries:
     kind: module_export
     target: "domain:kernel#KTD29_DEEP_IMPORTS"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/module-boundary-conformance-evaluator.ts"
+    note: "imported outside the domain by src/domains/distribution/conformance/module-boundary-conformance-evaluator.ts"
   - id: "export:kernel#LANE_ID_RE"
     kind: module_export
     target: "domain:kernel#LANE_ID_RE"
@@ -15668,7 +15717,7 @@ entries:
     kind: module_export
     target: "domain:kernel#moduleManifestFiles"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/distribution/check-domain-ownership.ts"
+    note: "imported outside the domain by scripts/activated-host-conformance.test.ts"
   - id: "export:kernel#packageIdentityPort"
     kind: module_export
     target: "domain:kernel#packageIdentityPort"
@@ -15683,7 +15732,7 @@ entries:
     kind: module_export
     target: "domain:kernel#providePackageIdentityPort"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/distribution/release-package-identity.ts"
+    note: "imported outside the domain by src/domains/distribution/package/release-package-identity.ts"
   - id: "export:kernel#provideRunBindingPort"
     kind: module_export
     target: "domain:kernel#provideRunBindingPort"
@@ -16134,21 +16183,6 @@ entries:
     target: "domain:lifecycle#LoadedManifest"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:lifecycle#MH07_DOMAIN_GRAPH_SCOPE"
-    kind: module_export
-    target: "domain:lifecycle#MH07_DOMAIN_GRAPH_SCOPE"
-    disposition: domain-export
-    note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
-  - id: "export:lifecycle#MH07_DOMAIN_TREE_ROLES"
-    kind: module_export
-    target: "domain:lifecycle#MH07_DOMAIN_TREE_ROLES"
-    disposition: domain-export
-    note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
-  - id: "export:lifecycle#MH07_MODULE_FOLD_INDEX"
-    kind: module_export
-    target: "domain:lifecycle#MH07_MODULE_FOLD_INDEX"
-    disposition: domain-export
-    note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
   - id: "export:lifecycle#ManagedAttemptClaim"
     kind: module_export
     target: "domain:lifecycle#ManagedAttemptClaim"
@@ -16583,7 +16617,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#isCanonicalLaneReceipt"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/migration-evidence.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-evidence-support.ts"
   - id: "export:lifecycle#isHandoffV2"
     kind: module_export
     target: "domain:lifecycle#isHandoffV2"
@@ -16689,11 +16723,6 @@ entries:
     target: "domain:lifecycle#markManagedAttemptUncertain"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:lifecycle#mh07UnclassifiedSources"
-    kind: module_export
-    target: "domain:lifecycle#mh07UnclassifiedSources"
-    disposition: domain-export
-    note: "imported outside the domain by tests/boundary/module-boundary-domains.test.ts"
   - id: "export:lifecycle#needsMinBuild"
     kind: module_export
     target: "domain:lifecycle#needsMinBuild"
@@ -17143,7 +17172,7 @@ entries:
     kind: module_export
     target: "domain:review#extractHandoffEnvelope"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/hooks/lifecycle-gate.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/migration-evidence-support.ts"
   - id: "export:review#isHandoffV2"
     kind: module_export
     target: "domain:review#isHandoffV2"
@@ -18163,7 +18192,7 @@ entries:
     kind: module_export
     target: "domain:state#resolveDefinitionArtifact"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/definition-ref-for-dispatch.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/definition-ref-for-dispatch.ts"
   - id: "export:state#resolveGuildArtifactPath"
     kind: module_export
     target: "domain:state#resolveGuildArtifactPath"
@@ -18173,7 +18202,7 @@ entries:
     kind: module_export
     target: "domain:state#resolveWorkspaceProjectRoot"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/definition-ref-for-dispatch.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/definition-ref-for-dispatch.ts"
   - id: "export:state#resolvedSettingsDigest"
     kind: module_export
     target: "domain:state#resolvedSettingsDigest"
@@ -18238,7 +18267,7 @@ entries:
     kind: module_export
     target: "domain:teams#AUGMENTING_AGENT_IDS"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
+    note: "imported outside the domain by src/domains/distribution/capability/adoption-migrate-support.ts"
   - id: "export:teams#CAPABILITY_KINDS"
     kind: module_export
     target: "domain:teams#CAPABILITY_KINDS"
@@ -20089,7 +20118,7 @@ entries:
     disposition: eval-bound
     note: "roster mint is class-scoped: every .guild/agents creator goes through one seam"
     r_ids: ["R67"]
-    fixtures: ["src/domains/dispatch/backends/roster-and-project-dispatch.test.ts", "scripts/lib/capability/adoption-migrate.test.ts", "src/domains/teams/roster/profile-create.test.ts"]
+    fixtures: ["src/domains/dispatch/backends/roster-and-project-dispatch.test.ts", "src/domains/distribution/capability/adoption-migrate.test.ts", "src/domains/teams/roster/profile-create.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R68"
     kind: eval
     target: "eval-corpus:verification-contract"

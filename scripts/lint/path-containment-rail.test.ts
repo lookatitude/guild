@@ -659,8 +659,8 @@ describe("the real repository", () => {
     // identity disappearing fails BY NAME.
     const MUST_COVER = [
       "src/domains/kernel/containment/path-containment.ts",
-      "scripts/lib/command-registry.ts",
-      "scripts/lib/skill-source-transform.ts",
+      "src/domains/distribution/inventory/command-registry.ts",
+      "src/domains/distribution/inventory/skill-source-transform.ts",
       // src/runtime/cli/instantiate-template.ts left this list with T11: its climb
       // (`resolveRealTarget`) is gone and every verdict is the kernel
       // `runtime-tree-guard`, so the scanner sees no containment logic there and

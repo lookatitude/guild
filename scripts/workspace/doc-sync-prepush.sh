@@ -28,7 +28,7 @@
 #   bash scripts/workspace/doc-sync-prepush.sh --strict
 #
 # CI (PR range) invocation example:
-#   npx tsx scripts/workspace/check-doc-sync.ts \
+#   npx tsx scripts/package/check-doc-sync.ts \
 #     --plugin-repo ./plugin --root-repo . \
 #     --plugin-range origin/main...HEAD \
 #     --root-range origin/main...HEAD \

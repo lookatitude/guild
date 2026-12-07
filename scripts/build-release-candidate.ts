@@ -11,7 +11,7 @@ import {
   buildReleaseClaim,
   serializeReleaseClaim,
   verifyReleaseClaim,
-} from "./lib/release-distribution-contract";
+} from "../src/domains/distribution";
 
 const root = path.resolve(process.argv[2] ?? path.join(__dirname, ".."));
 const out = path.resolve(process.argv[3] ?? path.join(root, "release"));

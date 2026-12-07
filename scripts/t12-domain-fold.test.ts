@@ -18,15 +18,9 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import {
-  DOMAIN_IDS,
-  MODULE_TO_DOMAIN,
-  checkDomainBijection,
-  domainTree,
-  shimDefect,
-  validateDomainOwnership,
-} from "../src/domains/distribution";
-import { buildInventory } from "./build-inventory";
+import { DOMAIN_IDS, MODULE_TO_DOMAIN, checkDomainBijection, domainTree } from "../src/domains/distribution";
+import { shimDefect, validateDomainOwnership } from "./package/check-domain-ownership";
+import { buildInventory } from "../src/domains/distribution";
 import { writeClaudeTree } from "./build-host-packages";
 import { checkPackagedSource, checkSpawnedBundles } from "./lint/packaged-install-smoke";
 

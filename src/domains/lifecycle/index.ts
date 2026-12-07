@@ -151,22 +151,7 @@ export {
   assembleNeutralConformanceEvidence,
   type NeutralOwnerConformancePacket,
 } from "./neutral-conformance-assembly";
-// A21-7 — the MH-07 owner evaluator. Exported here for the same reason as the
-// spine above, so the conformance assembler reaches this owner through the
-// module's public entrypoint rather than into `workflows/`. It consumes the
-// neutral files above plus the already-declared `kernel` public contract, so it
-// adds no module dependency.
-export {
-  MH07_DOMAIN_GRAPH_SCOPE,
-  MH07_DOMAIN_TREE_ROLES,
-  MH07_MODULE_FOLD_INDEX,
-  MH07_SCENARIO_IDS,
-  evaluateNeutralModuleBoundaries,
-  mh07ScanDependencyGraph,
-  mh07UnclassifiedSources,
-  type Mh07ConformanceResult,
-} from "./module-boundary-conformance-evaluator";
-// A21-8 — the MH-08 owner evaluator (module `migrations`). Here beside MH-07, not in
+// A21-8 — the MH-08 owner evaluator (module `migrations`). Here, not in
 // `state`, because it consumes the neutral files above and state sits below lifecycle.
 export {
   MH08_MODES,
@@ -969,27 +954,6 @@ export {
   type TerminationResult,
   type ValidateResult,
 } from "./loops/owner-architect-loop";
-export {
-  MH07_DESTINATION_CLASSES,
-  MH07_EDGE_FORMS,
-  MH07_EVALUATOR_VERSION,
-  MH07_EVIDENCE_PROFILE_ID,
-  MH07_GRAPH_SCOPE,
-  MH07_LIFECYCLE_DECISION_SYMBOLS,
-  MH07_MODULE_ROLES,
-  MH07_NATIVE_EVENT_BINDING_SYMBOLS,
-  MH07_OWNER_KEY,
-  MH07_PACKET_SCHEMA,
-  MH07_PRODUCTION_SCANNER,
-  MH07_ROLES,
-  MH07_SCANNER_VERSION,
-  MH07_SCENARIOS,
-  type Mh07ConformanceRequest,
-  type Mh07DependencyGraph,
-  type Mh07GraphEdge,
-  type Mh07OwnerPacket,
-  type Mh07ScannerPort,
-} from "./module-boundary-conformance-evaluator";
 export {
   NEUTRAL_ASSEMBLY_CONTROLS,
   NEUTRAL_ASSEMBLY_REFUSAL_CONTROLS,

@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import * as path from "node:path";
 
 import { createHostAdapter } from "./host-adapter-factory";
-import { PLUGIN_ROOT } from "../build-inventory";
+import { PLUGIN_ROOT } from "../../src/domains/distribution";
 import { dryRunEnv } from "../../src/runtime/installer/fixtures/fake-hosts";
 
 function resolveCodexBinary(): string | null {

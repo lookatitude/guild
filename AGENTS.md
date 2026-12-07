@@ -54,7 +54,7 @@ For full architecture and design documentation see **https://guildstack.dev/docs
   `telemetry`, `evolve`, `distribution`. Each has ONE public `index.ts` — nothing
   outside the domain may reach a sibling file — with internals and colocated tests
   beside it. The KTD36 fold map is data, at
-  `src/domains/distribution/domain-fold.ts`, and is recorded in the coverage file.
+  `src/domains/distribution/inventory/domain-fold.ts`, and is recorded in the coverage file.
 - `src/adapters/` — host family maps and the remaining host-runtime projection
   (KTD4). Not a thirteenth domain: adapters may read a domain index, a domain must
   not import adapters.

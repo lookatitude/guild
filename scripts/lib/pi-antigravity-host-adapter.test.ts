@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import * as path from "node:path";
 
 import { createHostAdapter } from "./host-adapter-factory";
-import { PLUGIN_ROOT } from "../build-inventory";
+import { PLUGIN_ROOT } from "../../src/domains/distribution";
 import {
   REVIEW_PROGRESS_STATES,
   validateReviewProgressEvent,

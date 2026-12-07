@@ -598,7 +598,7 @@ export function readStamp(raw: string): string {
   // ── Digest-literal exclusion (pattern 3) ────────────────────────────────
   //
   // Regression for the false positive that blocked the capability-localization
-  // integration: scripts/lib/capability/adoption-migrate.ts reads its YAML through
+  // integration: src/domains/distribution/capability/adoption-migrate.ts reads its YAML through
   // the shared parseFrontmatter and contains exactly one anchored-key-looking
   // regex — /^sha256:[0-9a-f]{64}$/ — which VALIDATES a content-address digest.
   // `sha256:` is a scheme in the same sense as `data:`/`mailto:`, already excluded.

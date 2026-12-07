@@ -7,8 +7,8 @@
  * change can stop. That is not a hypothesis here — it is what happened. Before the
  * primitive existed, ONE containment shape lived in eight places:
  *
- *   - `scripts/lib/command-registry.ts`         (`canonicalAbs` + `isUnderOrEqual`)
- *   - `scripts/lib/skill-source-transform.ts`   (BYTE-IDENTICAL copy of both)
+ *   - `src/domains/distribution/inventory/command-registry.ts`         (`canonicalAbs` + `isUnderOrEqual`)
+ *   - `src/domains/distribution/inventory/skill-source-transform.ts`   (BYTE-IDENTICAL copy of both)
  *   - `src/runtime/cli/instantiate-template.ts`         (`resolveRealTarget`, same shape — retired by T11:
  *                                              every verdict is now the kernel `runtime-tree-guard`)
  *   - `scripts/learn/extract-structural.ts`     (`assertContained`, same climb)
@@ -34,14 +34,14 @@
  * base, so their call sites could not be migrated here:
  *
  *   feature/cap-loc-learn      src/domains/config/capability/profile-emit.ts
- *   feature/cap-loc-resolver   scripts/lib/capability/adoption-migrate.ts
+ *   feature/cap-loc-resolver   src/domains/distribution/capability/adoption-migrate.ts
  *
  * That is not a gap left to good intentions. Running this rail against each lane's
  * worktree TODAY reports, by name:
  *
  *   learn-profiling:  [unregistered-site]   src/domains/config/capability/profile-emit.ts
  *                     [unregistered-mirror] …/capability/resources/…/profile-emit.ts
- *   resolver-modes:   [unregistered-site]   scripts/lib/capability/adoption-migrate.ts
+ *   resolver-modes:   [unregistered-site]   src/domains/distribution/capability/adoption-migrate.ts
  *                     [unregistered-mirror] …/capability/resources/…/adoption-migrate.ts
  *
  * So the integration that brings those lanes onto one tip CANNOT go green until
@@ -88,7 +88,7 @@ export interface ContainmentSite {
  *   - `src/domains/telemetry/capture/receipt-journal.ts` canonicalizes a journal
  *     path for LOCK IDENTITY (two names for one file must take one lock). It is
  *     not asking whether a write is contained.
- *   - `scripts/lib/update-check.ts` realpaths the plugin root to IDENTIFY the
+ *   - `src/domains/distribution/package/update-check.ts` realpaths the plugin root to IDENTIFY the
  *     install. Same: no root-bounded write, no containment decision to share.
  *
  * Registering either as `waived` would have added a rule with NOTHING TO FEEL IT —
@@ -102,12 +102,12 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "THE primitive. Kernel is the substrate module — placing it in any of the four discovering modules (capability, learning, teams, distribution) would make it that module's property and re-create the problem it solves.",
   }),
   Object.freeze({
-    path: "scripts/lib/command-registry.ts",
+    path: "src/domains/distribution/inventory/command-registry.ts",
     status: "adopted",
     note: "`canonicalAbs`/`isUnderOrEqual` were byte-identical to skill-source-transform.ts; both now alias the primitive.",
   }),
   Object.freeze({
-    path: "src/domains/distribution/verify-installer.ts",
+    path: "scripts/package/verify-installer.ts",
     status: "adopted",
     note: "Its temporary HOME folders are created by mkdtemp and never checked for containment; the one physical path it needs (the checkout root, which install.sh prints via `pwd -P`) comes from the primitive's canonicalizeRealPath.",
   }),
@@ -122,7 +122,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "writeCopilotFlatSkills re-points a skill link only when its target is a shipped file inside the package, judged by the primitive's canonicalizeRealPath + isWithin.",
   }),
   Object.freeze({
-    path: "scripts/lib/skill-source-transform.ts",
+    path: "src/domains/distribution/inventory/skill-source-transform.ts",
     status: "adopted",
     note: "The byte-identical twin of command-registry.ts. Two files, one shape, one fix that had to be applied twice.",
   }),
@@ -172,27 +172,27 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "THE ELEVENTH HOME, and it was invisible to the sweep that found the first ten: it lives on feature/cap-loc-learn, which is not an ancestor of this registry's branch, so the two only met at the six-branch integration (task #30). It was the STRICTEST of the four rediscoveries — the one that FOUND the dangling-symlink defect (`lstat`, not `existsSync`) — and it carried a project-root escape hatch so a symlinked project root still worked. Both survive adoption: the dangling catch as the `dangling-symlink` refusal, the root exception generalised into matching realpath at every node. Default `policy: \"resolve\"`, the behaviour this lane shipped and tested.",
   }),
   Object.freeze({
-    path: "scripts/lib/capability/adoption-migrate.ts",
+    path: "src/domains/distribution/capability/adoption-migrate-support.ts",
     status: "adopted",
     note: "THE TWELFTH HOME, from feature/cap-loc-resolver, and likewise unreachable from this registry's base until the integration merged both. Adopting it CLOSES A HOLE rather than merely deduplicating: its climb probed with `existsSync`, which follows symlinks, so a DANGLING symlink read as absent and the climb proved containment of the in-root PARENT instead — the exact defect the learn lane had already found and fixed in its own copy, still live here. Two lanes, one shape, one fixed and one not: the case for a single primitive, made concrete.",
   }),
   Object.freeze({
-    path: "scripts/lib/capability/compatibility-loader.ts",
+    path: "src/domains/distribution/capability/compatibility-loader.ts",
     status: "adopted",
     note: "PCL-09 catalog and usage-payload writes now use the shared bounded writer; compatibility reads use the same primitive with physical-file policy.",
   }),
   Object.freeze({
-    path: "scripts/lib/capability/migration-window.ts",
+    path: "src/domains/distribution/capability/migration-window.ts",
     status: "adopted",
     note: "PCL-10 migration-window state previously repeated a realpath-prefix write check; it now uses the shared bounded writer.",
   }),
   Object.freeze({
-    path: "scripts/lib/capability/migration-evidence.ts",
+    path: "src/domains/distribution/capability/migration-evidence.ts",
     status: "adopted",
     note: "PCL-FU-06 immutable baseline, observation, restart-history, and atomic publication paths use the shared physical containment primitive; its additional descriptor and directory-identity checks strengthen multi-file evidence publication without creating a second containment verdict.",
   }),
   Object.freeze({
-    path: "scripts/lib/capability/self-build-canonicalize.ts",
+    path: "src/domains/distribution/capability/self-build-canonicalize.ts",
     status: "adopted",
     note: "PCL-15 adoption-manifest and definition-ref artifacts are project-bounded writes and now use the shared primitive.",
   }),
