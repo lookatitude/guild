@@ -23,12 +23,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/backend-degradation.ts",
+      "file": "src/domains/dispatch/backends/backend-degradation.ts",
       "function": "appendBackendDegradationEvent",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/bus-emit.ts",
+      "file": "src/domains/dispatch/communication/bus-emit.ts",
       "function": "emitBusEvent",
       "kind": "binding_writer"
     },
@@ -73,12 +73,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/task-completed-notice.ts",
+      "file": "src/domains/dispatch/communication/task-completed-notice.ts",
       "function": "writeExclusiveNotice",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/tier-dispatch.ts",
+      "file": "src/domains/dispatch/backends/tier-dispatch.ts",
       "function": "appendTierDispatchEvent",
       "kind": "binding_writer"
     },

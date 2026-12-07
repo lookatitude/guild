@@ -5,10 +5,10 @@
  * every run writes but nothing consumed before this lane:
  *
  *   - `<runDir>/logs/backend-degradation.jsonl` (guild.backend_degradation.v1)
- *       written by hooks/lib/backend-degradation.ts on every non-pass backend
+ *       written by src/domains/dispatch/backends/backend-degradation.ts on every non-pass backend
  *       decision — a lane that ran on a DOWNGRADED backend.
  *   - `<runDir>/logs/tier-dispatch.jsonl` (guild.tier_dispatch.v1)
- *       written by hooks/lib/tier-dispatch.ts on EVERY Guild-lane dispatch
+ *       written by src/domains/dispatch/backends/tier-dispatch.ts on EVERY Guild-lane dispatch
  *       decision — the compliant ones (`decision: pass`) AND the violations.
  *
  * These sinks are deliberately SEPARATE from `logs/v1.4-events.jsonl` (whose
@@ -43,9 +43,9 @@ import * as path from "path";
 
 // ── Sink locations + schema tokens (mirror the producers) ────────────────────
 
-/** Relative to a run dir. Mirrors hooks/lib/backend-degradation.ts RECEIPT_RELATIVE_PATH. */
+/** Relative to a run dir. Mirrors src/domains/dispatch/backends/backend-degradation.ts RECEIPT_RELATIVE_PATH. */
 export const BACKEND_DEGRADATION_SINK = "logs/backend-degradation.jsonl";
-/** Relative to a run dir. Mirrors hooks/lib/tier-dispatch.ts RECEIPT_RELATIVE_PATH. */
+/** Relative to a run dir. Mirrors src/domains/dispatch/backends/tier-dispatch.ts RECEIPT_RELATIVE_PATH. */
 export const TIER_DISPATCH_SINK = "logs/tier-dispatch.jsonl";
 
 export const BACKEND_DEGRADATION_SCHEMA = "guild.backend_degradation.v1";

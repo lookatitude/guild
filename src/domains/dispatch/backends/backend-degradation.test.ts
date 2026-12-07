@@ -1,5 +1,5 @@
 /**
- * hooks/lib/__tests__/backend-degradation.test.ts
+ * src/domains/dispatch/backends/backend-degradation.test.ts
  *
  * #56 — the team-mode backend-degradation detector, unit level. Pins the full
  * decision matrix, the lane-brief signature (including the shapes that MUST NOT
@@ -14,7 +14,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { resolveDispatchAttribution } from "../dispatch-attribution";
+import { resolveDispatchAttribution } from "../communication/dispatch-attribution";
 import {
   appendBackendDegradationEvent,
   AUTO_AGENT_MODE,
@@ -42,7 +42,7 @@ import {
   resolveTeamSubstrate,
   safeSubagentType,
   TEAM_AGENT_MODE,
-} from "../backend-degradation";
+} from "./backend-degradation";
 
 // The canonical block's real opening, verbatim from dispatch.md §"Canonical
 // prompt injection block (R5)" — the signature a hand-rolled lane brief still

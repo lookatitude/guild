@@ -13,7 +13,7 @@ import {
   type ProjectDefinitionRefV1,
 } from "../../../src/domains/config/index";
 import { parseFrontmatter } from "../../../src/domains/state/index";
-import { inlineSpecialistIdentity } from "./inline-specialist-identity";
+import { inlineSpecialistIdentity } from "../../../src/domains/dispatch/index";
 import { resolvePluginRoot } from "../../../src/domains/kernel";
 import { resolveDefinitionArtifact } from "../../../src/domains/state/index";
 import { resolveWorkspaceProjectRoot } from "../../../src/domains/state/index";

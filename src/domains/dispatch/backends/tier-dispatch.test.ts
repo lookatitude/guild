@@ -1,5 +1,5 @@
 /**
- * hooks/lib/__tests__/tier-dispatch.test.ts
+ * src/domains/dispatch/backends/tier-dispatch.test.ts
  *
  * #60 — pure-function unit tests for the tier-dispatch decision matrix and its
  * helpers. The REAL hook path is covered by
@@ -25,8 +25,8 @@ import {
   safeModelName,
   tierOfModel,
   type TierModelMap,
-} from "../tier-dispatch";
-import type { DispatchAttribution } from "../dispatch-attribution";
+} from "./tier-dispatch";
+import type { DispatchAttribution } from "../communication/dispatch-attribution";
 
 const CLAUDE_MAP: TierModelMap = { ...CLAUDE_TIER_FALLBACK };
 

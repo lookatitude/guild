@@ -1,5 +1,5 @@
 /**
- * hooks/lib/dispatch-attribution.ts
+ * src/domains/dispatch/communication/dispatch-attribution.ts
  *
  * Shared resolver for Guild specialist attribution on an `Agent` tool dispatch
  * (issue #58 — make specialist type-erasure DETECTABLE).
@@ -21,6 +21,7 @@
  * Pure + dependency-free — trivially unit-testable. Consumed by both
  * pre-tool-use.ts (the guard) and post-tool-use.ts (the trace stamp).
  */
+import { GUILD_DIR_NAME } from "../../state";
 
 /**
  * The host-generic subagent type project specialists dispatch as (mirrors
@@ -384,8 +385,8 @@ export function describeViolation(
         `no valid GUILD_AGENT_DEFINITION env` +
         (attr.definitionPath !== undefined
           ? ` (got ${JSON.stringify(attr.definitionPath)}` +
-            `, expected ".guild/agents/${role}.md")`
-          : ` (absent; expected ".guild/agents/${role}.md")`)
+            `, expected "${GUILD_DIR_NAME}/agents/${role}.md")`
+          : ` (absent; expected "${GUILD_DIR_NAME}/agents/${role}.md")`)
       );
     case "missing_adoption_prompt":
       return (

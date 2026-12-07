@@ -1,5 +1,5 @@
 /**
- * hooks/lib/tier-dispatch.ts
+ * src/domains/dispatch/backends/tier-dispatch.ts
  *
  * Issue #60 — the TIER-SCORING guard for Guild lane dispatch.
  *
@@ -56,15 +56,15 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { DispatchAttribution } from "./dispatch-attribution.js";
+import type { DispatchAttribution } from "../communication/dispatch-attribution.js";
 import {
   classifyLaneEvidence,
   isEnvBorneEvidence,
   type LaneEvidence,
 } from "./backend-degradation.js";
-import { redactField } from "../../src/domains/security";
-import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
-import { CLAUDE_TIER_FALLBACK } from "../../src/domains/config/index.js";
+import { redactField } from "../../security";
+import { GUILD_DIR_NAME, durableGuildDir, guardRunWrite } from "../../state";
+import { CLAUDE_TIER_FALLBACK } from "../../config/index.js";
 
 /** The env var an operator sets to consciously dispatch a lane without a tier. */
 export const OVERRIDE_ENV = "GUILD_ALLOW_UNTIERED_DISPATCH";
@@ -670,7 +670,7 @@ export function buildRecordMessage(r: TierDispatchResult, map: TierModelMap): st
   const line = buildDispatchLine(r);
   const tail =
     `Recording a ${TIER_DISPATCH_EVENT} receipt at ` +
-    `.guild/runs/<run-id>/${RECEIPT_RELATIVE_PATH} so the dispatch line is a checkable ` +
+    `${GUILD_DIR_NAME}/runs/<run-id>/${RECEIPT_RELATIVE_PATH} so the dispatch line is a checkable ` +
     `run-record entry (guild:execute-plan SKILL.md §"Tier resolution" step 5 — ` +
     `"never silent").`;
   const promptOnlyClause =

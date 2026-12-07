@@ -1,7 +1,7 @@
 /**
- * hooks/agent-team/__tests__/bus-emit.test.ts
+ * src/domains/dispatch/communication/bus-emit.test.ts
  *
- * TDD for hooks/lib/bus-emit.ts — the agent-bus NDJSON event emitter.
+ * TDD for src/domains/dispatch/communication/bus-emit.ts — the agent-bus NDJSON event emitter.
  * Covers:
  *   - buildBusEvent stamps schema_version + ts + required fields
  *   - emitBusEvent writes to <runDir>/agent-bus/events.ndjson
@@ -22,7 +22,7 @@ import {
   buildBusEvent,
   emitBusEvent,
   BUS_EVENT_SCHEMA_VERSION,
-} from "../../lib/bus-emit";
+} from "./bus-emit";
 
 function readBusLines(runDir: string): Array<Record<string, unknown>> {
   const file = path.join(runDir, "agent-bus", "events.ndjson");

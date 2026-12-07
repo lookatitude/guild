@@ -1,5 +1,5 @@
 /**
- * hooks/lib/task-completed-notice.ts — the CD4 unbound E00 TaskCompleted path.
+ * src/domains/dispatch/communication/task-completed-notice.ts — the CD4 unbound E00 TaskCompleted path.
  *
  * Without a presented run binding, an E00 lane's TaskCompleted may only leave an
  * untrusted claim at .guild/runs/<run>/outbox/<instance>/task-completed-notice.json.
@@ -16,12 +16,12 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { CURRENT_LAYOUT_VERSION, markerPath } from "../../src/runtime/hooks/ensure-layout.js";
-import { applySecretsPolicy } from "../../src/domains/security";
-import { readSecurityConfig } from "../../src/domains/security";
-import { type readTaskAssignmentV2 } from "../../src/domains/dispatch/index.js";
-import { taskCellPaths } from "../../src/domains/state/index.js";
-import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
+import { CURRENT_LAYOUT_VERSION, markerPath } from "../../state/index.js";
+import { applySecretsPolicy } from "../../security";
+import { readSecurityConfig } from "../../security";
+import { type readTaskAssignmentV2 } from "../index.js";
+import { taskCellPaths } from "../../state/index.js";
+import { durableGuildDir, guardRunWrite } from "../../state";
 
 type Assignment = NonNullable<ReturnType<typeof readTaskAssignmentV2>>;
 

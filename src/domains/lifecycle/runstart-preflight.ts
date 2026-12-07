@@ -174,7 +174,7 @@ export interface ResolvedSettingsSnapshot {
     /**
      * #93 — the resolved `defaults.dispatch.block_unmarked_lanes`, hoisted to the
      * snapshot's flat `effective` block for the same reason `agent_mode` is here:
-     * `hooks/lib/backend-degradation.ts` runs inside `pre-tool-use.js`, which
+     * `src/domains/dispatch/backends/backend-degradation.ts` runs inside `pre-tool-use.js`, which
      * fires on EVERY tool call and therefore cannot afford to import the settings
      * resolver (doing so takes that bundle from 110 KB to 923 KB). Reading the
      * frozen snapshot gives the guard the FULL resolver fidelity — workspace

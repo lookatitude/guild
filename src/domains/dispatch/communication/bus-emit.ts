@@ -1,5 +1,5 @@
 /**
- * hooks/lib/bus-emit.ts
+ * src/domains/dispatch/communication/bus-emit.ts
  *
  * Emitter for `guild.agent_bus_event.v1` — the inter-lane lifecycle event
  * stream at `.guild/runs/<run-id>/agent-bus/events.ndjson`.
@@ -24,7 +24,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { guardRunWrite } from "../../src/domains/state";
+import { guardRunWrite } from "../../state";
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 /**
- * hooks/__tests__/dispatch-attribution.test.ts
+ * src/domains/dispatch/communication/dispatch-attribution.test.ts
  *
  * Unit tests for the #58 dispatch-attribution resolver — the pure logic behind
  * both the PreToolUse dispatch-integrity guard and the run-trace
@@ -12,7 +12,7 @@ import {
   dispatchViolations,
   isPersonaStrippedDispatch,
   resolveDispatchAttribution,
-} from "../lib/dispatch-attribution";
+} from "./dispatch-attribution";
 
 describe("resolveDispatchAttribution", () => {
   it("returns null for non-Agent-shaped input", () => {

@@ -148,7 +148,6 @@ export {
 } from "./backends/host-headless-argv";
 export {
   InProcessTeamBackend,
-  SerialBackend,
   composeInProcessDispatch,
 } from "./backends/inprocess-backend";
 export {
@@ -167,7 +166,6 @@ export {
   parseCliArgs,
 } from "./backends/pane-dispatch-trace";
 export {
-  MockTransport,
   RemoteTeamBackend,
   SshRemoteTransport,
 } from "./backends/remote-backend";
@@ -233,12 +231,10 @@ export {
   composeTmuxCommands,
   isPaneAlive,
   livePaneIds,
-  paneCommand,
   probeTmuxAvailable,
   resolveCodexTeamLaunchArgs,
   shellQuote,
   terminatePane,
-  wrapLoginShell,
 } from "./backends/tmux-backend-support";
 export {
   PANE_IDENTITY_SCHEMA,
@@ -557,3 +553,62 @@ export {
   recordToolRunClaim,
   resolveAssignmentAuthority,
 } from "./taskcell/worker-authority";
+
+// Hook-side dispatch helpers (moved from hooks/lib).
+export {
+  emitBusEvent,
+} from "./communication/bus-emit";
+export {
+  type NoticeRefusal,
+  type PackageIdentity,
+  checkUnboundLayout,
+  receiptIsSecretClean,
+  writeExclusiveNotice,
+} from "./communication/task-completed-notice";
+export {
+  describeViolation,
+  dispatchViolations,
+  resolveDispatchAttribution,
+} from "./communication/dispatch-attribution";
+export {
+  AUTO_AGENT_MODE,
+  BACKEND_DEGRADATION_EVENT,
+  BLOCK_UNMARKED_ENV,
+  DEFAULT_BLOCK_UNMARKED_LANES,
+  PRODUCER_MARKER_ENV,
+  type RunIdSource,
+  TEAM_AGENT_MODE,
+  appendBackendDegradationEvent,
+  buildAllowMessage,
+  buildBackendDegradationEvent,
+  buildDenyMessage,
+  classifyLaneEvidence,
+  dispatchAssertsRunId,
+  hasProducerMarker,
+  hasStructuredCarrier,
+  isBlockUnmarkedEngaged,
+  isGuildLaneDispatch,
+  isLeadProcess,
+  isOverrideEngaged,
+  isRunFresh,
+  readRunSettingsSnapshot,
+  readSnapshotBlockUnmarkedLanes,
+  resolveBackendDegradation,
+  resolveBlockUnmarkedFromSnapshot,
+  resolveBlockUnmarkedLanes,
+  resolveTeamSubstrate,
+} from "./backends/backend-degradation";
+export {
+  CLAUDE_TIER_FALLBACK,
+  TIER_DISPATCH_EVENT,
+  appendTierDispatchEvent,
+  buildDenyMessage as buildTierDenyMessage,
+  buildRecordMessage as buildTierRecordMessage,
+  buildTierDispatchEvent,
+  isUntieredOverrideEngaged,
+  readConfiguredTierModels,
+  resolveTierDispatch,
+} from "./backends/tier-dispatch";
+export {
+  inlineSpecialistIdentity,
+} from "./backends/inline-specialist-identity";

@@ -36,7 +36,7 @@ import { isSafeLaneId, isSafeRunId } from "../src/domains/kernel";
 // lib/trace-v2.ts header + contract-map §B-post.
 import type { TraceTokens } from "../src/domains/lifecycle/index.js";
 import type * as TraceV2 from "../src/domains/lifecycle/index.js";
-import { resolveDispatchAttribution } from "./lib/dispatch-attribution.js";
+import { resolveDispatchAttribution } from "../src/domains/dispatch/index.js";
 import { resolveLaneAttribution } from "../src/domains/telemetry/capture/lane-attribution.js";
 // HK-06: durable-surface (wiki/review/handoffs/provenance) PostToolUse scrub-in-place (D-SECRETS).
 import {

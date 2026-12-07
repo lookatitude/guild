@@ -3,7 +3,7 @@ import {
   type AdoptionManifestV1,
   type AdoptionResolution,
 } from "./adoption-manifest";
-import { validateProjectDefinitionRefV1 } from "../../config/index";
+import { validateProjectDefinitionRefV1 } from "./project-definition-ref";
 
 const REF_LINE = /^\s*definition_ref:\s*(\{.*\})\s*$/gm;
 const LEGACY_AGENT = /(\/(?:[^\s"'`<>]+\/)*(?:\.guild|\.claude)\/agents\/([A-Za-z0-9][A-Za-z0-9_-]*)\.md)/g;

@@ -83,7 +83,7 @@ import {
 import { scrubbedWrite, writeScrubApprovalRequest } from "../../src/domains/security";
 import { applySecretsPolicy } from "../../src/domains/security";
 import { readSecurityConfig } from "../../src/domains/security";
-import { emitBusEvent } from "../lib/bus-emit.js";
+import { emitBusEvent } from "../../src/domains/dispatch/index.js";
 import { resolveRunIdForTrace } from "../lib/run-trace.js";
 import { makeCanonicalRunId } from "../../scripts/lib/run-lifecycle.js";
 import { processFanout } from "../../src/domains/dispatch/index";
@@ -106,7 +106,7 @@ import {
   writeExclusiveNotice,
   type NoticeRefusal,
   type PackageIdentity,
-} from "../lib/task-completed-notice.js";
+} from "../../src/domains/dispatch/index.js";
 import { durableGuildDir } from "../../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────

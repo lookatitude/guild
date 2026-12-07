@@ -8,15 +8,15 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { buildTaskCell, writeTaskCell } from "../../src/domains/dispatch";
-import { mintRunBinding } from "../../src/domains/lifecycle";
-import { CURRENT_LAYOUT_VERSION } from "../../src/runtime/hooks/ensure-layout";
+import { buildTaskCell, writeTaskCell } from "..";
+import { mintRunBinding } from "../../lifecycle";
+import { CURRENT_LAYOUT_VERSION } from "../../state";
 import {
   TASK_COMPLETED_NOTICE_SCHEMA,
   checkUnboundLayout,
   receiptIsSecretClean,
   writeExclusiveNotice,
-} from "../lib/task-completed-notice";
+} from "./task-completed-notice";
 
 const RUN_ID = "run-tcn";
 const roots: string[] = [];

@@ -32,7 +32,7 @@ import {
 import {
   dispatchViolations,
   resolveDispatchAttribution,
-} from "../../hooks/lib/dispatch-attribution";
+} from "../../src/domains/dispatch/index";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { createExactClaudePluginFixture } from "../fixtures/exact-claude-plugin-fixture";
 

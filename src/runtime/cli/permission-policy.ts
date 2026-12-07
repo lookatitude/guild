@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
 /**
- * scripts/permission-policy.ts — P1-L10 runtime permission-policy CLI.
+ * src/runtime/cli/permission-policy.ts — P1-L10 runtime permission-policy CLI.
  *
  * A genuinely-executable surface over src/domains/config/policy/permission-policy.ts so the
  * phase-scoped policy, the host-native launch-flag mapping, and the orthogonality
@@ -35,7 +35,7 @@ import {
   resolveHostLaunch,
   readRuntimePermissionConfig,
   type RuntimePermissionConfig,
-} from "../src/domains/config/index";
+} from "../../domains/config/index";
 import {
   PHASES,
   GATE_TYPES,
@@ -43,8 +43,8 @@ import {
   type Phase,
   type GateType,
   type HostMode,
-} from "../src/domains/security/index";
-import { ensureStorageLayout } from "../src/domains/state/index";
+} from "../../domains/security/index";
+import { ensureStorageLayout } from "../../domains/state/index";
 
 function parseFlag(argv: string[], name: string): string | undefined {
   const eq = `--${name}=`;

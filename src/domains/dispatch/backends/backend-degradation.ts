@@ -1,5 +1,5 @@
 /**
- * hooks/lib/backend-degradation.ts
+ * src/domains/dispatch/backends/backend-degradation.ts
  *
  * Issue #56 — the team-mode BACKEND-DEGRADATION detector.
  *
@@ -55,9 +55,9 @@
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { guardRunWrite } from "../../src/domains/state";
+import { GUILD_DIR_NAME, guardRunWrite, processEnv } from "../../state";
 
-import type { DispatchAttribution } from "./dispatch-attribution.js";
+import type { DispatchAttribution } from "../communication/dispatch-attribution.js";
 // #93: the ONE canonical default for the strict rung. Imported from the same
 // DEFAULTS tree `CONFIG_SCHEMA` derives from, exactly as `lean-lead-guard.ts` /
 // `lifecycle-gate.ts` do for their keys (PR #87 deliberately replaced their
@@ -69,13 +69,13 @@ import type { DispatchAttribution } from "./dispatch-attribution.js";
 // here instead — the obvious way to read the key — was measured at 923,345
 // bytes, an 8x regression on the hottest hook Guild ships, which is why
 // `readSnapshotBlockUnmarkedLanes` below reads the frozen run snapshot instead.
-import { DEFAULTS as CONFIG_DEFAULTS } from "../../src/domains/config/index.js";
+import { DEFAULTS as CONFIG_DEFAULTS } from "../../config/index.js";
 import {
   durableGuildDir,
   RESOLVED_SETTINGS_DIGEST_FILE,
   verifyResolvedSettingsDigest,
   type SnapshotDigestVerdict,
-} from "../../src/domains/state";
+} from "../../state";
 
 /** The env var an operator sets to consciously accept a backend downgrade. */
 export const OVERRIDE_ENV = "GUILD_ALLOW_BACKEND_DEGRADE";
@@ -477,7 +477,7 @@ export function readSnapshotAgentMode(guildRoot: string, runId: string): string 
 /** Default freshness window for the sentinel-named run. */
 export const DEFAULT_BACKEND_GUARD_GRACE_MS = 3 * 60 * 60 * 1000; // 3 hours
 
-export function backendGuardGraceMs(env: NodeJS.ProcessEnv = process.env): number {
+export function backendGuardGraceMs(env: NodeJS.ProcessEnv = processEnv()): number {
   const raw = env["GUILD_BACKEND_GUARD_GRACE_MS"];
   if (typeof raw === "string" && raw.trim().length > 0) {
     const parsed = Number(raw);
@@ -642,7 +642,7 @@ export type SubstrateKind = "cmux" | "tmux" | "none";
  */
 export function resolveTeamSubstrate(
   agentMode: string | null,
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = processEnv(),
   probe: TmuxProbe = probeTmuxAvailable,
 ): SubstrateKind {
   const cmux = env["CMUX_WORKSPACE_ID"];
@@ -766,7 +766,7 @@ export function readSnapshotBlockUnmarkedLanes(
 export function resolveBlockUnmarkedLanes(
   guildRoot: string,
   runId: string,
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = processEnv(),
 ): boolean {
   return resolveBlockUnmarkedFromSnapshot(readRunSettingsSnapshot(guildRoot, runId), env);
 }
@@ -774,7 +774,7 @@ export function resolveBlockUnmarkedLanes(
 /** The same precedence over an already-read snapshot (#146: one parse per hook). */
 export function resolveBlockUnmarkedFromSnapshot(
   snapshot: RunSettingsSnapshot,
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = processEnv(),
 ): boolean {
   const fromEnv = parseBlockUnmarkedEnv(env);
   if (fromEnv !== null) return fromEnv;
@@ -1163,7 +1163,7 @@ export function buildAllowMessage(
     `in-session Agent tool (subagent_type="${subagentType}"). `;
   const tail =
     `Recording a ${BACKEND_DEGRADATION_EVENT} receipt at ` +
-    `.guild/runs/<run-id>/${RECEIPT_RELATIVE_PATH} so the downgrade is auditable ` +
+    `${GUILD_DIR_NAME}/runs/<run-id>/${RECEIPT_RELATIVE_PATH} so the downgrade is auditable ` +
     `post-hoc.`;
   // Named generically: prompt-only evidence is ANY signal read out of the prompt
   // body — the handoff-protocol block, or #58's adoption marker / role anchor /

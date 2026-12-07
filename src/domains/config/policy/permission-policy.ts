@@ -42,7 +42,7 @@
  *
  * PURITY: pure resolvers (no I/O, no clock, never throw), plus ONE best-effort
  * config reader (`readRuntimePermissionConfig`) that never throws — same discipline
- * as src/domains/security/policy/config.ts. The CLI lives in scripts/permission-policy.ts.
+ * as src/domains/security/policy/config.ts. The CLI lives in src/runtime/cli/permission-policy.ts.
  *
  * Owned by hook-engineer (P1-L10).
  */

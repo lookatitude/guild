@@ -1,7 +1,7 @@
 import { describe, it, expect } from "bun:test";
 import { createHash } from "node:crypto";
 import { ADOPTION_MANIFEST_SCHEMA, type AdoptionManifestV1 } from "./adoption-manifest";
-import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../config/index";
+import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "./project-definition-ref";
 import { resolveContextBundleDefinition } from "./context-bundle-definition-ref";
 
 const H = (c: string) => `sha256:${c.repeat(64)}`;

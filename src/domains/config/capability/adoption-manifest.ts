@@ -104,7 +104,7 @@ import {
   validateProjectDefinitionRefV1,
   type DefinitionLayer,
   type ProjectDefinitionRefV1,
-} from "../../config/index";
+} from "./project-definition-ref";
 
 // ── Frozen schema string ─────────────────────────────────────────────────────
 

@@ -105,7 +105,7 @@ import {
   describeViolation,
   dispatchViolations,
   resolveDispatchAttribution,
-} from "./lib/dispatch-attribution.js";
+} from "../src/domains/dispatch/index.js";
 // #56 backend-degradation detector — dispatch.md's "refuse-don't-fallback" prose
 // as code. Extends the #58 attribution above with the lane-brief signature and
 // the resolved-backend / tmux facts. See lib/backend-degradation.ts header.
@@ -128,20 +128,20 @@ import {
   resolveTeamSubstrate,
   type RunIdSource,
   TEAM_AGENT_MODE,
-} from "./lib/backend-degradation.js";
+} from "../src/domains/dispatch/index.js";
 // #60 tier-scoring guard — execute-plan's "the Agent `model` param is the only
 // tiering lever, and it is REQUIRED" prose as code, plus the SKILL.md:113
 // dispatch line as a run-record receipt. See lib/tier-dispatch.ts header.
 import {
   appendTierDispatchEvent,
-  buildDenyMessage as buildTierDenyMessage,
-  buildRecordMessage as buildTierRecordMessage,
+  buildTierDenyMessage,
+  buildTierRecordMessage,
   buildTierDispatchEvent,
   isUntieredOverrideEngaged,
   readConfiguredTierModels,
   resolveTierDispatch,
   TIER_DISPATCH_EVENT,
-} from "./lib/tier-dispatch.js";
+} from "../src/domains/dispatch/index.js";
 import { redactField as redactTierField } from "../src/domains/security";
 import { genSpanId, writePayloadSidecar } from "../src/domains/lifecycle/index.js";
 import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";

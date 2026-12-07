@@ -11,7 +11,7 @@ import type { TaskCellSubstrate } from "../../domains/kernel";
 import { validateProjectDefinitionRefV1 } from "../../domains/config/index";
 import { specialistTypeFromTemplateFrontmatter } from "../../domains/dispatch/index";
 import { parseFrontmatter } from "../../domains/state";
-import { inlineSpecialistIdentity } from "../../../scripts/lib/capability/inline-specialist-identity";
+import { inlineSpecialistIdentity } from "../../domains/dispatch/index";
 import { buildCompatibilityCatalog, type CompatibilityCatalog } from "../../domains/config/index";
 import { readCompatibilityAsset } from "../../../scripts/lib/capability/compatibility-loader";
 import { recordMigrationSubstantiveTaskOperationUnderExclusion } from "../../../scripts/lib/capability/migration-evidence";
