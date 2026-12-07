@@ -33,13 +33,13 @@ import { redactShareableFile } from "../src/domains/security";
 
 export const ACTIVATED_HOST_CONFORMANCE_SCHEMA = "guild.activated_host_conformance.v1" as const;
 export const ACTIVATED_HOST_WORKER_SCHEMA = "guild.activated_host_conformance_worker.v1" as const;
-export const ACTIVATED_HOST_PUBLIC_EVIDENCE_SCHEMA = "guild.activated_host_public_evidence.v1" as const;
-export const ACTIVATED_HOST_PUBLIC_MANIFEST_SCHEMA = "guild.activated_host_public_manifest.v1" as const;
+const ACTIVATED_HOST_PUBLIC_EVIDENCE_SCHEMA = "guild.activated_host_public_evidence.v1" as const;
+const ACTIVATED_HOST_PUBLIC_MANIFEST_SCHEMA = "guild.activated_host_public_manifest.v1" as const;
 
 export const SHA256 = /^[0-9a-f]{64}$/;
 export const COMMIT = /^[0-9a-f]{40}$/;
-export const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-export const SESSION_ID = /^[0-9a-f-]{16,64}$/;
+const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const SESSION_ID = /^[0-9a-f-]{16,64}$/;
 export const HOSTS: readonly MigrationRuntimeHost[] = Object.freeze(["claude-code-cli", "codex-cli"]);
 export const CODEX_PROBE_SKILL_NAME = "guild:guild-quality";
 export const CODEX_PROBE_SKILL_PATH = ".agents/skills/guild/quality/SKILL.md";
@@ -63,7 +63,7 @@ export interface ActivatedHostVerification {
   readonly detail: string;
 }
 
-export interface VerifyActivatedHostOptions {
+interface VerifyActivatedHostOptions {
   readonly receipt: unknown;
   readonly transcript: string;
   readonly workerResult: string;
@@ -98,42 +98,42 @@ export interface HostExecutableCompanionIdentity {
   readonly size: number;
 }
 
-export interface ActivatedHostPublicPublication {
+interface ActivatedHostPublicPublication {
   readonly directory: string;
   readonly evidencePath: string;
   readonly manifestPath: string;
   readonly publicEvidenceSha256: string;
 }
 
-export const PUBLIC_EVIDENCE_KEYS = Object.freeze([
+const PUBLIC_EVIDENCE_KEYS = Object.freeze([
   "public_evidence_sha256", "schema_version", "host_id", "source_commit", "release",
   "host_version", "platform", "runtime_version", "adapter_version", "contract_version",
   "scenario_suite_id", "scenario_suite_version", "captured_at", "source_capture_commitment",
   "runtime_package", "host_executable", "host_activation", "consumer_trees", "conformance",
   "raw_artifacts_included", "external_attestation_verified", "authorizes_promotion",
 ]);
-export const PUBLIC_MANIFEST_KEYS = Object.freeze([
+const PUBLIC_MANIFEST_KEYS = Object.freeze([
   "manifest_sha256", "schema_version", "evidence_file", "evidence_sha256", "file_count",
   "raw_artifacts_included", "external_attestation_verified", "authorizes_promotion",
 ]);
-export const PUBLIC_FORBIDDEN_KEYS = new Set([
+const PUBLIC_FORBIDDEN_KEYS = new Set([
   "activated_package_path", "challenge", "device", "inode", "installed", "installed_at",
   "installedPath", "list_entry", "marketplace", "path", "request_id", "session_id",
   "socket", "socket_path", "thread_id", "transcript", "worker_result",
 ]);
-export const PUBLIC_PACKAGE_KEYS = Object.freeze([
+const PUBLIC_PACKAGE_KEYS = Object.freeze([
   "host_id", "manifest_path", "manifest_sha256", "producer_sha256", "tree_sha256", "install_surface_sha256",
 ]);
-export const PUBLIC_HOST_EXECUTABLE_KEYS = Object.freeze(["sha256", "size", "companions"]);
-export const PUBLIC_HOST_COMPANION_KEYS = Object.freeze(["name", "sha256", "size"]);
-export const PUBLIC_CLAUDE_ACTIVATION_KEYS = Object.freeze(["mechanism", "channel", "ref", "version", "receipt_sha256"]);
-export const PUBLIC_CODEX_ACTIVATION_KEYS = Object.freeze(["mechanism", "skill_name", "skill_path", "skill_sha256"]);
-export const PUBLIC_CONSUMER_TREE_KEYS = Object.freeze([
+const PUBLIC_HOST_EXECUTABLE_KEYS = Object.freeze(["sha256", "size", "companions"]);
+const PUBLIC_HOST_COMPANION_KEYS = Object.freeze(["name", "sha256", "size"]);
+const PUBLIC_CLAUDE_ACTIVATION_KEYS = Object.freeze(["mechanism", "channel", "ref", "version", "receipt_sha256"]);
+const PUBLIC_CODEX_ACTIVATION_KEYS = Object.freeze(["mechanism", "skill_name", "skill_path", "skill_sha256"]);
+const PUBLIC_CONSUMER_TREE_KEYS = Object.freeze([
   "schema_version", "name", "repository", "source_commit", "source_tree", "content_tree_sha256", "file_count",
 ]);
-export const PUBLIC_CONFORMANCE_KEYS = Object.freeze(["suite_id", "suite_version", "required_scenario_ids", "results"]);
-export const PUBLIC_RESULT_KEYS = Object.freeze(["stable_id", "disposition", "outcome_type", "reason_code", "evidence_freshness"]);
-export const GROUPED_COMMIT = /^[0-9a-f]{8}(?:-[0-9a-f]{8}){4}$/;
+const PUBLIC_CONFORMANCE_KEYS = Object.freeze(["suite_id", "suite_version", "required_scenario_ids", "results"]);
+const PUBLIC_RESULT_KEYS = Object.freeze(["stable_id", "disposition", "outcome_type", "reason_code", "evidence_freshness"]);
+const GROUPED_COMMIT = /^[0-9a-f]{8}(?:-[0-9a-f]{8}){4}$/;
 
 export function isRecord(value: unknown): value is PlainRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -143,29 +143,29 @@ export function exactKeys(value: PlainRecord, keys: readonly string[]): boolean 
   return Object.keys(value).sort().join("|") === [...keys].sort().join("|");
 }
 
-export function nonEmptyString(value: unknown): value is string {
+function nonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
-export function nonNegativeInteger(value: unknown): value is number {
+function nonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
-export function validPublicPackage(value: unknown, hostId: MigrationRuntimeHost): boolean {
+function validPublicPackage(value: unknown, hostId: MigrationRuntimeHost): boolean {
   return isRecord(value) && exactKeys(value, PUBLIC_PACKAGE_KEYS) && value.host_id === hostId &&
     nonEmptyString(value.manifest_path) && !path.isAbsolute(value.manifest_path) && !value.manifest_path.split(/[\\/]/).includes("..") &&
     [value.manifest_sha256, value.producer_sha256, value.tree_sha256, value.install_surface_sha256]
       .every((hash) => typeof hash === "string" && SHA256.test(hash));
 }
 
-export function validPublicHostExecutable(value: unknown): boolean {
+function validPublicHostExecutable(value: unknown): boolean {
   return isRecord(value) && exactKeys(value, PUBLIC_HOST_EXECUTABLE_KEYS) &&
     typeof value.sha256 === "string" && SHA256.test(value.sha256) && nonNegativeInteger(value.size) &&
     Array.isArray(value.companions) && value.companions.every((entry) => isRecord(entry) && exactKeys(entry, PUBLIC_HOST_COMPANION_KEYS) &&
       nonEmptyString(entry.name) && typeof entry.sha256 === "string" && SHA256.test(entry.sha256) && nonNegativeInteger(entry.size));
 }
 
-export function validPublicActivation(value: unknown, hostId: MigrationRuntimeHost): boolean {
+function validPublicActivation(value: unknown, hostId: MigrationRuntimeHost): boolean {
   if (!isRecord(value)) return false;
   if (hostId === "claude-code-cli") {
     return exactKeys(value, PUBLIC_CLAUDE_ACTIVATION_KEYS) && value.mechanism === "host-native-session-start" &&
@@ -176,7 +176,7 @@ export function validPublicActivation(value: unknown, hostId: MigrationRuntimeHo
     typeof value.skill_sha256 === "string" && SHA256.test(value.skill_sha256);
 }
 
-export function validPublicConsumerTrees(value: unknown): boolean {
+function validPublicConsumerTrees(value: unknown): boolean {
   if (!isRecord(value) || !exactKeys(value, CONSUMER_NAMES)) return false;
   return CONSUMER_NAMES.every((name) => {
     const tree = value[name];
@@ -188,7 +188,7 @@ export function validPublicConsumerTrees(value: unknown): boolean {
   });
 }
 
-export function validPublicConformance(value: unknown): boolean {
+function validPublicConformance(value: unknown): boolean {
   if (!isRecord(value) || !exactKeys(value, PUBLIC_CONFORMANCE_KEYS) ||
       value.suite_id !== NEUTRAL_SCENARIO_SUITE_ID || value.suite_version !== NEUTRAL_SCENARIO_SUITE_VERSION ||
       !Array.isArray(value.required_scenario_ids) || canonical(value.required_scenario_ids) !== canonical(NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS) ||
@@ -200,7 +200,7 @@ export function validPublicConformance(value: unknown): boolean {
     NEUTRAL_EVIDENCE_FRESHNESS_VERDICTS.includes(entry.evidence_freshness as never));
 }
 
-export function sortValue(value: unknown): unknown {
+function sortValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortValue);
   if (!isRecord(value)) return value;
   const sorted: PlainRecord = {};
@@ -221,7 +221,7 @@ export function activatedHostCaptureId(withoutId: unknown): string {
   return `ahc1:${sha256Hex(canonical(withoutId))}`;
 }
 
-export function refusal(code: string, detail: string): ActivatedHostVerification {
+function refusal(code: string, detail: string): ActivatedHostVerification {
   return Object.freeze({ ok: false, code, detail });
 }
 
@@ -236,7 +236,7 @@ export function bindingOf(pkg: MigrationRuntimePackageV1): PlainRecord {
   };
 }
 
-export function fullPackageIdentity(pkg: MigrationRuntimePackageV1): PlainRecord {
+function fullPackageIdentity(pkg: MigrationRuntimePackageV1): PlainRecord {
   return {
     host_id: pkg.host_id,
     manifest_path: pkg.manifest_path,
@@ -260,7 +260,7 @@ export function verifyAttestedGeneratedRuntimePackage(
   return expectedPackage;
 }
 
-export const INSTALL_RECEIPT_KEYS = Object.freeze([
+const INSTALL_RECEIPT_KEYS = Object.freeze([
   "schema_version", "host", "channel", "ref", "commit", "version", "installed_at",
   "minted_by", "managed_by", "channel_confidence",
 ]);
@@ -355,7 +355,7 @@ export function hasPathEntryNoFollow(target: string): boolean {
   }
 }
 
-export function validHostExecutableIdentity(value: unknown): value is HostExecutableIdentity {
+function validHostExecutableIdentity(value: unknown): value is HostExecutableIdentity {
   return isRecord(value) &&
     exactKeys(value, ["path", "sha256", "device", "inode", "size", "companions"]) &&
     typeof value.path === "string" && path.isAbsolute(value.path) &&
@@ -384,7 +384,7 @@ export function parseJsonl(text: string): PlainRecord[] | null {
   return rows.length === 0 ? null : rows;
 }
 
-export function contentRows(value: unknown): PlainRecord[] {
+function contentRows(value: unknown): PlainRecord[] {
   if (!isRecord(value) || !Array.isArray(value.content)) return [];
   return value.content.filter(isRecord);
 }
@@ -402,7 +402,7 @@ export function releaseId(release: string, capturedDay = "2026-08-21"): string {
   return `rel-${capturedDay}-${suffix}`;
 }
 
-export function validConsumerTreeIdentity(value: unknown, expectedName: "website" | "benchmark"): value is ConsumerTreeIdentity {
+function validConsumerTreeIdentity(value: unknown, expectedName: "website" | "benchmark"): value is ConsumerTreeIdentity {
   return isRecord(value) && exactKeys(value, ["schema_version", "name", "repository", "source_commit", "source_tree", "content_tree_sha256", "file_count"]) &&
     value.schema_version === "guild.consumer_tree_identity.v1" && value.name === expectedName &&
     value.repository === CONSUMER_REPOSITORIES[expectedName] && typeof value.source_commit === "string" && COMMIT.test(value.source_commit) &&
@@ -453,11 +453,11 @@ export function fsyncDirectory(directory: string): void {
   finally { fs.closeSync(descriptor); }
 }
 
-export function groupedHex(value: string): string {
+function groupedHex(value: string): string {
   return value.match(/.{1,8}/g)?.join("-") ?? value;
 }
 
-export function publicPackageBinding(value: unknown): PlainRecord {
+function publicPackageBinding(value: unknown): PlainRecord {
   if (!isRecord(value)) throw new Error("public projection requires a closed runtime package binding");
   return Object.freeze({
     host_id: value.host_id,
@@ -469,7 +469,7 @@ export function publicPackageBinding(value: unknown): PlainRecord {
   });
 }
 
-export function publicHostExecutable(value: unknown): PlainRecord {
+function publicHostExecutable(value: unknown): PlainRecord {
   if (!isRecord(value) || !Array.isArray(value.companions)) throw new Error("public projection requires a verified host executable binding");
   return Object.freeze({
     sha256: value.sha256,
@@ -481,7 +481,7 @@ export function publicHostExecutable(value: unknown): PlainRecord {
   });
 }
 
-export function publicConsumerTrees(value: unknown): PlainRecord {
+function publicConsumerTrees(value: unknown): PlainRecord {
   if (!isRecord(value)) throw new Error("public projection requires consumer tree bindings");
   const out: PlainRecord = {};
   for (const name of CONSUMER_NAMES) {
@@ -500,7 +500,7 @@ export function publicConsumerTrees(value: unknown): PlainRecord {
   return Object.freeze(out);
 }
 
-export function publicActivation(value: unknown, hostId: MigrationRuntimeHost): PlainRecord {
+function publicActivation(value: unknown, hostId: MigrationRuntimeHost): PlainRecord {
   if (!isRecord(value)) throw new Error("public projection requires verified activation evidence");
   if (hostId === "claude-code-cli") {
     const receipt = value.receipt;
@@ -521,7 +521,7 @@ export function publicActivation(value: unknown, hostId: MigrationRuntimeHost): 
   });
 }
 
-export function publicConformance(value: unknown): PlainRecord {
+function publicConformance(value: unknown): PlainRecord {
   if (!isRecord(value) || !Array.isArray(value.required_scenario_ids) || !Array.isArray(value.results)) {
     throw new Error("public projection requires verified conformance results");
   }
@@ -546,7 +546,7 @@ export function publicConformance(value: unknown): PlainRecord {
  * Verify raw activated-host evidence, then build a new public identity from an
  * allow-list of non-operator fields. Raw transcript/worker bytes are never copied.
  */
-export function projectActivatedHostPublicEvidence(options: VerifyActivatedHostOptions): PlainRecord {
+function projectActivatedHostPublicEvidence(options: VerifyActivatedHostOptions): PlainRecord {
   const verification = verifyActivatedHostConformanceReceipt(options);
   if (!verification.ok) throw new Error(`raw activated-host evidence is not verified: [${verification.code}] ${verification.detail}`);
   const receipt = options.receipt as PlainRecord;
@@ -577,7 +577,7 @@ export function projectActivatedHostPublicEvidence(options: VerifyActivatedHostO
   return Object.freeze({ public_evidence_sha256: sha256Hex(canonical(withoutHash)), ...withoutHash });
 }
 
-export function hasForbiddenPublicKey(value: unknown): boolean {
+function hasForbiddenPublicKey(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(hasForbiddenPublicKey);
   if (!isRecord(value)) return false;
   return Object.entries(value).some(([key, entry]) => PUBLIC_FORBIDDEN_KEYS.has(key) || hasForbiddenPublicKey(entry));
@@ -705,7 +705,7 @@ export function readRegularNoFollow(target: string, label: string): Buffer {
   }
 }
 
-export function verifyClaudeTranscript(
+function verifyClaudeTranscript(
   rows: readonly PlainRecord[],
   receipt: PlainRecord,
   expectedRelease: string,
@@ -755,13 +755,13 @@ export function verifyClaudeTranscript(
   return Object.freeze({ ok: true, code: "verified", detail: "Claude plugin activation and worker command are transcript-bound" });
 }
 
-export function unwrapCodexCommand(command: string): string {
+function unwrapCodexCommand(command: string): string {
   const prefix = "/bin/zsh -lc '";
   if (command.startsWith(prefix) && command.endsWith("'")) return command.slice(prefix.length, -1);
   return command;
 }
 
-export function verifyCodexTranscript(rows: readonly PlainRecord[], receipt: PlainRecord): ActivatedHostVerification {
+function verifyCodexTranscript(rows: readonly PlainRecord[], receipt: PlainRecord): ActivatedHostVerification {
   const sessionId = receipt.session_id;
   const successLine = `${markerFor(receipt.challenge as string)}:RESULT_SHA256:${String(receipt.worker_result_sha256)}`;
   let activationCount = 0;
@@ -835,7 +835,7 @@ export function verifyCodexTranscript(rows: readonly PlainRecord[], receipt: Pla
   return Object.freeze({ ok: true, code: "verified", detail: "Codex model-visible Guild skill activation and worker command are transcript-bound" });
 }
 
-export const RECEIPT_KEYS = Object.freeze([
+const RECEIPT_KEYS = Object.freeze([
   "capture_id",
   "schema_version",
   "host_id",

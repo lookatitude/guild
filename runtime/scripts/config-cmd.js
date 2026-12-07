@@ -12733,7 +12733,7 @@ var SCALAR_TIER1_KEYS = /* @__PURE__ */ new Set([
   "loop_cap",
   "codex_cap"
 ]);
-var TIER1_KEYS = /* @__PURE__ */ new Set([
+var TIER1_KEYS = sealSet([
   ...SCALAR_TIER1_KEYS,
   "workspace",
   "models",
@@ -12769,7 +12769,7 @@ var TIER1_KEYS = /* @__PURE__ */ new Set([
   // Hook launcher runtime, read by hooks/guild-hook.sh (src/domains/config/policy/runtime-policy.ts).
   "runtime"
 ]);
-var ROLE_ALIASES = /* @__PURE__ */ new Set(["host", "advisory", "adversarial"]);
+var ROLE_ALIASES = sealSet(["host", "advisory", "adversarial"]);
 var KNOWN_HOST_IDS4 = new Set(HOST_IDS);
 var HOST_MODES_SET = /* @__PURE__ */ new Set(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
 var HP_ENABLED_RE = /^host_profiles\.[^.]+\.enabled$/;

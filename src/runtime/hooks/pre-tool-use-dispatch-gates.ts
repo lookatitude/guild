@@ -228,7 +228,7 @@ export function dispatchIntegrityGate({ payload, cwd }: GateContext): GateVerdic
 // fall through untouched.
 
 /** The detector's outcome, when it produced one. */
-export interface BackendGuardOutcome {
+interface BackendGuardOutcome {
   /** True when the dispatch must be denied and this message shown. */
   deny: boolean;
   message: string;
@@ -243,7 +243,7 @@ export interface BackendGuardOutcome {
  * `backend_degradation` receipt whichever deny wins (adversarial review round 1,
  * finding 6).
  */
-export function evaluateBackendDegradation(
+function evaluateBackendDegradation(
   payload: GuildHookEvent,
   cwd: string,
 ): BackendGuardOutcome | null {
@@ -416,7 +416,7 @@ export function backendDegradationGate({ payload, cwd }: GateContext): GateVerdi
 // inherits that lane's model just as silently.
 
 /** The guard's outcome, when it produced one. */
-export interface TierGuardOutcome {
+interface TierGuardOutcome {
   /** True when the dispatch must be denied and this message shown. */
   deny: boolean;
   message: string;
@@ -431,7 +431,7 @@ export interface TierGuardOutcome {
  * untiered must still leave its tier receipt whichever deny wins — they are
  * independent audit dimensions.
  */
-export function evaluateTierDispatch(
+function evaluateTierDispatch(
   payload: GuildHookEvent,
   cwd: string,
 ): TierGuardOutcome | null {

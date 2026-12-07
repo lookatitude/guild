@@ -7,6 +7,7 @@
 
 // Canonical single-source prototype-pollution guard (re-arch WAVE 1).
 import { PROTO_POISON_KEYS } from "../src/domains/security";
+import { sealSet } from "../src/domains/kernel";
 // The config CLI validators (the ones read-guild-config applies), not config-validation.
 // These are purely additive exports — the resolve path is unchanged.
 import { validateRoles, validateHostProfiles } from "../src/domains/config/index";
@@ -35,7 +36,7 @@ import { normalizeHostId } from "../src/domains/config/index";
  * TIER1 keys that are pure scalars (no sub-object children).
  * Any path like "rigor.foo" must be rejected.
  */
-export const SCALAR_TIER1_KEYS = new Set([
+const SCALAR_TIER1_KEYS = new Set([
   "rigor",
   "auto_approve",
   "review",
@@ -56,7 +57,7 @@ export const SCALAR_TIER1_KEYS = new Set([
 /**
  * All writable top-level keys (scalar + object).
  */
-export const TIER1_KEYS = new Set([
+export const TIER1_KEYS: ReadonlySet<string> = sealSet([
   ...SCALAR_TIER1_KEYS,
   "workspace",
   "models",
@@ -108,26 +109,26 @@ export const TIER1_KEYS = new Set([
  * The 5 registry ids (claude/codex/.agents/pi/antigravity) live only under the
  * `roles.*` and `host_profiles.*` blocks.
  */
-export const ROLE_ALIASES = new Set(["host", "advisory", "adversarial"]);
+export const ROLE_ALIASES: ReadonlySet<string> = sealSet(["host", "advisory", "adversarial"]);
 
 /** Known canonical registry host ids — value set for roles/host_profiles. */
-export const KNOWN_HOST_IDS = new Set<string>(HOST_IDS);
+const KNOWN_HOST_IDS = new Set<string>(HOST_IDS);
 
 /** rf-wi-01 (G1): valid host_mode values (permission-policy-schema.ts HOST_MODES). */
-export const HOST_MODES_SET = new Set<string>(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+const HOST_MODES_SET = new Set<string>(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
 
 /** `host_profiles.<host_id>.enabled` — the one host_profiles leaf that must coerce to a boolean. */
-export const HP_ENABLED_RE = /^host_profiles\.[^.]+\.enabled$/;
+const HP_ENABLED_RE = /^host_profiles\.[^.]+\.enabled$/;
 
 // ---------------------------------------------------------------------------
 // Full closed-key schema for dotted-path validation
 // ---------------------------------------------------------------------------
 
 /** Valid sub-keys for workspace.* */
-export const WORKSPACE_KEYS = new Set(["mode"]);
+const WORKSPACE_KEYS = new Set(["mode"]);
 
 /** Valid sub-keys for models.* (top-level) */
-export const MODELS_KEYS = new Set([
+const MODELS_KEYS = new Set([
   "enabled",
   "tiers",
   "scoreWeights",
@@ -150,16 +151,16 @@ export const MODELS_KEYS = new Set([
 ]);
 
 /** Valid sub-keys for models.tiers.* */
-export const MODELS_TIERS_KEYS = new Set(["cheap", "mid", "powerful"]);
+const MODELS_TIERS_KEYS = new Set(["cheap", "mid", "powerful"]);
 
 /** Valid sub-keys for models.thresholds.* (finding #2 — only mid|powerful) */
-export const MODELS_THRESHOLDS_KEYS = new Set(["mid", "powerful"]);
+const MODELS_THRESHOLDS_KEYS = new Set(["mid", "powerful"]);
 
 /** Valid sub-keys for models.cacheTTL.* */
-export const MODELS_CACHETL_KEYS = new Set(["coordinator", "leaf"]);
+const MODELS_CACHETL_KEYS = new Set(["coordinator", "leaf"]);
 
 /** Valid sub-keys for models.knowledge.* (mirrors KnowledgeConfigBlock in settings-reader). */
-export const MODELS_KNOWLEDGE_KEYS = new Set([
+const MODELS_KNOWLEDGE_KEYS = new Set([
   "maxDepth",
   "maxBranching",
   "minTopicImportance",
@@ -170,10 +171,10 @@ export const MODELS_KNOWLEDGE_KEYS = new Set([
 ]);
 
 /** Valid sub-keys for security.* */
-export const SECURITY_KEYS = new Set(["bypass_permissions_policy"]);
+const SECURITY_KEYS = new Set(["bypass_permissions_policy"]);
 
 /** Valid sub-keys for secrets_policy.* */
-export const SECRETS_POLICY_KEYS = new Set([
+const SECRETS_POLICY_KEYS = new Set([
   "env_allowlist",
   "redaction_patterns",
   "fail_mode_durable",
@@ -181,7 +182,7 @@ export const SECRETS_POLICY_KEYS = new Set([
 ]);
 
 /** Valid sub-keys for mcp.* (D-MCP + R-019) */
-export const MCP_KEYS = new Set([
+const MCP_KEYS = new Set([
   "tool_description_hashes",
   "stdio_available",   // R-019: bool — MCP stdio transport available
   "http_available",    // R-019: bool — MCP HTTP transport available
@@ -192,7 +193,7 @@ export const MCP_KEYS = new Set([
  * Valid sub-keys for capability.* (S5 — cap-loc-D04). Mirrors VALID_CAPABILITY_KEYS
  * in config-cli.ts; that module owns VALUE validation, this one owns PATH validation.
  */
-export const CAPABILITY_KEYS = new Set([
+const CAPABILITY_KEYS = new Set([
   "resolver_mode",
   "suggestion_budget",
   "starter_roles",
@@ -200,7 +201,7 @@ export const CAPABILITY_KEYS = new Set([
 ]);
 
 /** Valid sub-keys for defaults.* */
-export const DEFAULTS_ALLOWED_KEYS = new Set([
+const DEFAULTS_ALLOWED_KEYS = new Set([
   "auto_learn",
   "adversarial",
   "team",
@@ -224,31 +225,31 @@ export const DEFAULTS_ALLOWED_KEYS = new Set([
 ]);
 
 /** Valid sub-keys for defaults.dispatch.* (#93) */
-export const DEFAULTS_DISPATCH_KEYS = new Set(["block_unmarked_lanes"]);
+const DEFAULTS_DISPATCH_KEYS = new Set(["block_unmarked_lanes"]);
 
 /** Valid sub-keys for defaults.lean_lead.* (rf-wi-01 / G1) */
-export const DEFAULTS_LEAN_LEAD_KEYS = new Set(["enabled", "hands_on_edit_threshold"]);
+const DEFAULTS_LEAN_LEAD_KEYS = new Set(["enabled", "hands_on_edit_threshold"]);
 
 /** Valid sub-keys for defaults.lifecycle_gate.* (rf-wi-01 / G1) */
-export const DEFAULTS_LIFECYCLE_GATE_KEYS = new Set(["enabled", "adhoc_activity_threshold"]);
+const DEFAULTS_LIFECYCLE_GATE_KEYS = new Set(["enabled", "adhoc_activity_threshold"]);
 
 /** Valid sub-keys for defaults.team.* */
-export const DEFAULTS_TEAM_KEYS = new Set(["size", "always_include"]);
+const DEFAULTS_TEAM_KEYS = new Set(["size", "always_include"]);
 
 /** Valid sub-keys for defaults.gates.* */
-export const DEFAULTS_GATES_KEYS = new Set(["auto_approve"]);
+const DEFAULTS_GATES_KEYS = new Set(["auto_approve"]);
 
 /** Valid sub-keys for defaults.wiki.* */
-export const DEFAULTS_WIKI_KEYS = new Set(["share_mode", "autopromote"]);
+const DEFAULTS_WIKI_KEYS = new Set(["share_mode", "autopromote"]);
 
 /** Valid sub-keys for defaults.quality.* */
-export const DEFAULTS_QUALITY_KEYS = new Set(["budget"]);
+const DEFAULTS_QUALITY_KEYS = new Set(["budget"]);
 
 /** Valid sub-keys for defaults.quality.budget.* */
-export const DEFAULTS_QUALITY_BUDGET_KEYS = new Set(["per_class_minutes", "total_minutes"]);
+const DEFAULTS_QUALITY_BUDGET_KEYS = new Set(["per_class_minutes", "total_minutes"]);
 
 /** Valid sub-keys for defaults.index.* */
-export const DEFAULTS_INDEX_KEYS = new Set([
+const DEFAULTS_INDEX_KEYS = new Set([
   "enabled",
   "kg_node_threshold",
   "kg_size_threshold_mb",
@@ -258,13 +259,13 @@ export const DEFAULTS_INDEX_KEYS = new Set([
 ]);
 
 /** Valid sub-keys for defaults.cross_host.* (R-015 adds fallback_to_claude) */
-export const DEFAULTS_CROSS_HOST_KEYS = new Set(["enabled", "hosts", "fallback_to_claude"]);
+const DEFAULTS_CROSS_HOST_KEYS = new Set(["enabled", "hosts", "fallback_to_claude"]);
 
 /** Valid sub-keys for defaults.retry.* (R-016) */
-export const DEFAULTS_RETRY_KEYS = new Set(["max_attempts", "backoff"]);
+const DEFAULTS_RETRY_KEYS = new Set(["max_attempts", "backoff"]);
 
 /** Valid sub-keys for defaults.resume.* (R-016) */
-export const DEFAULTS_RESUME_KEYS = new Set(["enabled"]);
+const DEFAULTS_RESUME_KEYS = new Set(["enabled"]);
 
 // ---------------------------------------------------------------------------
 // Full dotted-path validator (findings #2 + round-2 #2)
@@ -532,7 +533,7 @@ export function validateKeyPath(keyPath: string): string | null {
 // ---------------------------------------------------------------------------
 
 /** Paths that must be booleans — only "true" or "false" accepted. */
-export const BOOLEAN_PATHS = new Set([
+const BOOLEAN_PATHS = new Set([
   "record_status_runs",
   "defaults.auto_learn",
   "defaults.wiki.autopromote",
@@ -557,7 +558,7 @@ export const BOOLEAN_PATHS = new Set([
 ]);
 
 /** Paths that must be integers (whole number strings). */
-export const INTEGER_PATHS = new Set([
+const INTEGER_PATHS = new Set([
   "loop_cap",
   "codex_cap",
   "defaults.team.size",
@@ -596,10 +597,10 @@ export const INTEGER_PATHS = new Set([
  * rule to those is a separate change with its own blast radius, and is reported
  * rather than smuggled in here.
  */
-export const JSON_ARRAY_PATHS = new Set(["capability.starter_roles"]);
+const JSON_ARRAY_PATHS = new Set(["capability.starter_roles"]);
 
 /** Paths that must be numbers (possibly non-integer). */
-export const NUMBER_PATHS = new Set([
+const NUMBER_PATHS = new Set([
   "defaults.update.cadence_hours",
   "defaults.index.kg_size_threshold_mb",
   "defaults.capability_manifest_ttl_s",    // R-018: positive number (seconds)
@@ -625,7 +626,7 @@ export const NUMBER_PATHS = new Set([
  * paths (team.size, quality.budget.*, index.*_threshold, retry, heartbeat, recallScore…)
  * are UNbounded in the resolver and are correctly left unbounded here.
  */
-export const NUMERIC_RANGE: Record<string, { min: number; max?: number; exclusiveMin?: boolean }> = {
+const NUMERIC_RANGE: Record<string, { min: number; max?: number; exclusiveMin?: boolean }> = {
   // startup caps — resolver CLAMPS (config-cli.ts:1539-1540); reject so persisted == effective.
   "loop_cap": { min: 1, max: 256 },
   "codex_cap": { min: 1, max: 10 },
@@ -666,7 +667,7 @@ export const NUMERIC_RANGE: Record<string, { min: number; max?: number; exclusiv
 };
 
 /** Range-check `n` for `keyPath`; returns an error string or null. */
-export function rangeError(keyPath: string, n: number, raw: string): string | null {
+function rangeError(keyPath: string, n: number, raw: string): string | null {
   const r = NUMERIC_RANGE[keyPath];
   if (!r) return null;
   const belowMin = r.exclusiveMin ? n <= r.min : n < r.min;
@@ -679,7 +680,7 @@ export function rangeError(keyPath: string, n: number, raw: string): string | nu
 }
 
 /** Valid values for each closed-enum key. */
-export const VALID_VALUES: Record<string, Set<string>> = {
+const VALID_VALUES: Record<string, Set<string>> = {
   rigor: new Set(["quick", "standard", "deep"]),
   review: new Set(["local", "cross", "off"]),
   host: new Set(["claude", "codex", "auto"]),
@@ -843,7 +844,7 @@ export function validateValue(keyPath: string, rawValue: string): string | null 
 // Value coercion (after validation — types are now guaranteed correct)
 // ---------------------------------------------------------------------------
 
-export function coerceValue(keyPath: string, rawValue: string): unknown {
+function coerceValue(keyPath: string, rawValue: string): unknown {
   // roles.<alias> clear: null|none ⇒ null.
   if ((rawValue === "null" || rawValue === "none") && keyPath.startsWith("roles.")) {
     return null;
@@ -881,7 +882,7 @@ export function coerceValue(keyPath: string, rawValue: string): unknown {
   return rawValue;
 }
 
-export function normalizeHostProfileKeyPath(keyPath: string): string {
+function normalizeHostProfileKeyPath(keyPath: string): string {
   if (keyPath === "host_profiles" || !keyPath.startsWith("host_profiles.")) return keyPath;
   const parts = keyPath.split(".");
   const canonical = normalizeHostId(parts[1]);

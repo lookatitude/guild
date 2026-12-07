@@ -8,23 +8,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as ts from "typescript";
 import { importArea } from "./import-order";
-
-// ---------------------------------------------------------------- locked lists
-// Not editable by a lane. Changing either list requires operator confirmation.
-export const COMMAND_NAMES_13 = [
-  "guild", "init", "ideate", "plan", "build", "qa", "ops",
-  "learn", "wiki", "initiative", "config", "status", "maintain",
-];
-export const ASSEMBLER_NAMES_17 = [
-  "using-guild", "init", "brainstorm", "plan", "team-compose", "execute-plan",
-  "quality", "operations", "learn", "wiki", "initiative", "review", "diagnose",
-  "evolve", "create-skill", "create-specialist", "reflect",
-];
-export const MACHINERY_AGENTS_4 = ["team-lead", "context-manager", "advisor", "developer"];
-export const WORKFLOW_CLASSES_5 = ["product", "research", "debug", "ops", "init"];
+import { sealSet } from "../../src/domains/kernel";
 
 // ---------------------------------------------------------------- tiny fs utils
-export const IGNORED_DIRS = new Set([
+const IGNORED_DIRS = new Set([
   "node_modules", ".git", "dist", "build", ".worktrees", "coverage", ".guild",
 ]);
 
@@ -81,7 +68,7 @@ export function isFixturePath(f: string): boolean {
  * A module-resource mirror: `src/modules/<mod>/resources/<live path>`, written by
  * `sync:module-resources` from the live file and never hand-edited (AGENTS.md).
  */
-export const MODULE_RESOURCE_MIRROR_RE = /^src\/modules\/[^/]+\/resources\//;
+const MODULE_RESOURCE_MIRROR_RE = /^src\/modules\/[^/]+\/resources\//;
 
 export function isModuleResourceMirror(f: string): boolean {
   return MODULE_RESOURCE_MIRROR_RE.test(f);
@@ -162,7 +149,7 @@ export function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violati
 // comment or a string. Everything below parses with the TypeScript compiler API
 // (typescript is already a devDependency of scripts/).
 
-export const AST_CACHE = new Map<string, ts.SourceFile | null>();
+const AST_CACHE = new Map<string, ts.SourceFile | null>();
 
 export function parse(root: string, rel: string): ts.SourceFile | null {
   const k = `${root}::${rel}`;
@@ -193,7 +180,7 @@ export function eachNode(node: ts.Node, fn: (n: ts.Node) => void): void {
 }
 
 /** The callee name of a CallExpression: `f()` -> "f", `a.b.f()` -> "f". */
-export function calleeName(n: ts.CallExpression): string | null {
+function calleeName(n: ts.CallExpression): string | null {
   const e = n.expression;
   if (ts.isIdentifier(e)) return e.text;
   if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.name)) return e.name.text;
@@ -216,13 +203,13 @@ export function hasCallTo(root: string, rel: string, name: string): boolean {
 // A quote- and heredoc-aware lexer. `echo "; ensureStorageLayout"` and a heredoc body
 // mentioning the name are NOT invocations; only a bare word in command position is.
 
-export interface ShWord { text: string; quoted: boolean; }
-export interface ShCommand { words: ShWord[]; redirects: ShWord[]; index: number; }
+interface ShWord { text: string; quoted: boolean; }
+interface ShCommand { words: ShWord[]; redirects: ShWord[]; index: number; }
 
-export const SH_KEYWORDS = new Set(["then", "do", "else", "elif", "fi", "done", "in", "{", "}", "!"]);
+const SH_KEYWORDS = new Set(["then", "do", "else", "elif", "fi", "done", "in", "{", "}", "!"]);
 
 /** Split a shell script into commands, honouring quotes, escapes, heredocs, comments. */
-export function lexShell(text: string): ShCommand[] {
+function lexShell(text: string): ShCommand[] {
   const cmds: ShCommand[] = [];
   let words: ShWord[] = [];
   let redirects: ShWord[] = [];
@@ -303,7 +290,7 @@ export function lexShell(text: string): ShCommand[] {
 }
 
 /** The command name of a shell command: unquoted head, env assignments stripped. */
-export function shellHead(c: ShCommand): ShWord | null {
+function shellHead(c: ShCommand): ShWord | null {
   let ws = c.words;
   while (ws.length && (SH_KEYWORDS.has(ws[0].text) ||
          (!ws[0].quoted && /^[A-Za-z_][A-Za-z0-9_]*=/.test(ws[0].text)) ||
@@ -314,7 +301,7 @@ export function shellHead(c: ShCommand): ShWord | null {
 }
 
 /** Index of the first real invocation of `name`, or -1. Quoted heads never count. */
-export function shellInvokeIndex(root: string, rel: string, name: string): number {
+function shellInvokeIndex(root: string, rel: string, name: string): number {
   for (const c of lexShell(read(path.join(root, rel)))) {
     const head = shellHead(c);
     if (!head || head.quoted) continue;
@@ -323,11 +310,11 @@ export function shellInvokeIndex(root: string, rel: string, name: string): numbe
   return -1;
 }
 
-export function shellInvokes(root: string, rel: string, name: string): boolean {
+function shellInvokes(root: string, rel: string, name: string): boolean {
   return shellInvokeIndex(root, rel, name) >= 0;
 }
 
-export const SHELL_WRITING_COMMANDS = new Set([
+const SHELL_WRITING_COMMANDS = new Set([
   "mkdir", "cp", "mv", "tee", "touch", "rm", "ln", "install", "rsync", "dd", "truncate",
 ]);
 
@@ -337,13 +324,13 @@ export const SHELL_WRITING_COMMANDS = new Set([
  * variable is UNPROVABLE and counts as a write too — fail closed, so a guard cannot
  * be evaded by assigning the path first.
  */
-export const SHELL_INTERPRETERS = new Set([
+const SHELL_INTERPRETERS = new Set([
   "node", "npx", "bun", "bunx", "tsx", "deno", "python", "python3", "bash", "sh", "zsh",
 ]);
 
-export type ShWriteKind = "guild" | "variable" | "spawn";
+type ShWriteKind = "guild" | "variable" | "spawn";
 
-export function shellGuildWriteIndex(
+function shellGuildWriteIndex(
   root: string, rel: string,
 ): { index: number; kind: ShWriteKind | null } {
   const text = read(path.join(root, rel));
@@ -385,12 +372,12 @@ export function callsAnything(root: string, rel: string, names: string[]): boole
   return names.some((n) => (isShell ? shellInvokes(root, rel, n) : hasCallTo(root, rel, n)));
 }
 
-export const WRITE_CALL_NAMES = [
+const WRITE_CALL_NAMES = [
   "writeFileSync", "writeFile", "mkdirSync", "mkdir", "appendFileSync", "appendFile",
   "rmSync", "rm", "renameSync", "rename", "cpSync", "copyFileSync", "outputFileSync",
 ];
 
-export const FS_MODULES = new Set([
+export const FS_MODULES: ReadonlySet<string> = sealSet([
   "fs", "node:fs", "fs/promises", "node:fs/promises", "graceful-fs", "fs-extra",
 ]);
 
@@ -400,9 +387,9 @@ export const FS_MODULES = new Set([
  * write detection is defeated by `fs["writeFileSync"]`, aliases and indirection, so
  * the entry guard keys off fs REACHABILITY instead and over-approximates on purpose.
  */
-export const FS_REACH_CACHE = new Map<string, boolean>();
+const FS_REACH_CACHE = new Map<string, boolean>();
 
-export function referencesFsModule(root: string, rel: string, depth = 1): boolean {
+function referencesFsModule(root: string, rel: string, depth = 1): boolean {
   const k = `${root}::${rel}::${depth}`;
   const hit = FS_REACH_CACHE.get(k);
   if (hit !== undefined) return hit;
@@ -428,7 +415,7 @@ export function referencesFsModule(root: string, rel: string, depth = 1): boolea
  * `import { writeFileSync as save }`, `const { writeFileSync: w } = require("fs")`,
  * `import * as fs` / `const fsp = require("fs").promises` (namespace form).
  */
-export function fsWriteBindings(root: string, rel: string): { direct: Set<string>; ns: Set<string> } {
+function fsWriteBindings(root: string, rel: string): { direct: Set<string>; ns: Set<string> } {
   const direct = new Set<string>();
   const ns = new Set<string>();
   const sf = parse(root, rel);
@@ -499,7 +486,7 @@ export function performsWrite(root: string, rel: string): boolean {
 }
 
 /** Every fs write call site in a JS/TS file. */
-export function writeCalls(root: string, rel: string): ts.CallExpression[] {
+function writeCalls(root: string, rel: string): ts.CallExpression[] {
   const sf = parse(root, rel);
   if (!sf) return [];
   const { direct } = fsWriteBindings(root, rel);
@@ -518,7 +505,7 @@ export function writeCalls(root: string, rel: string): ts.CallExpression[] {
 }
 
 /** A shell script with `#` comments removed. */
-export function shellCodeText(root: string, rel: string): string {
+function shellCodeText(root: string, rel: string): string {
   return read(path.join(root, rel))
     .split("\n").map((l) => l.replace(/(^|\s)#.*$/, "")).join("\n");
 }
@@ -571,7 +558,7 @@ export function moduleSpecifiers(root: string, rel: string): string[] {
 }
 
 /** String literals + template text only — a path check that ignores comments. */
-export function stringLiterals(root: string, rel: string): string[] {
+function stringLiterals(root: string, rel: string): string[] {
   const sf = parse(root, rel);
   if (!sf) return [];
   const out: string[] = [];
@@ -582,13 +569,13 @@ export function stringLiterals(root: string, rel: string): string[] {
   return out;
 }
 
-export function mentionsPathInCode(root: string, rel: string, needle: string): boolean {
+function mentionsPathInCode(root: string, rel: string, needle: string): boolean {
   return stringLiterals(root, rel).some((s) => s.includes(needle));
 }
 
 // ---------------------------------------------------- overlay enforcement proof
 /** The nearest enclosing function-like body, or the source file. */
-export function enclosingBody(n: ts.Node): ts.Node {
+function enclosingBody(n: ts.Node): ts.Node {
   let cur: ts.Node | undefined = n.parent;
   while (cur) {
     if (ts.isFunctionDeclaration(cur) || ts.isFunctionExpression(cur) ||
@@ -600,12 +587,12 @@ export function enclosingBody(n: ts.Node): ts.Node {
   return n;
 }
 
-export const FAILURE_CALL_NAMES = new Set([
+const FAILURE_CALL_NAMES = new Set([
   "push", "fail", "reject", "invalid", "error", "throwError", "addViolation", "violation",
 ]);
 
 /** A node that produces a failure: a throw, a `return false`, or a rejection call. */
-export function isFailureNode(n: ts.Node): boolean {
+function isFailureNode(n: ts.Node): boolean {
   if (ts.isThrowStatement(n)) return true;
   if (ts.isReturnStatement(n) && n.expression &&
       n.expression.kind === ts.SyntaxKind.FalseKeyword) return true;
@@ -616,14 +603,14 @@ export function isFailureNode(n: ts.Node): boolean {
   return false;
 }
 
-export function containsRef(n: ts.Node, names: Set<string>): boolean {
+function containsRef(n: ts.Node, names: Set<string>): boolean {
   let hit = false;
   eachNode(n, (x) => { if (!hit && ts.isIdentifier(x) && names.has(x.text)) hit = true; });
   return hit;
 }
 
-export const ITERATION_METHODS = new Set(["every", "some", "filter", "find", "forEach", "map", "flatMap"]);
-export const PREDICATE_METHODS = new Set(["every", "some", "includes", "has", "find", "filter"]);
+const ITERATION_METHODS = new Set(["every", "some", "filter", "find", "forEach", "map", "flatMap"]);
+const PREDICATE_METHODS = new Set(["every", "some", "includes", "has", "find", "filter"]);
 
 /**
  * Names that carry the required-node set's value: the set itself, a `for…of` binding
@@ -631,7 +618,7 @@ export const PREDICATE_METHODS = new Set(["every", "some", "includes", "has", "f
  * Without this, `for (const n of REQUIRED_NODES) if (!overlay.includes(n)) throw`
  * would read as non-enforcing.
  */
-export function aliasesOf(sf: ts.SourceFile, name: string): Set<string> {
+function aliasesOf(sf: ts.SourceFile, name: string): Set<string> {
   const aliases = new Set<string>([name]);
   for (let pass = 0; pass < 4; pass++) {
     const before = aliases.size;
@@ -677,16 +664,16 @@ export function aliasesOf(sf: ts.SourceFile, name: string): Set<string> {
  * A branch that only logs is not a rejection. `return REQUIRED.every(...)` is NOT an
  * accepted shape: it is unprovable without type information, so it fails closed.
  */
-export type EnforcementVerdict =
+type EnforcementVerdict =
   | { ok: true }
   | { ok: false; reason: string };
 
-export const REJECT_CALL_RE = /fail|reject|error|violation|push/i;
-export const ERROR_KEY_RE = /error|violation|invalid|fail|refus|reject|blocked/i;
-export const LOG_CALL_RE = /^(log|info|debug|warn|trace|table|dir)$/;
+const REJECT_CALL_RE = /fail|reject|error|violation|push/i;
+const ERROR_KEY_RE = /error|violation|invalid|fail|refus|reject|blocked/i;
+const LOG_CALL_RE = /^(log|info|debug|warn|trace|table|dir)$/;
 
 /** A `return` that hands back a failure value. */
-export function returnsFailure(r: ts.ReturnStatement): boolean {
+function returnsFailure(r: ts.ReturnStatement): boolean {
   let e = r.expression;
   if (!e) return false;
   while (ts.isParenthesizedExpression(e) || ts.isAsExpression(e)) e = e.expression;
@@ -716,7 +703,7 @@ export function returnsFailure(r: ts.ReturnStatement): boolean {
 }
 
 /** Does this statement/expression subtree reject? Logging alone does not. */
-export function branchRejects(branch: ts.Node): boolean {
+function branchRejects(branch: ts.Node): boolean {
   let rejects = false;
   eachNode(branch, (n) => {
     if (rejects) return;
@@ -726,12 +713,12 @@ export function branchRejects(branch: ts.Node): boolean {
   return rejects;
 }
 
-export function isValidatorFunction(n: ts.Node): boolean {
+function isValidatorFunction(n: ts.Node): boolean {
   return ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) ||
     ts.isArrowFunction(n) || ts.isMethodDeclaration(n);
 }
 
-export function enforcementVerdict(sf: ts.SourceFile, name: string): EnforcementVerdict {
+function enforcementVerdict(sf: ts.SourceFile, name: string): EnforcementVerdict {
   const aliases = aliasesOf(sf, name);
   const refs: ts.Identifier[] = [];
   eachNode(sf, (n) => {
@@ -798,7 +785,7 @@ export function enforcementVerdict(sf: ts.SourceFile, name: string): Enforcement
 }
 
 /** `["a"]`, `new Set(["a"])`, `{a:1}` are non-empty; `[]`, `new Set()`, absent are not. */
-export function nonEmptySet(init: ts.Expression | undefined): boolean {
+function nonEmptySet(init: ts.Expression | undefined): boolean {
   if (!init) return false;
   let e = init;
   while (ts.isAsExpression(e) || ts.isTypeAssertionExpression(e) || ts.isParenthesizedExpression(e)) {
@@ -820,19 +807,19 @@ export function nonEmptySet(init: ts.Expression | undefined): boolean {
 // stop mattering. Loading requires a TypeScript-capable loader (tsx/bun); a load
 // failure is a violation, never a pass.
 
-export const PROTECTED_NODES = ["product.qa", "d5", "d8", "ops.first-run"];
-export const DEFAULT_GRAPH_IDS = [
+const PROTECTED_NODES = ["product.qa", "d5", "d8", "ops.first-run"];
+const DEFAULT_GRAPH_IDS = [
   "product.define", "product.build", "product.qa", "d5", "d8", "ops.first-run",
   "product.release",
 ];
 /** The overlay under test drops `product.qa` — the KTD42 "qa before release" node. */
-export const OVERLAY_MISSING_IDS = DEFAULT_GRAPH_IDS.filter((n) => n !== "product.qa");
-export const asGraph = (ids: string[]) => ({ class: "product", nodes: ids.map((id) => ({ id })) });
+const OVERLAY_MISSING_IDS = DEFAULT_GRAPH_IDS.filter((n) => n !== "product.qa");
+const asGraph = (ids: string[]) => ({ class: "product", nodes: ids.map((id) => ({ id })) });
 
-export const VALIDATOR_EXPORT_RE = /^(applyOverlay|validateOverlay|checkOverlay|assertOverlay|overlay\w*|\w*Overlay)$/;
+const VALIDATOR_EXPORT_RE = /^(applyOverlay|validateOverlay|checkOverlay|assertOverlay|overlay\w*|\w*Overlay)$/;
 
 /** Does the returned value serialize to something the lint can call a failure? */
-export function classifyOracleResult(value: unknown): "failure" | "not-failure" {
+function classifyOracleResult(value: unknown): "failure" | "not-failure" {
   if (value === false) return "failure";
   if (value === null || value === undefined) return "not-failure";
   if (typeof value === "object") {
@@ -845,7 +832,7 @@ export function classifyOracleResult(value: unknown): "failure" | "not-failure" 
 }
 
 /** Every exported function on a lifecycle/overlay module that looks like the validator. */
-export function overlayValidatorFiles(ctx: Ctx): string[] {
+function overlayValidatorFiles(ctx: Ctx): string[] {
   return tsFiles(ctx, DOMAIN_PREFIXES)
     .filter((f) => /overlay|workflow[-_]?graph/i.test(f) && !f.endsWith(".test.ts"));
 }
@@ -920,7 +907,7 @@ export async function runOverlayOracle(ctx: Ctx): Promise<Violation[]> {
 }
 
 /** Keep a validator's own logging out of the lint report. */
-export function silenceConsole(): () => void {
+function silenceConsole(): () => void {
   const saved = { log: console.log, warn: console.warn, error: console.error, info: console.info };
   const noop = () => {};
   console.log = noop; console.warn = noop; console.error = noop; console.info = noop;
@@ -930,30 +917,15 @@ export function silenceConsole(): () => void {
   };
 }
 
-export function pathToFileUrl(abs: string): string {
+function pathToFileUrl(abs: string): string {
   const p = path.resolve(abs).replace(/\\/g, "/");
   return `file://${p.startsWith("/") ? "" : "/"}${p}`;
 }
 
-/**
- * SessionStart must bootstrap AND project the Guild surface (KTD31 / R48). Pinned
- * by T14 to the four calls hooks/using-guild-bootstrap.ts makes, one exact name
- * each: a loose alias (`compose`, `project`) matched unrelated calls.
- */
-export const SESSION_START_REQUIRED_CALLS: Array<{ names: string[]; label: string }> = [
-  { names: ["ensureStorageLayout"], label: "ensureStorageLayout (layout bootstrap)" },
-  { names: ["bindSession"], label: "bindSession (session binding on the run)" },
-  { names: ["projectSurfaces"], label: "projectSurfaces (surface projection)" },
-  { names: ["composeSessionPrompt"], label: "composeSessionPrompt (prompt compose at bind)" },
-];
 
 // ------------------------------------------------------------- shared derivations
-/** Every surface tree that ships as prompt-loaded markdown, pre- and post-fold. */
-export const SURFACE_PREFIXES = [
-  "commands/", "skills/", "agents/", "templates/", "src/surfaces/",
-];
 /** Every TypeScript tree that is domain (business) code, pre- and post-fold. */
-export const DOMAIN_PREFIXES = ["src/modules/", "src/domains/"];
+export const DOMAIN_PREFIXES = Object.freeze(["src/modules/", "src/domains/"]);
 
 /**
  * Does this file hold a real wiki WRITE CALL? (lead decision D7)
@@ -1020,7 +992,7 @@ export function writesWikiPath(root: string, rel: string): boolean {
  * is allowlisted too (a rule that holds for the live file and not its byte-identical
  * mirror is a lint bug).
  */
-export const GUILD_JOIN_ALLOWLIST = [
+const GUILD_JOIN_ALLOWLIST = [
   // state storage: the ONLY code that may build a .guild path. Kept minimal on
   // purpose — every entry here is a file that provably needs the exemption today,
   // never a directory added "in case".
@@ -1039,7 +1011,7 @@ export function isStorageAllowlisted(f: string): boolean {
 }
 
 /** Strip redundant parentheses: `(path.join)` and `(".guild")` are their inner node. */
-export function unwrapParens(n: ts.Expression): ts.Expression {
+function unwrapParens(n: ts.Expression): ts.Expression {
   return ts.isParenthesizedExpression(n) ? unwrapParens(n.expression) : n;
 }
 
@@ -1048,7 +1020,7 @@ export function unwrapParens(n: ts.Expression): ts.Expression {
  * and `+` concatenation of those, so `"." + "guild"` is the same argument as
  * `".guild"` (codex G-lane r5). `null` when the value is not static.
  */
-export function staticString(n: ts.Expression): string | null {
+function staticString(n: ts.Expression): string | null {
   const e = unwrapParens(n);
   if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return e.text;
   if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.PlusToken) {
@@ -1063,7 +1035,7 @@ export function staticString(n: ts.Expression): string | null {
  * Local names bound to `path.join` / `path.resolve` by an import or a destructure,
  * including renames: `import { join as j }`, `const { resolve: r } = require("path")`.
  */
-export function pathJoinAliases(sf: ts.SourceFile): Set<string> {
+function pathJoinAliases(sf: ts.SourceFile): Set<string> {
   const aliases = new Set<string>(["join", "resolve"]);
   eachNode(sf, (n) => {
     if (
@@ -1094,7 +1066,7 @@ export function pathJoinAliases(sf: ts.SourceFile): Set<string> {
 }
 
 /** The name a call actually invokes, seeing through parens and `obj["join"]`. */
-export function invokedName(n: ts.CallExpression): string | null {
+function invokedName(n: ts.CallExpression): string | null {
   const e = unwrapParens(n.expression);
   if (ts.isIdentifier(e)) return e.text;
   if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.name)) return e.name.text;
@@ -1107,8 +1079,8 @@ export function invokedName(n: ts.CallExpression): string | null {
  * template. Any character that cannot occur in a path literal works; this one
  * cannot occur in source at all.
  */
-export const TEMPLATE_HOLE = " ";
-export const TEMPLATE_GUILD_RE = new RegExp(`${TEMPLATE_HOLE}[\\s\\S]*[\\\\/]\\.guild(?![A-Za-z0-9_-])`);
+const TEMPLATE_HOLE = " ";
+const TEMPLATE_GUILD_RE = new RegExp(`${TEMPLATE_HOLE}[\\s\\S]*[\\\\/]\\.guild(?![A-Za-z0-9_-])`);
 
 /**
  * Every place a file BUILDS a `.guild` directory path, found on the AST.
@@ -1164,14 +1136,14 @@ export function guildPathConstructions(root: string, rel: string): Array<{ line:
   return [...lines].sort((a, b) => a - b).map((line) => ({ line }));
 }
 
-export function tsFiles(ctx: Ctx, prefixes: string[]): string[] {
+export function tsFiles(ctx: Ctx, prefixes: readonly string[]): string[] {
   return under(ctx.files, ...prefixes).filter(
     (f) => (f.endsWith(".ts") || f.endsWith(".tsx")) &&
       !f.endsWith(".d.ts") && !isFixturePath(f),
   );
 }
 
-export function skillGlobEntries(ctx: Ctx): string[] {
+function skillGlobEntries(ctx: Ctx): string[] {
   const m = ctx.manifest;
   return Array.isArray(m?.skills) ? m.skills : [];
 }
@@ -1262,7 +1234,7 @@ export function isShellEntry(root: string, rel: string): boolean {
   return /^#!.*\b(bash|sh|zsh|dash)\b/.test(first);
 }
 
-export const PROGRAM_CACHE = new Map<string, ts.Program | null>();
+const PROGRAM_CACHE = new Map<string, ts.Program | null>();
 
 export function singleFileProgram(root: string, rel: string): ts.Program | null {
   const k = `${root}::${rel}`;

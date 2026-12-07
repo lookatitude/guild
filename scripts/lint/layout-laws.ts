@@ -31,10 +31,6 @@ import * as ts from "typescript";
 import { importArea, isTestSource } from "./import-order";
 import { KTD29_DEEP_IMPORTS } from "../../src/domains/kernel";
 import {
-  COMMAND_NAMES_13,
-  ASSEMBLER_NAMES_17,
-  MACHINERY_AGENTS_4,
-  WORKFLOW_CLASSES_5,
   exists,
   isDir,
   read,
@@ -61,8 +57,6 @@ import {
   codeText,
   moduleSpecifiers,
   runOverlayOracle,
-  SESSION_START_REQUIRED_CALLS,
-  SURFACE_PREFIXES,
   DOMAIN_PREFIXES,
   writesWikiPath,
   isStorageAllowlisted,
@@ -76,6 +70,41 @@ import {
   isShellEntry,
   singleFileProgram,
 } from "./layout-laws-support";
+
+// ---------------------------------------------------------------- locked lists
+// Not editable by a lane. Changing either list requires operator confirmation.
+
+const ASSEMBLER_NAMES_17 = [
+  "using-guild", "init", "brainstorm", "plan", "team-compose", "execute-plan",
+  "quality", "operations", "learn", "wiki", "initiative", "review", "diagnose",
+  "evolve", "create-skill", "create-specialist", "reflect",
+];
+
+const COMMAND_NAMES_13 = [
+  "guild", "init", "ideate", "plan", "build", "qa", "ops",
+  "learn", "wiki", "initiative", "config", "status", "maintain",
+];
+
+const MACHINERY_AGENTS_4 = ["team-lead", "context-manager", "advisor", "developer"];
+
+/**
+ * SessionStart must bootstrap AND project the Guild surface (KTD31 / R48). Pinned
+ * by T14 to the four calls hooks/using-guild-bootstrap.ts makes, one exact name
+ * each: a loose alias (`compose`, `project`) matched unrelated calls.
+ */
+const SESSION_START_REQUIRED_CALLS: Array<{ names: string[]; label: string }> = [
+  { names: ["ensureStorageLayout"], label: "ensureStorageLayout (layout bootstrap)" },
+  { names: ["bindSession"], label: "bindSession (session binding on the run)" },
+  { names: ["projectSurfaces"], label: "projectSurfaces (surface projection)" },
+  { names: ["composeSessionPrompt"], label: "composeSessionPrompt (prompt compose at bind)" },
+];
+
+/** Every surface tree that ships as prompt-loaded markdown, pre- and post-fold. */
+const SURFACE_PREFIXES = [
+  "commands/", "skills/", "agents/", "templates/", "src/surfaces/",
+];
+
+const WORKFLOW_CLASSES_5 = ["product", "research", "debug", "ops", "init"];
 
 /**
  * Every write-capable entry the source plan names (KTD23): the registered hooks, the

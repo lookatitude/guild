@@ -64,8 +64,8 @@ For full architecture and design documentation see **https://guildstack.dev/docs
   (`graphs/*.yaml`) and the prompt dialects (`prompts/`).
 - `src/runtime/` — entry code: `cli/` (one module per guild command), `hooks/`
   (hook bodies and the code the `hooks/*.ts` entries share) and `mcp/`.
-- There is no `src/modules/`, `scripts/lib/`, `hooks/lib/` or `mcp-servers/`
-  tree: each former module's manifests and code live beside the domain it folded
+- There is no `src/modules/` tree, and no `scripts/lib/`, `hooks/lib/` or
+  `mcp-servers/` tree: each former module's manifests and code live beside the domain it folded
   into, and the layout lint fails if `scripts/lib/` or `hooks/lib/` reappears.
 - Host packages are a PROJECTION of the live surface (KTD28): `build-host-packages`
   copies straight from `commands/`, `skills/`, `agents/`, `hooks/`, `scripts/`.
