@@ -212,12 +212,12 @@ describe("Claude HostAdapter concrete parity", () => {
       "createDefaultHostAdapters",
       "createAllHostAdapters",
     ];
-    const res = spawnSync("git", ["grep", "-nE", symbols.join("|"), "--", "scripts/*.ts", "scripts/**/*.ts"], {
+    const res = spawnSync("git", ["grep", "-nE", symbols.join("|"), "--", "scripts/*.ts", "scripts/**/*.ts", "src/runtime/cli/*.ts"], {
       cwd: PLUGIN_ROOT,
       encoding: "utf8",
     });
     expect(res.status).toBe(0);
-    expect(res.stdout).toMatch(/^scripts\/guild-run\.ts:\d+:import \{ createHostAdapter \} from "\.\/lib\/host-adapter-factory";$/m);
+    expect(res.stdout).toMatch(/^src\/runtime\/cli\/guild-run\.ts:\d+:import \{ createHostAdapter \} from "\.\.\/\.\.\/\.\.\/scripts\/lib\/host-adapter-factory";$/m);
     const offenders = res.stdout
       .split(/\r?\n/)
       .filter(Boolean)

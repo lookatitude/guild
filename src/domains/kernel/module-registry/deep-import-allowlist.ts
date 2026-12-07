@@ -4,6 +4,7 @@
  * The one list of imports allowed past a domain's index.ts. The layout lint
  * (index-only-domain-imports) and the MH-07 boundary scanner both read it.
  */
+import { frozenList, sealMap } from "../collections/sealed-collections";
 
 /**
  * KTD29 outranks KTD27 for these imports only. T16 (lead decision D1 after the
@@ -13,7 +14,8 @@
  * learn runtime bundles. Key: importer -> ["<domain>/<file>"].
  */
 const LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"] as const;
-export const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
+export const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = sealMap<string, readonly string[]>(
+  ([
   // Tool-use hot paths read a write classifier and lane attribution; the full indexes would be evaluated per call.
   ["hooks/pre-tool-use.ts", ["config/capability/context-manager-contract", "telemetry/capture/lane-attribution"]],
   ["hooks/post-tool-use.ts", ["telemetry/capture/lane-attribution"]],
@@ -61,4 +63,6 @@ export const KTD29_DEEP_IMPORTS: ReadonlyMap<string, readonly string[]> = new Ma
   // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the
   // trace capture, which stays off the telemetry index until activation.
   ["src/domains/lifecycle/runs/controller/trace-capture.test.ts", ["telemetry/capture/trace-capture-v3"]],
-]);
+  ] as Array<[string, readonly string[]]>).map(([k, v]) => [k, frozenList(v)] as const),
+  "KTD29_DEEP_IMPORTS",
+);
