@@ -37,15 +37,15 @@ import {
   readAdoptionManifest,
   rollbackAdoption,
   ADOPTION_DISPOSITIONS,
-} from "./lib/capability/adoption-migrate";
+} from "../src/domains/distribution";
 import {
   buildCompatibilityCatalog,
   requiredAssetIdsForG5,
 } from "../src/domains/config/index";
 import { evaluateG5 } from "../src/domains/config/index";
-import { collectCompatibilityUsageWindow, writeFrozenCompatibilityCatalog } from "./lib/capability/compatibility-loader";
-import { createMigrationObservation, sealMigrationObservationRun, verifySubstantiveMigrationObservation, writeMigrationObservation } from "./lib/capability/migration-evidence";
-import { advanceMigrationWindow, inspectMigrationWindow, legacyRemovalEligibility, recordMigrationRelease, restartMigrationWindow, startMigrationWindow } from "./lib/capability/migration-window";
+import { collectCompatibilityUsageWindow, writeFrozenCompatibilityCatalog } from "../src/domains/distribution";
+import { createMigrationObservation, sealMigrationObservationRun, verifySubstantiveMigrationObservation, writeMigrationObservation } from "../src/domains/distribution";
+import { advanceMigrationWindow, inspectMigrationWindow, legacyRemovalEligibility, recordMigrationRelease, restartMigrationWindow, startMigrationWindow } from "../src/domains/distribution";
 import { ownPluginRoot } from "../src/domains/kernel";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 

@@ -28,7 +28,7 @@ import {
   validateHostCapabilitiesV1,
 } from "../../src/domains/config/index";
 import { CONTRACT_VALIDATORS } from "../../src/domains/review";
-import { normalizeJson } from "../../scripts/lib/equivalence-contract";
+import { normalizeJson } from "../../src/domains/distribution";
 import { normalizeResult } from "../../scripts/lib/result-normalizer";
 import {
   planWrapperInvocation,

@@ -10,7 +10,7 @@ import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
 
-import { buildInventory } from "./build-inventory";
+import { buildInventory } from "../src/domains/distribution";
 import {
   loadModuleManifests,
   validateModuleBoundaries,
@@ -19,12 +19,8 @@ import {
   type ModuleManifest,
 } from "../src/domains/kernel";
 import * as moduleImpl from "../src/domains/kernel/index";
-import {
-  DOMAIN_IDS,
-  MODULE_TO_DOMAIN,
-  domainTree,
-  validateDomainOwnership,
-} from "../src/domains/distribution";
+import { DOMAIN_IDS, MODULE_TO_DOMAIN, domainTree } from "../src/domains/distribution";
+import { validateDomainOwnership } from "./package/check-domain-ownership";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 

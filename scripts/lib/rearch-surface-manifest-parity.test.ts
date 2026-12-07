@@ -36,7 +36,7 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { splitFrontmatter, readScalarField } from "./frontmatter";
-import { validateSurfaceManifest } from "./surface-manifest";
+import { validateSurfaceManifest } from "../../src/domains/distribution";
 import { frontmatterValue } from "../../tests/rearch/r-decl";
 import { CLAUDE_TIER_FALLBACK } from "../../src/domains/config/index";
 import * as yaml from "js-yaml";

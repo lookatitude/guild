@@ -153,6 +153,8 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // `/guild:maintain evolve <id>` step 1 — records the pre-edit baseline hash and the
   // 10-step pipeline plan. No version tree is written (KTD48).
   { id: "evolve-loop", entry: "src/runtime/cli/evolve-loop.ts" },
+  // `/guild:maintain evolve` step 9: the description optimizer evolve-loop names.
+  { id: "description-optimizer", entry: "src/runtime/cli/description-optimizer.ts" },
   // T0's work loop (KTD33/KTD41-44/KTD49/KTD53): bind the class cursor, route a
   // workflow decision, route an operator redirect (harvest on the third), write
   // the research packet. Named by the `/guild` command body.
@@ -171,7 +173,7 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // run-time path so the migration-evidence chain stays out of the cheap
   // `status` bundle (KTD29). Dropping this entry breaks `capability-profile
   // baseline|emit` in a shipped package.
-  { id: "capability-profile-evidence", entry: "scripts/lib/capability/capability-profile-evidence.ts" },
+  { id: "capability-profile-evidence", entry: "src/runtime/cli/capability-profile-evidence.ts" },
   { id: "config-cmd", entry: "scripts/config-cmd.ts" },
   { id: "dashboard-launch", entry: "scripts/dashboard-launch.ts" },
   { id: "migrate-guild", entry: "scripts/dot-guild/migrate-guild.ts" },

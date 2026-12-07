@@ -2697,7 +2697,7 @@
         "sha256": "2758b71d10f533dd306f9faa4e239e1d8b9821770df2f5505f068d7ddf3b4920"
       },
       {
-        "path": "scripts/description-optimizer.ts",
+        "path": "src/domains/distribution/inventory/description-optimizer.ts",
         "sha256": "f89a3f741dd2c38b93e28e7b4f466a902793919c93dc3250d3effb0d59efbbc0"
       },
       {
@@ -3313,7 +3313,7 @@
         "sha256": "515f0127e081dbac5987f5ed1d49ec4d946f32c84f77ef675174701448b1949c"
       },
       {
-        "path": "scripts/lib/command-registry.ts",
+        "path": "src/domains/distribution/inventory/command-registry.ts",
         "sha256": "1344f1b4d2fbbdc445943957c033dee447997481615b4f4003834f2672213ece"
       },
       {
@@ -3693,7 +3693,7 @@
         "sha256": "bd9271402a2461150ac5442defbbd1c49b04c8703a7c852cb336b7f60846d72e"
       },
       {
-        "path": "scripts/lib/self-update.ts",
+        "path": "src/domains/distribution/package/self-update.ts",
         "sha256": "7da08b616446352b2a67dab770d3b068f8676aac1d03f554264194efc721de76"
       },
       {
@@ -3729,7 +3729,7 @@
         "sha256": "6704b60613a8d61b4875215eff3b58b4a39e820c4cf82830546ca402df868668"
       },
       {
-        "path": "scripts/lib/skill-source-transform.ts",
+        "path": "src/domains/distribution/inventory/skill-source-transform.ts",
         "sha256": "917365be01690f997e909d7be651baef771c9a6d42989254a86c163d17cd5075"
       },
       {
@@ -3753,7 +3753,7 @@
         "sha256": "1fad5daf8aa63333743bb78361bf9fd8110171dcc9a7ac55151135f0db3a0365"
       },
       {
-        "path": "scripts/lib/update-check.ts",
+        "path": "src/domains/distribution/package/update-check.ts",
         "sha256": "7806ece8e9e04c9319ac98160a8d66ac2ce6bf04e222cf08117caf153f32e358"
       },
       {

@@ -27,9 +27,9 @@ import {
   checkParity,
   type DiscoveredSurfaces,
   type PackageReferences,
-} from "../../scripts/lib/parity-contract";
+} from "../../src/domains/distribution";
 import { readScalarField } from "../../scripts/lib/frontmatter";
-import type { InventoryCategory } from "../../scripts/lib/inventory-schema";
+import type { InventoryCategory } from "../../src/domains/distribution";
 import { realDiscovery, realInventory, PLUGIN_ROOT } from "./_helpers";
 import * as fs from "node:fs";
 import * as path from "node:path";

@@ -4,9 +4,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { buildInventory } from "./build-inventory";
-import { MODULE_RESOURCES_SCHEMA_VERSION, buildModuleResourcePlan } from "./lib/module-resources";
-import * as shim from "./lib/module-resources";
+import { buildInventory } from "../src/domains/distribution";
+import { MODULE_RESOURCES_SCHEMA_VERSION, buildModuleResourcePlan } from "../src/domains/distribution";
+import * as shim from "../src/domains/distribution";
 import * as moduleImpl from "../src/domains/distribution";
 
 // T12: the resources/ mirrors are retired. The plan is now the projector's input:

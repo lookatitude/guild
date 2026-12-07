@@ -110,7 +110,7 @@ describe("no .guild/agents writer bypasses the creation seam (R67 guard)", () =>
     const offenders = live.ungated.filter((rel) => !(rel in NON_CREATING_WRITERS));
     expect(offenders).toEqual([]);
     expect(live.gated).toEqual([
-      "scripts/lib/capability/adoption-migrate.ts",
+      "src/domains/distribution/capability/adoption-migrate.ts",
       "src/domains/evolve/pipeline/evolve-apply.ts",
       "src/domains/teams/roster/roster.ts",
     ]);
@@ -130,7 +130,7 @@ describe("no .guild/agents writer bypasses the creation seam (R67 guard)", () =>
   });
 
   it("PLANTED CONTROL: adoption with its seam call removed is flagged; a commented-out call does not count", () => {
-    const real = fs.readFileSync(path.join(PLUGIN_ROOT, "scripts/lib/capability/adoption-migrate.ts"), "utf8");
+    const real = fs.readFileSync(path.join(PLUGIN_ROOT, "src/domains/distribution/capability/adoption-migrate.ts"), "utf8");
     expect(classify(real)).toBe("gated");
     const removed = real.replace(/gateProfileCreation\s*\(/g, "noGate(");
     expect(classify(removed)).toBe("ungated");

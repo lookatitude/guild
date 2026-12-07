@@ -21,15 +21,15 @@ import {
   discoverSurfaces,
   buildInventory,
   type DiscoveryOutput,
-} from "../../scripts/build-inventory";
+} from "../../src/domains/distribution";
 // PRODUCTION L2 loader — the SAME function the real build:hosts gate uses
 // (build-host-packages.ts:353-354). The tests load BOTH the committed and the
 // generated tree through it, so a bug in the real loader cannot be masked by a
 // test-local re-implementation (codex G-lane Finding 1).
 import { loadLogicalPackage } from "../../scripts/build-host-packages";
-import type { GuildInventoryV1 } from "../../scripts/lib/inventory-schema";
+import type { GuildInventoryV1 } from "../../src/domains/distribution";
 import { targets } from "../../scripts/compile";
-import type { LogicalPackage, ExpectedSurfaces } from "../../scripts/lib/equivalence-contract";
+import type { LogicalPackage, ExpectedSurfaces } from "../../src/domains/distribution";
 
 /** Plugin root — tests/universal-host/ sits two levels under the plugin repo root. */
 export const PLUGIN_ROOT = path.resolve(__dirname, "../..");

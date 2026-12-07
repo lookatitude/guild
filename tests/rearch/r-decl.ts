@@ -46,7 +46,7 @@
  */
 import { REPO, RailResult, report, read, proveAssert } from "./_common";
 import { splitFrontmatter, parseFrontmatter, parseYaml } from "../../scripts/lib/frontmatter";
-import { validateSurfaceManifest, SurfaceManifest } from "../../scripts/lib/surface-manifest";
+import { validateSurfaceManifest, SurfaceManifest } from "../../src/domains/distribution";
 import { CLAUDE_TIER_FALLBACK } from "../../src/domains/config/index";
 import * as yaml from "js-yaml";
 import * as fs from "fs";

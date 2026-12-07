@@ -60,7 +60,7 @@ import { shellQuote, type Specialist, type LaunchMode, type RemoteHostTarget } f
 import { specialistDispatchKey } from "../../domains/dispatch/index";
 import { assignLaneTasks, expandTaskCellLaunchLanes, type TaskCellLaunchLane } from "../../domains/dispatch/index";
 
-import { definitionRefForDispatch } from "../../../scripts/lib/capability/definition-ref-for-dispatch";
+import { definitionRefForDispatch } from "../../domains/distribution/capability/definition-ref-for-dispatch";
 
 // P1-3 A2b: force-reap of dead panes. (Receipt-based `detectDismissible` is
 // retired from the dismiss path — dismissal is acceptance-gated in G4, below.)

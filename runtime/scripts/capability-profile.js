@@ -10567,7 +10567,7 @@ function evidence() {
   if (evidenceChunk === null) {
     const candidates = [
       path21.join(__dirname, "capability-profile-evidence.js"),
-      path21.join(__dirname, "lib", "capability", "capability-profile-evidence")
+      path21.join(__dirname, "..", "src", "runtime", "cli", "capability-profile-evidence")
     ];
     const spec = candidates.find((c) => fs16.existsSync(c) || fs16.existsSync(`${c}.ts`)) ?? candidates[1];
     evidenceChunk = require(spec);

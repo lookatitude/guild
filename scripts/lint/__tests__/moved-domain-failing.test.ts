@@ -45,10 +45,10 @@ describe("moved-domain failing mode", () => {
     expect(r.stdout).toContain("FAIL  domain-import-direction");
   });
 
-  test("the same import from a domain not yet moved is reported, not failed", () => {
+  test("an upward import from an area not yet moved is reported, not failed", () => {
     const root = tree({
-      "src/domains/distribution/a.ts": 'import { b } from "../../adapters";\nexport const a = b;\n',
-      "src/adapters/index.ts": "export const b = 1;\n",
+      "src/adapters/a.ts": 'import { b } from "../runtime";\nexport const a = b;\n',
+      "src/runtime/index.ts": "export const b = 1;\n",
     });
     const r = lint(root, "domain-import-direction");
     expect(r.status).toBe(0);
@@ -253,6 +253,25 @@ describe("moved-domain failing mode", () => {
       "src/domains/lifecycle/index.ts": 'export * from "./runs/record/a";\n',
       "src/domains/lifecycle/runs/record/a.ts": "export const a = process.env.X;\n",
       "src/domains/lifecycle/stack/b.ts": 'export const b = ".guild/runs/x/run.yaml";\n',
+    });
+    expect(lint(root, "index-named-exports").status).toBe(1);
+    expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
+
+  test("an upward import from distribution fails the run", () => {
+    const root = tree({
+      "src/domains/distribution/conformance/a.ts": 'import { b } from "../../../adapters";\nexport const a = b;\n',
+      "src/adapters/index.ts": "export const b = 1;\n",
+    });
+    expect(lint(root, "domain-import-direction").status).toBe(1);
+  });
+
+  test("export * in the distribution index, process.env and a .guild path in distribution fail the run", () => {
+    const root = tree({
+      "src/domains/distribution/index.ts": 'export * from "./inventory/a";\n',
+      "src/domains/distribution/package/a.ts": "export const a = process.env.X;\n",
+      "src/domains/distribution/capability/b.ts": 'export const b = ".guild/adoption-manifest.json";\n',
     });
     expect(lint(root, "index-named-exports").status).toBe(1);
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);

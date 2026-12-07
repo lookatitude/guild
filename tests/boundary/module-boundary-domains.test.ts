@@ -20,12 +20,12 @@ import {
   MH07_DOMAIN_TREE_ROLES,
   MH07_MODULE_FOLD_INDEX,
   MH07_SCENARIO_IDS,
-  NEUTRAL_CORE_MEMBERS,
   evaluateNeutralModuleBoundaries,
   mh07ScanDependencyGraph,
   mh07UnclassifiedSources,
-} from "../../src/domains/lifecycle";
-import type { Mh07ConformanceResult } from "../../src/domains/lifecycle";
+} from "../../src/domains/distribution";
+import type { Mh07ConformanceResult } from "../../src/domains/distribution";
+import { NEUTRAL_CORE_MEMBERS } from "../../src/domains/lifecycle";
 import { MODULE_PUBLIC_API_VERSION as EVOLVE_API_VERSION } from "../../src/domains/evolve";
 import { MODULE_PUBLIC_API_VERSION as TELEMETRY_API_VERSION } from "../../src/domains/telemetry";
 

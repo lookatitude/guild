@@ -4,7 +4,7 @@ import * as path from "node:path";
 import {
   createMigrationBoundary,
   writeMigrationBoundary,
-} from "./lib/capability/migration-evidence";
+} from "../src/domains/distribution";
 
 function option(name: string): string {
   const index = process.argv.indexOf(`--${name}`);

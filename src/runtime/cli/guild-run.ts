@@ -39,14 +39,14 @@ import {
   type WrapperRequest,
   type WrapperPlan,
 } from "../../domains/dispatch/index";
-import { readReceipt, runSelfUpdate } from "../../../scripts/lib/self-update";
+import { readReceipt, runSelfUpdate } from "../../domains/distribution/package/self-update";
 import {
   cachePath,
   computeSignal,
   readCache,
   renderSignalLine,
   resolveInstallState,
-} from "../../../scripts/lib/update-check";
+} from "../../domains/distribution/package/update-check";
 import { normalizeWithRepair, type BoundedRepairResult } from "../../../scripts/lib/result-normalizer";
 import { parseHostRunEnvelope, sumUsage, type HostRunEnvelope } from "../../../scripts/lib/host-run-envelope";
 import type { PermissionMode } from "../../domains/config/index";

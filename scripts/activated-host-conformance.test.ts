@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import * as yaml from "js-yaml";
 
 import { NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS } from "../src/domains/lifecycle";
-import { snapshotMigrationRuntimePackage } from "./lib/capability/migration-evidence";
+import { snapshotMigrationRuntimePackage } from "../src/domains/distribution";
 import { buildHostPackages, AGENTS_SKILL_ROOT } from "./build-host-packages";
 import { moduleManifestFiles } from "../src/domains/kernel";
 import { targets, buildOne } from "./compile";

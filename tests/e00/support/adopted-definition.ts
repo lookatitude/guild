@@ -16,7 +16,7 @@ import * as path from "path";
 
 import { ADOPTION_MANIFEST_SCHEMA, type AdoptionManifestV1 } from "../../../src/domains/dispatch/index";
 import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
-import { commitAdoptionManifest } from "../../../scripts/lib/capability/adoption-migrate";
+import { commitAdoptionManifest } from "../../../src/domains/distribution";
 
 export const TEST_PROFILE_HASH = "c".repeat(64);
 export const TEST_TYPE_HASH = "d".repeat(64);

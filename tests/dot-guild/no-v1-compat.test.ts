@@ -773,7 +773,7 @@ describe("SC-VALIDATION: no v1 compat outside converter+wiring", () => {
         normalizedHit.includes("/scripts/capability-adopt.ts:") &&
         /^\s*if \(action === ["']restart["']\) \{$/.test(t);
       const migrationRecordOperation =
-        normalizedHit.includes("/scripts/lib/capability/migration-window.ts:") &&
+        normalizedHit.includes("/src/domains/distribution/capability/migration-window.ts:") &&
         /record\.operation/.test(t) &&
         /(?:===|!==) ["']restart["']/.test(t);
       if (migrationAction || migrationRecordOperation) return false;

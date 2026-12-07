@@ -47,7 +47,7 @@ import { buildAdapters } from "../../src/domains/dispatch";
 import { createAgentsFileAdapter } from "../../scripts/lib/host-adapters/agents-file";
 import { DERIVED_HOST_CAPABILITY_ROWS } from "../../src/domains/config";
 import type { HostKind } from "../../src/domains/config";
-import { DOCUMENTED_HOSTS } from "../../src/domains/distribution";
+import { DOCUMENTED_HOSTS } from "../../scripts/package/verify-installer";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { createExactClaudePluginFixture } from "../fixtures/exact-claude-plugin-fixture";
 

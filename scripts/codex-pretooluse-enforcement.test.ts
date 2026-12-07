@@ -57,7 +57,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { buildHostPackages, CODEX_HOOK_EVENTS, codexEntryCommand } from "./build-host-packages";
-import { PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "./build-inventory";
+import { PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../src/domains/distribution";
 import { CODEX_CAPABILITIES } from "../src/domains/config/index";
 import { HOST_REGISTRY_ROWS } from "../src/domains/config/index";
 import {

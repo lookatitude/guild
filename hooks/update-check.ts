@@ -37,7 +37,7 @@ import {
   updateCapsForHost,
   RECEIPT_BASENAME,
   RECEIPT_SCHEMA,
-} from "../scripts/lib/update-check";
+} from "../src/domains/distribution/package/update-check";
 import { durableGuildDir } from "../src/domains/state";
 import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout";
 import { HOOK_HOST_REGISTRY_ID, isHookHost } from "../src/runtime/hooks/hosts";

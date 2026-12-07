@@ -315,7 +315,7 @@ export function emitReleaseConformance(opts: EmitOptions): EmitOutcome {
     },
     scenario_coverage: {
       evaluator:
-        "evaluateTransportedReleaseConformance (src/domains/distribution/release-conformance-integration.ts, " +
+        "evaluateTransportedReleaseConformance (src/domains/distribution/conformance/release-conformance-integration.ts, " +
         "A21-X full-suite integration; six re-derived owner packets re-joined by assembleNeutralConformanceEvidence, " +
         "decision by evaluateNeutralConformanceDecision)",
       evaluated_scenario_ids: [...FROZEN_SCENARIO_CONTRACT_IDS],

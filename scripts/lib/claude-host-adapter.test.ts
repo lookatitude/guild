@@ -19,7 +19,7 @@ function resolveUnderNode(pkg: string, fromDir: string): string {
 }
 import { createClaudeCodeCliAdapter } from "./host-adapters/claude-code-cli";
 import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
-import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../build-inventory";
+import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../../src/domains/distribution";
 import {
   checkClaudeInstallSurface,
   loadModuleResourceResolver,

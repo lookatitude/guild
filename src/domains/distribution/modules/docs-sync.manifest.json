@@ -8,8 +8,9 @@
   "depends_on": ["distribution", "kernel", "knowledge", "learning", "migrations", "state", "workspace"],
   "owns": {
     "scripts": [
-      "wiki-lint-checks",
-      "workspace/check-doc-sync"
+      "package/check-command-coverage",
+      "package/check-doc-sync",
+      "wiki-lint-checks"
     ],
     "script_id_prefixes": ["docs-hygiene/"]
   }

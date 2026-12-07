@@ -70,8 +70,8 @@ import {
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 // The migration-evidence chain is reached ONLY by `baseline` and `emit`. It is
 // loaded from a separate compiled chunk so it stays OUT of this bundle — see
-// `lib/capability/capability-profile-evidence.ts` and KTD29's `status` budget.
-type EvidenceChunk = typeof import("./lib/capability/capability-profile-evidence");
+// `src/runtime/cli/capability-profile-evidence.ts` and KTD29's `status` budget.
+type EvidenceChunk = typeof import("../src/runtime/cli/capability-profile-evidence");
 let evidenceChunk: EvidenceChunk | null = null;
 function evidence(): EvidenceChunk {
   if (evidenceChunk === null) {
@@ -80,7 +80,7 @@ function evidence(): EvidenceChunk {
     // shipped `runtime/scripts/` layout), then the source module (tsx / jest).
     const candidates = [
       path.join(__dirname, "capability-profile-evidence.js"),
-      path.join(__dirname, "lib", "capability", "capability-profile-evidence"),
+      path.join(__dirname, "..", "src", "runtime", "cli", "capability-profile-evidence"),
     ];
     const spec = candidates.find((c) => fs.existsSync(c) || fs.existsSync(`${c}.ts`)) ?? candidates[1];
     // eslint-disable-next-line @typescript-eslint/no-var-requires

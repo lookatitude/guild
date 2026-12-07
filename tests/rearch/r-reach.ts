@@ -110,7 +110,7 @@ export interface AllowlistEntry {
  */
 export const ALLOWLIST: AllowlistEntry[] = [
   {
-    path: "scripts/lib/skill-source-transform.ts",
+    path: "src/domains/distribution/inventory/skill-source-transform.ts",
     reason:
       "skill-src/skill-registry.json neutral-registry pilot (ADR step 15) is a stalled-but-intentional " +
       "pilot per the audit (skills/meta area, medium/incomplete-wiring) — owned by skill-author, not a " +

@@ -1,5 +1,5 @@
 #!/usr/bin/env -S npx tsx
-import { definitionRefForDispatch } from "../../../scripts/lib/capability/definition-ref-for-dispatch";
+import { definitionRefForDispatch } from "../../domains/distribution/capability/definition-ref-for-dispatch";
 
 export function main(argv: string[] = process.argv.slice(2)): number {
   let cwd = process.cwd();

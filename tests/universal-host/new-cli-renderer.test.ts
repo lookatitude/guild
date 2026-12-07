@@ -19,7 +19,7 @@ import { describe, test, expect } from "bun:test";
 import {
   renderWrappedCliPackage,
   type GuildPluginManifest,
-} from "../../scripts/lib/per-host-packaging";
+} from "../../scripts/package/per-host-packaging";
 import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
 
 const NEW_CLI_HOST_IDS = ["cursor", "github-copilot", "opencode", "rovo-dev"] as const;

@@ -93,7 +93,7 @@ jobs:
           # on a flagged advisory. Capture the exit code so a genuine git failure (exit 2)
           # is surfaced as a ::warning:: rather than masquerading as a CLEAN result.
           set +e
-          OUT="$(npx tsx scripts/workspace/check-doc-sync.ts \
+          OUT="$(npx tsx scripts/package/check-doc-sync.ts \
             --plugin-repo=. --root-repo=. \
             --plugin-range="$RANGE" --root-range="$RANGE" 2>&1)"
           CODE=$?
