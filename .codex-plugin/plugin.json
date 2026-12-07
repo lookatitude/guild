@@ -1,6 +1,6 @@
 {
   "name": "guild",
-  "version": "3.4.0-beta.3",
+  "version": "3.4.0",
   "mcpServers": {
     "guild-knowledge": {
       "type": "stdio",

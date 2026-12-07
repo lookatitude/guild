@@ -1,6 +1,6 @@
 # Generated Host Support Matrix
 
-Generated: 2026-12-05T06:10:01.705Z
+Generated: 2026-12-07T11:46:47.453Z
 
 This file is generated from host-adapter outputs and review-progress schema validation. Do not hand-edit support cells.
 

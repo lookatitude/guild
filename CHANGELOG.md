@@ -10,12 +10,35 @@ from v1.0.0 onward.
 
 _Entries are generated at the release cut by `scripts/release-changelog.ts`._
 
+## [3.4.0] — 2026-12-07
+
+Guild 3.4.0 moves `.guild/` to layout 3, routes every hook event through one compiled kernel process, puts tool access behind a single authorization table, and gives runs a full lifetime. It adds GitHub Copilot CLI as a native host, a compiled installer with a PowerShell entry point, and hybrid knowledge recall with optional team stores.
+
 ### Upgrade notes
 
 - **Upgrade the plugin everywhere before anyone commits a layout 3 `.guild/`.** 3.4.0 moves `.guild/` to layout 3. A plugin older than 3.4.0 refuses a layout 3 root (it never down-migrates), so a teammate still on 3.3 is locked out of a repo as soon as the upgraded marker is committed.
 - **Preview first.** Run `guild config migrate` (dry run by default) in each root, then `--mode=migrate`. Derived copies of `indexes/`, `index.sqlite` and `hosts/` left under `.guild/` are removed only after `--confirm=v3-legacy-index-leftovers`. `--mode=verify` then reports no pending step. Unknown folders are listed, never moved.
 - **What the upgrade changes.** It adds `lifetime`, `knowledge` and `runtime` blocks with defaults to `settings.json` (never `embeddings` or `remote_store`), removes both `current-run-id` pointer files, and removes `loops/`, `workflows/` and any `skill-versions/` tree. Files in those trees that are not a live skill body are copied to `artifacts/legacy/` first.
 - **`runtime.bun`** picks the hook runtime: `auto` (Bun when on PATH, else Node), `always` or `never`. `GUILD_HOOK_RUNTIME` still overrides it.
+
+### Added
+
+- **Hook kernel and Guild CLI:** one process per hook event, a runtime floor, CI type-checking, and a fail-closed PreToolUse (PR #353, #354).
+- **Authorization table:** actors, resource classes and one evaluator behind a single PreToolUse handler with per-lane ownership; the lead's direct wiki write is denied (PR #364, #366, #371).
+- **Run lifetime:** run meta, index, sweep and SessionEnd; a run lock that survives a dead holder; an assignment-gated authority channel for run writes; the run view, intake gate, session runs and node-attached workflow dispatch (PR #357, #361, #363, #377, #378, #379).
+- **Layout 3:** project tools, capability reads and workspace inheritance, released as layout 3 with a dry run that reports planned actions (PR #359, #375, #381).
+- **Hosts:** GitHub Copilot CLI as a native plugin; adapter maps v2 with a Codex hook codec; Pi and OpenCode hook shims and Cursor `hooks.json` registration; Antigravity hooks verified live; Kiro, Trae and Rovo Dev documented; the Claude cloud package (PR #356, #360, #367, #368, #376).
+- **Installer:** a compiled installer core with `install.ps1`, receipts v2, update and uninstall; clean uninstall on Pi, Antigravity and Codex; Rovo Dev MCP; one render per installer run (PR #358, #362, #383).
+- **Knowledge:** the 3.4.0 knowledge core, local vectors for hybrid recall, and optional remote team stores (pgvector, qdrant) (PR #370, #373, #374).
+
+### Fixed
+
+- Layout-upgrade snapshots skip git lock files; four CI flakes removed at their cause; post-intake fixtures bind through the session binding (PR #369, #372, #380).
+
+### Internal
+
+- Sources moved into `src/domains/*` and `src/adapters/{core,<host>}`; `scripts/lib` and `hooks/lib` retired with no forwarders, enforced by layout laws (PR #382, #384–#397).
+- CI tests once on `next` and proves the release PR from that push build (PR #352).
 
 ## [3.3.0] — 2026-12-01
 
