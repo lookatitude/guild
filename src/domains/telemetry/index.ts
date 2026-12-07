@@ -319,17 +319,9 @@ export {
   genSpanId,
   isLlmCallEvent,
   normalizeTokens,
-  payloadRef,
-  type PayloadSidecarInput,
-  payloadSidecarPath,
   pruneUndefined,
-  type ResolveTraceOpts,
   resolveTraceV2Fields,
-  SIDECAR_MAX_BYTES,
-  TRACE_EVENT_SCHEMA,
-  TRACE_PAYLOAD_SCHEMA,
   type TraceTokens,
-  type TraceV2Fields,
   writePayloadSidecar,
 } from "./trace/trace-v2";
 

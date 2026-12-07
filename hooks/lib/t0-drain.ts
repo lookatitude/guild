@@ -223,6 +223,9 @@ export function drainT0Queue(
   if (!createdInWindow(receipt)) return refuse(`request ${receipt.request_id} was not created by this call`);
 
   const report: T0DrainReport = { drained: [], refused: [] };
+  // An evolve request applies through the kernel evolve-apply port; loading the
+  // evolve domain provides it.
+  if (receipt.kind === "evolve") require("../../src/domains/evolve");
   try {
     const outcome = lifecycle.drainT0Request(receipt, {
       pluginRoot,

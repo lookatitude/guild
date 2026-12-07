@@ -359,7 +359,7 @@ export {
   resolveTokenAuthority,
   withSessionLock,
 } from "./runs/record/session-run";
-export { RUN_CLOSE_RECORD_FILE, hasCloseRecord as hasRunCloseRecord, withRunWrite, type RunWriteFaults } from "./runs/record/run-write";
+export { hasCloseRecord as hasRunCloseRecord, withRunWrite, type RunWriteFaults } from "./runs/record/run-write";
 export { CellsOpenError, recordCellOpen, recordCellSettled } from "./runs/record/cell-records";
 // Close sequence: its commit point, repair, and reconcile.
 export { ActiveWorkError, collectCorroboratedTouchedTasks, findActiveWork, findTerminalCheckpoint } from "./runs/record/close-facts";
@@ -598,23 +598,6 @@ export {
   type RunStateInit,
   upsertLane,
 } from "./runs/record/run-state";
-export {
-  genSpanId,
-  isLlmCallEvent,
-  normalizeTokens,
-  payloadRef,
-  type PayloadSidecarInput,
-  payloadSidecarPath,
-  pruneUndefined,
-  type ResolveTraceOpts,
-  resolveTraceV2Fields,
-  SIDECAR_MAX_BYTES as TRACE_V2_SIDECAR_MAX_BYTES,
-  TRACE_EVENT_SCHEMA,
-  TRACE_PAYLOAD_SCHEMA,
-  type TraceTokens,
-  type TraceV2Fields,
-  writePayloadSidecar,
-} from "../telemetry";
 
 export {
   StackFacade,

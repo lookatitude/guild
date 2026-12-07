@@ -293,12 +293,12 @@
       "kind": "run_start"
     },
     {
-      "file": "src/domains/lifecycle/runs/record/run-lifecycle.ts",
+      "file": "src/domains/lifecycle/runs/record/run-provenance.ts",
       "function": "writePluginConfigSnapshot",
       "kind": "run_start"
     },
     {
-      "file": "src/domains/lifecycle/runs/record/run-lifecycle.ts",
+      "file": "src/domains/lifecycle/runs/record/run-provenance.ts",
       "function": "writeResolvedSettingsSnapshot",
       "kind": "run_start"
     },

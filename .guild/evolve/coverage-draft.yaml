@@ -11,11 +11,11 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 4083
+  module_export: 4059
   eval: 228
-  total: 4440
+  total: 4416
   unmapped: 0
-  domain_orphans: 0
+  domain_orphans: 8
   domain_targets_missing: 0
 # The KTD36 fold, as data: which modules folded into each domain and whether
 # the domain's public API is exactly what those modules published. `orphans` is
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 993
+    exports: 977
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -80,7 +80,7 @@ domains:
     tree: "src/domains/telemetry"
     modules: ["dashboard", "telemetry"]
     exports: 295
-    orphans: []
+    orphans: ["PayloadSidecarInput", "ResolveTraceOpts", "SIDECAR_MAX_BYTES", "TRACE_EVENT_SCHEMA", "TRACE_PAYLOAD_SCHEMA", "TraceV2Fields", "payloadRef", "payloadSidecarPath"]
   - id: "adapters"
     tree: "src/adapters"
     modules: ["host-runtime"]
@@ -15634,11 +15634,6 @@ entries:
     target: "domain:lifecycle#POLICY_EFFECTIVE_DATE"
     disposition: domain-export
     note: "imported outside the domain by hooks/agent-team/task-completed.ts"
-  - id: "export:lifecycle#PayloadSidecarInput"
-    kind: module_export
-    target: "domain:lifecycle#PayloadSidecarInput"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#ProjectFacts"
     kind: module_export
     target: "domain:lifecycle#ProjectFacts"
@@ -15649,11 +15644,6 @@ entries:
     target: "domain:lifecycle#QA_POLICY_SCHEMA_VERSION"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/support/component-harness.ts"
-  - id: "export:lifecycle#RUN_CLOSE_RECORD_FILE"
-    kind: module_export
-    target: "domain:lifecycle#RUN_CLOSE_RECORD_FILE"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/security/closed-run-guard.ts"
   - id: "export:lifecycle#RUN_META_FILE"
     kind: module_export
     target: "domain:lifecycle#RUN_META_FILE"
@@ -15669,11 +15659,6 @@ entries:
     target: "domain:lifecycle#ReconcileRefusedError"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/session-verbs.ts"
-  - id: "export:lifecycle#ResolveTraceOpts"
-    kind: module_export
-    target: "domain:lifecycle#ResolveTraceOpts"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#ResolvedSettingsIntegrityError"
     kind: module_export
     target: "domain:lifecycle#ResolvedSettingsIntegrityError"
@@ -15744,31 +15729,6 @@ entries:
     target: "domain:lifecycle#TIER_HEARTBEAT_TIMEOUTS_MS"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/hooks/heartbeat-tier-timeout.test.ts"
-  - id: "export:lifecycle#TRACE_EVENT_SCHEMA"
-    kind: module_export
-    target: "domain:lifecycle#TRACE_EVENT_SCHEMA"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
-  - id: "export:lifecycle#TRACE_PAYLOAD_SCHEMA"
-    kind: module_export
-    target: "domain:lifecycle#TRACE_PAYLOAD_SCHEMA"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
-  - id: "export:lifecycle#TRACE_V2_SIDECAR_MAX_BYTES"
-    kind: module_export
-    target: "domain:lifecycle#TRACE_V2_SIDECAR_MAX_BYTES"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
-  - id: "export:lifecycle#TraceTokens"
-    kind: module_export
-    target: "domain:lifecycle#TraceTokens"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
-  - id: "export:lifecycle#TraceV2Fields"
-    kind: module_export
-    target: "domain:lifecycle#TraceV2Fields"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#acceptAssurance"
     kind: module_export
     target: "domain:lifecycle#acceptAssurance"
@@ -15994,11 +15954,6 @@ entries:
     target: "domain:lifecycle#gatesNotHolding"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-continuation.test.ts"
-  - id: "export:lifecycle#genSpanId"
-    kind: module_export
-    target: "domain:lifecycle#genSpanId"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#hasRunCloseRecord"
     kind: module_export
     target: "domain:lifecycle#hasRunCloseRecord"
@@ -16029,11 +15984,6 @@ entries:
     target: "domain:lifecycle#isHandoffV2"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/index.ts"
-  - id: "export:lifecycle#isLlmCallEvent"
-    kind: module_export
-    target: "domain:lifecycle#isLlmCallEvent"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#isMarkedRun"
     kind: module_export
     target: "domain:lifecycle#isMarkedRun"
@@ -16149,11 +16099,6 @@ entries:
     target: "domain:lifecycle#nodeActivation"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-workflow-completion.test.ts"
-  - id: "export:lifecycle#normalizeTokens"
-    kind: module_export
-    target: "domain:lifecycle#normalizeTokens"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#parkRun"
     kind: module_export
     target: "domain:lifecycle#parkRun"
@@ -16164,16 +16109,6 @@ entries:
     target: "domain:lifecycle#parseT0Receipts"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/t0-drain.ts"
-  - id: "export:lifecycle#payloadRef"
-    kind: module_export
-    target: "domain:lifecycle#payloadRef"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
-  - id: "export:lifecycle#payloadSidecarPath"
-    kind: module_export
-    target: "domain:lifecycle#payloadSidecarPath"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#phaseBinding"
     kind: module_export
     target: "domain:lifecycle#phaseBinding"
@@ -16189,11 +16124,6 @@ entries:
     target: "domain:lifecycle#prepareManagedWorker"
     disposition: domain-export
     note: "imported outside the domain by tests/e2e/stack-a08-process.test.ts"
-  - id: "export:lifecycle#pruneUndefined"
-    kind: module_export
-    target: "domain:lifecycle#pruneUndefined"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#publishClaims"
     kind: module_export
     target: "domain:lifecycle#publishClaims"
@@ -16399,11 +16329,6 @@ entries:
     target: "domain:lifecycle#resolveTokenAuthority"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/guild.ts"
-  - id: "export:lifecycle#resolveTraceV2Fields"
-    kind: module_export
-    target: "domain:lifecycle#resolveTraceV2Fields"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#routeAtPersistedCursor"
     kind: module_export
     target: "domain:lifecycle#routeAtPersistedCursor"
@@ -16564,11 +16489,6 @@ entries:
     target: "domain:lifecycle#writeMemorySummaryOnce"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/run-lifetime.test.ts"
-  - id: "export:lifecycle#writePayloadSidecar"
-    kind: module_export
-    target: "domain:lifecycle#writePayloadSidecar"
-    disposition: domain-export
-    note: "imported outside the domain by hooks/lib/trace-v2.ts"
   - id: "export:lifecycle#writeWorkerClaim"
     kind: module_export
     target: "domain:lifecycle#writeWorkerClaim"
@@ -17734,11 +17654,6 @@ entries:
     target: "domain:telemetry#OrphanSweepResult"
     disposition: domain-export
     note: "imported outside the domain by hooks/lib/v1.4/log-jsonl-sidecar.ts"
-  - id: "export:telemetry#PayloadSidecarInput"
-    kind: module_export
-    target: "domain:telemetry#PayloadSidecarInput"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
   - id: "export:telemetry#Phase"
     kind: module_export
     target: "domain:telemetry#Phase"
@@ -17779,21 +17694,11 @@ entries:
     target: "domain:telemetry#RedirectEvent"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/index.ts"
-  - id: "export:telemetry#ResolveTraceOpts"
-    kind: module_export
-    target: "domain:telemetry#ResolveTraceOpts"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
   - id: "export:telemetry#RunSinkAudit"
     kind: module_export
     target: "domain:telemetry#RunSinkAudit"
     disposition: domain-export
     note: "imported outside the domain by scripts/trace-summarize.ts"
-  - id: "export:telemetry#SIDECAR_MAX_BYTES"
-    kind: module_export
-    target: "domain:telemetry#SIDECAR_MAX_BYTES"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
   - id: "export:telemetry#SidecarAppendOptions"
     kind: module_export
     target: "domain:telemetry#SidecarAppendOptions"
@@ -17824,16 +17729,6 @@ entries:
     target: "domain:telemetry#TOOL_CALL_TOOL_VALUES"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/index.ts"
-  - id: "export:telemetry#TRACE_EVENT_SCHEMA"
-    kind: module_export
-    target: "domain:telemetry#TRACE_EVENT_SCHEMA"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
-  - id: "export:telemetry#TRACE_PAYLOAD_SCHEMA"
-    kind: module_export
-    target: "domain:telemetry#TRACE_PAYLOAD_SCHEMA"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
   - id: "export:telemetry#ToolCallEvent"
     kind: module_export
     target: "domain:telemetry#ToolCallEvent"
@@ -17853,12 +17748,7 @@ entries:
     kind: module_export
     target: "domain:telemetry#TraceTokens"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
-  - id: "export:telemetry#TraceV2Fields"
-    kind: module_export
-    target: "domain:telemetry#TraceV2Fields"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
+    note: "imported outside the domain by hooks/capture-telemetry.ts"
   - id: "export:telemetry#appendEvent"
     kind: module_export
     target: "domain:telemetry#appendEvent"
@@ -17918,7 +17808,7 @@ entries:
     kind: module_export
     target: "domain:telemetry#genSpanId"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
+    note: "imported outside the domain by hooks/capture-telemetry.ts"
   - id: "export:telemetry#inspectAnalysisArtifact"
     kind: module_export
     target: "domain:telemetry#inspectAnalysisArtifact"
@@ -17928,7 +17818,7 @@ entries:
     kind: module_export
     target: "domain:telemetry#isLlmCallEvent"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
+    note: "imported outside the domain by hooks/capture-telemetry.ts"
   - id: "export:telemetry#isRunSinkDirty"
     kind: module_export
     target: "domain:telemetry#isRunSinkDirty"
@@ -17998,22 +17888,12 @@ entries:
     kind: module_export
     target: "domain:telemetry#normalizeTokens"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
-  - id: "export:telemetry#payloadRef"
-    kind: module_export
-    target: "domain:telemetry#payloadRef"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
-  - id: "export:telemetry#payloadSidecarPath"
-    kind: module_export
-    target: "domain:telemetry#payloadSidecarPath"
-    disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
+    note: "imported outside the domain by hooks/capture-telemetry.ts"
   - id: "export:telemetry#pruneUndefined"
     kind: module_export
     target: "domain:telemetry#pruneUndefined"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
+    note: "imported outside the domain by hooks/capture-telemetry.ts"
   - id: "export:telemetry#readAllEvents"
     kind: module_export
     target: "domain:telemetry#readAllEvents"
@@ -18033,7 +17913,7 @@ entries:
     kind: module_export
     target: "domain:telemetry#resolveTraceV2Fields"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
+    note: "imported outside the domain by src/domains/lifecycle/runs/controller/task-cell-trace-attribution.test.ts"
   - id: "export:telemetry#rotate"
     kind: module_export
     target: "domain:telemetry#rotate"
@@ -18103,7 +17983,7 @@ entries:
     kind: module_export
     target: "domain:telemetry#writePayloadSidecar"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/lifecycle/index.ts"
+    note: "imported outside the domain by hooks/capture-telemetry.ts"
   - id: "eval:skills/core/principles/evals.json"
     kind: eval
     target: "eval-corpus:using-guild §Operating principles"

@@ -70,10 +70,10 @@ import type { NeutralOwnerConformancePacket } from "../lifecycle";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../../..");
 
-const CONTROLLER_REQUEST = "./host-cutover-controller";
+const CONTROLLER_REQUEST = "./runs/controller/host-cutover-controller";
 const CONTROLLER_SOURCE_PATH = path.resolve(
   __dirname,
-  "host-cutover-controller.ts"
+  "runs/controller/host-cutover-controller.ts"
 );
 // The MH-08 owner lives in lifecycle (T16D: state sits below lifecycle); the
 // PUBLIC index the contract means is that domain's index.
