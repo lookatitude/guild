@@ -3088,13 +3088,13 @@ module.exports = __toCommonJS(capability_profile_exports);
 var fs16 = __toESM(require("fs"));
 var path21 = __toESM(require("path"));
 
-// scripts/lib/capability/candidate-surface.ts
-var fs13 = __toESM(require("fs"));
-var path18 = __toESM(require("path"));
-var import_util3 = require("util");
-
-// scripts/lib/core/contracts/project-capability-profile.ts
-var import_util2 = require("util");
+// src/domains/state/io/env.ts
+function processEnv() {
+  return process.env;
+}
+function envVar(name) {
+  return process.env[name];
+}
 
 // src/domains/kernel/module-registry/module-manifest.ts
 var OWNED_INVENTORY_CATEGORIES = Object.freeze([
@@ -3105,6 +3105,182 @@ var OWNED_INVENTORY_CATEGORIES = Object.freeze([
   "mcp_servers",
   "scripts"
 ]);
+
+// src/domains/kernel/collections/sealed-collections.ts
+function regExpWritesLastIndex(re) {
+  return re.global || re.sticky;
+}
+function freezeRegExpSafely(re) {
+  if (regExpWritesLastIndex(re)) return false;
+  Object.freeze(re);
+  return true;
+}
+var SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
+function refuseMutator(label, method) {
+  return () => {
+    throw new TypeError(
+      `${label} is a sealed collection: ${method}() would silently change a closed vocabulary`
+    );
+  };
+}
+function sealSet(values, label = "this Set") {
+  const inner = new Set(values);
+  const facade = {
+    [SEALED_BRAND]: "set",
+    // A data property, not a getter: `inner` is unreachable from outside these closures,
+    // so the size is constant for the life of the value.
+    size: inner.size,
+    has: (value) => inner.has(value),
+    keys: () => inner.keys(),
+    values: () => inner.values(),
+    entries: () => inner.entries(),
+    forEach: (callback, thisArg) => {
+      inner.forEach((value, value2) => callback.call(thisArg, value, value2, facade));
+    },
+    [Symbol.iterator]: () => inner[Symbol.iterator](),
+    add: refuseMutator(label, "add"),
+    delete: refuseMutator(label, "delete"),
+    clear: refuseMutator(label, "clear")
+  };
+  return Object.freeze(facade);
+}
+function sealMap(entries, label = "this Map") {
+  const inner = new Map(entries);
+  const facade = {
+    [SEALED_BRAND]: "map",
+    size: inner.size,
+    has: (key) => inner.has(key),
+    get: (key) => inner.get(key),
+    keys: () => inner.keys(),
+    values: () => inner.values(),
+    entries: () => inner.entries(),
+    forEach: (callback, thisArg) => {
+      inner.forEach((value, key) => callback.call(thisArg, value, key, facade));
+    },
+    [Symbol.iterator]: () => inner[Symbol.iterator](),
+    set: refuseMutator(label, "set"),
+    delete: refuseMutator(label, "delete"),
+    clear: refuseMutator(label, "clear")
+  };
+  return Object.freeze(facade);
+}
+function isSealedCollection(value) {
+  if (value === null || typeof value !== "object") return false;
+  if (value instanceof Set || value instanceof Map) return false;
+  const brand = value[SEALED_BRAND];
+  return (brand === "set" || brand === "map") && Object.isFrozen(value);
+}
+function sealedCollectionValues(value) {
+  if (!isSealedCollection(value)) return void 0;
+  return [...value];
+}
+function deepFreeze(value, options = {}) {
+  const policy = options.regexps ?? "safe";
+  const seen = /* @__PURE__ */ new WeakSet();
+  const walk = (node) => {
+    if (node === null || typeof node !== "object") return;
+    const obj = node;
+    if (seen.has(obj)) return;
+    seen.add(obj);
+    if (obj instanceof RegExp) {
+      if (policy === "freeze") Object.freeze(obj);
+      else if (policy === "safe") freezeRegExpSafely(obj);
+      return;
+    }
+    if (obj instanceof Date) {
+      return;
+    }
+    if (obj instanceof Set || obj instanceof Map) {
+      throw new TypeError(
+        "deepFreeze: refusing to 'freeze' a Set/Map \u2014 freeze does not close membership and the intrinsics reach past neutered own methods. Declare it with sealSet()/sealMap()."
+      );
+    }
+    const sealedValues = sealedCollectionValues(obj);
+    if (sealedValues !== void 0) {
+      for (const entry of sealedValues) walk(entry);
+      return;
+    }
+    Object.freeze(obj);
+    for (const key of Reflect.ownKeys(obj)) {
+      const descriptor = Object.getOwnPropertyDescriptor(obj, key);
+      if (!descriptor || !("value" in descriptor)) continue;
+      walk(descriptor.value);
+    }
+  };
+  walk(value);
+  return value;
+}
+function frozenList(items, options = {}) {
+  return deepFreeze(items.slice(), options);
+}
+
+// src/domains/kernel/module-registry/deep-import-allowlist.ts
+var LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"];
+var KTD29_DEEP_IMPORTS = sealMap(
+  [
+    // Tool-use hot paths read a write classifier and lane attribution; the full indexes would be evaluated per call.
+    ["hooks/pre-tool-use.ts", ["config/capability/context-manager-contract", "telemetry/capture/lane-attribution"]],
+    ["hooks/post-tool-use.ts", ["telemetry/capture/lane-attribution"]],
+    ["src/runtime/hooks/lean-lead-guard.ts", ["telemetry/capture/lane-attribution"]],
+    ["src/runtime/hooks/lifecycle-gate.ts", ["telemetry/capture/lane-attribution"]],
+    // The capability-profile CLI reads two config defaults; the config index adds ~100 KB.
+    ["scripts/capability-profile.ts", ["config/settings/config-defaults", "config/capability/candidate-surface", "config/capability/profile-emit", "config/capability/project-capability-profile", "state/storage/ensure-storage-layout"]],
+    // K01 (CW-13): avoids pulling recall/harvest into learn runtime bundles.
+    ["scripts/learn/k-stage-staleness.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+    ["scripts/learn/lib/ignore.ts", LEARN_SOURCE_BASIS],
+    ["scripts/learn/lib/paths.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+    ["scripts/learn/lib/resolve-calls-ts.ts", LEARN_SOURCE_BASIS],
+    ["scripts/learn/lib/tsconfig-chain.ts", LEARN_SOURCE_BASIS],
+    ["scripts/learn/scan.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+    // K02 (CW-16): same bundle reason; staleness also reaches the freshness boundary.
+    ["scripts/learn/staleness.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary", "knowledge/publish/publication-boundary"]],
+    ["scripts/learn/lib/dependency-manifest.ts", LEARN_SOURCE_BASIS],
+    ["scripts/learn/lib/dependency-invalidation.test.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary"]],
+    ["scripts/learn/lib/source-basis.test.ts", ["knowledge/publish/source-basis", "knowledge/context/working-set"]],
+    // K03 (CW-20): same bundle reason; learn writers publish through the generation store.
+    // K04 (CW-25): same bundle reason; learn generations carry the decision refs.
+    ["scripts/learn/lib/publish.ts", ["state/storage/ensure-storage-layout", "knowledge/publish/publication", "knowledge/publish/source-basis", "knowledge/write/decision-propagation", "kernel/collections/sealed-collections"]],
+    ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publish/publication", "knowledge/write/decision-propagation"]],
+    // Hooks and launch-path CLIs that reached scripts/lib directly before the
+    // distribution move: the distribution barrel carries the release-conformance
+    // evaluators, which must stay out of these bundles.
+    ["hooks/update-check.ts", ["distribution/package/update-check"]],
+    ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+    ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check"]],
+    ["src/runtime/cli/agent-team-launcher.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+    ["src/runtime/cli/agent-team-launcher-support.ts", ["distribution/capability/compatibility-loader", "distribution/capability/inline-specialist-identity", "distribution/capability/migration-evidence"]],
+    ["src/runtime/cli/definition-ref-for-dispatch.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+    ["src/runtime/cli/task-cell-controller-cli.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+    // The lazy evidence chunk exists to keep the migration-evidence chain out of the
+    // capability-profile bundle; the distribution barrel would pull it back in whole.
+    ["src/runtime/cli/capability-profile-evidence.ts", ["distribution/capability/migration-evidence"]],
+    // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
+    // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
+    // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
+    // free of it for the same reason.
+    // Author-plane v1→v2 migration tooling stays off the lifecycle barrel for the same reason.
+    ["src/runtime/cli/stack-migration.ts", ["lifecycle/stack/stack-migration"]],
+    ["src/runtime/cli/stack-migration.test.ts", ["lifecycle/stack/stack-migration"]],
+    ["src/runtime/cli/stack-operations.ts", ["lifecycle/stack/stack-contract-reader", "lifecycle/stack/stack-contract-validator", "lifecycle/stack/stack-contract-reader-validator", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
+    ["src/runtime/cli/stack-operations.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    // The stack validators carry ajv, which the lifecycle barrel must not pull into every bundle.
+    ["src/runtime/cli/stack-qualify-host.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e00/run-continuation.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e00/e00-stack-profile-boundary-ta.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e00/run-lineage.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e00/support/close-check-proc.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/stack/managed-node-process.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e2e/stack-p05.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/stack/stack-p05.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e2e/stack-a08-foundation.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/stack/stack-managed.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/stack/managed-claude-qualification.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the
+    // trace capture, which stays off the telemetry index until activation.
+    ["src/domains/lifecycle/runs/controller/trace-capture.test.ts", ["telemetry/capture/trace-capture-v3"]]
+  ].map(([k, v]) => [k, frozenList(v)]),
+  "KTD29_DEEP_IMPORTS"
+);
 
 // src/domains/kernel/yaml/yaml-loader.ts
 var import_node_module = require("node:module");
@@ -3165,94 +3341,6 @@ function loadYamlApi() {
   throw new Error(
     `Guild needs the js-yaml package and could not resolve it. Fix: npm install --prefix <plugin-root>/scripts (roots tried: ${tried.join(", ")})`
   );
-}
-
-// src/domains/kernel/collections/sealed-collections.ts
-function regExpWritesLastIndex(re) {
-  return re.global || re.sticky;
-}
-function freezeRegExpSafely(re) {
-  if (regExpWritesLastIndex(re)) return false;
-  Object.freeze(re);
-  return true;
-}
-var SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
-function refuseMutator(label, method) {
-  return () => {
-    throw new TypeError(
-      `${label} is a sealed collection: ${method}() would silently change a closed vocabulary`
-    );
-  };
-}
-function sealSet(values, label = "this Set") {
-  const inner = new Set(values);
-  const facade = {
-    [SEALED_BRAND]: "set",
-    // A data property, not a getter: `inner` is unreachable from outside these closures,
-    // so the size is constant for the life of the value.
-    size: inner.size,
-    has: (value) => inner.has(value),
-    keys: () => inner.keys(),
-    values: () => inner.values(),
-    entries: () => inner.entries(),
-    forEach: (callback, thisArg) => {
-      inner.forEach((value, value2) => callback.call(thisArg, value, value2, facade));
-    },
-    [Symbol.iterator]: () => inner[Symbol.iterator](),
-    add: refuseMutator(label, "add"),
-    delete: refuseMutator(label, "delete"),
-    clear: refuseMutator(label, "clear")
-  };
-  return Object.freeze(facade);
-}
-function isSealedCollection(value) {
-  if (value === null || typeof value !== "object") return false;
-  if (value instanceof Set || value instanceof Map) return false;
-  const brand = value[SEALED_BRAND];
-  return (brand === "set" || brand === "map") && Object.isFrozen(value);
-}
-function sealedCollectionValues(value) {
-  if (!isSealedCollection(value)) return void 0;
-  return [...value];
-}
-function deepFreeze(value, options = {}) {
-  const policy = options.regexps ?? "safe";
-  const seen = /* @__PURE__ */ new WeakSet();
-  const walk = (node) => {
-    if (node === null || typeof node !== "object") return;
-    const obj = node;
-    if (seen.has(obj)) return;
-    seen.add(obj);
-    if (obj instanceof RegExp) {
-      if (policy === "freeze") Object.freeze(obj);
-      else if (policy === "safe") freezeRegExpSafely(obj);
-      return;
-    }
-    if (obj instanceof Date) {
-      return;
-    }
-    if (obj instanceof Set || obj instanceof Map) {
-      throw new TypeError(
-        "deepFreeze: refusing to 'freeze' a Set/Map \u2014 freeze does not close membership and the intrinsics reach past neutered own methods. Declare it with sealSet()/sealMap()."
-      );
-    }
-    const sealedValues = sealedCollectionValues(obj);
-    if (sealedValues !== void 0) {
-      for (const entry of sealedValues) walk(entry);
-      return;
-    }
-    Object.freeze(obj);
-    for (const key of Reflect.ownKeys(obj)) {
-      const descriptor = Object.getOwnPropertyDescriptor(obj, key);
-      if (!descriptor || !("value" in descriptor)) continue;
-      walk(descriptor.value);
-    }
-  };
-  walk(value);
-  return value;
-}
-function frozenList(items, options = {}) {
-  return deepFreeze(items.slice(), options);
 }
 
 // src/domains/kernel/containment/path-containment.ts
@@ -3498,1079 +3586,6 @@ var ACCEPTANCE_AUTHORITIES = Object.freeze([
   "team_lead",
   "reviewer_cell"
 ]);
-
-// src/domains/config/host-capabilities-schema.ts
-var UPDATE_COMMANDS = {
-  marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",
-  self_update: "guild-run update",
-  reinstall_command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update"
-};
-var INJECTION_SUPPORT = Object.freeze(["verified", "target", "absent"]);
-var INJECTION_SUPPORT_SET = new Set(INJECTION_SUPPORT);
-var CLAUDE_CAPABILITIES = {
-  schema_version: "guild.host_capabilities.v1",
-  host_kind: "claude",
-  family: "claude",
-  surface_kind: "cli",
-  package: {
-    installable: true,
-    installability: "verified",
-    manifest_format: "claude-plugin",
-    update: { check: "marketplace_clone", apply: "marketplace_cli", command: UPDATE_COMMANDS.marketplace_cli, auto_capable: true }
-  },
-  bootstrap: {
-    context_injection: "hookSpecificOutput.additionalContext",
-    skill_autoload: true,
-    prompt_transform: false,
-    wrapper_injection: true
-  },
-  commands: { slash_commands: true, command_files: "markdown" },
-  skills: { native_skills: true, skill_dir: ".claude/skills" },
-  agents: { native_agents: true, agent_format: "claude-md" },
-  injection: {
-    // No injection probe has EVER run on any host — the capability is unbuilt (S7
-    // landed the transport half only). A dispatch surface exists, so "target".
-    definition_injection: false,
-    definition_injection_support: "target",
-    skill_bundle_injection: false,
-    skill_bundle_injection_support: "target",
-    dynamic_registration: false,
-    dynamic_registration_support: "target",
-    fallback: "prompt_text",
-    definition_injection_verified_by: null,
-    skill_bundle_injection_verified_by: null,
-    dynamic_registration_verified_by: null
-  },
-  hooks: {
-    // All ten events are bound in the live hooks/hooks.json (verified).
-    session_start: true,
-    user_prompt_submit: true,
-    pre_tool_use: true,
-    post_tool_use: true,
-    stop: true,
-    pre_compact: true,
-    subagent_stop: true,
-    task_created: true,
-    task_completed: true,
-    teammate_idle: true,
-    // Documented Claude Code events. Guild registers a handler for each when the
-    // package that owns its behaviour lands; the host emitting it is the fact here.
-    session_end: true,
-    subagent_start: true,
-    tool_batch: false
-  },
-  permissions: {
-    deny: true,
-    ask: true,
-    ask_mode: "pre_tool_use",
-    accept_edits_without_prompt: true,
-    auto_approve_tools: true,
-    bypass_prompts: true,
-    bypass_sandbox: false,
-    permission_prompt_layer: true,
-    launch_modes: {
-      read_only: ["--tools", "Read,Grep,Glob"],
-      ask: ["--permission-mode", "default"],
-      accept_edits: ["--permission-mode", "acceptEdits"],
-      auto: ["--permission-mode", "auto"],
-      bypass_all: ["--permission-mode", "bypassPermissions"]
-    }
-  },
-  dispatch: {
-    tmux_processes: true,
-    plain_processes: true,
-    independent_agents: true,
-    subagents: true,
-    inline: true
-  },
-  interaction: {
-    native_questions: true,
-    terminal_prompt: true,
-    file_bus_questions: true
-  },
-  sessions: { continue: true, resume_by_id: true, fork: true },
-  structured_output: {
-    native_json: true,
-    schema_validation: true,
-    repair_prompt: true
-  },
-  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
-  tools: {
-    read: "native",
-    search: "native",
-    shell: "native",
-    edit: "native",
-    write: "native",
-    browser: "bridge",
-    web: "native",
-    mcp: "native"
-  },
-  mcp: { stdio: true, http: false },
-  models: {
-    cheap: { model: "haiku" },
-    mid: { model: "sonnet" },
-    powerful: { model: "opus" }
-  }
-};
-var CODEX_CAPABILITIES = {
-  schema_version: "guild.host_capabilities.v1",
-  host_kind: "codex",
-  family: "codex",
-  surface_kind: "cli",
-  // installable:false is the honest MACHINE state — the Codex renderer exists but
-  // per-host-packaging.ts marks it DORMANT; a non-Claude render must not be treated
-  // as installable until proven. installability:"target" records that the renderer
-  // exists; both flip to verified/true at SC-3 (real Codex install + bootstrap).
-  package: {
-    installable: false,
-    installability: "target",
-    manifest_format: "codex-plugin",
-    // NOT self_update (operator decision, initiative cross-host-release-
-    // distribution, 2026-07-26). Codex OWNS the installed cache: `codex plugin
-    // list` tracks the registered marketplace source, so a Guild-side staged
-    // swap of the cache mutates manager state behind Codex's back and the next
-    // `codex plugin add` reinstalls the old payload. A minted receipt also
-    // cannot know a native install's channel, so a self-update could silently
-    // re-clone the wrong ref. `install.sh --update` is coherent for BOTH
-    // populations: receipted installs re-render properly; host-native installs
-    // are detected and told the precise codex command for their registered
-    // source type (git → marketplace upgrade + plugin add; local → reinstall).
-    update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
-  },
-  bootstrap: {
-    // Codex has no hookSpecificOutput injection; bootstrap rides an instruction
-    // file (AGENTS.md) / the generated wrapper (ADR P0: Codex "plugin-or-skill").
-    context_injection: "instruction_file",
-    skill_autoload: false,
-    // Verified: Codex has no native skill dir (per-host-packaging flags skills unsupported).
-    prompt_transform: false,
-    // INFERRED
-    wrapper_injection: true
-    // The generated guild-run wrapper injects bootstrap.
-  },
-  commands: {
-    // Verified: Codex has no .md slash-command format; commands render as workflow descriptors.
-    slash_commands: false,
-    command_files: "none"
-  },
-  skills: { native_skills: false, skill_dir: null },
-  // Verified (per-host-packaging).
-  agents: { native_agents: false, agent_format: null },
-  // Verified (per-host-packaging flags agents unsupported).
-  injection: {
-    // No injection probe has EVER run on any host — the capability is unbuilt (S7
-    // landed the transport half only). A dispatch surface exists, so "target".
-    definition_injection: false,
-    definition_injection_support: "target",
-    skill_bundle_injection: false,
-    skill_bundle_injection_support: "target",
-    dynamic_registration: false,
-    dynamic_registration_support: "absent",
-    fallback: "prompt_text",
-    definition_injection_verified_by: null,
-    skill_bundle_injection_verified_by: null,
-    dynamic_registration_verified_by: null
-  },
-  hooks: {
-    // CORRECTED (wi-04 close-out, 2026-07-26): the old "no native
-    // Claude-equivalent hooks" claim was empirically false. Codex accepts a
-    // Claude-shaped hooks manifest and fires both events the generated
-    // codex-hooks.json registers — UserPromptSubmit has carried the prompt
-    // bridge since the package existed, and SessionStart now carries the
-    // update-check signal, LIVE-VERIFIED in a real codex session (the model
-    // quoted the injected line verbatim). Remaining events stay false until
-    // individually verified.
-    session_start: true,
-    user_prompt_submit: true,
-    // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0, isolated CODEX_HOME).
-    // A PreToolUse hook emitting the Claude-shaped
-    // {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny"}}
-    // BLOCKS the tool call:
-    //     hook: PreToolUse Blocked
-    //     ERROR codex_core::tools::router: error=Command blocked by PreToolUse hook: …
-    // and the model stops. CONTROL (same config, non-matching command) reached
-    // `hook: PreToolUse Completed` and executed — so the deny, not the sandbox,
-    // is causal. This retires the old INFERRED `false` (never verified).
-    //
-    // CAVEAT THAT DOES NOT BELONG IN THIS BOOLEAN, but governs how it may be
-    // consumed: codex gates hooks behind PERSISTED HOOK TRUST. With the same
-    // hooks.json but no trust, the hook SILENTLY never runs (no warning, tool
-    // executes). So "codex supports PreToolUse deny" (this row) must never be
-    // read as "enforcement is live on this box" — that needs a probe of actual
-    // execution (probeCodexPreToolUseEnforcement, src/domains/dispatch/backends/pane-adapter.ts),
-    // which is what the codex-pane bypass flag is gated on.
-    pre_tool_use: true,
-    post_tool_use: false,
-    stop: false,
-    pre_compact: false,
-    subagent_stop: false,
-    task_created: false,
-    task_completed: false,
-    teammate_idle: false,
-    session_end: false,
-    subagent_start: false,
-    tool_batch: false
-  },
-  permissions: {
-    // `deny` CONFIRMED ON-BOX (issue #94) — see hooks.pre_tool_use above: a
-    // PreToolUse hook decision of "deny" is honoured and blocks the call.
-    deny: true,
-    ask: true,
-    // Codex prompts for approval by default.
-    // STILL NULL, DELIBERATELY. Codex has a PreToolUse DENY layer but no
-    // PreToolUse ASK primitive (`permissionDecision:"ask"` is not an accepted
-    // codex decision). Guild's own enforcement already handles this: the
-    // manifest written by write-host-capability.ts carries
-    // `tool_support.pre_tool_use_ask: false` for every non-Claude-CLI host, and
-    // hooks/pre-tool-use.ts's HK-07 gate degrades ask -> file-bus
-    // approval_request + `deny`. VERIFIED end-to-end for codex in issue #94.
-    // Flipping this to "pre_tool_use" would re-enable an ask codex rejects.
-    ask_mode: null,
-    accept_edits_without_prompt: false,
-    // INFERRED
-    auto_approve_tools: false,
-    // INFERRED
-    bypass_prompts: true,
-    // Codex YOLO / --dangerously-bypass exists (AC19).
-    bypass_sandbox: true,
-    // INFERRED — YOLO bypasses the sandbox.
-    permission_prompt_layer: false,
-    // INFERRED
-    launch_modes: {
-      // INFERRED — only bypass_all has a well-known Codex flag today. ask/auto/
-      // accept_edits/read_only recipes are confirmed at L3; OMITTED here rather
-      // than guessed, so their absence reads as "degrade/record", not "supported".
-      // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0): the flag exists and
-      // takes effect. Note what it does NOT do — a PreToolUse hook deny still
-      // blocked the tool call under this flag, so the bypass suppresses codex's
-      // own approval/sandbox layer and leaves Guild's gate intact.
-      bypass_all: ["--dangerously-bypass-approvals-and-sandbox"]
-    }
-  },
-  dispatch: {
-    tmux_processes: true,
-    // Codex is a CLI process — tmux panes work.
-    plain_processes: true,
-    independent_agents: false,
-    // INFERRED — no native agent-team primitive.
-    subagents: false,
-    // INFERRED
-    inline: true
-  },
-  interaction: {
-    native_questions: false,
-    // INFERRED — no AskUserQuestion equivalent; use terminal/file-bus.
-    terminal_prompt: true,
-    file_bus_questions: true
-    // Guild file-bus approval works on any FS host.
-  },
-  sessions: {
-    continue: true,
-    // INFERRED — Codex has session continuation.
-    resume_by_id: true,
-    // INFERRED
-    fork: false
-    // INFERRED
-  },
-  structured_output: {
-    native_json: false,
-    // INFERRED — no guaranteed native JSON mode; use fenced-block + repair.
-    schema_validation: false,
-    // Guild-side validation (validateHandoffV2) instead.
-    repair_prompt: true
-    // Bounded repair prompt is the fallback (ADR §Result contracts).
-  },
-  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
-  tools: {
-    read: "native",
-    search: "native",
-    shell: "native",
-    edit: "native",
-    write: "native",
-    browser: "none",
-    // INFERRED — no native browser; record fallback (AC29).
-    web: "emulated",
-    // INFERRED
-    mcp: "native"
-    // Codex supports stdio MCP.
-  },
-  mcp: { stdio: true, http: false },
-  // Verified: Codex supports stdio MCP only (per-host-packaging flags HTTP unsupported).
-  models: {
-    // Codex model ids are host-specific and not pinned in this repo yet; null =
-    // "no Guild-mapped model at this tier" (settings models.tiers.codex is null today).
-    cheap: { model: null },
-    mid: { model: null },
-    powerful: { model: null }
-  }
-};
-var NO_HOOKS = {
-  session_start: false,
-  user_prompt_submit: false,
-  pre_tool_use: false,
-  post_tool_use: false,
-  stop: false,
-  pre_compact: false,
-  subagent_stop: false,
-  task_created: false,
-  task_completed: false,
-  teammate_idle: false,
-  session_end: false,
-  subagent_start: false,
-  tool_batch: false
-};
-var AGENTS_FILE_CAPABILITIES = {
-  schema_version: "guild.host_capabilities.v1",
-  host_kind: "agents-file",
-  family: "agents",
-  surface_kind: "file",
-  package: {
-    installable: false,
-    installability: "target",
-    manifest_format: "agents-file",
-    update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
-  },
-  bootstrap: {
-    context_injection: "instruction_file",
-    skill_autoload: false,
-    prompt_transform: false,
-    wrapper_injection: true
-  },
-  commands: { slash_commands: false, command_files: "none" },
-  skills: { native_skills: false, skill_dir: ".agents/skills/guild" },
-  agents: { native_agents: false, agent_format: null },
-  injection: {
-    // No dispatch surface ⇒ nothing to inject INTO. Structural, not pessimistic.
-    definition_injection: false,
-    definition_injection_support: "absent",
-    skill_bundle_injection: false,
-    skill_bundle_injection_support: "absent",
-    dynamic_registration: false,
-    dynamic_registration_support: "absent",
-    fallback: "none",
-    definition_injection_verified_by: null,
-    skill_bundle_injection_verified_by: null,
-    dynamic_registration_verified_by: null
-  },
-  hooks: NO_HOOKS,
-  permissions: {
-    deny: false,
-    ask: true,
-    ask_mode: null,
-    accept_edits_without_prompt: false,
-    auto_approve_tools: false,
-    bypass_prompts: false,
-    bypass_sandbox: false,
-    permission_prompt_layer: false,
-    launch_modes: {}
-  },
-  dispatch: {
-    tmux_processes: false,
-    plain_processes: false,
-    independent_agents: false,
-    subagents: false,
-    inline: false
-  },
-  interaction: {
-    native_questions: false,
-    terminal_prompt: false,
-    file_bus_questions: true
-  },
-  sessions: { continue: false, resume_by_id: false, fork: false },
-  structured_output: {
-    native_json: false,
-    schema_validation: false,
-    repair_prompt: true
-  },
-  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
-  tools: {
-    read: "native",
-    search: "native",
-    shell: "native",
-    edit: "native",
-    write: "native",
-    browser: "none",
-    web: "emulated",
-    mcp: "none"
-  },
-  mcp: { stdio: false, http: false },
-  models: {
-    cheap: { model: null },
-    mid: { model: null },
-    powerful: { model: null }
-  }
-};
-var REQUIRED_HOOK_EVENTS = Object.freeze([
-  "session_start",
-  "user_prompt_submit",
-  "pre_tool_use",
-  "post_tool_use",
-  "stop",
-  "pre_compact",
-  "subagent_stop",
-  "task_created",
-  "task_completed",
-  "teammate_idle",
-  "session_end",
-  "subagent_start",
-  "tool_batch"
-]);
-
-// src/domains/config/host-registry-schema.ts
-var HOST_IDS = Object.freeze([
-  // keep CLI/file (5)
-  "claude-code-cli",
-  "codex-cli",
-  "pi-cli",
-  "antigravity-cli",
-  "agents-file",
-  // keep-as-refuse (4) — RETAINED verbatim
-  "claude-code-app",
-  "claude-code-web",
-  "codex-app",
-  "claude-ai-connector",
-  // new CLI-with-binary (4) — verified_multi_host L0 ADR §2.1
-  "cursor",
-  "github-copilot",
-  "opencode",
-  "rovo-dev",
-  // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
-  // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
-  "kiro",
-  "qoder",
-  "trae",
-  // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
-  "gemini-cli",
-  "devin-desktop",
-  "factory-droid",
-  "qwen-code",
-  "cline",
-  "amp",
-  "goose",
-  "aider"
-]);
-var HOST_FAMILIES = Object.freeze([
-  "claude",
-  "codex",
-  "agents",
-  "pi",
-  "antigravity",
-  "cursor",
-  "copilot",
-  "opencode",
-  "rovo",
-  "kiro",
-  "qoder",
-  "trae",
-  "gemini",
-  "devin",
-  "factory",
-  "qwen",
-  "cline",
-  "amp",
-  "goose",
-  "aider"
-]);
-var AUTH_PROBES = Object.freeze([
-  "codex_stored_or_env",
-  "none",
-  "cursor_stored",
-  "gh_auth",
-  "opencode_stored_or_env",
-  "acli_stored"
-]);
-var CLAUDE_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "claude-code-cli",
-  family: "claude",
-  adapter_binding: "self",
-  surface_kind: "cli",
-  detection: { bin: "claude", requires_auth: false, auth_probe: "none" },
-  installability: "native",
-  result_adapter: false,
-  // Claude is the reference author host, not a cross reviewer for itself.
-  dispatch_selectable: true,
-  capabilities: CLAUDE_CAPABILITIES,
-  provenance: "verified"
-};
-var CODEX_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "codex-cli",
-  family: "codex",
-  adapter_binding: "self",
-  surface_kind: "cli",
-  detection: { bin: "codex", requires_auth: true, auth_probe: "codex_stored_or_env" },
-  // installability:"target" mirrors the P0 capability row (renderer exists, install unproven).
-  installability: "target",
-  result_adapter: true,
-  // The only selectable cross reviewer today (provider-detect codex-plugin/codex-cli).
-  dispatch_selectable: true,
-  capabilities: CODEX_CAPABILITIES,
-  provenance: "verified"
-  // columns verified from plugin facts; the embedded caps row carries its own INFERRED notes.
-};
-function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectable = surface_kind === "cli") {
-  return {
-    schema_version: "guild.host_capabilities.v1",
-    host_kind,
-    family,
-    // Must equal the registry entry's top-level surface_kind (cross-field invariant,
-    // enforced by validateHostRegistryEntry). `.agents` is a file surface, not cli.
-    surface_kind,
-    package: {
-      installable: false,
-      installability: "target",
-      manifest_format: `${host_kind}-package`,
-      // AC-7 by surface: cli = Guild-owned wrapper packages → guild-run
-      // self-update; file = AGENTS-file packages → reinstall command (notify +
-      // one command, no daemon); app = refused install surfaces → no check, no
-      // apply (degrades to notify-only prose; the recorded loss IS this row).
-      update: surface_kind === "cli" ? { check: "receipt", apply: "self_update", command: UPDATE_COMMANDS.self_update, auto_capable: false } : surface_kind === "file" ? { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false } : { check: "none", apply: "none", command: null, auto_capable: false }
-    },
-    bootstrap: {
-      context_injection: "instruction_file",
-      skill_autoload: false,
-      prompt_transform: false,
-      wrapper_injection: true
-    },
-    commands: { slash_commands: false, command_files: "none" },
-    skills: { native_skills: false, skill_dir: null },
-    agents: { native_agents: false, agent_format: null },
-    // cap-loc-D11 — injection facts derived STRUCTURALLY from the surface kind.
-    // A `cli` surface has somewhere to dispatch a lane, so injection is an
-    // unproven TARGET. An `app` or `file` surface has no pane to dispatch into
-    // (see the AGENTS_FILE / kiro / qoder / trae rows: `dispatch_selectable:
-    // false`), so there is nothing to inject INTO — `absent`, and nothing to
-    // degrade to either. That is a structural fact, not pessimism.
-    //
-    // NO ROW STARTS `verified`: injection is unbuilt, so no probe of it has ever
-    // run on any host. A row flips only on a real probe receipt (E3 / cap-loc-D12).
-    injection: dispatch_selectable ? {
-      definition_injection: false,
-      definition_injection_support: "target",
-      skill_bundle_injection: false,
-      skill_bundle_injection_support: "target",
-      dynamic_registration: false,
-      dynamic_registration_support: "absent",
-      fallback: "prompt_text",
-      definition_injection_verified_by: null,
-      skill_bundle_injection_verified_by: null,
-      dynamic_registration_verified_by: null
-    } : {
-      definition_injection: false,
-      definition_injection_support: "absent",
-      skill_bundle_injection: false,
-      skill_bundle_injection_support: "absent",
-      dynamic_registration: false,
-      dynamic_registration_support: "absent",
-      fallback: "none",
-      definition_injection_verified_by: null,
-      skill_bundle_injection_verified_by: null,
-      dynamic_registration_verified_by: null
-    },
-    hooks: {
-      session_start: false,
-      user_prompt_submit: false,
-      pre_tool_use: false,
-      post_tool_use: false,
-      stop: false,
-      pre_compact: false,
-      subagent_stop: false,
-      task_created: false,
-      task_completed: false,
-      teammate_idle: false,
-      session_end: false,
-      subagent_start: false,
-      tool_batch: false
-    },
-    permissions: {
-      deny: false,
-      ask: true,
-      ask_mode: null,
-      accept_edits_without_prompt: false,
-      auto_approve_tools: false,
-      bypass_prompts: false,
-      bypass_sandbox: false,
-      permission_prompt_layer: false,
-      launch_modes: {}
-    },
-    dispatch: {
-      tmux_processes: true,
-      plain_processes: true,
-      independent_agents: false,
-      subagents: false,
-      inline: true
-    },
-    interaction: { native_questions: false, terminal_prompt: true, file_bus_questions: true },
-    sessions: { continue: false, resume_by_id: false, fork: false },
-    structured_output: { native_json: false, schema_validation: false, repair_prompt: true },
-    artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
-    tools: {
-      read: "native",
-      search: "native",
-      shell: "native",
-      edit: "native",
-      write: "native",
-      browser: "none",
-      web: "emulated",
-      mcp: "none"
-    },
-    mcp: { stdio: false, http: false },
-    models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
-  };
-}
-var AGENTS_FILE_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "agents-file",
-  family: "agents",
-  // "self": agents-file is the universal AGENTS.md adapter/renderer ITSELF (the IDE rows
-  // dereference it via adapter_binding: "agents-file"; this row is the target of that binding).
-  adapter_binding: "self",
-  // `agents-file` is the universal AGENTS.md package target — a FILE surface, not a CLI.
-  surface_kind: "file",
-  detection: { bin: null, requires_auth: false, auth_probe: "none" },
-  installability: "target",
-  result_adapter: false,
-  // INFERRED — no cross-review adapter; verify at live-host availability.
-  // FLIPPED from `true` (gap-audit C-agents-file), applying the SAME G4b
-  // host-reachability rule that flipped kiro/qoder/trae — see KIRO_ENTRY's comment.
-  // The prior value was annotated INFERRED with the rationale "a host consuming
-  // AGENTS.md can run a lane". That is a true statement about the CLASS of consuming
-  // hosts, but `dispatch_selectable` is read per-ROW as "a lane can be dispatched into
-  // THIS row", and under that reading it is false by construction:
-  //   - `agents-file` is not a member of the `HostKind` union (host-types.ts), so no
-  //     TeamBackend/pane path can name it;
-  //   - the generic pane adapter requires `surface_kind:"cli"` (pane-adapter.ts), and
-  //     this row is `surface_kind:"file"` — no PaneAdapter exists or can exist;
-  //   - guild-run-wrapper.ts takes a `HostKind`, so it cannot wrap this row either;
-  //   - decisively, THIS ROW'S OWN ADAPTER refuses: createAgentsFileAdapter().dispatch()
-  //     returns `status:"degraded"`, `command:null`, "agents-file is an instruction
-  //     package target, not a process launcher".
-  // The G4b lane carved this row out as a documented exception rather than flipping it.
-  // That carve-out is superseded here because the field has REAL per-row consumers that
-  // read it as selectability: config-cli.ts builds the operator-pinnable host set from
-  // `dispatch_selectable === true`, and role-model-schema.ts picks the host/advisory
-  // substrate from `installability !== "none" && dispatch_selectable`. With `true` and
-  // `installability:"target"`, Guild could select `agents-file` as a run's host substrate
-  // and then dispatch into an adapter that returns `command: null`. A concrete
-  // AGENTS.md-consuming host carries its OWN row (kiro/qoder/trae dereference this one);
-  // this row is the render TARGET, never a dispatch destination.
-  dispatch_selectable: false,
-  capabilities: AGENTS_FILE_CAPABILITIES,
-  // file surface — matches top-level surface_kind.
-  provenance: "inferred"
-};
-var PI_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "pi-cli",
-  family: "pi",
-  adapter_binding: "self",
-  surface_kind: "cli",
-  detection: { bin: "pi", requires_auth: false, auth_probe: "none" },
-  // VERIFIED on-host 2026-06-16: `pi` 0.79.3 at /opt/homebrew/bin/pi.
-  installability: "target",
-  // VERIFIED-as-target: CLI present; Guild-package install into pi unproven.
-  result_adapter: false,
-  // VERIFIED: no Guild cross-review adapter ships for pi (detect-only, provider-detect.ts:206).
-  dispatch_selectable: true,
-  // VERIFIED: pi is a CLI process a lane can run on.
-  capabilities: {
-    ...inferredCaps("pi-cli", "pi"),
-    // VERIFIED on-host (pi --help, 0.79.3):
-    sessions: { continue: true, resume_by_id: true, fork: true },
-    // --continue/-c, --resume/-r + --session-id, --fork
-    structured_output: { native_json: true, schema_validation: false, repair_prompt: true },
-    // --mode json
-    permissions: {
-      ...inferredCaps("pi-cli", "pi").permissions,
-      // G4b: carries forward the Phase-1 hand-authored host-capabilities-schema.ts
-      // PI_CAPABILITIES.permissions.deny value (a field the inferredCaps() default
-      // left false) — pi's --tools allowlist lets an invocation deny specific tools,
-      // so `deny:true` is the correct capability. Recorded here (not just in the
-      // now-superseded PI_CAPABILITIES row) so the registry stays the single source.
-      deny: true
-    }
-  },
-  provenance: "verified"
-  // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
-};
-var ANTIGRAVITY_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "antigravity-cli",
-  family: "antigravity",
-  adapter_binding: "self",
-  surface_kind: "cli",
-  // VERIFIED on-host 2026-06-16: the CLI is `agy` 1.0.8 (~/.local/bin/agy) — NOT `antigravity`. Detection bin corrected.
-  detection: { bin: "agy", requires_auth: false, auth_probe: "none" },
-  installability: "target",
-  // VERIFIED-as-target: CLI present; Guild-package install unproven.
-  result_adapter: false,
-  // VERIFIED: no Guild cross-review adapter ships for antigravity (detect-only, provider-detect.ts:207).
-  dispatch_selectable: true,
-  // VERIFIED: agy is a CLI process a lane can run on.
-  capabilities: {
-    ...inferredCaps("antigravity-cli", "antigravity"),
-    // VERIFIED on-host (agy --help, 1.0.8):
-    sessions: { continue: true, resume_by_id: true, fork: false },
-    // --continue/-c, --conversation <id>; no fork flag
-    permissions: {
-      ...inferredCaps("antigravity-cli", "antigravity").permissions,
-      bypass_prompts: true,
-      // --dangerously-skip-permissions auto-approves all tool-permission prompts (agy also has a separate --sandbox restrict toggle)
-      launch_modes: { bypass_all: ["--dangerously-skip-permissions"] },
-      // G4b: carries forward two Phase-1 hand-authored host-capabilities-schema.ts
-      // ANTIGRAVITY_CAPABILITIES fields the inferredCaps() default did not set —
-      // `deny` (agy can refuse a tool) and `bypass_sandbox` (the same
-      // --dangerously-skip-permissions flag that sets bypass_prompts above also lifts
-      // the sandbox restriction agy's separate --sandbox toggle would otherwise apply).
-      // Recorded here so the registry — not a second hand-authored row — is the one
-      // source of truth (closes the "two diverged capability truths" audit finding).
-      deny: true,
-      bypass_sandbox: true
-    }
-  },
-  provenance: "verified"
-  // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
-};
-var CLAUDE_APP_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "claude-code-app",
-  family: "claude",
-  adapter_binding: "self",
-  surface_kind: "app",
-  detection: { bin: null, requires_auth: false, auth_probe: "none" },
-  installability: "none",
-  result_adapter: false,
-  dispatch_selectable: false,
-  capabilities: inferredCaps("claude-code-app", "claude", "app"),
-  provenance: "inferred"
-};
-var CLAUDE_WEB_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "claude-code-web",
-  family: "claude",
-  adapter_binding: "self",
-  surface_kind: "app",
-  detection: { bin: null, requires_auth: false, auth_probe: "none" },
-  installability: "none",
-  result_adapter: false,
-  dispatch_selectable: false,
-  capabilities: inferredCaps("claude-code-web", "claude", "app"),
-  provenance: "inferred"
-};
-var CODEX_APP_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "codex-app",
-  family: "codex",
-  adapter_binding: "self",
-  surface_kind: "app",
-  detection: { bin: null, requires_auth: false, auth_probe: "none" },
-  installability: "none",
-  result_adapter: false,
-  dispatch_selectable: false,
-  capabilities: inferredCaps("codex-app", "codex", "app"),
-  provenance: "inferred"
-};
-var CLAUDE_AI_CONNECTOR_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "claude-ai-connector",
-  family: "claude",
-  adapter_binding: "self",
-  surface_kind: "app",
-  detection: { bin: null, requires_auth: false, auth_probe: "none" },
-  installability: "none",
-  result_adapter: false,
-  dispatch_selectable: false,
-  capabilities: inferredCaps("claude-ai-connector", "claude", "app"),
-  provenance: "inferred"
-};
-var CURSOR_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "cursor",
-  family: "cursor",
-  adapter_binding: "self",
-  surface_kind: "cli",
-  detection: { bin: "cursor-agent", requires_auth: true, auth_probe: "cursor_stored", subcommand: null, marker: null },
-  installability: "target",
-  result_adapter: false,
-  dispatch_selectable: true,
-  capabilities: inferredCaps("cursor", "cursor", "cli"),
-  // STAYS inferred (issue #110): detection bin + `-p` flag shape + requires_auth
-  // were live-checked 2026-07-30, but no authenticated completion has run —
-  // partial verification does not flip the row.
-  provenance: "inferred"
-};
-var GITHUB_COPILOT_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "github-copilot",
-  family: "copilot",
-  adapter_binding: "self",
-  surface_kind: "cli",
-  // capability is a subcommand of the shared `gh` bin (`gh copilot`).
-  detection: { bin: "gh", requires_auth: true, auth_probe: "gh_auth", subcommand: "copilot", marker: null },
-  installability: "target",
-  result_adapter: false,
-  dispatch_selectable: true,
-  capabilities: inferredCaps("github-copilot", "copilot", "cli"),
-  // Columns + detection live-checked 2026-07-30 (issue #104/#110): `gh copilot -p`
-  // real completion end to end through guild-run; per-host receipt + live
-  // self-update swap. Capability RUNGS stay INFERRED (adapter-fallback-ladders
-  // INFERRED_HOSTS) until all cells are live-verified.
-  provenance: "verified"
-};
-var OPENCODE_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "opencode",
-  family: "opencode",
-  adapter_binding: "self",
-  surface_kind: "cli",
-  detection: { bin: "opencode", requires_auth: true, auth_probe: "opencode_stored_or_env", subcommand: null, marker: null },
-  installability: "target",
-  result_adapter: false,
-  dispatch_selectable: true,
-  capabilities: inferredCaps("opencode", "opencode", "cli"),
-  // Columns + detection live-checked 2026-07-30 (issue #104/#110): real completion
-  // via `opencode run` (the `-p` shape was refuted and corrected, PR #109);
-  // per-host receipt + live self-update swap. Capability RUNGS stay INFERRED
-  // (adapter-fallback-ladders INFERRED_HOSTS) until all cells are live-verified.
-  provenance: "verified"
-};
-var ROVO_DEV_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "rovo-dev",
-  family: "rovo",
-  adapter_binding: "self",
-  surface_kind: "cli",
-  // capability is a subcommand of the shared `acli` bin (`acli rovodev`).
-  detection: { bin: "acli", requires_auth: true, auth_probe: "acli_stored", subcommand: "rovodev", marker: null },
-  installability: "target",
-  result_adapter: false,
-  dispatch_selectable: true,
-  capabilities: inferredCaps("rovo-dev", "rovo", "cli"),
-  provenance: "inferred"
-};
-var KIRO_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "kiro",
-  family: "kiro",
-  // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
-  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
-  adapter_binding: "agents-file",
-  surface_kind: "file",
-  detection: {
-    bin: null,
-    requires_auth: false,
-    auth_probe: "none",
-    subcommand: null,
-    marker: { config_dir: ".kiro", scope: "project", agents_placement: "AGENTS.md" }
-  },
-  installability: "target",
-  result_adapter: false,
-  // G4b (host-reachability audit): FLIPPED from true — an agents-file surface is a
-  // FILE the host reads (root AGENTS.md), never a pane a lane can be dispatched into.
-  // `dispatch_selectable:true` was a lie: no HostKind member, no PaneAdapter, no
-  // legacy hand-authored HOST_CAPABILITY_ROWS row ever backed it (confirmed
-  // unreachable through EVERY dispatch surface; the registry-DERIVED map now carries
-  // a row per registry id, but a capability row is not a dispatch surface). The
-  // honest column for a pane-less file surface is false.
-  dispatch_selectable: false,
-  capabilities: inferredCaps("kiro", "kiro", "file"),
-  provenance: "inferred"
-};
-var QODER_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "qoder",
-  family: "qoder",
-  // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
-  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
-  adapter_binding: "agents-file",
-  surface_kind: "file",
-  detection: {
-    bin: null,
-    requires_auth: false,
-    auth_probe: "none",
-    subcommand: null,
-    marker: { config_dir: ".qoder", scope: "project", agents_placement: "AGENTS.md" }
-  },
-  installability: "target",
-  result_adapter: false,
-  // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
-  // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
-  dispatch_selectable: false,
-  capabilities: inferredCaps("qoder", "qoder", "file"),
-  provenance: "inferred"
-};
-var TRAE_ENTRY = {
-  schema_version: "guild.host_registry.v1",
-  host_id: "trae",
-  family: "trae",
-  // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
-  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
-  adapter_binding: "agents-file",
-  surface_kind: "file",
-  detection: {
-    bin: null,
-    requires_auth: false,
-    auth_probe: "none",
-    subcommand: null,
-    marker: { config_dir: ".trae", scope: "project", agents_placement: "AGENTS.md" }
-  },
-  installability: "target",
-  result_adapter: false,
-  // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
-  // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
-  dispatch_selectable: false,
-  capabilities: inferredCaps("trae", "trae", "file"),
-  provenance: "inferred"
-};
-function hostRow3_4(host_id, family, surface_kind, bin, marker) {
-  const dispatch_selectable = surface_kind === "cli";
-  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
-  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
-  return {
-    schema_version: "guild.host_registry.v1",
-    host_id,
-    family,
-    adapter_binding: "self",
-    surface_kind,
-    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
-    installability: "target",
-    result_adapter: false,
-    dispatch_selectable,
-    capabilities,
-    provenance: "inferred"
-  };
-}
-var GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
-var DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
-var FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
-var QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
-var CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
-var AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
-var GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
-var AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
-var HOST_REGISTRY_ROWS = deepFreeze({
-  "claude-code-cli": CLAUDE_ENTRY,
-  "codex-cli": CODEX_ENTRY,
-  "pi-cli": PI_ENTRY,
-  "antigravity-cli": ANTIGRAVITY_ENTRY,
-  "agents-file": AGENTS_FILE_ENTRY,
-  "claude-code-app": CLAUDE_APP_ENTRY,
-  "claude-code-web": CLAUDE_WEB_ENTRY,
-  "codex-app": CODEX_APP_ENTRY,
-  "claude-ai-connector": CLAUDE_AI_CONNECTOR_ENTRY,
-  cursor: CURSOR_ENTRY,
-  "github-copilot": GITHUB_COPILOT_ENTRY,
-  opencode: OPENCODE_ENTRY,
-  "rovo-dev": ROVO_DEV_ENTRY,
-  kiro: KIRO_ENTRY,
-  qoder: QODER_ENTRY,
-  trae: TRAE_ENTRY,
-  "gemini-cli": GEMINI_CLI_ENTRY,
-  "devin-desktop": DEVIN_DESKTOP_ENTRY,
-  "factory-droid": FACTORY_DROID_ENTRY,
-  "qwen-code": QWEN_CODE_ENTRY,
-  cline: CLINE_ENTRY,
-  amp: AMP_ENTRY,
-  goose: GOOSE_ENTRY,
-  aider: AIDER_ENTRY
-});
-var HOST_ID_SET = new Set(HOST_IDS);
-var FAMILY_SET = new Set(HOST_FAMILIES);
-var AUTH_PROBE_SET = new Set(AUTH_PROBES);
-
-// src/domains/config/host-id-namespace.ts
-var HOST_ID_SET2 = new Set(HOST_IDS);
-
-// src/domains/config/adapter-fallback-ladders.ts
-var RUNGS = Object.freeze(["native", "wrapped", "bridged", "emulated", "degraded"]);
-var ADAPTER_SURFACES = Object.freeze(["interaction", "session", "semantic_tool", "browser"]);
-var INFERRED_HOSTS = sealSet([
-  "agents-file",
-  "pi-cli",
-  "antigravity-cli",
-  "claude-code-app",
-  "claude-code-web",
-  "codex-app",
-  "claude-ai-connector",
-  // verified-multi-host new hosts — off-box target rows, no live-host verification yet.
-  "cursor",
-  "github-copilot",
-  "opencode",
-  "rovo-dev",
-  "kiro",
-  "qoder",
-  "trae",
-  // added in 3.4.0 (rungs not yet live-verified).
-  "gemini-cli",
-  "devin-desktop",
-  "factory-droid",
-  "qwen-code",
-  "cline",
-  "amp",
-  "goose",
-  "aider"
-], "INFERRED_HOSTS");
-var RUNG_SET = new Set(RUNGS);
-var SURFACE_SET = new Set(ADAPTER_SURFACES);
-
-// src/domains/config/host-profiles-validate.ts
-var KNOWN_HOST_IDS = new Set(HOST_IDS);
-var VALID_HOST_PROFILE_ENTRY_KEYS = sealSet(["models", "enabled"], "VALID_HOST_PROFILE_ENTRY_KEYS");
-var VALID_HOST_PROFILE_MODEL_KEYS = sealSet(["cheap", "mid", "powerful"], "VALID_HOST_PROFILE_MODEL_KEYS");
-
-// src/domains/config/host-registry.ts
-function deriveCapabilityRow(row) {
-  return row.capabilities;
-}
-var DERIVED_HOST_CAPABILITY_ROWS = (() => {
-  const out = {};
-  for (const id of HOST_IDS) {
-    out[id] = deriveCapabilityRow(HOST_REGISTRY_ROWS[id]);
-  }
-  out["claude"] = out["claude-code-cli"];
-  out["codex"] = out["codex-cli"];
-  out["pi"] = out["pi-cli"];
-  out["antigravity"] = out["antigravity-cli"];
-  out["antigravity-2"] = out["antigravity-cli"];
-  return out;
-})();
-var FAMILY_TO_ROW = (() => {
-  const out = {};
-  for (const id of HOST_IDS) {
-    const row = HOST_REGISTRY_ROWS[id];
-    const existing = out[row.family];
-    if (!existing || !existing.result_adapter && row.result_adapter) {
-      out[row.family] = row;
-    }
-  }
-  return out;
-})();
-function resultAdapterForFamily(family) {
-  return FAMILY_TO_ROW[family]?.result_adapter ?? false;
-}
-
-// src/domains/config/host-adapter-contract.ts
-var HOST_ADAPTER_OPERATIONS = Object.freeze([
-  "capabilities",
-  "bootstrap",
-  "preflight",
-  "dispatch",
-  "collect",
-  "renderCommandSurface",
-  "renderPackage",
-  "renderPermissionDecision",
-  "resolveModelParams",
-  "memory"
-]);
-
-// src/domains/state/io/env.ts
-function processEnv() {
-  return process.env;
-}
-function envVar(name) {
-  return process.env[name];
-}
 
 // src/domains/state/storage/guild-discovery.ts
 var fs5 = __toESM(require("node:fs"));
@@ -6795,8 +5810,1399 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 var path15 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path15.join("lineage", "logical-run.json");
 
+// src/domains/state/storage/ensure-storage-layout.ts
+var fs12 = __toESM(require("node:fs"));
+var path16 = __toESM(require("node:path"));
+var CURRENT_LAYOUT_VERSION = 3;
+function markerPath(root) {
+  return path16.join(root, ".guild", "storage-layout.json");
+}
+function detectLayout(cwd = process.cwd()) {
+  const root = resolveGuildRoot(cwd);
+  const marker = markerPath(root);
+  if (!fs12.existsSync(path16.join(root, ".guild"))) {
+    return { state: "absent", version: null, root, marker };
+  }
+  let version = null;
+  try {
+    const parsed = JSON.parse(fs12.readFileSync(marker, "utf8"));
+    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
+  } catch {
+    version = null;
+  }
+  if (version === null) return { state: "unmarked", version, root, marker };
+  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
+  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
+}
+var upgradeChunk = null;
+function upgradeChain() {
+  if (upgradeChunk === null) {
+    const candidates = [
+      path16.join(__dirname, "upgrade-chain.js"),
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path16.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain")
+    ];
+    const spec = candidates.find((c) => fs12.existsSync(c) || fs12.existsSync(`${c}.ts`)) ?? candidates[1];
+    upgradeChunk = require(spec);
+  }
+  return upgradeChunk;
+}
+function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
+  const status = detectLayout(cwd);
+  if (status.state === "current" && opts.recheck !== true) return status;
+  if (status.state === "future") {
+    throw new Error(
+      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
+    );
+  }
+  if (status.state === "absent" || opts.detectOnly === true) return status;
+  const chain = upgradeChain();
+  const result = chain.runLayoutUpgrade({
+    root: status.root,
+    fromVersion: status.version,
+    toVersion: CURRENT_LAYOUT_VERSION,
+    dryRun: opts.dryRun === true,
+    fresh: opts.recheck === true,
+    confirmed: opts.confirm ?? []
+  });
+  const after = detectLayout(cwd);
+  return { ...after, upgrade: result };
+}
+
+// src/domains/state/storage/init-scaffold-manifest.ts
+var STANDARD_ROOT_FLOOR = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/guild.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.root.v1",
+    description: "Guild root identity and kind (workspace or project)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/init/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/wiki/index.md`,
+    kind: "file",
+    source: "template",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.wiki_index.v1",
+    lazy: true,
+    description: "Wiki entrypoint; user-authored knowledge accretes here."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
+  },
+  {
+    path: `${GUILD_DIR_NAME}/config/project.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/settings.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.settings.v2",
+    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Human-gated knowledge promotion candidates."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/summaries/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Durable summarized memory promoted from runs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/lessons/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Reusable lessons promoted from reflections and run analysis."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/active/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Active initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Archived initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.initiatives_registry.v1",
+    lazy: true,
+    description: "Initiative registry for this Guild root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/runs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Run records and replay evidence."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.teams_registry.v1",
+    lazy: true,
+    description: "Reusable team composition registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared reports not yet promoted to wiki/memory."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared audit outputs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared handoff artifacts."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Generated artifacts reviewed for sharing."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Workspace relationship files; inert for standalone projects."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/tools/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/programs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
+  }
+]);
+var WORKSPACE_EXTRAS = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/config/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace.v1",
+    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace_root.v1",
+    description: "Human-readable workspace root descriptor."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_children.v1",
+    lazy: true,
+    description: "Workspace child project registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_relationships.v1",
+    lazy: true,
+    description: "Cross-project relationship and release-coupling registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Cross-project coordination knowledge (workspace-only)."
+  }
+]);
+var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
+var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
+var repairRequired = Object.freeze(
+  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
+);
+
 // src/domains/state/storage/durable-once.ts
 var MAX_RECORD_BYTES = 1 << 20;
+
+// src/domains/config/capability/candidate-surface.ts
+var fs15 = __toESM(require("fs"));
+var path20 = __toESM(require("path"));
+var import_util4 = require("util");
+
+// src/domains/config/capability/project-capability-profile.ts
+var import_util3 = require("util");
+
+// src/domains/config/host-capabilities-schema.ts
+var UPDATE_COMMANDS = {
+  marketplace_cli: "claude plugin marketplace update guild && claude plugin update guild@guild",
+  self_update: "guild-run update",
+  reinstall_command: "curl -fsSL https://guildstack.dev/install.sh | bash -s -- --update"
+};
+var INJECTION_SUPPORT = Object.freeze(["verified", "target", "absent"]);
+var INJECTION_SUPPORT_SET = new Set(INJECTION_SUPPORT);
+var CLAUDE_CAPABILITIES = {
+  schema_version: "guild.host_capabilities.v1",
+  host_kind: "claude",
+  family: "claude",
+  surface_kind: "cli",
+  package: {
+    installable: true,
+    installability: "verified",
+    manifest_format: "claude-plugin",
+    update: { check: "marketplace_clone", apply: "marketplace_cli", command: UPDATE_COMMANDS.marketplace_cli, auto_capable: true }
+  },
+  bootstrap: {
+    context_injection: "hookSpecificOutput.additionalContext",
+    skill_autoload: true,
+    prompt_transform: false,
+    wrapper_injection: true
+  },
+  commands: { slash_commands: true, command_files: "markdown" },
+  skills: { native_skills: true, skill_dir: ".claude/skills" },
+  agents: { native_agents: true, agent_format: "claude-md" },
+  injection: {
+    // No injection probe has EVER run on any host — the capability is unbuilt (S7
+    // landed the transport half only). A dispatch surface exists, so "target".
+    definition_injection: false,
+    definition_injection_support: "target",
+    skill_bundle_injection: false,
+    skill_bundle_injection_support: "target",
+    dynamic_registration: false,
+    dynamic_registration_support: "target",
+    fallback: "prompt_text",
+    definition_injection_verified_by: null,
+    skill_bundle_injection_verified_by: null,
+    dynamic_registration_verified_by: null
+  },
+  hooks: {
+    // All ten events are bound in the live hooks/hooks.json (verified).
+    session_start: true,
+    user_prompt_submit: true,
+    pre_tool_use: true,
+    post_tool_use: true,
+    stop: true,
+    pre_compact: true,
+    subagent_stop: true,
+    task_created: true,
+    task_completed: true,
+    teammate_idle: true,
+    // Documented Claude Code events. Guild registers a handler for each when the
+    // package that owns its behaviour lands; the host emitting it is the fact here.
+    session_end: true,
+    subagent_start: true,
+    tool_batch: false
+  },
+  permissions: {
+    deny: true,
+    ask: true,
+    ask_mode: "pre_tool_use",
+    accept_edits_without_prompt: true,
+    auto_approve_tools: true,
+    bypass_prompts: true,
+    bypass_sandbox: false,
+    permission_prompt_layer: true,
+    launch_modes: {
+      read_only: ["--tools", "Read,Grep,Glob"],
+      ask: ["--permission-mode", "default"],
+      accept_edits: ["--permission-mode", "acceptEdits"],
+      auto: ["--permission-mode", "auto"],
+      bypass_all: ["--permission-mode", "bypassPermissions"]
+    }
+  },
+  dispatch: {
+    tmux_processes: true,
+    plain_processes: true,
+    independent_agents: true,
+    subagents: true,
+    inline: true
+  },
+  interaction: {
+    native_questions: true,
+    terminal_prompt: true,
+    file_bus_questions: true
+  },
+  sessions: { continue: true, resume_by_id: true, fork: true },
+  structured_output: {
+    native_json: true,
+    schema_validation: true,
+    repair_prompt: true
+  },
+  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+  tools: {
+    read: "native",
+    search: "native",
+    shell: "native",
+    edit: "native",
+    write: "native",
+    browser: "bridge",
+    web: "native",
+    mcp: "native"
+  },
+  mcp: { stdio: true, http: false },
+  models: {
+    cheap: { model: "haiku" },
+    mid: { model: "sonnet" },
+    powerful: { model: "opus" }
+  }
+};
+var CODEX_CAPABILITIES = {
+  schema_version: "guild.host_capabilities.v1",
+  host_kind: "codex",
+  family: "codex",
+  surface_kind: "cli",
+  // installable:false is the honest MACHINE state — the Codex renderer exists but
+  // per-host-packaging.ts marks it DORMANT; a non-Claude render must not be treated
+  // as installable until proven. installability:"target" records that the renderer
+  // exists; both flip to verified/true at SC-3 (real Codex install + bootstrap).
+  package: {
+    installable: false,
+    installability: "target",
+    manifest_format: "codex-plugin",
+    // NOT self_update (operator decision, initiative cross-host-release-
+    // distribution, 2026-07-26). Codex OWNS the installed cache: `codex plugin
+    // list` tracks the registered marketplace source, so a Guild-side staged
+    // swap of the cache mutates manager state behind Codex's back and the next
+    // `codex plugin add` reinstalls the old payload. A minted receipt also
+    // cannot know a native install's channel, so a self-update could silently
+    // re-clone the wrong ref. `install.sh --update` is coherent for BOTH
+    // populations: receipted installs re-render properly; host-native installs
+    // are detected and told the precise codex command for their registered
+    // source type (git → marketplace upgrade + plugin add; local → reinstall).
+    update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
+  },
+  bootstrap: {
+    // Codex has no hookSpecificOutput injection; bootstrap rides an instruction
+    // file (AGENTS.md) / the generated wrapper (ADR P0: Codex "plugin-or-skill").
+    context_injection: "instruction_file",
+    skill_autoload: false,
+    // Verified: Codex has no native skill dir (per-host-packaging flags skills unsupported).
+    prompt_transform: false,
+    // INFERRED
+    wrapper_injection: true
+    // The generated guild-run wrapper injects bootstrap.
+  },
+  commands: {
+    // Verified: Codex has no .md slash-command format; commands render as workflow descriptors.
+    slash_commands: false,
+    command_files: "none"
+  },
+  skills: { native_skills: false, skill_dir: null },
+  // Verified (per-host-packaging).
+  agents: { native_agents: false, agent_format: null },
+  // Verified (per-host-packaging flags agents unsupported).
+  injection: {
+    // No injection probe has EVER run on any host — the capability is unbuilt (S7
+    // landed the transport half only). A dispatch surface exists, so "target".
+    definition_injection: false,
+    definition_injection_support: "target",
+    skill_bundle_injection: false,
+    skill_bundle_injection_support: "target",
+    dynamic_registration: false,
+    dynamic_registration_support: "absent",
+    fallback: "prompt_text",
+    definition_injection_verified_by: null,
+    skill_bundle_injection_verified_by: null,
+    dynamic_registration_verified_by: null
+  },
+  hooks: {
+    // CORRECTED (wi-04 close-out, 2026-07-26): the old "no native
+    // Claude-equivalent hooks" claim was empirically false. Codex accepts a
+    // Claude-shaped hooks manifest and fires both events the generated
+    // codex-hooks.json registers — UserPromptSubmit has carried the prompt
+    // bridge since the package existed, and SessionStart now carries the
+    // update-check signal, LIVE-VERIFIED in a real codex session (the model
+    // quoted the injected line verbatim). Remaining events stay false until
+    // individually verified.
+    session_start: true,
+    user_prompt_submit: true,
+    // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0, isolated CODEX_HOME).
+    // A PreToolUse hook emitting the Claude-shaped
+    // {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny"}}
+    // BLOCKS the tool call:
+    //     hook: PreToolUse Blocked
+    //     ERROR codex_core::tools::router: error=Command blocked by PreToolUse hook: …
+    // and the model stops. CONTROL (same config, non-matching command) reached
+    // `hook: PreToolUse Completed` and executed — so the deny, not the sandbox,
+    // is causal. This retires the old INFERRED `false` (never verified).
+    //
+    // CAVEAT THAT DOES NOT BELONG IN THIS BOOLEAN, but governs how it may be
+    // consumed: codex gates hooks behind PERSISTED HOOK TRUST. With the same
+    // hooks.json but no trust, the hook SILENTLY never runs (no warning, tool
+    // executes). So "codex supports PreToolUse deny" (this row) must never be
+    // read as "enforcement is live on this box" — that needs a probe of actual
+    // execution (probeCodexPreToolUseEnforcement, src/domains/dispatch/backends/pane-adapter.ts),
+    // which is what the codex-pane bypass flag is gated on.
+    pre_tool_use: true,
+    post_tool_use: false,
+    stop: false,
+    pre_compact: false,
+    subagent_stop: false,
+    task_created: false,
+    task_completed: false,
+    teammate_idle: false,
+    session_end: false,
+    subagent_start: false,
+    tool_batch: false
+  },
+  permissions: {
+    // `deny` CONFIRMED ON-BOX (issue #94) — see hooks.pre_tool_use above: a
+    // PreToolUse hook decision of "deny" is honoured and blocks the call.
+    deny: true,
+    ask: true,
+    // Codex prompts for approval by default.
+    // STILL NULL, DELIBERATELY. Codex has a PreToolUse DENY layer but no
+    // PreToolUse ASK primitive (`permissionDecision:"ask"` is not an accepted
+    // codex decision). Guild's own enforcement already handles this: the
+    // manifest written by write-host-capability.ts carries
+    // `tool_support.pre_tool_use_ask: false` for every non-Claude-CLI host, and
+    // hooks/pre-tool-use.ts's HK-07 gate degrades ask -> file-bus
+    // approval_request + `deny`. VERIFIED end-to-end for codex in issue #94.
+    // Flipping this to "pre_tool_use" would re-enable an ask codex rejects.
+    ask_mode: null,
+    accept_edits_without_prompt: false,
+    // INFERRED
+    auto_approve_tools: false,
+    // INFERRED
+    bypass_prompts: true,
+    // Codex YOLO / --dangerously-bypass exists (AC19).
+    bypass_sandbox: true,
+    // INFERRED — YOLO bypasses the sandbox.
+    permission_prompt_layer: false,
+    // INFERRED
+    launch_modes: {
+      // INFERRED — only bypass_all has a well-known Codex flag today. ask/auto/
+      // accept_edits/read_only recipes are confirmed at L3; OMITTED here rather
+      // than guessed, so their absence reads as "degrade/record", not "supported".
+      // CONFIRMED ON-BOX (issue #94, codex-cli 0.146.0): the flag exists and
+      // takes effect. Note what it does NOT do — a PreToolUse hook deny still
+      // blocked the tool call under this flag, so the bypass suppresses codex's
+      // own approval/sandbox layer and leaves Guild's gate intact.
+      bypass_all: ["--dangerously-bypass-approvals-and-sandbox"]
+    }
+  },
+  dispatch: {
+    tmux_processes: true,
+    // Codex is a CLI process — tmux panes work.
+    plain_processes: true,
+    independent_agents: false,
+    // INFERRED — no native agent-team primitive.
+    subagents: false,
+    // INFERRED
+    inline: true
+  },
+  interaction: {
+    native_questions: false,
+    // INFERRED — no AskUserQuestion equivalent; use terminal/file-bus.
+    terminal_prompt: true,
+    file_bus_questions: true
+    // Guild file-bus approval works on any FS host.
+  },
+  sessions: {
+    continue: true,
+    // INFERRED — Codex has session continuation.
+    resume_by_id: true,
+    // INFERRED
+    fork: false
+    // INFERRED
+  },
+  structured_output: {
+    native_json: false,
+    // INFERRED — no guaranteed native JSON mode; use fenced-block + repair.
+    schema_validation: false,
+    // Guild-side validation (validateHandoffV2) instead.
+    repair_prompt: true
+    // Bounded repair prompt is the fallback (ADR §Result contracts).
+  },
+  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+  tools: {
+    read: "native",
+    search: "native",
+    shell: "native",
+    edit: "native",
+    write: "native",
+    browser: "none",
+    // INFERRED — no native browser; record fallback (AC29).
+    web: "emulated",
+    // INFERRED
+    mcp: "native"
+    // Codex supports stdio MCP.
+  },
+  mcp: { stdio: true, http: false },
+  // Verified: Codex supports stdio MCP only (per-host-packaging flags HTTP unsupported).
+  models: {
+    // Codex model ids are host-specific and not pinned in this repo yet; null =
+    // "no Guild-mapped model at this tier" (settings models.tiers.codex is null today).
+    cheap: { model: null },
+    mid: { model: null },
+    powerful: { model: null }
+  }
+};
+var NO_HOOKS = {
+  session_start: false,
+  user_prompt_submit: false,
+  pre_tool_use: false,
+  post_tool_use: false,
+  stop: false,
+  pre_compact: false,
+  subagent_stop: false,
+  task_created: false,
+  task_completed: false,
+  teammate_idle: false,
+  session_end: false,
+  subagent_start: false,
+  tool_batch: false
+};
+var AGENTS_FILE_CAPABILITIES = {
+  schema_version: "guild.host_capabilities.v1",
+  host_kind: "agents-file",
+  family: "agents",
+  surface_kind: "file",
+  package: {
+    installable: false,
+    installability: "target",
+    manifest_format: "agents-file",
+    update: { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false }
+  },
+  bootstrap: {
+    context_injection: "instruction_file",
+    skill_autoload: false,
+    prompt_transform: false,
+    wrapper_injection: true
+  },
+  commands: { slash_commands: false, command_files: "none" },
+  skills: { native_skills: false, skill_dir: ".agents/skills/guild" },
+  agents: { native_agents: false, agent_format: null },
+  injection: {
+    // No dispatch surface ⇒ nothing to inject INTO. Structural, not pessimistic.
+    definition_injection: false,
+    definition_injection_support: "absent",
+    skill_bundle_injection: false,
+    skill_bundle_injection_support: "absent",
+    dynamic_registration: false,
+    dynamic_registration_support: "absent",
+    fallback: "none",
+    definition_injection_verified_by: null,
+    skill_bundle_injection_verified_by: null,
+    dynamic_registration_verified_by: null
+  },
+  hooks: NO_HOOKS,
+  permissions: {
+    deny: false,
+    ask: true,
+    ask_mode: null,
+    accept_edits_without_prompt: false,
+    auto_approve_tools: false,
+    bypass_prompts: false,
+    bypass_sandbox: false,
+    permission_prompt_layer: false,
+    launch_modes: {}
+  },
+  dispatch: {
+    tmux_processes: false,
+    plain_processes: false,
+    independent_agents: false,
+    subagents: false,
+    inline: false
+  },
+  interaction: {
+    native_questions: false,
+    terminal_prompt: false,
+    file_bus_questions: true
+  },
+  sessions: { continue: false, resume_by_id: false, fork: false },
+  structured_output: {
+    native_json: false,
+    schema_validation: false,
+    repair_prompt: true
+  },
+  artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+  tools: {
+    read: "native",
+    search: "native",
+    shell: "native",
+    edit: "native",
+    write: "native",
+    browser: "none",
+    web: "emulated",
+    mcp: "none"
+  },
+  mcp: { stdio: false, http: false },
+  models: {
+    cheap: { model: null },
+    mid: { model: null },
+    powerful: { model: null }
+  }
+};
+var REQUIRED_HOOK_EVENTS = Object.freeze([
+  "session_start",
+  "user_prompt_submit",
+  "pre_tool_use",
+  "post_tool_use",
+  "stop",
+  "pre_compact",
+  "subagent_stop",
+  "task_created",
+  "task_completed",
+  "teammate_idle",
+  "session_end",
+  "subagent_start",
+  "tool_batch"
+]);
+
+// src/domains/config/host-registry-schema.ts
+var HOST_IDS = Object.freeze([
+  // keep CLI/file (5)
+  "claude-code-cli",
+  "codex-cli",
+  "pi-cli",
+  "antigravity-cli",
+  "agents-file",
+  // keep-as-refuse (4) — RETAINED verbatim
+  "claude-code-app",
+  "claude-code-web",
+  "codex-app",
+  "claude-ai-connector",
+  // new CLI-with-binary (4) — verified_multi_host L0 ADR §2.1
+  "cursor",
+  "github-copilot",
+  "opencode",
+  "rovo-dev",
+  // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
+  // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
+  "kiro",
+  "qoder",
+  "trae",
+  // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
+]);
+var HOST_FAMILIES = Object.freeze([
+  "claude",
+  "codex",
+  "agents",
+  "pi",
+  "antigravity",
+  "cursor",
+  "copilot",
+  "opencode",
+  "rovo",
+  "kiro",
+  "qoder",
+  "trae",
+  "gemini",
+  "devin",
+  "factory",
+  "qwen",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
+]);
+var AUTH_PROBES = Object.freeze([
+  "codex_stored_or_env",
+  "none",
+  "cursor_stored",
+  "gh_auth",
+  "opencode_stored_or_env",
+  "acli_stored"
+]);
+var CLAUDE_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "claude-code-cli",
+  family: "claude",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "claude", requires_auth: false, auth_probe: "none" },
+  installability: "native",
+  result_adapter: false,
+  // Claude is the reference author host, not a cross reviewer for itself.
+  dispatch_selectable: true,
+  capabilities: CLAUDE_CAPABILITIES,
+  provenance: "verified"
+};
+var CODEX_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "codex-cli",
+  family: "codex",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "codex", requires_auth: true, auth_probe: "codex_stored_or_env" },
+  // installability:"target" mirrors the P0 capability row (renderer exists, install unproven).
+  installability: "target",
+  result_adapter: true,
+  // The only selectable cross reviewer today (provider-detect codex-plugin/codex-cli).
+  dispatch_selectable: true,
+  capabilities: CODEX_CAPABILITIES,
+  provenance: "verified"
+  // columns verified from plugin facts; the embedded caps row carries its own INFERRED notes.
+};
+function inferredCaps(host_kind, family, surface_kind = "cli", dispatch_selectable = surface_kind === "cli") {
+  return {
+    schema_version: "guild.host_capabilities.v1",
+    host_kind,
+    family,
+    // Must equal the registry entry's top-level surface_kind (cross-field invariant,
+    // enforced by validateHostRegistryEntry). `.agents` is a file surface, not cli.
+    surface_kind,
+    package: {
+      installable: false,
+      installability: "target",
+      manifest_format: `${host_kind}-package`,
+      // AC-7 by surface: cli = Guild-owned wrapper packages → guild-run
+      // self-update; file = AGENTS-file packages → reinstall command (notify +
+      // one command, no daemon); app = refused install surfaces → no check, no
+      // apply (degrades to notify-only prose; the recorded loss IS this row).
+      update: surface_kind === "cli" ? { check: "receipt", apply: "self_update", command: UPDATE_COMMANDS.self_update, auto_capable: false } : surface_kind === "file" ? { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false } : { check: "none", apply: "none", command: null, auto_capable: false }
+    },
+    bootstrap: {
+      context_injection: "instruction_file",
+      skill_autoload: false,
+      prompt_transform: false,
+      wrapper_injection: true
+    },
+    commands: { slash_commands: false, command_files: "none" },
+    skills: { native_skills: false, skill_dir: null },
+    agents: { native_agents: false, agent_format: null },
+    // cap-loc-D11 — injection facts derived STRUCTURALLY from the surface kind.
+    // A `cli` surface has somewhere to dispatch a lane, so injection is an
+    // unproven TARGET. An `app` or `file` surface has no pane to dispatch into
+    // (see the AGENTS_FILE / kiro / qoder / trae rows: `dispatch_selectable:
+    // false`), so there is nothing to inject INTO — `absent`, and nothing to
+    // degrade to either. That is a structural fact, not pessimism.
+    //
+    // NO ROW STARTS `verified`: injection is unbuilt, so no probe of it has ever
+    // run on any host. A row flips only on a real probe receipt (E3 / cap-loc-D12).
+    injection: dispatch_selectable ? {
+      definition_injection: false,
+      definition_injection_support: "target",
+      skill_bundle_injection: false,
+      skill_bundle_injection_support: "target",
+      dynamic_registration: false,
+      dynamic_registration_support: "absent",
+      fallback: "prompt_text",
+      definition_injection_verified_by: null,
+      skill_bundle_injection_verified_by: null,
+      dynamic_registration_verified_by: null
+    } : {
+      definition_injection: false,
+      definition_injection_support: "absent",
+      skill_bundle_injection: false,
+      skill_bundle_injection_support: "absent",
+      dynamic_registration: false,
+      dynamic_registration_support: "absent",
+      fallback: "none",
+      definition_injection_verified_by: null,
+      skill_bundle_injection_verified_by: null,
+      dynamic_registration_verified_by: null
+    },
+    hooks: {
+      session_start: false,
+      user_prompt_submit: false,
+      pre_tool_use: false,
+      post_tool_use: false,
+      stop: false,
+      pre_compact: false,
+      subagent_stop: false,
+      task_created: false,
+      task_completed: false,
+      teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false
+    },
+    permissions: {
+      deny: false,
+      ask: true,
+      ask_mode: null,
+      accept_edits_without_prompt: false,
+      auto_approve_tools: false,
+      bypass_prompts: false,
+      bypass_sandbox: false,
+      permission_prompt_layer: false,
+      launch_modes: {}
+    },
+    dispatch: {
+      tmux_processes: true,
+      plain_processes: true,
+      independent_agents: false,
+      subagents: false,
+      inline: true
+    },
+    interaction: { native_questions: false, terminal_prompt: true, file_bus_questions: true },
+    sessions: { continue: false, resume_by_id: false, fork: false },
+    structured_output: { native_json: false, schema_validation: false, repair_prompt: true },
+    artifacts: { direct_filesystem: true, file_bus: true, app_upload: false },
+    tools: {
+      read: "native",
+      search: "native",
+      shell: "native",
+      edit: "native",
+      write: "native",
+      browser: "none",
+      web: "emulated",
+      mcp: "none"
+    },
+    mcp: { stdio: false, http: false },
+    models: { cheap: { model: null }, mid: { model: null }, powerful: { model: null } }
+  };
+}
+var AGENTS_FILE_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "agents-file",
+  family: "agents",
+  // "self": agents-file is the universal AGENTS.md adapter/renderer ITSELF (the IDE rows
+  // dereference it via adapter_binding: "agents-file"; this row is the target of that binding).
+  adapter_binding: "self",
+  // `agents-file` is the universal AGENTS.md package target — a FILE surface, not a CLI.
+  surface_kind: "file",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "target",
+  result_adapter: false,
+  // INFERRED — no cross-review adapter; verify at live-host availability.
+  // FLIPPED from `true` (gap-audit C-agents-file), applying the SAME G4b
+  // host-reachability rule that flipped kiro/qoder/trae — see KIRO_ENTRY's comment.
+  // The prior value was annotated INFERRED with the rationale "a host consuming
+  // AGENTS.md can run a lane". That is a true statement about the CLASS of consuming
+  // hosts, but `dispatch_selectable` is read per-ROW as "a lane can be dispatched into
+  // THIS row", and under that reading it is false by construction:
+  //   - `agents-file` is not a member of the `HostKind` union (host-types.ts), so no
+  //     TeamBackend/pane path can name it;
+  //   - the generic pane adapter requires `surface_kind:"cli"` (pane-adapter.ts), and
+  //     this row is `surface_kind:"file"` — no PaneAdapter exists or can exist;
+  //   - guild-run-wrapper.ts takes a `HostKind`, so it cannot wrap this row either;
+  //   - decisively, THIS ROW'S OWN ADAPTER refuses: createAgentsFileAdapter().dispatch()
+  //     returns `status:"degraded"`, `command:null`, "agents-file is an instruction
+  //     package target, not a process launcher".
+  // The G4b lane carved this row out as a documented exception rather than flipping it.
+  // That carve-out is superseded here because the field has REAL per-row consumers that
+  // read it as selectability: config-cli.ts builds the operator-pinnable host set from
+  // `dispatch_selectable === true`, and role-model-schema.ts picks the host/advisory
+  // substrate from `installability !== "none" && dispatch_selectable`. With `true` and
+  // `installability:"target"`, Guild could select `agents-file` as a run's host substrate
+  // and then dispatch into an adapter that returns `command: null`. A concrete
+  // AGENTS.md-consuming host carries its OWN row (kiro/qoder/trae dereference this one);
+  // this row is the render TARGET, never a dispatch destination.
+  dispatch_selectable: false,
+  capabilities: AGENTS_FILE_CAPABILITIES,
+  // file surface — matches top-level surface_kind.
+  provenance: "inferred"
+};
+var PI_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "pi-cli",
+  family: "pi",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "pi", requires_auth: false, auth_probe: "none" },
+  // VERIFIED on-host 2026-06-16: `pi` 0.79.3 at /opt/homebrew/bin/pi.
+  installability: "target",
+  // VERIFIED-as-target: CLI present; Guild-package install into pi unproven.
+  result_adapter: false,
+  // VERIFIED: no Guild cross-review adapter ships for pi (detect-only, provider-detect.ts:206).
+  dispatch_selectable: true,
+  // VERIFIED: pi is a CLI process a lane can run on.
+  capabilities: {
+    ...inferredCaps("pi-cli", "pi"),
+    // VERIFIED on-host (pi --help, 0.79.3):
+    sessions: { continue: true, resume_by_id: true, fork: true },
+    // --continue/-c, --resume/-r + --session-id, --fork
+    structured_output: { native_json: true, schema_validation: false, repair_prompt: true },
+    // --mode json
+    permissions: {
+      ...inferredCaps("pi-cli", "pi").permissions,
+      // G4b: carries forward the Phase-1 hand-authored host-capabilities-schema.ts
+      // PI_CAPABILITIES.permissions.deny value (a field the inferredCaps() default
+      // left false) — pi's --tools allowlist lets an invocation deny specific tools,
+      // so `deny:true` is the correct capability. Recorded here (not just in the
+      // now-superseded PI_CAPABILITIES row) so the registry stays the single source.
+      deny: true
+    }
+  },
+  provenance: "verified"
+  // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
+};
+var ANTIGRAVITY_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "antigravity-cli",
+  family: "antigravity",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  // VERIFIED on-host 2026-06-16: the CLI is `agy` 1.0.8 (~/.local/bin/agy) — NOT `antigravity`. Detection bin corrected.
+  detection: { bin: "agy", requires_auth: false, auth_probe: "none" },
+  installability: "target",
+  // VERIFIED-as-target: CLI present; Guild-package install unproven.
+  result_adapter: false,
+  // VERIFIED: no Guild cross-review adapter ships for antigravity (detect-only, provider-detect.ts:207).
+  dispatch_selectable: true,
+  // VERIFIED: agy is a CLI process a lane can run on.
+  capabilities: {
+    ...inferredCaps("antigravity-cli", "antigravity"),
+    // VERIFIED on-host (agy --help, 1.0.8):
+    sessions: { continue: true, resume_by_id: true, fork: false },
+    // --continue/-c, --conversation <id>; no fork flag
+    permissions: {
+      ...inferredCaps("antigravity-cli", "antigravity").permissions,
+      bypass_prompts: true,
+      // --dangerously-skip-permissions auto-approves all tool-permission prompts (agy also has a separate --sandbox restrict toggle)
+      launch_modes: { bypass_all: ["--dangerously-skip-permissions"] },
+      // G4b: carries forward two Phase-1 hand-authored host-capabilities-schema.ts
+      // ANTIGRAVITY_CAPABILITIES fields the inferredCaps() default did not set —
+      // `deny` (agy can refuse a tool) and `bypass_sandbox` (the same
+      // --dangerously-skip-permissions flag that sets bypass_prompts above also lifts
+      // the sandbox restriction agy's separate --sandbox toggle would otherwise apply).
+      // Recorded here so the registry — not a second hand-authored row — is the one
+      // source of truth (closes the "two diverged capability truths" audit finding).
+      deny: true,
+      bypass_sandbox: true
+    }
+  },
+  provenance: "verified"
+  // 3 columns + detection live-checked; browser rung still INFERRED (adapter-fallback-ladders INFERRED_HOSTS).
+};
+var CLAUDE_APP_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "claude-code-app",
+  family: "claude",
+  adapter_binding: "self",
+  surface_kind: "app",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "none",
+  result_adapter: false,
+  dispatch_selectable: false,
+  capabilities: inferredCaps("claude-code-app", "claude", "app"),
+  provenance: "inferred"
+};
+var CLAUDE_WEB_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "claude-code-web",
+  family: "claude",
+  adapter_binding: "self",
+  surface_kind: "app",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "none",
+  result_adapter: false,
+  dispatch_selectable: false,
+  capabilities: inferredCaps("claude-code-web", "claude", "app"),
+  provenance: "inferred"
+};
+var CODEX_APP_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "codex-app",
+  family: "codex",
+  adapter_binding: "self",
+  surface_kind: "app",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "none",
+  result_adapter: false,
+  dispatch_selectable: false,
+  capabilities: inferredCaps("codex-app", "codex", "app"),
+  provenance: "inferred"
+};
+var CLAUDE_AI_CONNECTOR_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "claude-ai-connector",
+  family: "claude",
+  adapter_binding: "self",
+  surface_kind: "app",
+  detection: { bin: null, requires_auth: false, auth_probe: "none" },
+  installability: "none",
+  result_adapter: false,
+  dispatch_selectable: false,
+  capabilities: inferredCaps("claude-ai-connector", "claude", "app"),
+  provenance: "inferred"
+};
+var CURSOR_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "cursor",
+  family: "cursor",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "cursor-agent", requires_auth: true, auth_probe: "cursor_stored", subcommand: null, marker: null },
+  installability: "target",
+  result_adapter: false,
+  dispatch_selectable: true,
+  capabilities: inferredCaps("cursor", "cursor", "cli"),
+  // STAYS inferred (issue #110): detection bin + `-p` flag shape + requires_auth
+  // were live-checked 2026-07-30, but no authenticated completion has run —
+  // partial verification does not flip the row.
+  provenance: "inferred"
+};
+var GITHUB_COPILOT_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "github-copilot",
+  family: "copilot",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  // capability is a subcommand of the shared `gh` bin (`gh copilot`).
+  detection: { bin: "gh", requires_auth: true, auth_probe: "gh_auth", subcommand: "copilot", marker: null },
+  installability: "target",
+  result_adapter: false,
+  dispatch_selectable: true,
+  capabilities: inferredCaps("github-copilot", "copilot", "cli"),
+  // Columns + detection live-checked 2026-07-30 (issue #104/#110): `gh copilot -p`
+  // real completion end to end through guild-run; per-host receipt + live
+  // self-update swap. Capability RUNGS stay INFERRED (adapter-fallback-ladders
+  // INFERRED_HOSTS) until all cells are live-verified.
+  provenance: "verified"
+};
+var OPENCODE_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "opencode",
+  family: "opencode",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  detection: { bin: "opencode", requires_auth: true, auth_probe: "opencode_stored_or_env", subcommand: null, marker: null },
+  installability: "target",
+  result_adapter: false,
+  dispatch_selectable: true,
+  capabilities: inferredCaps("opencode", "opencode", "cli"),
+  // Columns + detection live-checked 2026-07-30 (issue #104/#110): real completion
+  // via `opencode run` (the `-p` shape was refuted and corrected, PR #109);
+  // per-host receipt + live self-update swap. Capability RUNGS stay INFERRED
+  // (adapter-fallback-ladders INFERRED_HOSTS) until all cells are live-verified.
+  provenance: "verified"
+};
+var ROVO_DEV_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "rovo-dev",
+  family: "rovo",
+  adapter_binding: "self",
+  surface_kind: "cli",
+  // capability is a subcommand of the shared `acli` bin (`acli rovodev`).
+  detection: { bin: "acli", requires_auth: true, auth_probe: "acli_stored", subcommand: "rovodev", marker: null },
+  installability: "target",
+  result_adapter: false,
+  dispatch_selectable: true,
+  capabilities: inferredCaps("rovo-dev", "rovo", "cli"),
+  provenance: "inferred"
+};
+var KIRO_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "kiro",
+  family: "kiro",
+  // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+  adapter_binding: "agents-file",
+  surface_kind: "file",
+  detection: {
+    bin: null,
+    requires_auth: false,
+    auth_probe: "none",
+    subcommand: null,
+    marker: { config_dir: ".kiro", scope: "project", agents_placement: "AGENTS.md" }
+  },
+  installability: "target",
+  result_adapter: false,
+  // G4b (host-reachability audit): FLIPPED from true — an agents-file surface is a
+  // FILE the host reads (root AGENTS.md), never a pane a lane can be dispatched into.
+  // `dispatch_selectable:true` was a lie: no HostKind member, no PaneAdapter, no
+  // legacy hand-authored HOST_CAPABILITY_ROWS row ever backed it (confirmed
+  // unreachable through EVERY dispatch surface; the registry-DERIVED map now carries
+  // a row per registry id, but a capability row is not a dispatch surface). The
+  // honest column for a pane-less file surface is false.
+  dispatch_selectable: false,
+  capabilities: inferredCaps("kiro", "kiro", "file"),
+  provenance: "inferred"
+};
+var QODER_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "qoder",
+  family: "qoder",
+  // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+  adapter_binding: "agents-file",
+  surface_kind: "file",
+  detection: {
+    bin: null,
+    requires_auth: false,
+    auth_probe: "none",
+    subcommand: null,
+    marker: { config_dir: ".qoder", scope: "project", agents_placement: "AGENTS.md" }
+  },
+  installability: "target",
+  result_adapter: false,
+  // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
+  // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
+  dispatch_selectable: false,
+  capabilities: inferredCaps("qoder", "qoder", "file"),
+  provenance: "inferred"
+};
+var TRAE_ENTRY = {
+  schema_version: "guild.host_registry.v1",
+  host_id: "trae",
+  family: "trae",
+  // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
+  adapter_binding: "agents-file",
+  surface_kind: "file",
+  detection: {
+    bin: null,
+    requires_auth: false,
+    auth_probe: "none",
+    subcommand: null,
+    marker: { config_dir: ".trae", scope: "project", agents_placement: "AGENTS.md" }
+  },
+  installability: "target",
+  result_adapter: false,
+  // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
+  // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
+  dispatch_selectable: false,
+  capabilities: inferredCaps("trae", "trae", "file"),
+  provenance: "inferred"
+};
+function hostRow3_4(host_id, family, surface_kind, bin, marker) {
+  const dispatch_selectable = surface_kind === "cli";
+  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
+  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
+  return {
+    schema_version: "guild.host_registry.v1",
+    host_id,
+    family,
+    adapter_binding: "self",
+    surface_kind,
+    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
+    installability: "target",
+    result_adapter: false,
+    dispatch_selectable,
+    capabilities,
+    provenance: "inferred"
+  };
+}
+var GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
+var DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+var FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
+var QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
+var CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+var AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
+var GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
+var AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
+var HOST_REGISTRY_ROWS = deepFreeze({
+  "claude-code-cli": CLAUDE_ENTRY,
+  "codex-cli": CODEX_ENTRY,
+  "pi-cli": PI_ENTRY,
+  "antigravity-cli": ANTIGRAVITY_ENTRY,
+  "agents-file": AGENTS_FILE_ENTRY,
+  "claude-code-app": CLAUDE_APP_ENTRY,
+  "claude-code-web": CLAUDE_WEB_ENTRY,
+  "codex-app": CODEX_APP_ENTRY,
+  "claude-ai-connector": CLAUDE_AI_CONNECTOR_ENTRY,
+  cursor: CURSOR_ENTRY,
+  "github-copilot": GITHUB_COPILOT_ENTRY,
+  opencode: OPENCODE_ENTRY,
+  "rovo-dev": ROVO_DEV_ENTRY,
+  kiro: KIRO_ENTRY,
+  qoder: QODER_ENTRY,
+  trae: TRAE_ENTRY,
+  "gemini-cli": GEMINI_CLI_ENTRY,
+  "devin-desktop": DEVIN_DESKTOP_ENTRY,
+  "factory-droid": FACTORY_DROID_ENTRY,
+  "qwen-code": QWEN_CODE_ENTRY,
+  cline: CLINE_ENTRY,
+  amp: AMP_ENTRY,
+  goose: GOOSE_ENTRY,
+  aider: AIDER_ENTRY
+});
+var HOST_ID_SET = new Set(HOST_IDS);
+var FAMILY_SET = new Set(HOST_FAMILIES);
+var AUTH_PROBE_SET = new Set(AUTH_PROBES);
+
+// src/domains/config/host-id-namespace.ts
+var HOST_ID_SET2 = new Set(HOST_IDS);
+
+// src/domains/config/adapter-fallback-ladders.ts
+var RUNGS = Object.freeze(["native", "wrapped", "bridged", "emulated", "degraded"]);
+var ADAPTER_SURFACES = Object.freeze(["interaction", "session", "semantic_tool", "browser"]);
+var INFERRED_HOSTS = sealSet([
+  "agents-file",
+  "pi-cli",
+  "antigravity-cli",
+  "claude-code-app",
+  "claude-code-web",
+  "codex-app",
+  "claude-ai-connector",
+  // verified-multi-host new hosts — off-box target rows, no live-host verification yet.
+  "cursor",
+  "github-copilot",
+  "opencode",
+  "rovo-dev",
+  "kiro",
+  "qoder",
+  "trae",
+  // added in 3.4.0 (rungs not yet live-verified).
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider"
+], "INFERRED_HOSTS");
+var RUNG_SET = new Set(RUNGS);
+var SURFACE_SET = new Set(ADAPTER_SURFACES);
+
+// src/domains/config/host-profiles-validate.ts
+var KNOWN_HOST_IDS = new Set(HOST_IDS);
+var VALID_HOST_PROFILE_ENTRY_KEYS = sealSet(["models", "enabled"], "VALID_HOST_PROFILE_ENTRY_KEYS");
+var VALID_HOST_PROFILE_MODEL_KEYS = sealSet(["cheap", "mid", "powerful"], "VALID_HOST_PROFILE_MODEL_KEYS");
+
+// src/domains/config/host-registry.ts
+function deriveCapabilityRow(row) {
+  return row.capabilities;
+}
+var DERIVED_HOST_CAPABILITY_ROWS = (() => {
+  const out = {};
+  for (const id of HOST_IDS) {
+    out[id] = deriveCapabilityRow(HOST_REGISTRY_ROWS[id]);
+  }
+  out["claude"] = out["claude-code-cli"];
+  out["codex"] = out["codex-cli"];
+  out["pi"] = out["pi-cli"];
+  out["antigravity"] = out["antigravity-cli"];
+  out["antigravity-2"] = out["antigravity-cli"];
+  return out;
+})();
+var FAMILY_TO_ROW = (() => {
+  const out = {};
+  for (const id of HOST_IDS) {
+    const row = HOST_REGISTRY_ROWS[id];
+    const existing = out[row.family];
+    if (!existing || !existing.result_adapter && row.result_adapter) {
+      out[row.family] = row;
+    }
+  }
+  return out;
+})();
+function resultAdapterForFamily(family) {
+  return FAMILY_TO_ROW[family]?.result_adapter ?? false;
+}
+
+// src/domains/config/host-adapter-contract.ts
+var HOST_ADAPTER_OPERATIONS = Object.freeze([
+  "capabilities",
+  "bootstrap",
+  "preflight",
+  "dispatch",
+  "collect",
+  "renderCommandSurface",
+  "renderPackage",
+  "renderPermissionDecision",
+  "resolveModelParams",
+  "memory"
+]);
 
 // src/domains/config/models/provider-detect.ts
 var PROVIDER_REGISTRY = [
@@ -7073,7 +7479,7 @@ var SECRET_PATTERNS = Object.freeze([
 ]);
 
 // src/domains/security/policy/share-set.ts
-var path16 = __toESM(require("path"));
+var path17 = __toESM(require("path"));
 var SHARED_SCRUBBED_NAMES = sealSet([
   "verify.md",
   "review.md",
@@ -7087,7 +7493,7 @@ var SHARED_SCRUBBED_NAMES = sealSet([
   "transitions.jsonl",
   "assumptions.md"
 ], "SHARED_SCRUBBED_NAMES");
-var CANONICAL_RUN_LOG = path16.join("logs", "v1.4-events.jsonl");
+var CANONICAL_RUN_LOG = path17.join("logs", "v1.4-events.jsonl");
 var UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
 
 // src/domains/security/scrub/prose-scrub.ts
@@ -7138,21 +7544,21 @@ var EMPTY_SCHEMA = Object.freeze({ type: "object", properties: Object.freeze({})
 
 // src/domains/security/tools/tool-sandbox.ts
 var import_node_child_process = require("node:child_process");
-var fs12 = __toESM(require("node:fs"));
-var path17 = __toESM(require("node:path"));
+var fs13 = __toESM(require("node:fs"));
+var path18 = __toESM(require("node:path"));
 function realAbsolute(p) {
-  const abs = path17.resolve(p);
+  const abs = path18.resolve(p);
   try {
-    return fs12.realpathSync(abs);
+    return fs13.realpathSync(abs);
   } catch {
-    const parent = path17.dirname(abs);
-    return parent === abs ? abs : path17.join(realAbsolute(parent), path17.basename(abs));
+    const parent = path18.dirname(abs);
+    return parent === abs ? abs : path18.join(realAbsolute(parent), path18.basename(abs));
   }
 }
 function interpreterPrefix(argv) {
   const first = argv[0];
-  if (first === void 0 || !path17.isAbsolute(first)) return null;
-  return path17.dirname(path17.dirname(realAbsolute(first)));
+  if (first === void 0 || !path18.isAbsolute(first)) return null;
+  return path18.dirname(path18.dirname(realAbsolute(first)));
 }
 var SEATBELT_BIN = "/usr/bin/sandbox-exec";
 var DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
@@ -7179,15 +7585,15 @@ function seatbeltProfile(spec) {
 }
 var seatbeltProvider = Object.freeze({
   id: "seatbelt",
-  available: () => process.platform === "darwin" && fs12.existsSync(SEATBELT_BIN),
+  available: () => process.platform === "darwin" && fs13.existsSync(SEATBELT_BIN),
   wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
 });
 var LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
 function findOnPath(name) {
-  for (const dir of (envVar("PATH") ?? "").split(path17.delimiter).filter(Boolean)) {
-    const p = path17.join(dir, name);
+  for (const dir of (envVar("PATH") ?? "").split(path18.delimiter).filter(Boolean)) {
+    const p = path18.join(dir, name);
     try {
-      if ((fs12.statSync(p).mode & 73) !== 0) return p;
+      if ((fs13.statSync(p).mode & 73) !== 0) return p;
     } catch {
     }
   }
@@ -7337,6 +7743,56 @@ var DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS = Object.freeze([
   "updated_at",
   "sensitivity"
 ]);
+
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS = Object.freeze([
+  "guild-knowledge",
+  "guild-memory",
+  "guild-telemetry",
+  "wiki",
+  "trace",
+  "plugin_guild_guild-knowledge",
+  "plugin_guild_guild-memory",
+  "plugin_guild_guild-telemetry"
+]);
+
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
+
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+var HOST_MODE_SET = new Set(HOST_MODES);
+var GUILD_GATE_SET = new Set(GUILD_GATES);
+var BYPASS_SET = new Set(BYPASS_POLICIES);
+
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+var ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+var EXPECTED_OUTPUT_KINDS = Object.freeze([
+  "handoff_receipt",
+  "pr_or_patch",
+  "evidence"
+]);
+var HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+var QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+var CANONICAL_EXCLUDED_PATHS = Object.freeze([
+  `${GUILD_DIR_NAME}/runs/*/logs/`,
+  `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+  `${GUILD_DIR_NAME}/.lock`,
+  `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+  ".env",
+  "**/*secret*",
+  "**/.git/**"
+]);
+var ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+var EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+var QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
 
 // src/domains/config/settings/config-defaults.ts
 var DEFAULT_ESCALATION_MARKERS = Object.freeze([
@@ -7581,7 +8037,7 @@ var DEFAULTS = deepFreeze({
     update: { mode: "notify", cadence_hours: 24 },
     allowed_tools: [],
     /**
-     * rf-wi-01 (G1) — registers the guard hooks/lib/lean-lead-guard.ts already reads
+     * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lean-lead-guard.ts already reads
      * tolerantly. enabled: advisory master toggle. hands_on_edit_threshold: direct lead
      * Edit/Write ops before the inline-shortcut-expired advisory fires (SKILL.md
      * "Inline shortcut under high autonomy").
@@ -7595,7 +8051,7 @@ var DEFAULTS = deepFreeze({
     lifecycle_gate: { enabled: true, adhoc_activity_threshold: 20 },
     /**
      * Issue #93 — dispatch-safety knobs for the #56 backend-degradation guard
-     * (hooks/lib/backend-degradation.ts).
+     * (src/domains/dispatch/backends/backend-degradation.ts).
      *
      * `block_unmarked_lanes` engages STRICT mode: a Guild lane dispatch carrying
      * NO structured producer marker (`prompt_only` evidence — the hand-rolled
@@ -8506,265 +8962,6 @@ var USING_GUILD_BASE_RELS = Object.freeze([
   ".agents/skills/guild/meta/using-guild/SKILL.src.md"
 ]);
 
-// src/domains/config/init-scaffold-manifest.ts
-var STANDARD_ROOT_FLOOR = deepFreeze([
-  {
-    path: `${GUILD_DIR_NAME}/guild.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.root.v1",
-    description: "Guild root identity and kind (workspace or project)."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/init/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/wiki/index.md`,
-    kind: "file",
-    source: "template",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.wiki_index.v1",
-    lazy: true,
-    description: "Wiki entrypoint; user-authored knowledge accretes here."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
-  },
-  {
-    path: `${GUILD_DIR_NAME}/config/project.json`,
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.policy_config.v1",
-    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/settings.json`,
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.settings.v2",
-    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Human-gated knowledge promotion candidates."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/memory/summaries/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Durable summarized memory promoted from runs."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/memory/lessons/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Reusable lessons promoted from reflections and run analysis."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/initiatives/active/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Active initiative records."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Archived initiative records."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.initiatives_registry.v1",
-    lazy: true,
-    description: "Initiative registry for this Guild root."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/runs/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Run records and replay evidence."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.teams_registry.v1",
-    lazy: true,
-    description: "Reusable team composition registry."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared reports not yet promoted to wiki/memory."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared audit outputs."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Shared handoff artifacts."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Generated artifacts reviewed for sharing."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Workspace relationship files; inert for standalone projects."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/tools/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/programs/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
-  }
-]);
-var WORKSPACE_EXTRAS = deepFreeze([
-  {
-    path: `${GUILD_DIR_NAME}/config/workspace.json`,
-    kind: "file",
-    source: "generated",
-    clobber: "reconcile-only",
-    repair_required: true,
-    version: "guild.policy_config.v1",
-    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace.json`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.workspace.v1",
-    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: true,
-    version: "guild.workspace_root.v1",
-    description: "Human-readable workspace root descriptor."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.workspace_children.v1",
-    lazy: true,
-    description: "Workspace child project registry."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
-    kind: "file",
-    source: "generated",
-    clobber: "never",
-    repair_required: false,
-    version: "guild.workspace_relationships.v1",
-    lazy: true,
-    description: "Cross-project relationship and release-coupling registry."
-  },
-  {
-    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
-    kind: "dir",
-    source: "empty-dir",
-    clobber: "never",
-    repair_required: false,
-    lazy: true,
-    description: "Cross-project coordination knowledge (workspace-only)."
-  }
-]);
-var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
-var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
-var repairRequired = Object.freeze(
-  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
-);
-
 // src/domains/config/host-open-preflight.ts
 var CLI_NATIVE_HOSTS = sealSet([
   "claude-code-cli",
@@ -8821,18 +9018,6 @@ var AUTONOMY_ORDER = Object.freeze([
   "auto",
   "bypass_all"
 ]);
-
-// scripts/lib/permission-policy-schema.ts
-var HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
-var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
-var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
-var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
-var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
-var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
-var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
-var HOST_MODE_SET = new Set(HOST_MODES);
-var GUILD_GATE_SET = new Set(GUILD_GATES);
-var BYPASS_SET = new Set(BYPASS_POLICIES);
 
 // src/domains/config/policy/permission-policy.ts
 var RUNTIME_DEFAULT_CONFIG = Object.freeze({
@@ -9061,7 +9246,1146 @@ var REF_VERIFICATION_FAILURES = Object.freeze([
   "bytes_absent"
 ]);
 
-// scripts/lib/core/contracts/project-capability-profile.ts
+// src/domains/config/capability/adoption-manifest.ts
+var ADOPTION_REASONS = Object.freeze([
+  "migrated",
+  "collapsed",
+  "rehomed",
+  "renamed",
+  "removed",
+  "rolled_back"
+]);
+var ADOPTION_REASON_SET = new Set(ADOPTION_REASONS);
+var LEGACY_HOMES = DEFINITION_LAYERS;
+var LEGACY_HOME_SET = new Set(LEGACY_HOMES);
+var ADOPTION_RESOLUTIONS = Object.freeze([
+  "resolved",
+  /** Deliberately removed with no successor — DISTINCT from `not_found`. */
+  "removed",
+  /** No record of this identity. NEVER a fallback to current content. */
+  "not_found",
+  /** A fork, a cycle, or a malformed manifest. Never a guess. */
+  "ambiguous"
+]);
+
+// src/domains/config/capability/context-manager-contract.ts
+var CONTEXT_MANAGER_TOOLS = Object.freeze([
+  "Read",
+  "Grep",
+  "Glob",
+  "Write",
+  "Edit"
+]);
+var CONTEXT_MANAGER_WITHHELD_TOOLS = Object.freeze([
+  "Bash",
+  // a shell is a universal write primitive — it would void the path allowlist
+  "Task",
+  // spawning lanes is orchestration; this role assembles, it does not dispatch
+  "WebFetch",
+  // context comes from the project, not the internet
+  "WebSearch"
+]);
+var CONTEXT_MANAGER_CAPABILITY_SCOPE = Object.freeze([
+  "assemble_context_bundle",
+  "summarize_for_bundle",
+  "resolve_recall_query",
+  "record_context_receipt",
+  "emit_capability_profile"
+]);
+var CAPABILITY_SCOPE_SET = new Set(
+  CONTEXT_MANAGER_CAPABILITY_SCOPE
+);
+var CONTEXT_MANAGER_FORBIDDEN_OPERATIONS = Object.freeze([
+  "write_agent_definition",
+  "write_skill_definition",
+  "promote_knowledge",
+  "register_capability",
+  "approve_candidate",
+  "decide_project_question",
+  "advance_resolver_mode"
+]);
+var FORBIDDEN_OPERATION_SET = new Set(
+  CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
+);
+var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
+  GUILD_DIR_NAME + "/context",
+  GUILD_DIR_NAME + "/artifacts",
+  GUILD_DIR_NAME + "/runs"
+]);
+var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
+  GUILD_DIR_NAME + "/agents",
+  // may NOT write agent definitions
+  GUILD_DIR_NAME + "/skills",
+  // may NOT write skill definitions
+  GUILD_DIR_NAME + "/wiki",
+  // may NOT promote knowledge
+  GUILD_DIR_NAME + "/knowledge",
+  GUILD_DIR_NAME + "/memory",
+  GUILD_DIR_NAME + "/teams",
+  GUILD_DIR_NAME + "/initiatives",
+  GUILD_DIR_NAME + "/settings.json",
+  GUILD_DIR_NAME + "/guild.yaml",
+  GUILD_DIR_NAME + "/workspace.json"
+]);
+var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
+  GUILD_DIR_NAME,
+  "docs",
+  "src",
+  "scripts"
+]);
+var CONTEXT_MANAGER_PATH_MAX_LEN = 512;
+var CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+function isCanonicalRelPath(v) {
+  if (typeof v !== "string") return false;
+  if (v.length === 0 || v.length > CONTEXT_MANAGER_PATH_MAX_LEN) return false;
+  if (CONTROL_CHARS.test(v)) return false;
+  if (v.includes("\\")) return false;
+  if (v.startsWith("/")) return false;
+  if (/^[A-Za-z]:/.test(v)) return false;
+  for (const seg of v.split("/")) {
+    if (seg.length === 0) return false;
+    if (seg === "." || seg === "..") return false;
+    const stripped = seg.replace(/[. ]+$/, "");
+    if (stripped === "." || stripped === "..") return false;
+    if (stripped.length === 0) return false;
+  }
+  return true;
+}
+function isUnderRoot(path22, root) {
+  if (path22 === root) return true;
+  const p = path22.split("/");
+  const r = root.split("/");
+  if (p.length <= r.length) return false;
+  for (let i = 0; i < r.length; i++) if (p[i] !== r[i]) return false;
+  return true;
+}
+var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
+  "malformed_path",
+  "forbidden_root",
+  "outside_write_roots"
+]);
+function classifyContextManagerWrite(relPath) {
+  try {
+    if (!isCanonicalRelPath(relPath)) return { allowed: false, reason: "malformed_path" };
+    for (const forbidden of CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS) {
+      if (isUnderRoot(relPath, forbidden)) return { allowed: false, reason: "forbidden_root" };
+    }
+    for (const root of CONTEXT_MANAGER_WRITE_ROOTS) {
+      if (relPath !== root && isUnderRoot(relPath, root)) return { allowed: true, root };
+    }
+    return { allowed: false, reason: "outside_write_roots" };
+  } catch {
+    return { allowed: false, reason: "malformed_path" };
+  }
+}
+
+// src/domains/config/capability/profile-emit.ts
+var import_crypto = require("crypto");
+var fs14 = __toESM(require("fs"));
+var path19 = __toESM(require("path"));
+var import_util2 = require("util");
+var TREE_HASH_RECIPE = 'sha256( concat( sorted( "<relpath>\\0" + (file ? sha256(bytes) : kind) + "\\n" ) ) )';
+var HASHED_TREES = Object.freeze([
+  GUILD_DIR_NAME + "/agents",
+  GUILD_DIR_NAME + "/skills"
+]);
+var HASHED_REGISTRIES = Object.freeze([
+  GUILD_DIR_NAME + "/agents/registry.yaml",
+  GUILD_DIR_NAME + "/skills/registry.yaml"
+]);
+var TREE_HASH_RE = /^[0-9a-f]{64}$/;
+var EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
+function sha256File(abs) {
+  try {
+    return (0, import_crypto.createHash)("sha256").update(fs14.readFileSync(abs)).digest("hex");
+  } catch {
+    return null;
+  }
+}
+var MAX_TREE_DEPTH = 32;
+function listTree(absRoot, rel3 = "", depth = 0) {
+  if (depth > MAX_TREE_DEPTH) return null;
+  let entries;
+  try {
+    entries = fs14.readdirSync(absRoot, { withFileTypes: true });
+  } catch (e) {
+    if (e?.code === "ENOENT") return [];
+    return null;
+  }
+  const out = [];
+  for (const e of entries) {
+    const childRel = rel3 ? `${rel3}/${e.name}` : e.name;
+    if (e.isSymbolicLink()) {
+      out.push({ rel: childRel, kind: "symlink" });
+    } else if (e.isDirectory()) {
+      out.push({ rel: childRel, kind: "dir" });
+      const child = listTree(path19.join(absRoot, e.name), childRel, depth + 1);
+      if (child === null) return null;
+      out.push(...child);
+    } else if (e.isFile()) {
+      out.push({ rel: childRel, kind: "file" });
+    } else {
+      out.push({ rel: childRel, kind: "symlink" });
+    }
+  }
+  return out.sort((a, b) => a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0);
+}
+function hashTree(projectRoot, relRoot) {
+  const abs = path19.join(projectRoot, relRoot);
+  try {
+    const st = fs14.lstatSync(abs);
+    if (st.isSymbolicLink()) return null;
+    if (!st.isDirectory()) return null;
+  } catch (e) {
+    if (e?.code !== "ENOENT") return null;
+    return EMPTY_TREE_HASH;
+  }
+  const entries = listTree(abs);
+  if (entries === null) return null;
+  if (entries.length === 0) return EMPTY_TREE_HASH;
+  const h = (0, import_crypto.createHash)("sha256");
+  for (const e of entries) {
+    if (e.kind !== "file") {
+      h.update(`${e.rel}\0${e.kind}
+`);
+      continue;
+    }
+    const fileHash = sha256File(path19.join(abs, e.rel));
+    if (fileHash === null) return null;
+    h.update(`${e.rel}\0${fileHash}
+`);
+  }
+  return h.digest("hex");
+}
+function hashFileSet(projectRoot, relPaths) {
+  const h = (0, import_crypto.createHash)("sha256");
+  let any = false;
+  for (const rel3 of [...relPaths].sort()) {
+    const abs = path19.join(projectRoot, rel3);
+    let exists;
+    try {
+      const st = fs14.lstatSync(abs);
+      if (st.isSymbolicLink()) return null;
+      exists = st.isFile();
+    } catch (e) {
+      if (e?.code !== "ENOENT") return null;
+      exists = false;
+    }
+    if (!exists) continue;
+    const fileHash = sha256File(abs);
+    if (fileHash === null) return null;
+    any = true;
+    h.update(`${rel3}\0${fileHash}
+`);
+  }
+  return any ? h.digest("hex") : EMPTY_TREE_HASH;
+}
+function baselineBinding(projectRoot) {
+  try {
+    return (0, import_crypto.createHash)("sha256").update(fs14.realpathSync(projectRoot)).digest("hex");
+  } catch {
+    return null;
+  }
+}
+function snapshotTreeHashes(projectRoot) {
+  const agents = hashTree(projectRoot, HASHED_TREES[0]);
+  const skills = hashTree(projectRoot, HASHED_TREES[1]);
+  const registries = hashFileSet(projectRoot, HASHED_REGISTRIES);
+  if (agents === null || skills === null || registries === null) return null;
+  return { agents, skills, registries };
+}
+function sameHashes(a, b) {
+  return a.agents === b.agents && a.skills === b.skills && a.registries === b.registries;
+}
+var FEEDSTOCK_INPUTS = Object.freeze([
+  Object.freeze({ name: "codebase_map", rel: GUILD_DIR_NAME + "/indexes/codebase-map.json" }),
+  Object.freeze({ name: "knowledge_graph", rel: GUILD_DIR_NAME + "/indexes/knowledge-graph.json" }),
+  Object.freeze({ name: "roster", rel: GUILD_DIR_NAME + "/agents/registry.yaml" })
+]);
+function snapshotFeedstock(projectRoot) {
+  const absent = [];
+  const hashes = {};
+  for (const input of FEEDSTOCK_INPUTS) {
+    const IDX = `${GUILD_DIR_NAME}/indexes/`;
+    const file = input.rel.startsWith(IDX) ? knowledgeIndexReadPath(projectRoot, input.rel.slice(IDX.length)) : path19.join(projectRoot, input.rel);
+    const h = sha256File(file);
+    if (h === null) absent.push(input.name);
+    hashes[input.name] = h;
+  }
+  return {
+    codebase_map_hash: hashes.codebase_map ?? null,
+    knowledge_graph_hash: hashes.knowledge_graph ?? null,
+    roster_hash: hashes.roster ?? null,
+    absent
+  };
+}
+function profileRelPath(runId) {
+  return `${GUILD_DIR_NAME}/runs/${runId}/capability/profile.json`;
+}
+var EMIT_REFUSAL_CODES = Object.freeze([
+  "resolver_mode_disabled",
+  "invalid_run_id",
+  "invalid_project_id",
+  "invalid_generated_at",
+  "invalid_options",
+  "invalid_baseline",
+  "hash_incomplete",
+  "escapes_project_root",
+  "mutation_detected",
+  "profile_invalid",
+  "write_forbidden",
+  "write_failed",
+  "post_write_mutation"
+]);
+var RFC3339_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
+var EMIT_OPTION_KEYS = [
+  "projectRoot",
+  "runId",
+  "projectId",
+  "generatedAt",
+  "sourceCommit",
+  "resolverMode",
+  "suggestionBudget",
+  "facts",
+  "baselineHashes"
+];
+function captureEmitOptions(opts) {
+  if (opts === null || typeof opts !== "object" || Array.isArray(opts)) return null;
+  if (import_util2.types.isProxy(opts)) return null;
+  const proto = Object.getPrototypeOf(opts);
+  if (proto !== Object.prototype && proto !== null) return null;
+  if (Object.getOwnPropertySymbols(opts).length > 0) return null;
+  for (const k of Object.getOwnPropertyNames(opts)) {
+    if (!EMIT_OPTION_KEYS.includes(k)) return null;
+  }
+  const read = (k) => {
+    const d = Object.getOwnPropertyDescriptor(opts, k);
+    if (!d) return { present: false, value: void 0 };
+    if (!("value" in d)) return null;
+    return { present: true, value: d.value };
+  };
+  const fields = {};
+  for (const k of EMIT_OPTION_KEYS) {
+    const r = read(k);
+    if (r === null) return null;
+    fields[k] = r;
+  }
+  const projectRoot = fields.projectRoot.value;
+  const runId = fields.runId.value;
+  const projectId = fields.projectId.value;
+  const generatedAt = fields.generatedAt.value;
+  const sourceCommit = fields.sourceCommit.value;
+  const resolverMode = fields.resolverMode.value;
+  if (typeof projectRoot !== "string" || projectRoot.length === 0) return null;
+  if (typeof runId !== "string" || typeof projectId !== "string") return null;
+  if (typeof generatedAt !== "string") return null;
+  if (sourceCommit !== null && sourceCommit !== void 0 && typeof sourceCommit !== "string") {
+    return null;
+  }
+  if (typeof resolverMode !== "string") return null;
+  let budget = DEFAULT_SUGGESTION_BUDGET;
+  if (fields.suggestionBudget.present && fields.suggestionBudget.value !== void 0) {
+    const b = fields.suggestionBudget.value;
+    if (typeof b !== "number" || !Number.isInteger(b) || b < 0) return null;
+    budget = b;
+  }
+  return Object.freeze({
+    projectRoot,
+    runId,
+    projectId,
+    generatedAt,
+    sourceCommit: sourceCommit ?? null,
+    resolverMode,
+    suggestionBudget: budget,
+    facts: fields.facts.value,
+    baselineHashes: fields.baselineHashes.value
+  });
+}
+function isContainedRealPath(projectRoot, abs) {
+  return !isRefused(checkContained(projectRoot, abs));
+}
+var MAX_PRIOR_PROFILE_BYTES = 256 * 1024;
+function readPriorProfile(abs) {
+  let st;
+  try {
+    st = fs14.lstatSync(abs);
+  } catch (e) {
+    if (e?.code === "ENOENT") return { kind: "absent" };
+    return { kind: "unreadable", why: "could not stat the existing profile" };
+  }
+  if (!st.isFile()) return { kind: "unreadable", why: "existing profile is not a regular file" };
+  if (st.size > MAX_PRIOR_PROFILE_BYTES) {
+    return { kind: "unreadable", why: "existing profile exceeds the size bound" };
+  }
+  try {
+    return { kind: "bytes", bytes: fs14.readFileSync(abs) };
+  } catch {
+    return { kind: "unreadable", why: "existing profile could not be read" };
+  }
+}
+function writeFileAtomicNoFollow(abs, bytes) {
+  const tmp = `${abs}.tmp-${process.pid}`;
+  let fd = null;
+  let created = false;
+  try {
+    fd = fs14.openSync(
+      tmp,
+      fs14.constants.O_WRONLY | fs14.constants.O_CREAT | fs14.constants.O_EXCL | fs14.constants.O_NOFOLLOW,
+      384
+    );
+    created = true;
+    let off = 0;
+    while (off < bytes.length) {
+      const n = fs14.writeSync(fd, bytes, off, bytes.length - off);
+      if (n <= 0) return false;
+      off += n;
+    }
+    fs14.fsyncSync(fd);
+    fs14.closeSync(fd);
+    fd = null;
+    fs14.renameSync(tmp, abs);
+    created = false;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    try {
+      if (fd !== null) fs14.closeSync(fd);
+      if (created) fs14.rmSync(tmp, { force: true });
+    } catch {
+    }
+  }
+}
+function resolveBaselineHashes(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  if (import_util2.types.isProxy(value)) return null;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return null;
+  if (Object.getOwnPropertySymbols(value).length > 0) return null;
+  const keys = ["agents", "skills", "registries", "bound_root", "bound_run_id"];
+  const own = Object.getOwnPropertyNames(value);
+  if (own.length !== keys.length) return null;
+  for (const k of own) if (!keys.includes(k)) return null;
+  const out = {};
+  for (const k of keys) {
+    const desc = Object.getOwnPropertyDescriptor(value, k);
+    if (!desc || !("value" in desc)) return null;
+    if (typeof desc.value !== "string") return null;
+    if (k === "bound_run_id") {
+      if (!isRealRunDir(desc.value)) return null;
+    } else if (!TREE_HASH_RE.test(desc.value)) {
+      return null;
+    }
+    out[k] = desc.value;
+  }
+  return {
+    agents: out.agents,
+    skills: out.skills,
+    registries: out.registries,
+    bound_root: out.bound_root,
+    bound_run_id: out.bound_run_id
+  };
+}
+var PROFILE_EMITTING_MODES = Object.freeze([
+  "observe",
+  "shadow",
+  "project-local",
+  "strict"
+]);
+var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
+var RUN_ID_RE2 = /^[a-z0-9][a-z0-9._-]*$/;
+var ID_MAX_LEN = 128;
+function isSafeId(v) {
+  return typeof v === "string" && v.length > 0 && v.length <= ID_MAX_LEN && RUN_ID_RE2.test(v);
+}
+function isSafeRunId2(v) {
+  return isSafeId(v) && isRealRunDir(v);
+}
+function emitCapabilityProfile(opts) {
+  try {
+    const o = captureEmitOptions(opts);
+    if (o === null) {
+      return {
+        status: "refused",
+        code: "invalid_options",
+        detail: "options object is hostile or malformed (Proxy / accessor / unknown key / bad type)"
+      };
+    }
+    if (!EMITTING_MODE_SET.has(o.resolverMode)) {
+      return {
+        status: "refused",
+        code: "resolver_mode_disabled",
+        detail: `resolver_mode "${o.resolverMode}" does not emit capability profiles`
+      };
+    }
+    if (!isSafeRunId2(o.runId)) {
+      return {
+        status: "refused",
+        code: "invalid_run_id",
+        detail: "run id is not a discoverable run-YYYYMMDD-HHMMSS-<slug>"
+      };
+    }
+    if (!isSafeId(o.projectId)) {
+      return {
+        status: "refused",
+        code: "invalid_project_id",
+        detail: "project id is not a safe slug"
+      };
+    }
+    if (o.generatedAt.length > 64 || !RFC3339_RE.test(o.generatedAt)) {
+      return {
+        status: "refused",
+        code: "invalid_generated_at",
+        detail: "generated_at is not an RFC3339 timestamp"
+      };
+    }
+    let baseline = null;
+    if (o.baselineHashes !== void 0) {
+      baseline = resolveBaselineHashes(o.baselineHashes);
+      if (baseline === null) {
+        return {
+          status: "refused",
+          code: "invalid_baseline",
+          detail: "baselineHashes is not a bound baseline (3 tree hashes + bound_root + bound_run_id)"
+        };
+      }
+      const binding = baselineBinding(o.projectRoot);
+      if (binding === null || baseline.bound_root !== binding) {
+        return {
+          status: "refused",
+          code: "invalid_baseline",
+          detail: "baseline was captured against a different project root"
+        };
+      }
+      if (baseline.bound_run_id !== o.runId) {
+        return {
+          status: "refused",
+          code: "invalid_baseline",
+          detail: `baseline was captured for run "${baseline.bound_run_id}", not "${o.runId}"`
+        };
+      }
+    }
+    const window = baseline === null ? "emission" : "run";
+    const root = o.projectRoot;
+    const before = baseline ?? snapshotTreeHashes(root);
+    if (before === null) {
+      return {
+        status: "refused",
+        code: "hash_incomplete",
+        detail: "the agents/skills/registry trees could not be hashed completely"
+      };
+    }
+    const feedstock = snapshotFeedstock(root);
+    const after = snapshotTreeHashes(root);
+    if (after === null) {
+      return {
+        status: "refused",
+        code: "hash_incomplete",
+        detail: "the agents/skills/registry trees could not be re-hashed completely"
+      };
+    }
+    if (!sameHashes(before, after)) {
+      return {
+        status: "refused",
+        code: "mutation_detected",
+        detail: "agents/skills/registry tree changed during Learn \u2014 no profile emitted"
+      };
+    }
+    const profile = {
+      schema_version: PROJECT_CAPABILITY_PROFILE_SCHEMA,
+      project_id: o.projectId,
+      run_id: o.runId,
+      generated_at: o.generatedAt,
+      source_commit: o.sourceCommit,
+      feedstock,
+      domains: o.facts?.domains,
+      boundaries: o.facts?.boundaries,
+      repeated_methods: o.facts?.repeated_methods,
+      coverage: o.facts?.coverage,
+      candidates: o.facts?.candidates,
+      resolver_mode: o.resolverMode,
+      mutation_performed: false,
+      mutation_window: window,
+      mutation_evidence: {
+        agents_tree_hash_before: before.agents,
+        agents_tree_hash_after: after.agents,
+        skills_tree_hash_before: before.skills,
+        skills_tree_hash_after: after.skills,
+        registry_hash_before: before.registries,
+        registry_hash_after: after.registries
+      }
+    };
+    const validated = validateProjectCapabilityProfileV1(profile, {
+      suggestionBudget: o.suggestionBudget
+    });
+    if (validated === null) {
+      return {
+        status: "refused",
+        code: "profile_invalid",
+        detail: "assembled profile failed guild.project_capability_profile.v1 validation"
+      };
+    }
+    const rel3 = profileRelPath(o.runId);
+    const verdict = classifyContextManagerWrite(rel3);
+    if (verdict.allowed !== true) {
+      return {
+        status: "refused",
+        code: "write_forbidden",
+        detail: `context-manager contract refused "${rel3}": ${verdict.reason}`
+      };
+    }
+    const abs = path19.join(root, rel3);
+    let prior = { kind: "absent" };
+    try {
+      if (!isContainedRealPath(root, path19.dirname(abs))) {
+        return {
+          status: "refused",
+          code: "escapes_project_root",
+          detail: `"${rel3}" has an ancestor that resolves outside the project root`
+        };
+      }
+      fs14.mkdirSync(path19.dirname(abs), { recursive: true });
+      if (!isContainedRealPath(root, abs)) {
+        return {
+          status: "refused",
+          code: "escapes_project_root",
+          detail: `"${rel3}" resolves outside the project root once symlinks are followed`
+        };
+      }
+      prior = readPriorProfile(abs);
+      if (prior.kind === "unreadable") {
+        return {
+          status: "refused",
+          code: "write_failed",
+          detail: `${prior.why} \u2014 refusing to overwrite what cannot be restored`
+        };
+      }
+      if (!writeFileAtomicNoFollow(abs, Buffer.from(`${JSON.stringify(validated, null, 2)}
+`, "utf8"))) {
+        return { status: "refused", code: "write_failed", detail: `could not write "${rel3}"` };
+      }
+    } catch (e) {
+      return { status: "refused", code: "write_failed", detail: String(e) };
+    }
+    const post = snapshotTreeHashes(root);
+    if (post === null || !sameHashes(after, post)) {
+      let rolledBack = false;
+      if (isContainedRealPath(root, abs)) {
+        try {
+          if (prior.kind === "absent") {
+            fs14.rmSync(abs, { force: true });
+            rolledBack = true;
+          } else if (prior.kind === "bytes") {
+            rolledBack = writeFileAtomicNoFollow(abs, prior.bytes);
+          }
+        } catch {
+          rolledBack = false;
+        }
+      }
+      return {
+        status: "refused",
+        code: post === null ? "hash_incomplete" : "post_write_mutation",
+        detail: `${post === null ? "post-write hashing was incomplete" : "profile emission itself changed a hashed tree"}${rolledBack ? " \u2014 profile rolled back" : " \u2014 ROLLBACK FAILED, the profile on disk may be stale"}`
+      };
+    }
+    return { status: "emitted", rel_path: rel3, profile: validated, hashes: after, window };
+  } catch (e) {
+    return { status: "refused", code: "write_failed", detail: String(e) };
+  }
+}
+
+// src/domains/config/capability/strangler-control.ts
+var FEATURE_GATE_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/feature-gates.json`;
+
+// src/domains/config/settings/config-cli.ts
+var DEFAULTS2 = DEFAULTS;
+var HELP = {
+  rigor: "quick | standard | deep \u2014 profile knob; expands loops/caps/review depth",
+  auto_approve: "[] | [spec,plan,build,qa] | [all] \u2014 opt-in autonomy; destructive/network/spend STILL ask. qa (G-14/SC-9): auto-proceed ONLY on a computed ReleaseGate PASS \u2014 a BLOCK-override and the always-ask hard set still prompt. No ops token (rails stay interactive by design).",
+  review: "local | cross | off \u2014 cross engages the Claude<->Codex adversarial review broker",
+  host: "canonical host id | legacy alias | auto \u2014 co-equal host adapter selection",
+  roles: "per-run role pins {host,advisory,adversarial}; null = resolve via the role model (capability-matrix), or pin a canonical registry host_id. Legacy aliases normalize to canonical ids. Top-level `host` stays the dispatch-host selector; the v2 registry ids also key roles.*/host_profiles.*.",
+  host_profiles: "per-host config-render overrides keyed by host_id; {} = none (defaults render from the host-registry capability rows). CLOSED entry shape: { models?: {cheap?,mid?,powerful?}, enabled?: bool }.",
+  initiative_default: "null | <initiative-id> \u2014 attach runs to a durable initiative",
+  index: "auto | off \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored",
+  record_status_runs: "bool (default true) \u2014 OQ6 (SC-B): /guild:status records a lightweight run (run.yaml + provenance.json, runs/-only; never wiki/decisions/indexes). false = revert to historical pure-read (no run written). Default-safe-when-absent.",
+  codex_skip_enforcement: '"warn" | "block" (default "warn") \u2014 FU-E codex-skip enforcement: warn surfaces the block sentinel (.guild/codex-skip-streak.json) at G-gates without stopping dispatch; block hard-refuses dispatch at the gate until the streak is cleared. Referenced by guild:codex-review and guild:review-broker.',
+  agent_mode: "team | agent | subagent | auto (default) \u2014 execution backend (D5 dispatch ladder). auto: $TMUX\u2192team(in-session); tmux-installed\u2192team(new-session); independent-agents-supported\u2192agent; else\u2192subagent.",
+  "workspace.mode": "auto (default) | on | off \u2014 workspace federation mode (guild.workspace.v1). auto: detect by immediate-child rule (.git/.guild). on: force workspace. off: force regular. Depth is hard-fixed at 1 \u2014 no max_depth knob. Overridden by --mode flag on workspace/detect.ts.",
+  loops: "null | none|spec|plan|implementation|all|<csv> \u2014 power-user; null = derive from rigor",
+  loop_cap: "int 1-256 \u2014 max rounds per adversarial loop",
+  codex_cap: "int 1-10 \u2014 max rounds per Codex review gate",
+  model_policy: "null | guild.model_policy.v2 object \u2014 durable operator model-routing preferences (purpose routes over selectors, never inventory). null = not configured (legacy tier maps drive generic preferences for the migration window); an object must pass the closed-key \xA75 validator or the whole policy is rejected at load.",
+  "defaults.auto_learn": "bool (default false) \u2014 when true, /guild init runs the full learn-* pipeline at bootstrap (D3). Precedence: --learn CLI flag > settings.json > built-in(false).",
+  "defaults.adversarial": "on | off \u2014 (off REJECTED for Guild self-build)",
+  "defaults.team.size": "null (default) | <positive int> \u2014 LEGACY migration-window scheduling input (team-contracts \xA76): read as a concurrency hint clamped by verified backend capacity; NEVER a logical team-size cap (the logical team is uncapped, guild.team_proposal.v2); fails validation after the two-release window",
+  "defaults.team.always_include": "[] | subset of the specialist roles",
+  "defaults.review_workflow": "standard | cross | minimal \u2014 default review depth",
+  "defaults.skill_policy": "standard | conservative \u2014 default skill-usage",
+  "defaults.gates.auto_approve": "[] | [spec,plan,build,qa,all] \u2014 default approval-gate posture. qa auto-proceeds ONLY on a computed ReleaseGate PASS (BLOCK-override still prompts); never ops",
+  "defaults.wiki.share_mode": "team | private \u2014 wiki share mode (moved here from legacy project.yaml)",
+  "defaults.wiki.autopromote": "true | false (default true) \u2014 harvest auto-promotes decisions on this cwd; false = candidates-only (KTD35)",
+  "defaults.quality.budget.per_class_minutes": "int > 0 \u2014 per-check-class wall-clock cap",
+  "defaults.quality.budget.total_minutes": "int > 0 \u2014 whole-phase wall-clock cap",
+  "defaults.reporting": "standard | quiet | verbose \u2014 default task/progress reporting",
+  // ── models: block (cost-aware-tiering-and-lean-context ADR §10)
+  "models.enabled": "bool (default true) \u2014 master toggle for cost-tiering. false = all lanes run at mid (current v2 behavior).",
+  "models.tiers": '{cheap|mid|powerful: {<canonical-host-id>: value}} \u2014 host-agnostic tier\u2192model map. Each host value is string | {model, effort?, reasoning?, thinking?, verbosity?} | null. Object form pins a model PLUS host-defined effort/reasoning/thinking/verbosity axes, e.g. powerful: {"claude-code-cli": {model: "opus", effort: "high", reasoning: "xhigh"}}. Closed sub-keys: only model/effort/reasoning/thinking/verbosity are accepted inside the object form. null host slot = no model for that tier on that host (fall through to host mapping). Defaults: cheap=haiku, mid=sonnet, powerful=opus (plain strings). Legacy host aliases normalize to canonical ids; non-Claude host slots default to null until configured. Consumers unpack the union ONLY via resolveTierModel() (read-guild-config.ts).',
+  "models.scoreWeights": "object (signal\u2192int) \u2014 auto-score rubric weights (ADR \xA72). Signals: workType, blastRadius, dependsOn, security, priorEscalation. Ship fixed; tunable per-repo.",
+  "models.thresholds": "{mid:int, powerful:int} \u2014 score-band cutoffs (ADR \xA72). Default {mid:1, powerful:3}. score<mid\u2192cheap; mid\u2264score<powerful\u2192mid; score\u2265powerful\u2192powerful.",
+  "models.advisorRounds": "int > 0 (default 2) \u2014 max advisor consults per lane before recording inconclusive (ADR \xA73).",
+  "models.escalationMarkers": `string[] \u2014 uncertainty phrases that trigger advisor escalation (ADR \xA73). Defaults: ["I'm not sure", "unclear", "cannot determine", ...].`,
+  "models.recallBeforeRead": "bool (default true) \u2014 enforce recall-before-read: query wiki before opening a file (ADR \xA74).",
+  "models.recallScoreThreshold": "float 0\u20131 (default 0.4) \u2014 min BM25 recall score to skip a full file read (ADR \xA74).",
+  "models.structuredOutputRequired": "bool (default true) \u2014 reject non-guild.handoff.v2 agent returns (ADR \xA75).",
+  "models.cacheTTL.coordinator": '"1h" | "5m" | "off" (default "1h") \u2014 coordinator prompt-cache TTL hint (ADR \xA79).',
+  "models.cacheTTL.leaf": '"1h" | "5m" | "off" (default "5m") \u2014 leaf-agent prompt-cache TTL hint (ADR \xA79).',
+  "models.importanceGate": "int 1\u20135 (default 3) \u2014 min wiki importance level for routine recall (ADR \xA76).",
+  "models.compositeRecall": "bool (default true) \u2014 composite recall scoring (docs/v2/knowledge-memory.html \xA7Recall scoring). true = wiki recall ranks by relevance \xD7 recency \xD7 importance and filters pages scoring below models.importanceGate. false = BM25-only ranking.",
+  "models.importanceAtIngest": "bool (default true) \u2014 write-time importance-at-ingest scorer (docs/v2/knowledge-memory.html \xA7Importance-at-ingest). true = the ingest/learn path stamps each wiki page with a 1\u20135 recall_importance: score so recall reads a stable stored weight. false = recall derives the weight from the page category at query time.",
+  "models.ingestSimilarityGate": "float 0\u20131 (default 0.80) \u2014 BM25 top-1 similarity threshold for the wiki ingest anomaly gate (D-INGEST-GATE). If a candidate page scores \u2265 this against existing pages, guild:wiki-ingest pauses: supersede / skip / proceed \u2014 never silently overwrites.",
+  "models.shortOutputThreshold": "object (default {}) \u2014 O-3 short-output advisor trigger buckets (D-OBS-3). Shape: { [task_type]: { [tier]: number } } where numbers are output-token floors. Empty map \u21D2 O-3 trigger is silent for all (task_type, tier) buckets. Values are proposed by benchmark/src/calibrate-o3-cli.ts after \u226530 samples per bucket; operator reviews and lands them here \u2014 nothing auto-writes this key.",
+  // ── security: block (v2-security-and-untrusted-content ADR — D-BYPASS)
+  "security.bypass_permissions_policy": '"deny" | "audit" | "allow" (default "audit") \u2014 bypassPermissions governance during Guild-managed runs (D-BYPASS). deny: hard-block + security event (forced under auto_approve / autonomous_after_plan_approval). audit: surfaces always-ask channel + security event (default for interactive mode). allow: opt-in for interactive mode only. Guild cannot govern bypass outside its own run lifecycle.',
+  // ── secrets_policy: block (v2-security-and-untrusted-content ADR — D-SECRETS)
+  "secrets_policy.env_allowlist": "string[] (default []) \u2014 env var names explicitly permitted in agent-context injection. All others are redacted before context assembly.",
+  "secrets_policy.redaction_patterns": `string[] (default []) \u2014 regex patterns applied as the first stage of the 3-stage secrets scrubber (prefix regexes \u2192 Shannon-entropy \u2192 file-path context). Run over all ${GUILD_DIR_NAME}/ artifact writes.`,
+  "secrets_policy.fail_mode_durable": '"closed" | "open" (default "closed") \u2014 on scrub failure for durable shared-git artifacts (handoff, provenance, wiki, review): closed = block the write + surface always-ask; open = warn + proceed.',
+  "secrets_policy.fail_mode_telemetry": '"open" | "closed" (default "open") \u2014 on scrub failure for local gitignored telemetry writes (runs/<id>/logs/*.jsonl): open = warn + security event + proceed; closed = block.',
+  // ── mcp: block (v2-security-and-untrusted-content ADR — D-MCP)
+  "mcp.tool_description_hashes": "object (default {}) \u2014 map of MCP tool-name \u2192 SHA-256 hash of the tool description string (description only; see src/domains/security/mcp/mcp-hash-pin.ts hashDescription), pinned at /guild:config init time (D-MCP PI-6). PreToolUse compares the live hash per call. Drift triggers a warn+gate-on-approval. Re-pin via /guild:config update-mcp-hashes.",
+  // ── defaults.index: block — retired in 3.4.0; the keys stay accepted so old settings validate.
+  "defaults.index.enabled": "bool \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.kg_node_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.kg_size_threshold_mb": "number \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.links_edge_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.runs_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  "defaults.index.wiki_file_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+  // ── defaults.cross_host: block (v2-cross-host-orchestration ADR — CR-1/CH-1)
+  "defaults.cross_host.enabled": "bool (default false) \u2014 THE local-vs-remote switch. false (default) \u21D2 EVERYTHING RUNS LOCALLY (single-host, byte-identical to today; no SSH, ever). true \u21D2 a specialist may run on a remote host, but ONLY when ALL of: (1) this is true, (2) the specialist is routed to a remote host (team.yaml `host:` / capability routing), (3) that host has an endpoint in defaults.cross_host.hosts, and (4) the pre-dispatch capability probe confirms the host has the brand CLI + tmux (missing \u21D2 fail-fast, nothing spawned). Otherwise the lane stays local (or falls back to Claude per fallback_to_claude). Env override: GUILD_CROSS_HOST_ENABLED=1 (env wins). SECURITY: enables SSH dispatch \u2014 ssh keys/agent only, no passwords.",
+  "defaults.cross_host.hosts": "object { <host_id>: { address: string, port?: number, user?: string } } \u2014 SSH endpoint config keyed by guild.host_capability.v1 host_id. SECURITY: address/port/user ONLY \u2014 NO secrets, NO passwords. Auth via ssh keys/agent. Non-standard ports: prefer ~/.ssh/config Host entries over the port field.",
+  // ── R-009: statusline
+  statusline: "bool (default false) \u2014 enable the Guild status-line pane (R-009). When true, the skill orchestrator sets GUILD_STATUSLINE=1 in the session env before invoking the launcher; statusline-guild.sh reads the flag to enable the tmux status pane. CLI flag: --statusline. Config: config set statusline true --scope project",
+  // ── R-019: mcp transport availability
+  "mcp.stdio_available": "bool (default true) \u2014 MCP stdio transport available (R-019, FDC-13). true for Claude Code CLI/Desktop; consumed by src/domains/security/policy/config.ts McpAvailability.",
+  "mcp.http_available": "bool (default false) \u2014 MCP HTTP transport available (R-019, FDC-13). true for Claude Code Web and some enterprise setups.",
+  "mcp.bridge_package": "string|null (default null) \u2014 MCP bridge package name for restricted-transport envs (R-019, FDC-13). null = no bridge. Used by pi-adapter and antigravity connectors.",
+  // ── R-008: adversarial_review_provider
+  adversarial_review_provider: '"auto" | <provider-id> (default "auto") \u2014 pin the cross-review provider (R-008, v2-cross-host-orchestration ADR). Only honored when review=cross. "auto" \u21D2 provider-detect.ts selects the best available provider. Explicit IDs: "codex-plugin", "codex-cli". Set via: config set adversarial_review_provider codex-plugin',
+  // ── R-015: defaults.cross_host.fallback_to_claude
+  "defaults.cross_host.fallback_to_claude": "bool (default true) \u2014 CR-3 level-4 Claude-only fallback (v2-cross-host-orchestration ADR CR-3). When true, the host-router falls back to the Claude host if no non-Claude host can satisfy a lane. Consumed by host-router.ts RouteOptions.fallbackToClaude.",
+  // ── R-016: defaults.retry.* + defaults.resume.*
+  "defaults.retry.max_attempts": "int \u2265 1 (default 1) \u2014 max retry attempts per lane on transient failure (v2-runtime-and-execution-model.md \xA7retry). 1 = no retry.",
+  "defaults.retry.backoff": '"immediate" | "linear" | "exponential" (default "exponential") \u2014 backoff strategy between retries.',
+  "defaults.resume.enabled": "bool (default true) \u2014 enable lane resume from checkpoint on failure (v2-runtime-and-execution-model.md \xA7resume).",
+  // ── R-017: defaults.heartbeat_timeout_ms
+  "defaults.heartbeat_timeout_ms": "int > 0 (default 600000 ms = 10 min) \u2014 staleness threshold for the heartbeat sentinel. src/domains/lifecycle/runs/record/heartbeat.ts:153 reads this via tolerant reader (fallback = DEFAULT_HEARTBEAT_TIMEOUT_MS). Adding to the closed-key set lets config validate accept it and config set write it.",
+  // ── R-018: defaults.capability_manifest_ttl_s
+  "defaults.capability_manifest_ttl_s": "number > 0 (default 3600 s = 1 hour) \u2014 host capability manifest freshness TTL (v2-cross-host-orchestration ADR CR-5). Consumed by host-router.ts RouteOptions.manifestTtlS.",
+  // ── plugin-update-lifecycle AC-6: defaults.update
+  "defaults.update": '{ mode: "auto"|"notify"|"off" (default "notify"), cadence_hours: number > 0 (default 24) } \u2014 channel-aware update-check behavior. Consumed by hooks/update-check.ts (SessionStart signal + background cache refresh) and guild-run update. Dev/symlink installs are always excluded.',
+  // ── R-020: defaults.allowed_tools
+  "defaults.allowed_tools": "string[] (default []) \u2014 explicit allowed-tools list (guild-boundary-config-and-tracking.md Decision F). Replaces, not extends, the shared tool allow-list. [] \u21D2 no restriction.",
+  // ── rf-wi-01 (G1): host_mode + defaults.lean_lead.* + defaults.lifecycle_gate.*
+  host_mode: `read_only|ask|accept_edits|auto|bypass_all|null (default null) \u2014 the sanctioned, schema-registered P1-L10 host-autonomy override (permission-policy-schema.ts HOST_MODES). null = no override (host default "ask" applies, lifted to bypass_all for unattended local tmux team panes per issue #54's resolveTeamPaneHostMode). NEVER lifts a Guild lifecycle gate (host_mode \u22A5 guild_gates orthogonality invariant) \u2014 see permission-policy.ts. NOT under security. \u2014 the #54 lane reverted an ad-hoc security.host_mode key for bypassing this schema; this is the registered replacement.`,
+  "defaults.lean_lead.enabled": 'bool (default true) \u2014 master toggle for the lean-lead inline-shortcut-expired advisory (src/runtime/hooks/lean-lead-guard.ts, SKILL.md "Inline shortcut under high autonomy").',
+  "defaults.lean_lead.hands_on_edit_threshold": "int >= 1 (default 8) \u2014 direct lead Edit/Write ops (while lanes are open) before the advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
+  "defaults.lifecycle_gate.enabled": "bool (default true) \u2014 master toggle for the lifecycle-gate ad-hoc-activity advisory (src/runtime/hooks/lifecycle-gate.ts).",
+  "defaults.lifecycle_gate.adhoc_activity_threshold": "int >= 1 (default 20) \u2014 ad-hoc (non-skill) activity count before the lifecycle-gate advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
+  // ── Issue #93: defaults.dispatch.block_unmarked_lanes
+  "defaults.dispatch.block_unmarked_lanes": "bool (default false) \u2014 STRICT mode for the #56 backend-degradation guard (src/domains/dispatch/backends/backend-degradation.ts). When true, a Guild lane dispatch carrying NO structured producer marker (prompt_only evidence) is BLOCKED under a resolved team backend instead of merely recorded, and a lane whose env carries lane carriers but no GUILD_DISPATCH_PRODUCER marker (carrier_only, #144) is BLOCKED in every agent_mode. Default false keeps the no-false-positive-on-a-quoted-brief invariant: a lane brief merely QUOTED in a prompt grades prompt_only too. The GUILD_BLOCK_UNMARKED_LANES env var overrides this per session, in BOTH directions.",
+  _precedence: "CLI flag > --rigor profile > settings.json > built-in default. For model tier: --model-tier=cheap|mid|powerful > per-lane plan override > models.tiers/thresholds > built-in.",
+  _docs: "Canonical schema: architecture/command-surface.md \xA74.4. Regenerate with: /guild config init"
+};
+var DISPATCH_HOST_IDS2 = new Set(
+  HOST_IDS.filter((id) => HOST_REGISTRY_ROWS[id].dispatch_selectable === true)
+);
+var VALID_TIER_HOST_KEYS2 = new Set(HOST_IDS);
+var KNOWN_HOST_IDS3 = new Set(HOST_IDS);
+
+// src/domains/config/settings/config-reconcile-contract.ts
+var RECONCILE_MODES = Object.freeze(["check", "sync", "repair"]);
+var FIELD_PROVENANCE = Object.freeze(["default", "user", "reconciled"]);
+
+// src/domains/config/settings/config-schema.ts
+var HOST_MODES2 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+function isSecuritySensitiveKey(key) {
+  return key === "auto_approve" || key === "defaults.gates.auto_approve" || key === "codex_skip_enforcement" || key.startsWith("security.") || key.startsWith("secrets_policy.") || key.startsWith("defaults.cross_host") || key === "mcp.tool_description_hashes" || // rf-wi-01 (G1): host_mode governs P1-L10 host autonomy (bypass_all can disable a
+  // host's native tool-permission prompt) — the sanctioned, schema-registered
+  // replacement for the ad-hoc `security.host_mode` key the #54 lane reverted.
+  key === "host_mode" || // #93 (codex-review round-2 P1): this key governs a PreToolUse PERMISSION
+  // decision — when true, an unmarked lane dispatch is DENIED. Turning it off
+  // removes that denial, which is the same "silently weakened enforcement"
+  // shape `codex_skip_enforcement` above is classified for. Deliberately
+  // registered with NO `most_restrictive`: fail-closed repair would coerce a
+  // merely-CORRUPTED value to `true` and start blocking real dispatches (a
+  // quoted lane brief grades `prompt_only` too), turning a config-corruption
+  // event into a work stoppage. Without a `most_restrictive` target the F4 path
+  // takes the `security-hold` branch instead — the malformed value is left
+  // untouched and SURFACED to the operator, never silently resolved to `false`.
+  key === "defaults.dispatch.block_unmarked_lanes" || // Knowledge egress: which destinations may receive document and query text.
+  key === "embeddings.consented_destinations" || key === "remote_store.consented_destinations";
+}
+function isPlainObject2(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+function isLeaf(v) {
+  if (!isPlainObject2(v)) return true;
+  return Object.keys(v).length === 0;
+}
+function flattenSettings(obj, prefix = "") {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (prefix === "" && k === "_help") continue;
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (isLeaf(v)) out[key] = v;
+    else Object.assign(out, flattenSettings(v, key));
+  }
+  return out;
+}
+function inferType(value) {
+  if (Array.isArray(value)) return "array";
+  if (value === null) return "object";
+  switch (typeof value) {
+    case "string":
+      return "string";
+    case "number":
+      return "number";
+    case "boolean":
+      return "boolean";
+    default:
+      return "object";
+  }
+}
+var SECURITY_ENUM_OVERRIDES = {
+  "security.bypass_permissions_policy": { enum_values: ["deny", "audit", "allow"], most_restrictive: "deny" },
+  codex_skip_enforcement: { enum_values: ["warn", "block"], most_restrictive: "block" },
+  "secrets_policy.fail_mode_durable": { enum_values: ["closed", "open"], most_restrictive: "closed" },
+  "secrets_policy.fail_mode_telemetry": { enum_values: ["open", "closed"], most_restrictive: "closed" }
+};
+var SECURITY_MOST_RESTRICTIVE_NONENUM = {
+  auto_approve: [],
+  "defaults.gates.auto_approve": []
+};
+var NULLABLE_ENUM_OVERRIDES = {
+  host_mode: { enum_values: HOST_MODES2, most_restrictive: "read_only" }
+};
+var PLAIN_ENUM_OVERRIDES = {
+  "capability.resolver_mode": { enum_values: CAPABILITY_RESOLVER_MODES },
+  "capability.auto_create_policy": { enum_values: CAPABILITY_AUTO_CREATE_POLICIES },
+  "embeddings.provider": { enum_values: ["none", "local", "hosted"] },
+  "embeddings.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+  "remote_store.provider": { enum_values: ["none", "pgvector", "qdrant"] },
+  "remote_store.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+  "runtime.bun": { enum_values: ["auto", "always", "never"] }
+};
+var CONFIG_SCHEMA = deepFreeze((() => {
+  const flat = flattenSettings(DEFAULTS2);
+  return Object.entries(flat).map(([key, def]) => {
+    const override = SECURITY_ENUM_OVERRIDES[key];
+    const nullableEnum = NULLABLE_ENUM_OVERRIDES[key];
+    const plainEnum = PLAIN_ENUM_OVERRIDES[key];
+    const spec = {
+      key,
+      type: override || nullableEnum || plainEnum ? "enum" : inferType(def),
+      default: def,
+      scope: "project",
+      security_sensitive: isSecuritySensitiveKey(key)
+    };
+    if (override) {
+      spec.enum_values = override.enum_values;
+      spec.most_restrictive = override.most_restrictive;
+    } else if (nullableEnum) {
+      spec.enum_values = nullableEnum.enum_values;
+      spec.nullable = true;
+      spec.most_restrictive = nullableEnum.most_restrictive;
+    } else if (plainEnum) {
+      spec.enum_values = plainEnum.enum_values;
+    } else if (key in SECURITY_MOST_RESTRICTIVE_NONENUM) {
+      spec.most_restrictive = SECURITY_MOST_RESTRICTIVE_NONENUM[key];
+    }
+    return spec;
+  });
+})());
+
+// src/domains/config/settings/config-render.ts
+var LOCAL_SOURCES = sealSet([
+  "workspace-local",
+  "project-local"
+], "LOCAL_SOURCES");
+
+// src/domains/config/settings/config-ui-metadata.ts
+var DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS = {
+  normal: "normal",
+  advanced: "advanced",
+  dangerous: "danger",
+  secret: "strongest",
+  security_sensitive: "strongest"
+};
+var CONFIRMATION_ORDER = Object.freeze([
+  "none",
+  "normal",
+  "advanced",
+  "danger",
+  "strongest"
+]);
+var NATIVE_COMPONENT_BY_CONTROL = {
+  text: "text_input",
+  number: "number_input",
+  boolean: "toggle",
+  enum: "select",
+  multi_select: "multi_select",
+  string_array: "string_list_editor",
+  object_editor: "object_editor",
+  secret_array: "secret_list_editor"
+};
+var ALL_SCOPES = ["workspace", "project", "local"];
+function meta(input) {
+  const confirmation = input.confirmation_strength ?? DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS[input.safety_class];
+  return {
+    group: input.group,
+    label: input.label,
+    control: input.control,
+    scope_support: input.scope_support ?? ALL_SCOPES,
+    host_visibility: input.host_visibility ?? "all",
+    editability: input.editability ?? (input.safety_class === "secret" ? "replace_only" : "editable"),
+    safety_class: input.safety_class,
+    confirmation_strength: confirmation,
+    native_component_map: input.native_component_map ?? { default: NATIVE_COMPONENT_BY_CONTROL[input.control] },
+    deprecated: input.deprecated ?? false
+  };
+}
+var EXPLICIT = {
+  // ── Startup / workflow ─────────────────────────────────────────────────
+  rigor: meta({ group: "startup", label: "Rigor profile", control: "enum", safety_class: "normal" }),
+  review: meta({ group: "startup", label: "Review mode", control: "enum", safety_class: "dangerous" }),
+  index: meta({ group: "startup", label: "Index (retired)", control: "enum", safety_class: "normal" }),
+  record_status_runs: meta({ group: "startup", label: "Record status runs", control: "boolean", safety_class: "normal" }),
+  codex_skip_enforcement: meta({ group: "startup", label: "Codex review skip enforcement", control: "enum", safety_class: "security_sensitive" }),
+  agent_mode: meta({ group: "startup", label: "Dispatch backend (agent mode)", control: "enum", safety_class: "advanced" }),
+  statusline: meta({ group: "startup", label: "Status-line pane", control: "boolean", safety_class: "normal" }),
+  initiative_default: meta({ group: "startup", label: "Default initiative", control: "text", safety_class: "normal" }),
+  adversarial_review_provider: meta({ group: "startup", label: "Cross-review provider", control: "text", safety_class: "advanced" }),
+  loops: meta({ group: "startup", label: "Active loops (CSV)", control: "text", safety_class: "normal" }),
+  loop_cap: meta({ group: "startup", label: "Loop cap", control: "number", safety_class: "normal" }),
+  codex_cap: meta({ group: "startup", label: "Codex review round cap", control: "number", safety_class: "normal" }),
+  // ── Run and memory lifetimes ───────────────────────────────────────────
+  "lifetime.idle_minutes": meta({ group: "startup", label: "Run idle minutes before parking", control: "number", safety_class: "normal" }),
+  "lifetime.abandon_days": meta({ group: "startup", label: "Parked run abandon days", control: "number", safety_class: "normal" }),
+  "lifetime.archive_days": meta({ group: "startup", label: "Finished run archive days", control: "number", safety_class: "normal" }),
+  "lifetime.memory_archive_days": meta({ group: "startup", label: "Memory archive days", control: "number", safety_class: "normal" }),
+  "lifetime.memory_delete_days": meta({ group: "startup", label: "Archived memory delete days", control: "number", safety_class: "advanced" }),
+  // ── Embeddings (recall.backend: hybrid) ────────────────────────────────
+  "embeddings.provider": meta({ group: "knowledge_recall", label: "Embedding provider", control: "enum", safety_class: "advanced" }),
+  "embeddings.endpoint": meta({ group: "knowledge_recall", label: "Embedding endpoint URL", control: "text", safety_class: "advanced" }),
+  "embeddings.model": meta({ group: "knowledge_recall", label: "Embedding model", control: "text", safety_class: "advanced" }),
+  "embeddings.api_key_env": meta({ group: "knowledge_recall", label: "Embedding API key env var", control: "text", safety_class: "advanced" }),
+  "embeddings.max_sensitivity": meta({ group: "knowledge_recall", label: "Highest sensitivity sent for embedding", control: "enum", safety_class: "security_sensitive" }),
+  "embeddings.consented_destinations": meta({ group: "knowledge_recall", label: "Consented embedding destinations", control: "string_array", safety_class: "security_sensitive" }),
+  // ── Team store (remote_store.*) ─────────────────────────────────────────
+  "remote_store.provider": meta({ group: "knowledge_recall", label: "Team store provider", control: "enum", safety_class: "advanced" }),
+  "remote_store.url": meta({ group: "knowledge_recall", label: "Team store URL", control: "text", safety_class: "advanced" }),
+  "remote_store.namespace": meta({ group: "knowledge_recall", label: "Team store namespace", control: "text", safety_class: "advanced" }),
+  "remote_store.repo_id": meta({ group: "knowledge_recall", label: "This repo's id in the team store", control: "text", safety_class: "advanced" }),
+  "remote_store.user": meta({ group: "knowledge_recall", label: "Team store database role", control: "text", safety_class: "advanced" }),
+  "remote_store.credential_env": meta({ group: "knowledge_recall", label: "Team store credential env var", control: "text", safety_class: "advanced" }),
+  "remote_store.query_deadline_ms": meta({ group: "knowledge_recall", label: "Team store query deadline (ms)", control: "number", safety_class: "advanced" }),
+  "remote_store.retention_seconds": meta({ group: "knowledge_recall", label: "Replaced generation retention (s)", control: "number", safety_class: "advanced" }),
+  "remote_store.max_sensitivity": meta({ group: "knowledge_recall", label: "Highest sensitivity uploaded to the team store", control: "enum", safety_class: "security_sensitive" }),
+  "remote_store.consented_destinations": meta({ group: "knowledge_recall", label: "Consented team store destinations", control: "string_array", safety_class: "security_sensitive" }),
+  // ── Knowledge store query sizes and the hook launcher runtime ──────────
+  "knowledge.query_limit": meta({ group: "knowledge_recall", label: "Knowledge query hit limit", control: "number", safety_class: "normal" }),
+  "knowledge.intake_limit": meta({ group: "knowledge_recall", label: "Intake block hit limit", control: "number", safety_class: "normal" }),
+  "runtime.bun": meta({ group: "startup", label: "Run hooks under Bun", control: "enum", safety_class: "advanced" }),
+  // ── Capability localization (S5 — cap-loc-D04/D03) ─────────────────────
+  // Not `security_sensitive`: these select WHICH DEFINITIONS RESOLVE, never what a
+  // lane may DO (that stays with capability_scope + the permission keys), so
+  // isSecuritySensitiveKey correctly matches none of them.
+  //
+  // resolver_mode is RAISED to `danger` above its `advanced` safety-class floor
+  // (raise-only per V9): changing it changes which definitions a project resolves —
+  // every lane's roster and skill set shifts under it — so it warrants a stronger
+  // confirmation than a normal advanced toggle even though it grants no autonomy.
+  "capability.resolver_mode": meta({
+    group: "startup",
+    label: "Capability resolver mode",
+    control: "enum",
+    safety_class: "advanced",
+    confirmation_strength: "danger"
+  }),
+  "capability.suggestion_budget": meta({
+    group: "startup",
+    label: "Capability proposal budget",
+    control: "number",
+    safety_class: "normal"
+  }),
+  "capability.starter_roles": meta({
+    group: "startup",
+    label: "Starter roles",
+    control: "string_array",
+    safety_class: "normal"
+  }),
+  "capability.auto_create_policy": meta({
+    group: "startup",
+    label: "Capability auto-create policy",
+    control: "enum",
+    safety_class: "normal"
+  }),
+  // ── Host & roles ───────────────────────────────────────────────────────
+  host: meta({ group: "host_roles", label: "Execution host", control: "enum", safety_class: "advanced" }),
+  // rf-wi-01 (G1): the sanctioned, schema-registered P1-L10 host-autonomy override
+  // (the #54 lane reverted an ad-hoc `security.host_mode` key for bypassing this schema).
+  // bypass_all can disable a host's native tool-permission prompt — security_sensitive,
+  // matching security.bypass_permissions_policy's classification.
+  host_mode: meta({ group: "host_roles", label: "Host autonomy override (host_mode)", control: "enum", safety_class: "security_sensitive" }),
+  "roles.host": meta({ group: "host_roles", label: "Host role pin", control: "enum", safety_class: "advanced" }),
+  "roles.advisory": meta({ group: "host_roles", label: "Advisory role pin", control: "enum", safety_class: "advanced" }),
+  "roles.adversarial": meta({ group: "host_roles", label: "Adversarial role pin", control: "enum", safety_class: "advanced" }),
+  host_profiles: meta({ group: "host_roles", label: "Per-host config profiles", control: "object_editor", safety_class: "advanced" }),
+  // ── Models & scoring (non-tier) ────────────────────────────────────────
+  model_policy: meta({ group: "models", label: "Model routing policy (guild.model_policy.v2)", control: "object_editor", safety_class: "advanced" }),
+  "models.enabled": meta({ group: "models", label: "Cost-tiered model scoring", control: "boolean", safety_class: "normal" }),
+  "models.scoreWeights.workType": meta({ group: "models", label: "Score weight \u2014 work type", control: "number", safety_class: "advanced" }),
+  "models.scoreWeights.blastRadius": meta({ group: "models", label: "Score weight \u2014 blast radius", control: "number", safety_class: "advanced" }),
+  "models.scoreWeights.dependsOn": meta({ group: "models", label: "Score weight \u2014 depends-on", control: "number", safety_class: "advanced" }),
+  "models.scoreWeights.security": meta({ group: "models", label: "Score weight \u2014 security", control: "number", safety_class: "advanced" }),
+  "models.scoreWeights.priorEscalation": meta({ group: "models", label: "Score weight \u2014 prior escalation", control: "number", safety_class: "advanced" }),
+  "models.thresholds.mid": meta({ group: "models", label: "Mid-tier threshold", control: "number", safety_class: "advanced" }),
+  "models.thresholds.powerful": meta({ group: "models", label: "Powerful-tier threshold", control: "number", safety_class: "advanced" }),
+  "models.advisorRounds": meta({ group: "models", label: "Advisor escalation rounds", control: "number", safety_class: "advanced" }),
+  "models.escalationMarkers": meta({ group: "models", label: "Escalation marker phrases", control: "string_array", safety_class: "advanced" }),
+  "models.structuredOutputRequired": meta({ group: "models", label: "Require structured output", control: "boolean", safety_class: "advanced" }),
+  "models.cacheTTL.coordinator": meta({ group: "models", label: "Coordinator cache TTL", control: "enum", safety_class: "advanced" }),
+  "models.cacheTTL.leaf": meta({ group: "models", label: "Leaf cache TTL", control: "enum", safety_class: "advanced" }),
+  "models.shortOutputThreshold": meta({ group: "models", label: "Short-output thresholds", control: "object_editor", safety_class: "advanced" }),
+  // ── Knowledge / recall / indexing ──────────────────────────────────────
+  "models.recallBeforeRead": meta({ group: "knowledge_recall", label: "Recall before read", control: "boolean", safety_class: "normal" }),
+  "models.recallScoreThreshold": meta({ group: "knowledge_recall", label: "Recall score threshold", control: "number", safety_class: "normal" }),
+  "models.importanceGate": meta({ group: "knowledge_recall", label: "Importance gate", control: "number", safety_class: "advanced" }),
+  "models.compositeRecall": meta({ group: "knowledge_recall", label: "Composite recall scoring", control: "boolean", safety_class: "advanced" }),
+  "models.importanceAtIngest": meta({ group: "knowledge_recall", label: "Importance-at-ingest scorer", control: "boolean", safety_class: "advanced" }),
+  "models.ingestSimilarityGate": meta({ group: "knowledge_recall", label: "Ingest similarity gate", control: "number", safety_class: "advanced" }),
+  "models.knowledge.maxDepth": meta({ group: "knowledge_recall", label: "Knowledge graph max depth", control: "number", safety_class: "advanced" }),
+  "models.knowledge.maxBranching": meta({ group: "knowledge_recall", label: "Knowledge graph max branching", control: "number", safety_class: "advanced" }),
+  "models.knowledge.minTopicImportance": meta({ group: "knowledge_recall", label: "Min topic importance", control: "number", safety_class: "advanced" }),
+  "models.knowledge.relMinConf": meta({ group: "knowledge_recall", label: "Relationship min confidence", control: "number", safety_class: "advanced" }),
+  "models.knowledge.maxFiles": meta({ group: "knowledge_recall", label: "Knowledge scan max files", control: "number", safety_class: "advanced" }),
+  "models.knowledge.maxTokens": meta({ group: "knowledge_recall", label: "Knowledge scan max tokens", control: "number", safety_class: "advanced" }),
+  "models.knowledge.batchSize": meta({ group: "knowledge_recall", label: "Knowledge batch size", control: "number", safety_class: "advanced" }),
+  // ── Team & gates ───────────────────────────────────────────────────────
+  auto_approve: meta({ group: "team_gates", label: "Auto-approve phases", control: "multi_select", safety_class: "security_sensitive" }),
+  "defaults.auto_learn": meta({ group: "team_gates", label: "Auto-learn on init", control: "boolean", safety_class: "normal" }),
+  "defaults.adversarial": meta({ group: "team_gates", label: "Adversarial review", control: "enum", safety_class: "dangerous" }),
+  "defaults.team.size": meta({ group: "team_gates", label: "Team size cap", control: "number", safety_class: "normal" }),
+  "defaults.team.always_include": meta({ group: "team_gates", label: "Always-include specialists", control: "string_array", safety_class: "normal" }),
+  "defaults.review_workflow": meta({ group: "team_gates", label: "Review workflow", control: "enum", safety_class: "advanced" }),
+  "defaults.skill_policy": meta({ group: "team_gates", label: "Skill policy", control: "enum", safety_class: "advanced" }),
+  "defaults.gates.auto_approve": meta({ group: "team_gates", label: "Gate auto-approve list", control: "multi_select", safety_class: "security_sensitive" }),
+  // L3 RAISED advanced→security_sensitive: a tool allow-list is a permission grant (what an agent may invoke).
+  "defaults.allowed_tools": meta({ group: "team_gates", label: "Allowed tools", control: "string_array", safety_class: "security_sensitive" }),
+  // ── Wiki / quality / reporting ─────────────────────────────────────────
+  "defaults.wiki.share_mode": meta({ group: "wiki_quality", label: "Wiki share mode", control: "enum", safety_class: "normal" }),
+  "defaults.wiki.autopromote": meta({ group: "wiki_quality", label: "Wiki autopromote", control: "boolean", safety_class: "advanced" }),
+  "defaults.quality.budget.per_class_minutes": meta({ group: "wiki_quality", label: "Quality budget \u2014 per class (min)", control: "number", safety_class: "normal" }),
+  "defaults.quality.budget.total_minutes": meta({ group: "wiki_quality", label: "Quality budget \u2014 total (min)", control: "number", safety_class: "normal" }),
+  "defaults.reporting": meta({ group: "wiki_quality", label: "Reporting verbosity", control: "enum", safety_class: "normal" }),
+  // ── Indexing thresholds (defaults.index.*) ─────────────────────────────
+  "defaults.index.enabled": meta({ group: "indexing", label: "Index enabled (retired)", control: "boolean", safety_class: "normal" }),
+  "defaults.index.kg_node_threshold": meta({ group: "indexing", label: "Index \u2014 KG node threshold", control: "number", safety_class: "advanced" }),
+  "defaults.index.kg_size_threshold_mb": meta({ group: "indexing", label: "Index \u2014 KG size threshold (MB)", control: "number", safety_class: "advanced" }),
+  "defaults.index.links_edge_threshold": meta({ group: "indexing", label: "Index \u2014 links edge threshold", control: "number", safety_class: "advanced" }),
+  "defaults.index.runs_threshold": meta({ group: "indexing", label: "Index \u2014 runs threshold", control: "number", safety_class: "advanced" }),
+  "defaults.index.wiki_file_threshold": meta({ group: "indexing", label: "Index \u2014 wiki file threshold", control: "number", safety_class: "advanced" }),
+  // ── Cross-host & runtime ───────────────────────────────────────────────
+  "defaults.cross_host.enabled": meta({ group: "cross_host_runtime", label: "Cross-host dispatch enabled", control: "boolean", safety_class: "security_sensitive" }),
+  "defaults.cross_host.hosts": meta({ group: "cross_host_runtime", label: "Cross-host endpoints", control: "object_editor", safety_class: "security_sensitive" }),
+  "defaults.cross_host.fallback_to_claude": meta({ group: "cross_host_runtime", label: "Cross-host fallback to Claude", control: "boolean", safety_class: "security_sensitive" }),
+  "defaults.retry.max_attempts": meta({ group: "cross_host_runtime", label: "Lane retry max attempts", control: "number", safety_class: "advanced" }),
+  "defaults.retry.backoff": meta({ group: "cross_host_runtime", label: "Lane retry backoff", control: "enum", safety_class: "advanced" }),
+  "defaults.resume.enabled": meta({ group: "cross_host_runtime", label: "Run resume enabled", control: "boolean", safety_class: "normal" }),
+  "defaults.heartbeat_timeout_ms": meta({ group: "cross_host_runtime", label: "Heartbeat timeout (ms)", control: "number", safety_class: "advanced" }),
+  "defaults.capability_manifest_ttl_s": meta({ group: "cross_host_runtime", label: "Capability manifest TTL (s)", control: "number", safety_class: "advanced" }),
+  "defaults.update.mode": meta({ group: "cross_host_runtime", label: "Update check mode (auto|notify|off)", control: "enum", safety_class: "normal" }),
+  "defaults.update.cadence_hours": meta({ group: "cross_host_runtime", label: "Update check cadence (hours)", control: "number", safety_class: "advanced" }),
+  // ── Lifecycle guards (rf-wi-01 / G1) — advisory nags, no security impact ───
+  "defaults.lean_lead.enabled": meta({ group: "lifecycle_guards", label: "Lean-lead inline-shortcut advisory", control: "boolean", safety_class: "normal" }),
+  "defaults.lean_lead.hands_on_edit_threshold": meta({ group: "lifecycle_guards", label: "Lean-lead edit threshold", control: "number", safety_class: "normal" }),
+  "defaults.lifecycle_gate.enabled": meta({ group: "lifecycle_guards", label: "Lifecycle-gate ad-hoc-activity advisory", control: "boolean", safety_class: "normal" }),
+  "defaults.lifecycle_gate.adhoc_activity_threshold": meta({ group: "lifecycle_guards", label: "Lifecycle-gate activity threshold", control: "number", safety_class: "normal" }),
+  // #93 — the #56 backend-degradation guard's STRICT rung. `security_sensitive`
+  // (codex-review round-2 P1): the first cut called this `advanced` on the grounds
+  // that turning it ON only adds denies — but that reads one direction only.
+  // Turning it OFF removes a PreToolUse permission denial, so it belongs with the
+  // enforcement keys, and `isSecuritySensitiveKey` must agree (V9 asserts the two
+  // stay in lockstep, and the class is what makes `reconcile repair` security-hold
+  // a malformed value instead of silently resolving the guard off).
+  "defaults.dispatch.block_unmarked_lanes": meta({ group: "lifecycle_guards", label: "Block unmarked lane dispatches (strict)", control: "boolean", safety_class: "security_sensitive" }),
+  // ── Safety / platform ──────────────────────────────────────────────────
+  "security.bypass_permissions_policy": meta({ group: "safety_platform", label: "Bypass-permissions policy", control: "enum", safety_class: "security_sensitive" }),
+  "secrets_policy.env_allowlist": meta({ group: "safety_platform", label: "Env var allow-list", control: "string_array", safety_class: "security_sensitive" }),
+  "secrets_policy.redaction_patterns": meta({ group: "safety_platform", label: "Redaction patterns", control: "secret_array", safety_class: "secret" }),
+  "secrets_policy.fail_mode_durable": meta({ group: "safety_platform", label: "Secrets fail-mode (durable)", control: "enum", safety_class: "security_sensitive" }),
+  "secrets_policy.fail_mode_telemetry": meta({ group: "safety_platform", label: "Secrets fail-mode (telemetry)", control: "enum", safety_class: "security_sensitive" }),
+  "mcp.tool_description_hashes": meta({ group: "safety_platform", label: "MCP tool-description trust hashes", control: "object_editor", safety_class: "security_sensitive" }),
+  // L3 RAISED advanced→security_sensitive: spec line 162 — all mcp.* keys require strongest confirmation
+  // (MCP transport/bridge governs what external servers/executables may connect).
+  "mcp.stdio_available": meta({ group: "safety_platform", label: "MCP stdio transport", control: "boolean", safety_class: "security_sensitive" }),
+  "mcp.http_available": meta({ group: "safety_platform", label: "MCP HTTP transport", control: "boolean", safety_class: "security_sensitive" }),
+  // bridge_package selects an executable bridge — a code-execution surface.
+  "mcp.bridge_package": meta({ group: "safety_platform", label: "MCP bridge package", control: "text", safety_class: "security_sensitive" }),
+  // ── Workspace topology ─────────────────────────────────────────────────
+  // workspace.mode is detection-only: it persists only to the current root/project
+  // and local scopes, never as an inherited workspace write from a child (spec line 162).
+  "workspace.mode": meta({
+    group: "workspace",
+    label: "Workspace mode (detection)",
+    control: "enum",
+    safety_class: "advanced",
+    scope_support: ["project", "local"]
+  })
+};
+var TIER_MATRIX = {};
+for (const spec of CONFIG_SCHEMA) {
+  if (!spec.key.startsWith("models.tiers.")) continue;
+  const parts = spec.key.split(".");
+  const tier = parts[2];
+  const host = parts.slice(3).join(".");
+  TIER_MATRIX[spec.key] = meta({
+    group: "models",
+    label: `Model \u2014 ${tier} tier \xB7 ${host}`,
+    control: "text",
+    safety_class: "advanced"
+  });
+}
+var CONFIG_UI_METADATA = deepFreeze({
+  ...EXPLICIT,
+  ...TIER_MATRIX
+});
+
+// src/domains/config/settings/config-ui-surface.ts
+var CONFIG_UI_GROUP_ORDER = Object.freeze([
+  "startup",
+  "host_roles",
+  "models",
+  "knowledge_recall",
+  "team_gates",
+  "wiki_quality",
+  "indexing",
+  "cross_host_runtime",
+  // rf-wi-01 (G1): defaults.lean_lead.* + defaults.lifecycle_gate.* — session/run
+  // hygiene advisories, no security impact (see config-ui-metadata.ts).
+  // #93 adds defaults.dispatch.block_unmarked_lanes here too: same family of
+  // run-hygiene guards, the only one that can BLOCK rather than merely advise.
+  "lifecycle_guards",
+  "safety_platform",
+  "workspace"
+]);
+var SCHEMA_KEY_ORDER = CONFIG_SCHEMA.map((s) => s.key);
+var SCHEMA_KEY_INDEX = new Map(
+  SCHEMA_KEY_ORDER.map((k, i) => [k, i])
+);
+
+// src/domains/config/capability/project-capability-profile.ts
 var PROJECT_CAPABILITY_PROFILE_SCHEMA = "guild.project_capability_profile.v1";
 var DEFAULT_SUGGESTION_BUDGET = 4;
 var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
@@ -9086,7 +10410,7 @@ var HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
 var HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
 function isPlainDataObject2(v) {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
-  if (import_util2.types.isProxy(v)) return false;
+  if (import_util3.types.isProxy(v)) return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
 }
@@ -9124,14 +10448,14 @@ function measuredBytes(value, depth = 0) {
   }
   return total;
 }
-var CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/;
+var CONTROL_CHARS2 = /[\u0000-\u001f\u007f-\u009f]/;
 var SLUG_SHAPE = /^[a-z0-9][a-z0-9._-]*$/;
 function isBoundedSlug(v) {
-  return typeof v === "string" && v.length > 0 && v.length <= MAX_SLUG_LEN && !CONTROL_CHARS.test(v) && SLUG_SHAPE.test(v);
+  return typeof v === "string" && v.length > 0 && v.length <= MAX_SLUG_LEN && !CONTROL_CHARS2.test(v) && SLUG_SHAPE.test(v);
 }
 function isBoundedNamespacedId(v) {
   if (typeof v !== "string" || v.length === 0 || v.length > MAX_ID_LEN) return false;
-  if (CONTROL_CHARS.test(v)) return false;
+  if (CONTROL_CHARS2.test(v)) return false;
   if (v.includes("\\")) return false;
   for (const seg of v.split("/")) {
     if (!SLUG_SHAPE.test(seg)) return false;
@@ -9139,13 +10463,13 @@ function isBoundedNamespacedId(v) {
   return true;
 }
 function isBoundedText(v, max) {
-  return typeof v === "string" && v.length > 0 && v.length <= max && !CONTROL_CHARS.test(v);
+  return typeof v === "string" && v.length > 0 && v.length <= max && !CONTROL_CHARS2.test(v);
 }
 var COMMITISH_RE = /^[0-9a-f]{7,64}$/;
-var RFC3339_RE = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?([Zz]|[+-]\d{2}:\d{2})$/;
+var RFC3339_RE2 = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?([Zz]|[+-]\d{2}:\d{2})$/;
 function isRfc3339(v) {
   if (typeof v !== "string" || v.length === 0 || v.length > MAX_TIMESTAMP_LEN) return false;
-  const m = RFC3339_RE.exec(v);
+  const m = RFC3339_RE2.exec(v);
   if (m === null) return false;
   const [mo, d, h, mi, sec] = [+m[2], +m[3], +m[4], +m[5], +m[6]];
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
@@ -9167,7 +10491,7 @@ function hasExactKeys2(o, keys) {
 }
 function readDataArray(v, maxItems) {
   if (!Array.isArray(v)) return null;
-  if (import_util2.types.isProxy(v)) return null;
+  if (import_util3.types.isProxy(v)) return null;
   if (Object.getOwnPropertySymbols(v).length > 0) return null;
   if (Object.getPrototypeOf(v) !== Array.prototype) return null;
   const lenDesc = Object.getOwnPropertyDescriptor(v, "length");
@@ -9210,18 +10534,18 @@ function readStrArray(v, opts) {
   }
   return out;
 }
-var TREE_HASH_RE = /^[0-9a-f]{64}$/;
+var TREE_HASH_RE2 = /^[0-9a-f]{64}$/;
 var PREFIXED_HASH_RE = /^sha256:[0-9a-f]{64}$/;
 function isFeedstockHash(v) {
-  return typeof v === "string" && (TREE_HASH_RE.test(v) || PREFIXED_HASH_RE.test(v));
+  return typeof v === "string" && (TREE_HASH_RE2.test(v) || PREFIXED_HASH_RE.test(v));
 }
 function isTreeHash(v) {
-  return typeof v === "string" && TREE_HASH_RE.test(v);
+  return typeof v === "string" && TREE_HASH_RE2.test(v);
 }
 function parseEvidenceRef(v) {
   if (!isNonEmptyStr(v)) return null;
   if (v.length > MAX_REF_LEN) return null;
-  if (CONTROL_CHARS.test(v)) return null;
+  if (CONTROL_CHARS2.test(v)) return null;
   const colon = v.indexOf(":");
   if (colon <= 0) return null;
   const source = v.slice(0, colon);
@@ -9682,9 +11006,9 @@ function validateProjectCapabilityProfileV1(obj, opts = {}) {
   }
 }
 
-// scripts/lib/capability/candidate-surface.ts
-var RUNS_DIR = ".guild/runs";
-var PROFILE_LEAF = path18.join("capability", "profile.json");
+// src/domains/config/capability/candidate-surface.ts
+var RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+var PROFILE_LEAF = path20.join("capability", "profile.json");
 var RUN_DIR_RE = /^run-([0-9]{8})-([0-9]{6})-[a-z0-9][a-z0-9._-]*$/;
 function isRealRunDir(name) {
   const m = RUN_DIR_RE.exec(name);
@@ -9709,7 +11033,7 @@ var EMPTY_REASONS = Object.freeze([
 ]);
 function safeReadDir(abs) {
   try {
-    return fs13.readdirSync(abs, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+    return fs15.readdirSync(abs, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
   } catch {
     return [];
   }
@@ -9718,31 +11042,31 @@ function readLiveRosterIds(projectRoot) {
   const agents = /* @__PURE__ */ new Set();
   const skills = /* @__PURE__ */ new Set();
   try {
-    for (const e of fs13.readdirSync(path18.join(projectRoot, ".guild/agents"), {
+    for (const e of fs15.readdirSync(path20.join(projectRoot, `${GUILD_DIR_NAME}/agents`), {
       withFileTypes: true
     })) {
       if (e.isFile() && e.name.endsWith(".md")) agents.add(e.name.slice(0, -3));
     }
   } catch {
   }
-  for (const name of safeReadDir(path18.join(projectRoot, ".guild/skills"))) {
-    if (fs13.existsSync(path18.join(projectRoot, ".guild/skills", name, "SKILL.md"))) skills.add(name);
+  for (const name of safeReadDir(path20.join(projectRoot, `${GUILD_DIR_NAME}/skills`))) {
+    if (fs15.existsSync(path20.join(projectRoot, `${GUILD_DIR_NAME}/skills`, name, "SKILL.md"))) skills.add(name);
   }
   return { agents, skills };
 }
 function listProfileRunIds(projectRoot) {
-  const dirs = safeReadDir(path18.join(projectRoot, RUNS_DIR)).filter(isRealRunDir).sort().reverse();
+  const dirs = safeReadDir(path20.join(projectRoot, RUNS_DIR)).filter(isRealRunDir).sort().reverse();
   const out = [];
   for (const d of dirs) {
     if (out.length >= CANDIDATE_SCAN_LIMIT) break;
-    if (fs13.existsSync(path18.join(projectRoot, RUNS_DIR, d, PROFILE_LEAF))) out.push(d);
+    if (fs15.existsSync(path20.join(projectRoot, RUNS_DIR, d, PROFILE_LEAF))) out.push(d);
   }
   return out;
 }
 function resolveSurfaceBudget(opts) {
   if (opts === void 0) return DEFAULT_SUGGESTION_BUDGET;
   if (opts === null || typeof opts !== "object" || Array.isArray(opts)) return null;
-  if (import_util3.types.isProxy(opts)) return null;
+  if (import_util4.types.isProxy(opts)) return null;
   const proto = Object.getPrototypeOf(opts);
   if (proto !== Object.prototype && proto !== null) return null;
   if (Object.getOwnPropertySymbols(opts).length > 0) return null;
@@ -9766,21 +11090,21 @@ function surfaceCapabilityCandidates(projectRoot, opts = {}) {
   try {
     const budget = resolveSurfaceBudget(opts);
     if (budget === null) return empty("invalid_options");
-    if (!fs13.existsSync(path18.join(projectRoot, RUNS_DIR))) return empty("no_runs_directory");
+    if (!fs15.existsSync(path20.join(projectRoot, RUNS_DIR))) return empty("no_runs_directory");
     const runIds = listProfileRunIds(projectRoot);
     if (runIds.length === 0) return empty("no_profile_found");
     const runId = runIds[0];
-    const profileAbs = path18.join(projectRoot, RUNS_DIR, runId, PROFILE_LEAF);
+    const profileAbs = path20.join(projectRoot, RUNS_DIR, runId, PROFILE_LEAF);
     let bytes;
     try {
-      bytes = fs13.statSync(profileAbs).size;
+      bytes = fs15.statSync(profileAbs).size;
     } catch {
       return empty("no_profile_found");
     }
     if (bytes > PROFILE_MAX_BYTES) return empty("profile_too_large", runId);
     let profile = null;
     try {
-      const raw = JSON.parse(fs13.readFileSync(profileAbs, "utf8"));
+      const raw = JSON.parse(fs15.readFileSync(profileAbs, "utf8"));
       profile = validateProjectCapabilityProfileV1(raw, { suggestionBudget: budget });
     } catch {
       profile = null;
@@ -9846,719 +11170,6 @@ function renderCandidateSection(surface) {
   }
   lines.push("  Review with /guild:learn, or approve one via /guild:plan \u2014 never automatic.");
   return lines.join("\n");
-}
-
-// scripts/lib/state/ensure-storage-layout.ts
-var fs14 = __toESM(require("node:fs"));
-var path19 = __toESM(require("node:path"));
-var CURRENT_LAYOUT_VERSION = 3;
-function markerPath(root) {
-  return path19.join(root, ".guild", "storage-layout.json");
-}
-function detect2(cwd = process.cwd()) {
-  const root = resolveGuildRoot(cwd);
-  const marker = markerPath(root);
-  if (!fs14.existsSync(path19.join(root, ".guild"))) {
-    return { state: "absent", version: null, root, marker };
-  }
-  let version = null;
-  try {
-    const parsed = JSON.parse(fs14.readFileSync(marker, "utf8"));
-    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
-  } catch {
-    version = null;
-  }
-  if (version === null) return { state: "unmarked", version, root, marker };
-  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
-  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
-}
-var upgradeChunk = null;
-function upgradeChain() {
-  if (upgradeChunk === null) {
-    const candidates = [
-      path19.join(__dirname, "upgrade-chain.js"),
-      path19.join(__dirname, "lib", "state", "upgrade-chain"),
-      path19.join(__dirname, "upgrade-chain")
-    ];
-    const spec = candidates.find((c) => fs14.existsSync(c) || fs14.existsSync(`${c}.ts`)) ?? candidates[2];
-    upgradeChunk = require(spec);
-  }
-  return upgradeChunk;
-}
-function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
-  const status = detect2(cwd);
-  if (status.state === "current" && opts.recheck !== true) return status;
-  if (status.state === "future") {
-    throw new Error(
-      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
-    );
-  }
-  if (status.state === "absent" || opts.detectOnly === true) return status;
-  const chain = upgradeChain();
-  const result = chain.runLayoutUpgrade({
-    root: status.root,
-    fromVersion: status.version,
-    toVersion: CURRENT_LAYOUT_VERSION,
-    dryRun: opts.dryRun === true,
-    fresh: opts.recheck === true,
-    confirmed: opts.confirm ?? []
-  });
-  const after = detect2(cwd);
-  return { ...after, upgrade: result };
-}
-function isProcessEntry() {
-  const entry = process.argv[1];
-  if (typeof entry !== "string" || entry === "") return false;
-  return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
-}
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only")
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      process.stderr.write(`${status.upgrade.report}
-`);
-    }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${e.message}
-`);
-    process.exit(1);
-  }
-}
-
-// scripts/lib/capability/profile-emit.ts
-var import_crypto = require("crypto");
-var fs15 = __toESM(require("fs"));
-var path20 = __toESM(require("path"));
-var import_util4 = require("util");
-
-// scripts/lib/capability/context-manager-contract.ts
-var CONTEXT_MANAGER_TOOLS = Object.freeze([
-  "Read",
-  "Grep",
-  "Glob",
-  "Write",
-  "Edit"
-]);
-var CONTEXT_MANAGER_WITHHELD_TOOLS = Object.freeze([
-  "Bash",
-  // a shell is a universal write primitive — it would void the path allowlist
-  "Task",
-  // spawning lanes is orchestration; this role assembles, it does not dispatch
-  "WebFetch",
-  // context comes from the project, not the internet
-  "WebSearch"
-]);
-var CONTEXT_MANAGER_CAPABILITY_SCOPE = Object.freeze([
-  "assemble_context_bundle",
-  "summarize_for_bundle",
-  "resolve_recall_query",
-  "record_context_receipt",
-  "emit_capability_profile"
-]);
-var CAPABILITY_SCOPE_SET = new Set(
-  CONTEXT_MANAGER_CAPABILITY_SCOPE
-);
-var CONTEXT_MANAGER_FORBIDDEN_OPERATIONS = Object.freeze([
-  "write_agent_definition",
-  "write_skill_definition",
-  "promote_knowledge",
-  "register_capability",
-  "approve_candidate",
-  "decide_project_question",
-  "advance_resolver_mode"
-]);
-var FORBIDDEN_OPERATION_SET = new Set(
-  CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
-);
-var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
-  ".guild/context",
-  ".guild/artifacts",
-  ".guild/runs"
-]);
-var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
-  ".guild/agents",
-  // may NOT write agent definitions
-  ".guild/skills",
-  // may NOT write skill definitions
-  ".guild/wiki",
-  // may NOT promote knowledge
-  ".guild/knowledge",
-  ".guild/memory",
-  ".guild/teams",
-  ".guild/initiatives",
-  ".guild/settings.json",
-  ".guild/guild.yaml",
-  ".guild/workspace.json"
-]);
-var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
-  ".guild",
-  "docs",
-  "src",
-  "scripts"
-]);
-var CONTEXT_MANAGER_PATH_MAX_LEN = 512;
-var CONTROL_CHARS2 = /[\u0000-\u001f\u007f]/;
-function isCanonicalRelPath(v) {
-  if (typeof v !== "string") return false;
-  if (v.length === 0 || v.length > CONTEXT_MANAGER_PATH_MAX_LEN) return false;
-  if (CONTROL_CHARS2.test(v)) return false;
-  if (v.includes("\\")) return false;
-  if (v.startsWith("/")) return false;
-  if (/^[A-Za-z]:/.test(v)) return false;
-  for (const seg of v.split("/")) {
-    if (seg.length === 0) return false;
-    if (seg === "." || seg === "..") return false;
-    const stripped = seg.replace(/[. ]+$/, "");
-    if (stripped === "." || stripped === "..") return false;
-    if (stripped.length === 0) return false;
-  }
-  return true;
-}
-function isUnderRoot(path22, root) {
-  if (path22 === root) return true;
-  const p = path22.split("/");
-  const r = root.split("/");
-  if (p.length <= r.length) return false;
-  for (let i = 0; i < r.length; i++) if (p[i] !== r[i]) return false;
-  return true;
-}
-var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
-  "malformed_path",
-  "forbidden_root",
-  "outside_write_roots"
-]);
-function classifyContextManagerWrite(relPath) {
-  try {
-    if (!isCanonicalRelPath(relPath)) return { allowed: false, reason: "malformed_path" };
-    for (const forbidden of CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS) {
-      if (isUnderRoot(relPath, forbidden)) return { allowed: false, reason: "forbidden_root" };
-    }
-    for (const root of CONTEXT_MANAGER_WRITE_ROOTS) {
-      if (relPath !== root && isUnderRoot(relPath, root)) return { allowed: true, root };
-    }
-    return { allowed: false, reason: "outside_write_roots" };
-  } catch {
-    return { allowed: false, reason: "malformed_path" };
-  }
-}
-
-// scripts/lib/capability/profile-emit.ts
-var TREE_HASH_RECIPE = 'sha256( concat( sorted( "<relpath>\\0" + (file ? sha256(bytes) : kind) + "\\n" ) ) )';
-var HASHED_TREES = Object.freeze([
-  ".guild/agents",
-  ".guild/skills"
-]);
-var HASHED_REGISTRIES = Object.freeze([
-  ".guild/agents/registry.yaml",
-  ".guild/skills/registry.yaml"
-]);
-var TREE_HASH_RE2 = /^[0-9a-f]{64}$/;
-var EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
-function sha256File(abs) {
-  try {
-    return (0, import_crypto.createHash)("sha256").update(fs15.readFileSync(abs)).digest("hex");
-  } catch {
-    return null;
-  }
-}
-var MAX_TREE_DEPTH = 32;
-function listTree(absRoot, rel3 = "", depth = 0) {
-  if (depth > MAX_TREE_DEPTH) return null;
-  let entries;
-  try {
-    entries = fs15.readdirSync(absRoot, { withFileTypes: true });
-  } catch (e) {
-    if (e?.code === "ENOENT") return [];
-    return null;
-  }
-  const out = [];
-  for (const e of entries) {
-    const childRel = rel3 ? `${rel3}/${e.name}` : e.name;
-    if (e.isSymbolicLink()) {
-      out.push({ rel: childRel, kind: "symlink" });
-    } else if (e.isDirectory()) {
-      out.push({ rel: childRel, kind: "dir" });
-      const child = listTree(path20.join(absRoot, e.name), childRel, depth + 1);
-      if (child === null) return null;
-      out.push(...child);
-    } else if (e.isFile()) {
-      out.push({ rel: childRel, kind: "file" });
-    } else {
-      out.push({ rel: childRel, kind: "symlink" });
-    }
-  }
-  return out.sort((a, b) => a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0);
-}
-function hashTree(projectRoot, relRoot) {
-  const abs = path20.join(projectRoot, relRoot);
-  try {
-    const st = fs15.lstatSync(abs);
-    if (st.isSymbolicLink()) return null;
-    if (!st.isDirectory()) return null;
-  } catch (e) {
-    if (e?.code !== "ENOENT") return null;
-    return EMPTY_TREE_HASH;
-  }
-  const entries = listTree(abs);
-  if (entries === null) return null;
-  if (entries.length === 0) return EMPTY_TREE_HASH;
-  const h = (0, import_crypto.createHash)("sha256");
-  for (const e of entries) {
-    if (e.kind !== "file") {
-      h.update(`${e.rel}\0${e.kind}
-`);
-      continue;
-    }
-    const fileHash = sha256File(path20.join(abs, e.rel));
-    if (fileHash === null) return null;
-    h.update(`${e.rel}\0${fileHash}
-`);
-  }
-  return h.digest("hex");
-}
-function hashFileSet(projectRoot, relPaths) {
-  const h = (0, import_crypto.createHash)("sha256");
-  let any = false;
-  for (const rel3 of [...relPaths].sort()) {
-    const abs = path20.join(projectRoot, rel3);
-    let exists;
-    try {
-      const st = fs15.lstatSync(abs);
-      if (st.isSymbolicLink()) return null;
-      exists = st.isFile();
-    } catch (e) {
-      if (e?.code !== "ENOENT") return null;
-      exists = false;
-    }
-    if (!exists) continue;
-    const fileHash = sha256File(abs);
-    if (fileHash === null) return null;
-    any = true;
-    h.update(`${rel3}\0${fileHash}
-`);
-  }
-  return any ? h.digest("hex") : EMPTY_TREE_HASH;
-}
-function baselineBinding(projectRoot) {
-  try {
-    return (0, import_crypto.createHash)("sha256").update(fs15.realpathSync(projectRoot)).digest("hex");
-  } catch {
-    return null;
-  }
-}
-function snapshotTreeHashes(projectRoot) {
-  const agents = hashTree(projectRoot, HASHED_TREES[0]);
-  const skills = hashTree(projectRoot, HASHED_TREES[1]);
-  const registries = hashFileSet(projectRoot, HASHED_REGISTRIES);
-  if (agents === null || skills === null || registries === null) return null;
-  return { agents, skills, registries };
-}
-function sameHashes(a, b) {
-  return a.agents === b.agents && a.skills === b.skills && a.registries === b.registries;
-}
-var FEEDSTOCK_INPUTS = Object.freeze([
-  Object.freeze({ name: "codebase_map", rel: ".guild/indexes/codebase-map.json" }),
-  Object.freeze({ name: "knowledge_graph", rel: ".guild/indexes/knowledge-graph.json" }),
-  Object.freeze({ name: "roster", rel: ".guild/agents/registry.yaml" })
-]);
-function snapshotFeedstock(projectRoot) {
-  const absent = [];
-  const hashes = {};
-  for (const input of FEEDSTOCK_INPUTS) {
-    const IDX = ".guild/indexes/";
-    const file = input.rel.startsWith(IDX) ? knowledgeIndexReadPath(projectRoot, input.rel.slice(IDX.length)) : path20.join(projectRoot, input.rel);
-    const h = sha256File(file);
-    if (h === null) absent.push(input.name);
-    hashes[input.name] = h;
-  }
-  return {
-    codebase_map_hash: hashes.codebase_map ?? null,
-    knowledge_graph_hash: hashes.knowledge_graph ?? null,
-    roster_hash: hashes.roster ?? null,
-    absent
-  };
-}
-function profileRelPath(runId) {
-  return `.guild/runs/${runId}/capability/profile.json`;
-}
-var EMIT_REFUSAL_CODES = Object.freeze([
-  "resolver_mode_disabled",
-  "invalid_run_id",
-  "invalid_project_id",
-  "invalid_generated_at",
-  "invalid_options",
-  "invalid_baseline",
-  "hash_incomplete",
-  "escapes_project_root",
-  "mutation_detected",
-  "profile_invalid",
-  "write_forbidden",
-  "write_failed",
-  "post_write_mutation"
-]);
-var RFC3339_RE2 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
-var EMIT_OPTION_KEYS = [
-  "projectRoot",
-  "runId",
-  "projectId",
-  "generatedAt",
-  "sourceCommit",
-  "resolverMode",
-  "suggestionBudget",
-  "facts",
-  "baselineHashes"
-];
-function captureEmitOptions(opts) {
-  if (opts === null || typeof opts !== "object" || Array.isArray(opts)) return null;
-  if (import_util4.types.isProxy(opts)) return null;
-  const proto = Object.getPrototypeOf(opts);
-  if (proto !== Object.prototype && proto !== null) return null;
-  if (Object.getOwnPropertySymbols(opts).length > 0) return null;
-  for (const k of Object.getOwnPropertyNames(opts)) {
-    if (!EMIT_OPTION_KEYS.includes(k)) return null;
-  }
-  const read = (k) => {
-    const d = Object.getOwnPropertyDescriptor(opts, k);
-    if (!d) return { present: false, value: void 0 };
-    if (!("value" in d)) return null;
-    return { present: true, value: d.value };
-  };
-  const fields = {};
-  for (const k of EMIT_OPTION_KEYS) {
-    const r = read(k);
-    if (r === null) return null;
-    fields[k] = r;
-  }
-  const projectRoot = fields.projectRoot.value;
-  const runId = fields.runId.value;
-  const projectId = fields.projectId.value;
-  const generatedAt = fields.generatedAt.value;
-  const sourceCommit = fields.sourceCommit.value;
-  const resolverMode = fields.resolverMode.value;
-  if (typeof projectRoot !== "string" || projectRoot.length === 0) return null;
-  if (typeof runId !== "string" || typeof projectId !== "string") return null;
-  if (typeof generatedAt !== "string") return null;
-  if (sourceCommit !== null && sourceCommit !== void 0 && typeof sourceCommit !== "string") {
-    return null;
-  }
-  if (typeof resolverMode !== "string") return null;
-  let budget = DEFAULT_SUGGESTION_BUDGET;
-  if (fields.suggestionBudget.present && fields.suggestionBudget.value !== void 0) {
-    const b = fields.suggestionBudget.value;
-    if (typeof b !== "number" || !Number.isInteger(b) || b < 0) return null;
-    budget = b;
-  }
-  return Object.freeze({
-    projectRoot,
-    runId,
-    projectId,
-    generatedAt,
-    sourceCommit: sourceCommit ?? null,
-    resolverMode,
-    suggestionBudget: budget,
-    facts: fields.facts.value,
-    baselineHashes: fields.baselineHashes.value
-  });
-}
-function isContainedRealPath(projectRoot, abs) {
-  return !isRefused(checkContained(projectRoot, abs));
-}
-var MAX_PRIOR_PROFILE_BYTES = 256 * 1024;
-function readPriorProfile(abs) {
-  let st;
-  try {
-    st = fs15.lstatSync(abs);
-  } catch (e) {
-    if (e?.code === "ENOENT") return { kind: "absent" };
-    return { kind: "unreadable", why: "could not stat the existing profile" };
-  }
-  if (!st.isFile()) return { kind: "unreadable", why: "existing profile is not a regular file" };
-  if (st.size > MAX_PRIOR_PROFILE_BYTES) {
-    return { kind: "unreadable", why: "existing profile exceeds the size bound" };
-  }
-  try {
-    return { kind: "bytes", bytes: fs15.readFileSync(abs) };
-  } catch {
-    return { kind: "unreadable", why: "existing profile could not be read" };
-  }
-}
-function writeFileAtomicNoFollow(abs, bytes) {
-  const tmp = `${abs}.tmp-${process.pid}`;
-  let fd = null;
-  let created = false;
-  try {
-    fd = fs15.openSync(
-      tmp,
-      fs15.constants.O_WRONLY | fs15.constants.O_CREAT | fs15.constants.O_EXCL | fs15.constants.O_NOFOLLOW,
-      384
-    );
-    created = true;
-    let off = 0;
-    while (off < bytes.length) {
-      const n = fs15.writeSync(fd, bytes, off, bytes.length - off);
-      if (n <= 0) return false;
-      off += n;
-    }
-    fs15.fsyncSync(fd);
-    fs15.closeSync(fd);
-    fd = null;
-    fs15.renameSync(tmp, abs);
-    created = false;
-    return true;
-  } catch {
-    return false;
-  } finally {
-    try {
-      if (fd !== null) fs15.closeSync(fd);
-      if (created) fs15.rmSync(tmp, { force: true });
-    } catch {
-    }
-  }
-}
-function resolveBaselineHashes(value) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
-  if (import_util4.types.isProxy(value)) return null;
-  const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return null;
-  if (Object.getOwnPropertySymbols(value).length > 0) return null;
-  const keys = ["agents", "skills", "registries", "bound_root", "bound_run_id"];
-  const own = Object.getOwnPropertyNames(value);
-  if (own.length !== keys.length) return null;
-  for (const k of own) if (!keys.includes(k)) return null;
-  const out = {};
-  for (const k of keys) {
-    const desc = Object.getOwnPropertyDescriptor(value, k);
-    if (!desc || !("value" in desc)) return null;
-    if (typeof desc.value !== "string") return null;
-    if (k === "bound_run_id") {
-      if (!isRealRunDir(desc.value)) return null;
-    } else if (!TREE_HASH_RE2.test(desc.value)) {
-      return null;
-    }
-    out[k] = desc.value;
-  }
-  return {
-    agents: out.agents,
-    skills: out.skills,
-    registries: out.registries,
-    bound_root: out.bound_root,
-    bound_run_id: out.bound_run_id
-  };
-}
-var PROFILE_EMITTING_MODES = Object.freeze([
-  "observe",
-  "shadow",
-  "project-local",
-  "strict"
-]);
-var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
-var RUN_ID_RE2 = /^[a-z0-9][a-z0-9._-]*$/;
-var ID_MAX_LEN = 128;
-function isSafeId(v) {
-  return typeof v === "string" && v.length > 0 && v.length <= ID_MAX_LEN && RUN_ID_RE2.test(v);
-}
-function isSafeRunId2(v) {
-  return isSafeId(v) && isRealRunDir(v);
-}
-function emitCapabilityProfile(opts) {
-  try {
-    const o = captureEmitOptions(opts);
-    if (o === null) {
-      return {
-        status: "refused",
-        code: "invalid_options",
-        detail: "options object is hostile or malformed (Proxy / accessor / unknown key / bad type)"
-      };
-    }
-    if (!EMITTING_MODE_SET.has(o.resolverMode)) {
-      return {
-        status: "refused",
-        code: "resolver_mode_disabled",
-        detail: `resolver_mode "${o.resolverMode}" does not emit capability profiles`
-      };
-    }
-    if (!isSafeRunId2(o.runId)) {
-      return {
-        status: "refused",
-        code: "invalid_run_id",
-        detail: "run id is not a discoverable run-YYYYMMDD-HHMMSS-<slug>"
-      };
-    }
-    if (!isSafeId(o.projectId)) {
-      return {
-        status: "refused",
-        code: "invalid_project_id",
-        detail: "project id is not a safe slug"
-      };
-    }
-    if (o.generatedAt.length > 64 || !RFC3339_RE2.test(o.generatedAt)) {
-      return {
-        status: "refused",
-        code: "invalid_generated_at",
-        detail: "generated_at is not an RFC3339 timestamp"
-      };
-    }
-    let baseline = null;
-    if (o.baselineHashes !== void 0) {
-      baseline = resolveBaselineHashes(o.baselineHashes);
-      if (baseline === null) {
-        return {
-          status: "refused",
-          code: "invalid_baseline",
-          detail: "baselineHashes is not a bound baseline (3 tree hashes + bound_root + bound_run_id)"
-        };
-      }
-      const binding = baselineBinding(o.projectRoot);
-      if (binding === null || baseline.bound_root !== binding) {
-        return {
-          status: "refused",
-          code: "invalid_baseline",
-          detail: "baseline was captured against a different project root"
-        };
-      }
-      if (baseline.bound_run_id !== o.runId) {
-        return {
-          status: "refused",
-          code: "invalid_baseline",
-          detail: `baseline was captured for run "${baseline.bound_run_id}", not "${o.runId}"`
-        };
-      }
-    }
-    const window = baseline === null ? "emission" : "run";
-    const root = o.projectRoot;
-    const before = baseline ?? snapshotTreeHashes(root);
-    if (before === null) {
-      return {
-        status: "refused",
-        code: "hash_incomplete",
-        detail: "the agents/skills/registry trees could not be hashed completely"
-      };
-    }
-    const feedstock = snapshotFeedstock(root);
-    const after = snapshotTreeHashes(root);
-    if (after === null) {
-      return {
-        status: "refused",
-        code: "hash_incomplete",
-        detail: "the agents/skills/registry trees could not be re-hashed completely"
-      };
-    }
-    if (!sameHashes(before, after)) {
-      return {
-        status: "refused",
-        code: "mutation_detected",
-        detail: "agents/skills/registry tree changed during Learn \u2014 no profile emitted"
-      };
-    }
-    const profile = {
-      schema_version: PROJECT_CAPABILITY_PROFILE_SCHEMA,
-      project_id: o.projectId,
-      run_id: o.runId,
-      generated_at: o.generatedAt,
-      source_commit: o.sourceCommit,
-      feedstock,
-      domains: o.facts?.domains,
-      boundaries: o.facts?.boundaries,
-      repeated_methods: o.facts?.repeated_methods,
-      coverage: o.facts?.coverage,
-      candidates: o.facts?.candidates,
-      resolver_mode: o.resolverMode,
-      mutation_performed: false,
-      mutation_window: window,
-      mutation_evidence: {
-        agents_tree_hash_before: before.agents,
-        agents_tree_hash_after: after.agents,
-        skills_tree_hash_before: before.skills,
-        skills_tree_hash_after: after.skills,
-        registry_hash_before: before.registries,
-        registry_hash_after: after.registries
-      }
-    };
-    const validated = validateProjectCapabilityProfileV1(profile, {
-      suggestionBudget: o.suggestionBudget
-    });
-    if (validated === null) {
-      return {
-        status: "refused",
-        code: "profile_invalid",
-        detail: "assembled profile failed guild.project_capability_profile.v1 validation"
-      };
-    }
-    const rel3 = profileRelPath(o.runId);
-    const verdict = classifyContextManagerWrite(rel3);
-    if (verdict.allowed !== true) {
-      return {
-        status: "refused",
-        code: "write_forbidden",
-        detail: `context-manager contract refused "${rel3}": ${verdict.reason}`
-      };
-    }
-    const abs = path20.join(root, rel3);
-    let prior = { kind: "absent" };
-    try {
-      if (!isContainedRealPath(root, path20.dirname(abs))) {
-        return {
-          status: "refused",
-          code: "escapes_project_root",
-          detail: `"${rel3}" has an ancestor that resolves outside the project root`
-        };
-      }
-      fs15.mkdirSync(path20.dirname(abs), { recursive: true });
-      if (!isContainedRealPath(root, abs)) {
-        return {
-          status: "refused",
-          code: "escapes_project_root",
-          detail: `"${rel3}" resolves outside the project root once symlinks are followed`
-        };
-      }
-      prior = readPriorProfile(abs);
-      if (prior.kind === "unreadable") {
-        return {
-          status: "refused",
-          code: "write_failed",
-          detail: `${prior.why} \u2014 refusing to overwrite what cannot be restored`
-        };
-      }
-      if (!writeFileAtomicNoFollow(abs, Buffer.from(`${JSON.stringify(validated, null, 2)}
-`, "utf8"))) {
-        return { status: "refused", code: "write_failed", detail: `could not write "${rel3}"` };
-      }
-    } catch (e) {
-      return { status: "refused", code: "write_failed", detail: String(e) };
-    }
-    const post = snapshotTreeHashes(root);
-    if (post === null || !sameHashes(after, post)) {
-      let rolledBack = false;
-      if (isContainedRealPath(root, abs)) {
-        try {
-          if (prior.kind === "absent") {
-            fs15.rmSync(abs, { force: true });
-            rolledBack = true;
-          } else if (prior.kind === "bytes") {
-            rolledBack = writeFileAtomicNoFollow(abs, prior.bytes);
-          }
-        } catch {
-          rolledBack = false;
-        }
-      }
-      return {
-        status: "refused",
-        code: post === null ? "hash_incomplete" : "post_write_mutation",
-        detail: `${post === null ? "post-write hashing was incomplete" : "profile emission itself changed a hashed tree"}${rolledBack ? " \u2014 profile rolled back" : " \u2014 ROLLBACK FAILED, the profile on disk may be stale"}`
-      };
-    }
-    return { status: "emitted", rel_path: rel3, profile: validated, hashes: after, window };
-  } catch (e) {
-    return { status: "refused", code: "write_failed", detail: String(e) };
-  }
 }
 
 // scripts/capability-profile.ts
@@ -10725,7 +11336,7 @@ function cmdCandidates(argv) {
 `);
 }
 function layoutRow(root) {
-  const status = detect2(root);
+  const status = detectLayout(root);
   const row = {
     layout_version: status.version,
     layout_state: status.state,

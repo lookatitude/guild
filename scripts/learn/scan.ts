@@ -23,7 +23,7 @@ import { detectLanguage, detectFrameworks, isEntrypoint, moduleOf, isCodeLanguag
 import { analyzeSource } from "./lib/extract";
 import { buildImportMap } from "./lib/import-map";
 import { generateStarterIgnoreFile } from "./lib/ignore";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/storage/ensure-storage-layout";
 import { readContainedFile } from "../../src/domains/knowledge/publish/source-basis";
 
 function main(): void {

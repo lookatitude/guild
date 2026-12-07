@@ -17,7 +17,7 @@ import { guildPaths, parseCwd, parseFlag, hasFlag } from "./lib/paths";
 import { runGraphStage } from "./lib/publish";
 import { deriveDomain, appendKnowledgeLinks } from "./lib/domain";
 import type { KnowledgeGraph } from "./lib/schema";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 import { resolveCurrentRun } from "../../src/domains/lifecycle";
 
 function resolveRunId(cwd: string, argv: string[]): string {

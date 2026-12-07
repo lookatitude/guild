@@ -728,6 +728,26 @@
     {
       "from": "scripts/stack-migration.test.ts",
       "to": "src/runtime/cli/stack-migration.test.ts"
+    },
+    {
+      "from": "hooks/lib/lean-lead-guard.ts",
+      "to": "src/runtime/hooks/lean-lead-guard.ts"
+    },
+    {
+      "from": "hooks/lib/__tests__/lean-lead-guard.test.ts",
+      "to": "src/runtime/hooks/lean-lead-guard.test.ts"
+    },
+    {
+      "from": "hooks/lib/t0-drain.ts",
+      "to": "src/runtime/hooks/t0-drain.ts"
+    },
+    {
+      "from": "hooks/lib/guild-hook-event.ts",
+      "to": "src/domains/kernel/hooks/guild-hook-event.ts"
+    },
+    {
+      "from": "hooks/lib/__tests__/guild-hook-event.test.ts",
+      "to": "src/domains/kernel/hooks/guild-hook-event.test.ts"
     }
   ]
 }

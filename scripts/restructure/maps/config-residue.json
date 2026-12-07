@@ -1,0 +1,145 @@
+{
+  "domain": "config",
+  "moves": [
+    {
+      "from": "scripts/lib/config-reconcile-contract.ts",
+      "to": "src/domains/config/settings/config-reconcile-contract.ts"
+    },
+    {
+      "from": "scripts/lib/config-reconcile.ts",
+      "to": "src/domains/config/settings/config-reconcile.ts"
+    },
+    {
+      "from": "scripts/lib/config-reconcile.test.ts",
+      "to": "src/domains/config/settings/config-reconcile.test.ts"
+    },
+    {
+      "from": "scripts/lib/config-schema.ts",
+      "to": "src/domains/config/settings/config-schema.ts"
+    },
+    {
+      "from": "scripts/lib/config-schema-resolver-parity.test.ts",
+      "to": "tests/config/config-schema-resolver-parity.test.ts"
+    },
+    {
+      "from": "scripts/lib/config-ui-metadata.ts",
+      "to": "src/domains/config/settings/config-ui-metadata.ts"
+    },
+    {
+      "from": "scripts/lib/config-ui-metadata-coverage.test.ts",
+      "to": "src/domains/config/settings/config-ui-metadata-coverage.test.ts"
+    },
+    {
+      "from": "scripts/lib/config-ui-surface.ts",
+      "to": "src/domains/config/settings/config-ui-surface.ts"
+    },
+    {
+      "from": "scripts/lib/config-ui-surface.test.ts",
+      "to": "tests/config/config-ui-surface.test.ts"
+    },
+    {
+      "from": "scripts/lib/config-render.ts",
+      "to": "src/domains/config/settings/config-render.ts"
+    },
+    {
+      "from": "scripts/lib/config-render.test.ts",
+      "to": "src/domains/config/settings/config-render.test.ts"
+    },
+    {
+      "from": "scripts/lib/p2-w1-sc8-render-golden.test.ts",
+      "to": "src/domains/config/settings/p2-w1-sc8-render-golden.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/config-cli.ts",
+      "to": "src/domains/config/settings/config-cli.ts"
+    },
+    {
+      "from": "scripts/lib/write-back-scored-tier.ts",
+      "to": "src/domains/config/capability/write-back-scored-tier.ts"
+    },
+    {
+      "from": "scripts/lib/write-back-scored-tier.test.ts",
+      "to": "src/domains/config/capability/write-back-scored-tier.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/candidate-surface.ts",
+      "to": "src/domains/config/capability/candidate-surface.ts"
+    },
+    {
+      "from": "scripts/lib/capability/capability-candidate-surface.test.ts",
+      "to": "src/domains/config/capability/capability-candidate-surface.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/context-manager-contract.ts",
+      "to": "src/domains/config/capability/context-manager-contract.ts"
+    },
+    {
+      "from": "scripts/lib/capability/context-manager-contract.test.ts",
+      "to": "src/domains/config/capability/context-manager-contract.test.ts"
+    },
+    {
+      "from": "scripts/lib/capability/profile-emit.ts",
+      "to": "src/domains/config/capability/profile-emit.ts"
+    },
+    {
+      "from": "scripts/lib/capability/strangler-control.ts",
+      "to": "src/domains/config/capability/strangler-control.ts"
+    },
+    {
+      "from": "scripts/lib/capability/strangler-control.test.ts",
+      "to": "src/domains/config/capability/strangler-control.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/adoption-manifest.ts",
+      "to": "src/domains/config/capability/adoption-manifest.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/adoption-manifest.test.ts",
+      "to": "tests/config/adoption-manifest.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/adoption-manifest-hardening.test.ts",
+      "to": "src/domains/config/capability/adoption-manifest-hardening.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/adoption-manifest-open-defects.test.ts",
+      "to": "tests/config/adoption-manifest-open-defects.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/project-definition-ref.ts",
+      "to": "src/domains/config/capability/project-definition-ref.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/project-definition-ref.test.ts",
+      "to": "src/domains/config/capability/project-definition-ref.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/definition-ref-conformance.test.ts",
+      "to": "src/domains/config/capability/definition-ref-conformance.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/context-bundle-definition-ref.ts",
+      "to": "src/domains/config/capability/context-bundle-definition-ref.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/context-bundle-definition-ref.test.ts",
+      "to": "src/domains/config/capability/context-bundle-definition-ref.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/federation-definition-manifest-ref.ts",
+      "to": "src/domains/config/capability/federation-definition-manifest-ref.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/federation-definition-manifest-ref.test.ts",
+      "to": "src/domains/config/capability/federation-definition-manifest-ref.test.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/project-capability-profile.ts",
+      "to": "src/domains/config/capability/project-capability-profile.ts"
+    },
+    {
+      "from": "scripts/lib/core/contracts/project-capability-profile.test.ts",
+      "to": "src/domains/config/capability/project-capability-profile.test.ts"
+    }
+  ]
+}

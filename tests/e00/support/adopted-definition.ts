@@ -14,7 +14,7 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { ADOPTION_MANIFEST_SCHEMA, type AdoptionManifestV1 } from "../../../src/domains/dispatch/index";
+import { ADOPTION_MANIFEST_SCHEMA, type AdoptionManifestV1 } from "../../../src/domains/config/index";
 import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
 import { commitAdoptionManifest } from "../../../src/domains/distribution";
 

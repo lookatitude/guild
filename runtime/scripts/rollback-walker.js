@@ -53,9 +53,190 @@ var init_module_manifest = __esm({
   }
 });
 
+// src/domains/kernel/collections/sealed-collections.ts
+function regExpWritesLastIndex(re) {
+  return re.global || re.sticky;
+}
+function freezeRegExpSafely(re) {
+  if (regExpWritesLastIndex(re)) return false;
+  Object.freeze(re);
+  return true;
+}
+function refuseMutator(label, method) {
+  return () => {
+    throw new TypeError(
+      `${label} is a sealed collection: ${method}() would silently change a closed vocabulary`
+    );
+  };
+}
+function sealSet(values, label = "this Set") {
+  const inner = new Set(values);
+  const facade = {
+    [SEALED_BRAND]: "set",
+    // A data property, not a getter: `inner` is unreachable from outside these closures,
+    // so the size is constant for the life of the value.
+    size: inner.size,
+    has: (value) => inner.has(value),
+    keys: () => inner.keys(),
+    values: () => inner.values(),
+    entries: () => inner.entries(),
+    forEach: (callback, thisArg) => {
+      inner.forEach((value, value2) => callback.call(thisArg, value, value2, facade));
+    },
+    [Symbol.iterator]: () => inner[Symbol.iterator](),
+    add: refuseMutator(label, "add"),
+    delete: refuseMutator(label, "delete"),
+    clear: refuseMutator(label, "clear")
+  };
+  return Object.freeze(facade);
+}
+function sealMap(entries, label = "this Map") {
+  const inner = new Map(entries);
+  const facade = {
+    [SEALED_BRAND]: "map",
+    size: inner.size,
+    has: (key) => inner.has(key),
+    get: (key) => inner.get(key),
+    keys: () => inner.keys(),
+    values: () => inner.values(),
+    entries: () => inner.entries(),
+    forEach: (callback, thisArg) => {
+      inner.forEach((value, key) => callback.call(thisArg, value, key, facade));
+    },
+    [Symbol.iterator]: () => inner[Symbol.iterator](),
+    set: refuseMutator(label, "set"),
+    delete: refuseMutator(label, "delete"),
+    clear: refuseMutator(label, "clear")
+  };
+  return Object.freeze(facade);
+}
+function isSealedCollection(value) {
+  if (value === null || typeof value !== "object") return false;
+  if (value instanceof Set || value instanceof Map) return false;
+  const brand = value[SEALED_BRAND];
+  return (brand === "set" || brand === "map") && Object.isFrozen(value);
+}
+function sealedCollectionValues(value) {
+  if (!isSealedCollection(value)) return void 0;
+  return [...value];
+}
+function deepFreeze(value, options = {}) {
+  const policy = options.regexps ?? "safe";
+  const seen = /* @__PURE__ */ new WeakSet();
+  const walk = (node) => {
+    if (node === null || typeof node !== "object") return;
+    const obj = node;
+    if (seen.has(obj)) return;
+    seen.add(obj);
+    if (obj instanceof RegExp) {
+      if (policy === "freeze") Object.freeze(obj);
+      else if (policy === "safe") freezeRegExpSafely(obj);
+      return;
+    }
+    if (obj instanceof Date) {
+      return;
+    }
+    if (obj instanceof Set || obj instanceof Map) {
+      throw new TypeError(
+        "deepFreeze: refusing to 'freeze' a Set/Map \u2014 freeze does not close membership and the intrinsics reach past neutered own methods. Declare it with sealSet()/sealMap()."
+      );
+    }
+    const sealedValues = sealedCollectionValues(obj);
+    if (sealedValues !== void 0) {
+      for (const entry of sealedValues) walk(entry);
+      return;
+    }
+    Object.freeze(obj);
+    for (const key of Reflect.ownKeys(obj)) {
+      const descriptor = Object.getOwnPropertyDescriptor(obj, key);
+      if (!descriptor || !("value" in descriptor)) continue;
+      walk(descriptor.value);
+    }
+  };
+  walk(value);
+  return value;
+}
+function frozenList(items, options = {}) {
+  return deepFreeze(items.slice(), options);
+}
+var SEALED_BRAND;
+var init_sealed_collections = __esm({
+  "src/domains/kernel/collections/sealed-collections.ts"() {
+    SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
+  }
+});
+
 // src/domains/kernel/module-registry/deep-import-allowlist.ts
+var LEARN_SOURCE_BASIS, KTD29_DEEP_IMPORTS;
 var init_deep_import_allowlist = __esm({
   "src/domains/kernel/module-registry/deep-import-allowlist.ts"() {
+    init_sealed_collections();
+    LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"];
+    KTD29_DEEP_IMPORTS = sealMap(
+      [
+        // Tool-use hot paths read a write classifier and lane attribution; the full indexes would be evaluated per call.
+        ["hooks/pre-tool-use.ts", ["config/capability/context-manager-contract", "telemetry/capture/lane-attribution"]],
+        ["hooks/post-tool-use.ts", ["telemetry/capture/lane-attribution"]],
+        ["src/runtime/hooks/lean-lead-guard.ts", ["telemetry/capture/lane-attribution"]],
+        ["src/runtime/hooks/lifecycle-gate.ts", ["telemetry/capture/lane-attribution"]],
+        // The capability-profile CLI reads two config defaults; the config index adds ~100 KB.
+        ["scripts/capability-profile.ts", ["config/settings/config-defaults", "config/capability/candidate-surface", "config/capability/profile-emit", "config/capability/project-capability-profile", "state/storage/ensure-storage-layout"]],
+        // K01 (CW-13): avoids pulling recall/harvest into learn runtime bundles.
+        ["scripts/learn/k-stage-staleness.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+        ["scripts/learn/lib/ignore.ts", LEARN_SOURCE_BASIS],
+        ["scripts/learn/lib/paths.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+        ["scripts/learn/lib/resolve-calls-ts.ts", LEARN_SOURCE_BASIS],
+        ["scripts/learn/lib/tsconfig-chain.ts", LEARN_SOURCE_BASIS],
+        ["scripts/learn/scan.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+        // K02 (CW-16): same bundle reason; staleness also reaches the freshness boundary.
+        ["scripts/learn/staleness.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary", "knowledge/publish/publication-boundary"]],
+        ["scripts/learn/lib/dependency-manifest.ts", LEARN_SOURCE_BASIS],
+        ["scripts/learn/lib/dependency-invalidation.test.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary"]],
+        ["scripts/learn/lib/source-basis.test.ts", ["knowledge/publish/source-basis", "knowledge/context/working-set"]],
+        // K03 (CW-20): same bundle reason; learn writers publish through the generation store.
+        // K04 (CW-25): same bundle reason; learn generations carry the decision refs.
+        ["scripts/learn/lib/publish.ts", ["state/storage/ensure-storage-layout", "knowledge/publish/publication", "knowledge/publish/source-basis", "knowledge/write/decision-propagation", "kernel/collections/sealed-collections"]],
+        ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publish/publication", "knowledge/write/decision-propagation"]],
+        // Hooks and launch-path CLIs that reached scripts/lib directly before the
+        // distribution move: the distribution barrel carries the release-conformance
+        // evaluators, which must stay out of these bundles.
+        ["hooks/update-check.ts", ["distribution/package/update-check"]],
+        ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+        ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check"]],
+        ["src/runtime/cli/agent-team-launcher.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        ["src/runtime/cli/agent-team-launcher-support.ts", ["distribution/capability/compatibility-loader", "distribution/capability/inline-specialist-identity", "distribution/capability/migration-evidence"]],
+        ["src/runtime/cli/definition-ref-for-dispatch.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        ["src/runtime/cli/task-cell-controller-cli.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+        // The lazy evidence chunk exists to keep the migration-evidence chain out of the
+        // capability-profile bundle; the distribution barrel would pull it back in whole.
+        ["src/runtime/cli/capability-profile-evidence.ts", ["distribution/capability/migration-evidence"]],
+        // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
+        // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
+        // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
+        // free of it for the same reason.
+        // Author-plane v1→v2 migration tooling stays off the lifecycle barrel for the same reason.
+        ["src/runtime/cli/stack-migration.ts", ["lifecycle/stack/stack-migration"]],
+        ["src/runtime/cli/stack-migration.test.ts", ["lifecycle/stack/stack-migration"]],
+        ["src/runtime/cli/stack-operations.ts", ["lifecycle/stack/stack-contract-reader", "lifecycle/stack/stack-contract-validator", "lifecycle/stack/stack-contract-reader-validator", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
+        ["src/runtime/cli/stack-operations.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        // The stack validators carry ajv, which the lifecycle barrel must not pull into every bundle.
+        ["src/runtime/cli/stack-qualify-host.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e00/run-continuation.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e00/e00-stack-profile-boundary-ta.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e00/run-lineage.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e00/support/close-check-proc.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/stack/managed-node-process.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e2e/stack-p05.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/stack/stack-p05.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/e2e/stack-a08-foundation.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/stack/stack-managed.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        ["tests/stack/managed-claude-qualification.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+        // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the
+        // trace capture, which stays off the telemetry index until activation.
+        ["src/domains/lifecycle/runs/controller/trace-capture.test.ts", ["telemetry/capture/trace-capture-v3"]]
+      ].map(([k, v]) => [k, frozenList(v)]),
+      "KTD29_DEEP_IMPORTS"
+    );
   }
 });
 
@@ -3178,119 +3359,6 @@ var init_identifier_tokenize = __esm({
   }
 });
 
-// src/domains/kernel/collections/sealed-collections.ts
-function regExpWritesLastIndex(re) {
-  return re.global || re.sticky;
-}
-function freezeRegExpSafely(re) {
-  if (regExpWritesLastIndex(re)) return false;
-  Object.freeze(re);
-  return true;
-}
-function refuseMutator(label, method) {
-  return () => {
-    throw new TypeError(
-      `${label} is a sealed collection: ${method}() would silently change a closed vocabulary`
-    );
-  };
-}
-function sealSet(values, label = "this Set") {
-  const inner = new Set(values);
-  const facade = {
-    [SEALED_BRAND]: "set",
-    // A data property, not a getter: `inner` is unreachable from outside these closures,
-    // so the size is constant for the life of the value.
-    size: inner.size,
-    has: (value) => inner.has(value),
-    keys: () => inner.keys(),
-    values: () => inner.values(),
-    entries: () => inner.entries(),
-    forEach: (callback, thisArg) => {
-      inner.forEach((value, value2) => callback.call(thisArg, value, value2, facade));
-    },
-    [Symbol.iterator]: () => inner[Symbol.iterator](),
-    add: refuseMutator(label, "add"),
-    delete: refuseMutator(label, "delete"),
-    clear: refuseMutator(label, "clear")
-  };
-  return Object.freeze(facade);
-}
-function sealMap(entries, label = "this Map") {
-  const inner = new Map(entries);
-  const facade = {
-    [SEALED_BRAND]: "map",
-    size: inner.size,
-    has: (key) => inner.has(key),
-    get: (key) => inner.get(key),
-    keys: () => inner.keys(),
-    values: () => inner.values(),
-    entries: () => inner.entries(),
-    forEach: (callback, thisArg) => {
-      inner.forEach((value, key) => callback.call(thisArg, value, key, facade));
-    },
-    [Symbol.iterator]: () => inner[Symbol.iterator](),
-    set: refuseMutator(label, "set"),
-    delete: refuseMutator(label, "delete"),
-    clear: refuseMutator(label, "clear")
-  };
-  return Object.freeze(facade);
-}
-function isSealedCollection(value) {
-  if (value === null || typeof value !== "object") return false;
-  if (value instanceof Set || value instanceof Map) return false;
-  const brand = value[SEALED_BRAND];
-  return (brand === "set" || brand === "map") && Object.isFrozen(value);
-}
-function sealedCollectionValues(value) {
-  if (!isSealedCollection(value)) return void 0;
-  return [...value];
-}
-function deepFreeze(value, options = {}) {
-  const policy = options.regexps ?? "safe";
-  const seen = /* @__PURE__ */ new WeakSet();
-  const walk = (node) => {
-    if (node === null || typeof node !== "object") return;
-    const obj = node;
-    if (seen.has(obj)) return;
-    seen.add(obj);
-    if (obj instanceof RegExp) {
-      if (policy === "freeze") Object.freeze(obj);
-      else if (policy === "safe") freezeRegExpSafely(obj);
-      return;
-    }
-    if (obj instanceof Date) {
-      return;
-    }
-    if (obj instanceof Set || obj instanceof Map) {
-      throw new TypeError(
-        "deepFreeze: refusing to 'freeze' a Set/Map \u2014 freeze does not close membership and the intrinsics reach past neutered own methods. Declare it with sealSet()/sealMap()."
-      );
-    }
-    const sealedValues = sealedCollectionValues(obj);
-    if (sealedValues !== void 0) {
-      for (const entry of sealedValues) walk(entry);
-      return;
-    }
-    Object.freeze(obj);
-    for (const key of Reflect.ownKeys(obj)) {
-      const descriptor = Object.getOwnPropertyDescriptor(obj, key);
-      if (!descriptor || !("value" in descriptor)) continue;
-      walk(descriptor.value);
-    }
-  };
-  walk(value);
-  return value;
-}
-function frozenList(items, options = {}) {
-  return deepFreeze(items.slice(), options);
-}
-var SEALED_BRAND;
-var init_sealed_collections = __esm({
-  "src/domains/kernel/collections/sealed-collections.ts"() {
-    SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
-  }
-});
-
 // src/domains/kernel/containment/path-containment.ts
 function isRefused(r) {
   return "code" in r;
@@ -3940,6 +4008,12 @@ var init_task_cell = __esm({
   }
 });
 
+// src/domains/kernel/hooks/guild-hook-event.ts
+var init_guild_hook_event = __esm({
+  "src/domains/kernel/hooks/guild-hook-event.ts"() {
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
@@ -3961,6 +4035,7 @@ var init_kernel = __esm({
     init_reserved_identity_fields();
     init_runtime_floor();
     init_task_cell();
+    init_guild_hook_event();
   }
 });
 
@@ -6548,11 +6623,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir4) {
-  const path43 = stableLockPath(runDir4);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path43), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path43)) return;
+  const path45 = stableLockPath(runDir4);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path45), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path45)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path43, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path45, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -6590,10 +6665,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path43) {
+function readLockHolder(path45) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path43, "utf8");
+    text = (0, import_node_fs.readFileSync)(path45, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -6618,10 +6693,10 @@ function describeReason(reason, holder) {
       return `a break file was left by ${who}, which is not alive.`;
   }
 }
-function createWithIdentity(path43, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path43), { recursive: true });
+function createWithIdentity(path45, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path45), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path43}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path45}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -6629,7 +6704,7 @@ function createWithIdentity(path43, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path43);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path45);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -6643,7 +6718,7 @@ function createWithIdentity(path43, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path43, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path45, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -6655,11 +6730,11 @@ function createWithIdentity(path43, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path43, token) {
-  const read = readLockHolder(path43);
+function removeIfToken(path45, token) {
+  const read = readLockHolder(path45);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path43);
+    (0, import_node_fs.unlinkSync)(path45);
     return true;
   } catch {
     return false;
@@ -6692,8 +6767,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path43, dead, state) {
-  const breakPath = breakFilePath(path43);
+function breakDeadHolder(path45, dead, state) {
+  const breakPath = breakFilePath(path45);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -6703,10 +6778,10 @@ function breakDeadHolder(path43, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path43);
+    const again = readLockHolder(path45);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path43);
+        (0, import_node_fs.unlinkSync)(path45);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -6716,17 +6791,17 @@ function breakDeadHolder(path43, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path43, state) {
+function attemptOnce(path45, state) {
   const me = newHolder();
-  if (createWithIdentity(path43, me, state.faults)) return { kind: "held", handle: { path: path43, holder: me } };
-  const read = readLockHolder(path43);
+  if (createWithIdentity(path45, me, state.faults)) return { kind: "held", handle: { path: path45, holder: me } };
+  const read = readLockHolder(path45);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path43, read.holder, state);
+  return breakDeadHolder(path45, read.holder, state);
 }
 function plan(opts) {
   return {
@@ -6735,48 +6810,48 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path43, timeoutMs, last) {
+function timeoutError(path45, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path43, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path43) : null);
+  return new StableLockTimeoutError(path45, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path45) : null);
 }
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path43, opts = {}) {
+function acquireExclusion(path45, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path43, state);
+    const r = attemptOnce(path45, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path43, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path45, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
-function holdsExclusionSync(path43) {
-  return (HELD_SYNC.get(path43) ?? 0) > 0;
+function holdsExclusionSync(path45) {
+  return (HELD_SYNC.get(path45) ?? 0) > 0;
 }
-function withExclusion(path43, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path43) ?? 0;
+function withExclusion(path45, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path45) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path43, depth + 1);
+    HELD_SYNC.set(path45, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path43, depth);
+      HELD_SYNC.set(path45, depth);
     }
   }
-  const handle = acquireExclusion(path43, opts);
-  HELD_SYNC.set(path43, 1);
+  const handle = acquireExclusion(path45, opts);
+  HELD_SYNC.set(path45, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path43);
+    HELD_SYNC.delete(path45);
     releaseExclusion(handle);
   }
 }
@@ -6799,11 +6874,11 @@ var init_stable_lock = __esm({
       "stuck-breaker"
     ]);
     StableLockTimeoutError = class extends Error {
-      constructor(path43, timeoutMs, reason, holder, clearCommand) {
+      constructor(path45, timeoutMs, reason, holder, clearCommand) {
         super(
-          `v1.4-lock: timed out waiting for ${path43} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+          `v1.4-lock: timed out waiting for ${path45} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
         );
-        this.path = path43;
+        this.path = path45;
         this.timeoutMs = timeoutMs;
         this.reason = reason;
         this.holder = holder;
@@ -6964,6 +7039,405 @@ var init_run_kind = __esm({
   }
 });
 
+// src/domains/state/io/run-dir-override.ts
+var init_run_dir_override = __esm({
+  "src/domains/state/io/run-dir-override.ts"() {
+  }
+});
+
+// src/domains/state/storage/definition-artifact-resolver.ts
+var init_definition_artifact_resolver = __esm({
+  "src/domains/state/storage/definition-artifact-resolver.ts"() {
+  }
+});
+
+// src/domains/state/storage/guild-managed.ts
+var init_guild_managed = __esm({
+  "src/domains/state/storage/guild-managed.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/replay-rundir.ts
+var init_replay_rundir = __esm({
+  "src/domains/state/storage/replay-rundir.ts"() {
+  }
+});
+
+// src/domains/state/storage/runs-gitignore.ts
+var init_runs_gitignore = __esm({
+  "src/domains/state/storage/runs-gitignore.ts"() {
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/workspace/workspace-project-root.ts
+var init_workspace_project_root = __esm({
+  "src/domains/state/workspace/workspace-project-root.ts"() {
+    init_kernel();
+    init_storage_roots();
+  }
+});
+
+// src/domains/state/storage/ensure-storage-layout.ts
+function markerPath(root) {
+  return path20.join(root, ".guild", "storage-layout.json");
+}
+function detectLayout(cwd = process.cwd()) {
+  const root = resolveGuildRoot(cwd);
+  const marker = markerPath(root);
+  if (!fs15.existsSync(path20.join(root, ".guild"))) {
+    return { state: "absent", version: null, root, marker };
+  }
+  let version = null;
+  try {
+    const parsed = JSON.parse(fs15.readFileSync(marker, "utf8"));
+    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
+  } catch {
+    version = null;
+  }
+  if (version === null) return { state: "unmarked", version, root, marker };
+  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
+  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
+}
+function upgradeChain() {
+  if (upgradeChunk === null) {
+    const candidates = [
+      path20.join(__dirname, "upgrade-chain.js"),
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path20.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain")
+    ];
+    const spec = candidates.find((c) => fs15.existsSync(c) || fs15.existsSync(`${c}.ts`)) ?? candidates[1];
+    upgradeChunk = require(spec);
+  }
+  return upgradeChunk;
+}
+function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
+  const status = detectLayout(cwd);
+  if (status.state === "current" && opts.recheck !== true) return status;
+  if (status.state === "future") {
+    throw new Error(
+      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
+    );
+  }
+  if (status.state === "absent" || opts.detectOnly === true) return status;
+  const chain = upgradeChain();
+  const result2 = chain.runLayoutUpgrade({
+    root: status.root,
+    fromVersion: status.version,
+    toVersion: CURRENT_LAYOUT_VERSION,
+    dryRun: opts.dryRun === true,
+    fresh: opts.recheck === true,
+    confirmed: opts.confirm ?? []
+  });
+  const after = detectLayout(cwd);
+  return { ...after, upgrade: result2 };
+}
+var fs15, path20, CURRENT_LAYOUT_VERSION, upgradeChunk;
+var init_ensure_storage_layout = __esm({
+  "src/domains/state/storage/ensure-storage-layout.ts"() {
+    fs15 = __toESM(require("node:fs"));
+    path20 = __toESM(require("node:path"));
+    init_guild_root();
+    init_storage_roots();
+    CURRENT_LAYOUT_VERSION = 3;
+    upgradeChunk = null;
+  }
+});
+
+// src/domains/state/storage/init-config-copy.ts
+var init_init_config_copy = __esm({
+  "src/domains/state/storage/init-config-copy.ts"() {
+  }
+});
+
+// src/domains/state/storage/init-scaffold-manifest.ts
+var STANDARD_ROOT_FLOOR, WORKSPACE_EXTRAS, singleProject, workspaceRoot, repairRequired;
+var init_init_scaffold_manifest = __esm({
+  "src/domains/state/storage/init-scaffold-manifest.ts"() {
+    init_kernel();
+    init_state();
+    STANDARD_ROOT_FLOOR = deepFreeze([
+      {
+        path: `${GUILD_DIR_NAME}/guild.yaml`,
+        kind: "file",
+        source: "generated",
+        clobber: "never",
+        repair_required: true,
+        version: "guild.root.v1",
+        description: "Guild root identity and kind (workspace or project)."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/init/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/wiki/index.md`,
+        kind: "file",
+        source: "template",
+        clobber: "never",
+        repair_required: false,
+        version: "guild.wiki_index.v1",
+        lazy: true,
+        description: "Wiki entrypoint; user-authored knowledge accretes here."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/knowledge/sources/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
+      },
+      {
+        path: `${GUILD_DIR_NAME}/config/project.json`,
+        kind: "file",
+        source: "generated",
+        clobber: "reconcile-only",
+        repair_required: true,
+        version: "guild.policy_config.v1",
+        description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/settings.json`,
+        kind: "file",
+        source: "generated",
+        clobber: "reconcile-only",
+        repair_required: true,
+        version: "guild.settings.v2",
+        description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Human-gated knowledge promotion candidates."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/memory/summaries/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Durable summarized memory promoted from runs."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/memory/lessons/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Reusable lessons promoted from reflections and run analysis."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/initiatives/active/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Active initiative records."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/initiatives/archived/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Archived initiative records."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
+        kind: "file",
+        source: "generated",
+        clobber: "never",
+        repair_required: false,
+        version: "guild.initiatives_registry.v1",
+        lazy: true,
+        description: "Initiative registry for this Guild root."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/runs/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Run records and replay evidence."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
+        kind: "file",
+        source: "generated",
+        clobber: "never",
+        repair_required: false,
+        version: "guild.teams_registry.v1",
+        lazy: true,
+        description: "Reusable team composition registry."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/artifacts/reports/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Shared reports not yet promoted to wiki/memory."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/artifacts/audits/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Shared audit outputs."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Shared handoff artifacts."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/artifacts/generated/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Generated artifacts reviewed for sharing."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/workspace/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Workspace relationship files; inert for standalone projects."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/tools/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/programs/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
+      }
+    ]);
+    WORKSPACE_EXTRAS = deepFreeze([
+      {
+        path: `${GUILD_DIR_NAME}/config/workspace.json`,
+        kind: "file",
+        source: "generated",
+        clobber: "reconcile-only",
+        repair_required: true,
+        version: "guild.policy_config.v1",
+        description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/workspace.json`,
+        kind: "file",
+        source: "generated",
+        clobber: "never",
+        repair_required: true,
+        version: "guild.workspace.v1",
+        description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
+        kind: "file",
+        source: "generated",
+        clobber: "never",
+        repair_required: true,
+        version: "guild.workspace_root.v1",
+        description: "Human-readable workspace root descriptor."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
+        kind: "file",
+        source: "generated",
+        clobber: "never",
+        repair_required: false,
+        version: "guild.workspace_children.v1",
+        lazy: true,
+        description: "Workspace child project registry."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
+        kind: "file",
+        source: "generated",
+        clobber: "never",
+        repair_required: false,
+        version: "guild.workspace_relationships.v1",
+        lazy: true,
+        description: "Cross-project relationship and release-coupling registry."
+      },
+      {
+        path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
+        kind: "dir",
+        source: "empty-dir",
+        clobber: "never",
+        repair_required: false,
+        lazy: true,
+        description: "Cross-project coordination knowledge (workspace-only)."
+      }
+    ]);
+    singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
+    workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
+    repairRequired = Object.freeze(
+      STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
+    );
+  }
+});
+
+// src/domains/state/workspace/workspace-manifest.ts
+var init_workspace_manifest = __esm({
+  "src/domains/state/workspace/workspace-manifest.ts"() {
+    init_state();
+  }
+});
+
+// src/domains/state/storage/guild-artifact-paths.ts
+var init_guild_artifact_paths = __esm({
+  "src/domains/state/storage/guild-artifact-paths.ts"() {
+    init_guild_discovery();
+    init_plugin_install_guard();
+  }
+});
+
+// src/domains/state/workspace/self-build.ts
+var init_self_build = __esm({
+  "src/domains/state/workspace/self-build.ts"() {
+  }
+});
+
 // src/domains/state/storage/durable-once.ts
 var MAX_RECORD_BYTES;
 var init_durable_once = __esm({
@@ -7001,7 +7475,6 @@ var init_state = __esm({
     init_federated_query();
     init_promote_upstream();
     init_write_manifest();
-    init_plugin_install_guard();
     init_stable_lock();
     init_process_liveness();
     init_env();
@@ -7009,6 +7482,18 @@ var init_state = __esm({
     init_run_locator();
     init_runtime_tree_guard();
     init_run_kind();
+    init_run_dir_override();
+    init_definition_artifact_resolver();
+    init_guild_managed();
+    init_replay_rundir();
+    init_runs_gitignore();
+    init_workspace_project_root();
+    init_ensure_storage_layout();
+    init_init_config_copy();
+    init_init_scaffold_manifest();
+    init_workspace_manifest();
+    init_guild_artifact_paths();
+    init_self_build();
     init_durable_once();
   }
 });
@@ -8711,10 +9196,10 @@ function parseSecurityConfig(parsed) {
   return out;
 }
 function readSecurityConfig(cwd) {
-  const settingsPath = path25.join(durableGuildDir(resolveGuildRoot(cwd)), "settings.json");
+  const settingsPath = path26.join(durableGuildDir(resolveGuildRoot(cwd)), "settings.json");
   let raw;
   try {
-    raw = fs17.readFileSync(settingsPath, "utf8");
+    raw = fs18.readFileSync(settingsPath, "utf8");
   } catch {
     return securityDefaults();
   }
@@ -8726,11 +9211,11 @@ function readSecurityConfig(cwd) {
   }
   return parseSecurityConfig(parsed);
 }
-var fs17, path25;
+var fs18, path26;
 var init_config = __esm({
   "src/domains/security/policy/config.ts"() {
-    fs17 = __toESM(require("node:fs"));
-    path25 = __toESM(require("node:path"));
+    fs18 = __toESM(require("node:fs"));
+    path26 = __toESM(require("node:path"));
     init_state();
     init_state();
   }
@@ -8777,11 +9262,11 @@ function buildSecurityEvent(input) {
 }
 function appendSecurityEvent(runDir4, record) {
   try {
-    const logsDir2 = path26.join(runDir4, "logs");
-    const target = path26.join(logsDir2, "security-events.jsonl");
+    const logsDir2 = path27.join(runDir4, "logs");
+    const target = path27.join(logsDir2, "security-events.jsonl");
     guardRunWrite(target, () => {
-      fs18.mkdirSync(logsDir2, { recursive: true });
-      fs18.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+      fs19.mkdirSync(logsDir2, { recursive: true });
+      fs19.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
     });
     return true;
   } catch (err) {
@@ -8792,11 +9277,11 @@ function appendSecurityEvent(runDir4, record) {
     return false;
   }
 }
-var fs18, path26, SECURITY_EVENT_TYPES, SECURITY_EVENT_SCHEMA_VERSION, KNOWN_GUILD_HOST_KINDS, KNOWN_GUILD_HOST_ID_SET, LEGACY_HOST_ALIASES;
+var fs19, path27, SECURITY_EVENT_TYPES, SECURITY_EVENT_SCHEMA_VERSION, KNOWN_GUILD_HOST_KINDS, KNOWN_GUILD_HOST_ID_SET, LEGACY_HOST_ALIASES;
 var init_events = __esm({
   "src/domains/security/events/events.ts"() {
-    fs18 = __toESM(require("node:fs"));
-    path26 = __toESM(require("node:path"));
+    fs19 = __toESM(require("node:fs"));
+    path27 = __toESM(require("node:path"));
     init_state();
     init_redact_log();
     init_state();
@@ -8916,10 +9401,10 @@ var init_scrub_redact = __esm({
 });
 
 // src/domains/security/policy/share-set.ts
-var path27, SHARED_SCRUBBED_NAMES, CANONICAL_RUN_LOG, UNSHARED_RUN_CONTAINERS;
+var path28, SHARED_SCRUBBED_NAMES, CANONICAL_RUN_LOG, UNSHARED_RUN_CONTAINERS;
 var init_share_set = __esm({
   "src/domains/security/policy/share-set.ts"() {
-    path27 = __toESM(require("path"));
+    path28 = __toESM(require("path"));
     init_kernel();
     init_scrub_redact();
     SHARED_SCRUBBED_NAMES = sealSet([
@@ -8935,7 +9420,7 @@ var init_share_set = __esm({
       "transitions.jsonl",
       "assumptions.md"
     ], "SHARED_SCRUBBED_NAMES");
-    CANONICAL_RUN_LOG = path27.join("logs", "v1.4-events.jsonl");
+    CANONICAL_RUN_LOG = path28.join("logs", "v1.4-events.jsonl");
     UNSHARED_RUN_CONTAINERS = sealSet(["_failed-start", "_archive"], "UNSHARED_RUN_CONTAINERS");
   }
 });
@@ -9043,12 +9528,12 @@ var init_prose_scrub = __esm({
 
 // src/domains/security/scrub/scrubbed-write.ts
 function guildRootFromRunDir(runDir4) {
-  return path28.resolve(runDir4, "../../..");
+  return path29.resolve(runDir4, "../../..");
 }
 function writeScrubApprovalRequest(runDir4, runId, surface, outPath, laneId2) {
   try {
-    const approvalDir = path28.join(runDir4, "agent-bus", "approvals");
-    guardRunWrite(approvalDir, () => fs19.mkdirSync(approvalDir, { recursive: true }));
+    const approvalDir = path29.join(runDir4, "agent-bus", "approvals");
+    guardRunWrite(approvalDir, () => fs20.mkdirSync(approvalDir, { recursive: true }));
     const ts = (/* @__PURE__ */ new Date()).toISOString();
     const safeTs = ts.replace(/[:.]/g, "-");
     const fileName = `${safeTs}-scrub-blocked.json`;
@@ -9057,7 +9542,7 @@ function writeScrubApprovalRequest(runDir4, runId, surface, outPath, laneId2) {
       ts,
       run_id: runId,
       tool: "scrubbedWrite",
-      reason: `Secret scrub failed for durable surface "${surface}" \u2014 write blocked. Human review required. Path: ${path28.basename(outPath)}`,
+      reason: `Secret scrub failed for durable surface "${surface}" \u2014 write blocked. Human review required. Path: ${path29.basename(outPath)}`,
       permission_mode: "blocked",
       surface
     };
@@ -9070,8 +9555,8 @@ function writeScrubApprovalRequest(runDir4, runId, surface, outPath, laneId2) {
       content = scrubResult.value;
     } catch {
     }
-    const target = path28.join(approvalDir, fileName);
-    guardRunWrite(target, () => fs19.writeFileSync(target, content, "utf8"));
+    const target = path29.join(approvalDir, fileName);
+    guardRunWrite(target, () => fs20.writeFileSync(target, content, "utf8"));
   } catch {
   }
 }
@@ -9097,8 +9582,8 @@ function scrubbedWrite(outPath, content, opts) {
   if (scrubResult.ok) {
     try {
       guardRunWrite(outPath, () => {
-        fs19.mkdirSync(path28.dirname(outPath), { recursive: true });
-        fs19.writeFileSync(outPath, scrubResult.value, "utf8");
+        fs20.mkdirSync(path29.dirname(outPath), { recursive: true });
+        fs20.writeFileSync(outPath, scrubResult.value, "utf8");
       });
     } catch (err) {
       process.stderr.write(
@@ -9115,13 +9600,13 @@ function scrubbedWrite(outPath, content, opts) {
   }
   if (failMode === "open") {
     process.stderr.write(
-      `[scrubbed-write] WARN: secret scrub custom-pattern failure for surface "${opts.surface}" at ${path28.basename(outPath)} \u2014 writing built-in-redacted content (fail-open). Failures: ${scrubResult.failures.join("; ")}
+      `[scrubbed-write] WARN: secret scrub custom-pattern failure for surface "${opts.surface}" at ${path29.basename(outPath)} \u2014 writing built-in-redacted content (fail-open). Failures: ${scrubResult.failures.join("; ")}
 `
     );
     try {
       guardRunWrite(outPath, () => {
-        fs19.mkdirSync(path28.dirname(outPath), { recursive: true });
-        fs19.writeFileSync(outPath, scrubResult.value, "utf8");
+        fs20.mkdirSync(path29.dirname(outPath), { recursive: true });
+        fs20.writeFileSync(outPath, scrubResult.value, "utf8");
       });
     } catch (err) {
       process.stderr.write(
@@ -9137,7 +9622,7 @@ function scrubbedWrite(outPath, content, opts) {
         event_type: "secret_scrub_blocked",
         decision: "degraded",
         tool: "scrubbedWrite",
-        detail: `Secret scrub custom-pattern failure (fail-open) for surface "${opts.surface}" at ${path28.basename(outPath)}. Built-in-redacted content written.`,
+        detail: `Secret scrub custom-pattern failure (fail-open) for surface "${opts.surface}" at ${path29.basename(outPath)}. Built-in-redacted content written.`,
         permission_mode: "degraded"
       });
       appendSecurityEvent(opts.runDir, evt);
@@ -9160,7 +9645,7 @@ function scrubbedWrite(outPath, content, opts) {
       event_type: "secret_scrub_blocked",
       decision: "blocked",
       tool: "scrubbedWrite",
-      detail: `Secret scrub failed for durable surface "${opts.surface}" at ${path28.basename(outPath)} \u2014 write blocked (fail-closed).`,
+      detail: `Secret scrub failed for durable surface "${opts.surface}" at ${path29.basename(outPath)} \u2014 write blocked (fail-closed).`,
       permission_mode: "blocked"
     });
     appendSecurityEvent(opts.runDir, evt);
@@ -9174,8 +9659,8 @@ function proseWrite(outPath, content, policy, opts) {
   if (verdict.ok) {
     try {
       guardRunWrite(outPath, () => {
-        fs19.mkdirSync(path28.dirname(outPath), { recursive: true });
-        fs19.writeFileSync(outPath, content, "utf8");
+        fs20.mkdirSync(path29.dirname(outPath), { recursive: true });
+        fs20.writeFileSync(outPath, content, "utf8");
       });
     } catch (err) {
       process.stderr.write(
@@ -9186,7 +9671,7 @@ function proseWrite(outPath, content, policy, opts) {
     }
     return { written: true, blocked: false };
   }
-  const refusal = describeProseRefusal(verdict, path28.basename(outPath));
+  const refusal = describeProseRefusal(verdict, path29.basename(outPath));
   process.stderr.write(`[scrubbed-write] BLOCKED: ${refusal}
 `);
   try {
@@ -9207,11 +9692,11 @@ function proseWrite(outPath, content, policy, opts) {
   writeScrubApprovalRequest(opts.runDir, opts.runId, opts.surface, outPath, opts.laneId);
   return { written: false, blocked: true, refusal };
 }
-var fs19, path28, crypto6;
+var fs20, path29, crypto6;
 var init_scrubbed_write = __esm({
   "src/domains/security/scrub/scrubbed-write.ts"() {
-    fs19 = __toESM(require("node:fs"));
-    path28 = __toESM(require("node:path"));
+    fs20 = __toESM(require("node:fs"));
+    path29 = __toESM(require("node:path"));
     crypto6 = __toESM(require("node:crypto"));
     init_secrets();
     init_config();
@@ -9459,18 +9944,18 @@ var init_tool_approval = __esm({
 
 // src/domains/security/tools/tool-sandbox.ts
 function realAbsolute(p) {
-  const abs = path29.resolve(p);
+  const abs = path30.resolve(p);
   try {
-    return fs20.realpathSync(abs);
+    return fs21.realpathSync(abs);
   } catch {
-    const parent = path29.dirname(abs);
-    return parent === abs ? abs : path29.join(realAbsolute(parent), path29.basename(abs));
+    const parent = path30.dirname(abs);
+    return parent === abs ? abs : path30.join(realAbsolute(parent), path30.basename(abs));
   }
 }
 function interpreterPrefix(argv) {
   const first = argv[0];
-  if (first === void 0 || !path29.isAbsolute(first)) return null;
-  return path29.dirname(path29.dirname(realAbsolute(first)));
+  if (first === void 0 || !path30.isAbsolute(first)) return null;
+  return path30.dirname(path30.dirname(realAbsolute(first)));
 }
 function sbString(p) {
   return `"${p.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
@@ -9494,10 +9979,10 @@ function seatbeltProfile(spec) {
   return rules.join("\n");
 }
 function findOnPath(name) {
-  for (const dir of (envVar("PATH") ?? "").split(path29.delimiter).filter(Boolean)) {
-    const p = path29.join(dir, name);
+  for (const dir of (envVar("PATH") ?? "").split(path30.delimiter).filter(Boolean)) {
+    const p = path30.join(dir, name);
     try {
-      if ((fs20.statSync(p).mode & 73) !== 0) return p;
+      if ((fs21.statSync(p).mode & 73) !== 0) return p;
     } catch {
     }
   }
@@ -9522,19 +10007,19 @@ function bubblewrapArgs(spec) {
   args.push("--dir", cwd, "--remount-ro", "/", "--chdir", cwd, "--");
   return args;
 }
-var import_node_child_process2, fs20, path29, SEATBELT_BIN, DARWIN_RUNTIME_READ, seatbeltProvider, LINUX_RUNTIME_READ, bwrapUsable, bubblewrapProvider, HOST_SANDBOX_LAUNCHERS, SANDBOX_PROVIDERS;
+var import_node_child_process2, fs21, path30, SEATBELT_BIN, DARWIN_RUNTIME_READ, seatbeltProvider, LINUX_RUNTIME_READ, bwrapUsable, bubblewrapProvider, HOST_SANDBOX_LAUNCHERS, SANDBOX_PROVIDERS;
 var init_tool_sandbox = __esm({
   "src/domains/security/tools/tool-sandbox.ts"() {
     import_node_child_process2 = require("node:child_process");
-    fs20 = __toESM(require("node:fs"));
-    path29 = __toESM(require("node:path"));
+    fs21 = __toESM(require("node:fs"));
+    path30 = __toESM(require("node:path"));
     init_state();
     init_tool_approval();
     SEATBELT_BIN = "/usr/bin/sandbox-exec";
     DARWIN_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/System", "/Library", "/private/etc", "/dev", "/opt/homebrew"];
     seatbeltProvider = Object.freeze({
       id: "seatbelt",
-      available: () => process.platform === "darwin" && fs20.existsSync(SEATBELT_BIN),
+      available: () => process.platform === "darwin" && fs21.existsSync(SEATBELT_BIN),
       wrap: (spec) => ({ argv: [SEATBELT_BIN, "-p", seatbeltProfile(spec), ...spec.argv] })
     });
     LINUX_RUNTIME_READ = ["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc"];
@@ -9729,6 +10214,109 @@ var init_no_accidental_write = __esm({
   }
 });
 
+// src/domains/security/egress/sanitized-run-export.ts
+var init_sanitized_run_export = __esm({
+  "src/domains/security/egress/sanitized-run-export.ts"() {
+    init_state();
+    init_secret_patterns();
+  }
+});
+
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS;
+var init_mcp_hash_pin = __esm({
+  "src/domains/security/mcp/mcp-hash-pin.ts"() {
+    GUILD_MCP_SERVER_IDS = Object.freeze([
+      "guild-knowledge",
+      "guild-memory",
+      "guild-telemetry",
+      "wiki",
+      "trace",
+      "plugin_guild_guild-knowledge",
+      "plugin_guild_guild-memory",
+      "plugin_guild_guild-telemetry"
+    ]);
+  }
+});
+
+// src/domains/security/policy/lane-wiki-guard.ts
+var init_lane_wiki_guard = __esm({
+  "src/domains/security/policy/lane-wiki-guard.ts"() {
+  }
+});
+
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS;
+var init_binding_path_guard = __esm({
+  "src/domains/security/policy/binding-path-guard.ts"() {
+    init_lane_wiki_guard();
+    init_kernel();
+    init_state();
+    BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
+  }
+});
+
+// src/domains/security/policy/closed-run-guard.ts
+var init_closed_run_guard = __esm({
+  "src/domains/security/policy/closed-run-guard.ts"() {
+    init_state();
+    init_lane_wiki_guard();
+  }
+});
+
+// src/domains/security/policy/enforce.ts
+var init_enforce = __esm({
+  "src/domains/security/policy/enforce.ts"() {
+  }
+});
+
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES, GUILD_GATES, PHASES, GATE_TYPES, BYPASS_POLICIES, NEVER_AUTONOMOUS_GATES, ALWAYS_ASK_HARD_SET, HOST_MODE_SET, GUILD_GATE_SET, BYPASS_SET;
+var init_permission_policy_schema = __esm({
+  "src/domains/security/policy/permission-policy-schema.ts"() {
+    init_kernel();
+    HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+    GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+    PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+    GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+    BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+    NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+    ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+    HOST_MODE_SET = new Set(HOST_MODES);
+    GUILD_GATE_SET = new Set(GUILD_GATES);
+    BYPASS_SET = new Set(BYPASS_POLICIES);
+  }
+});
+
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS, ISOLATION_KINDS, EXPECTED_OUTPUT_KINDS, HANDOFF_RECEIPT_MODES, QUARANTINE_KINDS, CANONICAL_EXCLUDED_PATHS, ORIGIN_HOST_SET, EXPECTED_OUTPUT_SET, QUARANTINE_KIND_SET;
+var init_cloud_task_packet = __esm({
+  "src/domains/security/egress/cloud-task-packet.ts"() {
+    init_state();
+    ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+    ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+    EXPECTED_OUTPUT_KINDS = Object.freeze([
+      "handoff_receipt",
+      "pr_or_patch",
+      "evidence"
+    ]);
+    HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+    QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+    CANONICAL_EXCLUDED_PATHS = Object.freeze([
+      `${GUILD_DIR_NAME}/runs/*/logs/`,
+      `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+      `${GUILD_DIR_NAME}/.lock`,
+      `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+      ".env",
+      "**/*secret*",
+      "**/.git/**"
+    ]);
+    ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+    EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+    QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
+  }
+});
+
 // src/domains/security/index.ts
 var init_security = __esm({
   "src/domains/security/index.ts"() {
@@ -9759,6 +10347,14 @@ var init_security = __esm({
     init_isolated_launch_admission();
     init_isolation_guard();
     init_no_accidental_write();
+    init_sanitized_run_export();
+    init_mcp_hash_pin();
+    init_binding_path_guard();
+    init_closed_run_guard();
+    init_enforce();
+    init_lane_wiki_guard();
+    init_permission_policy_schema();
+    init_cloud_task_packet();
   }
 });
 
@@ -10016,7 +10612,7 @@ var init_config_defaults = __esm({
         update: { mode: "notify", cadence_hours: 24 },
         allowed_tools: [],
         /**
-         * rf-wi-01 (G1) — registers the guard hooks/lib/lean-lead-guard.ts already reads
+         * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lean-lead-guard.ts already reads
          * tolerantly. enabled: advisory master toggle. hands_on_edit_threshold: direct lead
          * Edit/Write ops before the inline-shortcut-expired advisory fires (SKILL.md
          * "Inline shortcut under high autonomy").
@@ -10030,7 +10626,7 @@ var init_config_defaults = __esm({
         lifecycle_gate: { enabled: true, adhoc_activity_threshold: 20 },
         /**
          * Issue #93 — dispatch-safety knobs for the #56 backend-degradation guard
-         * (hooks/lib/backend-degradation.ts).
+         * (src/domains/dispatch/backends/backend-degradation.ts).
          *
          * `block_unmarked_lanes` engages STRICT mode: a Guild lane dispatch carrying
          * NO structured producer marker (`prompt_only` evidence — the hand-rolled
@@ -10488,13 +11084,6 @@ var init_model_policy = __esm({
   }
 });
 
-// src/domains/config/workspace-manifest.ts
-var init_workspace_manifest = __esm({
-  "src/domains/config/workspace-manifest.ts"() {
-    init_state();
-  }
-});
-
 // src/domains/config/settings/settings-reader.ts
 var yaml2, VALID_TIER_HOST_KEYS, KNOWN_HOST_IDS2, DISPATCH_HOST_IDS, RESOLVER_TIER1_KEYS;
 var init_settings_reader = __esm({
@@ -10506,7 +11095,7 @@ var init_settings_reader = __esm({
     init_config_defaults();
     init_model_policy();
     init_kernel();
-    init_workspace_manifest();
+    init_state();
     init_state();
     yaml2 = loadYamlApi();
     VALID_TIER_HOST_KEYS = new Set(HOST_IDS);
@@ -10567,9 +11156,9 @@ var init_settings_resolver = __esm({
   }
 });
 
-// src/domains/config/workspace-mode.ts
+// src/domains/config/settings/workspace-mode.ts
 var init_workspace_mode = __esm({
-  "src/domains/config/workspace-mode.ts"() {
+  "src/domains/config/settings/workspace-mode.ts"() {
     init_settings_resolver();
   }
 });
@@ -11186,286 +11775,14 @@ var init_team_prompt = __esm({
   }
 });
 
-// src/domains/config/init-scaffold-manifest.ts
-var STANDARD_ROOT_FLOOR, WORKSPACE_EXTRAS, singleProject, workspaceRoot, repairRequired;
-var init_init_scaffold_manifest = __esm({
-  "src/domains/config/init-scaffold-manifest.ts"() {
-    init_kernel();
-    init_state();
-    STANDARD_ROOT_FLOOR = deepFreeze([
-      {
-        path: `${GUILD_DIR_NAME}/guild.yaml`,
-        kind: "file",
-        source: "generated",
-        clobber: "never",
-        repair_required: true,
-        version: "guild.root.v1",
-        description: "Guild root identity and kind (workspace or project)."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/init/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/wiki/index.md`,
-        kind: "file",
-        source: "template",
-        clobber: "never",
-        repair_required: false,
-        version: "guild.wiki_index.v1",
-        lazy: true,
-        description: "Wiki entrypoint; user-authored knowledge accretes here."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/knowledge/sources/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
-      },
-      {
-        path: `${GUILD_DIR_NAME}/config/project.json`,
-        kind: "file",
-        source: "generated",
-        clobber: "reconcile-only",
-        repair_required: true,
-        version: "guild.policy_config.v1",
-        description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/settings.json`,
-        kind: "file",
-        source: "generated",
-        clobber: "reconcile-only",
-        repair_required: true,
-        version: "guild.settings.v2",
-        description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Human-gated knowledge promotion candidates."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/memory/summaries/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Durable summarized memory promoted from runs."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/memory/lessons/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Reusable lessons promoted from reflections and run analysis."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/initiatives/active/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Active initiative records."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/initiatives/archived/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Archived initiative records."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
-        kind: "file",
-        source: "generated",
-        clobber: "never",
-        repair_required: false,
-        version: "guild.initiatives_registry.v1",
-        lazy: true,
-        description: "Initiative registry for this Guild root."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/runs/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Run records and replay evidence."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
-        kind: "file",
-        source: "generated",
-        clobber: "never",
-        repair_required: false,
-        version: "guild.teams_registry.v1",
-        lazy: true,
-        description: "Reusable team composition registry."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/artifacts/reports/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Shared reports not yet promoted to wiki/memory."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/artifacts/audits/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Shared audit outputs."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Shared handoff artifacts."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/artifacts/generated/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Generated artifacts reviewed for sharing."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/workspace/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Workspace relationship files; inert for standalone projects."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/tools/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/programs/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
-      }
-    ]);
-    WORKSPACE_EXTRAS = deepFreeze([
-      {
-        path: `${GUILD_DIR_NAME}/config/workspace.json`,
-        kind: "file",
-        source: "generated",
-        clobber: "reconcile-only",
-        repair_required: true,
-        version: "guild.policy_config.v1",
-        description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/workspace.json`,
-        kind: "file",
-        source: "generated",
-        clobber: "never",
-        repair_required: true,
-        version: "guild.workspace.v1",
-        description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
-        kind: "file",
-        source: "generated",
-        clobber: "never",
-        repair_required: true,
-        version: "guild.workspace_root.v1",
-        description: "Human-readable workspace root descriptor."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
-        kind: "file",
-        source: "generated",
-        clobber: "never",
-        repair_required: false,
-        version: "guild.workspace_children.v1",
-        lazy: true,
-        description: "Workspace child project registry."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
-        kind: "file",
-        source: "generated",
-        clobber: "never",
-        repair_required: false,
-        version: "guild.workspace_relationships.v1",
-        lazy: true,
-        description: "Cross-project relationship and release-coupling registry."
-      },
-      {
-        path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
-        kind: "dir",
-        source: "empty-dir",
-        clobber: "never",
-        repair_required: false,
-        lazy: true,
-        description: "Cross-project coordination knowledge (workspace-only)."
-      }
-    ]);
-    singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
-    workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
-    repairRequired = Object.freeze(
-      STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
-    );
-  }
-});
-
-// src/domains/config/init-config-copy.ts
-var init_init_config_copy = __esm({
-  "src/domains/config/init-config-copy.ts"() {
-  }
-});
-
 // src/domains/config/host-open-preflight.ts
 var CLI_NATIVE_HOSTS;
 var init_host_open_preflight = __esm({
   "src/domains/config/host-open-preflight.ts"() {
     init_kernel();
-    init_init_scaffold_manifest();
-    init_workspace_manifest();
-    init_init_config_copy();
+    init_state();
+    init_state();
+    init_state();
     init_state();
     CLI_NATIVE_HOSTS = sealSet([
       "claude-code-cli",
@@ -11574,30 +11891,12 @@ var init_launch_mode = __esm({
   }
 });
 
-// scripts/lib/permission-policy-schema.ts
-var HOST_MODES, GUILD_GATES, PHASES, GATE_TYPES, BYPASS_POLICIES, NEVER_AUTONOMOUS_GATES, ALWAYS_ASK_HARD_SET, HOST_MODE_SET, GUILD_GATE_SET, BYPASS_SET;
-var init_permission_policy_schema = __esm({
-  "scripts/lib/permission-policy-schema.ts"() {
-    init_kernel();
-    HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
-    GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
-    PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
-    GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
-    BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
-    NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
-    ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
-    HOST_MODE_SET = new Set(HOST_MODES);
-    GUILD_GATE_SET = new Set(GUILD_GATES);
-    BYPASS_SET = new Set(BYPASS_POLICIES);
-  }
-});
-
 // src/domains/config/policy/permission-policy.ts
 var RUNTIME_DEFAULT_CONFIG;
 var init_permission_policy = __esm({
   "src/domains/config/policy/permission-policy.ts"() {
     init_settings_reader();
-    init_permission_policy_schema();
+    init_security();
     init_launch_mode();
     init_host_registry();
     RUNTIME_DEFAULT_CONFIG = Object.freeze({
@@ -11629,6 +11928,796 @@ var init_project_definition_ref = __esm({
       /** The definition could not be read at `relative_path` → transport `capability_absent`. */
       "bytes_absent"
     ]);
+  }
+});
+
+// src/domains/config/capability/adoption-manifest.ts
+var ADOPTION_REASONS, ADOPTION_REASON_SET, LEGACY_HOMES, LEGACY_HOME_SET, ADOPTION_RESOLUTIONS;
+var init_adoption_manifest = __esm({
+  "src/domains/config/capability/adoption-manifest.ts"() {
+    init_project_definition_ref();
+    ADOPTION_REASONS = Object.freeze([
+      "migrated",
+      "collapsed",
+      "rehomed",
+      "renamed",
+      "removed",
+      "rolled_back"
+    ]);
+    ADOPTION_REASON_SET = new Set(ADOPTION_REASONS);
+    LEGACY_HOMES = DEFINITION_LAYERS;
+    LEGACY_HOME_SET = new Set(LEGACY_HOMES);
+    ADOPTION_RESOLUTIONS = Object.freeze([
+      "resolved",
+      /** Deliberately removed with no successor — DISTINCT from `not_found`. */
+      "removed",
+      /** No record of this identity. NEVER a fallback to current content. */
+      "not_found",
+      /** A fork, a cycle, or a malformed manifest. Never a guess. */
+      "ambiguous"
+    ]);
+  }
+});
+
+// src/domains/config/capability/project-capability-profile.ts
+var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
+var init_project_capability_profile = __esm({
+  "src/domains/config/capability/project-capability-profile.ts"() {
+    init_config2();
+    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+    EVIDENCE_SOURCES = Object.freeze([
+      "codebase_map",
+      "knowledge_graph",
+      "run",
+      "reflection",
+      "roster"
+    ]);
+    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+    MAX_PROFILE_BYTES = 256 * 1024;
+  }
+});
+
+// src/domains/config/capability/candidate-surface.ts
+var path31, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
+var init_candidate_surface = __esm({
+  "src/domains/config/capability/candidate-surface.ts"() {
+    init_state();
+    path31 = __toESM(require("path"));
+    init_project_capability_profile();
+    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+    PROFILE_LEAF = path31.join("capability", "profile.json");
+    PROFILE_MAX_BYTES = 256 * 1024;
+    EMPTY_REASONS = Object.freeze([
+      "no_runs_directory",
+      "no_profile_found",
+      "profile_invalid",
+      "profile_too_large",
+      "invalid_options",
+      "profile_has_no_candidates",
+      "all_candidates_satisfied"
+    ]);
+    EMPTY_TEXT = Object.freeze({
+      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+      profile_has_no_candidates: "profiled, no candidates proposed",
+      all_candidates_satisfied: "all proposed candidates already exist in the roster"
+    });
+  }
+});
+
+// src/domains/config/capability/context-manager-contract.ts
+var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_DENY_REASONS;
+var init_context_manager_contract = __esm({
+  "src/domains/config/capability/context-manager-contract.ts"() {
+    init_state();
+    CONTEXT_MANAGER_TOOLS = Object.freeze([
+      "Read",
+      "Grep",
+      "Glob",
+      "Write",
+      "Edit"
+    ]);
+    CONTEXT_MANAGER_WITHHELD_TOOLS = Object.freeze([
+      "Bash",
+      // a shell is a universal write primitive — it would void the path allowlist
+      "Task",
+      // spawning lanes is orchestration; this role assembles, it does not dispatch
+      "WebFetch",
+      // context comes from the project, not the internet
+      "WebSearch"
+    ]);
+    CONTEXT_MANAGER_CAPABILITY_SCOPE = Object.freeze([
+      "assemble_context_bundle",
+      "summarize_for_bundle",
+      "resolve_recall_query",
+      "record_context_receipt",
+      "emit_capability_profile"
+    ]);
+    CAPABILITY_SCOPE_SET = new Set(
+      CONTEXT_MANAGER_CAPABILITY_SCOPE
+    );
+    CONTEXT_MANAGER_FORBIDDEN_OPERATIONS = Object.freeze([
+      "write_agent_definition",
+      "write_skill_definition",
+      "promote_knowledge",
+      "register_capability",
+      "approve_candidate",
+      "decide_project_question",
+      "advance_resolver_mode"
+    ]);
+    FORBIDDEN_OPERATION_SET = new Set(
+      CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
+    );
+    CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
+      GUILD_DIR_NAME + "/context",
+      GUILD_DIR_NAME + "/artifacts",
+      GUILD_DIR_NAME + "/runs"
+    ]);
+    CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
+      GUILD_DIR_NAME + "/agents",
+      // may NOT write agent definitions
+      GUILD_DIR_NAME + "/skills",
+      // may NOT write skill definitions
+      GUILD_DIR_NAME + "/wiki",
+      // may NOT promote knowledge
+      GUILD_DIR_NAME + "/knowledge",
+      GUILD_DIR_NAME + "/memory",
+      GUILD_DIR_NAME + "/teams",
+      GUILD_DIR_NAME + "/initiatives",
+      GUILD_DIR_NAME + "/settings.json",
+      GUILD_DIR_NAME + "/guild.yaml",
+      GUILD_DIR_NAME + "/workspace.json"
+    ]);
+    CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
+      GUILD_DIR_NAME,
+      "docs",
+      "src",
+      "scripts"
+    ]);
+    CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
+      "malformed_path",
+      "forbidden_root",
+      "outside_write_roots"
+    ]);
+  }
+});
+
+// src/domains/config/capability/federation-definition-manifest-ref.ts
+var init_federation_definition_manifest_ref = __esm({
+  "src/domains/config/capability/federation-definition-manifest-ref.ts"() {
+    init_state();
+  }
+});
+
+// src/domains/config/capability/profile-emit.ts
+var import_crypto, HASHED_TREES, HASHED_REGISTRIES, EMPTY_TREE_HASH, FEEDSTOCK_INPUTS, EMIT_REFUSAL_CODES, MAX_PRIOR_PROFILE_BYTES, PROFILE_EMITTING_MODES, EMITTING_MODE_SET;
+var init_profile_emit = __esm({
+  "src/domains/config/capability/profile-emit.ts"() {
+    init_state();
+    import_crypto = require("crypto");
+    init_project_capability_profile();
+    init_kernel();
+    init_candidate_surface();
+    init_context_manager_contract();
+    HASHED_TREES = Object.freeze([
+      GUILD_DIR_NAME + "/agents",
+      GUILD_DIR_NAME + "/skills"
+    ]);
+    HASHED_REGISTRIES = Object.freeze([
+      GUILD_DIR_NAME + "/agents/registry.yaml",
+      GUILD_DIR_NAME + "/skills/registry.yaml"
+    ]);
+    EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
+    FEEDSTOCK_INPUTS = Object.freeze([
+      Object.freeze({ name: "codebase_map", rel: GUILD_DIR_NAME + "/indexes/codebase-map.json" }),
+      Object.freeze({ name: "knowledge_graph", rel: GUILD_DIR_NAME + "/indexes/knowledge-graph.json" }),
+      Object.freeze({ name: "roster", rel: GUILD_DIR_NAME + "/agents/registry.yaml" })
+    ]);
+    EMIT_REFUSAL_CODES = Object.freeze([
+      "resolver_mode_disabled",
+      "invalid_run_id",
+      "invalid_project_id",
+      "invalid_generated_at",
+      "invalid_options",
+      "invalid_baseline",
+      "hash_incomplete",
+      "escapes_project_root",
+      "mutation_detected",
+      "profile_invalid",
+      "write_forbidden",
+      "write_failed",
+      "post_write_mutation"
+    ]);
+    MAX_PRIOR_PROFILE_BYTES = 256 * 1024;
+    PROFILE_EMITTING_MODES = Object.freeze([
+      "observe",
+      "shadow",
+      "project-local",
+      "strict"
+    ]);
+    EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
+  }
+});
+
+// src/domains/config/capability/strangler-control.ts
+var FEATURE_GATE_RELPATH;
+var init_strangler_control = __esm({
+  "src/domains/config/capability/strangler-control.ts"() {
+    init_state();
+    init_kernel();
+    init_resolver_mode();
+    FEATURE_GATE_RELPATH = `${GUILD_DIR_NAME}/artifacts/capability/feature-gates.json`;
+  }
+});
+
+// src/domains/config/capability/write-back-scored-tier.ts
+var init_write_back_scored_tier = __esm({
+  "src/domains/config/capability/write-back-scored-tier.ts"() {
+  }
+});
+
+// src/domains/config/settings/config-cli.ts
+var DEFAULTS2, HELP, DISPATCH_HOST_IDS2, VALID_TIER_HOST_KEYS2, KNOWN_HOST_IDS3;
+var init_config_cli = __esm({
+  "src/domains/config/settings/config-cli.ts"() {
+    init_host_registry_schema();
+    init_host_id_namespace();
+    init_host_profiles_validate();
+    init_security();
+    init_config_defaults();
+    init_tier_model();
+    init_model_policy();
+    init_state();
+    DEFAULTS2 = DEFAULTS;
+    HELP = {
+      rigor: "quick | standard | deep \u2014 profile knob; expands loops/caps/review depth",
+      auto_approve: "[] | [spec,plan,build,qa] | [all] \u2014 opt-in autonomy; destructive/network/spend STILL ask. qa (G-14/SC-9): auto-proceed ONLY on a computed ReleaseGate PASS \u2014 a BLOCK-override and the always-ask hard set still prompt. No ops token (rails stay interactive by design).",
+      review: "local | cross | off \u2014 cross engages the Claude<->Codex adversarial review broker",
+      host: "canonical host id | legacy alias | auto \u2014 co-equal host adapter selection",
+      roles: "per-run role pins {host,advisory,adversarial}; null = resolve via the role model (capability-matrix), or pin a canonical registry host_id. Legacy aliases normalize to canonical ids. Top-level `host` stays the dispatch-host selector; the v2 registry ids also key roles.*/host_profiles.*.",
+      host_profiles: "per-host config-render overrides keyed by host_id; {} = none (defaults render from the host-registry capability rows). CLOSED entry shape: { models?: {cheap?,mid?,powerful?}, enabled?: bool }.",
+      initiative_default: "null | <initiative-id> \u2014 attach runs to a durable initiative",
+      index: "auto | off \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored",
+      record_status_runs: "bool (default true) \u2014 OQ6 (SC-B): /guild:status records a lightweight run (run.yaml + provenance.json, runs/-only; never wiki/decisions/indexes). false = revert to historical pure-read (no run written). Default-safe-when-absent.",
+      codex_skip_enforcement: '"warn" | "block" (default "warn") \u2014 FU-E codex-skip enforcement: warn surfaces the block sentinel (.guild/codex-skip-streak.json) at G-gates without stopping dispatch; block hard-refuses dispatch at the gate until the streak is cleared. Referenced by guild:codex-review and guild:review-broker.',
+      agent_mode: "team | agent | subagent | auto (default) \u2014 execution backend (D5 dispatch ladder). auto: $TMUX\u2192team(in-session); tmux-installed\u2192team(new-session); independent-agents-supported\u2192agent; else\u2192subagent.",
+      "workspace.mode": "auto (default) | on | off \u2014 workspace federation mode (guild.workspace.v1). auto: detect by immediate-child rule (.git/.guild). on: force workspace. off: force regular. Depth is hard-fixed at 1 \u2014 no max_depth knob. Overridden by --mode flag on workspace/detect.ts.",
+      loops: "null | none|spec|plan|implementation|all|<csv> \u2014 power-user; null = derive from rigor",
+      loop_cap: "int 1-256 \u2014 max rounds per adversarial loop",
+      codex_cap: "int 1-10 \u2014 max rounds per Codex review gate",
+      model_policy: "null | guild.model_policy.v2 object \u2014 durable operator model-routing preferences (purpose routes over selectors, never inventory). null = not configured (legacy tier maps drive generic preferences for the migration window); an object must pass the closed-key \xA75 validator or the whole policy is rejected at load.",
+      "defaults.auto_learn": "bool (default false) \u2014 when true, /guild init runs the full learn-* pipeline at bootstrap (D3). Precedence: --learn CLI flag > settings.json > built-in(false).",
+      "defaults.adversarial": "on | off \u2014 (off REJECTED for Guild self-build)",
+      "defaults.team.size": "null (default) | <positive int> \u2014 LEGACY migration-window scheduling input (team-contracts \xA76): read as a concurrency hint clamped by verified backend capacity; NEVER a logical team-size cap (the logical team is uncapped, guild.team_proposal.v2); fails validation after the two-release window",
+      "defaults.team.always_include": "[] | subset of the specialist roles",
+      "defaults.review_workflow": "standard | cross | minimal \u2014 default review depth",
+      "defaults.skill_policy": "standard | conservative \u2014 default skill-usage",
+      "defaults.gates.auto_approve": "[] | [spec,plan,build,qa,all] \u2014 default approval-gate posture. qa auto-proceeds ONLY on a computed ReleaseGate PASS (BLOCK-override still prompts); never ops",
+      "defaults.wiki.share_mode": "team | private \u2014 wiki share mode (moved here from legacy project.yaml)",
+      "defaults.wiki.autopromote": "true | false (default true) \u2014 harvest auto-promotes decisions on this cwd; false = candidates-only (KTD35)",
+      "defaults.quality.budget.per_class_minutes": "int > 0 \u2014 per-check-class wall-clock cap",
+      "defaults.quality.budget.total_minutes": "int > 0 \u2014 whole-phase wall-clock cap",
+      "defaults.reporting": "standard | quiet | verbose \u2014 default task/progress reporting",
+      // ── models: block (cost-aware-tiering-and-lean-context ADR §10)
+      "models.enabled": "bool (default true) \u2014 master toggle for cost-tiering. false = all lanes run at mid (current v2 behavior).",
+      "models.tiers": '{cheap|mid|powerful: {<canonical-host-id>: value}} \u2014 host-agnostic tier\u2192model map. Each host value is string | {model, effort?, reasoning?, thinking?, verbosity?} | null. Object form pins a model PLUS host-defined effort/reasoning/thinking/verbosity axes, e.g. powerful: {"claude-code-cli": {model: "opus", effort: "high", reasoning: "xhigh"}}. Closed sub-keys: only model/effort/reasoning/thinking/verbosity are accepted inside the object form. null host slot = no model for that tier on that host (fall through to host mapping). Defaults: cheap=haiku, mid=sonnet, powerful=opus (plain strings). Legacy host aliases normalize to canonical ids; non-Claude host slots default to null until configured. Consumers unpack the union ONLY via resolveTierModel() (read-guild-config.ts).',
+      "models.scoreWeights": "object (signal\u2192int) \u2014 auto-score rubric weights (ADR \xA72). Signals: workType, blastRadius, dependsOn, security, priorEscalation. Ship fixed; tunable per-repo.",
+      "models.thresholds": "{mid:int, powerful:int} \u2014 score-band cutoffs (ADR \xA72). Default {mid:1, powerful:3}. score<mid\u2192cheap; mid\u2264score<powerful\u2192mid; score\u2265powerful\u2192powerful.",
+      "models.advisorRounds": "int > 0 (default 2) \u2014 max advisor consults per lane before recording inconclusive (ADR \xA73).",
+      "models.escalationMarkers": `string[] \u2014 uncertainty phrases that trigger advisor escalation (ADR \xA73). Defaults: ["I'm not sure", "unclear", "cannot determine", ...].`,
+      "models.recallBeforeRead": "bool (default true) \u2014 enforce recall-before-read: query wiki before opening a file (ADR \xA74).",
+      "models.recallScoreThreshold": "float 0\u20131 (default 0.4) \u2014 min BM25 recall score to skip a full file read (ADR \xA74).",
+      "models.structuredOutputRequired": "bool (default true) \u2014 reject non-guild.handoff.v2 agent returns (ADR \xA75).",
+      "models.cacheTTL.coordinator": '"1h" | "5m" | "off" (default "1h") \u2014 coordinator prompt-cache TTL hint (ADR \xA79).',
+      "models.cacheTTL.leaf": '"1h" | "5m" | "off" (default "5m") \u2014 leaf-agent prompt-cache TTL hint (ADR \xA79).',
+      "models.importanceGate": "int 1\u20135 (default 3) \u2014 min wiki importance level for routine recall (ADR \xA76).",
+      "models.compositeRecall": "bool (default true) \u2014 composite recall scoring (docs/v2/knowledge-memory.html \xA7Recall scoring). true = wiki recall ranks by relevance \xD7 recency \xD7 importance and filters pages scoring below models.importanceGate. false = BM25-only ranking.",
+      "models.importanceAtIngest": "bool (default true) \u2014 write-time importance-at-ingest scorer (docs/v2/knowledge-memory.html \xA7Importance-at-ingest). true = the ingest/learn path stamps each wiki page with a 1\u20135 recall_importance: score so recall reads a stable stored weight. false = recall derives the weight from the page category at query time.",
+      "models.ingestSimilarityGate": "float 0\u20131 (default 0.80) \u2014 BM25 top-1 similarity threshold for the wiki ingest anomaly gate (D-INGEST-GATE). If a candidate page scores \u2265 this against existing pages, guild:wiki-ingest pauses: supersede / skip / proceed \u2014 never silently overwrites.",
+      "models.shortOutputThreshold": "object (default {}) \u2014 O-3 short-output advisor trigger buckets (D-OBS-3). Shape: { [task_type]: { [tier]: number } } where numbers are output-token floors. Empty map \u21D2 O-3 trigger is silent for all (task_type, tier) buckets. Values are proposed by benchmark/src/calibrate-o3-cli.ts after \u226530 samples per bucket; operator reviews and lands them here \u2014 nothing auto-writes this key.",
+      // ── security: block (v2-security-and-untrusted-content ADR — D-BYPASS)
+      "security.bypass_permissions_policy": '"deny" | "audit" | "allow" (default "audit") \u2014 bypassPermissions governance during Guild-managed runs (D-BYPASS). deny: hard-block + security event (forced under auto_approve / autonomous_after_plan_approval). audit: surfaces always-ask channel + security event (default for interactive mode). allow: opt-in for interactive mode only. Guild cannot govern bypass outside its own run lifecycle.',
+      // ── secrets_policy: block (v2-security-and-untrusted-content ADR — D-SECRETS)
+      "secrets_policy.env_allowlist": "string[] (default []) \u2014 env var names explicitly permitted in agent-context injection. All others are redacted before context assembly.",
+      "secrets_policy.redaction_patterns": `string[] (default []) \u2014 regex patterns applied as the first stage of the 3-stage secrets scrubber (prefix regexes \u2192 Shannon-entropy \u2192 file-path context). Run over all ${GUILD_DIR_NAME}/ artifact writes.`,
+      "secrets_policy.fail_mode_durable": '"closed" | "open" (default "closed") \u2014 on scrub failure for durable shared-git artifacts (handoff, provenance, wiki, review): closed = block the write + surface always-ask; open = warn + proceed.',
+      "secrets_policy.fail_mode_telemetry": '"open" | "closed" (default "open") \u2014 on scrub failure for local gitignored telemetry writes (runs/<id>/logs/*.jsonl): open = warn + security event + proceed; closed = block.',
+      // ── mcp: block (v2-security-and-untrusted-content ADR — D-MCP)
+      "mcp.tool_description_hashes": "object (default {}) \u2014 map of MCP tool-name \u2192 SHA-256 hash of the tool description string (description only; see src/domains/security/mcp/mcp-hash-pin.ts hashDescription), pinned at /guild:config init time (D-MCP PI-6). PreToolUse compares the live hash per call. Drift triggers a warn+gate-on-approval. Re-pin via /guild:config update-mcp-hashes.",
+      // ── defaults.index: block — retired in 3.4.0; the keys stay accepted so old settings validate.
+      "defaults.index.enabled": "bool \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+      "defaults.index.kg_node_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+      "defaults.index.kg_size_threshold_mb": "number \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+      "defaults.index.links_edge_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+      "defaults.index.runs_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+      "defaults.index.wiki_file_threshold": "int \u2014 retired in 3.4.0 (index.sqlite was removed); accepted and ignored.",
+      // ── defaults.cross_host: block (v2-cross-host-orchestration ADR — CR-1/CH-1)
+      "defaults.cross_host.enabled": "bool (default false) \u2014 THE local-vs-remote switch. false (default) \u21D2 EVERYTHING RUNS LOCALLY (single-host, byte-identical to today; no SSH, ever). true \u21D2 a specialist may run on a remote host, but ONLY when ALL of: (1) this is true, (2) the specialist is routed to a remote host (team.yaml `host:` / capability routing), (3) that host has an endpoint in defaults.cross_host.hosts, and (4) the pre-dispatch capability probe confirms the host has the brand CLI + tmux (missing \u21D2 fail-fast, nothing spawned). Otherwise the lane stays local (or falls back to Claude per fallback_to_claude). Env override: GUILD_CROSS_HOST_ENABLED=1 (env wins). SECURITY: enables SSH dispatch \u2014 ssh keys/agent only, no passwords.",
+      "defaults.cross_host.hosts": "object { <host_id>: { address: string, port?: number, user?: string } } \u2014 SSH endpoint config keyed by guild.host_capability.v1 host_id. SECURITY: address/port/user ONLY \u2014 NO secrets, NO passwords. Auth via ssh keys/agent. Non-standard ports: prefer ~/.ssh/config Host entries over the port field.",
+      // ── R-009: statusline
+      statusline: "bool (default false) \u2014 enable the Guild status-line pane (R-009). When true, the skill orchestrator sets GUILD_STATUSLINE=1 in the session env before invoking the launcher; statusline-guild.sh reads the flag to enable the tmux status pane. CLI flag: --statusline. Config: config set statusline true --scope project",
+      // ── R-019: mcp transport availability
+      "mcp.stdio_available": "bool (default true) \u2014 MCP stdio transport available (R-019, FDC-13). true for Claude Code CLI/Desktop; consumed by src/domains/security/policy/config.ts McpAvailability.",
+      "mcp.http_available": "bool (default false) \u2014 MCP HTTP transport available (R-019, FDC-13). true for Claude Code Web and some enterprise setups.",
+      "mcp.bridge_package": "string|null (default null) \u2014 MCP bridge package name for restricted-transport envs (R-019, FDC-13). null = no bridge. Used by pi-adapter and antigravity connectors.",
+      // ── R-008: adversarial_review_provider
+      adversarial_review_provider: '"auto" | <provider-id> (default "auto") \u2014 pin the cross-review provider (R-008, v2-cross-host-orchestration ADR). Only honored when review=cross. "auto" \u21D2 provider-detect.ts selects the best available provider. Explicit IDs: "codex-plugin", "codex-cli". Set via: config set adversarial_review_provider codex-plugin',
+      // ── R-015: defaults.cross_host.fallback_to_claude
+      "defaults.cross_host.fallback_to_claude": "bool (default true) \u2014 CR-3 level-4 Claude-only fallback (v2-cross-host-orchestration ADR CR-3). When true, the host-router falls back to the Claude host if no non-Claude host can satisfy a lane. Consumed by host-router.ts RouteOptions.fallbackToClaude.",
+      // ── R-016: defaults.retry.* + defaults.resume.*
+      "defaults.retry.max_attempts": "int \u2265 1 (default 1) \u2014 max retry attempts per lane on transient failure (v2-runtime-and-execution-model.md \xA7retry). 1 = no retry.",
+      "defaults.retry.backoff": '"immediate" | "linear" | "exponential" (default "exponential") \u2014 backoff strategy between retries.',
+      "defaults.resume.enabled": "bool (default true) \u2014 enable lane resume from checkpoint on failure (v2-runtime-and-execution-model.md \xA7resume).",
+      // ── R-017: defaults.heartbeat_timeout_ms
+      "defaults.heartbeat_timeout_ms": "int > 0 (default 600000 ms = 10 min) \u2014 staleness threshold for the heartbeat sentinel. src/domains/lifecycle/runs/record/heartbeat.ts:153 reads this via tolerant reader (fallback = DEFAULT_HEARTBEAT_TIMEOUT_MS). Adding to the closed-key set lets config validate accept it and config set write it.",
+      // ── R-018: defaults.capability_manifest_ttl_s
+      "defaults.capability_manifest_ttl_s": "number > 0 (default 3600 s = 1 hour) \u2014 host capability manifest freshness TTL (v2-cross-host-orchestration ADR CR-5). Consumed by host-router.ts RouteOptions.manifestTtlS.",
+      // ── plugin-update-lifecycle AC-6: defaults.update
+      "defaults.update": '{ mode: "auto"|"notify"|"off" (default "notify"), cadence_hours: number > 0 (default 24) } \u2014 channel-aware update-check behavior. Consumed by hooks/update-check.ts (SessionStart signal + background cache refresh) and guild-run update. Dev/symlink installs are always excluded.',
+      // ── R-020: defaults.allowed_tools
+      "defaults.allowed_tools": "string[] (default []) \u2014 explicit allowed-tools list (guild-boundary-config-and-tracking.md Decision F). Replaces, not extends, the shared tool allow-list. [] \u21D2 no restriction.",
+      // ── rf-wi-01 (G1): host_mode + defaults.lean_lead.* + defaults.lifecycle_gate.*
+      host_mode: `read_only|ask|accept_edits|auto|bypass_all|null (default null) \u2014 the sanctioned, schema-registered P1-L10 host-autonomy override (permission-policy-schema.ts HOST_MODES). null = no override (host default "ask" applies, lifted to bypass_all for unattended local tmux team panes per issue #54's resolveTeamPaneHostMode). NEVER lifts a Guild lifecycle gate (host_mode \u22A5 guild_gates orthogonality invariant) \u2014 see permission-policy.ts. NOT under security. \u2014 the #54 lane reverted an ad-hoc security.host_mode key for bypassing this schema; this is the registered replacement.`,
+      "defaults.lean_lead.enabled": 'bool (default true) \u2014 master toggle for the lean-lead inline-shortcut-expired advisory (src/runtime/hooks/lean-lead-guard.ts, SKILL.md "Inline shortcut under high autonomy").',
+      "defaults.lean_lead.hands_on_edit_threshold": "int >= 1 (default 8) \u2014 direct lead Edit/Write ops (while lanes are open) before the advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
+      "defaults.lifecycle_gate.enabled": "bool (default true) \u2014 master toggle for the lifecycle-gate ad-hoc-activity advisory (src/runtime/hooks/lifecycle-gate.ts).",
+      "defaults.lifecycle_gate.adhoc_activity_threshold": "int >= 1 (default 20) \u2014 ad-hoc (non-skill) activity count before the lifecycle-gate advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
+      // ── Issue #93: defaults.dispatch.block_unmarked_lanes
+      "defaults.dispatch.block_unmarked_lanes": "bool (default false) \u2014 STRICT mode for the #56 backend-degradation guard (src/domains/dispatch/backends/backend-degradation.ts). When true, a Guild lane dispatch carrying NO structured producer marker (prompt_only evidence) is BLOCKED under a resolved team backend instead of merely recorded, and a lane whose env carries lane carriers but no GUILD_DISPATCH_PRODUCER marker (carrier_only, #144) is BLOCKED in every agent_mode. Default false keeps the no-false-positive-on-a-quoted-brief invariant: a lane brief merely QUOTED in a prompt grades prompt_only too. The GUILD_BLOCK_UNMARKED_LANES env var overrides this per session, in BOTH directions.",
+      _precedence: "CLI flag > --rigor profile > settings.json > built-in default. For model tier: --model-tier=cheap|mid|powerful > per-lane plan override > models.tiers/thresholds > built-in.",
+      _docs: "Canonical schema: architecture/command-surface.md \xA74.4. Regenerate with: /guild config init"
+    };
+    DISPATCH_HOST_IDS2 = new Set(
+      HOST_IDS.filter((id3) => HOST_REGISTRY_ROWS[id3].dispatch_selectable === true)
+    );
+    VALID_TIER_HOST_KEYS2 = new Set(HOST_IDS);
+    KNOWN_HOST_IDS3 = new Set(HOST_IDS);
+  }
+});
+
+// src/domains/config/settings/config-reconcile-contract.ts
+var RECONCILE_MODES, FIELD_PROVENANCE;
+var init_config_reconcile_contract = __esm({
+  "src/domains/config/settings/config-reconcile-contract.ts"() {
+    RECONCILE_MODES = Object.freeze(["check", "sync", "repair"]);
+    FIELD_PROVENANCE = Object.freeze(["default", "user", "reconciled"]);
+  }
+});
+
+// src/domains/config/settings/config-schema.ts
+function isSecuritySensitiveKey(key) {
+  return key === "auto_approve" || key === "defaults.gates.auto_approve" || key === "codex_skip_enforcement" || key.startsWith("security.") || key.startsWith("secrets_policy.") || key.startsWith("defaults.cross_host") || key === "mcp.tool_description_hashes" || // rf-wi-01 (G1): host_mode governs P1-L10 host autonomy (bypass_all can disable a
+  // host's native tool-permission prompt) — the sanctioned, schema-registered
+  // replacement for the ad-hoc `security.host_mode` key the #54 lane reverted.
+  key === "host_mode" || // #93 (codex-review round-2 P1): this key governs a PreToolUse PERMISSION
+  // decision — when true, an unmarked lane dispatch is DENIED. Turning it off
+  // removes that denial, which is the same "silently weakened enforcement"
+  // shape `codex_skip_enforcement` above is classified for. Deliberately
+  // registered with NO `most_restrictive`: fail-closed repair would coerce a
+  // merely-CORRUPTED value to `true` and start blocking real dispatches (a
+  // quoted lane brief grades `prompt_only` too), turning a config-corruption
+  // event into a work stoppage. Without a `most_restrictive` target the F4 path
+  // takes the `security-hold` branch instead — the malformed value is left
+  // untouched and SURFACED to the operator, never silently resolved to `false`.
+  key === "defaults.dispatch.block_unmarked_lanes" || // Knowledge egress: which destinations may receive document and query text.
+  key === "embeddings.consented_destinations" || key === "remote_store.consented_destinations";
+}
+function isPlainObject4(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+function isLeaf(v) {
+  if (!isPlainObject4(v)) return true;
+  return Object.keys(v).length === 0;
+}
+function flattenSettings(obj, prefix = "") {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (prefix === "" && k === "_help") continue;
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (isLeaf(v)) out[key] = v;
+    else Object.assign(out, flattenSettings(v, key));
+  }
+  return out;
+}
+function inferType(value) {
+  if (Array.isArray(value)) return "array";
+  if (value === null) return "object";
+  switch (typeof value) {
+    case "string":
+      return "string";
+    case "number":
+      return "number";
+    case "boolean":
+      return "boolean";
+    default:
+      return "object";
+  }
+}
+var HOST_MODES2, SECURITY_ENUM_OVERRIDES, SECURITY_MOST_RESTRICTIVE_NONENUM, NULLABLE_ENUM_OVERRIDES, PLAIN_ENUM_OVERRIDES, CONFIG_SCHEMA;
+var init_config_schema = __esm({
+  "src/domains/config/settings/config-schema.ts"() {
+    init_config_cli();
+    init_kernel();
+    init_config_defaults();
+    HOST_MODES2 = ["read_only", "ask", "accept_edits", "auto", "bypass_all"];
+    SECURITY_ENUM_OVERRIDES = {
+      "security.bypass_permissions_policy": { enum_values: ["deny", "audit", "allow"], most_restrictive: "deny" },
+      codex_skip_enforcement: { enum_values: ["warn", "block"], most_restrictive: "block" },
+      "secrets_policy.fail_mode_durable": { enum_values: ["closed", "open"], most_restrictive: "closed" },
+      "secrets_policy.fail_mode_telemetry": { enum_values: ["open", "closed"], most_restrictive: "closed" }
+    };
+    SECURITY_MOST_RESTRICTIVE_NONENUM = {
+      auto_approve: [],
+      "defaults.gates.auto_approve": []
+    };
+    NULLABLE_ENUM_OVERRIDES = {
+      host_mode: { enum_values: HOST_MODES2, most_restrictive: "read_only" }
+    };
+    PLAIN_ENUM_OVERRIDES = {
+      "capability.resolver_mode": { enum_values: CAPABILITY_RESOLVER_MODES },
+      "capability.auto_create_policy": { enum_values: CAPABILITY_AUTO_CREATE_POLICIES },
+      "embeddings.provider": { enum_values: ["none", "local", "hosted"] },
+      "embeddings.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+      "remote_store.provider": { enum_values: ["none", "pgvector", "qdrant"] },
+      "remote_store.max_sensitivity": { enum_values: ["public", "internal", "confidential", "restricted"] },
+      "runtime.bun": { enum_values: ["auto", "always", "never"] }
+    };
+    CONFIG_SCHEMA = deepFreeze((() => {
+      const flat = flattenSettings(DEFAULTS2);
+      return Object.entries(flat).map(([key, def]) => {
+        const override = SECURITY_ENUM_OVERRIDES[key];
+        const nullableEnum = NULLABLE_ENUM_OVERRIDES[key];
+        const plainEnum = PLAIN_ENUM_OVERRIDES[key];
+        const spec = {
+          key,
+          type: override || nullableEnum || plainEnum ? "enum" : inferType(def),
+          default: def,
+          scope: "project",
+          security_sensitive: isSecuritySensitiveKey(key)
+        };
+        if (override) {
+          spec.enum_values = override.enum_values;
+          spec.most_restrictive = override.most_restrictive;
+        } else if (nullableEnum) {
+          spec.enum_values = nullableEnum.enum_values;
+          spec.nullable = true;
+          spec.most_restrictive = nullableEnum.most_restrictive;
+        } else if (plainEnum) {
+          spec.enum_values = plainEnum.enum_values;
+        } else if (key in SECURITY_MOST_RESTRICTIVE_NONENUM) {
+          spec.most_restrictive = SECURITY_MOST_RESTRICTIVE_NONENUM[key];
+        }
+        return spec;
+      });
+    })());
+  }
+});
+
+// src/domains/config/settings/config-reconcile.ts
+var init_config_reconcile = __esm({
+  "src/domains/config/settings/config-reconcile.ts"() {
+    init_config_reconcile_contract();
+    init_config_schema();
+    init_policy_keys();
+    init_state();
+    init_config_cli();
+    init_config_defaults();
+  }
+});
+
+// src/domains/config/settings/config-render.ts
+var LOCAL_SOURCES;
+var init_config_render = __esm({
+  "src/domains/config/settings/config-render.ts"() {
+    init_kernel();
+    init_host_registry_schema();
+    init_security();
+    LOCAL_SOURCES = sealSet([
+      "workspace-local",
+      "project-local"
+    ], "LOCAL_SOURCES");
+  }
+});
+
+// src/domains/config/settings/config-ui-metadata.ts
+function meta(input) {
+  const confirmation = input.confirmation_strength ?? DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS[input.safety_class];
+  return {
+    group: input.group,
+    label: input.label,
+    control: input.control,
+    scope_support: input.scope_support ?? ALL_SCOPES,
+    host_visibility: input.host_visibility ?? "all",
+    editability: input.editability ?? (input.safety_class === "secret" ? "replace_only" : "editable"),
+    safety_class: input.safety_class,
+    confirmation_strength: confirmation,
+    native_component_map: input.native_component_map ?? { default: NATIVE_COMPONENT_BY_CONTROL[input.control] },
+    deprecated: input.deprecated ?? false
+  };
+}
+var DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS, CONFIRMATION_ORDER, NATIVE_COMPONENT_BY_CONTROL, ALL_SCOPES, EXPLICIT, TIER_MATRIX, CONFIG_UI_METADATA;
+var init_config_ui_metadata = __esm({
+  "src/domains/config/settings/config-ui-metadata.ts"() {
+    init_kernel();
+    init_config_schema();
+    DEFAULT_CONFIRMATION_FOR_SAFETY_CLASS = {
+      normal: "normal",
+      advanced: "advanced",
+      dangerous: "danger",
+      secret: "strongest",
+      security_sensitive: "strongest"
+    };
+    CONFIRMATION_ORDER = Object.freeze([
+      "none",
+      "normal",
+      "advanced",
+      "danger",
+      "strongest"
+    ]);
+    NATIVE_COMPONENT_BY_CONTROL = {
+      text: "text_input",
+      number: "number_input",
+      boolean: "toggle",
+      enum: "select",
+      multi_select: "multi_select",
+      string_array: "string_list_editor",
+      object_editor: "object_editor",
+      secret_array: "secret_list_editor"
+    };
+    ALL_SCOPES = ["workspace", "project", "local"];
+    EXPLICIT = {
+      // ── Startup / workflow ─────────────────────────────────────────────────
+      rigor: meta({ group: "startup", label: "Rigor profile", control: "enum", safety_class: "normal" }),
+      review: meta({ group: "startup", label: "Review mode", control: "enum", safety_class: "dangerous" }),
+      index: meta({ group: "startup", label: "Index (retired)", control: "enum", safety_class: "normal" }),
+      record_status_runs: meta({ group: "startup", label: "Record status runs", control: "boolean", safety_class: "normal" }),
+      codex_skip_enforcement: meta({ group: "startup", label: "Codex review skip enforcement", control: "enum", safety_class: "security_sensitive" }),
+      agent_mode: meta({ group: "startup", label: "Dispatch backend (agent mode)", control: "enum", safety_class: "advanced" }),
+      statusline: meta({ group: "startup", label: "Status-line pane", control: "boolean", safety_class: "normal" }),
+      initiative_default: meta({ group: "startup", label: "Default initiative", control: "text", safety_class: "normal" }),
+      adversarial_review_provider: meta({ group: "startup", label: "Cross-review provider", control: "text", safety_class: "advanced" }),
+      loops: meta({ group: "startup", label: "Active loops (CSV)", control: "text", safety_class: "normal" }),
+      loop_cap: meta({ group: "startup", label: "Loop cap", control: "number", safety_class: "normal" }),
+      codex_cap: meta({ group: "startup", label: "Codex review round cap", control: "number", safety_class: "normal" }),
+      // ── Run and memory lifetimes ───────────────────────────────────────────
+      "lifetime.idle_minutes": meta({ group: "startup", label: "Run idle minutes before parking", control: "number", safety_class: "normal" }),
+      "lifetime.abandon_days": meta({ group: "startup", label: "Parked run abandon days", control: "number", safety_class: "normal" }),
+      "lifetime.archive_days": meta({ group: "startup", label: "Finished run archive days", control: "number", safety_class: "normal" }),
+      "lifetime.memory_archive_days": meta({ group: "startup", label: "Memory archive days", control: "number", safety_class: "normal" }),
+      "lifetime.memory_delete_days": meta({ group: "startup", label: "Archived memory delete days", control: "number", safety_class: "advanced" }),
+      // ── Embeddings (recall.backend: hybrid) ────────────────────────────────
+      "embeddings.provider": meta({ group: "knowledge_recall", label: "Embedding provider", control: "enum", safety_class: "advanced" }),
+      "embeddings.endpoint": meta({ group: "knowledge_recall", label: "Embedding endpoint URL", control: "text", safety_class: "advanced" }),
+      "embeddings.model": meta({ group: "knowledge_recall", label: "Embedding model", control: "text", safety_class: "advanced" }),
+      "embeddings.api_key_env": meta({ group: "knowledge_recall", label: "Embedding API key env var", control: "text", safety_class: "advanced" }),
+      "embeddings.max_sensitivity": meta({ group: "knowledge_recall", label: "Highest sensitivity sent for embedding", control: "enum", safety_class: "security_sensitive" }),
+      "embeddings.consented_destinations": meta({ group: "knowledge_recall", label: "Consented embedding destinations", control: "string_array", safety_class: "security_sensitive" }),
+      // ── Team store (remote_store.*) ─────────────────────────────────────────
+      "remote_store.provider": meta({ group: "knowledge_recall", label: "Team store provider", control: "enum", safety_class: "advanced" }),
+      "remote_store.url": meta({ group: "knowledge_recall", label: "Team store URL", control: "text", safety_class: "advanced" }),
+      "remote_store.namespace": meta({ group: "knowledge_recall", label: "Team store namespace", control: "text", safety_class: "advanced" }),
+      "remote_store.repo_id": meta({ group: "knowledge_recall", label: "This repo's id in the team store", control: "text", safety_class: "advanced" }),
+      "remote_store.user": meta({ group: "knowledge_recall", label: "Team store database role", control: "text", safety_class: "advanced" }),
+      "remote_store.credential_env": meta({ group: "knowledge_recall", label: "Team store credential env var", control: "text", safety_class: "advanced" }),
+      "remote_store.query_deadline_ms": meta({ group: "knowledge_recall", label: "Team store query deadline (ms)", control: "number", safety_class: "advanced" }),
+      "remote_store.retention_seconds": meta({ group: "knowledge_recall", label: "Replaced generation retention (s)", control: "number", safety_class: "advanced" }),
+      "remote_store.max_sensitivity": meta({ group: "knowledge_recall", label: "Highest sensitivity uploaded to the team store", control: "enum", safety_class: "security_sensitive" }),
+      "remote_store.consented_destinations": meta({ group: "knowledge_recall", label: "Consented team store destinations", control: "string_array", safety_class: "security_sensitive" }),
+      // ── Knowledge store query sizes and the hook launcher runtime ──────────
+      "knowledge.query_limit": meta({ group: "knowledge_recall", label: "Knowledge query hit limit", control: "number", safety_class: "normal" }),
+      "knowledge.intake_limit": meta({ group: "knowledge_recall", label: "Intake block hit limit", control: "number", safety_class: "normal" }),
+      "runtime.bun": meta({ group: "startup", label: "Run hooks under Bun", control: "enum", safety_class: "advanced" }),
+      // ── Capability localization (S5 — cap-loc-D04/D03) ─────────────────────
+      // Not `security_sensitive`: these select WHICH DEFINITIONS RESOLVE, never what a
+      // lane may DO (that stays with capability_scope + the permission keys), so
+      // isSecuritySensitiveKey correctly matches none of them.
+      //
+      // resolver_mode is RAISED to `danger` above its `advanced` safety-class floor
+      // (raise-only per V9): changing it changes which definitions a project resolves —
+      // every lane's roster and skill set shifts under it — so it warrants a stronger
+      // confirmation than a normal advanced toggle even though it grants no autonomy.
+      "capability.resolver_mode": meta({
+        group: "startup",
+        label: "Capability resolver mode",
+        control: "enum",
+        safety_class: "advanced",
+        confirmation_strength: "danger"
+      }),
+      "capability.suggestion_budget": meta({
+        group: "startup",
+        label: "Capability proposal budget",
+        control: "number",
+        safety_class: "normal"
+      }),
+      "capability.starter_roles": meta({
+        group: "startup",
+        label: "Starter roles",
+        control: "string_array",
+        safety_class: "normal"
+      }),
+      "capability.auto_create_policy": meta({
+        group: "startup",
+        label: "Capability auto-create policy",
+        control: "enum",
+        safety_class: "normal"
+      }),
+      // ── Host & roles ───────────────────────────────────────────────────────
+      host: meta({ group: "host_roles", label: "Execution host", control: "enum", safety_class: "advanced" }),
+      // rf-wi-01 (G1): the sanctioned, schema-registered P1-L10 host-autonomy override
+      // (the #54 lane reverted an ad-hoc `security.host_mode` key for bypassing this schema).
+      // bypass_all can disable a host's native tool-permission prompt — security_sensitive,
+      // matching security.bypass_permissions_policy's classification.
+      host_mode: meta({ group: "host_roles", label: "Host autonomy override (host_mode)", control: "enum", safety_class: "security_sensitive" }),
+      "roles.host": meta({ group: "host_roles", label: "Host role pin", control: "enum", safety_class: "advanced" }),
+      "roles.advisory": meta({ group: "host_roles", label: "Advisory role pin", control: "enum", safety_class: "advanced" }),
+      "roles.adversarial": meta({ group: "host_roles", label: "Adversarial role pin", control: "enum", safety_class: "advanced" }),
+      host_profiles: meta({ group: "host_roles", label: "Per-host config profiles", control: "object_editor", safety_class: "advanced" }),
+      // ── Models & scoring (non-tier) ────────────────────────────────────────
+      model_policy: meta({ group: "models", label: "Model routing policy (guild.model_policy.v2)", control: "object_editor", safety_class: "advanced" }),
+      "models.enabled": meta({ group: "models", label: "Cost-tiered model scoring", control: "boolean", safety_class: "normal" }),
+      "models.scoreWeights.workType": meta({ group: "models", label: "Score weight \u2014 work type", control: "number", safety_class: "advanced" }),
+      "models.scoreWeights.blastRadius": meta({ group: "models", label: "Score weight \u2014 blast radius", control: "number", safety_class: "advanced" }),
+      "models.scoreWeights.dependsOn": meta({ group: "models", label: "Score weight \u2014 depends-on", control: "number", safety_class: "advanced" }),
+      "models.scoreWeights.security": meta({ group: "models", label: "Score weight \u2014 security", control: "number", safety_class: "advanced" }),
+      "models.scoreWeights.priorEscalation": meta({ group: "models", label: "Score weight \u2014 prior escalation", control: "number", safety_class: "advanced" }),
+      "models.thresholds.mid": meta({ group: "models", label: "Mid-tier threshold", control: "number", safety_class: "advanced" }),
+      "models.thresholds.powerful": meta({ group: "models", label: "Powerful-tier threshold", control: "number", safety_class: "advanced" }),
+      "models.advisorRounds": meta({ group: "models", label: "Advisor escalation rounds", control: "number", safety_class: "advanced" }),
+      "models.escalationMarkers": meta({ group: "models", label: "Escalation marker phrases", control: "string_array", safety_class: "advanced" }),
+      "models.structuredOutputRequired": meta({ group: "models", label: "Require structured output", control: "boolean", safety_class: "advanced" }),
+      "models.cacheTTL.coordinator": meta({ group: "models", label: "Coordinator cache TTL", control: "enum", safety_class: "advanced" }),
+      "models.cacheTTL.leaf": meta({ group: "models", label: "Leaf cache TTL", control: "enum", safety_class: "advanced" }),
+      "models.shortOutputThreshold": meta({ group: "models", label: "Short-output thresholds", control: "object_editor", safety_class: "advanced" }),
+      // ── Knowledge / recall / indexing ──────────────────────────────────────
+      "models.recallBeforeRead": meta({ group: "knowledge_recall", label: "Recall before read", control: "boolean", safety_class: "normal" }),
+      "models.recallScoreThreshold": meta({ group: "knowledge_recall", label: "Recall score threshold", control: "number", safety_class: "normal" }),
+      "models.importanceGate": meta({ group: "knowledge_recall", label: "Importance gate", control: "number", safety_class: "advanced" }),
+      "models.compositeRecall": meta({ group: "knowledge_recall", label: "Composite recall scoring", control: "boolean", safety_class: "advanced" }),
+      "models.importanceAtIngest": meta({ group: "knowledge_recall", label: "Importance-at-ingest scorer", control: "boolean", safety_class: "advanced" }),
+      "models.ingestSimilarityGate": meta({ group: "knowledge_recall", label: "Ingest similarity gate", control: "number", safety_class: "advanced" }),
+      "models.knowledge.maxDepth": meta({ group: "knowledge_recall", label: "Knowledge graph max depth", control: "number", safety_class: "advanced" }),
+      "models.knowledge.maxBranching": meta({ group: "knowledge_recall", label: "Knowledge graph max branching", control: "number", safety_class: "advanced" }),
+      "models.knowledge.minTopicImportance": meta({ group: "knowledge_recall", label: "Min topic importance", control: "number", safety_class: "advanced" }),
+      "models.knowledge.relMinConf": meta({ group: "knowledge_recall", label: "Relationship min confidence", control: "number", safety_class: "advanced" }),
+      "models.knowledge.maxFiles": meta({ group: "knowledge_recall", label: "Knowledge scan max files", control: "number", safety_class: "advanced" }),
+      "models.knowledge.maxTokens": meta({ group: "knowledge_recall", label: "Knowledge scan max tokens", control: "number", safety_class: "advanced" }),
+      "models.knowledge.batchSize": meta({ group: "knowledge_recall", label: "Knowledge batch size", control: "number", safety_class: "advanced" }),
+      // ── Team & gates ───────────────────────────────────────────────────────
+      auto_approve: meta({ group: "team_gates", label: "Auto-approve phases", control: "multi_select", safety_class: "security_sensitive" }),
+      "defaults.auto_learn": meta({ group: "team_gates", label: "Auto-learn on init", control: "boolean", safety_class: "normal" }),
+      "defaults.adversarial": meta({ group: "team_gates", label: "Adversarial review", control: "enum", safety_class: "dangerous" }),
+      "defaults.team.size": meta({ group: "team_gates", label: "Team size cap", control: "number", safety_class: "normal" }),
+      "defaults.team.always_include": meta({ group: "team_gates", label: "Always-include specialists", control: "string_array", safety_class: "normal" }),
+      "defaults.review_workflow": meta({ group: "team_gates", label: "Review workflow", control: "enum", safety_class: "advanced" }),
+      "defaults.skill_policy": meta({ group: "team_gates", label: "Skill policy", control: "enum", safety_class: "advanced" }),
+      "defaults.gates.auto_approve": meta({ group: "team_gates", label: "Gate auto-approve list", control: "multi_select", safety_class: "security_sensitive" }),
+      // L3 RAISED advanced→security_sensitive: a tool allow-list is a permission grant (what an agent may invoke).
+      "defaults.allowed_tools": meta({ group: "team_gates", label: "Allowed tools", control: "string_array", safety_class: "security_sensitive" }),
+      // ── Wiki / quality / reporting ─────────────────────────────────────────
+      "defaults.wiki.share_mode": meta({ group: "wiki_quality", label: "Wiki share mode", control: "enum", safety_class: "normal" }),
+      "defaults.wiki.autopromote": meta({ group: "wiki_quality", label: "Wiki autopromote", control: "boolean", safety_class: "advanced" }),
+      "defaults.quality.budget.per_class_minutes": meta({ group: "wiki_quality", label: "Quality budget \u2014 per class (min)", control: "number", safety_class: "normal" }),
+      "defaults.quality.budget.total_minutes": meta({ group: "wiki_quality", label: "Quality budget \u2014 total (min)", control: "number", safety_class: "normal" }),
+      "defaults.reporting": meta({ group: "wiki_quality", label: "Reporting verbosity", control: "enum", safety_class: "normal" }),
+      // ── Indexing thresholds (defaults.index.*) ─────────────────────────────
+      "defaults.index.enabled": meta({ group: "indexing", label: "Index enabled (retired)", control: "boolean", safety_class: "normal" }),
+      "defaults.index.kg_node_threshold": meta({ group: "indexing", label: "Index \u2014 KG node threshold", control: "number", safety_class: "advanced" }),
+      "defaults.index.kg_size_threshold_mb": meta({ group: "indexing", label: "Index \u2014 KG size threshold (MB)", control: "number", safety_class: "advanced" }),
+      "defaults.index.links_edge_threshold": meta({ group: "indexing", label: "Index \u2014 links edge threshold", control: "number", safety_class: "advanced" }),
+      "defaults.index.runs_threshold": meta({ group: "indexing", label: "Index \u2014 runs threshold", control: "number", safety_class: "advanced" }),
+      "defaults.index.wiki_file_threshold": meta({ group: "indexing", label: "Index \u2014 wiki file threshold", control: "number", safety_class: "advanced" }),
+      // ── Cross-host & runtime ───────────────────────────────────────────────
+      "defaults.cross_host.enabled": meta({ group: "cross_host_runtime", label: "Cross-host dispatch enabled", control: "boolean", safety_class: "security_sensitive" }),
+      "defaults.cross_host.hosts": meta({ group: "cross_host_runtime", label: "Cross-host endpoints", control: "object_editor", safety_class: "security_sensitive" }),
+      "defaults.cross_host.fallback_to_claude": meta({ group: "cross_host_runtime", label: "Cross-host fallback to Claude", control: "boolean", safety_class: "security_sensitive" }),
+      "defaults.retry.max_attempts": meta({ group: "cross_host_runtime", label: "Lane retry max attempts", control: "number", safety_class: "advanced" }),
+      "defaults.retry.backoff": meta({ group: "cross_host_runtime", label: "Lane retry backoff", control: "enum", safety_class: "advanced" }),
+      "defaults.resume.enabled": meta({ group: "cross_host_runtime", label: "Run resume enabled", control: "boolean", safety_class: "normal" }),
+      "defaults.heartbeat_timeout_ms": meta({ group: "cross_host_runtime", label: "Heartbeat timeout (ms)", control: "number", safety_class: "advanced" }),
+      "defaults.capability_manifest_ttl_s": meta({ group: "cross_host_runtime", label: "Capability manifest TTL (s)", control: "number", safety_class: "advanced" }),
+      "defaults.update.mode": meta({ group: "cross_host_runtime", label: "Update check mode (auto|notify|off)", control: "enum", safety_class: "normal" }),
+      "defaults.update.cadence_hours": meta({ group: "cross_host_runtime", label: "Update check cadence (hours)", control: "number", safety_class: "advanced" }),
+      // ── Lifecycle guards (rf-wi-01 / G1) — advisory nags, no security impact ───
+      "defaults.lean_lead.enabled": meta({ group: "lifecycle_guards", label: "Lean-lead inline-shortcut advisory", control: "boolean", safety_class: "normal" }),
+      "defaults.lean_lead.hands_on_edit_threshold": meta({ group: "lifecycle_guards", label: "Lean-lead edit threshold", control: "number", safety_class: "normal" }),
+      "defaults.lifecycle_gate.enabled": meta({ group: "lifecycle_guards", label: "Lifecycle-gate ad-hoc-activity advisory", control: "boolean", safety_class: "normal" }),
+      "defaults.lifecycle_gate.adhoc_activity_threshold": meta({ group: "lifecycle_guards", label: "Lifecycle-gate activity threshold", control: "number", safety_class: "normal" }),
+      // #93 — the #56 backend-degradation guard's STRICT rung. `security_sensitive`
+      // (codex-review round-2 P1): the first cut called this `advanced` on the grounds
+      // that turning it ON only adds denies — but that reads one direction only.
+      // Turning it OFF removes a PreToolUse permission denial, so it belongs with the
+      // enforcement keys, and `isSecuritySensitiveKey` must agree (V9 asserts the two
+      // stay in lockstep, and the class is what makes `reconcile repair` security-hold
+      // a malformed value instead of silently resolving the guard off).
+      "defaults.dispatch.block_unmarked_lanes": meta({ group: "lifecycle_guards", label: "Block unmarked lane dispatches (strict)", control: "boolean", safety_class: "security_sensitive" }),
+      // ── Safety / platform ──────────────────────────────────────────────────
+      "security.bypass_permissions_policy": meta({ group: "safety_platform", label: "Bypass-permissions policy", control: "enum", safety_class: "security_sensitive" }),
+      "secrets_policy.env_allowlist": meta({ group: "safety_platform", label: "Env var allow-list", control: "string_array", safety_class: "security_sensitive" }),
+      "secrets_policy.redaction_patterns": meta({ group: "safety_platform", label: "Redaction patterns", control: "secret_array", safety_class: "secret" }),
+      "secrets_policy.fail_mode_durable": meta({ group: "safety_platform", label: "Secrets fail-mode (durable)", control: "enum", safety_class: "security_sensitive" }),
+      "secrets_policy.fail_mode_telemetry": meta({ group: "safety_platform", label: "Secrets fail-mode (telemetry)", control: "enum", safety_class: "security_sensitive" }),
+      "mcp.tool_description_hashes": meta({ group: "safety_platform", label: "MCP tool-description trust hashes", control: "object_editor", safety_class: "security_sensitive" }),
+      // L3 RAISED advanced→security_sensitive: spec line 162 — all mcp.* keys require strongest confirmation
+      // (MCP transport/bridge governs what external servers/executables may connect).
+      "mcp.stdio_available": meta({ group: "safety_platform", label: "MCP stdio transport", control: "boolean", safety_class: "security_sensitive" }),
+      "mcp.http_available": meta({ group: "safety_platform", label: "MCP HTTP transport", control: "boolean", safety_class: "security_sensitive" }),
+      // bridge_package selects an executable bridge — a code-execution surface.
+      "mcp.bridge_package": meta({ group: "safety_platform", label: "MCP bridge package", control: "text", safety_class: "security_sensitive" }),
+      // ── Workspace topology ─────────────────────────────────────────────────
+      // workspace.mode is detection-only: it persists only to the current root/project
+      // and local scopes, never as an inherited workspace write from a child (spec line 162).
+      "workspace.mode": meta({
+        group: "workspace",
+        label: "Workspace mode (detection)",
+        control: "enum",
+        safety_class: "advanced",
+        scope_support: ["project", "local"]
+      })
+    };
+    TIER_MATRIX = {};
+    for (const spec of CONFIG_SCHEMA) {
+      if (!spec.key.startsWith("models.tiers.")) continue;
+      const parts = spec.key.split(".");
+      const tier = parts[2];
+      const host = parts.slice(3).join(".");
+      TIER_MATRIX[spec.key] = meta({
+        group: "models",
+        label: `Model \u2014 ${tier} tier \xB7 ${host}`,
+        control: "text",
+        safety_class: "advanced"
+      });
+    }
+    CONFIG_UI_METADATA = deepFreeze({
+      ...EXPLICIT,
+      ...TIER_MATRIX
+    });
+  }
+});
+
+// src/domains/config/settings/config-ui-surface.ts
+var CONFIG_UI_GROUP_ORDER, SCHEMA_KEY_ORDER, SCHEMA_KEY_INDEX;
+var init_config_ui_surface = __esm({
+  "src/domains/config/settings/config-ui-surface.ts"() {
+    init_config_ui_metadata();
+    init_config_schema();
+    init_host_open_preflight();
+    init_host_registry_schema();
+    init_config_render();
+    CONFIG_UI_GROUP_ORDER = Object.freeze([
+      "startup",
+      "host_roles",
+      "models",
+      "knowledge_recall",
+      "team_gates",
+      "wiki_quality",
+      "indexing",
+      "cross_host_runtime",
+      // rf-wi-01 (G1): defaults.lean_lead.* + defaults.lifecycle_gate.* — session/run
+      // hygiene advisories, no security impact (see config-ui-metadata.ts).
+      // #93 adds defaults.dispatch.block_unmarked_lanes here too: same family of
+      // run-hygiene guards, the only one that can BLOCK rather than merely advise.
+      "lifecycle_guards",
+      "safety_platform",
+      "workspace"
+    ]);
+    SCHEMA_KEY_ORDER = CONFIG_SCHEMA.map((s) => s.key);
+    SCHEMA_KEY_INDEX = new Map(
+      SCHEMA_KEY_ORDER.map((k, i) => [k, i])
+    );
   }
 });
 
@@ -11683,7 +12772,6 @@ var init_config2 = __esm({
     init_host_profiles_validate();
     init_host_registry_schema();
     init_host_registry();
-    init_init_scaffold_manifest();
     init_models_command();
     init_tool_host_gate();
     init_lifetime_policy();
@@ -11693,6 +12781,24 @@ var init_config2 = __esm({
     init_remote_store_policy();
     init_launch_mode();
     init_permission_policy();
+    init_adoption_manifest();
+    init_candidate_surface();
+    init_context_manager_contract();
+    init_federation_definition_manifest_ref();
+    init_profile_emit();
+    init_project_capability_profile();
+    init_project_definition_ref();
+    init_strangler_control();
+    init_write_back_scored_tier();
+    init_config_cli();
+    init_config_reconcile_contract();
+    init_config_reconcile();
+    init_config_render();
+    init_config_schema();
+    init_config_ui_metadata();
+    init_config_ui_surface();
+    init_config_ui_surface();
+    init_adoption_manifest();
     init_project_definition_ref();
   }
 });
@@ -11722,16 +12828,16 @@ function writeAllSync(fd, text) {
   const buf = Buffer.from(text, "utf8");
   let written = 0;
   while (written < buf.length) {
-    written += fs21.writeSync(fd, buf, written, buf.length - written);
+    written += fs22.writeSync(fd, buf, written, buf.length - written);
   }
 }
 function readAllSync(fd) {
-  const size = fs21.fstatSync(fd).size;
+  const size = fs22.fstatSync(fd).size;
   if (size === 0) return "";
   const buf = Buffer.allocUnsafe(size);
   let read = 0;
   while (read < size) {
-    const n = fs21.readSync(fd, buf, read, size - read, read);
+    const n = fs22.readSync(fd, buf, read, size - read, read);
     if (n <= 0) break;
     read += n;
   }
@@ -11739,39 +12845,39 @@ function readAllSync(fd) {
 }
 function realpathOrNull(target) {
   try {
-    return (fs21.realpathSync.native ?? fs21.realpathSync)(target);
+    return (fs22.realpathSync.native ?? fs22.realpathSync)(target);
   } catch {
     return null;
   }
 }
 function readlinkOrNull(target) {
   try {
-    return fs21.readlinkSync(target);
+    return fs22.readlinkSync(target);
   } catch {
     return null;
   }
 }
 function canonicalJournalPath(journalPath) {
-  let current = path30.resolve(journalPath);
+  let current = path32.resolve(journalPath);
   for (let hop = 0; hop < CANONICAL_PATH_MAX_LINK_HOPS; hop += 1) {
     const real = realpathOrNull(current);
     if (real !== null) return real;
     const link = readlinkOrNull(current);
     if (link !== null) {
-      const next = path30.resolve(path30.dirname(current), link);
+      const next = path32.resolve(path32.dirname(current), link);
       if (next === current) return current;
       current = next;
       continue;
     }
-    const parent = path30.dirname(current);
+    const parent = path32.dirname(current);
     if (parent === current) return current;
-    return path30.join(canonicalJournalPath(parent), path30.basename(current));
+    return path32.join(canonicalJournalPath(parent), path32.basename(current));
   }
   return current;
 }
 function lstatOrNull2(target) {
   try {
-    return fs21.lstatSync(target);
+    return fs22.lstatSync(target);
   } catch {
     return null;
   }
@@ -11921,21 +13027,21 @@ function releaseJournalLock(lockPath2, io = defaultJournalIo) {
 }
 function statOrNull(target) {
   try {
-    return fs21.statSync(target);
+    return fs22.statSync(target);
   } catch {
     return null;
   }
 }
 function fstatOrNull(fd) {
   try {
-    return fs21.fstatSync(fd);
+    return fs22.fstatSync(fd);
   } catch {
     return null;
   }
 }
 function closeQuietly(fd) {
   try {
-    fs21.closeSync(fd);
+    fs22.closeSync(fd);
   } catch {
   }
 }
@@ -11946,12 +13052,12 @@ function acquireJournalAuthority(journalPath, io = defaultJournalIo, lockOptions
   const acquisition = acquireJournalLockHeld(identity.lock, io, lockOptions);
   if (acquisition.failure !== null) return { ok: false, authority: null, identity, failure: acquisition.failure };
   const grant = acquisition.grant;
-  const journalParent = path30.dirname(identity.path);
+  const journalParent = path32.dirname(identity.path);
   const parentStat = statOrNull(journalParent);
   const parentDevice = parentStat !== null ? parentStat.dev : null;
   const parentInode = parentStat !== null ? parentStat.ino : null;
-  const checkpointParentPath = checkpointPath === null ? null : canonicalJournalPath(path30.dirname(checkpointPath));
-  const checkpointCanonical = checkpointParentPath === null || checkpointPath === null ? null : path30.join(checkpointParentPath, path30.basename(checkpointPath));
+  const checkpointParentPath = checkpointPath === null ? null : canonicalJournalPath(path32.dirname(checkpointPath));
+  const checkpointCanonical = checkpointParentPath === null || checkpointPath === null ? null : path32.join(checkpointParentPath, path32.basename(checkpointPath));
   const checkpointParent = checkpointParentPath === null || checkpointParentPath === journalParent ? null : checkpointParentPath;
   let checkpointParentPin = null;
   let handle = null;
@@ -11967,14 +13073,14 @@ function acquireJournalAuthority(journalPath, io = defaultJournalIo, lockOptions
     let fd = null;
     let writable = false;
     try {
-      fd = fs21.openSync(identity.path, JOURNAL_ACCESS_FLAGS[access]);
+      fd = fs22.openSync(identity.path, JOURNAL_ACCESS_FLAGS[access]);
       writable = access !== "read";
     } catch {
       fd = null;
     }
     if (fd === null) {
       try {
-        fd = fs21.openSync(identity.path, "r");
+        fd = fs22.openSync(identity.path, "r");
         writable = false;
       } catch (err) {
         return unstable(
@@ -12000,7 +13106,7 @@ function acquireJournalAuthority(journalPath, io = defaultJournalIo, lockOptions
     if (checkpointParent === null || checkpointParentPin !== null) return;
     let fd = null;
     try {
-      fd = fs21.openSync(checkpointParent, "r");
+      fd = fs22.openSync(checkpointParent, "r");
     } catch {
       fd = null;
     }
@@ -12051,7 +13157,7 @@ function acquireJournalAuthority(journalPath, io = defaultJournalIo, lockOptions
       }
     }
     if (parentInode !== null && parentDevice !== null) {
-      const parentNow = statOrNull(path30.dirname(identity.path));
+      const parentNow = statOrNull(path32.dirname(identity.path));
       if (parentNow === null || parentNow.dev !== parentDevice || parentNow.ino !== parentInode) {
         return unstable(
           `the directory holding "${identity.path}" and its lock was replaced ${stage} \u2014 this writer's exclusion moved with the old directory and no longer covers this path`
@@ -12095,7 +13201,7 @@ function acquireJournalAuthority(journalPath, io = defaultJournalIo, lockOptions
           );
         }
       }
-      const parentNamedNow = canonicalJournalPath(path30.dirname(checkpointPath));
+      const parentNamedNow = canonicalJournalPath(path32.dirname(checkpointPath));
       if (parentNamedNow !== checkpointParentPath) {
         return unstable(
           `the checkpoint "${checkpointPath}" now resolves into "${parentNamedNow}" rather than "${checkpointParentPath}" ${stage} \u2014 this writer holds the directory it was granted, not that one`
@@ -12175,11 +13281,11 @@ function acquireJournalAuthority(journalPath, io = defaultJournalIo, lockOptions
   };
   return { ok: true, authority: authority2, identity, failure: null };
 }
-var fs21, path30, UNPINNED_FD, JournalAuthorityDetachedError, ACTIVE_LOCK_PUBLICATION, defaultJournalIo, CANONICAL_PATH_MAX_LINK_HOPS, JournalIdentityError, JOURNAL_LOCK_MAX_ATTEMPTS, JOURNAL_LOCK_WAIT_MS, JOURNAL_ACCESS_FLAGS;
+var fs22, path32, UNPINNED_FD, JournalAuthorityDetachedError, ACTIVE_LOCK_PUBLICATION, defaultJournalIo, CANONICAL_PATH_MAX_LINK_HOPS, JournalIdentityError, JOURNAL_LOCK_MAX_ATTEMPTS, JOURNAL_LOCK_WAIT_MS, JOURNAL_ACCESS_FLAGS;
 var init_receipt_journal_authority = __esm({
   "src/domains/telemetry/capture/receipt-journal-authority.ts"() {
-    fs21 = __toESM(require("node:fs"));
-    path30 = __toESM(require("node:path"));
+    fs22 = __toESM(require("node:fs"));
+    path32 = __toESM(require("node:path"));
     init_state();
     UNPINNED_FD = -1;
     JournalAuthorityDetachedError = class extends Error {
@@ -12196,16 +13302,16 @@ var init_receipt_journal_authority = __esm({
         bound?.guard?.("immediately before the append syscall");
         if (bound && bound.writable && bound.fd >= 0) {
           writeAllSync(bound.fd, text);
-          fs21.fsyncSync(bound.fd);
+          fs22.fsyncSync(bound.fd);
           return;
         }
-        fs21.mkdirSync(path30.dirname(journalPath), { recursive: true });
-        const fd = fs21.openSync(journalPath, "a");
+        fs22.mkdirSync(path32.dirname(journalPath), { recursive: true });
+        const fd = fs22.openSync(journalPath, "a");
         try {
-          fs21.writeSync(fd, text, null, "utf8");
-          fs21.fsyncSync(fd);
+          fs22.writeSync(fd, text, null, "utf8");
+          fs22.fsyncSync(fd);
         } finally {
-          fs21.closeSync(fd);
+          fs22.closeSync(fd);
         }
       },
       readAll(journalPath, bound) {
@@ -12217,7 +13323,7 @@ var init_receipt_journal_authority = __esm({
           }
         }
         try {
-          return fs21.readFileSync(journalPath, "utf8");
+          return fs22.readFileSync(journalPath, "utf8");
         } catch {
           return null;
         }
@@ -12229,26 +13335,26 @@ var init_receipt_journal_authority = __esm({
       truncate(journalPath, size, bound) {
         bound?.guard?.("immediately before the truncation syscall");
         if (bound && bound.writable && bound.fd >= 0) {
-          fs21.ftruncateSync(bound.fd, size);
+          fs22.ftruncateSync(bound.fd, size);
           return;
         }
-        fs21.truncateSync(journalPath, size);
+        fs22.truncateSync(journalPath, size);
       },
       // `mkdir` is the portable atomic test-and-set: it either creates the
       // directory or fails EEXIST, with no window in between. `open(O_CREAT|O_EXCL)`
       // has the same guarantee locally but is famously unreliable over NFS, and
       // Guild journals can live on a shared volume.
       acquireLock(lockPath2) {
-        fs21.mkdirSync(path30.dirname(lockPath2), { recursive: true });
+        fs22.mkdirSync(path32.dirname(lockPath2), { recursive: true });
         try {
-          fs21.mkdirSync(lockPath2);
+          fs22.mkdirSync(lockPath2);
         } catch (err) {
           if (err.code === "EEXIST") return false;
           throw err;
         }
         let fd = null;
         try {
-          fd = fs21.openSync(lockPath2, "r");
+          fd = fs22.openSync(lockPath2, "r");
         } catch {
           fd = null;
         }
@@ -12263,7 +13369,7 @@ var init_receipt_journal_authority = __esm({
       },
       releaseLock(lockPath2) {
         try {
-          fs21.rmdirSync(lockPath2);
+          fs22.rmdirSync(lockPath2);
         } catch {
         }
       }
@@ -13266,9 +14372,9 @@ function defineScenario(stableId2, title, eventName, preconditions, outcomeAsser
   };
 }
 function makeProbePaths(parent, name) {
-  const dir = path31.join(parent, name);
-  fs22.mkdirSync(dir, { recursive: true });
-  return { dir, journal: path31.join(dir, JOURNAL_LEAF), checkpoint: path31.join(dir, CHECKPOINT_LEAF) };
+  const dir = path33.join(parent, name);
+  fs23.mkdirSync(dir, { recursive: true });
+  return { dir, journal: path33.join(dir, JOURNAL_LEAF), checkpoint: path33.join(dir, CHECKPOINT_LEAF) };
 }
 function probeInput(identity, runId, over) {
   const base = makeReceiptInput({
@@ -13325,7 +14431,7 @@ function tornAppendIo(realIo, cutAfterBytes) {
   };
 }
 function layDownSealedJournal(port, paths, records, runId) {
-  fs22.writeFileSync(paths.journal, `${records.map((record) => JSON.stringify(record)).join("\n")}
+  fs23.writeFileSync(paths.journal, `${records.map((record) => JSON.stringify(record)).join("\n")}
 `, "utf8");
   const last = records[records.length - 1];
   const checkpoint = {};
@@ -13336,7 +14442,7 @@ function layDownSealedJournal(port, paths, records, runId) {
   checkpoint["record_count"] = records.length;
   checkpoint["updated_at"] = last.recorded_at;
   checkpoint["contract_version"] = RECEIPT_CONTRACT_VERSION;
-  fs22.writeFileSync(paths.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
+  fs23.writeFileSync(paths.checkpoint, `${JSON.stringify(checkpoint, null, 2)}
 `, "utf8");
   const read = port.readCheckpointState(paths.checkpoint);
   if (read.state !== "present") {
@@ -13727,11 +14833,11 @@ function probeDuplicateDelivery(port, workspace, identity, runId) {
   ) && mismatch.blocks_clean_close === true;
   return { satisfied, observed };
 }
-var fs22, path31, MH06_OWNER_KEY, MH06_SCENARIO_IDS, MH06_CATEGORY, MH06_EVIDENCE_PROFILE, MH06_EXPECTED_OUTCOMES, EVIDENCE_FRESHNESS_VERDICTS, EVIDENCE_IDENTITY_FIELDS, MH06_WAVE_OWNER, MH06_SCENARIOS, MH06_PRODUCTION_JOURNAL, MH06_REFUSAL_CONTROLS, MH06_SOURCE_VERSION, PROBE_RECORDED_AT, PROBE_RECONCILED_AT, TORN_APPEND_CUT_BYTES, PROBE_DIRS, JOURNAL_LEAF, CHECKPOINT_LEAF, CHECKPOINT_SCHEMA, PROBES;
+var fs23, path33, MH06_OWNER_KEY, MH06_SCENARIO_IDS, MH06_CATEGORY, MH06_EVIDENCE_PROFILE, MH06_EXPECTED_OUTCOMES, EVIDENCE_FRESHNESS_VERDICTS, EVIDENCE_IDENTITY_FIELDS, MH06_WAVE_OWNER, MH06_SCENARIOS, MH06_PRODUCTION_JOURNAL, MH06_REFUSAL_CONTROLS, MH06_SOURCE_VERSION, PROBE_RECORDED_AT, PROBE_RECONCILED_AT, TORN_APPEND_CUT_BYTES, PROBE_DIRS, JOURNAL_LEAF, CHECKPOINT_LEAF, CHECKPOINT_SCHEMA, PROBES;
 var init_receipt_journal_conformance_evaluator = __esm({
   "src/domains/telemetry/capture/receipt-journal-conformance-evaluator.ts"() {
-    fs22 = __toESM(require("node:fs"));
-    path31 = __toESM(require("node:path"));
+    fs23 = __toESM(require("node:fs"));
+    path33 = __toESM(require("node:path"));
     init_receipt_journal();
     init_receipt_journal_authority();
     init_receipt_reconcile();
@@ -14084,7 +15190,7 @@ function asRecord(value) {
 function validEvidenceRef(value) {
   if (!value.startsWith(`${GUILD_DIR_NAME}/`) || value.includes("\\") || /[\0\r\n]/.test(value)) return false;
   const filePart = value.split("#", 1)[0];
-  const normalized = path32.posix.normalize(filePart);
+  const normalized = path34.posix.normalize(filePart);
   return normalized === filePart && !normalized.split("/").includes("..");
 }
 function evidenceRunId(value) {
@@ -14100,10 +15206,10 @@ function integerAtLeast(value, minimum) {
 function hasOnlyKeys(value, allowed) {
   return Object.keys(value).every((key) => allowed.has(key));
 }
-var path32, SAFE_ID, REQUIRED_COVERAGE, COMPLETENESS_REQUIREMENTS, DETECTOR_IDS, USAGE_METRICS, RECOMMENDATION_SCOPES, RECOMMENDATION_STATUSES, SEVERITY_VALUES, FINDING_KINDS, EVENT_CLASS_CATEGORY;
+var path34, SAFE_ID, REQUIRED_COVERAGE, COMPLETENESS_REQUIREMENTS, DETECTOR_IDS, USAGE_METRICS, RECOMMENDATION_SCOPES, RECOMMENDATION_STATUSES, SEVERITY_VALUES, FINDING_KINDS, EVENT_CLASS_CATEGORY;
 var init_run_analysis_records = __esm({
   "src/domains/telemetry/analysis/run-analysis-records.ts"() {
-    path32 = __toESM(require("node:path"));
+    path34 = __toESM(require("node:path"));
     init_guild_trace_events();
     init_kernel();
     init_state();
@@ -14522,6 +15628,41 @@ var init_event_log_sidecar = __esm({
   }
 });
 
+// src/domains/telemetry/trace/run-events.ts
+var path35, CANONICAL_EVENTS_RELPATH;
+var init_run_events = __esm({
+  "src/domains/telemetry/trace/run-events.ts"() {
+    path35 = __toESM(require("path"));
+    CANONICAL_EVENTS_RELPATH = path35.join("logs", "v1.4-events.jsonl");
+  }
+});
+
+// src/domains/telemetry/capture/emit-readback-degradation.ts
+var init_emit_readback_degradation = __esm({
+  "src/domains/telemetry/capture/emit-readback-degradation.ts"() {
+    init_guild_trace_emit();
+    init_guild_trace_events();
+    init_state();
+  }
+});
+
+// src/domains/telemetry/capture/lane-attribution.ts
+var init_lane_attribution = __esm({
+  "src/domains/telemetry/capture/lane-attribution.ts"() {
+    init_kernel();
+    init_state();
+  }
+});
+
+// src/domains/telemetry/capture/emit-remote-orphan.ts
+var init_emit_remote_orphan = __esm({
+  "src/domains/telemetry/capture/emit-remote-orphan.ts"() {
+    init_guild_trace_emit();
+    init_guild_trace_events();
+    init_state();
+  }
+});
+
 // src/domains/telemetry/index.ts
 var init_telemetry = __esm({
   "src/domains/telemetry/index.ts"() {
@@ -14541,6 +15682,10 @@ var init_telemetry = __esm({
     init_event_log_writer();
     init_trace_v2();
     init_event_log_sidecar();
+    init_run_events();
+    init_emit_readback_degradation();
+    init_lane_attribution();
+    init_emit_remote_orphan();
   }
 });
 
@@ -14790,10 +15935,10 @@ var init_source_basis = __esm({
 
 // src/domains/knowledge/publish/publication.ts
 function publicationDir(indexesDir) {
-  return path35.join(indexesDir, "publication");
+  return path38.join(indexesDir, "publication");
 }
 function generationsDir(indexesDir) {
-  return path35.join(publicationDir(indexesDir), "generations");
+  return path38.join(publicationDir(indexesDir), "generations");
 }
 function sha(bytes) {
   return `sha256:${crypto10.createHash("sha256").update(bytes).digest("hex")}`;
@@ -14805,12 +15950,12 @@ function isGenerationHash(v) {
   return typeof v === "string" && v.startsWith("sha256:") && GEN_DIR.test(v.slice(7));
 }
 function writeDurable(p, bytes, mode = 420) {
-  const fd = fs23.openSync(p, "wx", mode);
+  const fd = fs24.openSync(p, "wx", mode);
   try {
-    fs23.writeSync(fd, typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes);
-    fs23.fsyncSync(fd);
+    fs24.writeSync(fd, typeof bytes === "string" ? Buffer.from(bytes, "utf8") : bytes);
+    fs24.fsyncSync(fd);
   } finally {
-    fs23.closeSync(fd);
+    fs24.closeSync(fd);
   }
 }
 function contained(indexesDir, target, leafFile = false) {
@@ -14820,24 +15965,24 @@ function contained(indexesDir, target, leafFile = false) {
 function parsePointer(file, indexesDir) {
   const bad = contained(indexesDir, file, true);
   if (bad) throw new PublicationError("containment", bad);
-  const ptr = JSON.parse(fs23.readFileSync(file, "utf8"));
+  const ptr = JSON.parse(fs24.readFileSync(file, "utf8"));
   if (!isGenerationHash(ptr?.generation) || !isGenerationHash(ptr.publication_sha256)) throw new PublicationError("corrupt", "pointer malformed");
   return ptr;
 }
 function successorFile(indexesDir, parent) {
-  return path35.join(publicationDir(indexesDir), "successors", parent ? hex2(parent) : "root");
+  return path38.join(publicationDir(indexesDir), "successors", parent ? hex2(parent) : "root");
 }
 function readPointer(indexesDir) {
-  const cur = path35.join(publicationDir(indexesDir), "CURRENT");
-  let ptr = fs23.existsSync(cur) ? parsePointer(cur, indexesDir) : null;
+  const cur = path38.join(publicationDir(indexesDir), "CURRENT");
+  let ptr = fs24.existsSync(cur) ? parsePointer(cur, indexesDir) : null;
   if (!ptr) {
     const root = successorFile(indexesDir, null);
-    if (!fs23.existsSync(root)) return null;
+    if (!fs24.existsSync(root)) return null;
     ptr = parsePointer(root, indexesDir);
   }
   for (let i = 0; i < 1e5; i++) {
     const next = successorFile(indexesDir, ptr.generation);
-    if (!fs23.existsSync(next)) return ptr;
+    if (!fs24.existsSync(next)) return ptr;
     ptr = parsePointer(next, indexesDir);
   }
   throw new PublicationError("corrupt", "successor chain does not terminate");
@@ -14845,22 +15990,22 @@ function readPointer(indexesDir) {
 function readVerified(indexesDir, file, expected) {
   const bad = contained(indexesDir, file, true);
   if (bad) throw new PublicationError("containment", bad);
-  const bytes = fs23.readFileSync(file);
-  if (sha(bytes) !== expected) throw new PublicationError("corrupt", `hash mismatch for ${path35.basename(file)}`);
+  const bytes = fs24.readFileSync(file);
+  if (sha(bytes) !== expected) throw new PublicationError("corrupt", `hash mismatch for ${path38.basename(file)}`);
   return bytes;
 }
 function loadGeneration(indexesDir, generation, publicationSha) {
-  const dir = path35.join(generationsDir(indexesDir), hex2(generation));
-  const recBytes = publicationSha ? readVerified(indexesDir, path35.join(dir, "publication.json"), publicationSha) : fs23.readFileSync(path35.join(dir, "publication.json"));
+  const dir = path38.join(generationsDir(indexesDir), hex2(generation));
+  const recBytes = publicationSha ? readVerified(indexesDir, path38.join(dir, "publication.json"), publicationSha) : fs24.readFileSync(path38.join(dir, "publication.json"));
   const record = JSON.parse(recBytes.toString("utf8"));
   if (record.generation !== generation) throw new PublicationError("corrupt", "record names another generation");
-  const manBytes = readVerified(indexesDir, path35.join(dir, "manifest.json"), record.manifest.sha256);
+  const manBytes = readVerified(indexesDir, path38.join(dir, "manifest.json"), record.manifest.sha256);
   const manifest = JSON.parse(manBytes.toString("utf8"));
   if (manifest.generation !== generation) throw new PublicationError("corrupt", "manifest names another generation");
   const artifacts = {};
   for (const [name, a] of Object.entries(manifest.artifacts)) {
     if (!ARTIFACT_NAME.test(name)) throw new PublicationError("corrupt", `artifact name ${JSON.stringify(name)}`);
-    artifacts[name] = readVerified(indexesDir, path35.join(dir, name), a.sha256);
+    artifacts[name] = readVerified(indexesDir, path38.join(dir, name), a.sha256);
   }
   if (generationId(manifest) !== generation) throw new PublicationError("corrupt", "generation id does not match its manifest");
   const pointer = {
@@ -14873,14 +16018,14 @@ function loadGeneration(indexesDir, generation, publicationSha) {
 }
 function pinFile(indexesDir, generation) {
   try {
-    const dir = path35.join(publicationDir(indexesDir), "pins");
+    const dir = path38.join(publicationDir(indexesDir), "pins");
     if (contained(indexesDir, dir)) return null;
-    fs23.mkdirSync(dir, { recursive: true });
+    fs24.mkdirSync(dir, { recursive: true });
     const id3 = `${process.pid}-${crypto10.randomUUID()}`;
-    const tmp = path35.join(dir, `.tmp-${id3}`);
+    const tmp = path38.join(dir, `.tmp-${id3}`);
     writeDurable(tmp, JSON.stringify({ pid: process.pid, host: HOST, generation }));
-    const f = path35.join(dir, `${id3}.json`);
-    fs23.renameSync(tmp, f);
+    const f = path38.join(dir, `${id3}.json`);
+    fs24.renameSync(tmp, f);
     return f;
   } catch {
     return null;
@@ -14903,7 +16048,7 @@ function readPublication(indexesDir, opts = {}) {
       if (err.code === "ENOENT" && opts.generation) return null;
       throw err;
     } finally {
-      if (pin) fs23.rmSync(pin, { force: true });
+      if (pin) fs24.rmSync(pin, { force: true });
     }
   }
 }
@@ -14917,13 +16062,13 @@ function generationId(m) {
     ...m.decisions ? { decisions: m.decisions } : {}
   });
 }
-var crypto10, fs23, os3, path35, PUBLICATION_FAULT_STEPS, ARTIFACT_NAME, GEN_DIR, HOST, PublicationError, ORPHAN_GRACE_MS;
+var crypto10, fs24, os3, path38, PUBLICATION_FAULT_STEPS, ARTIFACT_NAME, GEN_DIR, HOST, PublicationError, ORPHAN_GRACE_MS;
 var init_publication = __esm({
   "src/domains/knowledge/publish/publication.ts"() {
     crypto10 = __toESM(require("node:crypto"));
-    fs23 = __toESM(require("node:fs"));
+    fs24 = __toESM(require("node:fs"));
     os3 = __toESM(require("node:os"));
-    path35 = __toESM(require("node:path"));
+    path38 = __toESM(require("node:path"));
     init_kernel();
     init_source_basis();
     init_state();
@@ -14957,18 +16102,18 @@ var init_publication = __esm({
 });
 
 // src/domains/knowledge/write/decision-propagation.ts
-var path36, KIND_HOME;
+var path39, KIND_HOME;
 var init_decision_propagation = __esm({
   "src/domains/knowledge/write/decision-propagation.ts"() {
-    path36 = __toESM(require("node:path"));
+    path39 = __toESM(require("node:path"));
     init_kernel();
     init_state();
     init_publication();
     init_source_basis();
     KIND_HOME = {
       plan: { dir: "plan", entity: "knowledge" },
-      summary: { dir: path36.join("memory", "summaries"), entity: "memory" },
-      lesson: { dir: path36.join("memory", "lessons"), entity: "memory" }
+      summary: { dir: path39.join("memory", "summaries"), entity: "memory" },
+      lesson: { dir: path39.join("memory", "lessons"), entity: "memory" }
     };
   }
 });
@@ -15065,12 +16210,12 @@ var init_redirect_route = __esm({
 
 // src/domains/knowledge/sources/graph/edge-document.ts
 function knowledgeLinksFile(storage) {
-  return path37.join(knowledgeIndexesDir(storage.activeRoot), "knowledge-links.json");
+  return path40.join(knowledgeIndexesDir(storage.activeRoot), "knowledge-links.json");
 }
-var path37;
+var path40;
 var init_edge_document = __esm({
   "src/domains/knowledge/sources/graph/edge-document.ts"() {
-    path37 = __toESM(require("node:path"));
+    path40 = __toESM(require("node:path"));
     init_state();
     init_knowledge_links_contract();
   }
@@ -15090,14 +16235,14 @@ function sha256Hex3(data) {
 function walkFiles(dir, accept, base = dir, out = []) {
   let entries;
   try {
-    entries = fs24.readdirSync(dir, { withFileTypes: true });
+    entries = fs25.readdirSync(dir, { withFileTypes: true });
   } catch {
     return out;
   }
   for (const e of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
-    const abs = path38.join(dir, e.name);
+    const abs = path41.join(dir, e.name);
     if (e.isDirectory()) walkFiles(abs, accept, base, out);
-    else if (e.isFile() && accept(posix2(path38.relative(base, abs)))) out.push(abs);
+    else if (e.isFile() && accept(posix2(path41.relative(base, abs)))) out.push(abs);
   }
   return out;
 }
@@ -15106,12 +16251,12 @@ function readOnce2(ctx, files) {
   for (const abs of files) {
     let bytes;
     try {
-      bytes = fs24.readFileSync(abs);
+      bytes = fs25.readFileSync(abs);
     } catch {
       continue;
     }
     ctx.onFileRead?.(abs);
-    out.push({ abs, rel: posix2(path38.relative(ctx.root, abs)), bytes, sha256: sha256Hex3(bytes) });
+    out.push({ abs, rel: posix2(path41.relative(ctx.root, abs)), bytes, sha256: sha256Hex3(bytes) });
   }
   return out;
 }
@@ -15174,7 +16319,7 @@ function titleFrom(fm, body, rel3) {
   const t = str3(fm["title"]);
   if (t) return t;
   const h = /^#\s+(.+)$/m.exec(body);
-  return h ? h[1].trim() : path38.basename(rel3, path38.extname(rel3));
+  return h ? h[1].trim() : path41.basename(rel3, path41.extname(rel3));
 }
 function importanceOf(content, category) {
   try {
@@ -15234,24 +16379,24 @@ function wikiItemId(wikiRel) {
   return `wiki:${wikiRel.replace(/\.md$/, "")}`;
 }
 function candidatesDir(root) {
-  return path38.join(durableGuildDir(root), "knowledge", "candidates");
+  return path41.join(durableGuildDir(root), "knowledge", "candidates");
 }
 function edgeEndpointId(ref) {
   if (ref.startsWith("wiki:")) return wikiItemId(ref.slice("wiki:".length));
   return ref;
 }
-var crypto11, fs24, path38, CHUNKER_VERSION, posix2, CATEGORY_KIND, WIKI_SOURCE, MEMORY_SOURCE, CANDIDATES_SOURCE, GRAPH_SOURCE, EDGES_SOURCE, BUILT_IN;
+var crypto11, fs25, path41, CHUNKER_VERSION, posix2, CATEGORY_KIND, WIKI_SOURCE, MEMORY_SOURCE, CANDIDATES_SOURCE, GRAPH_SOURCE, EDGES_SOURCE, BUILT_IN;
 var init_store_sources = __esm({
   "src/domains/knowledge/sources/store-sources.ts"() {
     crypto11 = __toESM(require("node:crypto"));
-    fs24 = __toESM(require("node:fs"));
-    path38 = __toESM(require("node:path"));
+    fs25 = __toESM(require("node:fs"));
+    path41 = __toESM(require("node:path"));
     init_state();
     init_ingest_importance();
     init_publication();
     init_edge_document();
     CHUNKER_VERSION = "1";
-    posix2 = (p) => p.split(path38.sep).join("/");
+    posix2 = (p) => p.split(path41.sep).join("/");
     CATEGORY_KIND = Object.freeze({
       standards: "rule",
       decisions: "decision",
@@ -15274,7 +16419,7 @@ var init_store_sources = __esm({
         const chunks = [];
         const edges = [];
         for (const f of read) {
-          const wikiRel = posix2(path38.relative(wiki, f.abs));
+          const wikiRel = posix2(path41.relative(wiki, f.abs));
           const category = wikiRel.includes("/") ? wikiRel.split("/")[0] : wikiRel === "glossary.md" ? "glossary" : void 0;
           const kind = category && CATEGORY_KIND[category] || "page";
           const r = markdownItem(ctx, f, { id: wikiItemId(wikiRel), channel: "wiki", tier: "curated", kind, category });
@@ -15291,17 +16436,17 @@ var init_store_sources = __esm({
       id: "memory",
       version: "1",
       read(ctx) {
-        const dir = path38.join(durableGuildDir(ctx.root), "memory");
+        const dir = path41.join(durableGuildDir(ctx.root), "memory");
         const files = walkFiles(dir, (rel3) => !rel3.startsWith("_archive/") && (rel3.startsWith("summaries/") || rel3.startsWith("lessons/")) && /\.(md|json)$/.test(rel3));
         const read = readOnce2(ctx, files);
         const items = [];
         const chunks = [];
         for (const f of read) {
-          const memRel = posix2(path38.relative(dir, f.abs));
+          const memRel = posix2(path41.relative(dir, f.abs));
           const kind = memRel.startsWith("lessons/") ? "lesson" : "run_summary";
           const id3 = `memory:${memRel.replace(/\.(md|json)$/, "")}`;
           if (memRel.endsWith(".json")) {
-            const md = { ...f, bytes: Buffer.from(`# ${path38.basename(memRel, ".json")}
+            const md = { ...f, bytes: Buffer.from(`# ${path41.basename(memRel, ".json")}
 
 ${f.bytes.toString("utf8")}`) };
             const r = markdownItem(ctx, md, { id: id3, channel: "memory", tier: "memory", kind, status: "active" });
@@ -15327,7 +16472,7 @@ ${f.bytes.toString("utf8")}`) };
         const items = [];
         const chunks = [];
         for (const f of read) {
-          const rel3 = posix2(path38.relative(dir, f.abs));
+          const rel3 = posix2(path41.relative(dir, f.abs));
           const r = markdownItem(ctx, f, { id: `candidate:${rel3.replace(/\.md$/, "")}`, channel: "candidate", tier: "curated", kind: "page", status: "candidate" });
           items.push(r.item);
           chunks.push(...r.chunks);
@@ -15413,7 +16558,7 @@ ${f.bytes.toString("utf8")}`) };
         const file = knowledgeLinksFile(ctx.storage);
         let bytes;
         try {
-          bytes = fs24.readFileSync(file);
+          bytes = fs25.readFileSync(file);
         } catch {
           return { id: "edges", version: "1", digest: null, inputs: [], items: [], chunks: [], edges: [] };
         }
@@ -15968,6 +17113,22 @@ var init_dependency_graph_reader = __esm({
   }
 });
 
+// src/domains/knowledge/write/ingest-similarity.ts
+var init_ingest_similarity = __esm({
+  "src/domains/knowledge/write/ingest-similarity.ts"() {
+    init_security();
+    init_knowledge();
+    init_bm25();
+    init_state();
+  }
+});
+
+// src/domains/knowledge/sources/graph/kb-snapshot.ts
+var init_kb_snapshot = __esm({
+  "src/domains/knowledge/sources/graph/kb-snapshot.ts"() {
+  }
+});
+
 // src/domains/knowledge/index.ts
 var init_knowledge = __esm({
   "src/domains/knowledge/index.ts"() {
@@ -16015,11 +17176,13 @@ var init_knowledge = __esm({
     init_phase_start();
     init_dependency_graph_reader();
     init_dependency_graph_schema();
+    init_ingest_similarity();
+    init_kb_snapshot();
   }
 });
 
 // src/runtime/cli/rollback-walker.ts
-var path42 = __toESM(require("path"));
+var path44 = __toESM(require("path"));
 
 // src/domains/evolve/evals/goal-task-schema.ts
 init_kernel();
@@ -17784,23 +18947,23 @@ var MH08_DEFAULT_SCOPE = neutralFreeze({
 });
 
 // src/domains/lifecycle/runs/record/run-state.ts
+var fs17 = __toESM(require("node:fs"));
+var path24 = __toESM(require("node:path"));
+init_state();
+
+// src/domains/lifecycle/runs/record/run-write.ts
 var fs16 = __toESM(require("node:fs"));
 var path23 = __toESM(require("node:path"));
 init_state();
 
-// src/domains/lifecycle/runs/record/run-write.ts
-var fs15 = __toESM(require("node:fs"));
-var path22 = __toESM(require("node:path"));
-init_state();
-
 // src/domains/lifecycle/runs/controller/run-binding.ts
 var fsReal = __toESM(require("fs"));
-var path21 = __toESM(require("path"));
+var path22 = __toESM(require("path"));
 init_kernel();
 
 // src/domains/lifecycle/runs/controller/run-binding-fields.ts
-var path20 = __toESM(require("path"));
-var LOGICAL_RUN_MANIFEST_RELPATH = path20.join("lineage", "logical-run.json");
+var path21 = __toESM(require("path"));
+var LOGICAL_RUN_MANIFEST_RELPATH = path21.join("lineage", "logical-run.json");
 var RUN_BINDING_V1_FIELDS = Object.freeze(["schema_version", "run_id", "binding_ref", "state"]);
 
 // src/domains/lifecycle/runs/controller/run-binding.ts
@@ -17827,11 +18990,11 @@ function realBindingFs() {
     writeFileAtomicContained: (root, p, c) => {
       const result2 = writeContainedFile(root, p, Buffer.from(c, "utf8"), { policy: "physical" });
       if (!result2.written) {
-        throw new Error(`run record write refused for ${path21.basename(p)} [${result2.code}]: ${result2.detail}`);
+        throw new Error(`run record write refused for ${path22.basename(p)} [${result2.code}]: ${result2.detail}`);
       }
     },
     writeFileExclusive: (p, c) => {
-      fsReal.mkdirSync(path21.dirname(p), { recursive: true });
+      fsReal.mkdirSync(path22.dirname(p), { recursive: true });
       try {
         fsReal.writeFileSync(p, c, { encoding: "utf8", flag: "wx", mode: PRIVATE_BINDING_MODE });
         fsReal.chmodSync(p, PRIVATE_BINDING_MODE);
@@ -17846,7 +19009,7 @@ function realBindingFs() {
   };
 }
 function runBindingPath(root, runId) {
-  return path21.join(durableGuildDir(root), "runs", runId, "binding.json");
+  return path22.join(durableGuildDir(root), "runs", runId, "binding.json");
 }
 function withRunBindingExclusion(root, runId, fn) {
   if (!/^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(runId)) {
@@ -17855,7 +19018,7 @@ function withRunBindingExclusion(root, runId, fn) {
   const persisted = readRunBindingRecord({ root, run_id: runId });
   if (persisted.status === "absent") throw new BindingRejectedError("binding_not_minted", runId);
   if (persisted.status === "malformed") throw new BindingRejectedError("binding_malformed", runId);
-  return withStableLock(path21.join(durableGuildDir(root), "runs", runId), fn);
+  return withStableLock(path22.join(durableGuildDir(root), "runs", runId), fn);
 }
 function validateRunBindingRecord(parsed, expectedRunId) {
   if (parsed === null || typeof parsed !== "object") return null;
@@ -17877,7 +19040,7 @@ function readRunBindingRecord(opts) {
   const fs28 = opts.fs ?? realBindingFs();
   const raw = fs28.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
-  const kindRaw = fs28.readFile(path21.join(path21.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kindRaw = fs28.readFile(path22.join(path22.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
   const kind = parseRunKind(kindRaw);
   if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed;
@@ -17917,10 +19080,10 @@ provideRunBindingPort({ readRunBindingRecord, assertWritableBinding });
 
 // src/domains/lifecycle/runs/record/run-write.ts
 function runDirFor(root, runId) {
-  return path22.join(durableGuildDir(root), "runs", runId);
+  return path23.join(durableGuildDir(root), "runs", runId);
 }
 function hasCloseRecord(root, runId) {
-  return fs15.existsSync(path22.join(runDirFor(root, runId), RUN_CLOSE_RECORD_FILE));
+  return fs16.existsSync(path23.join(runDirFor(root, runId), RUN_CLOSE_RECORD_FILE));
 }
 function withRunWrite(auth, change, faults = {}) {
   faults.beforeLock?.();
@@ -17937,12 +19100,12 @@ init_state();
 init_state();
 var RUN_STATE_SCHEMA_VERSION = "guild.run_state.v1";
 function runStatePath(runDir4) {
-  return path23.join(runDir4, "run-state.json");
+  return path24.join(runDir4, "run-state.json");
 }
 function loadRunState(runDir4) {
   let raw;
   try {
-    raw = fs16.readFileSync(runStatePath(runDir4), "utf8");
+    raw = fs17.readFileSync(runStatePath(runDir4), "utf8");
   } catch {
     return null;
   }
@@ -17960,14 +19123,14 @@ function loadRunState(runDir4) {
 function writeRunStateAtomic(runDir4, state) {
   const finalPath = runStatePath(runDir4);
   guardRunWrite(finalPath, () => {
-    fs16.mkdirSync(runDir4, { recursive: true });
+    fs17.mkdirSync(runDir4, { recursive: true });
     const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    fs16.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
+    fs17.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
     try {
-      fs16.renameSync(tmpPath, finalPath);
+      fs17.renameSync(tmpPath, finalPath);
     } catch (err) {
       try {
-        fs16.unlinkSync(tmpPath);
+        fs17.unlinkSync(tmpPath);
       } catch {
       }
       throw err;
@@ -18035,12 +19198,12 @@ function markLaneInProgress(runDir4, init2, laneId2, opts = {}) {
 }
 var LANE_RESUME_SCHEMA_VERSION = "guild.lane_resume.v1";
 function laneResumeCheckpointPath(runDir4, laneId2) {
-  return path23.join(runDir4, "lanes", laneId2, "resume.json");
+  return path24.join(runDir4, "lanes", laneId2, "resume.json");
 }
 function readResumeEnabled(cwd) {
-  const settingsPath = path23.join(durableGuildDir(resolveGuildRoot(cwd)), "settings.json");
+  const settingsPath = path24.join(durableGuildDir(resolveGuildRoot(cwd)), "settings.json");
   try {
-    const raw = fs16.readFileSync(settingsPath, "utf8");
+    const raw = fs17.readFileSync(settingsPath, "utf8");
     const parsed = JSON.parse(raw);
     const defs = parsed["defaults"];
     if (typeof defs === "object" && defs !== null && !Array.isArray(defs)) {
@@ -18056,7 +19219,7 @@ function readResumeEnabled(cwd) {
 }
 function loadLaneResumeCheckpoint(runDir4, laneId2) {
   try {
-    const raw = fs16.readFileSync(laneResumeCheckpointPath(runDir4, laneId2), "utf8");
+    const raw = fs17.readFileSync(laneResumeCheckpointPath(runDir4, laneId2), "utf8");
     const parsed = JSON.parse(raw);
     if (parsed?.schema_version !== LANE_RESUME_SCHEMA_VERSION) return null;
     return parsed;
@@ -18065,8 +19228,8 @@ function loadLaneResumeCheckpoint(runDir4, laneId2) {
   }
 }
 function markLaneDead(runDir4, init2, laneId2, signal, cwd, binding_ref) {
-  const root = path23.resolve(runDir4, "..", "..", "..");
-  if (path23.resolve(runDir4) !== runDirFor(root, init2.runId)) {
+  const root = path24.resolve(runDir4, "..", "..", "..");
+  if (path24.resolve(runDir4) !== runDirFor(root, init2.runId)) {
     throw new Error(`mark-lane-dead: ${runDir4} is not the directory of run ${init2.runId}`);
   }
   const resumeEnabled = readResumeEnabled(cwd);
@@ -18083,10 +19246,10 @@ function markLaneDead(runDir4, init2, laneId2, signal, cwd, binding_ref) {
         ...typeof signal.lastError === "string" ? { last_error: signal.lastError } : {}
       };
       const checkpointPath = laneResumeCheckpointPath(runDir4, laneId2);
-      fs16.mkdirSync(path23.dirname(checkpointPath), { recursive: true });
+      fs17.mkdirSync(path24.dirname(checkpointPath), { recursive: true });
       const tmp = `${checkpointPath}.${process.pid}.tmp`;
-      fs16.writeFileSync(tmp, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
-      fs16.renameSync(tmp, checkpointPath);
+      fs17.writeFileSync(tmp, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
+      fs17.renameSync(tmp, checkpointPath);
     }
     return state;
   });
@@ -18123,10 +19286,10 @@ var RUN_EFFECTIVE_STATES = Object.freeze([
 ]);
 
 // src/domains/lifecycle/runs/controller/worker-claims.ts
-var path24 = __toESM(require("node:path"));
+var path25 = __toESM(require("node:path"));
 init_state();
-var CLAIM_LEDGER_REL = path24.join("ledger", "claims.jsonl");
-var RETRIEVAL_LEDGER_REL = path24.join("ledger", "retrieval.jsonl");
+var CLAIM_LEDGER_REL = path25.join("ledger", "claims.jsonl");
+var RETRIEVAL_LEDGER_REL = path25.join("ledger", "retrieval.jsonl");
 
 // src/domains/lifecycle/runs/record/run-lifecycle.ts
 init_config2();
@@ -18365,11 +19528,11 @@ var VERDICT_ROUTE = Object.freeze({
 });
 
 // src/domains/lifecycle/workflows/graphs/workflow-graph-load.ts
-var path33 = __toESM(require("node:path"));
+var path36 = __toESM(require("node:path"));
 init_kernel();
 init_state();
 var PLUGIN_GRAPH_DIRS = Object.freeze([
-  path33.join("src", "surfaces", "graphs"),
+  path36.join("src", "surfaces", "graphs"),
   "graphs"
 ]);
 
@@ -18805,7 +19968,7 @@ var P05_READS = sealSet(["initiative.list", "initiative.inspect", "initiative.cl
 var P05_WRITES = sealSet(["initiative.create", "initiative.revise", "initiative.link", "initiative.unlink", "initiative.pause", "initiative.close", "initiative.archive", "initiative.restore", "decision.propose", "decision.approve", "decision.reject", "decision.supersede"], "P05_WRITES");
 
 // src/domains/lifecycle/runs/controller/execution-identity.ts
-var path34 = __toESM(require("node:path"));
+var path37 = __toESM(require("node:path"));
 init_kernel();
 init_state();
 init_config2();
@@ -19018,7 +20181,7 @@ var SHAPES = {
     evidence: array2(evidence2, 100)
   })
 };
-var ATTEMPT_INDEX = path34.join("runs", "_lineage-index", "attempts");
+var ATTEMPT_INDEX = path37.join("runs", "_lineage-index", "attempts");
 var EXECUTION_IDENTITY_CAPABILITY = Object.freeze({
   id: "guild.execution_identity",
   version: 1,
@@ -19098,7 +20261,6 @@ init_state();
 init_telemetry();
 
 // src/domains/lifecycle/loops/loop-events.ts
-init_telemetry();
 var LOOP_EVENT_KINDS = Object.freeze([
   "harvest_event",
   "redirect_event",
@@ -19492,8 +20654,8 @@ function planEvolveDelta(delta, currentText) {
 }
 
 // src/domains/evolve/pipeline/compact-history.ts
-var fs25 = __toESM(require("node:fs"));
-var path39 = __toESM(require("node:path"));
+var fs26 = __toESM(require("node:fs"));
+var path42 = __toESM(require("node:path"));
 init_state();
 init_security();
 var EVOLVE_HISTORY_SCHEMA = "guild.evolve_history.v1";
@@ -19517,12 +20679,12 @@ function compactHistoryPath(storage, key) {
 function readCompactHistory(key, opts = {}) {
   const storage = storageFor(opts);
   const p = compactHistoryPath(storage, key);
-  if (!fs25.existsSync(p)) {
+  if (!fs26.existsSync(p)) {
     return { schema_version: EVOLVE_HISTORY_SCHEMA, key: safeKey(key), entries: [] };
   }
   let parsed = null;
   try {
-    parsed = JSON.parse(fs25.readFileSync(p, "utf8"));
+    parsed = JSON.parse(fs26.readFileSync(p, "utf8"));
   } catch (err) {
     throw new EvolveTargetRefusal(
       `compact history at ${p} exists but will not parse (${err.message}); refusing to treat it as an empty stack \u2014 that would overwrite every recorded inverse. Repair or move the file, then re-run`,
@@ -19539,7 +20701,7 @@ function readCompactHistory(key, opts = {}) {
 }
 function writeHistory(storage, history) {
   const p = compactHistoryPath(storage, history.key);
-  fs25.mkdirSync(path39.dirname(p), { recursive: true });
+  fs26.mkdirSync(path42.dirname(p), { recursive: true });
   atomicWriteDurable(p, `${JSON.stringify(history, null, 2)}
 `);
   return p;
@@ -19547,7 +20709,7 @@ function writeHistory(storage, history) {
 function recordEvolveDelta(key, plan2, opts = {}) {
   const storage = storageFor(opts);
   const cwd = opts.cwd ?? storage.activeRoot;
-  assertNotRuntimeTree(path39.dirname(path39.resolve(plan2.delta.path)), opts.pluginRoot ?? cwd, cwd);
+  assertNotRuntimeTree(path42.dirname(path42.resolve(plan2.delta.path)), opts.pluginRoot ?? cwd, cwd);
   const now = (opts.now ?? (() => /* @__PURE__ */ new Date()))();
   const history = readCompactHistory(key, opts);
   const entry = {
@@ -19555,7 +20717,7 @@ function recordEvolveDelta(key, plan2, opts = {}) {
     at: now.toISOString(),
     run_id: opts.runId ?? "",
     target: plan2.delta.target,
-    path: path39.resolve(plan2.delta.path),
+    path: path42.resolve(plan2.delta.path),
     span: plan2.delta.span,
     anchor: plan2.anchor,
     inverse_span: plan2.before_span,
@@ -19614,7 +20776,7 @@ function restoreOne(entry, cwd, pluginRoot) {
     question
   });
   try {
-    assertNotRuntimeTree(path39.dirname(entry.path), pluginRoot, cwd);
+    assertNotRuntimeTree(path42.dirname(entry.path), pluginRoot, cwd);
   } catch (err) {
     return block(
       `refusing to restore into a runtime tree: ${err.message}`,
@@ -19623,7 +20785,7 @@ function restoreOne(entry, cwd, pluginRoot) {
   }
   let text;
   try {
-    text = fs25.readFileSync(entry.path, "utf8");
+    text = fs26.readFileSync(entry.path, "utf8");
   } catch {
     return block(
       "the file this entry describes is gone",
@@ -19748,8 +20910,8 @@ function allIndexesOf(text, needle) {
 }
 
 // src/domains/evolve/pipeline/evolve-apply.ts
-var fs26 = __toESM(require("node:fs"));
-var path40 = __toESM(require("node:path"));
+var fs27 = __toESM(require("node:fs"));
+var path43 = __toESM(require("node:path"));
 init_state();
 init_kernel();
 init_knowledge();
@@ -20698,11 +21860,11 @@ function screenDeltaContent(delta, ctx, storage) {
 function projectTargetRoot(storage, target) {
   switch (target) {
     case "skill":
-      return path40.resolve(storage.definition("skills"));
+      return path43.resolve(storage.definition("skills"));
     case "playbook":
-      return path40.resolve(storage.definition("playbooks"));
+      return path43.resolve(storage.definition("playbooks"));
     case "profile":
-      return path40.resolve(storage.definition("agents"));
+      return path43.resolve(storage.definition("agents"));
     case "glossary": {
       const scope = storage.project ?? storage.workspace;
       if (!scope) {
@@ -20711,7 +21873,7 @@ function projectTargetRoot(storage, target) {
           "scope"
         );
       }
-      return path40.resolve(scope.knowledge());
+      return path43.resolve(scope.knowledge());
     }
     default:
       throw new EvolveTargetRefusal(
@@ -20722,11 +21884,11 @@ function projectTargetRoot(storage, target) {
 }
 function assertProjectHome(storage, target, absTarget) {
   const root = projectTargetRoot(storage, target);
-  fs26.mkdirSync(root, { recursive: true });
-  const contained2 = checkContained(root, path40.resolve(absTarget), { policy: "resolve" });
+  fs27.mkdirSync(root, { recursive: true });
+  const contained2 = checkContained(root, path43.resolve(absTarget), { policy: "resolve" });
   if (contained2 === null || isRefused(contained2)) {
     throw new EvolveTargetRefusal(
-      `project RSI writes under this repo's own ${GUILD_DIR_NAME}/ only; '${path40.resolve(absTarget)}' is outside '${root}'${contained2 && isRefused(contained2) ? ` [${contained2.code}]` : ""} (DH-3/R32)`,
+      `project RSI writes under this repo's own ${GUILD_DIR_NAME}/ only; '${path43.resolve(absTarget)}' is outside '${root}'${contained2 && isRefused(contained2) ? ` [${contained2.code}]` : ""} (DH-3/R32)`,
       "scope"
     );
   }
@@ -20737,7 +21899,7 @@ function candidatePath(storage, delta, id3) {
 function pluginStorage(ctx, fallback) {
   if (ctx.plugin_storage) return ctx.plugin_storage;
   const root = ctx.pluginRoot;
-  if (!root || path40.resolve(root) === path40.resolve(fallback.activeRoot)) return fallback;
+  if (!root || path43.resolve(root) === path43.resolve(fallback.activeRoot)) return fallback;
   return createGuildStorage(root, { activeRoot: root, profile: "standalone" });
 }
 function writeCandidate(storage, delta, ctx, reason) {
@@ -20767,10 +21929,10 @@ function writeCandidate(storage, delta, ctx, reason) {
   for (let attempt = 0; attempt < 64; attempt++) {
     const suffix = attempt === 0 ? `${stamp}-${digest}` : `${stamp}-${digest}-${attempt}`;
     const p = candidatePath(storage, delta, suffix);
-    assertNotRuntimeTree(path40.dirname(p), ctx.pluginRoot ?? cwd, cwd);
-    fs26.mkdirSync(path40.dirname(p), { recursive: true });
+    assertNotRuntimeTree(path43.dirname(p), ctx.pluginRoot ?? cwd, cwd);
+    fs27.mkdirSync(path43.dirname(p), { recursive: true });
     try {
-      fs26.writeFileSync(p, body, { encoding: "utf8", flag: "wx" });
+      fs27.writeFileSync(p, body, { encoding: "utf8", flag: "wx" });
       return p;
     } catch (err) {
       if (err.code !== "EEXIST") throw err;
@@ -20798,8 +21960,8 @@ function applyEvolveDelta(delta, ctx = {}) {
   const storage = storageFor2(ctx);
   screenDeltaContent(delta, ctx, storage);
   const cwd = ctx.cwd ?? storage.activeRoot;
-  const abs = path40.resolve(cwd, delta.path);
-  const current = fs26.existsSync(abs) ? fs26.readFileSync(abs, "utf8") : "";
+  const abs = path43.resolve(cwd, delta.path);
+  const current = fs27.existsSync(abs) ? fs27.readFileSync(abs, "utf8") : "";
   const located = current === "" ? null : locatePlaybookSpan(current, delta.span);
   const d5 = classifyPermissionContent({
     span: delta.span,
@@ -20829,11 +21991,11 @@ function applyEvolveDelta(delta, ctx = {}) {
     );
   }
   assertProjectHome(storage, delta.target, abs);
-  assertNotRuntimeTree(path40.dirname(abs), ctx.pluginRoot ?? cwd, cwd);
-  if (delta.target === "profile" && !fs26.existsSync(abs)) {
+  assertNotRuntimeTree(path43.dirname(abs), ctx.pluginRoot ?? cwd, cwd);
+  if (delta.target === "profile" && !fs27.existsSync(abs)) {
     const gate = gateProfileCreation({
       workflow_class: null,
-      role: path40.basename(abs, path40.extname(abs)),
+      role: path43.basename(abs, path43.extname(abs)),
       writer: "evolve.apply"
     });
     if (!gate.ok) throw new EvolveTargetRefusal(gate.reason, "scope");
@@ -20845,7 +22007,7 @@ function applyEvolveDelta(delta, ctx = {}) {
       ctx,
       storage,
       "plugin",
-      `${fileClass.detail}; '${path40.basename(abs)}' is ${fileClass.reclassified_as} class whatever the token said, so it is human-only (KTD63)`
+      `${fileClass.detail}; '${path43.basename(abs)}' is ${fileClass.reclassified_as} class whatever the token said, so it is human-only (KTD63)`
     );
   }
   if (ctx.auto || delta.proposer === "curator") {
@@ -20860,16 +22022,16 @@ function applyEvolveDelta(delta, ctx = {}) {
     );
   }
   if (carriesSecret(plan2.next, storage)) {
-    refuseScreened(ctx, storage, "secret", `the scrub would change '${path40.basename(abs)}'; nothing was written`);
+    refuseScreened(ctx, storage, "secret", `the scrub would change '${path43.basename(abs)}'; nothing was written`);
   }
-  const history = recordEvolveDelta(ctx.historyKey ?? path40.basename(abs, path40.extname(abs)), plan2, {
+  const history = recordEvolveDelta(ctx.historyKey ?? path43.basename(abs, path43.extname(abs)), plan2, {
     cwd,
     storage,
     runId: ctx.runId,
     pluginRoot: ctx.pluginRoot,
     now: ctx.now
   });
-  guardRunWrite(abs, () => fs26.mkdirSync(path40.dirname(abs), { recursive: true }));
+  guardRunWrite(abs, () => fs27.mkdirSync(path43.dirname(abs), { recursive: true }));
   const writer = assertScrubbedWriter(ctx.writer ?? GLOSSARY_WRITER);
   const wrote = writer(abs, plan2.next, { runDir: runDir4, runId: ctx.runId ?? "" });
   if (!wrote.written) {
@@ -20982,94 +22144,9 @@ var FORBIDDEN_NODE_PREFIXES = Object.freeze([
 // src/domains/evolve/reflect/learning-backstop.ts
 init_state();
 
-// scripts/lib/state/ensure-storage-layout.ts
-var fs27 = __toESM(require("node:fs"));
-var path41 = __toESM(require("node:path"));
-init_guild_root();
-var CURRENT_LAYOUT_VERSION = 3;
-function markerPath(root) {
-  return path41.join(root, ".guild", "storage-layout.json");
-}
-function detect2(cwd = process.cwd()) {
-  const root = resolveGuildRoot(cwd);
-  const marker = markerPath(root);
-  if (!fs27.existsSync(path41.join(root, ".guild"))) {
-    return { state: "absent", version: null, root, marker };
-  }
-  let version = null;
-  try {
-    const parsed = JSON.parse(fs27.readFileSync(marker, "utf8"));
-    if (typeof parsed.storage_layout_version === "number") version = parsed.storage_layout_version;
-  } catch {
-    version = null;
-  }
-  if (version === null) return { state: "unmarked", version, root, marker };
-  if (version === CURRENT_LAYOUT_VERSION) return { state: "current", version, root, marker };
-  return { state: version > CURRENT_LAYOUT_VERSION ? "future" : "stale", version, root, marker };
-}
-var upgradeChunk = null;
-function upgradeChain() {
-  if (upgradeChunk === null) {
-    const candidates = [
-      path41.join(__dirname, "upgrade-chain.js"),
-      path41.join(__dirname, "lib", "state", "upgrade-chain"),
-      path41.join(__dirname, "upgrade-chain")
-    ];
-    const spec = candidates.find((c) => fs27.existsSync(c) || fs27.existsSync(`${c}.ts`)) ?? candidates[2];
-    upgradeChunk = require(spec);
-  }
-  return upgradeChunk;
-}
-function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
-  const status = detect2(cwd);
-  if (status.state === "current" && opts.recheck !== true) return status;
-  if (status.state === "future") {
-    throw new Error(
-      `guild: .guild/ is layout ${status.version}, this build understands ${CURRENT_LAYOUT_VERSION}. Upgrade Guild; a newer layout is never down-migrated (${status.marker}). Every member of a team must run a plugin that understands layout ${status.version} before it is committed.`
-    );
-  }
-  if (status.state === "absent" || opts.detectOnly === true) return status;
-  const chain = upgradeChain();
-  const result2 = chain.runLayoutUpgrade({
-    root: status.root,
-    fromVersion: status.version,
-    toVersion: CURRENT_LAYOUT_VERSION,
-    dryRun: opts.dryRun === true,
-    fresh: opts.recheck === true,
-    confirmed: opts.confirm ?? []
-  });
-  const after = detect2(cwd);
-  return { ...after, upgrade: result2 };
-}
-function isProcessEntry() {
-  const entry = process.argv[1];
-  if (typeof entry !== "string" || entry === "") return false;
-  return /(^|[\\/])ensure-storage-layout(\.[cm]?[jt]s)?$/.test(entry);
-}
-if (isProcessEntry()) {
-  const cwdArg = process.argv.find((a) => a.startsWith("--cwd="));
-  const cwd = cwdArg ? cwdArg.slice("--cwd=".length) : process.cwd();
-  try {
-    const status = ensureStorageLayout(cwd, {
-      dryRun: process.argv.includes("--dry-run"),
-      detectOnly: process.argv.includes("--detect-only")
-    });
-    if (process.argv.includes("--print")) {
-      process.stdout.write(JSON.stringify(status) + "\n");
-    } else if (status.upgrade && status.upgrade.state !== "committed") {
-      process.stderr.write(`${status.upgrade.report}
-`);
-    }
-    process.exit(0);
-  } catch (e) {
-    process.stderr.write(`${e.message}
-`);
-    process.exit(1);
-  }
-}
-
 // src/runtime/cli/rollback-walker.ts
-function parseArgs(argv) {
+init_state();
+function parseArgs2(argv) {
   let skill = null;
   let steps = null;
   let apply = false;
@@ -21117,12 +22194,12 @@ function formatProposedRollback(skill, entries, steps) {
 }
 function main() {
   ensureStorageLayout(process.cwd(), { detectOnly: true });
-  const { skill, steps, apply, cwd: cwdArg } = parseArgs(process.argv.slice(2));
+  const { skill, steps, apply, cwd: cwdArg } = parseArgs2(process.argv.slice(2));
   if (!skill) {
     process.stderr.write("[rollback-walker] ERROR: --skill <slug> is required\n");
     process.exit(1);
   }
-  const cwd = path42.resolve(cwdArg);
+  const cwd = path44.resolve(cwdArg);
   let history;
   try {
     history = readCompactHistory(skill, { cwd });

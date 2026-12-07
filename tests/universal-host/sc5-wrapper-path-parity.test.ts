@@ -29,7 +29,7 @@ import {
 } from "../../src/domains/config/index";
 import { CONTRACT_VALIDATORS } from "../../src/domains/review";
 import { normalizeJson } from "../../src/domains/distribution";
-import { normalizeResult } from "../../scripts/lib/result-normalizer";
+import { normalizeResult } from "../../src/domains/review/index";
 import {
   planWrapperInvocation,
   renderLauncherScript,

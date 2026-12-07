@@ -29,12 +29,12 @@
  */
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { resolveRunIdForTrace } from "../src/runtime/hooks/run-trace.js";
 import { authorizeHookWrite, formatBindingRejected } from "../src/runtime/hooks/hook-binding.js";
 import { runLearningBackstop } from "../src/domains/evolve/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 
 interface HookPayload {
   session_id?: string;

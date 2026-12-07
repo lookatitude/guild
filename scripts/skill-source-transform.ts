@@ -12,7 +12,7 @@ import {
   renderSkillToStaging,
   type SkillSrcRegistryV1,
 } from "../src/domains/distribution";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export function main(): number {
   ensureStorageLayout(process.cwd(), { detectOnly: true });

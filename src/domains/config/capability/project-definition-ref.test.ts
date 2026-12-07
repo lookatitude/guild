@@ -1,5 +1,5 @@
 /**
- * src/domains/dispatch/backends/project-definition-ref.test.ts
+ * src/domains/config/capability/project-definition-ref.test.ts
  *
  * Conformance for `guild.project_definition_ref.v1` (decision cap-loc-D05,
  * spec S2). Assertion ids map to the wave-5 conformance matrix §S2.

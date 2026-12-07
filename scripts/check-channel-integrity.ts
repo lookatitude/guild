@@ -64,7 +64,7 @@
 
 import { execFileSync } from "node:child_process";
 
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export const MANIFEST_PATH = ".claude-plugin/plugin.json";
 export const MARKETPLACE_PATH = ".claude-plugin/marketplace.json";

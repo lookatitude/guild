@@ -1,4 +1,5 @@
 import * as crypto from "node:crypto";
+import { processEnv } from "../../state";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
@@ -6,13 +7,17 @@ import {
   resolveCurrentDefinitionRef,
   verifyAgainstTip,
   type AdoptionManifestV1,
-} from "../../dispatch/index";
-import { PROJECT_DEFINITION_REF_SCHEMA, validateProjectDefinitionRefV1, type ProjectDefinitionRefV1 } from "../../config/index";
-import { parseFrontmatter, processEnv } from "../../state";
-import { inlineSpecialistIdentity } from "./inline-specialist-identity";
+} from "../../config/index";
+import {
+  PROJECT_DEFINITION_REF_SCHEMA,
+  validateProjectDefinitionRefV1,
+  type ProjectDefinitionRefV1,
+} from "../../config/index";
+import { parseFrontmatter } from "../../state/index";
+import { inlineSpecialistIdentity } from "../../dispatch/index";
 import { resolvePluginRoot } from "../../kernel";
-import { resolveDefinitionArtifact } from "../../../../scripts/lib/definition-artifact-resolver";
-import { resolveWorkspaceProjectRoot } from "../../../../scripts/lib/workspace-project-root";
+import { resolveDefinitionArtifact } from "../../state/index";
+import { resolveWorkspaceProjectRoot } from "../../state/index";
 import { scanReceiptJournal } from "../../telemetry";
 import {
   adoptionCommitmentJournalRelpath,

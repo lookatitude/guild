@@ -47,7 +47,7 @@ import { collectCompatibilityUsageWindow, writeFrozenCompatibilityCatalog } from
 import { createMigrationObservation, sealMigrationObservationRun, verifySubstantiveMigrationObservation, writeMigrationObservation } from "../src/domains/distribution";
 import { advanceMigrationWindow, inspectMigrationWindow, legacyRemovalEligibility, recordMigrationRelease, restartMigrationWindow, startMigrationWindow } from "../src/domains/distribution";
 import { ownPluginRoot } from "../src/domains/kernel";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 const USAGE = `
 capability-adopt — project capability adoption migration (D6)

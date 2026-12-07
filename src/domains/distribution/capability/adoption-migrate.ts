@@ -65,7 +65,7 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { ADOPTION_MANIFEST_SCHEMA, validateAdoptionManifestV1, type AdoptionEntry, type AdoptionManifestV1 } from "../../dispatch/index";
+import { ADOPTION_MANIFEST_SCHEMA, validateAdoptionManifestV1, type AdoptionEntry, type AdoptionManifestV1 } from "../../config/index";
 
 import { parseFrontmatter } from "../../state";
 import { AUGMENTING_AGENT_IDS } from "../../teams";

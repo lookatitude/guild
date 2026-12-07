@@ -10,7 +10,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { closedRunWriteTarget } from "../lib/security/closed-run-guard";
+import { closedRunWriteTarget } from "../../src/domains/security/index";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..");
 const LAUNCHER = path.join(PLUGIN_ROOT, "hooks", "guild-hook.sh");

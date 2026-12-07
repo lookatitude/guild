@@ -8,7 +8,7 @@
  * run's `logs/v1.4-events.jsonl` held only `tool_call` + one `SubagentStop`
  * line, so `trace-summarize` reported `specialists_dispatched: [(none)]` and
  * `guild:reflect` saw a solo run. The #58/#66 attribution work
- * (hooks/lib/dispatch-attribution.ts → trace-v2.ts `attribution_specialist`)
+ * (src/domains/dispatch/communication/dispatch-attribution.ts → trace-v2.ts `attribution_specialist`)
  * covers only the in-session `Agent`-tool path; a pane launched as its own
  * interactive session writes into ITS OWN session, never the parent's trace.
  *

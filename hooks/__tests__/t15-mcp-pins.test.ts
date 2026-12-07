@@ -17,7 +17,7 @@ import {
   GUILD_MCP_SERVER_IDS,
   shippedPinFor,
   type ShippedMcpPins,
-} from "../lib/security/mcp-hash-pin";
+} from "../../src/domains/security/index";
 import { spawnSync } from "child_process";
 import * as crypto from "crypto";
 import * as fs from "fs";

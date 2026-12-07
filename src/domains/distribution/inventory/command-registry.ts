@@ -56,7 +56,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { canonicalizeRealPath, isWithin } from "../../kernel/index";
-import { splitFrontmatter, parseYaml } from "../../state";
+import { splitFrontmatter, parseYaml } from "../../state/index";
 
 // ---------------------------------------------------------------------------
 // Schema constants + result shape

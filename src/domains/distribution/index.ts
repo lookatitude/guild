@@ -10,13 +10,23 @@ export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
 export * as InventorySchema from "./inventory/inventory-schema";
 export * as SurfaceManifestApi from "./inventory/surface-manifest";
 export {
+  ADOPTION_CONFLICTS,
   ADOPTION_DISPOSITIONS,
+  ADOPTION_MANIFEST_RELPATH,
+  ADOPTION_PROVENANCE_KEY,
+  ADOPTION_REPORT_SCHEMA,
+  REFERENCE_SITES,
+  adoptionCommitmentJournalRelpath,
   applyAdoptionPlan,
   buildAdoptionReport,
   commitAdoptionManifest,
   readAdoptionManifest,
   rollbackAdoption,
 } from "./capability/adoption-migrate";
+export {
+  definitionRefForDispatch,
+  readCommittedAdoptionManifest,
+} from "./capability/definition-ref-for-dispatch";
 export {
   collectCompatibilityUsageWindow,
   writeFrozenCompatibilityCatalog,
@@ -229,3 +239,11 @@ export {
   type Mh07OwnerPacket,
   type Mh07ScannerPort,
 } from "./conformance/module-boundary-conformance-evaluator";
+// Installer host expectations read by the installer verifier and host-membership checks.
+export {
+  DOCUMENTED_HOSTS,
+  INSTALLER_HOST_EXPECTATIONS,
+  SLICE3_HOSTS,
+  type InstallerHost,
+  type InstallerHostExpectation,
+} from "./package/installer-expectations";

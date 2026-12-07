@@ -4,7 +4,7 @@
  * Issue #93 — the GUARD half of promoting strict unmarked-lane blocking to a
  * first-class config key.
  *
- * Red-first proof of the gap: `hooks/lib/backend-degradation.ts` engaged strict
+ * Red-first proof of the gap: `src/domains/dispatch/backends/backend-degradation.ts` engaged strict
  * mode from `GUILD_BLOCK_UNMARKED_LANES` and NOTHING ELSE. An operator who set
  * the registered key `defaults.dispatch.block_unmarked_lanes: true` in
  * `.guild/settings.json` got a `config show --sources` line saying strict mode
@@ -38,7 +38,7 @@ import {
   isBlockUnmarkedEngaged,
   readSnapshotBlockUnmarkedLanes,
   resolveBlockUnmarkedLanes,
-} from "../backend-degradation";
+} from "../../../src/domains/dispatch/index";
 
 const RUN = "run-20260806-000000-x";
 const DIRS: string[] = [];

@@ -81,7 +81,7 @@ import {
 import { checkSubset, type PackageReferences } from "../src/domains/distribution";
 import { adapterLockFamilies, checkPackageAgainstMap } from "../src/adapters";
 import { renderLauncherScript } from "../src/domains/dispatch/index";
-import { readScalarField, splitFrontmatter } from "./lib/frontmatter";
+import { readScalarField, splitFrontmatter } from "../src/domains/state/index";
 import {
   buildModuleResourcePlan,
   type ModuleResourcePlan,
@@ -94,7 +94,7 @@ import {
   writeNativeClaudePackageIdentity,
   writeReleasePackageIdentitySet,
 } from "../src/domains/distribution";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // IO helpers

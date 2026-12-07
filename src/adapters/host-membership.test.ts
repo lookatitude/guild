@@ -7,7 +7,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { HOST_IDS, HOST_REGISTRY_ROWS } from "../domains/config";
-import { DOCUMENTED_HOSTS, INSTALLER_HOST_EXPECTATIONS, SLICE3_HOSTS } from "../../scripts/package/verify-installer";
+import { DOCUMENTED_HOSTS, INSTALLER_HOST_EXPECTATIONS, SLICE3_HOSTS } from "../domains/distribution";
 import { INSTALLER_HOSTS, INSTALLER_HOST_IDS, REFUSED_SURFACES } from "../runtime/installer/hosts";
 import { ADAPTER_LOCK, ADAPTER_MAPS } from "./maps";
 

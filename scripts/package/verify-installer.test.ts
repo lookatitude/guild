@@ -5,8 +5,8 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 
 import { PLUGIN_ROOT } from "../../src/domains/distribution";
+import { INSTALLER_HOST_EXPECTATIONS } from "../../src/domains/distribution";
 import {
-  INSTALLER_HOST_EXPECTATIONS,
   verifyInstallerFixtureExecutions,
   verifyInstallerLiveIsolatedExecutions,
   verifyInstallerDryRunOutput,

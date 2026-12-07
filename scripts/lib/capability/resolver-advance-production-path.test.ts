@@ -43,7 +43,7 @@ import {
   RESOLVER_ADVANCE_TARGET,
   applyResolverModeAdvanceOnApproval,
   defaultReconcileIO,
-} from "../config-reconcile";
+} from "../../../src/domains/config/index";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../../..");
 const AT = "2026-08-17T09:00:00Z";
@@ -244,7 +244,7 @@ describe("FIC45-A4-B1 — D04 resolver-mode advance fires on the production appr
     // Stub the single advance entrypoint, then load a fresh adoption-migrate
     // against it. mock.module patches the module in place, so the real exports
     // are restored in the finally.
-    const reconcilePath = "../config-reconcile";
+    const reconcilePath = "../../../src/domains/config/index";
     const actualReconcile = { ...(require(reconcilePath) as Record<string, unknown>) };
     mock.module(reconcilePath, () => ({
       ...actualReconcile,

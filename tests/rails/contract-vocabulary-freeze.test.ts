@@ -43,13 +43,17 @@
  */
 
 import { describe, it, expect } from "bun:test";
-import { DEFINITION_KINDS, REF_VERIFICATION_FAILURES, validateProjectDefinitionRefV1 } from "../../src/domains/config/index";
+import {
+  DEFINITION_KINDS,
+  REF_VERIFICATION_FAILURES,
+  validateProjectDefinitionRefV1,
+} from "../../src/domains/config/index";
 import {
   ADOPTION_REASONS,
   ADOPTION_RESOLUTIONS,
   LEGACY_HOMES,
   validateLegacyLocator,
-} from "../../src/domains/dispatch/index";
+} from "../../src/domains/config/index";
 import { EXECUTION_DISPATCH_MODES, EXECUTION_OPERATIONS, EXECUTION_OUTCOME_STATUSES, EXECUTION_REASON_CODES, EXECUTION_TRANSPORT_IDS, TEAM_DISPATCH_SCOPES, isExecutionOperation, isExecutionReasonCode } from "../../src/domains/dispatch";
 import { INJECTION_SUPPORT, REQUIRED_HOOK_EVENTS } from "../../src/domains/config/index";
 

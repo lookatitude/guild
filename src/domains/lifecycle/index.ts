@@ -327,7 +327,7 @@ export { PHASE_BINDING_PREFIX, QA_POLICY_SCHEMA_VERSION, composePhase, loadPhase
 // U-TIER (T08 rework-r2): the per-run stable lock. Exported so the dispatch
 // instance cap can make "count the run's slots" and "claim one" a single atomic
 // step rather than an observation followed by a hopeful write.
-export { LOCK_HOLDER_SCHEMA, StableLockTimeoutError, type WithStableLockOpts, breakFilePath, clearReportedLock, clearStaleExclusionSentinel, exclusionSentinelPath, initStableLockfile, inspectExclusion, stableLockPath, withStableLock, withStableLockAsync } from "../state";
+export { LOCK_HOLDER_SCHEMA, type WithStableLockOpts, breakFilePath, clearReportedLock, clearStaleExclusionSentinel, exclusionSentinelPath, initStableLockfile, inspectExclusion, stableLockPath, withStableLock, withStableLockAsync } from "../state";
 // Authority channel: session state, session tokens, and the run-write helper.
 // Only the names used outside the domain are published here.
 export {

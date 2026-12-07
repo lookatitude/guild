@@ -11,7 +11,7 @@ import {
   validateFeatureGateRegistry,
   writeFeatureGateRegistry,
   type CapabilityFeatureGateRegistryV1,
-} from "../../../../scripts/lib/capability/strangler-control";
+} from "../../config/index";
 import {
   loadAttestedMigrationBoundary,
   loadMigrationBoundary,

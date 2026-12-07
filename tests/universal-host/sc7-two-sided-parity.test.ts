@@ -28,7 +28,7 @@ import {
   type DiscoveredSurfaces,
   type PackageReferences,
 } from "../../src/domains/distribution";
-import { readScalarField } from "../../scripts/lib/frontmatter";
+import { readScalarField } from "../../src/domains/state/index";
 import type { InventoryCategory } from "../../src/domains/distribution";
 import { realDiscovery, realInventory, PLUGIN_ROOT } from "./_helpers";
 import * as fs from "node:fs";

@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect } from "bun:test";
-import { resolveDispatchAttribution } from "../dispatch-attribution";
+import { resolveDispatchAttribution } from "../../../src/domains/dispatch/index";
 import {
   buildAllowMessage,
   buildDenyMessage,
@@ -25,7 +25,7 @@ import {
   PRODUCER_MARKER_ENV,
   resolveBackendDegradation,
   TEAM_AGENT_MODE,
-} from "../backend-degradation";
+} from "../../../src/domains/dispatch/index";
 
 const RUN_ID = "run-x";
 

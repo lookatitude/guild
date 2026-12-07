@@ -54,7 +54,7 @@ function makeActiveRunFixture(): { dir: string; runId: string; marker: string } 
   fs.mkdirSync(path.join(dir, "src"), { recursive: true });
   fs.writeFileSync(path.join(dir, "src", "touched.ts"), "export const a = 1;\n");
   fs.mkdirSync(path.join(dir, ".guild", "runs", runId, "logs"), { recursive: true });
-  const { CURRENT_LAYOUT_VERSION } = require(path.join(REPO, "scripts", "lib", "state", "ensure-storage-layout")) as {
+  const { CURRENT_LAYOUT_VERSION } = require(path.join(REPO, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
     CURRENT_LAYOUT_VERSION: number;
   };
   fs.writeFileSync(

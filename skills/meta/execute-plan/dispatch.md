@@ -13,7 +13,7 @@ Guild supports three execution backends. The choice is **resolved by the `agent_
 | **In-process / Independent agents** | `agent` — D5 rung 3. | **Fail-closed for scoped lanes:** the host contract does not yet prove child-env carriage, so the launcher refuses instead of emitting a production dispatch plan. Unscoped unknown/project roles retain the legacy path; scoped dry runs are explicitly non-dispatchable previews. |
 | **Subagents via Agent tool** | `subagent` — D5 fallback. | **Fail-closed for scoped lanes** for the same reason. Shipping a verified child-env-carriage capability is a follow-up prerequisite to re-enable this rung for canonical roles. |
 
-**Refuse-don't-fallback is ENFORCED at runtime (#56).** The rule below is no longer prose the orchestrator self-enforces. A **PreToolUse backend-degradation detector** (`hooks/pre-tool-use.ts` → `evaluateBackendDegradation`, `hooks/lib/backend-degradation.ts`) inspects every Guild specialist-lane dispatch issued through the in-session `Agent` tool and compares it against the run's resolved-settings snapshot. It mirrors the two authorities that between them decide the team substrate: the cmux rung is the **skill-driven** path above (`CMUX_WORKSPACE_ID`, checked first — it bypasses the launcher entirely), and the tmux rungs come from `src/runtime/cli/agent-team-launcher.ts resolveBackend`, which has no cmux handling and resolves `auto` via `$TMUX` **before** the `tmux -V` probe while gating an explicit `team` pin on the probe alone.
+**Refuse-don't-fallback is ENFORCED at runtime (#56).** The rule below is no longer prose the orchestrator self-enforces. A **PreToolUse backend-degradation detector** (`hooks/pre-tool-use.ts` → `evaluateBackendDegradation`, `src/domains/dispatch/backends/backend-degradation.ts`) inspects every Guild specialist-lane dispatch issued through the in-session `Agent` tool and compares it against the run's resolved-settings snapshot. It mirrors the two authorities that between them decide the team substrate: the cmux rung is the **skill-driven** path above (`CMUX_WORKSPACE_ID`, checked first — it bypasses the launcher entirely), and the tmux rungs come from `src/runtime/cli/agent-team-launcher.ts resolveBackend`, which has no cmux handling and resolves `auto` via `$TMUX` **before** the `tmux -V` probe while gating an explicit `team` pin on the probe alone.
 
 | Snapshot `agent_mode` | Team substrate | Outcome |
 |---|---|---|
@@ -37,7 +37,7 @@ Two hard constraints:
   - **Shipped agent** (`definition_source: shipped` — `agents/<name>.md`): the host registered the definition at session start — dispatch by name. The self-build dev team is no longer in this class; it is project-local under `.guild/agents/` and follows the ref-carriage path below.
   - **Project specialist** (`definition_source: project` — `.guild/agents/<name>.md`, minted from a shipped template by team-compose or created via guild:create-specialist): the host has NO registered agent under this name — `subagent_type: <name>` cannot resolve, in any session. The backend dispatches it as the host-generic subagent type **with the definition carried in the lane prompt** (`composeInProcessDispatch` sets `definitionPath` + env `GUILD_AGENT_DEFINITION`; `buildPrompt` embeds the definition-adoption + project-skill-loading instruction) at the specialist's own tier. This is the correct first-class path — do NOT "fix" it back to a bare name, and do NOT strip the definition instruction (a generic dispatch **without** the definition is the defect).
     - **The definition carriers are UNCONDITIONAL and ENFORCED (#58).** For a project specialist, `GUILD_AGENT_DEFINITION` + the definition-adoption prompt prefix are set on **every** dispatch — `composeInProcessDispatch` keys them on `definition_source === "project"` alone and **throws** if the lane has no `definition` path (fail-closed: it will not emit a persona-stripped generic descriptor). On the host side, a **PreToolUse dispatch-integrity guard** (`hooks/pre-tool-use.ts` → `dispatchIntegrityGate`) **denies** any `Agent` dispatch that, inside an active Guild run, claims a specialist persona (adoption prompt, or `GUILD_SPECIALIST`+`GUILD_TASK_ID`) yet is `subagent_type: "general-purpose"` **without** a matching `GUILD_AGENT_DEFINITION`. So the intended dispatch and a persona-stripped one are no longer byte-identical — the defective call is now blocked with a loud message, never silently run. The guard is scoped tightly: it never touches a non-Guild `Agent` call, a shipped agent dispatched by name, or a legitimately-generic learn/fan-out lane (no adoption signature).
-    - **Attribution on the dispatch trace (#58).** The `Agent` dispatch's `tool_call` event carries `attribution_specialist` (the resolved role, from the dispatch's own `GUILD_SPECIALIST` / `GUILD_AGENT_DEFINITION` / adoption prompt — `hooks/lib/dispatch-attribution.ts`). A post-hoc audit can therefore tell a real `devops` lane from a bare generic agent even though both dispatch as `general-purpose`.
+    - **Attribution on the dispatch trace (#58).** The `Agent` dispatch's `tool_call` event carries `attribution_specialist` (the resolved role, from the dispatch's own `GUILD_SPECIALIST` / `GUILD_AGENT_DEFINITION` / adoption prompt — `src/domains/dispatch/communication/dispatch-attribution.ts`). A post-hoc audit can therefore tell a real `devops` lane from a bare generic agent even though both dispatch as `general-purpose`.
 
 ### In-process dispatchPlan consumption
 
@@ -98,7 +98,7 @@ flag or prose assertion is not sufficient.
 
 ## Producer marker (line-1 + env)
 
-Every Guild-produced dispatch carries a **structured producer marker** in two halves — an unforgeable **env** carrier and its **prompt line-1** twin. The marker is what lets the PreToolUse guards and the run trace tell a real Guild lane from an arbitrary `Agent` call, and a producer-composed lane from a hand-rolled or persona-stripped one. Canonical constants: `src/domains/dispatch/backends/team-backend.ts` (`DISPATCH_PRODUCER_ENV` = `GUILD_DISPATCH_PRODUCER`, `DISPATCH_PRODUCER_TOKEN` = `guild.dispatch.v1`); the parser that reads it: `hooks/lib/dispatch-attribution.ts`.
+Every Guild-produced dispatch carries a **structured producer marker** in two halves — an unforgeable **env** carrier and its **prompt line-1** twin. The marker is what lets the PreToolUse guards and the run trace tell a real Guild lane from an arbitrary `Agent` call, and a producer-composed lane from a hand-rolled or persona-stripped one. Canonical constants: `src/domains/dispatch/backends/team-backend.ts` (`DISPATCH_PRODUCER_ENV` = `GUILD_DISPATCH_PRODUCER`, `DISPATCH_PRODUCER_TOKEN` = `guild.dispatch.v1`); the parser that reads it: `src/domains/dispatch/communication/dispatch-attribution.ts`.
 
 **Env half** — set on the dispatch's own `env` map (out of reach of quoted prose, so it is the only carrier a guard may BLOCK on):
 
@@ -122,7 +122,7 @@ Every Guild-produced dispatch carries a **structured producer marker** in two ha
 
 **`definition_source` and `definition` are TEAM fields, not lane fields.** The plan lane carries `owner`; join it to the team file's `specialists[]` by `name` and fail closed when there is no match, or when a `project` specialist carries no `definition` — the same fail-closed rule `composeInProcessDispatch` enforces in code by throwing. Never synthesize `.guild/agents/<owner>.md` as a substitute for the authoritative path.
 
-The producer-marker line is parsed **whole or not at all**: a malformed token, a value that is not `guild.dispatch.v<N>`, an out-of-bound role, or a duplicate `role=` rejects the entire line rather than yielding a partial guess. The VERSION is forward-compatible — `^guild\.dispatch\.v\d+$` in both `hooks/lib/dispatch-attribution.ts` and `hooks/lib/backend-degradation.ts`, so a future `v2` parses — but producers emit `v1` until the schema actually changes. So emit it verbatim — single spaces, no trailing punctuation, no wrapping backticks, no second `role=`.
+The producer-marker line is parsed **whole or not at all**: a malformed token, a value that is not `guild.dispatch.v<N>`, an out-of-bound role, or a duplicate `role=` rejects the entire line rather than yielding a partial guess. The VERSION is forward-compatible — `^guild\.dispatch\.v\d+$` in both `src/domains/dispatch/communication/dispatch-attribution.ts` and `src/domains/dispatch/backends/backend-degradation.ts`, so a future `v2` parses — but producers emit `v1` until the schema actually changes. So emit it verbatim — single spaces, no trailing punctuation, no wrapping backticks, no second `role=`.
 
 **Who stamps it, per class:**
 
@@ -150,7 +150,7 @@ The lane's resolved tier (`guild:execute-plan §"Tier resolution"`; ADR §2) map
 
 **Precedence at dispatch** (normative, ADR §2/§10): `--model-tier=` (pins every lane in the run) > per-lane plan `tier:` pin > `settings.json` `models.tiers`/`models.thresholds` > built-in default. Scoring is deterministic, so a dispatch trace is reproducible; the score + resolved tier + model are printed and recorded in the run record.
 
-**The `model` param is ENFORCED at runtime (#60).** The "REQUIRED on every dispatch, defaults cheap, powerful must be justified" rule above is no longer prose the orchestrator self-enforces — it drifted silently after the first `/compact` in the forensic run, where an `opus` orchestrator dropped the `model` key from all 48 post-compaction dispatches and every cheap/mid lane silently inherited `opus`. A **PreToolUse tier guard** (`hooks/pre-tool-use.ts` → `evaluateTierDispatch`, `hooks/lib/tier-dispatch.ts`) now inspects every Guild specialist-lane `Agent` dispatch inside an active, fresh run:
+**The `model` param is ENFORCED at runtime (#60).** The "REQUIRED on every dispatch, defaults cheap, powerful must be justified" rule above is no longer prose the orchestrator self-enforces — it drifted silently after the first `/compact` in the forensic run, where an `opus` orchestrator dropped the `model` key from all 48 post-compaction dispatches and every cheap/mid lane silently inherited `opus`. A **PreToolUse tier guard** (`hooks/pre-tool-use.ts` → `evaluateTierDispatch`, `src/domains/dispatch/backends/tier-dispatch.ts`) now inspects every Guild specialist-lane `Agent` dispatch inside an active, fresh run:
 
 | Dispatch | Lane evidence | Outcome |
 |---|---|---|
@@ -417,7 +417,7 @@ node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};;
 
 ## Capability-scope env injection
 
-Implements the dispatch-side of the v2 security policy (bound by pointer). The Wave-3 PreToolUse hook (`hooks/lib/security/enforce.ts`) reads `GUILD_CAPABILITY_SCOPE` and `GUILD_AUTONOMY_CONTRACT` from the spawned agent's environment to gate tool calls. This section specifies exactly how and when to populate them.
+Implements the dispatch-side of the v2 security policy (bound by pointer). The Wave-3 PreToolUse hook (`src/domains/security/policy/enforce.ts`) reads `GUILD_CAPABILITY_SCOPE` and `GUILD_AUTONOMY_CONTRACT` from the spawned agent's environment to gate tool calls. This section specifies exactly how and when to populate them.
 
 ### When to inject
 
@@ -434,7 +434,7 @@ env["GUILD_CAPABILITY_SCOPE"] = scopeResolution.env.GUILD_CAPABILITY_SCOPE
 - **Field absent on a canonical role** → the resolver materializes the role default and returns the env value. That makes the current direct `subagent` fallback refuse before `Agent()`; it may not reinterpret the omission as unscoped or write a race-prone pathname backstop.
 - **Field absent on an unknown/project role** → do not set the env var. This preserves the legacy additive behavior until the approved team record supplies an explicit scope.
 - **Field present, empty array** → set `GUILD_CAPABILITY_SCOPE=[]`. Enforcement engages with an empty allow-set — every tool call is out-of-scope (fail-closed). Only do this intentionally for a fully sandboxed read-only role; the default tables in `team-compose/SKILL.md §"Capability scope defaults"` are safe starting points.
-- **Value is a JSON string array** of Claude Code permission-rule strings (e.g. `["Read","Write","Edit","Bash"]`). Rule syntax reference: `hooks/lib/security/enforce.ts` (bound by pointer — not re-spelled here).
+- **Value is a JSON string array** of Claude Code permission-rule strings (e.g. `["Read","Write","Edit","Bash"]`). Rule syntax reference: `src/domains/security/policy/enforce.ts` (bound by pointer — not re-spelled here).
 
 ### `GUILD_AUTONOMY_CONTRACT`
 

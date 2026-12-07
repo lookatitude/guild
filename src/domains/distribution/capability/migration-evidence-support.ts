@@ -1,4 +1,5 @@
 // Helpers split out of migration-evidence.ts to keep each source file under 2000 lines.
+import { GUILD_DIR_NAME, processEnv } from "../../state";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
@@ -7,12 +8,36 @@ import * as path from "node:path";
 import { parseCompatibilityUsageV1 } from "../../config/index";
 import { checkContained, isRefused, writeContainedFile } from "../../kernel/index";
 import { loadYamlApi } from "../../kernel/index";
-import { acquireJournalAuthority, compareCheckpointToJournal, defaultJournalIo, readCheckpointState, scanReceiptJournal, type ReceiptRecordV1 } from "../../telemetry/index";
-import { validateProjectCapabilityProfileV1 } from "../../../../scripts/lib/core/contracts/project-capability-profile";
-import { baselineBinding, snapshotTreeHashes, type BoundBaseline } from "../../../../scripts/lib/capability/profile-emit";
-import { parseFrontmatter, parseYaml, processEnv, GUILD_DIR_NAME } from "../../state";
+import {
+  acquireJournalAuthority,
+  appendReceipt,
+  compareCheckpointToJournal,
+  defaultJournalIo,
+  makeReceiptInput,
+  readCheckpointState,
+  scanReceiptJournal,
+  type ReceiptAppendInput,
+  type ReceiptRecordV1,
+} from "../../telemetry/index";
+import { reconcileReceiptJournal } from "../../telemetry/index";
+import { validateProjectCapabilityProfileV1 } from "../../config/index";
+import {
+  baselineBinding,
+  snapshotTreeHashes,
+  type BoundBaseline,
+} from "../../config/index";
+import { parseFrontmatter, parseYaml } from "../../state/index";
 import { extractHandoffEnvelope, validateHandoffV2 } from "../../review";
-import { CAPABILITY_RUN_START_SNAPSHOT_SCHEMA, capabilityRunStartIdentityHash } from "../../lifecycle/index";
+import {
+  CAPABILITY_RUN_START_SNAPSHOT_SCHEMA,
+  capabilityRunStartIdentityHash,
+} from "../../lifecycle/index";
+import {
+  completePendingSubstantiveOperation,
+  readRunBindingRecord,
+  stagePendingSubstantiveOperation,
+  withRunBindingExclusion,
+} from "../../lifecycle/index";
 import { isCanonicalLaneReceipt } from "../../lifecycle/index";
 import { validateFrozenReceiptDocument } from "../../lifecycle";
 import { validateTaskAttemptV1 } from "../../kernel";

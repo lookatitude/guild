@@ -18,7 +18,7 @@ import { spawnSync } from "child_process";
 import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
-import { parseFrontmatter } from "../../scripts/lib/frontmatter";
+import { parseFrontmatter } from "../../src/domains/state/index";
 
 const SCRIPT = path.resolve(__dirname, "../../scripts/shadow-mode.ts");
 const FIXTURES = path.resolve(__dirname, "fixtures");

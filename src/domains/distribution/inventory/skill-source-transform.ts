@@ -63,7 +63,7 @@ import * as path from "node:path";
 
 import { canonicalizeRealPath, isWithin } from "../../kernel/index";
 
-import { splitFrontmatter } from "../../state";
+import { splitFrontmatter } from "../../state/index";
 
 // ---------------------------------------------------------------------------
 // Schema constants + result shape

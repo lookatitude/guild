@@ -78,11 +78,11 @@ import * as fs from "fs";
 import * as path from "path";
 import { summarizeRun } from "../scripts/trace-summarize.js";
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { authorizeHookWrite, formatBindingRejected } from "../src/runtime/hooks/hook-binding.js";
-import { detectSelfBuild } from "./lib/self-build.js";
+import { detectSelfBuild } from "../src/domains/state/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -344,7 +344,7 @@ function reflectionRecordsCodexSkip(content: string): boolean {
  * NOT record a skip (i.e. codex review ran) breaks the streak — that is the
  * honest meaning of "consecutive skips".
  *
- * `armed` is true only in self-build context (hooks/lib/self-build.ts's
+ * `armed` is true only in self-build context (src/domains/state/workspace/self-build.ts's
  * detectSelfBuild() finds the orientation marker at <root>/AGENTS.md or
  * <root>/plugin/AGENTS.md). Outside self-build the guard never fires.
  */
@@ -353,7 +353,7 @@ function evaluateCodexSkipGuard(guildRoot: string): {
   streak: number;
 } {
   try {
-    // Shared predicate (hooks/lib/self-build.ts) — checks <root>/AGENTS.md
+    // Shared predicate (src/domains/state/workspace/self-build.ts) — checks <root>/AGENTS.md
     // (plugin repo root) then <root>/plugin/AGENTS.md (umbrella root). The
     // banner moved off plugin/CLAUDE.md on 2026-06-21; this is the ONE place
     // that check lives now (bootstrap.sh mirrors the same marker in bash).

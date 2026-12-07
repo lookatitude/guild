@@ -16,7 +16,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { CLAUDE_TIER_FALLBACK, DEFAULTS, tierForModel } from "../../src/domains/config/index";
 import { tierForModel as rosterTierForModel } from "../../src/domains/teams";
-import { CLAUDE_TIER_FALLBACK as hookTierFallback } from "../../hooks/lib/tier-dispatch";
+import { CLAUDE_TIER_FALLBACK as hookTierFallback } from "../../src/domains/dispatch/index";
 
 const REPO = path.resolve(__dirname, "..", "..");
 const CANONICAL = "src/domains/config/models/tier-defaults.ts";

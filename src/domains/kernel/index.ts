@@ -231,3 +231,4 @@ export {
   validateAgentInstanceV1,
   validateTaskAttemptV1,
 } from "./ports/task-cell";
+export { type GuildHookEvent, emitClaudeHookEvent } from "./hooks/guild-hook-event";

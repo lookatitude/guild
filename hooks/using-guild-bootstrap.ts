@@ -51,13 +51,10 @@
 import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
-import { detect as detectLayout } from "../scripts/lib/state/ensure-storage-layout.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
+import { detectLayout } from "../src/domains/state/index.js";
 import { resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 import {
   PromptRejectedError,

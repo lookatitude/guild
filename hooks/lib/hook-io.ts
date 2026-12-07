@@ -126,3 +126,24 @@ export function runStandalone(hook: StandaloneHook): void {
     .then(() => hook.main())
     .catch((err: unknown) => hook.fatal(err));
 }
+
+/**
+ * Read all of stdin into a string. Resolves "" on stream error and never
+ * rejects — telemetry/security/trace hooks must never block tool execution on a
+ * read failure. Byte-identical to the per-hook readers it replaces.
+ */
+export async function readHookStdin(): Promise<string> {
+  // Inside the hook kernel the payload was read once, by the entry.
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    process.stdin.on("data", (c: Buffer) => chunks.push(c));
+    process.stdin.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      rememberStandalonePayload(raw);
+      resolve(raw);
+    });
+    process.stdin.on("error", () => resolve(""));
+  });
+}

@@ -1,0 +1,11 @@
+{
+  "domain": "knowledge",
+  "moves": [
+    { "from": "scripts/lib/ingest-similarity.ts", "to": "src/domains/knowledge/write/ingest-similarity.ts" },
+    { "from": "scripts/lib/ingest-similarity.test.ts", "to": "src/domains/knowledge/write/ingest-similarity.test.ts" },
+    { "from": "scripts/lib/kb-snapshot.ts", "to": "src/domains/knowledge/sources/graph/kb-snapshot.ts" },
+    { "from": "scripts/lib/kb-snapshot.test.ts", "to": "src/domains/knowledge/sources/graph/kb-snapshot.test.ts" },
+    { "from": "scripts/lib/result-normalizer.ts", "to": "src/domains/review/receipts/result-normalizer.ts" },
+    { "from": "scripts/lib/benchmark-guild-artifacts.ts", "to": "src/domains/state/storage/benchmark-guild-artifacts.ts" }
+  ]
+}

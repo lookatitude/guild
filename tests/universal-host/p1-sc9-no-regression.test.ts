@@ -33,14 +33,14 @@ import {
   mayReconcileWrite,
   reconcile,
   type ConfigFieldSpec,
-} from "../../scripts/lib/config-reconcile-contract";
+} from "../../src/domains/config/index";
 import {
   gateRequired,
   resolveBaselineGolden,
   HOST_MODES,
   GATE_TYPES,
   PHASES,
-} from "../../scripts/lib/permission-policy-schema";
+} from "../../src/domains/security/index";
 import { resolveRung } from "../../src/domains/config/index";
 import { deepEqualCanonical, canonicalJSON } from "../../src/domains/evolve";
 import {

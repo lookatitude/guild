@@ -23,9 +23,9 @@
 import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { readHookStdin } from "./lib/guild-hook-event.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
+import { readHookStdin } from "./lib/hook-io.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { ensureStorageLayout } from "../src/domains/state/index.js";
 import { main as lifecycleGate } from "./lifecycle-gate.js";
 import { resolvePluginRoot } from "../src/domains/kernel";
 

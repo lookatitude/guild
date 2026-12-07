@@ -35,7 +35,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 export interface CoverageResult {
   covered: string[];

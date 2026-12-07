@@ -26,7 +26,7 @@
  *          one more turn to see the advisory and decide what to do with it;
  *          nothing about the advisory forces WHAT it does next. All detection
  *          logic (open-lane count, hands-on-edit count, compaction boundary,
- *          fire-once/override gating) lives in `hooks/lib/lean-lead-guard.ts`
+ *          fire-once/override gating) lives in `src/runtime/hooks/lean-lead-guard.ts`
  *          — this file is stdin/stdout wiring only, mirroring
  *          `hooks/pre-compact.ts` / `hooks/session-reanchor.ts`.
  *
@@ -41,8 +41,8 @@
  */
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { evaluateLeanLeadGuard } from "./lib/lean-lead-guard.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { evaluateLeanLeadGuard } from "../src/runtime/hooks/lean-lead-guard.js";
 import { buildAdditionalContextEnvelope, resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 
 interface StopPayload {

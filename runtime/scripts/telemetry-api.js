@@ -3105,12 +3105,17 @@ __export(index_exports, {
   RECEIPT_DISPOSITIONS: () => RECEIPT_DISPOSITIONS,
   RECEIPT_EVENT_NAMES: () => RECEIPT_EVENT_NAMES,
   RECEIPT_OUTCOME_TYPES: () => RECEIPT_OUTCOME_TYPES,
+  REMOTE_ORPHAN_EVENT: () => REMOTE_ORPHAN_EVENT,
+  REMOTE_ORPHAN_SCHEMA: () => REMOTE_ORPHAN_SCHEMA,
+  REMOTE_ORPHAN_SINK_RELPATH: () => REMOTE_ORPHAN_SINK_RELPATH,
   ROTATION_THRESHOLD_BYTES: () => ROTATION_THRESHOLD_BYTES,
   RUN_ID_RE: () => RUN_ID_RE,
   TASK_CELL_LIFECYCLE_EVENTS: () => TASK_CELL_LIFECYCLE_EVENTS,
   TASK_CELL_LIFECYCLE_EVENT_SCHEMA: () => TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
   TASK_CELL_USAGE_SCHEMA: () => TASK_CELL_USAGE_SCHEMA,
   TOOL_CALL_TOOL_VALUES: () => TOOL_CALL_TOOL_VALUES,
+  TRACE_PAYLOAD_SCHEMA: () => TRACE_PAYLOAD_SCHEMA,
+  TRACE_V2_SIDECAR_MAX_BYTES: () => SIDECAR_MAX_BYTES2,
   acquireJournalAuthority: () => acquireJournalAuthority,
   acquireJournalLock: () => acquireJournalLock,
   analyzeReceiptRecords: () => analyzeReceiptRecords,
@@ -3135,6 +3140,8 @@ __export(index_exports, {
   consumeSidecarPre: () => consumeSidecarPre,
   decideRecommendation: () => decideRecommendation,
   defaultJournalIo: () => defaultJournalIo,
+  emitReadbackDegradation: () => emitReadbackDegradation,
+  emitRemoteOrphan: () => emitRemoteOrphan,
   emitTraceEvent: () => emitTraceEvent,
   evaluateReceiptJournalConformance: () => evaluateReceiptJournalConformance,
   filesystemEvidenceResolver: () => filesystemEvidenceResolver,
@@ -3148,12 +3155,14 @@ __export(index_exports, {
   isSafeRunId: () => isSafeRunId,
   isValidCheckpointShape: () => isValidCheckpointShape,
   isValidReceiptRecordShape: () => isValidReceiptRecordShape,
+  isWorkerInvocation: () => isWorkerInvocation,
   journalIdentityDrift: () => journalIdentityDrift,
   journalLockPath: () => journalLockPath,
   laneFallbackPath: () => laneFallbackPath,
   listArchives: () => listArchives,
   liveLogPath: () => liveLogPath2,
   loadOrAnalyzeRun: () => loadOrAnalyzeRun,
+  loadRunEvents: () => loadRunEvents,
   loadRunSinks: () => loadRunSinks,
   loadRunSinksThroughChain: () => loadRunSinksThroughChain,
   lockPath: () => lockPath,
@@ -3170,6 +3179,7 @@ __export(index_exports, {
   makeSecurityDecisionEvent: () => makeSecurityDecisionEvent,
   nextRotationIndex: () => nextRotationIndex,
   normalizeTokens: () => normalizeTokens,
+  payloadSidecarPath: () => payloadSidecarPath,
   pruneUndefined: () => pruneUndefined,
   readAllEvents: () => readAllEvents,
   readArchive: () => readArchive,
@@ -3183,6 +3193,7 @@ __export(index_exports, {
   repairTornTail: () => repairTornTail,
   resolveComparisonTarget: () => resolveComparisonTarget,
   resolveJournalIdentity: () => resolveJournalIdentity,
+  resolveLaneAttribution: () => resolveLaneAttribution,
   resolveTraceV2Fields: () => resolveTraceV2Fields,
   rotate: () => rotate,
   routeRecommendation: () => routeRecommendation,
@@ -3298,6 +3309,182 @@ var OWNED_INVENTORY_CATEGORIES = Object.freeze([
   "scripts"
 ]);
 
+// src/domains/kernel/collections/sealed-collections.ts
+function regExpWritesLastIndex(re) {
+  return re.global || re.sticky;
+}
+function freezeRegExpSafely(re) {
+  if (regExpWritesLastIndex(re)) return false;
+  Object.freeze(re);
+  return true;
+}
+var SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
+function refuseMutator(label, method) {
+  return () => {
+    throw new TypeError(
+      `${label} is a sealed collection: ${method}() would silently change a closed vocabulary`
+    );
+  };
+}
+function sealSet(values, label = "this Set") {
+  const inner = new Set(values);
+  const facade = {
+    [SEALED_BRAND]: "set",
+    // A data property, not a getter: `inner` is unreachable from outside these closures,
+    // so the size is constant for the life of the value.
+    size: inner.size,
+    has: (value) => inner.has(value),
+    keys: () => inner.keys(),
+    values: () => inner.values(),
+    entries: () => inner.entries(),
+    forEach: (callback, thisArg) => {
+      inner.forEach((value, value2) => callback.call(thisArg, value, value2, facade));
+    },
+    [Symbol.iterator]: () => inner[Symbol.iterator](),
+    add: refuseMutator(label, "add"),
+    delete: refuseMutator(label, "delete"),
+    clear: refuseMutator(label, "clear")
+  };
+  return Object.freeze(facade);
+}
+function sealMap(entries, label = "this Map") {
+  const inner = new Map(entries);
+  const facade = {
+    [SEALED_BRAND]: "map",
+    size: inner.size,
+    has: (key) => inner.has(key),
+    get: (key) => inner.get(key),
+    keys: () => inner.keys(),
+    values: () => inner.values(),
+    entries: () => inner.entries(),
+    forEach: (callback, thisArg) => {
+      inner.forEach((value, key) => callback.call(thisArg, value, key, facade));
+    },
+    [Symbol.iterator]: () => inner[Symbol.iterator](),
+    set: refuseMutator(label, "set"),
+    delete: refuseMutator(label, "delete"),
+    clear: refuseMutator(label, "clear")
+  };
+  return Object.freeze(facade);
+}
+function isSealedCollection(value) {
+  if (value === null || typeof value !== "object") return false;
+  if (value instanceof Set || value instanceof Map) return false;
+  const brand = value[SEALED_BRAND];
+  return (brand === "set" || brand === "map") && Object.isFrozen(value);
+}
+function sealedCollectionValues(value) {
+  if (!isSealedCollection(value)) return void 0;
+  return [...value];
+}
+function deepFreeze(value, options = {}) {
+  const policy = options.regexps ?? "safe";
+  const seen = /* @__PURE__ */ new WeakSet();
+  const walk = (node) => {
+    if (node === null || typeof node !== "object") return;
+    const obj = node;
+    if (seen.has(obj)) return;
+    seen.add(obj);
+    if (obj instanceof RegExp) {
+      if (policy === "freeze") Object.freeze(obj);
+      else if (policy === "safe") freezeRegExpSafely(obj);
+      return;
+    }
+    if (obj instanceof Date) {
+      return;
+    }
+    if (obj instanceof Set || obj instanceof Map) {
+      throw new TypeError(
+        "deepFreeze: refusing to 'freeze' a Set/Map \u2014 freeze does not close membership and the intrinsics reach past neutered own methods. Declare it with sealSet()/sealMap()."
+      );
+    }
+    const sealedValues = sealedCollectionValues(obj);
+    if (sealedValues !== void 0) {
+      for (const entry of sealedValues) walk(entry);
+      return;
+    }
+    Object.freeze(obj);
+    for (const key of Reflect.ownKeys(obj)) {
+      const descriptor = Object.getOwnPropertyDescriptor(obj, key);
+      if (!descriptor || !("value" in descriptor)) continue;
+      walk(descriptor.value);
+    }
+  };
+  walk(value);
+  return value;
+}
+function frozenList(items, options = {}) {
+  return deepFreeze(items.slice(), options);
+}
+
+// src/domains/kernel/module-registry/deep-import-allowlist.ts
+var LEARN_SOURCE_BASIS = ["knowledge/publish/source-basis"];
+var KTD29_DEEP_IMPORTS = sealMap(
+  [
+    // Tool-use hot paths read a write classifier and lane attribution; the full indexes would be evaluated per call.
+    ["hooks/pre-tool-use.ts", ["config/capability/context-manager-contract", "telemetry/capture/lane-attribution"]],
+    ["hooks/post-tool-use.ts", ["telemetry/capture/lane-attribution"]],
+    ["src/runtime/hooks/lean-lead-guard.ts", ["telemetry/capture/lane-attribution"]],
+    ["src/runtime/hooks/lifecycle-gate.ts", ["telemetry/capture/lane-attribution"]],
+    // The capability-profile CLI reads two config defaults; the config index adds ~100 KB.
+    ["scripts/capability-profile.ts", ["config/settings/config-defaults", "config/capability/candidate-surface", "config/capability/profile-emit", "config/capability/project-capability-profile", "state/storage/ensure-storage-layout"]],
+    // K01 (CW-13): avoids pulling recall/harvest into learn runtime bundles.
+    ["scripts/learn/k-stage-staleness.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+    ["scripts/learn/lib/ignore.ts", LEARN_SOURCE_BASIS],
+    ["scripts/learn/lib/paths.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+    ["scripts/learn/lib/resolve-calls-ts.ts", LEARN_SOURCE_BASIS],
+    ["scripts/learn/lib/tsconfig-chain.ts", LEARN_SOURCE_BASIS],
+    ["scripts/learn/scan.ts", [...LEARN_SOURCE_BASIS, "state/storage/ensure-storage-layout"]],
+    // K02 (CW-16): same bundle reason; staleness also reaches the freshness boundary.
+    ["scripts/learn/staleness.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary", "knowledge/publish/publication-boundary"]],
+    ["scripts/learn/lib/dependency-manifest.ts", LEARN_SOURCE_BASIS],
+    ["scripts/learn/lib/dependency-invalidation.test.ts", ["knowledge/publish/source-basis", "knowledge/publish/freshness-boundary"]],
+    ["scripts/learn/lib/source-basis.test.ts", ["knowledge/publish/source-basis", "knowledge/context/working-set"]],
+    // K03 (CW-20): same bundle reason; learn writers publish through the generation store.
+    // K04 (CW-25): same bundle reason; learn generations carry the decision refs.
+    ["scripts/learn/lib/publish.ts", ["state/storage/ensure-storage-layout", "knowledge/publish/publication", "knowledge/publish/source-basis", "knowledge/write/decision-propagation", "kernel/collections/sealed-collections"]],
+    ["scripts/learn/lib/publication-writers.test.ts", ["knowledge/publish/publication", "knowledge/write/decision-propagation"]],
+    // Hooks and launch-path CLIs that reached scripts/lib directly before the
+    // distribution move: the distribution barrel carries the release-conformance
+    // evaluators, which must stay out of these bundles.
+    ["hooks/update-check.ts", ["distribution/package/update-check"]],
+    ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+    ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check"]],
+    ["src/runtime/cli/agent-team-launcher.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+    ["src/runtime/cli/agent-team-launcher-support.ts", ["distribution/capability/compatibility-loader", "distribution/capability/inline-specialist-identity", "distribution/capability/migration-evidence"]],
+    ["src/runtime/cli/definition-ref-for-dispatch.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+    ["src/runtime/cli/task-cell-controller-cli.ts", ["distribution/capability/definition-ref-for-dispatch"]],
+    // The lazy evidence chunk exists to keep the migration-evidence chain out of the
+    // capability-profile bundle; the distribution barrel would pull it back in whole.
+    ["src/runtime/cli/capability-profile-evidence.ts", ["distribution/capability/migration-evidence"]],
+    // A04: only the packaged Stack entrypoints carry the v2 reader and its ~250KB contract
+    // JSON; the lifecycle barrel is whole-required by other bundles, so it must not export them.
+    // T04: the complete project read serves from the same packaged entry; telemetry's barrel stays
+    // free of it for the same reason.
+    // Author-plane v1→v2 migration tooling stays off the lifecycle barrel for the same reason.
+    ["src/runtime/cli/stack-migration.ts", ["lifecycle/stack/stack-migration"]],
+    ["src/runtime/cli/stack-migration.test.ts", ["lifecycle/stack/stack-migration"]],
+    ["src/runtime/cli/stack-operations.ts", ["lifecycle/stack/stack-contract-reader", "lifecycle/stack/stack-contract-validator", "lifecycle/stack/stack-contract-reader-validator", "telemetry/dashboard/project-read-v2", "telemetry/dashboard/metric-series-v2"]],
+    ["src/runtime/cli/stack-operations.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    // The stack validators carry ajv, which the lifecycle barrel must not pull into every bundle.
+    ["src/runtime/cli/stack-qualify-host.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e00/run-continuation.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e00/e00-stack-profile-boundary-ta.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e00/run-lineage.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e00/support/close-check-proc.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/stack/managed-node-process.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e2e/stack-p05.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/stack/stack-p05.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/e2e/stack-a08-foundation.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/stack/stack-managed.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    ["tests/stack/managed-claude-qualification.test.ts", ["lifecycle/stack/stack-contract-validator"]],
+    // T01: the AT19/AT20 test drives the R01 records (lifecycle-internal) into the
+    // trace capture, which stays off the telemetry index until activation.
+    ["src/domains/lifecycle/runs/controller/trace-capture.test.ts", ["telemetry/capture/trace-capture-v3"]]
+  ].map(([k, v]) => [k, frozenList(v)]),
+  "KTD29_DEEP_IMPORTS"
+);
+
 // src/domains/kernel/yaml/yaml-loader.ts
 var import_node_module = require("node:module");
 var path4 = __toESM(require("node:path"));
@@ -3357,94 +3544,6 @@ function loadYamlApi() {
   throw new Error(
     `Guild needs the js-yaml package and could not resolve it. Fix: npm install --prefix <plugin-root>/scripts (roots tried: ${tried.join(", ")})`
   );
-}
-
-// src/domains/kernel/collections/sealed-collections.ts
-function regExpWritesLastIndex(re) {
-  return re.global || re.sticky;
-}
-function freezeRegExpSafely(re) {
-  if (regExpWritesLastIndex(re)) return false;
-  Object.freeze(re);
-  return true;
-}
-var SEALED_BRAND = /* @__PURE__ */ Symbol.for("guild.sealed_collection.v1");
-function refuseMutator(label, method) {
-  return () => {
-    throw new TypeError(
-      `${label} is a sealed collection: ${method}() would silently change a closed vocabulary`
-    );
-  };
-}
-function sealSet(values, label = "this Set") {
-  const inner = new Set(values);
-  const facade = {
-    [SEALED_BRAND]: "set",
-    // A data property, not a getter: `inner` is unreachable from outside these closures,
-    // so the size is constant for the life of the value.
-    size: inner.size,
-    has: (value) => inner.has(value),
-    keys: () => inner.keys(),
-    values: () => inner.values(),
-    entries: () => inner.entries(),
-    forEach: (callback, thisArg) => {
-      inner.forEach((value, value2) => callback.call(thisArg, value, value2, facade));
-    },
-    [Symbol.iterator]: () => inner[Symbol.iterator](),
-    add: refuseMutator(label, "add"),
-    delete: refuseMutator(label, "delete"),
-    clear: refuseMutator(label, "clear")
-  };
-  return Object.freeze(facade);
-}
-function isSealedCollection(value) {
-  if (value === null || typeof value !== "object") return false;
-  if (value instanceof Set || value instanceof Map) return false;
-  const brand = value[SEALED_BRAND];
-  return (brand === "set" || brand === "map") && Object.isFrozen(value);
-}
-function sealedCollectionValues(value) {
-  if (!isSealedCollection(value)) return void 0;
-  return [...value];
-}
-function deepFreeze(value, options = {}) {
-  const policy = options.regexps ?? "safe";
-  const seen = /* @__PURE__ */ new WeakSet();
-  const walk = (node) => {
-    if (node === null || typeof node !== "object") return;
-    const obj = node;
-    if (seen.has(obj)) return;
-    seen.add(obj);
-    if (obj instanceof RegExp) {
-      if (policy === "freeze") Object.freeze(obj);
-      else if (policy === "safe") freezeRegExpSafely(obj);
-      return;
-    }
-    if (obj instanceof Date) {
-      return;
-    }
-    if (obj instanceof Set || obj instanceof Map) {
-      throw new TypeError(
-        "deepFreeze: refusing to 'freeze' a Set/Map \u2014 freeze does not close membership and the intrinsics reach past neutered own methods. Declare it with sealSet()/sealMap()."
-      );
-    }
-    const sealedValues = sealedCollectionValues(obj);
-    if (sealedValues !== void 0) {
-      for (const entry of sealedValues) walk(entry);
-      return;
-    }
-    Object.freeze(obj);
-    for (const key of Reflect.ownKeys(obj)) {
-      const descriptor = Object.getOwnPropertyDescriptor(obj, key);
-      if (!descriptor || !("value" in descriptor)) continue;
-      walk(descriptor.value);
-    }
-  };
-  walk(value);
-  return value;
-}
-function frozenList(items, options = {}) {
-  return deepFreeze(items.slice(), options);
 }
 
 // src/domains/kernel/containment/path-containment.ts
@@ -5727,11 +5826,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir2) {
-  const path28 = stableLockPath(runDir2);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path28), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path28)) return;
+  const path31 = stableLockPath(runDir2);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path31), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path31)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path28, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path31, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -5770,10 +5869,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path28) {
+function readLockHolder(path31) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path28, "utf8");
+    text = (0, import_node_fs.readFileSync)(path31, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -5788,11 +5887,11 @@ var REPORTED_LOCK_REASONS = Object.freeze([
   "stuck-breaker"
 ]);
 var StableLockTimeoutError = class extends Error {
-  constructor(path28, timeoutMs, reason, holder, clearCommand) {
+  constructor(path31, timeoutMs, reason, holder, clearCommand) {
     super(
-      `v1.4-lock: timed out waiting for ${path28} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+      `v1.4-lock: timed out waiting for ${path31} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
     );
-    this.path = path28;
+    this.path = path31;
     this.timeoutMs = timeoutMs;
     this.reason = reason;
     this.holder = holder;
@@ -5827,10 +5926,10 @@ var DEFAULT_BACKOFF_MS = [2, 5, 10, 25, 50, 100, 200];
 var DEFAULT_TIMEOUT_MS = 5e3;
 var ALIVE_CACHE_MS = 1e3;
 var LINK_UNSUPPORTED = /* @__PURE__ */ new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS", "EXDEV", "EMLINK"]);
-function createWithIdentity(path28, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path28), { recursive: true });
+function createWithIdentity(path31, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path31), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path28}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path31}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -5838,7 +5937,7 @@ function createWithIdentity(path28, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path28);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path31);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -5852,7 +5951,7 @@ function createWithIdentity(path28, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path28, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path31, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -5864,11 +5963,11 @@ function createWithIdentity(path28, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path28, token) {
-  const read = readLockHolder(path28);
+function removeIfToken(path31, token) {
+  const read = readLockHolder(path31);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path28);
+    (0, import_node_fs.unlinkSync)(path31);
     return true;
   } catch {
     return false;
@@ -5901,8 +6000,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path28, dead, state) {
-  const breakPath = breakFilePath(path28);
+function breakDeadHolder(path31, dead, state) {
+  const breakPath = breakFilePath(path31);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -5912,10 +6011,10 @@ function breakDeadHolder(path28, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path28);
+    const again = readLockHolder(path31);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path28);
+        (0, import_node_fs.unlinkSync)(path31);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -5925,17 +6024,17 @@ function breakDeadHolder(path28, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path28, state) {
+function attemptOnce(path31, state) {
   const me = newHolder();
-  if (createWithIdentity(path28, me, state.faults)) return { kind: "held", handle: { path: path28, holder: me } };
-  const read = readLockHolder(path28);
+  if (createWithIdentity(path31, me, state.faults)) return { kind: "held", handle: { path: path31, holder: me } };
+  const read = readLockHolder(path31);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path28, read.holder, state);
+  return breakDeadHolder(path31, read.holder, state);
 }
 var MAX_IMMEDIATE_RETRIES = 64;
 function plan(opts) {
@@ -5945,50 +6044,50 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path28, timeoutMs, last) {
+function timeoutError(path31, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path28, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path28) : null);
+  return new StableLockTimeoutError(path31, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path31) : null);
 }
 var SLEEP_CELL = new Int32Array(new SharedArrayBuffer(4));
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path28, opts = {}) {
+function acquireExclusion(path31, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path28, state);
+    const r = attemptOnce(path31, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path28, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path31, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
 var HELD_SYNC = /* @__PURE__ */ new Map();
-function holdsExclusionSync(path28) {
-  return (HELD_SYNC.get(path28) ?? 0) > 0;
+function holdsExclusionSync(path31) {
+  return (HELD_SYNC.get(path31) ?? 0) > 0;
 }
-function withExclusion(path28, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path28) ?? 0;
+function withExclusion(path31, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path31) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path28, depth + 1);
+    HELD_SYNC.set(path31, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path28, depth);
+      HELD_SYNC.set(path31, depth);
     }
   }
-  const handle = acquireExclusion(path28, opts);
-  HELD_SYNC.set(path28, 1);
+  const handle = acquireExclusion(path31, opts);
+  HELD_SYNC.set(path31, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path28);
+    HELD_SYNC.delete(path31);
     releaseExclusion(handle);
   }
 }
@@ -6103,6 +6202,265 @@ var RUNTIME_SUBTREE_SEGMENTS = sealSet(
 // src/domains/state/storage/run-kind.ts
 var path16 = __toESM(require("node:path"));
 var RUN_KIND_V2_MANIFEST_RELPATH = path16.join("lineage", "logical-run.json");
+
+// src/domains/state/storage/init-scaffold-manifest.ts
+var STANDARD_ROOT_FLOOR = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/guild.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.root.v1",
+    description: "Guild root identity and kind (workspace or project)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/init/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Holds per-run init records (.guild/init/<slug>.md). The dir is the requirement; the slug file is per-run."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/wiki/index.md`,
+    kind: "file",
+    source: "template",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.wiki_index.v1",
+    lazy: true,
+    description: "Wiki entrypoint; user-authored knowledge accretes here."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/sources/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: 'Ingested source blobs \u2014 GuildStorage.definition("sources", <id>) (KTD47/R59). Replaces the retired raw tree.'
+  },
+  {
+    path: `${GUILD_DIR_NAME}/config/project.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Project POLICY config \u2014 the closed key set only (KTD22). Host family, host id, and concrete model names are refused here at write AND at read; they are session state on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/settings.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.settings.v2",
+    description: "Project settings. ONLY config reconcile/sync/repair + scoped write APIs may change it (never init/repair wholesale)."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/knowledge/candidates/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Human-gated knowledge promotion candidates."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/summaries/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Durable summarized memory promoted from runs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/memory/lessons/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Reusable lessons promoted from reflections and run analysis."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/active/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Active initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/archived/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Archived initiative records."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/initiatives/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.initiatives_registry.v1",
+    lazy: true,
+    description: "Initiative registry for this Guild root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/runs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Run records and replay evidence."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/teams/registry.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.teams_registry.v1",
+    lazy: true,
+    description: "Reusable team composition registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/reports/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared reports not yet promoted to wiki/memory."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/audits/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared audit outputs."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/handoffs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Shared handoff artifacts."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/artifacts/generated/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Generated artifacts reviewed for sharing."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Workspace relationship files; inert for standalone projects."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/tools/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Project tool definitions (tool.yaml + script), run by guild tool run after approval."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/programs/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Multi-wave program manifests (programs/<slug>/manifest.json)."
+  }
+]);
+var WORKSPACE_EXTRAS = deepFreeze([
+  {
+    path: `${GUILD_DIR_NAME}/config/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "reconcile-only",
+    repair_required: true,
+    version: "guild.policy_config.v1",
+    description: "Workspace POLICY config \u2014 the closed key set only (KTD22), inherited by children. Host and model identity are refused here; they are bound per session on the run record."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace.json`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace.v1",
+    description: "Workspace federation manifest. Its presence + is_workspace:true is what makes this root a workspace_root."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/workspace.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: true,
+    version: "guild.workspace_root.v1",
+    description: "Human-readable workspace root descriptor."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/children.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_children.v1",
+    lazy: true,
+    description: "Workspace child project registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace/relationships.yaml`,
+    kind: "file",
+    source: "generated",
+    clobber: "never",
+    repair_required: false,
+    version: "guild.workspace_relationships.v1",
+    lazy: true,
+    description: "Cross-project relationship and release-coupling registry."
+  },
+  {
+    path: `${GUILD_DIR_NAME}/workspace-knowledge/`,
+    kind: "dir",
+    source: "empty-dir",
+    clobber: "never",
+    repair_required: false,
+    lazy: true,
+    description: "Cross-project coordination knowledge (workspace-only)."
+  }
+]);
+var singleProject = Object.freeze([...STANDARD_ROOT_FLOOR]);
+var workspaceRoot = Object.freeze([...STANDARD_ROOT_FLOOR, ...WORKSPACE_EXTRAS]);
+var repairRequired = Object.freeze(
+  STANDARD_ROOT_FLOOR.filter((e) => e.repair_required)
+);
 
 // src/domains/state/storage/durable-once.ts
 var MAX_RECORD_BYTES = 1 << 20;
@@ -13476,6 +13834,56 @@ var DOCS_KNOWLEDGE_FRONTMATTER_REQUIRED_KEYS = Object.freeze([
   "sensitivity"
 ]);
 
+// src/domains/security/mcp/mcp-hash-pin.ts
+var GUILD_MCP_SERVER_IDS = Object.freeze([
+  "guild-knowledge",
+  "guild-memory",
+  "guild-telemetry",
+  "wiki",
+  "trace",
+  "plugin_guild_guild-knowledge",
+  "plugin_guild_guild-memory",
+  "plugin_guild_guild-telemetry"
+]);
+
+// src/domains/security/policy/binding-path-guard.ts
+var BINDING_GUARDED_TOOLS = sealSet(["Read", "Grep", "Glob", "Edit", "Write", "Bash"], "BINDING_GUARDED_TOOLS");
+
+// src/domains/security/policy/permission-policy-schema.ts
+var HOST_MODES = Object.freeze(["read_only", "ask", "accept_edits", "auto", "bypass_all"]);
+var GUILD_GATES = Object.freeze(["ask", "auto-safe", "ask-on-block", "never-auto"]);
+var PHASES = Object.freeze(["init", "ideate", "plan", "build", "qa", "ops"]);
+var GATE_TYPES = Object.freeze(["plan", "qa", "release", "ops", "security", "destructive"]);
+var BYPASS_POLICIES = Object.freeze(["audit", "allow", "deny"]);
+var NEVER_AUTONOMOUS_GATES = sealSet(["ops", "destructive"], "NEVER_AUTONOMOUS_GATES");
+var ALWAYS_ASK_HARD_SET = sealSet(["release", "security", "ops", "destructive"], "ALWAYS_ASK_HARD_SET");
+var HOST_MODE_SET = new Set(HOST_MODES);
+var GUILD_GATE_SET = new Set(GUILD_GATES);
+var BYPASS_SET = new Set(BYPASS_POLICIES);
+
+// src/domains/security/egress/cloud-task-packet.ts
+var ORIGIN_HOSTS = Object.freeze(["claude-code", "codex-local"]);
+var ISOLATION_KINDS = Object.freeze(["cloud_container", "worktree", "none"]);
+var EXPECTED_OUTPUT_KINDS = Object.freeze([
+  "handoff_receipt",
+  "pr_or_patch",
+  "evidence"
+]);
+var HANDOFF_RECEIPT_MODES = Object.freeze(["canonical"]);
+var QUARANTINE_KINDS = Object.freeze(["web", "issue", "external_doc"]);
+var CANONICAL_EXCLUDED_PATHS = Object.freeze([
+  `${GUILD_DIR_NAME}/runs/*/logs/`,
+  `${GUILD_DIR_NAME}/runs/*/events.ndjson`,
+  `${GUILD_DIR_NAME}/.lock`,
+  `${GUILD_DIR_NAME}/runs/*/cloud-packets/`,
+  ".env",
+  "**/*secret*",
+  "**/.git/**"
+]);
+var ORIGIN_HOST_SET = new Set(ORIGIN_HOSTS);
+var EXPECTED_OUTPUT_SET = new Set(EXPECTED_OUTPUT_KINDS);
+var QUARANTINE_KIND_SET = new Set(QUARANTINE_KINDS);
+
 // src/domains/telemetry/analysis/trace-analysis-v3.ts
 var TRACE_ANALYSIS_V3_SCHEMA = "guild.trace.analysis.v3";
 var TRACE_EVENT_CLASSES = Object.freeze([
@@ -14101,10 +14509,10 @@ function appendEvent(runDir2, event, opts = {}) {
   const line = JSON.stringify(withV2) + "\n";
   if (opts.forceFallback || process.platform === "win32") {
     const laneId = opts.laneId ?? "global";
-    const path28 = laneFallbackPath(runDir2, laneId);
-    guardRunWrite(path28, () => {
-      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path28), { recursive: true });
-      const fd = (0, import_node_fs2.openSync)(path28, "a");
+    const path31 = laneFallbackPath(runDir2, laneId);
+    guardRunWrite(path31, () => {
+      (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(path31), { recursive: true });
+      const fd = (0, import_node_fs2.openSync)(path31, "a");
       try {
         (0, import_node_fs2.writeSync)(fd, line);
       } finally {
@@ -14205,9 +14613,9 @@ function listArchives(runDir2) {
   entries.sort((a, b) => a.n - b.n);
   return entries.map((e) => e.path);
 }
-async function readArchive(path28) {
+async function readArchive(path31) {
   const chunks = [];
-  const src = (0, import_node_fs2.createReadStream)(path28);
+  const src = (0, import_node_fs2.createReadStream)(path31);
   const gunzip = (0, import_node_zlib.createGunzip)();
   src.pipe(gunzip);
   for await (const chunk of gunzip) {
@@ -14288,13 +14696,13 @@ function appendParsedLines(text, source, out, opts) {
   }
 }
 function lockfileInode(runDir2) {
-  const path28 = lockPath(runDir2);
-  if (!(0, import_node_fs2.existsSync)(path28)) return null;
-  return (0, import_node_fs2.statSync)(path28).ino;
+  const path31 = lockPath(runDir2);
+  if (!(0, import_node_fs2.existsSync)(path31)) return null;
+  return (0, import_node_fs2.statSync)(path31).ino;
 }
 function lockfileSize(runDir2) {
-  const path28 = lockPath(runDir2);
-  return (0, import_node_fs2.statSync)(path28).size;
+  const path31 = lockPath(runDir2);
+  return (0, import_node_fs2.statSync)(path31).size;
 }
 
 // src/domains/telemetry/trace/event-log-sidecar.ts
@@ -14343,10 +14751,10 @@ function sidecarKeyMatches(entry, key) {
 }
 var RENAME_RETRY_CODES = /* @__PURE__ */ new Set(["EPERM", "EACCES", "EBUSY"]);
 var renameWait = new Int32Array(new SharedArrayBuffer(4));
-function renameIntoPlace(tmp, path28) {
+function renameIntoPlace(tmp, path31) {
   for (let attempt = 0; ; attempt++) {
     try {
-      (0, import_node_fs3.renameSync)(tmp, path28);
+      (0, import_node_fs3.renameSync)(tmp, path31);
       return;
     } catch (err) {
       const code = err.code ?? "";
@@ -14356,13 +14764,13 @@ function renameIntoPlace(tmp, path28) {
   }
 }
 function mutateSidecar(runDir2, mutate, faults = {}) {
-  const path28 = sidecarPath(runDir2);
-  return guardRunWrite(path28, () => {
-    (0, import_node_fs3.mkdirSync)((0, import_node_path3.dirname)(path28), { recursive: true });
-    const text = (0, import_node_fs3.existsSync)(path28) ? (0, import_node_fs3.readFileSync)(path28, "utf8") : "";
+  const path31 = sidecarPath(runDir2);
+  return guardRunWrite(path31, () => {
+    (0, import_node_fs3.mkdirSync)((0, import_node_path3.dirname)(path31), { recursive: true });
+    const text = (0, import_node_fs3.existsSync)(path31) ? (0, import_node_fs3.readFileSync)(path31, "utf8") : "";
     const { next, result: result2 } = mutate(text);
     if (next === null) return result2;
-    const tmp = `${path28}.${process.pid}.${crypto10.randomBytes(6).toString("hex")}.tmp`;
+    const tmp = `${path31}.${process.pid}.${crypto10.randomBytes(6).toString("hex")}.tmp`;
     const fd = (0, import_node_fs3.openSync)(tmp, "wx", 384);
     try {
       (0, import_node_fs3.writeSync)(fd, next);
@@ -14371,7 +14779,7 @@ function mutateSidecar(runDir2, mutate, faults = {}) {
     }
     try {
       faults.beforeRename?.();
-      renameIntoPlace(tmp, path28);
+      renameIntoPlace(tmp, path31);
     } catch (err) {
       try {
         (0, import_node_fs3.unlinkSync)(tmp);
@@ -14391,8 +14799,8 @@ function appendSidecarPre(runDir2, entry, opts = {}) {
   mutateSidecar(runDir2, (existing) => ({ next: capSidecarText(existing, line, maxBytes), result: void 0 }), opts.faults);
 }
 function consumeSidecarPre(runDir2, matchOrCallId, faults = {}) {
-  const path28 = sidecarPath(runDir2);
-  if (!(0, import_node_fs3.existsSync)(path28)) return null;
+  const path31 = sidecarPath(runDir2);
+  if (!(0, import_node_fs3.existsSync)(path31)) return null;
   const apply = (text) => {
     const lines = text.split("\n");
     const parsedLines = [];
@@ -14492,8 +14900,8 @@ function sweepOrphanedSidecar(runDir2, nowMs = Date.now(), maxAgeMs = 5 * 60 * 1
   return sweepOrphanedSidecarFull(runDir2, nowMs, maxAgeMs).orphans;
 }
 function sweepOrphanedSidecarFull(runDir2, nowMs = Date.now(), maxAgeMs = 5 * 60 * 1e3, faults = {}) {
-  const path28 = sidecarPath(runDir2);
-  if (!(0, import_node_fs3.existsSync)(path28)) return { orphans: [], events: [] };
+  const path31 = sidecarPath(runDir2);
+  if (!(0, import_node_fs3.existsSync)(path31)) return { orphans: [], events: [] };
   const apply = (text) => {
     const lines = text.split("\n");
     const orphans2 = [];
@@ -14521,6 +14929,161 @@ function sweepOrphanedSidecarFull(runDir2, nowMs = Date.now(), maxAgeMs = 5 * 60
   }, faults);
   const events = orphans.map(buildOrphanedToolCall);
   return { orphans, events };
+}
+
+// src/domains/telemetry/trace/run-events.ts
+var fs24 = __toESM(require("fs"));
+var path28 = __toESM(require("path"));
+var CANONICAL_EVENTS_RELPATH = path28.join("logs", "v1.4-events.jsonl");
+var LEGACY_EVENTS_RELPATH = "events.ndjson";
+function resolveRunEventsFile(runDir2) {
+  const canonical = path28.join(runDir2, CANONICAL_EVENTS_RELPATH);
+  const legacy = path28.join(runDir2, LEGACY_EVENTS_RELPATH);
+  if (fs24.existsSync(canonical)) return { filePath: canonical, source: "canonical" };
+  if (fs24.existsSync(legacy)) return { filePath: legacy, source: "legacy" };
+  return { filePath: canonical, source: "none" };
+}
+function parseRunEventsJsonl(filePath) {
+  let content;
+  try {
+    content = fs24.readFileSync(filePath, "utf8");
+  } catch {
+    return { events: [], parseErrors: 0 };
+  }
+  const events = [];
+  let parseErrors = 0;
+  for (const line of content.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      events.push(JSON.parse(trimmed));
+    } catch {
+      parseErrors++;
+    }
+  }
+  return { events, parseErrors };
+}
+function loadRunEvents(runDir2) {
+  const { filePath, source } = resolveRunEventsFile(runDir2);
+  if (source === "none") {
+    return { events: [], source, filePath, parseErrors: 0 };
+  }
+  const { events, parseErrors } = parseRunEventsJsonl(filePath);
+  return { events, source, filePath, parseErrors };
+}
+
+// src/domains/telemetry/capture/emit-readback-degradation.ts
+var fs25 = __toESM(require("node:fs"));
+var path29 = __toESM(require("node:path"));
+var READBACK_DEGRADATION_SCHEMA = "guild.degradation_event.v1";
+var READBACK_DEGRADATION_EVENT = "task_run_readback_failed";
+function emitReadbackDegradation(cwd, runId, taskId, specialist, out = (msg) => process.stderr.write(msg)) {
+  const at = (/* @__PURE__ */ new Date()).toISOString();
+  const message = `routing ${taskId}/${specialist} from in-memory capability_requirements (equals written value \u2014 benign, but readback missed)`;
+  try {
+    out(
+      `[W2-A2] task_run_readback_failed: ${message}
+`
+    );
+  } catch {
+  }
+  const runDir2 = path29.join(durableGuildDir(cwd), "runs", runId);
+  try {
+    const eventsLog = path29.join(runDir2, "logs", "v1.4-events.jsonl");
+    const record = {
+      schema_version: READBACK_DEGRADATION_SCHEMA,
+      event_name: READBACK_DEGRADATION_EVENT,
+      run_id: runId,
+      task_id: taskId,
+      specialist,
+      message,
+      at
+    };
+    guardRunWrite(eventsLog, () => {
+      fs25.mkdirSync(path29.dirname(eventsLog), { recursive: true });
+      fs25.appendFileSync(eventsLog, JSON.stringify(record) + "\n", "utf8");
+    });
+  } catch {
+  }
+  try {
+    emitTraceEvent(
+      makeDegradationEvent({
+        ts: at,
+        run_id: runId,
+        lane_id: envVar("GUILD_LANE_ID") ?? "",
+        surface: "dispatch",
+        reason: `task_run readback failed for ${taskId}/${specialist} \u2014 in-memory fallback used`,
+        attempted: "task_run file readback (readTaskRunCapReqs)",
+        fallback: "in-memory capability_requirements (benign \u2014 equals written value)",
+        severity: "warn"
+      }),
+      runDir2
+    );
+  } catch {
+  }
+}
+
+// src/domains/telemetry/capture/lane-attribution.ts
+var UNATTRIBUTED_WORKER_LANE_ID = "unattributed-worker";
+function isWorkerInvocation(env = processEnv()) {
+  const laneId = env["GUILD_LANE_ID"];
+  const taskId = env["GUILD_TASK_ID"];
+  return typeof laneId === "string" && laneId.length > 0 || typeof taskId === "string" && taskId.length > 0;
+}
+function resolveLaneAttribution(env = processEnv()) {
+  for (const candidate of [env["GUILD_LANE_ID"], env["GUILD_TASK_ID"]]) {
+    if (typeof candidate === "string" && candidate.length > 0 && isSafeLaneId(candidate)) {
+      return candidate;
+    }
+  }
+  return isWorkerInvocation(env) ? UNATTRIBUTED_WORKER_LANE_ID : void 0;
+}
+
+// src/domains/telemetry/capture/emit-remote-orphan.ts
+var fs26 = __toESM(require("node:fs"));
+var path30 = __toESM(require("node:path"));
+var REMOTE_ORPHAN_SCHEMA = "guild.degradation_event.v1";
+var REMOTE_ORPHAN_EVENT = "remote_lane_orphaned";
+var REMOTE_ORPHAN_SINK_RELPATH = "logs/remote-orphans.jsonl";
+function emitRemoteOrphan(cwd, runId, message, out = (msg) => process.stderr.write(msg)) {
+  const at = (/* @__PURE__ */ new Date()).toISOString();
+  try {
+    out(`${message}
+`);
+  } catch {
+  }
+  const runDir2 = path30.join(durableGuildDir(cwd), "runs", runId);
+  try {
+    const sink = path30.join(runDir2, REMOTE_ORPHAN_SINK_RELPATH);
+    const record = {
+      schema_version: REMOTE_ORPHAN_SCHEMA,
+      event_name: REMOTE_ORPHAN_EVENT,
+      run_id: runId,
+      message,
+      at
+    };
+    guardRunWrite(sink, () => {
+      fs26.mkdirSync(path30.dirname(sink), { recursive: true });
+      fs26.appendFileSync(sink, JSON.stringify(record) + "\n", "utf8");
+    });
+  } catch {
+  }
+  try {
+    emitTraceEvent(
+      makeDegradationEvent({
+        ts: at,
+        run_id: runId,
+        lane_id: envVar("GUILD_LANE_ID") ?? "",
+        surface: "dispatch",
+        reason: `remote lane orphaned after spawn-fail rollback: ${message}`,
+        attempted: "remote pane teardown (tmux kill-session + has-session verify)",
+        fallback: `orphan recorded (${REMOTE_ORPHAN_SINK_RELPATH}) for manual cleanup \u2014 no live lane silently dropped`,
+        severity: "warn"
+      }),
+      runDir2
+    );
+  } catch {
+  }
 }
 
 // src/domains/telemetry/index.ts
@@ -14552,12 +15115,17 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   RECEIPT_DISPOSITIONS,
   RECEIPT_EVENT_NAMES,
   RECEIPT_OUTCOME_TYPES,
+  REMOTE_ORPHAN_EVENT,
+  REMOTE_ORPHAN_SCHEMA,
+  REMOTE_ORPHAN_SINK_RELPATH,
   ROTATION_THRESHOLD_BYTES,
   RUN_ID_RE,
   TASK_CELL_LIFECYCLE_EVENTS,
   TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
   TASK_CELL_USAGE_SCHEMA,
   TOOL_CALL_TOOL_VALUES,
+  TRACE_PAYLOAD_SCHEMA,
+  TRACE_V2_SIDECAR_MAX_BYTES,
   acquireJournalAuthority,
   acquireJournalLock,
   analyzeReceiptRecords,
@@ -14582,6 +15150,8 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   consumeSidecarPre,
   decideRecommendation,
   defaultJournalIo,
+  emitReadbackDegradation,
+  emitRemoteOrphan,
   emitTraceEvent,
   evaluateReceiptJournalConformance,
   filesystemEvidenceResolver,
@@ -14595,12 +15165,14 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   isSafeRunId,
   isValidCheckpointShape,
   isValidReceiptRecordShape,
+  isWorkerInvocation,
   journalIdentityDrift,
   journalLockPath,
   laneFallbackPath,
   listArchives,
   liveLogPath,
   loadOrAnalyzeRun,
+  loadRunEvents,
   loadRunSinks,
   loadRunSinksThroughChain,
   lockPath,
@@ -14617,6 +15189,7 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   makeSecurityDecisionEvent,
   nextRotationIndex,
   normalizeTokens,
+  payloadSidecarPath,
   pruneUndefined,
   readAllEvents,
   readArchive,
@@ -14630,6 +15203,7 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   repairTornTail,
   resolveComparisonTarget,
   resolveJournalIdentity,
+  resolveLaneAttribution,
   resolveTraceV2Fields,
   rotate,
   routeRecommendation,

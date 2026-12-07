@@ -47,7 +47,7 @@ import {
   renderSignalLine,
   resolveInstallState,
 } from "../../domains/distribution/package/update-check";
-import { normalizeWithRepair, type BoundedRepairResult } from "../../../scripts/lib/result-normalizer";
+import { normalizeWithRepair, type BoundedRepairResult } from "../../domains/review/index";
 import { parseHostRunEnvelope, sumUsage, type HostRunEnvelope } from "../../../scripts/lib/host-run-envelope";
 import type { PermissionMode } from "../../domains/config/index";
 import { createHostAdapter } from "../../../scripts/lib/host-adapter-factory";
@@ -83,7 +83,7 @@ import { ownPluginRoot } from "../../domains/kernel";
 import { admitRelaunch, assertLaneInstanceExported, claimIsolatedLaunches, IsolatedSpawnRefused, resolveMaxInstances } from "../../domains/security";
 import { resolvePolicy } from "../../domains/config";
 import { resolveGuildRoot } from "../../domains/state";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state/index";
 
 // ---------------------------------------------------------------------------
 // Lane admission (plr-wi-15-4)

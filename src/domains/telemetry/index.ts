@@ -319,8 +319,11 @@ export {
   genSpanId,
   isLlmCallEvent,
   normalizeTokens,
+  payloadSidecarPath,
   pruneUndefined,
   resolveTraceV2Fields,
+  SIDECAR_MAX_BYTES as TRACE_V2_SIDECAR_MAX_BYTES,
+  TRACE_PAYLOAD_SCHEMA,
   type TraceTokens,
   writePayloadSidecar,
 } from "./trace/trace-v2";
@@ -340,9 +343,25 @@ export {
   ORPHAN_RESULT_EXCERPT,
   type OrphanSweepResult,
   SIDECAR_MAX_BYTES as EVENT_LOG_SIDECAR_MAX_BYTES,
-  type SidecarAppendOptions,
   type SidecarMatchKey,
   type SidecarPreEntry,
   sweepOrphanedSidecar,
   sweepOrphanedSidecarFull,
 } from "./trace/event-log-sidecar";
+export {
+  loadRunEvents,
+  type RunEvent,
+} from "./trace/run-events";
+export {
+  emitReadbackDegradation,
+} from "./capture/emit-readback-degradation";
+export {
+  isWorkerInvocation,
+  resolveLaneAttribution,
+} from "./capture/lane-attribution";
+export {
+  emitRemoteOrphan,
+  REMOTE_ORPHAN_EVENT,
+  REMOTE_ORPHAN_SCHEMA,
+  REMOTE_ORPHAN_SINK_RELPATH,
+} from "./capture/emit-remote-orphan";

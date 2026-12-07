@@ -29,7 +29,7 @@ import {
 } from "../../scripts/dot-guild/convert/index";
 import { fixedClock } from "../../scripts/dot-guild/convert/seams";
 import type { Fs, Clock } from "../../scripts/dot-guild/convert/types";
-import { hasTopLevelKey } from "../../scripts/lib/frontmatter";
+import { hasTopLevelKey } from "../../src/domains/state/index";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // In-memory filesystem helpers

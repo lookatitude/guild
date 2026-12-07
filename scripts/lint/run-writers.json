@@ -23,12 +23,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/backend-degradation.ts",
+      "file": "src/domains/dispatch/backends/backend-degradation.ts",
       "function": "appendBackendDegradationEvent",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/bus-emit.ts",
+      "file": "src/domains/dispatch/communication/bus-emit.ts",
       "function": "emitBusEvent",
       "kind": "binding_writer"
     },
@@ -48,7 +48,7 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/lean-lead-guard.ts",
+      "file": "src/runtime/hooks/lean-lead-guard.ts",
       "function": "writeAdvisoryState",
       "kind": "binding_writer"
     },
@@ -73,12 +73,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/task-completed-notice.ts",
+      "file": "src/domains/dispatch/communication/task-completed-notice.ts",
       "function": "writeExclusiveNotice",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/tier-dispatch.ts",
+      "file": "src/domains/dispatch/backends/tier-dispatch.ts",
       "function": "appendTierDispatchEvent",
       "kind": "binding_writer"
     },
@@ -138,12 +138,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "scripts/lib/emit-readback-degradation.ts",
+      "file": "src/domains/telemetry/capture/emit-readback-degradation.ts",
       "function": "emitReadbackDegradation",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/dispatch/backends/emit-remote-orphan.ts",
+      "file": "src/domains/telemetry/capture/emit-remote-orphan.ts",
       "function": "emitRemoteOrphan",
       "kind": "binding_writer"
     },

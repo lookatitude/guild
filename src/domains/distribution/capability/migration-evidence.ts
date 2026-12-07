@@ -8,8 +8,8 @@ import { checkContained, isRefused, writeContainedFile } from "../../kernel/inde
 
 import { appendReceipt, compareCheckpointToJournal, defaultJournalIo, makeReceiptInput, readCheckpointState, scanReceiptJournal, type ReceiptAppendInput, type ReceiptRecordV1 } from "../../telemetry/index";
 import { reconcileReceiptJournal } from "../../telemetry/index";
-import { validateProjectCapabilityProfileV1 } from "../../../../scripts/lib/core/contracts/project-capability-profile";
-import { baselineBinding, type BoundBaseline } from "../../../../scripts/lib/capability/profile-emit";
+import { validateProjectCapabilityProfileV1 } from "../../config/index";
+import { baselineBinding, type BoundBaseline } from "../../config/index";
 import { GUILD_DIR_NAME } from "../../state";
 
 import { CAPABILITY_RUN_START_SNAPSHOT_SCHEMA, capabilityRunStartIdentityHash } from "../../lifecycle/index";

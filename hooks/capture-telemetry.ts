@@ -101,12 +101,9 @@ import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
 
 // ── v2 security ADR (D-SECRETS): scrub the one raw free-text field that lands
 // in telemetry (the UserPromptSubmit prompt) through the built-in redaction +
@@ -136,8 +133,8 @@ import {
   type TraceTokens,
 } from "../src/domains/telemetry/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
-import { runDirOverride } from "./lib/run-dir-override.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
+import { runDirOverride } from "../src/domains/state/index.js";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────

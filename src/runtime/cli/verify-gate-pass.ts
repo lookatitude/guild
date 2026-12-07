@@ -49,7 +49,7 @@
 
 import * as fs from "node:fs";
 import { evaluateGatePass } from "../../domains/review";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state/index";
 export { parseReviewResult, type ReviewResultMinimal } from "../../domains/review";
 
 // The pure evaluator lives in src/domains/dispatch/communication/review-gate-pass.ts; this

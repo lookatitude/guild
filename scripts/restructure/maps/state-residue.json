@@ -1,0 +1,20 @@
+{
+  "domain": "state",
+  "moves": [
+    { "from": "hooks/lib/guild-managed.ts", "to": "src/domains/state/storage/guild-managed.ts" },
+    { "from": "hooks/__tests__/guild-managed.test.ts", "to": "src/domains/state/storage/guild-managed.test.ts" },
+    { "from": "hooks/lib/runs-gitignore.ts", "to": "src/domains/state/storage/runs-gitignore.ts" },
+    { "from": "hooks/__tests__/runs-gitignore.test.ts", "to": "src/domains/state/storage/runs-gitignore.test.ts" },
+    { "from": "hooks/lib/run-dir-override.ts", "to": "src/domains/state/io/run-dir-override.ts" },
+    { "from": "hooks/__tests__/run-dir-override.test.ts", "to": "src/domains/state/io/run-dir-override.test.ts" },
+    { "from": "scripts/lib/guild-artifact-paths.ts", "to": "src/domains/state/storage/guild-artifact-paths.ts" },
+    { "from": "scripts/lib/guild-discovery-memory-r6.test.ts", "to": "src/domains/state/storage/guild-discovery-memory-r6.test.ts" },
+    { "from": "scripts/lib/definition-artifact-resolver.ts", "to": "src/domains/state/storage/definition-artifact-resolver.ts" },
+    { "from": "scripts/lib/definition-artifact-resolver.test.ts", "to": "src/domains/state/storage/definition-artifact-resolver.test.ts" },
+    { "from": "scripts/lib/workspace-project-root.ts", "to": "src/domains/state/workspace/workspace-project-root.ts" },
+    { "from": "scripts/lib/workspace-project-root.test.ts", "to": "src/domains/state/workspace/workspace-project-root.test.ts" },
+    { "from": "scripts/lib/replay-rundir.ts", "to": "src/domains/state/storage/replay-rundir.ts" },
+    { "from": "scripts/lib/replay-rundir.test.ts", "to": "src/domains/state/storage/replay-rundir.test.ts" },
+    { "from": "scripts/lib/frontmatter.test.ts", "to": "src/domains/state/storage/frontmatter-js-yaml.test.ts" }
+  ]
+}

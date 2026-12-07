@@ -28,7 +28,6 @@
       "capability-profile",
       "capability-profile-evidence",
       "definition-ref-for-dispatch",
-      "lib/core/contracts/project-capability-profile",
       "models-cmd",
       "score-tier",
       "self-build-canonicalize",

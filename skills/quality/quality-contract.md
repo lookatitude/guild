@@ -114,7 +114,7 @@ Check execution inherits the run's `task_run` permission envelope **plus** an
 immutable always-ask hard set that fires network/destructive prompts inline
 **regardless of `--auto-approve`**.
 
-**The code is the source of truth:** `scripts/lib/permission-policy-schema.ts`.
+**The code is the source of truth:** `src/domains/security/policy/permission-policy-schema.ts`.
 The `ALWAYS_ASK_HARD_SET` constant = `{ release, security, ops, destructive }` —
 unconditional and unliftable regardless of any `--auto-approve` token or
 `guild_gates` setting. The four unliftable gate types:

@@ -49,9 +49,10 @@
  * Invariant: never writes to disk. Never writes to .guild/wiki/.
  */
 
+import { envVar } from "../../state";
 import * as fs from "fs";
 import * as path from "path";
-import { durableGuildDir, envVar } from "../../state";
+import { durableGuildDir } from "../../state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

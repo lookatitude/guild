@@ -12,7 +12,7 @@ import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
 import { hermeticEnv } from "../test-support/hermetic-env";
-import { CURRENT_LAYOUT_VERSION } from "../../scripts/lib/state/ensure-storage-layout";
+import { CURRENT_LAYOUT_VERSION } from "../../src/domains/state/index";
 
 const SOURCE = path.resolve(__dirname, "../pre-tool-use.ts");
 const BUNDLE = path.resolve(__dirname, "../dist/pre-tool-use.js");

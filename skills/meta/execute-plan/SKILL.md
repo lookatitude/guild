@@ -155,14 +155,14 @@ Review/critic work folds into this advisor pass + the existing `guild:review`/`q
 
 ## Capability-scope env injection
 
-Implements the dispatch-side of the v2 security ADR (bound by pointer). This is a **real orchestrator step, not aspirational scoping**: the scope IS published for the lane, the PreToolUse hook (`hooks/lib/security/enforce.ts`) reads it, and an out-of-scope tool call is **blocked**.
+Implements the dispatch-side of the v2 security ADR (bound by pointer). This is a **real orchestrator step, not aspirational scoping**: the scope IS published for the lane, the PreToolUse hook (`src/domains/security/policy/enforce.ts`) reads it, and an out-of-scope tool call is **blocked**.
 
 **Environment-only delivery on code-backed transports.** Cmux, tmux, and remote backends inject the resolved scope into the real spawned process environment. They do not publish a pathname fallback: the shared writer documents a same-user ancestor-swap race, and raw writes can follow a planted scope symlink. The direct `Agent()` rungs are **unavailable for every scoped lane** until the host capability contract ships and verifies child-env carriage. The launcher enforces that refusal in code before emitting a production agent/subagent signal.
 
 First, the **env vars**, injected **on the spawned lane agent only** (never the orchestrator process):
 
 - **`GUILD_CAPABILITY_SCOPE`** = the resolver's `JSON.stringify(capability_scope)`. An explicit team value wins; when a canonical role omits the field, the source-owned role default is materialized. Only an unknown/project role with no explicit scope retains the legacy unscoped behavior.
-- **`GUILD_AUTONOMY_CONTRACT`** = a JSON string array of tool-permission rules derived from the plan lane's `autonomy-policy` `may act without asking` entries, in Claude Code permission-rule grammar (e.g. `"Bash"`, `"Write"`, `"Read(*)"` — syntax per `hooks/lib/security/enforce.ts`). **Omit when no machine-readable rules can be derived** (absent ⇒ no additional AND-masking).
+- **`GUILD_AUTONOMY_CONTRACT`** = a JSON string array of tool-permission rules derived from the plan lane's `autonomy-policy` `may act without asking` entries, in Claude Code permission-rule grammar (e.g. `"Bash"`, `"Write"`, `"Read(*)"` — syntax per `src/domains/security/policy/enforce.ts`). **Omit when no machine-readable rules can be derived** (absent ⇒ no additional AND-masking).
 
 **Per-backend injection (concrete, code-backed):**
 
@@ -555,7 +555,7 @@ first:
    entirely), read tolerantly straight off `settings.json` the same way
    `defaults.resume.enabled` is (`hooks/lib/run-state.ts readResumeEnabled`).
    **Known gap:** this key is not yet wired through `guild:config`'s
-   validate/set/resolve surfaces (`scripts/lib/core/config-cli.ts`,
+   validate/set/resolve surfaces (`src/domains/config/settings/config-cli.ts`,
    `scripts/config-cmd.ts`, `src/domains/config/settings-reader.ts`)
    — those files are outside this lane's scope — so `guild:config set` and
    `guild:config validate` do not yet recognize it; only a direct hand-edit
@@ -591,7 +591,7 @@ naming the count, the threshold, and the open-lane count, and pointing
 back at `guild:execute-plan` / `guild:resume`. It never denies a tool call
 and never forces a specific corrective action — a solo one-off task or a
 run with no dispatched lanes has nothing this guard needs to protect —
-see `hooks/lib/lean-lead-guard.ts` header for the full zero-noise gating
+see `src/runtime/hooks/lean-lead-guard.ts` header for the full zero-noise gating
 (disabled, overridden, no open lanes, under threshold, already fired this
 cycle) and for the honest caveat that Stop's `additionalContext` does
 still cost the lead one more turn to read it, unlike a bare stderr log.

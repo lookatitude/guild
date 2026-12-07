@@ -53,24 +53,20 @@ describe("team-backend shim — parity after W3 split", () => {
   it("exports parseCmuxSurfaceId", () => expect(typeof parseCmuxSurfaceId).toBe("function"));
   it("exports probeTmuxAvailable", () => expect(typeof probeTmuxAvailable).toBe("function"));
   it("exports terminateCmuxSurface", () => expect(typeof terminateCmuxSurface).toBe("function"));
-  it("the dispatch index carries the original runtime shim surface (parseCmuxSurfaceId stays module-level)", () => {
+  it("the dispatch index carries the backend surface (parseCmuxSurfaceId stays module-level)", () => {
     expect(Object.keys(teamBackendExports).sort()).toEqual(expect.arrayContaining([
       "CmuxTeamBackend",
       "InProcessTeamBackend",
-      "MockTransport",
       "RemoteTeamBackend",
-      "SerialBackend",
       "SshRemoteTransport",
       "TmuxTeamBackend",
       "binaryForHostKind",
       "buildPrompt",
       "composeInProcessDispatch",
       "composeTmuxCommands",
-      "paneCommand",
       "probeTmuxAvailable",
       "shellQuote",
       "terminateCmuxSurface",
-      "wrapLoginShell",
     ]));
   });
 

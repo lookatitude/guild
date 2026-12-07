@@ -76,7 +76,7 @@ export const CAPABILITY_RESOLVER_MODE_AFTER_F7: CapabilityResolverMode = "observ
  * install that emits candidates nobody surfaces is a silent no-op — worse than no
  * default."* That precondition is what held this constant at `legacy`.
  *
- * F7 is now closed. `scripts/lib/capability/candidate-surface.ts` reads the newest
+ * F7 is now closed. `src/domains/config/capability/candidate-surface.ts` reads the newest
  * emitted profile and renders a candidate block, `commands/status.md` prints it,
  * and `capability-candidate-surface.test.ts` proves the round trip from a REAL
  * emission through to the rendered text. Candidates therefore reach a human, so
@@ -406,7 +406,7 @@ export const DEFAULTS = deepFreeze({
     update: { mode: "notify", cadence_hours: 24 },
     allowed_tools: [],
     /**
-     * rf-wi-01 (G1) — registers the guard hooks/lib/lean-lead-guard.ts already reads
+     * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lean-lead-guard.ts already reads
      * tolerantly. enabled: advisory master toggle. hands_on_edit_threshold: direct lead
      * Edit/Write ops before the inline-shortcut-expired advisory fires (SKILL.md
      * "Inline shortcut under high autonomy").
@@ -420,7 +420,7 @@ export const DEFAULTS = deepFreeze({
     lifecycle_gate: { enabled: true, adhoc_activity_threshold: 20 },
     /**
      * Issue #93 — dispatch-safety knobs for the #56 backend-degradation guard
-     * (hooks/lib/backend-degradation.ts).
+     * (src/domains/dispatch/backends/backend-degradation.ts).
      *
      * `block_unmarked_lanes` engages STRICT mode: a Guild lane dispatch carrying
      * NO structured producer marker (`prompt_only` evidence — the hand-rolled

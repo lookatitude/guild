@@ -42,17 +42,16 @@
 import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { readScalarField } from "../scripts/lib/frontmatter";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { readScalarField } from "../src/domains/state/index";
 
+import { appendSidecarPre, type SidecarPreEntry } from "../src/domains/telemetry/index.js";
 import {
-  appendSidecarPre,
   isSafeLaneId,
   isSafeRunId,
-  type SidecarPreEntry,
   TOOL_CALL_TOOL_VALUES,
   type ToolCallTool,
-} from "./lib/v1.4/log-jsonl.js";
+} from "../src/domains/lifecycle/index.js";
 
 // ── v2 security ADR (hook-side): capability-scope enforcement, security-event
 // log, and MCP description hash-pin. Schema/settings bound BY POINTER — see
@@ -60,7 +59,7 @@ import {
 import { readSecurityConfig, resolveRunAutonomyMode } from "../src/domains/security";
 // HK-06: bus surface — approval_request writes go through scrubbedWrite.
 import { scrubbedWrite } from "../src/domains/security";
-import { closedRunWriteTarget, type ClosedRunWrite } from "./lib/security/closed-run-guard.js";
+import { closedRunWriteTarget, type ClosedRunWrite } from "../src/domains/security/index.js";
 import {
   appendSecurityEvent,
   buildSecurityEvent,
@@ -88,7 +87,7 @@ import {
   readScopeContext,
   readScopeFile,
   resolveScopeDecision,
-} from "./lib/security/enforce.js";
+} from "../src/domains/security/index.js";
 import * as crypto from "node:crypto";
 import {
   isMcpTool,
@@ -100,12 +99,12 @@ import {
   binaryVouchesForDescription,
   type ShippedMcpPins,
   type ShippedPinFailure,
-} from "./lib/security/mcp-hash-pin.js";
+} from "../src/domains/security/index.js";
 import {
   describeViolation,
   dispatchViolations,
   resolveDispatchAttribution,
-} from "./lib/dispatch-attribution.js";
+} from "../src/domains/dispatch/index.js";
 // #56 backend-degradation detector — dispatch.md's "refuse-don't-fallback" prose
 // as code. Extends the #58 attribution above with the lane-brief signature and
 // the resolved-backend / tmux facts. See lib/backend-degradation.ts header.
@@ -128,20 +127,20 @@ import {
   resolveTeamSubstrate,
   type RunIdSource,
   TEAM_AGENT_MODE,
-} from "./lib/backend-degradation.js";
+} from "../src/domains/dispatch/index.js";
 // #60 tier-scoring guard — execute-plan's "the Agent `model` param is the only
 // tiering lever, and it is REQUIRED" prose as code, plus the SKILL.md:113
 // dispatch line as a run-record receipt. See lib/tier-dispatch.ts header.
 import {
   appendTierDispatchEvent,
-  buildDenyMessage as buildTierDenyMessage,
-  buildRecordMessage as buildTierRecordMessage,
+  buildTierDenyMessage,
+  buildTierRecordMessage,
   buildTierDispatchEvent,
   isUntieredOverrideEngaged,
   readConfiguredTierModels,
   resolveTierDispatch,
   TIER_DISPATCH_EVENT,
-} from "./lib/tier-dispatch.js";
+} from "../src/domains/dispatch/index.js";
 import { redactField as redactTierField } from "../src/domains/security";
 import { genSpanId, writePayloadSidecar } from "../src/domains/telemetry/index.js";
 import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
@@ -152,15 +151,12 @@ import { evaluateToolTurnBound, buildToolTurnAskReason } from "./lib/tool-turn-b
 // L5a: host-neutral hook payload + Claude emitter. PreToolUsePayload is now the
 // shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so the
 // PreToolUse security behavior is preserved byte-for-byte.
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
 import { evaluateCompatibilitySkillUse } from "./lib/compatibility-skill-guard.js";
-import { runDirOverride } from "./lib/run-dir-override.js";
-import { laneWikiWriteTarget, wikiDirectWriteTarget } from "./lib/security/lane-wiki-guard.js";
-import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "./lib/security/binding-path-guard.js";
+import { runDirOverride } from "../src/domains/state/index.js";
+import { laneWikiWriteTarget, wikiDirectWriteTarget } from "../src/domains/security/index.js";
+import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "../src/domains/security/index.js";
 import { createGuildStorage } from "../src/domains/state";
 import {
   describeProseRefusal,
@@ -175,15 +171,15 @@ import {
   recordProseSnapshot,
 } from "../src/domains/security";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
-import { classifyContextManagerWrite } from "../scripts/lib/capability/context-manager-contract.js";
+import { ensureStorageLayout } from "../src/domains/state/index.js";
+import { classifyContextManagerWrite } from "../src/domains/config/capability/context-manager-contract";
 import {
   emitTraceEvent,
   makeAnalysisTraceEvent,
   toolDenialSignature,
   type ToolDenialCause,
 } from "../src/domains/telemetry/index.js";
-import { resolveLaneAttribution } from "./lib/lane-attribution.js";
+import { resolveLaneAttribution } from "../src/domains/telemetry/capture/lane-attribution.js";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 

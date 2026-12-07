@@ -17,13 +17,13 @@
 import * as fs from "fs";
 import { sealSet } from "../kernel";
 import * as path from "path";
-import type { ScaffoldEntry } from "./init-scaffold-manifest";
-import { requiredEntriesFor } from "./init-scaffold-manifest";
+import type { ScaffoldEntry } from "../state/index";
+import { requiredEntriesFor } from "../state/index";
 import {
   discoverWorkspace,
   parseWorkspaceManifest,
-} from "./workspace-manifest";
-import { advisoryMessage } from "./init-config-copy";
+} from "../state/index";
+import { advisoryMessage } from "../state/index";
 import { durableGuildDir, GUILD_DIR_NAME } from "../state";
 
 // ===========================================================================

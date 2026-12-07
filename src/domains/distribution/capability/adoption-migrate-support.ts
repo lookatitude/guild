@@ -1,15 +1,45 @@
 // Helpers split out of adoption-migrate.ts to keep each source file under 2000 lines.
+import { GUILD_DIR_NAME } from "../../state";
+import { sealSet } from "../../kernel";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { types as nodeTypes } from "util";
-import { ADOPTION_MANIFEST_SCHEMA, entryDigest, manifestCommitment, validateAdoptionManifestV1, type AdoptionEntry, type AdoptionManifestV1, type AdoptionReason, type LegacyHome } from "../../dispatch/index";
-import { checkContained, isRefused, sealSet } from "../../kernel/index";
-import { PROJECT_DEFINITION_REF_SCHEMA, validateProjectDefinitionRefV1, type DefinitionLayer, type ProjectDefinitionRefV1 } from "../../config/index";
-import { hashSpecialistProfile, hashSpecialistType, specialistProfileFromAgentFrontmatter, specialistTypeFromTemplateFrontmatter } from "../../dispatch/index";
-import { applyResolverModeAdvanceOnApproval } from "../../../../scripts/lib/config-reconcile";
-import { parseFrontmatter, GUILD_DIR_NAME } from "../../state";
-import { buildCompatibilityCatalog } from "../../config/index";
+import {
+  ADOPTION_MANIFEST_SCHEMA,
+  entryDigest,
+  manifestCommitment,
+  validateAdoptionManifestV1,
+  type AdoptionEntry,
+  type AdoptionManifestV1,
+  type AdoptionReason,
+  type LegacyHome,
+} from "../../config/index";
+import {
+  checkContained,
+  isRefused,
+} from "../../kernel/index";
+import {
+  PROJECT_DEFINITION_REF_SCHEMA,
+  validateProjectDefinitionRefV1,
+  type DefinitionLayer,
+  type ProjectDefinitionRefV1,
+} from "../../config/index";
+import {
+  hashSpecialistProfile,
+  hashSpecialistType,
+  specialistProfileFromAgentFrontmatter,
+  specialistTypeFromTemplateFrontmatter,
+} from "../../dispatch/index";
+import { applyResolverModeAdvanceOnApproval } from "../../config/index";
+import { parseFrontmatter } from "../../state/index";
+import { AUGMENTING_AGENT_IDS } from "../../teams";
+import {
+  COMPATIBILITY_CATALOG_SCHEMA,
+  buildCompatibilityCatalog,
+  readCatalogEntry,
+  type CompatibilityCatalogEntry,
+} from "../../config/index";
 import { readCompatibilityAsset, readRuntimeVersion } from "./compatibility-loader";
 import { assertWritableBinding } from "../../lifecycle/index";
 import { readWorkflowCursor } from "../../lifecycle";

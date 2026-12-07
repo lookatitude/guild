@@ -19,7 +19,7 @@
  * the reader and the event would simply never exist.
  */
 
-import { appendEvent, type JsonlEvent } from "../../telemetry";
+import { appendEvent, type JsonlEvent } from "../index.js";
 
 /** The four additive kinds. Nothing else may be emitted through this door. */
 export const LOOP_EVENT_KINDS = Object.freeze([

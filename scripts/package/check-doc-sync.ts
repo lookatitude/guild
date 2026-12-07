@@ -62,7 +62,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
 import { readScalarField } from "../../src/domains/state";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

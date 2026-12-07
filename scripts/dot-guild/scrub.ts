@@ -31,7 +31,7 @@ import { redactShareableFile } from "../../src/domains/security";
 // matching CI-gating coverage leg (both scrub-policy legs updated together).
 import { spawnSync } from "child_process";
 import { MODEL_CATALOG_CACHE_REL, modelCatalogCacheDir } from "../../src/domains/config";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 function walkDir(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];

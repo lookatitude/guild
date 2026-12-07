@@ -76,7 +76,7 @@ const EMIT_POINTS: EmitPoint[] = [
   },
   {
     event: "guild.trace.degradation.v1",
-    file: "scripts/lib/emit-readback-degradation.ts",
+    file: "src/domains/telemetry/capture/emit-readback-degradation.ts",
     line_hint: "~104",
     description: "emitted by emitReadbackDegradation() when task_run readback fallback is used",
   },

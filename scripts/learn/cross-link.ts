@@ -477,7 +477,7 @@ export function proposeCandidates(
 
   // ---- Rule 6: wiki_page↔topic DISCRIMINATING membership (SC-3) -----------
   //
-  // Topics anchor to CODE (e.g. `hooks/lib/bus-emit.ts#L1-L2`); wiki pages
+  // Topics anchor to CODE (e.g. `src/domains/dispatch/communication/bus-emit.ts#L1-L2`); wiki pages
   // anchor to `.guild/wiki/` & `docs/knowledge/` markdown. Rules 1-5 never
   // bridge them — no shared file (Rule 1), a topic's identity is a code-module
   // slug not a function name (Rules 2/4), and a wiki page is neither claim nor

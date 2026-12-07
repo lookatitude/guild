@@ -79,8 +79,8 @@ function makeCurrentLayoutFixture(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guild-hotpath-"));
   fs.mkdirSync(path.join(dir, ".git"), { recursive: true });
   fs.mkdirSync(path.join(dir, ".guild"), { recursive: true });
-  // Must agree with CURRENT_LAYOUT_VERSION in scripts/lib/state/ensure-storage-layout.ts.
-  const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout")) as {
+  // Must agree with CURRENT_LAYOUT_VERSION in src/domains/state/storage/ensure-storage-layout.ts.
+  const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
     CURRENT_LAYOUT_VERSION: number;
   };
   fs.writeFileSync(
@@ -102,7 +102,7 @@ function makeActiveRunFixture(): { dir: string; runId: string; marker: string } 
   fs.mkdirSync(path.join(dir, "src"), { recursive: true });
   fs.writeFileSync(path.join(dir, "src", "touched.ts"), "export const a = 1;\n");
   fs.mkdirSync(path.join(dir, ".guild", "runs", runId, "logs"), { recursive: true });
-  const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout")) as {
+  const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
     CURRENT_LAYOUT_VERSION: number;
   };
   fs.writeFileSync(
@@ -276,7 +276,7 @@ function timings(runs: number, reportOnly = false): number {
 
     // Process spawn dominates a marker read, so also measure the in-process call:
     // that is the number the budget is actually about once T07 owns the chain.
-    const mod = require(path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout")) as {
+    const mod = require(path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
       ensureStorageLayout: (cwd: string) => unknown;
     };
     const inproc = measure(runs, () => {

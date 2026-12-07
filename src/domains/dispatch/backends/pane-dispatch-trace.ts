@@ -5,7 +5,7 @@
  * Issue #76 — make pane-dispatched lanes visible in the ORCHESTRATING run's trace.
  *
  * THE GAP. Guild's dispatch attribution (#58/#66) lives on the in-session
- * `Agent`-tool path: hooks/lib/dispatch-attribution.ts resolves the target role
+ * `Agent`-tool path: src/domains/dispatch/communication/dispatch-attribution.ts resolves the target role
  * and hooks/lib/trace-v2.ts stamps it as `attribution_specialist` on the tool
  * call the lead session makes. A lane launched into a tmux/cmux PANE is a
  * different animal — it is its own interactive host session, with its own hooks

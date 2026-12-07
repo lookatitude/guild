@@ -10,14 +10,7 @@
     "commands": ["config"],
     "scripts": [
       "config-cmd",
-      "read-guild-config",
-      "lib/config-reconcile",
-      "lib/config-reconcile-contract",
-      "lib/config-render",
-      "lib/config-schema",
-      "lib/core/config-cli",
-      "lib/config-ui-metadata",
-      "lib/config-ui-surface"
+      "read-guild-config"
     ]
   }
 }

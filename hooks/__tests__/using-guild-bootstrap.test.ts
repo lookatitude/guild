@@ -29,7 +29,7 @@ import {
 import { composeSessionPrompt, detectSession } from "../../src/domains/config";
 // Shared js-yaml frontmatter parser (OD-3 compliant) — detect the leading
 // frontmatter block via the parser's splitter, not a hand-rolled startsWith('---').
-import { splitFrontmatter } from "../../scripts/lib/frontmatter";
+import { splitFrontmatter } from "../../src/domains/state/index";
 
 const DIST_JS = path.resolve(__dirname, "../dist/using-guild-bootstrap.js");
 const FIXTURE = path.resolve(__dirname, "../fixtures/session-start.json");

@@ -236,7 +236,7 @@ node_modules/
 .claude/settings.local.json
 
 # Nested .guild/ enforcement: ONE .guild/ per project (git repo) root.
-# The runtime resolver `plugin/hooks/lib/guild-root.ts` walks up to the
+# The runtime resolver `plugin/src/domains/state/storage/guild-root.ts` walks up to the
 # nearest .git/.guild/ so hooks never create nested .guild/. The static
 # check is `plugin/scripts/dot-guild/audit.ts` (FU-F) — CI fails on any
 # non-fixture nested .guild/. No gitignore safety net is needed.
