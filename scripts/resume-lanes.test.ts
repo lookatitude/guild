@@ -30,7 +30,7 @@ import * as os from "os";
 import * as fs from "fs";
 import * as path from "path";
 
-const CLI = path.resolve(__dirname, "resume-lanes.ts");
+const CLI = path.resolve(__dirname, "../src/runtime/cli/resume-lanes.ts");
 
 /** Build a repo with a runDir; optionally set defaults.resume.enabled. */
 function makeRepo(opts: { resumeEnabled?: boolean } = {}): { repo: string; runDir: string } {

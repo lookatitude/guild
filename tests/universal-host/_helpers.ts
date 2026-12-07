@@ -86,7 +86,7 @@ export function clonePackage(pkg: LogicalPackage): LogicalPackage {
 
 /** Candidate roots the L2 generator writes the Claude package to. */
 export const GENERATED_CLAUDE_ROOT = path.join(PLUGIN_ROOT, "dist", "claude-code");
-export const GUILD_RUN_WRAPPER = path.join(PLUGIN_ROOT, "scripts", "guild-run.ts");
+export const GUILD_RUN_WRAPPER = path.join(PLUGIN_ROOT, "src", "runtime", "cli", "guild-run.ts");
 
 export function generatedClaudeExists(): boolean {
   return fs.existsSync(GENERATED_CLAUDE_ROOT) && fs.statSync(GENERATED_CLAUDE_ROOT).isDirectory();

@@ -1262,7 +1262,7 @@ describe("R70 one review gate: a cell never reviews itself, and the round lands 
   function emitRound(cwd: string, args: string[]): void {
     const r = spawnSync(
       process.execPath,
-      [TSX_CLI, path.join(PLUGIN_ROOT, "scripts", "emit-loop-event.ts"), "--cwd", cwd, "--run-id", RUN, ...args],
+      [TSX_CLI, path.join(PLUGIN_ROOT, "src", "runtime", "cli", "emit-loop-event.ts"), "--cwd", cwd, "--run-id", RUN, ...args],
       { encoding: "utf8", env: { ...process.env, NODE_NO_WARNINGS: "1" } },
     );
     expect(r.status).toBe(0);

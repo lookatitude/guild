@@ -30,7 +30,7 @@ import {
   sha256Hex,
 } from "../src/runtime/cli/verify-gate-pass";
 
-const CLI = path.resolve(__dirname, "verify-gate-pass.ts");
+const CLI = path.resolve(__dirname, "../src/runtime/cli/verify-gate-pass.ts");
 
 // ---------------------------------------------------------------------------
 // Real-shape fixtures

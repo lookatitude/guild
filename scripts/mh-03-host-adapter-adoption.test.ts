@@ -52,7 +52,7 @@ import {
 } from "../src/domains/config";
 
 const REPO_ROOT = path.resolve(__dirname, "..");
-const LIVE_GUILD_RUN = path.join(REPO_ROOT, "scripts", "guild-run.ts");
+const LIVE_GUILD_RUN = path.join(REPO_ROOT, "src", "runtime", "cli", "guild-run.ts");
 // dist/ is gitignored and CI's Jest legs never build it: render the Claude
 // package into a temp dir with the real projector instead of reading dist/.
 function shippedGuildRun(): string {

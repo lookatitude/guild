@@ -25,7 +25,7 @@ afterEach(teardownOwned);
 const GATE_TEST_SHA256_AT_RELEASE = "059a3736acca3f989c93d58520e4388eea07d9063310c42b63d10e4b219d2b86";
 // Pinned canonical run schema: review/G-plan-E00-design/result-schema.json (lead clarification).
 const SCHEMA_SHA256 = "be9e6257e237a2a6cf6a3fa8568f66021e1d8fd1c2913f6e6fb084ca8d0b3d53";
-const CLI = path.join(PLUGIN, "scripts", "verify-gate-pass.ts");
+const CLI = path.join(PLUGIN, "src", "runtime", "cli", "verify-gate-pass.ts");
 const ARTIFACT = Buffer.from("candidate packet bytes\n");
 const PACKET = "run-e00-T1-a1-review";
 

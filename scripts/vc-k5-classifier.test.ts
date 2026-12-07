@@ -17,7 +17,7 @@ import { spawnSync } from "child_process";
 import * as path from "path";
 import { classifyProposal } from "../src/runtime/cli/classify-proposal";
 
-const SCRIPT = path.resolve(__dirname, "classify-proposal.ts");
+const SCRIPT = path.resolve(__dirname, "../src/runtime/cli/classify-proposal.ts");
 const ENV = { ...process.env, NODE_NO_WARNINGS: "1" } as NodeJS.ProcessEnv;
 
 function runCli(args: string[]): { status: number; out: string } {

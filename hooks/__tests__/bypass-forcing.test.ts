@@ -32,7 +32,7 @@ import {
 } from "../../src/domains/security";
 import { effectiveBypassPolicy, resolveScopeDecision } from "../lib/security/enforce";
 
-const WRITE_TASK_RUN = path.resolve(__dirname, "../../scripts/write-task-run.ts");
+const WRITE_TASK_RUN = path.resolve(__dirname, "../../src/runtime/cli/write-task-run.ts");
 
 describe("effectiveBypassPolicy — autonomy-mode forcing matrix", () => {
   const configured: BypassPolicy[] = ["deny", "audit", "allow"];

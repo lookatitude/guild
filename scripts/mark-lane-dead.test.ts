@@ -30,7 +30,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { mintRunBinding } from "../src/domains/lifecycle";
 
-const CLI = path.resolve(__dirname, "mark-lane-dead.ts");
+const CLI = path.resolve(__dirname, "../src/runtime/cli/mark-lane-dead.ts");
 
 // ---------------------------------------------------------------------------
 // Helpers
