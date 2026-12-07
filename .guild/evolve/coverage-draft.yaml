@@ -13067,7 +13067,7 @@ entries:
     kind: module_export
     target: "domain:config#DERIVED_HOST_CAPABILITY_ROWS"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/core/mh-03-host-adapter-adoption.test.ts"
+    note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
   - id: "export:config#DefinitionLayer"
     kind: module_export
     target: "domain:config#DefinitionLayer"
@@ -14312,12 +14312,12 @@ entries:
     kind: module_export
     target: "domain:dispatch#WrapperPlan"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/core/mh-03-host-adapter-adoption.test.ts"
+    note: "imported outside the domain by src/runtime/cli/guild-run.ts"
   - id: "export:dispatch#WrapperRequest"
     kind: module_export
     target: "domain:dispatch#WrapperRequest"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/core/mh-03-host-adapter-adoption.test.ts"
+    note: "imported outside the domain by src/runtime/cli/guild-run.ts"
   - id: "export:dispatch#appendBackendDegradationEvent"
     kind: module_export
     target: "domain:dispatch#appendBackendDegradationEvent"

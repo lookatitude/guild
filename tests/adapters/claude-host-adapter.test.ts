@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { createHostAdapter } from "../core/host-adapter-factory";
+import { createHostAdapter } from "../../src/adapters/core/host-adapter-factory";
 
 /**
  * Resolve a package the way the shipped package resolves it: under Node, from the
@@ -17,9 +17,9 @@ function resolveUnderNode(pkg: string, fromDir: string): string {
   });
   return r.stdout.trim();
 }
-import { createClaudeCodeCliAdapter } from "./claude-code-cli";
-import { HOST_REGISTRY_ROWS } from "../../domains/config/index";
-import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../../domains/distribution";
+import { createClaudeCodeCliAdapter } from "../../src/adapters/claude/claude-code-cli";
+import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
+import { buildInventory, PLUGIN_ROOT, UNSTAMPED_GENERATED_AT } from "../../src/domains/distribution";
 import {
   checkClaudeInstallSurface,
   loadModuleResourceResolver,
@@ -30,8 +30,8 @@ import {
   writeCodexTree,
   writeCodexMarketplaceTree,
   writePiTree,
-} from "../../../scripts/build-host-packages";
-import { dryRunEnv } from "../../runtime/installer/fixtures/fake-hosts";
+} from "../../scripts/build-host-packages";
+import { dryRunEnv } from "../../src/runtime/installer/fixtures/fake-hosts";
 
 function copyPluginFixture(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "guild-host-package-fixture-"));

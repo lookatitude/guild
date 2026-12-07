@@ -95,7 +95,7 @@
     },
     {
       "from": "scripts/lib/claude-host-adapter.test.ts",
-      "to": "src/adapters/claude/claude-host-adapter.test.ts"
+      "to": "tests/adapters/claude-host-adapter.test.ts"
     },
     {
       "from": "scripts/lib/codex-agents-host-adapter.test.ts",
@@ -115,7 +115,7 @@
     },
     {
       "from": "scripts/mh-03-host-adapter-adoption.test.ts",
-      "to": "src/adapters/core/mh-03-host-adapter-adoption.test.ts"
+      "to": "tests/adapters/mh-03-host-adapter-adoption.test.ts"
     },
     {
       "from": "src/adapters/cmux-backend-selection.test.ts",

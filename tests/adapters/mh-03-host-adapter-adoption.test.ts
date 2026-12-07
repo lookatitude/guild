@@ -1,5 +1,5 @@
 /**
- * src/adapters/core/mh-03-host-adapter-adoption.test.ts
+ * tests/adapters/mh-03-host-adapter-adoption.test.ts
  *
  * MH-03 attempt 2 — PRODUCTION ADOPTION of `guild.host_adapter_boundary.v1`.
  *
@@ -30,13 +30,13 @@ import {
   hostAdapterRuntimeReceipt,
   parseArgs,
   type CliArgs,
-} from "../../runtime/cli/guild-run";
-import { buildModuleResourcePlan } from "../../domains/distribution";
-import { buildInventory } from "../../domains/distribution";
-import { writeClaudeTree } from "../../../scripts/build-host-packages";
-import { createHostAdapter } from "./host-adapter-factory";
-import { planWrapperInvocation, type WrapperPlan, type WrapperRequest } from "../../domains/dispatch/index";
-import { DERIVED_HOST_CAPABILITY_ROWS } from "../../domains/config/index";
+} from "../../src/runtime/cli/guild-run";
+import { buildModuleResourcePlan } from "../../src/domains/distribution";
+import { buildInventory } from "../../src/domains/distribution";
+import { writeClaudeTree } from "../../scripts/build-host-packages";
+import { createHostAdapter } from "../../src/adapters/core/host-adapter-factory";
+import { planWrapperInvocation, type WrapperPlan, type WrapperRequest } from "../../src/domains/dispatch/index";
+import { DERIVED_HOST_CAPABILITY_ROWS } from "../../src/domains/config/index";
 import {
   HOST_ADAPTER_BOUNDARY_SCHEMA,
   HOST_CAPABILITY_SNAPSHOT_SCHEMA,
@@ -44,13 +44,13 @@ import {
   HOST_RUNTIME_BINDING_SCHEMA,
   createHostCapabilitySnapshotStore,
   type HostAdapterProvider,
-} from "..";
+} from "../../src/adapters";
 import {
   HOST_ADAPTER_CONTRACT_VERSION,
   type HostAdapter,
-} from "../../domains/config";
+} from "../../src/domains/config";
 
-const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
+const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const LIVE_GUILD_RUN = path.join(REPO_ROOT, "src", "runtime", "cli", "guild-run.ts");
 // dist/ is gitignored and CI's Jest legs never build it: render the Claude
 // package into a temp dir with the real projector instead of reading dist/.

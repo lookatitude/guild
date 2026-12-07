@@ -45,14 +45,14 @@ describe("moved-domain failing mode", () => {
     expect(r.stdout).toContain("FAIL  domain-import-direction");
   });
 
-  test("an upward import from an area not yet moved is reported, not failed", () => {
+  test("runtime, the top of the list, may import adapters", () => {
     const root = tree({
-      "src/adapters/a.ts": 'import { b } from "../runtime";\nexport const a = b;\n',
-      "src/runtime/index.ts": "export const b = 1;\n",
+      "src/runtime/cli/a.ts": 'import { b } from "../../adapters";\nexport const a = b;\n',
+      "src/adapters/index.ts": "export const b = 1;\n",
     });
     const r = lint(root, "domain-import-direction");
     expect(r.status).toBe(0);
-    expect(r.stdout).toContain("REPORT  domain-import-direction");
+    expect(r.stdout).toContain("PASS  domain-import-direction");
   });
 
   test("export * in the kernel index and process.env in kernel fail the run", () => {

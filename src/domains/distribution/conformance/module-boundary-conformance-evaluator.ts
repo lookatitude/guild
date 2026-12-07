@@ -836,7 +836,8 @@ function classifyDomainDestination(
 
 /** A deep import the shared KTD29 list allows (key: importer -> "<domain>/<file>"). */
 function mh07DeepImportAllowed(importerRel: string, destinationRel: string): boolean {
-  const m = /^src\/domains\/(.+?)(\.ts)?$/.exec(destinationRel);
+  // Keys name "<domain>/<file>" for src/domains and "adapters/<file>" for src/adapters.
+  const m = /^src\/(?:domains\/)?(.+?)(\.ts)?$/.exec(destinationRel);
   return m !== null && (KTD29_DEEP_IMPORTS.get(importerRel)?.includes(m[1]) ?? false);
 }
 

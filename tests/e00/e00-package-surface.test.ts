@@ -12,7 +12,7 @@ import * as path from "path";
 import { PLUGIN, requireExport } from "./support/e00-harness";
 
 const compile = fs.readFileSync(path.join(PLUGIN, "scripts", "compile.ts"), "utf8");
-const verifier = fs.readFileSync(path.join(PLUGIN, "src", "domains", "distribution", "verify-host-packages.ts"), "utf8");
+const verifier = fs.readFileSync(path.join(PLUGIN, "scripts", "package", "verify-host-packages.ts"), "utf8");
 
 describe("EAT06 package surface declarations (expected red)", () => {
   for (const [id, entry] of [
