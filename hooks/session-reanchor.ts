@@ -45,8 +45,8 @@
  */
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { isWorkerInvocation } from "./lib/lane-attribution.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { isWorkerInvocation } from "../src/domains/telemetry/index.js";
 import {
   REANCHOR_SESSION_SOURCES,
   buildReanchorHeader,

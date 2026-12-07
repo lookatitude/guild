@@ -31,8 +31,8 @@ import {
   snapshotFeedstock,
   snapshotTreeHashes,
   type DerivedFacts,
-} from "./lib/capability/profile-emit";
-import { validateProjectCapabilityProfileV1 } from "./lib/core/contracts/project-capability-profile";
+} from "../src/domains/config/index";
+import { classifyContextManagerWrite, validateProjectCapabilityProfileV1 } from "../src/domains/config/index";
 import { appendReceipt, makeReceiptInput } from "../src/domains/telemetry";
 import { CAPABILITY_RUN_START_SNAPSHOT_SCHEMA, capabilityRunStartIdentityHash } from "../src/domains/lifecycle";
 
@@ -597,7 +597,6 @@ describe("CODEX ROUND 2 — regressions for the reported counterexamples", () =>
   it("finding 1 — a Win32 trailing-dot/space traversal segment is refused", () => {
     // `".. "` reaches a Win32 filesystem AS `..`, so exact-matching `..` was not
     // enough. Checked here through the emitter's own classifier call path.
-    const { classifyContextManagerWrite } = require("./lib/capability/context-manager-contract");
     for (const p of [
       ".guild/context/.. /agents/pwn.md",
       ".guild/context/.../agents/pwn.md",

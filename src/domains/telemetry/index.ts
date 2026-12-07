@@ -320,20 +320,32 @@ export {
   genSpanId,
   isLlmCallEvent,
   normalizeTokens,
-  payloadRef,
-  type PayloadSidecarInput,
   payloadSidecarPath,
   pruneUndefined,
-  type ResolveTraceOpts,
   resolveTraceV2Fields,
   SIDECAR_MAX_BYTES,
-  TRACE_EVENT_SCHEMA,
   TRACE_PAYLOAD_SCHEMA,
   type TraceTokens,
-  type TraceV2Fields,
   writePayloadSidecar,
 } from "./trace/trace-v2";
 
 // MHRC-MOD-004: this domain binds host-facing contracts (the lifecycle public
 // index), so it states the public-API contract version it was built against.
 export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;
+export {
+  loadRunEvents,
+  type RunEvent,
+} from "./trace/run-events";
+export {
+  emitReadbackDegradation,
+} from "./capture/emit-readback-degradation";
+export {
+  isWorkerInvocation,
+  resolveLaneAttribution,
+} from "./capture/lane-attribution";
+export {
+  emitRemoteOrphan,
+  REMOTE_ORPHAN_EVENT,
+  REMOTE_ORPHAN_SCHEMA,
+  REMOTE_ORPHAN_SINK_RELPATH,
+} from "./capture/emit-remote-orphan";

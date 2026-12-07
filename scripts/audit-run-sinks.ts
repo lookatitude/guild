@@ -28,7 +28,7 @@ import { isRunSinkDirty, loadRunSinksThroughChain, renderSinkAuditSection, type 
 import { loadRunState } from "../src/domains/lifecycle";
 import { locateRunDir } from "../src/domains/state";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 function parseArgs(argv: string[]): { runId: string | null; cwd: string } {
   let runId: string | null = null;

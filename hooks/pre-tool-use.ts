@@ -42,8 +42,8 @@
 import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { readScalarField } from "../scripts/lib/frontmatter";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { readScalarField } from "../src/domains/state/index";
 
 import {
   appendSidecarPre,
@@ -52,7 +52,7 @@ import {
   type SidecarPreEntry,
   TOOL_CALL_TOOL_VALUES,
   type ToolCallTool,
-} from "./lib/v1.4/log-jsonl.js";
+} from "../src/domains/lifecycle/index.js";
 
 // ── v2 security ADR (hook-side): capability-scope enforcement, security-event
 // log, and MCP description hash-pin. Schema/settings bound BY POINTER — see
@@ -60,7 +60,7 @@ import {
 import { readSecurityConfig, resolveRunAutonomyMode } from "../src/domains/security";
 // HK-06: bus surface — approval_request writes go through scrubbedWrite.
 import { scrubbedWrite } from "../src/domains/security";
-import { closedRunWriteTarget, type ClosedRunWrite } from "./lib/security/closed-run-guard.js";
+import { closedRunWriteTarget, type ClosedRunWrite } from "../src/domains/security/index.js";
 import {
   appendSecurityEvent,
   buildSecurityEvent,
@@ -88,7 +88,7 @@ import {
   readScopeContext,
   readScopeFile,
   resolveScopeDecision,
-} from "./lib/security/enforce.js";
+} from "../src/domains/security/index.js";
 import * as crypto from "node:crypto";
 import {
   isMcpTool,
@@ -100,7 +100,7 @@ import {
   binaryVouchesForDescription,
   type ShippedMcpPins,
   type ShippedPinFailure,
-} from "./lib/security/mcp-hash-pin.js";
+} from "../src/domains/security/index.js";
 import {
   describeViolation,
   dispatchViolations,
@@ -143,7 +143,7 @@ import {
   TIER_DISPATCH_EVENT,
 } from "./lib/tier-dispatch.js";
 import { redactField as redactTierField } from "../src/domains/security";
-import { genSpanId, writePayloadSidecar } from "./lib/trace-v2.js";
+import { genSpanId, writePayloadSidecar } from "../src/domains/lifecycle/index.js";
 import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
 import { authorizeHookWrite, resolveHookRunId } from "./lib/hook-binding.js";
 // G5(d) — per-tool lifecycle bound (v23x-deferred-followups rf-wi-05, origin
@@ -158,9 +158,9 @@ import {
   type GuildHookEvent,
 } from "./lib/guild-hook-event.js";
 import { evaluateCompatibilitySkillUse } from "./lib/compatibility-skill-guard.js";
-import { runDirOverride } from "./lib/run-dir-override.js";
-import { laneWikiWriteTarget, wikiDirectWriteTarget } from "./lib/security/lane-wiki-guard.js";
-import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "./lib/security/binding-path-guard.js";
+import { runDirOverride } from "../src/domains/state/index.js";
+import { laneWikiWriteTarget, wikiDirectWriteTarget } from "../src/domains/security/index.js";
+import { BINDING_GUARD_LIMITS, laneBindingPathTarget } from "../src/domains/security/index.js";
 import { createGuildStorage } from "../src/domains/state";
 import {
   describeProseRefusal,
@@ -175,15 +175,15 @@ import {
   recordProseSnapshot,
 } from "../src/domains/security";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout.js";
-import { classifyContextManagerWrite } from "../scripts/lib/capability/context-manager-contract.js";
+import { ensureStorageLayout } from "../src/domains/state/index.js";
+import { classifyContextManagerWrite } from "../src/domains/config/capability/context-manager-contract";
 import {
   emitTraceEvent,
   makeAnalysisTraceEvent,
   toolDenialSignature,
   type ToolDenialCause,
 } from "../src/domains/telemetry/index.js";
-import { resolveLaneAttribution } from "./lib/lane-attribution.js";
+import { resolveLaneAttribution } from "../src/domains/telemetry/capture/lane-attribution.js";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 

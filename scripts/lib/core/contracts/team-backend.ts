@@ -13,7 +13,7 @@
 import { spawnSync } from "child_process";
 import type { HostKind } from "../../../../src/domains/config/index";
 import type { SpecialistDispatchContract } from "../../../../src/domains/dispatch/index";
-import type { ProjectDefinitionRefV1 } from "./project-definition-ref";
+import type { ProjectDefinitionRefV1 } from "../../../../src/domains/config/index";
 export type { HostKind };
 
 // ── Shared types ──────────────────────────────────────────────────────────────

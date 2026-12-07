@@ -12,7 +12,7 @@
  * ## YAML-reader classification (shared-parser / reuse)
  *
  * This file uses the ONE shared js-yaml-backed parser
- * (`scripts/lib/frontmatter.ts`, the comms-format OD-3 compliant reader) to read
+ * (`src/domains/state/storage/frontmatter.ts`, the comms-format OD-3 compliant reader) to read
  * `started_at` from `run.yaml`:
  *   - The hooks build is `esbuild --bundle`, which inlines the cross-package
  *     import of `../../scripts/lib/frontmatter` and resolves `js-yaml` from
@@ -45,7 +45,7 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { readScalarField } from "../../scripts/lib/frontmatter";
+import { readScalarField } from "../../src/domains/state/index";
 
 // ── Policy constant ────────────────────────────────────────────────────────
 

@@ -202,9 +202,7 @@ export {
 } from "./workspace/write-manifest";
 
 // ── consumed outside the domain (T16: every importer goes through this index) ──
-export {
-  assertNotUnderPluginInstall,
-} from "./storage/plugin-install-guard";
+
 
 export {
   stackContained,
@@ -256,3 +254,48 @@ export {
   RUN_KIND_FILE,
   RunKindConflictError,
 } from "./storage/run-kind";
+export {
+  runDirOverride,
+} from "./io/run-dir-override";
+export {
+  resolveDefinitionArtifact,
+} from "./storage/definition-artifact-resolver";
+export {
+  isUnderGuildManagedRoot,
+} from "./storage/guild-managed";
+export {
+  assembleReplayManifest,
+  type ReplayManifest,
+} from "./storage/replay-rundir";
+export {
+  ensureRunsGitignored,
+} from "./storage/runs-gitignore";
+export {
+  resolveWorkspaceProjectRoot,
+} from "./workspace/workspace-project-root";
+export {
+  CURRENT_LAYOUT_VERSION,
+  detectLayout,
+  ensureStorageLayout,
+  type LayoutState,
+  type LayoutStatus,
+  markerPath,
+} from "./storage/ensure-storage-layout";
+export {
+  advisoryMessage,
+} from "./storage/init-config-copy";
+export {
+  eagerEntriesFor,
+  lazyEntriesFor,
+  requiredEntriesFor,
+  type ScaffoldEntry,
+  scaffoldFor,
+} from "./storage/init-scaffold-manifest";
+export {
+  discoverWorkspace,
+  parseWorkspaceManifest,
+} from "./workspace/workspace-manifest";
+export { assertProjectCreatedArtifactPath, resolveGuildArtifactPath } from "./storage/guild-artifact-paths";
+export {
+  detectSelfBuild,
+} from "./workspace/self-build";

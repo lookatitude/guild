@@ -32,7 +32,7 @@ import { isTeamLaunchRequestLike } from "../../../src/domains/dispatch";
 import {
   validateProjectDefinitionRefV1,
   type ProjectDefinitionRefV1,
-} from "../core/contracts/project-definition-ref";
+} from "../../../src/domains/config/index";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";

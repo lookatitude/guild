@@ -1,0 +1,9 @@
+{
+  "domain": "state",
+  "moves": [
+    { "from": "src/domains/config/init-config-copy.ts", "to": "src/domains/state/storage/init-config-copy.ts" },
+    { "from": "src/domains/config/init-scaffold-manifest.ts", "to": "src/domains/state/storage/init-scaffold-manifest.ts" },
+    { "from": "src/domains/config/workspace-manifest.ts", "to": "src/domains/state/workspace/workspace-manifest.ts" },
+    { "from": "src/domains/config/workspace-mode.ts", "to": "src/domains/config/settings/workspace-mode.ts" }
+  ]
+}

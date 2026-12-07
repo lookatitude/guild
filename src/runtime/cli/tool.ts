@@ -14,7 +14,7 @@
 
 import * as fs from "node:fs";
 
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state";
 import { approveTool, dryRunProposedTool, launchMcpTool, recordToolRunClaim, runProjectTool, type ToolRefusal } from "../../domains/dispatch";
 import { verifyToolApproval } from "../../domains/security";
 import { layout3Active, layout3InactiveReason, LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../domains/state";

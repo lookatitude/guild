@@ -100,7 +100,7 @@ describe("src/modules ownership manifests", () => {
     // developer. The 15 domain roles are templates/specialists/*.md, not
     // inventoried agents.
     // cap-loc-D01 added `context-manager` as the third machinery agent, gated on
-    // its written contract (scripts/lib/capability/context-manager-contract.ts);
+    // its written contract (src/domains/config/capability/context-manager-contract.ts);
     // KTD19 adds `team-lead`, the per-TaskCell lead, as the fourth.
     expect(inventory.agents.length).toBe(4);
     expect(inventory.hooks.length).toBeGreaterThanOrEqual(10);

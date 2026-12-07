@@ -38,7 +38,7 @@ import * as path from "path";
 import { scoreTier } from "./score-tier";
 import { planTeamRouting, type RoutableHost } from "../src/domains/config/index";
 import { buildCapability, writeHostCapability } from "./write-host-capability";
-import { writeBackScoredTier } from "./lib/write-back-scored-tier";
+import { writeBackScoredTier } from "../src/domains/config/index";
 import { mintRunBinding } from "../src/domains/lifecycle";
 import { sessionBindingPath, type SessionBinding } from "../src/domains/config";
 import { createExactClaudePluginFixture } from "../tests/fixtures/exact-claude-plugin-fixture";

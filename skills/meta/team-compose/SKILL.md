@@ -196,7 +196,7 @@ Implements the capability-scoping contract from the v2 security ADR (bound by po
 
 Derive `capability_scope` from the role→scope defaults below. Override when a task's narrower scope warrants it (e.g. a security audit lane may restrict even further); widen only when explicitly justified. `researcher` is the only role with network-capable tools by default. A different role may receive `WebSearch` or `WebFetch` only after the operator explicitly approves that exception for the task; record the approval in the team decision before dispatch.
 
-Rule syntax follows Claude Code's own permission-rule grammar (bound by convention — see `hooks/lib/security/enforce.ts`):
+Rule syntax follows Claude Code's own permission-rule grammar (bound by convention — see `src/domains/security/policy/enforce.ts`):
 - `"ToolName"` — matches any call to that tool.
 - `"ToolName(glob)"` — matches only when the argument string matches the glob.
 

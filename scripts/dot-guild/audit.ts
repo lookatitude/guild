@@ -53,7 +53,7 @@ import { redact } from "../../src/domains/security";
 // audit.ts half of the two-leg scrub-policy update (scrub.ts warns at scrub
 // time with the same canonical path constants).
 import { MODEL_CATALOG_CACHE_REL, legacyModelCatalogCacheDir } from "../../src/domains/config";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 const args = process.argv.slice(2);
 const wsArg   = args.find(a => a.startsWith("--workspace="));

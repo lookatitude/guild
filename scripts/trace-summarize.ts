@@ -4,7 +4,7 @@
  *
  * Reads a run's event log — canonical .guild/runs/<run-id>/logs/v1.4-events.jsonl
  * first, legacy .guild/runs/<run-id>/events.ndjson fallback (see
- * scripts/lib/run-events.ts) — and writes a structured summary.md.
+ * src/domains/telemetry/trace/run-events.ts) — and writes a structured summary.md.
  * Called by hooks/maybe-reflect.ts when a reflection is warranted.
  *
  * Usage:
@@ -28,7 +28,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { loadRunEvents, RunEvent } from "./lib/run-events";
+import { loadRunEvents, RunEvent } from "../src/domains/telemetry/index";
 import {
   loadRunSinks,
   renderSinkAuditSection,
@@ -37,12 +37,12 @@ import {
   type RunSinkAudit,
 } from "../src/domains/telemetry";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
 /**
- * The fields this module reads, all optional (matches scripts/lib/run-events.ts's
+ * The fields this module reads, all optional (matches src/domains/telemetry/trace/run-events.ts's
  * RunEvent — the canonical log interleaves hook-mirror lines with
  * guild.trace_event.v1 lines that carry none of these fields; every access
  * below is defensive/undefined-safe, same as before this module read events
@@ -797,7 +797,7 @@ export function summarizeRun(runId: string, cwdArg: string, outArg?: string): { 
   // frozen-vocabulary jsonl), so they are read separately and folded in.
   const sinkAudit = loadRunSinks(runDir);
 
-  // Normalize canonical status/latency_ms onto ok/ms first (scripts/lib/run-events.ts
+  // Normalize canonical status/latency_ms onto ok/ms first (src/domains/telemetry/trace/run-events.ts
   // leaves shape interpretation to the caller; see normalizeEvent above).
   const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
   guardRunWrite(outFile, () => {

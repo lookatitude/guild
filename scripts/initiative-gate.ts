@@ -64,7 +64,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parseYaml } from "./lib/frontmatter";
+import { parseYaml } from "../src/domains/state/index";
 import {
   d8CloseGate,
   EXECUTION_STATUS,
@@ -78,7 +78,7 @@ import {
 } from "./lib/initiative";
 import { populateReleaseDocsWorkItems, type WorkItem } from "./lib/initiative-workitems";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export { loadInitiativeManifest, buildD8Input, checkInitiativeEvidenceRefs } from "../src/domains/lifecycle";
 import { loadInitiativeManifest, buildD8Input, checkInitiativeEvidenceRefs, type InitiativeEvidenceCheck } from "../src/domains/lifecycle";

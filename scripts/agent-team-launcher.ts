@@ -86,7 +86,7 @@ import {
   type TaskCellLaunchLane,
 } from "./lib/task-cell-launch-plan";
 import type { TaskCellSubstrate } from "./lib/core/contracts/task-cell-backend";
-import { validateProjectDefinitionRefV1 } from "./lib/core/contracts/project-definition-ref";
+import { validateProjectDefinitionRefV1 } from "../src/domains/config/index";
 import {
   SPECIALIST_PROFILE_SCHEMA,
   SPECIALIST_TYPE_SCHEMA,
@@ -97,7 +97,7 @@ import {
   type SpecialistProfileV1,
   type SpecialistTypeV2,
 } from "./lib/core/contracts/specialist-identity";
-import { parseFrontmatter } from "./lib/frontmatter";
+import { parseFrontmatter } from "../src/domains/state/index";
 import { definitionRefForDispatch } from "./lib/capability/definition-ref-for-dispatch";
 import { inlineSpecialistIdentity } from "./lib/capability/inline-specialist-identity";
 import { buildCompatibilityCatalog, type CompatibilityCatalog } from "../src/domains/config/index";
@@ -139,7 +139,7 @@ import { cmuxLaneStatusKey, terminateCmuxSurface } from "./lib/host/cmux-backend
 // #76 — pane-path dispatch receipts into the orchestrating run's trace.
 import { emitPaneDispatchEvents } from "./lib/host/pane-dispatch-trace";
 // rf-wi-04 item 2 — durable sink for orphaned remote lanes (Q2a).
-import { emitRemoteOrphan } from "./lib/emit-remote-orphan";
+import { emitRemoteOrphan } from "../src/domains/telemetry/index";
 import {
   findRunAcceptances,
   findRunTaskCells,
@@ -249,12 +249,12 @@ import {
 // TE-01 CONSOLIDATED (cluster-a-rev2-CONSOLIDATED.md): launcher owns EDIT-3 (tmux/remote);
 // execute-plan SKILL owns EDIT-4 (subagent/in-process) — mutually exclusive, no double-write.
 import { writeTaskRun, readTaskRunCapReqs } from "./write-task-run";
-import { emitReadbackDegradation } from "./lib/emit-readback-degradation"; // W2-A2(d)
+import { emitReadbackDegradation } from "../src/domains/telemetry/index"; // W2-A2(d)
 import { captureHostCapabilitySnapshot, familyForHostId, rungKeyForSession, rungPlanForFamily } from "../src/adapters";
 import { recordRungLosses, rungLossesAsRecordedLosses } from "../src/domains/dispatch";
 import { resolvePluginRoot } from "../src/domains/kernel";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 import { writeTeamResult } from "../src/domains/dispatch";
 
 export interface TerminalSubstantiveReconciliation {

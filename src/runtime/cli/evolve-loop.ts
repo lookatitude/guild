@@ -60,7 +60,7 @@ import * as path from "path";
 import { createGuildStorage, durableGuildDir, resolveGuildRoot } from "../../domains/state";
 import { enqueueT0Request } from "../../domains/lifecycle";
 import { baselineHash, buildPipelineMd, findLiveSkillDir } from "../../domains/evolve";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state";
 
 // ── CLI parsing ────────────────────────────────────────────────────────────
 

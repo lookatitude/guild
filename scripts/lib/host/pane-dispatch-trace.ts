@@ -66,7 +66,7 @@
 import * as path from "node:path";
 import { emitTraceEvent, makeDispatchEvent, type DispatchBackend } from "../../../src/domains/telemetry";
 import { durableGuildDir } from "../../../src/domains/state";
-import { ensureStorageLayout } from "../state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../../src/domains/state/index";
 
 /**
  * Host-capability rung of a confirmed lane pane: the FULL substrate, not a

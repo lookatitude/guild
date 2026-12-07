@@ -60,7 +60,7 @@
 import { describe, test, expect } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
-import { readScalarField } from "../../scripts/lib/frontmatter";
+import { readScalarField } from "../../src/domains/state/index";
 import { parseDescription, wouldTrigger, buildCorpusStopwords, ParsedTrigger } from "./lib/trigger-matcher";
 
 const REPO = path.resolve(__dirname, "..", "..");

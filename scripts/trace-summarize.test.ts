@@ -44,7 +44,7 @@ function makeRunDir(tmpDir: string, runId: string, fixtureFile: string): string 
 }
 
 /** Seeds the CANONICAL v1.4 event log (logs/v1.4-events.jsonl) instead of the
- *  legacy mirror — proves the canonical-first read path (scripts/lib/run-events.ts). */
+ *  legacy mirror — proves the canonical-first read path (src/domains/telemetry/trace/run-events.ts). */
 function makeCanonicalRunDir(tmpDir: string, runId: string, fixtureFile: string): string {
   const runDir = path.join(tmpDir, ".guild", "runs", runId);
   const logsDir = path.join(runDir, "logs");

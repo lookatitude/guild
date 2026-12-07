@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { parseFrontmatter } from "./frontmatter";
+import { parseFrontmatter } from "../../src/domains/state/index";
 import { CANONICAL_ROLE_CAPABILITY_SCOPES } from "./core/contracts/team-backend";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");

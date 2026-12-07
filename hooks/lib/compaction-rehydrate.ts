@@ -43,7 +43,7 @@ import type { OrchestratorContext } from "../../src/domains/teams/index.js";
 import type * as dispatchApi from "../../src/domains/dispatch/index.js";
 import type * as teamsApi from "../../src/domains/teams/index.js";
 import { KTD26_TOKEN_CAP, truncateWithPointer } from "./token-cap.js";
-import { readScalarField } from "../../scripts/lib/frontmatter";
+import { readScalarField } from "../../src/domains/state/index";
 
 // Lazy: only a stale-snapshot rehydrate reads the progress ledger and the
 // orchestrator window; loading dispatch and teams for every PostToolUse spawn

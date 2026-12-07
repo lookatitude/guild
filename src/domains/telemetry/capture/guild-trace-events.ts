@@ -20,7 +20,7 @@
  *   A schema bump requires a new v2 type, not mutation of the v1 type.
  * - Validators are pure functions (no I/O, no Date.now(), no side effects).
  *   They return { ok: true } or { ok: false, reason: string }.
- * - The emit path uses appendEvent from hooks/lib/v1.4/log-jsonl-writer
+ * - The emit path uses appendEvent from src/domains/telemetry/trace/event-log-writer
  *   (or a side-channel write when the log writer is not available).
  *
  * Usage (emit-point wrapper):

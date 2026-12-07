@@ -1357,7 +1357,7 @@ describe("closed collections — the exploits, demonstrated against this branch"
     // index-exports-only runtime half could not see them.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const config = require(
-      path.join(REPO, "src", "domains", "config", "init-scaffold-manifest.ts"),
+      path.join(REPO, "src", "domains", "state", "storage", "init-scaffold-manifest.ts"),
     ) as {
       singleProject: readonly { path: string }[];
       repairRequired: readonly { path: string }[];

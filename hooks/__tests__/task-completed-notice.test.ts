@@ -10,7 +10,7 @@ import * as path from "path";
 
 import { buildTaskCell, writeTaskCell } from "../../src/domains/dispatch";
 import { mintRunBinding } from "../../src/domains/lifecycle";
-import { CURRENT_LAYOUT_VERSION } from "../lib/ensure-layout";
+import { CURRENT_LAYOUT_VERSION } from "../../src/runtime/hooks/ensure-layout";
 import {
   TASK_COMPLETED_NOTICE_SCHEMA,
   checkUnboundLayout,

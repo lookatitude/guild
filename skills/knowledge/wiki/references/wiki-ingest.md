@@ -60,7 +60,7 @@ Implements the near-duplicate / injection-amplification defence (D-INGEST-GATE).
 
 ### BM25 similarity check — CALL the deterministic gate (do not re-judge)
 
-The similarity decision is **computed by tooling, not by the model.** Before writing any file, **call** `scripts/lib/ingest-similarity.ts` with the candidate (title + content) and the **target category**, and consume its verdict verbatim:
+The similarity decision is **computed by tooling, not by the model.** Before writing any file, **call** `src/runtime/cli/ingest-similarity.ts` with the candidate (title + content) and the **target category**, and consume its verdict verbatim:
 
 ```
 node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/ingest-similarity.js" \

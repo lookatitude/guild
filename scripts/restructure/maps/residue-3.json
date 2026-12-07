@@ -1,0 +1,7 @@
+{
+  "domain": "telemetry",
+  "moves": [
+    { "from": "scripts/lib/emit-remote-orphan.ts", "to": "src/domains/telemetry/capture/emit-remote-orphan.ts" },
+    { "from": "scripts/lib/emit-remote-orphan.test.ts", "to": "tests/telemetry/emit-remote-orphan.test.ts" }
+  ]
+}

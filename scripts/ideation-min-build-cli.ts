@@ -31,7 +31,7 @@ import {
   type ProjectFacts,
 } from "./lib/ideation-min-build";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 function parseArgs(argv: string[]): Record<string, string> {
   const flags: Record<string, string> = {};

@@ -47,7 +47,7 @@ import {
   renderSignalLine,
   resolveInstallState,
 } from "./lib/update-check";
-import { normalizeWithRepair, type BoundedRepairResult } from "./lib/result-normalizer";
+import { normalizeWithRepair, type BoundedRepairResult } from "../src/domains/review/index";
 import { parseHostRunEnvelope, sumUsage, type HostRunEnvelope } from "./lib/host-run-envelope";
 import type { PermissionMode } from "../src/domains/config/index";
 import { createHostAdapter } from "./lib/host-adapter-factory";
@@ -89,7 +89,7 @@ import {
 } from "../src/domains/dispatch";
 import { resolvePolicy } from "../src/domains/config";
 import { resolveGuildRoot } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // Lane admission (plr-wi-15-4)

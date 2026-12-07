@@ -34,7 +34,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { durableGuildDir } from "../../domains/state";
 import { buildFlipReport as buildReport, validateGrading, type Grading } from "../../domains/evolve";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state";
 
 // ── CLI parsing ────────────────────────────────────────────────────────────
 

@@ -16,7 +16,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { deriveInitiativeStatus, validateInitiativeManifest, type InitiativeAxes, type DerivedStatus, DERIVED_STATUS } from "./lib/initiative";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 import { independentIndexReadPath, knowledgeIndexesDir } from "../src/domains/state";
 
 const yaml = require("js-yaml") as { load: (s: string) => unknown; dump: (o: unknown) => string };

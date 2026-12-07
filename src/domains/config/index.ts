@@ -232,7 +232,7 @@ export {
 } from "./settings/settings-resolver";
 export {
   resolveWorkspaceMode,
-} from "./workspace-mode";
+} from "./settings/workspace-mode";
 export {
   type ResolvedTierModel,
   resolveTierModel,
@@ -662,12 +662,6 @@ export {
   resultAdapterForFamily,
 } from "./host-registry";
 export {
-  eagerEntriesFor,
-  lazyEntriesFor,
-  requiredEntriesFor,
-  scaffoldFor,
-} from "./init-scaffold-manifest";
-export {
   parseModelsArgs,
   runModelsCommand,
 } from "./models/models-command";
@@ -688,3 +682,147 @@ export {
   validRemoteStorePolicy,
   type RemoteStorePolicy,
 } from "./policy/remote-store-policy";
+export {
+  ADOPTION_MANIFEST_SCHEMA,
+  ADOPTION_REASONS,
+  ADOPTION_RESOLUTIONS,
+  type AdoptionEntry,
+  type AdoptionManifestV1,
+  type AdoptionReason,
+  entryDigest,
+  LEGACY_HOMES,
+  type LegacyHome,
+  type LegacyLocator,
+  manifestCommitment,
+  resolveCurrentDefinitionRef,
+  resolveHistorical,
+  validateAdoptionEntry,
+  validateAdoptionManifestV1,
+  validateLegacyLocator,
+  verifyAgainstTip,
+} from "./capability/adoption-manifest";
+export {
+  surfaceCapabilityCandidates,
+} from "./capability/candidate-surface";
+export {
+  classifyContextManagerWrite,
+} from "./capability/context-manager-contract";
+export {
+  FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA,
+  validateFederationDefinitionManifestRefV1,
+} from "./capability/federation-definition-manifest-ref";
+export {
+  baselineBinding,
+  type BoundBaseline,
+  type DerivedFacts,
+  emitCapabilityProfile,
+  hashTree,
+  profileRelPath,
+  readCapabilityProfile,
+  snapshotFeedstock,
+  snapshotTreeHashes,
+} from "./capability/profile-emit";
+export {
+  validateProjectCapabilityProfileV1,
+} from "./capability/project-capability-profile";
+export {
+  DEFINITION_KINDS,
+  type DefinitionLayer,
+  PROJECT_DEFINITION_REF_SCHEMA,
+  type ProjectDefinitionRefV1,
+  REF_VERIFICATION_FAILURES,
+  validateProjectDefinitionRefV1,
+} from "./capability/project-definition-ref";
+export {
+  type CapabilityFeatureGateRegistryV1,
+  executeResolverRollback,
+  FEATURE_GATE_REGISTRY_SCHEMA,
+  FEATURE_GATE_RELPATH,
+  readFeatureGateRegistry,
+  shadowCompareCapability,
+  validateFeatureGateRegistry,
+  writeFeatureGateRegistry,
+} from "./capability/strangler-control";
+export {
+  writeBackScoredTier,
+} from "./capability/write-back-scored-tier";
+export {
+  coerceCapabilityBlock,
+  loadFileConfig,
+  loadLocalOverride,
+  parseArgs,
+  scaffold,
+  validateCapability,
+  validateCrossHostBlock as validateCliCrossHostBlock,
+  validateDefaults as validateCliDefaults,
+  validateMcp as validateCliMcp,
+  validateModels as validateCliModels,
+  validateRoles,
+  validateSecretsPolicy as validateCliSecretsPolicy,
+  validateSecurity as validateCliSecurity,
+} from "./settings/config-cli";
+export {
+  advanceResolverModeOnApproval,
+  type ConfigFieldSpec,
+  defaultIsValidValue,
+  type FieldProvenance,
+  type MaterializedField,
+  mayReconcileWrite,
+  reconcile,
+  RECONCILE_MODES,
+  type ReconcileMode,
+  type ReconcileResult,
+  validateConfigFieldSpec,
+} from "./settings/config-reconcile-contract";
+export {
+  applyResolverModeAdvanceOnApproval,
+  defaultReconcileIO,
+  reconcileConfig,
+  type ReconcileIO,
+  RESOLVER_ADVANCE_TARGET,
+  summarizeReconcile,
+} from "./settings/config-reconcile";
+export {
+  type ConfigSource,
+  renderAllHostConfigs,
+  type RenderConfigLike,
+} from "./settings/config-render";
+export {
+  CONFIG_SCHEMA,
+  getFieldSpec,
+  isSecuritySensitiveKey,
+} from "./settings/config-schema";
+export {
+  type ConfigScope,
+  type ConfigUiMeta,
+  type ConfirmationStrength,
+} from "./settings/config-ui-metadata";
+export { CONFIG_UI_METADATA } from "./settings/config-ui-metadata";
+export {
+  CONFIG_UI_GROUP_ORDER,
+  getByPath as configUiGetByPath,
+  requiredConfirmationFor,
+  safeErrorMessage,
+  SECRET_MASK,
+  sourceForKey,
+  UNRENDERABLE_ERROR,
+} from "./settings/config-ui-surface";
+export {
+  buildHostConfigUiSurface,
+  type ConfigUiKeyView,
+  type HostConfigUiSurface,
+  parseConfirmation,
+  planConfigUiEdit,
+} from "./settings/config-ui-surface";
+export {
+  isUnstampedAdoption,
+  MAX_ENTRIES,
+} from "./capability/adoption-manifest";
+export {
+  DEFINITION_LAYERS,
+  layerAgreesWithPath,
+  MAX_DEFINITION_ID,
+  MAX_PROJECT_ID,
+  MAX_RELATIVE_PATH,
+  MAX_SKILLS,
+} from "./capability/project-definition-ref";

@@ -10,10 +10,7 @@
     "hooks": ["PostToolUse:post-tool-use.js", "PreToolUse:pre-tool-use.js"],
     "scripts": [
       "permission-policy",
-      "lib/cloud-consent-gate",
-      "lib/cloud-task-packet",
-      "lib/permission-policy",
-      "lib/permission-policy-schema"
+      "lib/permission-policy"
     ]
   }
 }

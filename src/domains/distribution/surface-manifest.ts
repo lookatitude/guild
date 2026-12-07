@@ -15,7 +15,7 @@
  *   the block is metadata the rail can check against the prose it mirrors.
  *
  * CONTRACT: pure validation. No file I/O, no clock, never throws. Callers parse a
- *   document's frontmatter (via scripts/lib/frontmatter.ts — the one canonical
+ *   document's frontmatter (via src/domains/state/storage/frontmatter.ts — the one canonical
  *   reader) and hand the `surface_manifest` value here. The R-DECL rail
  *   (tests/rearch/r-decl.ts) is the real-path consumer; it ALSO cross-checks each
  *   validated block against the file's own prose/frontmatter (the anti-drift half).

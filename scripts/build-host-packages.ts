@@ -81,7 +81,7 @@ import {
 import { checkSubset, type PackageReferences } from "./lib/parity-contract";
 import { adapterLockFamilies, checkPackageAgainstMap } from "../src/adapters";
 import { renderLauncherScript } from "./lib/guild-run-wrapper";
-import { readScalarField, splitFrontmatter } from "./lib/frontmatter";
+import { readScalarField, splitFrontmatter } from "../src/domains/state/index";
 import {
   buildModuleResourcePlan,
   type ModuleResourcePlan,
@@ -94,7 +94,7 @@ import {
   writeNativeClaudePackageIdentity,
   writeReleasePackageIdentitySet,
 } from "./lib/release-package-identity";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // IO helpers

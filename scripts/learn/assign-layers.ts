@@ -15,7 +15,7 @@ import * as path from "path";
 import { guildPaths, parseCwd, parseFlag, hasFlag } from "./lib/paths";
 import { assignLayers } from "./lib/layers";
 import type { KnowledgeGraph } from "./lib/schema";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 import { runGraphStage } from "./lib/publish";
 
 function main(): void {

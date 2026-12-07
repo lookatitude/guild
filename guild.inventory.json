@@ -576,7 +576,7 @@
     {
       "id": "context-manager",
       "source_path": "agents/context-manager.md",
-      "description": "The `mid`-tier installed machinery agent that ASSEMBLES bounded context and emits run-scoped capability evidence — the executor for Learn's semantic operations and for per-lane context bundles, so a project-local role is never also the thing that assembles its own context. Writes ONLY under `.guild/context/**`, `.guild/artifacts/**`, `.guild/runs/**`; its contract (`scripts/lib/capability/context-manager-contract.ts`) forbids the rest structurally. TRIGGER for \\\"assemble the context bundle for this lane\\\", \\\"run the Learn semantic stage\\\", \\\"emit the capability profile\\\", \\\"resolve this recall query\\\", \\\"summarize this feedstock into a bundle\\\". DO NOT TRIGGER for: writing agent or skill definitions (guild:create-specialist / guild:create-skill, human-gated); promoting knowledge to the wiki (guild:wiki-ingest, human gate); approving a capability candidate or advancing the resolver mode (operator only); deciding a project question (architect designs, advisor critiques, the operator decides); implementing a task lane (developer / domain specialists); reviewing work (guild:review). It assembles evidence and never exercises authority over it."
+      "description": "The `mid`-tier installed machinery agent that ASSEMBLES bounded context and emits run-scoped capability evidence — the executor for Learn's semantic operations and for per-lane context bundles, so a project-local role is never also the thing that assembles its own context. Writes ONLY under `.guild/context/**`, `.guild/artifacts/**`, `.guild/runs/**`; its contract (`src/domains/config/capability/context-manager-contract.ts`) forbids the rest structurally. TRIGGER for \\\"assemble the context bundle for this lane\\\", \\\"run the Learn semantic stage\\\", \\\"emit the capability profile\\\", \\\"resolve this recall query\\\", \\\"summarize this feedstock into a bundle\\\". DO NOT TRIGGER for: writing agent or skill definitions (guild:create-specialist / guild:create-skill, human-gated); promoting knowledge to the wiki (guild:wiki-ingest, human gate); approving a capability candidate or advancing the resolver mode (operator only); deciding a project question (architect designs, advisor critiques, the operator decides); implementing a task lane (developer / domain specialists); reviewing work (guild:review). It assembles evidence and never exercises authority over it."
     },
     {
       "id": "developer",
@@ -1314,11 +1314,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/capability/candidate-surface",
-      "source_path": "scripts/lib/capability/candidate-surface.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/capability/capability-profile-evidence",
       "source_path": "scripts/lib/capability/capability-profile-evidence.ts",
       "kind": "lib"
@@ -1326,11 +1321,6 @@
     {
       "id": "lib/capability/compatibility-loader",
       "source_path": "scripts/lib/capability/compatibility-loader.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/context-manager-contract",
-      "source_path": "scripts/lib/capability/context-manager-contract.ts",
       "kind": "lib"
     },
     {
@@ -1354,18 +1344,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/capability/profile-emit",
-      "source_path": "scripts/lib/capability/profile-emit.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/capability/self-build-canonicalize",
       "source_path": "scripts/lib/capability/self-build-canonicalize.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/strangler-control",
-      "source_path": "scripts/lib/capability/strangler-control.ts",
       "kind": "lib"
     },
     {
@@ -1379,78 +1359,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/cloud-consent-gate",
-      "source_path": "scripts/lib/cloud-consent-gate.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/cloud-task-packet",
-      "source_path": "scripts/lib/cloud-task-packet.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/command-registry",
       "source_path": "scripts/lib/command-registry.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-reconcile",
-      "source_path": "scripts/lib/config-reconcile.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-reconcile-contract",
-      "source_path": "scripts/lib/config-reconcile-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-render",
-      "source_path": "scripts/lib/config-render.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-schema",
-      "source_path": "scripts/lib/config-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-ui-metadata",
-      "source_path": "scripts/lib/config-ui-metadata.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-ui-surface",
-      "source_path": "scripts/lib/config-ui-surface.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/config-cli",
-      "source_path": "scripts/lib/core/config-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/adoption-manifest",
-      "source_path": "scripts/lib/core/contracts/adoption-manifest.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/context-bundle-definition-ref",
-      "source_path": "scripts/lib/core/contracts/context-bundle-definition-ref.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/federation-definition-manifest-ref",
-      "source_path": "scripts/lib/core/contracts/federation-definition-manifest-ref.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/project-capability-profile",
-      "source_path": "scripts/lib/core/contracts/project-capability-profile.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/project-definition-ref",
-      "source_path": "scripts/lib/core/contracts/project-definition-ref.ts",
       "kind": "lib"
     },
     {
@@ -1469,43 +1379,13 @@
       "kind": "lib"
     },
     {
-      "id": "lib/definition-artifact-resolver",
-      "source_path": "scripts/lib/definition-artifact-resolver.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/degradation-trace",
       "source_path": "scripts/lib/degradation-trace.ts",
       "kind": "lib"
     },
     {
-      "id": "lib/emit-readback-degradation",
-      "source_path": "scripts/lib/emit-readback-degradation.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/emit-remote-orphan",
-      "source_path": "scripts/lib/emit-remote-orphan.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/equivalence-contract",
       "source_path": "scripts/lib/equivalence-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/frontmatter",
-      "source_path": "scripts/lib/frontmatter.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-artifact-paths",
-      "source_path": "scripts/lib/guild-artifact-paths.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-discovery",
-      "source_path": "scripts/lib/guild-discovery.ts",
       "kind": "lib"
     },
     {
@@ -1659,11 +1539,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/ingest-similarity",
-      "source_path": "scripts/lib/ingest-similarity.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/initiative",
       "source_path": "scripts/lib/initiative.ts",
       "kind": "lib"
@@ -1686,11 +1561,6 @@
     {
       "id": "lib/isolated-host-install",
       "source_path": "scripts/lib/isolated-host-install.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/kb-snapshot",
-      "source_path": "scripts/lib/kb-snapshot.ts",
       "kind": "lib"
     },
     {
@@ -1734,11 +1604,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/permission-policy-schema",
-      "source_path": "scripts/lib/permission-policy-schema.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/reaping",
       "source_path": "scripts/lib/reaping.ts",
       "kind": "lib"
@@ -1754,16 +1619,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/replay-rundir",
-      "source_path": "scripts/lib/replay-rundir.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/result-normalizer",
-      "source_path": "scripts/lib/result-normalizer.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/retention",
       "source_path": "scripts/lib/retention.ts",
       "kind": "lib"
@@ -1771,11 +1626,6 @@
     {
       "id": "lib/run-binding",
       "source_path": "scripts/lib/run-binding.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-events",
-      "source_path": "scripts/lib/run-events.ts",
       "kind": "lib"
     },
     {
@@ -1804,18 +1654,8 @@
       "kind": "lib"
     },
     {
-      "id": "lib/sanitized-run-export",
-      "source_path": "scripts/lib/sanitized-run-export.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/self-update",
       "source_path": "scripts/lib/self-update.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/session-context",
-      "source_path": "scripts/lib/session-context.ts",
       "kind": "lib"
     },
     {
@@ -1844,21 +1684,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/state/ensure-storage-layout",
-      "source_path": "scripts/lib/state/ensure-storage-layout.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/state/storage-gc",
-      "source_path": "scripts/lib/state/storage-gc.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/state/upgrade-chain",
-      "source_path": "scripts/lib/state/upgrade-chain.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/support-matrix",
       "source_path": "scripts/lib/support-matrix.ts",
       "kind": "lib"
@@ -1881,16 +1706,6 @@
     {
       "id": "lib/update-check",
       "source_path": "scripts/lib/update-check.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/workspace-project-root",
-      "source_path": "scripts/lib/workspace-project-root.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/write-back-scored-tier",
-      "source_path": "scripts/lib/write-back-scored-tier.ts",
       "kind": "lib"
     },
     {

@@ -50,7 +50,7 @@
  */
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { evaluateCloseGate, evaluateLifecycleGate } from "./lib/lifecycle-gate.js";
 import { buildAdditionalContextEnvelope, resolveActiveRunId } from "./lib/reanchor.js";
 

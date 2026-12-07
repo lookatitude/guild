@@ -27,7 +27,7 @@ import type {
   TmuxSpawnOutcome,
   GuildDispatchDescriptor,
 } from "../core/contracts/team-backend";
-import type { ProjectDefinitionRefV1 } from "../core/contracts/project-definition-ref";
+import type { ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
 import {
   defaultRun,
   dispatchModelForSpecialist,
@@ -55,7 +55,7 @@ import {
   readRuntimePermissionConfig,
   type RuntimePermissionConfig,
 } from "../permission-policy";
-import type { HostMode } from "../permission-policy-schema";
+import type { HostMode } from "../../../src/domains/security/index";
 import { ownPluginRoot } from "../../../src/domains/kernel";
 import {
   claimIsolatedLaunches,

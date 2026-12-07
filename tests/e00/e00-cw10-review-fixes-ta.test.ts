@@ -13,7 +13,7 @@ import * as os from "os";
 import * as path from "path";
 import { buildTaskAssignmentV2, taskCellPaths, validateExecutableDoneWhen, writeAckClaim } from "../../src/domains/dispatch";
 import { createRealEnv, mintRunBinding, runBindingPath } from "../../src/domains/lifecycle";
-import { laneBindingPathTarget } from "../../hooks/lib/security/binding-path-guard";
+import { laneBindingPathTarget } from "../../src/domains/security/index";
 import { validateLaneInputs } from "../../scripts/task-cell-controller";
 
 const dirs: string[] = [];

@@ -35,7 +35,7 @@ import * as path from "path";
 
 import { makeWikiPageId } from "./lib/schema";
 import type { GraphNode, GraphEdge, KnowledgeSuppressedEntry } from "./lib/schema";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // Public types
