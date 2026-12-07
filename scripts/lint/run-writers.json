@@ -48,7 +48,7 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/lean-lead-guard.ts",
+      "file": "src/runtime/hooks/lean-lead-guard.ts",
       "function": "writeAdvisoryState",
       "kind": "binding_writer"
     },

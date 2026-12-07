@@ -1,5 +1,5 @@
 /**
- * hooks/lib/t0-drain.ts — the lead session drains the T0 write queue (KTD33 / KTD43).
+ * src/runtime/hooks/t0-drain.ts — the lead session drains the T0 write queue (KTD33 / KTD43).
  *
  * `work-loop redirect` and `evolve-loop --apply` only enqueue a request and print a
  * `guild.t0_request.v1` receipt (src/domains/lifecycle/runs/queue/t0-queue.ts). This is the one
@@ -26,11 +26,11 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { T0DrainOutcome, drainT0Request, parseT0Receipts } from "../../src/domains/lifecycle";
-import { ensureStorageLayout } from "./ensure-layout.js";
-import { appendSecurityEvent, buildSecurityEvent, resolveRunDir } from "../../src/domains/security";
-import { isLaneWorker } from "./security/lane-wiki-guard.js";
-import type { GuildHookEvent } from "./guild-hook-event.js";
+import type { T0DrainOutcome, drainT0Request, parseT0Receipts } from "../../domains/lifecycle";
+import { ensureStorageLayout } from "../../../hooks/lib/ensure-layout.js";
+import { appendSecurityEvent, buildSecurityEvent, resolveRunDir } from "../../domains/security";
+import { isLaneWorker } from "../../../hooks/lib/security/lane-wiki-guard.js";
+import type { GuildHookEvent } from "../../domains/kernel";
 
 const RECEIPT_SCHEMA = "guild.t0_request.v1";
 /** The longest a host lets one Bash call run (10 min), plus clock slack. */
@@ -133,7 +133,7 @@ function enqueueCallOf(command: string, shellCwd: string, pluginRoot: string): E
   if (!ENTRIES[name].subcommand(args)) return "not the enqueue subcommand";
   const runId = flagValue(args, "--run-id") ?? (name === "evolve-loop.js" ? "evolve-apply" : undefined);
   if (!runId) return "no --run-id";
-  const { resolveGuildRoot } = require("../../src/domains/state") as typeof import("../../src/domains/state");
+  const { resolveGuildRoot } = require("../../domains/state") as typeof import("../../domains/state");
   const cwdFlag = flagValue(args, "--cwd");
   const root = name === "evolve-loop.js"
     ? path.resolve(shellCwd, cwdFlag ?? ".")
@@ -146,7 +146,7 @@ function enqueueCallOf(command: string, shellCwd: string, pluginRoot: string): E
  * hash-bound `enqueued_at` and the file's mtime. The hash is re-checked at drain.
  */
 function createdInWindow(receipt: { kind: string; run_id: string; request_id: string; root: string }): boolean {
-  const { createGuildStorage } = require("../../src/domains/state") as typeof import("../../src/domains/state");
+  const { createGuildStorage } = require("../../domains/state") as typeof import("../../domains/state");
   const storage = createGuildStorage(receipt.root);
   const scope = storage.project ?? storage.workspace;
   if (!scope) return false;
@@ -193,7 +193,7 @@ export function drainT0Queue(
   if (!stdout.includes(RECEIPT_SCHEMA)) return null;
 
   // Lazy: lifecycle loads the class-graph and event-log graph; only a receipt pays for it.
-  const lifecycle = require("../../src/domains/lifecycle") as {
+  const lifecycle = require("../../domains/lifecycle") as {
     drainT0Request: typeof drainT0Request;
     parseT0Receipts: typeof parseT0Receipts;
   };
@@ -203,7 +203,7 @@ export function drainT0Queue(
   const input = payload.tool_input as Record<string, unknown> | null | undefined;
   const command = input && typeof input["command"] === "string" ? input["command"] : "";
   const shellCwd = typeof payload.cwd === "string" && path.isAbsolute(payload.cwd) ? payload.cwd : guildRoot;
-  const kernel = require("../../src/domains/kernel") as typeof import("../../src/domains/kernel");
+  const kernel = require("../../domains/kernel") as typeof import("../../domains/kernel");
   const pluginRoot = kernel.resolvePluginRoot(fromDir, env);
   const refuse = (detail: string): null => {
     recordRefusal(guildRoot, env, stdout, detail);
@@ -225,7 +225,7 @@ export function drainT0Queue(
   const report: T0DrainReport = { drained: [], refused: [] };
   // An evolve request applies through the kernel evolve-apply port; loading the
   // evolve domain provides it.
-  if (receipt.kind === "evolve") require("../../src/domains/evolve");
+  if (receipt.kind === "evolve") require("../../domains/evolve");
   try {
     const outcome = lifecycle.drainT0Request(receipt, {
       pluginRoot,

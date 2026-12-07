@@ -96,6 +96,20 @@ function defineHook(hook26) {
 function runStandalone(hook26) {
   Promise.resolve().then(() => hook26.main()).catch((err) => hook26.fatal(err));
 }
+async function readHookStdin() {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
+  return new Promise((resolve100) => {
+    const chunks = [];
+    process.stdin.on("data", (c) => chunks.push(c));
+    process.stdin.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      rememberStandalonePayload(raw);
+      resolve100(raw);
+    });
+    process.stdin.on("error", () => resolve100(""));
+  });
+}
 var HookExit, frame, standalonePayload, basename;
 var init_hook_io = __esm({
   "hooks/lib/hook-io.ts"() {
@@ -5041,6 +5055,19 @@ var init_task_cell = __esm({
   }
 });
 
+// src/domains/kernel/hooks/guild-hook-event.ts
+function emitClaudeHookEvent(raw) {
+  const parsed = JSON.parse(raw.trim());
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return parsed;
+  }
+  return { ...parsed, host: "claude" };
+}
+var init_guild_hook_event = __esm({
+  "src/domains/kernel/hooks/guild-hook-event.ts"() {
+  }
+});
+
 // src/domains/kernel/index.ts
 var kernel_exports = {};
 __export(kernel_exports, {
@@ -5088,6 +5115,7 @@ __export(kernel_exports, {
   deepFreeze: () => deepFreeze,
   dependencyGate: () => dependencyGate,
   doubleQuoted: () => doubleQuoted,
+  emitClaudeHookEvent: () => emitClaudeHookEvent,
   evolveApplyPort: () => evolveApplyPort,
   findPluginRoot: () => findPluginRoot,
   formatBoundaryValidation: () => formatBoundaryValidation,
@@ -5162,6 +5190,7 @@ var init_kernel = __esm({
     init_reserved_identity_fields();
     init_runtime_floor();
     init_task_cell();
+    init_guild_hook_event();
   }
 });
 
@@ -16561,7 +16590,7 @@ var init_config_defaults = __esm({
         update: { mode: "notify", cadence_hours: 24 },
         allowed_tools: [],
         /**
-         * rf-wi-01 (G1) — registers the guard hooks/lib/lean-lead-guard.ts already reads
+         * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lean-lead-guard.ts already reads
          * tolerantly. enabled: advisory master toggle. hands_on_edit_threshold: direct lead
          * Edit/Write ops before the inline-shortcut-expired advisory fires (SKILL.md
          * "Inline shortcut under high autonomy").
@@ -110369,34 +110398,6 @@ var init_guild_root2 = __esm({
   }
 });
 
-// hooks/lib/guild-hook-event.ts
-async function readHookStdin() {
-  const fromKernel = kernelStdin();
-  if (fromKernel !== null) return fromKernel;
-  return new Promise((resolve100) => {
-    const chunks = [];
-    process.stdin.on("data", (c) => chunks.push(c));
-    process.stdin.on("end", () => {
-      const raw = Buffer.concat(chunks).toString("utf8");
-      rememberStandalonePayload(raw);
-      resolve100(raw);
-    });
-    process.stdin.on("error", () => resolve100(""));
-  });
-}
-function emitClaudeHookEvent(raw) {
-  const parsed = JSON.parse(raw.trim());
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return parsed;
-  }
-  return { ...parsed, host: "claude" };
-}
-var init_guild_hook_event = __esm({
-  "hooks/lib/guild-hook-event.ts"() {
-    init_hook_io();
-  }
-});
-
 // src/runtime/hooks/hook-binding.ts
 var hook_binding_exports = {};
 __export(hook_binding_exports, {
@@ -110884,7 +110885,8 @@ var init_capture_telemetry = __esm({
     path201 = __toESM(require("path"));
     crypto69 = __toESM(require("crypto"));
     init_guild_root2();
-    init_guild_hook_event();
+    init_kernel();
+    init_hook_io();
     init_hook_binding();
     init_security();
     init_security();
@@ -111655,52 +111657,6 @@ var init_gate_outcome_writer = __esm({
   }
 });
 
-// hooks/lib/v1.4/log-jsonl.ts
-var log_jsonl_exports = {};
-__export(log_jsonl_exports, {
-  EVENT_TYPES: () => EVENT_TYPES,
-  HOOK_EVENT_NAMES: () => HOOK_EVENT_NAMES,
-  LANE_ID_RE: () => LANE_ID_RE,
-  ORPHAN_LATENCY_MS: () => ORPHAN_LATENCY_MS,
-  ORPHAN_RESULT_EXCERPT: () => ORPHAN_RESULT_EXCERPT,
-  ROTATION_THRESHOLD_BYTES: () => ROTATION_THRESHOLD_BYTES,
-  RUN_ID_RE: () => RUN_ID_RE,
-  SIDECAR_MAX_BYTES: () => SIDECAR_MAX_BYTES4,
-  TOOL_CALL_TOOL_VALUES: () => TOOL_CALL_TOOL_VALUES,
-  appendEvent: () => appendEvent,
-  appendSidecarPre: () => appendSidecarPre,
-  archiveDir: () => archiveDir,
-  archivePath: () => archivePath,
-  buildOrphanedToolCall: () => buildOrphanedToolCall,
-  buildToolCallFromPair: () => buildToolCallFromPair,
-  buildToolCallFromPostOnly: () => buildToolCallFromPostOnly,
-  consumeSidecarPre: () => consumeSidecarPre,
-  initStableLockfile: () => initStableLockfile,
-  isSafeLaneId: () => isSafeLaneId,
-  isSafeRunId: () => isSafeRunId,
-  laneFallbackPath: () => laneFallbackPath,
-  listArchives: () => listArchives,
-  liveLogPath: () => liveLogPath2,
-  lockPath: () => lockPath,
-  lockfileInode: () => lockfileInode,
-  lockfileSize: () => lockfileSize,
-  nextRotationIndex: () => nextRotationIndex,
-  readAllEvents: () => readAllEvents,
-  readArchive: () => readArchive,
-  rotate: () => rotate,
-  sidecarPath: () => sidecarPath,
-  snapshotLiveLog: () => snapshotLiveLog,
-  summaryPath: () => summaryPath,
-  sweepOrphanedSidecar: () => sweepOrphanedSidecar,
-  sweepOrphanedSidecarFull: () => sweepOrphanedSidecarFull
-});
-var init_log_jsonl = __esm({
-  "hooks/lib/v1.4/log-jsonl.ts"() {
-    init_lifecycle();
-    init_telemetry();
-  }
-});
-
 // src/runtime/hooks/reanchor.ts
 function safeIdent(value) {
   if (value === null) return null;
@@ -111949,7 +111905,7 @@ var init_lane_attribution = __esm({
   }
 });
 
-// hooks/lib/lean-lead-guard.ts
+// src/runtime/hooks/lean-lead-guard.ts
 function readLeanLeadConfig(guildRoot) {
   try {
     const { resolveSettings: resolveSettings3 } = (init_config2(), __toCommonJS(config_exports));
@@ -112078,11 +112034,11 @@ async function evaluateLeanLeadGuard(guildRoot, runId, env = process.env) {
 }
 var fs196, path209, LEAN_LEAD_MARKER, DEFAULT_THRESHOLD, DEFAULT_ENABLED, OPEN_LANE_STATUSES, HANDS_ON_TOOLS, ADVISORY_STATE_SCHEMA;
 var init_lean_lead_guard = __esm({
-  "hooks/lib/lean-lead-guard.ts"() {
+  "src/runtime/hooks/lean-lead-guard.ts"() {
     fs196 = __toESM(require("node:fs"));
     path209 = __toESM(require("node:path"));
     init_lifecycle();
-    init_log_jsonl();
+    init_telemetry();
     init_reanchor();
     init_lane_attribution();
     init_lifecycle();
@@ -115814,6 +115770,52 @@ var init_v1_4_lock = __esm({
   }
 });
 
+// hooks/lib/v1.4/log-jsonl.ts
+var log_jsonl_exports = {};
+__export(log_jsonl_exports, {
+  EVENT_TYPES: () => EVENT_TYPES,
+  HOOK_EVENT_NAMES: () => HOOK_EVENT_NAMES,
+  LANE_ID_RE: () => LANE_ID_RE,
+  ORPHAN_LATENCY_MS: () => ORPHAN_LATENCY_MS,
+  ORPHAN_RESULT_EXCERPT: () => ORPHAN_RESULT_EXCERPT,
+  ROTATION_THRESHOLD_BYTES: () => ROTATION_THRESHOLD_BYTES,
+  RUN_ID_RE: () => RUN_ID_RE,
+  SIDECAR_MAX_BYTES: () => SIDECAR_MAX_BYTES4,
+  TOOL_CALL_TOOL_VALUES: () => TOOL_CALL_TOOL_VALUES,
+  appendEvent: () => appendEvent,
+  appendSidecarPre: () => appendSidecarPre,
+  archiveDir: () => archiveDir,
+  archivePath: () => archivePath,
+  buildOrphanedToolCall: () => buildOrphanedToolCall,
+  buildToolCallFromPair: () => buildToolCallFromPair,
+  buildToolCallFromPostOnly: () => buildToolCallFromPostOnly,
+  consumeSidecarPre: () => consumeSidecarPre,
+  initStableLockfile: () => initStableLockfile,
+  isSafeLaneId: () => isSafeLaneId,
+  isSafeRunId: () => isSafeRunId,
+  laneFallbackPath: () => laneFallbackPath,
+  listArchives: () => listArchives,
+  liveLogPath: () => liveLogPath2,
+  lockPath: () => lockPath,
+  lockfileInode: () => lockfileInode,
+  lockfileSize: () => lockfileSize,
+  nextRotationIndex: () => nextRotationIndex,
+  readAllEvents: () => readAllEvents,
+  readArchive: () => readArchive,
+  rotate: () => rotate,
+  sidecarPath: () => sidecarPath,
+  snapshotLiveLog: () => snapshotLiveLog,
+  summaryPath: () => summaryPath,
+  sweepOrphanedSidecar: () => sweepOrphanedSidecar,
+  sweepOrphanedSidecarFull: () => sweepOrphanedSidecarFull
+});
+var init_log_jsonl = __esm({
+  "hooks/lib/v1.4/log-jsonl.ts"() {
+    init_lifecycle();
+    init_telemetry();
+  }
+});
+
 // scripts/v1.4-log-validator.ts
 function isCanonicalLifecycleInstant(value) {
   if (!isString(value) || !LIFECYCLE_UTC_RE.test(value)) return false;
@@ -118804,7 +118806,7 @@ var init_lane_wiki_guard = __esm({
   }
 });
 
-// hooks/lib/t0-drain.ts
+// src/runtime/hooks/t0-drain.ts
 function stdoutOf(resp) {
   if (typeof resp === "string") return resp;
   if (resp && typeof resp === "object") {
@@ -118950,7 +118952,7 @@ function drainT0Queue(payload, env, fromDir, guildRoot) {
 }
 var fs213, path228, RECEIPT_SCHEMA, CALL_WINDOW_MS, SAFE_ID5, ENTRIES;
 var init_t0_drain = __esm({
-  "hooks/lib/t0-drain.ts"() {
+  "src/runtime/hooks/t0-drain.ts"() {
     fs213 = __toESM(require("node:fs"));
     path228 = __toESM(require("node:path"));
     init_ensure_layout();
@@ -119936,7 +119938,8 @@ var init_post_tool_use = __esm({
     init_ensure_layout();
     init_verify_after_edit();
     init_tool_result_truncate();
-    init_guild_hook_event();
+    init_kernel();
+    init_hook_io();
     crypto75 = __toESM(require("node:crypto"));
     init_security();
     init_state();
@@ -122810,7 +122813,8 @@ var init_pre_tool_use = __esm({
     init_security();
     init_hook_binding();
     init_tool_turn_bound();
-    init_guild_hook_event();
+    init_kernel();
+    init_hook_io();
     init_compatibility_skill_guard();
     init_run_dir_override();
     init_lane_wiki_guard();
@@ -122969,7 +122973,7 @@ var init_prompt_gate = __esm({
     init_hook_io();
     fs226 = __toESM(require("node:fs"));
     path241 = __toESM(require("node:path"));
-    init_guild_hook_event();
+    init_hook_io();
     init_guild_root2();
     init_ensure_storage_layout();
     init_lifecycle_gate2();
@@ -123177,7 +123181,8 @@ var init_run_trace_close = __esm({
     init_guild_root2();
     init_run_trace();
     init_run_close();
-    init_guild_hook_event();
+    init_kernel();
+    init_hook_io();
     init_ensure_layout();
     init_run_close();
     hook13 = defineHook({
@@ -123222,7 +123227,8 @@ var init_run_trace_start = __esm({
     init_hook_io();
     init_guild_root2();
     init_run_trace();
-    init_guild_hook_event();
+    init_kernel();
+    init_hook_io();
     hook14 = defineHook({
       name: "run-trace-start",
       main: main17,
@@ -123814,7 +123820,7 @@ var fs230, LOCK_BUDGET_MS, SWEEP_LOCK_BUDGET_MS, hook17;
 var init_session_run2 = __esm({
   "hooks/session-run.ts"() {
     init_hook_io();
-    init_guild_hook_event();
+    init_hook_io();
     init_guild_root2();
     init_run_trace();
     init_lifecycle();
@@ -124682,7 +124688,8 @@ var init_using_guild_bootstrap = __esm({
     init_hook_io();
     fs233 = __toESM(require("node:fs"));
     path247 = __toESM(require("node:path"));
-    init_guild_hook_event();
+    init_kernel();
+    init_hook_io();
     init_ensure_layout();
     init_ensure_storage_layout();
     init_reanchor();

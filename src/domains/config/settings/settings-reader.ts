@@ -108,7 +108,7 @@ interface DefaultsBlock {
   allowed_tools: string[];
   // plugin-update-lifecycle AC-6: channel-aware update-check behavior
   update: { mode: "auto" | "notify" | "off"; cadence_hours: number };
-  // rf-wi-01 (G1): hooks/lib/lean-lead-guard.ts tolerant reader.
+  // rf-wi-01 (G1): src/runtime/hooks/lean-lead-guard.ts tolerant reader.
   lean_lead: { enabled: boolean; hands_on_edit_threshold: number };
   // rf-wi-01 (G1): src/runtime/hooks/lifecycle-gate.ts tolerant reader.
   lifecycle_gate: { enabled: boolean; adhoc_activity_threshold: number };

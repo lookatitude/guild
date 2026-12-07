@@ -32,11 +32,8 @@ import { emitRunStarted, resolveRunIdForTrace } from "../src/runtime/hooks/run-t
 // L5a: host-neutral hook payload + Claude emitter. The local HookPayload is now
 // the shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so
 // the run_started trace behavior is preserved byte-for-byte.
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
 
 async function main(): Promise<void> {
   const raw = await readHookStdin();

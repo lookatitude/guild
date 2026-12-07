@@ -46,7 +46,7 @@
  *     still gates.
  *   - "Ad-hoc since last lifecycle touch" → `guild.trace_event.v2` events in
  *     `<runDir>/logs/v1.4-events.jsonl`, the same log
- *     `hooks/lib/lean-lead-guard.ts` counts against, read with the same
+ *     `src/runtime/hooks/lean-lead-guard.ts` counts against, read with the same
  *     lane-attribution rules: a `tool_call` with NO `lane_id` is the LEAD's own
  *     (every shipped dispatch backend threads `GUILD_TASK_ID`, which
  *     `post-tool-use.ts` stamps as `lane_id`), and the canonical orphan-sweep
@@ -77,7 +77,7 @@
  * useful. The metric that actually reproduces the forensic finding is "how much
  * work has happened since anything was routed through a skill".
  *
- * Relationship to `hooks/lib/lean-lead-guard.ts` (#57) — adjacent, not
+ * Relationship to `src/runtime/hooks/lean-lead-guard.ts` (#57) — adjacent, not
  * overlapping. That guard asks "is the lead doing LANE work inline while lanes
  * are still OPEN?" (Edit/Write vs open lanes, anchored on compaction, advisory
  * at Stop). This one asks "is the session doing ANY work outside the lifecycle

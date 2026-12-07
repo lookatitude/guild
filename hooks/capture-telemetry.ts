@@ -102,11 +102,8 @@ import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
 import { resolveGuildRoot } from "./lib/guild-root.js";
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
 
 // ── v2 security ADR (D-SECRETS): scrub the one raw free-text field that lands
 // in telemetry (the UserPromptSubmit prompt) through the built-in redaction +

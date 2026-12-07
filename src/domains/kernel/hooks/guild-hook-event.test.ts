@@ -7,7 +7,7 @@ import {
   emitClaudeHookEvent,
   emitCodexAppHookEvent,
   emitPiHookEvent,
-} from "../guild-hook-event";
+} from "./guild-hook-event";
 
 describe("GuildHookEvent emitters", () => {
   it("Claude emitter preserves Claude field names and stamps host", () => {

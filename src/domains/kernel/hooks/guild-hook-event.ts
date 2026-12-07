@@ -1,5 +1,5 @@
 /**
- * hooks/lib/guild-hook-event.ts
+ * src/domains/kernel/hooks/guild-hook-event.ts
  *
  * GuildHookEvent — the single normalized hook payload that Guild's downstream
  * telemetry / security / trace consumers read, decoupled from any one host's
@@ -40,7 +40,6 @@
  *     are safe to adopt the seam in a later pass, just not in scope here.)
  */
 
-import { kernelStdin, rememberStandalonePayload } from "./hook-io.js";
 
 /** The host emitter that produced a GuildHookEvent. */
 export type GuildHostKind = "claude" | "codex" | "pi" | "antigravity" | "claude-code-app" | "claude-code-web" | "codex-app" | "claude-ai-connector";
@@ -87,27 +86,6 @@ export interface GuildHookEvent {
 
   /** Forward-compat: unknown host fields pass through untouched. */
   [key: string]: unknown;
-}
-
-/**
- * Read all of stdin into a string. Resolves "" on stream error and never
- * rejects — telemetry/security/trace hooks must never block tool execution on a
- * read failure. Byte-identical to the per-hook readers it replaces.
- */
-export async function readHookStdin(): Promise<string> {
-  // Inside the hook kernel the payload was read once, by the entry.
-  const fromKernel = kernelStdin();
-  if (fromKernel !== null) return fromKernel;
-  return new Promise((resolve) => {
-    const chunks: Buffer[] = [];
-    process.stdin.on("data", (c: Buffer) => chunks.push(c));
-    process.stdin.on("end", () => {
-      const raw = Buffer.concat(chunks).toString("utf8");
-      rememberStandalonePayload(raw);
-      resolve(raw);
-    });
-    process.stdin.on("error", () => resolve(""));
-  });
 }
 
 /**

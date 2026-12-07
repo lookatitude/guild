@@ -62,11 +62,8 @@ import { closeAtTurnEnd } from "../src/runtime/hooks/run-close.js";
 // L5a: host-neutral hook payload + Claude emitter. The local HookPayload is now
 // the shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so
 // the run_closed trace behavior is preserved byte-for-byte.
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "./lib/ensure-layout.js";
 

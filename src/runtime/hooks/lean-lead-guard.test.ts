@@ -1,8 +1,8 @@
 /**
- * hooks/lib/__tests__/lean-lead-guard.test.ts
+ * src/runtime/hooks/lean-lead-guard.test.ts
  *
  * Unit + integration tests for the OIR issue #57 advisory guard
- * (hooks/lib/lean-lead-guard.ts) and its Stop-hook wiring
+ * (src/runtime/hooks/lean-lead-guard.ts) and its Stop-hook wiring
  * (hooks/lean-lead-guard.ts).
  *
  * Everything runs against REAL on-disk fixtures (ephemeral mkdtemp dirs) and
@@ -22,9 +22,9 @@ import * as os from "os";
 import * as path from "path";
 import { execFileSync, spawnSync } from "child_process";
 
-import { upsertLane } from "../../../src/domains/lifecycle";
-import { appendEvent, ORPHAN_RESULT_EXCERPT, appendSidecarPre } from "../v1.4/log-jsonl";
-import type { ToolCallEvent, HookEvent } from "../v1.4/log-jsonl";
+import { upsertLane } from "../../domains/lifecycle";
+import { appendEvent, ORPHAN_RESULT_EXCERPT, appendSidecarPre } from "../../../hooks/lib/v1.4/log-jsonl";
+import type { ToolCallEvent, HookEvent } from "../../../hooks/lib/v1.4/log-jsonl";
 import {
   LEAN_LEAD_MARKER,
   readLeanLeadConfig,
@@ -34,7 +34,7 @@ import {
   decideCrossing,
   renderLeanLeadAdvisory,
   evaluateLeanLeadGuard,
-} from "../lean-lead-guard";
+} from "./lean-lead-guard";
 import { admitLane } from "../../../tests/fixtures/admit-lane";
 
 function tmpRoot(): string {
@@ -539,7 +539,7 @@ describe("lean-lead-guard — attribution via the REAL post-tool-use.ts producer
   // (GUILD_TASK_ID — GUILD_LANE_ID has zero producers anywhere in this
   // codebase), proving lane_id attribution end-to-end rather than trusting
   // a test-only fixture shape the real producer might not actually emit.
-  const POST_TOOL_USE = path.resolve(__dirname, "..", "..", "post-tool-use.ts");
+  const POST_TOOL_USE = path.resolve(__dirname, "..", "..", "..", "hooks", "post-tool-use.ts");
   let tmp: string;
   let runDir: string;
 
@@ -628,7 +628,7 @@ describe("lean-lead-guard — attribution via the REAL post-tool-use.ts producer
     // command_redacted populated), status is "ok" (not the orphan-sweep "err"
     // duplicate), and the final event STILL carries the correct lane_id via
     // the separate (non-pairing) attribution override.
-    const PRE_TOOL_USE = path.resolve(__dirname, "..", "..", "pre-tool-use.ts");
+    const PRE_TOOL_USE = path.resolve(__dirname, "..", "..", "..", "hooks", "pre-tool-use.ts");
     // plr-wi-15-4: a production lane worker is an admitted TaskCell instance.
     admitLane(tmp, RUN_ID, "T1-backend", "T1-backend.a1.i-1", ["Edit"]);
     const env = {
@@ -677,8 +677,8 @@ describe("lean-lead-guard — attribution via the REAL post-tool-use.ts producer
 });
 
 describe("lean-lead-guard — worker-noise exclusion via the REAL producers (oir-wi-57 round-3 fixes)", () => {
-  const PRE_COMPACT = path.resolve(__dirname, "..", "..", "pre-compact.ts");
-  const POST_TOOL_USE = path.resolve(__dirname, "..", "..", "post-tool-use.ts");
+  const PRE_COMPACT = path.resolve(__dirname, "..", "..", "..", "hooks", "pre-compact.ts");
+  const POST_TOOL_USE = path.resolve(__dirname, "..", "..", "..", "hooks", "post-tool-use.ts");
   let tmp: string;
   let runDir: string;
 
@@ -755,7 +755,7 @@ describe("lean-lead-guard — worker-noise exclusion via the REAL producers (oir
 });
 
 describe("lean-lead-guard.js — end-to-end (real bundle)", () => {
-  const DIST = path.join(__dirname, "..", "..", "dist");
+  const DIST = path.join(__dirname, "..", "..", "..", "hooks", "dist");
   const bundle = path.join(DIST, "lean-lead-guard.js");
   let root: string;
   let runDir: string;

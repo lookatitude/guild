@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 4057
+  module_export: 4059
   eval: 228
-  total: 4414
+  total: 4416
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -44,7 +44,7 @@ domains:
   - id: "kernel"
     tree: "src/domains/kernel"
     modules: ["kernel"]
-    exports: 189
+    exports: 191
     orphans: []
   - id: "knowledge"
     tree: "src/domains/knowledge"
@@ -15009,6 +15009,11 @@ entries:
     target: "domain:kernel#GoalV1"
     disposition: domain-export
     note: "imported outside the domain by src/domains/teams/compose/goal-contract.ts"
+  - id: "export:kernel#GuildHookEvent"
+    kind: module_export
+    target: "domain:kernel#GuildHookEvent"
+    disposition: domain-export
+    note: "imported outside the domain by src/runtime/hooks/t0-drain.ts"
   - id: "export:kernel#KTD29_DEEP_IMPORTS"
     kind: module_export
     target: "domain:kernel#KTD29_DEEP_IMPORTS"
@@ -15069,6 +15074,11 @@ entries:
     target: "domain:kernel#VerifiedReleaseIdentity"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/backends/tmux-backend-support.ts"
+  - id: "export:kernel#emitClaudeHookEvent"
+    kind: module_export
+    target: "domain:kernel#emitClaudeHookEvent"
+    disposition: domain-export
+    note: "imported outside the domain by hooks/capture-telemetry.ts"
   - id: "export:kernel#evolveApplyPort"
     kind: module_export
     target: "domain:kernel#evolveApplyPort"
@@ -15728,7 +15738,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#T0DrainOutcome"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/t0-drain.ts"
+    note: "imported outside the domain by src/runtime/hooks/t0-drain.ts"
   - id: "export:lifecycle#TIER_HEARTBEAT_TIMEOUTS_MS"
     kind: module_export
     target: "domain:lifecycle#TIER_HEARTBEAT_TIMEOUTS_MS"
@@ -15888,7 +15898,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#drainT0Request"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/t0-drain.ts"
+    note: "imported outside the domain by src/runtime/hooks/t0-drain.ts"
   - id: "export:lifecycle#emitLoopEvent"
     kind: module_export
     target: "domain:lifecycle#emitLoopEvent"
@@ -16113,7 +16123,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#parseT0Receipts"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/t0-drain.ts"
+    note: "imported outside the domain by src/runtime/hooks/t0-drain.ts"
   - id: "export:lifecycle#phaseBinding"
     kind: module_export
     target: "domain:lifecycle#phaseBinding"
@@ -17638,7 +17648,7 @@ entries:
     kind: module_export
     target: "domain:telemetry#ORPHAN_RESULT_EXCERPT"
     disposition: domain-export
-    note: "imported outside the domain by hooks/lib/v1.4/log-jsonl-sidecar.ts"
+    note: "imported outside the domain by src/runtime/hooks/lean-lead-guard.ts"
   - id: "export:telemetry#OrphanSweepResult"
     kind: module_export
     target: "domain:telemetry#OrphanSweepResult"

@@ -3698,6 +3698,12 @@ var init_task_cell = __esm({
   }
 });
 
+// src/domains/kernel/hooks/guild-hook-event.ts
+var init_guild_hook_event = __esm({
+  "src/domains/kernel/hooks/guild-hook-event.ts"() {
+  }
+});
+
 // src/domains/kernel/index.ts
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
@@ -3719,6 +3725,7 @@ var init_kernel = __esm({
     init_reserved_identity_fields();
     init_runtime_floor();
     init_task_cell();
+    init_guild_hook_event();
   }
 });
 
@@ -9109,7 +9116,7 @@ var init_config_defaults = __esm({
         update: { mode: "notify", cadence_hours: 24 },
         allowed_tools: [],
         /**
-         * rf-wi-01 (G1) — registers the guard hooks/lib/lean-lead-guard.ts already reads
+         * rf-wi-01 (G1) — registers the guard src/runtime/hooks/lean-lead-guard.ts already reads
          * tolerantly. enabled: advisory master toggle. hands_on_edit_threshold: direct lead
          * Edit/Write ops before the inline-shortcut-expired advisory fires (SKILL.md
          * "Inline shortcut under high autonomy").

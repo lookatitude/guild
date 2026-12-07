@@ -591,7 +591,7 @@ naming the count, the threshold, and the open-lane count, and pointing
 back at `guild:execute-plan` / `guild:resume`. It never denies a tool call
 and never forces a specific corrective action — a solo one-off task or a
 run with no dispatched lanes has nothing this guard needs to protect —
-see `hooks/lib/lean-lead-guard.ts` header for the full zero-noise gating
+see `src/runtime/hooks/lean-lead-guard.ts` header for the full zero-noise gating
 (disabled, overridden, no open lanes, under threshold, already fired this
 cycle) and for the honest caveat that Stop's `additionalContext` does
 still cost the lead one more turn to read it, unlike a bare stderr log.

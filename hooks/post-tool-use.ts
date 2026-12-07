@@ -81,11 +81,8 @@ import type * as CompactionRehydrate from "../src/runtime/hooks/compaction-rehyd
 // L5a: host-neutral hook payload + Claude emitter. PostToolUsePayload is now the
 // shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so the
 // PostToolUse behavior is preserved byte-for-byte.
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
 import * as crypto from "node:crypto";
 import type { GuildTraceAnalysisV2 } from "../src/domains/telemetry/index.js";
 import type * as TelemetryApi from "../src/domains/telemetry/index.js";
@@ -93,7 +90,7 @@ import { redactField } from "../src/domains/security";
 import { createGuildStorage, durableGuildDir, withCloseWrites } from "../src/domains/state";
 import type * as KnowledgeApi from "../src/domains/knowledge";
 // T16I (KTD33/KTD43): the lead session drains the T0 write queue from its own tool result.
-import { drainT0Queue } from "./lib/t0-drain.js";
+import { drainT0Queue } from "../src/runtime/hooks/t0-drain.js";
 import type * as HookBinding from "../src/runtime/hooks/hook-binding.js";
 import type * as LifecycleApi from "../src/domains/lifecycle";
 

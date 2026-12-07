@@ -1,5 +1,5 @@
 /**
- * hooks/lib/lean-lead-guard.ts
+ * src/runtime/hooks/lean-lead-guard.ts
  *
  * Advisory guard — OIR issue #57 / work-item oir-wi-57.
  *
@@ -104,25 +104,25 @@
  * convention in this repo) suppresses the guard outright for the session.
  *
  * Runner: bundled into dist/lean-lead-guard.js via esbuild (hooks/package.json).
- * Tests: hooks/lib/__tests__/lean-lead-guard.test.ts (real on-disk fixtures).
+ * Tests: src/runtime/hooks/lean-lead-guard.test.ts (real on-disk fixtures).
  */
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { loadRunState } from "../../src/domains/lifecycle/index.js";
-import { readAllEvents, ORPHAN_RESULT_EXCERPT } from "./v1.4/log-jsonl.js";
-import { safeIdent } from "../../src/runtime/hooks/reanchor.js";
-import { isWorkerInvocation } from "./lane-attribution.js";
-import { validateRunId } from "../../src/domains/lifecycle";
+import { loadRunState } from "../../domains/lifecycle/index.js";
+import { readAllEvents, ORPHAN_RESULT_EXCERPT } from "../../domains/telemetry";
+import { safeIdent } from "./reanchor.js";
+import { isWorkerInvocation } from "../../../hooks/lib/lane-attribution.js";
+import { validateRunId } from "../../domains/lifecycle";
 // rf-wi-01 (v23x-deferred-followups G1): the canonical `defaults.lean_lead.*` default
 // values (single source of truth — scripts/lib/config-schema.ts CONFIG_SCHEMA derives
 // from this SAME tree), so this guard's fallback can never drift from what
 // `config validate/resolve/show` report as the documented default. Pure data, zero
 // internal deps (config-defaults.ts's own contract) — safe to bundle into hooks/dist/.
-import { DEFAULTS as CONFIG_DEFAULTS } from "../../src/domains/config/index.js";
-import { runDirOverride } from "./run-dir-override.js";
-import { durableGuildDir, guardRunWrite } from "../../src/domains/state";
+import { DEFAULTS as CONFIG_DEFAULTS } from "../../domains/config/index.js";
+import { runDirOverride } from "../../../hooks/lib/run-dir-override.js";
+import { durableGuildDir, guardRunWrite } from "../../domains/state";
 
 /** Stable marker string — pinned by tests and the dist-grep rail. */
 export const LEAN_LEAD_MARKER = "[GUILD LEAN-LEAD]";
@@ -171,7 +171,7 @@ export interface LeanLeadConfig {
  */
 export function readLeanLeadConfig(guildRoot: string): LeanLeadConfig {
   try {
-    const { resolveSettings } = require("../../src/domains/config") as {
+    const { resolveSettings } = require("../../domains/config") as {
       resolveSettings: (o: { cwd: string }) => { config: Record<string, unknown> };
     };
     const parsed = resolveSettings({ cwd: guildRoot }).config as {

@@ -45,7 +45,7 @@
  *          text and abandoning its lane to assume orchestration would
  *          recreate the exact role-collapse class issue #57 exists to
  *          prevent. The telemetry hook_event is still recorded uncondition-
- *          ally either way, WITH attribution, so hooks/lib/lean-lead-guard.ts
+ *          ally either way, WITH attribution, so src/runtime/hooks/lean-lead-guard.ts
  *          can tell a worker's own compaction apart from the lead's.
  *
  * Stdin:   JSON — Claude Code PreCompact hook payload.
@@ -285,7 +285,7 @@ export async function main(): Promise<void> {
 
   const ts = new Date().toISOString();
   // laneId resolved above (before the re-anchor gate). Stamping it here lets
-  // a consumer like hooks/lib/lean-lead-guard.ts distinguish "the LEAD's own
+  // a consumer like src/runtime/hooks/lean-lead-guard.ts distinguish "the LEAD's own
   // context just compacted" from "an unrelated specialist pane's context
   // compacted" — the latter has no bearing on the lead's own budget.
   const event: HookEvent = {

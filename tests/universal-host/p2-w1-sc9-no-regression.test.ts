@@ -55,13 +55,13 @@ const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
 // host-adapter migration (R0–R13) legitimately changed `hooks/**` entry-path files. Each
 // delta below was verified (git diff HEAD) to be that intended migration work — additive,
 // coherent, no behavior deletions/corruption — NOT a regression:
-//   - hooks/lib/guild-hook-event.ts ....... GuildHostKind extended to the 9-host roster +
+//   - src/domains/kernel/hooks/guild-hook-event.ts ....... GuildHostKind extended to the 9-host roster +
 //                                           new pi/antigravity/app/connector emitters.
 //   - hooks/lib/run-state.ts .............. R5 host-native model-params (LaneModelParams).
 //   - hooks/dist/{run-trace,run-trace-start,run-trace-close,learning-backstop}.js
 //                                           recompiled bundles embedding the above.
 //   - src/domains/lifecycle/runs/record/run-state.test.ts ......... covers the R5 host modelParams block.
-//   - hooks/lib/__tests__/guild-hook-event.test.ts .. (new) covers the new host emitters.
+//   - src/domains/kernel/hooks/guild-hook-event.test.ts .. (new) covers the new host emitters.
 //   - hooks/__tests__/using-guild-bootstrap.test.ts + hooks/__tests__/golden/
 //     using-guild-session-start.json ...... golden regenerated from current using-guild
 //                                           source (product-loop intake section); the test
@@ -88,7 +88,7 @@ const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
 // config-defaults tree (maybe-reflect, update-check, the agent-team dispatch hooks)
 // picks up the same additive default-tree growth on rebuild — verified (git diff HEAD)
 // to be exactly this schema addition, no behavior deletions/corruption:
-//   - hooks/lib/lean-lead-guard.ts / hooks/dist/lean-lead-guard.js ... schema-anchored
+//   - src/runtime/hooks/lean-lead-guard.ts / hooks/dist/lean-lead-guard.js ... schema-anchored
 //     DEFAULT_THRESHOLD/DEFAULT_ENABLED (was a local hardcoded literal).
 //   - src/runtime/hooks/lifecycle-gate.ts / hooks/dist/lifecycle-gate.js ..... same, for
 //     DEFAULT_ADHOC_THRESHOLD/DEFAULT_LIFECYCLE_GATE_ENABLED.
@@ -119,7 +119,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/lib/v1.4/redact-log.ts",
   "hooks/lib/v1.4/v1.4-lock.ts",
   "hooks/update-check.ts",
-  "hooks/lib/guild-hook-event.ts",
+  "src/domains/kernel/hooks/guild-hook-event.ts",
   "hooks/lib/run-state.ts",
   "hooks/dist/run-trace.js",
   "hooks/dist/run-trace-start.js",
@@ -127,11 +127,11 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/dist/learning-backstop.js",
   "hooks/agent-team/dist/task-completed.js",
   "src/domains/lifecycle/runs/record/run-state.test.ts",
-  "hooks/lib/__tests__/guild-hook-event.test.ts",
+  "src/domains/kernel/hooks/guild-hook-event.test.ts",
   "hooks/__tests__/using-guild-bootstrap.test.ts",
   "hooks/__tests__/golden/using-guild-session-start.json",
   // rf-wi-01 (G1) — see doc comment above.
-  "hooks/lib/lean-lead-guard.ts",
+  "src/runtime/hooks/lean-lead-guard.ts",
   "src/runtime/hooks/lifecycle-gate.ts",
   "hooks/dist/lean-lead-guard.js",
   "hooks/dist/lifecycle-gate.js",
@@ -140,7 +140,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/agent-team/dist/task-created.js",
   "hooks/agent-team/dist/teammate-idle.js",
   // rf-wi-01 (G1) codex-review round-1 fix: settings.local.json layering tests.
-  "hooks/lib/__tests__/lean-lead-guard.test.ts",
+  "src/runtime/hooks/lean-lead-guard.test.ts",
   "src/runtime/hooks/lifecycle-gate.test.ts",
   // rf-wi-06 (issue #91) — the direct D5 subagent rung now stamps the line-1
   // producer marker (guild:execute-plan SKILL.md steps (2b)/(2c)), so the LAST

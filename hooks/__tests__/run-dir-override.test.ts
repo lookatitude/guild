@@ -12,7 +12,7 @@ import { runDirOverride } from "../lib/run-dir-override";
 const HOOK_ENTRIES = [
   "hooks/capture-telemetry.ts",
   "hooks/pre-tool-use.ts",
-  "hooks/lib/lean-lead-guard.ts",
+  "src/runtime/hooks/lean-lead-guard.ts",
   "src/runtime/hooks/lifecycle-gate.ts",
   "src/runtime/hooks/heartbeat-write.ts",
 ];

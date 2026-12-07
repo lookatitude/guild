@@ -72,7 +72,7 @@ const UNREADABLE_VERB_OPS = new Set(["$(", "`", "<(", ">("]);
 /**
  * Does a Bash command invoke the work-loop harvest path (the `redirect` verb)?
  * Defense in depth only: `redirect` now just enqueues, and the harvest runs in the
- * lead session's hook (hooks/lib/t0-drain.ts). A glob word that expands to the
+ * lead session's hook (src/runtime/hooks/t0-drain.ts). A glob word that expands to the
  * entry counts as the entry. The
  * token right after the entry is the verb the CLI reads: a literal non-harvest
  * verb passes, and so does no verb at all (the entry is only read, as in

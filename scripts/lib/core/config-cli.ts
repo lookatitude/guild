@@ -139,7 +139,7 @@ interface DefaultsBlock {
    */
   allowed_tools: string[];
   /**
-   * rf-wi-01 (G1): registers hooks/lib/lean-lead-guard.ts's already-live tolerant
+   * rf-wi-01 (G1): registers src/runtime/hooks/lean-lead-guard.ts's already-live tolerant
    * reader (readLeanLeadConfig). enabled: advisory master toggle.
    * hands_on_edit_threshold: direct lead Edit/Write ops before the "inline shortcut
    * expired" advisory fires (SKILL.md "Inline shortcut under high autonomy").
@@ -694,7 +694,7 @@ export const HELP: Record<string, string> = {
     "this schema; this is the registered replacement.",
   "defaults.lean_lead.enabled":
     "bool (default true) — master toggle for the lean-lead inline-shortcut-expired advisory " +
-    "(hooks/lib/lean-lead-guard.ts, SKILL.md \"Inline shortcut under high autonomy\").",
+    "(src/runtime/hooks/lean-lead-guard.ts, SKILL.md \"Inline shortcut under high autonomy\").",
   "defaults.lean_lead.hands_on_edit_threshold":
     "int >= 1 (default 8) — direct lead Edit/Write ops (while lanes are open) before the " +
     "advisory fires. A non-positive/non-integer override is ignored (guard degrades to default).",
