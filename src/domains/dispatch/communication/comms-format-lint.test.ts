@@ -287,6 +287,17 @@ function readField(raw: string, key: string) {
     expect(warns.length).toBe(0);
   });
 
+  it("does NOT warn: a real file listed in the inventory loads the allow-list", () => {
+    // tests/rearch/r-decl.ts is inventoried; a hand-rolled reader at that path is
+    // grandfathered only when the inventory file actually loads.
+    const base = tmpDir();
+    const reader = "// hand-rolled reader over run.yaml\nfunction readField(raw: string, key: string) {\n  const m = raw.match(new RegExp('^' + key + ':\\\\s*(.*)$', 'm'));\n  return m ? m[1].trim() : null;\n}\n";
+    const control = writeFile(base, "tests/rearch/not-inventoried.ts", reader);
+    expect(lintCommsFormat({ paths: [control] }).filter((f) => f.check === "b").length).toBeGreaterThan(0);
+    const srcPath = writeFile(base, "tests/rearch/r-decl.ts", reader);
+    expect(lintCommsFormat({ paths: [srcPath] }).filter((f) => f.check === "b").length).toBe(0);
+  });
+
   it("does NOT warn: source file that uses js-yaml (shared parser)", () => {
     const base = tmpDir();
     const srcPath = writeFile(
